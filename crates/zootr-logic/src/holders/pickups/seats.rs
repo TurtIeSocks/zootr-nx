@@ -1,11 +1,12 @@
 //! The boulders and heavy rocks, whose item lies where they stood: one
 //! broken or thrown is gone for good, so its item can't be its drop.
 
-use oot_api::{Ability, Placement};
+use oot_api::{Ability, Check, Placement};
 
 use super::{GYAML, Kind};
 use crate::checks::{Filler, ItemCheck};
-use crate::known::{actor, item};
+use crate::flags::played_flag;
+use crate::known::{FlagName, FlowName, actor, flag, item, scene};
 
 /// The boulders bombs or the hammer break. Each drops a Green Rupee from
 /// its pack's table, unless its placement names none.
@@ -45,6 +46,62 @@ pub const SILVER_ROCKS: Kind = Kind {
     named: None,
 };
 
+/// The gold rocks, which take the Golden Gauntlets. None drops anything.
+/// Link lifts each in a scene of its own, and its item lies there once the
+/// scene is over ([`lifted`]).
+pub const GOLD_ROCKS: Kind = Kind {
+    actors: &[actor::OBJ_LIFT_ROCK_C_01, actor::OBJ_LIFT_ROCK_C_05],
+    item: Some(item::OBJ_RUPEE_GREEN),
+    filler: Some(Filler::Rocks),
+    field: GYAML,
+    needs: Some(Ability::GoldGauntlets.word()),
+    named: None,
+};
+
+/// What marks a gold rock lifted, by which its logic module takes it away
+/// for good.
+enum Lift {
+    /// A saved flag of its own.
+    Flag(&'static FlagName),
+    /// The scene of the lift having played.
+    Scene(&'static FlowName),
+}
+
+const LIFTED: [(Check, Lift); 5] = [
+    (
+        Check::OGCGoldRock,
+        Lift::Flag(flag::GANON_CASTLE_FIELD_LIFT_ROCK),
+    ),
+    (
+        Check::GanonsCastleLightTrialDoorGoldRock,
+        Lift::Flag(flag::INSIDE_GANON_CASTLE_DUNGEON_ROOM01_LIFT_ROCK),
+    ),
+    (
+        Check::GanonsCastleFireTrialDoorGoldRock,
+        Lift::Scene(scene::INSIDE_GANON_CASTLE_0035),
+    ),
+    (
+        Check::GanonsCastleFireTrialGoldRock,
+        Lift::Flag(flag::INSIDE_GANON_CASTLE_DUNGEON_ROOM10_LIFT_ROCK),
+    ),
+    (
+        Check::GanonsCastleShadowTrialGoldRock,
+        Lift::Scene(scene::INSIDE_GANON_CASTLE_0007),
+    ),
+];
+
+/// The flag set once Link lifts the gold rock placed as `hash`: its seat
+/// stands from then on. The rock's model leaves its own origin bare, so an
+/// item there from the start could be taken past the rock (2026-11-26).
+/// `None` for any other holder, whose rock covers its seat.
+pub fn lifted(hash: u64) -> Option<String> {
+    let (_, lift) = LIFTED.iter().find(|(c, _)| c.hash() == hash)?;
+    Some(match lift {
+        Lift::Flag(flag) => flag.to_string(),
+        Lift::Scene(scene) => played_flag(scene),
+    })
+}
+
 /// The rocks over grotto entrances, which stay vanilla: breaking or
 /// lifting one opens the hole under its seat, so Link reaching for the
 /// item falls in (maintainer, 2026-11-25, rocks spec). The boulders are
@@ -65,7 +122,7 @@ pub const OVER_GROTTOS: [Placement; 11] = [
 ];
 
 /// The kinds whose item lies in a seat.
-const SEATED: [&Kind; 3] = [&BOULDERS, &RED_BOULDERS, &SILVER_ROCKS];
+const SEATED: [&Kind; 4] = [&BOULDERS, &RED_BOULDERS, &SILVER_ROCKS, &GOLD_ROCKS];
 
 /// The seated kinds whose pack drops something, which a dealt one stops.
 const DROPPING: [&Kind; 2] = [&BOULDERS, &RED_BOULDERS];
@@ -93,8 +150,28 @@ mod tests {
     use super::*;
     use crate::checks::{self, DYNAMIC, TRANSLATE, hash_of, str_field};
     use crate::game::dev_dump;
+    use crate::gates::{self, Readable};
     use crate::known::field;
     use crate::settings::{NewGame, Setting, Words};
+
+    /// The gold rocks are the ones with a flag, each the one its own logic
+    /// module takes it away by.
+    #[test]
+    fn each_gold_rock_is_gone_by_its_own_flag() {
+        let Some(romfs) = dev_dump() else { return };
+        let node = field::ACTOR_LOGIC_LIFT_ROCK;
+        let gone = gates::trace_inputs(&romfs, node, &[field::LOGIC_DELETE]).unwrap();
+        let rocks = GOLD_ROCKS.checks(&romfs).unwrap();
+        assert_eq!(rocks.len(), LIFTED.len());
+        for rock in rocks {
+            let by: Vec<_> = (gone.iter().filter(|g| g.hash == rock.hash))
+                .filter_map(|g| g.expr.needs())
+                .flatten()
+                .collect();
+            let flag = lifted(rock.hash).unwrap();
+            assert_eq!(by, [Readable::Bool(flag)], "{}", rock.hash);
+        }
+    }
 
     /// The rocks over grottos are the seated ones standing on a grotto's
     /// entrance, a boulder among them exactly when it names the empty

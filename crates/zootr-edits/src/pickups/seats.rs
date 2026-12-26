@@ -10,17 +10,24 @@
 //! A stand-in seat is gone once taken by its own key, as a heart piece's
 //! is. A seat holding a plain pickup, which may come back, stands until
 //! its boulder's check is got (`picked::After::Seated`).
+//!
+//! A gold rock's seat stands only once Link has lifted the rock
+//! ([`lifted`]), whatever it holds.
 
 use std::collections::HashMap;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use oot_api::Check;
 use ounce_formats::Byml;
 
 use super::moved;
-use crate::checks::{self, DYNAMIC, Dropped, ItemCheck, copy_hash, hash_of, rehash};
+use crate::checks::{self, DYNAMIC, Dropped, ItemCheck, TRANSLATE, copy_hash, hash_of, rehash};
+use crate::gamedata::{GameData, Op};
 use crate::holders::links::Links;
 pub use crate::holders::pickups::seats::*;
 use crate::known::field;
+use crate::shows::{self, by_name, not};
+use crate::world::Presence;
 
 /// Where seats start among a placement's copies: well past any step's.
 const SEAT: usize = 1 << 16;
@@ -37,6 +44,33 @@ pub fn no_drop(of: u64) -> String {
     format!("{of}.{DYNAMIC}.{}=None", field::DROP_DROP_TABLE)
 }
 
+/// A holder with a key that never resets, for a gold rock's seat to copy:
+/// the rock has none.
+const KEYED: Check = Check::GCMazeAdultSilverRock1;
+
+/// The placement whose key the seat of the boulder placed as `of` copies.
+pub fn keyed_as(of: u64) -> u64 {
+    lifted(of).map_or(of, |_| KEYED.hash())
+}
+
+/// The gold rock standing on a silver rupee, and how far its seat lies
+/// from it, in metres: toward where Link stands as he lifts it.
+const ASIDE: (Check, [f32; 3]) = (Check::GanonsCastleFireTrialGoldRock, [0.9, 0.0, -0.6]);
+
+/// The gate the rock placed as `of` keeps on its seats: once it's lifted,
+/// if it's a gold one.
+pub(crate) fn own_gate(of: u64) -> Option<Presence> {
+    lifted(of).map(|flag| Presence {
+        flag,
+        negated: false,
+    })
+}
+
+/// The BoolExp a gold rock's seat holding no steps stands by.
+fn risen(seat: u64) -> String {
+    format!("Rando_Risen_{seat}")
+}
+
 /// Every boulder's seats.
 #[derive(Default)]
 pub struct Seats {
@@ -46,6 +80,10 @@ pub struct Seats {
     /// boulder's check is got. A step's seat stands by its step's gate
     /// (`pickups::steps`).
     gates: HashMap<u64, String>,
+    /// The BoolExp each gold rock's seat stands by ([`risen`]), but a
+    /// step's. Read eagerly, so the get of what lies there can't take it.
+    risen: HashMap<u64, String>,
+    pub exps: Vec<(String, Vec<Op>)>,
 }
 
 impl Seats {
@@ -53,8 +91,9 @@ impl Seats {
         checks: &[ItemCheck],
         drops: &HashMap<u64, Dropped>,
         progressive: crate::progressive::Lines,
+        gd: &GameData,
         links: &Links,
-    ) -> Self {
+    ) -> Result<Self> {
         let mut seats = Self::default();
         let boulders: Vec<ItemCheck> = checks.iter().filter(|c| holds(c)).cloned().collect();
         for m in moved(&boulders, drops, progressive, links) {
@@ -65,11 +104,27 @@ impl Seats {
             // A built stand-in keeps a key that never resets, so it's gone
             // once taken. Gated too, it went mid-get: the Mirror Shield's
             // get holds it while its take sets the gate, and the get hung.
-            if m.step.is_none() && !m.built() {
-                seats.gates.insert(m.hash, crate::picked::got(m.of));
+            if m.step.is_some() {
+                continue;
+            }
+            let got = crate::picked::got(m.of);
+            match (own_gate(m.of), m.built()) {
+                (None, true) => {}
+                (None, false) => {
+                    seats.gates.insert(m.hash, got);
+                }
+                (Some(own), built) => {
+                    let lifted = shows::read(&own, gd)?;
+                    let program = match built {
+                        true => lifted,
+                        false => shows::and(lifted, not(by_name(&got, Op::Exp))),
+                    };
+                    seats.exps.push((risen(m.hash), program));
+                    seats.risen.insert(m.hash, risen(m.hash));
+                }
             }
         }
-        seats
+        Ok(seats)
     }
 
     /// Place each seat in `root`, a map's doc: a copy of its boulder, under
@@ -94,6 +149,14 @@ impl Seats {
             }
             if let Some(gate) = self.gates.get(&hash) {
                 checks::gate(&mut seat, gate, true)?;
+            }
+            if let Some(gate) = self.risen.get(&hash) {
+                checks::gate_eager(&mut seat, gate, false)?;
+            }
+            if of == ASIDE.0.hash() {
+                let at = checks::vec3(&seat, TRANSLATE).context("a rock stands nowhere")?;
+                let at = [0, 1, 2].map(|i| at[i] + ASIDE.1[i]);
+                (seat.as_mut_map()?).insert(TRANSLATE.into(), checks::triple(at));
             }
             new.push(seat);
         }
@@ -219,6 +282,82 @@ mod tests {
             assert!(!gate.negated);
         }
         assert_eq!(spots.len(), 2);
+    }
+
+    /// A gold rock's seat waits for the lift whatever it holds: a stand-in,
+    /// a plain pickup, which also goes once it's got, and each step.
+    #[test]
+    fn a_gold_rocks_item_shows_once_link_lifts_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let rock = Check::OGCGoldRock.hash();
+        let lift = shows::read(&own_gate(rock).unwrap(), &gd).unwrap();
+        let checks = GOLD_ROCKS.checks(&romfs).unwrap();
+        let place = |drops: &HashMap<u64, Dropped>| {
+            let (lines, module) = (Lines::climbing(), HashMap::new());
+            let (steps, root, spots) = in_map(&GOLD_ROCKS, rock, drops, lines, &module, None);
+            let seats = Seats::new(&checks, drops, lines, &gd, Links::apart()).unwrap();
+            let exps: HashMap<_, _> = steps.exps.into_iter().chain(seats.exps).collect();
+            assert_eq!(spots[0].flag, murmur3(picked::flag(rock)));
+            (root, exps)
+        };
+        let gate = |root: &Byml, k| {
+            let gate = presence_of(one(root, seat(rock, k))).unwrap();
+            assert!(!gate.negated);
+            gate.flag
+        };
+        let unpicked = not(by_name(&picked::got(rock), Op::Exp));
+
+        let (root, exps) = place(&HashMap::from([(rock, item::SHIELD_MIRROR.into())]));
+        assert_eq!(exps[&gate(&root, 0)], lift);
+        assert!(presence_of(one(&root, rock)).is_none(), "the rock stays");
+
+        let (root, exps) = place(&HashMap::new());
+        assert_eq!(exps[&gate(&root, 0)], shows::and(lift.clone(), unpicked));
+
+        let (root, exps) = place(&HashMap::from([(rock, item::HOOKSHOT.into())]));
+        for k in 0..2 {
+            assert!(exps[&gate(&root, k)].starts_with(&lift));
+        }
+    }
+
+    /// The Fire Trial's lies clear of the silver rupee under its rock.
+    #[test]
+    fn the_seat_over_a_silver_rupee_lies_beside_it() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let (rock, _) = ASIDE;
+        let (steps, root, _) = in_map(
+            &GOLD_ROCKS,
+            rock.hash(),
+            &HashMap::new(),
+            Lines::climbing(),
+            &HashMap::new(),
+            None,
+        );
+        assert!(steps.copies.is_empty());
+        let at = |h| checks::vec3(one(&root, h), TRANSLATE).unwrap();
+        let rupee = (checks::actors(&root).unwrap().iter())
+            .filter(|a| str_field(a, GYAML) == Some(actor::OBJ_RUPEE_TOKEN_SILVER.get()))
+            .filter_map(|a| checks::vec3(a, TRANSLATE))
+            .map(|r| ounce_formats::vec3::dist(r, at(seat(rock.hash(), 0))))
+            .fold(f32::MAX, f32::min);
+        assert!((0.8..1.5).contains(&rupee), "{rupee} m");
+    }
+
+    /// A gold rock has no key to copy, so its seats copy one that lasts.
+    #[test]
+    fn a_gold_rocks_seat_copies_a_key_that_never_resets() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let resets: HashMap<u64, i64> = gd.key_resets().collect();
+        for kind in [&GOLD_ROCKS, &SILVER_ROCKS] {
+            for c in kind.checks(&romfs).unwrap() {
+                assert_eq!(gd.has_key(c.hash), *kind == SILVER_ROCKS);
+                assert_eq!(resets[&keyed_as(c.hash)], resets[&KEYED.hash()]);
+            }
+        }
     }
 
     /// The table some boulders already name is the string the seed writes.

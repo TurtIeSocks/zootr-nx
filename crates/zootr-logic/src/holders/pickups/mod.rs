@@ -32,7 +32,7 @@ pub mod trees;
 pub mod variants;
 
 use drops::own_drop;
-pub use seats::{BOULDERS, RED_BOULDERS, SILVER_ROCKS};
+pub use seats::{BOULDERS, GOLD_ROCKS, RED_BOULDERS, SILVER_ROCKS};
 pub use trees::{RUPEE_TREE, TREES};
 
 /// One kind of placed holder.
@@ -128,7 +128,7 @@ pub const CRATES: Kind = Kind {
 
 /// Small rocks Link lifts and throws, both of the light grade. The boulders
 /// are [`BOULDERS`] and [`RED_BOULDERS`], the heavy rocks
-/// [`SILVER_ROCKS`]. The gold rocks wait for their stage (rocks spec).
+/// [`SILVER_ROCKS`] and [`GOLD_ROCKS`].
 pub const ROCKS: Kind = Kind {
     actors: breakables::ROCKS,
     item: None,
@@ -319,7 +319,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 21] = [
+const KINDS: [&Kind; 22] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -340,6 +340,7 @@ const KINDS: [&Kind; 21] = [
     &BOULDERS,
     &RED_BOULDERS,
     &SILVER_ROCKS,
+    &GOLD_ROCKS,
     &SILVER,
 ];
 
@@ -499,6 +500,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.on.has(Setting::Rocks), &BOULDERS),
         (new_game.on.has(Setting::Rocks), &RED_BOULDERS),
         (new_game.on.has(Setting::Rocks), &SILVER_ROCKS),
+        (new_game.on.has(Setting::Rocks), &GOLD_ROCKS),
         (new_game.on.has(Setting::Grass), &GRASS),
         (new_game.on.has(Setting::Bushes), &BUSHES),
         (new_game.on.has(Setting::Trees), &TREES),
@@ -664,6 +666,7 @@ mod tests {
             (&BOULDERS, 40),
             (&RED_BOULDERS, 30),
             (&SILVER_ROCKS, 46),
+            (&GOLD_ROCKS, 5),
         ] {
             let checks = kind.checks(&romfs).unwrap();
             let hashes: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
