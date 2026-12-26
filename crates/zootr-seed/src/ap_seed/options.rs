@@ -221,6 +221,8 @@ pub const SETS: &[Set] = &[
         of: Of::Section(place::BOTH_AGES),
         description: "Each item either Link can use: child Link the adult's, adult Link the child's",
     },
+    // The members of the next three come from the settings table. An item
+    // with no set fails `each_trick_item_has_a_set_of_its_places`.
     Set {
         id: "no-lens-of-truth-in",
         label: "No Lens of Truth In",
