@@ -62,10 +62,16 @@ const STONES: [Setting; 4] = [
 /// What the pool's rows turn into: the world deals the rows as every
 /// option but these leaves them, then sizes the packs, fills each source's
 /// slots with its pick and trades rupees for ammo itself, as the app's deal
-/// does. What a Custom pack gives, only the app reads.
+/// does. What a Custom pack gives, only the app reads. A hunt's two numbers
+/// are counts the rows and the win name, which the world looks up.
 fn world_deals(id: Setting) -> bool {
-    let sizes = [Setting::PackSizes, Setting::RupeesForAmmo];
-    sizes.contains(&id) || PACKS.contains(&id) || FILLERS.contains(&id)
+    let counts = [
+        Setting::PackSizes,
+        Setting::RupeesForAmmo,
+        Setting::TriforcePieces,
+        Setting::TriforcePiecesNeeded,
+    ];
+    counts.contains(&id) || PACKS.contains(&id) || FILLERS.contains(&id)
 }
 
 /// Whether setting `id` changes no row of the export, so it builds no seed

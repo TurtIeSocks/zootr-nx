@@ -7,22 +7,27 @@ from collections import Counter
 
 from Options import OptionError
 
+from . import rules
 from .exported import JUNK, LINES, OPTIONS, POOL, TRAP, TRAPPABLE, TURNS
 
 # How much an ammo pack gives, each filler source's pick (by its setting,
 # as a row's `source` names it), and the share of the rupees traded for ammo.
 SIZES = "pack-sizes"
 TRADED = "rupees-for-ammo"
+# How to make room for what settings add, in the app's words.
+NEEDS_ROOM = "turn on Chests, whose rupees make room for what settings add"
 USUAL = {entry["id"]: entry["default"] for entry in OPTIONS}
 
 
-def counted(rows, held) -> list:
+def counted(rows, held, values: dict = USUAL) -> list:
     """`rows` with each count read as its sum: the row's `count` plus each
-    of its `adds` that `held` keeps, never below 0. Rows that come to 0
+    of its `adds` that `held` keeps, never below 0. A count that names a
+    setting is that one's value in `values`. Rows that come to 0
     are left out. The key chests' row goes below 0 where the pool holds
     more keys: each takes a rupee that filled in for another item, then a
     chest's own."""
-    sums = [row["count"] + sum(add["count"] for add in row.get("adds", []) if held(add)) for row in rows]
+    count = lambda part: rules.number(part["count"], values)
+    sums = [count(row) + sum(count(add) for add in row.get("adds", []) if held(add)) for row in rows]
     for at, row in enumerate(rows):
         if "source" not in row:
             continue
@@ -89,7 +94,10 @@ def traded(rows, size: str = "vanilla") -> Counter:
         slots[slot] -= 1
         slots[item, None] += 1
     if left:
-        raise OptionError(f"no junk left in the pool for {', '.join(left)}: turn on Chests")
+        # Many copies of one item, as Triforce pieces, name it once.
+        copies = Counter(left).items()
+        named = ", ".join(item if n == 1 else f"{n} × {item}" for item, n in copies)
+        raise OptionError(f"no junk left in the pool for {named}: {NEEDS_ROOM}")
     return +slots
 
 
@@ -123,7 +131,7 @@ def every() -> Counter:
     """What the pool can hold with no options set: every row, with every
     add that gives more."""
     out = Counter()
-    for (item, _), count in traded(counted(POOL, lambda add: add["count"] > 0)).items():
+    for (item, _), count in traded(counted(POOL, lambda add: rules.number(add["count"], USUAL) > 0)).items():
         out[item] += count
     return out
 

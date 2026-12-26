@@ -17,7 +17,8 @@ use zootr_game::worded::Worded;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
     At, Bombchus, BossEntrances, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers, Id, Kind,
-    NewGame, PACKS, Setting, Settings, Sizes, TrickItem, Words, def, tricks, value_word,
+    NewGame, PACKS, Setting, Settings, Sizes, TrickItem, WinCondition, Words, def, tricks,
+    value_word,
 };
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
 use zootr_logic::holders::gifts;
@@ -422,6 +423,18 @@ pub(super) fn pool_cases() -> Vec<Settings> {
     ammo.set(Setting::RupeesForAmmo, 50);
     let sizes = [Sizes::Sparse, Sizes::Normal, Sizes::Plentiful].map(sized);
     sizes.into_iter().chain([custom, picked, ammo]).collect()
+}
+
+/// The golden's cases for a hunt's numbers, which no option's seed varies:
+/// more pieces than usual, and every one of a few needed.
+pub(super) fn hunt_cases() -> Vec<Settings> {
+    let hunt = |total: i32, needed: i32| {
+        base()
+            .with(Setting::WinCondition, WinCondition::TriforceHunt)
+            .with(Setting::TriforcePieces, total)
+            .with(Setting::TriforcePiecesNeeded, needed)
+    };
+    vec![hunt(45, 25), hunt(5, 5)]
 }
 
 /// Every exposed option and the values the world offers, the base's first.

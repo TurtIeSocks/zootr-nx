@@ -22,8 +22,8 @@ use super::deal::{Dealt, base};
 use super::golden::{self, Sheet};
 use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{
-    Dump, Everything, Seed, app_reads_case, domains, door_cases, every_door, mixes, open, paired,
-    pool_cases, trick_cases, values, variants,
+    Dump, Everything, Seed, app_reads_case, domains, door_cases, every_door, hunt_cases, mixes,
+    open, paired, pool_cases, trick_cases, values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
@@ -153,14 +153,10 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let doors = doors::doors(&cx, &mut rules, &table, w, &shuffled.world)?;
     let warps = warps::table(&cx, &mut rules, &dump.spawns, w, &shuffled.world)?;
     let (checks, events) = cx.rows(&mut rules, &seeds, &pooled, &mut ids)?;
-    let goal = cx.at(
-        &mut rules,
-        w.goal.iter().map(|(p, need)| (*p, need)).collect(),
-    );
-    let goal = cx.spots(goal.iter().map(|(place, spot)| (*place, spot.rule.clone())));
+    let wins = cx.wins(&mut rules, &seeds)?;
     let checks = cx.json_rows(checks.into_values().collect())?;
     let mut events = cx.json_rows(events.into_values().collect())?;
-    events.push(json!({ "name": VICTORY, "at": goal }));
+    events.extend(wins);
     laps.lap("rows");
     let counted = pool::Counted::new(&seeds, &settings)?;
     counted.check_sources(&seeds)?;
@@ -226,6 +222,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .chain(door_cases())
         .chain(trick_cases())
         .chain(pool_cases())
+        .chain(hunt_cases())
         .chain([app_reads_case()])
         .map(|s| played(&s))
         .collect();
