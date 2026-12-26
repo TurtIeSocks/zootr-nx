@@ -46,15 +46,35 @@ macro_rules! added {
 }
 
 /// Every piece the solver adds to `check` beyond its rule, in the order
-/// it adds them. `slots` are the shops' ([`shops::slots`]).
-pub fn of(book: &Book, ctx: &Ctx, check: &ItemCheck, slots: &[shops::Slot]) -> Result<Vec<Added>> {
+/// it adds them. `slots` are the shops' ([`shops::slots`]). `rooms` and
+/// `places` are a built world's and where it has `check`: its doors and
+/// quests ask what [`keys`] gives at each place, a line for each that
+/// differs. At no place, they ask what it gives with none.
+pub fn of(
+    book: &Book,
+    ctx: &Ctx,
+    check: &ItemCheck,
+    slots: &[shops::Slot],
+    rooms: &super::rooms::RoomPlaces,
+    places: &[&super::Place],
+) -> Result<Vec<Added>> {
     let slot = shops::slot(slots, check.hash);
     let mut out: Vec<Added> = presence(check).into_iter().collect();
     out.extend(keeper(book, ctx, slot)?);
     out.extend(souls(book, ctx, npcs::behind_check(check.placement()))?);
     out.extend(cost(ctx, check, slot)?);
     out.extend(kind(book, ctx, check, book.check(check.placement()))?);
-    out.extend(keys(book, ctx, check, None)?);
+    let ats: Vec<_> = match places {
+        [] => vec![None],
+        places => places.iter().map(|&p| Some((rooms, p))).collect(),
+    };
+    for at in ats {
+        for a in keys(book, ctx, check, at)? {
+            if !out.iter().any(|o| o.what == a.what && o.need == a.need) {
+                out.push(a);
+            }
+        }
+    }
     Ok(out)
 }
 
@@ -245,8 +265,8 @@ pub fn kind(
 
 /// What its dungeon's doors and quests ask: small keys, by the rule of
 /// its part at `at` where its dungeon's are derived, the carpenters'
-/// quest, a puzzle's silver rupees. With no place (dev mode's card), the
-/// small keys are the hand table's.
+/// quest, a puzzle's silver rupees. With no place (a check no world
+/// has anywhere), the small keys are the hand table's.
 pub(super) fn keys(
     book: &Book,
     ctx: &Ctx,

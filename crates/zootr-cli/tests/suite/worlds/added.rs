@@ -2,11 +2,14 @@ use std::collections::{BTreeSet, HashMap};
 
 use serde_json::json;
 use zootr_game::known::item;
+use zootr_ids::dungeon::Dungeon;
 use zootr_ids::prices::{Mode, Part, Pricing, Seller};
-use zootr_ids::settings::{self, NewGame, Setting, Settings};
-use zootr_logic::holders::gifts;
+use zootr_ids::settings::{self, DungeonKeys, NewGame, Setting, Settings, favorites};
+use zootr_logic::holders::{gifts, shops};
 use zootr_logic::logic::{Gives, Source};
 use zootr_logic::rules::Need;
+use zootr_seed::bare::Bare;
+use zootr_seed::summed::Checks;
 
 use super::*;
 
@@ -145,4 +148,90 @@ fn a_fountain_at_her_own_price_keeps_its_rule() {
         .find(|s| s.item == item::DIN_FIRE.get())
         .unwrap();
     assert!(fire.words.is_some(), "{}", fire.need);
+}
+
+/// The world the dev card and `logic why` read a check's places from.
+fn bare() -> &'static Bare {
+    static BARE: Shared<Bare> = Shared::new();
+    BARE.get(|| Bare::build(dump(), Book::built_in().ok()?).ok())
+        .unwrap()
+}
+
+/// A check the vanilla game doesn't deal still has a card, and the card
+/// still lists what the code adds to it.
+#[test]
+fn a_check_the_game_doesnt_deal_still_lists_what_the_code_adds() {
+    if no_names() {
+        return;
+    }
+    let game = Checks::read(dump()).unwrap();
+    let book = Book::built_in().unwrap();
+    // The vanilla game deals nothing: no shuffle is on.
+    let vanilla = NewGame::default();
+    let dealt: BTreeSet<u64> = dealt(&vanilla).iter().map(|c| c.hash).collect();
+    let ctx = Ctx::unrolled(&vanilla);
+    let undealt = game.checks.iter().filter(|c| !dealt.contains(&c.hash));
+    let added: usize = undealt
+        .map(|c| {
+            let lines = game.added(bare(), book, &ctx, c.hash);
+            lines.unwrap_or_else(|e| panic!("{}: {e:#}", c.hash)).len()
+        })
+        .sum();
+    assert!(added > 0, "an undealt check has pieces the code adds");
+}
+
+/// The code behind each small keys line the dev card and `logic why`
+/// show for the checks of the dungeons with keys, in a game that deals
+/// its keys as `keys`: the check's name and dungeon beside it.
+fn key_lines(keys: DungeonKeys) -> Vec<(Dungeon, String, &'static str)> {
+    let (book, bare) = (Book::built_in().unwrap(), bare());
+    let slots = shops::slots(dump()).unwrap();
+    let settings = Settings::from([(Setting::Keys, keys.into())]);
+    let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();
+    let ctx = Ctx::unrolled(&new_game);
+    let mut out = Vec::new();
+    for c in &bare.checks {
+        let Some(dungeon) = keys::dungeon_in(&c.area) else {
+            continue;
+        };
+        let lines = bare.added(book, &ctx, c, &slots).unwrap();
+        let small = lines.into_iter().filter(|a| a.what == "small keys");
+        out.extend(small.map(|a| (dungeon, format!("{} ({})", c.item, c.hash), a.code)));
+    }
+    out
+}
+
+/// The hand table's code, where a small keys line is its count.
+const BY_HAND: &str = "keys::dungeon_need";
+
+/// The dev card and `logic why` show a check the small keys logic asks
+/// at each place it has the check. With the keys dealt that is its part's
+/// rule from the dungeon's keys file, in every dungeon: none reads the
+/// hand table, whose count logic doesn't ask.
+#[test]
+fn a_check_shows_the_keys_its_part_asks() {
+    if no_names() {
+        return;
+    }
+    let lines = key_lines(DungeonKeys::Singles);
+    let by_hand: Vec<_> = lines.iter().filter(|l| l.2 == BY_HAND).collect();
+    assert_eq!(by_hand, Vec::<&(Dungeon, String, &str)>::new());
+    assert!(lines.len() > 100, "{} small keys lines", lines.len());
+}
+
+/// With the keys in their own chests the Water Temple keeps its hand
+/// counts (`keys::by_hand`), and a check there shows them. No other
+/// dungeon does.
+#[test]
+fn a_water_temple_check_shows_its_hand_count_with_vanilla_keys() {
+    if no_names() {
+        return;
+    }
+    let lines = key_lines(DungeonKeys::Vanilla);
+    let water = |l: &&(Dungeon, String, &str)| l.0 == Dungeon::WaterTemple;
+    assert!(lines.iter().any(|l| water(&l)), "no Water Temple line");
+    let odd: Vec<_> = (lines.iter())
+        .filter(|l| water(l) != (l.2 == BY_HAND))
+        .collect();
+    assert_eq!(odd, Vec::<&(Dungeon, String, &str)>::new());
 }

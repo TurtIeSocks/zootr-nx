@@ -361,6 +361,19 @@ fn past(place: &str) -> Result<String> {
     })
 }
 
+/// The place whose rooms are those of the map `node`.
+fn place_of<'b>(book: &'b Book, node: &str) -> Option<&'b tree::Place> {
+    book.places
+        .iter()
+        .find(|p| p.rooms.as_deref() == Some(node))
+}
+
+/// Whether `dungeon`'s keys file rules its parts, so a check there asks
+/// its part's keys ([`rule_at`]) and not every key.
+pub fn ruled(book: &Book, dungeon: Dungeon) -> bool {
+    place_of(book, dungeon.name().get()).is_some_and(|p| !p.keys.is_empty())
+}
+
 /// The small key rule `place` takes from its dungeon's keys file: `None`
 /// where no dungeon's rules reach it (outside the dungeons, or one that
 /// keeps its hand table), and `Some(None)` where its dungeon's rules ask
@@ -376,18 +389,16 @@ pub fn rule_at<'b>(
         at(Some(*era)).or_else(|| at(None))
     };
     let own = boss_room_of(map).map_or(map, |d| d.name().get());
-    Ok(
-        match book.places.iter().find(|p| p.rooms.as_deref() == Some(own)) {
-            Some(p) if p.keys.is_empty() => None,
-            Some(p) => Some(find(p, &label(rooms, own, name)?)),
-            // An area's map is no dungeon's, though its places number rooms.
-            // No keys file can name one with no place word.
-            None => past(name).ok().and_then(|part| {
-                let mut derived = book.places.iter().filter(|p| !p.keys.is_empty());
-                derived.find_map(|p| find(p, &part)).map(Some)
-            }),
-        },
-    )
+    Ok(match place_of(book, own) {
+        Some(p) if p.keys.is_empty() => None,
+        Some(p) => Some(find(p, &label(rooms, own, name)?)),
+        // An area's map is no dungeon's, though its places number rooms.
+        // No keys file can name one with no place word.
+        None => past(name).ok().and_then(|part| {
+            let mut derived = book.places.iter().filter(|p| !p.keys.is_empty());
+            derived.find_map(|p| find(p, &part)).map(Some)
+        }),
+    })
 }
 
 /// The small keys `place` asks by [`rule_at`], resolved for `ctx`: `None`

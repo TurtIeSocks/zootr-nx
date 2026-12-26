@@ -20,6 +20,7 @@ use zootr_logic::rules::LOGIC_DIR;
 use zootr_logic::rules::kept::{Kept, Loaded, LogicError, Now};
 use zootr_logic::rules::rooms::write;
 use zootr_logic::rules::waterfall::{self, At, Rule, Waterfall};
+use zootr_seed::bare::Bare;
 use zootr_seed::summed::{Checks, DevSets, Seed, SeedLabel, Summed};
 use zootr_services::config::Config;
 use zootr_services::history::History;
@@ -56,6 +57,10 @@ type SeedKey = (PathBuf, Option<u32>);
 /// seed.
 type SumKey = (u32, SeedKey);
 
+/// What a card's places were read for: a version of the logic, and the
+/// dump.
+type BareKey = (u32, PathBuf);
+
 #[derive(Default)]
 pub(crate) struct DevLogics {
     /// The dump is open, so the rules' game names are known.
@@ -65,6 +70,8 @@ pub(crate) struct DevLogics {
     seed: Mutex<Option<(SeedKey, Arc<Seed>)>>,
     /// The sets, for a version of the logic and a seed.
     summed: Mutex<Option<(SumKey, Arc<Summed>)>>,
+    /// Where each check stands, for a version of the logic and a dump.
+    bare: Mutex<Option<(BareKey, Arc<Bare>)>>,
 }
 
 /// The checkout's data folder, when this build was made in one that's
@@ -125,6 +132,17 @@ impl DevLogics {
         let config = Config::load()?;
         let dump = config.chosen_dump()?.to_owned();
         held(&self.game, dump, || Checks::read(&config.romfs()?))
+    }
+
+    /// The world of the logic now with every shuffle on: where a card's
+    /// check stands, so which part's keys it asks.
+    fn bare(&self) -> anyhow::Result<Arc<Bare>> {
+        let (logic, version) = self.logic()?;
+        let config = Config::load()?;
+        let dump = config.chosen_dump()?.to_owned();
+        held(&self.bare, (version, dump), || {
+            Bare::build(&config.romfs()?, &logic.book)
+        })
     }
 }
 
@@ -193,7 +211,8 @@ fn card(logics: &DevLogics, hash: u64, seed_id: Option<u32>) -> anyhow::Result<D
     let added = logics.game().and_then(|game| {
         let (_, game_of) = logics.seed(seed_id)?;
         seed = game_of.label.clone();
-        let added = game.added(&logic.book, &game_of.new_game.ctx(), hash)?;
+        let ctx = game_of.new_game.ctx();
+        let added = game.added(&*logics.bare()?, &logic.book, &ctx, hash)?;
         Ok(added.into_iter().map(AddedLine::from).collect())
     });
     let (added, added_error) = match added {
