@@ -240,10 +240,12 @@ class ZnxWorld(World):
         return None if tree is True else rules.closure(tree, self.player)
 
     def live_places(self, exits: list) -> set[str]:
-        """The places the options' exits lead to from the start. The world
-        holds every place some option opens, like the dead Deku Tree under
-        Adult Deku Tree, and the rest have no way in."""
-        live, todo = {self.origin_region_name}, [self.origin_region_name]
+        """The places the options' exits lead to from the start, or from
+        anywhere a start or a warp might yet roll. The world holds every
+        place some option opens, like the dead Deku Tree under Adult Deku
+        Tree, and the rest have no way in."""
+        live = {self.origin_region_name, *self.might_roll()}
+        todo = sorted(live)
         while todo:
             here = todo.pop()
             for exit_ in exits:
@@ -251,6 +253,12 @@ class ZnxWorld(World):
                     live.add(exit_["to"])
                     todo.append(exit_["to"])
         return live
+
+    def might_roll(self) -> set[str]:
+        """Every place a roll of the starts and the warps can pick."""
+        table = WORLD["spawns"]
+        out = {s["place"] for s in table["starts"]} if self.setting_values.get(spawns.SHUFFLE) else set()
+        return out | warps.places(warps.shuffled(WORLD["warps"], self.setting_values), table)
 
     def create_regions(self) -> None:
         open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
@@ -459,13 +467,9 @@ class ZnxWorld(World):
         return bool(self.setting_values.get(spawns.SHUFFLE) or self.landings)
 
     def roll_starts(self) -> None:
-        """Rolls the starts and landings again, and keeps them where the
-        world has all their places."""
-        places = {r.name for r in self.get_regions()}
-        starts, landings = self.drawn_starts()
-        if all(s["place"] in places for to in (starts, *landings.values()) for s in to.values()):
-            self.starts, self.landings = starts, landings
-            spawns.lead(self, self.start_exits())
+        """Rolls the starts and landings again."""
+        self.starts, self.landings = self.drawn_starts()
+        spawns.lead(self, self.start_exits())
 
     def other_starts(self) -> bool:
         """New starts for ones no door layout beats the seed from, as a

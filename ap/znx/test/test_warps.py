@@ -70,6 +70,17 @@ class TestShuffled(ZnxTestBase):
         self.assertEqual(warps.pinned(TABLE, seed["rolls"]["warps"]), self.world.landings)
 
 
+class TestSongsAlone(TestShuffled):
+    """With every door home, only a warp reaches the Shadow Temple, so most
+    rolls lose and a later one has to win."""
+
+    options = {"shuffle_warp_songs": True}
+
+    def test_the_world_holds_every_place_a_warp_might_land(self) -> None:
+        held = {region.name for region in self.multiworld.get_regions(self.player)}
+        self.assertLessEqual(warps.places([SONGS], TABLE), held)
+
+
 class TestShuffledWithEveryDoor(TestShuffled):
     options = {
         "shuffle_spawns": True,

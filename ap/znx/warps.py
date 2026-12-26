@@ -10,6 +10,12 @@ def shuffled(kinds: list, values: dict) -> list:
     return [kind for kind in kinds if values.get(kind["setting"])]
 
 
+def places(kinds: list, table: dict) -> set[str]:
+    """Every place a warp of `kinds` can land."""
+    landings = (spawns.pinned(table, landing) for kind in kinds for landing in kind["landings"])
+    return {start["place"] for landing in landings for start in landing.values()}
+
+
 def roll(kinds: list, table: dict, starts: dict, random) -> dict:
     """Where each warp of `kinds` lands, by age, at random: each region is
     as likely as another, then each landing in it, and none shares an area
