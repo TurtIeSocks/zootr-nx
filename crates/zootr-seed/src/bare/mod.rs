@@ -13,6 +13,8 @@ use ounce_romfs::Romfs;
 
 use crate::checks;
 use crate::dungeon::Dungeon;
+use crate::holders::shops;
+use crate::logic::added::{self, Added};
 use crate::logic::scope::Scope;
 use crate::logic::{Data, RoomPlaces, World, held, regions};
 use crate::rules::rooms::{Place, place_of, room_part};
@@ -79,6 +81,21 @@ impl Bare {
             rooms,
             checks: every,
         })
+    }
+
+    /// What the solver's code adds to `check` in `ctx`'s game
+    /// ([`added::of`]), at each place this world has it.
+    pub fn added(
+        &self,
+        book: &Book,
+        ctx: &Ctx,
+        check: &checks::ItemCheck,
+        slots: &[shops::Slot],
+    ) -> Result<Vec<Added>> {
+        let world = &self.world;
+        let at = world.locations.iter().filter(|l| l.hash == check.hash);
+        let places: Vec<_> = at.map(|l| &world.places[l.place]).collect();
+        added::of(book, ctx, check, slots, &self.rooms, &places)
     }
 
     /// The copies of each item the checks and the shuffles' bags give.

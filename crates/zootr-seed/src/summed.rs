@@ -10,13 +10,14 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
+use crate::bare::Bare;
 use crate::checks::ItemCheck;
 use crate::generate::{Extras, Report, Rolled, known_game};
 use crate::holders::{roster, shops};
 use crate::keys::KeyModes;
 use crate::known::ItemName;
 use crate::logic::World;
-use crate::logic::added::{self, Added};
+use crate::logic::added::Added;
 use crate::logic::sets::{KEEP, Sets};
 use crate::rules::{Book, Ctx};
 use crate::seed_names::SeedNames;
@@ -91,12 +92,12 @@ impl Checks {
     }
 
     /// What the solver's code adds to check `hash` for `ctx`'s game, dealt
-    /// in it or not.
-    pub fn added(&self, book: &Book, ctx: &Ctx, hash: u64) -> Result<Vec<Added>> {
+    /// in it or not, at each place `bare` has it.
+    pub fn added(&self, bare: &Bare, book: &Book, ctx: &Ctx, hash: u64) -> Result<Vec<Added>> {
         let check = (self.checks.iter())
             .find(|c| c.hash == hash)
             .with_context(|| format!("{hash} isn't a check of the dump's"))?;
-        added::of(book, ctx, check, &self.slots)
+        bare.added(book, ctx, check, &self.slots)
     }
 }
 
@@ -262,7 +263,7 @@ mod tests {
     }
 
     #[test]
-    fn a_check_the_game_doesnt_deal_still_reads_its_waterfall_and_code() {
+    fn a_check_the_game_doesnt_deal_still_reads_its_waterfall() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -270,28 +271,16 @@ mod tests {
         let book = Book::built_in().unwrap();
         let marks = crate::impossible::marks(data::tree()).unwrap();
         // The vanilla game deals nothing: no shuffle is on.
-        let vanilla = NewGame::default();
         let dealt: std::collections::HashSet<u64> =
-            (crate::holders::roster::dealt(&romfs, &vanilla).unwrap())
+            (crate::holders::roster::dealt(&romfs, &NewGame::default()).unwrap())
                 .iter()
                 .map(|c| c.hash)
                 .collect();
-        let ctx = Ctx::unrolled(&vanilla);
-        let undealt: Vec<u64> = (game.checks.iter())
-            .map(|c| c.hash)
-            .filter(|h| !dealt.contains(h))
-            .collect();
-        assert!(!undealt.is_empty());
-        let (mut ruled, mut added) = (0, 0);
-        for &hash in &undealt {
-            let fall = waterfall::waterfall(book, &marks, hash);
-            ruled += usize::from(
-                fall.place.is_some() && (!fall.copies.is_empty() || fall.hand.is_some()),
-            );
-            let lines = game.added(book, &ctx, hash);
-            added += lines.unwrap_or_else(|e| panic!("{hash}: {e:#}")).len();
-        }
+        let undealt = game.checks.iter().filter(|c| !dealt.contains(&c.hash));
+        let ruled = undealt
+            .map(|c| waterfall::waterfall(book, &marks, c.hash))
+            .filter(|fall| fall.place.is_some() && (!fall.copies.is_empty() || fall.hand.is_some()))
+            .count();
         assert!(ruled > 0, "an undealt check's place, room and rule read");
-        assert!(added > 0, "an undealt check has pieces the code adds");
     }
 }

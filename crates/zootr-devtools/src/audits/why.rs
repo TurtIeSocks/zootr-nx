@@ -14,7 +14,7 @@ use zootr_logic::entrances::Spawns;
 use zootr_logic::logic::added;
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::{Book, Ctx, tricks};
-use zootr_seed::bare::{self, every_check};
+use zootr_seed::bare::{self, Bare, every_check};
 use zootr_seed::standing::Standing;
 
 /// The check `check` names: its hash, or its name, whole or a part only
@@ -117,7 +117,8 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
 
     writeln!(out, "\n## What code adds\n")?;
     let ctx = Ctx::unrolled(&NewGame::from_settings(&settings)?);
-    let adds = added::of(book, &ctx, &item, &zootr_edits::shops::slots(romfs)?)?;
+    let bare = Bare::build(romfs, book)?;
+    let adds = bare.added(book, &ctx, &item, &zootr_edits::shops::slots(romfs)?)?;
     if adds.is_empty() {
         writeln!(out, "- nothing")?;
     }

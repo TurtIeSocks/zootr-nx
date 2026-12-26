@@ -14,7 +14,7 @@ use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::holders::links::Links;
 use crate::known::{ActorName, AreaName, ItemName, actor, item};
-use crate::logic::World;
+use crate::logic::{World, worst};
 use crate::narrowing::{self, LeftOut, Let};
 use crate::rules::{Book, Need};
 use crate::seed_names::SeedNames;
@@ -311,7 +311,7 @@ pub fn build(
             never: world.never(c.hash),
             refused: match left_out {
                 Some(_) => Vec::new(),
-                None => refused(c, &items),
+                None => refused(book, c, &items),
             },
             left_out,
             tracker: tracker.flag(c.hash).map(|f| f.to_string()),
@@ -430,11 +430,12 @@ pub fn print(ledger: &Ledger, unknown: bool) -> Result<()> {
 }
 
 /// Each item of the pool `c` refuses, and why: the shuffle's refusals,
-/// then its own dungeon's key where the dungeon has no key table, so logic
-/// asks for them all. Counted lock by lock, a refusal is logic's own.
-fn refused(c: &ItemCheck, items: &BTreeSet<ItemName>) -> Vec<Refused> {
+/// then its own dungeon's key where neither `book`'s keys file nor a hand
+/// table counts the dungeon's keys, so logic asks for them all. Counted
+/// lock by lock, a refusal is logic's own.
+fn refused(book: &Book, c: &ItemCheck, items: &BTreeSet<ItemName>) -> Vec<Refused> {
     let own_key = keys::dungeon_in(&c.area)
-        .filter(|&d| !key_rooms::is_tabled(d))
+        .filter(|&d| !worst::ruled(book, d) && !key_rooms::is_tabled(d))
         .map(keys::ring);
     (items.iter())
         .filter_map(|item| {
