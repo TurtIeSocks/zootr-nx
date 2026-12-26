@@ -22,9 +22,9 @@ use zootr_edits::{
     adult_jabu, arrivals, blue_fire_arrows, blue_warps, bombchus, bombs, bow_ring, bridge, bushes,
     carpenters, chest_levels, chest_looks, chest_size, chest_twins, course, cows, cutscenes, dampe,
     day_skulltulas, difficulty, dig, door, dream, drops, enemies, fairies, fire_arrows, fish,
-    fishing, fountain, ganon_refill, gate_letter, gifts, goron_door, goron_pot, inventory,
-    item_names, jabu_body, jabu_mood, jabu_mouth, jabu_wall, lizalfos, masks, narrowing, navi,
-    picked, pickups, pool, presets, rescue, retry, return_prompt, rolled_warps, running_man,
+    fishing, fountain, ganon_refill, gate_letter, gifts, gohma_gate, goron_door, goron_pot,
+    inventory, item_names, jabu_body, jabu_mood, jabu_mouth, jabu_wall, lizalfos, masks, narrowing,
+    navi, picked, pickups, pool, presets, rescue, retry, return_prompt, rolled_warps, running_man,
     scrubs, sheik_crater, shops, shortcuts, signs, silver, spawn, spots, start_card, start_edits,
     statues, thaw, time_savers, trade_chain, trap_chests, water_temple, woods_tunnel, wrapper,
 };

@@ -12,7 +12,8 @@ use zootr_cosmetics::lights;
 use zootr_edits::cutscenes::transition;
 use zootr_edits::{goron_door, picked, wrapper};
 use zootr_game::events::Flows;
-use zootr_game::known::{MapName, actor, area, field, flow, map, scene};
+use zootr_game::gamedata::{self, GameData};
+use zootr_game::known::{MapName, actor, area, field, flag, flow, map, scene};
 use zootr_game::placed::dynamic_file;
 use zootr_game::{actors, checks, flows, world};
 use zootr_ids::keys;
@@ -210,13 +211,27 @@ fn every_step_s_copy_has_a_key() {
 
 /// How many placement keys `seed` resets each way, by reset type.
 fn resets(seed: &Mod) -> BTreeMap<i64, usize> {
-    let doc = seed.byml(zootr_game::gamedata::PATH);
+    let doc = seed.byml(gamedata::PATH);
     let mut count = BTreeMap::new();
     for key in doc.root["Data"][KEYED].as_array().unwrap() {
         let reset = key.as_map().unwrap()[&**field::RESET_TYPE_VALUE].as_int::<i64>();
         *count.entry(reset.unwrap()).or_default() += 1;
     }
     count
+}
+
+#[test]
+fn queen_gohmas_gate_opens_on_each_load_only_where_link_can_leave_her_alive() {
+    let (Some(every), Some(off)) = (written::every(), written::off()) else {
+        return;
+    };
+    let clears = |seed: &Mod| {
+        let gd = GameData::parse(&seed.read(gamedata::PATH)).unwrap();
+        let gate = murmur3(flag::INSIDE_THE_DEKU_TREE_BOSS_AREA_SHUT_IN);
+        let (.., reset) = gd.resets().find(|(hash, ..)| *hash == gate).unwrap();
+        reset & 1 == 1
+    };
+    assert!(clears(every) && !clears(off));
 }
 
 /// The game's own 2444 breakables, and the shuffled ones' twins.

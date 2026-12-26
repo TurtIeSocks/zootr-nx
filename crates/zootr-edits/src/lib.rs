@@ -70,6 +70,7 @@ pub mod full_wallets;
 pub mod ganon_refill;
 pub mod gate_letter;
 pub mod gifts;
+pub mod gohma_gate;
 pub mod goron_door;
 pub mod goron_pot;
 pub mod inventory;
