@@ -111,14 +111,27 @@ pub(super) fn trigger_call(file: &[u8], user: &User, at: usize) -> Result<usize>
     Ok(call / CALL)
 }
 
-/// The params of `user`'s call `i`, a switch.
-pub(super) fn switch_param(file: &[u8], user: &User, i: usize) -> Result<usize> {
-    let r = Reader(file);
+/// The params of `user`'s call `i`, a switch or a blend, which plays each
+/// of its calls whose condition holds.
+pub(super) fn cases_param(file: &[u8], user: &User, i: usize) -> Result<usize> {
     let call = user.calls + i * CALL;
-    ensure!(is_container(file, call)?, "not a switch");
+    ensure!(is_container(file, call)?, "not a switch or a blend");
     let at = container_at(file, user, call)?;
-    ensure!(r.u8(at)? == SWITCH, "not a switch");
+    ensure!(
+        [SWITCH, BLEND].contains(&Reader(file).u8(at)?),
+        "not a switch or a blend"
+    );
     Ok(at)
+}
+
+/// Whether the container whose params are at `at` picks by a property.
+pub(super) fn by_property(file: &[u8], at: usize) -> Result<bool> {
+    let r = Reader(file);
+    Ok(match r.u8(at)? {
+        SWITCH => true,
+        BLEND => r.u8(at + BY_PROPERTY)? != 0,
+        _ => false,
+    })
 }
 
 /// The names of `user`'s local properties.
@@ -142,12 +155,7 @@ pub(super) fn local_property<'a>(
         return Ok(None);
     }
     let at = container_at(file, user, call)?;
-    let reads = match r.u8(at)? {
-        SWITCH => true,
-        BLEND => r.u8(at + BY_PROPERTY)? != 0,
-        _ => false,
-    };
-    if !reads || r.u16(at + LOCAL_INDEX)? == GLOBAL {
+    if !by_property(file, at)? || r.u16(at + LOCAL_INDEX)? == GLOBAL {
         return Ok(None);
     }
     Ok(Some(name_at(file, r.u64(at + PROPERTY)? as usize)?))
@@ -208,8 +216,7 @@ pub(super) fn name_offset(file: &[u8], name: &str) -> Result<Option<usize>> {
 pub(super) fn container_size(file: &[u8], at: usize) -> Result<usize> {
     let r = Reader(file);
     Ok(match r.u8(at)? {
-        SWITCH => 0x20,
-        BLEND if r.u8(at + BY_PROPERTY)? != 0 => 0x20,
+        _ if by_property(file, at)? => 0x20,
         1..=4 => 0x10,
         kind => bail!("container type {kind} is not copied yet"),
     })

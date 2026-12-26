@@ -82,6 +82,7 @@ pub fn write(
             name,
             template: builder.pack(&slot.goods)?,
             item: items.pack(romfs, item)?,
+            glint: None,
             price: Some(
                 items
                     .asking(items.prices.shops)

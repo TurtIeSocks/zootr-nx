@@ -1,4 +1,5 @@
-//! Where the game keeps a model, its textures and the UI's layouts.
+//! Where the game keeps a model, its textures, its particles and the UI's
+//! layouts.
 
 /// The model named `name` in its own model project.
 pub fn model_path(name: &str) -> String {
@@ -19,6 +20,12 @@ pub fn anim_file(project: impl std::fmt::Display) -> String {
 pub fn texture_path(name: &str, kind: &str) -> String {
     format!("Tex/Mt_{name}_{kind}.bntx.zs")
 }
+
+/// The particle file each effect user loads besides the one always loaded.
+pub const EFFECT_INDEX: &str = "Effect/EffectFileInfo.Product.110.Nin_Ounce_NVN2.byml.zs";
+/// Its rows, by effect user.
+// Not a word of the dump's name tables.
+pub const EFFECT_FILES: &str = "BinaryDict";
 
 /// Pouch icons, one BNTX each, named by actor.
 pub const ICONS: &str = "UI/Tex/Icon/";

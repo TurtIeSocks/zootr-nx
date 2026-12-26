@@ -73,6 +73,8 @@ pub struct StandIn<'a> {
     pub template: ActorPack,
     /// The seed's item's pack.
     pub item: ActorPack,
+    /// The pickup whose effects it shows idle in place of the item's.
+    pub glint: Option<ActorPack>,
     /// What a shop sells it for. Without one it keeps the item's own table.
     pub price: Option<i32>,
     /// Where it stands, which sets how high it shows.
@@ -277,6 +279,9 @@ impl StandIn<'_> {
                 None => refs.remove(key.get()),
             };
         }
+        if let Some(glint) = &self.glint {
+            lend(&mut writer, &mut refs, EFFECTS.0, glint)?;
+        }
         if let Some(drop_ai) = drop_ai {
             lend(&mut writer, &mut refs, field::AI_INFO_REF, drop_ai)?;
             // Hovering drops skip the bound action, so they can keep the
@@ -343,6 +348,9 @@ impl StandIn<'_> {
         tables.add(name, &template.name, &ItemName::of(&item.name), self.price)?;
         let users: Vec<_> = links.iter().map(|&(_, user)| user).collect();
         tables.take(name, &item.name, &users)?;
+        if let Some(glint) = &self.glint {
+            tables.take(name, &glint.name, &[EFFECTS.1])?;
+        }
         if drop_ai.is_some() {
             // The hovering body and the reward's own parameters are both
             // loaded while the drop spawns.

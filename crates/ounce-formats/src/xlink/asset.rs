@@ -51,14 +51,7 @@ const NUM_PARAMS: usize = 0x0C;
 /// table, and the copy's place from the table's start.
 fn with_asset_param(file: &[u8], param: u32, key: &str, named: u32) -> Result<(Vec<u8>, u32)> {
     let mut record = Record::read(file, asset_params(file)? + param as usize)?;
-    let mut renamed = 0;
-    for value in &mut record.words {
-        if *value >> 24 == 1 && name_at(file, (*value & 0xff_ffff) as usize)? == key.as_bytes() {
-            *value = (1 << 24) | named;
-            renamed += 1;
-        }
-    }
-    ensure!(renamed > 0, "{key}'s params never name it");
+    record.rename(file, key, named)?;
     let (out, places) = with_records(file, &[record])?;
     Ok((out, places[0]))
 }

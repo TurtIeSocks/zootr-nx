@@ -508,6 +508,7 @@ pub const IS_HIT: &Name = &n!(0xb554ae620094b25a);
 pub const IS_HIT_BLUE_FIRE: &Name = &n!(0x92fbc7242f07553e);
 pub const IS_HIT_HOOK_SHOT: &Name = &n!(0xc4abbc5c6a45f125);
 pub const IS_IGNORE_CHALLENGE_PROGRESS_UI: &Name = &n!(0x8cc00bb808260d9d);
+pub const IS_IN_ZORA_RIVER: &Name = &n!(0x5fef2a3aeef2c5ba);
 pub const IS_ITEM_STOCK_MAX_IF_GET: &Name = &n!(0xaf20a32f0dc46bcb);
 pub const IS_ITEM_WARP: &Name = &n!(0xea0d91333f0be234);
 pub const IS_LIGHT_MAX: &Name = &n!(0xcf4ad40cd05d3a57);
@@ -1068,6 +1069,8 @@ pub const VERTICAL_SLASH: &Name = &n!(0xfd7aa541f44537dc);
 pub const VOLVAGIA: &Name = &n!(0x117b8d4725d1c076);
 /// The material preset a hookshot's tip sticks in.
 pub const WAIT: &Name = &n!(0x890ea6022d96ab80);
+pub const WAIT_01: &Name = &n!(0xbcc17e5484372d42);
+pub const WAIT_01_00: &Name = &n!(0x9460472139532e7f);
 pub const WALL_STICK_HOOKSHOT: &Name = &n!(0x1366be4a73a351e1);
 pub const WARP_FROM_DEKU_TREE: &Name = &n!(0xabd536e0763ce9bc);
 pub const WARP_FROM_DEKU_TREE_2: &Name = &n!(0x05690344c6eb7031);

@@ -71,6 +71,20 @@ impl Record {
         })
     }
 
+    /// Has each name that was `key` name the one at `named` instead.
+    pub(super) fn rename(&mut self, file: &[u8], key: &str, named: u32) -> Result<()> {
+        let mut renamed = false;
+        for value in &mut self.words {
+            if *value >> 24 == 1 && name_at(file, (*value & 0xff_ffff) as usize)? == key.as_bytes()
+            {
+                *value = (1 << 24) | named;
+                renamed = true;
+            }
+        }
+        ensure!(renamed, "{key}'s params never name it");
+        Ok(())
+    }
+
     /// How many bytes it takes.
     pub(super) fn size(&self) -> usize {
         8 + 4 * self.words.len()
@@ -95,6 +109,26 @@ pub fn asset_names(file: &[u8], param: u32) -> Result<Vec<(u32, &str)>> {
         }
     }
     Ok(names)
+}
+
+/// Whether `user`'s call `key`, or a call under it, plays an asset not
+/// named `blank`. A user without the call plays nothing.
+pub fn plays(file: &[u8], user_name: &str, key: &str, blank: &str) -> Result<bool> {
+    let u = user(file, user_name)?;
+    let Some(root) = find(file, &u, key)? else {
+        return Ok(false);
+    };
+    for i in tree(file, &u, root)? {
+        let call = u.calls + i * CALL;
+        if is_container(file, call)? {
+            continue;
+        }
+        let names = asset_names(file, Reader(file).u32(call + PARAM)?)?;
+        if names.iter().all(|(_, name)| *name != blank) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The direct values, as raw words: what an asset param's field indexes,

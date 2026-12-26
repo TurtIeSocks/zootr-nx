@@ -466,12 +466,11 @@ macro_rules! effect {
     };
 }
 
-/// The effects the game loads at boot. Its index (`EffectFileInfo`)
-/// lists every bundle it loads by name besides; a bundle it doesn't list
-/// (the Purple and Gold Rupees' own) is a stale copy of esets in here.
+/// The effects the game loads at boot. Its index
+/// ([`EFFECT_INDEX`](crate::paths::EFFECT_INDEX)) lists every bundle it
+/// loads by name besides; a bundle it doesn't list (the Purple and Gold
+/// Rupees' own) is a stale copy of esets in here.
 pub const STATIC_FX: &str = effect!("static");
-/// The index of the bundles the game loads.
-pub const EFFECT_INDEX: &str = "Effect/EffectFileInfo.Product.110.Nin_Ounce_NVN2.byml.zs";
 
 // Navi: her model, its two body materials, and her cutscene double's
 // effects.

@@ -1,12 +1,12 @@
-//! XLink2 files (`.bslnk` sounds, `.belnk` effects), version 0x22 with
-//! 64-bit offsets. Each user (an actor's sound or effect set) holds calls
-//! the game plays by name: an asset, or a container whose children are
-//! calls too. [`copy_call`] gives one user a call another has,
+//! XLink2 files (`.bslnk` sounds, version 0x22, and `.belnk` effects,
+//! 0x24) with 64-bit offsets. Each user (an actor's sound or effect set)
+//! holds calls the game plays by name: an asset, or a container whose
+//! children are calls too. [`copy_call`] gives one user a call another has,
 //! [`add_asset`] a copy of one that plays a stream of its own,
 //! [`add_case`] a case another's switch has, [`nest`] puts a call of
 //! one user inside a tree another has, and [`copy_property`] gives one
 //! user the calls another plays when a property changes. [`tint_calls`]
-//! gives a call a color.
+//! gives a call a color, and [`recast_calls`] another call's asset too.
 //!
 //! Every offset a call or container holds is relative to a table the whole
 //! file shares (asset params, conditions, property names), or to the
@@ -26,13 +26,13 @@ mod user;
 pub use asset::add_asset;
 pub use read::{
     Call, asset_names, asset_params, call_children, call_names, calls, child_names, direct_values,
-    tree_names, trigger_names,
+    plays, tree_names, trigger_names,
 };
-pub use tint::{Tint, tint_calls, tint_of};
+pub use tint::{Tint, recast_calls, tint_calls, tint_of};
 use user::*;
 
 const VERSION: u32 = 0x22;
-/// The version of the game's effect table, the other one read.
+/// The version of the game's effect table.
 const EFFECTS_VERSION: u32 = 0x24;
 const DATA_SIZE: usize = 0x04;
 const VERSION_AT: usize = 0x08;
@@ -130,11 +130,11 @@ pub fn copy_call(file: &[u8], from: &str, key: &str, to: &str, name: &str) -> Re
     graft(file, &a, root, &b, place)
 }
 
-/// `file` with `case`, a case of a switch of user `from`, added as the
-/// last case of `to`'s switch of the same name, playing the tree of
+/// `file` with `case`, a case of a switch or a blend of user `from`, added
+/// as the last case of `to`'s of the same name, playing the tree of
 /// `from`'s call `body`. The new case takes `case`'s name and condition,
 /// so `body` may be a call under it, picked out of a switch `to` can't
-/// read. Both switches must read the same property, and every switch in
+/// read. Both must read the same property or none, and every switch in
 /// the tree one `to` has: `to` must not already have `case`.
 pub fn add_case(file: &[u8], from: &str, case: &str, body: &str, to: &str) -> Result<Vec<u8>> {
     let r = Reader(file);
@@ -145,11 +145,15 @@ pub fn add_case(file: &[u8], from: &str, case: &str, body: &str, to: &str) -> Re
     let parent = usize::try_from(r.i32(a.calls + at * CALL + PARENT)?)
         .with_context(|| format!("{case} is no switch's case"))?;
     let switch = a.name(file, parent)?;
-    let theirs = switch_param(file, &a, parent)?;
+    let theirs = cases_param(file, &a, parent)?;
     let own = find(file, &b, switch)?.with_context(|| format!("{to} has no {switch}"))?;
-    let mine = switch_param(file, &b, own)?;
+    let mine = cases_param(file, &b, own)?;
+    let property = |at| -> Result<_> {
+        let reads = by_property(file, at)?;
+        reads.then(|| r.bytes(at + PROPERTY, 0x10)).transpose()
+    };
     ensure!(
-        r.bytes(theirs + PROPERTY, 0x10)? == r.bytes(mine + PROPERTY, 0x10)?,
+        r.u8(theirs)? == r.u8(mine)? && property(theirs)? == property(mine)?,
         "{from}'s and {to}'s {switch} read different properties"
     );
     readable(file, &a, &b, &tree(file, &a, root)?, body, to)?;
@@ -214,13 +218,29 @@ pub fn nest(file: &[u8], from: &str, key: &str, case: &str, to: &str) -> Result<
 /// one, so the game keeps its value for `to` too. `to` must have every
 /// call they play and no triggers on the property yet.
 pub fn copy_property(file: &[u8], from: &str, plays: &str, to: &str) -> Result<Vec<u8>> {
-    writable(file)?;
+    known(file)?;
     let (a, b) = (user(file, from)?, user(file, to)?);
     let theirs = properties(file, &a)?;
     let k = property_playing(file, &a, &theirs, plays)?
         .with_context(|| format!("no property of {from}'s plays {plays}"))?;
     let copy = property_copy(file, &a, &b, &theirs, k, [from, to])?;
     splice_property(file, &b, copy)
+}
+
+/// `file` with user `from`'s local property `name` among user `to`'s, so
+/// the game keeps its value for `to` and a switch copied there can read
+/// it. As it was when `to` has it.
+pub fn add_local(file: &[u8], from: &str, name: &str, to: &str) -> Result<Vec<u8>> {
+    known(file)?;
+    let (a, b) = (user(file, from)?, user(file, to)?);
+    let local = local_copy(file, &a, &b, name.as_bytes())
+        .with_context(|| format!("{name} isn't among {from}'s locals"))?;
+    let mut out = file.to_vec();
+    if let Some(local) = local {
+        put_local(file, &b, local, &mut out)?;
+        moved_past(file, &b, &mut out)?;
+    }
+    Ok(out)
 }
 
 /// The last of `user`'s properties `props` to play `plays`.
@@ -314,24 +334,44 @@ fn property_copy<'a>(
         props.push(entry(p.at, p.first + by, p.last + by)?);
     }
     props.insert(place, entry(prop.at, first, first + added - 1)?);
-    let locals = local_names(file, b)?;
-    let local = match locals.contains(&prop.name) {
-        true => None,
-        false => {
-            let theirs = local_names(file, a)?;
-            let k = (theirs.iter().position(|l| *l == prop.name))
-                .with_context(|| format!("{name} isn't among {from}'s locals"))?;
-            let entry = r.bytes(a.base + USER_HEADER + LOCAL * k, LOCAL)?;
-            let at = locals.partition_point(|l| *l < prop.name);
-            Some((b.base + USER_HEADER + LOCAL * at, entry))
-        }
-    };
+    let local = local_copy(file, a, b, prop.name)
+        .with_context(|| format!("{name} isn't among {from}'s locals"))?;
     Ok(PropertyCopy {
         triggers,
         first,
         props: props.concat(),
         local,
     })
+}
+
+/// The entry of user `a`'s local property `name`, and where in the file it
+/// goes among user `b`'s, or none when `b` has it.
+fn local_copy<'a>(
+    file: &'a [u8],
+    a: &User,
+    b: &User,
+    name: &[u8],
+) -> Result<Option<(usize, &'a [u8])>> {
+    let mine = local_names(file, b)?;
+    if mine.contains(&name) {
+        return Ok(None);
+    }
+    let k = (local_names(file, a)?.iter().position(|l| *l == name)).context("no such local")?;
+    let entry = Reader(file).bytes(a.base + USER_HEADER + LOCAL * k, LOCAL)?;
+    let at = mine.partition_point(|l| *l < name);
+    Ok(Some((b.base + USER_HEADER + LOCAL * at, entry)))
+}
+
+/// Puts the local property `entry` at `at` in `out`, `file` changed only
+/// past there, and counts it in user `b`'s header.
+fn put_local(file: &[u8], b: &User, (at, entry): (usize, &[u8]), out: &mut Vec<u8>) -> Result<()> {
+    let r = Reader(file);
+    out.splice(at..at, entry.iter().copied());
+    let locals = r.u16(b.base + LOCALS)? + 1;
+    put(out, b.base + LOCALS, &locals.to_le_bytes());
+    let triggers = r.u64(b.base + TRIGGERS)? + LOCAL as u64;
+    put(out, b.base + TRIGGERS, &triggers.to_le_bytes());
+    Ok(())
 }
 
 /// `file` with `copy` put into user `b`, and `b`'s counts and every offset
@@ -350,12 +390,8 @@ fn splice_property(file: &[u8], b: &User, copy: PropertyCopy) -> Result<Vec<u8>>
         props_at..props_at + TRIGGER_TABLES[PROPERTIES] * props,
         copy.props,
     );
-    if let Some((at, entry)) = copy.local {
-        out.splice(at..at, entry.iter().copied());
-        let locals = r.u16(b.base + LOCALS)? + 1;
-        put(&mut out, b.base + LOCALS, &locals.to_le_bytes());
-        let triggers = r.u64(b.base + TRIGGERS)? + LOCAL as u64;
-        put(&mut out, b.base + TRIGGERS, &triggers.to_le_bytes());
+    if let Some(local) = copy.local {
+        put_local(file, b, local, &mut out)?;
     }
     for (t, more) in [(PROPERTIES, 1), (PROPERTY_TRIGGERS, added)] {
         let count = r.u32(b.base + TRIGGER_COUNTS + 4 * t)? + more as u32;
@@ -464,7 +500,7 @@ fn rebuilt(
     tree: &Copied,
     insert_at: usize,
 ) -> Result<Vec<u8>> {
-    writable(file)?;
+    known(file)?;
     // Every shipped user numbers its assets in call order: kept so.
     let mut assets = 0u32;
     for call in calls.as_chunks_mut::<CALL>().0 {
@@ -491,29 +527,15 @@ fn rebuilt(
     Ok(out)
 }
 
-/// `file`'s version, unless it isn't an XLink2 file.
-fn version(file: &[u8]) -> Result<u32> {
+/// Fails unless `file` is of a version the game has. Its users are laid
+/// out the same in both.
+fn known(file: &[u8]) -> Result<()> {
     let r = Reader(file);
     ensure!(r.bytes(0, 4)? == b"XLNK", "not an XLink2 file");
-    r.u32(VERSION_AT)
-}
-
-/// Fails unless `file` is of a version the game has.
-fn known(file: &[u8]) -> Result<()> {
-    let version = version(file)?;
+    let version = r.u32(VERSION_AT)?;
     ensure!(
         [VERSION, EFFECTS_VERSION].contains(&version),
         "XLink2 version {version:#x} isn't read"
-    );
-    Ok(())
-}
-
-/// Fails unless `file` is of the version whose calls and triggers move.
-fn writable(file: &[u8]) -> Result<()> {
-    let version = version(file)?;
-    ensure!(
-        version == VERSION,
-        "XLink2 version {version:#x}, not {VERSION:#x}"
     );
     Ok(())
 }
@@ -740,7 +762,7 @@ mod tests {
         let mut file = vec![0; 0x100];
         assert_eq!(refused(&file), "not an XLink2 file");
         file[..4].copy_from_slice(b"XLNK");
-        assert_eq!(refused(&file), "XLink2 version 0x0, not 0x22");
+        assert_eq!(refused(&file), "XLink2 version 0x0 isn't read");
     }
 
     #[test]

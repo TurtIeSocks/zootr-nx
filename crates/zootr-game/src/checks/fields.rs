@@ -45,8 +45,8 @@ pub fn parse_field(arg: &str) -> Result<FieldEdit<'_>> {
 /// Set each of `fields` on the actor it names, making any map on its path,
 /// or a missing [`SCALE`] as none, `[1, 1, 1]`.
 /// A number in an array goes by its index (`Translate.1` is the height).
-/// A value keeps the kind of the one it replaces, and is text where there
-/// was none.
+/// A value keeps the kind of the one it replaces. Where there was none it's
+/// a Bool when it reads as one, and text otherwise.
 /// `HASH.PATH+=AMOUNT` raises a number already there instead. Returns the
 /// hashes changed in this document.
 pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
@@ -96,7 +96,10 @@ pub fn set_fields(root: &mut Byml, fields: &[String]) -> Result<Vec<u64>> {
                     let value = match map.get(*last) {
                         Some(old) => like(old, value)
                             .with_context(|| format!("{hash}.{}: {value}", path.join(".")))?,
-                        None => Byml::String((*value).into()),
+                        None => match value.parse() {
+                            Ok(yes) => Byml::Bool(yes),
+                            Err(_) => Byml::String((*value).into()),
+                        },
                     };
                     map.insert((*last).into(), value);
                 }
@@ -193,6 +196,14 @@ mod tests {
         assert_eq!(
             vec3(&actors_mut(&mut root).unwrap()[0], TRANSLATE),
             Some([-4.5, 2.25, 3.0])
+        );
+        // A new true or false is a Bool.
+        let river = format!("1.{DYNAMIC}.{}=true", field::IS_IN_ZORA_RIVER);
+        assert_eq!(set_fields(&mut root, &[river]).unwrap(), [1]);
+        let actor = actors_mut(&mut root).unwrap()[0].as_map().unwrap().clone();
+        assert_eq!(
+            actor[DYNAMIC].as_map().unwrap()[field::IS_IN_ZORA_RIVER.get()],
+            Byml::Bool(true)
         );
         // A missing scale starts as none, [1, 1, 1].
         let shrink = ["1.Scale.1=0.5".to_owned()];

@@ -145,6 +145,7 @@ pub fn write(
             name: &stand_in(k),
             template: ActorPack::load(romfs, PIECE)?,
             item: items.pack(romfs, shown)?,
+            glint: None,
             price: None,
             // The spots it's set down on rise, not its body ([`rises`]).
             stand: standins::Stand::Body,
