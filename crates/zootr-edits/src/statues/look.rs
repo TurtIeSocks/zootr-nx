@@ -25,6 +25,12 @@ const IDLE: [&Name; 2] = [field::ACT_NORMAL_WAIT, field::WAIT];
 /// 2026-12-26).
 const AFLOAT: &ActorName = actor::NPC_ZORA_RUTO_ADULT_001;
 
+/// The sampler of the map that says how thin a skin is.
+const THICKNESS: &str = "_th0";
+
+/// The sampler of the map that glows by itself: a Zora's skin, a jewel.
+const GLOW: &str = "_ec0";
+
 /// The statue of `person`.
 pub(super) fn statue(person: &str) -> String {
     format!("{person}_RandoStatue")
@@ -277,21 +283,30 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
         if out.iter().any(|p| p.material == m.name) {
             continue;
         }
-        let color = |(sampler, texture): &(&String, &String)| {
+        let over = |(sampler, texture): (&String, &String)| {
             let n = sampler.strip_prefix("_a").map(str::parse::<u8>);
             // Skin also reads the red light takes on through it.
             let skin = texture.ends_with("_Slt");
-            !m.see_through && (skin || matches!(n, Some(Ok(_))))
-        };
-        let over = |(sampler, _): (&String, &String)| {
-            let stone = texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB;
-            (sampler.clone(), stone.get().to_owned())
+            let stone = match sampler == GLOW {
+                true => texture::LAND_DREAM_ENEMY_BLACK_FADE_A_01_BLACK_FADE_ALB,
+                false if skin || matches!(n, Some(Ok(_))) => {
+                    texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB
+                }
+                false => return None,
+            };
+            (!m.see_through).then(|| (sampler.clone(), stone.get().to_owned()))
         };
         let samplers = m.samplers.iter().zip(&m.textures);
-        let textures: Vec<_> = samplers.filter(color).map(over).collect();
-        // The first four are the material's own colors.
-        let params: Vec<_> = (m.params.iter().take(4))
-            .map(|&(hash, old)| (hash, old, gray(old)))
+        let textures: Vec<_> = samplers.filter_map(over).collect();
+        // The first four are the material's own colors. With a thickness map
+        // the first is the light that shines through (red in a person, blue
+        // in a Zora), and grayed it left a Zora looking like glass.
+        let thin = m.samplers.iter().any(|s| s == THICKNESS);
+        let params: Vec<_> = (m.params.iter().take(4).enumerate())
+            .map(|(i, &(hash, old))| match thin && i == 0 {
+                true => (hash, old, [0.0, 0.0, 0.0, old[3]]),
+                false => (hash, old, gray(old)),
+            })
             .filter(|(_, old, new)| old != new)
             .map(|(hash, _, new)| (hash, new))
             .collect();
@@ -315,4 +330,36 @@ fn gray([r, g, b, a]: [f32; 4]) -> [f32; 4] {
 fn text(s: impl Into<String>) -> Byml {
     let s: String = s.into();
     Byml::String(s.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Neither the light through a Zora's skin nor its own glow is left.
+    #[test]
+    fn stone_gives_no_light() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let zora = field::NPC_ZORA_ZN_001.get();
+        let model = romfs.read(&model_file(zora, zora)).unwrap();
+        let paints = stone(&model).unwrap();
+        for m in materials(&model).unwrap() {
+            let paint = paints.iter().find(|p| p.material == m.name);
+            if m.samplers.iter().any(|s| s == GLOW) {
+                let glow = paint.unwrap().textures.iter().find(|t| t.0 == GLOW);
+                assert!(glow.unwrap().1.contains("BlackFade"), "{}", m.name);
+            }
+            if m.samplers.iter().any(|s| s == THICKNESS) {
+                let paint = paint.unwrap();
+                let (hash, [.., a]) = m.params[0];
+                assert!(
+                    paint.params.contains(&(hash, [0.0, 0.0, 0.0, a])),
+                    "{}",
+                    m.name
+                );
+            }
+        }
+    }
 }
