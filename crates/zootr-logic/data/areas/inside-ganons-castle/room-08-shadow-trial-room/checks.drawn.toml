@@ -12,6 +12,7 @@ evidence = [
     "guides (raw/zeldadungeon/ganons-castle.md:44): Link jumps across the platforms the torch has raised",
     "guides (raw/zeldacentral/ganons-castle.md:131-135): an arrow lit at the brazier lights the far torch, square stone steps rise, and Link hops across them",
     "game data: 13 stone tiles (Glass Truth A 05) stand between the door's side and the island, about 2.6 m apart",
+    "playtest 2026-12-25, a slot: about a dozen plain arrows shot at the far torch through the lit one by the door never lit it, the aim by guess. One Fire Arrow, which the start did not give, lit it and stone steps rose from the pit, seen from the door's ledge. About ten more Fire Arrows from this island left it dark, so no way over the steps was tried, on foot or in the Hover Boots",
 ]
 guess = true
 
@@ -28,6 +29,7 @@ evidence = [
     "guides (raw/zeldadungeon/ganons-castle.md:44): Link jumps across the platforms the torch has raised",
     "guides (raw/zeldacentral/ganons-castle.md:131-135): an arrow lit at the brazier lights the far torch, square stone steps rise, and Link hops across them",
     "game data: 13 stone tiles (Glass Truth A 05) stand between the door's side and the island, about 2.6 m apart",
+    "playtest 2026-12-25, a slot: about a dozen plain arrows shot at the far torch through the lit one by the door never lit it, the aim by guess. One Fire Arrow, which the start did not give, lit it and stone steps rose from the pit, seen from the door's ledge. About ten more Fire Arrows from this island left it dark, so no way over the steps was tried, on foot or in the Hover Boots",
 ]
 guess = true
 
@@ -42,6 +44,7 @@ evidence = [
     "guides (raw/zeldadungeon/ganons-castle.md:44): Link jumps across the platforms the torch has raised",
     "guides (raw/zeldacentral/ganons-castle.md:131-135): an arrow lit at the brazier lights the far torch, square stone steps rise, and Link hops across them",
     "game data: 13 stone tiles (Glass Truth A 05) stand between the door's side and the island, about 2.6 m apart",
+    "playtest 2026-12-25, a slot: about a dozen plain arrows shot at the far torch through the lit one by the door never lit it, the aim by guess. One Fire Arrow, which the start did not give, lit it and stone steps rose from the pit, seen from the door's ledge. About ten more Fire Arrows from this island left it dark, so no way over the steps was tried, on foot or in the Hover Boots",
 ]
 guess = true
 
@@ -56,6 +59,7 @@ evidence = [
     "guides (raw/zeldadungeon/ganons-castle.md:44): Link jumps across the platforms the torch has raised",
     "guides (raw/zeldacentral/ganons-castle.md:131-135): an arrow lit at the brazier lights the far torch, square stone steps rise, and Link hops across them",
     "game data: 13 stone tiles (Glass Truth A 05) stand between the door's side and the island, about 2.6 m apart",
+    "playtest 2026-12-25, a slot: about a dozen plain arrows shot at the far torch through the lit one by the door never lit it, the aim by guess. One Fire Arrow, which the start did not give, lit it and stone steps rose from the pit, seen from the door's ledge. About ten more Fire Arrows from this island left it dark, so no way over the steps was tried, on foot or in the Hover Boots",
 ]
 guess = true
 
@@ -77,5 +81,6 @@ evidence = [
     "guides (raw/zeldadungeon/ganons-castle.md:44): Link jumps across the platforms the torch has raised",
     "guides (raw/zeldacentral/ganons-castle.md:131-135): an arrow lit at the brazier lights the far torch, square stone steps rise, and Link hops across them",
     "game data: 13 stone tiles (Glass Truth A 05) stand between the door's side and the island, about 2.6 m apart",
+    "playtest 2026-12-25, a slot: about a dozen plain arrows shot at the far torch through the lit one by the door never lit it, the aim by guess. One Fire Arrow, which the start did not give, lit it and stone steps rose from the pit, seen from the door's ledge. They were gone before Link walked them, so neither a walk nor the Hover Boots over them was tried",
 ]
 guess = true

@@ -58,6 +58,8 @@ evidence = [
     "playtest 2026-11-30 (Ganon round 1): once Link is in, the shutter behind him and the far door both shut",
     "game data: Lift Rock C 01 7808482170470849591 at -31.3, 99.7, -20.9 (room 1 by its index), 1.3 m before the trial's Switch Shutter A 02 16279602921470609179 (-32.6, 99.7, -21.0); probe tools reads Lift Rock C 01 as gold-gauntlets from its pack, not a guess",
     "both references enter the Light Trial only with the Golden Gauntlets (Archipelago: Lobby to Light Trial on can_use(Golden Gauntlets); Ship: the Light Trial chests room entrance)",
+    "playtest 2026-12-25, a slot: seen through the Lens, the Skulltula hung 4.2 m up and came down to about 1.4 m once Link stood within about 2.5 m. The Master Sword alone killed it, with jump slashes at its back. In a second fight the sword killed it and all three Keese",
+    "playtest 2026-12-25, a slot: with the Lens off, the Master Sword alone beat the Skulltula and all three Keese, and #ce91ac58 read true. Nothing showed on screen to aim by, no shadow and no lock, and Link was aimed by positions a player can't see. So it can be done blind, but that is No Lens of Truth's ground and the Lens stays asked",
 ]
 guess = true
 

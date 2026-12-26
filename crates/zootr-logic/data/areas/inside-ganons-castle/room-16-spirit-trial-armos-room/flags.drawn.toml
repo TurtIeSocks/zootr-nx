@@ -5,8 +5,8 @@
 [[flag]]
 hash = 0xcf4f16d6
 name = "Inside Ganon Castle Dungeon Room16 Silver Rupee"
-needs = "hookshot and kill-amos and (explosives or hammer or mirror-shield) and jump"
-why = "one of the five silver rupees floats high, under a Hookshot target, an Armos wakes in the corner by another, a third lies at the foot of the centre Beamos, and the three in the corners lie past spike traps, jumped over"
+needs = "hookshot and kill-amos and (explosives or hammer or mirror-shield)"
+why = "one of the five silver rupees floats high, under a Hookshot target, an Armos wakes in the corner by another, and a third lies at the foot of the centre Beamos. The three in the corners lie by spike traps, passed on foot"
 evidence = [
     "playtest 2026-12-08, the maintainer: the Hookshot clears the Armos in the Spirit Trial's Armos room",
     "game data: Rupee Token Silver 14789842768175616537 at -22.3, 106.9, 18.7, 3.0 m over the 103.9 floor, under Hook Shot Target A 12 15807087930812391182 (-22.3, 109.1, 18.8)",
@@ -15,32 +15,34 @@ evidence = [
     "guides: the corner statue is an Armos, broken with the Hammer or a bomb (raw/ign/ganons-castle.md:59; raw/zeldadungeon/ganons-castle.md:106; raw/polygon/ganons-castle.md:101; raw/ootguide/ganons-castle.md:70); the Hookshot hurts it too, so it asks nothing past the Hookshot",
     "the Beamos leg is the guess, and the only one: the flag counts all five rupees, so it asks what the Beamos's rupee asks (checks.toml, Silver Rupee 3), on the guides and one unclear play of 2026-12-20",
     "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+    "playtest 2026-12-25, a slot: with no Roc's Feather, Link took the three corner rupees on foot, no jump, for half a heart. The Hookshot hit the Armos twice in about five shots and only shoved it, so a tool removed it",
 ]
 guess = true
 
 [[rupee]]
 rupee = 1147072597743544245
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "kill-amos and jump"
-why = "the rupee lies in the corner beside the room's one live Armos, which keeps Link off it until it is broken, and past a spike trap, jumped over"
+needs = "kill-amos"
+why = "the rupee lies in the corner beside the room's one live Armos, which keeps Link off it until it is broken. The spike trap there is passed on foot"
 evidence = [
     "game data: probe silver pairs this check (Silver Rupee 5) with Rupee Token Silver 1147072597743544245 at -21.3, 104.5, 28.6, 2.4 m from Enemy Amos 7214668742136349898 (-22.0, 103.9, 26.3), with a Move Spike at -21.3, 103.9, 28.5",
     "guides: the corner statue is an Armos, broken with the Hammer or a bomb before its rupee is taken (raw/ign/ganons-castle.md:59, raw/zeldadungeon/ganons-castle.md:106, raw/ootguide/ganons-castle.md:70)",
     "playtest 2026-12-20, a slot, an adult with the Master Sword alone: three tries each stopped 1.4 to 1.8 m short of the rupee, the Armos shoving Link into the walls for half a heart, and a sword slash at it showed no hit. The spike trap's collision also stood in the last 1.5 m, so the play doesn't tell the Armos from the trap",
     "the room's flag (flags.toml) already asks kill-amos for this Armos, on the maintainer's play of 2026-12-08",
     "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+    "playtest 2026-12-25, a slot: with no Roc's Feather, Link walked 5.6 m over the floor to this rupee and took it, no jump and no heart lost, the Armos beside it gone. The Hookshot hit the Armos twice in about five shots and only shoved it, so a tool removed it: the play doesn't show the Hookshot beating it",
 ]
 guess = true
 
 [[rupee]]
 rupee = 4589048204522226052
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "jump"
-why = "in a corner past a spike trap, jumped over"
+needs = "always"
+why = "in a corner by a spike trap, taken on foot: a hit costs half a heart"
 evidence = [
     "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+    "playtest 2026-12-25, a slot: with no Roc's Feather, Link walked across the room to the rupee at -29.6, 104.6, 20.3 and took it on foot, no jump. A spike trap cost him half a heart on the way",
 ]
-guess = true
 
 [[rupee]]
 rupee = 14789842768175616537
@@ -66,9 +68,10 @@ guess = true
 [[rupee]]
 rupee = 17436329256518407226
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "jump"
-why = "in a corner past a spike trap, jumped over"
+needs = "always"
+why = "in a corner by a spike trap, taken on foot: a hit costs half a heart"
 evidence = [
     "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+    "playtest 2026-12-25, a slot: with no Roc's Feather, Link walked to within 1.8 m of the rupee at -23.9, 104.5, 10.5 from -18.0, 103.9, 9.0 and took it on foot, no jump and no heart lost. One try started from a warp 1.4 m from it on the same floor, and which try took it was not seen",
 ]
 guess = true
