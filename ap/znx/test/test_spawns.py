@@ -85,6 +85,28 @@ class TestADeadEndStartRollsAgain(ZnxTestBase):
         self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
 
 
+class TestAStartNoDoorLayoutBeatsRollsAgain(ZnxTestBase):
+    """A child who starts in the desert leaves by the Spirit Temple's door
+    alone. While it might lead to every dungeon he gets out, and he never
+    does once it leads to one."""
+
+    options = {"shuffle_spawns": True, "shuffle_dungeon_entrances": "on_ganon", "door_of_time": "closed"}
+
+    def world_setup(self, *args, **kwargs) -> None:
+        desert = next(s for s in TABLE["starts"] if s["age"] == "child" and s["area"] == "desert-colossus")
+        real, rolls = spawns.roll, iter([{"child": desert, "adult": spawns.vanilla(TABLE)["adult"]}])
+
+        def roll(table, random):
+            return next(rolls, None) or real(table, random)
+
+        with patch.object(spawns, "roll", roll):
+            super().world_setup(*args, **kwargs)
+
+    def test_the_seed_is_beaten_from_the_new_starts(self) -> None:
+        self.assertNotEqual(self.world.starts["child"]["area"], "desert-colossus")
+        self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
+
+
 class TestRoomy(ZnxTestBase):
     run_default_tests = False
 

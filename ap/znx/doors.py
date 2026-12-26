@@ -148,15 +148,26 @@ class Doors:
         # one way round could block each other on every roll.
         stuck: list[str] = []
         for _ in range(TRIES):
-            self.might, self.led = {t: set(ds) for t, ds in start.items()}, set()
+            self.reopen(start)
             rest = sorted((d for d in self.layout.moved if d not in stuck), key=lambda _: random.random())
-            door = self.place(stuck + rest)
+            order = stuck + rest
+            door = self.place(order)
             if door is None and self.world.settled():
                 return self.close()
+            if door == order[0]:
+                # It found no target with every other door open, so no
+                # layout beats the seed from these starts.
+                self.reopen(start)
+                if not self.world.other_starts():
+                    raise RollError(f"no door layout beats the seed: {door} has no target")
             # A layout turned down with no door stuck drops the order, which
             # might lead to its like on every roll.
             stuck = [door, *(d for d in stuck if d != door)] if door else []
         raise RollError(f"no door layout beat the seed in {TRIES} rolls")
+
+    def reopen(self, might: dict[str, set[str]]) -> None:
+        """Every door might lead where `might` says, and none is placed."""
+        self.might, self.led = {t: set(ds) for t, ds in might.items()}, set()
 
     def place(self, sources: list[str]) -> str | None:
         """Places `sources` in turn, but for a way back placed with its

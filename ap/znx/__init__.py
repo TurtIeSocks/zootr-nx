@@ -505,17 +505,31 @@ class ZnxWorld(World):
     def beatable_starts(self) -> None:
         """Starts logic can't beat the seed from, as a child's at the
         Colossus with the songs vanilla, roll again, as the app's do, and
-        so do starts too short of checks for AP's fill. Only a start at a
-        place the world has will do."""
-        table, places = WORLD["spawns"], {r.name for r in self.get_regions()}
+        so do starts too short of checks for AP's fill."""
         for _ in range(spawns.TRIES):
             if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.settled()):
                 return
-            starts = spawns.roll(table, self.random)
-            if all(s["place"] in places for s in starts.values()):
-                self.starts = starts
-                spawns.lead(self, spawns.exits(table, starts, WORLD["opening"], age(self.setting_values)))
+            self.roll_starts()
         raise OptionError(f"no starts beat the seed in {spawns.TRIES} rolls")
+
+    def roll_starts(self) -> None:
+        """Rolls the starts again, and keeps them where the world has both
+        their places."""
+        table, places = WORLD["spawns"], {r.name for r in self.get_regions()}
+        starts = spawns.roll(table, self.random)
+        if all(s["place"] in places for s in starts.values()):
+            self.starts = starts
+            spawns.lead(self, spawns.exits(table, starts, WORLD["opening"], age(self.setting_values)))
+
+    def other_starts(self) -> bool:
+        """New starts for ones no door layout beats the seed from, as a
+        child's in the desert with the Spirit Temple's door his only way
+        out. False when the starts aren't shuffled."""
+        if not self.setting_values.get(spawns.SHUFFLE):
+            return False
+        self.roll_starts()
+        self.beatable_starts()
+        return True
 
     def exclude_unprovable(self) -> None:
         """A check our logic doesn't reach with the whole pool in hand gets
