@@ -30,6 +30,8 @@ pub const OPTIONS: &[Setting] = &[
     Setting::ShuffleDungeonEntrances,
     Setting::ShuffleOverworldEntrances,
     Setting::ShuffleBossEntrances,
+    Setting::ShuffleInteriorEntrances,
+    Setting::ShuffleGrottoEntrances,
     Setting::MixedEntrancePools,
     Setting::DecoupledEntrances,
     Setting::ShuffleSpawns,
@@ -367,8 +369,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         Setting::BombchuDrops,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
-    (Setting::ShuffleInteriorEntrances, Later(INTERIORS)),
-    (Setting::ShuffleGrottoEntrances, Later(GROTTOS)),
     (
         Setting::StartInventory,
         Never("Archipelago sets what Link starts with from its own start inventory"),
@@ -384,10 +384,6 @@ const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// Boss keys on their dungeons' key rings: the world would read Small Keys,
 /// Boss Keys and each dungeon's roll together.
 const BOSS_KEYS_ON_RINGS: &str = "boss keys on key rings";
-/// Interior entrances: the Python world doesn't roll a room's doors yet.
-const INTERIORS: &str = "interior entrances";
-/// Grotto entrances: nor a grotto's hole.
-const GROTTOS: &str = "grotto entrances";
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
 /// says so.

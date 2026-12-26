@@ -271,7 +271,7 @@ mod tests {
         assert_eq!(all[start], field("FakeWater"), "the start's level");
         let world = Graph {
             places: all.clone(),
-            edges: b.room_edges().unwrap(),
+            edges: b.room_edges().unwrap().0,
             sources: b.room_flags().unwrap(),
             start,
             ..Default::default()

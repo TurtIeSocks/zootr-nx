@@ -33,8 +33,19 @@ class TestLayout(unittest.TestCase):
         self.assertEqual(set(moved), {d for d in DOORS if kind(d) in ("boss-into", "boss-out")})
         self.assertEqual(len(moved), 16)
 
+    def test_rooms_and_grottos_each_move_alone(self) -> None:
+        for word, count in (("interior", 58), ("grotto", 66)):
+            moved = Layout.of({doors.MADE[word]: True}).moved
+            self.assertEqual(set(moved), {d for d in DOORS if kind(d) in (f"{word}-into", f"{word}-out")})
+            self.assertEqual(len(moved), count)
+
+    def test_a_made_door_left_home_joins_no_pool(self) -> None:
+        tabled = Layout.of({doors.OVERWORLD: True, doors.MADE["grotto"]: True}).tabled()
+        self.assertEqual({kind(d).partition("-")[0] for d in tabled}, {"into", "out", "overworld", "boss", "grotto"})
+
     def test_a_door_keeps_to_its_kind_unless_mixed(self) -> None:
         every = {doors.DUNGEONS: "on-ganon", doors.OVERWORLD: True, doors.BOSSES: "on"}
+        every |= dict.fromkeys(doors.MADE.values(), True)
         split, mixed = Layout.of(every), Layout.of({**every, doors.MIXED: True})
         for door in split.moved:
             self.assertEqual({kind(t) for t in split.group(door)}, {kind(door)}, door)
@@ -115,7 +126,7 @@ class TestRolled(ZnxTestBase):
         self.assertTrue(all(self.leads()[door] == target for door, target in pins))
 
     def test_no_way_is_left_open_but_the_one_each_door_takes(self) -> None:
-        self.assertEqual(len(self.world.table.ways), len(DOORS))
+        self.assertEqual(len(self.world.table.ways), len(self.world.table.layout.tabled()))
 
     def test_the_whole_pool_beats_the_seed(self) -> None:
         state = self.multiworld.get_all_state()
@@ -145,11 +156,21 @@ class TestRolledBosses(TestRolled):
     options = {"shuffle_boss_entrances": "on"}
 
 
+class TestRolledInteriors(TestRolled):
+    options = {"shuffle_interior_entrances": True}
+
+
+class TestRolledGrottos(TestRolled):
+    options = {"shuffle_grotto_entrances": True}
+
+
 class TestRolledDecoupled(TestRolled):
     options = {
         "shuffle_dungeon_entrances": "on",
         "shuffle_overworld_entrances": True,
         "shuffle_boss_entrances": "on",
+        "shuffle_interior_entrances": True,
+        "shuffle_grotto_entrances": True,
         "decoupled_entrances": True,
     }
 
@@ -159,5 +180,7 @@ class TestRolledMixed(TestRolled):
         "shuffle_dungeon_entrances": "on_ganon",
         "shuffle_overworld_entrances": True,
         "shuffle_boss_entrances": "on",
+        "shuffle_interior_entrances": True,
+        "shuffle_grotto_entrances": True,
         "mixed_entrance_pools": True,
     }

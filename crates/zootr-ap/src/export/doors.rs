@@ -1,7 +1,7 @@
 //! The doors the world rolls itself: where each one is left from at each
 //! age, where Link lands when another door takes it as its target, and its
 //! own edges while nothing moves. Every shuffle's doors: each dungeon's,
-//! the overworld's and each boss's.
+//! the overworld's, each boss's, each room's and each grotto's.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,11 +12,12 @@ use super::Ctx;
 use super::rule::Rules;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::DungeonEntrances;
-use zootr_logic::entrances::{Kind, Role, Table, boss, pool, public};
+use zootr_logic::entrances::{Kind, Role, Table, boss, grottos, interiors, pool, public};
 use zootr_logic::logic::World;
 
 /// The doors any entrance option moves: each dungeon's door and its way
-/// out, Ganon's Castle's last, then the overworld's, then each boss's.
+/// out, Ganon's Castle's last, then the overworld's, then each boss's, each
+/// room's and each grotto's.
 pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
     let mut out = Vec::new();
     for &d in pool(DungeonEntrances::OnGanon) {
@@ -24,14 +25,26 @@ pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
     }
     out.extend(table.of_kind(Kind::Overworld));
     out.extend(boss::ways().filter_map(|way| table.boss(way)));
+    out.extend(interiors::ways().filter_map(|way| table.interior(way)));
+    out.extend(grottos::ways().filter_map(|way| table.grotto(way)));
     Ok(out)
 }
 
+/// The edges of `w` that `moved`'s doors make: each one's own, and the room
+/// links a made door left where it is keeps.
+pub(super) fn edges<'a>(w: &'a World, moved: &'a [usize]) -> impl Iterator<Item = usize> + 'a {
+    let doors = w.vias.iter().filter(|v| moved.contains(&v.door));
+    doors.map(|v| v.edge).chain(w.made.iter().map(|&(e, _)| e))
+}
+
 /// Each moved door by id: its pair, its kind (`into` a dungeon, `out` of
-/// one, `overworld`, or `boss-into` and `boss-out` for a boss's room), whether it's Ganon's Castle's, and by age the places it's left from
-/// (`leaves`, with the door's own rule) and lands in as a target (`lands`,
-/// with what that target adds), from `shuffled`, whose doors lead to any
-/// target. `vanilla` is its edges in `base`, where nothing moves.
+/// one, `overworld`, and the same pair behind `boss-`, `interior-` and
+/// `grotto-` for a boss's room, a room and a grotto), whether it's Ganon's
+/// Castle's, and by age the places it's left from (`leaves`, with the
+/// door's own rule) and lands in as a target (`lands`, with what that
+/// target adds), from `shuffled`, whose doors lead to any target. `vanilla`
+/// is its edges in `base`, where nothing moves: a room's or a grotto's are
+/// its room file's links.
 pub(super) fn doors(
     cx: &Ctx,
     rules: &mut Rules,
@@ -91,13 +104,13 @@ pub(super) fn doors(
         let pair = exit
             .pair
             .with_context(|| format!("{} has no way back", exit.id))?;
-        let vanilla = (base.vias.iter().filter(|v| v.door == door))
-            .map(|v| &base.edges[v.edge])
-            .filter_map(|e| {
-                let from = e.from?;
-                let (from_place, to) = (place(from)?, place(e.to)?);
-                Some(json!({ "from": from_place, "to": to, "rule": rules.rule(&e.need, cx.era(from)) }))
-            });
+        let own = (base.vias.iter().filter(|v| v.door == door)).map(|v| v.edge);
+        let links = (base.made.iter().filter(|(_, kind)| *kind == exit.kind)).map(|&(e, _)| e);
+        let vanilla = (own.chain(links)).map(|e| &base.edges[e]).filter_map(|e| {
+            let from = e.from?;
+            let (from_place, to) = (place(from)?, place(e.to)?);
+            Some(json!({ "from": from_place, "to": to, "rule": rules.rule(&e.need, cx.era(from)) }))
+        });
         out.insert(
             public(&exit.id),
             json!({
@@ -106,6 +119,10 @@ pub(super) fn doors(
                     Kind::Overworld => "overworld",
                     Kind::Boss(Role::Into(_)) => "boss-into",
                     Kind::Boss(Role::OutOf(_)) => "boss-out",
+                    Kind::Interior(Role::Into(_)) => "interior-into",
+                    Kind::Interior(Role::OutOf(_)) => "interior-out",
+                    Kind::Grotto(Role::Into(_)) => "grotto-into",
+                    Kind::Grotto(Role::OutOf(_)) => "grotto-out",
                     _ if fronts.contains(&door) => "into",
                     _ => "out",
                 },

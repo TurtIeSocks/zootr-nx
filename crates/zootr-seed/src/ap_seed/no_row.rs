@@ -9,8 +9,10 @@ use crate::settings::{FILLERS, Kind, PACKS, Setting, def};
 /// it rolls the doors in (the door table holds every door's ways either
 /// way), and whether it rolls the starts (the spawn table holds them all)
 /// and where the warp songs and owls land (the warp table does).
-const WORLD_ROLLS: [Setting; 6] = [
+const WORLD_ROLLS: [Setting; 8] = [
     Setting::ShuffleOverworldEntrances,
+    Setting::ShuffleInteriorEntrances,
+    Setting::ShuffleGrottoEntrances,
     Setting::MixedEntrancePools,
     Setting::DecoupledEntrances,
     Setting::ShuffleSpawns,

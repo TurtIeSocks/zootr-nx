@@ -284,6 +284,8 @@ pub(super) fn every_door() -> Settings {
         BossEntrances::On,
         &[
             Setting::ShuffleOverworldEntrances,
+            Setting::ShuffleInteriorEntrances,
+            Setting::ShuffleGrottoEntrances,
             Setting::MixedEntrancePools,
             Setting::ShuffleWarpSongs,
             Setting::ShuffleOwlDrops,
@@ -303,6 +305,10 @@ pub(super) fn door_cases() -> Vec<Settings> {
         Setting::MixedEntrancePools,
         Setting::DecoupledEntrances,
     );
+    let (rooms, grottos) = (
+        Setting::ShuffleInteriorEntrances,
+        Setting::ShuffleGrottoEntrances,
+    );
     let (spawns, songs, owls) = (
         Setting::ShuffleSpawns,
         Setting::ShuffleWarpSongs,
@@ -316,6 +322,12 @@ pub(super) fn door_cases() -> Vec<Settings> {
         doors_at(Off, bosses, &[]),
         doors_at(Off, bosses, &[decoupled]),
         doors_at(OnGanon, bosses, &[over, mixed, decoupled]),
+        doors_at(Off, home, &[rooms]),
+        doors_at(Off, home, &[rooms, decoupled]),
+        doors_at(Off, home, &[grottos]),
+        doors_at(Off, home, &[grottos, decoupled]),
+        doors_at(Off, home, &[over, rooms, grottos, mixed]),
+        doors_at(OnGanon, bosses, &[over, rooms, grottos, mixed, decoupled]),
         doors_at(Off, home, &[spawns]),
         doors_at(Off, home, &[songs]),
         doors_at(Off, home, &[owls]),
@@ -324,7 +336,7 @@ pub(super) fn door_cases() -> Vec<Settings> {
         doors_at(
             OnGanon,
             bosses,
-            &[over, mixed, decoupled, spawns, songs, owls],
+            &[over, rooms, grottos, mixed, decoupled, spawns, songs, owls],
         ),
     ]
 }
