@@ -123,7 +123,7 @@ vi.mock("@/bindings", async () => {
       checksDetails: () =>
         Promise.resolve({
           status: "ok",
-          data: { steps: [], ages: [] },
+          data: { steps: [], ages: [], room: null },
         }),
     },
     events: { devLogicChanged: { listen: async () => () => {} } },

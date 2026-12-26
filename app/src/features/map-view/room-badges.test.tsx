@@ -45,7 +45,10 @@ vi.mock("@/bindings", async () => {
           data: { unmapped: [], unvisited: [] },
         }),
       checksDetails: () =>
-        Promise.resolve({ status: "ok", data: { steps: [], ages: [] } }),
+        Promise.resolve({
+          status: "ok",
+          data: { steps: [], ages: [], room: null },
+        }),
       minimapDrawer: () => Promise.resolve({ status: "ok", data: null }),
     },
     events: { drawerCard: { listen: () => Promise.resolve(() => {}) } },
