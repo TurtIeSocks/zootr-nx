@@ -379,6 +379,7 @@ mod tests {
         scene::DODONGO_CAVE_0010,
         scene::FIRE_TEMPLE_0010,
         scene::FOREST_TEMPLE_0000,
+        scene::FOREST_TEMPLE_0010,
         scene::GANON_CASTLE_0000,
         scene::GERUDO_0000,
         scene::GERUDO_0025,
