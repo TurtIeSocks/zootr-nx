@@ -22,7 +22,7 @@ pub const SHAPE: &Name = field::DUNGEON_SMALL_KEY_MT_OBJ_DUNGEON_SMALL_KEY;
 
 /// Where the hoop runs through a key's bow, near its hole's top, in the
 /// key's own space: the bow is at +y, the key's face is z.
-const BOW: [f32; 3] = [0.0, 0.23, 0.0];
+pub(super) const BOW: [f32; 3] = [0.0, 0.23, 0.0];
 /// The hoop's radius, from its middle above the bows to them, and its
 /// tube's.
 const HOOP: f32 = 0.3;
@@ -30,7 +30,7 @@ const TUBE: f32 = 0.03;
 /// The angle between two keys around the hoop, and how far the hoop's axis
 /// leans from the key's face toward its width. The lean steps each key
 /// a little behind the one before, so neighbours don't run into each other.
-const SLOT: f32 = 12.0 * PI / 180.0;
+pub(super) const SLOT: f32 = 12.0 * PI / 180.0;
 const LEAN: f32 = 30.0 * PI / 180.0;
 
 /// The Triforces on each face of the hoop: how many, the angle between two
@@ -170,15 +170,33 @@ fn place(key: &[Lod], keys: usize) -> Vec<Lod> {
             out
         })
         .collect();
-    let (lo, hi) = key[0].bounds();
-    let (ring_lo, ring_hi) = ring[0].bounds();
-    let scale = (hi[1] - lo[1]) / (ring_hi[1] - ring_lo[1]);
-    let from: [f32; 3] = std::array::from_fn(|k| (ring_lo[k] + ring_hi[k]) / 2.0);
-    let to: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
-    for v in ring.iter_mut().flat_map(|l| &mut l.vertices) {
-        v.position = std::array::from_fn(|k| to[k] + scale * (v.position[k] - from[k]));
-    }
+    let fit = Fit::new(&ring[0], &key[0]);
+    ring.iter_mut().for_each(|lod| fit.apply(lod));
     ring
+}
+
+/// How a ring goes to be as tall as the key and centred where it is.
+pub(super) struct Fit {
+    scale: f32,
+    from: [f32; 3],
+    to: [f32; 3],
+}
+
+impl Fit {
+    pub(super) fn new(ring: &Lod, key: &Lod) -> Self {
+        let ((lo, hi), (ring_lo, ring_hi)) = (key.bounds(), ring.bounds());
+        Self {
+            scale: (hi[1] - lo[1]) / (ring_hi[1] - ring_lo[1]),
+            from: std::array::from_fn(|k| (ring_lo[k] + ring_hi[k]) / 2.0),
+            to: std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0),
+        }
+    }
+
+    pub(super) fn apply(&self, lod: &mut Lod) {
+        for v in &mut lod.vertices {
+            v.position = add(self.to, scale(sub(v.position, self.from), self.scale));
+        }
+    }
 }
 
 /// Each of `keys` keys' turn about the hoop: [`SLOT`] apart, centred on
@@ -190,7 +208,7 @@ fn angles(keys: usize) -> Vec<f32> {
 }
 
 /// `lod`'s vertices and triangles added to `out`'s.
-fn append(out: &mut Lod, lod: &Lod) {
+pub(super) fn append(out: &mut Lod, lod: &Lod) {
     let base = out.vertices.len() as u16;
     out.vertices.extend_from_slice(&lod.vertices);
     out.indices.extend(lod.indices.iter().map(|i| base + i));
@@ -198,7 +216,7 @@ fn append(out: &mut Lod, lod: &Lod) {
 
 /// The hoop: its middle, its axis, and two directions across it, `across`
 /// to the bows (down) and `along` the way they run.
-struct Hoop {
+pub(super) struct Hoop {
     middle: [f32; 3],
     axis: [f32; 3],
     across: [f32; 3],
@@ -206,7 +224,7 @@ struct Hoop {
 }
 
 impl Hoop {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let axis = [LEAN.sin(), 0.0, LEAN.cos()];
         let across = [0.0, -1.0, 0.0];
         Self {
@@ -218,7 +236,7 @@ impl Hoop {
     }
 
     /// `lod` turned `angle` about the hoop's axis, through its middle.
-    fn turned(&self, lod: &Lod, angle: f32) -> Lod {
+    pub(super) fn turned(&self, lod: &Lod, angle: f32) -> Lod {
         let turn = |p: [f32; 3]| rotate(p, self.axis, angle);
         let turn_packed = |packed: u32| {
             let [x, y, z, w] = unpack(packed);
@@ -241,7 +259,7 @@ impl Hoop {
 
     /// The hoop at level of detail `level`: a torus, coarser each level, as
     /// the key's levels are. Its UVs span [`IRON`]'s.
-    fn lod(&self, level: usize) -> Lod {
+    pub(super) fn lod(&self, level: usize) -> Lod {
         let (around, round) = (48 - 4 * level, 8 - level / 2);
         let mut lod = Lod::default();
         for i in 0..around {
@@ -352,9 +370,9 @@ fn prism(lod: &mut Lod, base: [[f32; 3]; 3], rise: [f32; 3], uv: [f32; 2]) {
 const KINDS: [&str; 5] = [ALBEDO, METAL, ROUGH, OCCLUSION, NORMAL];
 
 /// A ring's corner: every [`Finish`].
-pub(super) const CORNER: Corner = Corner {
-    draw: paint,
-    holds: painted,
+pub(super) const CORNER: Corner<'static> = Corner {
+    draw: &paint,
+    holds: &painted,
 };
 
 /// `t`, a first level of the key's texture `kind` whose untinted texels
