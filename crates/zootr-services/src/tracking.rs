@@ -7,11 +7,12 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::Result;
 use ounce_romfs::Romfs;
 use zootr_game::gamedata::GameData;
-use zootr_game::savefile;
-use zootr_seed::generate::Report;
+use zootr_game::savefile::{self, Change};
+use zootr_seed::generate::{Report, Spot};
 use zootr_seed::map::pins;
 use zootr_seed::standing::{CheckStatus, Details, Standing};
-use zootr_seed::tracker::{self, DoorRow, Flips, Tracker, stones};
+use zootr_seed::tracker::{self, DoorRow, Flag, Flips, Noted, Row, Tracker, stones};
+use zootr_seed::unshuffled;
 
 use crate::history::{Entry, History, Mark, now};
 use crate::playthroughs::Tracked;
@@ -31,12 +32,21 @@ pub struct Tracking {
     pub from: Option<u64>,
     pub tracker: Tracker,
     pub report: Report,
+    /// The Skulltulas and heart pieces it leaves unshuffled, followed by a
+    /// tracker of their own: none counts as the seed's.
+    beside: Beside,
     /// Where each gossip stone stands, by name.
     pub stands: BTreeMap<String, String>,
     /// None when its logic couldn't be built: every check shows unknown.
     pub standing: Option<Standing>,
     /// The maps out of reach as [`Tracking::update`] last gave them.
     pub unreached: Unreached,
+}
+
+/// What a seed leaves [`unshuffled`], and which of it Link has.
+struct Beside {
+    spots: Vec<Spot>,
+    tracker: Tracker,
 }
 
 /// What asking logic again changed.
@@ -70,9 +80,15 @@ impl Tracking {
         let mut tracker = (Tracker::new(gd, &report.spots)?)
             .with_doors(&report.entrances)
             .with_stones(&report.stones);
+        let spots = unshuffled::spots(romfs, &report.spots)?;
+        let mut beside = Beside {
+            tracker: Tracker::new(gd, &spots)?,
+            spots,
+        };
         let save = tracked.last_save()?.map(|(_, save)| save);
         if let Some(save) = &save {
             tracker.load(tracker::in_save(save));
+            beside.tracker.load(tracker::in_save(save));
         }
         told(&mut tracker);
         let entry = &*tracked.entry(history, id)?;
@@ -88,6 +104,7 @@ impl Tracking {
             from,
             tracker,
             report,
+            beside,
             stands,
             standing: None,
             unreached: Unreached::default(),
@@ -126,6 +143,7 @@ impl Tracking {
     fn stand(&mut self, built: Result<Standing>, value: impl Fn(u32) -> Option<u32>) {
         self.standing = match built {
             Ok(mut s) => {
+                s.beside(&self.beside.spots);
                 s.load(value);
                 Some(s)
             }
@@ -147,11 +165,9 @@ impl Tracking {
     /// Asks logic again: what changed, if anything did.
     pub fn update(&mut self) -> Option<Moved> {
         let s = self.standing.as_mut()?;
-        let statuses = s.update(
-            &self.report.start.items,
-            &self.report.spots,
-            self.tracker.checked(),
-        );
+        let beside = self.beside.tracker.checked();
+        let checked = self.tracker.checked() | beside;
+        let statuses = s.update(&self.report.start.items, &self.report.spots, &checked);
         let unreached = s.unreached();
         if statuses.is_empty() && unreached == self.unreached {
             return None;
@@ -161,6 +177,43 @@ impl Tracking {
             statuses,
             unreached,
         })
+    }
+
+    /// Its checks' rows, what's noted in `entry` on them, with `label`
+    /// giving each flag's label.
+    pub fn rows(&self, entry: &Entry, label: impl Fn(u32) -> Option<String>) -> Vec<Row> {
+        self.rows_of(&self.tracker, &self.report.spots, &entry.noted(), label)
+    }
+
+    /// The rows of what it leaves unshuffled.
+    pub fn unshuffled(&self) -> Vec<Row> {
+        let Beside { spots, tracker } = &self.beside;
+        let mut rows = self.rows_of(tracker, spots, &Noted::NONE, |_| None);
+        for row in &mut rows {
+            row.unshuffled = true;
+        }
+        rows
+    }
+
+    fn rows_of(
+        &self,
+        tracker: &Tracker,
+        spots: &[Spot],
+        noted: &Noted,
+        label: impl Fn(u32) -> Option<String>,
+    ) -> Vec<Row> {
+        tracker.rows(noted, spots, self.standing.as_ref(), label)
+    }
+
+    /// Takes one change the watcher saw into what it leaves unshuffled:
+    /// what Link took there, or no longer has.
+    pub fn change_unshuffled(&mut self, change: &Change) -> Flips {
+        self.beside.tracker.change(change)
+    }
+
+    /// [`Tracker::attach`] for what it leaves unshuffled.
+    pub fn attach_unshuffled(&mut self, set: impl Fn(Flag) -> bool, in_play: bool) -> Flips {
+        self.beside.tracker.attach(set, in_play)
     }
 
     /// What check `hash` lacks.

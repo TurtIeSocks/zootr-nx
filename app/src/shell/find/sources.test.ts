@@ -60,6 +60,7 @@ const row = (hash: string, label: string | null = null): Row => ({
   ticked: null,
   hint: null,
   got: null,
+  unshuffled: false,
 });
 
 const STATE: ActionState = {

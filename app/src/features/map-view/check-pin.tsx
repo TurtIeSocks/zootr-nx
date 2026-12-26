@@ -43,13 +43,14 @@ const ICON_COLOURS: Partial<Record<LookKind | "undealt", string>> = {
 
 /** How a check stands, in words: "Available, known". */
 const saidOf = (r: Row) =>
-  `${standingLabel(r) ?? "unknown"}${isKnown(r) ? ", known" : ""}`;
+  `${standingLabel(r) ?? "unknown"}${isKnown(r) ? ", known" : ""}${r.unshuffled ? ", not shuffled" : ""}`;
 
 /** One check: its kind's icon on a disc in its status's colour, or once
  * done what Link found there. A teal ring says Link knows its item, or a
  * twin's. In dev mode the disc takes the colour of
  * where its rule comes from, and a check the seed didn't deal is a
- * hollow, dashed disc. Memoized: the map redraws when any pin comes or
+ * hollow, dashed disc. One the seed leaves unshuffled wears a dashed ring
+ * in its own colour. Memoized: the map redraws when any pin comes or
  * goes, and only the pins whose own props changed redraw with it. */
 export const CheckPin = memo(function CheckPin({
   row,
@@ -124,6 +125,18 @@ export const CheckPin = memo(function CheckPin({
           fill="none"
           stroke="var(--color-ap-ink)"
           strokeWidth={r * 0.3}
+        />
+      )}
+      {row.unshuffled && (
+        <circle
+          data-unshuffled
+          cx={x}
+          cy={z}
+          r={size + r * 0.4}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={r * 0.25}
+          strokeDasharray={`${r * 0.5} ${r * 0.3}`}
         />
       )}
       {known && (

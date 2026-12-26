@@ -54,6 +54,8 @@ export function MapLayers() {
           </li>
         ))}
       </ul>
+      <LayerBox layer="mapSkulltulas" label="Gold Skulltula locations" />
+      <LayerBox layer="mapHeartPieces" label="Piece of Heart locations" />
       <GameRoomsBox />
       <LayerBox layer="mapFloorZones" label="Floor zones (game)" />
       <LayerBox layer="mapObjects" label="Objects (game)" />
@@ -105,6 +107,8 @@ function LayerBox({
   label,
 }: {
   layer:
+    | "mapSkulltulas"
+    | "mapHeartPieces"
     | "mapGameRooms"
     | "mapDevGameRooms"
     | "mapFloorZones"

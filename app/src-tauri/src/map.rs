@@ -2,7 +2,7 @@
 //! checks pinned on them, where Link is for Follow, and dev mode's
 //! warp to a check.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -28,6 +28,7 @@ use zootr_seed::map::nearby::{self, Near, Way};
 use zootr_seed::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr_seed::map::rooms::GameRoom;
 use zootr_seed::map::states::Following;
+use zootr_seed::unshuffled;
 use zootr_services::config::Config;
 use zootr_services::history::History;
 
@@ -120,7 +121,11 @@ impl Maps {
                 let history = History::load()?;
                 let id = tracked::tracked(app, source, &history)?.and_then(|t| t.seed);
                 let pins = match id {
-                    Some(id) => self.pins(id, &history, &dump)?.as_ref().clone(),
+                    Some(id) => {
+                        let (mut pins, stones) = self.pins(id, &history, &dump)?.as_ref().clone();
+                        pins.extend(self.unshuffled(app, &pins)?);
+                        (pins, stones)
+                    }
                     None => (vec![], vec![]),
                 };
                 (id, pins)
@@ -149,6 +154,19 @@ impl Maps {
                 plando::pins(&romfs, &dump.drawn.heights)
             })
         })
+    }
+
+    /// The Skulltulas and heart pieces a seed dealing `dealt` leaves
+    /// unshuffled, where they stand.
+    fn unshuffled(&self, app: &AppHandle, dealt: &[Pin]) -> anyhow::Result<Vec<Pin>> {
+        let dealt: HashSet<u64> = dealt.iter().map(|p| p.hash).collect();
+        let every = self.plando(app)?;
+        let left: HashSet<u64> = (every.spots.iter())
+            .filter(|s| unshuffled::gives(&s.vanilla) && !dealt.contains(&s.hash))
+            .map(|s| s.hash)
+            .collect();
+        let pins = every.pins.iter().filter(|p| left.contains(&p.hash));
+        Ok(pins.cloned().collect())
     }
 
     /// Seed `id`'s checks and stones where they stand.

@@ -11,7 +11,6 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import type {
   ChecksEvent,
-  ChecksState,
   Details,
   DoorRow,
   DoorsEvent,
@@ -24,7 +23,7 @@ import type {
 } from "@/bindings";
 import { tickedAt } from "@/lib/format";
 import { Checks } from "@/routes/checks/checks";
-import { row } from "@/routes/checks/fixture";
+import { emptyState, row } from "@/routes/checks/fixture";
 import { init, useChecks } from "@/stores/checks";
 import { label } from "@/stores/live";
 import { ROUTE, useRoute } from "@/stores/route";
@@ -47,19 +46,14 @@ const ok = (data: unknown): Promise<Ok> =>
   Promise.resolve({ status: "ok", data });
 
 /** The seed's checks every test starts from. */
-const fresh = (): ChecksState => ({
-  id: 7,
-  rows: [
-    row("1", "Kokiri Forest", "Front left"),
-    row("2", "Kokiri Forest", "Back left", { checked: true, flag: 2 }),
-    row("3", "Kokiri Forest", "Grotto", { flag: null, tracked: false }),
-  ],
-  doors: [],
-  start: [],
-  stones: [],
-  elsewhere: [],
-  unreached: [[], []],
-});
+const fresh = () =>
+  emptyState({
+    rows: [
+      row("1", "Kokiri Forest", "Front left"),
+      row("2", "Kokiri Forest", "Back left", { checked: true, flag: 2 }),
+      row("3", "Kokiri Forest", "Grotto", { flag: null, tracked: false }),
+    ],
+  });
 
 const backend = {
   listener: undefined as ((e: { payload: ChecksEvent }) => void) | undefined,

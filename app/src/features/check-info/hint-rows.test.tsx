@@ -17,7 +17,7 @@ import type {
   StoneReadEvent,
 } from "@/bindings";
 import { Checks } from "@/routes/checks/checks";
-import { row } from "@/routes/checks/fixture";
+import { emptyState, row } from "@/routes/checks/fixture";
 import { init, load } from "@/stores/checks";
 import { virtual } from "@/test/virtual";
 
@@ -39,21 +39,17 @@ const hookshot = {
   way: null,
 };
 
-const fresh = (): ChecksState => ({
-  id: 7,
-  rows: [
-    row("1", "Kokiri Forest", "Front left"),
-    row("2", "Kokiri Forest", "Back left"),
-  ],
-  doors: [],
-  start: [],
-  stones: [
-    stone("FakeStone_02", "Lost Woods", hookshot),
-    stone("FakeStone_01", "Fake Hill"),
-  ],
-  elsewhere: [],
-  unreached: [[], []],
-});
+const fresh = () =>
+  emptyState({
+    rows: [
+      row("1", "Kokiri Forest", "Front left"),
+      row("2", "Kokiri Forest", "Back left"),
+    ],
+    stones: [
+      stone("FakeStone_02", "Lost Woods", hookshot),
+      stone("FakeStone_01", "Fake Hill"),
+    ],
+  });
 
 const backend = vi.hoisted(() => ({
   state: undefined as unknown as ChecksState,

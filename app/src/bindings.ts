@@ -1159,6 +1159,11 @@ export type ChecksState = {
 	/**  The run's seed's history entry, once it has one. */
 	id: number | null,
 	rows: Row[],
+	/**
+	 *  The Skulltulas and heart pieces it leaves unshuffled, which the map
+	 *  can show beside its checks.
+	 */
+	unshuffled: Row[],
 	/**  Its shuffled doors, none with the setting off. */
 	doors: DoorRow[],
 	/**  What Link starts with, which a check's rule marks. */
@@ -3224,6 +3229,11 @@ export type Row = {
 	/**  The room's hint at it, until it's checked. */
 	hint: RoomHint | null,
 	got: Got | null,
+	/**
+	 *  The seed leaves it unshuffled ([`crate::unshuffled`]): it holds what
+	 *  the game gives there.
+	 */
+	unshuffled: boolean,
 };
 
 /**  Where a check's winning rule comes from. */

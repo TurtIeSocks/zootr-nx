@@ -103,6 +103,7 @@ export function plandoRows(
         ticked: null,
         hint: null,
         got: item?.got ?? null,
+        unshuffled: false,
       },
     ];
   });

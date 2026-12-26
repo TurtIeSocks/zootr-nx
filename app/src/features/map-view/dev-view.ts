@@ -55,6 +55,7 @@ export const undealtRow = (spot: Spot): Row => ({
   ticked: null,
   hint: null,
   got: null,
+  unshuffled: false,
 });
 
 /** What dev mode draws: every pinnable check's pins, the seed's rows and

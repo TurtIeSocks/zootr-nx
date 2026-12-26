@@ -1,4 +1,4 @@
-import type { Row } from "@/bindings";
+import type { ChecksState, Row } from "@/bindings";
 
 /** A row for tests, unchecked and unmarked unless `patch` says. */
 export const row = (
@@ -30,5 +30,20 @@ export const row = (
   ticked: null,
   hint: null,
   got: null,
+  unshuffled: false,
+  ...patch,
+});
+
+/** What the backend says of seed 7's checks for tests, with nothing in it
+ * unless `patch` says. */
+export const emptyState = (patch: Partial<ChecksState> = {}): ChecksState => ({
+  id: 7,
+  rows: [],
+  unshuffled: [],
+  doors: [],
+  start: [],
+  stones: [],
+  elsewhere: [],
+  unreached: [[], []],
   ...patch,
 });
