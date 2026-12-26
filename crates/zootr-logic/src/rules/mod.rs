@@ -782,7 +782,15 @@ mod tests {
         // Bonooru's check stands in the adult lake's map, so a child can't take it.
         let song = gift_of("Bonooru");
         let song = book.check(song.hash()).unwrap();
-        assert_eq!(song.place.as_ref().map(|(_, era)| *era), Some(Era::Adult));
+        assert!(matches!(song.places[..], [(_, Era::Adult)]));
+        // The House of Skulltula stands in every copy of Kakariko.
+        for n in [10, 20, 30, 40, 50, 100] {
+            let reward = gift_of(&format!("House of Skulltula: {n}"));
+            let reward = book.check(reward.hash()).unwrap();
+            for era in Era::BOTH {
+                assert!(reward.places.iter().any(|p| p.1 == era), "{n} as {era}");
+            }
+        }
         let knife = gift("Medigoron");
         for blast in [item::BOMB_BAG_SMALL, item::HAMMER] {
             assert!(knife.met(&have(&[blast]), Era::Adult), "{blast}");

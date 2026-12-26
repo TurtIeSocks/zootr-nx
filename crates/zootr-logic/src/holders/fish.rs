@@ -243,12 +243,14 @@ mod tests {
                 .check(f.hash)
                 .unwrap_or_else(|| panic!("no rule for fish {}", f.hash));
             assert!(rule.optional, "fish {}", f.hash);
-            let (place, era) = rule.place.clone().unwrap();
+            let [(place, era)] = &rule.places[..] else {
+                panic!("fish {} stands in one map", f.hash)
+            };
             let (want, era_want) = match is_child(&f.file) {
                 true => (map::HYRULE_FIELD_CHILD.get(), Era::Child),
                 false => (map::HYRULE_FIELD_ADULT.get(), Era::Adult),
             };
-            assert_eq!((place.as_str(), era), (want, era_want), "fish {}", f.hash);
+            assert_eq!((place.as_str(), *era), (want, era_want), "fish {}", f.hash);
         }
     }
 }

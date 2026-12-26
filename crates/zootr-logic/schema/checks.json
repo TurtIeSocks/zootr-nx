@@ -104,7 +104,7 @@
         },
         "place": {
           "$ref": "#/definitions/place",
-          "description": "Where a check with no placement is, like a gift, or one whose\nplacement isn't where Link gets it."
+          "description": "Where a check with no placement is, like a gift, or one whose\nplacement isn't where Link gets it. A map's word without its age\n(`kakariko-village`) is every copy of the map, and leaves out `era`."
         },
         "quest-gate-ok": {
           "description": "Why a quest step gate the rule names no word for is always met\nby the time Link reaches it (`zootr logic quest-gates`).",
@@ -5892,7 +5892,24 @@
         "zora-fountain-adult",
         "zora-fountain-child",
         "zora-river-adult",
-        "zora-river-child"
+        "zora-river-child",
+        "death-mountain-crater",
+        "death-mountain-trail",
+        "desert-colossus",
+        "gerudo-fortress",
+        "gerudo-valley",
+        "goron-city",
+        "graveyard",
+        "haunted-wasteland",
+        "hyrule-field",
+        "kakariko-village",
+        "kokiri-forest",
+        "lost-woods",
+        "market",
+        "sacred-forest-meadow",
+        "zora-domain",
+        "zora-fountain",
+        "zora-river"
       ],
       "x-taplo": {
         "docs": {
@@ -5955,7 +5972,24 @@
             "Zora's Fountain",
             "Zora's Fountain",
             "Zora's River",
-            "Zora's River"
+            "Zora's River",
+            "Death Mountain Crater: every copy of the map",
+            "Death Mountain Trail: every copy of the map",
+            "Desert Colossus: every copy of the map",
+            "Gerudo's Fortress: every copy of the map",
+            "Gerudo Valley: every copy of the map",
+            "Goron City: every copy of the map",
+            "Graveyard: every copy of the map",
+            "Haunted Wasteland: every copy of the map",
+            "Hyrule Field: every copy of the map",
+            "Kakariko Village: every copy of the map",
+            "Kokiri Forest: every copy of the map",
+            "Lost Woods: every copy of the map",
+            "Market: every copy of the map",
+            "Sacred Forest Meadow: every copy of the map",
+            "Zora's Domain: every copy of the map",
+            "Zora's Fountain: every copy of the map",
+            "Zora's River: every copy of the map"
           ]
         }
       }
@@ -6066,7 +6100,7 @@
           },
           "place": {
             "$ref": "#/definitions/place",
-            "description": "Where a check with no placement is, like a gift, or one whose\nplacement isn't where Link gets it."
+            "description": "Where a check with no placement is, like a gift, or one whose\nplacement isn't where Link gets it. A map's word without its age\n(`kakariko-village`) is every copy of the map, and leaves out `era`."
           },
           "quest-gate-ok": {
             "description": "Why a quest step gate the rule names no word for is always met\nby the time Link reaches it (`zootr logic quest-gates`).",

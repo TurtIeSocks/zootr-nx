@@ -24,12 +24,13 @@ impl Said<'_> {
         count.own = checks.len();
         let checks = (checks.into_iter())
             .map(|(hash, c)| {
-                let at = c.place.as_ref();
+                let at = c
+                    .places
+                    .iter()
+                    .map(|(node, era)| spot(node, &[Some(&era.to_string()), c.region.as_deref()]));
                 Ok(vec![
                     self.name(hash, ""),
-                    at.map_or(String::new(), |(node, era)| {
-                        spot(node, &[Some(&era.to_string()), c.region.as_deref()])
-                    }),
+                    at.collect::<Vec<_>>().join(", "),
                     self.needs(hash, &c.written)?,
                     self.why(&c.origin, c.quest_gate_ok.as_deref()),
                 ])

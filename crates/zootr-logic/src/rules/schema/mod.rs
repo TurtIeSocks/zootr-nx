@@ -245,7 +245,8 @@ pub fn schemas() -> Result<Vec<(&'static str, Value)>> {
         &checks,
         &[("Check", "hash"), ("CheckRule", "hash")],
     );
-    hold(&mut s, "place", &places, &[("CheckRule", "place")]);
+    let anywhere = values::copied(&book).schema();
+    hold(&mut s, "place", &anywhere, &[("CheckRule", "place")]);
     split_by_why(&mut s);
     out.push(("checks", s, "A place's checks", standard_files("checks")));
 

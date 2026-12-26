@@ -115,7 +115,8 @@ pub struct CheckRule {
     /// another entry.
     pub needs: Option<String>,
     /// Where a check with no placement is, like a gift, or one whose
-    /// placement isn't where Link gets it.
+    /// placement isn't where Link gets it. A map's word without its age
+    /// (`kakariko-village`) is every copy of the map, and leaves out `era`.
     pub place: Option<String>,
     /// Its age's map, `child` or `adult`; the rules read it into its age.
     #[schemars(extend("enum" = ["child", "adult"]))]

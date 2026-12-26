@@ -17,8 +17,9 @@ pub struct CheckEntry {
     /// Each part's own rule, where the live parts it's taken from don't
     /// share one.
     pub parts: Vec<PartRule>,
-    /// Set for checks that aren't placed actors.
-    pub place: Option<(String, Era)>,
+    /// Each map it stands in and the age it's got there, for a check that
+    /// isn't a placed actor. Empty for one that is.
+    pub places: Vec<(String, Era)>,
     /// The region of its map it stands in, when the map has regions and
     /// it isn't in the map's own.
     pub region: Option<String>,

@@ -42,8 +42,9 @@ pub fn all(romfs: &Romfs, book: &Book) -> Result<BTreeMap<Check, Vanilla>> {
             held.maps.insert(node_of(&dealt.file).0);
         } else if let Some(maps) = stands.get(&dealt.hash) {
             held.maps.extend(maps);
-        } else if let Some((node, _)) = book.check(dealt.hash).and_then(|r| r.place.as_ref()) {
-            held.maps.insert(MapName::of(map_of(node)));
+        } else if let Some(rule) = book.check(dealt.hash) {
+            let maps = rule.places.iter().map(|(node, _)| map_of(node));
+            held.maps.extend(maps.map(MapName::of));
         }
     }
     Ok(found)

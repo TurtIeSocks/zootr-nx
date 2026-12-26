@@ -5,6 +5,7 @@
 
 use crate::entrances::{folder, kebab};
 use crate::vocab;
+use crate::world::Era;
 
 /// A start position as rule files spell it, game ids kept out of them:
 /// `FakeVale_FromFakeHill` as `fake-vale-from-fake-hill`, and
@@ -18,6 +19,19 @@ pub(crate) fn bare_map(word: &str) -> &str {
     (["-adult-alternative", "-adult", "-child"].iter())
         .find_map(|age| word.strip_suffix(age))
         .unwrap_or(word)
+}
+
+/// Every map `word` names without its age, with each age that walks it:
+/// both of Kakariko's and the burning one for `kakariko-village`.
+pub(crate) fn copies_of(word: &str) -> Vec<(String, Era)> {
+    (vocab::Place::ALL.iter().map(|p| p.word()))
+        .filter(|w| *w != word && bare_map(w) == word)
+        .filter_map(vocab::Place::from_word)
+        .flat_map(|p| {
+            let node = p.name().get();
+            (crate::world::eras_of(node).into_iter()).map(move |era| (node.to_owned(), era))
+        })
+        .collect()
 }
 
 /// The word rule files name `node`'s map by: its place word without the
