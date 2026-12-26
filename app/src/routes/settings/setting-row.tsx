@@ -9,6 +9,7 @@ import {
   controlId,
   heldPicks,
   useLockedBy,
+  useRowLabel,
   useTucked,
   useUnmet,
 } from "@/lib/setting";
@@ -62,6 +63,7 @@ export const SettingRow = memo(function SettingRow({ def }: SettingRowProps) {
 
 /** The row around a setting's control, inside its request. */
 function SettingRowFrame({ def }: SettingRowProps) {
+  const label = useRowLabel(def);
   const parent = useLockedBy(def);
   const needs = useUnmet(def);
   const changed = useDrifted(def.id);
@@ -69,7 +71,7 @@ function SettingRowFrame({ def }: SettingRowProps) {
   return (
     <Row
       id={controlId(def)}
-      label={def.label}
+      label={label}
       description={def.description}
       experimental={def.experimental}
       changed={changed}

@@ -1,6 +1,6 @@
 import type { Archipelago, SettingDef } from "@/bindings";
 import type { Settings } from "@/lib/config";
-import { forcer, tucked, unmet, waitingPicks } from "@/lib/settings";
+import { forcer, rowLabel, tucked, unmet, waitingPicks } from "@/lib/settings";
 import { useDraft } from "@/stores/draft";
 
 /** How a description of a setting nobody has tested yet starts. */
@@ -68,6 +68,10 @@ export const lockedBy = (
 /** The setting forcing `def` on, if one is, kept up to date. */
 export const useLockedBy = (def: SettingDef) =>
   useDraft((s) => lockedBy(def, s.schema, s.config.settings));
+
+/** `def`'s label on its own row, kept up to date. */
+export const useRowLabel = (def: SettingDef) =>
+  useDraft((s) => rowLabel(def, s.schema));
 
 /** What `def` needs, while none of it is so, kept up to date. */
 export const useUnmet = (def: SettingDef) =>

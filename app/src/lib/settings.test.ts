@@ -17,6 +17,8 @@ import {
   played,
   RANDOMIZER,
   randomized,
+  rowLabel,
+  setToggles,
   settingsChanges,
   startForcers,
   startGivers,
@@ -140,6 +142,55 @@ test("a parent turns its children on and stands in for them", () => {
   expect(isOn(child, { s0: true, s1: false }, schema)).toBe(true);
   expect(summary(schema, { s0: true })).toBe("S0");
   expect(summary(schema, { s2: true })).toBe("S2");
+});
+
+/** A parent `s0` with two children, and a toggle of its own. */
+const family = [
+  def("s0"),
+  def("s1", { parent: "s0" }),
+  def("s2", { parent: "s0" }),
+  def("s3"),
+];
+
+test("all on leaves a child to its parent in the same list", () => {
+  const all = (settings: Settings, defs = family) =>
+    setToggles(defs, family, settings, true);
+  expect(all({})).toEqual({ s0: true, s3: true });
+  expect(all({ s1: true, s2: true, s3: true })).toEqual({ s0: true });
+  expect(all({ s0: true, s3: true })).toEqual({});
+  // Its parent sits in another list: each child is turned on itself.
+  expect(all({}, family.slice(1))).toEqual({ s1: true, s2: true, s3: true });
+});
+
+test("all off turns off a parent and each child on under it", () => {
+  const none = (settings: Settings, defs = family) =>
+    setToggles(defs, family, settings, false);
+  expect(none({ s0: true, s1: true, s3: true })).toEqual({
+    s0: false,
+    s1: false,
+    s3: false,
+  });
+  expect(none({ s2: true })).toEqual({ s2: false });
+  expect(none({})).toEqual({});
+  // A parent in another list keeps its children on: they're left alone.
+  expect(none({ s0: true, s1: true }, family.slice(1))).toEqual({});
+});
+
+test("a row's label drops what its parent already says", () => {
+  const parent = def("p", { label: "No Lens" });
+  const child = def("c", { label: "No Lens: Fake Well", parent: "p" });
+  const named = def("n", { label: "Skip Owl", parent: "p" });
+  const schema = [parent, child, named];
+  expect(schema.map((d) => rowLabel(d, schema))).toEqual([
+    "No Lens",
+    "Fake Well",
+    "Skip Owl",
+  ]);
+  // Everywhere else it keeps its full name.
+  expect(summary(schema, { c: true })).toBe("No Lens: Fake Well");
+  expect(settingsChanges(schema, {}, { c: true })[0]?.def.label).toBe(
+    "No Lens: Fake Well",
+  );
 });
 
 /** A toggle `door`, and the choice `age` whose Adult forces it on and starts

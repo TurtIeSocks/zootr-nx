@@ -9,10 +9,24 @@ export function isOn(
   settings: Settings,
   schema: SettingDef[],
 ): boolean {
-  if (forcedOn(def, settings, schema)) return true;
-  const value = settings[def.id];
+  return forcedOn(def, settings, schema) || ownValue(def, settings);
+}
+
+/** A toggle's own value or default, whatever forces it. */
+function ownValue(def: SettingDef, settings: Settings): boolean {
   if (def.kind.type !== "toggle") return false;
+  const value = settings[def.id];
   return typeof value === "boolean" ? value : def.kind.default;
+}
+
+/** A setting's label on its row, without what its parent's row already
+ * says: "Parent: Place" reads "Place". */
+export function rowLabel(def: SettingDef, schema: SettingDef[]): string {
+  const parent = schema.find((d) => d.id === def.parent);
+  const said = `${parent?.label}: `;
+  return parent && def.label.startsWith(said)
+    ? def.label.slice(said.length)
+    : def.label;
 }
 
 /** A choice's picked option, or its default when unset or unknown. */
@@ -176,22 +190,25 @@ export function patched(settings: Settings, patch: Patch): Settings {
 export const defaults = (defs: SettingDef[]): Patch =>
   Object.fromEntries(defs.map((d) => [d.id, undefined]));
 
-/** A patch turning every toggle of `defs` on (or off), leaving out one a
- * parent forces on and one already there. Empty when nothing would
- * change. */
+/** A patch turning every toggle of `defs` on (or off), leaving out one
+ * already there and one still forced on after it. So on, a parent in `defs`
+ * stands in for its children, and off, they go with it. Empty when nothing
+ * would change. */
 export function setToggles(
   defs: SettingDef[],
   schema: SettingDef[],
   settings: Settings,
   on: boolean,
 ): Patch {
+  const toggles = defs.filter((d) => d.kind.type === "toggle");
+  const after = patched(
+    settings,
+    Object.fromEntries(toggles.map((d) => [d.id, on])),
+  );
   return Object.fromEntries(
-    defs
+    toggles
       .filter(
-        (d) =>
-          d.kind.type === "toggle" &&
-          !forcedOn(d, settings, schema) &&
-          isOn(d, settings, schema) !== on,
+        (d) => ownValue(d, settings) !== on && !forcedOn(d, after, schema),
       )
       .map((d) => [d.id, on]),
   );
