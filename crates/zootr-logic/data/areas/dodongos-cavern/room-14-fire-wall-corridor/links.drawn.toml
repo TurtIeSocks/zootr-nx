@@ -21,4 +21,5 @@ evidence = [
     "the maintainer, 2026-12-25: an eye switch asks `eye-switch`, what its own table takes, not `far-switch`",
     "the maintainer, 2026-12-25: the Boomerang and the Hookshot trip the Cavern's eye switches before the fire relights",
     "game data: no wire mesh stands on any of the Cavern's three eye switches, and none carries isHitHookShot false, as the four barred eyes of the game do",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): the eye switch past the fire was shot with the Slingshot and Link crossed before it relit",
 ]

@@ -21,8 +21,8 @@ evidence = [
     "game data: Movable Box A 01 2195788520120900949 (51.5, 110.8, -2.0) answers at 52.2, 110.8, -8.0, under Ladder A 02 5259290752783024406 (52.9, 112.3, -8.0); Wall Crack 4510904998256755578 at 56.8, 114.8, -7.8, with Bomb Flower A 03 2675786713662170296 8.6 m off",
     "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
     "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): Link pulled the block under the broken ladder, threw the Bomb Flower from its platform 7 m at the cracked wall over the ladder, which blew, and climbed through. No warp, and none of his own bombs",
 ]
-guess = true
 
 # A child goes round by the eye switches.
 [[link]]
@@ -69,4 +69,5 @@ evidence = [
     "the maintainer, 2026-12-25: a Bomb Flower reaches 23.5 m from where it grows, carried as a child from the main hall's left flower (-16.8, 100.0, -28.2) and thrown 21.4 m, the blast adding 2.15 m",
     "lifting a Bomb Flower asks the Goron Bracelet, so a wall in a flower's reach is `smash or goron-bracelet` and a wall out of it `smash`",
     "the maintainer, 2026-12-25: the room's Bomb Flower, thrown from the platform, doesn't reach this wall",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): one of Link's own bombs opened the wall behind the big chest. Link was warped to the chest's ledge, so the way there is not this play's",
 ]
