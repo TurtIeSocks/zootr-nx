@@ -47,7 +47,7 @@ pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
         }
     }
     // A save keeps each key that's set, 8 bytes each.
-    grow_saves(root, 0, n, 0)?;
+    grow_saves(root, 0, n as i64, 0)?;
     Ok(n)
 }
 
@@ -240,7 +240,7 @@ fn add_sized(
         set_default(&mut entry, value);
         entries.push(Byml::Map(entry));
     }
-    grow_saves(root, file, names.len(), text)
+    grow_saves(root, file, names.len() as i64, text)
 }
 
 /// The bytes one entry takes in a save's table: its hash, then its value
@@ -250,10 +250,11 @@ const SAVE_PAIR: i64 = 8;
 /// Make room for `n` more entries in save file `file`'s table, each with
 /// `text` bytes of value after the table (a String64's text). The game
 /// lays a save out by these sizes, so left alone the longer table runs
-/// into the values after it and clobbers the first arrays there.
-fn grow_saves(root: &mut Byml, file: i64, n: usize, text: i64) -> Result<()> {
-    let table = n as i64 * SAVE_PAIR;
-    let size = table + n as i64 * text;
+/// into the values after it and clobbers the first arrays there. A negative
+/// `n` takes that many entries' room back.
+fn grow_saves(root: &mut Byml, file: i64, n: i64, text: i64) -> Result<()> {
+    let table = n * SAVE_PAIR;
+    let size = table + n * text;
     let meta = (root.as_mut_map()?)
         .get_mut(&**field::META_DATA)
         .context(field::META_DATA)?
