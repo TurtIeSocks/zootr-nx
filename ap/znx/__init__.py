@@ -94,9 +94,29 @@ def forced(values: dict) -> dict:
         value = values.get(entry["id"])
         picked = entry if value is True else next((o for o in entry.get("options", []) if o["id"] == value), {})
         for word in picked.get("forces", []):
-            setting, _, pick = word.partition("=")
+            setting, pick = word_of(word)
             out[setting] = pick or True
     return {**out, **goals.forced(out)}
+
+
+def waited(values: dict) -> dict:
+    """`values` with each picked option that waits on others (its `waits`)
+    put back to what it plays as until one of them is picked, as the app
+    does (`settings::with_picks`): boss keys go on the key rings only where
+    small keys come as rings."""
+    out = dict(values)
+    for entry in OPTIONS:
+        picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), {})
+        waits = picked.get("waits")
+        if waits and not any(values.get(setting) == pick for setting, pick in map(word_of, waits["on"])):
+            out[entry["id"]] = waits["plays"]
+    return out
+
+
+def word_of(word: str) -> tuple[str, str]:
+    """`keys=rings` as its setting and its pick."""
+    setting, _, pick = word.partition("=")
+    return setting, pick
 
 
 def rolled(values: dict, random) -> dict:
@@ -199,7 +219,7 @@ class ZnxWorld(World):
             values.update(setting_values(entry, getattr(self.options, attr(entry["id"]))))
         # What a pick forces, before the roll and after: an adult roll opens
         # the door and the forest, a child roll nothing.
-        self.setting_values = forced(rolled(forced(values), self.random))
+        self.setting_values = waited(forced(rolled(forced(values), self.random)))
         hunt.check(self.setting_values)
         self.prices = prices.roll(self.setting_values, self.random)
         self.goals = goals.words(self.setting_values)

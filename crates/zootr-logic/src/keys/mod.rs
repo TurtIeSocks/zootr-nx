@@ -10,7 +10,7 @@ use crate::dungeon::Dungeon;
 use crate::key_rooms;
 use crate::known::ItemName;
 use crate::rules::{Ctx, Need};
-use crate::settings::{DungeonKeys, Id, KeyMode, Setting};
+use crate::settings::{BossKeys, DungeonKeys, Id, KeyMode, Setting};
 
 pub mod copies;
 pub mod doors;
@@ -207,15 +207,33 @@ pub fn boss_door(key: Need, small: Option<Need>) -> Need {
     Need::All([Some(key), small].into_iter().flatten().collect())
 }
 
-/// `dungeon`'s boss key, held: its copy, or the key ring it's on.
-pub fn boss_key(dungeon: Dungeon, modes: &KeyModes) -> Need {
-    if modes.boss_on_ring(dungeon) {
-        return rings_of(dungeon, 1);
+/// `dungeon`'s boss key, held: its copy, or the key ring it's on. With
+/// Boss Keys and Keys left open, whichever each pair of values puts it on,
+/// behind their words, and under Mixed by the word of the dungeon's part.
+/// Ganon's Castle's key is never on a ring.
+pub fn boss_key(dungeon: Dungeon, ctx: &Ctx) -> Need {
+    let on_ring = |on: bool| match on {
+        true => rings_of(dungeon, 1),
+        false => Need::Items {
+            actors: vec![boss_copy(dungeon).to_string()],
+            count: 1,
+        },
+    };
+    let own = || on_ring(ctx.keys.boss_on_ring(dungeon));
+    if dungeon == Dungeon::GanonsCastle {
+        return own();
     }
-    Need::Items {
-        actors: vec![boss_copy(dungeon).to_string()],
-        count: 1,
-    }
+    let mode = |mode: KeyMode| on_ring(mode == KeyMode::Rings);
+    let by_keys = |keys| match keys {
+        DungeonKeys::Rings => on_ring(true),
+        DungeonKeys::Mixed => ctx.each_open(part(dungeon), mode).unwrap_or_else(own),
+        _ => on_ring(false),
+    };
+    let by_boss = |bosses| match bosses {
+        BossKeys::Rings => (ctx.each_open(Setting::Keys, by_keys)).unwrap_or_else(own),
+        _ => on_ring(false),
+    };
+    (ctx.each_open(Setting::BossKeys, by_boss)).unwrap_or_else(own)
 }
 
 /// What `check` brings to the pool: its item, `INSTEAD` for a key or a
@@ -233,7 +251,9 @@ mod tests {
 
     use super::*;
     use crate::known::{AreaName, actor, item, map};
-    use crate::settings::{BossKeys, FortressKeys, Words};
+    use crate::rules::Have;
+    use crate::settings::{FortressKeys, Words, value_word};
+    use crate::world::Era;
 
     #[test]
     fn each_ring_and_boss_key_takes_a_red_rupee_s_place() {
@@ -387,7 +407,7 @@ mod tests {
         let door = |keys, open| {
             let ctx = ctx(keys, open);
             let small = smalls(temple, temple.keys(), &ctx);
-            boss_door(boss_key(temple, &ctx.keys), small)
+            boss_door(boss_key(temple, &ctx), small)
         };
         let ring_door = door(DungeonKeys::Rings, &[]).to_string();
         assert!(ring_door.contains(boss_copy(temple).get()));
@@ -437,7 +457,70 @@ mod tests {
                 true => ring(d),
                 false => boss_copy(d),
             };
-            assert_eq!(boss_key(d, &modes).to_string(), key.get(), "{d}");
+            let ctx = Ctx {
+                keys: modes,
+                ..Ctx::for_checks()
+            };
+            assert_eq!(boss_key(d, &ctx).to_string(), key.get(), "{d}");
+        }
+    }
+
+    /// With Small Keys, Boss Keys and each dungeon's own mode left open, as
+    /// the Archipelago export has them, a temple's boss door asks its ring
+    /// only where the seed puts the key on it. Ganon's Castle's never is.
+    #[test]
+    fn an_open_boss_door_asks_the_ring_only_where_its_key_is_on_it() {
+        needs_names!();
+        let temple = Dungeon::ForestTemple;
+        let mut open = Words::of(DungeonKeys::ALL.iter().copied());
+        BossKeys::ALL.iter().for_each(|&b| open.insert(b));
+        open.extend(
+            KeyMode::ALL
+                .iter()
+                .map(|m| value_word(part(temple), m.word())),
+        );
+        let ctx = Ctx {
+            open,
+            ..Ctx::for_checks()
+        };
+        let need = boss_key(temple, &ctx);
+        let castle = boss_key(Dungeon::GanonsCastle, &ctx).to_string();
+        assert_eq!(castle, boss_copy(Dungeon::GanonsCastle).get());
+        for &keys in DungeonKeys::ALL {
+            for &bosses in BossKeys::ALL {
+                for &mode in KeyMode::ALL {
+                    let words = [
+                        keys.at().to_string(),
+                        bosses.at().to_string(),
+                        value_word(part(temple), mode.word()),
+                    ];
+                    let dealt = match keys {
+                        DungeonKeys::Mixed => mode,
+                        DungeonKeys::Rings => KeyMode::Rings,
+                        _ => KeyMode::Singles,
+                    };
+                    let on_ring = bosses == BossKeys::Rings && dealt == KeyMode::Rings;
+                    let asked = |item: ItemName| {
+                        let mut have = Have::default();
+                        have.items.insert(item.to_string(), 1);
+                        picked(&need, &words).met(&have, Era::Adult)
+                    };
+                    assert_eq!(asked(ring(temple)), on_ring, "{words:?}");
+                    assert_eq!(asked(boss_copy(temple)), !on_ring, "{words:?}");
+                }
+            }
+        }
+    }
+
+    /// `need` in a seed that picks `words`.
+    fn picked(need: &Need, words: &[String]) -> Need {
+        let each = |needs: &[Need]| needs.iter().map(|n| picked(n, words)).collect();
+        match need {
+            Need::Setting(word) if words.contains(word) => Need::Always,
+            Need::Setting(_) => Need::Never,
+            Need::All(needs) => Need::All(each(needs)),
+            Need::Any(needs) => Need::Any(each(needs)),
+            need => need.clone(),
         }
     }
 

@@ -3,10 +3,10 @@
 use serde_json::{Value, json};
 
 use super::super::{
-    JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, rolls,
-    turns_on,
+    JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, plays_as,
+    rolls, turns_on, waits_on,
 };
-use zootr_ids::settings::{Kind, Setting, SettingDef, def, was_toggle};
+use zootr_ids::settings::{Kind, Setting, SettingDef, def, value_word, was_toggle};
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
@@ -31,6 +31,13 @@ pub(super) fn options() -> Value {
                             "id": o.id, "name": option_name(&o.id),
                             "label": o.label, "forces": ap_forces(d.id, &o.id, &o.forces),
                         });
+                        let on = waits_on(d.id, &o.id);
+                        if !on.is_empty() {
+                            let words = on.iter().map(|(id, pick)| value_word(*id, pick));
+                            row["waits"] = json!({
+                                "on": words.collect::<Vec<_>>(), "plays": plays_as(&d.kind),
+                            });
+                        }
                         if let Some(among) = rolls(d.id, &o.id) {
                             row["rolls"] = json!(among);
                         }

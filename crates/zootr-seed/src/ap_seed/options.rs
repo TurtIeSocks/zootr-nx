@@ -5,9 +5,9 @@ use crate::goals::Goal;
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
-    At, BossKeys, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind,
-    OpenForest, Pick, Place, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots, SilverMode,
-    SilverRupees, Sizes, Skip, StartingAge, Words, def, place, schema,
+    At, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind, OpenForest,
+    Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots, SilverMode,
+    SilverRupees, Sizes, Skip, StartingAge, Subject, Words, def, place, schema,
 };
 use crate::vocab::Item;
 
@@ -382,9 +382,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
-/// Boss keys on their dungeons' key rings: the world would read Small Keys,
-/// Boss Keys and each dungeon's roll together.
-const BOSS_KEYS_ON_RINGS: &str = "boss keys on key rings";
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
 /// says so.
@@ -448,18 +445,9 @@ pub fn marked() -> Vec<SettingDef> {
     all
 }
 
-/// Choice options the world leaves out, each as its pick, a
-/// sentence of the setting's description that offers it, and the stage it
-/// waits for. Dungeon keys leave out Mixed only: one setting value can't
-/// carry a roll per dungeon.
+/// Choice options the world leaves out, each as its pick, a sentence of
+/// the setting's description that offers it, and the stage it waits for.
 const HELD: &[(Pick, &str, &str)] = &[
-    // The export builds no seed of it beside each value of Small Keys and
-    // each dungeon's own roll, which say whether the boss key is on a ring.
-    (
-        BossKeys::Rings.pick(),
-        " With On Keyrings, which waits on Small Keys at Key rings or Rings or Keysanity, a dungeon's key ring holds its boss key too. With Small Keys at Rings or Keysanity, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key is shuffled on its own.",
-        BOSS_KEYS_ON_RINGS,
-    ),
     // The world's rules can't read a seed's draw yet.
     (
         Enemies::Shuffled.pick(),
@@ -641,6 +629,38 @@ pub fn unrolled(settings: &Settings) -> Option<String> {
     Some(At::Pick(pick).to_string())
 }
 
+/// What option `option` of choice `id` waits on, any one of them
+/// ([`Choice::requires`]), each as a setting and the pick it must be at.
+/// Until then the option plays as [`plays_as`].
+pub fn waits_on(id: Setting, option: &str) -> Vec<(Setting, String)> {
+    let picks = |r: &Requires| {
+        let Subject::Setting(on) = r.id else {
+            return Vec::new();
+        };
+        let Kind::Choice { options, .. } = &def(on).kind else {
+            return Vec::new();
+        };
+        (options.iter().map(|o| o.id.as_str()))
+            .filter(|o| r.is.is_none_or(|is| is == *o) && r.not != Some(*o))
+            .map(|o| (on, o.to_owned()))
+            .collect()
+    };
+    let Kind::Choice { options, .. } = &def(id).kind else {
+        return Vec::new();
+    };
+    let option = options.iter().find(|o| o.id == option);
+    let needs = option.iter().flat_map(|o| &o.requires);
+    needs.flat_map(picks).collect()
+}
+
+/// The option a waiting one of `kind` plays as.
+pub fn plays_as(kind: &Kind) -> Option<&str> {
+    match kind {
+        Kind::Choice { default, off, .. } => Some(off.as_ref().unwrap_or(default)),
+        _ => None,
+    }
+}
+
 /// Whether the world offers `option` of choice `id`.
 pub fn offers(id: Setting, option: &str) -> bool {
     !HELD.iter().any(|h| h.0.is(id, option))
@@ -715,7 +735,7 @@ pub fn described(id: Setting, description: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::tricks;
+    use crate::settings::{BossKeys, tricks};
 
     /// Each held sentence is still in its setting's text, so the world's
     /// copy never offers an option it leaves out.
@@ -730,6 +750,30 @@ mod tests {
                 "{id}={option}"
             );
         }
+    }
+
+    /// An option that waits names the picks it waits for, all offered: the
+    /// world reads them as words.
+    #[test]
+    fn an_option_that_waits_names_picks_the_world_offers() {
+        let mut waiting = Vec::new();
+        for def in crate::settings::schema() {
+            for o in offered(def.id, &def.kind).filter(|o| !o.requires.is_empty()) {
+                let on = waits_on(def.id, &o.id);
+                assert!(!on.is_empty(), "{}={}", def.id, o.id);
+                assert!(on.iter().all(|(id, pick)| offers(*id, pick)));
+                waiting.push((def.id, o.id.clone(), on));
+            }
+        }
+        let rings = |keys: DungeonKeys| (Setting::Keys, keys.word().to_owned());
+        let on = [DungeonKeys::Rings, DungeonKeys::Mixed].map(rings);
+        let boss_keys = waiting.iter().find(|w| w.0 == Setting::BossKeys);
+        let on_rings = (
+            Setting::BossKeys,
+            BossKeys::Rings.word().to_owned(),
+            on.to_vec(),
+        );
+        assert_eq!(boss_keys, Some(&on_rings));
     }
 
     /// A rolled option is one of its setting's, offered, and rolls among
