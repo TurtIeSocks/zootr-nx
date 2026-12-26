@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -924,6 +924,13 @@ pub struct Room {
     pub spots: Spots,
     /// Each derived rule one of yours replaced here.
     pub overruled: Vec<Overruled>,
+}
+
+impl Room {
+    /// The folder of the place it's in.
+    pub fn place(&self) -> Result<&str> {
+        place_folder(&self.leaf).context("a room under no place")
+    }
 }
 
 /// A dungeon's folder name: its map's name in kebab case.

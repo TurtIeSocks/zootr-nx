@@ -193,8 +193,8 @@ impl Book {
         // The places first: an exit may leave every map below a folder.
         (book.rooms, book.places) = rooms::load(room_files, names)?;
         for room in &mut book.rooms {
-            let place = rooms::place_folder(&room.leaf).context("a room under no place")?;
-            (room.file.rules_mut()).for_each(|expr| tricks::scope(expr, place));
+            let place = room.place()?.to_owned();
+            (room.file.rules_mut()).for_each(|expr| tricks::scope(expr, &place));
         }
         for place in &mut book.places {
             (place.keys.iter_mut()).for_each(|k| tricks::scope(&mut k.expr, &place.folder));

@@ -41,7 +41,7 @@ fn toggle(item: &str, place: &str) -> Option<TrickAt> {
 }
 
 /// `item`'s word in `place`.
-fn scoped(item: &str, place: &str) -> String {
+pub(crate) fn scoped(item: &str, place: &str) -> String {
     format!("{item}:{place}")
 }
 

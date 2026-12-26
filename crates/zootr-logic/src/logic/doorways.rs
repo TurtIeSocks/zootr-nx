@@ -14,8 +14,8 @@ use crate::dungeon::Dungeon;
 use crate::entrances::{self, Role};
 use crate::keys;
 use crate::rules::rooms::heat::TUNIC;
-use crate::rules::rooms::{Link, MAIN, Room, place_folder};
-use crate::rules::{Book, Ctx, Expr, Need};
+use crate::rules::rooms::{Link, MAIN, Room};
+use crate::rules::{Book, Ctx, Expr, Need, tricks};
 use crate::world::Era;
 
 /// One dungeon's doorway, in its rooms.
@@ -230,8 +230,8 @@ impl Doorways<'_> {
         let mut asks = Vec::new();
         let hot = |r: &Room| r.live && r.node == node && r.file.room == room && r.file.hot;
         if let Some(r) = self.book.rooms.iter().find(|r| hot(r)) {
-            let place = place_folder(&r.leaf).context("a room under no place")?;
-            asks.push(self.book.resolve(format!("{TUNIC}:{place}"), self.ctx)?);
+            let tunic = tricks::scoped(TUNIC.word(), r.place()?);
+            asks.push(self.book.resolve(tunic, self.ctx)?);
         }
         if let Role::OutOf(_) = way {
             asks.push(self.book.inside(node, self.ctx)?);
