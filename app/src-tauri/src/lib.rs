@@ -462,7 +462,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_open,
             map_dev::dev_override_check,
             map_dev::dev_override_link,
-            map_dev::clear::dev_clear_map,
+            map_dev::clear::dev_clear_maps,
             map_dev::clear::dev_clears,
             map_dev::draw::dev_add_link,
             map_dev::draw::dev_add_zone,

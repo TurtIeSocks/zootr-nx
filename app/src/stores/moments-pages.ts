@@ -83,13 +83,22 @@ export interface ZonePicks {
   ids: number[];
 }
 
-/** A clear of a map the dialog asks about (draw the logic spec, 5). */
-export interface Clearing {
+/** A map a clear takes, with what it takes away. */
+export interface ClearedMap {
   map: string;
-  /** The map as the dialog names it. */
-  label: string;
-  /** What it takes away. */
+  /** The age it's of, none for a map both share. */
+  age: "child" | "adult" | null;
   takes: DevClears;
+}
+
+/** A clear the dialog asks about (map debug tools spec, 5). */
+export interface Clearing {
+  /** The area or dungeon. */
+  area: string;
+  /** The map shown. */
+  shown: ClearedMap;
+  /** The other age's, where it has one with something to clear. */
+  other: ClearedMap | null;
 }
 
 /** The room card's sections that open and close. */

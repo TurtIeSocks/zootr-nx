@@ -464,10 +464,10 @@ export const commands = {
 	 */
 	devOverrideLink: (leaf: string, from: string, to: number, toPart: string, via: string) => typedError<null, string>(__TAURI_INVOKE("dev_override_link", { leaf, from, to, toPart, via })),
 	/**
-	 *  Clears map `map` in the checkout, kept to undo. Returns the version of
-	 *  the logic it makes.
+	 *  Clears `maps` in the checkout, all or none, kept to undo as one. Returns
+	 *  the version of the logic it makes.
 	 */
-	devClearMap: (map: string) => typedError<number, string>(__TAURI_INVOKE("dev_clear_map", { map })),
+	devClearMaps: (maps: string[]) => typedError<number, string>(__TAURI_INVOKE("dev_clear_maps", { maps })),
 	/**  What clearing map `map` would take away. */
 	devClears: (map: string) => typedError<DevClears, string>(__TAURI_INVOKE("dev_clears", { map })),
 	/**
@@ -1358,8 +1358,10 @@ export type DevClears = {
 	reviewed: number,
 	/**  The small-key doors inside one room, which open with its zones gone. */
 	locks: number,
-	/**  The zones that stay, each a place of its own. */
-	kept: number,
+	/**  How many grottos stay, each a place of its own. */
+	grottos: number,
+	/**  The other places that stay, by name: the rules use them. */
+	regions: string[],
 };
 
 /**  An entry to mark reviewed. */

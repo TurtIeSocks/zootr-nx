@@ -181,6 +181,9 @@ export interface Ui {
   /** The map's dev mode: every check, whatever the seed, filter or reveal
    * setting. Each map window keeps its own. */
   mapDev: boolean;
+  /** Clearing a map in dev mode clears the other age's too. Shared, so
+   * it's picked once for every map. */
+  mapClearBoth: boolean;
   /** Dev mode's Derived pieces layer: the logic's parts with no outline of
    * their own, faint under the map, and the links between parts. */
   mapDerived: boolean;
@@ -313,6 +316,7 @@ const INITIAL: Ui = {
   mapHeartPieces: false,
   warpSpot: "auto",
   mapDev: false,
+  mapClearBoth: false,
   mapDerived: false,
   mapDoors: true,
   mapLandmarks: false,
@@ -368,6 +372,7 @@ const SHARED = [
   "mapRoomSize",
   "mapHiddenKinds",
   "mapDev",
+  "mapClearBoth",
   "warpSpot",
   "measureTicks",
 ] as const satisfies (keyof Ui)[];
@@ -383,6 +388,7 @@ const ANY_WINDOW = [
   "mapRoomSize",
   "mapHiddenKinds",
   "mapDev",
+  "mapClearBoth",
   "measureTicks",
 ] as const satisfies (typeof SHARED)[number][];
 
