@@ -1,7 +1,8 @@
 //! A dealt sign's placements: each reads by its own row, and stands as its
 //! marked copy until its Bool is set. Its vanilla twin, placed beside it
 //! under a new hash, stands from then, from the next load. A sign a quest
-//! takes down ([`TAKEN_DOWN`]) stays up until it's read all the same.
+//! puts up or takes down does so in either look, but for those that would
+//! be missed for good ([`TAKEN_DOWN`]), which stay up until they're read.
 
 use std::collections::HashMap;
 
@@ -11,43 +12,42 @@ use ounce_formats::{Byml, BymlMap};
 
 use super::{OWN_ROW, Sign, USE_OWN};
 use crate::checks::{self, DYNAMIC, hash_of};
-use crate::gamedata::Op;
-use crate::known::{FlagName, flag};
+use crate::gamedata::{GameData, Op};
 use crate::shows;
 
-/// The signs a quest takes down for good, each on a door it opens, and the
-/// BoolExp that does. Each would be missed for good.
-pub(super) const TAKEN_DOWN: [(Check, &FlagName); 2] = [
-    (
-        Check::LLRSign,
-        flag::GOTO_HYRULE_CASTLE_IS_AFTER_STEP03_02_EXP,
-    ),
-    (
-        Check::MarketBombchuBowlingSign,
-        flag::GET_STONE_OF_FIRE_IS_COMPLETED_EXP,
-    ),
-];
+/// The signs a quest takes down for good, each on a door it opens. Each
+/// would be missed for good.
+pub(super) const TAKEN_DOWN: [Check; 2] = [Check::LLRSign, Check::MarketBombchuBowlingSign];
 
-/// What takes `sign` down, when it's one of [`TAKEN_DOWN`].
-fn taken_down(sign: &Sign) -> Option<&'static FlagName> {
-    let mut signs = TAKEN_DOWN.iter();
-    signs
-        .find(|(c, _)| *c == sign.hash)
-        .map(|(_, quest)| *quest)
+/// Whether `sign` is one of [`TAKEN_DOWN`].
+fn taken_down(sign: &Sign) -> bool {
+    TAKEN_DOWN.iter().any(|c| *c == sign.hash)
 }
 
-/// The BoolExp the twin of a sign in [`TAKEN_DOWN`] stands by.
+/// The BoolExp the twin of a sign with a gate of its own stands by.
 pub(super) fn plain(sign: &Sign) -> String {
     format!("Rando_SignPlain_{}", sign.hash)
 }
 
-/// Each [`plain`] of `signs`: once it's read, until its quest is done.
-pub fn exps(signs: &[Sign]) -> impl Iterator<Item = (String, Vec<Op>)> {
-    signs.iter().filter_map(|s| {
-        let quest = shows::by_name(taken_down(s)?.get(), Op::Exp);
-        let read = shows::by_name(&s.flag(), Op::Bool);
-        Some((plain(s), shows::and(read, shows::not(quest))))
-    })
+/// The BoolExp a sign with a gate of its own stands marked by.
+pub fn shown(hash: u64) -> String {
+    format!("Rando_SignShown_{hash}")
+}
+
+/// Each gated sign's [`shown`] and [`plain`]: its own gate holds, and it
+/// isn't read yet or is.
+pub fn exps(signs: &[Sign], gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> {
+    let mut out = Vec::new();
+    for sign in signs.iter().filter(|s| s.gate.is_some()) {
+        let own = sign.gate.as_ref();
+        let read = shows::by_name(&sign.flag(), Op::Bool);
+        if !taken_down(sign) {
+            let unread = shows::not(read.clone());
+            out.push((shown(sign.hash), shows::within(own, unread, gd)?));
+        }
+        out.push((plain(sign), shows::within(own, read, gd)?));
+    }
+    Ok(out)
 }
 
 /// The hash a sign's twin is placed under.
@@ -65,27 +65,20 @@ pub fn place(root: &mut Byml, signs: &HashMap<u64, &Sign>) -> Result<usize> {
             continue;
         };
         changed += 1;
-        let down = taken_down(sign).is_some();
-        if down {
-            actor.as_mut_map()?.remove("Presence");
+        let down = taken_down(sign);
+        let gated = actor.as_mut_map()?.remove("Presence").is_some();
+        let mut copy = actor.clone();
+        crate::checks::rehash(&mut copy, twin(sign))?;
+        let read = if gated { plain(sign) } else { sign.flag() };
+        checks::gate_eager(&mut copy, &read, false)?;
+        match (gated, down) {
+            // Eager, so a read one leaves its door without a load.
+            (_, true) => checks::gate_eager(actor, &sign.flag(), true)?,
+            (true, false) => checks::gate(actor, &shown(sign.hash), false)?,
+            (false, false) => checks::gate(actor, &sign.flag(), true)?,
         }
-        // Any other sign that stands only while something holds keeps its
-        // own gate: it reads its own row, unmarked.
-        let gated = actor.as_map()?.contains_key("Presence");
-        if !gated {
-            let mut copy = actor.clone();
-            crate::checks::rehash(&mut copy, twin(sign))?;
-            if down {
-                checks::gate_eager(&mut copy, &plain(sign), false)?;
-                // Eager, so a read one leaves its door without a load.
-                checks::gate_eager(actor, &sign.flag(), true)?;
-            } else {
-                checks::gate_eager(&mut copy, &sign.flag(), false)?;
-                checks::gate(actor, &sign.flag(), true)?;
-            }
-            twins.push(copy);
-            crate::marks::mark(actor)?;
-        }
+        twins.push(copy);
+        crate::marks::mark(actor)?;
         reads_by(actor, &sign.event())?;
     }
     if twins.is_empty() {

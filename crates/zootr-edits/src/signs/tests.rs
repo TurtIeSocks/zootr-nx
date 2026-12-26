@@ -121,6 +121,7 @@ fn a_dealt_sign_reads_by_its_own_row_and_its_twin_by_the_vanilla() {
         check: 7,
         room: None,
         row: "FakeSignRead".into(),
+        gate: None,
     };
     let placed = Byml::from_iter([
         (GYAML, Byml::String(sign.actor.clone().into())),
@@ -167,55 +168,63 @@ fn a_dealt_sign_reads_by_its_own_row_and_its_twin_by_the_vanilla() {
 /// that takes over, or stays up until it's read.
 #[test]
 fn no_sign_goes_for_good_unread() {
-    let Some((romfs, signs)) = signs() else {
+    let Some((_, signs)) = signs() else {
         return;
     };
-    let mut down = std::collections::BTreeMap::new();
-    for sign in &signs {
-        let doc = crate::checks::load_banc(&romfs, &sign.file).unwrap();
-        let actors = crate::checks::actors(&doc.root).unwrap();
-        let placed = actors.iter().find(|a| hash_of(a) == Some(sign.hash));
-        let gate = crate::world::presence_of(placed.unwrap());
-        if let Some(gate) = gate.filter(|g| g.negated) {
-            down.insert(sign.hash, gate.flag);
-        }
-    }
-    for (check, quest) in place::TAKEN_DOWN {
-        assert_eq!(down.remove(&check.hash()).as_deref(), Some(quest.get()));
+    let gone = |s: &&Sign| s.gate.as_ref().is_some_and(|g| g.negated);
+    let mut down: std::collections::BTreeSet<u64> =
+        signs.iter().filter(gone).map(|s| s.hash).collect();
+    for check in place::TAKEN_DOWN {
+        assert!(down.remove(&check.hash()), "{check:?}");
     }
     let linked = &crate::pickups::variants::LINKED;
     let shared = |hash: &u64| linked.iter().any(|(_, main)| main.hash() == *hash);
-    assert!(down.keys().all(shared), "{down:?}");
+    assert!(down.iter().all(shared), "{down:?}");
 }
 
-/// A sign a quest takes down stands by its Bool alone, and its twin only
-/// until the quest is done.
+/// A sign a quest puts up or takes down is marked until it's read, then
+/// its twin takes its place, each while the quest has it up. One that would
+/// be missed for good stays up by its Bool alone.
 #[test]
-fn a_sign_its_quest_takes_down_stays_up_until_read() {
+fn a_gated_sign_is_marked_until_read_and_keeps_its_quest_s_gate() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    for (check, quest) in place::TAKEN_DOWN {
-        let sign = signs.iter().find(|s| check == s.hash).unwrap();
+    let gated: Vec<Sign> = (signs.into_iter()).filter(|s| s.gate.is_some()).collect();
+    assert_eq!(gated.len(), 5);
+    let vanilla = crate::gamedata::GameData::edited(&romfs, |_| Ok(())).unwrap();
+    let exps = exps(&gated, &vanilla).unwrap();
+    let gd = crate::gamedata::GameData::edited(&romfs, |root| {
+        crate::gamedata::add_bools(root, &flags(&gated).collect::<Vec<_>>())?;
+        // The late sign's check is the one it stands in for.
+        crate::gamedata::add_exps(root, &exps)
+    })
+    .unwrap();
+    for sign in &gated {
         let mut doc = crate::checks::load_banc(&romfs, &sign.file).unwrap();
         place(&mut doc.root, &HashMap::from([(sign.hash, sign)])).unwrap();
         let actors = crate::checks::actors(&doc.root).unwrap();
-        let gate = |hash: u64| {
-            let a = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
-            crate::world::presence_of(a).map(|p| (p.flag, p.negated))
-        };
-        assert_eq!(gate(sign.hash), Some((sign.flag(), true)));
+        let at = |hash: u64| actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+        let gate = |hash: u64| crate::world::presence_of(at(hash)).map(|p| (p.flag, p.negated));
+        let marked = crate::marks::marked(&sign.actor).unwrap();
+        assert_eq!(str_field(at(sign.hash), GYAML), Some(marked.as_str()));
         let twin = Some((place::plain(sign), false));
         assert_eq!(gate(place::twin(sign)), twin);
-        let gd = crate::gamedata::GameData::edited(&romfs, |root| {
-            crate::gamedata::add_bools(root, &[sign.flag()])?;
-            let exps: Vec<_> = exps(std::slice::from_ref(sign)).collect();
-            crate::gamedata::add_exps(root, &exps)
-        })
-        .unwrap();
-        let says = gd.expr(&place::plain(sign)).unwrap().unwrap();
-        let done = ounce_formats::murmur3(quest.get());
-        assert!(says.ends_with(&format!("&& !#{done:08x}")), "{says}");
+        let own = sign.gate.as_ref().unwrap();
+        let own = format!(
+            "{}#{:08x}",
+            if own.negated { "!" } else { "" },
+            ounce_formats::murmur3(&own.flag)
+        );
+        let says = |name: &str| gd.expr(name).unwrap().unwrap();
+        assert!(says(&place::plain(sign)).contains(&own), "{own}");
+        if place::TAKEN_DOWN.iter().any(|c| *c == sign.hash) {
+            assert_eq!(gate(sign.hash), Some((sign.flag(), true)));
+        } else {
+            let shown = place::shown(sign.hash);
+            assert!(says(&shown).contains(&own), "{own}");
+            assert_eq!(gate(sign.hash), Some((shown, false)));
+        }
     }
 }
 

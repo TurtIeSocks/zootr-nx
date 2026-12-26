@@ -10,6 +10,9 @@ use super::{Color, bilinear, luma};
 /// The mark's color.
 pub const GOLD: Color = [255, 200, 60];
 
+/// A sign's mark: gold is too near its bare wood to tell the two apart.
+pub(crate) const VIOLET: Color = [190, 90, 255];
+
 /// A texel's brightness lifted and squeezed before it takes the gold, so a
 /// dark texel still reads gold and the grain stays.
 const LIFT: (f32, f32) = (0.42, 0.72);
@@ -60,10 +63,9 @@ impl Canvas {
         self.patch((f32::NEG_INFINITY, top), (f32::INFINITY, bottom), feather);
     }
 
-    /// The whole texture in brightened gold.
-    pub(crate) fn tint(&mut self) {
-        let all = (f32::NEG_INFINITY, f32::INFINITY);
-        self.patch((all.0, all.0), (all.1, all.1), 1.0);
+    /// The whole texture in brightened `color`.
+    pub(crate) fn tint(&mut self, color: Color) {
+        self.wash(color, |_, _| 1.0);
     }
 
     /// The rectangle from (`left`, `top`) to (`right`, `bottom`), fractions

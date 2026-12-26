@@ -186,7 +186,7 @@ impl<'a> Parts<'a> {
         exps.extend(crate::statues::mute::exps(self.romfs, gd, self.new_game)?);
         exps.extend(crate::statues::scenes::exps(self.new_game, gd)?);
         exps.extend(crate::statues::serenade::exps(self.new_game, gd)?);
-        exps.extend(crate::signs::exps(&self.reads.signs));
+        exps.extend(crate::signs::exps(&self.reads.signs, gd)?);
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.seats.exps.iter().cloned());
