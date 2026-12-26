@@ -15,7 +15,7 @@ guess = true
 
 [[link]]
 to = 5
-needs = "always"
+needs = "silver:ice-cavern-spinning-blade-room"
 via = "walk"
 why = "up the north ledges and through the gate the room's five silver rupees open"
 evidence = [

@@ -3,9 +3,12 @@
 
 [[link]]
 to = 8
-needs = "always"
+needs = "silver:ice-cavern-block-puzzle"
 via = "walk"
-why = "the way back"
+why = "back through the gate the block puzzle's five silver rupees open"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:152): the way from the block puzzle to the southern corridor is a gate, unsealed by that room's silver rupees",
+]
 guess = true
 
 [[link]]

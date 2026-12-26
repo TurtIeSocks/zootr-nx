@@ -15,12 +15,16 @@ guess = true
 
 [[check]]
 hash = 4128092231168513176
-needs = "song-of-time or longshot"
-why = "out of reach from the floor until the Song of Time raises its block, or the Longshot pulls Link to the chest itself"
+needs = "(push and song-of-time) or longshot"
+why = "out of reach from the floor: the Song of Time raises a bridge of blocks to it from the font's alcove, which Link climbs to from the ice block slid under it, or the Longshot pulls Link to the chest itself"
 evidence = [
+    "guides (raw/ign/ice-cavern.md:148-150): the ice block pushed round to land under the Blue Fire font lets Link climb up, and the Song of Time then raises a line of blocks from there to the chest's ledge",
+    "guides (raw/polygon/ice-cavern.md:67): Link climbs up the ice block and crosses the bridge to the chest",
+    "game data: the Song of Time's three blocks stand at y 104.1, the font at 103.9 and the chest at 107.2, over the ice at 100.0",
     "playtest 2026-11-24, the maintainer: Song of Time and the Ocarina",
     "playtest 2026-12-17, the maintainer: the Longshot to the chest, the pull derive finds once chests are hookshot targets",
 ]
+guess = true
 
 [[check]]
 hash = 7839431695834170798
