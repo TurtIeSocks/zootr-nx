@@ -173,6 +173,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         rests: &[
             check(Check::LLRTalonsChickens),
             check(Check::KakTradePocketCucco),
+            event(Event::TalonHome),
             item(Item::ClaimCheck),
         ],
     },

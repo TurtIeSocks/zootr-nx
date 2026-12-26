@@ -540,7 +540,8 @@ guess = true
 
 [[check]]
 hash = 17882738011250794122
-guess = true
+needs = "event:talon-home"
+why = "the game stands it up once adult Talon has left Kakariko for his ranch: its placement waits on that flag (data)"
 
 [[check]]
 hash = 2314514470754031061
