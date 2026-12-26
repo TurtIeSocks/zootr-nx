@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result};
 
+use super::files::Whose;
 use super::{Book, Ctx, Expr, Need};
 use crate::settings::{TrickAt, TrickItem, TrickScope, def};
 
@@ -88,21 +89,17 @@ impl Book {
         })
     }
 
-    /// Every rule, a room's check counted once.
-    fn rules(&self) -> impl Iterator<Item = &Expr> {
-        let checks = self.checks.values().filter(|c| !c.room);
-        (self.abilities.values())
-            .chain(checks.map(|c| &c.needs))
-            .chain(self.kinds.iter().map(|k| &k.expr))
-            .chain((self.rooms.iter()).flat_map(|r| r.file.rules().map(|(expr, ..)| expr)))
-            .chain((self.places.iter()).flat_map(|p| p.keys.iter().map(|k| &k.expr)))
-            .chain(self.exits.iter().map(|e| &e.expr))
-            .chain(self.rides.iter().map(|r| &r.expr))
-            .chain(self.alternatives.iter().map(|a| &a.expr))
-            .chain(self.insides.iter().map(|i| &i.expr))
-            .chain(self.sources.iter().map(|s| &s.expr))
-            .chain((self.regions.iter()).flat_map(|r| r.link.iter().map(|l| &l.expr)))
-            .chain(self.keepers.values())
+    /// Every rule, a room's check counted once, with whose it is.
+    fn rules(&self) -> Vec<(Whose, &Expr)> {
+        let mut out = vec![];
+        self.each_rule(&mut |whose, expr, _| {
+            if whose != Whose::Rooms {
+                out.push((whose, expr));
+            }
+            Ok(())
+        })
+        .expect("only `visit` can fail");
+        out
     }
 }
 
@@ -111,7 +108,7 @@ impl Book {
 /// shows in a PR's diff beside the text it may change.
 pub fn text(book: &Book) -> String {
     let mut asked: BTreeMap<&str, usize> = BTreeMap::new();
-    for rule in book.rules() {
+    for (_, rule) in book.rules() {
         let words: BTreeSet<&str> = rule.words().collect();
         for word in words {
             *asked.entry(word).or_default() += 1;
@@ -146,7 +143,8 @@ mod tests {
 
     /// Each scoped word of `book`'s rules, as its item's word and place.
     fn asked(book: &Book) -> BTreeSet<(&str, &str)> {
-        (book.rules().flat_map(Expr::words))
+        (book.rules().into_iter())
+            .flat_map(|(_, rule)| rule.words())
             .filter(|w| bare(w) != *w)
             .filter_map(|w| w.split_once(':'))
             .collect()
@@ -179,12 +177,10 @@ mod tests {
     fn every_rule_of_a_place_says_its_place() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let bare = |e: &&Expr| e.words().any(|w| TrickItem::from_word(w).is_some());
-        let placeless = (book.abilities.values()).chain(book.kinds.iter().map(|k| &k.expr));
-        assert_eq!(
-            book.rules().filter(bare).count(),
-            placeless.filter(bare).count()
-        );
+        for (whose, rule) in book.rules() {
+            let bare = rule.words().any(|w| TrickItem::from_word(w).is_some());
+            assert!(!bare || whose == Whose::Any, "{rule}");
+        }
     }
 
     /// With every toggle off, and with an item's own on, each rule needs
@@ -195,7 +191,7 @@ mod tests {
         let book = Book::built_in().unwrap();
         let own = ITEMS.iter().map(|item| with([item.everywhere]));
         for ctx in std::iter::once(with([])).chain(own) {
-            for rule in book.rules() {
+            for (_, rule) in book.rules() {
                 let mut plain = rule.clone();
                 for word in plain.words_mut() {
                     *word = bare(word).to_owned();

@@ -3,6 +3,7 @@
 //! `zootr-logic`; this resolves them into the book.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Display;
 use std::path::Path;
 use std::sync::{Arc, LazyLock, OnceLock};
 
@@ -31,6 +32,17 @@ pub(crate) const ABILITIES: &str = "player/abilities.toml";
 /// The hand rule files at the data root: the ability words alone. Every
 /// other hand rule is in a place's files under `areas/` ([`halves`]).
 pub(super) const HAND: &[&str] = &[ABILITIES];
+
+/// Whose a rule of the book is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Whose {
+    /// One place's.
+    Place,
+    /// A check's, taken from its rooms' rules, which are each there too.
+    Rooms,
+    /// No one place's: an ability's, or a kind's.
+    Any,
+}
 
 /// What a source gives as logic names it: a flag as its `#1a2b3c4d`, as a
 /// room's `[[flag]]` gives it, else the game's id for the word.
@@ -519,68 +531,87 @@ impl Book {
         Ok(maps)
     }
 
+    /// Hands `visit` every rule: whose it is, the rule, and what an error
+    /// calls it.
+    pub(super) fn each_rule<'a>(
+        &'a self,
+        visit: &mut dyn FnMut(Whose, &'a Expr, &dyn Display) -> Result<()>,
+    ) -> Result<()> {
+        let none = Origin::default();
+        for (word, expr) in &self.abilities {
+            let at = self.origins.abilities.get(word).unwrap_or(&none);
+            visit(Whose::Any, expr, &format_args!("{at}: ability `{word}`"))?;
+        }
+        for (hash, c) in &self.checks {
+            let whose = if c.room { Whose::Rooms } else { Whose::Place };
+            visit(whose, &c.needs, &format_args!("{}: check {hash}", c.origin))?;
+        }
+        for k in &self.kinds {
+            let what = format_args!("{}: kind {}", k.origin, k.name);
+            visit(Whose::Any, &k.expr, &what)?;
+        }
+        for room in &self.rooms {
+            let (n, node) = (room.file.room, &room.node);
+            for (expr, what, at) in room.file.rules() {
+                let what = format_args!("{at}: room {n} of {node}: {what}");
+                visit(Whose::Place, expr, &what)?;
+            }
+        }
+        for place in &self.places {
+            let at = &place.folder;
+            for k in &place.keys {
+                let what = format_args!("{at}: the keys of part {}", k.part);
+                visit(Whose::Place, &k.expr, &what)?;
+            }
+        }
+        for e in &self.exits {
+            let what = format_args!("{}: exit {} to {}", e.origin, e.from, e.to);
+            visit(Whose::Place, &e.expr, &what)?;
+        }
+        for r in &self.rides {
+            let what = format_args!("{}: ride {} to {}", r.origin, r.from, r.to);
+            visit(Whose::Place, &r.expr, &what)?;
+        }
+        for a in &self.alternatives {
+            let what = format_args!("{}: alternative to {}", a.origin, a.place);
+            visit(Whose::Place, &a.expr, &what)?;
+        }
+        for i in &self.insides {
+            let what = format_args!("{}: inside {}", i.origin, i.place);
+            visit(Whose::Place, &i.expr, &what)?;
+        }
+        for s in &self.sources {
+            let what = format_args!("{}: source {}", s.origin, s.name);
+            visit(Whose::Place, &s.expr, &what)?;
+        }
+        for (hash, expr) in &self.keepers {
+            let at = self.origins.keepers.get(hash).unwrap_or(&none);
+            let what = format_args!("{at}: keeper flag #{hash:08x}");
+            visit(Whose::Place, expr, &what)?;
+        }
+        for region in &self.regions {
+            for l in &region.link {
+                let what = format_args!("{}: region {} to {}", l.origin, region.name, l.to);
+                visit(Whose::Place, &l.expr, &what)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Resolves every rule once, so an unknown word or a loop fails at load.
     fn validate(&self) -> Result<()> {
         rooms::check_book_water(self)?;
         let ctx = Ctx::for_checks();
-        let none = Origin::default();
-        for (word, expr) in &self.abilities {
-            let origin = self.origins.abilities.get(word).unwrap_or(&none);
-            self.need(expr, &ctx)
-                .with_context(|| format!("{origin}: ability `{word}`"))?;
-        }
-        for (hash, entry) in &self.checks {
-            self.need(&entry.needs, &ctx)
-                .with_context(|| format!("{}: check {hash}", entry.origin))?;
-        }
-        for kind in &self.kinds {
-            self.need(&kind.expr, &ctx)
-                .with_context(|| format!("{}: kind {}", kind.origin, kind.name))?;
-        }
-        for room in &self.rooms {
-            for (expr, what, origin) in room.file.rules() {
-                self.need(expr, &ctx).with_context(|| {
-                    format!("{origin}: room {} of {}: {what}", room.file.room, room.node)
-                })?;
-            }
-        }
-        for place in &self.places {
-            for keys in &place.keys {
-                self.need(&keys.expr, &ctx)
-                    .with_context(|| format!("{}: the keys of part {}", place.folder, keys.part))?;
-            }
-        }
-        for exit in &self.exits {
-            self.need(&exit.expr, &ctx)
-                .with_context(|| format!("{}: exit {} to {}", exit.origin, exit.from, exit.to))?;
-        }
-        for ride in &self.rides {
-            self.need(&ride.expr, &ctx)
-                .with_context(|| format!("{}: ride {} to {}", ride.origin, ride.from, ride.to))?;
-        }
-        for alt in &self.alternatives {
-            self.need(&alt.expr, &ctx)
-                .with_context(|| format!("{}: alternative to {}", alt.origin, alt.place))?;
-        }
-        for inside in &self.insides {
-            self.need(&inside.expr, &ctx)
-                .with_context(|| format!("{}: inside {}", inside.origin, inside.place))?;
-        }
-        for source in &self.sources {
-            self.need(&source.expr, &ctx)
-                .with_context(|| format!("{}: source {}", source.origin, source.name))?;
-        }
-        for (hash, expr) in &self.keepers {
-            let origin = self.origins.keepers.get(hash).unwrap_or(&none);
-            self.need(expr, &ctx)
-                .with_context(|| format!("{origin}: keeper flag #{hash:08x}"))?;
-        }
-        self.validate_regions(&ctx)
+        self.each_rule(&mut |_, expr, what| {
+            self.need(expr, &ctx).with_context(|| what.to_string())?;
+            Ok(())
+        })?;
+        self.validate_regions()
     }
 
     /// Each region once, in a map, linking only within it, and each
     /// check's region one of its map's.
-    fn validate_regions(&self, ctx: &Ctx) -> Result<()> {
+    fn validate_regions(&self) -> Result<()> {
         let mut names = BTreeSet::new();
         for region in &self.regions {
             ensure!(
@@ -611,9 +642,6 @@ impl Book {
                     link.to,
                     region.map
                 );
-                self.need(&link.expr, ctx).with_context(|| {
-                    format!("{}: region {} to {}", link.origin, region.name, link.to)
-                })?;
             }
         }
         // A check with no place written stands where its placement does,
