@@ -2942,6 +2942,47 @@
     "label": "Affordable"
   },
   {
+    "default": "defeat-ganon",
+    "description": "How Link wins. With Defeat Ganon, he wins by beating Ganon, as in the game. With Triforce Hunt, Triforce pieces join the pool in place of junk, and the ending plays the moment he holds enough of them, wherever he is. His file saves as won first, and loads again past the ending. Beating Ganon still plays the ending too",
+    "id": "win-condition",
+    "kind": "choice",
+    "label": "Win Condition",
+    "options": [
+      {
+        "forces": [],
+        "id": "defeat-ganon",
+        "label": "Defeat Ganon",
+        "name": "defeat_ganon"
+      },
+      {
+        "forces": [],
+        "id": "triforce-hunt",
+        "label": "Triforce Hunt",
+        "name": "triforce_hunt"
+      }
+    ]
+  },
+  {
+    "default": 30,
+    "description": "How many Triforce pieces the pool holds with Triforce Hunt. Each takes a junk item's place",
+    "id": "triforce-pieces",
+    "kind": "number",
+    "label": "Triforce Pieces",
+    "max": 100,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 20,
+    "description": "How many Triforce pieces Link needs to win with Triforce Hunt. No more than the pool holds",
+    "id": "triforce-pieces-needed",
+    "kind": "number",
+    "label": "Triforce Pieces Needed",
+    "max": 100,
+    "min": 1,
+    "step": 1
+  },
+  {
     "default": "vanilla",
     "description": "Which kind of enemy stands at each spot.",
     "id": "enemies",

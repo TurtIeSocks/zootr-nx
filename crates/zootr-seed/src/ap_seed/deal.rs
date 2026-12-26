@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use ounce_romfs::Romfs;
 use serde_json::Value;
 
@@ -101,10 +101,8 @@ impl Dealt {
         let deal = shuffle::deal(&checks, &fixed, &new_game)?;
         let pool = deal.items;
         let mut before = pool.clone();
-        for (item, rupee) in &deal.traded {
-            let at = before.iter().position(|i| i == item);
-            let at = at.with_context(|| format!("{item} was traded in but isn't dealt"))?;
-            before[at] = *rupee;
+        for &(at, rupee) in &deal.traded {
+            before[at] = rupee;
         }
         let (added, junk, filled) = (deal.added, deal.junk, deal.filled);
         let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();

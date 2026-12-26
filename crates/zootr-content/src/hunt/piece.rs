@@ -133,10 +133,16 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + u
     std::iter::repeat_n(PIECE, total)
 }
 
+/// The piece, where the seed hunts or another player's shows it.
+fn in_seed(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
+    let here = new_game.hunt.is_some() || items.contains(PIECE);
+    here.then_some(*PIECE).into_iter().collect()
+}
+
 /// The Triforce Piece, where the seed hunts.
 pub static OURS: Made = Made {
     items: || vec![*PIECE],
-    in_seed: |new_game, _| new_game.hunt.map(|_| *PIECE).into_iter().collect(),
+    in_seed,
     pack: |romfs, item, _| copy_pack(romfs, item),
     write: |romfs, builder, tables, _| write(romfs, builder, tables),
     game_data: None,
@@ -167,6 +173,13 @@ mod tests {
             [(*PIECE, Sets::Add(TRIFORCE_PIECES.name().into(), 1))]
         );
         assert!(sets(None).is_empty() && ints(None).is_empty());
+    }
+
+    #[test]
+    fn a_seed_that_shows_another_players_piece_writes_it() {
+        let new_game = NewGame::from_settings(&Default::default()).unwrap();
+        assert!(in_seed(&new_game, &[]).is_empty());
+        assert_eq!(in_seed(&new_game, &[*PIECE]), [*PIECE]);
     }
 
     #[test]

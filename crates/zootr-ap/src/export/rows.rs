@@ -1,6 +1,7 @@
 //! The world's rows: each place's exits and spots as rules, and each
 //! check's or event's row, read off every seed.
 
+use zootr_ids::settings::{Hunt, WinCondition};
 use zootr_seed::hints::area;
 use zootr_seed::ledger::dealt_and_listed;
 use zootr_seed::map::pins::bare;
@@ -221,6 +222,36 @@ impl Ctx<'_> {
             }
         }
         Ok((checks, events))
+    }
+
+    /// The event that beats the seed at each win condition: Ganon's at the
+    /// base's goal, and a hunt's as Link holds the pieces the player asks
+    /// for, wherever he stands.
+    pub(super) fn wins<'n>(&self, rules: &mut Rules<'n>, seeds: &[&'n Seed]) -> Result<[Value; 2]> {
+        // The base's own seed is the first.
+        let base = &seeds[0].world.goal;
+        let ganon = self.at(rules, base.iter().map(|(p, need)| (*p, need)).collect());
+        let ganon = self.spots(ganon.iter().map(|(p, spot)| (*p, spot.rule.clone())));
+        let hunt = (seeds.iter().find(|s| s.dealt.new_game.hunt.is_some()))
+            .context("no seed hunts the Triforce")?;
+        let [(_, pieces)] = hunt.world.goal.as_slice() else {
+            bail!("a hunt is won in {} places", hunt.world.goal.len());
+        };
+        let mut pieces = rules.rule(pieces, Era::Child);
+        ensure!(
+            pieces["count"] == json!(Hunt::NEEDED),
+            "a hunt's win isn't its pieces: {pieces}"
+        );
+        pieces["count"] = json!(Setting::TriforcePiecesNeeded);
+        let pieces = self.spots([(self.names.opening(), pieces)]);
+        let won = |win: WinCondition, at: Vec<Value>| {
+            let when = json!({ "setting": win.at().word() });
+            json!({ "name": VICTORY, "when": when, "at": at })
+        };
+        Ok([
+            won(WinCondition::DefeatGanon, ganon),
+            won(WinCondition::TriforceHunt, pieces),
+        ])
     }
 
     /// The settings a row holds in, or none when it always does. Held twice

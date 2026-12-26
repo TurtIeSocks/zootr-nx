@@ -7807,6 +7807,19 @@
       ],
       "count": 0,
       "item": "Windmill Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": "triforce-pieces",
+          "when": {
+            "setting": "win-condition=triforce-hunt"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Triforce Piece"
     }
   ],
   "shares": {

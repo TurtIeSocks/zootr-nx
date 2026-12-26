@@ -197,6 +197,9 @@ pub const OPTIONS: &[Setting] = &[
     Seller::Scrub.id(Part::WeightAdult),
     Seller::Scrub.id(Part::WeightGiant),
     Seller::Scrub.id(Part::Affordable),
+    Setting::WinCondition,
+    Setting::TriforcePieces,
+    Setting::TriforcePiecesNeeded,
     Setting::Enemies,
     Setting::OneHitKo,
     Setting::DamageMultiplier,
@@ -352,9 +355,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         ),
     ),
     (Setting::EnemyOdds, Later(ENEMY_SHUFFLE)),
-    (Setting::WinCondition, Later(TRIFORCE_HUNT)),
-    (Setting::TriforcePieces, Later(TRIFORCE_HUNT)),
-    (Setting::TriforcePiecesNeeded, Later(TRIFORCE_HUNT)),
     (Setting::BridgeGoal, Later(CUSTOM_GOALS)),
     (Setting::GanonsBossKeyGoal, Later(CUSTOM_GOALS)),
     (
@@ -382,9 +382,6 @@ const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// A gate's Custom goal: AP's fill needs its rule in the world, and free
 /// text isn't a choice.
 const CUSTOM_GOALS: &str = "custom goals";
-/// Triforce Hunt: the world's goal would be the pieces, and its pool
-/// would hold them.
-const TRIFORCE_HUNT: &str = "Triforce Hunt";
 /// Interior entrances: the Python world doesn't roll a room's doors yet.
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: nor a grotto's hole.

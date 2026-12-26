@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, pool, prices, rewards, rules, spawns, split, stones, warps
+from . import doors, hunt, pool, prices, rewards, rules, spawns, split, stones, warps
 from .exported import (
     CLASSES,
     COMPAT,
@@ -196,6 +196,7 @@ class ZnxWorld(World):
         # What a pick forces, before the roll and after: an adult roll opens
         # the door and the forest, a child roll nothing.
         self.setting_values = forced(rolled(forced(values), self.random))
+        hunt.check(self.setting_values)
         self.prices = prices.roll(self.setting_values, self.random)
         self.words = {**self.setting_values, **prices.words(self.prices)}
         self.starts, self.landings = self.drawn_starts()
@@ -226,7 +227,7 @@ class ZnxWorld(World):
 
     def rows(self) -> list:
         """The pool's rows, each with its count under these options."""
-        return pool.counted(POOL, self.holds)
+        return pool.counted(POOL, self.holds, self.setting_values)
 
     def holds(self, row: dict) -> bool:
         """Whether these options hold `row`: a check, event, pool row or

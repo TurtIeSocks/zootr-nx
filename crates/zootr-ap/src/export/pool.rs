@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::par_map;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -14,14 +14,14 @@ use crate::names;
 use crate::rule;
 use crate::seed::Seed;
 use crate::when::{Counts, steps, sums};
-use zootr_content::{filler, ice_traps};
+use zootr_content::{filler, hunt::piece::PIECE, ice_traps};
 use zootr_edits::pool;
 use zootr_game::checks::Filler;
 use zootr_game::known::{ItemName, item};
 use zootr_game::worded::Worded;
 use zootr_ids::packs::{self, AMMO};
 use zootr_ids::progressive::Lines;
-use zootr_ids::settings::{Brings, FILLERS, IceTraps, NewGame, Setting, Settings, Sizes};
+use zootr_ids::settings::{Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes};
 use zootr_logic::keys::{self, KeyModes};
 
 /// How much an item asks of the world's fill, least first.
@@ -38,6 +38,23 @@ pub(crate) enum Class {
 /// then. Each keeps its id and name (`ap::released`), so players' YAMLs
 /// naming it still load. Weird Egg ✅ holds the cucco now (`gifts::egg`).
 const RETIRED: [(&ItemName, Class); 1] = [(item::WEIRD_EGG, Class::Progression)];
+
+/// Items a setting counts, each with its count at that setting's default,
+/// which every seed here has it at. Its row names the setting where a count
+/// would be, so the world deals as many as the player asks.
+const BY_SETTING: [(&ItemName, i32, Setting); 1] = [(PIECE, Hunt::TOTAL, Setting::TriforcePieces)];
+
+/// `count` of `actor` in a pool row, or the setting that says how many.
+fn number(actor: &ItemName, count: i64) -> Result<Value> {
+    let Some((_, usual, setting)) = BY_SETTING.iter().find(|b| b.0 == actor) else {
+        return Ok(count.into());
+    };
+    match count {
+        0 => Ok(0.into()),
+        n if n == i64::from(*usual) => Ok(json!(setting)),
+        n => bail!("{n} of {actor}, which {setting} counts"),
+    }
+}
 
 /// Each pool item's count in each seed, by its AP name: the pool before
 /// the trade, then what settings add, which the world trades in for
@@ -241,12 +258,10 @@ impl<'s> Counted<'s> {
             if base == 0 && adds.is_empty() {
                 continue;
             }
-            let mut row = json!({ "item": name, "count": base });
+            let mut row = json!({ "item": name, "count": number(actor, base)? });
             if !adds.is_empty() {
-                let adds = adds
-                    .into_iter()
-                    .map(|(n, when)| json!({ "count": n, "when": when }));
-                row["adds"] = adds.collect();
+                let add = |(n, when)| Ok(json!({ "count": number(actor, n)?, "when": when }));
+                row["adds"] = adds.into_iter().map(add).collect::<Result<_>>()?;
             }
             if added {
                 row["added"] = true.into();

@@ -1,7 +1,8 @@
 """Rule trees from world.json, as AP access rules.
 
 A tree is `true`, `false`, `{items, count}`, `{setting}`, `{all}` or
-`{any}`. Settings fold to constants for the player first.
+`{any}`. Settings fold to constants for the player first, a count that
+names one with them.
 """
 
 from collections.abc import Callable
@@ -23,6 +24,11 @@ def held(word: str, settings: dict) -> bool:
     return str(current) == value
 
 
+def number(count: int | str, settings: dict) -> int:
+    """`count`, or the value of the setting it names."""
+    return settings[count] if isinstance(count, str) else count
+
+
 def fold(tree, settings: dict):
     """`tree` with its settings read from `settings`: `True`, `False`, or a
     smaller tree."""
@@ -40,7 +46,7 @@ def fold(tree, settings: dict):
             if not rest:
                 return identity
             return rest[0] if len(rest) == 1 else {key: rest}
-    return tree
+    return {**tree, "count": number(tree["count"], settings)}
 
 
 def lined(tree, levels: dict):

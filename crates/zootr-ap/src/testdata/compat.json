@@ -895,6 +895,9 @@
     },
     "271": {
       "name": "Deku Sticks (3)"
+    },
+    "272": {
+      "name": "Triforce Piece"
     }
   },
   "settings": {
@@ -1614,10 +1617,24 @@
     "trick-no-zora-tunic": "toggle",
     "trick-redeads-no-suns-song": "toggle",
     "trick-reverse-mirage-desert": "toggle",
+    "triforce-pieces": {
+      "max": 100,
+      "min": 1,
+      "step": 1
+    },
+    "triforce-pieces-needed": {
+      "max": 100,
+      "min": 1,
+      "step": 1
+    },
     "twenty-token-hint": "toggle",
     "unusable-ammo": [
       "as-needed",
       "rupees"
+    ],
+    "win-condition": [
+      "defeat-ganon",
+      "triforce-hunt"
     ],
     "zelda-light-arrows-hint": "toggle",
     "zoras-domain-thawed": "toggle"
