@@ -2476,6 +2476,74 @@
     }
   },
   {
+    "default": "needed",
+    "description": "Which items the gossip stones name. Everything draws from every shuffled check, junk included. Needed draws from the checks holding an item some rule asks for. Way of the Hero draws only from the items Link must find to win, the earliest first. No two stones say the same thing until the hints run out. In a room, each names only this player's items, in any player's world",
+    "id": "hint-distribution",
+    "kind": "choice",
+    "label": "Hint Distribution",
+    "options": [
+      {
+        "forces": [],
+        "id": "everything",
+        "label": "Everything",
+        "name": "everything"
+      },
+      {
+        "forces": [],
+        "id": "needed",
+        "label": "Needed",
+        "name": "needed"
+      },
+      {
+        "forces": [],
+        "id": "the-way",
+        "label": "Way of the Hero",
+        "name": "the_way"
+      }
+    ]
+  },
+  {
+    "default": "area",
+    "description": "How closely a gossip stone says where an item is. With Area, \"They say that Kokiri Forest hides the item\". With Check, it names the check too, as the tracker does: \"They say that Midos Top Right Chest in Kokiri Forest hides the item\"",
+    "id": "hint-clarity",
+    "kind": "choice",
+    "label": "Hint Clarity",
+    "options": [
+      {
+        "forces": [],
+        "id": "place",
+        "label": "Check",
+        "name": "place"
+      },
+      {
+        "forces": [],
+        "id": "area",
+        "label": "Area",
+        "name": "area"
+      }
+    ]
+  },
+  {
+    "default": 0,
+    "description": "How many gossip stones name an area where nothing Link needs is hidden, taken out of the 40 stones. Each stone says \"They say that Kokiri Forest hides nothing you need\" and no area is named twice. An area counts as barren when none of its checks is on the Way of the Hero. Fewer areas than the count leave their stones naming items. 0 leaves every stone naming an item. In a room, an area that holds an item another player needs isn't barren either",
+    "id": "barren-hints",
+    "kind": "number",
+    "label": "Barren Hints",
+    "max": 10,
+    "min": 0,
+    "step": 1
+  },
+  {
+    "default": 0,
+    "description": "How many gossip stones say where a shuffled entrance leads, taken out of the 40 stones. Each stone says \"They say the way from Kokiri Forest to the Lost Woods now leads to Lake Hylia\", and no entrance is named twice. A way and its way back share one stone, unless entrances are decoupled. Two entrances between the same two areas are never named, nor one moved to another door of the area it led to. 0 leaves every stone naming something else",
+    "id": "entrance-hints",
+    "kind": "number",
+    "label": "Entrance Hints",
+    "max": 10,
+    "min": 0,
+    "step": 1
+  },
+  {
     "default": false,
     "description": "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
     "id": "dampes-diary",

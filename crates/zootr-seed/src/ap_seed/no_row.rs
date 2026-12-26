@@ -46,18 +46,30 @@ const APP_READS: [Setting; 23] = [
     Setting::StandInRupee,
 ];
 
+/// What the gossip stones say. The world picks the items and the barren
+/// areas once every slot's items are placed, and the app words them and
+/// adds the doors.
+const STONES: [Setting; 4] = [
+    Setting::HintDistribution,
+    Setting::HintClarity,
+    Setting::BarrenHints,
+    Setting::EntranceHints,
+];
+
 /// Whether setting `id` changes no row of the export, so it builds no seed
 /// for it: a price block's, which each player's world rolls its prices
 /// from (a priced check's wallet is a word naming its price's tier), one of
-/// [`WORLD_ROLLS`], or one only the app reads.
+/// [`WORLD_ROLLS`], one of [`STONES`], or one only the app reads.
 pub fn changes_no_row(id: Setting) -> bool {
-    WORLD_ROLLS.contains(&id) || APP_READS.contains(&id) || price_settings().any(|s| s == id)
+    let listed = [&WORLD_ROLLS[..], &APP_READS, &STONES].concat();
+    listed.contains(&id) || price_settings().any(|s| s == id)
 }
 
-/// Each setting only the app reads, off its default: a toggle turned
-/// over, a choice at its last offered pick, a number at its far end.
+/// Each setting that neither a rule nor the pool reads, off its default: a
+/// toggle turned over, a choice at its last offered pick, a number at its
+/// far end.
 pub fn app_reads_off() -> impl Iterator<Item = (Setting, serde_json::Value)> {
-    APP_READS.iter().filter_map(|&id| {
+    APP_READS.iter().chain(&STONES).filter_map(|&id| {
         let kind = &def(id).kind;
         let first = kind.default_value();
         let values: Vec<serde_json::Value> = match kind {

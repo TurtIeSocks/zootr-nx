@@ -187,6 +187,10 @@ pub const OPTIONS: &[Setting] = &[
     Setting::NoTutorials,
     Setting::NoPickupTexts,
     Setting::Hints,
+    Setting::HintDistribution,
+    Setting::HintClarity,
+    Setting::BarrenHints,
+    Setting::EntranceHints,
     Setting::DampesDiary,
     Setting::TenTokenHint,
     Setting::TwentyTokenHint,
@@ -359,10 +363,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (crate::settings::FILLERS[6], Later(RESOURCE_POOL)),
     (crate::settings::FILLERS[7], Later(RESOURCE_POOL)),
     (crate::settings::FILLERS[8], Later(RESOURCE_POOL)),
-    (Setting::HintDistribution, Later(STONE_PICK)),
-    (Setting::HintClarity, Later(STONE_PICK)),
-    (Setting::BarrenHints, Later(BARREN_HINTS)),
-    (Setting::EntranceHints, Later(ENTRANCE_HINTS)),
     (Setting::ShuffleWarpSongs, Later(WARPS)),
     (Setting::ShuffleOwlDrops, Later(WARPS)),
     (Setting::ShuffleInteriorEntrances, Later(INTERIORS)),
@@ -395,14 +395,6 @@ const GROTTOS: &str = "grotto entrances";
 /// The Resource Pool: the world's item names carry their counts, and its
 /// pool the game's own amounts.
 const RESOURCE_POOL: &str = "the resource pool";
-
-/// Which checks the stones name, and how closely: the Python world picks
-/// them from the multiworld.
-const STONE_PICK: &str = "the stone hint settings";
-/// Barren hints: the Python world would add the areas to `seed["hints"]`.
-const BARREN_HINTS: &str = "barren hints";
-/// Entrance hints: the Python world rolls the doors, so it would pick them.
-const ENTRANCE_HINTS: &str = "entrance hints";
 
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
@@ -667,13 +659,28 @@ pub fn follow(settings: &mut Settings) {
     }
 }
 
+/// What a setting does in a room beyond what its description says.
+const IN_A_ROOM: &[(Setting, &str)] = &[
+    (
+        Setting::HintDistribution,
+        "In a room, each names only this player's items, in any player's world",
+    ),
+    (
+        Setting::BarrenHints,
+        "In a room, an area that holds an item another player needs isn't barren either",
+    ),
+];
+
 /// Setting `id`'s description, less what offers options the world leaves
-/// out, with what each preset that follows it does.
+/// out, with what each preset that follows it does and what a room adds.
 pub fn described(id: Setting, description: &str) -> String {
     let held = HELD.iter().filter(|h| h.0.0 == id);
     let mut out = held.fold(description.to_owned(), |d, h| d.replace(h.1, ""));
     for (preset, _) in FOLLOWS.iter().filter(|f| f.1.0 == id) {
         out += &format!(". {}", def(*preset).description);
+    }
+    for (_, more) in IN_A_ROOM.iter().filter(|m| m.0 == id) {
+        out += &format!(". {more}");
     }
     out
 }

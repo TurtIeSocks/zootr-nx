@@ -118,6 +118,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         names: &names,
         domains: &domains,
         variants: &variants,
+        areas: &rows::areas(romfs)?,
     };
     let places = cx.places()?;
     // A moved door's edges are the door table's, which the world places,

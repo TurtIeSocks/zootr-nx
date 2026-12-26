@@ -7,7 +7,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::{Hint, Kind, Place, STONES, area, barren};
@@ -55,14 +55,8 @@ impl Pick<'_> {
             .map(&area_name)
             .collect();
         let drawn = [drawn, self.doors.clone()].concat();
-        let room = STONES - drawn.len();
-        let items = self.items(&areas, area_name, &said, room);
-        let mut hints: Vec<Hint> = items.iter().cycle().take(room).cloned().collect();
-        if !drawn.is_empty() {
-            hints.extend(drawn);
-            Rng::new(self.seed ^ JOIN).shuffle(&mut hints);
-        }
-        settled(romfs, &hints)
+        let items = self.items(&areas, area_name, &said, STONES - drawn.len());
+        laid_out(romfs, drawn, &items, self.seed)
     }
 
     /// Up to `most` item hints, no two saying the same thing, none saying
@@ -153,20 +147,63 @@ fn spoken(name: &str) -> &str {
     }
 }
 
-/// The hints an Archipelago seed came with, one for each stone, with each
-/// check among `spots` named by its pause-map area.
-pub fn given(romfs: &Romfs, spots: &[Spot], hints: &[Hint]) -> Result<Vec<Hint>> {
-    let areas = area::of_spots(romfs, spots)?;
-    let own = |h: &Hint| h.hash.and_then(|hash| areas.get(&hash));
-    let hints: Vec<Hint> = (hints.iter())
-        .map(|h| match own(h) {
-            Some(area) => Hint {
-                place: Place::Area(area.clone()),
-                ..h.clone()
-            },
-            None => h.clone(),
-        })
-        .collect();
+/// What the app adds to the hints an Archipelago seed came with.
+pub struct Given<'a> {
+    pub spots: &'a [Spot],
+    /// The item and barren hints the world picked.
+    pub hints: &'a [Hint],
+    /// The entrance hints, which take the last items' stones.
+    pub doors: Vec<Hint>,
+    pub clarity: HintClarity,
+    pub seed: u64,
+}
+
+/// Each stone's hint in an Archipelago seed: a check among the spots by its
+/// pause-map area, and by its name with the clarity at Check, and a barren
+/// area by the word the world has for it ([`area::word`]).
+pub fn given(romfs: &Romfs, from: Given) -> Result<Vec<Hint>> {
+    let areas = area::of_spots(romfs, from.spots)?;
+    let spots: HashMap<u64, &Spot> = from.spots.iter().map(|s| (s.hash, s)).collect();
+    let placed = |h: &Hint| -> Result<Hint> {
+        let place = match (&h.kind, h.hash.and_then(|hash| spots.get(&hash))) {
+            (Kind::Barren, _) => {
+                let word = h.place.area().unwrap_or_default();
+                let named = areas.values().find(|a| area::word(a) == word);
+                Place::Area(
+                    named
+                        .with_context(|| format!("a hint names area {word}, which has no check"))?
+                        .clone(),
+                )
+            }
+            (_, Some(s)) => {
+                let area = areas[&s.hash].clone();
+                match from.clarity {
+                    HintClarity::Area => Place::Area(area),
+                    HintClarity::Place => Place::Check {
+                        area,
+                        name: place_of(s).to_owned(),
+                    },
+                }
+            }
+            (_, None) => h.place.clone(),
+        };
+        Ok(Hint { place, ..h.clone() })
+    };
+    let hints = from.hints.iter().map(placed).collect::<Result<Vec<_>>>()?;
+    let (barren, items): (Vec<_>, Vec<_>) =
+        (hints.into_iter()).partition(|h| h.kind == Kind::Barren);
+    laid_out(romfs, [barren, from.doors].concat(), &items, from.seed)
+}
+
+/// Each stone's hint: the `drawn` ones once each, shuffled by `seed` among
+/// the `items`, which repeat over the stones left.
+fn laid_out(romfs: &Romfs, drawn: Vec<Hint>, items: &[Hint], seed: u64) -> Result<Vec<Hint>> {
+    let room = STONES.saturating_sub(drawn.len());
+    let mut hints: Vec<Hint> = items.iter().cycle().take(room).cloned().collect();
+    if !drawn.is_empty() {
+        hints.extend(drawn);
+        Rng::new(seed ^ JOIN).shuffle(&mut hints);
+    }
     settled(romfs, &hints)
 }
 
@@ -278,7 +315,7 @@ pub(super) mod tests {
             };
             let mut hints: Vec<Hint> = (0..STONES).map(|n| hint(format!("Fake{n}"))).collect();
             hints[at] = hint(area.to_string());
-            let said = given(&romfs, &[], &hints).unwrap();
+            let said = settled(&romfs, &hints).unwrap();
             assert_ne!(said[at].place.area(), Some(area.get()), "{}", names[at]);
         }
     }
