@@ -14,7 +14,6 @@ use super::scope::Scope;
 use super::{Gives, Got, Play, World};
 use crate::engine::worst::{Form, Graph, MAX_WORDS, Words};
 use crate::rules::{Book, Ctx, Have, Need};
-use crate::settings::DungeonKeys;
 use crate::world::Era;
 
 /// The checks a stuck seed's reason names before it counts the rest.
@@ -260,13 +259,6 @@ fn listed(mut names: Vec<String>) -> String {
         0 => names.join(", "),
         n => format!("{} and {n} more", names.join(", ")),
     }
-}
-
-/// Whether a seed the sim finds stuck is refused under `keys`. In Vanilla
-/// mode each key lies where the game put it, so a dungeon the worst player
-/// locks himself out of is the game's own, and only warned of.
-pub fn refuses(keys: DungeonKeys) -> bool {
-    keys != DungeonKeys::Vanilla
 }
 
 #[cfg(test)]
