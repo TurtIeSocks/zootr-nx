@@ -211,12 +211,16 @@ impl Host {
     }
 }
 
+/// How a [`Corner`] draws on a texture: the texture, the host's own texels
+/// and its kind.
+type Draw<'a> = dyn Fn(&mut Texture, &[u8], &str) -> Result<()> + Sync + 'a;
+
 /// A corner of a copy's textures drawn by the copy's own code, for what its
 /// host's have no texels for (a key ring's iron and gold, the small keys on
 /// one with a boss key).
 pub(crate) struct Corner<'a> {
     /// Draws it on a first level, given the host's texels and the kind.
-    pub(crate) draw: &'a (dyn Fn(&mut Texture, &[u8], &str) -> Result<()> + Sync),
+    pub(crate) draw: &'a Draw<'a>,
     /// Whether texel `x`, `y` of a `w` by `h` texture is in it.
     pub(crate) holds: &'a (dyn Fn(usize, usize, usize, usize) -> bool + Sync),
 }
