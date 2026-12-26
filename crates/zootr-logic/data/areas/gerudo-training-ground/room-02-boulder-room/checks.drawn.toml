@@ -1,28 +1,40 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2179702105562313507
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing (this check is rupee 3)",
+]
 
 [[check]]
 hash = 4054698303206481466
 needs = "hookshot"
 why = "in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot",
+    "game data: the rupee's spot at -47.2, 105.9, -30.0 hangs 7.9 m over the floor, under Hook Shot Target 6079693776394554858 (-47.2, 109.1, -30.0)",
+]
 
 [[check]]
 hash = 4218416340058423109
+part = "b"
 needs = "hookshot"
 why = "in reach from its room; 7.9 m from its room's floor, 3.1 m under hookshot target 6079693776394554858: the pull to it carries Link through it"
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot",
+    "game data: the rupee's spot at -47.2, 105.9, -30.0 hangs 7.9 m over the floor, under Hook Shot Target 6079693776394554858 (-47.2, 109.1, -30.0)",
+]
 
 [[check]]
 hash = 5955622514981452373
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing (this check is rupee 2)",
+]
 
 [[check]]
 hash = 6087088908881183668
+part = "b"
 needs = "hookshot"
 why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
 evidence = [
@@ -30,9 +42,9 @@ evidence = [
     "room-03-wolfos-room/flags.toml: the set's five [[rupee]] needs",
 ]
 
-# Settled by playtest.
 [[check]]
 hash = 6475582617743324466
+part = "b"
 needs = "hookshot"
 why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
 evidence = [
@@ -42,14 +54,19 @@ evidence = [
 
 [[check]]
 hash = 6488780355878508928
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing (this check is rupee 1)",
+]
 
 [[check]]
 hash = 6921854117581717250
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 4 needs the Hookshot, the remaining rupees need nothing (this check is rupee 5)",
+]
 
 [[check]]
 hash = 8950711599469309027
+part = "b"
 needs = "hookshot"
 why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
 evidence = [
@@ -59,6 +76,7 @@ evidence = [
 
 [[check]]
 hash = 11171532316470786710
+part = "b"
 needs = "hookshot"
 why = "this set shows when Link comes in by the north door, walled in by fire, which the Hookshot crosses: every rupee takes it"
 evidence = [

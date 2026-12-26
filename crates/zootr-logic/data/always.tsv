@@ -27,9 +27,6 @@ forest-temple	Forest Temple 1F First Room Chest	adult	0
 forest-temple	Forest Temple 1F First Stalfos Chest	adult	4
 gerudo-fortress	GF Hideout 4 Torch Jail Crate	adult	1
 gerudo-fortress	GF Hideout 4 Torch Jail Pot 2	adult	1
-gerudo-training-ground	Gerudo Cow Bone Decoration B 01	adult	7
-gerudo-training-ground	Gerudo Training Ground Beamos Pot 1	adult	7
-gerudo-training-ground	Gerudo Training Ground Beamos Pot 2	adult	7
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 1	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 2	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3	adult	2
@@ -360,16 +357,10 @@ sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 1	adult	1
 sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 2	adult	1
 sacred-forest-meadow	SFM Near Wolfos Grotto Adult Grass 3	adult	1
 sacred-forest-meadow	SFM Sheik in Forest	adult	-
-shadow-temple	Shadow Temple B1 Beginning Flying Pot 1	adult	30
-shadow-temple	Shadow Temple B1 Beginning Flying Pot 2	adult	30
-shadow-temple	Shadow Temple B1 Beginning Pot 1	adult	30
-shadow-temple	Shadow Temple B1 Beginning Pot 2	adult	30
 shadow-temple	Shadow Temple B1 Entrance Pot 1	adult	0
 shadow-temple	Shadow Temple B1 Entrance Pot 2	adult	0
 shadow-temple	Shadow Temple B1 Entrance Pot 3	adult	0
 shadow-temple	Shadow Temple B1 Entrance Pot 4	adult	0
-spirit-temple	Spirit Temple 1F Child Crawlspace Pot 1	child	5
-spirit-temple	Spirit Temple 1F Child Crawlspace Pot 2	child	5
 spirit-temple	Spirit Temple 1F Lobby Flying Pot 1	child,adult	0
 spirit-temple	Spirit Temple 1F Lobby Flying Pot 2	child,adult	0
 spirit-temple	Spirit Temple 1F Lobby Flying Pot 3	child,adult	0

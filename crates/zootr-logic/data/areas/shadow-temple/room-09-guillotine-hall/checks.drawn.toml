@@ -1,17 +1,32 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2782074794930041165
+part = "d"
+needs = "hover-jump"
+why = "in the air off the last moving platform, stepped into at the top of its rise"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:122): the first silver rupee is taken from the moving platform at the top of its rise, by stepping off it, the Hover Boots an easy way",
+    "guides (raw/zeldadungeon/shadow-temple.md:60): Link rides the moving platform up and jumps to the rupee",
+    "game data: the rupee is at 65.9, 63.6, 81.2, over the pit floor at 56.4 (probe silver)",
+]
 guess = true
 
 [[check]]
 hash = 9781806565198796534
+part = "d"
+needs = "climb and hover-boots"
+why = "on the wooden platforms south of the pit floor, 5.2 m over it: up the scaffolding and across the gap in the Hover Boots"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:124): the scaffolding on the south side is climbed and the Hover Boots cross the gap for a silver rupee",
+    "game data: the rupee is at 49.3, 61.6, 86.4, over the pit floor at 56.4 (probe silver)",
+]
 guess = true
 
-# Settled by playtest and the guides.
 [[check]]
 hash = 15023570484292256082
+part = "d"
 needs = "hover-boots and lens"
 why = "the rupee stands on an invisible platform across the pit's north rim, solid only under the Lens, and Link falls from the rim without the Hover Boots"
 evidence = [
@@ -28,6 +43,12 @@ guess = true
 [[check]]
 hash = 3606495838644278433
 part = "d"
+needs = "jump"
+why = "over the pit floor, 1.9 m up: taken with a jump"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:124): Link jumps for the third silver rupee as a spike trap passes",
+    "game data: the rupee is at 55.8, 58.3, 86.4, over the pit floor at 56.4 (probe silver)",
+]
 guess = true
 
 [[check]]

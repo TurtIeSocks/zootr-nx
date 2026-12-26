@@ -5,7 +5,7 @@
 [[flag]]
 hash = 0x34525d96
 name = "Gerudo Training Ground Dungeon Room00 Eye Switch"
-needs = "projectile"
+needs = "eye-switch"
 why = "an eye switch: a seed, an arrow, the Boomerang or the Hookshot hits it"
 evidence = [
     "playtest 2026-12-08, the maintainer",

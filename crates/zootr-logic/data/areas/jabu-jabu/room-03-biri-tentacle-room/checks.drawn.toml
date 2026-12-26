@@ -9,6 +9,7 @@ why = "on the ceiling of the corridor from the west ledge to the Big Octo: the B
 evidence = [
     "guides (raw/ign/jabu-jabu.md:158): back on the high ledge, the small corridor to the north-west room has a Gold Skulltula along its ceiling, taken with the Boomerang",
     "game data: the token hangs at -15.4, 90.3, -82.9, west of the green parasite's hole",
+    "playtest 2026-12-25 (baseline route, question 5): from seven spots on the lower floor under the east holes the Boomerang never reached this Gold Skulltula. Columns and the cage stand in the way, and an air wall stops Link walking further on the west side",
 ]
 guess = true
 

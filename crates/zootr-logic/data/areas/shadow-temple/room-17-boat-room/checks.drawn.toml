@@ -1,16 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 712957976181550607
+part = "c"
 guess = true
 
 [[check]]
 hash = 1349030569854865098
+part = "c"
 guess = true
 
 [[check]]
 hash = 8823884712433934372
+part = "c"
 needs = "hookshot and scarecrows-song"
 why = "from the ledge up the ladder, the Scarecrow's Song calls Pierre and the Hookshot reaches the skulltula from there; a barred wall in front of it stops the Boomerang"
 evidence = [
@@ -21,14 +24,17 @@ evidence = [
 
 [[check]]
 hash = 11721675795691289040
+part = "c"
 guess = true
 
 [[check]]
 hash = 15975907892717926899
+part = "c"
 guess = true
 
 [[check]]
 hash = 17044246235202554271
+part = "c"
 needs = "hookshot and scarecrows-song"
 why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh: the Scarecrow's Song calls Pierre and the Hookshot pulls Link up to him"
 evidence = [
@@ -41,6 +47,7 @@ evidence = [
 
 [[check]]
 hash = 17234756865109480535
+part = "c"
 needs = "hookshot and scarecrows-song"
 why = "on the scarecrow ledge 5 m over the dock, an island in the navmesh: the Scarecrow's Song calls Pierre and the Hookshot pulls Link up to him"
 evidence = [
@@ -53,75 +60,97 @@ evidence = [
 
 [[check]]
 hash = 645964684709624210
-needs = "zeldas-lullaby and push and longshot and scarecrows-song"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
+    "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
+    "guides (raw/ign/shadow-temple.md:220): from the statue that had already fallen, the Scarecrow's Song calls Pierre to the ledge over the pit",
+    "guides (raw/zeldadungeon/shadow-temple.md:106-107): the fallen pillar is too high to climb until the standing one is down",
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
     "Archipelago: Beyond Boat Scarecrow (After Boat Upper Recovery Hearts) needs can_use(Distant Scarecrow); Ship: Chasm Scarecrow from Beyond Boat with ReachDistantScarecrow",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
+guess = true
 
 [[check]]
 hash = 1269682677594157588
-needs = "zeldas-lullaby and push"
-why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and break-pot"
+why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 evidence = [
     "game data: the pot stands at -119.2, 42.0, -46.7, on the landing across the river from the dock (x 100 to 137) that room 17 also covers; the paddle ship 4994605815279638863 sails after Shadow Temple Gimmick Ocarina",
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
 
 [[check]]
 hash = 3535930098895909483
-needs = "zeldas-lullaby and push and longshot and scarecrows-song"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
+    "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
+    "guides (raw/ign/shadow-temple.md:220): from the statue that had already fallen, the Scarecrow's Song calls Pierre to the ledge over the pit",
+    "guides (raw/zeldadungeon/shadow-temple.md:106-107): the fallen pillar is too high to climb until the standing one is down",
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
     "Archipelago: Beyond Boat Scarecrow (After Boat Upper Recovery Hearts) needs can_use(Distant Scarecrow); Ship: Chasm Scarecrow from Beyond Boat with ReachDistantScarecrow",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
+guess = true
 
 [[check]]
 hash = 3756369741882798824
-needs = "zeldas-lullaby and push and longshot and scarecrows-song"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
+    "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
+    "guides (raw/ign/shadow-temple.md:220): from the statue that had already fallen, the Scarecrow's Song calls Pierre to the ledge over the pit",
+    "guides (raw/zeldadungeon/shadow-temple.md:106-107): the fallen pillar is too high to climb until the standing one is down",
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
     "Archipelago: Beyond Boat Scarecrow (After Boat Upper Recovery Hearts) needs can_use(Distant Scarecrow); Ship: Chasm Scarecrow from Beyond Boat with ReachDistantScarecrow",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
+guess = true
 
 [[check]]
 hash = 8781054380795091131
-needs = "zeldas-lullaby and push and longshot and scarecrows-song"
-why = "on the scarecrow ledge 10 m over the far side, an island in the navmesh, past the boat and the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and (setting:dungeon-shortcuts or explosives) and longshot and scarecrows-song and break-pot"
+why = "on the scarecrow ledge 10 m over the far side, past the boat: Pierre is called from the fallen statue, which is too high to climb until the cracked pillar is down beside it"
 evidence = [
+    "guides (raw/ign/shadow-temple.md:198): a bomb at the standing statue's cracked base drops it as a bridge to the far side",
+    "guides (raw/ign/shadow-temple.md:220): from the statue that had already fallen, the Scarecrow's Song calls Pierre to the ledge over the pit",
+    "guides (raw/zeldadungeon/shadow-temple.md:106-107): the fallen pillar is too high to climb until the standing one is down",
     "derive's own note: no way there from where Link enters the room",
     "game data: the pot stands at -158.0, 52.6, -36.9; Pierre (8289152219255184513) stands on the same ledge at -157.3, 52.5, -29.8",
     "Archipelago: Beyond Boat Scarecrow (After Boat Upper Recovery Hearts) needs can_use(Distant Scarecrow); Ship: Chasm Scarecrow from Beyond Boat with ReachDistantScarecrow",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
+guess = true
 
-# Settled by playtest.
 [[check]]
 hash = 9528320623415061098
-needs = "zeldas-lullaby and push"
-why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and break-pot"
+why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 evidence = [
     "game data: the pot stands at -119.2, 42.0, -46.7, on the landing across the river from the dock (x 100 to 137) that room 17 also covers; the paddle ship 4994605815279638863 sails after Shadow Temple Gimmick Ocarina",
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
 
 [[check]]
 hash = 9913774638860555567
-needs = "zeldas-lullaby and push"
-why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 part = "b"
+needs = "zeldas-lullaby and (setting:dungeon-shortcuts or push) and break-pot"
+why = "on the far landing, which only the boat reaches, from the dock the pushed block climbs to"
 evidence = [
     "game data: the pot stands at -119.2, 42.0, -46.7, on the landing across the river from the dock (x 100 to 137) that room 17 also covers; the paddle ship 4994605815279638863 sails after Shadow Temple Gimmick Ocarina",
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
+    "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]

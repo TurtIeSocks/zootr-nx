@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 3750231902048775592
@@ -32,7 +32,6 @@ evidence = [
     "playtest 2026-12-08, the maintainer: the Heavy Block Fifth Chest needs nothing",
 ]
 
-# Settled by playtest.
 [[check]]
 hash = 11754783663699171680
 needs = "flag:#108dfa5a"

@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 1226235239914902322
@@ -12,8 +12,12 @@ guess = true
 [[check]]
 hash = 4709724720801091788
 needs = "flag:#1c7725f8"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #1c7725f8"
-guess = true
+why = "the chest appears once the two Dinolfos and the Beamos are beaten"
+evidence = [
+    "playtest 2026-11-30 (GTG round 1): the Master Sword, about ten arrows and the Hookshot left the Beamos unhurt, and the third thrown bomb killed it",
+    "playtest 2026-12-08, the maintainer: the Beamos Chest and any door on from the room need the Lizalfos and the Beamos beaten, and the Hammer kills the Beamos",
+    "the maintainer, 2026-11-30: the Mirror Shield throws a Beamos's laser back and kills it",
+]
 
 [[check]]
 hash = 16145161792185629501

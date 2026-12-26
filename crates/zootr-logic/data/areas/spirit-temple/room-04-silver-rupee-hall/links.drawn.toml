@@ -1,43 +1,47 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true
 
-# Settled by both references and game data.
-# The hall is two floors split by a pit: room 1's door opens on the south
-# one, room 3's door, the chest and the torches stand on the north one.
 [[link]]
-to = 3
-needs = "slingshot or boomerang"
+to = "b"
+needs = "silver:spirit-temple-silver-rupee-hall"
 via = "walk"
-why = "the north floor, past the pit, which a child reaches only through the net bridge room and the Anubis room"
+why = "over the pit on the net the room's five silver rupees drop"
 evidence = [
-    "both references split the room at the silver rupee bridge: Ship's Rupee Bridge South (room 1's door) and North (the Anubis room's door, the torches chest) join only on the child's silver rupees; Archipelago puts the whole room past the switch bridge (Boomerang or Slingshot)",
-    "game data: navmesh part 654 (south, faces to -48.8) and part 289 (north, from -56.1) have no edge between them across the pit (Abyss A 01 at -15.4, 91.2, -52.7); the Fall Net B 01 (3323658759496698974 at -15.3, 104.7, -56.2) and Silver Rupee Counter 06 (5291099432473101177) stand at the pit's north edge",
+    "guides (raw/zeldadungeon/spirit-temple.md:69-70): collecting the five silver rupees drops the gate, and the fight goes on to the other side",
+    "guides (raw/ign/spirit-temple.md:78): the five silver rupees are collected from the mesh walls and the corners",
+    "guides (raw/game8/spirit-temple.md:99): all five silver rupees open the way over the pit",
+    "game data: navmesh part 654 (south, faces to z -48.8) and part 289 (north, from z -56.1) have no edge between them across the pit (Abyss A 01 at -15.4, 91.2, -52.7)",
 ]
+guess = true
 
 [[link]]
+from = "b"
+to = "a"
+needs = "silver:spirit-temple-silver-rupee-hall"
+via = "walk"
+why = "back over the pit on the net the room's five silver rupees drop"
+evidence = [
+    "guides (raw/zeldadungeon/spirit-temple.md:69-70): collecting the five silver rupees drops the gate, and the fight goes on to the other side",
+    "guides (raw/ign/spirit-temple.md:78): the five silver rupees are collected from the mesh walls and the corners",
+    "guides (raw/game8/spirit-temple.md:99): all five silver rupees open the way over the pit",
+    "game data: navmesh part 654 (south, faces to z -48.8) and part 289 (north, from z -56.1) have no edge between them across the pit (Abyss A 01 at -15.4, 91.2, -52.7)",
+]
+guess = true
+
+[[link]]
+from = "b"
 to = 3
-needs = "slingshot or boomerang"
-via = "jump"
-why = "as the walk: the north floor lies past the pit"
+needs = "(flag:#117af7e1) and (flag:#abd74cf1)"
+via = "walk"
+why = "back through the door the Anubis holds"
 evidence = [
-    "game data: as the walk; derive's jump is from the north floor, which room 1's door doesn't reach",
+    "guides (raw/ign/spirit-temple.md:64): the burnt Anubis unlocks the door nearby",
 ]
-
-# The climb derive reads up to the statue hall is fenced off.
-[[link]]
-to = 7
-needs = "never"
-via = "climb"
-why = "no climb from the hall to the statue room: an iron fence shuts the ledge's edge under the climb, and the strips beside it stop under the ceiling"
-evidence = [
-    "playtest round 1, a slot: child Link on the ledge at -15.3, 104.8, -58.2 stopped 1.3 m short of the edge at Fall Net B 01 3323658759496698974 (x -16.5 to -14); `dev go` to Air Wall Climb Player 2918417179202257876 at -15.2, 111.6, -56.2 found no mesh near it",
-    "playtest round 1: the strips at x -11.7 and -17.8 climb from 104.8 to 110.6 and stop under a ceiling; the east strip at x -6.7 is shut by a net wall at -8.5, 104.8, -56.6",
-    "both references enter the central chamber from the child side only past explosives (Archipelago Child Spirit Temple Climb to Spirit Temple Central Chamber on has_explosives, Ship the same)",
-]
+guess = true

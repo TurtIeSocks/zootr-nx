@@ -11,15 +11,25 @@ guess = true
 [[rupee]]
 rupee = 9147116868895870652
 puzzle = "shadow-temple-spinning-blade-room"
-needs = "always"
-why = "in reach from its room; 2.3 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump"
+why = "over a wooden barrier 2.3 m up, jumped onto as the scythes pass"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:81): Link jumps up to clamber on a thin wooden barrier with a silver rupee while the scythes pass below",
+    "game data: the rupee is at 90.3, 89.5, -34.1, 2.3 m over the floor (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 9602311610613663120
 puzzle = "shadow-temple-spinning-blade-room"
-needs = "always"
-why = "in reach from its room"
+needs = "longshot"
+why = "on a high ledge in the northwest corner, with a hook target over it"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:85): the fourth silver rupee is on a high ledge with a Longshot target over it",
+    "guides (raw/zeldadungeon/shadow-temple.md:44): the one at the top left takes the Longshot",
+    "guides (raw/nintendolife/shadow-temple.md:85): the last silver rupee is up a platform in the northwest corner that the Hookshot reaches",
+    "game data: the rupee is at 75.4, 90.2, -38.8, 3 m over the floor, under hook target 18426289742579299525 at 73.9, 93.3, -38.7. The guides differ, and what reach it takes isn't played, so the stricter is asked",
+]
 guess = true
 
 [[rupee]]

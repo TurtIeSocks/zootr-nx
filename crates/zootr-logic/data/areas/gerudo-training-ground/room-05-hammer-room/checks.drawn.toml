@@ -1,9 +1,6 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest, game data and both references.
-# The switch chest stands in a ring of fire that goes out once the step
-# switch is pressed, and a hammer pillar sits on the switch.
 [[check]]
 hash = 4372363658229299619
 needs = "hammer"
@@ -18,5 +15,8 @@ evidence = [
 [[check]]
 hash = 4961588221597286817
 needs = "flag:#88cc699c"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #88cc699c"
-guess = true
+why = "the chest appears once the room's Torch Slugs and Fire Keese are beaten"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Hammer Room Clear Chest only needs killing the Keese and the Torch Slugs",
+    "game data: two Enemy Torch Slug and two Enemy Keese Fire set the room's flags, #88cc699c and #af1f50c2",
+]

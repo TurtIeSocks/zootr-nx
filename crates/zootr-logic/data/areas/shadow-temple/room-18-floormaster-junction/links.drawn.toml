@@ -1,41 +1,46 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
 [[link]]
 to = 19
-needs = "lock:15182601213658853510"
+needs = "lock:15182601213658853510 and (explosives or fire) and pass-redeads"
 via = "door"
-why = "the chain-locked door into the spike-wall room; Door Chain Lock A 01 15182601213658853510: lock:15182601213658853510"
+why = "the chain-locked door into the room of closing spike walls, which a blast or fire destroys, with a ReDead behind each"
 evidence = [
+    "guides (raw/ign/shadow-temple.md:214-216): large spiked walls close in on both sides, and Din's Fire burns them away to show a ReDead before each of two chests",
+    "the maintainer, 2026-12-25: ReDeads and Gibdos are always asked for, on the way into their room",
+    "game data: Shadow Temple Spike Board A 01 1281140593808982861 (-176.7, 41.3, -66.8) stands between the room and the chest (-173.2, 41.4, -69.1); probe hurts: Bomb 100, Hammer 100, Fire 1, every other hit 0; its room's shutter 1595487963292405653 opens on the boards' isBurning or Dead",
+    "the Hammer is left out: the pillar by the boat lists it at the same rate, and four swings did nothing to it in play",
     "game data: Door Chain Lock A 01 15182601213658853510 and Shadow Temple Switch Shutter A 04 7859741725793759796 (SwitchShutterWithChainLock) at -181.8, 41.3, -61.8; room 18's faces (-181, 41.3, -55 to -62) meet room 19's (-181, 41.3, -62 to -68) there; derive's door link asks the shutter's flag #87e91260 as well, where the references ask keys alone",
     "both references enter the spike-wall room from the maze with nothing but keys (Ship RR_SHADOW_TEMPLE_WOODEN_SPIKES from the maze: true)",
 ]
+guess = true
 
 [[link]]
 to = 20
 needs = "always"
 via = "walk"
-why = "walk, 5 edges"
+why = "through the maze to the west door"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:202): the Lens shows the room is a maze of invisible walls",
+    "guides (raw/ign/shadow-temple.md:210): the western door leads to three large black skulls",
+]
 guess = true
 
 [[link]]
 to = 21
-needs = "always"
+needs = "lens and kill-floormaster"
 via = "walk"
-why = "walk, 1 edges"
+why = "through the maze to the south door. The invisible Floormaster past it holds the chest and the door back, so what beats it is asked here"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:206): the Lens stays on for the invisible Floormaster in the southern room, whose defeat brings the last small key's chest",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[link]]
 to = "17b"
 needs = "explosives or fire"
 via = "walk"
-why = "walk, 2 edges; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
-guess = true
-
-[[link]]
-to = "17b"
-needs = "explosives or fire"
-via = "door"
-why = "door 4903162769868361059, 12401815814089351641, 14645737149650648667; Inside The Deku Tree Spider Web A 02 14645737149650648667: explosives or fire"
+why = "the way back, through the web"
 guess = true

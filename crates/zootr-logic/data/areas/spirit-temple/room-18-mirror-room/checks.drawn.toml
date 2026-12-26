@@ -1,8 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 876108895472176682
+needs = "push"
+why = "the fourth sun drops it from the ceiling: the mirror is turned onto that sun, as onto the door's"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:208-210): the mirror on its stand is turned to send the light onto one sun at a time: one calls a chest, one a Wallmaster, one opens the door and the last drops a second chest",
+    "guides (raw/game8/spirit-temple.md:225-235): the mirror is turned to the third sun for the door, and the fourth drops the fake chest",
+]
 guess = true
 
 [[check]]

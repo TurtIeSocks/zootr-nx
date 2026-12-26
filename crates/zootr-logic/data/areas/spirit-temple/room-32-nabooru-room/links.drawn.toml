@@ -1,16 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 33
-needs = "flag:#c363cce0"
+needs = "flag:#c363cce0 and kill-nabooru and kill-koume-kotake and kill-twinrova and (jump or hover-boots)"
 via = "walk"
-why = "walk, 2 edges; Spirit Temple Switch Shutter A 05 7552959510754997355 shut until flag #c363cce0; Switch Shutter A 06 7983894095897925840 shut until flag #c363cce0"
+why = "on to Twinrova, once Nabooru is beaten: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too. What beats Koume, Kotake and Twinrova is asked before their room, with the jump or the Hover Boots that reach her where she falls"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:336): with Nabooru's fight done the witches lead Link on through the next door",
+    "guides (raw/ign/spirit-temple.md:342-348): each witch falls to the other's beam alone, sent back off the Mirror Shield",
+    "guides (raw/ign/spirit-temple.md:354-360): three blasts of one kind stored in the shield bring Twinrova down on a small platform, which Link leaps or hovers across to before he cuts her",
+    "guides (raw/game8/spirit-temple.md:335): stunned, she falls to a platform, and Link jumps over to strike her",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: the end of Nabooru's fight sets the chair flag (flagmap), which holds the door",
+]
 guess = true
 
 [[link]]
 to = "7d"
 needs = "always"
-via = "jump"
-why = "level gap 1.3 to 1.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 11880473245622015774, Spirit Temple Switch Shutter A 03 16853997340662105473"
+via = "walk"
+why = "back out to the platform under the statue's face"
 guess = true

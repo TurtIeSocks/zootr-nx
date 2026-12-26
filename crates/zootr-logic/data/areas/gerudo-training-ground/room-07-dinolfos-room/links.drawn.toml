@@ -1,27 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
 needs = "(flag:#1c7725f8) and (flag:#2195565e)"
 via = "walk"
-why = "walk, 1 edges; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #2195565e; Switch Shutter A 02 8754689240334695823 shut until flag #1c7725f8; Switch Shutter A 02 8754689240334695823 shut until flag #2195565e"
+why = "back to the lobby, once the Dinolfos and the Beamos are beaten; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #2195565e; Switch Shutter A 02 8754689240334695823 shut until flag #1c7725f8; Switch Shutter A 02 8754689240334695823 shut until flag #2195565e"
 guess = true
 
-[[link]]
-to = 0
-needs = "(flag:#1c7725f8) and (flag:#2195565e)"
-via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 301105647681483946, Gerudo Switch Shutter A 04 1845019500144608623, Switch Shutter A 02 8754689240334695823, Enemy Counter A 01 9996965408637768995; Switch Shutter A 02 301105647681483946 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #1c7725f8; Gerudo Switch Shutter A 04 1845019500144608623 shut until flag #2195565e; Switch Shutter A 02 8754689240334695823 shut until flag #1c7725f8; Switch Shutter A 02 8754689240334695823 shut until flag #2195565e; Enemy Counter A 01 9996965408637768995 shut until flag #2195565e"
-guess = true
-
-# Settled by playtest and game data.
 [[link]]
 to = 6
 needs = "flag:#1c7725f8 and goron-tunic"
 via = "walk"
 why = "both of room 7's doors lock from inside until the Beamos and the Dinolfos are beaten, the lava room's as well as the lobby's"
 evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:47): north of the arena lies the lava room, which needs the Goron Tunic",
     "playtest 2026-12-08, the maintainer: any door progress out of the room needs the Lizalfos and the Beamos beaten",
     "game data: room 7's graph (Room_07_Prefab_13f4) locks both switch shutters with lock set (#5 and #6) on their minus Z side until Room07 Defeat Enemy (#1c7725f8) or the treasure event; the lava door's minus Z shutter (Switch Shutter A 02 16695454554854948248, 44.4, 98.0, -17.6) faces room 7, beside Gerudo Switch Shutter A 04 9340986794564645500 (44.4, 98.0, -18.0)",
     "derive gave the lobby door the flag but walked the lava door free: that shutter's room index is 6",
