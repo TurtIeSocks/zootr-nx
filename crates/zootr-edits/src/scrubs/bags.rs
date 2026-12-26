@@ -43,6 +43,8 @@ const SALES: [(&EntryName, &Name); 2] = [
 const SHORT: &Name = field::ENEMY_SCRUB_BUSINESS_COMMON_003;
 /// What a scrub says when the pouch is full.
 const FULL: &Name = field::ENEMY_SCRUB_BUSINESS_COMMON_004;
+/// The refusal's entry point.
+pub(super) const NO_BAG: &str = "Rando_ScrubNoBag";
 
 /// Hold back the undealt scrubs' sales of `sticks` and `nuts` until Link
 /// has their first bag.
@@ -62,16 +64,25 @@ pub fn write(rewrites: &mut Rewrites, sticks: bool, nuts: bool) -> Result<()> {
     })
 }
 
-/// A copy of the talk that turns away a Link short of rupees, saying his
-/// pouch is full. Returns the talk.
+/// Add `NO_BAG`: `ONE_TIME` from where it turns away a Link short of rupees,
+/// saying his pouch is full instead. Returns a call to it. Those events
+/// speak through the scrub `ONE_TIME` is handed, which no flow outside it
+/// has, so the refusal is an entry point of its own.
 fn refusal(flow: &mut Flowchart) -> Result<u16> {
     let line = |label: &Name| format!("{}:{label}", *TEXT);
-    let short = flows::talking(flow, |said| said == line(SHORT));
-    let short = one(flow, short, "talks to a Link short of rupees")?;
-    let talk = flow.copy(short, flow.next(short));
+    let copy = flows::copy_entry(flow, ONE_TIME, NO_BAG)?;
+    let mut short = flows::talking(flow, |said| said == line(SHORT));
+    short.retain(|e| copy.values().any(|c| c == e));
+    let talk = one(flow, short, "talks to a Link short of rupees")?;
     let params = params_mut(&mut flow.events[talk as usize].kind);
     flows::set(params, field::MESSAGE_ID, string(&line(FULL)))?;
-    Ok(talk)
+    flow.set_start(NO_BAG, Some(talk))?;
+    let sale = calls(flow, ONE_TIME).into_iter().next();
+    let call = flow.copy(sale.context("no one-time sale")?, None);
+    if let EventKind::SubFlow { entry_point, .. } = &mut flow.events[call as usize].kind {
+        *entry_point = NO_BAG.into();
+    }
+    Ok(call)
 }
 
 /// Every sale of one of `goods` asks for `bag`, and goes to `refusal`
@@ -162,22 +173,38 @@ mod tests {
         let Some(flow) = held(true, true) else {
             return;
         };
-        let says = |label: &Name| {
-            let line = format!("{}:{label}", *TEXT);
-            flows::talking(&flow, |said| said == line)
-        };
-        let [short] = says(SHORT)[..] else {
-            panic!("one talk to a Link short of rupees")
-        };
-        let [full] = says(FULL)[..] else {
-            panic!("one refusal")
-        };
-        assert_eq!(flow.next(full), flow.next(short));
+        let start = flow.start(NO_BAG).unwrap();
+        let line = format!("{}:{FULL}", *TEXT);
+        assert_eq!(flows::talking(&flow, |said| said == line), [start]);
+        let runs = flows::reachable(&flow, NO_BAG).unwrap();
+        let sells = |e: &u16| matches!(flow.events[*e as usize].kind, EventKind::SubFlow { .. });
+        assert!(!runs.iter().any(sells), "the refusal calls a sale");
         let sale = sales(&flow, item::STICK_BAG_MEDIUM)[0];
         let [ounce_formats::Link::Branch(asked, _)] = flow.links_to(sale)[..] else {
             panic!("one way into the sale")
         };
-        assert_eq!(flow.case(asked, EventKind::NO).unwrap(), full);
+        let no = flow.case(asked, EventKind::NO).unwrap();
+        assert!(calls(&flow, NO_BAG).contains(&no));
+    }
+
+    /// An actor handed to one entry point is nobody in another: a talk it
+    /// speaks there never opens, and the flow stops at it.
+    #[test]
+    fn every_event_has_its_actor() {
+        let Some(flow) = held(true, true) else {
+            return;
+        };
+        for (i, entry) in flow.entry_points.iter().enumerate() {
+            for e in flows::runs_itself(&flow, entry.main) {
+                let (EventKind::Action { actor, .. } | EventKind::Switch { actor, .. }) =
+                    flow.events[e as usize].kind
+                else {
+                    continue;
+                };
+                let of = flow.actor_of(actor).argument_entry;
+                assert!(of.is_none_or(|of| of as usize == i), "{} #{e}", entry.name);
+            }
+        }
     }
 
     #[test]

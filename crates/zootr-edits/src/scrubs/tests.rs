@@ -169,7 +169,6 @@ const STONE: &ItemName = item::STONE_FIRE;
 fn a_dealt_scrub_sells_its_bag_whatever_link_has() {
     let price = || Asking::new(Prices::fixed(PRICE_SET), 0);
     let hold = |r: &mut Rewrites| bags::write(r, true, true).unwrap();
-    let full = format!("{}:{}", *TEXT, field::ENEMY_SCRUB_BUSINESS_COMMON_004);
     for (at, bag) in [
         (LW_STICKS, item::STICK_BAG_MEDIUM),
         (LW_NUTS, item::NUT_BAG_MEDIUM),
@@ -186,7 +185,7 @@ fn a_dealt_scrub_sells_its_bag_whatever_link_has() {
                 on.extend(flow.events[e as usize].kind.after());
             }
         }
-        let refusals = flows::talking(&flow, |said| said == full);
+        let refusals = calls(&flow, bags::NO_BAG);
         assert!(!refusals.is_empty());
         assert!(!refusals.iter().any(|e| seen.contains(e)), "{bag} refused");
         assert!(calls(&flow, ONE_TIME).iter().any(|e| seen.contains(e)));
