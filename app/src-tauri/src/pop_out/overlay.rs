@@ -104,14 +104,24 @@ pub(crate) struct OverlayShape {
 
 impl OnGame {
     /// The frame this part of `game` is, stuck to its `picture`'s edges as
-    /// it says.
-    pub fn frame_in(self, game: &Frame, picture: &Frame) -> Frame {
+    /// it says. One that sizes itself is given its `own` size, no bigger
+    /// than the picture, instead of its part of the game's, and moved back
+    /// onto the picture where that hangs off it.
+    pub fn frame_in(self, game: &Frame, picture: &Frame, own: Option<(f64, f64)>) -> Frame {
+        let (width, height) = match own {
+            Some((width, height)) => (width.min(picture.width), height.min(picture.height)),
+            None => (self.width * game.width, self.height * game.height),
+        };
         let mut at = Frame {
             x: game.x + self.x * game.width,
             y: game.y + self.y * game.height,
-            width: self.width * game.width,
-            height: self.height * game.height,
+            width,
+            height,
         };
+        if own.is_some() {
+            at.x = at.x.min(picture.x + picture.width - width).max(picture.x);
+            at.y = at.y.min(picture.y + picture.height - height).max(picture.y);
+        }
         if let Some(side) = self.snap_x {
             at.x = side.at(picture.x, picture.width, at.width);
         }
@@ -119,7 +129,9 @@ impl OnGame {
             Some(side) => at.y = side.at(picture.y, picture.height, at.height),
             None if self.snap_x.is_some() => {
                 at.y = picture.y;
-                at.height = picture.height;
+                if own.is_none() {
+                    at.height = picture.height;
+                }
             }
             None => {}
         }
@@ -232,7 +244,7 @@ mod tests {
 
     #[test]
     fn a_part_of_the_game_follows_it_and_scales_with_it() {
-        let at = MIDDLE.frame_in(&GAME, &GAME);
+        let at = MIDDLE.frame_in(&GAME, &GAME, None);
         assert_eq!(
             (at.x, at.y, at.width, at.height),
             (420.0, 230.0, 320.0, 360.0)
@@ -242,7 +254,7 @@ mod tests {
             height: 1440.0,
             ..GAME
         };
-        assert_eq!(MIDDLE.frame_in(&bigger, &bigger).width, 640.0);
+        assert_eq!(MIDDLE.frame_in(&bigger, &bigger, None).width, 640.0);
         assert_eq!(OnGame::of_window(&at, &GAME, &GAME), MIDDLE);
     }
 
@@ -261,10 +273,10 @@ mod tests {
         };
         let on = OnGame::of_window(&left, &GAME, &shown);
         assert_eq!((on.snap_x, on.snap_y), (Some(Edge::Start), None));
-        let at = on.frame_in(&GAME, &shown);
+        let at = on.frame_in(&GAME, &shown, None);
         assert_eq!((at.x, at.y, at.height), (GAME.x, top, tall));
         // Fullscreen, the same spot spans the whole window.
-        assert_eq!(on.frame_in(&GAME, &GAME).height, GAME.height);
+        assert_eq!(on.frame_in(&GAME, &GAME, None).height, GAME.height);
         // Once it spans the height, it stays stuck to the side alone.
         assert_eq!(OnGame::of_window(&at, &GAME, &shown).snap_y, None);
         // In the bottom right corner: flush both ways, its size kept.
@@ -276,11 +288,11 @@ mod tests {
         };
         let on = OnGame::of_window(&corner, &GAME, &shown);
         assert_eq!((on.snap_x, on.snap_y), (Some(Edge::End), Some(Edge::End)));
-        let at = on.frame_in(&GAME, &shown);
+        let at = on.frame_in(&GAME, &shown, None);
         assert_eq!((at.x + at.width, at.y + at.height), (1380.0, 770.0));
         assert_eq!(at.width, 320.0);
         // Away from every edge: stuck to none.
-        let free = OnGame::of_window(&MIDDLE.frame_in(&GAME, &shown), &GAME, &shown);
+        let free = OnGame::of_window(&MIDDLE.frame_in(&GAME, &shown, None), &GAME, &shown);
         assert_eq!((free.snap_x, free.snap_y), (None, None));
     }
 
@@ -365,5 +377,35 @@ mod tests {
         assert!(!t.shows(Show::Toggle, false) && !t.shows(Show::Held, false));
         assert!(t.shows(Show::Always, false));
         assert!(t.shows(Show::Held, true));
+    }
+
+    #[test]
+    fn one_that_sizes_itself_keeps_its_size_on_a_smaller_screen() {
+        // 480 wide on the right of a 2560 screen, then of the Deck's.
+        let deck = Frame {
+            x: 0.0,
+            y: 0.0,
+            width: 1280.0,
+            height: 800.0,
+        };
+        let free = OnGame {
+            x: 0.75,
+            y: 0.7,
+            width: 0.1875,
+            ..MIDDLE
+        };
+        let at = free.frame_in(&deck, &deck, Some((480.0, 300.0)));
+        assert_eq!(
+            (at.x, at.y, at.width, at.height),
+            (800.0, 500.0, 480.0, 300.0)
+        );
+        let stuck = OnGame {
+            snap_x: Some(Edge::End),
+            ..free
+        };
+        let at = stuck.frame_in(&deck, &deck, Some((480.0, 300.0)));
+        assert_eq!((at.x, at.y, at.height), (800.0, 0.0, 300.0));
+        let tall = free.frame_in(&deck, &deck, Some((480.0, 2128.0)));
+        assert_eq!((tall.y, tall.height), (0.0, 800.0));
     }
 }

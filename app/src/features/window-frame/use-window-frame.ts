@@ -23,7 +23,7 @@ const onGame = (mode: string) => mode === "docked" || mode === "overlay";
 /**
  * Keeps this pop out's frame: puts it back where it last sat, in the mode
  * it had, then shows it (it opens hidden, so it never lands somewhere and
- * jumps); saves where it moves, and its size as it's resized while open;
+ * jumps), unless it's an overlay, which shows with the game; saves where it moves, and its size as it's resized while open;
  * and gives it its mode, side and collapse again whenever they change,
  * opening it again when the mode needs another kind of window. A
  * window that `fits` what it draws (the items, a section) sizes itself, so
@@ -52,7 +52,7 @@ export function useWindowFrame(fits: boolean) {
     const at = useUi.getPath("windowAt");
     const size = useUi.getPath("windowSize");
     let live = true;
-    let reopens = false;
+    let staysHidden = false;
     const placed =
       first && at && !onGame(mode)
         ? win.setPosition(new PhysicalPosition(at.x, at.y))
@@ -74,24 +74,29 @@ export function useWindowFrame(fits: boolean) {
         }),
       )
       .then(async (r) => {
-        if (r.status === "error")
-          console.error(`Couldn't shape the window: ${r.error}`);
-        else if (r.data.reopen) {
+        if (r.status === "error") throw new Error(r.error);
+        if (r.data.reopen) {
           // The mode needs another kind of window, built from what's saved.
           await saveUi();
           const done = await commands.popOutReopen();
           if (done.status === "error") throw new Error(done.error);
-          reopens = true;
-        } else if (live) {
+          staysHidden = true;
+          return;
+        }
+        // In game mode the page shows over the game without its window. The
+        // watch shows an overlay's once the game's on screen: shown here, it
+        // stayed up with no game, the watch having hidden it already.
+        staysHidden = r.data.staged || mode === "overlay";
+        if (live) {
           useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);
         }
       })
       .catch((e) => console.error(`Couldn't shape the window: ${message(e)}`))
       // It shows whatever the shaping did or didn't do, so it's never a
-      // window you can't see, unless another takes its place.
+      // window you can't see, unless the page shows somewhere else.
       .finally(() => {
-        if (first && !reopens) void win.show();
+        if (first && !staysHidden) void win.show();
       });
     return () => {
       live = false;

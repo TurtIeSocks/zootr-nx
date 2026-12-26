@@ -14,6 +14,7 @@ use zootr_live::game_window;
 use zootr_services::config::Config;
 
 use super::on_main;
+use super::stage::{self, staged};
 
 /// The game's window each pop out was last put over, by label.
 static OVER: Mutex<Option<HashMap<String, Option<u32>>>> = Mutex::new(None);
@@ -85,6 +86,10 @@ pub(in crate::pop_out) fn passes(window: &WebviewWindow, through: bool) -> tauri
 /// Lets `window` take the keyboard while a field in it has focus, and gives
 /// it back to the game once none does.
 pub(in crate::pop_out) fn typing(window: &WebviewWindow, typing: bool) -> tauri::Result<()> {
+    // Game mode's overlays never have the keyboard.
+    if staged() {
+        return Ok(());
+    }
     let id = on_main(window, move |w| {
         w.gtk_window()?.set_accept_focus(typing);
         id(w)
@@ -123,6 +128,7 @@ pub(in crate::pop_out) fn menu_opens(_: &WebviewWindow, _: bool) -> tauri::Resul
 
 /// Forgets what a closed pop out was over: opened again it's a new window.
 pub(in crate::pop_out) fn forget(_: &AppHandle, label: &str) {
+    stage::forget(label);
     if let Some(over) = OVER.lock().unwrap().as_mut() {
         over.remove(label);
     }

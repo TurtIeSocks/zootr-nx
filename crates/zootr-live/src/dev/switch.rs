@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::mem::offset_of;
 use std::time::Duration;
 
+use zootr_game::saved;
 use zootr_hook::{Shared, overlay, switches};
 
 use super::{Dev, StillBusy, Switch, TICK, wait_while};
@@ -128,25 +129,24 @@ impl<M: Memory> Dev<M> {
         self.game.u32(self.main.shared(offset_of!(Shared, held)))
     }
 
-    /// Hide the game's minimap (in any seed, held on Link's update) for
-    /// the app's own, or show it again.
+    /// Hide the game's minimap for the app's own, or show it again. A loaded
+    /// save or the game itself may turn it back, so ask again while it's to
+    /// stay hidden: a call that finds it right writes nothing.
+    ///
+    /// It's written here, never through the hook's own switch: that one
+    /// queues a write for every actor updated, and a big load on top of
+    /// those overran the game's queue and crashed it.
     pub fn hide_minimap(&self, hide: bool) -> Result<()> {
         let at = self.main.shared(offset_of!(Shared, switches));
-        let word = self.switch_word()?;
-        let next = match hide {
-            true => word | switches::HIDE_MINIMAP,
-            false => word & !switches::HIDE_MINIMAP,
-        };
-        if next != word {
-            self.game.write(at, &next.to_le_bytes())?;
+        // Left on by an older app.
+        if self.game.u32(at)? & switches::HIDE_MINIMAP != 0 {
+            let word = self.switch_word()? & !switches::HIDE_MINIMAP;
+            self.game.write(at, &word.to_le_bytes())?;
         }
-        if hide {
-            return Ok(());
+        if self.read(saved::NO_MINIMAP)? != hide {
+            self.write(saved::NO_MINIMAP, hide)?;
         }
-        // The hook only ever held it hidden: showing it is the app's. Written
-        // even with the switch already off, since a save made while it was
-        // on keeps the minimap hidden after the app quits.
-        self.write(zootr_game::saved::NO_MINIMAP, false)
+        Ok(())
     }
 
     /// Drop Link's hearts to zero on his next update, as a last hit would.
@@ -160,7 +160,7 @@ impl<M: Memory> Dev<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dev::tests::fake_main;
+    use crate::dev::tests::{Hook, fake_main, playing};
     use crate::live::tests::Fake;
     use zootr_game::game::Release;
 
@@ -176,10 +176,39 @@ mod tests {
         shared_on(Release::V111)
     }
 
+    /// A game in play whose minimap is hidden or not, and its switches word.
+    fn minimap(hidden: bool, word: u32) -> Dev<Hook> {
+        let dev = playing(
+            "FakeHill",
+            &[("Bool", saved::NO_MINIMAP.id(), &[u8::from(hidden)])],
+        );
+        let at = dev.main.shared(offset_of!(Shared, switches));
+        dev.game.write(at, &word.to_le_bytes()).unwrap();
+        dev
+    }
+
+    fn word(dev: &Dev<Hook>) -> u32 {
+        let at = dev.main.shared(offset_of!(Shared, switches));
+        dev.game.u32(at).unwrap()
+    }
+
     #[test]
-    fn the_dev_switches_leave_the_minimap_hidden() {
-        for release in [Release::V100, Release::V111] {
-            the_dev_switches_on(release);
+    fn the_minimap_is_hidden_and_shown_without_the_hooks_switch() {
+        for hide in [true, false] {
+            let dev = minimap(!hide, switches::HEALTH);
+            dev.hide_minimap(hide).unwrap();
+            assert_eq!(dev.read(saved::NO_MINIMAP).unwrap(), hide);
+            assert_eq!(word(&dev), switches::HEALTH);
+        }
+    }
+
+    #[test]
+    fn hiding_the_minimap_turns_off_the_switch_an_older_app_left_on() {
+        for hide in [true, false] {
+            let dev = minimap(true, switches::HEALTH | switches::HIDE_MINIMAP);
+            dev.hide_minimap(hide).unwrap();
+            assert_eq!(dev.read(saved::NO_MINIMAP).unwrap(), hide);
+            assert_eq!(word(&dev), switches::HEALTH);
         }
     }
 
@@ -213,40 +242,28 @@ mod tests {
         }
     }
 
-    /// A call that sets another of the switch word's bits.
-    type Toggle = fn(&Dev<Takes>) -> Result<()>;
-
     #[test]
-    fn a_toggle_never_arms_again_a_kill_the_game_just_took() {
-        let toggles: [Toggle; 2] = [
-            |dev| dev.hide_minimap(true),
-            |dev| dev.set_switches(Switches::default()),
-        ];
-        for toggle in toggles {
-            let main = fake_main(Release::V111);
-            let word = main.shared(offset_of!(Shared, switches));
-            let fake = Fake::new(vec![(main.shared(0), vec![0; size_of::<Shared>()])]);
-            let dev = Dev::unchecked(Takes { fake, word }, main);
-            dev.kill().unwrap();
-            toggle(&dev).unwrap();
-            assert_eq!(dev.game.fake.u32(word).unwrap() & switches::KILL, 0);
-        }
+    fn the_dev_switches_never_arm_again_a_kill_the_game_just_took() {
+        let main = fake_main(Release::V111);
+        let word = main.shared(offset_of!(Shared, switches));
+        let fake = Fake::new(vec![(main.shared(0), vec![0; size_of::<Shared>()])]);
+        let dev = Dev::unchecked(Takes { fake, word }, main);
+        dev.kill().unwrap();
+        dev.set_switches(Switches::default()).unwrap();
+        assert_eq!(dev.game.fake.u32(word).unwrap() & switches::KILL, 0);
     }
 
-    fn the_dev_switches_on(release: Release) {
-        let dev = shared_on(release);
-        dev.hide_minimap(true).unwrap();
-        dev.set_switches(Switches {
-            health: true,
-            ..Switches::default()
-        })
-        .unwrap();
-        let word = dev
-            .game
-            .u32(dev.main.shared(offset_of!(Shared, switches)))
-            .unwrap();
-        assert_eq!(word, switches::HEALTH | switches::HIDE_MINIMAP);
-        assert!(dev.switches().unwrap().health);
+    #[test]
+    fn the_dev_switches_read_back_on_each_release() {
+        for release in [Release::V100, Release::V111] {
+            let dev = shared_on(release);
+            let on = Switches {
+                health: true,
+                ..Switches::default()
+            };
+            dev.set_switches(on).unwrap();
+            assert_eq!(dev.switches().unwrap(), on);
+        }
     }
 
     #[test]

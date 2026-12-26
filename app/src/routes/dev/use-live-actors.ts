@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { commands, type DevNear } from "@/bindings";
 import { call, keep, message, same } from "@/lib/api";
 import { count } from "@/lib/format";
+import { poll } from "@/lib/poll";
 import { type HiddenActor, type LiveRead, useDev } from "@/stores/dev";
 import { useUi } from "@/stores/ui";
 
@@ -182,8 +183,7 @@ export function useLiveReads() {
 
   useEffect(() => {
     if (!follow) return;
-    const id = setInterval(() => void readLive(), FOLLOW_MS);
-    return () => clearInterval(id);
+    return poll(readLive, FOLLOW_MS, { later: true });
   }, [follow]);
 }
 

@@ -10,6 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
+use super::{PopMode, panel};
+
 /// The part of `ui.json` that lists them.
 const PART: &str = "pop-outs";
 
@@ -21,7 +23,7 @@ pub(crate) struct Kept {
 }
 
 impl Kept {
-    /// `label` opened.
+    /// `label` opened, or waits for a launch it can open in.
     pub(crate) fn opened(&self, app: &AppHandle, label: &str) {
         let mut open = self.open.lock().unwrap();
         if open.insert(label.to_string()) {
@@ -60,9 +62,19 @@ fn labels(part: Option<Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Opens every pop out that was open when the app last quit.
+/// Opens every pop out that was open when the app last quit. In game mode
+/// a floating or docked one would cover the whole screen, so it waits for
+/// desktop mode, still listed.
 pub(crate) fn reopen(app: &AppHandle) {
+    let waits = |label: &str| {
+        let mode = super::saved_mode(label);
+        panel::staged() && matches!(mode, PopMode::Floating | PopMode::Docked)
+    };
     for label in labels(crate::ui::saved(PART)) {
+        if waits(&label) {
+            app.state::<Kept>().opened(app, &label);
+            continue;
+        }
         if let Err(e) = super::open(app, &label) {
             log::warn!("Couldn't open {label} again at launch: {e}");
         }

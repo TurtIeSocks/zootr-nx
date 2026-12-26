@@ -620,11 +620,8 @@ export const commands = {
 	 *  picked meanwhile.
 	 */
 	drawerShut: () => typedError<null, string>(__TAURI_INVOKE("drawer_shut")),
-	/**
-	 *  Why a pop out can't dock to the game or lie on it here, or none when it
-	 *  can.
-	 */
-	dockRefused: () => __TAURI_INVOKE<string | null>("dock_refused"),
+	/**  Which modes a pop out can't take here, and why. */
+	modesRefused: () => __TAURI_INVOKE<Refused>("modes_refused"),
 	/**  Opens the menu at the cursor, where no menu bar has it. */
 	overlaysMenu: () => typedError<null, string>(__TAURI_INVOKE("overlays_menu")),
 	apState: () => __TAURI_INVOKE<ApState>("ap_state"),
@@ -3032,6 +3029,14 @@ export type Rebuild = {
 	manifest?: string | null,
 };
 
+/**  Why some modes can't be picked here, each none when they can. */
+export type Refused = {
+	/**  The game's window can't be found: no Overlay, no Docked. */
+	game: string | null,
+	/**  Only one window shows: no Floating, no Docked, no arranging. */
+	beside: string | null,
+};
+
 /**
  *  A build of the game: the base package (1.0.0) or the update (1.1.1),
  *  each with its own `main` and romfs. Seeds from before a seed kept its
@@ -3496,6 +3501,11 @@ export type Shaped = {
 	 *  page keeps it.
 	 */
 	on: OnGame | null,
+	/**
+	 *  The page shows without its window, which must stay hidden: an
+	 *  overlay in game mode, where a second window would replace the game.
+	 */
+	staged: boolean,
 };
 
 /**  What a share code builds with, read without building it. */
