@@ -2,6 +2,7 @@ import type { DevRoom, LinkLine } from "@/bindings";
 import { LinkNeeds } from "@/features/map-view/room-card/link-needs";
 import { LinkTools } from "@/features/map-view/room-card/link-tools";
 import { atOf } from "@/features/map-view/room-card/links";
+import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
 import { openPart, partLabel } from "@/features/map-view/rooms-data";
 import { cn } from "@/lib/utils";
@@ -34,7 +35,10 @@ export function LinkRow({
   const what = `link ${from && `from ${from} `}to ${to} by ${link.via}`;
 
   return (
-    <li className={cn("mt-1.5", link.off && "opacity-60")}>
+    <LitRow
+      lit={`part:${link.to}:${link.to_part}`}
+      className={cn("mt-1.5", link.off && "opacity-60")}
+    >
       <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
         <button
           type="button"
@@ -57,6 +61,6 @@ export function LinkRow({
         back="paired"
       />
       <LinkTools link={link} both={both} what={what} />
-    </li>
+    </LitRow>
   );
 }

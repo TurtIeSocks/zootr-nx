@@ -1,8 +1,9 @@
 import type { DevRoom, LinkLine } from "@/bindings";
-import { Button } from "@/components/ui/button";
+import { CardFold } from "@/features/map-view/room-card/card-fold";
 import { LinkEdit } from "@/features/map-view/room-card/link-edit";
+import { LitRow } from "@/features/map-view/room-card/lit-row";
+import { OutlineButton } from "@/features/map-view/room-card/outline-button";
 import { RoomChecks } from "@/features/map-view/room-card/room-checks";
-import { Section } from "@/features/map-view/room-card/section";
 import {
   linksInto,
   linksOutOf,
@@ -14,68 +15,54 @@ import { RuleLineView } from "@/features/map-view/rule-line-view";
 /** Props for {@link Today}. */
 interface TodayProps {
   at: RoomAt;
-  room: DevRoom | undefined;
+  room: DevRoom;
   links: LinkLine[];
 }
 
-/** A part of a place not moved: its ways in, each need saved over
- * derive's, its ways out, and its checks. Adding waits for the move. */
+/** A part of a place not hand-owned: its checks, then its ways in, each
+ * need saved over derive's, and its ways out. Drawing waits for the
+ * move. */
 export function Today({ at, room, links }: TodayProps) {
   const into = linksInto(links, at);
   const out = linksOutOf(links, at);
 
   return (
     <>
-      <Section
-        name="Ways in"
-        none={into.length ? undefined : "No link leads in."}
-      >
+      <div className="my-2">
+        <OutlineButton map={at.map} room={room} words="Draw a zone" />
+        <p className="mt-1 text-[11px] text-ink-faint">Move this place first</p>
+      </div>
+      <CardFold id="checks" name="Checks" count={room.checks.length}>
+        <RoomChecks hashes={room.checks} />
+      </CardFold>
+      <CardFold id="links" name="Links" count={into.length + out.length}>
         {into.map((l) => (
-          <LinkEdit
+          <LitRow
             key={`${l.leaf}:${l.from_room}${l.from}:${l.via}`}
-            link={l}
-          />
+            lit={`part:${l.from_room}:${l.from}`}
+          >
+            <ul>
+              <LinkEdit link={l} />
+            </ul>
+          </LitRow>
         ))}
-      </Section>
-      <Section
-        name="Ways out"
-        none={out.length ? undefined : "No link leads out."}
-      >
         {out.map((l) => (
-          <RuleLineView
+          <LitRow
             key={`${l.line.at.path}:${l.line.at.line}:${l.to}${l.to_part}`}
-            line={{
-              ...l.line,
-              what: `to ${partName(l.to, l.to_part)} by ${l.via}`,
-            }}
-            disk
-          />
+            lit={`part:${l.to}:${l.to_part}`}
+          >
+            <ul>
+              <RuleLineView
+                line={{
+                  ...l.line,
+                  what: `to ${partName(l.to, l.to_part)} by ${l.via}`,
+                }}
+                disk
+              />
+            </ul>
+          </LitRow>
         ))}
-      </Section>
-      <Section name="Checks here">
-        <RoomChecks hashes={room?.checks ?? []} />
-      </Section>
-      <p className="mt-2 flex gap-1">
-        <Button
-          size="sm"
-          variant="secondary"
-          className="h-6 px-2 text-xs"
-          disabled
-        >
-          Add a link
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          className="h-6 px-2 text-xs"
-          disabled
-        >
-          Add a zone
-        </Button>
-        <span className="text-[11px] text-ink-faint">
-          Move this place first
-        </span>
-      </p>
+      </CardFold>
     </>
   );
 }

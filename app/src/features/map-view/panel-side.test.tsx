@@ -30,6 +30,7 @@ const part = (room: number, leaf: string, name: string): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  stays: false,
 });
 
 /** The rooms read, by a logic version of each test's own: a map's are
@@ -60,6 +61,7 @@ vi.mock("@/bindings", () => {
         shapes: [],
         doors: [],
         switches: [],
+        exits: [],
         landmarks: [],
       }),
       mapGameLinks: ok([]),
@@ -138,7 +140,7 @@ test("a click on a game room opens its card in the list's place with no logic la
   const hall = document.querySelector('[data-game-room="3"]');
   if (!hall) throw new Error("no room 3");
   fireEvent.click(hall);
-  expect((await card()).textContent).toContain("Room 3 · Fake Hall");
+  expect((await card()).textContent).toContain("Fake Hall");
   expect(list()).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Close room detail" }));
   await waitFor(() => expect(list()).not.toBeNull());

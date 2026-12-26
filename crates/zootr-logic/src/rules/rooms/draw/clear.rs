@@ -134,8 +134,8 @@ fn shut(l: &Link) -> bool {
     l.off || l.needs == NEVER
 }
 
-/// Whether part `key` of `room` is a place of its own.
-fn stays(room: &Room, key: Key) -> bool {
+/// Whether part `key` of `room` is a place of its own, which a clear keeps.
+pub fn stays(room: &Room, key: Key) -> bool {
     let f = &room.file;
     (f.grotto.iter()).any(|g| g.parts.contains(&key))
         || (f.part.iter()).any(|p| p.key == key && p.region.is_some())

@@ -1,4 +1,5 @@
 import { commands, type DevRoom, type DevSwitch } from "@/bindings";
+import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { RuleForm } from "@/features/map-view/room-card/rule-form";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
 import { ZoneSelect } from "@/features/map-view/room-card/zone-select";
@@ -21,7 +22,7 @@ export function SwitchRule({ sw, room, rooms, children }: SwitchRuleProps) {
     call(commands.devSetSwitch(room.leaf, sw.hash, needs, zone));
 
   return (
-    <li className="mt-1.5">
+    <LitRow lit={`switch:${sw.hash}`} className="mt-1.5">
       <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
         {children}
         {sw.guess && (
@@ -45,6 +46,6 @@ export function SwitchRule({ sw, room, rooms, children }: SwitchRuleProps) {
         label={`Needs of ${sw.name}`}
         save={(needs) => set(needs, room.part)}
       />
-    </li>
+    </LitRow>
   );
 }

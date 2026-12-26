@@ -67,6 +67,7 @@ const part = (room: number, key: string): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  stays: false,
 });
 
 const calls = vi.hoisted(() => ({ join: vi.fn() }));
@@ -82,7 +83,7 @@ vi.mock("@/bindings", () => ({
     devMapOutlines: () =>
       Promise.resolve({
         status: "ok",
-        data: { shapes: [], doors: [], landmarks: [] },
+        data: { shapes: [], doors: [], switches: [], exits: [], landmarks: [] },
       }),
     devRuleWords: () => Promise.resolve({ status: "ok", data: [] }),
     devJoinZones: calls.join,

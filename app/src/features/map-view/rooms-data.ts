@@ -120,6 +120,7 @@ const NO_OUTLINES: RoomOutlines = {
   shapes: [],
   doors: [],
   switches: [],
+  exits: [],
   landmarks: [],
 };
 

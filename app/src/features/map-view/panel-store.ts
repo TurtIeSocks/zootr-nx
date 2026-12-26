@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
 import type { DoorRow, Drawn, Here, MapState, Row, Stone } from "@/bindings";
 import { type DevView, OFF } from "@/features/map-view/dev-view";
+import type { Lit } from "@/features/map-view/lit";
 import { stoneKey } from "@/lib/checks/stones";
 import type { Mode } from "@/lib/map/follow";
 import { type Level, WORLD } from "@/lib/map/levels";
@@ -77,6 +78,8 @@ export interface PanelState {
   /** The mark picked in a map that keeps its pick apart from the Checks
    * tab's, by hash: the plando map's. */
   own: string | null;
+  /** What the row of the card under the pointer names. */
+  lit: Lit | null;
   /** The checks dev mode's Selection card changes at once, by hash. */
   selected: Set<string>;
 }
@@ -155,6 +158,7 @@ export function createPanel(init: Partial<PanelState> = {}) {
       age: undefined,
       hover: null,
       own: null,
+      lit: null,
       selected: new Set(),
       ...init,
       enter,

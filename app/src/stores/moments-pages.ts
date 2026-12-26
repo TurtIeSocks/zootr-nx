@@ -92,6 +92,10 @@ export interface Clearing {
   takes: DevClears;
 }
 
+/** The room card's sections that open and close. */
+export type CardFoldId =
+  "zones" | "checks" | "switches" | "links" | "exits" | "places" | "pieces";
+
 /** Why what was clicked can't be taken, if it can't. */
 type Refusal = string | undefined;
 
@@ -129,6 +133,9 @@ export type PagesMoments = {
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */
   pen?: boolean;
+  /** Which of the room card's sections are open, where one was opened or
+   * closed by hand. */
+  cardFolds?: Partial<Record<CardFoldId, boolean>>;
   /** The floor zones picked, while their room's card is open. */
   picks?: ZonePicks;
   /** What the card open asks for on the map. */

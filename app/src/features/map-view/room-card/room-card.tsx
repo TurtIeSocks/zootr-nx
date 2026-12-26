@@ -6,7 +6,7 @@ import { dropWithCard } from "@/features/map-view/outline-draft";
 import { CardHead } from "@/features/map-view/room-card/card-head";
 import { DoorCard } from "@/features/map-view/room-card/door-card";
 import { PartCard } from "@/features/map-view/room-card/part-card";
-import { titleOf } from "@/features/map-view/room-card/part-title";
+import { numberOf } from "@/features/map-view/room-card/part-title";
 import { SwitchCard } from "@/features/map-view/room-card/switch-card";
 import { partOf, useRooms } from "@/features/map-view/rooms-data";
 import { RequestProvider } from "@/lib/request-provider";
@@ -51,7 +51,7 @@ export function RoomCard({ pick, onClose }: RoomCardProps) {
 /** What a card is titled before its map's rooms are read. */
 function headingOf(pick: DevPick) {
   const at = partOf(pick);
-  if (at) return titleOf(at);
+  if (at) return numberOf(at);
   return pick.kind === "door" ? "Door" : "Switch";
 }
 

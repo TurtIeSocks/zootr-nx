@@ -1477,6 +1477,8 @@ export type DevRoom = {
 	floor: string | null,
 	/**  Where its name goes, x and z: inside its outline, none without one. */
 	label: [(number | null), (number | null)] | null,
+	/**  It stands for a place of its own, which a clear of the map keeps. */
+	stays: boolean,
 };
 
 /**  A map's parts and every room link between them. */
@@ -1769,6 +1771,18 @@ export type Elsewhere = {
 
 /**  How a run ended. */
 export type End = { kind: "done" } | { kind: "failed"; error: string } | { kind: "stopped"; took_off: boolean };
+
+/**  Where a switch or an exit of the logic stands. */
+export type EntrySpot = {
+	/**
+	 *  A switch's flag's hash, as a rule names it, or an exit's, as its
+	 *  room's file does.
+	 */
+	hash: number,
+	at: [(number | null), (number | null), (number | null)],
+	/**  The floor it's drawn on, by its label. None off a dungeon. */
+	floor: string | null,
+};
 
 export type Event = { type: "Started"; session: Session } | 
 /**  A change `at` seconds into the session, from an autosave if `save`. */
@@ -3173,7 +3187,12 @@ export type RoomHintsEvent = {
 export type RoomOutlines = {
 	shapes: RoomShape[],
 	doors: RoomDoor[],
-	switches: SwitchSpot[],
+	switches: EntrySpot[],
+	/**
+	 *  The way out of the map each exit leaves by: a wide one several times,
+	 *  once a trigger.
+	 */
+	exits: EntrySpot[],
 	landmarks: Landmark[],
 };
 
@@ -3966,15 +3985,6 @@ export type Summary = {
 	custom_files: ModNote[],
 	/**  Each gate's goal, Random's as rolled. */
 	goals: SeedGoal[],
-};
-
-/**  Where a switch of the logic stands. */
-export type SwitchSpot = {
-	/**  Its flag's hash, as a rule names it. */
-	hash: number,
-	at: [(number | null), (number | null), (number | null)],
-	/**  The floor it's drawn on, by its label. None off a dungeon. */
-	floor: string | null,
 };
 
 /**  Where a seed installs and the game runs. Nothing here knows which one it is. */

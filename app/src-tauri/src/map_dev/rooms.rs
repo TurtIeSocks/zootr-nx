@@ -15,6 +15,7 @@ use zootr_game::checks::ItemCheck;
 use zootr_game::known::MapName;
 use zootr_logic::logic::added;
 use zootr_logic::rules::chips::Chip;
+use zootr_logic::rules::rooms::draw::stays;
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
 use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
@@ -63,6 +64,8 @@ pub(crate) struct DevRoom {
     floor: Option<String>,
     /// Where its name goes, x and z: inside its outline, none without one.
     label: Option<[f32; 2]>,
+    /// It stands for a place of its own, which a clear of the map keeps.
+    stays: bool,
 }
 
 /// A check's entry, as its card edits it.
@@ -210,6 +213,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                 outline: zone.map(|p| p.outline.clone()).unwrap_or_default(),
                 floor: zone.and_then(|p| p.floor.clone()),
                 label: zone.and_then(|p| a_point_in(&p.outline)),
+                stays: stays(room, key),
             }
         })
         .collect()

@@ -1,8 +1,8 @@
 import type { DevRoom, LinkLine } from "@/bindings";
 import { Entries } from "@/features/map-view/room-card/entries";
-import { LinksIn } from "@/features/map-view/room-card/links-in";
-import { LinksOut } from "@/features/map-view/room-card/links-out";
 import { OutlineBar } from "@/features/map-view/room-card/outline-bar";
+import { OutlineButton } from "@/features/map-view/room-card/outline-button";
+import { PartLinks } from "@/features/map-view/room-card/part-links";
 import { PicksBar } from "@/features/map-view/room-card/picks-bar";
 import { ZoneBar } from "@/features/map-view/room-card/zone-bar";
 import { Zones } from "@/features/map-view/room-card/zones";
@@ -15,20 +15,32 @@ interface EditorProps {
   links: LinkLine[];
 }
 
-/** A room, an area or a zone of a moved place (hand-owned places spec,
- * C3): the outline being drawn for it, the floor zones picked, its zones
- * or its own outline, its links out and in, and its switches, exits and
- * checks. */
+/** A room, an area or a zone of a hand-owned place (map debug tools spec,
+ * 4): the outline being drawn for it, the floor zones picked, then what
+ * it holds, a section each. */
 export function Editor({ map, room, rooms, links }: EditorProps) {
+  const main = room.part === "a";
+  const at = { map, room, rooms };
+
   return (
     <>
-      {room.part !== "a" && <ZoneBar map={map} room={room} rooms={rooms} />}
-      <OutlineBar map={map} room={room} />
-      <PicksBar map={map} room={room} />
-      {room.part === "a" && <Zones map={map} room={room} rooms={rooms} />}
-      <LinksOut map={map} room={room} rooms={rooms} links={links} />
-      <LinksIn map={map} room={room} rooms={rooms} links={links} />
-      <Entries map={map} room={room} rooms={rooms} />
+      <div className="my-2">
+        {main ? (
+          <OutlineButton map={map} room={room} words="Draw a zone" />
+        ) : (
+          <ZoneBar {...at} />
+        )}
+        <OutlineBar map={map} room={room} />
+        <PicksBar map={map} room={room} />
+      </div>
+      {main && <Zones of="zones" {...at} />}
+      <Entries
+        {...at}
+        checks={main ? "Checks in no zone" : "Checks"}
+        links={<PartLinks {...at} links={links} />}
+      />
+      {main && <Zones of="places" {...at} />}
+      {main && <Zones of="pieces" {...at} />}
     </>
   );
 }

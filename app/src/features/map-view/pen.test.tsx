@@ -47,6 +47,7 @@ const part = (n: number, leaf: string, drawn = true): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  stays: false,
 });
 
 const HALL = "dungeons/fake-keep/room-03-fake-hall";
@@ -70,7 +71,7 @@ vi.mock("@/bindings", () => ({
     devMapRooms: answers.rooms,
     devMapOutlines: async () => ({
       status: "ok",
-      data: { shapes: [], doors: [], landmarks: [] },
+      data: { shapes: [], doors: [], switches: [], exits: [], landmarks: [] },
     }),
     devRuleWords: async () => ({ status: "ok", data: [] }),
     mapGameRooms: async () => ({

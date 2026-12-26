@@ -119,6 +119,7 @@ const part = (
   outline: [],
   floor: null,
   label: null,
+  stays: false,
   ...patch,
 });
 
@@ -230,6 +231,7 @@ function answer(links = LINKS, doors = DOORS) {
     shapes: [],
     doors,
     switches: [{ hash: GATE, at: [12, 0, 12], floor: "B1" }],
+    exits: [],
     landmarks: [],
   };
   calls.rooms.mockImplementation(async () => ({ status: "ok", data: rooms }));
@@ -500,6 +502,7 @@ test("Pick on the map fills in where a new link goes, but for the part it leaves
   act(() =>
     useChecks.setPath("picked", pickKey({ kind: "room", map: MAP, id: "1:a" })),
   );
+  await press(/^Links/);
   await press("Add a link");
   await press("Pick on the map");
   await found("[data-part-surface]");

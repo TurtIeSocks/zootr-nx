@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import type {
   Area,
+  EntrySpot,
   Landmark,
   RoomDoor,
   RoomShape,
-  SwitchSpot,
 } from "@/bindings";
 import { fanOut, type Spot } from "@/features/map-view/fan";
 import { landmarkId, markKey } from "@/features/map-view/marks";
@@ -61,7 +61,7 @@ export const doorsOn = (
 
 /** The switches a card can pick from. */
 export const switchesOn = (
-  switches: SwitchSpot[],
+  switches: EntrySpot[],
   floor: string | null,
   frame: Box | null,
 ) => switches.filter((s) => on(s, floor, frame));
@@ -69,7 +69,7 @@ export const switchesOn = (
 /** Where each switch of `floor` draws at radius `r`, by its hash. One fight
  * can set a few flags, whose switches would all stand at one spot. */
 export const switchSpread = (
-  switches: SwitchSpot[],
+  switches: EntrySpot[],
   floor: string | null,
   r: number,
 ) =>

@@ -27,7 +27,7 @@ mod zones;
 
 pub use checks::set_check;
 pub(super) use checks::set_checks;
-pub use clear::{Clears, clear, clears};
+pub use clear::{Clears, clear, clears, stays};
 pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
 pub use save::{Undo, save};
 pub(super) use zones::name_part;

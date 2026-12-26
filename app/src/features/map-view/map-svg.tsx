@@ -21,6 +21,7 @@ import { usePanelStore } from "@/features/map-view/panel-store";
 import { PenLayer } from "@/features/map-view/pen-layer";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
+import { RowLight } from "@/features/map-view/row-light";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { StoneMarks } from "@/features/map-view/stone-marks";
@@ -244,6 +245,7 @@ export function MapSvg({
           r={r}
           onLevel={onLevel}
         />
+        <RowLight state={state} area={area} level={level} frame={frame} r={r} />
       </SpreadScope>
       <FollowedLink
         state={state}
