@@ -105,7 +105,10 @@ impl Sim {
     pub fn new(world: &World, book: &Book, ctx: &Ctx) -> Result<Self> {
         let mut at = vec![None; world.places.len()];
         let mut dungeons = Vec::new();
-        for d in DUNGEONS.into_iter().filter(|&d| !by_hand(d, ctx)) {
+        for d in DUNGEONS
+            .into_iter()
+            .filter(|&d| !by_hand(d, ctx.keys.setting()))
+        {
             let scope = Scope::of(world, book, ctx, d.word())?;
             let built = super::worst::graph(world, book, ctx, &scope, d).with_context(|| d)?;
             let need = |(w, era): &(String, Option<Era>)| {

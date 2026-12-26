@@ -12,7 +12,7 @@ use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
 use crate::engine::worst::{self, Form, Graph};
-use crate::keys::{boss_room_of, by_hand, dungeon_in};
+use crate::keys::{boss_room_of, by_hand, dungeon_in, open_by_hand};
 use crate::lang::setting_id;
 use crate::rules::rooms::key_rules::KeyRule;
 use crate::rules::rooms::tree;
@@ -402,22 +402,26 @@ pub fn rule_at<'b>(
 }
 
 /// The small keys `place` asks by [`rule_at`], resolved for `ctx`: `None`
-/// too where its dungeon keeps its hand counts there ([`by_hand`]).
+/// too where its dungeon keeps its hand counts there ([`by_hand`]). With
+/// Keys left open, `hand` is what those counts ask.
 pub(super) fn small_keys(
     book: &Book,
     rooms: &RoomPlaces,
     place: &Place,
     ctx: &Ctx,
+    hand: impl Fn() -> Option<Need>,
 ) -> Result<Option<Option<Need>>> {
     let map = map_of(&place.0);
     let dungeon = boss_room_of(map).or_else(|| dungeon_in(map));
-    if dungeon.is_some_and(|d| by_hand(d, ctx)) {
-        return Ok(None);
-    }
     let Some(rule) = rule_at(book, rooms, place)? else {
         return Ok(None);
     };
-    Ok(Some(rule.map(|r| book.need(&r.expr, ctx)).transpose()?))
+    let rule = rule.map(|r| book.need(&r.expr, ctx)).transpose()?;
+    if let Some(open) = dungeon.and_then(|d| open_by_hand(d, ctx, &hand(), &rule)) {
+        return Ok(Some(Some(open)));
+    }
+    let kept = dungeon.is_some_and(|d| by_hand(d, ctx.keys.setting()));
+    Ok((!kept).then_some(rule))
 }
 
 /// What the way into `room` at `era` adds where it's a boss room: its
@@ -445,10 +449,8 @@ pub(super) fn door_need(
     let Some(dungeon) = crate::keys::boss_room_of(room) else {
         return Ok(None);
     };
-    let small = match small_keys(book, rooms, place, ctx)? {
-        Some(small) => small,
-        None => crate::keys::smalls(dungeon, crate::key_rooms::boss_door(dungeon), ctx),
-    };
+    let hand = || crate::keys::smalls(dungeon, crate::key_rooms::boss_door(dungeon), ctx);
+    let small = small_keys(book, rooms, place, ctx, hand)?.unwrap_or_else(hand);
     // Ganon's Castle's key may come from a goal: its word says which.
     let key = match dungeon == Dungeon::GanonsCastle {
         true => book.resolve(Setting::GanonsBossKey.word(), ctx)?,
@@ -463,7 +465,7 @@ mod tests {
     use super::*;
     use crate::known::map;
     use crate::rules::Have;
-    use crate::settings::{DungeonKeys, NewGame};
+    use crate::settings::{DungeonKeys, NewGame, Words};
 
     /// A part's copy is read at its own water level, the part's own place
     /// at the level a new file starts at, and a place outside at none.
@@ -516,8 +518,29 @@ mod tests {
         let keyed = book.places.iter_mut().find(|p| !p.keys.is_empty()).unwrap();
         keyed.rooms = Some("FakeHall".into());
         let place = ("FakeHall".to_owned(), Era::Adult);
-        let got = small_keys(&book, &RoomPlaces::default(), &place, &Ctx::for_checks());
+        let got = small_keys(
+            &book,
+            &RoomPlaces::default(),
+            &place,
+            &Ctx::for_checks(),
+            || None,
+        );
         assert!(format!("{:#}", got.unwrap_err()).contains("no place word"));
+    }
+
+    /// What the Water Temple's room 5 asks in `ctx`, its hand count `hand`:
+    /// its own rule asks 4. `None` with no game data.
+    fn water_room_5(ctx: &Ctx, hand: Option<Need>) -> Option<Option<Option<Need>>> {
+        let romfs = crate::game::dev_dump()?;
+        let book = Book::built_in().unwrap();
+        let exits = crate::world::exits(&romfs).unwrap();
+        let rooms = RoomPlaces::new(&book.rooms, &book.places, &exits).unwrap();
+        let place = (format!("{}#05", map::WATER_TEMPLE.get()), Era::Adult);
+        Some(small_keys(book, &rooms, &place, ctx, || hand.clone()).unwrap())
+    }
+
+    fn water_keys(count: u32, ctx: &Ctx) -> Option<Need> {
+        crate::keys::smalls(Dungeon::WaterTemple, count, ctx)
     }
 
     /// With its keys in their own chests the Water Temple keeps its hand
@@ -525,17 +548,36 @@ mod tests {
     /// with the keys dealt.
     #[test]
     fn the_water_temple_reads_no_rule_with_its_keys_in_their_chests() {
-        needs_names!();
-        let book = Book::built_in().unwrap();
-        let rule = |keys: DungeonKeys| {
+        for keys in [DungeonKeys::Vanilla, DungeonKeys::Singles] {
             let mut settings = crate::settings::favorites::randomizer();
             settings.extend([(Setting::Keys, keys.into())]);
             let ctx = Ctx::unrolled(&NewGame::from_settings(&settings).unwrap());
-            let place = (format!("{}#05", map::WATER_TEMPLE.get()), Era::Adult);
-            small_keys(book, &RoomPlaces::default(), &place, &ctx).unwrap()
+            let Some(rule) = water_room_5(&ctx, water_keys(3, &ctx)) else {
+                return;
+            };
+            let dealt = keys != DungeonKeys::Vanilla;
+            assert_eq!(rule, dealt.then(|| water_keys(4, &ctx)), "{keys:?}");
+        }
+    }
+
+    /// With Keys left open, as the Archipelago export has it, a place of the
+    /// Water Temple asks its hand count under Vanilla and its part's rule
+    /// under the rest.
+    #[test]
+    fn the_water_temple_asks_by_each_open_value_of_keys() {
+        let [vanilla, singles] = [DungeonKeys::Vanilla, DungeonKeys::Singles];
+        let ctx = Ctx {
+            open: Words::of([vanilla, singles]),
+            ..Ctx::for_checks()
         };
-        assert_eq!(rule(DungeonKeys::Vanilla), None);
-        assert!(rule(DungeonKeys::Singles).is_some());
+        let Some(rule) = water_room_5(&ctx, water_keys(3, &ctx)) else {
+            return;
+        };
+        let asks = [(vanilla, 3), (singles, 4)].map(|(keys, count)| {
+            let word = Need::Setting(keys.at().to_string());
+            Need::All(vec![word, water_keys(count, &ctx).unwrap()])
+        });
+        assert_eq!(rule, Some(Some(Need::Any(asks.into()))));
     }
 
     /// The dungeon shortcuts give the worst player more doors to waste keys

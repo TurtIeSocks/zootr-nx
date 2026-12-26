@@ -3,6 +3,7 @@
 //! boss key flag, so a new game that fills both opens every door.
 
 use anyhow::{Context, Result};
+use zootr_game::worded::Worded;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
@@ -164,16 +165,34 @@ pub fn keeps_own_key(check: &ItemCheck, ctx: &Ctx) -> bool {
     ctx.keys.setting() == DungeonKeys::Vanilla && check.item == SMALL
 }
 
-/// Whether `dungeon` keeps its hand counts in `ctx`'s seed, and the spend
-/// sim leaves it be: the Water Temple with its keys in their own chests.
+/// Whether `dungeon` keeps its hand counts where Keys is `keys`, and the
+/// spend sim leaves it be: the Water Temple with its keys in their own chests.
 /// Its water is state the calculator's level copies don't hold. A key Link
 /// finds at the low water can't go on a door only the high water reaches
 /// until the central pillar's door is open, and the copies let it. So the
 /// rules ask the Longshot Chest for the key that waits on the Longshot,
 /// and the sim fails every fill. With keys dealt from outside, Link can
 /// hold them at any water, and the rules stand.
-pub fn by_hand(dungeon: Dungeon, ctx: &Ctx) -> bool {
-    ctx.keys.setting() == DungeonKeys::Vanilla && dungeon == Dungeon::WaterTemple
+pub fn by_hand(dungeon: Dungeon, keys: DungeonKeys) -> bool {
+    keys == DungeonKeys::Vanilla && dungeon == Dungeon::WaterTemple
+}
+
+/// What a place of `dungeon`'s asks with Keys left open: its `hand` counts
+/// under the values that keep them ([`by_hand`]), what its `rule` asks
+/// under the rest. `None` with none open, or where no value keeps them.
+pub fn open_by_hand(
+    dungeon: Dungeon,
+    ctx: &Ctx,
+    hand: &Option<Need>,
+    rule: &Option<Need>,
+) -> Option<Need> {
+    if !DungeonKeys::ALL.iter().any(|&keys| by_hand(dungeon, keys)) {
+        return None;
+    }
+    ctx.each_open(Setting::Keys, |keys| {
+        let ask = if by_hand(dungeon, keys) { hand } else { rule };
+        ask.clone().unwrap_or(Need::Always)
+    })
 }
 
 /// The dungeon with a boss key whose boss room `room` is.
