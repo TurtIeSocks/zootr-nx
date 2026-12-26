@@ -11,6 +11,7 @@ import {
   type Mode,
 } from "@/lib/map/follow";
 import { atAge, known, type Level, WORLD, xz } from "@/lib/map/levels";
+import { poll } from "@/lib/poll";
 import { useUi } from "@/stores/ui";
 
 /** How often the map asks where Link is, in ms: one question to the hook,
@@ -77,11 +78,10 @@ export function useFollowPoll(
       was.current = at;
       step(mode, { type: always && moved ? "back" : "seen", level });
     };
-    void ask();
-    const timer = setInterval(ask, POLL);
+    const stop = poll(ask, POLL);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
       store.setState({ here: undefined });
     };
   }, [store, state, on, auto, mode, always]);

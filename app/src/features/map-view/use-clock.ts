@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { commands, type GameClock } from "@/bindings";
 import { keep } from "@/lib/api";
+import { poll } from "@/lib/poll";
 
 /** How often the map reads the clock, in ms. */
 const POLL = 1000;
@@ -19,11 +20,10 @@ export function useClock(): GameClock | null {
       // doesn't redraw the map that reads it every beat.
       if (live) setClock(keep(found.status === "ok" ? found.data : null));
     };
-    void ask();
-    const timer = setInterval(ask, POLL);
+    const stop = poll(ask, POLL);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
     };
   }, []);
 

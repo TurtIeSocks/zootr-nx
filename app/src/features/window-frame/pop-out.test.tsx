@@ -415,6 +415,21 @@ test("a window opened only to be opened again never shows", async () => {
   expect(win.show).not.toHaveBeenCalled();
 });
 
+test("an overlay leaves showing itself to the game's watch", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(popOutShape).toHaveBeenCalled());
+  await act(async () => {});
+  expect(win.show).not.toHaveBeenCalled();
+});
+
+test("an overlay that can't be shaped still shows", async () => {
+  popOutShape.mockResolvedValueOnce({ status: "error", error: "no" } as never);
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+});
+
 test("a floating window asks for key only while a field has focus", async () => {
   useUi.setPath("pop.mode", "floating");
   render(
@@ -593,14 +608,6 @@ test("where one window shows at a time, only Window and Overlay can be picked", 
   expect(shownItem("Docked").enabled).toBe(false);
   expect(shownItem("Arrange overlays").enabled).toBe(false);
   expect(shownItem("Overlay on the game").enabled).toBe(true);
-});
-
-test("an overlay leaves showing itself to the app", async () => {
-  putOn = { x: 0, y: 0, width: 0.5, height: 0.5, snap_x: null, snap_y: null };
-  useUi.setPath("pop.mode", "overlay");
-  show();
-  await waitFor(() => expect(useUi.getPath("pop.on")).toEqual(putOn));
-  expect(win.show).not.toHaveBeenCalled();
 });
 
 test("a look paints the page, fades it and scales what it holds", async () => {
