@@ -24,6 +24,7 @@ evidence = [
     "guides (raw/ign/water-temple.md:71): the Hookshot takes Link up the statue to the chest",
     "game data: a cracked wall here (Water Temple Crack Wall A 01) breaks to a bomb or the hammer, 100 from each and nothing from a blade, a hook or an arrow (probe hurts)",
     "playtest 2026-12-20, a slot, the Iron Boots and no bombs or Hammer: a walk and a roll into Crack Wall A 01 from the lobby floor both stopped at x -5.5, z 11.1 with the wall intact, and the lobby's south and west floor showed no other way into the pocket. With the boots off Link floated to the surface and never swam at the wall under water, so derive's swim link itself is unplayed",
+    "playtest 2026-12-25, a slot: at the high water, in the Iron Boots on the lobby floor before this wall, the Megaton Hammer and the sword swung nothing and the wall stood. The same press on dry ground took the hammer out. So the wall asks the low water, which leaves it dry",
 ]
 guess = true
 
@@ -53,6 +54,7 @@ why = "at the low water, in by the pillar's west door; door 2575464487536116969;
 evidence = [
     "guides (raw/ign/water-temple.md:93): with a key in hand Link opens the pagoda's locked door on the drained floor",
     "guides (raw/game8/water-temple.md:147): back in the center room the door in the middle is unlocked with a Small Key",
+    "playtest 2026-12-25, a slot: at the low water this door opened to a small key. Link was warped before it",
     "game data: the main pool's surface is at y 96.6 at the low water, 111.0 at the middle and 118.9 at the high. Only the three tablets' scenes change it, and a new file starts at the high water",
 ]
 guess = true
@@ -95,26 +97,28 @@ guess = true
 
 [[link]]
 to = 20
-needs = "water:middle and bow and longshot and swim"
+needs = "water:middle and longshot and swim"
 via = "longshot"
-why = "at the middle water, an arrow in the eye over the north side shows the target past it, which the Longshot reaches"
+why = "at the middle water, from the block that floats on the pool's north side: the Longshot shuts the eye over the north doorway, which shows the target past it, and a second shot pulls Link in"
 evidence = [
     "playtest 2026-11-16: the sweep never reached it in 41 tries; the maintainer says it takes the Bow, the Longshot and the Iron Boots, and the Zora Tunic in practice",
     "guides (raw/ign/water-temple.md:215): at the 2F water the eye on the north wall is hit and shows the distant target the Longshot can now reach",
     "guides (raw/game8/water-temple.md:307): over the north entrance on 2F the eye is hit, then the Longshot takes Link in",
     "game data: the eye (Eye Switch A 05) is at -4.5, 116.6, -26.3",
+    "playtest 2026-12-25, a slot: on the block floating at -4.7, 111.4, -10.4 the Longshot shut the eye and the way past it opened. Two metres nearer, at z -12.5, a second shot at the target's disc (-4.5, 114.0, -32.8) pulled Link 19.5 m into the room. No Bow was used. Shots at the eye from the water at z -16 and -14.3 did nothing. Link was warped onto the block",
 ]
 guess = true
 
 [[link]]
 to = "b"
-needs = "water:middle and iron-boots and longshot and swim and lock:8668424997716871402"
+needs = "(water:middle or water:high) and iron-boots and longshot and swim and lock:8668424997716871402"
 via = "door"
-why = "down the pit on the pool's north side in the boots, up to the far ledge with the Longshot and through the locked door; door 8668424997716871402; Door Chain Lock A 01 8668424997716871402: lock:8668424997716871402; Door Chain Lock A 01 9724986631511722645: lock:8668424997716871402"
+why = "at the middle or the high water, down the pit on the pool's north side in the boots, up to its surface with them off, and from the platform in it to the far ledge with the Longshot and through the locked door; door 8668424997716871402; Door Chain Lock A 01 8668424997716871402: lock:8668424997716871402; Door Chain Lock A 01 9724986631511722645: lock:8668424997716871402"
 evidence = [
     "guides (raw/ign/water-temple.md:224-226): Link sinks to the bottom on the north side and into the pit, and the Longshot brings him to the far door for the last key",
     "guides (raw/game8/water-temple.md:331-335): Link sinks into the opening on the first floor's north side, and the Longshot on the target above brings him to the locked door",
     "game data: from the pit's water only the Longshot reaches the target at -4.5, 104.3, -53.6 (probe hooks)",
+    "playtest 2026-12-25, a slot: at the high water, from the lobby floor by the pit, which Link was warped to, he crossed the pit's bottom in the Iron Boots, took them off to surface, climbed onto the platform at -4.1, 98.2, -37.6, and the Longshot pulled him 16 m to the ledge. The door opened to a small key. No jump. A shot from the water at z -45.6 hit a wall. The low water was not tried",
 ]
 guess = true
 
@@ -171,6 +175,7 @@ why = "hookshot to target 16717503271093479163 from 6.1 to 9.6 m, within its rea
 evidence = [
     "guides (raw/ign/water-temple.md:93): inside the pagoda the Hookshot goes to the target overhead, up to the tablet's ledge",
     "guides (raw/game8/water-temple.md:151): from the square tile the Hookshot goes to the target above and behind, onto the platform",
+    "playtest 2026-12-25, a slot: from -1.5, 99.8, -7.0 the Longshot on this target left Link hanging from the tablet's ledge, and he climbed up. The plain Hookshot was not tried",
 ]
 guess = true
 
@@ -184,6 +189,7 @@ evidence = [
     "guides (raw/ign/water-temple.md:97-99): once the water has lifted the floating block Link sinks where it stood in the boots, and the Hookshot on the switch opens the gate",
     "guides (raw/game8/water-temple.md:299): with the middle room full of water Link sinks past the square platform to B1, sets off the green crystal and swims up behind it",
     "game data: the switch (Switch Hit A 02) is at 2.0, 90.5, -4.5, before the gate at x 6.2",
+    "playtest 2026-12-25, a slot: at the low water no way down was found: the block sits in the grated floor and closes it, and the Megaton Hammer and the Longshot did nothing to it. No bombs were tried",
 ]
 guess = true
 

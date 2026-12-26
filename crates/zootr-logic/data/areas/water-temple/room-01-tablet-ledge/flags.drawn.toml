@@ -13,4 +13,5 @@ evidence = [
     "flagmap: edge #321210, placement Stone Tablet A 03 14022670497354803296 plays the event Water Temple Water Level Change 02 (ReplaceEventParam); the tablet's own pack names the same event",
     "flagmap: that event runs the cutscene Dm Water Temple 0021, which sets the level Int (field::WATER_TEMPLE_ROOM00_WATER_LEVEL) to 1, its own Bool true and the other two false",
     "flagmap: only the three cutscenes write the level Int; it is save-kept (ResetTypeValue 8) and starts at 2, so the water stays where Link leaves it",
+    "playtest 2026-12-25, a slot: the Lullaby at this tablet raised the water from the low level to the middle",
 ]
