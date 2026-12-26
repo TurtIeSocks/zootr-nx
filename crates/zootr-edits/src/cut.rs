@@ -35,6 +35,9 @@ const COPIED: [&EntryName; 8] = [
 fn is_copied(action: &str) -> bool {
     COPIED.iter().any(|c| **c == *action)
 }
+/// Lowers the music or other sounds until [`RELEASE`] names the same group.
+const DUCK: &EntryName = entry::EVENT_SOUND_REQUEST_DUCKING;
+const RELEASE: &EntryName = entry::EVENT_SOUND_RELEASE_DUCKING;
 /// Parts of an action's name that make or end an actor, which only the scene
 /// itself reaches.
 const ACTOR_STATE: [&str; 5] = ["Death", "Appear", "Spawn", "Generate", "Pause"];
@@ -182,6 +185,26 @@ fn has_argument(params: &Params) -> bool {
     params.iter().any(|(_, v)| matches!(v, Value::Argument(_)))
 }
 
+/// Whether an `action` with `params` brings back sound that `flow` never
+/// lowered. The caller lowered it for the scene to release, as the last
+/// carpenter's cell door does, so with the scene cut it would stay low.
+fn releases_callers(flow: &Flowchart, action: &str, params: &Params) -> bool {
+    let group = param(params, field::DUCKING_NAME);
+    let asked = |e: &EventKind| match e {
+        EventKind::Action {
+            actor,
+            action,
+            params,
+            ..
+        } => {
+            flow.actor_of(*actor).actions[*action as usize] == *DUCK
+                && param(params, field::DUCKING_NAME) == group
+        }
+        _ => false,
+    };
+    action == RELEASE && !flow.events.iter().any(|e| asked(&e.kind))
+}
+
 /// An effect no cut can copy: a lasting one past `COPIED`, an actor made
 /// or ended, another scene.
 fn blocks(actor: &str, action: &str) -> bool {
@@ -234,6 +257,8 @@ fn effect(flow: &Flowchart, flows: &Flows, items: &[&ItemName], e: u16) -> Fx {
                 } else {
                     Fx::Copy(copy())
                 }
+            } else if releases_callers(flow, action, params) {
+                Fx::Copy(copy())
             } else if blocks(&actor.name, action) {
                 Fx::Block(format!("{}.{action}", actor.name))
             } else {

@@ -590,8 +590,11 @@ mod tests {
         assert!(is_set(&ran[at], scene::GERUDO_0025), "{}", ran[at]);
         // Nothing faded out before it, so a fade-in would flash.
         assert_eq!(ran[at + 1..at + 4], granted(item::MEDAL_WATER));
+        // The cell door lowered the music for the talk to bring back.
+        let release = entry::EVENT_SOUND_RELEASE_DUCKING.get();
+        assert!(ran[at + 4].contains(release), "{}", ran[at + 4]);
         // The quest's step and the guard's flag among them.
-        assert_eq!(ran[at + 4..], was[at + 1..]);
+        assert_eq!(ran[at + 5..], was[at + 1..]);
     }
 
     #[test]
