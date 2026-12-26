@@ -227,7 +227,7 @@ mod tests {
     use super::*;
     use crate::game::Release;
     use crate::known::item;
-    use crate::settings::{Logic, OpenForest, Setting, Sizes};
+    use crate::settings::{Logic, OpenForest, Setting, Sizes, tricks};
 
     #[test]
     fn base64_round_trips_every_tail_length() {
@@ -414,6 +414,15 @@ mod tests {
         let settings = Settings::from([(forest, "open".into())]);
         let new = decode(&encode(7, &settings, &Extras::default())).unwrap();
         assert_eq!(new.settings, settings);
+    }
+
+    #[test]
+    fn a_code_with_an_items_trick_on_still_says_only_that() {
+        for item in tricks::ITEMS {
+            let settings = Settings::from([(item.everywhere, true.into())]);
+            let code = encode(7, &settings, &Extras::default());
+            assert_eq!(decode(&code).unwrap().settings, settings);
+        }
     }
 
     /// What a player reads of `code`'s error, and the chain under it.

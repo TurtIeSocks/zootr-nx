@@ -32,6 +32,7 @@ mod pick;
 mod saved;
 mod schema;
 pub mod skip;
+pub mod tricks;
 mod upgrade;
 pub mod words;
 use crate::known::ItemName;
@@ -66,6 +67,7 @@ pub use saved::{Id, Settings};
 pub use schema::ENEMY_KINDS;
 pub use schema::{def, schema};
 pub use skip::{Skip, Skips};
+pub use tricks::{TrickAt, TrickItem, TrickScope};
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use upgrade::before_vanilla;
@@ -603,11 +605,9 @@ mod tests {
         assert_eq!(at(Setting::BlueFireArrows), is(place::GAMEPLAY));
         assert_eq!(at(Setting::Skip(Skip::All)), is(place::CUTSCENES));
         assert_eq!(at(Setting::ShuffleDungeonEntrances), is(place::ENTRANCES));
-        assert_eq!(at(Setting::TrickNoLens), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickNoGoronTunic), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickNoZoraTunic), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDeku3fNoRange), is(place::TRICKS));
         assert_eq!(at(Setting::TrickReverseMirageDesert), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickLakeBeanHover), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDekuWaterRoom), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDcTorchesBow), is(place::TRICKS));
@@ -726,9 +726,20 @@ mod tests {
             assert!(off, "{id}");
         }
         // Pro: every trick off, so default logic stays strict.
-        for id in rows(place::TRICKS) {
-            let d = def(id);
-            assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
+        for section in place::ALL.iter().filter(|p| p.group == group::PRO) {
+            assert!(section.about.ends_with("all off by default"));
+            let listed = rows(*section);
+            assert!(!listed.is_empty(), "{}", section.section);
+            for id in listed {
+                let d = def(id);
+                assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
+            }
+        }
+        // An item's own toggle leads its section, then its places.
+        for item in tricks::ITEMS {
+            let places = item.places().map(TrickAt::setting);
+            let listed: Vec<_> = [item.everywhere].into_iter().chain(places).collect();
+            assert_eq!(rows(item.section), listed);
         }
     }
 

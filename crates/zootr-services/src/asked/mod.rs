@@ -366,6 +366,15 @@ mod tests {
     }
 
     #[test]
+    fn an_items_trick_is_still_asked_by_its_own_id() {
+        for item in settings::tricks::ITEMS {
+            let line = format!("{}=true", item.everywhere);
+            let want = Settings::from([(item.everywhere, true.into())]);
+            assert_eq!(flagged(&["--setting", &line]), want);
+        }
+    }
+
+    #[test]
     fn a_setting_must_be_one_the_app_knows() {
         assert!(setting("keys=start").is_ok());
         let error = setting("minigames=true").unwrap_err().to_string();

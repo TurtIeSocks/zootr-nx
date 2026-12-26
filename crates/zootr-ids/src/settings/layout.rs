@@ -163,6 +163,21 @@ pub mod place {
         "Starting Inventory",
         "What a new game starts with",
     );
+    pub const LENS_OF_TRUTH: Place = rows(
+        group::PRO,
+        "Lens of Truth",
+        "Places logic expects Link through without the Lens of Truth, all off by default",
+    );
+    pub const GORON_TUNIC: Place = rows(
+        group::PRO,
+        "Goron Tunic",
+        "Hot places logic expects Link through on the heat timer, all off by default",
+    );
+    pub const ZORA_TUNIC: Place = rows(
+        group::PRO,
+        "Zora Tunic",
+        "Underwater places logic expects Link through on the drowning timer, all off by default",
+    );
     pub const TRICKS: Place = rows(
         group::PRO,
         "Tricks",
@@ -170,7 +185,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 24] = [
+    pub const ALL: [Place; 27] = [
         LOGIC,
         WIN_CONDITION,
         AREA_ACCESS,
@@ -194,6 +209,9 @@ pub mod place {
         CUTSCENES,
         CUTSCENE_AREAS,
         START,
+        LENS_OF_TRUTH,
+        GORON_TUNIC,
+        ZORA_TUNIC,
         TRICKS,
     ];
 }
