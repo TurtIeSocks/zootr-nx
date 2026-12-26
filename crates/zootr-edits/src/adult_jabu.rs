@@ -10,8 +10,9 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::ageless::toggles::Enabled;
+use crate::entrances::Shuffle;
 use crate::known::{area, field, flag, map};
-use crate::settings::{AdultJabu, NewGame};
+use crate::settings::{AdultJabu, DungeonEntrances, NewGame};
 use crate::{ageless_items, checks, foliage, jabu_wall, placed, start_pos};
 
 /// The child fountain's pieces adult Link needs. The logic groups naming
@@ -377,10 +378,17 @@ pub fn strip_foliage(romfs: &Romfs, builder: &mut ModBuilder, mode: AdultJabu) -
 /// which only child Link has. The Both Ages items lend them too, so with
 /// any of those on there's nothing left to do.
 pub fn lend_ruto(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
-    if new_game.adult_jabu == AdultJabu::Off || Enabled::of(&new_game.on).clips() {
+    if !meets_ruto(new_game) || Enabled::of(&new_game.on).clips() {
         return Ok(());
     }
     ageless_items::lend_ruto_clips(romfs, builder)
+}
+
+/// Whether adult Link can get into the belly: by Jabu-Jabu's mouth, or by a
+/// shuffled dungeon or boss door, since both ages share its map.
+fn meets_ruto(new_game: &NewGame) -> bool {
+    let doors = Shuffle::of(new_game);
+    new_game.adult_jabu != AdultJabu::Off || doors.dungeons != DungeonEntrances::Off || doors.bosses
 }
 
 fn in_arch(p: [f32; 3]) -> bool {
@@ -404,7 +412,7 @@ mod tests {
     use super::*;
     use crate::game::{Release, dev_dump};
     use crate::known::{MapName, actor};
-    use crate::settings::{Setting, Words};
+    use crate::settings::{BossEntrances, Setting, Words};
 
     /// The adult fountain's map file holding `part` (`Static`, `Dynamic`).
     fn adult_file(romfs: &Romfs, part: &str) -> String {
@@ -442,6 +450,24 @@ mod tests {
             lend_ruto(&romfs, &mut builder, &new_game).unwrap();
             assert!(builder.written().is_empty());
         }
+    }
+
+    #[test]
+    fn an_adult_meets_ruto_by_the_mouth_or_a_shuffled_door() {
+        let mouth = NewGame {
+            adult_jabu: AdultJabu::Always,
+            ..NewGame::default()
+        };
+        let door = NewGame {
+            dungeon_entrances: DungeonEntrances::On,
+            ..NewGame::default()
+        };
+        let boss = NewGame {
+            boss_entrances: BossEntrances::On,
+            ..NewGame::default()
+        };
+        assert!(!meets_ruto(&NewGame::default()));
+        assert!([mouth, door, boss].iter().all(meets_ruto));
     }
 
     #[test]

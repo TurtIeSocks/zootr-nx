@@ -1,5 +1,6 @@
 //! What a seed gives each Link of the other's, with every item on for both
-//! ages or Jabu-Jabu waiting for adult Link. How one archive is lent is tested beside the code that does it.
+//! ages or Jabu-Jabu waiting for adult Link. How one archive is lent is
+//! tested beside the code that does it.
 
 use std::collections::{BTreeSet, HashMap};
 
