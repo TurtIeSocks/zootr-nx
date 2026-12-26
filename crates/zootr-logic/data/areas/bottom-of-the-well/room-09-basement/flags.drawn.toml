@@ -32,9 +32,13 @@ guess = true
 [[rupee]]
 rupee = 15275262799417877871
 puzzle = "bottom-of-the-well-basement"
-needs = "always"
-why = "in reach from its room; 3.1 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "swim"
+why = "it floats at the surface of the basement's deep pool, so Link swims to it"
 guess = true
+evidence = [
+    "game data: Rupee Token Silver 15275262799417877871 at -7.9, 87.3, -12.3, the height of the pool's surface (Water Plane A 01 5313983831070215676, 87.3 m); every face within 3 m is swum",
+    "guides (raw/ign/bottom-of-the-well.md:73, raw/nintendolife/bottom-of-the-well.md:87, raw/game8/bottom-of-the-well.md:114, raw/polygon/bottom-of-the-well.md:63): one silver rupee is in or over the pool",
+]
 
 [[rupee]]
 rupee = 15745063167016692451
