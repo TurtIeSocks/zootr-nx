@@ -10,6 +10,7 @@ why = "the White Wolfos's death unlocks it; what beats a White Wolfos is its kin
 defeats = [15472048667451368083]
 evidence = [
     "playtest 2026-11-24, the maintainer: the chest appears once the White Wolfos dies",
+    "playtest 2026-12-25, a slot: the flag read true once the sword had beaten the White Wolfos, and the chest appeared",
 ]
 
 [[flag]]
@@ -18,7 +19,9 @@ name = "Enemy Counter A 06 10089091431590063965"
 needs = "defeat"
 why = "Enemy Wolfos White sets it (1): melee or smash or shoot or dins-fire"
 defeats = [15472048667451368083]
-guess = true
+evidence = [
+    "playtest 2026-12-25, a slot: both doors were barred while the White Wolfos lived, and open once the sword had beaten it",
+]
 
 [[flag]]
 hash = 0x7d5d2b80
@@ -26,4 +29,6 @@ name = "Enemy Counter A 01 6842265258982926303"
 needs = "defeat"
 why = "Enemy Wolfos White sets it (1): melee or smash or shoot or dins-fire"
 defeats = [15472048667451368083]
-guess = true
+evidence = [
+    "playtest 2026-12-25, a slot: both doors were barred while the White Wolfos lived, and open once the sword had beaten it",
+]

@@ -28,6 +28,7 @@ needs = "blue-fire"
 why = "frozen in red ice, and the room's own blue fire melts it"
 evidence = [
     "playtest 2026-11-24, the maintainer: red ice, but blue fire is in the room so only a bottle is needed",
+    "playtest 2026-12-25, a slot: the chest was frozen in red ice until one bottle of Blue Fire was poured on it, then it opened",
 ]
 
 [[check]]

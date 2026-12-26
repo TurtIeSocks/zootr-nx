@@ -4,11 +4,12 @@
 [[rupee]]
 rupee = 3247210302672998706
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "jump"
-why = "over the rink round the spinning blade, 1.7 m off the ice: taken with a running jump"
+needs = "always"
+why = "over the rink round the spinning blade, 1.7 m off the ice: Link takes it standing on the ice under it"
 evidence = [
     "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
     "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+    "playtest 2026-12-25, a slot: walks that passed 0.4 m from it did not take it. Standing on the ice right under it, set there by a warp, took it with no jump",
 ]
 guess = true
 
@@ -22,6 +23,7 @@ evidence = [
     "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
     "game data: seven pillars stand round the rupee, between x -0.3 and 1.4, z -9.4 and -6.8",
     "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
+    "playtest 2026-12-25, a slot: one sword cut broke several of the pillars, and Link walked in and took it",
 ]
 guess = true
 
@@ -33,27 +35,28 @@ why = "off the north ledge, 2.2 m over it: taken with a jump back south"
 evidence = [
     "guides (raw/ign/ice-cavern.md:79): the fifth silver rupee floats just off the north ledge, taken by jumping back south after a blade has passed",
     "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+    "playtest 2026-12-25, a slot: two runs off the ledge with no jump fell short of it, and one with a jump took it. A warp set Link on the ledge: the climb up to it was not tried",
 ]
 guess = true
 
 [[rupee]]
 rupee = 13864016966418971913
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "jump"
-why = "over the rink round the spinning blade, 1.6 m off the ice: taken with a running jump"
+needs = "always"
+why = "over the rink round the spinning blade, 1.6 m off the ice: Link takes it standing on the ice under it"
 evidence = [
     "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
     "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+    "playtest 2026-12-25, a slot: taken with no jump, walking and sliding on the ice under it",
 ]
-guess = true
 
 [[rupee]]
 rupee = 18421279879242817175
 puzzle = "ice-cavern-spinning-blade-room"
-needs = "jump"
-why = "over the rink round the spinning blade, 1.7 m off the ice: taken with a running jump"
+needs = "always"
+why = "over the rink round the spinning blade, 1.7 m off the ice: Link takes it standing on the ice under it"
 evidence = [
     "guides (raw/ign/ice-cavern.md:77): three silver rupees hang round the spinning scythe itself, taken with a run and a jump while moving with the blades",
     "guides (raw/game8/ice-cavern.md:62): one silver rupee is behind a wall of icicles, another is at the top of the platform in front of the cage, and the rest are over the ice rink where the blade spins",
+    "playtest 2026-12-25, a slot: taken with no jump, walking and sliding on the ice under it",
 ]
-guess = true

@@ -13,5 +13,8 @@ evidence = [
     "guides (raw/ign/ice-cavern.md:102): cutting the stalagmite over the font lets the Blue Fire out, which melts the red ice beside it and can then be bottled",
     "guides (raw/game8/ice-cavern.md:80): destroying the frozen stalagmite releases blue flames that melt the red crystals blocking the way",
     "game data: the lid (Blue Fire Pedestal Lid A 01 at 26.1, 111.7, -75.7) has an ice pillar's damage table: Life 1, broken by a blade, a Deku Stick, the hammer, a blast, an arrow or a hook's tip",
+    "playtest 2026-12-25, a slot: one sword cut broke the lid, Blue Fire came out and the red ice beside the font was gone",
+    "playtest 2026-12-25, a slot: this flag still read false minutes after the lid was cut, and true once the Map chest had been melted and opened",
+    "game data: the room's logic graph sets this flag when the Map chest's own red ice has melted, and unlocks the chest on it. Here it stands in for the lid over the font, which sets no flag we know of",
 ]
 guess = true

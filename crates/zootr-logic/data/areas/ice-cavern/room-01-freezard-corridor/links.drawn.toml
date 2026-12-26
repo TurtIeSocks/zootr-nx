@@ -3,12 +3,13 @@
 
 [[link]]
 to = 0
-needs = "break-ice"
+needs = "always"
 via = "walk"
-why = "back up the corridor through the same ice pillars"
+why = "back up the corridor, round the same ice pillars"
 evidence = [
     "guides (raw/game8/ice-cavern.md:50): the sword clears the frozen stalagmites from the way down the entrance corridor",
     "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
+    "playtest 2026-12-25, a slot: walked from the entrance past the corridor's ice pillars into the Freezards' room with nothing swung, along the west side. The east side's gaps stopped Link. The way back up was not walked",
 ]
 guess = true
 
@@ -20,5 +21,5 @@ why = "through the gate to the icicle hall, which opens once the three Freezards
 evidence = [
     "guides (raw/ign/ice-cavern.md:59): once the Freezards are destroyed a large gate opens onto the next winding corridor",
     "guides (raw/game8/ice-cavern.md:54): defeating all the Freezards in the room removes the frozen bars across the way",
+    "playtest 2026-12-25, a slot: the gate stayed shut with two of the three Freezards beaten by the sword, and opened after the third. Link walked on through it",
 ]
-guess = true

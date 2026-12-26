@@ -7,4 +7,5 @@ needs = "flag:#3e9fae66"
 why = "the chest appears once the White Wolfos dies"
 evidence = [
     "playtest 2026-11-24, the maintainer: it only appears after the White Wolfos is defeated",
+    "playtest 2026-12-25, a slot: no chest stood there while the White Wolfos lived, and it appeared once the sword had beaten it",
 ]

@@ -20,6 +20,7 @@ why = "on a tall pillar, climbed from the ice block slid against it"
 evidence = [
     "guides (raw/ign/ice-cavern.md:148): the block pushed west again hits one more tall pillar with the fourth silver rupee, and the fifth is on a lower platform just to its right",
     "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+    "playtest 2026-12-25, a slot: with the block unmoved, walking into the tall pillar was blocked on the one face tried",
 ]
 guess = true
 
@@ -32,6 +33,7 @@ evidence = [
     "guides (raw/ign/ice-cavern.md:148): the block pushed west again hits one more tall pillar with the fourth silver rupee, and the fifth is on a lower platform just to its right",
     "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
     "game data: the rupee stands at -39.0, 101.1, -28.1 on Stone Pillar B 04 13495437492468067774, whose top is 1.05 m over the ice. The Song of Time's blocks stand 11 m away at x -50.0, on the way to the chest: main's song-of-time read them as in front of it",
+    "playtest 2026-12-25, a slot: Link walked from the ice up onto the low pillar and took the rupee with no jump and the block unmoved, so push asks more than the game does",
 ]
 guess = true
 
@@ -43,6 +45,7 @@ why = "on a tall pillar on the room's west side, climbed from the ice block slid
 evidence = [
     "guides (raw/ign/ice-cavern.md:139): the block pushed west hits a tall pillar with the first silver rupee, which Link climbs up to",
     "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+    "playtest 2026-12-25, a slot: with the block unmoved, walking into the tall pillar was blocked on the one face tried",
 ]
 guess = true
 
@@ -54,5 +57,6 @@ why = "on a tall pillar to the south, climbed from the ice block slid against it
 evidence = [
     "guides (raw/ign/ice-cavern.md:141): with the block reset it is pushed south to another tall pillar, climbed for the third silver rupee",
     "guides (raw/ign/ice-cavern.md:137): some of the room's five silver rupees stand on pillars too high to reach: a short ice block is pushed so it slides under each, and Link climbs it",
+    "playtest 2026-12-25, a slot: with the block unmoved, walking into the tall pillar was blocked on all four faces, and a jump there rose 0.7 m and did not climb it",
 ]
 guess = true

@@ -8,15 +8,19 @@ via = "walk"
 why = "back through the Freezards' gate, open once they are beaten"
 evidence = [
     "guides (raw/ign/ice-cavern.md:59): once the Freezards are destroyed a large gate opens onto the next winding corridor",
+    "playtest 2026-12-25, a slot: the gate stayed shut with two of the three Freezards beaten by the sword, and opened after the third",
 ]
 guess = true
 
 [[link]]
 to = 3
-needs = "always"
+needs = "break-ice"
 via = "walk"
-why = "on up the winding corridor to the spinning blade room"
+why = "on up the winding corridor and through the ice pillars across its end to the spinning blade room"
 evidence = [
     "guides (raw/ign/ice-cavern.md:59-73): the corridor past the gate winds up to the cavern with the spinning scythe",
+    "playtest 2026-12-25, a slot: past the gate, walks and rolls stopped at the ice pillars before the spinning blade room on both sides, until sword cuts broke them and Link walked on. Not every gap was tried",
+    "game data: eight ice pillars stand across the hall's end between x 5.9 and 8.7, z 4.6 and 8.1. The hall's two pots stand before them, at x -6.6",
+    "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
 ]
 guess = true

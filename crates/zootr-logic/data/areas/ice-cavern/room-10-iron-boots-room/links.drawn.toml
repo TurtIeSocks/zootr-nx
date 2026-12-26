@@ -8,6 +8,7 @@ via = "walk"
 why = "back out by the door Link came in by: its shutters open once the White Wolfos is beaten, and red ice stands on its far side"
 evidence = [
     "game data: Red Ice A 04 16134962554615344128 at -46.7, 109.1, 24.9 stands in front of Switch Shutter A 02 8075604269458561056 (-46.3, 109.6, 25.4) and Ice Cave Switch Shutter A 02 6080385011425235023 (-46.3, 109.6, 25.8); room 9's corridor is walled on both sides down to that door (logic explain picture of rooms 9 and 10)",
+    "playtest 2026-12-25, a slot: both doors were barred while the White Wolfos lived, and open once the sword had beaten it. The way back out was not walked",
 ]
 guess = true
 
@@ -16,4 +17,7 @@ to = 11
 needs = "flag:#76192f11"
 via = "walk"
 why = "the far door to the back exit, open once the White Wolfos is beaten"
+evidence = [
+    "playtest 2026-12-25, a slot: both doors were barred while the White Wolfos lived, and open once the sword had beaten it. Link walked out through the far doorway, from a warp near it",
+]
 guess = true

@@ -7,4 +7,6 @@ name = "Enemy Counter A 06 13930176761513686547"
 needs = "defeat"
 why = "Enemy Freezard Fixed sets it (3): kill-freezard"
 defeats = [977775272737165598, 4350068369424404996, 9123353740107412760]
-guess = true
+evidence = [
+    "playtest 2026-12-25, a slot: the gate stayed shut with two of the three Freezards beaten by the sword, and opened after the third",
+]
