@@ -1054,7 +1054,7 @@
   },
   {
     "default": "vanilla",
-    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. With any pick but Vanilla the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
     "id": "boss-keys",
     "kind": "choice",
     "label": "Boss Keys",
