@@ -9,6 +9,12 @@ export const commands = {
 	/**  Polled, so off the main thread: it probes processes and user paths. */
 	status: () => typedError<Status, string>(__TAURI_INVOKE("status")),
 	buildInfo: () => __TAURI_INVOKE<BuildInfo>("build_info"),
+	/**
+	 *  Restarts the app. Tauri's own restart opens the new copy before the old
+	 *  one is gone, and the macOS Dock gives two running copies an icon each: the
+	 *  new one lands beside the pinned icon. So there, it opens after the exit.
+	 */
+	restart: () => __TAURI_INVOKE<void>("restart"),
 	schema: () => __TAURI_INVOKE<SettingDef[]>("schema"),
 	/**  The favorites that come with the app, as the Favorites list shows them. */
 	builtInFavorites: () => __TAURI_INVOKE<BuiltIn[]>("built_in_favorites"),

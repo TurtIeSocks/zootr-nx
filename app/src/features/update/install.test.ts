@@ -1,13 +1,13 @@
-import { relaunch } from "@tauri-apps/plugin-process";
 import {
   check,
   type DownloadEvent,
   type Update,
 } from "@tauri-apps/plugin-updater";
 import { afterEach, expect, test, vi } from "vitest";
+import { commands } from "@/bindings";
 import { install, installable, type Progress } from "@/features/update/install";
 
-vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }));
+vi.mock("@/bindings", () => ({ commands: { restart: vi.fn() } }));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: vi.fn() }));
 
 afterEach(() => vi.clearAllMocks());
@@ -55,12 +55,12 @@ test("install reports progress up to the total, then restarts", async () => {
     { done: 4, total: 10 },
     { done: 10, total: 10 },
   ]);
-  expect(relaunch).toHaveBeenCalledOnce();
+  expect(commands.restart).toHaveBeenCalledOnce();
 });
 
 test("a failed install throws and doesn't restart", async () => {
   await expect(install(fake("0.5.0", [], true), () => {})).rejects.toThrow(
     "signature mismatch",
   );
-  expect(relaunch).not.toHaveBeenCalled();
+  expect(commands.restart).not.toHaveBeenCalled();
 });
