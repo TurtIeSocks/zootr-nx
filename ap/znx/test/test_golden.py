@@ -73,8 +73,11 @@ class TestGolden(ZnxTestBase):
         if values[PROGRESSIVE]:
             pool = lined(pool)
         want = Counter(case["rows"][-1]["items"])
-        if values[TRADED] or any(values[id_] == "ammo" for id_ in USUAL if id_.startswith("filler-")):
-            # Each side rolls a random piece of ammo's kind itself.
+        rolled = values[TRADED] or any(values[id_] == "ammo" for id_ in USUAL if id_.startswith("filler-"))
+        # With no rupee left an added item takes a second piece of some ammo.
+        held = sum(row["count"] for row in rows if row["item"] in TURNS["ammo"] and not row.get("added"))
+        if rolled or one_ammo(pool)["ammo"] < held:
+            # Each side picks the kind itself.
             pool, want = one_ammo(pool), one_ammo(want)
         self.assertEqual(pool, want)
         filled = Counter()
