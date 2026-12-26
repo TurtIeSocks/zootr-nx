@@ -147,13 +147,6 @@ guess = true
 
 [[link]]
 to = "z"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 3870071239709713434 from 1.2 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-to = "z"
 needs = "(longshot) and (silver-gauntlets)"
 via = "longshot"
 why = "longshot to target 3870071239709713434 from 11.6 m, within its reach (21.4 m); Lift Rock B 01 2852929314039658159: silver-gauntlets; Lift Rock B 01 3321005994909014883: silver-gauntlets; Lift Rock B 01 7587980043199731531: silver-gauntlets; Lift Rock B 01 11667504005524267399: silver-gauntlets; Lift Rock B 01 12663712343267843154: silver-gauntlets"

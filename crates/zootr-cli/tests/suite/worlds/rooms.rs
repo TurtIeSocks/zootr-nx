@@ -583,3 +583,38 @@ fn the_child_reaches_darunia_only_through_his_door() {
     assert!(!got(floor, &[]), "his door is shut");
     assert!(got(floor, &[item::MELODY_ZELDA_LULLABY]));
 }
+
+/// The Goron City maze's fourth chest stands in a pen of silver rocks
+/// (#1818), so nothing but the Silver Gauntlets gets either age to it,
+/// explosives, the Hammer and the Hookshot included.
+#[test]
+fn the_mazes_fourth_chest_waits_on_the_silver_gauntlets() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        on: Words::of([Setting::BothAgesSilverGauntlets]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let world = built(&Ctx::unrolled(&new_game), &checks);
+    let mut have = all_of(&new_game, &checks);
+    for lifts in [item::GAUNTLET_SILVER, item::GAUNTLET_GOLD] {
+        have.items.remove(lifts.get());
+    }
+    // Whether each age reaches the chest's pen, and whether its own copy's
+    // need is met.
+    let copies = |have: &Have| {
+        let play = world.play_in(&[world.start], &|_| true, &|_| true, have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter())
+            .filter(|l| l.hash == Check::GCMazeChest4)
+            .map(|l| (world.places[l.place].1, l.place, &l.need))
+            .map(|(era, at, need)| (era, seen[at], need.met(&play.have, era)))
+            .collect::<BTreeSet<_>>()
+    };
+    let both = |got: bool| BTreeSet::from([Era::Child, Era::Adult].map(|era| (era, got, got)));
+    assert_eq!(copies(&have), both(false));
+    have.add(item::GAUNTLET_SILVER.get());
+    assert_eq!(copies(&have), both(true));
+}
