@@ -129,19 +129,15 @@ fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
     assert!(why.contains(spent), "{why}");
 }
 
-/// The seeds [`a_vanilla_seed_the_fill_returns_passes_the_sim`] fills.
+/// The seeds [`fills`] fills in each key mode.
 const SEEDS: u64 = 10;
 
-/// In Vanilla each key lies in its own chest, and a shuffle can still
-/// hand Link a dungeon before the items that keep a bad spender out of
-/// trouble there. The fill throws such a try out, as in every key mode:
-/// the play of each seed it returns passes the sim.
-#[test]
-fn a_vanilla_seed_the_fill_returns_passes_the_sim() {
-    if no_names() {
-        return;
-    }
-    let settings = Settings::from([(Setting::Keys, DungeonKeys::Vanilla.into())]);
+/// Fills [`SEEDS`] Randomizer seeds with the small keys dealt as `keys`
+/// and the sim in the fill. `each` gets a seed's number, why the sim
+/// threw out each try before the one the fill returned, and what the sim
+/// finds stuck in that one.
+fn fills(keys: DungeonKeys, mut each: impl FnMut(u64, &[String], Option<String>)) {
+    let settings = Settings::from([(Setting::Keys, keys.into())]);
     let settings = favorites::randomizer_and(settings);
     let new_game = NewGame::from_settings(&settings).unwrap();
     let ctx = Ctx::unrolled(&new_game);
@@ -153,6 +149,43 @@ fn a_vanilla_seed_the_fill_returns_passes_the_sim() {
         let deal = shuffle::deal(&checks, &fixed, &new_game).unwrap();
         let filled = fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run).unwrap();
         let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
+        each(seed, &filled.stuck, stuck);
+    }
+}
+
+/// In Vanilla each key lies in its own chest, and a shuffle can still
+/// hand Link a dungeon before the items that keep a bad spender out of
+/// trouble there. The fill throws such a try out, as in every key mode:
+/// the play of each seed it returns passes the sim.
+#[test]
+fn a_vanilla_seed_the_fill_returns_passes_the_sim() {
+    if no_names() {
+        return;
+    }
+    fills(DungeonKeys::Vanilla, |seed, _, stuck| {
         assert_eq!(stuck, None, "seed {seed}");
+    });
+}
+
+/// With the keys dealt, the rules alone keep a bad spender out of
+/// trouble: each asks the keys its part needs in the worst order. So
+/// the sim throws out no try, and a try it does throw out is a rule that
+/// asks too few.
+#[test]
+fn a_seed_with_its_keys_dealt_fills_with_no_try_thrown_out() {
+    if no_names() {
+        return;
+    }
+    let dealt = [
+        DungeonKeys::Singles,
+        DungeonKeys::Rings,
+        DungeonKeys::Mixed,
+        DungeonKeys::Start,
+    ];
+    for keys in dealt {
+        fills(keys, |seed, thrown, stuck| {
+            assert!(thrown.is_empty(), "{keys:?}, seed {seed}: {thrown:?}");
+            assert_eq!(stuck, None, "{keys:?}, seed {seed}");
+        });
     }
 }
