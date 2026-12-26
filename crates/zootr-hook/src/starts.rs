@@ -91,8 +91,7 @@ const REFUSE: u8 = 2;
 /// entry its kind (`MAP`, `CHILD`, `ADULT`), the map's name and its
 /// rooms past the boss doorway (with the doorway's line, where it has any),
 /// its flags, then the arrival's map, spot, boot event and the rest of its
-/// prompt. A name is its length, its bytes and a 0, a list its length and
-/// its bytes. The prompts' message IDs share all but their ends, and the
+/// prompt. A name is its bytes and a 0, a list its length and its bytes. The prompts' message IDs share all but their ends, and the
 /// table's room is tight.
 ///
 /// `doors` has a byte for each boss's room, in the fixed starts' order: the
