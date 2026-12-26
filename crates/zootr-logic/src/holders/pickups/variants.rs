@@ -48,8 +48,8 @@ pub const EXCLUDED: &[Placement] = &[
     Placement::GanonsCastleEscapePot8,
     Placement::GanonsCastleEscapePot9,
     // The arrow refill pot that takes Pot 1's spot once Pot 1 breaks while
-    // Link has a quiver and no arrows. It has no placement key, so the hook
-    // counts it broken and ticks it on Pot 1's break (#1367).
+    // Link has a quiver and no arrows. It's the game's own refill for a Link
+    // who ran out, so it stays one (maintainer, 2026-12-26).
     Placement::ForestTempleUpperStalfosRefillPot,
 ];
 

@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 pub use zootr_raw::wiring::graph_name;
 
 use crate::checks::bancs;
+use crate::flags::played_flag;
 use crate::known::{AreaName, ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 
@@ -43,6 +44,8 @@ const AREA_NODE: &Name = field::ACTOR_LOGIC_AREA_ACTOR;
 const SET_FLAG: &Name = field::TRIGGER_GAME_DATA_SET_BOOL_TRUE;
 /// What starts an event actor's event, and with it its `Event*` outputs.
 const EVENT_TRIGGER: &Name = field::EVENT_REQUEST_TRIGGER;
+/// The output that holds once a node's scene has played.
+const HAVE_PLAYED: &str = "HavePlayed";
 
 /// Node classes that only read state or ask for actors, so a group running
 /// nothing else is quiet: running it twice changes nothing.
@@ -470,6 +473,10 @@ impl World {
             _ if name == field::HOLD_GAME_DATA_GET_BOOL_SIMPLE => {
                 let flag = node.str(field::GAME_DATA_NAME_BOOL).unwrap_or_default();
                 truth(self.flag(flag, seen))
+            }
+            _ if name == field::HOLD_GAME_DATA_HAVE_PLAYED_EVENT && out == HAVE_PLAYED => {
+                let scene = node.str(field::EVENT_NAME).unwrap_or_default();
+                self.flag(&played_flag(scene), seen)
             }
             _ if name == field::HOLD_GAME_DATA_ENUM_CHECK_ORDER => {
                 let held = Expr::Atom(Atom::Enum {

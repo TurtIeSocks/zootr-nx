@@ -128,12 +128,14 @@ impl Steps {
             let holder = holder.with_context(|| format!("holder {} isn't picked", step.of))?;
             // A Gold Skulltula on bean soil, or a heart piece that shows
             // once something happens, keeps its own gate.
+            // A gold rock's seats wait for its lift.
             let own = match &holder.after {
-                After::Killed(Some(p)) | After::Taken(Some(p)) => Some(p),
+                After::Killed(gate) | After::Taken(gate) => gate.clone(),
+                After::Seated => super::seats::own_gate(step.of),
                 _ => None,
             };
             let unpicked = not(by_name(&picked::got(holder.check), Op::Exp));
-            let program = shows::within(own, and(step.program.clone(), unpicked), gd)?;
+            let program = shows::within(own.as_ref(), and(step.program.clone(), unpicked), gd)?;
             // A copy the module can't be handed a node for stands while the
             // module itself would have made its holder (`super::nodes::gates`),
             // so its gate says when the holder may appear at all: Gohma's
@@ -256,7 +258,7 @@ pub(super) mod tests {
         let holders = picked::holders(&checks, drops, Links::apart());
         let steps =
             Steps::new(&checks, drops, lines, &holders, &gd, module, Links::apart()).unwrap();
-        let seats = Seats::new(&checks, drops, lines, Links::apart());
+        let seats = Seats::new(&checks, drops, lines, &gd, Links::apart()).unwrap();
         let mut doc = checks::load_banc(&romfs, &checks[0].file).unwrap();
         picked::place(&mut doc.root, &holders).unwrap();
         let seated = seats.place(&mut doc.root).unwrap();

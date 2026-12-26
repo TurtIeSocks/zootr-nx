@@ -98,13 +98,18 @@ pub fn any(terms: impl Iterator<Item = Vec<Op>>) -> Vec<Op> {
     terms.reduce(or).unwrap_or_default()
 }
 
+/// Whether the gate `own` holds.
+pub fn read(own: &Presence, gd: &GameData) -> Result<Vec<Op>> {
+    let read = vec![Op::read(gd, &own.flag)?];
+    Ok(if own.negated { not(read) } else { read })
+}
+
 /// The program `program`, also needing the holder's own gate `own`, if any.
 pub fn within(own: Option<&Presence>, program: Vec<Op>, gd: &GameData) -> Result<Vec<Op>> {
-    let Some(p) = own else {
-        return Ok(program);
-    };
-    let read = vec![Op::read(gd, &p.flag)?];
-    Ok(and(if p.negated { not(read) } else { read }, program))
+    Ok(match own {
+        Some(own) => and(read(own, gd)?, program),
+        None => program,
+    })
 }
 
 /// Copy in each step's placement past its holder's own, `copies` by the

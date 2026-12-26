@@ -162,7 +162,7 @@ fn fillers() -> impl Iterator<Item = SettingDef> {
         ),
         (
             "Boulder Filler",
-            "What each boulder and silver rock adds to the pool",
+            "What each boulder, silver rock and gold rock adds to the pool",
         ),
         (
             "Breakable Filler",

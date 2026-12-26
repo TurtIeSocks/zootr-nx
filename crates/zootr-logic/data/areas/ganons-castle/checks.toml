@@ -17,3 +17,8 @@ needs = "gold-gauntlets and zeldas-lullaby"
 [[check]]
 hash = 5626064870824758772
 name = "OGC GS"
+
+# The gold pillar before the Great Fairy's fountain. Ours, as OoTR has none.
+[[check]]
+hash = 13713923972504494620
+name = "OGC Gold Rock"

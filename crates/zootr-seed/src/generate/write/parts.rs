@@ -81,7 +81,7 @@ impl<'a> Parts<'a> {
         let picked = picked::holders(pieces, drops, links);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps = pickups::steps::Steps::new(pieces, drops, lines, &picked, gd, &gates, links)?;
-        let seats = pickups::seats::Seats::new(pieces, drops, lines, links);
+        let seats = pickups::seats::Seats::new(pieces, drops, lines, gd, links)?;
         let fish = fish::Display::new(romfs, &reads.fish, drops, items)?;
         let fairies = crate::fairies::display(romfs, &reads.fairies, drops, items)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
@@ -184,6 +184,7 @@ impl<'a> Parts<'a> {
         exps.extend(crate::signs::exps(&self.reads.signs));
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
+        exps.extend(self.seats.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
@@ -255,7 +256,8 @@ impl<'a> Parts<'a> {
         let mut keyed = picked::pairs(&self.picked);
         // A seat both ages' boulders share is one placement.
         let mut seen = HashSet::new();
-        keyed.extend((self.copies.iter().copied()).filter(|&(_, copy)| seen.insert(copy)));
+        let copies = (self.copies.iter()).filter(|(_, copy)| seen.insert(*copy));
+        keyed.extend(copies.map(|&(of, copy)| (pickups::seats::keyed_as(of), copy)));
         keyed.extend(trap_chests::keyed(self.drops));
         // A fairy's copy is taken once, as its fairy: its key is how the
         // hook hears of the take.
