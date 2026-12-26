@@ -8,7 +8,7 @@ use crate::reader::Reader;
 /// Where the header keeps its first block (u16) and the relocation table
 /// (u32).
 const FIRST_BLOCK: usize = 0x16;
-const RELOCATIONS: usize = 0x18;
+pub(super) const RELOCATIONS: usize = 0x18;
 /// Where the header points at the memory pool's info: its size, then
 /// where its buffers start.
 const POOL_INFO: usize = 0xb0;
@@ -138,6 +138,47 @@ pub(super) struct Listed {
     pub gap: u8,
 }
 
+/// Ends `out`, a part of `data` whose first block is now at `blocks`, with a
+/// relocation table of its own for the pointers `listed` in it.
+pub(super) fn relocations(
+    out: &mut Vec<u8>,
+    data: &[u8],
+    blocks: usize,
+    mut listed: Vec<usize>,
+) -> Result<()> {
+    listed.sort_unstable();
+    let old = Table::find(data)?;
+    let at = out.len();
+    out.extend(Reader(data).bytes(old.at, old.entry(0) - old.at)?);
+    put(out, RELOCATIONS, at)?;
+    put(out, at + 4, at)?;
+    out[FIRST_BLOCK..FIRST_BLOCK + 2].copy_from_slice(&(blocks as u16).to_le_bytes());
+    let runs: Vec<_> = (listed.chunk_by(|a, b| b - a == 8))
+        .flat_map(|run| run.chunks(u8::MAX.into()))
+        .collect();
+    // The first section is all there is: with no memory pool, the rest are
+    // empty and start where it ends.
+    for s in 0..old.sections {
+        let r = Reader(data);
+        let (from, section) = (old.section(s), at + old.section(s) - old.at);
+        let (start, size) = (r.offset(from + 8)?, r.offset(from + 12)?);
+        ensure!(if s == 0 { start == 0 } else { size == 0 }, "a memory pool");
+        let (field, value) = if s == 0 { (12, size) } else { (8, start) };
+        let short = old
+            .at
+            .checked_sub(value)
+            .context("a section past the table")?;
+        put(out, section + field, at - short)?;
+        put(out, section + if s == 0 { 20 } else { 16 }, runs.len())?;
+    }
+    for run in runs {
+        out.extend(u32::try_from(run[0])?.to_le_bytes());
+        out.extend(1u16.to_le_bytes());
+        out.extend([run.len() as u8, 0]);
+    }
+    Ok(())
+}
+
 /// The entry that starts at `from` listing `to` instead.
 pub(super) fn relist(out: &mut [u8], from: usize, to: Listed) -> Result<()> {
     let table = Table::find(out)?;
@@ -221,7 +262,7 @@ pub(super) fn grow_blocks(out: &mut [u8], at: usize, growth: isize) -> Result<()
 /// Where the first block starts. The header keeps only its offset's low 16
 /// bits, so past 64 KiB it's the first offset with those bits that holds a
 /// block's magic (`_STR`).
-fn first_block(data: &[u8]) -> Result<usize> {
+pub(super) fn first_block(data: &[u8]) -> Result<usize> {
     let low = Reader(data).u16(FIRST_BLOCK)? as usize;
     if low == 0 {
         return Ok(0);

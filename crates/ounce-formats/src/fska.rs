@@ -1,6 +1,6 @@
 //! Skeletal animations in a BFRES: where an animation stands a bone.
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 
 use crate::bfres::{find_magic, name_at};
 use crate::curve::{self, Curve};
@@ -145,6 +145,59 @@ fn set(b: &mut Base, target: u32, v: f32) {
     } else if (TARGET_ROTATE..TARGET_ROTATE + 16).contains(&target) {
         b.rotate.get_or_insert([0.0, 0.0, 0.0, 1.0])[slot(TARGET_ROTATE)] = v;
     }
+}
+
+/// Where the curves of the clip `anim` are, each with its bone's name.
+fn curves(data: &[u8], anim: &str) -> Result<Vec<(String, usize)>> {
+    let at = animations(data)
+        .find(|&at| name_at(data, at + NAME) == Some(anim.as_bytes()))
+        .with_context(|| format!("no clip {anim}"))?;
+    let r = Reader(data);
+    let bones = r.ptr(at + BONES)?;
+    let mut out = Vec::new();
+    for b in (0..r.u16(at + BONE_COUNT)? as usize).map(|i| bones + i * BONE_SIZE) {
+        let name = name_at(data, b + BONE_NAME).context("a bone without a name")?;
+        let name = String::from_utf8_lossy(name);
+        let first = r.ptr(b + BONE_CURVES)?;
+        let count = r.u8(b + BONE_CURVE_COUNT)? as usize;
+        out.extend((0..count).map(|i| (name.to_string(), first + i * curve::SIZE)));
+    }
+    Ok(out)
+}
+
+/// Plays the clip `anim` backwards. A clip it shares curves with would play
+/// them so too: see [`lone_clip`](crate::lone_clip).
+pub fn reverse(data: &mut [u8], anim: &str) -> Result<()> {
+    let curves: Vec<_> = curves(data, anim)?.into_iter().map(|(_, at)| at).collect();
+    let mut end = 0.0f32;
+    for &at in &curves {
+        end = end.max(Reader(data).f32(at + curve::END)?);
+    }
+    curve::reverse(data, &curves, end)
+}
+
+/// Makes `bone` turn about its Z axis `by` times as far from `rest`, an
+/// angle in radians, over the clip `anim`.
+pub fn scale_turn(data: &mut [u8], anim: &str, bone: &str, rest: f32, by: f32) -> Result<()> {
+    let curves = curves(data, anim)?;
+    let r = Reader(data);
+    let mut turns = Vec::new();
+    for (of, at) in &curves {
+        if of == bone && r.u32(at + curve::TARGET)? == TARGET_ROTATE + 8 {
+            turns.push(*at);
+        }
+    }
+    let &[turn] = &turns[..] else {
+        bail!("{} curves turn {bone} in {anim}", turns.len());
+    };
+    let keys = r.ptr(turn + curve::KEYS)?;
+    for (of, at) in &curves {
+        ensure!(
+            *at == turn || r.ptr(at + curve::KEYS)? != keys,
+            "{bone} turns with {of} in {anim}"
+        );
+    }
+    curve::scale_from(data, turn, rest, by)
 }
 
 /// Every skeletal animation's name.

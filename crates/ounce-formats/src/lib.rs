@@ -62,11 +62,11 @@ mod zs;
 pub use bfres::{
     Affine, AnimParam, Attribute, Lod, NewBone, Paint, Parts, Shape, Skeleton, SkinnedLod,
     SkinnedVertex, Vertex, add_bones, angles, apply, attribute, attributes, bone_visibility, bones,
-    bound_shape, cut, hide_shape, invert, level_triangles, lods, material_anim, model_vertices,
-    move_smooth_matrix, multiply, pack, paint, pointers, posed_normals, posed_vertices, positions,
-    replace_mesh, replace_mesh_like, replace_mesh_skinned, repose, scale_points,
-    set_bone_translation, set_material_anim, shape_names, shapes_of, skeleton, skinned_lods,
-    triangles, unpack, vertices, weights,
+    bound_shape, cut, hide_shape, invert, level_triangles, lods, lone_clip, material_anim,
+    model_vertices, move_smooth_matrix, multiply, pack, paint, pointers, posed_normals,
+    posed_vertices, positions, replace_mesh, replace_mesh_like, replace_mesh_skinned, repose,
+    scale_points, set_bone_translation, set_material_anim, shape_names, shapes_of, skeleton,
+    skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
     Texture, cutout, layers, levels, recolor, redraw, redraw_named, redraws, repaint,
