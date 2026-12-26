@@ -8,7 +8,7 @@ use ounce_formats::{Byml, BymlMap, murmur3};
 
 use super::*;
 use crate::checks::hash_of;
-use crate::known::ItemName;
+use crate::known::{FlagName, ItemName};
 
 mod exp;
 mod unsaved;
@@ -55,7 +55,8 @@ pub fn add_keys(root: &mut Byml, twins: &[(u64, u64)]) -> Result<usize> {
 /// kept in the save, cleared by its area's own countdown (bit 64).
 /// `docs/research/tracker-flags.md` §16.
 pub const BREAKABLE: i64 = 88;
-/// The reset bit that clears a key on every map load, as a shop shelf's.
+/// The reset bit that clears an entry on every map load, as a shop shelf's
+/// key.
 const ON_LOAD: i64 = 1;
 
 /// Make every breakable's key clear on each map load as well, so broken
@@ -75,6 +76,17 @@ pub fn respawn_on_load(root: &mut Byml) -> Result<usize> {
         }
     }
     Ok(n)
+}
+
+/// Make the Bool `flag` go back to its default on every map load as well.
+pub fn clear_on_load(root: &mut Byml, flag: &FlagName) -> Result<()> {
+    let entry = entry_mut(root, "Bool", murmur3(flag), flag)?;
+    let reset = reset_type(entry).with_context(|| format!("{flag} has no reset type"))?;
+    set(
+        entry,
+        field::RESET_TYPE_VALUE.get(),
+        (reset | ON_LOAD) as u32,
+    )
 }
 
 /// [`add_bools`] for the `Int` table, defaulting to 0. Each copies the first

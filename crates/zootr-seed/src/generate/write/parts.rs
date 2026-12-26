@@ -305,6 +305,7 @@ impl<'a> Parts<'a> {
         if crate::gate_letter::decides(&new_game.on) {
             crate::gate_letter::game_data(root)?;
         }
+        crate::gohma_gate::game_data(root, new_game)?;
         Ok(defaults)
     }
 
@@ -406,8 +407,8 @@ impl<'a> Parts<'a> {
             entrances::blows::write(romfs, builder)?;
             entrances::bridge::write(romfs, builder)?;
             entrances::locks::write(romfs, builder)?;
-            entrances::quests::write(builder)?;
         }
+        entrances::quests::write(builder, new_game)?;
         if entrances::Shuffle::of(new_game).interiors {
             entrances::doorstep::write(romfs, builder)?;
             entrances::let_out::write(builder)?;
