@@ -183,13 +183,14 @@ guess = true
 # behind it and a sliver of floor joined to the pen past its east side.
 [[check]]
 hash = 3870071239709713434
-needs = "smash or silver-gauntlets"
-why = "its pen of silver rocks opens only by lifting them or past the maze's brown rocks; the strip behind it reaches only its back, where neither A nor the Hookshot gets Link in"
+needs = "silver-gauntlets"
+why = "silver rocks pen it in, and only lifting them lets Link in; from the strip behind it the Hookshot finds nothing to hit"
 part = "z"
 evidence = [
-    "play (2026-12-17, player-1217-170529, adult, the Hookshot): a walk from the city stopped at the brown boulders by the maze's mouth; warped onto the strip behind the chest (-41.2, 113.7, -10.1), the Hookshot shot at its back hit nothing and moved Link 0.01 m, and a walk to its front gave up",
-    "play (2026-12-07, gc-maze-silver-rock, adult, the Silver Gauntlets): the chest opened by walking after a second silver rock was lifted",
-    "guides: the maze's rocks are bombed or hammered (raw/game8/goron-city.md:31, raw/ign/gold-skulltulas.md:302-304)",
+    "playtest 2026-12-07, a slot: an adult with the Silver Gauntlets, using no bombs and no Hammer, walked to the chest and opened it once a second silver rock was lifted",
+    "playtest 2026-12-17, a slot: an adult put on the strip behind the chest (-41.2, 113.7, -10.1) fired the Hookshot at it, which hit nothing and moved him 0.01 m, and his walk to the chest failed",
+    "not played: the Hammer and bombs alone. The links into its part all ask the Silver Gauntlets",
+    "guides: the maze's brown and grey rocks are bombed or hammered, its large black ones can't be broken (raw/ign/gold-skulltulas.md:302-304, raw/ign/fire-temple.md:394)",
     "game data: the 0.7 m between the chest's east side (x -42.87) and the silver rock beside it (west edge about -42.1) is no navmesh; derive's 1 m gap across it is unplayed",
 ]
 

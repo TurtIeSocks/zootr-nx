@@ -1,10 +1,12 @@
-# Saria waits in the meadow once Link has met Zelda.
+# Saria waits past the maze once Link has met Zelda. The channel on the way
+# asks for a swim, which the Minuet's landing skips.
 [[source]]
 name = "Saria's Song"
 place = "sacred-forest-meadow-child"
 era = "child"
+region = "sacred-forest-meadow-past-gate"
 item = "item:sarias-song"
-needs = "zeldas-lullaby"
+needs = "zeldas-lullaby and (swim or minuet-of-forest)"
 
 [[source]]
 name = "Minuet of Forest"

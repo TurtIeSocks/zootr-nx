@@ -1,0 +1,7 @@
+# The Sacred Forest Meadow past the gate at its maze's mouth, which opens
+# once the Wolfos before it falls. Saria waits there, and the Minuet lands
+# there. The child's map gives it its own part
+# (map-child/spots.drawn.toml), whose links ask for the Wolfos.
+[[region]]
+name = "sacred-forest-meadow-past-gate"
+map = "sacred-forest-meadow"

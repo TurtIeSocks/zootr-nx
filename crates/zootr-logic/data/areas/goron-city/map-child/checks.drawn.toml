@@ -333,10 +333,15 @@ guess = true
 
 [[check]]
 hash = 3870071239709713434
-needs = "always"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
+needs = "silver-gauntlets"
+why = "silver rocks pen it in, and only lifting them lets Link in"
 part = "an"
-guess = true
+evidence = [
+    "playtest 2026-12-01, a slot: with no items, the silver rocks stopped a child and an adult 1.5 m short of the chest",
+    "playtest 2026-12-07, a slot: an adult with the Silver Gauntlets, using no bombs and no Hammer, walked to the chest and opened it once a second silver rock was lifted",
+    "playtest 2026-12-17, a slot: an adult put on the strip behind the chest (-41.2, 113.7, -10.1) fired the Hookshot at it, which hit nothing and moved him 0.01 m, and his walk to the chest failed",
+    "not played: the Hammer and bombs alone. The links into its part all ask the Silver Gauntlets",
+]
 
 [[check]]
 hash = 11305720140610233108
