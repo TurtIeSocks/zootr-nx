@@ -11,8 +11,9 @@ use crate::areas::area;
 use crate::english::{self, same};
 use crate::keys::{KeyModes, KeyPlace, copies};
 use crate::known::{AreaName, ItemName, item};
+use crate::packs::{AMMO, KINDS};
 use crate::progressive::{Level, Lines};
-use crate::settings::{DungeonKeys, KeyMode};
+use crate::settings::{DungeonKeys, KeyMode, Sizes};
 use crate::{ice_traps, key_tints, silver};
 
 /// The level whose id each upgrade line's name keeps with progressive items
@@ -102,10 +103,39 @@ pub fn ring_name(actor: &ItemName) -> Option<&'static str> {
     RINGS.get(actor).map(|(_, name)| name.as_str())
 }
 
-/// The item's name as a seed with `modes` deals it ([`item`]): a ring copy
-/// dealt as a ring goes by its ring's name.
-pub fn dealt(actor: &ItemName, progressive: bool, modes: &KeyModes) -> Result<&'static str> {
+/// Each ammo pack's name where Pack Sizes says how much it gives, in
+/// [`AMMO`]'s order. At Vanilla it goes by its own, which counts what the
+/// game's gives. Each name has its own id, both giving the same actor.
+const PACKS: [&str; KINDS] = [
+    "Bomb Pack",
+    "Bombchu Pack",
+    "Arrow Pack",
+    "Deku Seed Pack",
+    "Deku Nut Pack",
+    "Deku Stick Pack",
+];
+
+/// The name ammo pack `actor` goes by at any Pack Sizes but Vanilla.
+pub fn pack_name(actor: &ItemName) -> Option<&'static str> {
+    let kind = AMMO.iter().position(|a| a.pack == same(actor))?;
+    Some(PACKS[kind])
+}
+
+/// The item's name as a seed with `modes` and Pack Sizes at `sizes` deals
+/// it ([`item`]): a ring copy dealt as a ring goes by its ring's name, and
+/// a pack the seed sizes by one with no count.
+pub fn dealt(
+    actor: &ItemName,
+    progressive: bool,
+    modes: &KeyModes,
+    sizes: Sizes,
+) -> Result<&'static str> {
     let actor = same(actor);
+    if sizes != Sizes::Vanilla
+        && let Some(name) = pack_name(actor)
+    {
+        return Ok(name);
+    }
     match RINGS.get(actor) {
         Some((place, name)) if modes.mode(*place) == KeyMode::Rings => Ok(name),
         _ => item(actor, progressive),
@@ -200,11 +230,34 @@ mod tests {
     }
 
     #[test]
+    fn a_pack_s_name_counts_only_where_the_sizes_are_the_game_s() {
+        needs_names!();
+        let modes = KeyModes::fixed(DungeonKeys::Singles);
+        let named = |a, sizes| dealt(a, false, &modes, sizes).unwrap();
+        for ammo in &AMMO {
+            let counted = named(ammo.pack, Sizes::Vanilla);
+            assert_eq!(counted, item(ammo.pack, false).unwrap());
+            for sizes in [
+                Sizes::Sparse,
+                Sizes::Normal,
+                Sizes::Plentiful,
+                Sizes::Custom,
+            ] {
+                let name = named(ammo.pack, sizes);
+                assert!(name.ends_with(" Pack"), "{counted} is {name}");
+            }
+        }
+        // A loose one is no pack, whatever the sizes.
+        assert_eq!(named(item::OBJ_BOMB, Sizes::Normal), "Bomb");
+    }
+
+    #[test]
     fn a_ring_copy_goes_by_its_ring_s_name_only_where_its_keys_come_as_a_ring() {
         needs_names!();
         let forest = Dungeon::ForestTemple;
         let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss_copy(forest));
-        let dealt = |a: &ItemName, keys| dealt(a, false, &KeyModes::fixed(keys)).unwrap();
+        let dealt =
+            |a: &ItemName, keys| dealt(a, false, &KeyModes::fixed(keys), Sizes::Vanilla).unwrap();
         assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
         assert_eq!(
             dealt(&ring, DungeonKeys::Singles),

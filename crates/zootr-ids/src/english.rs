@@ -176,6 +176,7 @@ const SAME: &[(&ItemName, &ItemName)] = &[
     (item::OBJ_RUPEE_PURPLE, item::T_BOX_RUPEE_PURPLE),
     (item::OBJ_RUPEE_GOLD, item::T_BOX_RUPEE_GOLD),
     (item::OBJ_HEART_IN_WATER, item::OBJ_HEART),
+    (item::OBJ_MAGIC_JAR_LARGE, item::TBOX_MAGIC_JAR_LARGE),
     (item::OBJ_SHIELD_DEKU, item::T_BOX_SHIELD_DEKU),
     (item::OBJ_ARROW_BUNDLE_SMALL, item::T_BOX_ARROW_BUNDLE_SMALL),
 ];

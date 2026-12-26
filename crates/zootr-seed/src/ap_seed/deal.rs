@@ -11,6 +11,7 @@ use super::ids::Ids;
 use super::options::{SPLIT, exposed};
 use crate::checks::ItemCheck;
 use crate::english::same;
+use crate::filler::Filled;
 use crate::known::ItemName;
 use crate::settings::{IceTraps, Id, Kind, NewGame, Pick, Scrubs, Setting, Settings, Sizes, def};
 use crate::shuffle::{self, Fixed};
@@ -35,6 +36,8 @@ pub struct Dealt {
     /// with each traded one turned back. What the world sums before it
     /// trades them in, as `pool::swap_in` does.
     pub before: Vec<ItemName>,
+    /// What filled each slot of `before`.
+    pub filled: Filled,
     /// The rupees in `before` the added items could take.
     pub junk: Vec<ItemName>,
     /// What settings add to the pool, in `pool::added`'s order, at
@@ -103,7 +106,7 @@ impl Dealt {
             let at = at.with_context(|| format!("{item} was traded in but isn't dealt"))?;
             before[at] = *rupee;
         }
-        let (added, junk) = (deal.added, deal.junk);
+        let (added, junk, filled) = (deal.added, deal.junk, deal.filled);
         let free: BTreeSet<u64> = deal.free.iter().map(|c| c.hash).collect();
         let mut kept: HashMap<u64, ItemName> = (deal.placed.iter())
             .map(|p| (p.check.hash, p.item))
@@ -119,6 +122,7 @@ impl Dealt {
             kept,
             pool,
             before,
+            filled,
             junk,
             added,
         })
@@ -187,6 +191,7 @@ pub(super) mod tests {
             kept: HashMap::new(),
             pool: vec![],
             before: vec![],
+            filled: Default::default(),
             junk: vec![],
             added: vec![],
         }

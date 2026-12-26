@@ -19,7 +19,7 @@ const SALT: u64 = 0x6669_6c6c_6572_7321;
 
 /// The rupees a trade takes, cheapest first: a chest's and a loose one of
 /// each color. A Purple or Gold Rupee is never worth a pack.
-const TRADED: [[&ItemName; 2]; 3] = [
+pub const TRADED: [[&ItemName; 2]; 3] = [
     [item::T_BOX_RUPEE_GREEN, item::OBJ_RUPEE_GREEN],
     [item::T_BOX_RUPEE_BLUE, item::OBJ_RUPEE_BLUE],
     [item::T_BOX_RUPEE_RED, item::OBJ_RUPEE_RED],
@@ -58,31 +58,59 @@ fn source(check: &ItemCheck, item: &ItemName) -> Option<Filler> {
     }
 }
 
+/// What filled each slot of a pool.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Filled {
+    /// Each slot's source, if one filled it.
+    pub by: Vec<Option<Filler>>,
+    /// How many keys the pool holds past its key chests: each took a
+    /// chest's own Red Rupee.
+    pub short: usize,
+    /// How many of the key chests' slots hold what came in for another item
+    /// the pool can't: a cow's bottle past the pouch's five.
+    pub bottles: usize,
+}
+
 /// What filled each of `items`, one per check of `from`, before the keys
 /// went in: `dealt` is the same slots after. A key takes any Red Rupee, but
-/// it's a key chest's the pool is short of then, not a chest's own.
+/// it's a key chest's the pool is short of then, and past those a chest's
+/// own, before one another source brought.
 pub fn sources(
     checks: &[ItemCheck],
     from: &[u64],
     items: &[ItemName],
     dealt: &[ItemName],
-) -> Vec<Option<Filler>> {
+) -> Filled {
     let by_hash: HashMap<u64, &ItemCheck> = checks.iter().map(|c| (c.hash, c)).collect();
     let mut out: Vec<_> = (from.iter().zip(items))
         .map(|(hash, item)| source(by_hash.get(hash)?, item))
         .collect();
+    let other = |(hash, by): &(&u64, &Option<Filler>)| {
+        let own = by_hash.get(*hash).map(|c| keys::pooled(c));
+        **by == Some(Filler::Keys) && own != Some(keys::INSTEAD)
+    };
+    let bottles = from.iter().zip(&out).filter(other).count();
     let taken = |at: usize| items[at] != dealt[at];
+    let mut short = 0;
     for at in (0..items.len()).filter(|&at| taken(at)) {
         let filler = out[at].take();
         if filler == Some(Filler::Keys) {
             continue;
         }
-        let spare = (0..out.len()).find(|&i| out[i] == Some(Filler::Keys) && !taken(i));
-        if let Some(spare) = spare {
+        let left = |by: Option<Filler>| {
+            (0..out.len()).find(|&i| out[i] == by && items[i] == items[at] && !taken(i))
+        };
+        let spare = left(Some(Filler::Keys));
+        short += usize::from(spare.is_none());
+        if let Some(spare) = spare.or_else(|| left(None)) {
             out[spare] = filler;
         }
     }
-    out
+    Filled {
+        by: out,
+        short,
+        bottles,
+    }
 }
 
 #[cfg(test)]
@@ -132,10 +160,31 @@ mod tests {
         let mut dealt = before;
         dealt[0] = ItemName::of("Item_FakeKey");
         let found = sources(&checks, &[1, 2, 3, 4], &before, &dealt);
-        assert_eq!(
-            found,
-            [None, None, Some(Filler::Keys), Some(Filler::Started)]
-        );
+        let started = Some(Filler::Started);
+        assert_eq!(found.by, [None, None, Some(Filler::Keys), started]);
+        assert_eq!(found.short, 0);
+    }
+
+    /// Two keys and one key chest: the second takes a chest's own rupee,
+    /// though the shop's comes first.
+    #[test]
+    fn a_key_past_the_key_chests_takes_a_chest_s_own_rupee() {
+        needs_names!();
+        let red = *keys::INSTEAD;
+        let refill = ItemCheck {
+            filler: Some(Filler::Refills),
+            ..chest(1, &red)
+        };
+        let checks = [
+            refill,
+            chest(2, keys::SMALL),
+            chest(3, &red),
+            chest(4, &red),
+        ];
+        let key = ItemName::of("Item_FakeKey");
+        let found = sources(&checks, &[1, 2, 3, 4], &[red; 4], &[key, key, red, red]);
+        assert_eq!(found.by, [None, None, Some(Filler::Refills), None]);
+        assert_eq!(found.short, 1);
     }
 
     #[test]

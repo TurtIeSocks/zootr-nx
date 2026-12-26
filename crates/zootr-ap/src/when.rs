@@ -58,8 +58,8 @@ impl Variant {
 
 /// A row's count in the base and in each variant's seed.
 pub struct Counts<'a> {
-    pub base: u32,
-    pub by_variant: &'a [u32],
+    pub base: i64,
+    pub by_variant: &'a [i64],
 }
 
 /// The row's `when` rules, one per count step past the count it always
@@ -96,7 +96,7 @@ fn table<'d>(
     let count = |at: &[usize]| -> i64 {
         let holds = |key: &Key| key.iter().all(|(d, on)| on.contains(&at[*d]));
         let held = changes.iter().filter(|(_, key)| holds(key));
-        i64::from(counts.base) + held.map(|(d, _)| d).sum::<i64>()
+        counts.base + held.map(|(d, _)| d).sum::<i64>()
     };
     let table = (assignments(&touched).into_iter())
         .map(|a| {
@@ -132,7 +132,7 @@ fn deltas(variants: &[Variant], counts: &Counts) -> Vec<i64> {
     (variants.iter().enumerate())
         .map(|(i, v)| {
             let from = v.from.map_or(counts.base, |f| counts.by_variant[f]);
-            i64::from(counts.by_variant[i]) - i64::from(from)
+            counts.by_variant[i] - from
         })
         .collect()
 }
@@ -193,7 +193,7 @@ pub fn sums(domains: &[Domain], variants: &[Variant], counts: &Counts) -> (i64, 
             (*e, all(words.collect()))
         })
         .collect();
-    (i64::from(counts.base) + effects[&base], adds)
+    (counts.base + effects[&base], adds)
 }
 
 /// Every assignment of a value to each domain, by value index.

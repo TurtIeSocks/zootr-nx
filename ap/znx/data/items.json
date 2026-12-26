@@ -1315,6 +1315,36 @@
     "name": "Progressive Wallet"
   },
   {
+    "class": "filler",
+    "id": 266,
+    "name": "Bomb Pack"
+  },
+  {
+    "class": "progression",
+    "id": 267,
+    "name": "Bombchu Pack"
+  },
+  {
+    "class": "filler",
+    "id": 268,
+    "name": "Arrow Pack"
+  },
+  {
+    "class": "filler",
+    "id": 269,
+    "name": "Deku Seed Pack"
+  },
+  {
+    "class": "filler",
+    "id": 270,
+    "name": "Deku Nut Pack"
+  },
+  {
+    "class": "filler",
+    "id": 271,
+    "name": "Deku Stick Pack"
+  },
+  {
     "class": "trap",
     "id": 132,
     "name": "Ice Trap"

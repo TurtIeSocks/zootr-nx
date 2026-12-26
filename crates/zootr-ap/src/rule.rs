@@ -135,8 +135,10 @@ impl<'a> Rules<'a> {
                         && let Ok(n) = self.names.item_in(&item, self.form)
                     {
                         names.insert(n.to_owned());
-                        // A seed pools a ring copy by one name or the other.
+                        // A seed pools a ring copy by one name or the
+                        // other, and an ammo pack too.
                         names.extend(super::names::ring_name(&item).map(str::to_owned));
+                        names.extend(super::names::pack_name(&item).map(str::to_owned));
                     }
                     names.extend(self.givers.get(a.as_str()).into_iter().flatten().cloned());
                 }

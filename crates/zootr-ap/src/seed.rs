@@ -13,10 +13,11 @@ use super::{JOINT, MERGED, app_reads_off, changes_no_row, exposed, offered, roll
 use zootr_content::ice_traps;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
+use zootr_game::worded::Worded;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
-    At, Bombchus, BossEntrances, DungeonEntrances, Id, Kind, NewGame, Setting, Settings, TrickItem,
-    Words, def, tricks, value_word,
+    At, Bombchus, BossEntrances, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers, Id, Kind,
+    NewGame, PACKS, Setting, Settings, Sizes, TrickItem, Words, def, tricks, value_word,
 };
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
 use zootr_logic::holders::gifts;
@@ -352,6 +353,46 @@ pub(super) fn app_reads_case() -> Settings {
     let mut s = base();
     s.extend(app_reads_off());
     s
+}
+
+/// The golden's cases for what the world turns the pool into, which no
+/// option's seed varies: the packs at each size, and with every kind of
+/// check that holds filler shuffled, each source's pick and then ammo
+/// alone.
+pub(super) fn pool_cases() -> Vec<Settings> {
+    let sized = |sizes: Sizes| base().with(Setting::PackSizes, sizes);
+    let mut custom = sized(Sizes::Custom);
+    custom.extend(PACKS.map(|id| (id, 20.into())));
+    let mut filled = base();
+    let kinds = [
+        Setting::Fishsanity,
+        Setting::Signs,
+        Setting::Bushes,
+        Setting::Rocks,
+        Setting::Pots,
+        Setting::Grass,
+        Setting::Beggar,
+        Setting::Shopsanity,
+        Setting::NpcGifts,
+        Setting::MetZelda,
+    ];
+    filled.extend(kinds.map(|id| (id, true.into())));
+    filled.set(Setting::Keys, DungeonKeys::Rings);
+    // Each source's pick is the next in the list from its usual one, past
+    // ammo, whose kinds are each side's own roll.
+    let mut picked = filled.clone();
+    let fixed: Vec<Brings> = (Brings::ALL.iter().copied())
+        .filter(|b| *b != Brings::Ammo)
+        .collect();
+    for (id, usual) in FILLERS.into_iter().zip(Fillers::USUAL) {
+        let at = fixed.iter().position(|b| *b == usual).unwrap_or_default();
+        picked.set(id, fixed[(at + 1) % fixed.len()]);
+    }
+    let mut ammo = filled.with(Setting::PackSizes, Sizes::Normal);
+    ammo.extend(FILLERS.map(|id| (id, Brings::Ammo.into())));
+    ammo.set(Setting::RupeesForAmmo, 50);
+    let sizes = [Sizes::Sparse, Sizes::Normal, Sizes::Plentiful].map(sized);
+    sizes.into_iter().chain([custom, picked, ammo]).collect()
 }
 
 /// Every exposed option and the values the world offers, the base's first.

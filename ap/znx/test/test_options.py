@@ -9,8 +9,8 @@ from itertools import product
 
 from BaseClasses import LocationProgressType
 from Options import OptionError
-from .. import COPIES, KEPT, LANDS, counted, dealt, rolled, traded, trapped
-from ..exported import JUNK, OPTIONS, SHARES, TRAP, WORLD, golden
+from .. import COPIES, KEPT, LANDS, rolled
+from ..exported import OPTIONS, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
 
@@ -139,89 +139,6 @@ class TestRaceGiftWithFreed(ZnxTestBase):
 
 
 
-class TestAddedItemsTakeTheCheapestRupees(ZnxTestBase):
-    """What the mask and Bombchu Bag options add takes the place of the
-    cheapest rupees, as in the app's deal."""
-
-    # Off, so the pool names each item as its rows do.
-    options = {"shuffle_masks": True, "bombchus": "bag", "progressive_items": False}
-
-    def test_each_takes_a_rupee(self) -> None:
-        world = self.multiworld.worlds[self.player]
-        held = world.rows()
-        before = traded(row for row in held if not row.get("added"))
-        added = Counter()
-        for row in held:
-            if row.get("added"):
-                added[row["item"]] += row["count"]
-        # The masks and bags, past the Magic Meter, which Shuffle the Magic
-        # Meter adds.
-        always = sum(row["count"] for row in held if row.get("added") and row["item"] == "Magic Meter")
-        self.assertEqual(added.total(), always + 8 + 3)
-        pool = world.pool()
-        self.assertEqual(pool.total(), before.total())
-        for item, count in added.items():
-            self.assertEqual(pool[item], before[item] + count, item)
-        takeable = Counter()
-        for row in held:
-            if row.get("junk"):
-                takeable[row["item"]] += row["count"]
-        lost = [before[rupee] - pool[rupee] for rupee in JUNK]
-        self.assertEqual(sum(lost), added.total())
-        for i, rupee in enumerate(JUNK):
-            if lost[i]:
-                self.assertTrue(all(lost[k] == takeable[c] for k, c in enumerate(JUNK[:i])), rupee)
-
-
-class TestRowsCountTheirSums(unittest.TestCase):
-    """A pool row's count is its base plus each add that holds, never
-    below 0, and a row that comes to 0 is left out."""
-
-    def test_sums(self) -> None:
-        on = {"a", "b"}
-        held = lambda add: add["when"] in on
-        rows = [
-            {"item": "Fake Rupee", "count": 2, "adds": [{"count": 3, "when": "a"}, {"count": -1, "when": "b"}, {"count": 5, "when": "c"}]},
-            {"item": "Fake Bag", "count": 0, "adds": [{"count": 1, "when": "c"}]},
-            {"item": "Fake Key", "count": 1, "adds": [{"count": -3, "when": "a"}]},
-            {"item": "Fake Bow", "count": 1},
-        ]
-        got = {row["item"]: row["count"] for row in counted(rows, held)}
-        self.assertEqual(got, {"Fake Rupee": 4, "Fake Bow": 1})
-
-
-class TestTradeOrder(unittest.TestCase):
-    """The trade on its own: the cheapest rupee left first, and an item
-    with none left is left out."""
-
-    def test_cheapest_first(self) -> None:
-        rows = [
-            {"item": JUNK[2], "count": 1, "junk": True},
-            {"item": JUNK[0], "count": 1, "junk": True},
-            {"item": "Fake Bag", "count": 2, "added": True},
-        ]
-        self.assertEqual(traded(rows), Counter({"Fake Bag": 2}))
-
-    def test_only_junk_rows(self) -> None:
-        """A pot's Green Rupee shares the chest's name, but the trade
-        takes only the chest's."""
-        rows = [
-            {"item": JUNK[0], "count": 1},
-            {"item": JUNK[1], "count": 1, "junk": True},
-            {"item": "Fake Bag", "count": 1, "added": True},
-        ]
-        self.assertEqual(traded(rows), Counter({JUNK[0]: 1, "Fake Bag": 1}))
-
-    def test_none_left_refuses_the_seed(self) -> None:
-        rows = [
-            {"item": JUNK[1], "count": 1, "junk": True},
-            {"item": "Fake Bag", "count": 1, "added": True},
-            {"item": "Fake Meter", "count": 1, "added": True},
-        ]
-        with self.assertRaisesRegex(OptionError, "for Fake Meter:"):
-            traded(rows)
-
-
 class TestProgressiveItemsOffDealsEachLevel(ZnxTestBase):
     """Off, each line's copies go by its levels' own names, lowest first."""
 
@@ -273,54 +190,6 @@ class TestStartInventoryFromPoolOnInTheLevelSpelling(ZnxTestBase):
             {"Progressive Hookshot": 2, "Progressive Slingshot": 1, "Magic Bean": 1},
         )
         self.assertEqual(options.start_inventory.value, {"Progressive Bomb Bag": 2})
-
-
-class TestIceTrapsTakeTheirShare(ZnxTestBase):
-    """Mayhem: every item a trap may take, after the trade, is a trap,
-    and no other item goes."""
-
-    options = {"ice_traps": "mayhem", "shuffle_masks": True, "progressive_items": False}
-
-    def test_every_trappable_item(self) -> None:
-        world = self.multiworld.worlds[self.player]
-        counts, trappable = dealt(world.rows())
-        pool = world.pool()
-        self.assertGreater(trappable.total(), 0)
-        self.assertEqual(pool[TRAP], trappable.total())
-        self.assertEqual(pool.total(), counts.total())
-        for item, count in counts.items():
-            self.assertEqual(pool[item], count - trappable[item], item)
-
-
-class TestTrapShare(unittest.TestCase):
-    """The share on its own: rounded up, picked only from what a trap may
-    take."""
-
-    def test_rounded_up(self) -> None:
-        import random
-
-        counts = Counter({"Fake Rupee": 11, "Fake Sword": 1})
-        trappable = Counter({"Fake Rupee": 11})
-        out = trapped(counts, trappable, SHARES["some"], random.Random(1))
-        self.assertEqual(out[TRAP], 2)
-        self.assertEqual(out["Fake Rupee"], 9)
-        self.assertEqual(out["Fake Sword"], 1)
-
-    def test_off_traps_nothing(self) -> None:
-        import random
-
-        counts = Counter({"Fake Rupee": 3})
-        out = trapped(counts, Counter(counts), SHARES["off"], random.Random(1))
-        self.assertEqual(out, counts)
-
-    def test_the_trade_leaves_fewer_to_trap(self) -> None:
-        rows = [
-            {"item": JUNK[0], "count": 2, "junk": True, "trappable": True},
-            {"item": "Fake Bag", "count": 1, "added": True},
-        ]
-        counts, trappable = dealt(rows)
-        self.assertEqual(trappable, Counter({JUNK[0]: 1}))
-        self.assertEqual(counts, Counter({JUNK[0]: 1, "Fake Bag": 1}))
 
 
 SKIPS = next(e for e in OPTIONS if e["id"] == "skipped-cutscenes")

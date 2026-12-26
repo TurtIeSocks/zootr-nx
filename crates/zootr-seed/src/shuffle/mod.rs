@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use anyhow::{Result, bail};
 
 use crate::checks::ItemCheck;
+use crate::filler::Filled;
 use crate::gifts;
 use crate::keys;
 use crate::known::ItemName;
@@ -93,6 +94,9 @@ pub struct Deal<'a> {
     /// the pool. Each starting item leaves it for a filler, and progressive
     /// lines hold their first level.
     pub items: Vec<ItemName>,
+    /// What filled each of `items`' slots, as if each of `added` had left
+    /// the rupee it took.
+    pub filled: Filled,
     /// Each starting item that left the pool, with the check (by hash)
     /// whose slot it left, for the spoiler's Start column.
     pub started: Started,
@@ -140,14 +144,20 @@ pub fn deal_keeping<'a>(
     let junk = (pool.items.iter().copied())
         .filter(|i| pool::JUNK.contains(&i))
         .collect();
+    let before = pool.items.clone();
     let traded = pool::swap_in(&mut pool.items, &added, d.copies(&placed))?;
+    let took: Vec<_> = (pool.items.iter().zip(before).enumerate())
+        .filter(|(_, (now, was))| *now != was)
+        .map(|(at, (_, was))| (at, was))
+        .collect();
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
-    let (started, items) = d.finish(kept, pool, owned, &mut placed)?;
+    let (started, items, filled) = d.finish(kept, pool, owned, &took, &mut placed)?;
     Ok(Deal {
         placed,
         free,
         items,
+        filled,
         started,
         added,
         junk,

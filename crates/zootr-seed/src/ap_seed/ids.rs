@@ -46,6 +46,12 @@ impl Ids {
         take(&mut self.items, item_key(item, RING))
     }
 
+    /// Ammo pack `item`'s second id, for its name where Pack Sizes counts
+    /// it (`names::pack_name`).
+    pub fn pack(&mut self, item: &ItemName) -> u64 {
+        take(&mut self.items, item_key(item, PACK))
+    }
+
     pub fn location_id(&self, hash: u64) -> Option<u64> {
         self.locations.get(&hash.to_string()).copied()
     }
@@ -62,7 +68,7 @@ impl Ids {
     /// one with more.
     pub fn actors(&self, actors: impl IntoIterator<Item = ItemName>) -> HashMap<u64, ItemName> {
         let ids = |a: ItemName| {
-            ["", PLAIN, RING]
+            ["", PLAIN, RING, PACK]
                 .into_iter()
                 .filter_map(move |f| self.id_as(&a, f))
         };
@@ -74,9 +80,10 @@ impl Ids {
 }
 
 /// The key suffixes of an actor's second ids: a line's first level by its
-/// own name, a ring copy by its ring's.
+/// own name, a ring copy by its ring's, an ammo pack by one with no count.
 const PLAIN: &str = "-plain";
 const RING: &str = "-ring";
+const PACK: &str = "-pack";
 
 fn plain_form(plain: bool) -> &'static str {
     if plain { PLAIN } else { "" }
@@ -116,13 +123,15 @@ mod tests {
     }
 
     #[test]
-    fn a_ring_copy_s_ring_id_is_its_own_and_finds_it() {
-        let mut ids = Ids::default();
-        let copy = ItemName::of("Item_FakeRing");
-        let (id, ring) = (ids.item(&copy), ids.ring(&copy));
-        assert_ne!(id, ring);
-        let actors = ids.actors([copy]);
-        assert_eq!((actors[&id], actors[&ring]), (copy, copy));
+    fn a_ring_s_id_and_a_pack_s_are_their_own_and_find_it() {
+        for second in [Ids::ring, Ids::pack] {
+            let mut ids = Ids::default();
+            let item = ItemName::of("Item_FakeRing");
+            let (id, own) = (ids.item(&item), second(&mut ids, &item));
+            assert_ne!(id, own);
+            let actors = ids.actors([item]);
+            assert_eq!((actors[&id], actors[&own]), (item, item));
+        }
     }
 
     #[test]

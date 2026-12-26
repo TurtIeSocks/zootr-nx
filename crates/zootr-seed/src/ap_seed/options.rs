@@ -5,8 +5,8 @@ use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
     At, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind, OpenForest,
-    Pick, Place, Setting, SettingDef, Settings, ShopSlots, Skip, StartingAge, Words, def, place,
-    schema,
+    Pick, Place, Setting, SettingDef, Settings, ShopSlots, Sizes, Skip, StartingAge, Words, def,
+    place, schema,
 };
 
 /// The settings the AP world exposes, by id. An option changes the
@@ -124,6 +124,23 @@ pub const OPTIONS: &[Setting] = &[
     Setting::LooseItems,
     Setting::MergeAges,
     Setting::ShuffleMasks,
+    Setting::PackSizes,
+    Setting::PackBombs,
+    Setting::PackBombchus,
+    Setting::PackArrows,
+    Setting::PackSeeds,
+    Setting::PackNuts,
+    Setting::PackSticks,
+    Setting::RupeesForAmmo,
+    Setting::FillerFish,
+    Setting::FillerSigns,
+    Setting::FillerPlants,
+    Setting::FillerBoulders,
+    Setting::FillerBreakables,
+    Setting::FillerThanks,
+    Setting::FillerRefills,
+    Setting::FillerKeys,
+    Setting::FillerStarted,
     Setting::IceTraps,
     Setting::IceTrapNames,
     Setting::ProgressiveItems,
@@ -346,23 +363,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         Setting::BombchuDrops,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
-    (Setting::PackSizes, Later(RESOURCE_POOL)),
-    (crate::settings::PACKS[0], Later(RESOURCE_POOL)),
-    (crate::settings::PACKS[1], Later(RESOURCE_POOL)),
-    (crate::settings::PACKS[2], Later(RESOURCE_POOL)),
-    (crate::settings::PACKS[3], Later(RESOURCE_POOL)),
-    (crate::settings::PACKS[4], Later(RESOURCE_POOL)),
-    (crate::settings::PACKS[5], Later(RESOURCE_POOL)),
-    (Setting::RupeesForAmmo, Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[0], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[1], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[2], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[3], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[4], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[5], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[6], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[7], Later(RESOURCE_POOL)),
-    (crate::settings::FILLERS[8], Later(RESOURCE_POOL)),
     (Setting::ShuffleWarpSongs, Later(WARPS)),
     (Setting::ShuffleOwlDrops, Later(WARPS)),
     (Setting::ShuffleInteriorEntrances, Later(INTERIORS)),
@@ -392,10 +392,6 @@ const WARPS: &str = "warp songs and owls";
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: nor a grotto's hole.
 const GROTTOS: &str = "grotto entrances";
-/// The Resource Pool: the world's item names carry their counts, and its
-/// pool the game's own amounts.
-const RESOURCE_POOL: &str = "the resource pool";
-
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
 /// says so.
@@ -414,8 +410,12 @@ pub fn archipelago(def: &SettingDef) -> Option<Archipelago> {
 }
 
 /// `def`'s default in the world: the schema's, which is vanilla, but a
-/// comfort toggle on, as both favorites have it.
+/// comfort toggle on, as both favorites have it, and Pack Sizes as the game
+/// has them, so a YAML from before it deals what it did.
 pub fn default_of(def: &SettingDef) -> serde_json::Value {
+    if def.id == Setting::PackSizes {
+        return Sizes::Vanilla.into();
+    }
     if crate::settings::favorites::COMFORTS.contains(&def.id) {
         return true.into();
     }

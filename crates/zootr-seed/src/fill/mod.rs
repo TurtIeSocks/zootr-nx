@@ -390,6 +390,7 @@ mod tests {
             placed: vec![],
             free: checks.iter().collect(),
             items: items.map(ItemName::of).to_vec(),
+            filled: Default::default(),
             started: Default::default(),
             added: vec![],
             traded: vec![],

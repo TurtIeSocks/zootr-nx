@@ -3,6 +3,7 @@
 
 use anyhow::{Result, ensure};
 
+use crate::english::same;
 use crate::keys::INSTEAD;
 use crate::known::{ItemName, item};
 use crate::settings::{NewGame, Setting};
@@ -44,10 +45,10 @@ pub const JUNK: [&ItemName; 4] = [
 
 /// Where `pool` holds what an added item takes with no [`JUNK`] left: a
 /// Recovery Heart, then ammo. The last pack of a kind stays, since a check
-/// can need it.
+/// can need it. Each counts by its name, as Archipelago's world has them.
 fn spare(pool: &[ItemName]) -> Option<usize> {
-    let heart = pool.iter().position(|i| i == item::OBJ_HEART);
-    let twice = |i: &&ItemName| pool.iter().filter(|o| o == i).count() > 1;
+    let heart = pool.iter().position(|i| same(i) == item::OBJ_HEART);
+    let twice = |i: &&ItemName| pool.iter().filter(|o| same(o) == same(i)).count() > 1;
     heart.or_else(|| {
         let mut slots = pool.iter().enumerate();
         slots.find_map(|(at, i)| (crate::packs::is_ammo(i) && twice(&i)).then_some(at))

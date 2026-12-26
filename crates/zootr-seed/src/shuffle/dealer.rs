@@ -7,7 +7,7 @@ use anyhow::Result;
 
 use super::{Fixed, Placement, Pool, Started, pooled, unique_chests};
 use crate::checks::{Filler, ItemCheck};
-use crate::filler;
+use crate::filler::{self, Filled};
 use crate::keys::KeyModes;
 use crate::known::{ItemName, item};
 use crate::narrowing::{Let, allowed, shuffleable, stays_vanilla};
@@ -153,14 +153,17 @@ impl<'a> Dealer<'a, '_> {
     /// `kept` checks' own items, deal the letter as its bottle once King
     /// Zora has moved, and place the kept checks. Then deal the pool's
     /// bottles (`bottles`) and its key copies. Returns each starting item
-    /// with the check whose slot it left, and the items to deal.
+    /// with the check whose slot it left, the items to deal, and what
+    /// filled each one's slot, with the rupee an added item `took` still in
+    /// its own.
     pub(super) fn finish(
         &self,
         kept: Checks<'a>,
         pool: Pool,
         owned: Vec<ItemName>,
+        took: &[(usize, ItemName)],
         placed: &mut Vec<Placement<'a>>,
-    ) -> Result<(Started, Vec<ItemName>)> {
+    ) -> Result<(Started, Vec<ItemName>, Filled)> {
         let new_game = self.new_game;
         // One swap over both, so a starting item leaves one spot either way.
         let mut all = Pool::of(&kept, |c| self.own(c));
@@ -198,11 +201,17 @@ impl<'a> Dealer<'a, '_> {
         if !items.is_empty() {
             keys::swap_in(&mut items, self.silver(), &fixed, "silver rupee spots")?;
         }
+        let untraded = |of: &[ItemName]| {
+            let mut of = of.to_vec();
+            took.iter().for_each(|&(at, rupee)| of[at] = rupee);
+            of
+        };
+        let filled = filler::sources(self.checks, &from, &untraded(&before), &untraded(&items));
         if self.fills() {
-            let sources = filler::sources(self.checks, &from, &before, &items);
-            filler::settle(&new_game.fillers, &mut items, &sources, new_game.seed);
+            let by = filler::sources(self.checks, &from, &before, &items).by;
+            filler::settle(&new_game.fillers, &mut items, &by, new_game.seed);
         }
-        Ok((started, items))
+        Ok((started, items, filled))
     }
 
     /// Whether the seed's filler is any but the usual.
@@ -217,7 +226,7 @@ impl<'a> Dealer<'a, '_> {
             return;
         }
         let from: Vec<_> = kept.iter().map(|c| c.hash).collect();
-        let mut sources = filler::sources(self.checks, &from, items, items);
+        let mut sources = filler::sources(self.checks, &from, items, items).by;
         for s in &mut sources {
             *s = s.filter(|s| matches!(s, Filler::Keys | Filler::Started));
         }
@@ -303,6 +312,29 @@ mod tests {
         let dealt = deal(&checks, &none, &game(false, &[])).unwrap();
         assert!(dealt.items.contains(bottles::COW));
         assert_eq!(dealt.junk, [*item::T_BOX_RUPEE_RED]);
+    }
+
+    /// Archipelago's world trades by the rupees' sources, so a slot an
+    /// added item took keeps what filled its rupee.
+    #[test]
+    fn a_traded_slot_keeps_its_rupee_s_source() {
+        needs_names!();
+        let fish = ItemCheck {
+            filler: Some(Filler::Fish),
+            ..chest(1, pool::JUNK[1])
+        };
+        let checks = [fish, chest(2, pool::JUNK[1]), chest(3, keys::SMALL)];
+        let none = Fixed::new();
+        let on = NewGame {
+            keys: DungeonKeys::Start,
+            on: Words::of([Setting::ShuffleMagicMeter]),
+            ..NewGame::default()
+        };
+        let dealt = deal(&checks, &none, &on).unwrap();
+        assert_eq!(dealt.traded.len(), 1);
+        assert_eq!(dealt.items[0], dealt.added[0]);
+        let want = [Some(Filler::Fish), None, Some(Filler::Keys)];
+        assert_eq!(dealt.filled.by, want);
     }
 
     #[test]
