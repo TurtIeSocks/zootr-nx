@@ -526,7 +526,7 @@ pub(crate) fn every_shuffle_roster(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
 
 /// [`every_shuffle_roster`], then every check there is, dealt or not. Most
 /// are in both.
-pub(crate) fn dealt_and_listed(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
+pub fn dealt_and_listed(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
     let mut out = every_shuffle_roster(romfs)?;
     out.extend(crate::holders::roster::all(romfs)?);
     Ok(out)

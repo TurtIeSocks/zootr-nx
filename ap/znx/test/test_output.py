@@ -3,16 +3,13 @@ as our settings JSON, and the start inventory."""
 
 import json
 import os
-import random
 import tempfile
 import zipfile
-from types import SimpleNamespace
 
 from Fill import distribute_items_restrictive
 from worlds.AutoWorld import call_all
 
-from ..exported import COMPAT, DEDICATED, HASHES, ITEM_NAME_TO_ID, OPTIONS, WORLD
-from ..output import STONES, dedicated, hint, hints
+from ..exported import COMPAT, ITEM_NAME_TO_ID, OPTIONS, WORLD
 from . import ZnxTestBase
 
 
@@ -21,6 +18,7 @@ def apznx(test: ZnxTestBase) -> tuple[dict, dict, dict]:
     placements."""
     distribute_items_restrictive(test.multiworld)
     call_all(test.multiworld, "post_fill")
+    call_all(test.multiworld, "pre_output")
     with tempfile.TemporaryDirectory() as out:
         test.world.generate_output(out)
         [name] = os.listdir(out)
@@ -59,58 +57,6 @@ class TestOutput(ZnxTestBase):
         self.assertEqual(seed["players"], {str(self.player): self.multiworld.player_name[self.player]})
         self.assertNotIn("hints", seed)
         self.assertNotIn("dedicated", seed)
-
-
-class TestHints(ZnxTestBase):
-    options = {"hints": "always"}
-    run_default_tests = False
-
-    def test_stones_hint_this_slot_s_progression(self) -> None:
-        _, seed, placements = apznx(self)
-        wanted = {
-            int(HASHES[location.name])
-            for location in self.multiworld.get_locations(self.player)
-            if location.address is not None and location.item.player == self.player and location.item.advancement
-        }
-        self.assertEqual(len(seed["hints"]), min(STONES, len(wanted)))
-        self.assertEqual(len({h["own"] for h in seed["hints"]}), len(seed["hints"]))
-        for h in seed["hints"]:
-            self.assertIn(h["own"], wanted)
-            self.assertEqual(placements[str(h["own"])], {"own": h["item"]})
-
-    def test_the_same_seed_gives_the_same_hints(self) -> None:
-        distribute_items_restrictive(self.multiworld)
-        locations = list(self.multiworld.get_locations())
-        names = self.multiworld.player_name
-        pick = lambda seed: hints(locations, self.player, names, HASHES, random.Random(seed))
-        self.assertEqual(pick(7), pick(7))
-        self.assertNotEqual(pick(7), pick(8))
-
-    def test_another_slot_s_check_goes_by_its_names(self) -> None:
-        location = SimpleNamespace(player=2, name="Fake Pot 3", item=SimpleNamespace(code=5))
-        want = {"item": 5, "player": "Zelda", "location": "Fake Pot 3"}
-        self.assertEqual(hint(location, 1, {2: "Zelda"}, {}), want)
-
-
-class TestDedicatedHints(ZnxTestBase):
-    # The diary asks where the Hookshot waits. A token reward names what
-    # its own check holds, which the app reads from its placement.
-    options = {"dampes_diary": True, "ten_token_hint": True}
-    run_default_tests = False
-
-    def test_each_line_names_where_this_slot_s_copy_waits(self) -> None:
-        _, seed, placements = apznx(self)
-        [wanted] = DEDICATED["dampes-diary"]
-        [answer] = seed["dedicated"]
-        self.assertIn(self.world.item_id_to_name[answer["item"]], wanted)
-        self.assertEqual(placements[str(answer["own"])], {"own": answer["item"]})
-
-    def test_a_line_answers_once_and_never_for_another_slot(self) -> None:
-        mine = SimpleNamespace(player=2, name="Fake Pot 3", address=1, item=SimpleNamespace(player=1, name="Fake Gem", code=5))
-        theirs = SimpleNamespace(player=1, name="Fake Pot 1", address=1, item=SimpleNamespace(player=2, name="Fake Gem", code=5))
-        asked = [["Fake Gem"], ["Fake Gem", "Progressive Fake Gem"], ["Fake Bow"]]
-        found = dedicated([theirs, mine], 1, {2: "Zelda"}, {}, asked)
-        self.assertEqual(found, [{"item": 5, "player": "Zelda", "location": "Fake Pot 3"}])
 
 
 class TestFillerIsInTheDeal(ZnxTestBase):

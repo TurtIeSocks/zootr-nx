@@ -10,7 +10,7 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::actors::float;
-use crate::checks::banc_area;
+use crate::checks::{ItemCheck, banc_area};
 use crate::dungeon::Dungeon;
 use crate::generate::Spot;
 use crate::gifts::first_of;
@@ -310,7 +310,12 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
 /// Every check a seed can shuffle, as the spots a seed's report lists:
 /// for dump tests and probes that pin them all.
 pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
-    Ok((crate::ledger::every_shuffle_roster(romfs)?.into_iter())
+    Ok(bare(&crate::ledger::every_shuffle_roster(romfs)?))
+}
+
+/// `checks` as spots that hold nothing: enough to pin them by.
+pub fn bare(checks: &[ItemCheck]) -> Vec<Spot> {
+    (checks.iter())
         .map(|c| Spot {
             custom: crate::check_names::of(c.hash)
                 .unwrap_or_default()
@@ -319,7 +324,7 @@ pub fn every_check(romfs: &Romfs) -> Result<Vec<Spot>> {
             area: c.area.to_string(),
             ..Spot::default()
         })
-        .collect())
+        .collect()
 }
 
 /// The floor a check's name says, like `1F` in "Dodongos Cavern 1F Map

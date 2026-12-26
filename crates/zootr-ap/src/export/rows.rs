@@ -1,6 +1,10 @@
 //! The world's rows: each place's exits and spots as rules, and each
 //! check's or event's row, read off every seed.
 
+use zootr_seed::hints::area;
+use zootr_seed::ledger::dealt_and_listed;
+use zootr_seed::map::pins::bare;
+
 use super::*;
 
 static ALWAYS: Need = Need::Always;
@@ -13,11 +17,26 @@ pub(super) struct Ctx<'a> {
     pub(super) names: &'a Namer,
     pub(super) domains: &'a [Domain],
     pub(super) variants: &'a [Variant],
+    /// Each check's pause-map area, by hash, for the barren hints.
+    pub(super) areas: &'a HashMap<u64, String>,
+}
+
+/// Each check's pause-map area, by hash.
+pub(super) fn areas(romfs: &Romfs) -> Result<HashMap<u64, String>> {
+    area::of_spots(romfs, &bare(&dealt_and_listed(romfs)?))
 }
 
 impl Ctx<'_> {
     pub(super) fn era(&self, i: usize) -> Era {
         self.w.places[i].1
+    }
+
+    /// The word for the area check `hash` is in.
+    fn area(&self, hash: u64) -> Result<String> {
+        let area = self.areas.get(&hash);
+        Ok(area::word(
+            area.with_context(|| format!("no area for check {hash}"))?,
+        ))
     }
 
     /// Where something is: each place it's at, any of its needs there.
@@ -143,7 +162,7 @@ impl Ctx<'_> {
                 if seed.dealt.kept.contains_key(&hash) {
                     if reach.checks.contains(&hash) {
                         let name = vanilla(hash);
-                        let row = || Ok(json!({ "name": vanilla(hash) }));
+                        let row = || Ok(json!({ "name": vanilla(hash), "area": self.area(hash)? }));
                         Row::add(&mut events, name, held, row)?;
                     }
                     continue;
@@ -168,6 +187,7 @@ impl Ctx<'_> {
                         "id": ids.location(hash),
                         "hash": hash.to_string(),
                         "name": names.location(hash)?,
+                        "area": self.area(hash)?,
                         "unprovable": !reach.checks.contains(&hash),
                         "forbid": forbid,
                     });

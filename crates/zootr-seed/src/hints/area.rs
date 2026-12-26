@@ -63,6 +63,12 @@ pub fn of_spots(romfs: &Romfs, spots: &[Spot]) -> Result<HashMap<u64, String>> {
     Ok(out)
 }
 
+/// The Archipelago world's word for pause-map area `area`, as its starts'
+/// areas go: `lake-hylia`.
+pub fn word(area: &str) -> String {
+    crate::entrances::kebab(area)
+}
+
 /// The Banc folder pause-map area `area`'s checks are placed in, which the
 /// Checks tab lists them under: the area itself, but for the three that
 /// share another's maps.

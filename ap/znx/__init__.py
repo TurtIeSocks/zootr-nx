@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, prices, rewards, rules, spawns, split
+from . import doors, prices, rewards, rules, spawns, split, stones
 from .exported import (
     CLASSES,
     COMPAT,
@@ -31,12 +31,11 @@ from .exported import (
     WORLD,
 )
 from .options import ZnxOptions, attr, setting_values
-from .output import GAME, ZnxContainer, dedicated, hints, placement
+from .output import GAME, ZnxContainer, placement
 
 VICTORY = WORLD["goal"]
 ICE_TRAPS = "ice-traps"
 PROGRESSIVE = "progressive-items"
-STONE_HINTS = "hints"
 MAPS = "maps-compasses"
 # Each map and compass copy's dungeon, by its name.
 COPIES = WORLD["copies"]
@@ -217,6 +216,8 @@ class ZnxLocation(Location):
     game = GAME
     # The dungeon the check is in, None outside every dungeon.
     dungeon: str | None = None
+    # The pause-map area it's in: a check's, or one's left vanilla.
+    area: str | None = None
 
 
 class ZnxWeb(WebWorld):
@@ -260,6 +261,8 @@ class ZnxWorld(World):
     table: "doors.Doors | None" = None
     # Each age's start, from the export's spawn table.
     starts: dict
+    # Where the items it can't win without wait, when the stones read it.
+    way: list[Location]
 
     def generate_early(self) -> None:
         values = {}
@@ -344,6 +347,7 @@ class ZnxWorld(World):
             else:
                 location = self.place(check["name"], check["id"], at, regions, origin)
             location.dungeon = check.get("dungeon")
+            location.area = check["area"]
             if check["forbid"]:
                 forbid = frozenset(check["forbid"])
                 location.item_rule = lambda item, forbid=forbid: (
@@ -355,6 +359,7 @@ class ZnxWorld(World):
                 # No way in with these options: never reached, not free.
                 continue
             location = self.place(event["name"], None, at, regions, origin)
+            location.area = event.get("area")
             location.place_locked_item(ZnxItem(event["name"], ItemClassification.progression, None, self.player))
 
     def spots(self, at: list, regions: dict) -> list:
@@ -559,6 +564,12 @@ class ZnxWorld(World):
             "settings": self.setting_values,
         }
 
+    def pre_output(self) -> None:
+        """The Way, read here since the outputs are written on threads of
+        their own beside AP's playthrough, which takes items out as it goes."""
+        values = self.setting_values
+        self.way = stones.way(self.multiworld, self.player) if stones.reads_way(values) else []
+
     def generate_output(self, output_directory: str) -> None:
         names = self.multiworld.player_name
         placements = {
@@ -590,13 +601,15 @@ class ZnxWorld(World):
         if self.setting_values.get(spawns.SHUFFLE):
             seed["rolls"]["spawns"] = spawns.pins(self.starts)
         locations = list(self.multiworld.get_locations())
-        # The stones speak at every pick but Off, which is a name now.
-        if self.setting_values.get(STONE_HINTS, "off") != "off":
-            seed["hints"] = hints(locations, self.player, names, HASHES, self.random)
+        # The stones speak at every pick but Off.
+        if self.setting_values.get(stones.HINTS, "off") != "off":
+            seed["hints"] = stones.hints(
+                locations, self.player, names, HASHES, self.setting_values, self.way, self.random
+            )
         # Each dedicated hint on names where its item waits, in any world.
         asked = [line for id, lines in DEDICATED.items() if self.setting_values.get(id) for line in lines]
         if asked:
-            seed["dedicated"] = dedicated(locations, self.player, names, HASHES, asked)
+            seed["dedicated"] = stones.dedicated(locations, self.player, names, HASHES, asked)
         name = self.multiworld.get_out_file_name_base(self.player)
         ZnxContainer(
             seed,

@@ -1,17 +1,19 @@
 //! Seeds a room dealt. How a seed file reads and what each part of it does
 //! is tested beside it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use zootr_ap::compat;
 use zootr_content::foreign;
 use zootr_game::known::ItemName;
 use zootr_ids::english::same;
+use zootr_ids::settings::HintClarity;
 use zootr_logic::rules::Book;
 use zootr_seed::ap_seed::deal::Dealt;
 use zootr_seed::ap_seed::ids::Ids;
 use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, Placed, RECEIVED, SAMPLE};
-use zootr_seed::generate::{Bench, Extras, bench};
+use zootr_seed::generate::{Bench, Extras, Spot, bench};
+use zootr_seed::hints::{self, Hint, Kind, Place, STONES, area};
 
 use crate::written::{Mod, Shared};
 
@@ -89,4 +91,83 @@ fn a_room_of_our_own_items_deals_what_the_shuffle_did() {
             .collect()
     };
     assert_eq!(items(&from_room), items(&shuffled));
+}
+
+/// The areas the world's barren hints go by are the ones the app reads.
+#[test]
+fn each_check_s_area_in_the_world_is_the_one_a_stone_names() {
+    let Some(made) = slot() else {
+        return;
+    };
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../ap/znx/data/world.json");
+    let world: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let exported: HashMap<u64, &str> = (world["checks"].as_array().unwrap().iter())
+        .map(|c| {
+            let hash = c["hash"].as_str().unwrap().parse().unwrap();
+            (hash, c["area"].as_str().unwrap())
+        })
+        .collect();
+    let areas = area::of_spots(&made.romfs, &made.report.spots).unwrap();
+    let mut asked = 0;
+    for (hash, area) in areas {
+        if let Some(word) = exported.get(&hash) {
+            assert_eq!(*word, area::word(&area), "{hash}");
+            asked += 1;
+        }
+    }
+    assert!(asked > 100, "{asked}");
+}
+
+/// The world's barren areas and the app's own entrance hints each take one
+/// stone, and the items, by check when the clarity says so, the rest.
+#[test]
+fn a_room_s_hints_fill_the_stones_past_its_barren_areas_and_doors() {
+    let Some(made) = slot() else {
+        return;
+    };
+    let spots = &made.report.spots;
+    let areas = area::of_spots(&made.romfs, spots).unwrap();
+    let item = |s: &Spot| Hint {
+        kind: Kind::Item,
+        place: Place::Area(s.area.clone()),
+        item: Some(ItemName::of(&s.item)),
+        hash: Some(s.hash),
+    };
+    let named = |kind, area: &str| Hint {
+        kind,
+        place: Place::Area(area.into()),
+        item: None,
+        hash: None,
+    };
+    let barren = &areas[&spots[0].hash];
+    let mut from: Vec<Hint> = vec![named(Kind::Barren, &area::word(barren))];
+    from.extend(spots.iter().take(STONES - 1).map(item));
+    let laid = |hints: &[Hint], clarity| {
+        let given = hints::Given {
+            spots,
+            hints,
+            doors: vec![named(Kind::Door, "FakeHill")],
+            clarity,
+            seed: 7,
+        };
+        hints::given(&made.romfs, given)
+    };
+    let said = laid(&from, HintClarity::Place).unwrap();
+    assert_eq!(said.len(), STONES);
+    let of = |kind| said.iter().filter(move |h| h.kind == kind);
+    assert_eq!(of(Kind::Barren).count(), 1);
+    assert_eq!(
+        of(Kind::Barren).next().unwrap().place.area(),
+        Some(&**barren)
+    );
+    assert_eq!(of(Kind::Door).count(), 1);
+    assert!(
+        of(Kind::Item).all(|h| matches!(&h.place, Place::Check { area, name }
+        if *area == areas[&h.hash.unwrap()] && !name.is_empty()))
+    );
+    let by_area = laid(&from, HintClarity::Area).unwrap();
+    let mut items = by_area.iter().filter(|h| h.kind == Kind::Item);
+    assert!(items.all(|h| h.place == Place::Area(areas[&h.hash.unwrap()].clone())));
+    let unknown = laid(&[named(Kind::Barren, "fake-hill")], HintClarity::Area);
+    assert!(unknown.unwrap_err().to_string().contains("fake-hill"));
 }

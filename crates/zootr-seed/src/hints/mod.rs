@@ -25,7 +25,7 @@ mod pick;
 
 pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named};
 pub(crate) use dedicated::{article, phrase, whereabouts};
-pub use pick::{Pick, given};
+pub use pick::{Given, Pick, given};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";

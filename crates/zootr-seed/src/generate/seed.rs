@@ -71,24 +71,37 @@ fn shuffle(
         &new_game.foreign,
         crate::progressive::Lines::of(new_game),
     );
+    let doors = || {
+        let area_name = |a: &str| names.area(a);
+        hints::door::drawn(
+            romfs,
+            &dealt.table,
+            new_game,
+            &new_game.entrances,
+            seed,
+            area_name,
+        )
+    };
     let hints = match (new_game.stone_hints.on(), &new_game.given_hints, filled) {
         (false, ..) => vec![],
         // A seed built again says what it said.
         (true, Some(given), _) if frozen.is_some() => given.clone(),
-        (true, Some(given), _) => hints::given(romfs, &spots, given)?,
+        (true, Some(given), _) => hints::given(
+            romfs,
+            hints::Given {
+                spots: &spots,
+                hints: given,
+                doors: doors()?,
+                clarity: new_game.hint_clarity,
+                seed,
+            },
+        )?,
         (true, None, Some((world, _))) => hints::Pick {
             spots: &spots,
             wanted: &world.items(),
             named: &hints::named(&dedicated),
             barren: new_game.barren_hints,
-            doors: hints::door::drawn(
-                romfs,
-                &dealt.table,
-                new_game,
-                &new_game.entrances,
-                seed,
-                |a| names.area(a),
-            )?,
+            doors: doors()?,
             from: new_game.hint_distribution,
             clarity: new_game.hint_clarity,
             seed,

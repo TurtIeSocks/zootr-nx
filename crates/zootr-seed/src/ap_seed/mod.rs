@@ -144,7 +144,7 @@ pub struct Rolls {
     pub spawns: Option<crate::entrances::SpawnPins>,
 }
 
-/// One hint: where one of this slot's items is.
+/// One hint: where one of this slot's items is, or an area to skip.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum ApHint {
@@ -156,6 +156,9 @@ pub enum ApHint {
         player: String,
         location: String,
     },
+    /// An area where nothing any slot needs is, by the export's word for
+    /// it ([`crate::hints::area::word`]).
+    Barren { barren: String },
 }
 
 /// What AP put at one check.
@@ -379,6 +382,16 @@ impl ApSeed {
         };
         let hint = |h: &ApHint| -> Result<Hint> {
             let (item, place, hash) = match h {
+                // The word stands for its area until the stones are laid
+                // out, which reads the map ([`crate::hints::given`]).
+                ApHint::Barren { barren } => {
+                    return Ok(Hint {
+                        kind: Kind::Barren,
+                        place: Place::Area(barren.clone()),
+                        item: None,
+                        hash: None,
+                    });
+                }
                 ApHint::Own { item, own } => (item, area(*own)?, Some(*own)),
                 ApHint::Theirs {
                     item,
@@ -686,6 +699,13 @@ mod tests {
         });
         assert_eq!(resolved.hints, want);
         assert_eq!(resolved.dedicated, want);
+    }
+
+    #[test]
+    fn a_barren_hint_reads_by_its_one_word() {
+        let hint: ApHint = serde_json::from_str(r#"{"barren": "fake-hill"}"#).unwrap();
+        let barren = "fake-hill".to_string();
+        assert_eq!(hint, ApHint::Barren { barren });
     }
 
     #[test]
