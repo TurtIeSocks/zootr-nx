@@ -10,12 +10,14 @@ guess = true
 
 [[link]]
 to = 5
-needs = "flag:#73b398db and lift and jump and swim"
+needs = "flag:#73b398db and lift and jump"
 via = "jump"
-why = "the door opens with the stone block on its pad: Link jumps across to the block, throws it up to the main platform and sets it on the pad. The room past it is deep water round a tall pillar, so it asks a swim"
+why = "the door opens with the stone block on its pad: Link jumps across to the block, throws it up to the main platform and sets it on the pad. The room past it is a shallow pool round a tall pillar, waded at either age"
 evidence = [
     "guides (raw/ign/jabu-jabu.md:191): a small stone block lies down a trail of platforms; Link jumps across, tosses it up to the main platform, climbs the vines and sets it on the switch",
     "guides (raw/ign/jabu-jabu.md:193): the room beyond is a watery area with floating Biri, a sealed door and a very tall pillar",
     "playtest 2026-12-25 (baseline route, question 6): on the pad the far door lost its bars. Stepping off, the pad rose and the bars came back, so Link's own weight can't hold it. The stone block lies on 2F at about -1.5, 100.8, -34.3, below the pad. Question 7: in the room past the door the player reported a wade to the vines on the pillar's back, with no dive prompt, while the tool read Link as swimming at the pillar's foot. Link held a scale, so the run doesn't show the crossing without one",
+    "the maintainer, 2026-12-25: \"It's wade for both ages in Jabu\", of the pool round the tall pillar: it asks no swim",
+    "game data: that pool's surface is at 99.5 over a floor at 98.7 to 99.1, 0.4 to 0.8 m of water",
 ]
 guess = true
