@@ -898,6 +898,63 @@
     },
     "272": {
       "name": "Triforce Piece"
+    },
+    "273": {
+      "name": "Mask Salesman's Soul"
+    },
+    "274": {
+      "name": "Poe Collector's Soul"
+    },
+    "275": {
+      "name": "Grog's Soul"
+    },
+    "276": {
+      "name": "Fado's Soul"
+    },
+    "277": {
+      "name": "Carpenter Boss's Soul"
+    },
+    "278": {
+      "name": "Biggoron's Soul"
+    },
+    "279": {
+      "name": "Lake Scientist's Soul"
+    },
+    "280": {
+      "name": "Rolling Goron's Soul"
+    },
+    "281": {
+      "name": "Skull Kids' Soul"
+    },
+    "282": {
+      "name": "Frogs' Soul"
+    },
+    "283": {
+      "name": "Anju's Soul"
+    },
+    "284": {
+      "name": "Ingo's Soul"
+    },
+    "285": {
+      "name": "Man on the Roof's Soul"
+    },
+    "286": {
+      "name": "Dog Lady's Soul"
+    },
+    "287": {
+      "name": "Skulltula Family's Soul"
+    },
+    "288": {
+      "name": "Running Man's Soul"
+    },
+    "289": {
+      "name": "Link the Goron's Soul"
+    },
+    "290": {
+      "name": "Pierre's Soul"
+    },
+    "291": {
+      "name": "Bonooru's Soul"
     }
   },
   "settings": {
@@ -1380,7 +1437,8 @@
     "npc-gifts": "toggle",
     "npc-souls": [
       "off",
-      "story"
+      "story",
+      "quests"
     ],
     "ocarina-of-time-hint": "toggle",
     "one-hit-ko": "toggle",

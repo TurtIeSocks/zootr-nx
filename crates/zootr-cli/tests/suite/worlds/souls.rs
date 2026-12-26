@@ -7,18 +7,25 @@ use oot_api::Check;
 use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::npcs::{NPCS, Npc, What};
-use zootr_ids::settings::{NewGame, NpcSouls, Setting, Settings, favorites};
+use zootr_ids::settings::{Frogs, NewGame, NpcSouls, Setting, Settings, favorites};
 use zootr_ids::vocab::Item;
 
 use super::*;
 
 /// A check behind each person who stands in a way.
-const BEHIND: [(Item, Check); 5] = [
+const BEHIND: [(Item, Check); 9] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
     (Item::TalonSoul, Check::HCZeldasLetter),
     (Item::WindmillManSoul, Check::BotWB2MapChest),
+    (Item::MaskSalesmanSoul, Check::LWDekuTheaterSkullMask),
+    (Item::SkullKidsSoul, Check::LWDekuTheaterMaskOfTruth),
+    (Item::RunningManSoul, Check::LWDekuTheaterMaskOfTruth),
+    (
+        Item::PierreSoul,
+        Check::ForestTemple1FGSRaisedIslandCourtyard,
+    ),
 ];
 
 #[test]
@@ -27,10 +34,14 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         return;
     }
     let settings = Settings::from([
-        (Setting::NpcSouls, NpcSouls::Story.into()),
+        (Setting::NpcSouls, NpcSouls::Quests.into()),
         (Setting::NpcGifts, true.into()),
         (Setting::Songs, true.into()),
         (Setting::TradeChain, true.into()),
+        (Setting::Frogs, Frogs::All.into()),
+        (Setting::GoldSkulltulas, true.into()),
+        (Setting::HundredTokenReward, true.into()),
+        (Setting::RunningRace, true.into()),
         (Setting::MetZelda, false.into()),
     ]);
     let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();

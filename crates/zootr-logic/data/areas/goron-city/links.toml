@@ -42,4 +42,4 @@ needs = "smash"
 
 [[region.link]]
 to = "goron-city-darunias-chamber"
-needs = "(child and zeldas-lullaby) or (adult and explosives)"
+needs = "(child and zeldas-lullaby) or (adult and explosives and soul-link-the-goron)"

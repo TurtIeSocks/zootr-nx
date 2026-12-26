@@ -103,6 +103,18 @@ fn take(table: &mut BTreeMap<String, u64>, key: String) -> u64 {
 mod tests {
     use super::*;
 
+    /// Two branches can each give out the next id, and git merges the lines.
+    #[test]
+    fn the_shipped_table_gives_each_id_once() {
+        let ids = Ids::load().unwrap();
+        for table in [&ids.locations, &ids.items] {
+            let mut keys = HashMap::new();
+            for (key, id) in table {
+                assert_eq!(keys.insert(id, key), None, "{id} is {key}'s too");
+            }
+        }
+    }
+
     #[test]
     fn an_id_stays_and_a_new_key_takes_the_next() {
         let mut ids = Ids::default();
