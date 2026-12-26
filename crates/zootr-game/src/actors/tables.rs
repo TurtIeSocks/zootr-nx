@@ -205,6 +205,20 @@ impl Tables {
         Ok(())
     }
 
+    /// `name`'s actor and game actor rows, changed by `edit`.
+    pub fn edit(
+        &mut self,
+        name: &str,
+        edit: impl FnOnce(&mut BymlMap, &mut BymlMap),
+    ) -> Result<()> {
+        edit(
+            row_mut(&mut self.actor, name)?,
+            row_mut(&mut self.game, name)?,
+        );
+        self.dirty = true;
+        Ok(())
+    }
+
     /// `name`'s break sets its key, as a grass tuft's or a pot's does. The
     /// game asks its game actor's row, not its pack: without this a broken
     /// actor's key stays off and it stands again at the next load.

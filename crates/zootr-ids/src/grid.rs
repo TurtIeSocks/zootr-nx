@@ -4,9 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::ammo::BOMBCHU_BAGS;
 use crate::bottles::FIELDS;
-use crate::buildings::{BUILDINGS, COUNT, TIERS};
+use crate::buildings::{self, BUILDINGS};
 use crate::joined::joined;
 use crate::known::{ItemName, item, ours};
+use crate::npcs::{self, NPCS};
 
 use Section::*;
 
@@ -23,6 +24,7 @@ pub enum Section {
     Stones,
     Medallions,
     Souls,
+    NpcSouls,
     DoorKeys,
     Dungeons,
     /// The bosses a goal can ask beaten: the goal builder's alone, never
@@ -31,7 +33,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 12] = [
+    pub const ALL: [Section; 13] = [
         Section::Inventory,
         Section::Trade,
         Section::Masks,
@@ -42,6 +44,7 @@ impl Section {
         Section::Stones,
         Section::Medallions,
         Section::Souls,
+        Section::NpcSouls,
         Section::DoorKeys,
         Section::Dungeons,
     ];
@@ -162,14 +165,28 @@ pub const SCALES: &[&ItemName] = &[
     item::SCALE_GOLD,
 ];
 
-/// The pause screen's order, row by row, then the buildings' keys.
-pub const GRID: &[Slot] = &joined::<_, { PAUSE.len() + COUNT }>(PAUSE, &DOOR_KEYS);
+/// The pause screen's order, row by row, then the people's souls and the
+/// buildings' keys.
+pub const GRID: &[Slot] =
+    &joined::<_, { WITH_SOULS.len() + buildings::COUNT }>(WITH_SOULS, &DOOR_KEYS);
 
-const DOOR_KEYS: [Slot; COUNT] = {
-    let mut slots = [PAUSE[0]; COUNT];
+const WITH_SOULS: &[Slot] = &joined::<_, { PAUSE.len() + npcs::COUNT }>(PAUSE, &NPC_SOULS);
+
+const NPC_SOULS: [Slot; npcs::COUNT] = {
+    let mut slots = [PAUSE[0]; npcs::COUNT];
     let mut i = 0;
-    while i < COUNT {
-        slots[i] = slot(DoorKeys, BUILDINGS[i].english, &TIERS[i]);
+    while i < npcs::COUNT {
+        slots[i] = slot(NpcSouls, NPCS[i].english, &npcs::TIERS[i]);
+        i += 1;
+    }
+    slots
+};
+
+const DOOR_KEYS: [Slot; buildings::COUNT] = {
+    let mut slots = [PAUSE[0]; buildings::COUNT];
+    let mut i = 0;
+    while i < buildings::COUNT {
+        slots[i] = slot(DoorKeys, BUILDINGS[i].english, &buildings::TIERS[i]);
         i += 1;
     }
     slots

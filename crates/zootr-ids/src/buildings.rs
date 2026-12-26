@@ -4,6 +4,7 @@
 use oot_api::{Holds, Placement};
 
 use crate::checks::copy_hash;
+use crate::joined::alone;
 use crate::known::ItemName;
 use crate::known::ours::name;
 use crate::vocab::Item;
@@ -302,15 +303,7 @@ pub const ACTORS: [&ItemName; COUNT] = {
 };
 
 /// [`ACTORS`] as each key's only tier.
-pub static TIERS: [[&ItemName; 1]; COUNT] = {
-    let mut tiers = [[ACTORS[0]]; COUNT];
-    let mut i = 0;
-    while i < COUNT {
-        tiers[i] = [ACTORS[i]];
-        i += 1;
-    }
-    tiers
-};
+pub static TIERS: [[&ItemName; 1]; COUNT] = alone(ACTORS);
 
 /// Impa's house in the child's village, the adult's and the burned one.
 pub const HOUSES: [Placement; 3] = [

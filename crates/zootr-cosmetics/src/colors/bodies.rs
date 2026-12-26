@@ -373,6 +373,7 @@ mod tests {
         ModelMaterial {
             name: name.into(),
             textures: textures.iter().map(|t| t.to_string()).collect(),
+            samplers: vec![],
             params: vec![],
             see_through: false,
         }

@@ -10,7 +10,8 @@ use super::{Book, Ctx, Have, holding};
 use crate::buildings::{ACTORS, BUILDINGS};
 use crate::known::ItemName;
 use crate::known::ours::name;
-use crate::settings::{At, NewGame, Setting, Settings, schema};
+use crate::npcs::{self, NPCS};
+use crate::settings::{At, NewGame, NpcSouls, Setting, Settings, schema};
 use crate::vocab::{Beat, Item};
 use crate::world::Era;
 
@@ -121,6 +122,53 @@ fn each_door_asks_its_own_key() {
             assert!(met(false, &Have::default(), era), "{}", b.item);
             assert!(!met(true, &others, era), "{}", b.item);
             assert!(met(true, &own, era), "{}", b.item);
+        }
+    }
+}
+
+/// Each person's word is met while their soul isn't shuffled, and once it
+/// is, by their own soul alone.
+#[test]
+fn each_person_asks_their_own_soul() {
+    needs_names!();
+    let book = Book::built_in().unwrap();
+    for n in &NPCS {
+        let met = |pick: NpcSouls, have: &Have| {
+            let settings = Settings::from([(Setting::NpcSouls, pick.into())]);
+            let game = NewGame::from_settings(&settings).unwrap();
+            let need = book.resolve(n.word, &Ctx::unrolled(&game)).unwrap();
+            need.met(have, Era::Child) && need.met(have, Era::Adult)
+        };
+        let (mut own, mut others) = (Have::default(), Have::default());
+        own.add(n.actor);
+        (npcs::ACTORS.iter())
+            .filter(|a| **a != n.actor)
+            .for_each(|a| others.add(a));
+        assert!(met(NpcSouls::Off, &Have::default()), "{}", n.item);
+        assert!(!met(n.since, &others), "{}", n.item);
+        assert!(met(n.since, &own), "{}", n.item);
+    }
+}
+
+/// What the table says rests on a person is there: each check has a rule,
+/// and each item or event one vanilla source.
+#[test]
+fn what_rests_on_a_person_is_in_the_rules_once() {
+    needs_names!();
+    let book = Book::built_in().unwrap();
+    for (n, rests) in NPCS
+        .iter()
+        .flat_map(|n| n.rests.iter().map(move |r| (n, r)))
+    {
+        match rests.what {
+            npcs::What::Check(check) => {
+                assert!(book.check(check.hash()).is_some(), "{check:?}")
+            }
+            what => {
+                let id = what.id().unwrap();
+                let sources = book.sources.iter().filter(|s| s.item == id).count();
+                assert_eq!(sources, 1, "{}: {id}", n.item);
+            }
         }
     }
 }

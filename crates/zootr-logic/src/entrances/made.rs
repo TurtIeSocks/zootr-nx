@@ -301,7 +301,7 @@ impl Way<'_> {
 
 /// The logic module named `module`, as a group names it: beside the
 /// entrance set's own.
-pub(super) fn module(module: &str) -> Result<String> {
+pub fn module(module: &str) -> Result<String> {
     let class = field::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1_LOGIC_MODULE.get();
     let (set, _) = class.rsplit_once('_').context("the module is in no set")?;
     Ok(format!("Logic/Module/{set}/{module}.logic.module.ain"))

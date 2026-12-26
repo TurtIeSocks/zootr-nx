@@ -59,6 +59,13 @@ KFDekuTreeFallenProp2 = 16680444440944320445
 KFDekuTreeFallenProp3 = 14042205327208366681
 KFDekuTreeStump = 3365184451401579984
 KFDekuTreeGroundPiece = 4492590912570771242
+# People with souls, and the boxes that start their scenes. Saria is by Link's
+# house, sits with her ocarina, and comes back once Gohma is beaten.
+KFMidoChild = 15309024097747311596
+KFSariaChild = 16097077748091123349
+KFSariaWithOcarina = 9997977858748168231
+KFSariaAfterGohma = 7299789031121947235
+KFMidoAndSariaBox = 13618365260078545106
 
 # Lost Woods
 LWBridgeToFieldChildDoor = 6926381327103603486
@@ -68,10 +75,17 @@ LWDekuScrubNearBridgeAdult = 11192313919554167152
 LWDekuScrubGrottoFrontAdult = 5764461665617243979
 LWDekuScrubGrottoRearAdult = 14619830301496284497
 LWDekuScrubNearDekuTheaterRightChild = 11385057993574159532
+# Where Link crosses the bridge to the field, and Saria stops him.
+LWSariaOnBridgeBox = 3999375045224027646
+LWSariaOnBridge = 1660754835063030086
+LWMidoAdult = 3238167124153724978
 
 # Sacred Forest Meadow
 SFMPierreMarker = 10439607860043865459
 SFMHookshotTarget = 13524664132418240791
+SFMSheikInForestBox = 10600549038560538766
+SFMSaria = 17308300580803265256
+SFMSariaBox = 17677200716741898476
 
 # Hyrule Field
 HFCowGrottoBoulder = 15605814217953065995
@@ -80,6 +94,11 @@ HFMarshGrottoAdultCrate = 14654205574115276454
 HFStoneBridgeChildPlainTree = 11354987278416404894
 # It stands where Sign 2 did, once adult Talon is back at his ranch.
 HFNorthAdultLateSign2 = 16552914287092300474
+# The box that has Zelda and Impa ride out, and the castle's drawbridge,
+# down and up.
+HFZeldasEscapeBox = 7081083777168801859
+HFDrawbridgeDown = 10233645194156655880
+HFDrawbridgeUp = 13633262183050288401
 
 # Lon Lon Ranch
 LLRCuccoGameMilk = 11457557478267217151
@@ -87,6 +106,10 @@ LLRTalonsHouseChildDoor = 10580442381152463545
 LLRTalonsHouseAdultDoor = 16529011223855641236
 LLRStablesChildDoor = 14704251398830332330
 LLRStablesAdultDoor = 6481219552606739363
+LLRTalonChild = 13992935491369868918
+LLRTalonAdult = 569796330198795378
+LLRMalonChild = 16230097737274633186
+LLRMalonAdult = 14412290844336489598
 
 # Lake Hylia
 LHLabChildDoor = 7661594740425128573
@@ -128,9 +151,35 @@ MarketTreasureChestGameMissChest2 = 12114077686306649660
 MarketTreasureChestGameMissChest3 = 9591654059707200528
 MarketTreasureChestGameMissChest4 = 13633455645485504369
 MarketTreasureChestGameMissChest5 = 15659683110284072977
+MarketDrawbridgeDown = 13044519189908385000
+MarketLightArrowsBox = 14618314512807768969
+MarketSheikAtTempleBox = 3409851866200498477
+MarketSheikAtTemple = 2669233513522124871
+# They're here once Talon has been woken.
+MarketTalon = 7847178615543779582
+MarketMalon = 11567418638807630005
 
 # Hyrule Castle
 HCStormsGrottoWallCrack = 8898900343028268561
+# Where Link meets Zelda in the courtyard.
+HCMeetZeldaBox = 9854201107877740182
+# Where Zelda's Lullaby calls each Great Fairy, here and in other areas.
+HCGreatFairyMark = 17092499491519760480
+HCZelda = 13027585550451396507
+# Impa sees Link off, and is met again outside. The wall and the box behind
+# her stop him leaving the garden without her.
+HCImpa = 8233992157277836195
+HCImpaWall = 14440866904849797253
+HCImpaTurnBackBox = 5841957491712281009
+HCImpaStopsLinkBox1 = 12275004516805268238
+HCImpaStopsLinkBox2 = 11733709478490024353
+HCImpaLater = 8386608225181456612
+HCImpaLaterBox = 1586066982337537278
+# Asleep, then on the way home with Malon.
+HCTalonAsleep = 5439531180495276262
+HCTalonLater = 17279949065569604328
+HCMalon = 3576280271882277111
+HCMalonLater = 8238628486503174655
 
 # Kakariko Village
 KakBazaarChildDoor = 17873035802777356499
@@ -168,6 +217,15 @@ KakImpasHouseBurnedVillager = 4413124610030527498
 KakImpasHouseChildCuccoLady = 12103214172692277280
 KakImpasHouseAdultCuccoLady = 12017054652689871297
 KakImpasHouseBurnedCuccoLady = 3049509132581664510
+KakWindmillChildMan = 15095600377605341306
+KakWindmillAdultMan = 8120347729850789739
+KakWindmillBurnedMan = 6970904047551049257
+# Where a song in the windmill calls him.
+KakWindmillChildSongSpot = 8030503552832186999
+KakWindmillAdultSongSpot = 14052687419297808140
+KakWindmillBurnedSongSpot = 2263965204950105743
+KakTalonAdult = 8714447009950579266
+KakTalonBurned = 7526529884310289863
 
 # Graveyard
 GraveyardDampesHutChildDoor = 11317197928420415449
@@ -182,18 +240,37 @@ DMTCowGrottoBoulder = 8580335210618464267
 # They stand where Rocks 2 and 3 did.
 DMTAboveSignpostsLateRock2 = 6087670250388905572
 DMTAboveSignpostsLateRock3 = 11074416093858939225
+DMTGreatFairyChildMark = 1296690888128037896
+DMTGreatFairyAdultMark = 15242597595648756116
 
 # Death Mountain Crater
 DMCGoronCityChildDoor = 8089621903705908612
 DMCGoronCityAdultDoor = 13433325421747661191
 DMCUpperGrottoBoulder = 5524931827254348969
 DMCNearGCGrottoBoulder = 11477097298279134715
+DMCGreatFairyChildMark = 10770210177522013561
+DMCGreatFairyAdultMark = 10790201113834074371
+DMCSheikInCraterBox = 13416397632384752550
 
 # Goron City
 GCMiddleFloorAdultBoulder = 8668774813841012997
+GCDarunia = 16898224563281343739
+GCDaruniaBox = 17408815024645916134
 
 # Zora's River
 ZRFairyGrottoBoulder = 16547116969322393756
+
+# Zora's Domain, its adult map frozen or thawed: the king is in both.
+ZDChildKingZora = 632227457298146066
+ZDFrozenKingZora = 16477889668099956463
+ZDThawedKingZora = 15255440262487912073
+ZDFrozenKingZoraIce = 5554999686001029434
+ZDFrozenKingZoraMeltBox = 11896564388441894476
+ZDThawedKingZoraIce = 3341274640047764997
+ZDThawedKingZoraMeltBox = 12901777199681150468
+ZDFrozenKingZoraTalkBox = 1651219073132888973
+ZDThawedKingZoraTalkBox = 8399539537976376236
+ZDRuto = 15875015650947032811
 
 # Zora's Fountain
 ZFJabu = 9239523456607912768
@@ -227,6 +304,8 @@ ZFArchMoss9 = 14879023508391645629
 ZFArchMoss10 = 15485030191422503411
 ZFArchMoss11 = 16814576077885727546
 ZFArchBird = 6333070843951403617
+ZFGreatFairyChildMark = 12123246368653185977
+ZFGreatFairyAdultMark = 13375999140519783515
 
 # Gerudo Valley
 GVOctorokGrottoChildSilverRock = 8414723300021904225
@@ -249,6 +328,10 @@ GFCell4Shutter = 13796324535605592497
 # Desert Colossus
 ColossusGrottoChildSilverRock = 12476546951712559797
 ColossusGrottoAdultSilverRock = 10395622039634609957
+ColossusGreatFairyChildMark = 7931427287617294825
+ColossusGreatFairyAdultMark = 13812028403709913537
+ColossusSheikChildBox = 6553787065434503832
+ColossusSheikAdultBox = 5908239113959309063
 
 # Deku Tree. A block's spot is where it's pushed to.
 DekuTreeLobbyVines = 14670770652390206064
@@ -272,6 +355,8 @@ JabuBoomerangRoomStinger1 = 14165743011612163902
 JabuBoomerangRoomStinger2 = 5129059413688710441
 JabuBoomerangRoomStinger3 = 4039994172559959745
 JabuBoomerangRoomStinger4 = 16597078800886776025
+JabuRuto = 14671420802150937185
+JabuRutoBox = 1799407061344935915
 
 # Forest Temple
 ForestTempleWellLadder = 6306446343189810327
@@ -286,10 +371,13 @@ FireTempleLavaRoomUpperTimeBlock = 7992322371304483848
 FireTempleLavaRoomLowerTimeBlock = 4334693472860839622
 FireTempleLavaRoomTimeSign = 17299931325276432152
 FireTempleFlameMazeTimeBlock = 12099350609518356317
+FireTempleDarunia = 2838974432233118845
 
 # Water Temple
 WaterTempleLowerChainLock = 2038425833565516354
 WaterTempleUpperChainLock = 2619204632418175456
+WaterTempleRuto = 4740222418023755064
+WaterTempleRutoBox = 15166523380776475897
 
 # Shadow Temple
 ShadowTempleHugePitLift = 13764789644293427132
@@ -300,8 +388,11 @@ BotWBasementSilverRupeeCounter = 16625183292448018016
 # Spirit Temple. A mark is where Zelda's Lullaby is asked for.
 SpiritTempleCompassRoomMark = 4316994908457831678
 SpiritTempleBossKeyRoomMark = 2527441482317379920
+SpiritTempleNabooru = 8509581680103155831
+SpiritTempleNabooruBox = 11838464434529423847
 
 # Ganon's Castle
+OGCGreatFairyMark = 7991928718338188220
 GanonsCastleSpiritTrialSilverRupeeCounter = 1049310672076278794
 # Reached only in the escape.
 GanonsCastleEscapePot1 = 13784984248963672668

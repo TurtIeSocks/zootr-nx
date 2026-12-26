@@ -184,8 +184,10 @@ fn once<'a>(
     rng.shuffle(&mut todo);
     rng.shuffle(&mut filler);
     // The loop pops from the back, so the rewards sort to the end, behind
-    // the pinned copies: a copy could take a seat.
-    todo.sort_by_key(|i| (seated(i), pinned(i)));
+    // the pinned copies: a copy could take a seat. A person's soul comes
+    // next, while the first checks are still free: the seed opens on few of
+    // them, and one that gates its giver has to land there.
+    todo.sort_by_key(|i| (seated(i), pinned(i), crate::npcs::is_soul(i)));
     rng.shuffle(&mut empty);
     let mut at = base.clone();
     at.extend(pocket.iter().map(|p| (p.check.hash, p.item.get())));
@@ -264,7 +266,7 @@ mod tests {
     use crate::pouch::Pouch;
     use crate::progress::{self, StepEvent};
     use crate::rules::{Book, Ctx, Need};
-    use crate::settings::{Bombchus, Setting, Settings};
+    use crate::settings::{Bombchus, NpcSouls, Setting, Settings};
     use crate::starting::{self, Start};
     use crate::vocab::Item;
     use crate::world::Era;
@@ -331,6 +333,7 @@ mod tests {
                     // And a starting soul.
                     (Setting::ShuffleBossSouls, true.into()),
                     (Setting::ShuffleGanonsSoul, true.into()),
+                    (Setting::NpcSouls, NpcSouls::Story.into()),
                     // So does a building's key.
                     (Setting::LockOverworldDoors, true.into()),
                 ]);

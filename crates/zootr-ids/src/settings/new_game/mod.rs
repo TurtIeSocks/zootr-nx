@@ -81,6 +81,8 @@ pub struct NewGame {
     pub boss_entrances: BossEntrances,
     /// When Jabu-Jabu waits in the adult fountain.
     pub adult_jabu: AdultJabu,
+    /// Whose souls are in the pool.
+    pub npc_souls: NpcSouls,
     /// The checks the player's exclusion list names, by hash: each dealt
     /// one holds filler only (`generate::exclude`).
     pub excluded: BTreeSet<u64>,

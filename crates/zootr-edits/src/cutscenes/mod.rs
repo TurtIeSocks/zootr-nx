@@ -22,10 +22,11 @@ use crate::events::{Flows, scene_rest};
 use crate::flags::{PLAYED, played_flag, played_name};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
 use crate::gamedata::GameData;
+use crate::known::ours::name;
 use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
 use crate::settings::skip::{AREAS, WHOLE};
-use crate::settings::{Skip, Skips};
-use crate::{arrivals, checks, cut, fountain, gifts};
+use crate::settings::{NewGame, Skip, Skips};
+use crate::{arrivals, checks, cut, fountain, gifts, npcs};
 
 /// Area intros whose one change is a warp that walks Link in from the door,
 /// where he stands anyway. Skipped with their area.
@@ -208,19 +209,26 @@ fn played<'a>(strings: impl IntoIterator<Item = &'a str>) -> Vec<String> {
         .collect()
 }
 
-/// The placement fields `skips` changes beside its flows: with the Saria
-/// skip, the forest's door into the field boots the field's first arrival
-/// ([`named::bridge_door`]).
-pub fn fields(skips: &Skips) -> Vec<String> {
-    match skips.saria {
+/// Whether the forest's door into the field boots the field's first arrival
+/// itself: with the Saria skip, or while Link can walk by her bridge before
+/// her soul is found. Her farewell would have booted it.
+fn past_the_bridge(new_game: &NewGame) -> bool {
+    let mut waiting = npcs::waiting(new_game);
+    new_game.skips.saria || waiting.any(|n| n.actor == name::SOUL_SARIA)
+}
+
+/// The placement fields the skips change beside their flows: the forest's
+/// door into the field ([`named::bridge_door`]).
+pub fn fields(new_game: &NewGame) -> Vec<String> {
+    match past_the_bridge(new_game) {
         true => bridge_door(),
         false => Vec::new(),
     }
 }
 
 /// [`fields`] in the door table, before the door rewrite reads it.
-pub fn doors(skips: &Skips, table: &mut crate::entrances::Table) -> Result<()> {
-    match skips.saria {
+pub fn doors(new_game: &NewGame, table: &mut crate::entrances::Table) -> Result<()> {
+    match past_the_bridge(new_game) {
         true => bridge_landing(table),
         false => Ok(()),
     }
@@ -869,11 +877,14 @@ mod tests {
             return;
         };
         let mut table = Table::read(&romfs).unwrap();
-        let skips = Skips {
-            saria: true,
+        let new_game = NewGame {
+            skips: Skips {
+                saria: true,
+                ..Default::default()
+            },
             ..Default::default()
         };
-        doors(&skips, &mut table).unwrap();
+        doors(&new_game, &mut table).unwrap();
         let bridge = (table.exits().iter())
             .find(|e| e.name == field::LOST_WOOD_BRIDGE_FRONT_OF_HYRULE_FIELD.get())
             .unwrap();

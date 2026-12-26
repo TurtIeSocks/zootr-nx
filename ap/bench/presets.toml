@@ -126,6 +126,7 @@ gold-skulltulas = true
 boss-hearts = true
 shuffle-boss-souls = true
 shuffle-ganons-soul = true
+npc-souls = "story"
 dungeon-rewards = "anywhere"
 links-pocket = "anything"
 maps-compasses = "anywhere"

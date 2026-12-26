@@ -143,6 +143,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::GanonsTrials,
     Setting::ShuffleBossSouls,
     Setting::ShuffleGanonsSoul,
+    Setting::NpcSouls,
     Setting::KingZoraMoved,
     Setting::MaskQuestDone,
     Setting::AdultJabuJabu,

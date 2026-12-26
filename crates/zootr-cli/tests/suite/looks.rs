@@ -11,11 +11,12 @@ use zootr_content::held::fixture::{held_up, turns};
 use zootr_content::souls::SOULS;
 use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, fit, long};
 use zootr_edits::{inventory, masks, shops, sprites};
-use zootr_game::actors::{ACTOR_INFO, MODEL, Tables, path_of, resolved};
+use zootr_game::actors::{ACTOR_INFO, COMPONENTS, MODEL, PHYSICS, Tables, path_of, resolved};
 use zootr_game::copies::chest_drop;
 use zootr_game::game::dev_dump;
-use zootr_game::known::{ItemName, field, item};
+use zootr_game::known::{ItemName, actor, field, item};
 use zootr_game::paths::{icon_path, model_path};
+use zootr_ids::npcs::NPCS;
 use zootr_logic::holders::roster;
 
 use crate::written;
@@ -92,15 +93,17 @@ fn every_item_a_check_holds_is_held_up_and_turns_in_its_get() {
     assert!(still.is_empty(), "held up still: {still:?}");
 }
 
-/// Each boss's soul shows its boss at a pickup's size, standing on its
-/// origin and centered over it, so its spin turns it about its middle.
+/// Each soul shows its boss, or its person's face, at a pickup's size,
+/// standing on its origin and centered over it, so its spin turns it about
+/// its middle.
 #[test]
-fn every_boss_soul_stands_on_its_origin_at_its_size() {
+fn every_soul_stands_on_its_origin_at_its_size() {
     let Some(ways) = written::ways() else {
         return;
     };
-    for soul in &SOULS {
-        let pack = ways.pack(soul.name);
+    let bosses = SOULS.iter().map(|s| *s.name);
+    for soul in bosses.chain(NPCS.iter().map(|n| *n.actor)) {
+        let pack = ways.pack(&soul);
         let info = resolved(&pack, &path_of(&pack, MODEL).unwrap()).unwrap();
         let data = ways.read(&model_path(info.text(field::FMDB_NAME).unwrap()));
         let skel = skeleton(&data).unwrap();
@@ -115,9 +118,36 @@ fn every_boss_soul_stands_on_its_origin_at_its_size() {
         let near = |a: f32, b: f32| (a - b).abs() < 0.01;
         let stands = near(longest, 0.6) && near(lo[1], 0.0);
         let centered = near(lo[0], -hi[0]) && near(lo[2], -hi[2]);
-        assert!(stands && centered, "{}: {lo:?}..{hi:?}", soul.name);
-        assert!(ways.wrote(&icon_path(soul.name)), "{}", soul.name);
+        assert!(stands && centered, "{soul}: {lo:?}..{hi:?}");
+        assert!(ways.wrote(&icon_path(soul)), "{soul}");
     }
+}
+
+/// A statue plays none of its person's effects or sounds (the windmill man's
+/// notes swirled round his), and all but the one who floats have a body.
+#[test]
+fn every_statue_is_silent_and_solid() {
+    let Some(ways) = written::ways() else {
+        return;
+    };
+    let parts = |pack: ActorPack| pack.param().unwrap()[COMPONENTS].as_map().unwrap().clone();
+    let stone = parts(ways.pack(actor::NPC_ZORA_004_FROZEN.get()));
+    let packs = ways.paths().filter_map(|p| p.strip_prefix("Pack/Actor/"));
+    let names = packs.filter_map(|p| p.strip_suffix("_RandoStatue.pack.zs"));
+    let mut bodiless = Vec::new();
+    let mut statues = 0;
+    for person in names {
+        let own = parts(ways.pack(&format!("{person}_RandoStatue")));
+        for key in [field::E_LINK_REF, field::S_LINK_REF] {
+            assert_eq!(own.get(&**key), stone.get(&**key), "{person}'s {key}");
+        }
+        if !own.contains_key(&**PHYSICS) {
+            bodiless.push(person);
+        }
+        statues += 1;
+    }
+    assert!(statues > 10, "{statues}");
+    assert_eq!(bodiless, [actor::NPC_ZORA_RUTO_ADULT_001.get()]);
 }
 
 #[test]

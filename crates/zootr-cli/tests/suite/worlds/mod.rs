@@ -17,6 +17,7 @@ mod rooms;
 mod rules;
 mod scope;
 mod silver;
+mod souls;
 mod sources;
 mod spend;
 mod start;

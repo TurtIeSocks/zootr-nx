@@ -1,8 +1,8 @@
 //! What the solver adds to a check that no rule file says: whether its
-//! holder is there, what Link pays, its kind's word, and the keys, the
-//! carpenters' quest and the silver rupees past its doors. The world's
-//! build asks each piece here, and dev mode's card lists them, each with
-//! the code that adds it.
+//! holder is there, whose soul it rests on, what Link pays, its kind's
+//! word, and the keys, the carpenters' quest and the silver rupees past its
+//! doors. The world's build asks each piece here, and dev mode's card lists
+//! them, each with the code that adds it.
 
 use anyhow::{Result, ensure};
 use oot_api::Ability;
@@ -13,6 +13,7 @@ use crate::damage::breaks;
 use crate::holders::gifts::{self, offering, offerings};
 use crate::holders::{pickups, scrubs, shops};
 use crate::keys;
+use crate::npcs::{self, Npc, Rests};
 use crate::prices::{self, Seller};
 use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes, silver};
 
@@ -50,6 +51,7 @@ pub fn of(book: &Book, ctx: &Ctx, check: &ItemCheck, slots: &[shops::Slot]) -> R
     let slot = shops::slot(slots, check.hash);
     let mut out: Vec<Added> = presence(check).into_iter().collect();
     out.extend(keeper(book, ctx, slot)?);
+    out.extend(souls(book, ctx, npcs::behind_check(check.placement()))?);
     out.extend(cost(ctx, check, slot)?);
     out.extend(kind(book, ctx, check, book.check(check.placement()))?);
     out.extend(keys(book, ctx, check, None)?);
@@ -80,6 +82,21 @@ pub(super) fn keeper(book: &Book, ctx: &Ctx, slot: Option<&shops::Slot>) -> Resu
         None,
         book.keeper(&gate.flag, ctx)?
     )))
+}
+
+/// The soul of each person it rests on: `rests` is what the check or the
+/// vanilla source has behind it.
+pub(super) fn souls(
+    book: &Book,
+    ctx: &Ctx,
+    rests: impl Iterator<Item = (&'static Npc, &'static Rests)>,
+) -> Result<Vec<Added>> {
+    let asked = rests.map(|(npc, rests)| {
+        let need = book.resolve(rests.needs(npc.word), ctx)?;
+        let word = Some(npc.word.to_string());
+        Ok(added!("a person's soul", "npcs::NPCS", word, need))
+    });
+    asked.collect()
 }
 
 /// The wallet for what Link pays there: what a shop slot, a scrub, a

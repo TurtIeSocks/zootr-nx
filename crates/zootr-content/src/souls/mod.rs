@@ -7,7 +7,7 @@
 
 use anyhow::{Context, Result};
 use oot_api::Placement;
-use ounce_formats::{Byml, Texture, redraw, top_level};
+use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
@@ -16,7 +16,7 @@ use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, actor};
-use crate::made::Made;
+use crate::made::{self, Made};
 use crate::paint::{self, Color};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
@@ -206,16 +206,12 @@ fn write(
     souls: &[ItemName],
 ) -> Result<()> {
     let key = ActorPack::load(romfs, SMALL)?;
-    let art = romfs.read(ICON)?;
-    let bottled = top_level(&art)?;
     for (n, soul) in souls.iter().filter_map(numbered) {
         let model = mini::write(romfs, builder, n)?;
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the dictionary's for its boss's model.
         tables.take(soul.name, soul.shown, &[] as &[&str])?;
-        let icon = redraw(&art, &unbottled(&bottled, soul.color).rgba, |_, _| false)?;
-        let path = crate::paths::icon_path(soul.name);
-        builder.add(&path, &icon, ICON)?;
+        write_icon(romfs, builder, soul.name, soul.color)?;
     }
     tables.plain_deal(souls)
 }
@@ -248,8 +244,25 @@ fn captions(souls: &[ItemName]) -> Copies<'static> {
 /// The soul `item`'s icon, decoded.
 fn icon(romfs: &Romfs, item: &ItemName) -> Result<Texture> {
     let (_, soul) = numbered(item).with_context(|| format!("{item} is no soul"))?;
+    spirit_icon(romfs, soul.color)
+}
+
+/// A soul's icon in `color`.
+pub(crate) fn spirit_icon(romfs: &Romfs, color: Color) -> Result<Texture> {
     let bottled = top_level(&romfs.read(ICON)?).context("the bottled Poe's icon")?;
-    Ok(unbottled(&bottled, soul.color))
+    Ok(unbottled(&bottled, color))
+}
+
+/// Writes the soul `item`'s icon, in `color`.
+pub(crate) fn write_icon(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    item: &ItemName,
+    color: Color,
+) -> Result<()> {
+    made::write_icon(romfs, builder, item, ICON, |art| {
+        Ok(unbottled(&top_level(art)?, color))
+    })
 }
 
 /// Where the spirit sits in the bottled Poe's icon, as parts of its side:

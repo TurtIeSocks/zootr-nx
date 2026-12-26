@@ -21,7 +21,7 @@ pub fn new_game(settings: &Settings) -> Result<NewGame> {
     start(&picked, &mut game)?;
     game.defaults = defaults(&picked, &game);
     game.progress = progress(&picked, &game);
-    game.fields = [presets::fields(&picked), cutscenes::fields(&game.skips)].concat();
+    game.fields = [presets::fields(&picked), cutscenes::fields(&game)].concat();
     Ok(game)
 }
 

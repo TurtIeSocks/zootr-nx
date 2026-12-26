@@ -29,6 +29,7 @@ pub fn added(new_game: &NewGame) -> Vec<ItemName> {
         .chain(crate::souls::pooled(new_game).copied())
         .chain(crate::door_keys::pooled(new_game).copied())
         .chain(crate::carpenters::pooled(&new_game.on).copied())
+        .chain(crate::npc_souls::pooled(new_game).copied())
         .chain(crate::hunt::piece::pooled(new_game).copied())
         .collect()
 }

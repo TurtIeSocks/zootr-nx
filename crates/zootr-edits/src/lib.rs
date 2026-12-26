@@ -13,8 +13,8 @@ extern crate zootr_game;
 
 use zootr_content::{
     beans, bombchu_bags, bronze_scale, door_keys, foreign, grant, heights, hunt, ice_traps,
-    key_tints, made, magic, map_copies, marks, menu_slots, notes, opening, paint, power_bracelet,
-    rocs_feather, seed_names, silver_items, souls, standins, starter_bags, text,
+    key_tints, made, magic, map_copies, marks, menu_slots, notes, npc_souls, opening, paint,
+    power_bracelet, rocs_feather, seed_names, silver_items, souls, standins, starter_bags, text,
 };
 use zootr_game::{
     actors, checks, copies, events, flags, flows, foliage, game, gamedata, graphs, known, names,
@@ -24,7 +24,7 @@ use zootr_game::{
 #[cfg(test)]
 use zootr_game::{items, rng};
 use zootr_ids::{
-    ammo, areas, bottles, buildings, dungeon, english, grid, low, packs, pouch, prices,
+    ammo, areas, bottles, buildings, dungeon, english, grid, low, npcs, packs, pouch, prices,
     progressive, settings, shows, starting, steps, vocab,
 };
 #[cfg(test)]
@@ -103,6 +103,7 @@ pub mod spots;
 pub mod sprites;
 pub mod start_card;
 pub mod start_edits;
+pub mod statues;
 pub mod thaw;
 pub mod time_savers;
 pub mod trade_chain;

@@ -19,7 +19,7 @@ use crate::settings::NewGame;
 use crate::text::{Copies, CopyLine, Says};
 use crate::{
     beans, bombchu_bags, bronze_scale, door_keys, foreign, hunt, key_tints, magic, map_copies,
-    power_bracelet, rocs_feather, silver_items, souls, starter_bags,
+    npc_souls, power_bracelet, rocs_feather, silver_items, souls, starter_bags,
 };
 
 /// What a seed's items are built from: its new game, and the items standing
@@ -96,7 +96,7 @@ pub(crate) type Painted = (&'static Look, Option<usize>);
 
 /// Every item of our own, in the order a seed's game data and text list
 /// them: both files keep the order they're added in.
-pub static OURS: [&Made; 10] = [
+pub static OURS: [&Made; 11] = [
     &bombchu_bags::OURS,
     &magic::meter::OURS,
     &beans::OURS,
@@ -107,6 +107,7 @@ pub static OURS: [&Made; 10] = [
     &souls::OURS,
     &hunt::piece::OURS,
     &door_keys::OURS,
+    &npc_souls::OURS,
 ];
 
 /// Some of our items, each family with the ones wanted of it.

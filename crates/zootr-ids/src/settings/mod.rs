@@ -42,8 +42,8 @@ pub use archipelago::Archipelago;
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, KEYED, KeyMode, LinksPocket, Logic, MapsCompasses, SHOPS, Scrubs,
-    ShopSlots, SilverRupees, StartingAge, StoneHints,
+    IceTrapNames, IceTraps, KEYED, KeyMode, LinksPocket, Logic, MapsCompasses, NpcSouls, SHOPS,
+    Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints,
 };
 pub use difficulty::{Difficulty, Percent};
 pub(crate) use drops::{BREAKABLE_WEIGHTS, DROP_AMMO, ENEMY_WEIGHTS};
@@ -649,7 +649,8 @@ mod tests {
                 Setting::BridgeGoal,
                 Setting::GanonsTrials,
                 Setting::ShuffleBossSouls,
-                Setting::ShuffleGanonsSoul
+                Setting::ShuffleGanonsSoul,
+                Setting::NpcSouls
             ]
         );
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,

@@ -12,6 +12,7 @@ pub const FOLIAGE_MOSS_ALB: &Name = &n!(0x84dfe52cdb087ce1);
 pub const FOLIAGE_SHOOT_LEAF_ALB: &Name = &n!(0x8cfaf7fb71e6a79e);
 pub const FOLIAGE_SHOOT_LEAF_IMPOSTOR_ALB: &Name = &n!(0xf5ff13772f650652);
 pub const FOLIAGE_TURF_ALB: &Name = &n!(0xeaaa370c482ad498);
+pub const FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB: &Name = &n!(0x5953451f89c006ac);
 pub const HORSE_SADDLE_CMN_TEX_CHARA_HORSE_SADDLE_ALB: &Name = &n!(0x05da56ffaeab3bfc);
 pub const HRL_CITY_SHOP_MASK_INSIDE_PARTS_D_ALB: &Name = &n!(0xd3b00059f9053531);
 pub const LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_RULE_ALB: &Name = &n!(0x713f3405386985b7);

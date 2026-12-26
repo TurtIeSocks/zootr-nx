@@ -48,6 +48,8 @@ use crate::{
 /// What both the flows and the mod's files need from the dump for a seed,
 /// read once.
 struct Reads {
+    /// The people who wait for their souls.
+    people: Vec<crate::statues::Person>,
     /// The cows, when they give what's dealt.
     cows: Vec<cows::Cow>,
     /// The pond's fish, when they give what's dealt.
@@ -88,7 +90,7 @@ impl Reads {
             false => None,
             true => {
                 let mut table = entrances::Table::read(romfs)?;
-                cutscenes::doors(&new_game.skips, &mut table)?;
+                cutscenes::doors(new_game, &mut table)?;
                 crate::presets::doors(&new_game.on, &mut table)?;
                 let targets = shuffle.listed(&table)?;
                 Some(Doors {
@@ -115,6 +117,7 @@ impl Reads {
             (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
         }
         Ok(Self {
+            people: crate::statues::find(romfs, new_game)?,
             cows: match new_game.on.has(Setting::Cows) {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
@@ -234,6 +237,9 @@ pub(super) fn opening<'a>(
     crate::time_savers::opening(&mut rewrites, &new_game.on)?;
     opening::hold(&mut rewrites, all, &progress)?;
     hook_event::dev_branch(&mut rewrites)?;
+    crate::statues::mute::talk(&mut rewrites, new_game)?;
+    crate::statues::scenes::flows(&mut rewrites, new_game)?;
+    crate::statues::serenade::split(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, new_game.returns())?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(&mut rewrites)?;
@@ -641,6 +647,7 @@ fn write_text(
         copies.push(shops::captions(romfs, shelves, &new_game.foreign)?);
     }
     copies.push(starter_bags::captions(new_game));
+    copies.extend(crate::statues::mute::captions(new_game));
     copies.extend(Wanted::in_seed(new_game, given(new_game, drops)).captions(new_game));
     copies.extend([notice::banners(), notice::senders(&new_game.players)]);
     if crate::door_keys::locked(new_game) {

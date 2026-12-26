@@ -7,6 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
 use crate::holders::{gifts, scrubs, shops};
+use crate::npcs;
 use crate::rules::{CheckEntry, Expr, Need, PartRule};
 use crate::tools::Tools;
 use crate::world::node_of;
@@ -58,6 +59,9 @@ impl Build<'_> {
                 Some(keeper) => Need::All(vec![presence, keeper.need]),
                 None => presence,
             };
+            let souls = added::souls(self.book, ctx, npcs::behind_check(check.placement()))?;
+            let souls = souls.into_iter().map(|a| a.need);
+            let presence = Need::All([presence].into_iter().chain(souls).collect());
             let cost = added::cost(ctx, check, slot)?.map_or(Need::Always, |a| a.need);
             for place in self.places_of_check(check, rule, pocketed)? {
                 let need = self.need_at(check, rule, &place, tools, &mut by_tool)?;
