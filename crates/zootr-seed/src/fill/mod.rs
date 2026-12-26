@@ -13,7 +13,7 @@ use crate::checks::ItemCheck;
 use crate::gifts;
 use crate::known::ItemName;
 use crate::logic::held::{everything, start};
-use crate::logic::spend::{self, Sim};
+use crate::logic::spend::Sim;
 use crate::logic::{Play, World};
 use crate::narrowing::{self, Let};
 use crate::progress::Run;
@@ -74,15 +74,14 @@ pub struct Filled<'a> {
     pub play: Play,
     /// What every check holds, dealt or not.
     pub at: HashMap<u64, &'a str>,
-    /// What the spend sim found stuck ([`Sim::stuck`]): each try it threw
-    /// out before this one, then this one's own where the key mode keeps
-    /// it ([`spend::refuses`]).
+    /// What the spend sim found stuck ([`Sim::stuck`]) in each try it threw
+    /// out before this one.
     pub stuck: Vec<String>,
 }
 
 /// Deal `deal` with logic, trying up to `TRIES` shuffles. A stop lands
 /// between tries. With `sim`, a try the spend sim finds stuck is logged
-/// and thrown out, but in Vanilla key mode. The free checks
+/// and thrown out, in every key mode. The free checks
 /// `new_game.excluded` names take filler only, and their own items stay in
 /// the pool to land elsewhere.
 pub fn fill<'a>(
@@ -120,11 +119,9 @@ pub fn fill<'a>(
             Ok((dealt, at, play)) => {
                 if let Some(why) = sim.and_then(|s| s.stuck(world, &start, &at, &play)) {
                     log::warn!("seed {seed}, try {}: {why}", t + 1);
+                    last = Some(anyhow!("{why}"));
                     stuck.push(why);
-                    if spend::refuses(new_game.keys) {
-                        last = stuck.last().map(|why| anyhow!("{why}"));
-                        continue;
-                    }
+                    continue;
                 }
                 let mut placements = deal.placed.clone();
                 placements.extend(dealt);

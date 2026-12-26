@@ -13,7 +13,7 @@ use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill::Filled;
 use crate::hints::{Hint, Place};
 use crate::known::ItemName;
-use crate::logic::spend::{self, Sim};
+use crate::logic::spend::Sim;
 use crate::logic::{World, held};
 use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
@@ -201,14 +201,7 @@ pub fn spend_sim(
         "logic today doesn't beat this seed, so the sim has nothing to check"
     );
     let sim = Sim::new(&world, book, &new_game.ctx())?;
-    let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
-    let warned = !spend::refuses(new_game.keys);
-    Ok(stuck.map(|why| match warned {
-        true => {
-            format!("{why} (Vanilla keys: the game's own placements, which generate only warns of)")
-        }
-        false => why,
-    }))
+    Ok(sim.stuck(&world, &start, &filled.at, &filled.play))
 }
 
 #[cfg(test)]

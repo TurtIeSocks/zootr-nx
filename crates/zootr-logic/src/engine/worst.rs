@@ -365,9 +365,37 @@ impl Graph {
     /// key until he holds more words, so a player holding `words` now could
     /// have spent his keys in any of these orders, and in no other.
     pub fn ends(&self, words: Words, keys: u32) -> Vec<Open> {
-        (self.spends(words, keys).into_keys())
+        self.ends_of(&self.spends(words, keys), words, keys)
+    }
+
+    /// [`Graph::ends`] among `spends`, fewest locks first.
+    fn ends_of(
+        &self,
+        spends: &HashMap<Open, Option<(Open, usize)>>,
+        words: Words,
+        keys: u32,
+    ) -> Vec<Open> {
+        let mut ends: Vec<Open> = (spends.keys().copied())
             .filter(|&o| o.count_ones() == keys || self.stuck(words, o))
-            .collect()
+            .collect();
+        ends.sort_unstable_by_key(|o| (o.count_ones(), *o));
+        ends
+    }
+
+    /// The locks the worst player holding `words` opens with `keys` keys,
+    /// in his order, to end with `node` out of Link's reach: `None` when
+    /// every end leaves it in reach.
+    pub fn worst(&self, words: Words, keys: u32, node: usize) -> Option<Vec<usize>> {
+        let spends = self.spends(words, keys);
+        let ends = self.ends_of(&spends, words, keys);
+        let open = (ends.into_iter()).find(|&o| !self.reach(words, o)[node])?;
+        Some(Self::order(&spends, open))
+    }
+
+    /// The nodes on each side of lock `l`'s door: the first way through it.
+    pub fn door(&self, l: usize) -> Option<(usize, usize)> {
+        let through = self.arcs.iter().find(|a| a.need.names(l))?;
+        Some((through.from, through.to))
     }
 
     /// What Link reaches holding `words` whichever of `ends` the worst
@@ -513,6 +541,16 @@ mod tests {
         let rules = g.rules(2);
         assert_eq!(pairs(&rules), [vec![(0, 0)], vec![(2, 0)], vec![(2, 0)]]);
         assert_eq!(rules[1].worst, Some(vec![1]));
+    }
+
+    #[test]
+    fn the_worst_order_for_a_room_ends_with_it_out_of_reach() {
+        let g = graph(3, 2, 0, [door(0, 1, 0), door(0, 2, 1)].concat());
+        // One key goes on either door, so each room is lost to the other's.
+        assert_eq!(g.worst(0, 1, 1), Some(vec![1]));
+        assert_eq!(g.worst(0, 1, 2), Some(vec![0]));
+        assert_eq!(g.worst(0, 2, 1), None);
+        assert_eq!(g.door(1), Some((0, 2)));
     }
 
     #[test]

@@ -472,7 +472,8 @@ fn pool(
     let deal = zootr_seed::shuffle::deal(checks, fixed, new_game)?;
     let gone = zootr_seed::fill::impossible(world, checks, &deal, &start);
     let deal = zootr_seed::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
-    let provable = zootr_seed::fill::provable(world, checks, &deal, &start).len();
+    let proved = zootr_seed::fill::provable(world, checks, &deal, &start);
+    let provable = proved.len();
     let mentioned = world.items();
     let important = deal
         .items
@@ -485,6 +486,13 @@ fn pool(
         "{} free checks, {provable} provable; the pool holds {important} items logic mentions and {filler} filler, so {spare} provable checks to spare",
         deal.free.len()
     );
+    let unproved = deal.free.iter().filter(|c| !proved.contains(&c.hash));
+    let mut unproved: Vec<String> =
+        (unproved.map(|c| zootr_logic::rules::Book::named(c.hash))).collect();
+    unproved.sort();
+    if !unproved.is_empty() {
+        println!("no way proved into: {}", unproved.join(", "));
+    }
     Ok(())
 }
 

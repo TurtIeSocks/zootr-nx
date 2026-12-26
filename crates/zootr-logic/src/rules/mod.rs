@@ -123,6 +123,11 @@ impl Book {
         Some(name).filter(|n| !n.is_empty())
     }
 
+    /// A check's name in the rule files, else its hash.
+    pub fn named(hash: u64) -> String {
+        Self::name(hash).map_or_else(|| hash.to_string(), String::from)
+    }
+
     /// The comment above a check's entry in its place's checks file of
     /// yours, line by line, `#` kept: where it is and how its rule was read.
     pub fn comment(hash: u64) -> Vec<&'static str> {

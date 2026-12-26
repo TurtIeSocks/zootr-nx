@@ -2,10 +2,13 @@ use std::collections::HashMap;
 
 use oot_api::Check;
 use zootr_game::known::map::BOTTOM_OF_THE_WELL;
+use zootr_game::progress::Run;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{DungeonKeys, NewGame, Setting, Settings, SilverRupees, favorites};
 use zootr_logic::logic::spend::Sim;
 use zootr_logic::{keys, rules};
+use zootr_seed::fill::fill;
+use zootr_seed::shuffle::{self, Fixed};
 
 use super::*;
 
@@ -113,4 +116,35 @@ fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
     let loose = world_of(&book);
     let why = stuck(&loose, 1).expect("the sim finds it stuck");
     assert!(why.contains("BotW B1 GS West Inner Room"), "{why}");
+    // Where logic and the sim part ways: the cell, shut by the hall's door.
+    let spent = "Bottom of the Well with 1 of its 2 keys, the door from 1 to 1k first: ";
+    assert!(why.contains(spent), "{why}");
+}
+
+/// The seeds [`a_vanilla_seed_the_fill_returns_passes_the_sim`] fills.
+const SEEDS: u64 = 10;
+
+/// In Vanilla each key lies in its own chest, and a shuffle can still
+/// hand Link a dungeon before the items that keep a bad spender out of
+/// trouble there. The fill throws such a try out, as in every key mode:
+/// the play of each seed it returns passes the sim.
+#[test]
+fn a_vanilla_seed_the_fill_returns_passes_the_sim() {
+    if no_names() {
+        return;
+    }
+    let settings = Settings::from([(Setting::Keys, DungeonKeys::Vanilla.into())]);
+    let settings = favorites::randomizer_and(settings);
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let ctx = Ctx::unrolled(&new_game);
+    let checks = dealt(&new_game);
+    let world = built(&ctx, &checks);
+    let sim = Sim::new(&world, Book::built_in().unwrap(), &ctx).unwrap();
+    let (fixed, run, start) = (Fixed::new(), Run::silent(), held::start(&new_game));
+    for seed in 1..=SEEDS {
+        let deal = shuffle::deal(&checks, &fixed, &new_game).unwrap();
+        let filled = fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run).unwrap();
+        let stuck = sim.stuck(&world, &start, &filled.at, &filled.play);
+        assert_eq!(stuck, None, "seed {seed}");
+    }
 }
