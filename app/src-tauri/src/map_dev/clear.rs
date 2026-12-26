@@ -1,4 +1,4 @@
-//! Clearing the map shown of its zones (draw the logic spec, part 5):
+//! Clearing the maps asked about of their zones (draw the logic spec, part 5):
 //! what it would take, and the clear.
 
 use serde::Serialize;
@@ -24,8 +24,10 @@ pub(crate) struct DevClears {
     reviewed: u32,
     /// The small-key doors inside one room, which open with its zones gone.
     locks: u32,
-    /// The zones that stay, each a place of its own.
-    kept: u32,
+    /// How many grottos stay, each a place of its own.
+    grottos: u32,
+    /// The other places that stay, by name: the rules use them.
+    regions: Vec<String>,
 }
 
 /// What clearing map `map` would take away.
@@ -41,19 +43,20 @@ pub(crate) async fn dev_clears(app: AppHandle, map: String) -> Res<DevClears> {
             links: c.links as u32,
             reviewed: c.reviewed as u32,
             locks: c.locks as u32,
-            kept: c.kept as u32,
+            grottos: c.kept.grottos as u32,
+            regions: c.kept.regions,
         })
     })
     .await
 }
 
-/// Clears map `map` in the checkout, kept to undo. Returns the version of
-/// the logic it makes.
+/// Clears `maps` in the checkout, all or none, kept to undo as one. Returns
+/// the version of the logic it makes.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_clear_map(app: AppHandle, map: String) -> Res<u32> {
+pub(crate) async fn dev_clear_maps(app: AppHandle, maps: Vec<String>) -> Res<u32> {
     blocking(move || {
-        let undo = cleared::clear(&Config::load()?.romfs()?, &checkout()?, &map)?;
+        let undo = cleared::clear(&Config::load()?.romfs()?, &checkout()?, &maps)?;
         app.state::<LastEdit>().keep(undo);
         Ok(app.state::<DevLogics>().refresh()?.version)
     })

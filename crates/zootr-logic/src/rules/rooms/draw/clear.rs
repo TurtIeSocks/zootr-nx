@@ -33,8 +33,45 @@ pub struct Clears {
     pub reviewed: usize,
     /// The small-key doors inside one room, which open with its zones gone.
     pub locks: usize,
-    /// The zones that stay, each a place of its own.
-    pub kept: usize,
+    pub kept: Kept,
+}
+
+/// The zones a clear leaves, each a place of its own ([`stays`]).
+#[derive(Debug, Default, PartialEq)]
+pub struct Kept {
+    /// How many grottos, one a hole.
+    pub grottos: usize,
+    /// The other places a rule file names, by the name yours gives the
+    /// zone, else by the region's.
+    pub regions: Vec<String>,
+}
+
+impl Kept {
+    /// The grottos and regions of `room`, a map's of the place in `folder`.
+    fn of(room: &Room, folder: Option<&str>) -> Self {
+        let f = &room.file;
+        let names = f.part_names();
+        let regions = (f.part.iter())
+            .filter(|p| !f.grotto.iter().any(|g| g.parts.contains(&p.key)))
+            .filter_map(|p| Some((names.get(&p.key), p.region.as_deref()?)))
+            .map(|(name, region)| name.map_or_else(|| words(region, folder), |n| (*n).to_owned()))
+            .collect();
+        Self {
+            grottos: f.grotto.len(),
+            regions,
+        }
+    }
+}
+
+/// A region's name in words, less its place's: `Upriver` for
+/// `zora-river-upriver`.
+fn words(region: &str, folder: Option<&str>) -> String {
+    let own = folder
+        .and_then(|f| region.strip_prefix(f)?.strip_prefix('-'))
+        .unwrap_or(region)
+        .replace('-', " ");
+    let mut chars = own.chars();
+    (chars.next()).map_or_else(String::new, |c| c.to_uppercase().chain(chars).collect())
 }
 
 /// A map's rooms, and where what stands in each of its parts goes.
@@ -151,19 +188,19 @@ fn locks(needs: &str) -> impl Iterator<Item = String> {
 /// What clearing the map `node` would take away.
 pub fn clears(book: &Book, node: &str) -> Result<Clears> {
     let map = Map::of(book, node)?;
+    let place = book.places.iter().find(|p| p.holds(node));
+    let folder = place.map(|p| p.folder.as_str());
     let mut out = Clears::default();
     let (mut had, mut has) = (BTreeSet::new(), BTreeSet::new());
     for r in &map.rooms {
         let n = r.file.room;
-        for p in &r.file.part {
-            match map.homes.contains_key(&(n, p.key)) {
-                true => {
-                    out.zones += 1;
-                    out.drawn += usize::from(!p.outline.is_empty());
-                }
-                false => out.kept += 1,
-            }
+        for p in (r.file.part.iter()).filter(|p| map.homes.contains_key(&(n, p.key))) {
+            out.zones += 1;
+            out.drawn += usize::from(!p.outline.is_empty());
         }
+        let kept = Kept::of(r, folder);
+        out.kept.grottos += kept.grottos;
+        out.kept.regions.extend(kept.regions);
         for l in r.file.link.iter().filter(|l| map.within(n, l)) {
             out.links += 1;
             out.reviewed += usize::from(!l.guess);
@@ -605,6 +642,30 @@ mod tests {
         let gone = clears(&book, &node).unwrap().locks;
         assert_eq!(had.len(), has.len() + gone);
         assert_eq!((has.len(), gone), (7, 1));
+    }
+
+    /// What stays is told by what keeps it: the river's grottos by their
+    /// holes, and the place its rules name by that name or yours.
+    #[test]
+    fn what_stays_is_named() {
+        needs_names!();
+        let (mut files, book) = load(Path::new(data::LOGIC_DIR)).unwrap();
+        let of = format!("/{}/map-child", Area::ZoraRiver);
+        let room = book.rooms.iter().find(|r| r.leaf.contains(&of)).unwrap();
+        let kept = clears(&book, &room.node).unwrap().kept;
+        assert_eq!((kept.grottos, kept.regions), (3, vec!["Upriver".into()]));
+        let upriver = room.file.part.iter().find(|p| p.region.is_some()).unwrap();
+        let name = format!(
+            "\n[[part-name]]\npart = \"{}\"\nname = \"Fake Bank\"\n",
+            upriver.key
+        );
+        let path = format!("{}/spots.toml", room.leaf);
+        match files.iter_mut().find(|(p, _)| *p == path) {
+            Some((_, text)) => text.push_str(&name),
+            None => files.push((path, format!("# Fake note.\n{name}"))),
+        }
+        let kept = clears(&read(&files), &room.node).unwrap().kept;
+        assert_eq!(kept.regions, ["Fake Bank"]);
     }
 
     /// A clear's undo puts every file back as it was, and is refused once

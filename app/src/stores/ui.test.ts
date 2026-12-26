@@ -265,6 +265,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapRoomSize: 1,
     mapHiddenKinds: [],
     mapDev: false,
+    mapClearBoth: false,
     measureTicks: ["level-jump", "hover", "boomerang", "hookshot", "longshot"],
     warpSpot: "auto",
   });
@@ -307,6 +308,7 @@ test("a pop out sends only the shared keys any window sets", async () => {
     mapRoomSize: 1,
     mapHiddenKinds: [],
     mapDev: false,
+    mapClearBoth: false,
     measureTicks: ["level-jump", "hover", "boomerang", "hookshot", "longshot"],
   });
   expect(own.state).not.toHaveProperty("warpSpot");

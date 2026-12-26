@@ -5,16 +5,18 @@ import { offerUndo } from "@/features/map-view/offer-undo";
 import { dropDrawn } from "@/features/map-view/outline-draft";
 import type { PanelState } from "@/features/map-view/panel-store";
 import { mapOf, roomOf } from "@/features/map-view/rooms-data";
-import { aged, shownArea } from "@/features/map-view/shown-area";
+import { ageOf, otherMap, shownArea } from "@/features/map-view/shown-area";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
-import type { Clearing } from "@/stores/moments-pages";
+import type { ClearedMap, Clearing } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
+import { useUi } from "@/stores/ui";
 
-/** Clearing the map shown of its zones (draw the logic spec, 5): every
- * floor of a dungeon, or an area at the age shown. */
+/** Clearing the map shown of its zones (map debug tools spec, 5): every
+ * floor of a dungeon, or an area at the age shown, and at the other too
+ * where that's ticked. */
 
 const put = (next: Clearing | undefined) =>
   useShell.setPath("pages.clearing", next);
@@ -22,44 +24,113 @@ const put = (next: Clearing | undefined) =>
 /** Closes the dialog. */
 export const keepZones = () => put(undefined);
 
-/** The map panel `s` shows, by name: a room plan's is its host's. */
-function labelOf(s: PanelState) {
-  const area = shownArea(s);
-  return area ? aged(s, area, area.label) : "";
-}
+const some = ({ zones, links }: DevClears) => zones + links > 0;
 
 /** Asks about clearing the map panel `s` shows, with what it takes away. */
 export async function askClear(s: PanelState) {
   const map = mapOf(s);
-  if (!map) return;
-  const label = labelOf(s);
-  const takes = await call(commands.devClears(map));
-  if (takes.zones + takes.links > 0) put({ map, label, takes });
-  else toast.info(`${label} has nothing to clear`);
+  const area = shownArea(s);
+  if (!map || !area) return;
+  const [takes, other] = await Promise.all([
+    call(commands.devClears(map)),
+    otherAge(s),
+  ]);
+  const shown = { map, age: ageOf(s, area), takes };
+  const clearing = { area: area.label, shown, other };
+  if (some(takes)) put(clearing);
+  else toast.info(`${labelOf(area.label, [shown])} has nothing to clear`);
 }
 
-/** What a clear takes: "36 zones, 4 of them drawn, and 19 links, 2
- * reviewed". */
-export function taken({ zones, drawn, links, reviewed }: DevClears) {
+/** The other age's map, where there's something to clear on it. One the
+ * logic has no rooms for yet has nothing. */
+async function otherAge(s: PanelState): Promise<ClearedMap | null> {
+  const area = shownArea(s);
+  const other = area && otherMap(s, area);
+  if (!other) return null;
+  const takes = await commands.devClears(other.map);
+  if (takes.status !== "ok" || !some(takes.data)) return null;
+  return { ...other, takes: takes.data };
+}
+
+/** The maps `clearing` clears, `both` ages' or the one shown. */
+export const mapsOf = ({ shown, other }: Clearing, both: boolean) =>
+  both && other ? [shown, other] : [shown];
+
+/** `area` with the age of the map cleared, or both. */
+export function labelOf(area: string, maps: ClearedMap[]) {
+  const [first, second] = maps;
+  if (second) return `${area} (both ages)`;
+  return first?.age ? `${area} (${first.age})` : area;
+}
+
+const sum = (maps: ClearedMap[], of: (takes: DevClears) => number) =>
+  maps.reduce((all, m) => all + of(m.takes), 0);
+
+/** What a clear takes: "36 zones, 4 of them drawn, and 19 links inside
+ * them, 2 reviewed". */
+export function taken(maps: ClearedMap[]) {
+  const zones = sum(maps, (t) => t.zones);
+  const drawn = sum(maps, (t) => t.drawn);
+  const reviewed = sum(maps, (t) => t.reviewed);
   const hers = drawn > 0 ? `, ${drawn} of them drawn,` : "";
   const read = reviewed > 0 ? `, ${reviewed} reviewed` : "";
-  return `${count(zones, "zone")}${hers} and ${count(links, "link")}${read}`;
+  const links = count(
+    sum(maps, (t) => t.links),
+    "link",
+  );
+  return `${count(zones, "zone")}${hers} and ${links} inside them${read}`;
 }
 
-/** Clears the map asked about, with a toast to undo it, which the next
+/** What a clear leaves, and why. */
+export interface Stay {
+  what: string;
+  why: string;
+}
+
+/** What stays, the grottos then each place by name. Of two ages, each says
+ * which it's on. */
+export function staying(maps: ClearedMap[]): Stay[] {
+  const grottos = maps.map(({ age, takes }) => ({
+    age,
+    all: takes.grottos > 0 ? [count(takes.grottos, "grotto")] : [],
+  }));
+  const regions = maps.map(({ age, takes }) => ({ age, all: takes.regions }));
+  return [
+    ...named(grottos).map((what) => ({ what, why: "a place of its own" })),
+    ...named(regions).map((what) => ({ what, why: "logic rules use it" })),
+  ];
+}
+
+/** Every name once, with the ages it's of when there are two. */
+function named(maps: { age: string | null; all: string[] }[]) {
+  const names = [...new Set(maps.flatMap((m) => m.all))];
+  if (maps.length < 2) return names;
+  return names.map((name) => {
+    const on = maps.filter((m) => m.all.includes(name));
+    const ages = on.length > 1 ? "both ages" : on[0]?.age;
+    return `${name} (${ages})`;
+  });
+}
+
+/** Clears what was asked about, with a toast to undo it, which the next
  * change to the logic takes away. */
 export async function clearMap(
   panel: StoreApi<PanelState>,
-  { map, label }: Clearing,
+  clearing: Clearing,
 ) {
-  const version = await call(commands.devClearMap(map));
+  const maps = mapsOf(clearing, useUi.getState().mapClearBoth);
+  const names = maps.map((m) => m.map);
+  const version = await call(commands.devClearMaps(names));
   put(undefined);
-  dropDrawn(map);
+  names.forEach(dropDrawn);
   const open = roomOf(useChecks.getState().picked ?? "");
-  if (open?.map === map && open.part !== "a") closeCard();
+  if (open && names.includes(open.map) && open.part !== "a") closeCard();
 
+  const label = labelOf(clearing.area, maps);
+  const stays = staying(maps).map((s) => `${s.what}, ${s.why}`);
+  const left = stays.length > 0 ? `. Stays: ${stays.join("; ")}` : "";
   offerUndo(panel, {
-    text: `Cleared ${label}`,
+    text: `Cleared ${label}${left}`,
     undone: `${label} is as it was`,
     version,
   });
