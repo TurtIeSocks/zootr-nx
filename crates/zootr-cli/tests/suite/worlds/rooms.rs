@@ -541,7 +541,7 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
         At::On(Setting::ShuffleSwim),
     ]);
     assert_eq!(got(&shuffled, &[]), [false, false]);
-    assert_eq!(got(&shuffled, &[&ROCS_FEATHER]), [true, false]);
+    assert_eq!(got(&shuffled, &[ROCS_FEATHER]), [true, false]);
     assert_eq!(got(&shuffled, &[item::HOVER_BOOT]), [true, true]);
 }
 
