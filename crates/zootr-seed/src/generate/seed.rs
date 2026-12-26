@@ -20,8 +20,9 @@ use crate::logic::{Got, World, held};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Have};
 use crate::seed_names::SeedNames;
-use crate::settings::{self, NewGame, Settings, Words};
+use crate::settings::{self, NewGame, Settings, SilverMode, SilverModes, Words};
 use crate::shuffle::{self, Fixed};
+use crate::silver;
 use crate::world::Era;
 use crate::{fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
 
@@ -153,6 +154,7 @@ fn shuffle(
         },
         entrances: entrances(&dealt.table, new_game, &names)?,
         key_rings: key_rings(new_game, &names),
+        silver_pouches: silver_pouches(new_game)?,
         stones,
         return_to: crate::return_start::spoiler(&new_game.entrances.spawns),
         spawns: new_game.entrances.spawns.clone(),
@@ -246,6 +248,14 @@ fn key_rings(new_game: &NewGame, names: &SeedNames) -> Vec<String> {
         .rings()
         .into_iter()
         .map(|dungeon| names.area(dungeon.name()))
+        .collect()
+}
+
+/// Each puzzle whose silver rupees come as a pouch, by the pouch's name.
+fn silver_pouches(new_game: &NewGame) -> Result<Vec<String>> {
+    silver::moved(&SilverModes::of(new_game))
+        .filter(|(.., mode)| *mode == SilverMode::Pouches)
+        .map(|(_, puzzle, _)| silver::full_name(puzzle, true))
         .collect()
 }
 
