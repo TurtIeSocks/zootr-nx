@@ -55,9 +55,38 @@ pub(super) fn twin(sign: &Sign) -> u64 {
     crate::known::hash(&format!("Rando_SignTwin_{}", sign.hash))
 }
 
+/// Hyrule Field's sign for Talon's return: the game stands it deep under
+/// the ground, where Link neither sees nor reads it.
+pub const SUNK: Check = Check::HFNorthSign4;
+
+/// How far [`SUNK`] goes up to stand on the ground, in m.
+const RISE: f32 = 3.0;
+
+/// Stand [`SUNK`] on the ground, with what the game sets on its spot: the
+/// actor that asks for its read, and its anchor.
+fn raise(root: &mut Byml) -> Result<()> {
+    let actors = checks::actors_mut(root)?;
+    let sunk = actors
+        .iter()
+        .find(|a| hash_of(a).is_some_and(|h| SUNK == h));
+    let Some(from) = sunk.and_then(|a| checks::vec3(a, checks::TRANSLATE)) else {
+        return Ok(());
+    };
+    let to = checks::triple([from[0], from[1] + RISE, from[2]]);
+    for actor in actors {
+        if checks::vec3(actor, checks::TRANSLATE) == Some(from) {
+            (actor.as_mut_map()?).insert(checks::TRANSLATE.into(), to.clone());
+        }
+    }
+    Ok(())
+}
+
 /// Point each of `signs` placed in `root`, a Banc file's doc, at its own
 /// row, with its twin beside it. Returns how many it changed.
 pub fn place(root: &mut Byml, signs: &HashMap<u64, &Sign>) -> Result<usize> {
+    if signs.contains_key(&SUNK.hash()) {
+        raise(root)?;
+    }
     let mut twins = Vec::new();
     let mut changed = 0;
     for actor in checks::actors_mut(root)? {
