@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { type Chip, commands, type DevRoom } from "@/bindings";
-import { Tip } from "@/components/tip";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OptionSelect } from "@/components/ui/option-select";
@@ -38,20 +37,17 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
     }));
   const [toRoom, toPart] = (to ?? "").split(":");
 
-  if (!room.drawn || !open)
+  if (!open)
     return (
       <li className="mt-1.5">
-        <Tip tip={room.drawn ? null : "Move this place first"} wrap>
-          <Button
-            size="sm"
-            variant="secondary"
-            className="h-6 px-2 text-xs"
-            disabled={!room.drawn}
-            onClick={() => setOpen(true)}
-          >
-            Add a link
-          </Button>
-        </Tip>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-6 px-2 text-xs"
+          onClick={() => setOpen(true)}
+        >
+          Add a link
+        </Button>
       </li>
     );
 

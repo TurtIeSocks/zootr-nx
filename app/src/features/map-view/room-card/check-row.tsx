@@ -1,5 +1,6 @@
 import { commands, type DevCheckRule, type DevRoom } from "@/bindings";
 import { CheckName } from "@/features/map-view/room-card/check-name";
+import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { RuleForm } from "@/features/map-view/room-card/rule-form";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
 import { ZoneSelect } from "@/features/map-view/room-card/zone-select";
@@ -30,7 +31,7 @@ export function CheckRow({ rule, room, zones }: CheckRowProps) {
     );
 
   return (
-    <li className="mt-1.5">
+    <LitRow lit={`check:${rule.hash}`} className="mt-1.5">
       <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
         <CheckName hash={rule.hash} />
         {rule.guess && (
@@ -64,6 +65,6 @@ export function CheckRow({ rule, room, zones }: CheckRowProps) {
         noted
         save={(needs, why) => set(needs, why, room.part)}
       />
-    </li>
+    </LitRow>
   );
 }

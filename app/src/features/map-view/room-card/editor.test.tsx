@@ -2,211 +2,34 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { StoreApi } from "zustand";
-import {
-  commands,
-  type DevRoom,
-  type DevRooms,
-  type LinkLine,
-  type RoomOutlines,
-} from "@/bindings";
-import { closeCard } from "@/features/map-view/dev-picks";
-import type { DevView } from "@/features/map-view/dev-view";
-import { state } from "@/features/map-view/fixture";
-import {
-  addCorner,
-  closeRing,
-  startOutline,
-} from "@/features/map-view/outline-draft";
-import {
-  createPanel,
-  type Panel,
-  PanelContext,
-} from "@/features/map-view/panel-store";
-import { RoomCard } from "@/features/map-view/room-card";
-import { partPick, roomKey } from "@/features/map-view/rooms-data";
-import { row } from "@/routes/checks/fixture";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { commands, type DevRooms } from "@/bindings";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
+import {
+  card,
+  HALL,
+  mock,
+  ok,
+  panel,
+  ROOMS,
+  shown,
+  unfolded,
+} from "@/test/room-card";
+
+beforeEach(unfolded);
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   useChecks.setState({ picked: null });
   useShell.setPath("pages.outline", undefined);
+  useShell.setPath("pages.cardFolds", undefined);
 });
-
-const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
-
-const MAP = "FakeKeep_Child";
-const HALL = "dungeons/fake-keep/room-02-fake-hall";
-const STAIR = "dungeons/fake-keep/room-03-fake-stair";
-
-const part = (
-  room: number,
-  key: string,
-  leaf: string,
-  patch: Partial<DevRoom> = {},
-): DevRoom => ({
-  room,
-  part: key,
-  leaf,
-  name: room === 2 ? "Fake Hall" : "Fake Stair",
-  part_name: null,
-  checks: [],
-  keys: [],
-  live: true,
-  place: "fake-keep",
-  drawn: true,
-  rules: [],
-  switches: [],
-  exits: [],
-  outline: [],
-  floor: null,
-  label: null,
-  ...patch,
-});
-
-const link = (
-  from: [number, string, string],
-  to: [number, string],
-  via: string,
-  needs: string,
-  guess = false,
-): LinkLine => ({
-  line: {
-    what: "link",
-    needs,
-    why: "",
-    evidence: [],
-    guess,
-    yours: true,
-    at: { path: `${from[2]}/links.drawn.toml`, line: 1 },
-  },
-  leaf: from[2],
-  from_room: from[0],
-  from: from[1],
-  to: to[0],
-  to_part: to[1],
-  via,
-  off: false,
-  asks: { chips: [], rest: needs },
-  names: [],
-});
-
-/** The hall, its ledge zone `b`, and the stair beyond: a pair of walks
- * between hall and stair, and a drop off the ledge. */
-const ROOMS: DevRooms = {
-  rooms: [
-    part(2, "a", HALL, {
-      checks: ["1"],
-      rules: [
-        {
-          hash: "1",
-          needs: "",
-          why: "",
-          guess: false,
-          kind: "sword",
-          names: [],
-        },
-      ],
-      switches: [
-        {
-          hash: 77,
-          name: "switch:fake-gate",
-          needs: "bombs",
-          why: "",
-          guess: true,
-          names: [],
-        },
-      ],
-      exits: [{ hash: 5, name: "To the fake field" }],
-    }),
-    part(2, "b", HALL, { part_name: "Fake Ledge" }),
-    part(3, "a", STAIR),
-  ],
-  links: [
-    link([2, "a", HALL], [3, "a"], "walk", "bombs", true),
-    link([3, "a", STAIR], [2, "a"], "walk", "bombs"),
-    link([2, "b", HALL], [2, "a"], "drop", "always"),
-  ],
-};
-
-const OUTLINES: RoomOutlines = {
-  shapes: [
-    {
-      room: 2,
-      part: "a",
-      floor: "1F",
-      rings: [],
-      label: [10, 2, 30],
-      drawn: false,
-    },
-  ],
-  doors: [],
-  switches: [],
-  landmarks: [],
-};
-
-/** A panel in dev mode, its logic at `version`: each test its own. */
-function panel(version: number, reload = vi.fn()): StoreApi<Panel> {
-  const dev: DevView = {
-    on: true,
-    undealt: new Set(),
-    pinned: new Set(),
-    logic: { disk: true, error: null, rules: {}, version },
-    reload,
-  };
-  return createPanel({
-    dev,
-    state: state(),
-    level: { area: "FakeKeep", age: 0, floor: "1F" },
-    all: [row("1", "Fake Keep", "Pot")],
-  });
-}
-
-const mock = (rooms = ROOMS) => {
-  vi.spyOn(commands, "devMapRooms").mockImplementation(() => ok(rooms));
-  vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
-  vi.spyOn(commands, "devRuleWords").mockImplementation(() =>
-    ok([
-      { word: "bombs", doc: "" },
-      { word: "bow", doc: "adult and item:bow" },
-      { word: "hookshot", doc: "" },
-    ]),
-  );
-  return vi
-    .spyOn(commands, "devRuleCheck")
-    .mockImplementation((_, text) =>
-      ok(text.includes("fake") ? "fake-word isn't a word" : null),
-    );
-};
-
-const shown = (store: StoreApi<Panel>, part: string) => (
-  <PanelContext value={store}>
-    <RoomCard pick={partPick({ map: MAP, room: 2, part })} onClose={() => {}} />
-  </PanelContext>
-);
-
-const card = (store: StoreApi<Panel>, part = "a") => render(shown(store, part));
-
-const outline = () => useShell.getState().pages?.outline;
-const picked = () => useChecks.getState().picked;
-
-/** Draws a square ring from the map's side and closes it. */
-const square = () =>
-  act(() => {
-    addCorner([0, 0]);
-    addCorner([4, 0]);
-    addCorner([4, 4]);
-    closeRing();
-  });
 
 const LINK = "the link to 3 Fake Stair by walk";
 
@@ -219,10 +42,8 @@ test("a moved room's card shows a pair once, ticked both ways, and counts what's
       .getByRole("checkbox", { name: `Both ways: ${LINK}` })
       .getAttribute("aria-checked"),
   ).toBe("true");
-  const into = screen.getByRole("heading", { name: "Links in" }).parentElement;
-  if (!into) throw new Error("no Links in");
-  expect(within(into).getByText("from 2b Fake Ledge")).toBeTruthy();
-  expect(within(into).queryByText(/from 3/)).toBeNull();
+  screen.getByText("from 2b Fake Ledge");
+  expect(screen.queryByText(/from 3/)).toBeNull();
 });
 
 test("a rule that doesn't read is marked, and saves once it does", async () => {
@@ -308,34 +129,6 @@ test("a check's box shows its kind's need, and a rule typed with its why replace
   );
 });
 
-test("a zone added by name stands at the room's label, and its card opens", async () => {
-  mock();
-  const add = vi
-    .spyOn(commands, "devAddZone")
-    .mockImplementation(() => ok("c"));
-  card(panel(5));
-  const name = await screen.findByRole("textbox", {
-    name: "Name of a new zone",
-  });
-  fireEvent.change(name, { target: { value: "Fake Shelf" } });
-  const form = name.closest("form");
-  if (!form) throw new Error("no form");
-  await waitFor(() =>
-    expect(
-      within(form)
-        .getByRole("button", { name: "Add" })
-        .hasAttribute("disabled"),
-    ).toBe(false),
-  );
-  fireEvent.click(within(form).getByRole("button", { name: "Add" }));
-  await waitFor(() =>
-    expect(useChecks.getState().picked).toBe(
-      roomKey({ map: MAP, room: 2, part: "c" }),
-    ),
-  );
-  expect(add).toHaveBeenCalledWith(HALL, "Fake Shelf", [10, 2, 30]);
-});
-
 test("a write the writer refuses says why in the card", async () => {
   mock();
   vi.spyOn(commands, "devDeleteZone").mockImplementation(() =>
@@ -353,141 +146,15 @@ test("a write the writer refuses says why in the card", async () => {
   );
 });
 
-test("in a place not moved, adding waits for the move", async () => {
+test("in a place not moved, drawing waits for the move", async () => {
   mock({
     ...ROOMS,
     rooms: ROOMS.rooms.map((r) => ({ ...r, drawn: false })),
   });
   card(panel(7));
-  const add = await screen.findByRole("button", { name: "Add a link" });
-  expect(add.hasAttribute("disabled")).toBe(true);
+  const draw = await screen.findByRole("button", { name: "Draw a zone" });
+  expect(draw.hasAttribute("disabled")).toBe(true);
   expect(screen.getByText("Move this place first")).toBeTruthy();
-});
-
-/** `checks` moved by an outline's save, and nothing else. */
-const moved = (checks: number) => ({ checks, switches: 0, exits: 0 });
-
-test("a new zone's outline is named at its save, which adds it and sorts its room", async () => {
-  mock();
-  const add = vi
-    .spyOn(commands, "devAddZone")
-    .mockImplementation(() => ok("c"));
-  const sort = vi
-    .spyOn(commands, "devOutlineZone")
-    .mockImplementation(() =>
-      ok({ joined: moved(1), left: moved(0), unplaced: [], version: 11 }),
-    );
-  card(panel(10));
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Outline a zone" }),
-  );
-  expect(outline()).toMatchObject({ zone: null, floor: "1F", rings: [] });
-  await screen.findByText(/Click the map for each corner/);
-  square();
-  const name = await screen.findByRole("textbox", {
-    name: "Name of the new zone",
-  });
-  fireEvent.change(name, { target: { value: "Fake Shelf" } });
-  const form = name.closest("form");
-  if (!form) throw new Error("no form");
-  await waitFor(() =>
-    expect(
-      within(form)
-        .getByRole("button", { name: "Save" })
-        .hasAttribute("disabled"),
-    ).toBe(false),
-  );
-  fireEvent.click(within(form).getByRole("button", { name: "Save" }));
-  await waitFor(() =>
-    expect(useChecks.getState().picked).toBe(
-      roomKey({ map: MAP, room: 2, part: "c" }),
-    ),
-  );
-  expect(add).toHaveBeenCalledWith(HALL, "Fake Shelf", [10, 2, 30]);
-  const ring = [
-    [0, 0],
-    [4, 0],
-    [4, 4],
-  ];
-  expect(sort).toHaveBeenCalledWith(MAP, HALL, "c", [ring], "1F");
-  expect(outline()).toMatchObject({ zone: "c", sorted: { joined: moved(1) } });
-});
-
-test("a zone's outline saves on it, says what moved, and goes with the card", async () => {
-  mock();
-  const sort = vi.spyOn(commands, "devOutlineZone").mockImplementation(() =>
-    ok({
-      joined: moved(2),
-      left: moved(1),
-      unplaced: ["Fake gate"],
-      version: 12,
-    }),
-  );
-  const view = card(panel(11));
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Outline Fake Ledge" }),
-  );
-  expect(outline()).toMatchObject({ zone: "b", closed: false });
-  // Its save is on the zone's own card, which opens.
-  expect(picked()).toMatch(/#2:b$/);
-  view.rerender(shown(panel(11), "b"));
-  square();
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Save the outline" }),
-  );
-  await screen.findByText(
-    "1 check went back to the room, 2 checks joined the zone.",
-  );
-  screen.getByText("No position, left where they were: Fake gate");
-  expect(sort).toHaveBeenCalledWith(
-    MAP,
-    HALL,
-    "b",
-    [
-      [
-        [0, 0],
-        [4, 0],
-        [4, 4],
-      ],
-    ],
-    "1F",
-  );
-  act(() =>
-    startOutline({ map: MAP, leaf: HALL, room: 2, zone: "b", floor: "1F" }),
-  );
-  act(closeCard);
-  view.unmount();
-  expect(outline()).toBeUndefined();
-});
-
-test("a zone's saved outline opens closed, its corners to drag", async () => {
-  mock({
-    ...ROOMS,
-    rooms: ROOMS.rooms.map((r) =>
-      r.part === "b"
-        ? {
-            ...r,
-            floor: "1F",
-            label: [2.5, 1.5] as [number, number],
-            outline: [
-              [
-                [1, 1],
-                [3, 1],
-                [3, 3],
-              ],
-            ] as DevRoom["outline"],
-          }
-        : r,
-    ),
-  });
-  card(panel(12), "b");
-  fireEvent.click(
-    await screen.findByRole("button", { name: "Edit the outline" }),
-  );
-  expect(outline()).toMatchObject({ zone: "b", closed: true });
-  expect(outline()?.rings[0]).toHaveLength(3);
-  fireEvent.click(screen.getByRole("button", { name: "To room 2 Fake Hall" }));
-  expect(picked()).toMatch(/#2:a$/);
 });
 
 /** The hall with its link to the stair needing `needs`. */
@@ -583,7 +250,7 @@ test("what's typed in a place not moved stays when its entry moves down the file
 /** The box of the name of the part a card shows. */
 const nameBox = () =>
   screen.findByRole<HTMLInputElement>("textbox", {
-    name: /^Name of this (room|zone)$/,
+    name: /^Name of this (room|piece)$/,
   });
 
 test("a part named in its file shows the name", async () => {

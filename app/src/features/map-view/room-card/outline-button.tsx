@@ -1,7 +1,8 @@
 import { Pentagon } from "lucide-react";
 import type { DevRoom } from "@/bindings";
-import { GhostButton, GhostIconButton } from "@/components/buttons/ghost";
+import { GhostIconButton } from "@/components/buttons/ghost";
 import { Tip } from "@/components/tip";
+import { Button } from "@/components/ui/button";
 import { startOutline } from "@/features/map-view/outline-draft";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import type { ZoneOption } from "@/features/map-view/room-card/zones-of";
@@ -50,9 +51,15 @@ export function OutlineButton({ map, room, zone, words }: OutlineButtonProps) {
           <Pentagon />
         </GhostIconButton>
       ) : (
-        <GhostButton disabled={off} onClick={start}>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-6 px-2 text-xs"
+          disabled={off}
+          onClick={start}
+        >
           <Pentagon /> {words}
-        </GhostButton>
+        </Button>
       )}
     </Tip>
   );

@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { commands, type DevRoom } from "@/bindings";
 import { openPick } from "@/features/map-view/dev-picks";
+import { CardFold } from "@/features/map-view/room-card/card-fold";
 import { CheckRow } from "@/features/map-view/room-card/check-row";
 import { GoTo } from "@/features/map-view/room-card/go-to";
-import { Section } from "@/features/map-view/room-card/section";
+import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { SelectAll } from "@/features/map-view/room-card/select-all";
 import { SwitchRule } from "@/features/map-view/room-card/switch-rule";
 import { ZoneSelect } from "@/features/map-view/room-card/zone-select";
@@ -14,19 +16,26 @@ interface EntriesProps {
   map: string;
   room: DevRoom;
   rooms: DevRoom[];
+  /** What the list of checks is called. */
+  checks: string;
+  /** The part's links, which stand before its exits. */
+  links: ReactNode;
 }
 
-/** A moved place's switches, exits and checks in a part, each to edit
- * and move between the room's zones. */
-export function Entries({ map, room, rooms }: EntriesProps) {
+/** A hand-owned place's checks, switches and exits in a part, each to edit
+ * and move between the room's zones, with the part's links among them. */
+export function Entries({ map, room, rooms, checks, links }: EntriesProps) {
   const zones = zonesOf(rooms, room);
 
   return (
     <>
-      <Section
-        name="Switches"
-        none={room.switches.length ? undefined : "None."}
-      >
+      <CardFold id="checks" name={checks} count={room.rules.length}>
+        {room.rules.map((r) => (
+          <CheckRow key={r.hash} rule={r} room={room} zones={zones} />
+        ))}
+        <SelectAll hashes={room.checks} />
+      </CardFold>
+      <CardFold id="switches" name="Switches" count={room.switches.length}>
         {room.switches.map((sw) => (
           <SwitchRule key={sw.hash} sw={sw} room={room} rooms={rooms}>
             <GoTo
@@ -36,10 +45,15 @@ export function Entries({ map, room, rooms }: EntriesProps) {
             </GoTo>
           </SwitchRule>
         ))}
-      </Section>
-      <Section name="Exits" none={room.exits.length ? undefined : "None."}>
+      </CardFold>
+      {links}
+      <CardFold id="exits" name="Exits" count={room.exits.length}>
         {room.exits.map((e) => (
-          <li key={e.hash} className="mt-1 flex items-center gap-1.5 text-xs">
+          <LitRow
+            key={e.hash}
+            lit={`exit:${e.hash}`}
+            className="mt-1 flex items-center gap-1.5 text-xs"
+          >
             {e.name}
             <span className="ml-auto">
               <ZoneSelect
@@ -51,15 +65,9 @@ export function Entries({ map, room, rooms }: EntriesProps) {
                 }
               />
             </span>
-          </li>
+          </LitRow>
         ))}
-      </Section>
-      <Section name="Checks" none={room.rules.length ? undefined : "None."}>
-        {room.rules.map((r) => (
-          <CheckRow key={r.hash} rule={r} room={room} zones={zones} />
-        ))}
-        {room.checks.length > 0 && <SelectAll hashes={room.checks} />}
-      </Section>
+      </CardFold>
     </>
   );
 }

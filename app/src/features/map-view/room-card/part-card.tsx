@@ -1,8 +1,13 @@
-import { commands, type DevRooms } from "@/bindings";
+import { commands, type DevRoom, type DevRooms } from "@/bindings";
+import { usePanel } from "@/features/map-view/panel-store";
 import { CardError } from "@/features/map-view/room-card/card-error";
 import { CardHead } from "@/features/map-view/room-card/card-head";
 import { Editor } from "@/features/map-view/room-card/editor";
-import { kindOf, titleOf } from "@/features/map-view/room-card/part-title";
+import {
+  kindOf,
+  numberOf,
+  titleOf,
+} from "@/features/map-view/room-card/part-title";
 import { SaveField } from "@/features/map-view/room-card/save-field";
 import { Today } from "@/features/map-view/room-card/today";
 import {
@@ -20,50 +25,44 @@ interface PartCardProps {
   onClose: () => void;
 }
 
-/** A room, an area or a zone: its name, then in a moved place the editor
- * (hand-owned places spec, C3), and in any other the ways in with their
- * needs to save over derive's, the ways out and its checks. A check's
- * logic is the way into its part and its own needs, so a need set here
- * reaches every check in it. */
+/** A room, an area or a zone: its name, then in a hand-owned place the
+ * editor (map debug tools spec, 4), and in any other the ways in with
+ * their needs to save over derive's, the ways out and its checks. A
+ * check's logic is the way into its part and its own needs, so a need set
+ * here reaches every check in it. Only its number where the map has no
+ * such part. */
 export function PartCard({ at, data, onClose }: PartCardProps) {
   const { rooms, links } = data;
   const room = rooms.find((r) => isPart(r, at));
-  const unreviewed = room
-    ? [
-        ...linksOutOf(links, at).map((l) => l.line),
-        ...room.rules,
-        ...room.switches,
-      ].filter((e) => e.guess).length
-    : 0;
+
+  if (!room) return <CardHead heading={numberOf(at)} onClose={onClose} />;
+
+  const kind = kindOf(room);
+  const unreviewed = [
+    ...linksOutOf(links, at).map((l) => l.line),
+    ...room.rules,
+    ...room.switches,
+  ].filter((e) => e.guess).length;
 
   return (
     <>
-      <CardHead
-        heading={titleOf(at, room?.part_name ?? room?.name)}
-        room={room}
-        unreviewed={unreviewed}
-        onClose={onClose}
-      />
+      <PartHead room={room} unreviewed={unreviewed} onClose={onClose} />
       <CardError />
-      {room && (
-        <>
-          <p className="text-[11px] text-ink-faint">
-            {room.leaf}
-            {!room.live && " · its derived files don't drive logic"}
-            {room.drawn && " · moved"}
-          </p>
-          <SaveField
-            key={roomKey(at)}
-            value={room.part_name ?? ""}
-            label={`Name of this ${kindOf(at)}`}
-            placeholder={`Name this ${kindOf(at)}`}
-            save={(name) =>
-              call(commands.devSetPartName(room.leaf, room.part, name))
-            }
-          />
-        </>
+      {!room.live && (
+        <p className="text-[11px] text-ink-faint">
+          Its derived files don't drive logic
+        </p>
       )}
-      {room?.drawn ? (
+      <SaveField
+        key={`name:${roomKey(at)}`}
+        value={room.part_name ?? ""}
+        label={`Name of this ${kind}`}
+        placeholder={`Name this ${kind}`}
+        save={(name) =>
+          call(commands.devSetPartName(room.leaf, room.part, name))
+        }
+      />
+      {room.drawn ? (
         <Editor
           key={roomKey(at)}
           map={at.map}
@@ -76,4 +75,19 @@ export function PartCard({ at, data, onClose }: PartCardProps) {
       )}
     </>
   );
+}
+
+/** Props for {@link PartHead}. */
+interface PartHeadProps {
+  room: DevRoom;
+  unreviewed: number;
+  onClose: () => void;
+}
+
+/** The card's head, titled as the map shown makes it, which it subscribes
+ * to. */
+function PartHead(props: PartHeadProps) {
+  const heading = usePanel((s) => titleOf(s, props.room));
+
+  return <CardHead heading={heading} {...props} />;
 }

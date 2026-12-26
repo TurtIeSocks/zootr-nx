@@ -14,11 +14,12 @@ use zootr_logic::rules::rooms::Room;
 
 use crate::derive::rooms::counter_locks;
 
-/// Where a switch of the logic stands.
+/// Where a switch or an exit of the logic stands.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct SwitchSpot {
-    /// Its flag's hash, as a rule names it.
+pub struct EntrySpot {
+    /// A switch's flag's hash, as a rule names it, or an exit's, as its
+    /// room's file does.
     pub hash: u32,
     pub at: [f32; 3],
     /// The floor it's drawn on, by its label. None off a dungeon.

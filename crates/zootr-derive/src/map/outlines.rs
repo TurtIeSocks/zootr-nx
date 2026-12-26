@@ -16,14 +16,15 @@ use super::landmarks::{Landmark, landmarks};
 use super::plan::nearest;
 use super::room_links::WIDEN;
 use super::rooms::{locked_doors, split};
-use super::switches::{SwitchSpot, places};
+use super::switches::{EntrySpot, places};
 use crate::nav::Level;
 use crate::nav::bounds::{labels, rooms_on};
 use crate::nav::graph::Graph;
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
+use zootr_game::world::placed_exits;
 use zootr_logic::rules::Book;
-use zootr_logic::rules::rooms::MAIN;
+use zootr_logic::rules::rooms::{MAIN, spot};
 use zootr_seed::map::pins::Floors;
 use zootr_seed::map::rooms::Lookup;
 
@@ -52,7 +53,10 @@ pub struct RoomShape {
 pub struct RoomOutlines {
     pub shapes: Vec<RoomShape>,
     pub doors: Vec<RoomDoor>,
-    pub switches: Vec<SwitchSpot>,
+    pub switches: Vec<EntrySpot>,
+    /// The way out of the map each exit leaves by: a wide one several times,
+    /// once a trigger.
+    pub exits: Vec<EntrySpot>,
     pub landmarks: Vec<Landmark>,
 }
 
@@ -139,14 +143,19 @@ pub fn outlines(
         }
         None => vec![],
     };
-    let mut switches: Vec<SwitchSpot> = (places(romfs, &opened, &rooms)?.into_iter())
-        .map(|(hash, at)| SwitchSpot {
-            hash,
-            at,
-            floor: floor(at[1]),
-        })
+    let stands = |(hash, at): (u32, [f32; 3])| EntrySpot {
+        hash,
+        at,
+        floor: floor(at[1]),
+    };
+    let mut switches: Vec<EntrySpot> = (places(romfs, &opened, &rooms)?.into_iter())
+        .map(stands)
         .collect();
     switches.sort_by_key(|s| s.hash);
+    let exits = (placed_exits(romfs)?.into_iter())
+        .filter(|(e, _)| e.from == *map)
+        .map(|(e, at)| stands((spot(&e.to, &e.to_start), at)))
+        .collect();
     let mut landmarks = landmarks(romfs, map, book)?;
     for l in &mut landmarks {
         l.floor = floor(l.at[1]);
@@ -155,6 +164,7 @@ pub fn outlines(
         shapes,
         doors,
         switches,
+        exits,
         landmarks,
     })
 }
@@ -371,6 +381,14 @@ mod tests {
         let outlined = |s: &RoomShape| !s.rings.is_empty() && s.floor.is_none();
         assert!(castle.shapes.iter().all(outlined));
         assert!(castle.doors.is_empty());
+        let named: Vec<u32> = (rooms_on(&book, HYRULE_CASTLE).iter())
+            .flat_map(|r| r.file.exit.iter().map(|e| e.hash))
+            .collect();
+        assert!(!named.is_empty());
+        for hash in named {
+            let stands = castle.exits.iter().any(|e| e.hash == hash);
+            assert!(stands, "exit {hash:#x} has no trigger");
+        }
         let floors = zootr_seed::map::pins::dungeon_floors(&romfs).unwrap();
         let temple = outlines(
             &romfs,

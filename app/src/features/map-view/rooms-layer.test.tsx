@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { StoreApi } from "zustand";
 import {
   commands,
@@ -36,11 +36,17 @@ import { SpreadScope } from "@/features/map-view/spread-scope";
 import { xz } from "@/lib/map/levels";
 import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
+
+beforeEach(() =>
+  useShell.setPath("pages.cardFolds", { checks: true, links: true }),
+);
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  useShell.setPath("pages.cardFolds", undefined);
   useUi.setState({
     mapDerived: false,
     mapDoors: false,
@@ -87,6 +93,7 @@ const ROOMS: DevRooms = {
       outline: [],
       floor: null,
       label: null,
+      stays: false,
     },
     {
       room: 0,
@@ -105,6 +112,7 @@ const ROOMS: DevRooms = {
       outline: [],
       floor: null,
       label: null,
+      stays: false,
     },
   ],
   links: [
@@ -183,6 +191,7 @@ const OUTLINES: RoomOutlines = {
   ],
   doors: [],
   switches: [],
+  exits: [],
   landmarks: [
     {
       id: "11",
@@ -638,7 +647,7 @@ test("a shift click selects a pin in dev mode, and a click picks it", () => {
   expect(onPick).toHaveBeenCalled();
 });
 
-test("a zone's card names the zone", async () => {
+test("a part's card names the part", async () => {
   mock();
   const name = vi
     .spyOn(commands, "devSetPartName")
@@ -652,11 +661,14 @@ test("a zone's card names the zone", async () => {
       />
     </PanelContext>,
   );
-  expect(await screen.findByText("Zone 0t · Fake Ledge")).toBeTruthy();
-  fireEvent.change(screen.getByRole("textbox", { name: "Name of this zone" }), {
-    target: { value: "Fake Shelf" },
-  });
-  save(screen.getByRole("textbox", { name: "Name of this zone" }));
+  expect(await screen.findByText("Fake Ledge (child)")).toBeTruthy();
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Name of this piece" }),
+    {
+      target: { value: "Fake Shelf" },
+    },
+  );
+  save(screen.getByRole("textbox", { name: "Name of this piece" }));
   await waitFor(() => expect(reload).toHaveBeenCalled());
   expect(name).toHaveBeenCalledWith(LEAF, "t", "Fake Shelf");
 });

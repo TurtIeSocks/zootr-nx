@@ -1,4 +1,5 @@
 import { usePanel } from "@/features/map-view/panel-store";
+import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { SelectAll } from "@/features/map-view/room-card/select-all";
 import { nameOf } from "@/lib/checks/rows";
 import { useChecks } from "@/stores/checks";
@@ -10,13 +11,14 @@ export function RoomChecks({ hashes }: { hashes: string[] }) {
 
   const rows = all.filter((r) => hashes.includes(r.spot.hash));
 
-  if (hashes.length === 0)
-    return <li className="mt-1 text-ink-faint text-xs">No checks.</li>;
-
   return (
     <>
       {rows.map((r) => (
-        <li key={r.spot.hash} className="mt-0.5 text-xs">
+        <LitRow
+          key={r.spot.hash}
+          lit={`check:${r.spot.hash}`}
+          className="mt-0.5 text-xs"
+        >
           <button
             type="button"
             className="text-left hover:underline"
@@ -24,7 +26,7 @@ export function RoomChecks({ hashes }: { hashes: string[] }) {
           >
             {nameOf(r)}
           </button>
-        </li>
+        </LitRow>
       ))}
       {rows.length < hashes.length && (
         <li className="mt-0.5 text-ink-faint text-xs">

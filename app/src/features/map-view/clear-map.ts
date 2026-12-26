@@ -5,9 +5,9 @@ import { offerUndo } from "@/features/map-view/offer-undo";
 import { dropDrawn } from "@/features/map-view/outline-draft";
 import type { PanelState } from "@/features/map-view/panel-store";
 import { mapOf, roomOf } from "@/features/map-view/rooms-data";
+import { aged, shownArea } from "@/features/map-view/shown-area";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
-import { areaOf, isDungeon } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import type { Clearing } from "@/stores/moments-pages";
@@ -23,12 +23,9 @@ const put = (next: Clearing | undefined) =>
 export const keepZones = () => put(undefined);
 
 /** The map panel `s` shows, by name: a room plan's is its host's. */
-function labelOf({ state, level }: PanelState) {
-  const shown = areaOf(state, level);
-  const area = state.areas.find((a) => a.name === shown?.host) ?? shown;
-  if (!area) return "";
-  if (isDungeon(area)) return area.label;
-  return `${area.label} (${level.age === 0 ? "child" : "adult"})`;
+function labelOf(s: PanelState) {
+  const area = shownArea(s);
+  return area ? aged(s, area, area.label) : "";
 }
 
 /** Asks about clearing the map panel `s` shows, with what it takes away. */
