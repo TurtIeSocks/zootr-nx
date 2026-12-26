@@ -66,6 +66,10 @@ KFSariaChild = 16097077748091123349
 KFSariaWithOcarina = 9997977858748168231
 KFSariaAfterGohma = 7299789031121947235
 KFMidoAndSariaBox = 13618365260078545106
+KFFadoChild = 11342173145800141467
+# Once his race is on, at either age's map.
+KFRunningManChildMap = 8186894254239179013
+KFRunningManAdultMap = 6634572625477385026
 
 # Lost Woods
 LWBridgeToFieldChildDoor = 6926381327103603486
@@ -79,9 +83,21 @@ LWDekuScrubNearDekuTheaterRightChild = 11385057993574159532
 LWSariaOnBridgeBox = 3999375045224027646
 LWSariaOnBridge = 1660754835063030086
 LWMidoAdult = 3238167124153724978
+# They wait at one stump, for one trade each.
+LWGrogAdult = 11959891550395380870
+LWFadoAdult = 4375222428486358625
+# The Skull Kid who takes Saria's Song, and the two of the memory game.
+LWSkullKidOnStump = 16007098343293895148
+LWSkullKidOnStumpSongSpot = 15642209195443265682
+LWMemoryGameSkullKid1 = 13944949556307164076
+LWMemoryGameSkullKid2 = 4412275389339230202
+LWMemoryGameSongSpot = 15112038347036838307
+LWMemoryGameTalkSpot = 10352721713563393112
 
 # Sacred Forest Meadow
 SFMPierreMarker = 10439607860043865459
+SFMPierreSpot1 = 10963269962130196625
+SFMPierreSpot2 = 17852712031214229756
 SFMHookshotTarget = 13524664132418240791
 SFMSheikInForestBox = 10600549038560538766
 SFMSaria = 17308300580803265256
@@ -99,6 +115,7 @@ HFNorthAdultLateSign2 = 16552914287092300474
 HFZeldasEscapeBox = 7081083777168801859
 HFDrawbridgeDown = 10233645194156655880
 HFDrawbridgeUp = 13633262183050288401
+HFRunningMan = 11288815573724425940
 
 # Lon Lon Ranch
 LLRCuccoGameMilk = 11457557478267217151
@@ -110,12 +127,27 @@ LLRTalonChild = 13992935491369868918
 LLRTalonAdult = 569796330198795378
 LLRMalonChild = 16230097737274633186
 LLRMalonAdult = 14412290844336489598
+LLRIngoChild = 3708256533164814381
+# By the track once Talon is back, and in the pen before Epona is won.
+LLRIngoLate = 5686909296024784791
+LLRIngoInCharge = 3161431108996110804
 
 # Lake Hylia
 LHLabChildDoor = 7661594740425128573
 LHLabAdultDoor = 15284459180299991776
 LHFishingHoleChildDoor = 10454826140585612685
 LHFishingHoleAdultDoor = 15341868844277447527
+LHLabScientistChild = 12047889013970795649
+LHLabScientistAdult = 4654696001836528482
+# Where he offers his dive.
+LHLabDiveChildBox = 559154630792087239
+LHLabDiveAdultBox = 8535654249361687283
+LHPierre = 8913377100760149895
+LHBonooruChild = 1125074059967473719
+LHBonooruAdult = 15273450397922498627
+LHPierreSpot1 = 14768284317727603251
+LHPierreSpot2 = 10785186409993416763
+LHPierreSpot3 = 2824648252430732885
 LHWaterTempleMouthWall = 2935529029587700987
 # The adult's lake as Morpha leaves it: the water, and the running waterfall.
 LHFullWaterPlane1 = 2888466904342939283
@@ -158,6 +190,11 @@ MarketSheikAtTemple = 2669233513522124871
 # They're here once Talon has been woken.
 MarketTalon = 7847178615543779582
 MarketMalon = 11567418638807630005
+MarketMaskSalesman = 7999639835085697318
+MarketPoeCollector = 8611096237640158008
+MarketDogLady = 10930310377621137817
+# It has her at home once Link is in her house.
+MarketDogLadyAtHome = 3016128347148691242
 
 # Hyrule Castle
 HCStormsGrottoWallCrack = 8898900343028268561
@@ -226,6 +263,50 @@ KakWindmillAdultSongSpot = 14052687419297808140
 KakWindmillBurnedSongSpot = 2263965204950105743
 KakTalonAdult = 8714447009950579266
 KakTalonBurned = 7526529884310289863
+KakGrogChild = 10285907662997488546
+KakCarpenterBossChild = 9798267004216485809
+KakManOnRoofChild = 7501967565062429996
+KakManOnRoofAdult = 12776988828576055281
+KakManOnRoofBurned = 2389527966922047158
+KakDogLadyAdult = 3705814055889817679
+KakDogLadyBurned = 14406401993661699530
+# The Skulltula family, cursed and cured.
+KakSkullDadChild = 12433588318709799575
+KakSkullDadAdult = 6162465701304039116
+KakSkullDadBurned = 550753492218192974
+KakCuredDadChild = 238536978296055164
+KakCuredDadAdult = 17596625995044362294
+KakCuredDadBurned = 11676488792761774611
+KakSkullChild1Child = 5566628326213091592
+KakSkullChild1Adult = 11292271109393912531
+KakSkullChild1Burned = 11715985625047328884
+KakCuredChild1Child = 17090173973205712147
+KakCuredChild1Adult = 17791171882137328564
+KakCuredChild1Burned = 15566215816650811089
+KakSkullChild2Child = 4126487287449051612
+KakSkullChild2Adult = 5643780286055692074
+KakSkullChild2Burned = 8974956090625444648
+KakCuredChild2Child = 18201692917043413694
+KakCuredChild2Adult = 16533300639227204212
+KakCuredChild2Burned = 4018783384041470102
+KakSkullChild3Child = 3479851364079552878
+KakSkullChild3Adult = 4194128002532339620
+KakSkullChild3Burned = 17078803825894560678
+KakCuredChild3Child = 1542463813926015552
+KakCuredChild3Adult = 3200458888736128409
+KakCuredChild3Burned = 6778724659112308156
+KakSkullChild4Child = 15198561197468794625
+KakSkullChild4Adult = 12220145080949431879
+KakSkullChild4Burned = 11216062659036296388
+KakCuredChild4Child = 4345480707964714227
+KakCuredChild4Adult = 951588301287005117
+KakCuredChild4Burned = 8868801253233866386
+KakSkullChild5Child = 15905820807860917761
+KakSkullChild5Adult = 10924427236592608843
+KakSkullChild5Burned = 16281792019514635212
+KakCuredChild5Child = 11678797531678570575
+KakCuredChild5Adult = 10700541414555850009
+KakCuredChild5Burned = 5034948644154138887
 
 # Graveyard
 GraveyardDampesHutChildDoor = 11317197928420415449
@@ -242,6 +323,11 @@ DMTAboveSignpostsLateRock2 = 6087670250388905572
 DMTAboveSignpostsLateRock3 = 11074416093858939225
 DMTGreatFairyChildMark = 1296690888128037896
 DMTGreatFairyAdultMark = 15242597595648756116
+DMTBiggoronHimself = 14299450766367161284
+# Where he's called from below, and the boxes that have him drop rocks.
+DMTBiggoronTalkSpot = 6356995824333891911
+DMTBiggoronRocksBox1 = 2270185540763635417
+DMTBiggoronRocksBox2 = 6241425960557913933
 
 # Death Mountain Crater
 DMCGoronCityChildDoor = 8089621903705908612
@@ -250,15 +336,24 @@ DMCUpperGrottoBoulder = 5524931827254348969
 DMCNearGCGrottoBoulder = 11477097298279134715
 DMCGreatFairyChildMark = 10770210177522013561
 DMCGreatFairyAdultMark = 10790201113834074371
+# Where the Scarecrow's Song calls Pierre, here and in other areas.
+DMCPierreSpot1 = 1366471025640248883
+DMCPierreSpot2 = 13590302152587147367
 DMCSheikInCraterBox = 13416397632384752550
 
 # Goron City
 GCMiddleFloorAdultBoulder = 8668774813841012997
 GCDarunia = 16898224563281343739
 GCDaruniaBox = 17408815024645916134
+GCRollingGoronChild = 8605079872767834211
+GCLinkTheGoron = 9398851766599695705
+# It starts the scene of him by the cracked wall.
+GCLinkTheGoronWallScene = 14859924991734224942
 
 # Zora's River
 ZRFairyGrottoBoulder = 16547116969322393756
+ZRFrogs = 15999323896026353246
+ZRFrogsSongSpot = 2721449721607015658
 
 # Zora's Domain, its adult map frozen or thawed: the king is in both.
 ZDChildKingZora = 632227457298146066
@@ -283,6 +378,7 @@ ZFJabuMouthWall = 12260267020908237353
 ZFJabuMouthLookTarget = 7976482752136033709
 ZFOctorokByJabusHead = 3305620433631243129
 ZFOctorokInJabusBody = 10454006740117513252
+ZFPierreSpot = 16974950466916310524
 # The adult's ruined arch, where Jabu's body would be.
 ZFArchPillar1 = 3842539641451415813
 ZFArchPillar2 = 6157457917480935380
@@ -310,6 +406,10 @@ ZFGreatFairyAdultMark = 13375999140519783515
 # Gerudo Valley
 GVOctorokGrottoChildSilverRock = 8414723300021904225
 GVOctorokGrottoAdultSilverRock = 15973093482153030029
+GVCarpenterBossAdult = 9406251474675307193
+GVRunningMan = 13618823620373581165
+# Where he stops Link in front of the fortress.
+GVCarpenterBossStopsLinkBox = 12473022511612516171
 
 # Gerudo Fortress, its cells numbered as their thieves' keys are.
 GFCell1Carpenter = 9866222048459639395
@@ -324,6 +424,12 @@ GFCell3Shutter = 13654920463841843247
 GFCell4Carpenter = 5615021988618946450
 GFCell4Thief = 13730570727502202323
 GFCell4Shutter = 13796324535605592497
+GFPierreSpot = 10987141142014702681
+
+# Gerudo Training Ground
+GerudoTrainingGroundPierreSpot1 = 5740362596982722793
+GerudoTrainingGroundPierreSpot2 = 2303463884778708414
+GerudoTrainingGroundPierreSpot3 = 17976387618478404101
 
 # Desert Colossus
 ColossusGrottoChildSilverRock = 12476546951712559797
@@ -349,6 +455,8 @@ DodongosCavernUpperLizalfosExit = 2644993904249439673
 DodongosCavernTorchRoomShutter1 = 15713307316211495812
 DodongosCavernTorchRoomShutter2 = 18414161731649864422
 DodongosCavernBladeRoomWallCrack = 4510904998256755578
+DodongosCavernPierreSpot1 = 10422187470203565558
+DodongosCavernPierreSpot2 = 13490981153750160731
 
 # Jabu-Jabu's Belly
 JabuBoomerangRoomStinger1 = 14165743011612163902
@@ -363,6 +471,7 @@ ForestTempleWellLadder = 6306446343189810327
 ForestTempleRedPoeEyeSwitch = 7569020732507755909
 ForestTempleBasementEyeSwitch = 18179844149316132602
 ForestTempleUpperStalfosRefillPot = 18069611988256927347
+ForestTemplePierreSpot = 1558830693953906297
 
 # Fire Temple
 FireTempleLoopDoor = 4189300454150217955
@@ -372,15 +481,21 @@ FireTempleLavaRoomLowerTimeBlock = 4334693472860839622
 FireTempleLavaRoomTimeSign = 17299931325276432152
 FireTempleFlameMazeTimeBlock = 12099350609518356317
 FireTempleDarunia = 2838974432233118845
+FireTemplePierreSpot1 = 18309955867469323783
+FireTemplePierreSpot2 = 17081906200959325101
 
 # Water Temple
 WaterTempleLowerChainLock = 2038425833565516354
 WaterTempleUpperChainLock = 2619204632418175456
 WaterTempleRuto = 4740222418023755064
 WaterTempleRutoBox = 15166523380776475897
+WaterTemplePierreSpot = 4485035964373563144
 
 # Shadow Temple
 ShadowTempleHugePitLift = 13764789644293427132
+ShadowTemplePierreSpot1 = 836634018368184472
+ShadowTemplePierreSpot2 = 6699859070997340360
+ShadowTemplePierreSpot3 = 7021801905510420924
 
 # Bottom of the Well
 BotWBasementSilverRupeeCounter = 16625183292448018016
@@ -390,6 +505,9 @@ SpiritTempleCompassRoomMark = 4316994908457831678
 SpiritTempleBossKeyRoomMark = 2527441482317379920
 SpiritTempleNabooru = 8509581680103155831
 SpiritTempleNabooruBox = 11838464434529423847
+SpiritTemplePierreSpot1 = 11120217987475931611
+SpiritTemplePierreSpot2 = 4336735045254120438
+SpiritTemplePierreSpot3 = 15412213752181343448
 
 # Ganon's Castle
 OGCGreatFairyMark = 7991928718338188220

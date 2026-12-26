@@ -33,6 +33,8 @@ picks! {
         Off = "off": "Off";
         /// The people the story meets
         Story = "story": "Story";
+        /// And those with a quest or a trade of their own
+        Quests = "quests": "Quests";
     }
 }
 

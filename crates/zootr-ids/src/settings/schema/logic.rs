@@ -118,7 +118,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 Setting::NpcSouls,
                 place::WIN_CONDITION,
                 "Shuffle NPC Souls",
-                "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man",
+                "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man. Quests adds the Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru",
                 NpcSouls::label,
             ),
             NpcSouls::Off,

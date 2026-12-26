@@ -69,7 +69,8 @@ pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
     let mut went = false;
     for placed in actors_mut(root)? {
         let shop = str_field(placed, GYAML).is_some_and(|name| {
-            name == actor::NPC_HYLIA_023_SHOP_CHILD.get() || name.starts_with(MASK_SHELF)
+            // The salesman, or his statue while his soul is missing.
+            name.starts_with(actor::NPC_HYLIA_023_SHOP_CHILD.get()) || name.starts_with(MASK_SHELF)
         });
         if shop {
             take_out(placed)?;

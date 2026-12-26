@@ -1,5 +1,7 @@
 //! Each soul's look: its person's face, small ([`crate::small`]).
 
+use std::f32::consts::FRAC_PI_2;
+
 use anyhow::Result;
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -27,6 +29,10 @@ const LOOSE: [(&ActorName, &[&Name]); 4] = [
     ),
 ];
 
+/// A frog's model rests upright, its nose to the sky: a quarter turn puts
+/// its eyes on top.
+const TURNED: [(&ActorName, [f32; 4]); 1] = [(actor::ANIMAL_FROG_BLUE, [FRAC_PI_2, 0.0, 0.0, 0.0])];
+
 /// What `npc` shows where they stand.
 fn shown(romfs: &Romfs, npc: &Npc) -> Result<Shown> {
     Shown::of(&ActorPack::load(romfs, npc.shown)?)
@@ -42,7 +48,9 @@ pub(super) fn face(romfs: &Romfs, npc: &Npc) -> Result<Small> {
     let shown = shown(romfs, npc)?;
     let loose = LOOSE.iter().find(|(who, _)| *who == npc.shown);
     let name = shown.project.clone();
-    small(romfs, &shown, name, Some(loose.map_or(&[], |l| l.1)))
+    let turned = TURNED.iter().find(|(who, _)| *who == npc.shown);
+    let loose: &[&Name] = loose.map_or(&[], |l| l.1);
+    small(romfs, &shown, name, Some(loose), turned.map(|t| t.1))
 }
 
 #[cfg(test)]

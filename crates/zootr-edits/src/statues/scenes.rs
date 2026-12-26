@@ -60,6 +60,15 @@ const fn fairy(placement: Placement) -> Start {
     }
 }
 
+/// Where the Scarecrow's Song calls Pierre, until he's there.
+const fn pierre(placement: Placement, there: &'static FlagName) -> Start {
+    Start {
+        placement,
+        souls: &[name::SOUL_PIERRE],
+        own: Own::OrMissing(there),
+    }
+}
+
 /// A drawbridge, shut for Zelda's escape: it stays down until she can.
 const fn bridge(placement: Placement) -> Start {
     Start {
@@ -69,7 +78,7 @@ const fn bridge(placement: Placement) -> Start {
     }
 }
 
-const STARTS: [Start; 42] = [
+const STARTS: [Start; 78] = [
     at(
         Placement::KFMidoAndSariaBox,
         &[name::SOUL_MIDO, name::SOUL_SARIA],
@@ -124,6 +133,117 @@ const STARTS: [Start; 42] = [
     fairy(Placement::ZFGreatFairyAdultMark),
     fairy(Placement::ColossusGreatFairyChildMark),
     fairy(Placement::ColossusGreatFairyAdultMark),
+    at(
+        Placement::GVCarpenterBossStopsLinkBox,
+        &[name::SOUL_CARPENTER_BOSS],
+    ),
+    at(Placement::DMTBiggoronTalkSpot, &[name::SOUL_BIGGORON]),
+    at(Placement::DMTBiggoronRocksBox1, &[name::SOUL_BIGGORON]),
+    at(Placement::DMTBiggoronRocksBox2, &[name::SOUL_BIGGORON]),
+    at(Placement::LHLabDiveChildBox, &[name::SOUL_LAKE_SCIENTIST]),
+    at(Placement::LHLabDiveAdultBox, &[name::SOUL_LAKE_SCIENTIST]),
+    at(
+        Placement::LWSkullKidOnStumpSongSpot,
+        &[name::SOUL_SKULL_KIDS],
+    ),
+    at(Placement::LWMemoryGameSongSpot, &[name::SOUL_SKULL_KIDS]),
+    at(Placement::LWMemoryGameTalkSpot, &[name::SOUL_SKULL_KIDS]),
+    at(Placement::ZRFrogsSongSpot, &[name::SOUL_FROGS]),
+    at(Placement::MarketDogLadyAtHome, &[name::SOUL_DOG_LADY]),
+    at(
+        Placement::GCLinkTheGoronWallScene,
+        &[name::SOUL_LINK_THE_GORON],
+    ),
+    pierre(
+        Placement::DMCPierreSpot1,
+        flag::APPEAR_SCARECROW_DEATH_MOUNTAIN_CRATER_01,
+    ),
+    pierre(
+        Placement::DMCPierreSpot2,
+        flag::APPEAR_SCARECROW_DEATH_MOUNTAIN_CRATER_02,
+    ),
+    pierre(
+        Placement::DodongosCavernPierreSpot1,
+        flag::APPEAR_SCARECROW_DODONGO_CAVERN_01,
+    ),
+    pierre(
+        Placement::DodongosCavernPierreSpot2,
+        flag::APPEAR_SCARECROW_DODONGO_CAVERN_01,
+    ),
+    pierre(
+        Placement::FireTemplePierreSpot1,
+        flag::APPEAR_SCARECROW_FIRE_TEMPLE_01,
+    ),
+    pierre(
+        Placement::FireTemplePierreSpot2,
+        flag::APPEAR_SCARECROW_FIRE_TEMPLE_01,
+    ),
+    pierre(
+        Placement::ForestTemplePierreSpot,
+        flag::APPEAR_SCARECROW_FOREST_TEMPLE_01,
+    ),
+    pierre(
+        Placement::GFPierreSpot,
+        flag::APPEAR_SCARECROW_GERUDO_FORTRESS_01,
+    ),
+    pierre(
+        Placement::GerudoTrainingGroundPierreSpot1,
+        flag::APPEAR_SCARECROW_GERUDO_TRAINING_GROUND_01,
+    ),
+    pierre(
+        Placement::GerudoTrainingGroundPierreSpot2,
+        flag::APPEAR_SCARECROW_GERUDO_TRAINING_GROUND_01,
+    ),
+    pierre(
+        Placement::GerudoTrainingGroundPierreSpot3,
+        flag::APPEAR_SCARECROW_GERUDO_TRAINING_GROUND_01,
+    ),
+    pierre(
+        Placement::LHPierreSpot1,
+        flag::APPEAR_SCARECROW_LAKE_HYLIA_01,
+    ),
+    pierre(
+        Placement::LHPierreSpot2,
+        flag::APPEAR_SCARECROW_LAKE_HYLIA_02,
+    ),
+    pierre(
+        Placement::LHPierreSpot3,
+        flag::APPEAR_SCARECROW_LAKE_HYLIA_03,
+    ),
+    pierre(
+        Placement::SFMPierreSpot1,
+        flag::APPEAR_SCARECROW_SACRED_FOREST_MEADOW_01,
+    ),
+    pierre(
+        Placement::SFMPierreSpot2,
+        flag::APPEAR_SCARECROW_SACRED_FOREST_MEADOW_01,
+    ),
+    pierre(
+        Placement::ShadowTemplePierreSpot1,
+        flag::APPEAR_SCARECROW_SHADOW_TEMPLE_01,
+    ),
+    pierre(
+        Placement::SpiritTemplePierreSpot1,
+        flag::APPEAR_SCARECROW_SPIRIT_TEMPLE_01,
+    ),
+    pierre(
+        Placement::SpiritTemplePierreSpot2,
+        flag::APPEAR_SCARECROW_SPIRIT_TEMPLE_01,
+    ),
+    pierre(
+        Placement::SpiritTemplePierreSpot3,
+        flag::APPEAR_SCARECROW_SPIRIT_TEMPLE_01,
+    ),
+    pierre(
+        Placement::WaterTemplePierreSpot,
+        flag::APPEAR_SCARECROW_WATER_TEMPLE_01,
+    ),
+    pierre(
+        Placement::ZFPierreSpot,
+        flag::APPEAR_SCARECROW_ZORA_FOUNTAIN_01,
+    ),
+    at(Placement::ShadowTemplePierreSpot2, &[name::SOUL_PIERRE]),
+    at(Placement::ShadowTemplePierreSpot3, &[name::SOUL_PIERRE]),
 ];
 
 /// Each scene's start that waits in `new_game`, and the souls it waits for.
@@ -205,6 +325,22 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
             Ok(())
         })?;
     }
+    // Malon's race puts Ingo back in his place.
+    if waits(new_game, name::SOUL_INGO) {
+        rewrites.edit(flow::MINI_GAME_HORSE_RACE, |f| {
+            alone(f, actor::NPC_HYLIA_INGO_001_ADULT, name::SOUL_INGO)
+        })?;
+    }
+    // A song beside Pierre has Bonooru listen in.
+    if waits(new_game, name::SOUL_BONOORU) {
+        rewrites.edit(actor::NPC_PIERRE.flow(), |f| {
+            alone(f, actor::NPC_BONOORU, name::SOUL_BONOORU)
+        })?;
+    }
+    // Her talk is quiet without her soul, but not what she's shown.
+    if waits(new_game, name::SOUL_ANJU) {
+        rewrites.edit(actor::NPC_HYLIA_049_ADULT.flow(), shown_to_anju)?;
+    }
     Ok(())
 }
 
@@ -225,18 +361,64 @@ fn light_arrows(f: &mut Flowchart) -> Result<()> {
     let at = at.context("nothing plays the scene")?;
     let play = cases[at].1;
     let end = flows::ending(f).context("no quiet end")?;
-    let owned = flows::string(&got_flag(name::SOUL_ZELDA));
-    let ask_soul = Bools::load(f)?.ask(f, owned, play, end)?;
-    f.link(Link::Branch(ask, at), Some(ask_soul))
+    ask_soul(f, name::SOUL_ZELDA, [Link::Branch(ask, at)], play, end)
+}
+
+/// Have `links` ask whether `soul` is found, and go to `found` or `missing`.
+fn ask_soul(
+    f: &mut Flowchart,
+    soul: &ItemName,
+    links: impl IntoIterator<Item = Link>,
+    found: u16,
+    missing: u16,
+) -> Result<()> {
+    let owned = flows::string(&got_flag(soul));
+    let ask = Bools::load(f)?.ask(f, owned, found, missing)?;
+    f.link_all(links, Some(ask))
+}
+
+/// What each item shown to adult Anju starts: she'd trade for it. Until her
+/// soul is found, Link only puts it away.
+fn shown_to_anju(f: &mut Flowchart) -> Result<()> {
+    let close = f.matching(|e| {
+        matches!(e, EventKind::SubFlow { next: None, entry_point, .. }
+            if entry_point == entry::SHOW_ITEM_CLOSE.get())
+    });
+    let close = *close.first().context("nothing puts the item away")?;
+    for shown in [
+        flow::NPC_HYLIA_049_ADULT_SHOW_POCKET_CUCCO.entry(),
+        flow::SHOW_COJIRO_NPC_HYLIA_049_ADULT.entry(),
+        flow::SHOW_SAW_NPC_HYLIA_049_ADULT.entry(),
+        entry::SHOW_POCKET_EGG_NPC_HYLIA_049_ADULT,
+    ] {
+        let start = f.start(shown)?;
+        ask_soul(f, name::SOUL_ANJU, f.links_to(start), start, close)?;
+    }
+    Ok(())
+}
+
+/// Have the one thing `person` does in all of `f` wait for `soul`.
+fn alone(f: &mut Flowchart, person: &ActorName, soul: &ItemName) -> Result<()> {
+    let all = (0..f.events.len() as u16).filter(|&at| does(f, at, person));
+    let [at] = all.collect::<Vec<_>>()[..] else {
+        anyhow::bail!("{person} does more or less than one thing");
+    };
+    let past = f.next(at).context("nothing follows")?;
+    ask_soul(f, soul, f.links_to(at), at, past)
+}
+
+/// Whether event `at` is something `person` does.
+fn does(f: &Flowchart, at: u16, person: &ActorName) -> bool {
+    match &f.events[at as usize].kind {
+        EventKind::Action { actor, .. } => f.actor_of(*actor).name == person.get(),
+        _ => false,
+    }
 }
 
 /// Have each branch after `from` that starts with something `person` does
 /// skip all they do in a row until `soul` is found. Returns how many.
 fn without(f: &mut Flowchart, from: u16, person: &ActorName, soul: &ItemName) -> Result<usize> {
-    let theirs = |f: &Flowchart, at: u16| match &f.events[at as usize].kind {
-        EventKind::Action { actor, .. } => f.actor_of(*actor).name == person.get(),
-        _ => false,
-    };
+    let theirs = |f: &Flowchart, at: u16| does(f, at, person);
     let mut parts = Vec::new();
     for at in flows::reachable_from(f, Some(from)) {
         if let EventKind::Fork { branches, .. } = &f.events[at as usize].kind {
@@ -244,16 +426,13 @@ fn without(f: &mut Flowchart, from: u16, person: &ActorName, soul: &ItemName) ->
             parts.extend(own.map(|(n, &b)| (Link::Branch(at, n), b)));
         }
     }
-    let bools = Bools::load(f)?;
     let end = flows::ending(f).context("no quiet end")?;
     for (link, part) in &parts {
         let mut past = Some(*part);
         while let Some(at) = past.filter(|&at| theirs(f, at)) {
             past = f.next(at);
         }
-        let owned = flows::string(&got_flag(soul));
-        let ask = bools.ask(f, owned, *part, past.unwrap_or(end))?;
-        f.link(*link, Some(ask))?;
+        ask_soul(f, soul, [*link], *part, past.unwrap_or(end))?;
     }
     Ok(parts.len())
 }

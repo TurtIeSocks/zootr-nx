@@ -4,7 +4,7 @@
 # Settled by the hand rules, kept as they were.
 [[link]]
 to = "b"
-needs = "explosives or goron-bracelet"
+needs = "(explosives or goron-bracelet) and soul-link-the-goron"
 via = "door"
 why = "the rolling Goron, stopped by explosives or a bomb flower the bracelet lifts, opens Darunia's door from the city"
 evidence = [
@@ -42,10 +42,13 @@ guess = true
 
 [[link]]
 to = "h"
-needs = "always"
-via = "jump"
-why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Goron Switch Shutter A 02 3066135931501246204"
-guess = true
+needs = "(explosives or goron-bracelet) and soul-link-the-goron"
+via = "door"
+why = "the shop's shutter opens with Darunia's door, once the rolling Goron is stopped and talked to"
+evidence = [
+    "game data: the shop's shutter and Darunia's door open on the same flag, and only the rolling Goron's talk after the bomb sets it",
+    "guide (raw/game8/chapter-disaster-in-goron-city.md, step 2): talking to him unlocks the shop and the way to the Fire Temple",
+]
 
 [[link]]
 to = "j"
@@ -540,10 +543,13 @@ guess = true
 [[link]]
 from = "h"
 to = "a"
-needs = "always"
-via = "jump"
-why = "level gap 1.2 to 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Goron Switch Shutter A 02 3066135931501246204"
-guess = true
+needs = "(explosives or goron-bracelet) and soul-link-the-goron"
+via = "door"
+why = "the shop's shutter opens with Darunia's door, once the rolling Goron is stopped and talked to"
+evidence = [
+    "game data: the shop's shutter and Darunia's door open on the same flag, and only the rolling Goron's talk after the bomb sets it",
+    "guide (raw/game8/chapter-disaster-in-goron-city.md, step 2): talking to him unlocks the shop and the way to the Fire Temple",
+]
 
 [[link]]
 from = "j"
