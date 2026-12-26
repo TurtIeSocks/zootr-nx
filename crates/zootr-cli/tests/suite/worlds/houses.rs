@@ -75,3 +75,22 @@ fn a_house_behind_the_bombchu_shops_door_waits_for_king_dodongo() {
     assert!(!gets(&world, market, &[]), "before he falls");
     assert!(gets(&world, market, &[&Beat::KingDodongo.id()]));
 }
+
+/// The windmill behind Mido's door: once Kakariko burns, his door still
+/// lands Link inside the windmill, not out in the village.
+#[test]
+fn a_moved_house_in_burning_kakariko_is_entered_inside() {
+    let windmill = ["kakariko-village>windmill", "windmill>kakariko-village"];
+    let Some(world) = swapped([MIDOS, windmill], false) else {
+        return;
+    };
+    let windmill = table().index(windmill[0]).unwrap();
+    let burning = map::KAKARIKO_VILLAGE_ADULT_ALTERNATIVE.get();
+    let lands: Vec<&str> = (world.vias.iter())
+        .filter(|v| v.target == windmill)
+        .map(|v| world.places[world.edges[v.edge].to].0.as_str())
+        .filter(|to| to.starts_with(burning))
+        .collect();
+    assert!(!lands.is_empty(), "no door leads into it");
+    assert!(lands.iter().all(|to| *to != burning), "{lands:?}");
+}
