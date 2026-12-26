@@ -3109,6 +3109,19 @@
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=rings"
+              },
+              {
+                "setting": "ganons-boss-key=custom"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "keys=singles"
@@ -3167,6 +3180,19 @@
           }
         },
         {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "ganons-boss-key=custom"
+              }
+            ]
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "keys=mixed"
@@ -3220,6 +3246,19 @@
               },
               {
                 "setting": "ganons-boss-key=skulltula-hunt"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "ganons-boss-key=custom"
               }
             ]
           }
@@ -5515,6 +5554,12 @@
           }
         },
         {
+          "count": 1,
+          "when": {
+            "setting": "ganons-boss-key=custom"
+          }
+        },
+        {
           "count": 68,
           "when": {
             "setting": "silver-rupees=pouches"
@@ -5592,6 +5637,19 @@
               },
               {
                 "setting": "ganons-boss-key=skulltula-hunt"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=start"
+              },
+              {
+                "setting": "ganons-boss-key=custom"
               }
             ]
           }

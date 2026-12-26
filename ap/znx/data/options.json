@@ -2293,7 +2293,7 @@
   },
   {
     "default": "vanilla",
-    "description": "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Open, the bridge stands from the start. Every other option is a goal, and the bridge rises once Link walks onto the ledge with it met, without the Light Arrows first: Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens). Random rolls one of those four from the seed",
+    "description": "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Open, the bridge stands from the start. Every other option is a goal, and the bridge rises once Link walks onto the ledge with it met, without the Light Arrows first: Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens). Random rolls one of those four from the seed. With Custom, the bridge waits on a goal of your own",
     "id": "rainbow-bridge",
     "kind": "choice",
     "label": "Rainbow Bridge",
@@ -2338,6 +2338,12 @@
       },
       {
         "forces": [],
+        "id": "custom",
+        "label": "Custom",
+        "name": "custom"
+      },
+      {
+        "forces": [],
         "id": "random",
         "label": "Random",
         "name": "roll",
@@ -2351,8 +2357,15 @@
     ]
   },
   {
+    "default": "6 of medallions",
+    "description": "The bridge's goal with Custom, in the logic's words: `item:` and `beat:` words, `and`, `or`, brackets, `item:NAME*N` for a count, and `N of` a group (medallions, stones, rewards, bosses, dungeons, songs) or a bracketed list. For example `2 of medallions and beat:gohma`",
+    "id": "bridge-goal",
+    "kind": "goal",
+    "label": "Bridge Goal"
+  },
+  {
     "default": "keys",
-    "description": "With Keys, Ganon's Castle's boss key goes as Small Keys deal it. Every other option is a goal: the key leaves the pool, and Link gets it the moment the goal is met, wherever he is, as Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens) say. Random rolls one of those four from the seed. Its chest becomes a check",
+    "description": "With Keys, Ganon's Castle's boss key goes as Small Keys deal it. Every other option is a goal: the key leaves the pool, and Link gets it the moment the goal is met, wherever he is, as Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens) say. Random rolls one of those four from the seed. Its chest becomes a check. With Custom, the key waits on a goal of your own",
     "id": "ganons-boss-key",
     "joint": 4,
     "kind": "choice",
@@ -2392,6 +2405,12 @@
       },
       {
         "forces": [],
+        "id": "custom",
+        "label": "Custom",
+        "name": "custom"
+      },
+      {
+        "forces": [],
         "id": "random",
         "label": "Random",
         "name": "roll",
@@ -2403,6 +2422,13 @@
         ]
       }
     ]
+  },
+  {
+    "default": "6 of medallions",
+    "description": "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
+    "id": "ganons-boss-key-goal",
+    "kind": "goal",
+    "label": "Ganon's Boss Key Goal"
   },
   {
     "default": "all-six",

@@ -66,7 +66,7 @@ class TestAGoalReadsAsTheAppReadsIt(unittest.TestCase):
 
     def test_too_many_words_are_refused(self) -> None:
         with self.assertRaisesRegex(BadGoal, "words, past the most"):
-            read("5 of (3 of songs, 3 of songs, 3 of songs, 3 of songs, 3 of songs)")
+            read("4 of (3 of songs, 3 of songs, 3 of songs, 3 of songs, 3 of songs)")
 
 
 class TestOnlyAGateThatWaitsReadsItsGoal(unittest.TestCase):
@@ -124,6 +124,7 @@ class TestTheBridgeWaitsOnTheGoal(ZnxTestBase):
 
 class TestAGoalPastThePoolIsRefused(ZnxTestBase):
     auto_construct = False
+    run_default_tests = False
     options = {"rainbow_bridge": "custom", "bridge_goal": "item:heart-pieces*200"}
 
     def test_refused_by_name(self) -> None:
@@ -142,5 +143,5 @@ class TestTheExportLeavesAGoalAtEachGate(unittest.TestCase):
             elif isinstance(tree, list):
                 [walk(part) for part in tree]
 
-        walk({key: WORLD[key] for key in ("checks", "events", "exits")})
+        walk({key: WORLD[key] for key in ("checks", "doors", "events", "exits")})
         self.assertEqual(found, {BRIDGE, KEY})

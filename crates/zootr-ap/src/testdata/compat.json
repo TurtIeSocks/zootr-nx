@@ -972,6 +972,7 @@
       "nothing"
     ],
     "breakables-respawn": "toggle",
+    "bridge-goal": "goal",
     "bunny-hood-speed": {
       "max": 150,
       "min": 100,
@@ -1199,6 +1200,7 @@
       "custom",
       "random"
     ],
+    "ganons-boss-key-goal": "goal",
     "ganons-trials": [
       "all-six",
       "done"

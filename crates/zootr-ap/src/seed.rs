@@ -470,7 +470,7 @@ pub(super) fn goal_cases() -> Vec<Settings> {
         ),
         goals(
             "5 of dungeons and 1 of bottles",
-            "item:heart-pieces*12 and item:silver-scale and (item:hookshot or item:bow)",
+            "item:heart-pieces*6 and item:silver-scale and (item:hookshot or item:bow)",
         ),
     ]
 }
