@@ -1,12 +1,12 @@
 import { memo } from "react";
 import type { Area, MapHook } from "@/bindings";
+import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { useHooks } from "@/features/map-view/hooks-data";
 import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { ringsPath } from "@/features/map-view/rooms-data";
 import { type Level, layerMap } from "@/lib/map/levels";
-import { useUi } from "@/stores/ui";
 
 const COLOR = KIND_COLOR.hookshot;
 
@@ -18,13 +18,13 @@ interface MapHooksProps {
   r: number;
 }
 
-/** The Hookshot reach (game) layer (derive from rooms spec, step 6): each
+/** The Hookshot reach layer (derive from rooms spec, step 6): each
  * hookshot target as a ring over the floor Link can fire the Hookshot at
  * it from, faint. Hovering a target fills that floor, adds the Longshot's
  * fainter and outlines both spheres. A dungeon shows its floor's, an area
  * its age's map's. */
 export function MapHooks({ area, level, r }: MapHooksProps) {
-  const on = useUi((s) => s.mapHooks);
+  const on = useDebugLayer("mapHooks");
 
   if (!on || !area) return null;
 

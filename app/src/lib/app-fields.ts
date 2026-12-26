@@ -61,5 +61,5 @@ export const EDITOR_FIELD: AppField = {
   id: "editor",
   label: "Editor Command",
   description:
-    "What the map's dev mode runs to open a logic file at a line: {path} and {line} are filled in, like code -g {path}:{line}. Empty, the file opens in your default app for .toml, at its top.",
+    "What the map's Debug runs to open a logic file at a line: {path} and {line} are filled in, like code -g {path}:{line}. Empty, the file opens in your default app for .toml, at its top.",
 };

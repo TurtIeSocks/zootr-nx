@@ -21,7 +21,7 @@ export function PicksBar({ map, room }: PicksBarProps) {
 
   return (
     <section
-      aria-label="Floor zones picked"
+      aria-label="Floor picked"
       className="mt-2 rounded border border-line p-2 text-xs"
     >
       <Count />
@@ -40,7 +40,9 @@ export function PicksBar({ map, room }: PicksBarProps) {
 function Count() {
   const n = useShell((s) => s.pages?.picks?.ids.length) ?? 0;
 
-  return <p>{n === 1 ? "1 floor zone picked" : `${n} floor zones picked`}</p>;
+  return (
+    <p>{n === 1 ? "1 piece of floor picked" : `${n} pieces of floor picked`}</p>
+  );
 }
 
 /** Joins them into a new zone's outline, in the card's request. */

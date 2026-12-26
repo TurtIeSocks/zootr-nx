@@ -7,15 +7,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ClearButton } from "@/features/map-view/clear-button";
-import { MapDevButton } from "@/features/map-view/map-dev-button";
+import { DebugMenu } from "@/features/map-view/debug-menu";
 import { MapLayers } from "@/features/map-view/map-layers";
 import { MapSettings } from "@/features/map-view/map-settings";
 import { usePanel } from "@/features/map-view/panel-store";
-import { PenButton } from "@/features/map-view/pen-button";
-import { RulerButton } from "@/features/map-view/ruler-button";
-import { RulerCard } from "@/features/map-view/ruler-card";
-import { SelectionCard } from "@/features/map-view/selection-card";
 import { call } from "@/lib/api";
 import { useBusy, useRun } from "@/lib/request";
 
@@ -26,14 +21,7 @@ export function PanelCorner() {
       <PopOutButtons />
       <MapSettings />
       <MapLayers />
-      <MapDevButton />
-      <RulerButton />
-      <PenButton />
-      <ClearButton />
-      <div className="absolute top-full right-0 mt-2 flex w-80 flex-col gap-2">
-        <RulerCard />
-        <SelectionCard />
-      </div>
+      <DebugMenu />
     </>
   );
 }

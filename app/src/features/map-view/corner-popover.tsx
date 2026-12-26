@@ -15,8 +15,11 @@ import {
 /** Props for {@link CornerPopover}. */
 interface CornerPopoverProps {
   Icon: LucideIcon;
-  /** The button's name and tooltip. */
+  /** The button's name, and its tooltip where `tip` isn't given. */
   label: string;
+  tip?: string;
+  /** Lights the button, as a toggle's that's on. */
+  lit?: boolean;
   /** Beside the title, as the settings' help. */
   aside?: ReactNode;
   title: string;
@@ -31,6 +34,8 @@ interface CornerPopoverProps {
 export function CornerPopover({
   Icon,
   label,
+  tip = label,
+  lit = false,
   aside,
   title,
   badge,
@@ -43,7 +48,7 @@ export function CornerPopover({
           <PopoverTrigger asChild>
             <Button
               size="icon-sm"
-              variant="secondary"
+              variant={lit ? "selected" : "secondary"}
               className="relative shadow-md"
               aria-label={label}
             >
@@ -59,7 +64,7 @@ export function CornerPopover({
             </Button>
           </PopoverTrigger>
         </TooltipTrigger>
-        <TooltipContent side="left">{label}</TooltipContent>
+        <TooltipContent side="left">{tip}</TooltipContent>
       </Tooltip>
       <PopoverContent
         side="left"

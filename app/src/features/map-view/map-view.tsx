@@ -37,6 +37,8 @@ interface MapViewProps {
   onHoverStone?: (stone: Stone | null) => void;
   /** Stacked over the map's top right corner. */
   corner?: React.ReactNode;
+  /** Stacked at the middle of the right edge. */
+  tools?: React.ReactNode;
   /** Over the bottom right corner, above the zoom buttons. */
   follow?: React.ReactNode;
   /** Shows the age picker. Off where the age is always Link's. */
@@ -76,6 +78,7 @@ export function MapView({
   art,
   keep,
   corner,
+  tools,
   follow,
   ages = true,
   onHover,
@@ -162,6 +165,7 @@ export function MapView({
         frame={frame}
         back={back}
         corner={corner}
+        tools={tools}
         follow={follow}
         ages={ages}
         zoomBy={zoomBy}

@@ -120,7 +120,7 @@ function RevealNote() {
   return (
     <p className={noteClass}>
       {dev
-        ? "Dev mode shows every check and area"
+        ? "Debug shows every check and area"
         : lost
           ? "No game running, so everything shows"
           : REVEAL_NOTES[reveal]}

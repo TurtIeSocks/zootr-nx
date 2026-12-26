@@ -1,13 +1,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { OFF } from "@/features/map-view/dev-view";
 import { keep } from "@/features/map-view/fixture";
 import { GameRoomMarks } from "@/features/map-view/game-room-marks";
 import { GameRooms } from "@/features/map-view/game-rooms";
-import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { roomKey } from "@/features/map-view/rooms-data";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
+import { DebugMap } from "@/test/debug-map";
 
 vi.mock("@/bindings", () => ({
   commands: {
@@ -77,7 +76,7 @@ vi.mock("@/bindings", () => ({
 
 afterEach(() => {
   cleanup();
-  useUi.setState({ mapGameRooms: false, mapDevGameRooms: true });
+  useUi.setState({ mapGameRooms: true });
   useChecks.setState({ picked: null });
 });
 
@@ -92,20 +91,16 @@ const layer = () => (
   </>
 );
 
-test("the layer draws each room of the floor, named, while its box is on", async () => {
-  const { rerender } = render(
-    <svg role="img" aria-label="map">
-      {layer()}
-    </svg>,
-  );
+test("the layer draws each room of the floor, named, on from the start, and not with its box or debug off", async () => {
+  useUi.setState({ mapGameRooms: false });
+  render(<DebugMap>{layer()}</DebugMap>);
   expect(document.querySelector("[data-game-rooms]")).toBeNull();
-
+  cleanup();
   useUi.setState({ mapGameRooms: true });
-  rerender(
-    <svg role="img" aria-label="map">
-      {layer()}
-    </svg>,
-  );
+  render(<DebugMap on={false}>{layer()}</DebugMap>);
+  expect(document.querySelector("[data-game-rooms]")).toBeNull();
+  cleanup();
+  render(<DebugMap>{layer()}</DebugMap>);
   expect(await screen.findByText("3 Fake Hall")).toBeTruthy();
   expect(screen.getByText("4")).toBeTruthy();
   const outline = document.querySelector("[data-game-rooms] path");
@@ -113,12 +108,7 @@ test("the layer draws each room of the floor, named, while its box is on", async
 });
 
 test("the layer draws a dot where each link crosses, a pit's lettered and opening the floor below", async () => {
-  useUi.setState({ mapGameRooms: true });
-  render(
-    <svg role="img" aria-label="map">
-      {layer()}
-    </svg>,
-  );
+  render(<DebugMap>{layer()}</DebugMap>);
   expect(
     await screen.findByRole("button", { name: "Rooms 3 and 4" }),
   ).toBeTruthy();
@@ -133,14 +123,8 @@ test("the layer draws a dot where each link crosses, a pit's lettered and openin
   expect(onLevel).toHaveBeenCalledWith({ ...level, floor: "B1" });
 });
 
-test("in dev mode the layer is on from the start, and a click on a room opens the room itself", async () => {
-  render(
-    <PanelContext value={createPanel({ dev: { ...OFF, on: true } })}>
-      <svg role="img" aria-label="map">
-        {layer()}
-      </svg>
-    </PanelContext>,
-  );
+test("a click on a room opens the room itself", async () => {
+  render(<DebugMap>{layer()}</DebugMap>);
   await screen.findByText("3 Fake Hall");
   const hall = document.querySelector('[data-game-room="3"]');
   if (!hall) throw new Error("no room 3");
@@ -148,18 +132,4 @@ test("in dev mode the layer is on from the start, and a click on a room opens th
   expect(useChecks.getState().picked).toBe(
     roomKey({ map: "FakeKeep", room: 3, part: "a" }),
   );
-});
-
-test("out of dev mode a room takes no clicks", async () => {
-  useUi.setState({ mapGameRooms: true });
-  render(
-    <svg role="img" aria-label="map">
-      {layer()}
-    </svg>,
-  );
-  await screen.findByText("3 Fake Hall");
-  const hall = document.querySelector('[data-game-room="3"]');
-  if (!hall) throw new Error("no room 3");
-  fireEvent.click(hall);
-  expect(useChecks.getState().picked).toBeNull();
 });

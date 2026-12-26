@@ -251,16 +251,16 @@ test("Play starts the run's target, and a stale game opens Play to ask", () => {
   expect(useRoute.getPath("tab")).toBe("Play");
 });
 
-test("Map dev mode lists only with Developer Tools on, and opens the map turning on", () => {
-  expect(titled(actions(STATE), "Map dev mode")).toBeUndefined();
+test("Map debug lists only with Developer Tools on, and opens the map turning on", () => {
+  expect(titled(actions(STATE), "Map debug")).toBeUndefined();
   useRoute.setPath("tab", "Play");
-  const off = titled(actions({ ...STATE, devTools: true }), "Map dev mode");
+  const off = titled(actions({ ...STATE, devTools: true }), "Map debug");
   off?.run();
   expect(STATE.toggleMapDev).toHaveBeenCalledTimes(1);
   expect(useRoute.getPath("tab")).toBe("Map");
   useRoute.setPath("tab", "Play");
   const on = actions({ ...STATE, devTools: true, mapDev: true });
-  titled(on, "Map dev mode")?.run();
+  titled(on, "Map debug")?.run();
   expect(STATE.toggleMapDev).toHaveBeenCalledTimes(2);
   expect(useRoute.getPath("tab")).toBe("Play");
 });

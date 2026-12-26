@@ -259,10 +259,7 @@ test("the button and Escape put the pen away, and the ruler and the pen each oth
   expect(pages()?.ruler).toBeUndefined();
 });
 
-test("there's no Draw button out of dev mode, and the world map's is off", () => {
-  map(keep(), KEEP, false);
-  expect(screen.queryByRole("button", { name: "Draw a zone" })).toBeNull();
-  cleanup();
+test("the world map's Draw button is off", () => {
   map(undefined, WORLD);
   expect(button().getAttribute("aria-disabled")).toBe("true");
 });

@@ -3,11 +3,13 @@ import { InlineError } from "@/components/callout";
 import { LoadGate } from "@/components/load-gate";
 import { PanelPage } from "@/components/page-header";
 import { MapPanel } from "@/features/map-view";
+import { useMapDevKey } from "@/lib/map/dev-mode";
 import { BenchBar } from "@/routes/dev-map/bench-bar";
 import { SphereBar } from "@/routes/dev-map/sphere-bar";
 import { useBenchKeys } from "@/routes/dev-map/use-bench-keys";
 import { useBenchLogic } from "@/routes/dev-map/use-bench-logic";
 import { init as initBench, stop as stopBench, useBench } from "@/stores/bench";
+import { useDevTools } from "@/stores/config";
 import { init as initMap, useMap } from "@/stores/map";
 
 /** The Dev map tab: the bench seed, one shuffled in the app's memory with
@@ -20,6 +22,7 @@ export function DevMap() {
   const error = useBench((s) => (s.ready ? undefined : s.error));
 
   useBenchKeys();
+  useMapDevKey(useDevTools());
   useBenchLogic();
 
   useEffect(() => {

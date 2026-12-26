@@ -176,19 +176,6 @@ const press = (key: string, more: Partial<KeyboardEventInit> = {}) =>
     );
   });
 
-test("the dev mode button shows only with Developer Tools on", async () => {
-  await open(false);
-  expect(screen.queryByRole("button", { name: "Map dev mode" })).toBeNull();
-  act(() => useConfig.setPath("config.dev_tools", true));
-  const button = screen.getByRole("button", {
-    name: "Map dev mode",
-    pressed: false,
-  });
-  fireEvent.click(button);
-  expect(useUi.getPath("mapDev")).toBe(true);
-  expect(button.getAttribute("aria-pressed")).toBe("true");
-});
-
 test("⌘⇧D toggles dev mode, and only with Developer Tools on", async () => {
   await open(false);
   press("D", { shiftKey: true });

@@ -191,19 +191,16 @@ export interface Ui {
   /** Dev mode's Landmarks layer: what on the map asks a skill of Link,
    * with the links through each. */
   mapLandmarks: boolean;
-  /** The Rooms (game) layer: each dungeon floor's rooms as the game's map
-   * draws them, tinted, outlined and named. For everyone, not dev mode's. */
+  /** Debug's Rooms layer: each dungeon floor's rooms as the game's map
+   * draws them, tinted, outlined and named. A click opens one's card. */
   mapGameRooms: boolean;
-  /** The same layer in dev mode, where a click on a room opens its card:
-   * a box of its own, on from the start. */
-  mapDevGameRooms: boolean;
-  /** The Floor zones (game) layer: each room's floor cut by surface
+  /** Debug's Floor types layer: each room's floor cut by surface
    * (ground, water, poison, lava), on dungeons and areas alike. */
   mapFloorZones: boolean;
-  /** The Objects (game) layer: what Link interacts with and every enemy
+  /** Debug's Objects layer: what Link interacts with and every enemy
    * spawn, by kind, on dungeons and areas alike. */
   mapObjects: boolean;
-  /** The Hookshot reach (game) layer: each hookshot target with the floor
+  /** Debug's Hookshot reach layer: each hookshot target with the floor
    * Link can fire the Hookshot or the Longshot at it from. */
   mapHooks: boolean;
   /** The abilities marked along a measurement on the map, by id. */
@@ -319,8 +316,7 @@ const INITIAL: Ui = {
   mapDerived: false,
   mapDoors: true,
   mapLandmarks: false,
-  mapGameRooms: false,
-  mapDevGameRooms: true,
+  mapGameRooms: true,
   mapFloorZones: false,
   mapObjects: false,
   mapHooks: false,
@@ -417,6 +413,11 @@ const UPGRADES: Upgrade[] = [
   upgradeDev,
   // Dev mode's Rooms layer is Derived pieces now, off until it's turned on.
   ({ mapRooms: _, ...saved }) => saved,
+  // Rooms (game) had a box for everyone and one for debug: debug's stays.
+  ({ mapGameRooms: _, mapDevGameRooms, ...saved }) => ({
+    ...saved,
+    ...(mapDevGameRooms !== undefined && { mapGameRooms: mapDevGameRooms }),
+  }),
 ];
 
 /** The dev panel's Give tab became Items, a grid with nothing kept, and

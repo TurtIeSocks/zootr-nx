@@ -4,6 +4,7 @@ import { InlineError } from "@/components/callout";
 import { FollowButton } from "@/features/map-view/follow-button";
 import { LogicBanner } from "@/features/map-view/logic-banner";
 import { MapList } from "@/features/map-view/map-list";
+import { MapTools } from "@/features/map-view/map-tools";
 import { MapView } from "@/features/map-view/map-view";
 import { PanelCards } from "@/features/map-view/panel-cards";
 import { PanelCorner } from "@/features/map-view/panel-corner";
@@ -81,6 +82,7 @@ export function MapPanel({
           <div ref={box} className="flex min-h-0 flex-1">
             <PanelMap
               corner={bare ? undefined : <PanelCorner />}
+              tools={bare ? undefined : <MapTools />}
               follow={bare ? undefined : <FollowButton />}
             />
             <PanelSide>{list && <MapList />}</PanelSide>
@@ -119,12 +121,13 @@ function DevError() {
 /** Props for {@link PanelMap}. */
 interface PanelMapProps {
   corner?: React.ReactNode;
+  tools?: React.ReactNode;
   follow?: React.ReactNode;
 }
 
 /** The map itself, from the map's store. The one part that redraws when
  * the pins change; each pin that didn't change skips its redraw. */
-function PanelMap({ corner, follow }: PanelMapProps) {
+function PanelMap({ corner, tools, follow }: PanelMapProps) {
   const picked = useChecks((s) => s.picked);
   const stones = useChecks((s) => s.stones);
 
@@ -172,6 +175,7 @@ function PanelMap({ corner, follow }: PanelMapProps) {
       follow={follow}
       ages={!bare}
       corner={corner}
+      tools={tools}
     />
   );
 }

@@ -91,10 +91,7 @@ afterEach(() => {
   useShell.setPath("pages", undefined);
 });
 
-test("only dev mode offers it, and not on the world map", () => {
-  show(KEEP, false);
-  expect(screen.queryByRole("button")).toBeNull();
-  cleanup();
+test("the world map has nothing to clear", () => {
   show(WORLD);
   fireEvent.click(button());
   expect(answers.clears).not.toHaveBeenCalled();

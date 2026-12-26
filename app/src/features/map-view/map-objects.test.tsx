@@ -5,6 +5,7 @@ import { keep } from "@/features/map-view/fixture";
 import { MapObjects } from "@/features/map-view/map-objects";
 import { objectSaid } from "@/features/map-view/object-kind";
 import { useUi } from "@/stores/ui";
+import { DebugMap } from "@/test/debug-map";
 
 const object = (over: Partial<MapObject>): MapObject => ({
   kind: "chest",
@@ -47,17 +48,20 @@ afterEach(() => {
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
 
-const drawn = (on: boolean) => {
+const drawn = (on: boolean, debug = true) => {
   useUi.setState({ mapObjects: on });
   return render(
-    <svg role="img" aria-label="map">
+    <DebugMap on={debug}>
       <MapObjects area={keep()} level={level} r={1} />
-    </svg>,
+    </DebugMap>,
   );
 };
 
-test("the layer draws nothing while its box is off", () => {
+test("the layer draws nothing while its box or debug is off", () => {
   drawn(false);
+  expect(document.querySelector("[data-objects]")).toBeNull();
+  cleanup();
+  drawn(true, false);
   expect(document.querySelector("[data-objects]")).toBeNull();
 });
 
@@ -79,7 +83,7 @@ test("an object's card names its kind, actor, room and floor", () => {
     ["chest", "Obj_FakeChest_A_01 (Fake_001)", "Room 3", "on ground", "y 2.0"],
   ]);
   expect(objectSaid(object({ room: null, surface: null }))[0]).toContain(
-    "on no floor zone",
+    "on no floor",
   );
   expect(objectSaid(object({ kind: "wall", stops: "foot" }))[0]?.[0]).toBe(
     "wall: stops foot",

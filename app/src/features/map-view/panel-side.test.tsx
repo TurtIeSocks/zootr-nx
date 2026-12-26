@@ -11,6 +11,7 @@ import type { Area, DevRoom } from "@/bindings";
 import { full } from "@/lib/config";
 import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
+import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
 const part = (room: number, leaf: string, name: string): DevRoom => ({
@@ -88,8 +89,7 @@ import { MapPanel } from "@/features/map-view";
 import { field, keep, state } from "@/features/map-view/fixture";
 
 const layers = {
-  mapGameRooms: false,
-  mapDevGameRooms: true,
+  mapGameRooms: true,
   mapDerived: false,
   mapDoors: false,
   mapLandmarks: false,
@@ -160,4 +160,34 @@ test("the card says why a map's logic can't be read", async () => {
   act(() => useChecks.setPath("picked", "room:FakeKeep#3:a"));
   await card();
   expect(await screen.findByText("a rule names no word")).toBeTruthy();
+});
+
+const TOOLS = ["Area", "Draw a zone", "Ruler", "Clear the zones"];
+const tools = () =>
+  TOOLS.filter((name) => screen.queryByRole("button", { name }));
+
+test("the tools show while debug is on, Area on an area's map alone", async () => {
+  await shown(field(), null);
+  await screen.findByRole("button", { name: "Area" });
+  expect(tools()).toEqual(TOOLS);
+  act(() => useUi.setState({ mapDev: false }));
+  expect(tools()).toEqual([]);
+  cleanup();
+  await shown(keep(), "1F");
+  expect(tools()).toEqual(TOOLS.slice(1));
+});
+
+test("debug going off puts the ruler and the pen away", async () => {
+  await shown(field(), null);
+  const pages = () => useShell.getState().pages;
+  for (const [name, out] of [
+    ["Ruler", () => pages()?.ruler],
+    ["Draw a zone", () => pages()?.pen],
+  ] as const) {
+    act(() => useUi.setState({ mapDev: true }));
+    fireEvent.click(await screen.findByRole("button", { name }));
+    expect(out()).toBe(true);
+    act(() => useUi.setState({ mapDev: false }));
+    expect(out()).toBeUndefined();
+  }
 });

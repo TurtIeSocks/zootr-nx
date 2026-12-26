@@ -4,13 +4,18 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-/** Props for {@link SwitchField} and {@link CheckboxField}. */
+/** What {@link SwitchField} and {@link CheckboxField} both take. */
 interface ToggleFieldProps {
   label: ReactNode;
   checked: boolean;
   onChange: (on: boolean) => void;
   /** Classes for the row: its place in the bar, a tighter gap. */
   className?: string;
+}
+
+/** Props for {@link CheckboxField}. */
+interface CheckboxFieldProps extends ToggleFieldProps {
+  disabled?: boolean;
 }
 
 /** Props for {@link SwitchField}. */
@@ -46,17 +51,19 @@ export function CheckboxField({
   checked,
   onChange,
   className,
-}: ToggleFieldProps) {
+  disabled,
+}: CheckboxFieldProps) {
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is the control
     <label
       className={cn(
-        "flex cursor-pointer items-center gap-2 text-[13px]",
+        "flex cursor-pointer items-center gap-2 text-[13px] has-disabled:cursor-not-allowed has-disabled:text-ink-faint",
         className,
       )}
     >
       <Checkbox
         checked={checked}
+        disabled={disabled}
         onCheckedChange={(c) => onChange(c === true)}
       />
       {label}

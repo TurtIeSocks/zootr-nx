@@ -20,6 +20,7 @@ import { toast } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
+import { DebugMap } from "@/test/debug-map";
 
 const square: FloorZone["rings"] = [
   [
@@ -99,33 +100,36 @@ afterEach(() => {
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
 
-const drawn = (on: boolean) => {
+const drawn = (on: boolean, debug = true) => {
   useUi.setState({ mapFloorZones: on });
   return render(
-    <svg role="img" aria-label="map">
+    <DebugMap on={debug}>
       <FloorZones area={keep()} level={level} r={1} />
-    </svg>,
+    </DebugMap>,
   );
 };
 
-test("the layer draws nothing while its box is off", () => {
+test("the layer draws nothing while its box or debug is off", () => {
   drawn(false);
+  expect(document.querySelector("[data-floor-zones]")).toBeNull();
+  cleanup();
+  drawn(true, false);
   expect(document.querySelector("[data-floor-zones]")).toBeNull();
 });
 
 test("the layer draws the floor's zones by surface, a small one hatched", async () => {
   drawn(true);
   expect(
-    await screen.findByRole("button", { name: "ground zone" }),
+    await screen.findByRole("button", { name: "ground floor" }),
   ).toBeTruthy();
-  const poison = screen.getByRole("button", { name: "poison water zone" });
+  const poison = screen.getByRole("button", { name: "poison water floor" });
   const hatch = poison.getAttribute("fill")?.match(/^url\(#(.+?)\)/)?.[1];
   // Not a pattern, which WebKit paints afresh for each of a floor's
   // hundreds of slivers.
   expect(document.getElementById(hatch ?? "")?.tagName).toBe("linearGradient");
-  const ground = screen.getByRole("button", { name: "ground zone" });
+  const ground = screen.getByRole("button", { name: "ground floor" });
   expect(ground.getAttribute("fill")).not.toContain("url(");
-  expect(screen.queryByRole("button", { name: "lava zone" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "lava floor" })).toBeNull();
 });
 
 test("a zone's card names its room, surface, size and heights", () => {
@@ -152,7 +156,7 @@ async function dev() {
       </svg>
     </PanelContext>,
   );
-  await screen.findByRole("button", { name: "ground zone" });
+  await screen.findByRole("button", { name: "ground floor" });
   return store;
 }
 
@@ -162,19 +166,12 @@ const outline = () => useShell.getState().pages?.outline;
 /** Clicks the zone of `surface`, and lets the map's rooms be read. */
 const click = (surface: string) =>
   act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: `${surface} zone` }));
+    fireEvent.click(screen.getByRole("button", { name: `${surface} floor` }));
   });
 
 const hall = roomKey({ map: "FakeKeep", room: 3, part: "a" });
 
-test("out of dev mode a zone takes no clicks", async () => {
-  drawn(true);
-  await screen.findByRole("button", { name: "ground zone" });
-  await click("ground");
-  expect(picks()).toBeUndefined();
-});
-
-test("in dev mode a click picks a floor zone and opens its room, and another click drops it", async () => {
+test("a click picks a floor zone and opens its room, and another click drops it", async () => {
   await dev();
   await click("ground");
   await click("poison water");
@@ -185,7 +182,7 @@ test("in dev mode a click picks a floor zone and opens its room, and another cli
     ids: [0, 1],
   });
   await waitFor(() => expect(useChecks.getState().picked).toBe(hall));
-  const ground = screen.getByRole("button", { name: "ground zone" });
+  const ground = screen.getByRole("button", { name: "ground floor" });
   expect(ground.getAttribute("aria-pressed")).toBe("true");
   const lit = () => document.querySelectorAll("[data-picked-zones] path");
   expect(lit()).toHaveLength(2);
@@ -244,7 +241,7 @@ test("Make a zone joins those picked into an outline whose corners drag, and a r
   );
   await click("ground");
   await click("poison water");
-  expect(await screen.findByText("2 floor zones picked")).toBeTruthy();
+  expect(await screen.findByText("2 pieces of floor picked")).toBeTruthy();
   calls.join.mockResolvedValueOnce({ status: "error", error: "no floor" });
   const make = () => screen.getByRole("button", { name: "Make a zone" });
   fireEvent.click(make());
