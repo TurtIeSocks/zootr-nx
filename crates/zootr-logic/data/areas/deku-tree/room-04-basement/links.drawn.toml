@@ -28,14 +28,16 @@ evidence = [
 
 [[link]]
 to = "b"
-needs = "setting:dungeon-shortcuts or (adult and dive)"
+needs = "dive and (setting:dungeon-shortcuts or adult)"
 via = "climb"
-why = "adult Link climbs out of the pool onto the ledge. A child is too short, and reaches it only by the crawl from the larva room, unless Dungeon Shortcuts has left the ledge's block in the water as a step"
+guess = true
+why = "adult Link climbs out of the pool onto the ledge. A child is too short, and reaches it only by the crawl from the larva room, unless Dungeon Shortcuts has left the ledge's block in the water as a step. Either way he is in the pool first, and a jump now lands him in the basement dry"
 evidence = [
     "playtest 2026-12-07, a slot: adult Link swam at the ledge's wall from the block's landing spot, the block not pushed, and climbed 2.8 m out of the pool onto the ledge",
     "Ship's Deku Tree: the basement's upper ledge is reached from below as adult or once the block is pushed from the ledge; Archipelago's: a child reaches the ledge only through the back room",
     "main's rule before the baseline: Dungeon Shortcuts takes the web out and leaves the block in the water, a step up to the ledge at either age",
     "the maintainer, 2026-12-25: the climb asks dive, and the Iron Boots work in all of the tree's pools",
+    "main asked a swim of every way down here, so its step onto the block never had to; with the dry landing the step asks the pool itself. Not played with Dungeon Shortcuts on",
 ]
 
 [[link]]
