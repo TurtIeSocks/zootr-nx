@@ -16,10 +16,13 @@ pub const POTS: &[&ActorName] = &[
     actor::OBJ_POT_A_05_RESPAWN,
     actor::OBJ_POT_A_07_RESPAWN,
     actor::OBJ_POT_A_08_RESPAWN,
+    // The Dream World's stages, copies of the rooms their fights are in.
+    actor::OBJ_POT_A_03_DREAM,
+    actor::OBJ_POT_A_05_DREAM,
 ];
 
 /// Wooden crates, which break to a rolling Link.
-pub const CRATES: &[&ActorName] = &[actor::OBJ_BROKEN_BOX_A_01];
+pub const CRATES: &[&ActorName] = &[actor::OBJ_BROKEN_BOX_A_01, actor::OBJ_BROKEN_BOX_A_01_DREAM];
 
 /// Small rocks Link lifts and throws, both of the light grade.
 pub const ROCKS: &[&ActorName] = &[actor::OBJ_LIFT_ROCK_A_01, actor::OBJ_LIFT_ROCK_A_03];

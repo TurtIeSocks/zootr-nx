@@ -1,6 +1,6 @@
 //! What the game's own world plays like, built from the dump.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::slice;
 
 use oot_api::{Check, Holds};
@@ -256,20 +256,9 @@ fn each_boss_rush_chest_opens_with_its_rush() {
     let done = [&sages[..], &[barinade.clone(), prelude.clone()]].concat();
     // Which chests Link gets holding everything but `done`, plus `with`.
     let open = |with: &[String]| {
-        let mut have = held.clone();
-        have.items.retain(|i, _| !done.contains(i));
-        with.iter().for_each(|w| have.add(w));
-        let kept = |s: &Source| !done.contains(&s.item);
-        let from = [world.start];
-        let play = world.play_in(&from, &|_| true, &kept, &have, &HashMap::new());
-        let seen = world.seen(&play.have);
+        let got = got_without(&world, &held, &done, with);
         (1..=chests.len())
-            .filter(|&n| {
-                (world.locations.iter()).any(|l| {
-                    let era = world.places[l.place].1;
-                    l.hash == chests[n - 1] && seen[l.place] && l.need.met(&play.have, era)
-                })
-            })
+            .filter(|&n| got.contains(&chests[n - 1]))
             .collect::<Vec<_>>()
     };
     let every = [&sages[..], slice::from_ref(&barinade)].concat();
@@ -280,6 +269,84 @@ fn each_boss_rush_chest_opens_with_its_rush() {
     let five = [&sages[..], &prelude].concat();
     assert_eq!(open(&five), [4, 5, 6, 7, 8]);
     assert_eq!(open(&done), [1, 2, 3, 4, 5, 6, 7, 8]);
+}
+
+/// The checks Link gets holding `held` but none of `done`, which no source
+/// gives him either, plus `with`.
+fn got_without(world: &World, held: &Have, done: &[String], with: &[String]) -> BTreeSet<u64> {
+    let mut have = held.clone();
+    have.items.retain(|i, _| !done.contains(i));
+    with.iter().for_each(|w| have.add(w));
+    let kept = |s: &Source| !done.contains(&s.item);
+    let play = world.play_in(&[world.start], &|_| true, &kept, &have, &HashMap::new());
+    let seen = world.seen(&play.have);
+    (world.locations.iter())
+        .filter(|l| seen[l.place] && l.need.met(&play.have, world.places[l.place].1))
+        .map(|l| l.hash)
+        .collect()
+}
+
+/// What breaks in the Dream World's rematch rooms: shut until a bed leads
+/// there, then each room once its enemy is beaten outside. Ganondorf's
+/// twelve pots never do, nor the pot in the Gerudo Thief's chained cell.
+#[test]
+fn dream_world_breakables_open_as_their_enemies_fall() {
+    if no_names() {
+        return;
+    }
+    let on = [
+        Setting::DreamBreakables,
+        Setting::Pots,
+        Setting::Crates,
+        Setting::Grass,
+    ]
+    .map(At::On);
+    let new_game = NewGame {
+        on: Words::of(on),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let world = world_of(&new_game);
+    let held = all_of(&new_game, &checks);
+    let rooms: HashMap<u64, &str> = (checks.iter())
+        .filter(|c| c.file.contains("/DreamWorld/"))
+        .map(|c| (c.hash, zootr_game::placed::map_of(&c.file)))
+        .collect();
+    let sages = [
+        Beat::PhantomGanon,
+        Beat::Volvagia,
+        Beat::Morpha,
+        Beat::BongoBongo,
+        Beat::Twinrova,
+    ];
+    let beats = [&[Beat::Gohma, Beat::Barinade][..], &sages].concat();
+    let mut done: Vec<String> = beats.into_iter().map(Beat::id).collect();
+    done.extend([Event::PreludeScene, Event::BeatGerudoThief].map(Event::id));
+    // How many checks open in each room holding all but `without`: each of
+    // `done` is held outright, so one lacking takes no other with it.
+    let open = |without: &[String]| {
+        let with: Vec<_> = (done.iter().filter(|d| !without.contains(d)))
+            .cloned()
+            .collect();
+        let mut out: BTreeMap<&str, usize> = BTreeMap::new();
+        for hash in got_without(&world, &held, &done, &with) {
+            if let Some(room) = rooms.get(&hash) {
+                *out.entry(room).or_default() += 1;
+            }
+        }
+        out
+    };
+    let (gohma, wolfos) = ((map::GOHMA_STAGE.get(), 8), (map::WOLFOS_STAGE.get(), 3));
+    let lizalfos = (map::LIZALFOS_STAGE.get(), 7);
+    let thief = (map::GERUDO_THIEF_STAGE.get(), 4);
+    assert_eq!(open(&[]), BTreeMap::from([gohma, wolfos, lizalfos, thief]));
+    assert_eq!(open(&[Event::PreludeScene.id()]), BTreeMap::new());
+    // Gohma's own rematch will do, without the Spiritual Stones' rush.
+    assert_eq!(open(&[Beat::Barinade.id()])[gohma.0], gohma.1);
+    let stones = [Beat::Gohma, Beat::Barinade].map(Beat::id);
+    assert_eq!(open(&stones), BTreeMap::from([wolfos, lizalfos, thief]));
+    let beaten = [Event::BeatGerudoThief.id()];
+    assert_eq!(open(&beaten), BTreeMap::from([gohma, wolfos, lizalfos]));
 }
 
 /// A Spiritual Stone or a dungeon medallion waits for its boss: its

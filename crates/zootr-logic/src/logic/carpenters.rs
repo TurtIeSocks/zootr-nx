@@ -6,6 +6,7 @@
 //! | a jailed cell's pot | that cell open: its thief beaten (the door opens only then) and its key by key mode |
 //! | a freed cell's pot | the cell's reach |
 //! | the card, `event:carpenters-freed` | every jailed cell open |
+//! | `event:beat-gerudo-thief` | the 1 Torch Jail's thief beaten |
 //!
 //! A cell's reach is the fortress floor for the 1 Torch Jail and the
 //! Hookshot for the three up the walls. Its key, by key mode:
@@ -52,9 +53,12 @@ pub fn check_need(book: &Book, ctx: &Ctx, hash: u64, item: &ItemName) -> Result<
 }
 
 /// What the source of `item`, a game id, needs from the quest: every
-/// jailed cell open, for the card and the carpenters freed. `None` for
-/// every other source.
+/// jailed cell open, for the card and the carpenters freed, and the first
+/// cell's thief beaten for hers. `None` for every other source.
 pub fn source_need(book: &Book, ctx: &Ctx, item: &str) -> Result<Option<Need>> {
+    if item == Event::BeatGerudoThief.id() {
+        return beaten(book, ctx, &CELLS[0]).map(Some);
+    }
     if item != CARD.get() && item != Event::CarpentersFreed.id() {
         return Ok(None);
     }

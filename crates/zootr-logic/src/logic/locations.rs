@@ -8,7 +8,8 @@ use anyhow::{Context, Result, bail, ensure};
 use super::regions::map_of;
 use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
-use crate::holders::{gifts, scrubs, shops};
+use crate::holders::{dream, gifts, scrubs, shops};
+use crate::known::map;
 use crate::npcs;
 use crate::rules::rooms::place_of;
 use crate::rules::{CheckEntry, Expr, Need, PartRule, parse, tricks};
@@ -120,6 +121,11 @@ impl Build<'_> {
                 let eras = self.pinned(node, *era).into_iter();
                 where_.extend(eras.map(|e| (node.clone(), e)));
             }
+        } else if dream::is_check(check) {
+            // Every room of the Dream World opens off the Hall, and the
+            // beds' rides into it lead to the rest room.
+            let (node, eras) = node_of(map::BOSS_RUSH_INTERVAL_ROOM.get());
+            where_.extend(eras.into_iter().map(|e| (node.to_string(), e)));
         } else if check.file.starts_with("Banc/") {
             let (node, eras) = node_of(&check.file);
             where_.extend(eras.into_iter().map(|e| (node.to_string(), e)));

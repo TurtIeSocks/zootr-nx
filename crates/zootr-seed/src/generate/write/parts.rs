@@ -37,6 +37,8 @@ pub(super) struct Parts<'a> {
     pub(super) rupees: Vec<ItemName>,
     /// Each enemy placement's drawn kind, when enemies shuffle.
     pub(super) enemies: crate::enemies::shuffle::EnemyMap,
+    /// What breaks in the Dream World.
+    pub(super) dream: crate::dream::Breakables,
 }
 
 /// Each holder whose step copies can stand by its module's own gate instead
@@ -85,6 +87,7 @@ impl<'a> Parts<'a> {
         let fish = fish::Display::new(romfs, &reads.fish, drops, items)?;
         let fairies = crate::fairies::display(romfs, &reads.fairies, drops, items)?;
         let copies = [steps.copies.as_slice(), &seats.pairs].concat();
+        let dream = crate::dream::Breakables::new(pieces, drops, lines);
         let stand_ins = pickups::stand_ins(pieces, drops, lines, links);
         let dealt: HashSet<u64> = (crate::holders::roster::dealt(romfs, new_game)?.iter())
             .map(|c| c.hash)
@@ -119,6 +122,7 @@ impl<'a> Parts<'a> {
             gone,
             rupees: ammo::copies(drops.values().map(|d| &d.item)),
             enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
+            dream,
         })
     }
 
@@ -151,6 +155,7 @@ impl<'a> Parts<'a> {
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
         bools.extend(crate::dream::flags(self.drops));
+        bools.extend(self.dream.flags());
         if new_game.fortress_keys.moved() {
             bools.extend(carpenters::keys::flags());
         }

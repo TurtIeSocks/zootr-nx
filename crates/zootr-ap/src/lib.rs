@@ -93,9 +93,18 @@ pub const JOINT: &[&[Setting]] = &[
     &[Setting::DungeonRewards, Setting::LinksPocket],
 ];
 
-/// The options that deal a check Merge Child and Adult Checks folds. Alone
-/// it changes nothing, so the export varies it from each one's seed too.
-pub const MERGED: &[Setting] = &[
+/// The settings that change what another deals, beside those options. Alone
+/// such a setting changes nothing, so the export varies it from each one's
+/// seed: Merge Child and Adult Checks folds what each deals, and Dream World
+/// Breakables adds the Dream World's own of a kind. Its pots come of the
+/// setting it `requires` first, which the export varies like any other.
+pub const OVER: &[(Setting, &[Setting])] = &[
+    (Setting::MergeAges, MERGED),
+    (Setting::DreamBreakables, &[Setting::Crates, Setting::Grass]),
+];
+
+/// The options that deal a check Merge Child and Adult Checks folds.
+const MERGED: &[Setting] = &[
     Setting::Pots,
     Setting::Crates,
     Setting::Rocks,

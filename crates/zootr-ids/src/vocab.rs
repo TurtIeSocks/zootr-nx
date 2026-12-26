@@ -300,6 +300,8 @@ words! {
 words! {
     /// `event:<word>`: a story event, held like an item. The name is the event's.
     Event: Name {
+        /// The 1 Torch Jail's thief, whose Bool is set as she falls.
+        BeatGerudoThief = "beat-gerudo-thief": flag::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF_NPC_HYLIA_013_ADULT.name();
         CarpentersFreed = "carpenters-freed": flow::MEET_FOUR_CARPENTER_CLEAR_EVENT.name();
         FieldNote07 = "field-note-07": flag::HAVE_READ_HRL_FIELD_NOTE07.name();
         FieldNote11 = "field-note-11": flag::HAVE_READ_HRL_FIELD_NOTE11.name();
@@ -410,6 +412,7 @@ const DONE: &[(Deed, Done)] = &[
     // What the valley reads since the seed points it at the clear event
     // (`carpenters::valley`).
     (Deed::Event(Event::CarpentersFreed), Done::Played),
+    (Deed::Event(Event::BeatGerudoThief), Done::Bool),
     (Deed::Event(Event::FieldNote07), Done::Bool),
     (Deed::Event(Event::FieldNote11), Done::Bool),
     (Deed::Event(Event::JabuOpened), Done::Bool),

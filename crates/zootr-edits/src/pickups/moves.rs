@@ -12,6 +12,7 @@ use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, 
 use crate::actors::Tables;
 use crate::ammo;
 use crate::checks::{self, Dropped, GYAML, ItemCheck};
+use crate::holders::dream;
 use crate::holders::links::Links;
 use crate::known::{ItemName, actor, item};
 use crate::made::Items;
@@ -99,11 +100,12 @@ pub fn moved<'a>(
                 SKULLTULAS.holds(c),
                 SILVER.holds(c),
                 super::placed(c),
+                dream::is_check(c),
             ))
         })
         .collect();
     let mut out = Vec::new();
-    for (n, (of, vanilla, field, seated, hovering, silver, holder)) in
+    for (n, (of, vanilla, field, seated, hovering, silver, holder, hall)) in
         holders.into_iter().enumerate()
     {
         let item = checks::item_at(drops, of, vanilla);
@@ -139,7 +141,7 @@ pub fn moved<'a>(
                 .then(|| pickup_for(item, field == DROP))
                 .flatten()
         };
-        let Some(steps) = steps::of(of, item, progressive) else {
+        let Some(steps) = steps::of(of, item, progressive, hall) else {
             let prefix = if hovering { stale::HOVER } else { NEW };
             let actor = pickup(item).unwrap_or_else(|| format!("{prefix}{n:03}"));
             out.push(at(lies(of, 0), item, actor, None));

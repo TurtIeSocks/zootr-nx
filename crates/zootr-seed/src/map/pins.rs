@@ -23,9 +23,18 @@ const MAP_PARAM: &str = "Banc/BancBasedResource/MapParam.byml";
 const DLC: &str = "AoC1/";
 
 /// Maps with no drawing: the Dream World's rest room, its chests all on one
-/// spot. Their checks pin at each way in instead (`ways_in`), and where
-/// none is found the map drops their pins, so they list off it.
-pub const LEFT_OUT: [&MapName; 1] = [map::BOSS_RUSH_INTERVAL_ROOM];
+/// spot, and its rematch rooms with a check in them. Their checks pin at
+/// each way in instead (`ways_in`), and where none is found the map drops
+/// their pins, so they list off it.
+pub const LEFT_OUT: [&MapName; 6] = [
+    map::BOSS_RUSH_INTERVAL_ROOM,
+    map::GOHMA_STAGE,
+    map::WOLFOS_STAGE,
+    map::LIZALFOS_STAGE,
+    map::GERUDO_THIEF_STAGE,
+    map::GANONDORF_STAGE,
+];
+
 /// Checks standing in a room their area's picture leaves out, by name,
 /// each pinned where the gift given in that room is: the Royal Family's
 /// Tomb's Sun's Song fairies at its Triforce, beside the song's check.
@@ -235,7 +244,8 @@ fn rides_in() -> Result<&'static [WayIn]> {
 type WaysIn = HashMap<MapName, Vec<(MapName, [f32; 3])>>;
 
 /// Each way into a [`LEFT_OUT`] map. A bed into the Dream World stands
-/// beside the spot Link wakes on, which its ride leaves from.
+/// beside the spot Link wakes on, which its ride leaves from. The rule files
+/// lead it to the rest room alone, and it's the way into every room there.
 fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
     let rides = rides_in()?;
     let mut placed = HashMap::new();
@@ -243,7 +253,13 @@ fn ways_in(romfs: &Romfs) -> Result<WaysIn> {
         let read = || Ok(Map::open(romfs, &r.from)?.placements());
         cached(&mut placed, r.from, read)?;
     }
-    ways_from(rides, &placed)
+    let mut ways = ways_from(rides, &placed)?;
+    let beds = ways.get(map::BOSS_RUSH_INTERVAL_ROOM).cloned();
+    for room in LEFT_OUT {
+        ways.entry(*room)
+            .or_insert_with(|| beds.clone().unwrap_or_default());
+    }
+    Ok(ways)
 }
 
 /// Each of `rides` at its arrival point among the start positions `placed`
@@ -482,6 +498,8 @@ pub fn doors(links: &[super::links::Link]) -> Vec<FrontDoor> {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Check;
+
     use super::*;
 
     /// A left-out map's way in is each ride into it, at the start position
@@ -620,22 +638,33 @@ mod tests {
     /// either age: the Market house's, and the ranch house's in the
     /// field's map.
     #[test]
-    fn the_dream_world_s_chests_pin_at_each_bed() {
+    fn the_dream_world_s_checks_pin_at_each_bed() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         needs_names!();
         use crate::known::area;
-        let chest = (crate::check_names::all().iter())
-            .find(|(_, n)| **n == "Dream World Boss Rush Chest 1")
-            .map(|(h, _)| *h)
-            .unwrap();
-        let spot = Spot {
-            hash: chest,
-            area: area::DREAM_WORLD.to_string(),
-            ..Spot::default()
+        let floors = dungeon_floors(&romfs).unwrap();
+        let pinned = |check: Check| {
+            let spot = Spot {
+                hash: check.hash(),
+                area: area::DREAM_WORLD.to_string(),
+                ..Spot::default()
+            };
+            pins_on(&romfs, &floors, &[spot]).unwrap()
         };
-        let pins = pins_on(&romfs, &dungeon_floors(&romfs).unwrap(), &[spot]).unwrap();
+        let pins = pinned(Check::DreamWorldBossRushChest1);
+        let beds =
+            |pins: &[Pin]| -> Vec<_> { pins.iter().map(|p| (p.map.clone(), p.at)).collect() };
+        for check in [
+            Check::DreamWorldGohmaGrass1,
+            Check::DreamWorldWolfosGrass1,
+            Check::DreamWorldLizalfosPot1,
+            Check::DreamWorldGerudoThiefPot1,
+            Check::DreamWorldGanondorfPot1,
+        ] {
+            assert_eq!(beds(&pinned(check)), beds(&pins), "{check:?}");
+        }
         let maps: BTreeSet<&str> = pins.iter().map(|p| p.map.as_str()).collect();
         assert!(!pins.iter().any(Pin::left_out), "{maps:?}");
         for m in [

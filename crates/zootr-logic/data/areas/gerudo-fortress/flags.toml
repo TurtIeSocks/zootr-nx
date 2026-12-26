@@ -16,3 +16,13 @@ place = "gerudo-fortress-adult"
 era = "adult"
 item = "event:carpenters-freed"
 needs = "always"
+
+# The 1 Torch Jail's thief beaten, the one cell both Normal and Fast jail.
+# The Dream World's thief rematch waits for one. What beating her takes is
+# her key check's, which `carpenters::logic` adds.
+[[source]]
+name = "Gerudo Thief beaten"
+place = "gerudo-fortress-adult"
+era = "adult"
+item = "event:beat-gerudo-thief"
+needs = "always"

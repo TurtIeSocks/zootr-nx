@@ -7,6 +7,7 @@ use zootr_hook::Spot;
 
 pub mod carpenters;
 pub mod cows;
+pub mod dream;
 pub mod enemies;
 pub mod fairies;
 pub mod fish;

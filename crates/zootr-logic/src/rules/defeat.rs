@@ -5,14 +5,23 @@
 //! reads. At load the word takes its entry's scope, `defeat:#1a2b3c4d`
 //! for a flag and `defeat:<hash>` for a check, so no entry names a hash in
 //! its rule. A keys file's rule sits in no entry: it writes the scope out.
+//!
+//! `beaten:<enemy>` is the other way round: having beaten one of a kind,
+//! wherever the seed drew it. The Dream World's rematches wait on it.
+
+use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 
 use super::{Book, Ctx, Expr, Need};
+use crate::names::slug;
 
 /// The word, as rules write it.
 pub const DEFEAT: &str = "defeat";
+
+/// The word for a kind beaten anywhere: `beaten:wolfos`.
+pub const BEATEN: &str = "beaten";
 
 /// `expr` with each bare `defeat` scoped to `scope`. Whether it had one.
 pub(super) fn scope(expr: &mut Expr, scope: &str) -> bool {
@@ -72,6 +81,33 @@ impl Book {
             self.need(&kind.expr, ctx)
         });
         Ok(Need::All(needs.collect::<Result<_>>()?))
+    }
+
+    /// What having beaten one `enemy` needs, named as its kind row is
+    /// (`wolfos` for `Enemy Wolfos`): any room flag set as one falls, where
+    /// this seed's draw left it. One that sets no flag isn't counted, so a
+    /// seed that drew none by a flag never meets it.
+    pub(super) fn beaten(&self, enemy: &str, ctx: &Ctx) -> Result<Need> {
+        let Some(read) = &ctx.defeats else {
+            return Ok(Need::Always);
+        };
+        let row = format!("enemy-{enemy}");
+        let kind = (self.kinds.iter().find(|k| slug(&k.name) == row))
+            .with_context(|| format!("no enemy `{enemy}` to have beaten"))?;
+        let is_kind = |foe: &u64| read.kind(*foe).is_some_and(|k| murmur3(k) == kind.hash);
+        let flags = self.rooms.iter().filter(|r| r.live);
+        let flags = flags.flat_map(|r| &r.file.flag);
+        let set: BTreeSet<u32> = (flags.filter(|f| f.defeats.iter().any(is_kind)))
+            .map(|f| f.hash)
+            .collect();
+        Ok(match set.is_empty() {
+            true => Need::Never,
+            false => Need::Any(
+                (set.into_iter())
+                    .map(|h| Need::Flag(flag_scope(h)))
+                    .collect(),
+            ),
+        })
     }
 }
 

@@ -44,14 +44,22 @@ pub struct Step {
 }
 
 /// Each step of a holder placed as `of` dealt `item`: its placement, what
-/// it shows, and which step it is. `None` when it always gives `item`.
-pub(super) fn of(
+/// it shows, and which step it is. `None` when it always gives `item`. In
+/// the Hall of Fallen Foes (`hall`), each step asks what Link's own pouch
+/// holds ([`crate::dream::own`]).
+pub(crate) fn of(
     of: u64,
     item: &ItemName,
     progressive: crate::progressive::Lines,
+    hall: bool,
 ) -> Option<Vec<(u64, &'static ItemName, Step)>> {
     let steps = shows::steps(item, progressive)?.into_iter().enumerate();
-    let step = |(k, (shows, program))| (copy_hash(of, k), shows, Step { of, k, program });
+    let step = |(k, (shows, mut program))| {
+        if hall {
+            program = crate::dream::own(program, progressive);
+        }
+        (copy_hash(of, k), shows, Step { of, k, program })
+    };
     Some(steps.map(step).collect())
 }
 
@@ -72,6 +80,16 @@ pub(crate) fn gate(placement: u64) -> String {
 /// she has fallen.
 pub(crate) fn fallen(placement: u64) -> String {
     format!("Rando_Step_{placement}_Fallen")
+}
+
+impl Step {
+    /// The Bools its program asks, by hash.
+    pub(crate) fn asks(&self) -> impl Iterator<Item = u32> {
+        self.program.iter().filter_map(|op| match op {
+            Op::Bool(hash) => Some(*hash),
+            _ => None,
+        })
+    }
 }
 
 /// Whether a pickup dealt `item` might show it a step at a time: ammo, or

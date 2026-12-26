@@ -7,7 +7,7 @@ use ounce_romfs::Romfs;
 use crate::checks::{self, ItemCheck};
 use crate::holders::links::Links;
 use crate::holders::{
-    carpenters, cows, fairies, fish, gifts, goron_pot, pickups, scrubs, shops, signs,
+    carpenters, cows, dream, fairies, fish, gifts, goron_pot, pickups, scrubs, shops, signs,
 };
 use crate::settings::{NewGame, Setting};
 
@@ -17,7 +17,7 @@ use crate::settings::{NewGame, Setting};
 pub fn all(romfs: &Romfs) -> Result<Vec<ItemCheck>> {
     // Pickups deals the placed holders it knows, like pots, by setting.
     let (mut out, rooms) = checks::scan_rooms(romfs)?;
-    out.retain(|c| !pickups::is_pickup(c));
+    out.retain(|c| !pickups::is_pickup(c) && !dream::is_left(c));
     out.extend(gifts::checks());
     out.extend(scrubs::checks().into_iter().map(|c| ItemCheck {
         room: rooms.get(&c.hash).copied(),
@@ -51,11 +51,8 @@ pub fn dealt_of(
     mut out: Vec<ItemCheck>,
     new_game: &NewGame,
 ) -> Result<Vec<ItemCheck>> {
-    // The Boss Rush's rest room chests, the remix's only checks, wait on
-    // their setting.
-    let boss_rush = new_game.on.has(Setting::BossRushChests);
     out.retain(|c| {
-        (boss_rush || !c.file.starts_with(pickups::REMIX))
+        dream::dealt(c, new_game)
             && scrubs::of(c).is_none_or(|s| s.dealt(new_game.scrubs))
             && gifts::of(c).is_none_or(|g| g.dealt(&new_game.on))
             // A Vanilla+ game's ice-trap chest is the trap, and holds nothing.
@@ -101,7 +98,7 @@ mod tests {
     use crate::items::Category;
     use crate::known::{ItemName, actor, item};
     use crate::progressive::Lines;
-    use crate::settings::{At, DungeonRewards, Scrubs, ShopSlots, Words};
+    use crate::settings::{At, DungeonRewards, GerudoFortress, Scrubs, ShopSlots, Words};
 
     #[test]
     fn the_boss_rush_chests_are_dealt_only_with_their_setting() {
@@ -109,7 +106,7 @@ mod tests {
             return;
         };
         let all = all(&romfs).unwrap();
-        // Each remix check dealt, and how many are the rest room's chests.
+        // The remix checks dealt, and how many are the rest room's chests.
         let remix = |game: &NewGame| {
             let dealt = dealt_of(&romfs, all.clone(), game).unwrap();
             let remix: Vec<_> = (dealt.into_iter())
@@ -124,7 +121,38 @@ mod tests {
         let mut game = NewGame::default();
         assert_eq!(remix(&game), (0, 0));
         game.on.insert(Setting::BossRushChests);
-        assert_eq!(remix(&game).1, 10);
+        assert_eq!(remix(&game), (10, 10));
+    }
+
+    /// What breaks in the Dream World takes its own setting and its kind's,
+    /// and the Gerudo Thief's room a fortress with a thief in it.
+    #[test]
+    fn dream_world_breakables_are_dealt_with_their_setting_and_kind() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = all(&romfs).unwrap();
+        let count = |on: &[Setting], fortress| {
+            let game = NewGame {
+                on: Words::of(on.iter().map(|&s| At::On(s))),
+                gerudo_fortress: fortress,
+                ..Default::default()
+            };
+            let dealt = dealt_of(&romfs, all.clone(), &game).unwrap();
+            dealt.iter().filter(|c| dream::is_check(c)).count()
+        };
+        use GerudoFortress::{Freed, Normal};
+        use Setting::{BossRushChests, Crates, DreamBreakables, Grass, Pots};
+        assert_eq!(count(&[Pots, Crates, Grass], Normal), 0);
+        assert_eq!(count(&[Pots, Crates, Grass, BossRushChests], Normal), 10);
+        assert_eq!(count(&[DreamBreakables], Normal), 0);
+        assert_eq!(count(&[DreamBreakables, Pots], Normal), 22);
+        assert_eq!(count(&[DreamBreakables, Crates], Normal), 2);
+        assert_eq!(count(&[DreamBreakables, Grass], Normal), 11);
+        let every = [DreamBreakables, Pots, Crates, Grass];
+        assert_eq!(count(&every, Normal), 35);
+        // Three pots and two crates wait on a thief.
+        assert_eq!(count(&every, Freed), 30);
     }
 
     /// How many checks each setting adds to a game that deals none of its

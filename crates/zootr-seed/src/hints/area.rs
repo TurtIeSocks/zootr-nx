@@ -168,10 +168,10 @@ fn every(romfs: &Romfs) -> Result<Arc<HashMap<MapName, Regions>>> {
 mod tests {
     use super::*;
 
-    /// The map has no picture of the Dream World, so its chests pin at the
+    /// The map has no picture of the Dream World, so its checks pin at the
     /// beds that lead there, the first in the Market.
     #[test]
-    fn a_dream_world_chest_is_in_the_dream_world() {
+    fn a_dream_world_check_is_in_the_dream_world() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -183,7 +183,7 @@ mod tests {
                 ..Spot::default()
             })
             .collect();
-        assert_eq!(spots.len(), 10);
+        assert_eq!(spots.len(), 45);
         let areas = of_spots(&romfs, &spots).unwrap();
         for area in areas.values() {
             assert_eq!(*DREAM_WORLD, **area);

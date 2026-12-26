@@ -33,7 +33,7 @@ pub const SCHEMA: u32 = 1;
 /// and the `accounting` test fails one that adds debt.
 pub const BASELINE: Debt = Debt {
     refused: 0,
-    left_out: 33,
+    left_out: 0,
 };
 
 /// Placements `left_out` calls no holder that aren't breakables, by

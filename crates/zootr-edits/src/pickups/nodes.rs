@@ -537,7 +537,9 @@ mod tests {
         // a hidden one's death makes. Five are pots made once another breaks.
         // Three are trees: Kokiri Forest's tutorial tree in each age, whose
         // bonk a Navi tip follows, and Hyrule Field's Blue Rupee tree.
-        assert_eq!((loud.len(), by_graph.len()), (184, 36));
+        // Twenty-one break in the Dream World: twelve pots and six grass a
+        // boss's own module makes, and three grass the Wolfos' room's does.
+        assert_eq!((loud.len(), by_graph.len()), (205, 37));
         let donor = donor(&romfs).unwrap();
         for (graph, nodes) in &by_graph {
             let rel = crate::gates::path(graph);

@@ -392,11 +392,15 @@ ours! {
     /// Unsaved: the spot the known poll looks at next.
     KNOWN_NEXT: Int = "Rando_KnownNext",
     /// Where each run of unsaved entries starts: [`Spot::key`](crate::Spot::key)'s,
-    /// [`Cursor::key`](crate::Cursor::key)'s and
-    /// [`landing::key`](crate::landing::key)'s.
+    /// [`Cursor::key`](crate::Cursor::key)'s,
+    /// [`landing::key`](crate::landing::key)'s, and
+    /// [`dream::pouched`](crate::dream::pouched)'s and
+    /// [`dream::owned`](crate::dream::owned)'s.
     SPOTS: UInt64 = "Rando_Spot",
     CURSORS: UInt64 = "Rando_Cursor",
     LANDINGS: String64 = "Rando_Landing",
+    DREAM_PICKUPS: String64 = "Rando_DreamPickup",
+    DREAM_OWNED: String64 = "Rando_DreamOwned",
 }
 
 #[cfg(not(target_os = "none"))]

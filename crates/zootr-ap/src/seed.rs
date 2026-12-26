@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::deal::{Dealt, base, parts};
 use super::when::{Domain, Variant};
-use super::{JOINT, MERGED, app_reads_off, changes_no_row, exposed, offered, rolls, split_at};
+use super::{JOINT, OVER, app_reads_off, changes_no_row, exposed, offered, rolls, split_at};
 use zootr_content::ice_traps;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
@@ -533,8 +533,8 @@ pub(super) fn domains() -> Result<Vec<Domain>> {
 /// The seeds the export is built from, beside the base: each option's
 /// other values alone, and each [`JOINT`] group's combinations whole. A
 /// setting that `requires` another is varied with that one on, from the
-/// seed with it on, and so is Merge Child and Adult Checks with each of
-/// [`MERGED`].
+/// seed with it on, and so is each setting of [`OVER`] with each option it
+/// changes.
 pub(super) fn variants() -> Result<Vec<Variant>> {
     let domains = domains()?;
     let base = base();
@@ -595,11 +595,11 @@ pub(super) fn variants() -> Result<Vec<Variant>> {
             out.push(Variant { overlay, key, from });
         }
     }
-    for &kind in MERGED {
+    for (over, kind) in (OVER.iter()).flat_map(|(over, on)| on.iter().map(move |&k| (*over, k))) {
         let alone = Settings::from([(Id::from(kind), Value::Bool(true))]);
         let from = (out.iter().position(|v| v.overlay == alone))
             .with_context(|| format!("no seed with {kind} alone"))?;
-        let overlay = alone.with(Setting::MergeAges, true);
+        let overlay = alone.with(over, true);
         out.push(Variant {
             key: overlay.clone(),
             overlay,
@@ -817,6 +817,20 @@ mod tests {
             for at in TrickAt::ALL {
                 assert_eq!(on.has(at.setting()), at.item() == item, "{at:?}");
             }
+        }
+    }
+
+    /// Dream World Breakables waits on any of three, so each has its seed
+    /// with it on: with the pots' alone, the world would lack the rest.
+    #[test]
+    fn dream_world_breakables_is_varied_with_each_kind() {
+        let all = variants().unwrap();
+        for kind in [Setting::Pots, Setting::Crates, Setting::Grass] {
+            let both = Settings::from([(Id::from(kind), Value::Bool(true))])
+                .with(Setting::DreamBreakables, true);
+            let v = all.iter().find(|v| v.overlay == both);
+            let from = &all[v.unwrap().from.unwrap()];
+            assert_eq!(from.overlay.known().count(), 1, "{kind}");
         }
     }
 
