@@ -283,7 +283,8 @@ pub(super) fn edges(
                     continue;
                 };
                 if let Some(alternative) = &alternative {
-                    let alternative = match to_node == e.to {
+                    let inside = to_node == e.to || rooms.area_lands(alternative, to_start);
+                    let alternative = match inside {
                         true => rooms.arrive(alternative, to_start)?,
                         false => alternative.to_string(),
                     };
