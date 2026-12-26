@@ -66,7 +66,7 @@ class TestAGoalReadsAsTheAppReadsIt(unittest.TestCase):
 
     def test_too_many_words_are_refused(self) -> None:
         with self.assertRaisesRegex(BadGoal, "words, past the most"):
-            read("5 of (4 of songs, 4 of songs, 4 of songs, 4 of songs, 4 of songs)")
+            read("5 of (3 of songs, 3 of songs, 3 of songs, 3 of songs, 3 of songs)")
 
 
 class TestOnlyAGateThatWaitsReadsItsGoal(unittest.TestCase):

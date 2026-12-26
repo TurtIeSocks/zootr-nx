@@ -466,7 +466,7 @@ pub(super) fn goal_cases() -> Vec<Settings> {
         ),
         goals(
             "item:gold-skulltula-token*30",
-            "3 of (item:bottle-2, item:longshot, beat:morpha, 4 of songs)",
+            "3 of (item:bottle-2, item:longshot, beat:morpha, 2 of songs)",
         ),
         goals(
             "5 of dungeons and 1 of bottles",
