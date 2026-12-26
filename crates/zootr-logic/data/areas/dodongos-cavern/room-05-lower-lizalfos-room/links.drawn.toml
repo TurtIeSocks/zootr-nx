@@ -20,5 +20,5 @@ why = "the far door, open once both Lizalfos are beaten"
 evidence = [
     "game data: Dodongo Cave Switch Shutter A 01 9415944883117694992 stays shut until flags #d43b72d6 and #dba3c3ef",
     "playtest 2026-12-07, a slot: no way from this room to the torch room with the Lizalfos alive",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): with both Lizalfos beaten the far door opened and Link left by it",
 ]
-guess = true

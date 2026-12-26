@@ -20,5 +20,6 @@ why = "the door to the cracked floor's room, open once the large block sits on i
 evidence = [
     "game data: Switch Shutter A 06 6705589528480792193 stays shut until flags #0fd4f9c9 and #6e5f3718",
     "guides (raw/ign/dodongos-cavern.md:197-209, raw/game8/dodongos-cavern.md:173-181, raw/zeldadungeon/dodongos-cavern.md:145-149): push the block off the ledge and into the hole with the switch",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): the large block pushed off its ledge onto the switch opened the door. Link was warped beside the blocks, so the walk to them is not this play's",
 ]
 guess = true

@@ -32,5 +32,5 @@ why = "the door to the Keese hall, shut until a statue stands on the floor switc
 evidence = [
     "game data: Dodongo Cave Switch Shutter A 01 1650176827059653697 and Switch Shutter A 06 3513884448700382324 stay shut until flag #4b640f7e",
     "guides (raw/ign/dodongos-cavern.md:71, raw/game8/dodongos-cavern.md:71, raw/zeldadungeon/dodongos-cavern.md:77): push a statue onto the switch to hold the door open",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): a statue pulled onto the floor switch opened the door and Link walked through to the Keese hall",
 ]
-guess = true
