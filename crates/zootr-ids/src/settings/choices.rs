@@ -39,6 +39,8 @@ picks! {
         Games = "games": "Games";
         /// And those who sell
         Merchants = "merchants": "Merchants";
+        /// And everyone else
+        All = "all": "All";
     }
 }
 

@@ -186,7 +186,7 @@ jump = "item:rocs-feather or setting:shuffle-jump=off"
 
 # The Kokiri at the forest's exit is out of child Link's way: the setting
 # moves him, or the Great Deku Tree is done.
-forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or beat:gohma"
+forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or (beat:gohma and soul-kokiri)"
 
 # Lake Hylia is full for adult Link: Morpha fell, or the setting fills it.
 lake-full = "setting:lake-refilled or beat:morpha"
@@ -202,7 +202,7 @@ lake-sun = "bow and (setting:early-fire-arrows or beat:morpha) and ((lake-full a
 # The Kakariko gate guard has seen Zelda's Letter, or the setting opens his
 # gate. The game reads it as one flag: it opens the Death Mountain trail,
 # starts the lost dog's search in the Market and opens the Happy Mask Shop.
-kakariko-gate-open = "setting:kakariko-gate or item:zeldas-letter"
+kakariko-gate-open = "setting:kakariko-gate or (item:zeldas-letter and (setting:kakariko-gate-letter or soul-hylian-guards))"
 
 # What beats each boss and each mini-boss that fights in phases, from the
 # remake guides and Ship (actors/enemies.toml says where they agree):
@@ -306,7 +306,7 @@ magic-beans = "item:magic-bean"
 # Doubled Magic does.
 magic-item = "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin"
 
-mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song and soul-skull-kids and soul-running-man)"
+mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song and soul-skull-kids and soul-running-man and soul-hylian-guards and soul-hylians)"
 
 # The masks the Deku Theater asks for: found in the pool with
 # `shuffle-masks`, else lent by the Happy Mask Shop. The shop opens once the
@@ -370,7 +370,7 @@ shoot = "slingshot or bow"
 silver-gauntlets = "((adult or setting:both-ages-silver-gauntlets) and item:silver-gauntlets) or (setting:both-ages-golden-gauntlets and item:golden-gauntlets)"
 silver-rupees = "always"
 silver-scale = "item:silver-scale"
-skull-mask = "item:skull-mask or mask-shop"
+skull-mask = "item:skull-mask or (mask-shop and soul-hylian-guards)"
 slingshot = "(child or setting:both-ages-slingshot) and item:slingshot"
 
 # Keys stay in their vanilla chests, and the vanilla game reaches each one
@@ -409,6 +409,7 @@ soul-volvagia = "item:volvagia-soul or setting:shuffle-boss-souls=off"
 # A person's soul (`npcs`): held, or not shuffled. Code adds it to what they
 # give. A way they stand in asks it here or on its link, beside the preset
 # that clears them out of it.
+all-souls-off = "merchant-souls-off or setting:npc-souls=merchants"
 game-souls-off = "quest-souls-off or setting:npc-souls=quests"
 merchant-souls-off = "game-souls-off or setting:npc-souls=games"
 quest-souls-off = "setting:npc-souls=off or setting:npc-souls=story"
@@ -432,13 +433,23 @@ soul-dog-lady = "item:dog-lady-soul or quest-souls-off"
 soul-fado = "item:fado-soul or quest-souls-off"
 soul-fishing-man = "item:fishing-man-soul or game-souls-off"
 soul-frogs = "item:frogs-soul or quest-souls-off"
+soul-gerudo = "item:gerudo-soul or all-souls-off"
 soul-goron-shopkeeper = "item:goron-shopkeeper-soul or merchant-souls-off"
+soul-gorons = "item:gorons-soul or all-souls-off"
 soul-granny = "item:granny-soul or merchant-souls-off"
 soul-great-fairies = "item:great-fairies-soul or setting:npc-souls=off"
 soul-grog = "item:grog-soul or quest-souls-off"
+soul-honey-and-darling = "item:honey-and-darling-soul or all-souls-off"
+soul-hylian-guards = "item:hylian-guards-soul or all-souls-off"
+soul-hylians = "item:hylians-soul or all-souls-off"
+soul-ichiro = "item:ichiro-soul or all-souls-off"
 soul-impa = "item:impa-soul or setting:npc-souls=off"
 soul-ingo = "item:ingo-soul or quest-souls-off"
+soul-jiro = "item:jiro-soul or all-souls-off"
+soul-kaepora = "item:kaepora-soul or all-souls-off"
 soul-king-zora = "item:king-zora-soul or setting:npc-souls=off"
+soul-know-it-all-brothers = "item:know-it-all-brothers-soul or all-souls-off"
+soul-kokiri = "item:kokiri-soul or all-souls-off"
 soul-kokiri-shopkeeper = "item:kokiri-shopkeeper-soul or merchant-souls-off"
 soul-lake-scientist = "item:lake-scientist-soul or quest-souls-off"
 soul-link-the-goron = "item:link-the-goron-soul or quest-souls-off"
@@ -454,8 +465,10 @@ soul-potion-shopkeeper = "item:potion-shopkeeper-soul or merchant-souls-off"
 soul-rolling-goron = "item:rolling-goron-soul or quest-souls-off"
 soul-running-man = "item:running-man-soul or quest-souls-off"
 soul-ruto = "item:ruto-soul or setting:npc-souls=off"
+soul-sabooro = "item:sabooro-soul or all-souls-off"
 soul-saria = "item:saria-soul or setting:npc-souls=off"
 soul-sheik = "item:sheik-soul or setting:npc-souls=off"
+soul-shiro = "item:shiro-soul or all-souls-off"
 soul-shooting-gallery-man = "item:shooting-gallery-man-soul or game-souls-off"
 soul-skull-kids = "item:skull-kids-soul or quest-souls-off"
 soul-skulltula-family = "item:skulltula-family-soul or quest-souls-off"
@@ -463,6 +476,7 @@ soul-talon = "item:talon-soul or setting:npc-souls=off"
 soul-windmill-man = "item:windmill-man-soul or setting:npc-souls=off"
 soul-zelda = "item:zelda-soul or setting:npc-souls=off"
 soul-zora-shopkeeper = "item:zora-shopkeeper-soul or merchant-souls-off"
+soul-zoras = "item:zoras-soul or all-souls-off"
 
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals

@@ -1446,6 +1446,71 @@
   },
   {
     "class": "progression",
+    "id": 311,
+    "name": "Hylian Guards' Soul"
+  },
+  {
+    "class": "progression",
+    "id": 312,
+    "name": "Kokiri's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 313,
+    "name": "Gerudo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 314,
+    "name": "Hylians' Soul"
+  },
+  {
+    "class": "progression",
+    "id": 315,
+    "name": "Gorons' Soul"
+  },
+  {
+    "class": "filler",
+    "id": 316,
+    "name": "Zoras' Soul"
+  },
+  {
+    "class": "progression",
+    "id": 317,
+    "name": "Ichiro's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 318,
+    "name": "Jiro's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 319,
+    "name": "Sabooro's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 320,
+    "name": "Shiro's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 321,
+    "name": "Kaepora Gaebora's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 322,
+    "name": "Know-It-All Brothers' Soul"
+  },
+  {
+    "class": "filler",
+    "id": 323,
+    "name": "Honey and Darling's Soul"
+  },
+  {
+    "class": "progression",
     "id": 272,
     "name": "Triforce Piece"
   },

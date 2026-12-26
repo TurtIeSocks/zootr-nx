@@ -9,7 +9,7 @@ use crate::settings::NpcSouls;
 
 fn shuffled() -> NewGame {
     NewGame {
-        npc_souls: NpcSouls::Merchants,
+        npc_souls: NpcSouls::All,
         ..Default::default()
     }
 }
@@ -50,12 +50,15 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
             a if a == SOUL_BUSINESS_SCRUBS => sales::captions(&new_game).is_some(),
             _ => standing()
                 .map(|s| s.soul)
-                .chain(MUTED.map(|m| m.1))
+                .chain(people::muted().map(|m| m.1))
                 .any(|soul| soul == npc.actor),
         };
         assert!(gone, "{}", npc.english);
     }
-    for soul in standing().map(|s| s.soul).chain(MUTED.map(|m| m.1)) {
+    for soul in standing()
+        .map(|s| s.soul)
+        .chain(people::muted().map(|m| m.1))
+    {
         assert!(waits(&new_game, soul), "{soul}");
     }
 }
@@ -82,7 +85,7 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
         }
         let actors = checks::actors(&doc.root).unwrap();
         let on = |a: &Byml| presence_of(a).map(|p| (p.flag, p.negated));
-        let mut stones = 0;
+        let (mut stones, mut partners) = (0, 0);
         for p in &people {
             let Some(real) = actors.iter().find(|a| hash_of(a) == Some(p.hash())) else {
                 continue;
@@ -101,9 +104,21 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
                 assert_eq!(stone.look(checks::ROTATE), turn.as_ref());
                 assert!(stone.look("Links").is_none());
                 stones += 1;
+                let Some(partner) = p.partner() else {
+                    continue;
+                };
+                let hash = known::hash(&p.partner_stone(n));
+                let hers = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+                assert_eq!(on(hers), on(stone));
+                assert_eq!(hers.look(checks::TRANSLATE), Some(at));
+                assert_eq!(
+                    str_field(hers, checks::GYAML),
+                    Some(&*look::statue(partner.get()))
+                );
+                partners += 1;
             }
         }
-        assert_eq!(actors.len(), before + stones, "{rel}");
+        assert_eq!(actors.len(), before + stones + partners, "{rel}");
     }
     assert!(left.is_empty(), "{left:?}");
     for p in &people {
@@ -220,6 +235,13 @@ fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> V
         actor::NPC_HYLIA_018_SHOP_ADULT.flow(),
         known::flow::ENEMY_SCRUB_BUSINESS_COMMON,
         known::flow::FIELD_PLANT_MAGIC_BEAN,
+        actor::NPC_HYLIA_009_CHILD.flow(),
+        known::scene::SY_BANC_CHANGE_ARRIVE,
+        actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD.flow(),
+        known::flow::MINI_GAME_DIVING,
+        actor::NPC_KOKIRI_001_SHOP_CHILD.flow(),
+        actor::NPC_KOKIRI_001_SHOP_ADULT.flow(),
+        known::flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER,
     ];
     let mut out = Vec::new();
     for name in names {
@@ -240,8 +262,9 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
     use crate::known::ours::name::{
         SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BAZAAR_SHOPKEEPER, SOUL_BEAN_SELLER,
         SOUL_BOMBCHU_SHOPKEEPER, SOUL_BONOORU, SOUL_BUSINESS_SCRUBS, SOUL_CHEST_GAME_MAN,
-        SOUL_DARUNIA, SOUL_DIVING_ZORA, SOUL_INGO, SOUL_POTION_SHOPKEEPER, SOUL_SHEIK,
-        SOUL_SHOOTING_GALLERY_MAN, SOUL_ZELDA,
+        SOUL_DARUNIA, SOUL_DIVING_ZORA, SOUL_HYLIANS, SOUL_INGO, SOUL_KOKIRI,
+        SOUL_POTION_SHOPKEEPER, SOUL_SHEIK, SOUL_SHIRO, SOUL_SHOOTING_GALLERY_MAN, SOUL_ZELDA,
+        SOUL_ZORAS,
     };
     let asked = new_questions(&romfs, |r| scenes::flows(r, &shuffled()).unwrap());
     let by_flow = [
@@ -255,10 +278,15 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         (SOUL_SHOOTING_GALLERY_MAN, 3),
         (SOUL_CHEST_GAME_MAN, 3),
         (SOUL_BOMBCHU_SHOPKEEPER, 3),
+        (SOUL_HYLIANS, 2),
         (SOUL_POTION_SHOPKEEPER, 7),
         (SOUL_BAZAAR_SHOPKEEPER, 6),
         (SOUL_BUSINESS_SCRUBS, 4),
         (SOUL_BEAN_SELLER, 2),
+        (SOUL_HYLIANS, 10),
+        (SOUL_ZORAS, 3),
+        (SOUL_KOKIRI, 4),
+        (SOUL_SHIRO, 21),
     ];
     let each = |(soul, n)| std::iter::repeat_n(got_flag(soul), n);
     assert_eq!(

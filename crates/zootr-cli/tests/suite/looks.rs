@@ -124,7 +124,8 @@ fn every_soul_stands_on_its_origin_at_its_size() {
 }
 
 /// A statue plays none of its person's effects or sounds (the windmill man's
-/// notes swirled round his), and all but the one who floats have a body.
+/// notes swirled round his). All have a body but the one who floats, and the
+/// partner on Honey's spot.
 #[test]
 fn every_statue_is_silent_and_solid() {
     let Some(ways) = written::ways() else {
@@ -147,7 +148,12 @@ fn every_statue_is_silent_and_solid() {
         statues += 1;
     }
     assert!(statues > 10, "{statues}");
-    assert_eq!(bodiless, [actor::NPC_ZORA_RUTO_ADULT_001.get()]);
+    let none = [
+        actor::NPC_HYLIA_050_ADULT,
+        actor::NPC_HYLIA_050_CHILD,
+        actor::NPC_ZORA_RUTO_ADULT_001,
+    ];
+    assert_eq!(bodiless, none.map(|a| a.get()));
 }
 
 #[test]

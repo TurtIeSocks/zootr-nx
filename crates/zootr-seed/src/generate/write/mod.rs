@@ -242,6 +242,7 @@ pub(super) fn opening<'a>(
     hook_event::dev_branch(&mut rewrites)?;
     crate::statues::mute::talk(&mut rewrites, new_game)?;
     crate::statues::scenes::flows(&mut rewrites, new_game)?;
+    crate::statues::cells::doors(&mut rewrites, new_game)?;
     crate::statues::serenade::split(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, new_game.returns())?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {

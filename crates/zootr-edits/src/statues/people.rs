@@ -3,7 +3,7 @@
 
 use oot_api::Placement;
 
-use super::{Spot, Stand, Standing, Term};
+use super::{Spot, Stand, Standing, Term, crowds};
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, actor, flag, flow};
 use crate::settings::Setting;
@@ -18,10 +18,10 @@ const fn at(placement: Placement, soul: &'static ItemName, stand: Stand) -> Stan
 }
 
 /// A statue wherever the person would stand.
-const STONE: Stand = Stand::Stone(&[Spot::first(&[])]);
+pub(super) const STONE: Stand = Stand::Stone(&[Spot::first(&[])]);
 
 /// The same for one whose schedule keeps them at their second spot.
-const SECOND: Stand = Stand::Stone(&[Spot::second(&[])]);
+pub(super) const SECOND: Stand = Stand::Stone(&[Spot::second(&[])]);
 
 /// The same for one who sleeps.
 const ASLEEP: Stand = Stand::Stone(&[Spot::asleep(&[])]);
@@ -504,8 +504,9 @@ const SKULLTULA_FAMILY: [Standing; FAMILY.len() * 3] = {
     all
 };
 
-pub(super) fn standing() -> impl Iterator<Item = &'static Standing> {
-    STANDING.iter().chain(&SKULLTULA_FAMILY)
+pub(super) fn standing() -> impl Iterator<Item = Standing> {
+    let alone = STANDING.iter().chain(&SKULLTULA_FAMILY);
+    alone.copied().chain(crowds::standing())
 }
 
 /// Asleep in Kakariko until he's woken.
@@ -514,10 +515,11 @@ const KAK_TALON: Stand = Stand::Stone(&[Spot::asleep(&[&[Off(
 )]])]);
 
 /// Under the ice until the adult's domain thaws.
-const THAWED_ZORA: Stand = Stand::Stone(&[Spot::first(&[&[On(flag::ZORA_DOMAIN_EXIST_WATER)]])]);
+pub(super) const THAWED_ZORA: Stand =
+    Stand::Stone(&[Spot::first(&[&[On(flag::ZORA_DOMAIN_EXIST_WATER)]])]);
 
 /// The people who are there without it, and only say so.
-pub(super) const MUTED: [(&ActorName, &ItemName); 4] = [
+const MUTED: [(&ActorName, &ItemName); 4] = [
     // Malon leads him home.
     (actor::NPC_HYLIA_TALON_CHILD_SECOND_TIME, name::SOUL_TALON),
     // Ingo's races move her about.
@@ -526,3 +528,7 @@ pub(super) const MUTED: [(&ActorName, &ItemName); 4] = [
     (actor::NPC_HYLIA_049_CHILD, name::SOUL_ANJU),
     (actor::NPC_HYLIA_049_ADULT, name::SOUL_ANJU),
 ];
+
+pub(super) fn muted() -> impl Iterator<Item = (&'static ActorName, &'static ItemName)> {
+    MUTED.into_iter().chain(crowds::muted())
+}

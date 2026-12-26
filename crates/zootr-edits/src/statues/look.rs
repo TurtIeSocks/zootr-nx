@@ -9,7 +9,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, asb, materials, paint};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
 
-use super::{Person, schedule};
+use super::{PARTNERS, Person, schedule};
 use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
     resolved,
@@ -33,6 +33,12 @@ const HOPS_UP: ([&Name; 2], f32) = (
 /// 2026-12-26).
 const AFLOAT: &ActorName = actor::NPC_ZORA_RUTO_ADULT_001;
 
+/// Whether `actor`'s statue has no body: a second one on its holder's spot
+/// would push both apart.
+fn bodiless(actor: &str) -> bool {
+    actor == AFLOAT.get() || PARTNERS.iter().any(|(_, p)| p.get() == actor)
+}
+
 /// The sampler of the map that says how thin a skin is.
 const THICKNESS: &str = "_th0";
 
@@ -52,7 +58,10 @@ pub fn write(
     people: &[Person],
 ) -> Result<()> {
     let stones = people.iter().filter(|p| !p.spots.is_empty());
-    let names: BTreeSet<&str> = stones.map(|p| p.actor.as_str()).collect();
+    let names: BTreeSet<&str> = stones
+        .flat_map(|p| [Some(p.actor.as_str()), p.partner().map(|a| a.get())])
+        .flatten()
+        .collect();
     if names.is_empty() {
         return Ok(());
     }
@@ -134,7 +143,7 @@ impl<'a> Statue<'a> {
         if self.refs.contains_key(&**field::NPC_INFO_PARAM) {
             lend(&mut writer, &mut own, field::NPC_INFO_PARAM, self.person)?;
         }
-        if self.of == AFLOAT.get() {
+        if bodiless(self.of) {
             own.remove(&**PHYSICS);
         } else if let Some(physics) = self.refs.get(&**PHYSICS) {
             let solid = |f: &String| f.starts_with("Phive/") || f.contains("/Physics/");

@@ -24,8 +24,10 @@ use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
 use crate::settings::{NewGame, Setting};
 use crate::shows;
 use crate::world::{Presence, presence_of};
-use crate::{known, npcs};
+use crate::{known, npcs, thaw};
 
+pub mod cells;
+mod crowds;
 mod look;
 pub mod mute;
 mod people;
@@ -36,7 +38,7 @@ pub mod serenade;
 mod tests;
 
 pub use look::write;
-use people::{MUTED, standing};
+use people::standing;
 
 /// A person's placement, their soul, and what's there without it.
 #[derive(Clone, Copy)]
@@ -88,6 +90,14 @@ impl Spot {
         Self::at(actor::ANCHOR_SLEEP, while_all)
     }
 }
+
+/// Who holds a partner the map doesn't place: Honey dances with Darling.
+/// Their statue has nobody in its arms, so the partner has one too, on the
+/// same spot.
+const PARTNERS: [(&ActorName, &ActorName); 2] = [
+    (actor::NPC_HYLIA_008_CHILD, actor::NPC_HYLIA_050_CHILD),
+    (actor::NPC_HYLIA_008_ADULT, actor::NPC_HYLIA_050_ADULT),
+];
 
 enum Term {
     On(&'static FlagName),
@@ -146,7 +156,7 @@ fn schedule(actor: &str) -> String {
 
 /// A placed person who's away until their soul is found.
 pub struct Person {
-    standing: &'static Standing,
+    standing: Standing,
     /// Who they are.
     actor: String,
     /// Their placement's own gate.
@@ -169,11 +179,21 @@ impl Person {
     fn stone_gate(&self, n: usize) -> String {
         format!("Rando_SoulStone_{}_{n}", self.hash())
     }
+
+    fn partner(&self) -> Option<&'static ActorName> {
+        let holds = |(who, _): &&(&ActorName, _)| who.get() == self.actor;
+        PARTNERS.iter().find(holds).map(|(_, partner)| *partner)
+    }
+
+    /// What names their partner's statue at spot `n`.
+    fn partner_stone(&self, n: usize) -> String {
+        format!("{}_Partner", self.stone_gate(n))
+    }
 }
 
 /// The people `new_game` puts away, as the game places them.
 pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
-    let mut wanted: HashMap<u64, &'static Standing> = standing()
+    let mut wanted: HashMap<u64, Standing> = standing()
         .filter(|s| waits(new_game, s.soul))
         .map(|s| (s.placement.hash(), s))
         .collect();
@@ -181,12 +201,17 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
     if wanted.is_empty() {
         return Ok(out);
     }
-    for (_, doc) in checks::bancs(romfs)? {
+    let thawed = new_game.on.has(Setting::ZorasDomainThawed);
+    for (rel, doc) in checks::bancs(romfs)? {
         let doc = doc?;
         let actors = checks::actors(&doc.root)?;
         for a in actors {
             if let Some(s) = hash_of(a).and_then(|h| wanted.remove(&h)) {
-                out.push(person(s, a, actors)?);
+                let mut person = person(s, a, actors)?;
+                if let Some(own) = person.own.as_mut().filter(|_| thawed) {
+                    thaw::gate(&rel, &mut own.flag);
+                }
+                out.push(person);
             }
         }
     }
@@ -196,7 +221,7 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
     Ok(out)
 }
 
-fn person(standing: &'static Standing, placed: &Byml, map: &[Byml]) -> Result<Person> {
+fn person(standing: Standing, placed: &Byml, map: &[Byml]) -> Result<Person> {
     let actor = str_field(placed, checks::GYAML).context("a person with no actor")?;
     let ends: Vec<u64> = checks::links(placed)
         .iter()
@@ -292,6 +317,13 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
             let gyaml = Byml::String(look::statue(&p.actor).into());
             map.insert(checks::GYAML.into(), gyaml);
             checks::gate_eager(&mut statue, &p.stone_gate(n), false)?;
+            if let Some(partner) = p.partner() {
+                let mut held = statue.clone();
+                checks::rehash(&mut held, known::hash(&p.partner_stone(n)))?;
+                let gyaml = Byml::String(look::statue(partner.get()).into());
+                (held.as_mut_map()?).insert(checks::GYAML.into(), gyaml);
+                statues.push(held);
+            }
             statues.push(statue);
         }
         // Eager: their map's logic makes most of them, and a lazy gate read
