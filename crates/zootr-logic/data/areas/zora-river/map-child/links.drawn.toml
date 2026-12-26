@@ -128,11 +128,12 @@ guess = true
 [[link]]
 from = "d"
 to = "f"
-needs = "lift"
+needs = "lift and swim"
 via = "walk"
-why = "a Cucco carried from the river's entrance glides Link over the water to the foot of the vines up to the raised land; with none he drops into deep water and the current carries him off"
+why = "a Cucco carried from the river's entrance glides Link over the river, and he swims the last of the water to the foot of the vines up to the raised land; with no Cucco he drops into deep water and the current carries him off"
 guess = true
 evidence = [
+    "the maintainer, 2026-12-26 (#1758): a child can't swim to the vines with no Cucco; his way takes the Cucco and a swim",
     "playtest (2026-12-19): with no Cucco, stepping off the bank dropped Link about 3 m into swimming water, and the current carried him downstream past the vines on every try",
     "guide (raw/ign/grottos.md:217): use a Cucco to jump over the river and reach the vines to climb to the top",
     "guide (raw/game8/zora-s-river.md:34): descend with the Cucco on the raised land on the river where climbable vines are present",
@@ -295,13 +296,19 @@ evidence = [
     "Archipelago: ZR Near Domain Freestanding PoH asks is_child; Ship the same",
 ]
 
+# The same gap as the adult's, from the raised land to the open grotto's
+# cliff.
 [[link]]
 from = "f"
 to = "w"
-needs = "always"
+needs = "jump or hover-boots"
 via = "fall"
-why = "fall; on terrain floor no live run has walked"
+why = "the open grotto's cliff stands across a gap from the raised land, which a jump or the Hover Boots cross"
 guess = true
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 # A Cucco from the open grotto, glided from the raised land down to the
 # pillar's heart piece by the Gossip Stone.

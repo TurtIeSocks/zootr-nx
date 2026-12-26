@@ -23,7 +23,7 @@ const EXPLOSIVES: [Item; 5] = [
     Item::BombchusMedium,
     Item::BombchusLarge,
 ];
-const FIRE: [Item; 2] = [Item::DinsFire, Item::FireArrows];
+pub(super) const FIRE: [Item; 2] = [Item::DinsFire, Item::FireArrows];
 const RANGED: [Item; 5] = [
     Item::Slingshot,
     Item::Bow,
@@ -90,7 +90,7 @@ fn takes(
 }
 
 /// [`takes`] with `back` one of the items left out.
-fn takes_with(
+pub(super) fn takes_with(
     on: impl Into<Settings>,
     at: (&MapName, Option<u8>, Era),
     without: &[Item],

@@ -4,7 +4,7 @@ use oot_api::Check;
 use zootr_game::known::item::{
     self, ARMOR_ADULT_GORON, BOMB_BAG_SMALL, BOOMERANG, OBJ_ARMOR_GORON,
 };
-use zootr_game::known::ours::name::ROCS_FEATHER;
+use zootr_game::known::ours::name::{BRONZE_SCALE, POWER_BRACELET, ROCS_FEATHER};
 use zootr_game::known::{ItemName, MapName, field, map};
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
@@ -18,6 +18,7 @@ use zootr_logic::logic::regions::map_of;
 use zootr_logic::logic::{Source, held};
 use zootr_logic::rules::{Ctx, Have};
 
+use super::reviewed::{FIRE, takes_with};
 use super::*;
 
 #[test]
@@ -499,6 +500,142 @@ fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
     assert_eq!(got(mouth, &[]), 0, "the boulders stand in the way");
     assert_eq!(got(mouth, &[item::BOMB_BAG_SMALL]), 3);
     assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
+}
+
+/// Which of `checks` a walk from Zora's River's mouth reaches at one age,
+/// staying in the river and holding `more` beside what a new game starts
+/// with.
+fn reached_from_the_rivers_mouth<const N: usize>(
+    world: &World,
+    (river, era): (&MapName, Era),
+    more: &[&ItemName],
+    checks: [Check; N],
+) -> [bool; N] {
+    let river = river.get();
+    let in_river = |i: usize| {
+        let (node, at) = &world.places[i];
+        map_of(node) == river && *at == era
+    };
+    let mouth = (world.places.iter())
+        .position(|p| p.0 == river && p.1 == era)
+        .unwrap();
+    let mut have = held::start(&Default::default());
+    more.iter().for_each(|i| have.add(i.get()));
+    let play = world.play_in(&[mouth], &in_river, &|_| true, &have, &HashMap::new());
+    checks.map(|c| play.reached.contains(&c.hash()))
+}
+
+/// An adult climbs the riverside vines to Zora's River's raised land, so
+/// its open grotto takes no bean (#1758), and the Hover Boots carry him
+/// from there to the pillar's heart piece (#1753). He wades to the vines,
+/// and the gap to the grotto takes a jump or the Hover Boots.
+#[test]
+fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
+    if no_names() {
+        return;
+    }
+    let got = |world: &World, more: &[&ItemName]| {
+        reached_from_the_rivers_mouth(
+            world,
+            (map::ZORA_RIVER_ADULT, Era::Adult),
+            more,
+            [
+                Check::ZROpenGrottoChest,
+                Check::ZRNearOpenGrottoFreestandingPoH,
+            ],
+        )
+    };
+    // The pillar's heart piece is a check only with freestanding ones on.
+    let plain = world(&[At::On(Setting::Freestanding)]);
+    assert_eq!(got(&plain, &[]), [true, false]);
+    assert_eq!(got(&plain, &[item::HOVER_BOOT]), [true, true]);
+    // With swimming and jumping shuffled he still wades to the vines, and
+    // the gap asks one of its two tools.
+    let shuffled = world(&[
+        At::On(Setting::Freestanding),
+        At::On(Setting::ShuffleJump),
+        At::On(Setting::ShuffleSwim),
+    ]);
+    assert_eq!(got(&shuffled, &[]), [false, false]);
+    assert_eq!(got(&shuffled, &[ROCS_FEATHER]), [true, false]);
+    assert_eq!(got(&shuffled, &[item::HOVER_BOOT]), [true, true]);
+}
+
+/// A child glides over the river under a Cucco and swims the last of the
+/// water to the vines (#1758), so the raised land's open grotto takes
+/// both the lift and the swim.
+#[test]
+fn a_child_takes_a_cucco_and_a_swim_to_zora_rivers_raised_land() {
+    if no_names() {
+        return;
+    }
+    let got = |world: &World, more: &[&ItemName]| {
+        reached_from_the_rivers_mouth(
+            world,
+            (map::ZORA_RIVER_CHILD, Era::Child),
+            more,
+            [Check::ZROpenGrottoChest],
+        )
+    };
+    // Bombs for the boulders at the mouth, so only the way up counts.
+    let bombs = item::BOMB_BAG_SMALL;
+    assert_eq!(got(&world(&[]), &[bombs]), [true]);
+    let shuffled = world(&[At::On(Setting::ShuffleLift), At::On(Setting::ShuffleSwim)]);
+    assert_eq!(got(&shuffled, &[bombs]), [false]);
+    assert_eq!(got(&shuffled, &[bombs, POWER_BRACELET]), [false]);
+    assert_eq!(got(&shuffled, &[bombs, BRONZE_SCALE]), [false]);
+    let both = [bombs, POWER_BRACELET, BRONZE_SCALE];
+    assert_eq!(got(&shuffled, &both), [true]);
+}
+
+/// The Wasteland's two unlit torches take an arrow shot through the lit
+/// one between them (#1823): with no fire, the Bow raises its chest.
+#[test]
+fn an_arrow_through_the_lit_torch_raises_the_wasteland_chest() {
+    if no_names() {
+        return;
+    }
+    const CHEST: u64 = Check::WastelandChest.hash();
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
+    let world = built(&Ctx::unrolled(&new_game), &checks);
+    let lights = [Item::Bow, Item::FireArrows, Item::DinsFire].map(|i| i.held().unwrap().get());
+    let mut have = all_of(&new_game, &checks);
+    lights.iter().for_each(|i| _ = have.items.remove(*i));
+    let raised = |have: &Have| {
+        let kept = |s: &Source| !lights.contains(&s.item.as_str());
+        let play = world.play_in(&[world.start], &|_| true, &kept, have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter()).any(|l| {
+            let era = world.places[l.place].1;
+            l.hash == CHEST && seen[l.place] && l.need.met(&play.have, era)
+        })
+    };
+    assert!(!raised(&have), "nothing lights the torches");
+    have.add(lights[0]);
+    assert!(raised(&have));
+}
+
+/// The Deku Tree's basement candle lights an arrow shot through it, and
+/// that burns the floor web over the way down to B2 (#1749): with no fire,
+/// the Bow gets an adult to the scrub brothers' room.
+#[test]
+fn an_arrow_through_the_basement_candle_burns_the_web_to_b2() {
+    if no_names() {
+        return;
+    }
+    let got = takes_with(
+        [(Setting::Grass, true.into())],
+        (map::INSIDE_THE_DEKU_TREE, None, Era::Adult),
+        &[&FIRE[..], &[Item::Bow]].concat(),
+        Item::Bow,
+        &[
+            Check::DekuTreeB2ScrubBrothersGrass1,
+            Check::DekuTreeB2ScrubBrothersGrass2,
+            Check::DekuTreeB2ScrubBrothersGrass3,
+        ],
+    );
+    assert_eq!(got, [0, 3]);
 }
 
 /// The Lost Woods dive surfaces in a pool beside the waterfall's way
