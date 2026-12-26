@@ -146,6 +146,22 @@ fn side_by_side(spots: Vec<Spot>) -> Vec<Spot> {
     out
 }
 
+/// Adds a spot to `spots` for each step a tree's drop swaps to where it
+/// lies, `chained` by the tree, beside the tree's own: a take of any of
+/// them is the tree's.
+pub fn chain(spots: &mut Vec<Spot>, chained: &[(u64, String)]) {
+    for (of, actor) in chained {
+        if let Some(i) = spots.iter().position(|s| s.placed == *of) {
+            let step = Spot {
+                name: Spot::name_hash(actor.as_bytes()),
+                follows: spots[i].twin != 0,
+                ..spots[i]
+            };
+            spots.insert(i + 1, step);
+        }
+    }
+}
+
 /// Let each of `spots` whose drop is a stand-in built for its holder
 /// alone, among `stand_ins` (holder, actor), reach any distance
 /// ([`zootr_hook::ANYWHERE`]): no other drop in the game bears its name,

@@ -3,14 +3,19 @@
 //! are the Gold Skulltula trees, never touched (maintainer, 2026-12-18), as
 //! crates hiding one aren't. A dealt tree drops its item alone, from a
 //! table that can't also roll a resource ([`super::seats::no_drop`]), and
-//! once it's taken its vanilla twin rolls again from the next load
-//! (`picked`).
+//! once it's taken its vanilla twin stands in its place (`picked`).
 //!
 //! Hyrule Field's Blue Rupee tree is the game's own once-only tree: its
 //! module swaps it for a plain tree ([`AFTER`]) from the load after a
 //! shake. That plain tree is its twin, so it stays vanilla, and the swap
 //! waits for the take instead ([`write`]), or a shake with the item left
 //! behind would lose the check (maintainer, 2026-12-19).
+//!
+//! Only a tree under its own hash feels a bonk: a copy on its spot never
+//! drops, whatever its body (played 2026-12-26). So a tree dealt a line's
+//! level or ammo isn't copied for each step. It drops the first step, and
+//! each stale one leaves the next ([`super::moved`]). Its twin is a copy
+//! too, and drops nothing.
 
 use anyhow::Result;
 use ounce_formats::ainb::File;
@@ -49,9 +54,149 @@ fn swapped(module: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
+    use oot_api::Check;
+    use ounce_formats::murmur3;
+    use zootr_hook::Spot;
+
     use super::*;
+    use crate::actors::Tables;
+    use crate::checks::{self, Dropped, ItemCheck};
     use crate::game::dev_dump;
-    use crate::known::field;
+    use crate::gamedata::{GameData, Op};
+    use crate::holders::links::Links;
+    use crate::known::{ItemName, MapName, field, item};
+    use crate::made::Items;
+    use crate::picked;
+    use crate::pickups::steps::{self, Steps};
+    use crate::pickups::{DROP, stale};
+    use crate::progressive::Lines;
+    use crate::settings::NewGame;
+
+    const TREE: Check = Check::HFNorthAdultTree1;
+
+    /// Every tree, [`TREE`] dealt `item`.
+    fn dealt(romfs: &Romfs, item: &ItemName) -> (Vec<ItemCheck>, HashMap<u64, Dropped>) {
+        let drops = HashMap::from([(TREE.hash(), Dropped::from(item))]);
+        (TREES.checks(romfs).unwrap(), drops)
+    }
+
+    /// The fields the trees are written with, [`TREE`] dealt `item`.
+    fn fields(romfs: &Romfs, item: &ItemName, name: &str) -> Vec<String> {
+        let (checks, drops) = dealt(romfs, item);
+        let dir = scratch::dir(name);
+        let mut builder = ModBuilder::new(romfs, &dir).unwrap();
+        let mut tables = Tables::load(romfs).unwrap();
+        let new_game = NewGame::rings();
+        let items = Items::new(&new_game, &[]);
+        let links = Links::apart();
+        crate::pickups::write(
+            romfs,
+            &mut builder,
+            &mut tables,
+            &checks,
+            &drops,
+            &items,
+            links,
+        )
+        .unwrap()
+    }
+
+    /// Its table goes, so the Green Rupee it brings to the pool has to be a
+    /// drop of its own, or it drops nothing.
+    #[test]
+    fn a_tree_keeping_its_rupee_drops_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let fields = fields(&romfs, item::OBJ_RUPEE_GREEN, "zootr-tree-own");
+        for c in TREES.checks(&romfs).unwrap() {
+            assert!(fields.contains(&format!("{}.{DROP}={}", c.hash, c.item)));
+        }
+    }
+
+    /// A copy of a tree never drops, so the tree is placed once and stands
+    /// till its item's taken, whatever the step. It drops the first, alone,
+    /// and a take of any step is the tree's.
+    #[test]
+    fn a_tree_dealt_ammo_stands_once_and_drops_every_step_in_turn() {
+        let Some(romfs) = dev_dump() else { return };
+        let jar = item::OBJ_MAGIC_JAR_SMALL;
+        let hash = TREE.hash();
+        let of_tree = format!("{hash}.");
+        let fields = fields(&romfs, jar, "zootr-tree-steps");
+        let mut own: Vec<_> = fields.iter().filter(|f| f.starts_with(&of_tree)).collect();
+        own.sort();
+        let (trees, drops) = dealt(&romfs, jar);
+        let new_game = NewGame::rings();
+        let items = Items::new(&new_game, &[]);
+        let lines = Lines::of(&items);
+        let moved = crate::pickups::moved(&trees, &drops, lines, Links::apart());
+        let actors: Vec<_> = (moved.iter().filter(|m| m.of == hash))
+            .map(|m| m.actor.clone())
+            .collect();
+        assert!(actors.len() > 1 && actors.iter().all(|a| a.starts_with(stale::STEP)));
+        let first = format!("{hash}.{DROP}={}", actors[0]);
+        let mut expected = [first, crate::pickups::seats::no_drop(hash)];
+        expected.sort();
+        assert_eq!(own, expected.iter().collect::<Vec<_>>());
+
+        let holders = picked::holders(&trees, &drops, Links::apart());
+        let gd = GameData::load(&romfs).unwrap();
+        let steps = Steps::new(
+            &trees,
+            &drops,
+            lines,
+            &holders,
+            &gd,
+            &HashMap::new(),
+            Links::apart(),
+        )
+        .unwrap();
+        assert!(steps.copies.is_empty());
+        let gate = (steps.exps.iter()).find(|(n, _)| *n == steps::gate(hash));
+        let unpicked = vec![Op::Exp(murmur3(picked::got(hash))), Op::Not];
+        assert_eq!(gate.unwrap().1, unpicked);
+        for actor in &actors {
+            assert!(steps.exps.iter().any(|(n, _)| *n == stale::exp(actor)));
+        }
+
+        let file = &trees.iter().find(|c| c.hash == hash).unwrap().file;
+        let mut doc = checks::load_banc(&romfs, file).unwrap();
+        picked::place(&mut doc.root, &holders).unwrap();
+        steps.place(&mut doc.root).unwrap();
+        checks::set_fields(&mut doc.root, &[expected[0].clone(), expected[1].clone()]).unwrap();
+        let map = MapName::of("FakeHill_Adult");
+        let mut spots = picked::spots(&map, &doc.root, &holders, &[]).unwrap();
+        picked::chain(&mut spots, &steps.chained);
+        let named = |a: &String| {
+            let name = Spot::name_hash(a.as_bytes());
+            spots.iter().find(|s| s.placed == hash && s.name == name)
+        };
+        let flag = murmur3(picked::flag(hash));
+        assert!(actors.iter().all(|a| named(a).unwrap().flag == flag));
+    }
+
+    /// A bonk leaves the tree up, so its twin stands from the take: held
+    /// back to the next load, it left a hole where the tree was.
+    #[test]
+    fn a_trees_twin_stands_as_soon_as_its_drop_is_picked() {
+        let Some(romfs) = dev_dump() else { return };
+        let (trees, drops) = dealt(&romfs, item::HOOKSHOT);
+        let holders = picked::holders(&trees, &drops, Links::apart());
+        assert!(picked::held_flags(&holders).is_empty());
+        let hash = TREE.hash();
+        let exps = picked::exps(&holders, &[]);
+        let grown = exps.iter().find(|(n, _)| *n == picked::grown(hash));
+        assert_eq!(grown.unwrap().1, [Op::Exp(murmur3(picked::got(hash)))]);
+        let file = &trees.iter().find(|c| c.hash == hash).unwrap().file;
+        let mut doc = checks::load_banc(&romfs, file).unwrap();
+        picked::place(&mut doc.root, &holders).unwrap();
+        let map = MapName::of("FakeHill_Adult");
+        let spots = picked::spots(&map, &doc.root, &holders, &[]).unwrap();
+        let spot = spots.iter().find(|s| s.placed == hash).unwrap();
+        assert_ne!(spot.twin, 0);
+        assert_eq!(spot.held, 0);
+    }
 
     #[test]
     fn the_swap_waits_for_the_rupee_tree_s_take() {
