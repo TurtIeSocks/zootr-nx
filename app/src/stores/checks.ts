@@ -9,6 +9,7 @@ import {
   events,
   type Held,
   type Mark,
+  type MarkEvent,
   type Row,
   type StandingEvent,
   type Stone,
@@ -106,6 +107,10 @@ useChecks.subscribePath("stones", rehintAreas);
 const apply = (event: ChecksEvent) =>
   useChecks.setPath("rows", (rows) => flip(rows, event));
 
+/** Puts a mark on its check's row, or clears it. */
+const remark = ({ hash, mark }: Pick<MarkEvent, "hash" | "mark">) =>
+  useChecks.setPath("rows", (rows) => update(rows, hash, { mark }));
+
 /** Takes the statuses logic changed, and the maps it says are out of
  * reach. */
 const stand = ({ statuses, unreached }: StandingEvent) => {
@@ -173,6 +178,10 @@ const started = once(async () => {
       useChecks.setPath("rows", (rows) => markKnown(rows, payload.hashes)),
     ),
   );
+  // A mark made in another window: this one's own is already on the row.
+  const unlistenMark = await events.markEvent.listen(({ payload }) =>
+    take(payload.seed, () => remark(payload)),
+  );
   const unlistenStanding = await events.standingEvent.listen(({ payload }) =>
     take(payload.seed, () => stand(payload)),
   );
@@ -198,6 +207,7 @@ const started = once(async () => {
   return () => {
     unlisten();
     unlistenKnown();
+    unlistenMark();
     unlistenStanding();
     unlistenHints();
     unlistenStones();
@@ -216,7 +226,7 @@ export async function mark(hash: string, mark: Mark | null) {
   const { id } = useChecks.getState();
   if (id === null) return;
   await call(commands.checksMark(id, hash, mark));
-  useChecks.setPath("rows", (rows) => update(rows, hash, { mark }));
+  remark({ hash, mark });
 }
 
 /** Guesses the dungeon behind a door on the run's seed, or clears the

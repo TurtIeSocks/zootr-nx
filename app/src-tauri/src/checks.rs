@@ -71,6 +71,20 @@ impl tauri_specta::Event for KnownEvent {
     const NAME: &'static str = "known-event";
 }
 
+/// A check marked in the app, or its mark cleared. Every window keeps its
+/// own rows, so the one that didn't mark it hears it here.
+#[derive(Clone, Serialize, Type)]
+pub(crate) struct MarkEvent {
+    /// The seed's History id.
+    seed: u32,
+    hash: String,
+    mark: Option<Mark>,
+}
+
+impl tauri_specta::Event for MarkEvent {
+    const NAME: &'static str = "mark-event";
+}
+
 /// A seed's doors, once one is revealed or hidden again, or a gossip stone
 /// says where one leads.
 #[derive(Clone, Serialize, Type)]
@@ -552,9 +566,15 @@ pub(crate) async fn checks_mark(
 ) -> Res<()> {
     let got = mark == Some(Mark::Got);
     blocking(move || {
-        let hash = crate::check_hash(&hash)?;
-        History::edit(|h| h.mark(id, hash, mark))?;
-        app.state::<Checks>().hand(&app, id, hash, got);
+        let spot = crate::check_hash(&hash)?;
+        History::edit(|h| h.mark(id, spot, mark.clone()))?;
+        let _ = MarkEvent {
+            seed: id,
+            hash,
+            mark,
+        }
+        .emit(&app);
+        app.state::<Checks>().hand(&app, id, spot, got);
         Ok(())
     })
     .await
