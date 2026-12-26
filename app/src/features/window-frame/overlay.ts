@@ -29,6 +29,11 @@ export function shows(show: Show | null): Show {
   return show ?? (getCurrentWindow().label === "dev" ? "toggle" : "always");
 }
 
+/** Whether this overlay shows only in play: as picked, or the maps. */
+export function onlyInPlay(inPlay: boolean | null): boolean {
+  return inPlay ?? showsMap();
+}
+
 /** Whether this overlay takes clicks: as picked, or all but the trackers. */
 export function takesClicks(clicks: boolean | null): boolean {
   return clicks ?? !glanced(getCurrentWindow().label);

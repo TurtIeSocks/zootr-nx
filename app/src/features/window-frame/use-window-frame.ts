@@ -1,7 +1,12 @@
 import { getCurrentWindow, PhysicalPosition } from "@tauri-apps/api/window";
 import { useEffect, useRef } from "react";
 import { commands, events } from "@/bindings";
-import { hasBar, shows, takesClicks } from "@/features/window-frame/overlay";
+import {
+  hasBar,
+  onlyInPlay,
+  shows,
+  takesClicks,
+} from "@/features/window-frame/overlay";
 import { message } from "@/lib/api";
 import { useGameFrame } from "@/stores/game-frame";
 import { saveUi, useUi } from "@/stores/ui";
@@ -41,6 +46,7 @@ export function useWindowFrame(fits: boolean) {
   const side = useUi((s) => s.pop.side);
   const collapsed = useUi((s) => s.pop.collapsed);
   const show = useUi((s) => s.pop.show);
+  const inPlay = useUi((s) => s.pop.inPlay);
   const clicks = useUi((s) => s.pop.clicks);
 
   const shown = useRef(false);
@@ -68,6 +74,7 @@ export function useWindowFrame(fits: boolean) {
           overlay: {
             on: useUi.getPath("pop.on"),
             show: shows(show),
+            in_play: onlyInPlay(inPlay),
             clicks: takesClicks(clicks),
             fits,
           },
@@ -101,7 +108,7 @@ export function useWindowFrame(fits: boolean) {
     return () => {
       live = false;
     };
-  }, [mode, side, collapsed, show, clicks, fits]);
+  }, [mode, side, collapsed, show, inPlay, clicks, fits]);
 
   useEffect(() => {
     if (!onGame(mode)) return;

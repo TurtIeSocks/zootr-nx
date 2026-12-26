@@ -229,7 +229,13 @@ test("it opens at the size it last had", async () => {
     side: "right",
     collapsed: false,
     size: [800, 600],
-    overlay: { on: null, show: "always", clicks: true, fits: false },
+    overlay: {
+      on: null,
+      show: "always",
+      in_play: true,
+      clicks: true,
+      fits: false,
+    },
   });
 });
 
@@ -561,6 +567,27 @@ test("an overlay's menu arranges it and says when it shows", async () => {
     "Left stick click toggles it",
   );
   expect(shownItem("Takes clicks").checked).toBe(true);
+});
+
+test("a map shows only during play, until it's picked otherwise", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(lastShape()?.overlay.in_play).toBe(true));
+  await openMenu();
+  expect(shownItem("Only during play").checked).toBe(true);
+  act(() => shownItem("Only during play").action?.());
+  await waitFor(() => expect(lastShape()?.overlay.in_play).toBe(false));
+});
+
+test("the dev panel shows out of play too", async () => {
+  win.label = "dev";
+  try {
+    useUi.setPath("pop.mode", "overlay");
+    show();
+    await waitFor(() => expect(lastShape()?.overlay.in_play).toBe(false));
+  } finally {
+    win.label = "map";
+  }
 });
 
 test("the game's modes can't be picked without the game's window", async () => {

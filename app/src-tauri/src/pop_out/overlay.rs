@@ -96,6 +96,8 @@ pub(crate) struct OverlayShape {
     /// Where it sits, or none to take where the window is now.
     pub on: Option<OnGame>,
     pub show: Show,
+    /// It shows only in play: hidden in menus, loads, events and the title.
+    pub in_play: bool,
     /// It takes clicks; otherwise they reach the game through it.
     pub clicks: bool,
     /// It sizes itself to what it draws, so only its spot is the game's.

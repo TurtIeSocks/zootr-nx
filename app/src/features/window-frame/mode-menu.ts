@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { commands, type DockSide, type PopMode, type Show } from "@/bindings";
 import {
   BACKGROUNDS,
+  onlyInPlay,
   shows,
   showsMap,
   takesClicks,
@@ -79,7 +80,7 @@ export async function modeItems(): Promise<ModeItem[]> {
     commands.overlayArranging(),
   ]);
   const { game, beside } = refused;
-  const { mode, side, show, clicks, look } = useUi.getState().pop;
+  const { mode, side, show, inPlay, clicks, look } = useUi.getState().pop;
   const pick = (next: PopMode, at?: DockSide) => {
     useUi.setPath("pop.mode", next);
     if (at) useUi.setPath("pop.side", at);
@@ -98,6 +99,11 @@ export async function modeItems(): Promise<ModeItem[]> {
             items: choices(SHOWS, shows(show), (s) =>
               useUi.setPath("pop.show", s),
             ),
+          },
+          {
+            text: "Only during play",
+            checked: onlyInPlay(inPlay),
+            action: () => useUi.setPath("pop.inPlay", !onlyInPlay(inPlay)),
           },
           {
             text: "Takes clicks",
