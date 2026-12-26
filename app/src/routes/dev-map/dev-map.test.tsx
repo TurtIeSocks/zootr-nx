@@ -58,6 +58,9 @@ vi.mock("@/bindings", () => ({
     status: () =>
       Promise.resolve({ status: "ok", data: { game: true, targets: [] } }),
     history: () => Promise.resolve({ status: "ok", data: {} }),
+    plandoPins: () => Promise.resolve({ status: "error", error: "no pins" }),
+    devMapParts: () => Promise.resolve({ status: "ok", data: [] }),
+    devShortcuts: () => Promise.resolve({ status: "ok", data: [] }),
   },
   events: {
     devLogicChanged: {
@@ -75,6 +78,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useMap } from "@/stores/map";
 import { ROUTE, useRoute } from "@/stores/route";
+import { useUi } from "@/stores/ui";
 
 const ok = <T,>(data: T) => Promise.resolve({ status: "ok" as const, data });
 
@@ -214,6 +218,19 @@ test("⌘⇧R rolls a new seed, ⌘R alone doesn't", async () => {
   expect(benchShuffle).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(window, { key: "R", metaKey: true, shiftKey: true });
   await waitFor(() => expect(benchShuffle).toHaveBeenCalledTimes(2));
+});
+
+test("⌘⇧D turns debug on and off here too", async () => {
+  await open();
+  const before = useUi.getState().mapDev;
+  const press = () =>
+    fireEvent.keyDown(window, { key: "D", metaKey: true, shiftKey: true });
+  act(() => useConfig.setPath("config.dev_tools", true));
+  press();
+  expect(useUi.getState().mapDev).toBe(!before);
+  press();
+  expect(useUi.getState().mapDev).toBe(before);
+  act(() => useConfig.setPath("config.dev_tools", false));
 });
 
 test("held, a settings change says it's stale, and a click shuffles the seed held", async () => {
