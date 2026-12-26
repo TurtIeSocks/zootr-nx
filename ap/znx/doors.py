@@ -153,8 +153,9 @@ class Doors:
             door = self.place(stuck + rest)
             if door is None and self.world.settled():
                 return self.close()
-            if door is not None:
-                stuck = [door, *(d for d in stuck if d != door)]
+            # A layout turned down with no door stuck drops the order, which
+            # might lead to its like on every roll.
+            stuck = [door, *(d for d in stuck if d != door)] if door else []
         raise RollError(f"no door layout beat the seed in {TRIES} rolls")
 
     def place(self, sources: list[str]) -> str | None:
