@@ -1,6 +1,7 @@
 //! What the Archipelago world offers of our settings: each option, what it
 //! leaves out and why, and what it rolls itself.
 
+use crate::goals::Goal;
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
@@ -8,6 +9,7 @@ use crate::settings::{
     OpenForest, Pick, Place, Setting, SettingDef, Settings, ShopSlots, Sizes, Skip, StartingAge,
     Words, def, place, schema,
 };
+use crate::vocab::Item;
 
 /// The settings the AP world exposes, by id. An option changes the
 /// export's rules, or the checks and pool it holds through `when` rows.
@@ -159,7 +161,9 @@ pub const OPTIONS: &[Setting] = &[
     Setting::Logic,
     Setting::StartingAge,
     Setting::RainbowBridge,
+    Setting::BridgeGoal,
     Setting::GanonsBossKey,
+    Setting::GanonsBossKeyGoal,
     Setting::GanonsTrials,
     Setting::ShuffleBossSouls,
     Setting::ShuffleGanonsSoul,
@@ -355,8 +359,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         ),
     ),
     (Setting::EnemyOdds, Later(ENEMY_SHUFFLE)),
-    (Setting::BridgeGoal, Later(CUSTOM_GOALS)),
-    (Setting::GanonsBossKeyGoal, Later(CUSTOM_GOALS)),
     (
         Setting::ReturnToStart,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
@@ -382,9 +384,6 @@ const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// Boss keys on their dungeons' key rings: the world would read Small Keys,
 /// Boss Keys and each dungeon's roll together.
 const BOSS_KEYS_ON_RINGS: &str = "boss keys on key rings";
-/// A gate's Custom goal: AP's fill needs its rule in the world, and free
-/// text isn't a choice.
-const CUSTOM_GOALS: &str = "custom goals";
 /// Interior entrances: the Python world doesn't roll a room's doors yet.
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: nor a grotto's hole.
@@ -470,16 +469,6 @@ const HELD: &[(Pick, &str, &str)] = &[
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         ENEMY_SHUFFLE,
     ),
-    (
-        Bridge::Custom.pick(),
-        ". With Custom, the bridge waits on a goal of your own",
-        CUSTOM_GOALS,
-    ),
-    (
-        GanonsBossKey::Custom.pick(),
-        ". With Custom, the key waits on a goal of your own",
-        CUSTOM_GOALS,
-    ),
 ];
 
 /// Picks the app hides that the world offers: no enemies for the bench's
@@ -531,8 +520,23 @@ pub fn ap_forces(id: Setting, option: &str, ours: &[At]) -> Vec<At> {
         .collect()
 }
 
-/// `settings` with what [`AP_FORCES`] turns on for their picks, as the
-/// world's `forced()` writes them in.
+/// What naming an item in a custom goal turns on in the world, as
+/// [`AP_FORCES`] does for a token goal's pick.
+const GOAL_FORCES: &[(Item, Setting)] = &[
+    (Item::GoldSkulltulaToken, Setting::GoldSkulltulas),
+    (Item::GoldSkulltulaTokens, Setting::GoldSkulltulas),
+];
+
+/// What goal word `word` turns on in the world, in a custom goal.
+pub fn goal_forces(word: &str) -> impl Iterator<Item = Setting> {
+    let item = word.strip_prefix("item:").and_then(Item::from_word);
+    let forces = GOAL_FORCES.iter().filter(move |f| Some(f.0) == item);
+    forces.map(|f| f.1)
+}
+
+/// `settings` with what [`AP_FORCES`] turns on for their picks and
+/// [`GOAL_FORCES`] for their custom goals, as the world's `forced()` and
+/// `goals.forced()` write them in.
 pub fn ap_forced(settings: &Settings) -> Settings {
     let mut out = settings.clone();
     for (pick, toggles) in AP_FORCES {
@@ -540,8 +544,24 @@ pub fn ap_forced(settings: &Settings) -> Settings {
             out.extend(toggles.iter().map(|&t| (t, true.into())));
         }
     }
+    for (pick, id) in CUSTOM {
+        let text = settings.get(*id).filter(|_| pick.picked(settings));
+        // One that doesn't parse is the new game's to refuse.
+        let goal = text.and_then(|text| Goal::parse(text.as_str()?).ok());
+        for (item, toggle) in GOAL_FORCES {
+            if (goal.as_ref()).is_some_and(|g| g.names(&format!("item:{item}"))) {
+                out.set(*toggle, true);
+            }
+        }
+    }
     out
 }
+
+/// Each gate's Custom pick, and the setting that holds its goal.
+pub const CUSTOM: &[(Pick, Setting)] = &[
+    (Bridge::Custom.pick(), Setting::BridgeGoal),
+    (GanonsBossKey::Custom.pick(), Setting::GanonsBossKeyGoal),
+];
 
 /// The set goals a gate's Random rolls among: both gates spell them alike.
 const GOALS: &[&str] = &[

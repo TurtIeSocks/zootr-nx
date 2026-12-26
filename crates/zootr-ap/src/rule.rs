@@ -1,5 +1,5 @@
 //! A [`Need`] as a rule tree: `true`, `false`, `{items, count}`,
-//! `{setting}`, `{all}` and `{any}`.
+//! `{setting}`, `{all}`, `{any}` and `{goal}`, the player's own goal.
 
 use std::borrow::Borrow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
+use super::CUSTOM;
 use super::export::Namer;
 use zootr_game::known::ItemName;
 use zootr_game::world::Era;
@@ -75,6 +76,9 @@ impl<'a> Rules<'a> {
             Need::Always => true.into(),
             Need::Never => false.into(),
             Need::Era(e) => (*e == era).into(),
+            Need::Setting(id) if CUSTOM.iter().any(|(_, goal)| id == goal.word()) => {
+                json!({ "goal": id })
+            }
             Need::Setting(id) => json!({ "setting": super::followed(id) }),
             Need::Flag(f) if self.start.flag(f) => true.into(),
             Need::Flag(f) => {

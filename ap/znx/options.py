@@ -7,6 +7,7 @@ from Options import (
     Choice,
     DeathLink,
     DefaultOnToggle,
+    FreeText,
     OptionSet,
     PerGameCommonOptions,
     Range,
@@ -43,6 +44,10 @@ def option_class(entry: dict) -> type:
     elif entry["kind"] == "number":
         base = Range
         body.update(range_start=entry["min"], range_end=entry["max"], default=entry["default"])
+    elif entry["kind"] == "goal":
+        # Read once its gate is known to wait on it (`goals.asked`).
+        base = FreeText
+        body["default"] = entry["default"]
     elif entry["kind"] == "set":
         base = OptionSet
         labels = {option["id"]: option["label"] for option in entry["options"]}
@@ -70,6 +75,8 @@ def setting_values(entry: dict, option) -> dict[str, bool | int | str]:
         return {entry["id"]: bool(option.value)}
     if entry["kind"] == "number":
         return {entry["id"]: int(option.value)}
+    if entry["kind"] == "goal":
+        return {entry["id"]: option.value}
     if entry["kind"] == "set":
         return {o["id"]: o["label"] in option.value for o in entry["options"]}
     at = choice_values(entry).index(option.value)

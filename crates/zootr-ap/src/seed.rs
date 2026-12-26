@@ -16,14 +16,15 @@ use zootr_game::known::ItemName;
 use zootr_game::worded::Worded;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
-    At, Bombchus, BossEntrances, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers, Id, Kind,
-    NewGame, PACKS, Setting, Settings, Sizes, TrickItem, WinCondition, Words, def, tricks,
-    value_word,
+    At, Bombchus, BossEntrances, Bridge, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers,
+    GanonsBossKey, Id, Kind, NewGame, PACKS, Setting, Settings, Sizes, TrickItem, WinCondition,
+    Words, def, tricks, value_word,
 };
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
+use zootr_logic::goals::Goal;
 use zootr_logic::holders::gifts;
 use zootr_logic::logic::{Data, Got, Location, Play, World, held};
-use zootr_logic::rules::{Book, Ctx, Have};
+use zootr_logic::rules::{Book, Ctx, Have, Need};
 
 /// What Link reaches holding everything. The rest never happens, so the
 /// export leaves it out.
@@ -133,6 +134,25 @@ impl<'a> Dump<'a> {
         self.romfs
     }
 
+    /// What a seed's rules resolve against, with `open` left open.
+    fn ctx(&self, new_game: &NewGame, open: &Words, doors: &Entrances) -> Ctx {
+        Ctx {
+            open: open.clone(),
+            lines: lines(new_game, open),
+            // Read for the world's rules, with words left open: each
+            // player's world rolls the prices.
+            carried_prices: !open.is_empty(),
+            landing: self.spawns.starts().to_vec(),
+            ..Ctx::new(new_game, doors)
+        }
+    }
+
+    /// What `goal` asks of Link in a seed of `new_game` with `open` left
+    /// open.
+    pub(super) fn goal(&self, goal: &Goal, new_game: &NewGame, open: &Words) -> Result<Need> {
+        goal.need(&self.book, &self.ctx(new_game, open, &Entrances::default()))
+    }
+
     /// The deal `settings` make, with no logic built.
     pub(super) fn deal(&self, settings: &Settings) -> Result<Dealt> {
         Dealt::of(self.romfs, self.all.clone(), settings)
@@ -186,15 +206,7 @@ impl Seed {
             false => None,
         };
         let doors = rolled.unwrap_or_default();
-        let ctx = Ctx {
-            open: open.clone(),
-            lines: lines(new_game, open),
-            // Read for the world's rules, with words left open: each
-            // player's world rolls the prices.
-            carried_prices: !open.is_empty(),
-            landing: dump.spawns.starts().to_vec(),
-            ..Ctx::new(new_game, &doors)
-        };
+        let ctx = dump.ctx(new_game, open, &doors);
         let here: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
         let gifts = (dump.all.iter()).filter(|c| gifts::of(c).is_some());
         let undealt: Vec<ItemCheck> = (gifts.filter(|c| !here.contains(&c.hash)))
@@ -435,6 +447,32 @@ pub(super) fn hunt_cases() -> Vec<Settings> {
             .with(Setting::TriforcePiecesNeeded, needed)
     };
     vec![hunt(45, 25), hunt(5, 5)]
+}
+
+/// The golden's cases for the player's own goals, which no option's seed
+/// varies: each kind of word and each way to join them, at either gate.
+pub(super) fn goal_cases() -> Vec<Settings> {
+    let goals = |bridge: &str, key: &str| {
+        base()
+            .with(Setting::RainbowBridge, Bridge::Custom)
+            .with(Setting::BridgeGoal, bridge)
+            .with(Setting::GanonsBossKey, GanonsBossKey::Custom)
+            .with(Setting::GanonsBossKeyGoal, key)
+    };
+    vec![
+        goals(
+            "2 of stones and item:zora-sapphire",
+            "item:hearts*6 or (beat:gohma and item:lens-of-truth)",
+        ),
+        goals(
+            "item:gold-skulltula-token*30",
+            "3 of (item:bottle-2, item:longshot, beat:morpha, 4 of songs)",
+        ),
+        goals(
+            "5 of dungeons and 1 of bottles",
+            "item:heart-pieces*12 and item:silver-scale and (item:hookshot or item:bow)",
+        ),
+    ]
 }
 
 /// Every exposed option and the values the world offers, the base's first.

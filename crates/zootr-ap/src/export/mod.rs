@@ -22,8 +22,8 @@ use super::deal::{Dealt, base};
 use super::golden::{self, Sheet};
 use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{
-    Dump, Everything, Seed, app_reads_case, domains, door_cases, every_door, hunt_cases, mixes,
-    open, paired, pool_cases, trick_cases, values, variants,
+    Dump, Everything, Seed, app_reads_case, domains, door_cases, every_door, goal_cases,
+    hunt_cases, mixes, open, paired, pool_cases, trick_cases, values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
@@ -34,13 +34,14 @@ use zootr_edits::narrowing::{allowed, is_dungeon};
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
 use zootr_game::world::Era;
-use zootr_ids::settings::{Id, Setting, Settings};
+use zootr_ids::settings::{At, Id, Setting, Settings};
 use zootr_logic::entrances::{Shuffle, Table};
 use zootr_logic::logic::{Edge, World, held};
 use zootr_logic::rules::{Have, Need};
 use zootr_seed::boss_rewards;
 
 mod doors;
+mod goals;
 mod spawns;
 mod warps;
 use rows::Ctx;
@@ -157,6 +158,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let checks = cx.json_rows(checks.into_values().collect())?;
     let mut events = cx.json_rows(events.into_values().collect())?;
     events.extend(wins);
+    let custom = goals::table(&mut rules, &dump, &base_seed)?;
     laps.lap("rows");
     let counted = pool::Counted::new(&seeds, &settings)?;
     counted.check_sources(&seeds)?;
@@ -205,6 +207,9 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .map(String::as_str)
         .collect();
     shrink::merge(&mut world, &lined);
+    // Past the merge, which would leave a goal word's count nothing to
+    // raise.
+    world["goals"] = custom;
     shrink::share(&mut world);
     laps.lap("world");
     // The golden takes each option alone and each joint group's pairs
@@ -223,6 +228,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .chain(trick_cases())
         .chain(pool_cases())
         .chain(hunt_cases())
+        .chain(goal_cases())
         .chain([app_reads_case()])
         .map(|s| played(&s))
         .collect();

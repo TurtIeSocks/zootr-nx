@@ -11,6 +11,7 @@
 mod cards;
 mod counted;
 mod strip;
+mod words;
 
 use std::collections::HashMap;
 use std::fmt;
@@ -31,6 +32,7 @@ pub use cards::{
     GoalCard, Group, MOST_CARDS, Opened, STEPPED, cards, rule_item, text as cards_text,
 };
 pub use strip::{Gate, GoalLine, SeedGoal, Strip, check_custom};
+pub use words::{Word, words};
 
 /// A goal, parsed.
 #[derive(Clone, Debug, PartialEq)]
@@ -262,6 +264,14 @@ impl Goal {
 
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// Whether it names `word`, counted or not.
+    pub fn names(&self, word: &str) -> bool {
+        let mut words = Vec::new();
+        self.part.words(&mut words);
+        let uncounted = |w: &str| w.split_once('*').map_or(w, |(w, _)| w) == word;
+        words.into_iter().any(uncounted)
     }
 
     /// The goal in plain words: `Any 4 of the 6 medallions, and Bongo
