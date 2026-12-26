@@ -266,7 +266,8 @@ pub fn kind(
 /// What its dungeon's doors and quests ask: small keys, by the rule of
 /// its part at `at` where its dungeon's are derived, the carpenters'
 /// quest, a puzzle's silver rupees. With no place (a check no world
-/// has anywhere), the small keys are the hand table's.
+/// has anywhere), the small keys are [`keys::dungeon_need`]'s: a hand
+/// table's count, or every key.
 pub(super) fn keys(
     book: &Book,
     ctx: &Ctx,

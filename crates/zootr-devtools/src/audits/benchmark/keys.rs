@@ -1,7 +1,7 @@
 //! The hand key counts as the derived rules' answer key (small key
-//! calculator spec, part 4): each check a dungeon's derived key rules
-//! reach, its `[keys]` table's count against the fewest keys its part's
-//! rule asks.
+//! calculator spec, part 4): each check of a dungeon that keeps a `[keys]`
+//! table (the Water Temple), its table's count against the fewest keys
+//! its part's rule asks.
 
 use std::collections::BTreeMap;
 
@@ -10,6 +10,7 @@ use anyhow::Result;
 use super::{Verdict, table};
 use crate::probe::or_dash;
 use zootr_ids::vocab::place_word;
+use zootr_logic::key_rooms;
 use zootr_logic::rules::Book;
 use zootr_seed::bare::Bare;
 use zootr_seed::bare::fewest::{self, Fewest};
@@ -20,14 +21,14 @@ pub struct KeyRow {
     pub name: String,
     /// The part whose rule asks its fewest, none where it needs no key.
     pub part: Option<String>,
-    /// The hand table's count, 0 outside a dungeon's maps.
+    /// The hand table's count.
     pub hand: u32,
     pub derived: Fewest,
     pub verdict: Verdict,
 }
 
-/// Each check the derived key rules reach against its hand count, by its
-/// dungeon's place word.
+/// Each check the derived key rules reach in a dungeon with a hand table,
+/// against its hand count, by its dungeon's place word.
 pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, Vec<KeyRow>>> {
     let bare = Bare::build(romfs, book)?;
     let checks: BTreeMap<u64, _> = bare.checks.iter().map(|c| (c.hash, c)).collect();
@@ -36,9 +37,12 @@ pub fn rows(romfs: &ounce_romfs::Romfs, book: &Book) -> Result<BTreeMap<String, 
         let Some(&check) = checks.get(&hash) else {
             continue;
         };
-        let (node, hand) = (zootr_logic::key_rooms::count(check))
-            .map_or((check.area.get(), 0), |(d, k)| (d.name().get(), k));
-        let dungeon = place_word(node);
+        let Some((dungeon, hand)) =
+            key_rooms::count(check).filter(|&(d, _)| key_rooms::is_tabled(d))
+        else {
+            continue;
+        };
+        let dungeon = place_word(dungeon.name().get());
         let verdict = match derived.best {
             Some(k) if k == hand => Verdict::Match,
             Some(k) if k < hand => Verdict::Looser,

@@ -146,11 +146,12 @@ fn rings_of(dungeon: Dungeon, count: u32) -> Need {
 }
 
 /// With keys dealt as copies or left in their chests, what logic adds to
-/// `check`: the small keys its room needs in the worst order Link could
-/// spend them, or all its dungeon's where `key_rooms` has no count for it.
-/// A chest keeping its vanilla small key there asks for none, or it would
-/// wait on itself: the checks past its doors ask for every key, so for
-/// every key chest's route.
+/// a `check` no keys rule covers ([`by_hand`], or one no world places):
+/// the small keys its room needs by its dungeon's hand table, or all its
+/// dungeon's where `key_rooms` has no count for it. A chest keeping its
+/// vanilla small key there asks for none, or it would wait on itself: the
+/// checks past its doors ask for every key, so for every key chest's
+/// route.
 pub fn dungeon_need(check: &ItemCheck, ctx: &Ctx) -> Option<Need> {
     if keeps_own_key(check, ctx) && !key_rooms::by_room(check) {
         return None;

@@ -159,8 +159,9 @@ pub enum LogicCommand {
         /// (evidence `playtest <date>, the maintainer`).
         #[arg(long)]
         maintainer_verified: bool,
-        /// Each dungeon check's hand key count against the fewest keys its
-        /// derived key rule asks, in place of the rules.
+        /// The hand key count of each check in a dungeon that keeps a
+        /// table (the Water Temple) against the fewest keys its derived
+        /// key rule asks, in place of the rules.
         #[arg(long, conflicts_with_all = ["held_out", "maintainer_verified"])]
         keys: bool,
     },

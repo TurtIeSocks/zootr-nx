@@ -115,7 +115,7 @@ pub fn room_folder(room: u32, slug: Option<&str>) -> String {
     }
 }
 
-/// `place.toml` as written. A dungeon's small key counts and silver
+/// `place.toml` as written. A dungeon's hand key counts and silver
 /// rupee puzzles are read by their own modules (`key_rooms`, `silver`).
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

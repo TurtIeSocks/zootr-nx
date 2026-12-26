@@ -279,7 +279,6 @@ pub(crate) mod tests {
             faces,
             placed: Vec::new(),
             locks: Vec::new(),
-            keys: None,
             centers: (squares.iter())
                 .map(|&[x, y, z]| [x + 5.0, y, z + 5.0])
                 .collect(),
