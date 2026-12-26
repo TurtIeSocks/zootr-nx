@@ -1,9 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 24
+needs = "jump"
+via = "jump"
+why = "over the three jets the floor switch raises, to the door on the far side"
+evidence = [
+    "guides (raw/zeldadungeon/water-temple.md:175): with the switch pressed the water spouts up, and Link carefully jumps across the room",
+    "guides (raw/zeldadungeon/water-temple.md:184): Link steps on the switch and carefully jumps over the gaps",
+    "playtests rounds 5 and 6 (a slot): with the jets up every jump to the second pad fell about 1.3 m short (8 tries), and the Hover Boots 1 m short, so this jump is unproven: main asked nothing on it",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = 24
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "back out of the Boss Key's room to the boulder corridor"
 guess = true

@@ -1,23 +1,27 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
-needs = "always"
+needs = "dins-fire"
 via = "walk"
-why = "walk, 1 edges"
+why = "back through the torch ring's gate, which opens only from the ring's side"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:21): Din's Fire cast from the middle of the ring of hidden braziers lights them all at once and opens the sealed door",
+    "guides (raw/game8/shadow-temple.md:35): the Lens shows the unlit torches round the pedestal, and Din's Fire lights them to open the next area",
+    "guides (raw/ootguide/shadow-temple.md:16): Din's Fire from the centre of the torches lights them together",
+    "game data: 16 torches only the Lens shows (Candle Stick Glass Truth A 02) stand 4.9 m round the Din's Fire Pedestal A 01 at 13.9, 90.4, 45.5, and the gate they open is at z 30, inside this map (probe actors)",
+]
 guess = true
 
 [[link]]
 to = 1
-needs = "hookshot"
+needs = "hookshot and lens"
 via = "hookshot"
-why = "hookshot to target 1355096668878635802 from 6.5 to 9.7 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-to = 1
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 1355096668878635802 from 17.5 m, within its reach (21.4 m)"
+why = "over the pit to the target above its far side, then through the false wall at the dead end"
+evidence = [
+    "guides (raw/nintendolife/shadow-temple.md:43): the Hookshot crosses the gap, and the Lens shows the way through the dead end ahead",
+    "guides (raw/ign/shadow-temple.md:30-32): the far side of the gap is a dead end until the Lens shows its wall can be walked through",
+    "game data: hook target 1355096668878635802 is 6.5 to 9.7 m off, within the Hookshot's 11.4 m. Four guides cross with the Longshot",
+]
 guess = true

@@ -1,23 +1,35 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 13
-needs = "flag:#f2b38f41"
+needs = "flag:#f2b38f41 and kill-keese"
 via = "walk"
-why = "walk, 1 edges; Shadow Temple Switch Shutter A 04 13055652297728890453 shut until flag #f2b38f41; Switch Shutter A 02 16977842842805962299 shut until flag #f2b38f41"
+why = "through the west door the room's five silver rupees open. The Keese past it hold the door back, so what beats them is asked here"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:154): the final silver rupee unlocks a door to the west",
+    "guides (raw/zeldadungeon/shadow-temple.md:71): the door shuts behind Link until the Fire Keese are gone",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[link]]
 to = "14b"
-needs = "always"
+needs = "lens and longshot and hover-boots"
 via = "walk"
-why = "walk, 4 edges"
+why = "up to the invisible ledge in the northwest corner by its hook target, then across to the north door's ledge in the Hover Boots"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:162): the northwest platform is reached by its hook target, and the Hover Boots run from it to the ledge with the door",
+    "guides (raw/nintendolife/shadow-temple.md:155): the Hookshot goes back up to the invisible ledge, and the Hover Boots cross to the locked door",
+    "guides (raw/zeldadungeon/shadow-temple.md:73): with the Lens on, the Longshot goes up to the target",
+    "guides (raw/polygon/shadow-temple.md:103): the Longshot goes to the target in the northwest corner, and the Hover Boots walk to the locked door",
+    "game data: the door's ledge is at 56.0, 3.5 m over the floor. The guides differ on the hook and its reach isn't played, so the stricter is asked",
+]
 guess = true
 
 [[link]]
 to = "9c"
 needs = "lock:4557136689105715861"
 via = "door"
-why = "door 3785621893886752067, 4557136689105715861, 12153709326086969096; Door Chain Lock A 01 4557136689105715861: lock:4557136689105715861; Door Chain Lock A 01 7096657485762074319: lock:4557136689105715861"
+why = "back out through the second locked door"
 guess = true

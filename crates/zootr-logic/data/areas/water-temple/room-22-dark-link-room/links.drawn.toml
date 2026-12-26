@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 6
@@ -9,50 +9,8 @@ why = "walk, 9 edges; Water Temple Switch Shutter A 01 7273086900439047433 shut 
 guess = true
 
 [[link]]
-to = 6
-needs = "jump"
-via = "jump"
-why = "level gap 1.0 to 1.7 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 6
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-to = 6
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
-guess = true
-
-[[link]]
 to = 7
 needs = "flag:#21ca72a6"
 via = "walk"
 why = "walk, 6 edges; Water Temple Switch Shutter A 01 849026435548697533 shut until flag #21ca72a6; Switch Shutter A 02 1111038694044152434 shut until flag #21ca72a6; Switch Shutter A 02 1556216465502857688 shut until flag #21ca72a6; Enemy Counter A 01 6515079686964049298 shut until flag #21ca72a6"
-guess = true
-
-[[link]]
-to = 7
-needs = "jump"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 7
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
-guess = true
-
-[[link]]
-to = 11
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
 guess = true

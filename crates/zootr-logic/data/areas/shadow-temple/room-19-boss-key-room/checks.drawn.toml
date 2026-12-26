@@ -1,21 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
 [[check]]
 hash = 9221365632831348137
-needs = "smash or fire"
-why = "behind the closing spike wall, which bombs, the hammer or fire destroy"
+needs = "explosives or fire"
+why = "behind a closing spike wall, which a blast or fire destroys: the way in asks the same"
 evidence = [
     "game data: Shadow Temple Spike Board A 01 1281140593808982861 (-176.7, 41.3, -66.8) stands between the room and the chest (-173.2, 41.4, -69.1); probe hurts: Bomb 100, Hammer 100, Fire 1, every other hit 0; its room's shutter 1595487963292405653 opens on the boards' isBurning or Dead",
     "both references want Din's Fire (Archipelago can_use(Dins Fire); Ship RR_SHADOW_TEMPLE_WOODEN_SPIKES, CanUse(RG_DINS_FIRE)); bombs and the hammer are the remake's damage table",
+    "the Hammer is left out: the pillar by the boat lists it at the same rate, and four swings did nothing to it in play",
 ]
+guess = true
 
 [[check]]
 hash = 9852624243105848451
-needs = "smash or fire"
-why = "behind the closing spike wall, which bombs, the hammer or fire destroy"
+needs = "explosives or fire"
+why = "behind a closing spike wall, which a blast or fire destroys: the way in asks the same"
 evidence = [
     "game data: Shadow Temple Spike Board A 01 1281140593808982861 (-176.7, 41.3, -66.8) stands between the room and the chest (-173.2, 41.4, -69.1); probe hurts: Bomb 100, Hammer 100, Fire 1, every other hit 0; its room's shutter 1595487963292405653 opens on the boards' isBurning or Dead",
     "both references want Din's Fire (Archipelago can_use(Dins Fire); Ship RR_SHADOW_TEMPLE_WOODEN_SPIKES, CanUse(RG_DINS_FIRE)); bombs and the hammer are the remake's damage table",
+    "the Hammer is left out: the pillar by the boat lists it at the same rate, and four swings did nothing to it in play",
 ]
+guess = true

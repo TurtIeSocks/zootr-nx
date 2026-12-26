@@ -1,16 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "(flag:#0a75e11a) and (flag:#ce91ac58)"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 16279602921470609179 shut until flag #0a75e11a; Switch Shutter A 02 16279602921470609179 shut until flag #ce91ac58"
+why = "back out by the door that shut behind Link, open once the unseen enemies are beaten; Switch Shutter A 02 16279602921470609179 shut until flag #0a75e11a; Switch Shutter A 02 16279602921470609179 shut until flag #ce91ac58"
 guess = true
 
 [[link]]
 to = 13
 needs = "(flag:#ce8159c9) and (flag:#ce91ac58)"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 15313139002053248290 shut until flag #ce8159c9; Switch Shutter A 02 15313139002053248290 shut until flag #ce91ac58; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce8159c9; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce91ac58"
+why = "through the far door, open once the unseen enemies are beaten; Switch Shutter A 02 15313139002053248290 shut until flag #ce8159c9; Switch Shutter A 02 15313139002053248290 shut until flag #ce91ac58; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce8159c9; Inside Ganon Castle Switch Shutter A 01 17308395020688077841 shut until flag #ce91ac58"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:286-288): beating the Skulltula and the bats opens the locked door and brings the chest in the middle",
+    "guides (raw/nintendolife/ganons-castle.md:97): the Lens shows a Skulltula in the centre and Keese on three of the chests, and clearing them out opens the door",
+    "guides (raw/zeldacentral/ganons-castle.md:199): the Fairy Bow shoots the one hanging near the ceiling",
+]
 guess = true

@@ -1,46 +1,60 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 3807209565362426456
+part = "b"
 needs = "hover-boots and longshot"
 why = "the rupee hangs over the Hookshot target a floor switch on the far platforms raises"
-guess = true
 evidence = [
     "game data: Rupee Token Silver 8097387562381544300 at 41.9, 105.5, 40.8 over Extending Platform A 01 and Hook Shot Target A 09 (42.2, 100.8, 41.2), raised by Step Switch A 01 (46.3, 99.0, 50.0)",
     "guides: the switch, then a Longshot target (raw/ign/ganons-castle.md:91, raw/game8/ganons-castle.md:168-178, raw/polygon/ganons-castle.md:55; Zelda Dungeon line 66 and Nintendo Life line 177 say Hookshot)",
     "playtest 2026-12-20, a slot, the same kit: from the entry platform a roll and a walk went 4.5 m of the 14.2 m and fell into the pit. The Hookshot and the Longshot at the target are unplayed",
 ]
+guess = true
 
 [[check]]
 hash = 5986563308578024673
-needs = "song-of-time"
-why = "Song Of Time Block A 01 11362469908826992779 in front: song-of-time; 2.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "song-of-time and jump"
+why = "over the Song of Time's block beside the entry: the song makes the block and Link jumps onto it"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:87): the Song of Time makes a platform by the first silver rupee, and Link jumps onto it",
+    "guides (raw/polygon/ganons-castle.md:55): the Song of Time makes a cube, and Link jumps over to it for the crystal",
+    "game data: the rupee stands at 36.0, 103.5, 32.4 over Song Of Time Block A 01 11362469908826992779 (36.0, 100.4, 32.5)",
+]
 guess = true
 
 [[check]]
 hash = 6463326613794191087
-needs = "jump or hover-boots"
-why = "it stands in a part of its room closed off; by jump: jump; 2.5 m from its room's floor, past a walk's grab (1.5 m); the guides take the far side's three rupees in the Hover Boots"
-guess = true
+part = "b"
+needs = "hover-boots and longshot and light"
+why = "on the far side: the guides take its three rupees in the Hover Boots. The guides beat the Beamos with the Mirror Shield and carry the Longshot by then, so both are asked until a play does without"
 evidence = [
     "guides: IGN 89 (the Hover Boots across to the opposite side for the next three silver rupees), Polygon 55 (the Hover Boots for the remaining three crystals) (raw/<guide>/ganons-castle.md)",
+    "guides (raw/ign/ganons-castle.md:89): the Hover Boots cross to the opposite side for the next three silver rupees",
+    "guides (raw/polygon/ganons-castle.md:55): with the Song of Time's crystal taken, the Hover Boots go on for the rest",
+    "guides (raw/ign/ganons-castle.md:89): the Mirror Shield turns the Beamos's laser back on it before the Hover Boots go on to the far side",
+    "guides (raw/game8/ganons-castle.md:156-176): the Mirror Shield beats the Beamos, and the Longshot takes the rupee over the switch's target before Link goes on to the last ledge",
 ]
+guess = true
 
 [[check]]
 hash = 9807539954873926575
-needs = "hover-boots"
-why = "the rupee hangs over the pit 3 m west of the exit-side platform, which is itself across the pit"
+part = "b"
+needs = "hover-boots and longshot and light"
+why = "the rupee hangs over the pit 3 m west of the exit-side platform, which is itself across the pit. The guides beat the Beamos with the Mirror Shield and carry the Longshot by then, so both are asked until a play does without"
 evidence = [
     "game data: Rupee Token Silver 11815666052437125601 at 39.1, 103.1, 57.6, beside the counter (45.0, 102.9, 57.8)",
     "guides: the far side is reached on the Hover Boots (raw/zeldadungeon/ganons-castle.md:65-67, raw/ootguide/ganons-castle.md:88)",
     "playtest 2026-12-20, a slot, the same kit: from the exit platform's west edge at 42.1, 102.9, 57.2, a walk off the edge passed 1.1 m from the rupee and 28 m below it",
+    "guides (raw/ign/ganons-castle.md:89): the Mirror Shield turns the Beamos's laser back on it before the Hover Boots go on to the far side",
+    "guides (raw/game8/ganons-castle.md:156-176): the Mirror Shield beats the Beamos, and the Longshot takes the rupee over the switch's target before Link goes on to the last ledge",
 ]
+guess = true
 
-# Settled by the guides, game data and play: no rupee here is reached on
-# foot. Rupee 4's Longshot is a guess until one is fired at its target.
 [[check]]
 hash = 16532726164613047509
+part = "b"
 needs = "hover-boots"
 why = "the rupee stands across the pit from the entry platform, 10.3 m up, and every guide crosses on the fans in the Hover Boots"
 evidence = [

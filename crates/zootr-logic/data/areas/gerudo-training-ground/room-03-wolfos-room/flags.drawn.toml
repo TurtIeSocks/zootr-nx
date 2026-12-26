@@ -16,7 +16,7 @@ evidence = [
 [[flag]]
 hash = 0x9961be86
 name = "Gerudo Training Ground Dungeon Room03 Step Switch"
-needs = "projectile and lens"
+needs = "eye-switch and lens"
 why = "an eye switch: a seed, an arrow, the Boomerang or the Hookshot hits it through a pane only the Lens shows; the Lens is asked to find it, not to hit it (every guide and both references ask it)"
 evidence = [
     "playtest 2026-12-08, the maintainer: the room behind the heavy block needs an eye switch and the Silver Gauntlets",

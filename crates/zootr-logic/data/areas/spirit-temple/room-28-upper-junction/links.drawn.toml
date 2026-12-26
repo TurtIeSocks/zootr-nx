@@ -1,30 +1,31 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 27
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 29
 needs = "flag:#06908630"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 4753616843291039997, Switch Shutter A 06 13116668007432373816; Spirit Temple Switch Shutter A 01 4753616843291039997 shut until flag #06908630; Switch Shutter A 06 13116668007432373816 shut until flag #06908630"
-guess = true
-
-[[link]]
-to = 30
-needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "through the door Zelda's Lullaby opens, to the Boss Key's room"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:270): Zelda's Lullaby on the royal family's mark unseals the door",
+    "game data: Spirit Temple Switch Shutter A 01 4753616843291039997 and Switch Shutter A 06 13116668007432373816 stand in the door, shut until flag #06908630",
+]
 guess = true
 
 [[link]]
 to = 30
-needs = "setting:dungeon-shortcuts=off and longshot"
-via = "longshot"
-why = "longshot to target 18267844213464448233 from 16.1 m, within its reach (21.4 m). The target goes down with the platform"
+needs = "climb"
+via = "climb"
+why = "up the wall to the west, into the mirror hall"
+evidence = [
+    "guides (raw/nintendolife/spirit-temple.md:244): the wall to the left is climbed on the way to the mirrors",
+    "guides (raw/zeldadungeon/spirit-temple.md:206): the wall to the west is climbed to the next door",
+]
 guess = true

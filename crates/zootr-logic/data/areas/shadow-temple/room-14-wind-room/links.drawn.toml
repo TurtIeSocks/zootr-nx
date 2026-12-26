@@ -1,92 +1,71 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 12
-needs = "(longshot) and (lens)"
-via = "longshot"
-why = "longshot to target 4980422639665845700 from 12.9 to 13.2 m, within its reach (21.4 m); Shadow Temple Glass Truth A 24 5032539713615108177: lens; Shadow Temple Glass Truth A 16 8589045983142644252: lens"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 15
-needs = "always"
+needs = "pass-redeads and kill-gibdo"
 via = "walk"
-why = "walk, 2 edges"
+why = "along the lower hall to the door at its end, into the alcove whose two ReDeads hold the door back"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:172): the door at the far side locks Link in with two ReDeads",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: ReDeads and Gibdos are always asked for, on the way into their room",
+]
 guess = true
 
-[[link]]
-to = 15
-needs = "always"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 10869665820176520682, Switch Shutter A 02 12153572674131611463, Shadow Temple Switch Shutter A 04 12253095579699422228, Enemy Counter A 01 15285357470312733009"
-guess = true
-
-[[link]]
-to = 15
-needs = "(hookshot) and (lens)"
-via = "hookshot"
-why = "hookshot to target 12345747231768877602 from 10.9 to 11.2 m, within its reach (11.4 m); TBox Glass Truth A 01 12345747231768877602: lens"
-guess = true
-
-# Past the lower hall's fans, the Lens shows a hidden path across a gap,
-# and the gust of the fan by the door carries Link in the Hover Boots over
-# it to the Gibdo room (16). Logic reached that room only by the boat
-# room's lift before, which a block shuts (room 6's link).
 [[link]]
 to = 16
-needs = "hover-boots and lens"
+needs = "hover-boots and lens and pass-redeads and kill-gibdo"
 via = "hover"
 why = "in the Hover Boots, ride the lower hall's fan gust across the gap along the hidden path the Lens shows, to the Gibdo room's door"
 evidence = [
     "guides (raw/ign/shadow-temple.md:174, raw/zeldadungeon/shadow-temple.md:80, raw/nintendolife/shadow-temple.md:169): the Lens reveals a hidden path; put on the Hover Boots and let the fan blow Link across the gap",
     "Ship: the lower wind tunnel reaches the alcove with the Lens (or its trick), and the alcove opens on the room to the boat",
+    "guides (raw/ign/shadow-temple.md:176): two Gibdos stand between moving spike traps in the next room",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: ReDeads and Gibdos are always asked for, on the way into their room",
 ]
 
 [[link]]
 to = "b"
-needs = "lock:5488250920106304897"
+needs = "iron-boots and longshot and lock:5488250920106304897"
 via = "door"
-why = "door 5488250920106304897; Door Chain Lock A 01 5488250920106304897: lock:5488250920106304897; Door Chain Lock A 01 7352385419147547555: lock:5488250920106304897"
+why = "back over the pit and past the fans, out through the third locked door"
+evidence = [
+    "the maintainer, 2026-12-09: without the Iron Boots, the wind blows Link off the walkway",
+    "guides (raw/zeldadungeon/shadow-temple.md:78): the target on the ceiling is hooked with the Longshot to cross the pit, and the Iron Boots go back on",
+    "guides (raw/polygon/shadow-temple.md:107): past the Skulltula the Longshot goes to the target on the ceiling",
+    "guides (raw/nintendolife/shadow-temple.md:161): this guide crosses the pit with the Hookshot",
+    "guides (raw/ign/shadow-temple.md:166): this guide races across in the Hover Boots between gusts",
+    "game data: the floor stops from x 75 to 82, with hook targets at 72.7 and 83.7, 62.0, 6.4. The guides differ and no crossing is played, so the stricter hook is asked",
+]
 guess = true
 
 [[link]]
 from = "b"
 to = 12
-needs = "always"
-via = "walk"
-why = "walk, 4 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = 12
-needs = "always"
+needs = "lens and pass-redeads"
 via = "drop"
-why = "drop 3.5 m"
+why = "off the north door's ledge, 3.5 m down to the invisible spikes and the ReDeads"
+evidence = [
+    "the maintainer, 2026-12-25: ReDeads and Gibdos are always asked for, on the way into their room",
+]
 guess = true
 
-[[link]]
-from = "b"
-to = 12
-needs = "(hookshot) and (lens)"
-via = "hookshot"
-why = "hookshot to target 4980422639665845700 from 7.8 m, within its reach (11.4 m); Shadow Temple Glass Truth A 24 5032539713615108177: lens; Shadow Temple Glass Truth A 16 8589045983142644252: lens"
-guess = true
-
-# Settled by playtest, game data and the guides.
-# Room 12's north door, chain-locked, opens on the wind hall: its fans blow
-# Link off the walkway into the pits unless the Iron Boots hold him. The
-# hall's floor runs on through the doorway, so the strip on room 12's side
-# is this room's part b.
 [[link]]
 from = "b"
 to = "a"
-needs = "iron-boots and lock:5488250920106304897"
+needs = "iron-boots and longshot and lock:5488250920106304897"
 via = "door"
-why = "through room 12's chain-locked north door into the wind hall, whose fans blow Link off the walkway without the Iron Boots; Door Chain Lock A 01 5488250920106304897: lock:5488250920106304897; Door Chain Lock A 01 7352385419147547555: lock:5488250920106304897"
+why = "through room 12's chain-locked north door into the wind hall, whose fans blow Link off the walkway without the Iron Boots, and over its pit by the target on the ceiling"
 evidence = [
     "playtest 2026-12-09, the maintainer: without the Iron Boots, the wind blows Link off the walkway",
     "game data: six fan frames line the hall, from 69.7, 57.3, 4.1 to 109.6, 53.3, 13.8; Door Chain Lock A 01 5488250920106304897 and 7352385419147547555 at 56.9, 56.0, 26.4 and 26.6 lock the door",
     "guides (raw/ign/shadow-temple.md:164,170, raw/nintendolife/shadow-temple.md:161-163, raw/polygon/shadow-temple.md:107): the Iron Boots against the fans",
+    "guides (raw/zeldadungeon/shadow-temple.md:78): the target on the ceiling is hooked with the Longshot to cross the pit, and the Iron Boots go back on",
+    "guides (raw/polygon/shadow-temple.md:107): past the Skulltula the Longshot goes to the target on the ceiling",
+    "guides (raw/nintendolife/shadow-temple.md:161): this guide crosses the pit with the Hookshot",
+    "guides (raw/ign/shadow-temple.md:166): this guide races across in the Hover Boots between gusts",
+    "game data: the floor stops from x 75 to 82, with hook targets at 72.7 and 83.7, 62.0, 6.4. The guides differ and no crossing is played, so the stricter hook is asked",
 ]
+guess = true

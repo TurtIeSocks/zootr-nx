@@ -1,16 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 4
 needs = "flag:#a3d05770 and goron-tunic"
 via = "walk"
-why = "walk, 2 edges; Gerudo Switch Shutter A 04 2835828381713371595 shut until flag #a3d05770; Switch Shutter A 02 9046908440975977096 shut until flag #a3d05770"
+why = "through the south door onto the statue room's ring floor, once the eye behind the hammer pillars is shot; Gerudo Switch Shutter A 04 2835828381713371595 shut until flag #a3d05770; Switch Shutter A 02 9046908440975977096 shut until flag #a3d05770"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:75): the far door is barred until the eye switch behind one of the statues on the wall is hit",
+]
 guess = true
 
 [[link]]
 to = "6b"
 needs = "(flag:#88cc699c) and (flag:#af1f50c2) and goron-tunic"
 via = "walk"
-why = "walk, 1 edges; Gerudo Switch Shutter A 04 13905333383293071313 shut until flag #88cc699c; Gerudo Switch Shutter A 04 13905333383293071313 shut until flag #af1f50c2; Switch Shutter A 02 15440364066181580650 shut until flag #88cc699c; Switch Shutter A 02 15440364066181580650 shut until flag #af1f50c2"
+why = "out onto the lava room's north ledge, once the Torch Slugs and Fire Keese are beaten; Gerudo Switch Shutter A 04 13905333383293071313 shut until flag #88cc699c; Gerudo Switch Shutter A 04 13905333383293071313 shut until flag #af1f50c2; Switch Shutter A 02 15440364066181580650 shut until flag #88cc699c; Switch Shutter A 02 15440364066181580650 shut until flag #af1f50c2"
 guess = true

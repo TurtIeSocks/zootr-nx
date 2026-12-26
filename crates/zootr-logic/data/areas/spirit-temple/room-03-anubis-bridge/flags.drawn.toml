@@ -4,10 +4,13 @@
 [[flag]]
 hash = 0x117af7e1
 name = "Enemy Counter A 09 6596676445407279346"
-needs = "defeat"
-why = "Enemy Anubis sets it (1): kill-anubis"
+needs = "defeat or shoot or dins-fire"
+why = "counts the same Anubis as the room's unlock flag, so the fire trap's kill clears it too; a drawn enemy is defeat's"
 defeats = [9819711844107050154]
-guess = true
+evidence = [
+    "playtest 2026-12-06, the maintainer: the eye switch lights the trap, which kills the Anubis",
+    "game data: this counter lists the one defeat #abd74cf1 does (9819711844107050154), so both are set by the same Anubis",
+]
 
 # Settled by playtest.
 # The Anubis on the bridge burns in the fire trap its eye switch lights.

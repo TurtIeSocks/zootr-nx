@@ -153,17 +153,7 @@ mod tests {
 
     /// The small-key doors no rule names yet, by dungeon: derive finds no
     /// link across each and no check behind it.
-    const UNNAMED: &[(&str, u64)] = &[
-        // Water's derive is level-blind until the Water levels PR.
-        (
-            "WaterTemple",
-            oot_api::Placement::WaterTempleLowerChainLock.hash(),
-        ),
-        (
-            "WaterTemple",
-            oot_api::Placement::WaterTempleUpperChainLock.hash(),
-        ),
-    ];
+    const UNNAMED: &[(&str, u64)] = &[];
 
     /// The `lock:` ids `expr` names.
     fn ids(expr: &Expr) -> impl Iterator<Item = u64> {

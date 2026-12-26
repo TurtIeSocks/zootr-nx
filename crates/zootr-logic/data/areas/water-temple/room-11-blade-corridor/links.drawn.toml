@@ -1,50 +1,18 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 0
+to = "0e"
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "back down the slope to the lobby's north ledge"
 guess = true
 
-[[link]]
-to = 0
-needs = "swim"
-via = "drop"
-why = "drop 9.2 m into water"
-guess = true
-
-[[link]]
-to = 6
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
-guess = true
-
-[[link]]
-to = 7
-needs = "swim"
-via = "swim"
-why = "swim 13982504798975760579"
-guess = true
-
-[[link]]
-to = 22
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
-guess = true
-
-# Settled by the guides.
-# The boss door stands at the top of the blade corridor's slope, entered
-# off the lobby's north ledge at the highest water.
 [[link]]
 to = 23
-needs = "longshot and iron-boots and (hover-boots or swim) and water:high"
+needs = "longshot and iron-boots and (hover-boots or swim) and water:high and kill-morpha"
 via = "jump"
-why = "the way to Morpha's door: at the highest water, the Longshot reaches the target over the north doorway, and the Iron Boots hold Link on the slope against the water rushing down it"
-guess = true
+why = "the way to Morpha's door: at the highest water, the Longshot reaches the target over the north doorway, and the Iron Boots hold Link on the slope against the water rushing down it. Morpha's room holds Link until she is beaten, so what beats her is asked here"
 evidence = [
     "guides (raw/ign/water-temple.md:254-256): raise the water to 3F, Longshot to the far target over the north side to reach the high ledge, then the Iron Boots up the slope with water rushing down",
     "guides (raw/game8/water-temple.md:371-383): raise the water to the third level with Zelda's Lullaby, Longshot to the target above the north entryway, then up the waterway to the boss door",
@@ -52,4 +20,6 @@ evidence = [
     "game data: derive's own link reaches the boss door over the seam under Door Chain Lock A 02 8150285017328247978 from the corridor's foot, with no level of water modelled",
     "the level: high, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
     "guides: the Lullaby to the top level, the Longshot to the target over the north doorway and the Iron Boots up the slope, with no Bow or fire on the way (IGN 252-256, Game8 371-383, Zelda Dungeon 188-192, Nintendo Life 199-203, Polygon 163; raw/<guide>/water-temple.md): the guides' way drops the boss exit's old Bow or fire",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
 ]
+guess = true

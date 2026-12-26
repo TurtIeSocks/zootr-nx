@@ -1,11 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data.
 [[check]]
 hash = 186694424287048567
-guess = true
+needs = "kill-gold-skulltula-far"
+why = "above the small waterfall over the canal, out of a blade's reach: what kills it must also bring the token"
 evidence = [
+    "guides (raw/ign/water-temple.md:247): the Gold Skulltula hides above, opposite the small waterfall, and is targeted between two boulders",
+    "guides (raw/zeldadungeon/water-temple.md:177): just west of the waterfall and above it, the Gold Skulltula takes the Hookshot",
+    "the maintainer, 2026-12-25: a Gold Skulltula out of a blade's reach is taken by what kills it and brings its token from afar, or by what kills it from afar and a climb to the token",
+    "game data: it stands at 18.6, 107.5, -65.7, over the corridor's floor at 102.5",
     "playtest 2026-11-29 (Bottom of the Well, Like-Like and Skulltula cells): a Gold Skulltula's token stays at its hang spot, and only the Boomerang or the Hookshot fetched it",
     "both references take this one with the Longshot",
 ]
+guess = true

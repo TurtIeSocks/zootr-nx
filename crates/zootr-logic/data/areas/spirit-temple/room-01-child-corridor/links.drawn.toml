@@ -1,30 +1,39 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
 needs = "child"
 via = "crawl"
-why = "crawl 12541455794155428626; Air Wall Crawl Hole 8331217880651707200: child; Air Wall Crawl Hole 11096400795545163272: child"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 2
 needs = "flag:#6f951499"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 3484097666579822899 shut until flag #6f951499; Switch Shutter A 06 13570088711649221161 shut until flag #6f951499; Spirit Temple Switch Shutter A 01 14005557071922138741 shut until flag #6f951499"
+why = "through the first gate, open once the Armos and the Keese are beaten"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:44): clearing the room opens two gates",
+]
 guess = true
 
 [[link]]
 to = 4
 needs = "flag:#6f951499"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 1224527559401205146 shut until flag #6f951499; Switch Shutter A 06 11296869521663320532 shut until flag #6f951499; Spirit Temple Switch Shutter A 01 14338828094098848225 shut until flag #6f951499"
+why = "through the second gate, onto the south floor of the silver rupee hall"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:44-48): clearing the room opens two gates, and the northeast one leads to a pit with a mesh wall on its far side",
+]
 guess = true
 
 [[link]]
 to = 5
 needs = "child"
 via = "crawl"
-why = "crawl 10678152710738928563; Air Wall Crawl Hole 4871076020566503156: child; Air Wall Crawl Hole 11201623088262835932: child"
+why = "through a crawl hole only child Link fits through, to the locked door"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:46): another crawlspace to the north leads straight to a locked door",
+]
 guess = true

@@ -1,50 +1,40 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = 17
+needs = "iron-boots and swim"
+via = "sink"
+why = "down to the bottom of the pool and through the lit doorway on its east side, into the Map room"
+evidence = [
+    "guides (raw/ign/water-temple.md:25): with the boots on Link sinks to the bottom of the great room",
+    "guides (raw/game8/water-temple.md:85): Link drops into the water, sinks to the bottom and goes in at the glowing blue entrance to the right",
+    "main's inside rule asks the boots and the swim of the whole temple: they are named here, where the way uses them",
+]
+guess = true
 
 [[link]]
 to = 3
-needs = "swim"
+needs = "water:low and smash and iron-boots and hookshot and swim"
 via = "swim"
-why = "swim 12145817428333806707, 13937421458905101070"
-guess = true
-
-[[link]]
-to = 4
-needs = "zeldas-lullaby and smash"
-via = "walk"
-why = "the way into the Stinger Room runs through a cracked wall the navmesh cuts past: it breaks to a bomb or the Hammer, and the shelf before it is reached at the middle water, past the Lullaby, as both references read it"
-guess = true
+why = "at the low water, through the cracked wall on the pillar's south side, down the pit behind it and up in the Compass room, whose chest and pots stand on a height the Hookshot takes Link up to"
 evidence = [
-    "game data: Crack Wall 16397907331581633827, the temple's breakable crack (explosives or the Hammer) at 15.8, 111.5, -7.6, beside air wall 15267692398855960321; derive's walk crosses it because the navmesh is cut there",
-    "both references ask bombs for the Cracked Wall chest (Archipelago Cracked Wall: explosives; Ship: bombs or Hammer)",
-    "both references reach the cracked wall from the middle water level, past Zelda's Lullaby; ours has no arc onto the lobby's 2F shelf (its part has none), so how Link gets up there is theirs until a playtest walks it",
-    "game data: the Stinger Room's pool plane 15944080593580768142 follows the main water volume, present at the middle and high levels",
+    "guides (raw/ign/water-temple.md:57-59): the cracked wall on the pagoda's south side is blasted open and Link sinks down the hole behind it in the boots",
+    "guides (raw/game8/water-temple.md:129-133): south of the pillar a bomb opens the cracked door, and past it Link drops into the hole and comes up on the other side",
+    "guides (raw/ign/water-temple.md:71): the Hookshot takes Link up the statue to the chest",
+    "game data: a cracked wall here (Water Temple Crack Wall A 01) breaks to a bomb or the hammer, 100 from each and nothing from a blade, a hook or an arrow (probe hurts)",
+    "playtest 2026-12-20, a slot, the Iron Boots and no bombs or Hammer: a walk and a roll into Crack Wall A 01 from the lobby floor both stopped at x -5.5, z 11.1 with the wall intact, and the lobby's south and west floor showed no other way into the pocket. With the boots off Link floated to the surface and never swam at the wall under water, so derive's swim link itself is unplayed",
 ]
-
-[[link]]
-to = 4
-needs = "zeldas-lullaby and smash"
-via = "drop"
-why = "the same cracked wall, and the same water level, stand before the drop into the Stinger Room"
-guess = true
-evidence = [
-    "game data: as the walk; the drop lands past Crack Wall 16397907331581633827",
-]
-
-[[link]]
-to = 6
-needs = "swim"
-via = "swim"
-why = "swim 18305078603527261656"
 guess = true
 
 [[link]]
 to = 8
-needs = "water:low and push and iron-boots and hookshot"
+needs = "water:low and push and iron-boots and hookshot and swim"
 via = "walk"
 why = "the Dragon Chest's water, past the gate in the whirlpool room: off the lowered hall Link pushes the red block into its hole and sinks through the flooded passage in the Iron Boots, then on the dragon Hookshots the switch in its mouth and the target past the gate it opens; derive leaves the faces round that gate without a room, so nothing else reaches room 8"
-guess = true
 evidence = [
+    "guides (raw/ign/water-temple.md:82-86): at the low water the block is pushed on until it falls, and the switch in the dragon's mouth takes the Hookshot from the sunken perch",
+    "guides (raw/game8/water-temple.md:111-125): the block falls in its hole, Link sinks onto the bar in the boots, hooks the switch and swims through to the chest",
     "the remake guide's Water Temple walkthrough (lines 161 to 191): the red block on the west side of the drained bottom floor, the flooded passage in the Iron Boots, then the dragon's switch and the target past its gate with the Hookshot",
     "the maintainer's playtest 2026-12-01: the Iron Boots, the Hookshot on the switch, and the gate opens to the chest",
     "both references push the block with the first strength upgrade (Archipelago's Dragon Statue from the lowered water levels; Ship's pushed 1F block), as room 14's rule asks it for that room's red block, the same Movable Box A 05",
@@ -53,87 +43,93 @@ evidence = [
     "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
     "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
-
-[[link]]
-to = 10
-needs = "always"
-via = "walk"
-why = "walk, 1 edges"
-guess = true
-
-[[link]]
-to = 10
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 10
-needs = "iron-boots"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 2 edges"
-guess = true
-
-[[link]]
-to = 11
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = 17
-needs = "always"
-via = "walk"
-why = "walk, 23 edges"
-guess = true
-
-[[link]]
-to = 17
-needs = "jump"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = 17
-needs = "swim"
-via = "swim"
-why = "swim 12541865752730803128"
-guess = true
-
-[[link]]
-to = 20
-needs = "swim"
-via = "drop"
-why = "drop 12.8 to 12.9 m into water"
-guess = true
-
-[[link]]
-to = 21
-needs = "never"
-via = "hookshot"
-why = "derive's Hookshot from the lobby's north-west ledge to the river's far-end target: the guides leave the river by that target with the Longshot, and enter it past Dark Link; nobody has shot it from the lobby side"
-guess = true
-evidence = [
-    "game data: target 8279863298774551055 at -24.1, 113.7, -40.2 (room 21), 8.0 m from the lobby's 3F ledge at -20.0, 120.3, -41.7",
-    "guides (raw/ign/water-temple.md:178-182,203-204): the river is entered after Dark Link by the Longshot and left by this gate's target with the Longshot",
-    "neither reference has a lobby entry: Ship water_temple.cpp:592, Archipelago Water Temple.json:182",
-]
-
-[[link]]
-to = "b"
-needs = "lock:8668424997716871402"
-via = "door"
-why = "door 8668424997716871402; Door Chain Lock A 01 8668424997716871402: lock:8668424997716871402; Door Chain Lock A 01 9724986631511722645: lock:8668424997716871402"
 guess = true
 
 [[link]]
 to = "c"
-needs = "lock:2575464487536116969"
+needs = "water:low and lock:2575464487536116969"
 via = "door"
-why = "door 2575464487536116969; Door Chain Lock A 01 2575464487536116969: lock:2575464487536116969; Door Chain Lock A 01 12120950487171815463: lock:2575464487536116969"
+why = "at the low water, in by the pillar's west door; door 2575464487536116969; Door Chain Lock A 01 2575464487536116969: lock:2575464487536116969; Door Chain Lock A 01 12120950487171815463: lock:2575464487536116969"
+evidence = [
+    "guides (raw/ign/water-temple.md:93): with a key in hand Link opens the pagoda's locked door on the drained floor",
+    "guides (raw/game8/water-temple.md:147): back in the center room the door in the middle is unlocked with a Small Key",
+    "game data: the main pool's surface is at y 96.6 at the low water, 111.0 at the middle and 118.9 at the high. Only the three tablets' scenes change it, and a new file starts at the high water",
+]
+guess = true
+
+[[link]]
+to = "d"
+needs = "water:middle and swim"
+via = "swim"
+why = "at the middle water, round the pillar to the shelf on its east side"
+evidence = [
+    "guides (raw/game8/water-temple.md:161-165): Link leaves the pillar at the middle water and goes round it to the east, across the gap to the cracked door",
+    "game data: the shelf is at y 111.5, half a metre over the middle water at 111.0",
+]
+guess = true
+
+[[link]]
+to = 10
+needs = "water:middle and swim and (bow or hookshot) and lock:2038425833565516354"
+via = "door"
+why = "at the middle water, through the locked door in the west wall and up the geyser, whose switch takes a shot from its cover"
+evidence = [
+    "guides (raw/ign/water-temple.md:122-124): on 2F the west door is unlocked, and the geyser's switch is hit from the cover to be carried up",
+    "guides (raw/game8/water-temple.md:181-187): the west door takes a Small Key, and the Hookshot hits the switch from the manhole cover to raise the stream",
+    "game data: the lock hangs at -20.8, 111.4, -4.5, by the middle water at 111.0, and the geyser's switch (Switch Hit A 06) at -28.5, 111.5, 3.5",
+]
+guess = true
+
+[[link]]
+to = 5
+needs = "water:high and swim and hookshot and lock:2619204632418175456"
+via = "door"
+why = "at the high water, through the upper locked door in the west wall and up the sinking platforms with the Hookshot"
+evidence = [
+    "guides (raw/ign/water-temple.md:132-140): at 3F the locked door on the west side opens, and Link hooks from platform to platform up out of the pit",
+    "guides (raw/game8/water-temple.md:203-209): Link drops in the water, opens the west side's locked door and hooks up the platforms to the other side",
+    "game data: the lock hangs at -20.8, 119.3, -4.5, by the high water at 118.9",
+    "the maintainer, 2026-12-22, of the way to Morpha: a new file starts at the high water, so nobody needs the Lullaby here but a player who lowered it himself",
+]
+guess = true
+
+[[link]]
+to = 20
+needs = "water:middle and bow and longshot and swim"
+via = "longshot"
+why = "at the middle water, an arrow in the eye over the north side shows the target past it, which the Longshot reaches"
+evidence = [
+    "playtest 2026-11-16: the sweep never reached it in 41 tries; the maintainer says it takes the Bow, the Longshot and the Iron Boots, and the Zora Tunic in practice",
+    "guides (raw/ign/water-temple.md:215): at the 2F water the eye on the north wall is hit and shows the distant target the Longshot can now reach",
+    "guides (raw/game8/water-temple.md:307): over the north entrance on 2F the eye is hit, then the Longshot takes Link in",
+    "game data: the eye (Eye Switch A 05) is at -4.5, 116.6, -26.3",
+]
+guess = true
+
+[[link]]
+to = "b"
+needs = "water:middle and iron-boots and longshot and swim and lock:8668424997716871402"
+via = "door"
+why = "down the pit on the pool's north side in the boots, up to the far ledge with the Longshot and through the locked door; door 8668424997716871402; Door Chain Lock A 01 8668424997716871402: lock:8668424997716871402; Door Chain Lock A 01 9724986631511722645: lock:8668424997716871402"
+evidence = [
+    "guides (raw/ign/water-temple.md:224-226): Link sinks to the bottom on the north side and into the pit, and the Longshot brings him to the far door for the last key",
+    "guides (raw/game8/water-temple.md:331-335): Link sinks into the opening on the first floor's north side, and the Longshot on the target above brings him to the locked door",
+    "game data: from the pit's water only the Longshot reaches the target at -4.5, 104.3, -53.6 (probe hooks)",
+]
+guess = true
+
+[[link]]
+to = "e"
+needs = "water:high and longshot and (hover-boots or swim)"
+via = "longshot"
+why = "at the high water, over the pool with the Hover Boots or a swim, and up the north side's ledge with the Longshot to the target over it"
+evidence = [
+    "guides (raw/ign/water-temple.md:254): at the 3F water the Longshot takes Link from the pagoda's north side to the far target and up the high ledge",
+    "guides (raw/game8/water-temple.md:379): the Longshot goes to the target over the north entryway",
+    "the maintainer, 2026-12-22: the way to Morpha asks the Hover Boots or swimming to cross the lobby from the entrance to where the Longshot reaches",
+    "game data: the ledge's pots stand at y 124.8, 5.9 m over the high water",
+    "the maintainer, 2026-12-22, of the way to Morpha: a new file starts at the high water, so nobody needs the Lullaby here but a player who lowered it himself",
+]
 guess = true
 
 [[link]]
@@ -144,30 +140,19 @@ via = "door"
 why = "door 8668424997716871402; Door Chain Lock A 01 8668424997716871402: lock:8668424997716871402; Door Chain Lock A 01 9724986631511722645: lock:8668424997716871402"
 guess = true
 
-# Settled by playtest.
 [[link]]
 from = "b"
 to = 12
-needs = "swim"
+needs = "swim and iron-boots"
 via = "swim"
 why = "inside the north chain door, the hall's current carries a swimming Link down the river to the north platform in room 12; without a scale the water throws him back on the ledge"
 evidence = [
     "playtest 2026-12-07 (a slot, swimming shuffled, no Bronze Scale): Link walked into the hall's water at -4.7, 99.7, -63.2, the screen went black and he was put back on the ledge at -4.6, 100.0, -61.2; the current never carried him to the north platform",
     "playtest 2026-11-30 (Water round 2, a slot): with the chain door open, after any warp or walk into the hall's water Link ended on the north platform at -4.9, 100.0, -94.2 (room 12) within seconds, seen four times, with no swimming",
     "game data: the hall's water plane 1422046250980934076 is its own flowing plane at -4.5, 99.6, -73.5; the navmesh has no arc from the hall's pool (room 0) to room 12's platform",
+    "guides (raw/ign/water-temple.md:230): past the locked door Link sinks in the boots to hold still while each boulder goes by, and swims up to the ledge between them",
 ]
-
-[[link]]
-from = "b"
-to = 24
-needs = "never"
-via = "jump"
-why = "the jump lands on the hall's river bed, not in the Boulder Corridor: derive gives that floor to room 24 only since the hall's flowing water plane is read"
-evidence = [
-    "game data: the jump's far end -0.2, 96.0, -64.5 is walk floor 121 (y 96.0), 4 m under the hall's water (surface 99.6 to 100.0, plane 1422046250980934076); the corridor is walk floor 39 at y 101.5 to 102.5, and no walk arc joins them",
-    "game data: the corridor's pool (plane 13229780761695054046, surface 101.8) drains west over Water Fall A 05 at 5.7, 101.8, -65.7 into the hall, 2.2 m lower; swims cross it downhill only",
-    "game data: rooms 15 and 24 are entered only through room 14's step-switch pocket (confirmed room 14 link to 15)",
-]
+guess = true
 
 [[link]]
 from = "c"
@@ -183,20 +168,64 @@ to = 1
 needs = "hookshot"
 via = "hookshot"
 why = "hookshot to target 16717503271093479163 from 6.1 to 9.6 m, within its reach (11.4 m)"
+evidence = [
+    "guides (raw/ign/water-temple.md:93): inside the pagoda the Hookshot goes to the target overhead, up to the tablet's ledge",
+    "guides (raw/game8/water-temple.md:151): from the square tile the Hookshot goes to the target above and behind, onto the platform",
+]
 guess = true
 
 [[link]]
 from = "c"
 to = 2
-needs = "swim"
-via = "drop"
-why = "drop 14.3 to 14.4 m into water"
+needs = "water:middle and iron-boots and hookshot and swim"
+via = "sink"
+why = "at the middle water, down the hole the pillar's floating block leaves, where a hook on the switch opens the gate to the chest's chamber"
+evidence = [
+    "guides (raw/ign/water-temple.md:97-99): once the water has lifted the floating block Link sinks where it stood in the boots, and the Hookshot on the switch opens the gate",
+    "guides (raw/game8/water-temple.md:299): with the middle room full of water Link sinks past the square platform to B1, sets off the green crystal and swims up behind it",
+    "game data: the switch (Switch Hit A 02) is at 2.0, 90.5, -4.5, before the gate at x 6.2",
+]
 guess = true
 
 [[link]]
-from = "c"
-to = 3
-needs = "swim"
-via = "swim"
-why = "swim 12145817428333806707"
+from = "d"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the shelf into the pool"
+guess = true
+
+[[link]]
+from = "d"
+to = 4
+needs = "water:middle and smash and iron-boots and swim and (bow or hookshot)"
+via = "walk"
+why = "through the shelf's cracked wall, along the flooded passage behind it in the boots and up the geyser, whose switch takes a shot from its cover"
+evidence = [
+    "guides (raw/ign/water-temple.md:115-117): the cracked wall on the pagoda's east side is bombed, Link sinks in the boots past the Stingers, and the geyser beyond carries him up",
+    "guides (raw/game8/water-temple.md:163-173): a bomb opens the cracked door to the east, and past the water the Bow or the Hookshot hits the geyser's switch",
+    "game data: a cracked wall here (Water Temple Crack Wall A 01) breaks to a bomb or the hammer, 100 from each and nothing from a blade, a hook or an arrow (probe hurts)",
+    "game data: the wall stands at 15.8, 111.5, -7.6 on the shelf, the geyser's switch (Switch Hit A 06) at 52.1, 110.0, -23.2 in the pool",
+    "game data: the main pool's surface is at y 96.6 at the low water, 111.0 at the middle and 118.9 at the high. Only the three tablets' scenes change it, and a new file starts at the high water",
+]
+guess = true
+
+[[link]]
+from = "e"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the ledge into the pool"
+guess = true
+
+[[link]]
+from = "e"
+to = 11
+needs = "iron-boots"
+via = "walk"
+why = "on from the ledge into the sloping corridor, where the boots hold Link against the water"
+evidence = [
+    "guides (raw/ign/water-temple.md:254-256): past the ledge the road to the boss is a long slope with water rushing down it, climbed in the boots",
+    "guides (raw/zeldadungeon/water-temple.md:192): Link walks up the ramp in the boots, past the blade traps",
+]
 guess = true

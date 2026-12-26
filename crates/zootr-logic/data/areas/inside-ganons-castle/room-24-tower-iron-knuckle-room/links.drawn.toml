@@ -1,16 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 23
 needs = "(flag:#77964795) and (flag:#7ecc4c75) and (flag:#a03ca29b)"
 via = "walk"
-why = "walk, 1 edges; Inside Ganon Castle Switch Shutter A 02 6572769807258773449 shut until flag #77964795; Inside Ganon Castle Switch Shutter A 02 6572769807258773449 shut until flag #7ecc4c75; Inside Ganon Castle Switch Shutter A 02 6572769807258773449 shut until flag #a03ca29b; Switch Shutter A 02 9018482408517203727 shut until flag #77964795; Switch Shutter A 02 9018482408517203727 shut until flag #7ecc4c75; Switch Shutter A 02 9018482408517203727 shut until flag #a03ca29b"
+why = "back down by the door Link came in by, open once both Iron Knuckles are beaten; Inside Ganon Castle Switch Shutter A 02 6572769807258773449 shut until flag #77964795; Inside Ganon Castle Switch Shutter A 02 6572769807258773449 shut until flag #7ecc4c75; Inside Ganon Castle Switch Shutter A 02 6572769807258773449 shut until flag #a03ca29b; Switch Shutter A 02 9018482408517203727 shut until flag #77964795; Switch Shutter A 02 9018482408517203727 shut until flag #7ecc4c75; Switch Shutter A 02 9018482408517203727 shut until flag #a03ca29b"
 guess = true
 
 [[link]]
 to = 25
 needs = "(flag:#50ab5231) and (flag:#77964795) and (flag:#a03ca29b)"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #50ab5231; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #77964795; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #a03ca29b; Switch Shutter A 02 3293157020610467299 shut until flag #50ab5231; Switch Shutter A 02 3293157020610467299 shut until flag #77964795; Switch Shutter A 02 3293157020610467299 shut until flag #a03ca29b"
+why = "on up by the far door, open once both Iron Knuckles are beaten; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #50ab5231; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #77964795; Inside Ganon Castle Switch Shutter A 02 558650475590182709 shut until flag #a03ca29b; Switch Shutter A 02 3293157020610467299 shut until flag #50ab5231; Switch Shutter A 02 3293157020610467299 shut until flag #77964795; Switch Shutter A 02 3293157020610467299 shut until flag #a03ca29b"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:221): the Boss Key's door is up the next few stairs once the Iron Knuckles are gone",
+]
 guess = true

@@ -1,6 +1,10 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 10378828369334876242
+part = "b"
+evidence = [
+    "guides (raw/ign/water-temple.md:240-242): past the Shell Blade the next room holds the Boss Key",
+]
 guess = true

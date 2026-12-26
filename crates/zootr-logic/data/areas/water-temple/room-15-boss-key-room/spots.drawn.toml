@@ -1,2 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+# The room is one floor on main, with the chest reached before the jets.
+[[part]]
+key = "b"
+at = "33.1,103.7,-83.0"
+why = "the Boss Key's room, past the boulder corridor: no way over leads to it from the jets but the corridor's"
+evidence = [
+    "guides (raw/ign/water-temple.md:240-242): past the jets a door leads to the boulders' waterway, and north of it another door to the Boss Key's room",
+    "guides (raw/game8/water-temple.md:359-361): Link leaves by the far door, goes left through the canal and past a Shell Blade to the chest's door",
+    "game data: the jets stand at x 13.5 to 16.0, the chest at 33.1, 103.7, -81.5",
+]
+
+[[part-name]]
+part = "a"
+name = "the floor switch and the three jets it raises"
+
+[[part-name]]
+part = "b"
+name = "the Boss Key's room"

@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2390438047371933001
@@ -9,7 +9,6 @@ guess = true
 hash = 9802947017180102035
 guess = true
 
-# Settled by game data and the guides.
 [[check]]
 hash = 10270336409167849808
 needs = "explosives and kill-gold-skulltula"

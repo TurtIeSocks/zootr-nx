@@ -1,11 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 6302770351223577241
-guess = true
+needs = "hover-boots or jump"
+why = "it floats 2.1 m past the end of the middle ledge: Link jumps or hovers to it"
+evidence = [
+    "playtest 2026-12-07, a slot, jumping shuffled, no feather and no Hover Boots: the central ledge ends 2.1 m short of the floating rupee; runs off it, a roll and a jump attack all fell 4.5 m to the floor and left the rupee; from the floor it is out of reach",
+    "guides (raw/ign/spirit-temple.md:192): the Hover Boots carry Link off the ledge in the middle and into the first silver rupee",
+    "guides (raw/game8/spirit-temple.md:201): the floating silver rupee is taken with a jump",
+]
 
-# Settled by playtest.
 # The gold skulltula in the alcove a Song of Time block fills once the song
 # raises it: until then the alcove is open floor, and Link takes it from there.
 [[check]]
