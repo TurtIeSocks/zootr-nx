@@ -1619,6 +1619,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@1=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1630,6 +1649,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@1=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3260,6 +3292,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@15=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3271,6 +3322,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@14=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3284,6 +3354,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@16=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3295,6 +3384,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@17=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3308,6 +3416,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@15=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3319,6 +3440,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@14=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3332,6 +3466,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@16=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3343,6 +3490,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@17=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3437,6 +3597,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@11=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3448,6 +3627,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@10=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3461,6 +3659,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@13=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3472,6 +3689,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@12=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3485,6 +3721,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@11=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3496,6 +3745,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@10=pouches"
+              }
+            ]
           }
         }
       ],
@@ -3509,6 +3771,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@13=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -3520,6 +3795,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@12=pouches"
+              }
+            ]
           }
         }
       ],
@@ -4228,6 +4516,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@3=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -4239,6 +4546,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@2=pouches"
+              }
+            ]
           }
         }
       ],
@@ -4252,6 +4578,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@3=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -4263,6 +4602,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@2=pouches"
+              }
+            ]
           }
         }
       ],
@@ -5523,6 +5875,227 @@
         {
           "count": 4,
           "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@17=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@16=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@15=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@14=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@13=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@12=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@11=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@10=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@9=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@8=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@7=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@6=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@5=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@4=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@3=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@2=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@1=pouches"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
             "setting": "fortress-keys=start"
           }
         },
@@ -5934,6 +6507,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@5=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -5945,6 +6537,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@6=pouches"
+              }
+            ]
           }
         }
       ],
@@ -5958,6 +6569,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@4=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -5969,6 +6599,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@5=pouches"
+              }
+            ]
           }
         }
       ],
@@ -5982,6 +6625,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@6=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -5993,6 +6649,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@4=pouches"
+              }
+            ]
           }
         }
       ],
@@ -6426,6 +7095,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@9=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -6437,6 +7125,25 @@
           "count": 5,
           "when": {
             "setting": "silver-rupees=shuffled"
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@7=pouches"
+              }
+            ]
           }
         }
       ],
@@ -6450,6 +7157,25 @@
           "when": {
             "setting": "silver-rupees=shuffled"
           }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "silver-rupees=mixed"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@8=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -6461,6 +7187,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@9=pouches"
+              }
+            ]
           }
         }
       ],
@@ -6474,6 +7213,19 @@
           "when": {
             "setting": "silver-rupees=pouches"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@7=pouches"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -6485,6 +7237,19 @@
           "count": 1,
           "when": {
             "setting": "silver-rupees=pouches"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "silver-rupees=mixed"
+              },
+              {
+                "setting": "silver-rupees@8=pouches"
+              }
+            ]
           }
         }
       ],

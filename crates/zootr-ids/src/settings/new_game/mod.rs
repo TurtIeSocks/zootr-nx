@@ -69,6 +69,8 @@ pub struct NewGame {
     pub fortress_keys: FortressKeys,
     /// Where the silver rupees are. Unless vanilla, their spots are checks.
     pub silver_rupees: SilverRupees,
+    /// Each puzzle's mode under Mixed, as `key_parts`.
+    pub silver_parts: [Option<super::SilverMode>; super::SILVER_PUZZLES],
     /// How the fortress carpenters start.
     pub gerudo_fortress: GerudoFortress,
     /// How much junk becomes ice traps.

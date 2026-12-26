@@ -9,13 +9,12 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::copies::{self, AnswersTo, Sets, Shows};
-use crate::holders::silver::{
-    PER_PUZZLE, Puzzle, copy_of, count, full_name, numbered, pouch, rupee,
-};
+use crate::holders::silver::{PER_PUZZLE, Puzzle, copies, copy_of, count, full_name, moved};
 use crate::keys::SMALL;
 use crate::known::{ItemName, actor, item};
 use crate::paint::{Color, Host, Look};
-use crate::settings::SilverRupees;
+use crate::paths::model_path;
+use crate::settings::{SilverMode, SilverModes};
 use crate::text::{Copies, CopyLine, Says};
 
 /// The pouch's model: the Kokiri Wallet's, one silver for every puzzle.
@@ -33,16 +32,24 @@ pub(crate) static LOOK: Look = Look {
 };
 pub const SILVER: Color = [228, 232, 242];
 
-/// The copies `mode` makes, rupees or pouches, each with its puzzle and
-/// the puzzle's number.
-fn made(mode: SilverRupees) -> Vec<(ItemName, usize, &'static Puzzle)> {
-    let copy: fn(usize) -> ItemName = match mode {
-        SilverRupees::Vanilla => return Vec::new(),
-        SilverRupees::Shuffled => rupee,
-        SilverRupees::Pouches => pouch,
-    };
-    (numbered())
-        .map(|(nn, puzzle)| (copy(nn), nn, puzzle))
+/// A copy a seed makes, and the puzzle it's for.
+struct Made {
+    copy: ItemName,
+    /// The puzzle's number.
+    nn: usize,
+    puzzle: &'static Puzzle,
+    is_pouch: bool,
+}
+
+/// The copies `modes` make, one a puzzle: its rupee or its pouch.
+fn made(modes: &SilverModes) -> Vec<Made> {
+    moved(modes)
+        .map(|(nn, puzzle, mode)| Made {
+            copy: copies(nn, mode).0,
+            nn,
+            puzzle,
+            is_pouch: mode == SilverMode::Pouches,
+        })
         .collect()
 }
 
@@ -60,14 +67,14 @@ fn shows(token: &ActorPack, is_pouch: bool) -> Result<Shows<'_>> {
     }
 }
 
-/// Writes the pouch's model and each copy `mode` deals.
+/// Writes each copy `modes` deal, and the pouch's model when one's a pouch.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
-    mode: SilverRupees,
+    modes: &SilverModes,
 ) -> Result<()> {
-    let names: Vec<_> = made(mode).into_iter().map(|(c, ..)| c).collect();
+    let names: Vec<_> = made(modes).into_iter().map(|m| m.copy).collect();
     write_copies(romfs, builder, tables, &names)?;
     tables.plain_deal(&names)
 }
@@ -88,7 +95,9 @@ pub fn write_copies(
     }
     let chest = ActorPack::load(romfs, SMALL)?;
     let token = ActorPack::load(romfs, actor::OBJ_RUPEE_TOKEN_SILVER)?;
-    if copies.iter().any(|(_, is_pouch)| *is_pouch) {
+    // A mixed seed may have made it already, for a pouch of its own.
+    let is_painted = builder.has(&model_path(&LOOK.name(1)));
+    if !is_painted && copies.iter().any(|(_, is_pouch)| *is_pouch) {
         Host::read(romfs, &LOOK)?.paint(builder, 1, SILVER)?;
     }
     for (name, is_pouch) in copies {
@@ -128,29 +137,27 @@ fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
     })
 }
 
-/// The text each copy `mode` deals shows, in the small key's lines'
+/// The text each copy `modes` deal shows, in the small key's lines'
 /// places: no game line names a silver rupee.
-pub fn captions(mode: SilverRupees) -> Result<Copies<'static>> {
+pub fn captions(modes: &SilverModes) -> Result<Copies<'static>> {
     let mut new = Vec::new();
-    let is_pouch = mode == SilverRupees::Pouches;
-    for (copy, _, puzzle) in made(mode) {
-        let lines = lines(puzzle, is_pouch)?;
-        new.extend(CopyLine::get_text(copy, SMALL, lines.map(Says::Text)));
+    for m in made(modes) {
+        let lines = lines(m.puzzle, m.is_pouch)?;
+        new.extend(CopyLine::get_text(m.copy, SMALL, lines.map(Says::Text)));
     }
     Ok(Copies::of_items(new))
 }
 
 /// What each copy sets as it's found: a rupee one more on its puzzle's
 /// count, a pouch the count full.
-pub fn sets(mode: SilverRupees) -> Vec<(ItemName, Sets)> {
-    let is_pouch = mode == SilverRupees::Pouches;
-    (made(mode).into_iter())
-        .map(|(copy, nn, _)| {
-            let sets = match is_pouch {
-                true => Sets::Int(count(nn), PER_PUZZLE as i32),
-                false => Sets::Add(count(nn), 1),
+pub fn sets(modes: &SilverModes) -> Vec<(ItemName, Sets)> {
+    (made(modes).into_iter())
+        .map(|m| {
+            let sets = match m.is_pouch {
+                true => Sets::Int(count(m.nn), PER_PUZZLE as i32),
+                false => Sets::Add(count(m.nn), 1),
             };
-            (copy, sets)
+            (m.copy, sets)
         })
         .collect()
 }
@@ -158,7 +165,12 @@ pub fn sets(mode: SilverRupees) -> Vec<(ItemName, Sets)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::holders::silver::{PUZZLES, english_name};
+    use crate::holders::silver::{PUZZLES, english_name, pouch, rupee};
+    use crate::settings::{NewGame, SilverRupees};
+
+    fn all(rupees: SilverRupees) -> SilverModes {
+        SilverModes::unrolled(rupees)
+    }
 
     #[test]
     fn its_model_is_named_as_long_as_the_wallets() {
@@ -176,7 +188,8 @@ mod tests {
         let dir = scratch::dir("zootr-silver");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        write(&romfs, &mut builder, &mut tables, SilverRupees::Pouches).unwrap();
+        let pouches = all(SilverRupees::Pouches);
+        write(&romfs, &mut builder, &mut tables, &pouches).unwrap();
         builder.finish().unwrap();
         let most = |data: &[u8]| {
             let t = ounce_formats::top_level(data).unwrap();
@@ -197,12 +210,58 @@ mod tests {
 
     #[test]
     fn each_mode_makes_its_copies_and_credits() {
-        assert!(made(SilverRupees::Vanilla).is_empty());
-        let rupees = sets(SilverRupees::Shuffled);
+        assert!(made(&all(SilverRupees::Vanilla)).is_empty());
+        let rupees = sets(&all(SilverRupees::Shuffled));
         assert_eq!(rupees.len(), PUZZLES.len());
         assert_eq!(rupees[0], (rupee(1), Sets::Add(count(1), 1)));
-        let pouches = sets(SilverRupees::Pouches);
+        let pouches = sets(&all(SilverRupees::Pouches));
         assert_eq!(pouches[16], (pouch(17), Sets::Int(count(17), 5)));
+    }
+
+    /// A mixed seed's modes, puzzle 3 its one pouch.
+    fn one_pouch() -> SilverModes {
+        let mut parts = [Some(SilverMode::Shuffled); 17];
+        parts[2] = Some(SilverMode::Pouches);
+        SilverModes::of(&NewGame {
+            silver_rupees: SilverRupees::Mixed,
+            silver_parts: parts,
+            ..NewGame::default()
+        })
+    }
+
+    /// The model's size entry is added once: a second add puts it in twice,
+    /// and a third is refused.
+    #[test]
+    fn another_player_s_pouch_shows_the_model_the_seed_made() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-silver-theirs");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        write(&romfs, &mut builder, &mut tables, &one_pouch()).unwrap();
+        for theirs in [pouch(1), pouch(2)] {
+            write_copies(&romfs, &mut builder, &mut tables, &[theirs]).unwrap();
+        }
+    }
+
+    /// A mixed seed's puzzles carry a rupee or a pouch each, its credit and
+    /// its name going with it.
+    #[test]
+    fn a_mixed_seed_makes_each_puzzle_s_own_copy() {
+        needs_names!();
+        let modes = one_pouch();
+        let sets = sets(&modes);
+        assert_eq!(sets.len(), PUZZLES.len());
+        assert_eq!(sets[1], (rupee(2), Sets::Add(count(2), 1)));
+        assert_eq!(sets[2], (pouch(3), Sets::Int(count(3), 5)));
+        let text = captions(&modes).unwrap();
+        let says = |line: &str| {
+            let says = |l: &&CopyLine| matches!(&l.says, Says::Text(t) if t == line);
+            text.new.iter().filter(says).count()
+        };
+        assert_eq!(says("You got a silver rupee pouch!"), 1);
+        assert_eq!(says("You got a silver rupee!"), 16);
     }
 
     #[test]
@@ -211,7 +270,7 @@ mod tests {
         let name = english_name(&pouch(3)).unwrap();
         assert_eq!(name, "Ice Cavern Silver Rupee Pouch (Block Puzzle)");
         assert_eq!(english_name(&ItemName::of("Item_Rando_FakeThing")), None);
-        let text = captions(SilverRupees::Shuffled).unwrap();
+        let text = captions(&all(SilverRupees::Shuffled)).unwrap();
         assert_eq!(text.new.len(), 3 * PUZZLES.len());
         assert!(matches!(&text.new[0].says, Says::Text(t) if t.contains("Basement")));
     }

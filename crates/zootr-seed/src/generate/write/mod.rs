@@ -33,7 +33,7 @@ use crate::made::Wanted;
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Scrubs, Setting};
+use crate::settings::{Scrubs, Setting, SilverModes};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -636,7 +636,7 @@ fn write_text(
     }
     // Copies' own lines before the shelves', so a copy on a shelf takes its
     // caption from its own lines.
-    let silver = crate::silver_items::captions(new_game.silver_rupees)?;
+    let silver = crate::silver_items::captions(&SilverModes::of(new_game))?;
     let packs = crate::pack_rows::captions(&new_game.packs);
     let mut copies = vec![
         packs,
@@ -742,7 +742,7 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> Vec<(ItemName, crat
     if maps_move(new_game).dealt() {
         sets.extend(map_copies::sets());
     }
-    sets.extend(crate::silver_items::sets(new_game.silver_rupees));
+    sets.extend(crate::silver_items::sets(&SilverModes::of(new_game)));
     sets.extend(crate::hunt::piece::sets(new_game.hunt));
     sets
 }

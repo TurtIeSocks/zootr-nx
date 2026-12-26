@@ -262,17 +262,22 @@ class TestStartingAgeRandom(ZnxTestBase):
 
 
 class TestMixedKeysRollEachDungeon(ZnxTestBase):
-    """Mixed stays, and each dungeon's part carries its roll; Random shop
-    slots too. Under any other option each part is its first value."""
+    """Mixed stays, and each dungeon's part carries its roll; Mixed silver
+    rupees and Random shop slots too. Under any other option each part is
+    its first value."""
 
-    options = {"keys": "mixed", "shopsanity": True, "shop_slots": "roll"}
+    options = {"keys": "mixed", "silver_rupees": "mixed", "shopsanity": True, "shop_slots": "roll"}
 
     def test_each_part_rolled(self) -> None:
         values = self.world.setting_values
-        self.assertEqual((values["keys"], values["shop-slots"]), ("mixed", "random"))
-        for id_, among in (("keys", {"rings", "singles"}), ("shop-slots", {str(n) for n in range(1, 9)})):
+        for id_, option, count, among in (
+            ("keys", "mixed", 8, {"rings", "singles"}),
+            ("silver-rupees", "mixed", 17, {"shuffled", "pouches"}),
+            ("shop-slots", "random", 8, {str(n) for n in range(1, 9)}),
+        ):
+            self.assertEqual(values[id_], option)
             parts = [v for k, v in values.items() if k.startswith(f"{id_}@")]
-            self.assertEqual(len(parts), 8)
+            self.assertEqual(len(parts), count)
             self.assertTrue(set(parts) <= among, parts)
 
 
@@ -285,7 +290,7 @@ class TestPartsRollOnlyUnderTheirOption(unittest.TestCase):
         rng = random.Random(3)
         rolled = [split.parts({"keys": "mixed"}, rng) for _ in range(16)]
         self.assertEqual({r["keys@1"] for r in rolled}, {"rings", "singles"})
-        self.assertEqual(set(split.parts({"keys": "rings"}, rng).values()) - {"4"}, {"singles"})
+        self.assertEqual(set(split.parts({"keys": "rings"}, rng).values()), {"singles", "shuffled", "4"})
 
 
 class TestRolledPicksEachOfItsOptions(unittest.TestCase):

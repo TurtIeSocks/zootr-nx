@@ -11,7 +11,7 @@ use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
-    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverRupees, Words, value_word,
+    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverModes, Words, value_word,
 };
 use crate::world::Era;
 use zootr_game::worded::Worded;
@@ -62,7 +62,7 @@ pub struct Ctx {
     /// `None`: the key comes as keys do.
     pub ganon_goal: Option<String>,
     /// How the silver rupees are dealt, read by the words `silver:<slug>`.
-    pub silver: SilverRupees,
+    pub silver: SilverModes,
     /// What the seed's enemy draw reads.
     pub draw: Draw,
     /// The kinds the draw left standing, read by `defeat`. Unread, as a
@@ -139,7 +139,7 @@ impl Ctx {
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
             win: new_game.hunt.map(crate::settings::Hunt::text),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
-            silver: new_game.silver_rupees,
+            silver: SilverModes::of(new_game),
             draw: Draw::of(new_game),
             defeats: None,
             water: None,
@@ -174,7 +174,7 @@ impl Ctx {
             bridge: None,
             win: None,
             ganon_goal: None,
-            silver: SilverRupees::Vanilla,
+            silver: SilverModes::default(),
             draw: Draw::default(),
             defeats: None,
             water: None,
