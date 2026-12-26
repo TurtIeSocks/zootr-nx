@@ -96,14 +96,32 @@ pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
 /// Writes every copy, each showing its template's model, its pouch row a
 /// plain item: the template's keeps a pickup from handing it over.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+    let every: Vec<_> = copies().collect();
+    write_copies(romfs, builder, tables, &every)?;
+    tables.plain_deal(&every)
+}
+
+/// Writes the copies among `items`, for [`write()`] or for another player's
+/// item to show.
+pub fn write_copies(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    items: &[ItemName],
+) -> Result<()> {
     for kind in Kind::ALL {
+        let of_kind = |i: &&ItemName| template(i) == Some(kind.template());
+        let mut wanted = items.iter().filter(of_kind).peekable();
+        if wanted.peek().is_none() {
+            continue;
+        }
         let template = ActorPack::load(romfs, kind.template())?;
-        for (copy, ..) in COPIES.iter().filter(|(_, k, _)| *k == kind) {
+        for copy in wanted {
             let model = &template.name;
             copies::copy(builder, tables, &template, copy, model, AnswersTo::Itself)?;
         }
     }
-    tables.plain_deal(&copies().collect::<Vec<_>>())
+    Ok(())
 }
 
 #[cfg(test)]

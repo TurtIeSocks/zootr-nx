@@ -180,6 +180,21 @@ pub fn made_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Opt
     Ok(None)
 }
 
+/// Writes the copies among `items` that aren't in [`OURS`]: a key, map or
+/// silver rupee copy another player's item shows, where this seed deals
+/// none.
+pub fn write_copies(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    items: &[ItemName],
+    modes: &KeyModes,
+) -> Result<()> {
+    key_tints::write_copies(romfs, builder, tables, items, modes)?;
+    map_copies::write_copies(romfs, builder, tables, items)?;
+    silver_items::write_copies(romfs, builder, tables, items)
+}
+
 /// The looks of the copies that aren't in [`OURS`]. A copy's model has no
 /// heights row of its own, so it measures as its host ([`measured_as()`]): on
 /// the ActorInfo box the copy's row carries, a key sank a quarter metre into
