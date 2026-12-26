@@ -13,7 +13,7 @@ use zootr_seed::map::pins;
 use zootr_seed::map::states::{self, Following};
 
 /// Where Link is, as the map shows it.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename = "Here")]
 pub struct OnMap {
