@@ -11,7 +11,7 @@ use ounce_formats::{Actor, EventKind, Flowchart, Link, Params, Value};
 
 use crate::cutscenes::{self, Cutscene, TRANSITION};
 use crate::events::Flows;
-use crate::events::{PLAYER_WARP, lasting};
+use crate::events::{PLAYER_WARP, lasting, scene_rest};
 use crate::flows::{self, ACTOR, GRANT, param};
 use crate::gamedata::got_item;
 use crate::known::{EntryName, FlowName, ItemName, entry, field, scene};
@@ -185,10 +185,11 @@ fn has_argument(params: &Params) -> bool {
 }
 
 /// An effect no cut can copy: a lasting one past `COPIED`, an actor made
-/// or ended, another scene.
+/// or ended, another scene. An actor made for the scene comes and goes with
+/// it, as the Poes who take the Forest Temple's flames do, and doesn't count.
 fn blocks(actor: &str, action: &str) -> bool {
     action == TRANSITION
-        || ACTOR_STATE.iter().any(|s| action.contains(s))
+        || (scene_rest(actor).is_none() && ACTOR_STATE.iter().any(|s| action.contains(s)))
         || (lasting(actor, action) && !is_copied(action) && action != WINDOW)
 }
 
@@ -619,6 +620,28 @@ mod tests {
         (values.iter())
             .map(|v| (String::new(), Value::Bool(vec![*v])))
             .collect()
+    }
+
+    /// The candles and the lift go by the scene's played flag, so its step
+    /// and the lift's flag are all a cut copies (#1814).
+    #[test]
+    fn the_poes_taking_the_forest_temples_flames_leave_two_effects() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::shared(&romfs).unwrap();
+        let copies = copies(&all, scene::FOREST_TEMPLE_0010, &[]).unwrap();
+        let actions: Vec<&str> = (copies.iter())
+            .map(|c| match c {
+                Effect::Action { action, .. } => action.as_str(),
+                Effect::Call { flowchart, .. } => flowchart,
+            })
+            .collect();
+        let expected = [
+            entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
+            entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP,
+        ];
+        assert_eq!(actions, expected.map(|e| e.get()));
     }
 
     #[test]

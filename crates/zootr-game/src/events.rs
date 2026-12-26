@@ -30,10 +30,10 @@ const PROP: &EntryName =
 /// What a chest with no event of its own plays.
 const CHEST: &FlowName = scene::SY_TREASUREBOX;
 
-/// How a cutscene's name starts.
+/// How the name of a cutscene, and of an actor made for one, starts.
 const SCENE: &str = "Dm_";
 
-/// `name` past `Dm_`, when it names a cutscene.
+/// `name` past `Dm_`, when it names a cutscene or an actor made for one.
 pub fn scene_rest(name: &str) -> Option<&str> {
     name.strip_prefix(SCENE)
 }
