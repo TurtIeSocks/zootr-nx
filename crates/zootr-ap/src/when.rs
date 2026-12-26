@@ -31,6 +31,9 @@ pub struct Variant {
     pub key: Settings,
     /// Index into the variants, or `None` for the base.
     pub from: Option<usize>,
+    /// An earlier variant whose settings this one holds beside `from`'s.
+    /// Its own change counts already, so it's no part of this one's.
+    pub beside: Option<usize>,
 }
 
 /// A variant's key over a row's options: each of its options' place among
@@ -127,14 +130,16 @@ fn changes<'d>(
     (touched, changes)
 }
 
-/// What each variant changed against the seed it was varied from.
+/// What each variant changed against the seed it was varied from, less
+/// what the variant beside it changes.
 fn deltas(variants: &[Variant], counts: &Counts) -> Vec<i64> {
-    (variants.iter().enumerate())
-        .map(|(i, v)| {
-            let from = v.from.map_or(counts.base, |f| counts.by_variant[f]);
-            counts.by_variant[i] - from
-        })
-        .collect()
+    let mut out: Vec<i64> = Vec::with_capacity(variants.len());
+    for (v, count) in variants.iter().zip(counts.by_variant) {
+        let from = v.from.map_or(counts.base, |f| counts.by_variant[f]);
+        let beside = v.beside.map_or(0, |b| out[b]);
+        out.push(count - from - beside);
+    }
+    out
 }
 
 /// The row's count as a sum of effects: its count with every option at
@@ -358,6 +363,7 @@ mod tests {
             overlay: on(&[(Setting::Songs, true.into())]),
             key: on(&[(Setting::Songs, true.into())]),
             from: None,
+            beside: None,
         }];
         let counts = Counts {
             base: 0,
@@ -376,6 +382,7 @@ mod tests {
             overlay: on(&[(Setting::NpcGifts, true.into())]),
             key: on(&[(Setting::NpcGifts, true.into())]),
             from: None,
+            beside: None,
         }];
         let counts = Counts {
             base: 1,
@@ -393,11 +400,13 @@ mod tests {
                 overlay: on(&[(Setting::Songs, true.into())]),
                 key: on(&[(Setting::Songs, true.into())]),
                 from: None,
+                beside: None,
             },
             Variant {
                 overlay: on(&[(Setting::Cows, true.into())]),
                 key: on(&[(Setting::Cows, true.into())]),
                 from: None,
+                beside: None,
             },
         ];
         let counts = Counts {
@@ -451,17 +460,20 @@ mod tests {
             overlay: on(&[(Setting::Songs, true.into())]),
             key: on(&[(Setting::Songs, true.into())]),
             from: None,
+            beside: None,
         };
         let b = Variant {
             overlay: on(&[(Setting::Cows, true.into())]),
             key: on(&[(Setting::Cows, true.into())]),
             from: None,
+            beside: None,
         };
         // Both on, varied from `a`: the change both make together.
         let ab = Variant {
             overlay: on(&[(Setting::Songs, true.into()), (Setting::Cows, true.into())]),
             key: on(&[(Setting::Songs, true.into()), (Setting::Cows, true.into())]),
             from: Some(0),
+            beside: None,
         };
         let domains = [toggle(Setting::Songs), toggle(Setting::Cows)];
         let variants = [a, b, ab];
@@ -484,6 +496,32 @@ mod tests {
         assert_eq!(adds, vec![(1, only_b), (1, only_a), (-1, both)]);
     }
 
+    /// Two options add one each: a seed of both, with one beside it, has
+    /// changed nothing of its own.
+    #[test]
+    fn what_the_variant_beside_changes_counts_once() {
+        let alone = |id: Setting| Variant {
+            overlay: on(&[(id, true.into())]),
+            key: on(&[(id, true.into())]),
+            from: None,
+            beside: None,
+        };
+        let both = on(&[(Setting::Songs, true.into()), (Setting::Cows, true.into())]);
+        let both = Variant {
+            overlay: both.clone(),
+            key: both,
+            from: Some(0),
+            beside: Some(1),
+        };
+        let variants = [alone(Setting::Songs), alone(Setting::Cows), both];
+        let deltas = |by_variant: &[i64]| {
+            let base = 0;
+            deltas(&variants, &Counts { base, by_variant })
+        };
+        assert_eq!(deltas(&[1, 1, 2]), [1, 1, 0]);
+        assert_eq!(deltas(&[1, 1, 1]), [1, 1, -1]);
+    }
+
     #[test]
     fn a_choice_reads_as_the_other_options() {
         let fortress = Domain {
@@ -501,6 +539,7 @@ mod tests {
                 (Setting::GerudoFortress, f.into()),
             ]),
             from: None,
+            beside: None,
         };
         let variants = [
             joint(true, "normal"),
