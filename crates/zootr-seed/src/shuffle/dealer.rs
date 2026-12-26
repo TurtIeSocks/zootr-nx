@@ -135,6 +135,20 @@ impl<'a> Dealer<'a, '_> {
         pool::less_owned(added, self.owned(), |i| self.level(i))
     }
 
+    /// How many key and silver rupee copies [`Self::finish`] deals, each in
+    /// a Red Rupee's place, past those `placed` already holds.
+    pub(super) fn copies(&self, placed: &[Placement<'a>]) -> usize {
+        let fixed: Vec<_> = placed.iter().map(|p| p.item).collect();
+        let modes = KeyModes::of(self.new_game);
+        let copies = keys::dealt(&modes).chain(self.silver());
+        keys::unplaced(copies, &fixed).count()
+    }
+
+    /// The silver rupee or pouch copies the seed deals.
+    fn silver(&self) -> impl Iterator<Item = ItemName> + use<> {
+        crate::silver::dealt(self.new_game.silver_rupees).into_iter()
+    }
+
     /// Take `owned` (the starting items `added` left) out of `pool` and the
     /// `kept` checks' own items, deal the letter as its bottle once King
     /// Zora has moved, and place the kept checks. Then deal the pool's
@@ -182,8 +196,7 @@ impl<'a> Dealer<'a, '_> {
         let before = items.clone();
         keys::deal_copies(&mut items, &KeyModes::of(new_game), &fixed)?;
         if !items.is_empty() {
-            let silver = crate::silver::dealt(new_game.silver_rupees);
-            keys::swap_in(&mut items, silver, &fixed, "silver rupee spots")?;
+            keys::swap_in(&mut items, self.silver(), &fixed, "silver rupee spots")?;
         }
         if self.fills() {
             let sources = filler::sources(self.checks, &from, &before, &items);
@@ -290,6 +303,31 @@ mod tests {
         let dealt = deal(&checks, &none, &game(false, &[])).unwrap();
         assert!(dealt.items.contains(bottles::COW));
         assert_eq!(dealt.junk, [*item::T_BOX_RUPEE_RED]);
+    }
+
+    #[test]
+    fn added_items_leave_the_red_rupees_the_keys_take() {
+        needs_names!();
+        let new_game = NewGame {
+            keys: DungeonKeys::Rings,
+            boss_keys: BossKeys::Shuffled,
+            on: Words::of([Setting::ShuffleBossSouls]),
+            ..NewGame::default()
+        };
+        let copies: Vec<_> = keys::dealt(&KeyModes::of(&new_game)).collect();
+        let souls = pool::added(&new_game);
+        // A key chest for each copy, and a purple rupee for each soul.
+        let key = copies.iter().map(|_| *keys::SMALL);
+        let purple = souls.iter().map(|_| *item::T_BOX_RUPEE_PURPLE);
+        let checks: Vec<_> = (key.chain(purple).enumerate())
+            .map(|(n, i)| chest(n as u64, &i))
+            .collect();
+        let none = Fixed::new();
+        let mut items = deal(&checks, &none, &new_game).unwrap().items;
+        let mut want = [copies, souls].concat();
+        items.sort();
+        want.sort();
+        assert_eq!(items, want);
     }
 
     #[test]

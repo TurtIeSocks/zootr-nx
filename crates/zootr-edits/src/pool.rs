@@ -3,6 +3,7 @@
 
 use anyhow::{Result, ensure};
 
+use crate::keys::INSTEAD;
 use crate::known::{ItemName, item};
 use crate::settings::{NewGame, Setting};
 
@@ -53,21 +54,31 @@ fn spare(pool: &[ItemName]) -> Option<usize> {
 }
 
 /// Put each of `added` in `pool` in place of the cheapest rupee it holds,
-/// or of what it can [`spare`]. Returns each one with what it took, or
+/// or of what it can [`spare`]. The last `copies` Red Rupees ([`INSTEAD`])
+/// are the places of the key and silver rupee copies dealt later, so they
+/// go after all else. Returns each one with what it took, or
 /// refuses the seed when one finds nothing, naming it: left out, the item
 /// would never come.
 /// An empty pool trades nothing: plando placed every check (an
 /// Archipelago seed's world traded before it did).
-pub fn swap_in(pool: &mut [ItemName], added: &[ItemName]) -> Result<Vec<(ItemName, ItemName)>> {
+pub fn swap_in(
+    pool: &mut [ItemName],
+    added: &[ItemName],
+    copies: usize,
+) -> Result<Vec<(ItemName, ItemName)>> {
+    let mut reds = pool.iter().filter(|i| *i == INSTEAD).count();
     let mut traded = Vec::new();
     let mut left = Vec::new();
     for &item in added {
         let at = JUNK
             .iter()
+            .filter(|j| **j != INSTEAD || reds > copies)
             .find_map(|j| pool.iter().position(|i| i == *j))
-            .or_else(|| spare(pool));
+            .or_else(|| spare(pool))
+            .or_else(|| pool.iter().position(|i| i == INSTEAD));
         match at {
             Some(at) => {
+                reds -= usize::from(pool[at] == *INSTEAD);
                 traded.push((item, pool[at]));
                 pool[at] = item;
             }
@@ -188,9 +199,19 @@ mod tests {
         let (red, green) = (*item::T_BOX_RUPEE_RED, *item::T_BOX_RUPEE_GREEN);
         let mut pool = [red, ItemName::of("Item_A"), green, green];
         let bags = BAGS.map(ItemName::of);
-        let traded = swap_in(&mut pool, &bags).unwrap();
+        let traded = swap_in(&mut pool, &bags, 0).unwrap();
         assert_eq!(pool, [BAGS[2], "Item_A", BAGS[0], BAGS[1]]);
         assert_eq!(traded, [(bags[0], green), (bags[1], green), (bags[2], red)]);
+    }
+
+    #[test]
+    fn a_bag_takes_a_copy_s_red_rupee_last() {
+        needs_names!();
+        let (red, purple) = (*INSTEAD, *item::T_BOX_RUPEE_PURPLE);
+        let mut pool = [red, red, purple];
+        let bags = BAGS.map(ItemName::of);
+        let traded = swap_in(&mut pool, &bags, 1).unwrap();
+        assert_eq!(traded, [(bags[0], red), (bags[1], purple), (bags[2], red)]);
     }
 
     #[test]
@@ -201,14 +222,14 @@ mod tests {
         let [bombs, chus] = [0, 1].map(|n| crate::packs::AMMO[n].pack);
         let mut pool = [*chus, *bombs, *bombs, heart, green];
         let bags = BAGS.map(ItemName::of);
-        let traded = swap_in(&mut pool, &bags).unwrap();
+        let traded = swap_in(&mut pool, &bags, 0).unwrap();
         assert_eq!(
             traded,
             [(bags[0], green), (bags[1], heart), (bags[2], *bombs)]
         );
         // The last pack of a kind stays: a check can need it.
         assert_eq!(pool, [*chus, bags[2], *bombs, bags[1], bags[0]]);
-        assert!(swap_in(&mut pool, &bags[..1]).is_err());
+        assert!(swap_in(&mut pool, &bags[..1], 0).is_err());
     }
 
     #[test]
@@ -217,12 +238,12 @@ mod tests {
         let green = *item::T_BOX_RUPEE_GREEN;
         let mut pool = [green, ItemName::of("Item_A")];
         let bags = BAGS.map(ItemName::of);
-        let err = swap_in(&mut pool, &bags).unwrap_err().to_string();
+        let err = swap_in(&mut pool, &bags, 0).unwrap_err().to_string();
         assert!(err.contains("for Fake Bag2, Fake Bag3:"), "{err}");
-        assert_eq!(swap_in(&mut [], &bags[..1]).unwrap(), []);
+        assert_eq!(swap_in(&mut [], &bags[..1], 0).unwrap(), []);
         // Many of one item name it once, with how many found no rupee.
         let mut pool = [green];
-        let err = swap_in(&mut pool, &[ItemName::of("Item_FakePiece"); 4]).unwrap_err();
+        let err = swap_in(&mut pool, &[ItemName::of("Item_FakePiece"); 4], 0).unwrap_err();
         assert!(err.to_string().contains("for 3 × Fake Piece:"), "{err}");
     }
 
