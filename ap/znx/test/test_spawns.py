@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from BaseClasses import LocationProgressType
 
-from .. import VICTORY, spawns
+from .. import VICTORY, doors, spawns
 from ..exported import WORLD
 from . import ZnxTestBase
 from .test_output import apznx
@@ -94,7 +94,8 @@ class TestAStartNoDoorLayoutBeatsRollsAgain(ZnxTestBase):
 
     def world_setup(self, *args, **kwargs) -> None:
         desert = next(s for s in TABLE["starts"] if s["age"] == "child" and s["area"] == "desert-colossus")
-        real, rolls = spawns.roll, iter([{"child": desert, "adult": spawns.vanilla(TABLE)["adult"]}])
+        self.hopeless = {"child": desert, "adult": spawns.vanilla(TABLE)["adult"]}
+        real, rolls = spawns.roll, iter([self.hopeless])
 
         def roll(table, random):
             return next(rolls, None) or real(table, random)
@@ -103,8 +104,23 @@ class TestAStartNoDoorLayoutBeatsRollsAgain(ZnxTestBase):
             super().world_setup(*args, **kwargs)
 
     def test_the_seed_is_beaten_from_the_new_starts(self) -> None:
-        self.assertNotEqual(self.world.starts["child"]["area"], "desert-colossus")
+        # The desert can come up again, and be beaten beside another start.
+        self.assertNotEqual(self.world.starts, self.hopeless)
         self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
+
+
+class TestDoorsThatTakeTurnsRollAgain(TestAStartNoDoorLayoutBeatsRollsAgain):
+    """The same start, where each layout gets stuck at its last door: put
+    first the next time, that one finds a target and another doesn't."""
+
+    def world_setup(self, *args, **kwargs) -> None:
+        place = doors.Doors.place
+
+        def stuck(roll, sources):
+            return sources[-1] if roll.world.starts == self.hopeless else place(roll, sources)
+
+        with patch.object(doors.Doors, "place", stuck):
+            super().world_setup(*args, **kwargs)
 
 
 class TestRoomy(ZnxTestBase):
