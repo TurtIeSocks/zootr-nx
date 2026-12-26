@@ -72,6 +72,22 @@ class TestStuckDoors(unittest.TestCase):
             table.roll()
         self.assertLess(len(tried), 5, tried[:5])
 
+    def test_a_layout_turned_down_drops_the_order(self) -> None:
+        """`a` fails once, and no layout with `a` placed first settles."""
+        table = doors.Doors.__new__(doors.Doors)
+        table.might = {}
+        table.layout = SimpleNamespace(moved=("a", "b", "c"))
+        tried = []
+
+        def place(sources: list[str]) -> str | None:
+            tried.append(sources)
+            return "a" if len(tried) == 1 else None
+
+        table.world = SimpleNamespace(random=random.Random(0), settled=lambda: tried[-1][0] != "a")
+        with patch.object(table, "place", place), patch.object(table, "close"):
+            table.roll()
+        self.assertEqual(tried[1][0], "a")
+
 
 class TestRolled(ZnxTestBase):
     options = {"shuffle_dungeon_entrances": "on"}
