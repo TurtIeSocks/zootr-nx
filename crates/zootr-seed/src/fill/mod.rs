@@ -330,7 +330,7 @@ mod tests {
                     // And a starting soul.
                     (Setting::ShuffleBossSouls, true.into()),
                     (Setting::ShuffleGanonsSoul, true.into()),
-                    (Setting::NpcSouls, NpcSouls::Games.into()),
+                    (Setting::NpcSouls, NpcSouls::Merchants.into()),
                     // So does a building's key.
                     (Setting::LockOverworldDoors, true.into()),
                 ]);

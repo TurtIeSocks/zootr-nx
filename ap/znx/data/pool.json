@@ -8482,6 +8482,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8506,6 +8512,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8532,6 +8544,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8556,6 +8574,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8582,6 +8606,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8606,6 +8636,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8632,6 +8668,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8656,6 +8698,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8682,6 +8730,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8706,6 +8760,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8732,6 +8792,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8756,6 +8822,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8782,6 +8854,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8800,6 +8878,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8820,6 +8904,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8838,6 +8928,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8858,6 +8954,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8876,6 +8978,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8896,6 +9004,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8914,6 +9028,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8934,6 +9054,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8952,6 +9078,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -8972,6 +9104,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -8990,6 +9128,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9010,6 +9154,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9028,6 +9178,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9048,6 +9204,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9066,6 +9228,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9086,6 +9254,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9104,6 +9278,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9124,6 +9304,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9143,6 +9329,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9155,6 +9347,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9169,6 +9367,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9181,6 +9385,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9195,6 +9405,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9207,6 +9423,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=games"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
           }
         }
       ],
@@ -9221,6 +9443,12 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
@@ -9234,10 +9462,172 @@
           "when": {
             "setting": "npc-souls=games"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
         }
       ],
       "count": 0,
       "item": "Fishing Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Kokiri Shopkeeper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Potion Shopkeeper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bazaar Shopkeeper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Goron Shopkeeper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Zora Shopkeeper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bombchu Shopkeeper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bean Seller's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Carpet Seller's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Medigoron's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Granny's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Beggar's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=merchants"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Business Scrubs' Soul"
     },
     {
       "added": true,

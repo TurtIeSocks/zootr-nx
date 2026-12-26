@@ -1386,6 +1386,66 @@
   },
   {
     "class": "progression",
+    "id": 299,
+    "name": "Kokiri Shopkeeper's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 300,
+    "name": "Potion Shopkeeper's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 301,
+    "name": "Bazaar Shopkeeper's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 302,
+    "name": "Goron Shopkeeper's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 303,
+    "name": "Zora Shopkeeper's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 304,
+    "name": "Bombchu Shopkeeper's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 305,
+    "name": "Bean Seller's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 306,
+    "name": "Carpet Seller's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 307,
+    "name": "Medigoron's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 308,
+    "name": "Granny's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 309,
+    "name": "Beggar's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 310,
+    "name": "Business Scrubs' Soul"
+  },
+  {
+    "class": "progression",
     "id": 272,
     "name": "Triforce Piece"
   },

@@ -649,6 +649,7 @@ fn write_text(
     }
     copies.push(starter_bags::captions(new_game));
     copies.extend(crate::statues::mute::captions(new_game));
+    copies.extend(crate::statues::sales::captions(new_game));
     copies.extend(Wanted::in_seed(new_game, given(new_game, drops)).captions(new_game));
     copies.extend([notice::banners(), notice::senders(&new_game.players)]);
     if crate::door_keys::locked(new_game) {

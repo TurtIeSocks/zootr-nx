@@ -30,6 +30,8 @@ const HELPERS: usize = 3;
 const PACE_SIZE: usize = 132;
 /// Where its rate sits in them.
 const PACE_RATE: usize = 4;
+/// Where the frame it starts on does, after that frame's flag word.
+const PACE_START: usize = 12;
 /// What each node costs the game besides its bytes in the file: over every
 /// graph, the RESTBL entry less the file's size grows by this much a node.
 pub const NODE_COST: u32 = 40;
@@ -281,19 +283,55 @@ fn own_pace() -> [u8; PACE_SIZE] {
 }
 
 /// Play each clip of the graph in `bytes` whose name `moves` picks `n`
-/// times as fast, and say how many nodes that added ([`NODE_COST`]). Each
-/// gets a pace of its own, so a pace it shared with another clip stays. A
-/// clip whose rate a blackboard value feeds is left to it.
+/// times as fast, and say how many nodes that added ([`NODE_COST`]). A clip
+/// whose rate a blackboard value feeds is left to it.
+pub fn retime(bytes: &mut Vec<u8>, n: f32, moves: impl Fn(&str) -> bool) -> Result<u32> {
+    repace(bytes, moves, |_, pace| {
+        let rate = word(pace, PACE_RATE);
+        *rate = (f32::from_le_bytes(*rate) * n).to_le_bytes();
+    })
+}
+
+/// Hold each clip of the graph in `bytes` still, on the frame `on` gives
+/// its name, or with none on the frame it starts on. Says how many nodes
+/// that added, and leaves a fed clip, as [`retime`] does.
+pub fn hold(bytes: &mut Vec<u8>, on: impl Fn(&str) -> Option<f32>) -> Result<u32> {
+    repace(
+        bytes,
+        |_| true,
+        |name, pace| {
+            *word(pace, PACE_RATE) = 0f32.to_le_bytes();
+            if let Some(frame) = on(name) {
+                *word(pace, PACE_START - 4) = [0; 4];
+                *word(pace, PACE_START) = frame.to_le_bytes();
+            }
+        },
+    )
+}
+
+/// The four bytes at `at` in a pace's params.
+fn word(pace: &mut [u8; PACE_SIZE], at: usize) -> &mut [u8; 4] {
+    pace[at..].first_chunk_mut().expect("inside the params")
+}
+
+/// Hand `edit` the name and the pace's params of each clip whose name
+/// `moves` picks. Each gets a pace of its own, so one it shared with another
+/// clip stays.
 ///
 /// The node table grows, so it moves to the end, with the new params after
 /// it. The old ones stay, unread.
-pub fn retime(bytes: &mut Vec<u8>, n: f32, moves: impl Fn(&str) -> bool) -> Result<u32> {
+fn repace(
+    bytes: &mut Vec<u8>,
+    moves: impl Fn(&str) -> bool,
+    edit: impl Fn(&str, &mut [u8; PACE_SIZE]),
+) -> Result<u32> {
     let asb = Asb::parse(bytes)?;
     let mut paces = vec![];
     for i in 0..asb.count {
-        if !matches!(asb.node(i)?, Node::Clip(name) if moves(&name)) {
-            continue;
-        }
+        let name = match asb.node(i)? {
+            Node::Clip(name) if moves(&name) => name,
+            _ => continue,
+        };
         let mut params = own_pace();
         let held = asb.pace(i)?;
         if let Some((_, at)) = held {
@@ -302,8 +340,7 @@ pub fn retime(bytes: &mut Vec<u8>, n: f32, moves: impl Fn(&str) -> bool) -> Resu
             }
             params = asb.r.bytes(at, PACE_SIZE)?.try_into()?;
         }
-        let rate = f32::from_le_bytes(params[PACE_RATE..][..4].try_into()?) * n;
-        params[PACE_RATE..][..4].copy_from_slice(&rate.to_le_bytes());
+        edit(&name, &mut params);
         paces.push((i, held.map(|(k, _)| k), params));
     }
     if paces.is_empty() {
@@ -495,6 +532,17 @@ mod tests {
         let before = bytes.clone();
         assert_eq!(retime(&mut bytes, 3.0, |_| false).unwrap(), 0);
         assert_eq!(bytes, before);
+
+        // The attack held partway, the walks where they start.
+        let on = |name: &str| (name == "Attack").then_some(200.0);
+        assert_eq!(hold(&mut bytes, on).unwrap(), 3);
+        assert_eq!(rates(&bytes), [Some(0.0), Some(0.0), Some(0.0), None]);
+        let asb = Asb::parse(&bytes).unwrap();
+        let start = |i| {
+            let (_, at) = asb.pace(i).unwrap().unwrap();
+            asb.r.f32(at + PACE_START).unwrap()
+        };
+        assert_eq!([0, 1, 2].map(start), [0.0, 0.0, 200.0]);
     }
 
     #[test]

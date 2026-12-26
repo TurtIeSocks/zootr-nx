@@ -7,13 +7,13 @@ use anyhow::{Context, Result, ensure};
 use oot_api::Placement;
 use ounce_formats::{Byml, EventKind, Flowchart, Link};
 
-use super::waits;
+use super::{sales, waits};
 use crate::flags::played_flag;
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
 use crate::gamedata::{self, GameData, Op, got_flag};
 use crate::known::ours::name;
 use crate::known::{
-    ActorName, FlagName, FlowName, ItemName, actor, entry, field, flag, flow, scene,
+    ActorName, EntryName, FlagName, FlowName, ItemName, actor, entry, field, flag, flow, scene,
 };
 use crate::settings::NewGame;
 use crate::shows;
@@ -80,7 +80,7 @@ const fn bridge(placement: Placement) -> Start {
     }
 }
 
-const STARTS: [Start; 78] = [
+const STARTS: [Start; 81] = [
     at(
         Placement::KFMidoAndSariaBox,
         &[name::SOUL_MIDO, name::SOUL_SARIA],
@@ -155,6 +155,18 @@ const STARTS: [Start; 78] = [
     at(
         Placement::GCLinkTheGoronWallScene,
         &[name::SOUL_LINK_THE_GORON],
+    ),
+    at(
+        Placement::MarketBombchuShopBombBox,
+        &[name::SOUL_BOMBCHU_SHOPKEEPER],
+    ),
+    at(
+        Placement::MarketBombchuShopBlueFireBox,
+        &[name::SOUL_BOMBCHU_SHOPKEEPER],
+    ),
+    at(
+        Placement::MarketBombchuShopDinsFireBox,
+        &[name::SOUL_BOMBCHU_SHOPKEEPER],
     ),
     pierre(
         Placement::DMCPierreSpot1,
@@ -313,21 +325,63 @@ pub fn game_data(root: &mut Byml, new_game: &NewGame) -> Result<()> {
 /// A door shut at some hours, where its keeper speaks through it.
 struct Door {
     flow: &'static FlowName,
+    /// Where the door's refusal starts.
+    entry: &'static EntryName,
     keeper: &'static ActorName,
     soul: &'static ItemName,
+    /// How many lines he has there.
+    lines: usize,
 }
 
-const DOORS: [Door; 2] = [
+const fn door(keeper: &'static ActorName, soul: &'static ItemName) -> Door {
+    Door {
+        flow: keeper.flow(),
+        entry: entry::CHECK_RESTRICTED_DOOR,
+        keeper,
+        soul,
+        lines: 3,
+    }
+}
+
+const DOORS: [Door; 7] = [
     Door {
         flow: flow::MINI_GAME_HIT_TARGET,
-        keeper: actor::NPC_HYLIA_019_SHOP_CHILD,
-        soul: name::SOUL_SHOOTING_GALLERY_MAN,
+        ..door(
+            actor::NPC_HYLIA_019_SHOP_CHILD,
+            name::SOUL_SHOOTING_GALLERY_MAN,
+        )
     },
     Door {
         flow: flow::MINI_GAME_SEQUENTIAL_CHOICE_TREASURE,
-        keeper: actor::NPC_HYLIA_022_SHOP_CHILD,
-        soul: name::SOUL_CHEST_GAME_MAN,
+        ..door(actor::NPC_HYLIA_022_SHOP_CHILD, name::SOUL_CHEST_GAME_MAN)
     },
+    door(
+        actor::NPC_HYLIA_021_SHOP_CHILD,
+        name::SOUL_BOMBCHU_SHOPKEEPER,
+    ),
+    // The fourth is for his bottle lesson, once it has begun.
+    Door {
+        lines: 4,
+        ..door(
+            actor::NPC_HYLIA_020_SHOP_CHILD,
+            name::SOUL_POTION_SHOPKEEPER,
+        )
+    },
+    Door {
+        entry: entry::CHECK_RESTRICTED_DOOR_ADULT,
+        ..door(
+            actor::NPC_HYLIA_020_SHOP_ADULT,
+            name::SOUL_POTION_SHOPKEEPER,
+        )
+    },
+    door(
+        actor::NPC_HYLIA_018_SHOP_CHILD,
+        name::SOUL_BAZAAR_SHOPKEEPER,
+    ),
+    door(
+        actor::NPC_HYLIA_018_SHOP_ADULT,
+        name::SOUL_BAZAAR_SHOPKEEPER,
+    ),
 ];
 
 /// The flows that ask a soul before their scene, or before the part of it
@@ -376,9 +430,9 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     for door in &DOORS {
         if waits(new_game, door.soul) {
             rewrites.edit(door.flow, |f| {
-                let from = f.start(entry::CHECK_RESTRICTED_DOOR)?;
+                let from = f.start(door.entry)?;
                 let lines = silent(f, Some(from), door.keeper, door.soul)?;
-                ensure!(lines == 3, "{} has {lines} lines", door.keeper);
+                ensure!(lines == door.lines, "{} has {lines} lines", door.keeper);
                 Ok(())
             })?;
         }
@@ -387,7 +441,7 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     if waits(new_game, name::SOUL_ANJU) {
         rewrites.edit(actor::NPC_HYLIA_049_ADULT.flow(), shown_to_anju)?;
     }
-    Ok(())
+    sales::flows(rewrites, new_game)
 }
 
 /// A song at the Temple of Time starts Zelda's Light Arrows scene until
@@ -411,7 +465,7 @@ fn light_arrows(f: &mut Flowchart) -> Result<()> {
 }
 
 /// Have `links` ask whether `soul` is found, and go to `found` or `missing`.
-fn ask_soul(
+pub(super) fn ask_soul(
     f: &mut Flowchart,
     soul: &ItemName,
     links: impl IntoIterator<Item = Link>,
@@ -474,7 +528,7 @@ fn silent(
 }
 
 /// Whether event `at` is something `person` does.
-fn does(f: &Flowchart, at: u16, person: &ActorName) -> bool {
+pub(super) fn does(f: &Flowchart, at: u16, person: &ActorName) -> bool {
     match &f.events[at as usize].kind {
         EventKind::Action { actor, .. } => f.actor_of(*actor).name == person.get(),
         _ => false,

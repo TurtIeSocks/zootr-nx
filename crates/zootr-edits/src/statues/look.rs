@@ -20,6 +20,14 @@ use crate::paths::{anim_file, model_file};
 /// Poses to hold when a person's schedule names none their graph has.
 const IDLE: [&Name; 2] = [field::ACT_NORMAL_WAIT, field::WAIT];
 
+/// The clips that hop the Kokiri keeper up onto his counter, and a frame
+/// that has him up there in each: on their first he's on the floor behind
+/// it, out of sight.
+const HOPS_UP: ([&Name; 2], f32) = (
+    [field::ACT_SALESPERSON_KOKIRI, field::ACT_SALESPERSON_RANDOM],
+    200.0,
+);
+
 /// Who floats where they'd be: adult Ruto, over a flooded shaft. Her statue
 /// goes without a body, since one with a body sinks out of sight (live,
 /// 2026-12-26).
@@ -202,7 +210,8 @@ impl<'a> Statue<'a> {
         found.with_context(|| format!("none of {names:?} in the graph"))
     }
 
-    /// Their animation `graph` with every clip held on its first frame.
+    /// Their animation `graph` with every clip held on its first frame, or on
+    /// the one [`HOPS_UP`] gives.
     fn hold(&self, builder: &mut ModBuilder, graph: &str) -> Result<String> {
         let held = graph.replace("AS/", "AS/Rando_Held_");
         let [from, to] = [graph, &held].map(|g| format!("{g}.zs"));
@@ -211,7 +220,9 @@ impl<'a> Statue<'a> {
         }
         let mut bytes = self.romfs.read(&from)?;
         let size = bytes.len();
-        let added = asb::retime(&mut bytes, 0.0, |_| true)?;
+        let (hops, up) = HOPS_UP;
+        let on = |clip: &str| hops.iter().any(|h| clip.contains(h.get())).then_some(up);
+        let added = asb::hold(&mut bytes, on)?;
         builder.add_sized(&to, &bytes, &from, size)?;
         let room = builder.entry(&to).context("no size entry")?;
         builder.raise(&to, room + added * asb::NODE_COST)?;
