@@ -11,6 +11,12 @@ use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, TrickItem};
 use crate::vocab::Beat;
 use crate::world::Era;
 
+/// A gate's Custom pick left open: the player's own goal, which their
+/// world reads (`goal` in the export's rules).
+fn own(goal: Setting) -> Need {
+    Need::Setting(goal.word().into())
+}
+
 impl Book {
     /// `rule` parsed and resolved, for rules from outside the files: an
     /// [`Ability`](oot_api::Ability), or the text of a longer one.
@@ -123,6 +129,9 @@ impl Book {
             }
             _ if word == Setting::RainbowBridge.word() => {
                 match ctx.try_each_open(Setting::RainbowBridge, |b: Bridge| {
+                    if b == Bridge::Custom {
+                        return Ok(Some(own(Setting::BridgeGoal)));
+                    }
                     let fixed = b.preset().is_none_or(|p| p.fixed());
                     fixed
                         .then(|| self.gate(b.need_text("", 0).as_deref(), ctx))
@@ -134,6 +143,9 @@ impl Book {
             }
             _ if word == Setting::GanonsBossKey.word() => {
                 match ctx.try_each_open(Setting::GanonsBossKey, |k: GanonsBossKey| {
+                    if k == GanonsBossKey::Custom {
+                        return Ok(Some(own(Setting::GanonsBossKeyGoal)));
+                    }
                     let fixed = k.preset().is_none_or(|p| p.fixed());
                     fixed
                         .then(|| self.ganon_key(k.goal_text("", 0).as_deref(), ctx))
@@ -451,14 +463,22 @@ mod tests {
             Need::Any(forms) => forms,
             other => panic!("{word} left open is {other:?}"),
         };
-        // Custom and Random never reach logic: the world rolls Random.
+        // Random never reaches logic: the world rolls it.
         let open = Need::Setting(Bridge::Open.at().to_string());
         assert!(forms(Setting::RainbowBridge).contains(&open));
-        assert_eq!(forms(Setting::RainbowBridge).len(), Bridge::ALL.len() - 2);
+        assert_eq!(forms(Setting::RainbowBridge).len(), Bridge::ALL.len() - 1);
         assert_eq!(
             forms(Setting::GanonsBossKey).len(),
-            GanonsBossKey::ALL.len() - 2
+            GanonsBossKey::ALL.len() - 1
         );
+        // A custom goal is the player's, left to their world.
+        let own = |at: At, goal: Setting| {
+            Need::All(vec![Need::Setting(at.to_string()), super::own(goal)])
+        };
+        let bridge = own(Bridge::Custom.at(), Setting::BridgeGoal);
+        assert!(forms(Setting::RainbowBridge).contains(&bridge));
+        let key = own(GanonsBossKey::Custom.at(), Setting::GanonsBossKeyGoal);
+        assert!(forms(Setting::GanonsBossKey).contains(&key));
     }
 
     #[test]

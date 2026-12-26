@@ -136,11 +136,11 @@ def every() -> Counter:
     return out
 
 
-def trapped(counts: Counter, share: list[int], random) -> Counter:
+def trapped(counts: Counter, share: list[int], random, asked: frozenset = frozenset()) -> Counter:
     """`counts` with `share` of what a trap may take (rounded up) turned to
-    traps, picked by `random`."""
+    traps, picked by `random`. It takes nothing a goal has `asked` for."""
     n, d = share
-    pieces = sorted(item for item in counts.elements() if item in TRAPPABLE)
+    pieces = sorted(item for item in counts.elements() if item in TRAPPABLE - asked)
     traps = -(-len(pieces) * n // d)
     out = counts.copy()
     for item in random.sample(pieces, traps):

@@ -1,8 +1,9 @@
 """Rule trees from world.json, as AP access rules.
 
-A tree is `true`, `false`, `{items, count}`, `{setting}`, `{all}` or
-`{any}`. Settings fold to constants for the player first, a count that
-names one with them.
+A tree is `true`, `false`, `{items, count}`, `{setting}`, `{all}`,
+`{any}`, `{goal}` or `{of, count}`: at least that many of the parts, which
+only a player's own goal asks. Settings fold to constants for the player
+first, a count that names one with them, and a goal to its own rule.
 """
 
 from collections.abc import Callable
@@ -36,6 +37,18 @@ def fold(tree, settings: dict):
         return tree
     if "setting" in tree:
         return held(tree["setting"], settings)
+    if "goal" in tree:
+        return fold(settings[tree["goal"]], settings)
+    if "of" in tree:
+        parts = [fold(part, settings) for part in tree["of"]]
+        count = tree["count"] - parts.count(True)
+        rest = [part for part in parts if not isinstance(part, bool)]
+        if count <= 0 or count > len(rest):
+            return count <= 0
+        if count in (1, len(rest)):
+            key = "all" if count == len(rest) else "any"
+            return rest[0] if len(rest) == 1 else {key: rest}
+        return {"of": rest, "count": count}
     for key, absorbs in (("all", False), ("any", True)):
         if key in tree:
             parts = [fold(part, settings) for part in tree[key]]
@@ -58,6 +71,8 @@ def lined(tree, levels: dict):
     for key in ("all", "any"):
         if key in tree:
             return {key: [lined(part, levels) for part in tree[key]]}
+    if "of" in tree:
+        return {**tree, "of": [lined(part, levels) for part in tree["of"]]}
     if tree["count"] == 1:
         for line, steps in levels.items():
             at = [next((i for i, s in enumerate(steps) if name in s), None) for name in tree["items"]]
@@ -65,6 +80,16 @@ def lined(tree, levels: dict):
                 events = {e for step in steps for e in step[1:]}
                 return {"items": sorted(events | {line}), "count": min(at) + 1}
     return tree
+
+
+def names(tree) -> set[str]:
+    """Every item and event a folded `tree` names."""
+    if isinstance(tree, bool):
+        return set()
+    for key in ("all", "any", "of"):
+        if key in tree:
+            return set().union(*(names(part) for part in tree[key]))
+    return set(tree["items"])
 
 
 def closure(tree, player: int) -> Rule:
@@ -76,6 +101,9 @@ def closure(tree, player: int) -> Rule:
     if "any" in tree:
         parts = [closure(part, player) for part in tree["any"]]
         return lambda state: any(part(state) for part in parts)
+    if "of" in tree:
+        parts, count = [closure(part, player) for part in tree["of"]], tree["count"]
+        return lambda state: sum(part(state) for part in parts) >= count
     names, count = tree["items"], tree["count"]
     if len(names) == 1:
         name = names[0]

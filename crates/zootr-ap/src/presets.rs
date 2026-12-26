@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
 
-use super::SETS;
+use super::{CUSTOM, SETS};
 
 /// What each slot starts with: the test seeds' items, by AP name.
 const START: [&str; 5] = [
@@ -34,6 +34,10 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
             let value = match v {
                 toml::Value::Boolean(b) => b.to_string(),
                 toml::Value::Integer(n) => n.to_string(),
+                // A goal is text, a choice's option a name.
+                toml::Value::String(s) if CUSTOM.iter().any(|(_, g)| id == g.word()) => {
+                    format!("{s:?}")
+                }
                 toml::Value::String(s) => super::option_name(s),
                 // A set's keys are its settings' names in it.
                 toml::Value::Array(ids) => {
@@ -76,6 +80,7 @@ pub(super) fn player_yaml(slot: &str, options: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_logic::goals::Goal;
 
     /// The exported options: id, and a choice's values, or a number's
     /// lowest and highest.
@@ -90,6 +95,7 @@ mod tests {
                         .collect()
                 });
                 let taken = match (values, e["min"].as_i64()) {
+                    _ if e["kind"] == "goal" => Taken::Text,
                     (Some(values), _) => Taken::Values(values),
                     (None, Some(min)) => Taken::Range(min, e["max"].as_i64().unwrap()),
                     (None, None) => Taken::Toggle,
@@ -104,6 +110,7 @@ mod tests {
         Toggle,
         Values(Vec<String>),
         Range(i64, i64),
+        Text,
     }
 
     #[test]
@@ -115,6 +122,9 @@ mod tests {
                     .unwrap_or_else(|| panic!("{name}.{id} isn't an AP option"));
                 match (values, value) {
                     (Taken::Toggle, toml::Value::Boolean(_)) => {}
+                    (Taken::Text, toml::Value::String(goal)) => {
+                        Goal::parse(&goal).unwrap();
+                    }
                     (Taken::Range(min, max), toml::Value::Integer(n)) => {
                         assert!(
                             (*min..=*max).contains(&n),

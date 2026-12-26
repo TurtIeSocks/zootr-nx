@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, hunt, pool, prices, rewards, rules, spawns, split, stones, warps
+from . import doors, goals, hunt, pool, prices, rewards, rules, spawns, split, stones, warps
 from .exported import (
     CLASSES,
     COMPAT,
@@ -96,7 +96,7 @@ def forced(values: dict) -> dict:
         for word in picked.get("forces", []):
             setting, _, pick = word.partition("=")
             out[setting] = pick or True
-    return out
+    return {**out, **goals.forced(out)}
 
 
 def rolled(values: dict, random) -> dict:
@@ -180,6 +180,10 @@ class ZnxWorld(World):
     words: dict[str, Any]
     dealt: Counter
     levels: dict
+    # The rule of each goal the player wrote, by its option, and every item
+    # they ask for: progression in this slot alone.
+    goals: dict
+    asked: frozenset = frozenset()
     # The door table's regions, with any door moved.
     table: "doors.Doors | None" = None
     # Each age's start, from the export's spawn table.
@@ -198,12 +202,16 @@ class ZnxWorld(World):
         self.setting_values = forced(rolled(forced(values), self.random))
         hunt.check(self.setting_values)
         self.prices = prices.roll(self.setting_values, self.random)
-        self.words = {**self.setting_values, **prices.words(self.prices)}
+        self.goals = goals.words(self.setting_values)
+        self.words = {**self.setting_values, **prices.words(self.prices), **self.goals}
         self.starts, self.landings = self.drawn_starts()
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
         deal = pool.dealt(self.rows(), self.setting_values, self.random)
-        self.dealt = pool.trapped(deal, share, self.random)
+        # By a level's own name and by its line's: traps come before the line.
+        wants = [*self.goal_rules().values(), *(rules.fold(goal, self.words) for goal in self.goals.values())]
+        self.asked = frozenset().union(*map(rules.names, wants))
+        self.dealt = pool.trapped(deal, share, self.random, self.asked)
         if self.setting_values[PROGRESSIVE]:
             self.dealt = pool.lined(self.dealt)
         # Both inventories take either mode's names: logic reads this one's.
@@ -234,11 +242,31 @@ class ZnxWorld(World):
         line's level an option adds or takes away carries `when`."""
         return "when" not in row or rules.fold(row["when"], self.words) is True
 
-    def rule(self, tree) -> rules.Rule | None:
+    def read(self, tree):
+        """`tree` under these options, its levels as this mode names them."""
         tree = rules.fold(tree, self.words)
-        if self.setting_values[PROGRESSIVE]:
-            tree = rules.lined(tree, self.levels)
+        return rules.lined(tree, self.levels) if self.setting_values[PROGRESSIVE] else tree
+
+    def rule(self, tree) -> rules.Rule | None:
+        tree = self.read(tree)
         return None if tree is True else rules.closure(tree, self.player)
+
+    def goal_rules(self) -> dict:
+        """The rule of each goal the player wrote, by its option."""
+        return {goal: self.read(tree) for goal, tree in self.goals.items()}
+
+    def check_goals(self) -> None:
+        """Refuses a goal of the player's own that every item and event of
+        the seed together can't meet, as one past what the pool deals."""
+        state = CollectionState(self.multiworld)
+        ours = [item for item in self.multiworld.itempool if item.player == self.player]
+        events = [location.item for location in self.get_locations() if location.address is None]
+        for item in ours + self.get_pre_fill_items() + events:
+            state.collect(item, True)
+        for goal, _, _ in goals.asked(self.setting_values):
+            if not rules.closure(self.goal_rules()[goal], self.player)(state):
+                text = self.setting_values[goal]
+                raise OptionError(f"{goals.LABELS[goal]} `{text}`: this seed doesn't deal enough to meet it")
 
     def live_places(self, exits: list) -> set[str]:
         """The places the options' exits lead to from the start, or from
@@ -334,7 +362,8 @@ class ZnxWorld(World):
         return location
 
     def create_item(self, name: str) -> ZnxItem:
-        return ZnxItem(name, ItemClassification[CLASSES[name]], ITEM_NAME_TO_ID[name], self.player)
+        class_ = "progression" if name in self.asked else CLASSES[name]
+        return ZnxItem(name, ItemClassification[class_], ITEM_NAME_TO_ID[name], self.player)
 
     def pool(self) -> Counter:
         """The items these options deal, as the app's deal counts them."""
@@ -394,6 +423,7 @@ class ZnxWorld(World):
         self.multiworld.completion_condition[self.player] = lambda state: state.has(VICTORY, self.player)
 
     def connect_entrances(self) -> None:
+        self.check_goals()
         self.beatable_starts()
         if self.table:
             self.table.roll()

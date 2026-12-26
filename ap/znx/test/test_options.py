@@ -20,6 +20,9 @@ def other_values(entry: dict) -> list:
         return [not entry["default"]]
     if entry["kind"] == "number":
         return [n for n in (entry["min"], entry["max"]) if n != entry["default"]]
+    if entry["kind"] == "goal":
+        # Read only while its gate waits on it: `test_goals` runs each.
+        return []
     return [ap_value(entry["id"], option["id"]) for option in entry["options"] if option["id"] != entry["default"]]
 
 
