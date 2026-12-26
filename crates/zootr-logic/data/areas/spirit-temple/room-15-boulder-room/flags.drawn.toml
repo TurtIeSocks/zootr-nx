@@ -19,9 +19,13 @@ evidence = [
 [[rupee]]
 rupee = 1681889284201919375
 puzzle = "spirit-temple-boulder-room"
-needs = "always"
-why = "in reach from its room; 3.5 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
-guess = true
+needs = "hover-boots or jump"
+why = "it floats 2.1 m past the end of the middle ledge: Link jumps or hovers to it"
+evidence = [
+    "playtest 2026-12-07, a slot, jumping shuffled, no feather and no Hover Boots: the central ledge ends 2.1 m short of the floating rupee; runs off it, a roll and a jump attack all fell 4.5 m to the floor and left the rupee; from the floor it is out of reach",
+    "guides (raw/ign/spirit-temple.md:192): the Hover Boots carry Link off the ledge in the middle and into the first silver rupee",
+    "guides (raw/game8/spirit-temple.md:201): the floating silver rupee is taken with a jump",
+]
 
 [[rupee]]
 rupee = 1765482613674183927

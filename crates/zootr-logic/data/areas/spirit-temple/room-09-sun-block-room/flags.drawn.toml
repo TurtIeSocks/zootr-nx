@@ -23,34 +23,72 @@ evidence = [
 [[rupee]]
 rupee = 214106747135770468
 puzzle = "spirit-temple-sun-block-room"
-needs = "always"
-why = "in reach from its room; 2.6 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "(explosives or mirror-shield) and push and jump"
+why = "2.9 m up near the middle of the room, over the open floor: a block pulled under it, climbed and jumped from"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:112): for the last silver rupee, high up near the center, a stone block is pulled out under it, climbed, and jumped from",
+    "guides (raw/zeldadungeon/spirit-temple.md:101): a block from the middle of the room is put near the last silver rupee, climbed and jumped from",
+    "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
+    "guides (raw/zeldadungeon/spirit-temple.md:100-101): bombs get rid of the room's three Beamos first, then the five silver rupees are collected",
+    "guides (raw/nintendolife/spirit-temple.md:103): each beaten Beamos leaves the small ledges behind it open to climb",
+    "game data: the three Beamos are the high-place kind (18065328882698720278, 4298461367195869157, 12137354496183160761), each on a stand at y 130.8, and the enemy file asks explosives or the Mirror Shield for that kind: the hammer is shown on the floor kind alone",
+    "game data: the silver rupee stands at -53.6, 132.9, -23.3 (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 1110857443116301647
 puzzle = "spirit-temple-sun-block-room"
-needs = "always"
-why = "in reach from its room; 2.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "(explosives or mirror-shield) and climb and jump"
+why = "2.6 m up on the south-east ledge, jumped to from the stand its Beamos leaves empty"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:110): the silver rupee on the south-east ledge is taken with a jump up from where the Beamos was",
+    "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
+    "guides (raw/zeldadungeon/spirit-temple.md:100-101): bombs get rid of the room's three Beamos first, then the five silver rupees are collected",
+    "guides (raw/nintendolife/spirit-temple.md:103): each beaten Beamos leaves the small ledges behind it open to climb",
+    "game data: the three Beamos are the high-place kind (18065328882698720278, 4298461367195869157, 12137354496183160761), each on a stand at y 130.8, and the enemy file asks explosives or the Mirror Shield for that kind: the hammer is shown on the floor kind alone",
+    "game data: the silver rupee stands at -38.6, 132.6, -9.1, 1.8 m over the Beamos's stand (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 6649609210305770572
 puzzle = "spirit-temple-sun-block-room"
-needs = "always"
-why = "in reach from its room"
+needs = "(explosives or mirror-shield) and climb"
+why = "2.8 m up on the ledges in the middle of the room"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
+    "guides (raw/zeldadungeon/spirit-temple.md:100-101): bombs get rid of the room's three Beamos first, then the five silver rupees are collected",
+    "guides (raw/nintendolife/spirit-temple.md:103): each beaten Beamos leaves the small ledges behind it open to climb",
+    "game data: the three Beamos are the high-place kind (18065328882698720278, 4298461367195869157, 12137354496183160761), each on a stand at y 130.8, and the enemy file asks explosives or the Mirror Shield for that kind: the hammer is shown on the floor kind alone",
+    "game data: the silver rupee stands at -43.1, 132.8, -29.0 (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 7292221357286126633
 puzzle = "spirit-temple-sun-block-room"
-needs = "always"
-why = "in reach from its room"
+needs = "(explosives or mirror-shield) and climb"
+why = "2.6 m up on the ledges on the room's north side"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
+    "guides (raw/zeldadungeon/spirit-temple.md:100-101): bombs get rid of the room's three Beamos first, then the five silver rupees are collected",
+    "guides (raw/nintendolife/spirit-temple.md:103): each beaten Beamos leaves the small ledges behind it open to climb",
+    "game data: the three Beamos are the high-place kind (18065328882698720278, 4298461367195869157, 12137354496183160761), each on a stand at y 130.8, and the enemy file asks explosives or the Mirror Shield for that kind: the hammer is shown on the floor kind alone",
+    "game data: the silver rupee stands at -38.9, 132.6, -34.9 (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 17202018390712786066
 puzzle = "spirit-temple-sun-block-room"
-needs = "always"
-why = "in reach from its room"
+needs = "(explosives or mirror-shield) and climb"
+why = "2.6 m up on the ledge by the north-west Beamos's stand"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
+    "guides (raw/zeldadungeon/spirit-temple.md:100-101): bombs get rid of the room's three Beamos first, then the five silver rupees are collected",
+    "guides (raw/nintendolife/spirit-temple.md:103): each beaten Beamos leaves the small ledges behind it open to climb",
+    "game data: the three Beamos are the high-place kind (18065328882698720278, 4298461367195869157, 12137354496183160761), each on a stand at y 130.8, and the enemy file asks explosives or the Mirror Shield for that kind: the hammer is shown on the floor kind alone",
+    "game data: the silver rupee stands at -58.7, 132.6, -34.8 (probe silver)",
+]
 guess = true

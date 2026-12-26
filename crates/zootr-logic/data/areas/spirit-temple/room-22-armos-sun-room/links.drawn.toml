@@ -1,37 +1,34 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 21
-needs = "always"
+needs = "explosives or mirror-shield"
 via = "walk"
-why = "walk, 1 edges"
-guess = true
-
-[[link]]
-to = 21
-needs = "jump"
-via = "jump"
-why = "level gap 1.8 to 2.2 m: within a running jump (2.7 m)"
-guess = true
+why = "back into the upper Anubis room, whose Beamos and three Anubis hold both doors, for a Link who came in by the statue's left hand"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap, with no Song of Time, by walking off the ledge, which costs a heart",
+    "the Beamos's hand row: explosives or the Mirror Shield",
+    "guides (raw/ign/spirit-temple.md:228, raw/zeldadungeon/spirit-temple.md:176, raw/polygon/spirit-temple.md:129, raw/game8/spirit-temple.md:253, raw/ootguide/spirit-temple.md:71): the room's Beamos sits on a platform across the pit and takes a thrown bomb; no guide uses the Hammer here",
+]
 
 [[link]]
 to = 23
 needs = "flag:#79155dc5"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 3482585178191715824 shut until flag #79155dc5; Switch Shutter A 06 11873812366036975181 shut until flag #79155dc5; Spirit Temple Switch Shutter A 01 13929644218146884025 shut until flag #79155dc5"
-guess = true
-
-[[link]]
-to = 23
-needs = "(longshot) and (flag:#79155dc5) and (lens)"
-via = "longshot"
-why = "longshot to target 9143177002861777924 from 17.9 m, within its reach (21.4 m); Switch Shutter A 06 3482585178191715824 shut until flag #79155dc5; TBox Glass Truth A 01 9143177002861777924: lens; Switch Shutter A 06 11873812366036975181 shut until flag #79155dc5; Spirit Temple Switch Shutter A 01 13929644218146884025 shut until flag #79155dc5"
+why = "through the southern door: the room's Armos is lured down onto the floor plate, and a new one comes if it is lost"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:238-240): the Armos is lured into the recess, where it falls on the plate and opens the southern door",
+]
 guess = true
 
 [[link]]
 to = 26
 needs = "flag:#843a7bc0"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 11018283929764802895 shut until flag #843a7bc0; Spirit Temple Switch Shutter A 01 18032896183755864351 shut until flag #843a7bc0"
+why = "through the door under the sun, lit with the Mirror Shield"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:256): the shield turns the sunbeam up to the sun over the sealed door, which opens",
+]
 guess = true

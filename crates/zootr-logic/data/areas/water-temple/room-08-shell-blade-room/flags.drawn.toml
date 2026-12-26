@@ -4,6 +4,10 @@
 [[flag]]
 hash = 0x0374071e
 name = "Water Temple Room08 Cleared"
-needs = "slingshot or bow or longshot"
-why = "Water Temple Switch Shutter A 07 sets it (2): always; Switch Hit A 02 sets it (2): damage; 9.1 m from its room's floor, past a blade: in each one's range"
-guess = true
+needs = "hookshot"
+why = "the switch in the dragon's mouth, hit with the Hookshot from the sunken perch, opens the gate to the chest"
+evidence = [
+    "guides (raw/ign/water-temple.md:86): standing on the perch in the boots, Link hits the switch in the dragon's mouth with the Hookshot",
+    "guides (raw/game8/water-temple.md:121): on the metal bar in the boots, the Hookshot hits the yellow switch in the statue's mouth",
+    "the maintainer's playtest 2026-12-01: the Iron Boots, the Hookshot on the switch, and the gate opens to the chest",
+]

@@ -1,44 +1,40 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 0
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 14
 needs = "flag:#918ed889"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889"
-guess = true
-
-[[link]]
-to = 14
-needs = "flag:#918ed889"
-via = "jump"
-why = "level gap 1.0 to 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 3834249536705528610, Spirit Temple Switch Shutter A 01 5251747957190453034, Switch Shutter A 06 9942344109721650373; Switch Shutter A 06 3834249536705528610 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 5251747957190453034 shut until flag #918ed889"
+why = "through the doors the switch over the Beamos opens, to the north-west"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:180): the switch over the Beamos opens both doors on the side, the north-west one first",
+    "guides (raw/game8/spirit-temple.md:183): a hit on the switch over the Beamos opens the doors",
+]
 guess = true
 
 [[link]]
 to = 15
 needs = "flag:#918ed889"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 10444923596737803219 shut until flag #918ed889; Spirit Temple Switch Shutter A 01 17486941861714269827 shut until flag #918ed889"
+why = "through the doors the switch over the Beamos opens, to the north-east"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:190): back in the junction the north-east door leads to the rolling boulders",
+]
 guess = true
 
 [[link]]
 to = 17
 needs = "lock:1915184669237488799"
 via = "door"
-why = "door 1915184669237488799; Spirit Temple Door Chain Lock A 01 1915184669237488799: lock:1915184669237488799; Spirit Temple Door Chain Lock A 01 11241466863403413035: lock:1915184669237488799"
-guess = true
-
-[[link]]
-to = 17
-needs = "lock:1915184669237488799"
-via = "jump"
-why = "level gap 1.5 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Door Chain Lock A 01 1915184669237488799, Spirit Temple Switch Shutter A 01 8208400900970984454, Spirit Temple Door Chain Lock A 01 11241466863403413035; Spirit Temple Door Chain Lock A 01 1915184669237488799: lock:1915184669237488799; Spirit Temple Door Chain Lock A 01 11241466863403413035: lock:1915184669237488799"
+why = "through the locked middle door, for a small key"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:204): back in the junction the small key opens the door to the north",
+]
 guess = true

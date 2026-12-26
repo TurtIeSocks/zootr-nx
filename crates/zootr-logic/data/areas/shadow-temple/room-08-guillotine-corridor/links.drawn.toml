@@ -1,7 +1,6 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest.
 [[link]]
 to = 9
 needs = "lock:8073153342619928636"
@@ -16,15 +15,18 @@ evidence = [
 to = "b"
 needs = "lock:8073153342619928636"
 via = "door"
-why = "door 8073153342619928636; Door Chain Lock A 01 8073153342619928636: lock:8073153342619928636; Door Chain Lock A 01 12495615970200269894: lock:8073153342619928636"
+why = "back out through the first locked door to the niche behind the cracked wall"
 guess = true
 
 [[link]]
 from = "b"
 to = 5
-needs = "always"
+needs = "explosives"
 via = "walk"
-why = "walk, 2 edges"
+why = "back through the cracked wall into the Beamos junction"
+evidence = [
+    "game data: the wall's damage table (Crack Wall A 03) lists a blast and the hammer, but the pillar by the boat (Crack Wall A 02) has the same table and four Hammer swings did nothing to it in play, so only a blast is asked until the Hammer is played here (probe hurts)",
+]
 guess = true
 
 [[link]]
@@ -32,5 +34,8 @@ from = "b"
 to = "a"
 needs = "lock:8073153342619928636"
 via = "door"
-why = "door 8073153342619928636; Door Chain Lock A 01 8073153342619928636: lock:8073153342619928636; Door Chain Lock A 01 12495615970200269894: lock:8073153342619928636"
+why = "through the first locked door to the guillotine corridor"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:91-93): the locked door leads down a twisting corridor of Skulltulas and guillotines to a lift",
+]
 guess = true

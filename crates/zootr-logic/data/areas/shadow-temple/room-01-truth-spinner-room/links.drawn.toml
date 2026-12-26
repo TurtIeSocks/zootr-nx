@@ -1,18 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
 needs = "lens"
 via = "walk"
-why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Shadow Temple Glass Truth A 02 6004844096000162064; Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
+why = "through the false wall behind the skull of truth, in the northwest"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:42): a hidden doorway stands behind the skull of truth along the northwest wall",
+]
 guess = true
 
-# Settled by playtest.
-# The floor ends in a point toward the beamos room's sill. Derive measures
-# the gap between navmesh edges, set back from the real lip on both sides
-# (7.0 m), where the boots carry Link about 4.2 m: from the lip at x 51.0
-# to the sill's at x 55.2.
 [[link]]
 to = 5
 needs = "(setting:dungeon-shortcuts or push) and hover-boots"
@@ -23,18 +21,13 @@ evidence = [
     "both references cross here with the Hover Boots (Archipelago gates Shadow Temple First Beamos on the Hover Boots), and vanilla takes no other way on",
     "measured on a slot, 2026-11-29: without the boots Link drops at x 51.0, the lip; with them he floats level from there to x 55.0 to 55.5 in three runs, past the sill's lip at x 55.2",
     "the boots' slide carried each automated run 20 to 25 degrees off line, beside the 2 m wide sill, so none landed on it: a hand-steered run would settle it",
+    "guides (raw/ign/shadow-temple.md:36): the statue is pulled round until its beak faces the northwest, and the door to the east opens",
+    "guides (raw/ign/shadow-temple.md:69): the Hover Boots carry Link across the pit onto the platform on the far side",
 ]
 
 [[link]]
 to = 30
 needs = "(hookshot) and (lens)"
 via = "hookshot"
-why = "hookshot to target 12818042837026864280 from 9.0 to 11.1 m, within its reach (11.4 m); Shadow Temple Glass Truth A 02 482314965075182303 on the way across the room: lens"
-guess = true
-
-[[link]]
-to = 30
-needs = "(longshot) and (lens)"
-via = "longshot"
-why = "longshot to target 12818042837026864280 from 11.6 to 19.5 m, within its reach (21.4 m); Shadow Temple Glass Truth A 02 482314965075182303: lens"
+why = "back through the false wall and over the pit to the target on the entrance's side"
 guess = true

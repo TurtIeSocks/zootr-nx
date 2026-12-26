@@ -1,16 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 31
 needs = "(flag:#8ad23465) and (lens)"
 via = "walk"
-why = "walk, 1 edges; Shadow Temple Switch Shutter A 03 2090272514033054464 shut until flag #8ad23465; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens; Enemy Counter A 01 16997612116932194352 on the way across the room shut until flag #8ad23465"
+why = "past the invisible scythe and through the east door, which opens once the Fire Keese and the Like Like are beaten"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:116): with every enemy beaten the door past the scythe opens on two small chests and a Gold Skulltula",
+]
 guess = true
 
 [[link]]
 to = "9b"
 needs = "lens"
 via = "walk"
-why = "walk, 5 edges; Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 on the way across the room: lens"
+why = "the way back, past the invisible scythe"
 guess = true

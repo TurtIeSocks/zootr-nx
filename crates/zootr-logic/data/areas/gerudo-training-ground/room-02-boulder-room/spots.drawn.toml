@@ -1,2 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+# The two sets of rupees lie on the same five spots. The set shown is the one
+# for the door Link came in by, so each door has a part of its own and no
+# link joins them: a set counts only from its own door. With silver rupees
+# shuffled both sets' checks stand at once, so this is the stricter reading.
+[[part]]
+key = "b"
+at = "-47.4,104,-62"
+why = "in by the north door, walled in by fire, with the set of silver rupees that opens the south door"
+evidence = [
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)",
+    "game data: room 1's graph sets #dfaa1543 and clears #69cc65ae, and room 2's does the reverse: each set of rupees appears on its own side's flag",
+    "game data: Fire Wall Trap A 02 18085575177544218218 at -47.4, 104.0, -53.4 and Fire Wall Trap A 01 6760586344442850506 at -52.4, 104.0, -57.7 stand round the north door's landing",
+]
+
+[[part-name]]
+part = "a"
+name = "in by the south door, from the Stalfos room: the Wolfos Door's silver rupees"
+
+[[part-name]]
+part = "b"
+name = "in by the north door, from the Wolfos room: the Stalfos Door's silver rupees"

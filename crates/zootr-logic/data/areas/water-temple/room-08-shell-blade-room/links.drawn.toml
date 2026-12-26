@@ -1,0 +1,12 @@
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = 0
+needs = "iron-boots and swim"
+via = "swim"
+why = "back through the flooded passage to the lobby"
+evidence = [
+    "guides (raw/zeldadungeon/water-temple.md:59): with the key Link drops back down and returns to the central room",
+]
+guess = true

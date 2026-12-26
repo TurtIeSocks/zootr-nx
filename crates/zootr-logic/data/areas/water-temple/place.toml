@@ -14,11 +14,19 @@ start = "high"
 # C: the hall's west wall at high water, to the waterfall, Dark Link and
 # the Longshot (rooms 5, 6, 22, 7, 21). D: the hall's north wall, low,
 # the half-flooded passage on to the boulders and the Boss Key (24, 15).
-# Keys 1 to 3 (rooms 4, 8, 18) lie behind no lock. Key 4 (room 20) and
-# lock D both need the Longshot, found past C, so before it Link can
-# open only A, B and C, with three keys. A Longshot found outside the
-# temple lets him open D first: then C needs key 4, which also needs
-# the Bow. The remake's walkthrough opens A, B, C, then D.
+#
+# A `lock:` word on a link asks nothing: the keys are counted here, per
+# check. So what only the middle water reaches counts lock A too, since
+# the pillar's tablet behind it is all that sets that water: rooms 4, 20
+# and 25 and the lobby's 2F shelf.
+#
+# Keys 1 and 2 (rooms 18 and 8) lie behind no lock. Key 3 (room 4) is
+# behind A by the water, and asks 2: with every key in its own chest it
+# would wait on itself at 3. Key 4 (room 20) and lock D both need the
+# Longshot, found past C, so before it Link can open only A, B and C,
+# with three keys. A Longshot found outside the temple lets him open D
+# first: then C needs key 4, which also needs the Bow. The remake's
+# walkthrough opens A, B, C, then D.
 # The boss door (rooms 11 to 23) is past none of them: 0 small keys, the
 # maintainer's call (2026-11-25, again 2026-12-22).
 [keys]
@@ -26,12 +34,20 @@ keys = 0
 rooms = [
     { room = 1, keys = 3 },
     { room = 2, keys = 3 },
+    { room = 4, keys = 3 },
     { room = 5, keys = 3 },
     { room = 6, keys = 3 },
     { room = 7, keys = 3 },
     { room = 10, keys = 3 },
+    { room = 20, keys = 3 },
     { room = 21, keys = 3 },
     { room = 22, keys = 3 },
+    { room = 25, keys = 3 },
     { room = 15, keys = 4 },
     { room = 24, keys = 4 },
+]
+checks = [
+    { hash = 16490222392193949581, keys = 2 }, # 2F Cracked Wall Chest: key 3's own
+    { hash = 1279554567131519582, keys = 3 }, # 2F Lobby Pot 1
+    { hash = 4025608826386451139, keys = 3 }, # 2F Lobby Pot 2
 ]
