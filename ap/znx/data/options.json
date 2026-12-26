@@ -2225,6 +2225,41 @@
     "label": "Lake Hylia Bean Hover"
   },
   {
+    "default": false,
+    "description": "Logic expects an adult Link across the Deku Tree's water room, on the platform under its turning spiked log. Off, only a child crosses it",
+    "id": "trick-deku-water-room",
+    "kind": "toggle",
+    "label": "Adult Deku Water Room"
+  },
+  {
+    "default": false,
+    "description": "Logic expects Link to burn the web in the Deku Tree's lobby with Din's Fire and come down on the basement's dry floor, with no swim and no jump. Off, it asks for either",
+    "id": "trick-deku-basement-dins-fire",
+    "kind": "toggle",
+    "label": "Deku Basement by Din's Fire"
+  },
+  {
+    "default": false,
+    "description": "Logic expects Link to light the torches of Dodongo's Cavern's torch room with arrows shot through its lit one, each new torch lighting the next. Off, it asks for Deku Sticks or fire",
+    "id": "trick-dc-torches-bow",
+    "kind": "toggle",
+    "label": "Dodongo's Cavern Torches by Bow"
+  },
+  {
+    "default": false,
+    "description": "Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer",
+    "id": "trick-dc-baby-dodongo-wall",
+    "kind": "toggle",
+    "label": "Dodongo's Cavern Side Room by Baby Dodongo"
+  },
+  {
+    "default": false,
+    "description": "Logic expects Link past ReDeads and Gibdos without the Sun's Song to freeze them. Off, it asks for the song on the way into their room",
+    "id": "trick-redeads-no-suns-song",
+    "kind": "toggle",
+    "label": "ReDeads Without Sun's Song"
+  },
+  {
     "default": [],
     "description": "Each cutscene skipped, with Skip Cutscenes off. On, it skips them all",
     "id": "skipped-cutscenes",

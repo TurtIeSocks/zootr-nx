@@ -22,9 +22,9 @@ evidence = [
 
 [[link]]
 to = 3
-needs = "zeldas-lullaby and dive and climb and suns-song"
+needs = "zeldas-lullaby and dive and climb and pass-redeads"
 via = "walk"
-why = "the coffin room's door stands past a barred gate over a flooded pit: with the water drained Link dives under the bars, then climbs a mesh wall. Gibdos stand in the room, so Sun's Song is asked on the way in"
+why = "the coffin room's door stands past a barred gate over a flooded pit: with the water drained Link dives under the bars, then climbs a mesh wall. Gibdos stand in the room, so Sun's Song, or the trick that goes without it, is asked on the way in"
 evidence = [
     "playtest 2026-12-07, a slot, child with the Bronze Scale, the water up: Link stopped at the closed barred gate by the west ledge (-23.6, 100.0, -15.3)",
     "playtest 2026-12-07, a slot, the same set: the only pool at the gate (surface y 99, floor about 94) ends at the bars, which run down into the water; swimming and diving into them moved Link 0 m, and his dive goes about 2.3 m down",
@@ -49,9 +49,9 @@ evidence = [
 
 [[link]]
 to = 9
-needs = "suns-song"
+needs = "pass-redeads"
 via = "drop"
-why = "the hidden hole over the Basement drops Link through without the Lens. ReDeads stand in the Basement, so Sun's Song is asked on the way in"
+why = "the hidden hole over the Basement drops Link through without the Lens. ReDeads stand in the Basement, so Sun's Song, or the trick that goes without it, is asked on the way in"
 evidence = [
     "playtest 2026-11-28, Mac: child Link with no Lens stepped onto Well Glass Truth A 10 at 0.0, 100.0, -18.5 and dropped 14.4 m into room 9",
     "game data: its pack is a GlassTruthDisappear object with a pass-through area",

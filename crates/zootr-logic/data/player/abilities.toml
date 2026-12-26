@@ -75,8 +75,8 @@ deku-tree-3f = { needs = "setting:trick-deku-3f-no-range or projectile or longsh
 
 # The Deku Tree's water room, across the pool on the platform under the
 # turning spiked log: plain for a child, hard for an adult (the maintainer,
-# 2026-12-25), which a Pro trick will open.
-deku-water-room = "child"
+# 2026-12-25), which Pro's Adult Deku Water Room expects of him.
+deku-water-room = "child or setting:trick-deku-water-room"
 
 deku-shield = "(child or setting:both-ages-deku-shield) and (item:deku-shield-chest or item:deku-shield-pickup)"
 digging = "always"
@@ -332,6 +332,12 @@ ocarina = "item:fairy-ocarina"
 # member, or an arrow or the Hookshot stuns a guard before she sees him.
 # Sneaking past with nothing isn't logic: a failed sneak without the
 # Hookshot has no clean way out of the cell (maintainer, 2026-12-06).
+# ReDeads and Gibdos freeze Link with a scream, so the way into a room they
+# stand in asks the Sun's Song, which freezes them. Pro's ReDeads Without
+# Sun's Song expects Link past them with nothing (the maintainer,
+# 2026-12-25).
+pass-redeads = "setting:trick-redeads-no-suns-song or suns-song"
+
 pass-gerudo-guards = { needs = "item:gerudo-card or bow or hookshot", root = true }
 
 prelude-of-light = "ocarina and item:prelude-of-light"

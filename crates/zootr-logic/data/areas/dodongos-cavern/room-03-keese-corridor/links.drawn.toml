@@ -3,7 +3,7 @@
 
 [[link]]
 to = 2
-needs = "smash"
+needs = "smash or (setting:trick-dc-baby-dodongo-wall and kill-baby-dodongo)"
 via = "walk"
-why = "back through the cracked wall"
+why = "back through the cracked wall, opened the way Link came in"
 guess = true
