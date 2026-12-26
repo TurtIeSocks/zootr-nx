@@ -21,8 +21,15 @@ fn load(romfs: &Romfs, path: &str, piece: &str, what: &str) -> Result<Vec<u8>> {
 pub(super) fn materials(romfs: &Romfs, model: &str) -> Result<()> {
     let data = load(romfs, model, model, "model")?;
     for m in ounce_formats::materials(&data)? {
-        println!("{}", m.name);
-        println!("  textures {}", m.textures.join(" "));
+        let drawn = match (m.see_through, m.cut_out) {
+            (true, _) => "see-through",
+            (_, true) => "cut out",
+            _ => "solid",
+        };
+        println!("{}  {drawn}", m.name);
+        let textures = m.samplers.iter().zip(&m.textures);
+        let textures: Vec<_> = textures.map(|(s, t)| format!("{s}={t}")).collect();
+        println!("  textures {}", textures.join(" "));
         for (hash, [r, g, b, a]) in &m.params {
             println!("  {hash:016x}  {r:.4} {g:.4} {b:.4} {a:.4}");
         }
