@@ -305,7 +305,7 @@ impl<'a> Parts<'a> {
         if crate::gate_letter::decides(&new_game.on) {
             crate::gate_letter::game_data(root)?;
         }
-        crate::gohma_gate::game_data(root, new_game)?;
+        crate::left_alive::game_data(root, new_game)?;
         Ok(defaults)
     }
 
@@ -390,6 +390,7 @@ impl<'a> Parts<'a> {
             crate::running_man::write(romfs, builder)?;
             woods_tunnel::write(romfs, builder)?;
         }
+        crate::left_alive::write(romfs, builder, new_game)?;
         if new_game.on.has(Setting::ZorasDomainThawed) {
             crate::thaw::write(builder)?;
         }

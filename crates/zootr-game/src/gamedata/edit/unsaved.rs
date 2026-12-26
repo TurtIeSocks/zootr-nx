@@ -1,7 +1,7 @@
 //! Unsaved GameData entries a seed adds: values the save never holds,
 //! so they can't carry from one seed to another.
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, BymlMap, murmur3};
 
 use super::*;
@@ -29,6 +29,18 @@ pub fn add_cleared_bools(root: &mut Byml, names: &[String]) -> Result<()> {
         .map(|n| (murmur3(n), Byml::Bool(false)))
         .collect();
     add_unsaved(root, "Bool", &values, |e| reset_type(e) == Some(ON_LOAD))
+}
+
+/// Take the Bool `flag` out of the save. It goes back to its default on
+/// every load, of a save too, where [`clear_on_load`] leaves what the save
+/// holds.
+pub fn unsave(root: &mut Byml, flag: &FlagName) -> Result<()> {
+    let entry = entry_mut(root, "Bool", murmur3(flag), flag)?;
+    let file = save_file(entry)?;
+    ensure!(file >= 0, "{flag} isn't saved");
+    set(entry, field::RESET_TYPE_VALUE.get(), ON_LOAD as u32)?;
+    set(entry, field::SAVE_FILE_INDEX.get(), u32::MAX)?;
+    grow_saves(root, file, -1, 0)
 }
 
 /// [`add_u64s`] for the `String64` table, each `(hash, text)`.
@@ -70,6 +82,7 @@ fn add_unsaved(
 mod tests {
     use super::super::tests::dump;
     use super::*;
+    use crate::known::flag;
 
     #[test]
     fn unsaved_u64s_keep_their_values_and_the_save_layout() {
@@ -110,6 +123,21 @@ mod tests {
             Byml::String("FakeVale_Child".into())
         );
         assert_eq!(int(&e[&**field::SAVE_FILE_INDEX]).unwrap(), -1);
+    }
+
+    #[test]
+    fn a_bool_out_of_the_save_gives_its_room_back() {
+        let Some(mut doc) = dump() else { return };
+        let was = doc.root.clone();
+        add_bools(&mut doc.root, &["Rando_FakeKept".into()]).unwrap();
+        // As many saved Bools as before, so the save is laid out as before.
+        unsave(&mut doc.root, flag::INSIDE_THE_DEKU_TREE_BOSS_AREA_SHUT_IN).unwrap();
+        let meta = |root: &Byml| root.as_map().unwrap()[&**field::META_DATA].clone();
+        assert_eq!(meta(&doc.root), meta(&was));
+        assert!(
+            unsave(&mut doc.root, flag::INSIDE_THE_DEKU_TREE_BOSS_AREA_SHUT_IN).is_err(),
+            "twice"
+        );
     }
 
     #[test]
