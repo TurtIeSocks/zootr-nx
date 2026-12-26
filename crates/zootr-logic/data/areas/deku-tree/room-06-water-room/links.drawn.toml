@@ -9,8 +9,8 @@ why = "back through the door the eye switch opened"
 guess = true
 
 # The pool with the turning spiked log over its floating platform. An
-# adult through it is a trick with no setting yet, so `deku-water-room`
-# is a child's for now.
+# adult through it is a trick, off by default: `deku-water-room` is a
+# child's, or anyone's with `setting:trick-deku-water-room`.
 [[link]]
 to = 7
 needs = "dive and deku-water-room"

@@ -42,9 +42,11 @@ evidence = [
 # token stays on the ivy, where Link climbs to it.
 [[check]]
 hash = 16101480770659370603
-needs = "projectile"
-why = "7.7 m up the ivy: a ranged weapon hits it from the floor, Din's Fire falls short"
+needs = "fetch or (shoot and climb)"
+why = "7.7 m up the ivy: a ranged weapon hits it from the floor, Din's Fire falls short. The Boomerang or the Hookshot brings its token back, a seed or an arrow leaves it on the ivy to climb to"
 evidence = [
+    "guides (raw/ign/deku-tree.md:136, raw/game8/deku-tree.md:147): shoot it, then climb the vines for the token",
+    "play 2026-12-07, the maintainer (desert-colossus/checks.toml): the Hookshot and the Boomerang each bring a token back",
     "playtest 2026-11-22, the maintainer: Din's Fire doesn't reach it",
     "derived before the playtest from its height and each weapon's range, every verdict held (research/room-science.md)",
 ]
