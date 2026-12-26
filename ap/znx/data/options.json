@@ -1504,6 +1504,574 @@
     "label": "Shuffle Masks"
   },
   {
+    "default": "vanilla",
+    "description": "How much ammo one check gives. Sparse is 1 bomb, Bombchu, Deku Nut or Deku Stick and 3 arrows or Deku Seeds. Normal is 3 bombs or Bombchus, 6 arrows or Deku Seeds and 2 Deku Nuts or Deku Sticks. Plentiful is 5, 9 and 3, and every magic jar is a large one. Vanilla leaves each check what the game has there",
+    "id": "pack-sizes",
+    "kind": "choice",
+    "label": "Pack Sizes",
+    "options": [
+      {
+        "forces": [],
+        "id": "vanilla",
+        "label": "Vanilla",
+        "name": "vanilla"
+      },
+      {
+        "forces": [],
+        "id": "sparse",
+        "label": "Sparse",
+        "name": "sparse"
+      },
+      {
+        "forces": [],
+        "id": "normal",
+        "label": "Normal",
+        "name": "normal"
+      },
+      {
+        "forces": [],
+        "id": "plentiful",
+        "label": "Plentiful",
+        "name": "plentiful"
+      },
+      {
+        "forces": [],
+        "id": "custom",
+        "label": "Custom",
+        "name": "custom"
+      }
+    ]
+  },
+  {
+    "default": 3,
+    "description": "How many bombs one check gives",
+    "id": "pack-bombs",
+    "kind": "number",
+    "label": "Bombs in a Pack",
+    "max": 20,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 3,
+    "description": "How many Bombchus one check gives",
+    "id": "pack-bombchus",
+    "kind": "number",
+    "label": "Bombchus in a Pack",
+    "max": 20,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 6,
+    "description": "How many arrows one check gives",
+    "id": "pack-arrows",
+    "kind": "number",
+    "label": "Arrows in a Pack",
+    "max": 20,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 6,
+    "description": "How many Deku Seeds one check gives",
+    "id": "pack-seeds",
+    "kind": "number",
+    "label": "Deku Seeds in a Pack",
+    "max": 20,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 2,
+    "description": "How many Deku Nuts one check gives",
+    "id": "pack-nuts",
+    "kind": "number",
+    "label": "Deku Nuts in a Pack",
+    "max": 20,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 2,
+    "description": "How many Deku Sticks one check gives",
+    "id": "pack-sticks",
+    "kind": "number",
+    "label": "Deku Sticks in a Pack",
+    "max": 20,
+    "min": 1,
+    "step": 1
+  },
+  {
+    "default": 0,
+    "description": "The share of the pool's Green, Blue and Red Rupees, in percent, that become ammo packs instead. The cheapest go first, and a Purple or Gold Rupee never goes. Logic doesn't count rupees, so a high share can leave Link short at a shop",
+    "id": "rupees-for-ammo",
+    "kind": "number",
+    "label": "Rupees Traded for Ammo",
+    "max": 100,
+    "min": 0,
+    "step": 5
+  },
+  {
+    "default": "blue",
+    "description": "What each fish in the pond adds to the pool",
+    "id": "filler-fish",
+    "kind": "choice",
+    "label": "Fish Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "green",
+    "description": "What each sign adds to the pool",
+    "id": "filler-signs",
+    "kind": "choice",
+    "label": "Sign Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "green",
+    "description": "What each bush adds to the pool, and each tree the game has no item in",
+    "id": "filler-plants",
+    "kind": "choice",
+    "label": "Bush & Tree Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "green",
+    "description": "What each boulder and silver rock adds to the pool",
+    "id": "filler-boulders",
+    "kind": "choice",
+    "label": "Boulder Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "recovery-heart",
+    "description": "What each pot, crate, small rock, patch of grass and beehive with no drop of its own adds to the pool",
+    "id": "filler-breakables",
+    "kind": "choice",
+    "label": "Breakable Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "purple",
+    "description": "What the Beggar, the Fisherman's Hat and each of the frogs' songs add to the pool",
+    "id": "filler-thanks",
+    "kind": "choice",
+    "label": "Thank-You Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "red",
+    "description": "What each bottle refill in a shop, and each scrub that never sells out, adds to the pool",
+    "id": "filler-refills",
+    "kind": "choice",
+    "label": "Refill Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "red",
+    "description": "What fills the pool where a key or silver rupee was, for each one the seed doesn't deal back as itself, as with key rings",
+    "id": "filler-keys",
+    "kind": "choice",
+    "label": "Key Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
+    "default": "blue",
+    "description": "What fills the pool where an item Link starts with was, or a bottle past the last he can carry",
+    "id": "filler-started",
+    "kind": "choice",
+    "label": "Starting Item Filler",
+    "options": [
+      {
+        "forces": [],
+        "id": "green",
+        "label": "Green Rupee",
+        "name": "green"
+      },
+      {
+        "forces": [],
+        "id": "blue",
+        "label": "Blue Rupee",
+        "name": "blue"
+      },
+      {
+        "forces": [],
+        "id": "red",
+        "label": "Red Rupee",
+        "name": "red"
+      },
+      {
+        "forces": [],
+        "id": "purple",
+        "label": "Purple Rupee",
+        "name": "purple"
+      },
+      {
+        "forces": [],
+        "id": "gold",
+        "label": "Gold Rupee",
+        "name": "gold"
+      },
+      {
+        "forces": [],
+        "id": "recovery-heart",
+        "label": "Recovery Heart",
+        "name": "recovery_heart"
+      },
+      {
+        "forces": [],
+        "id": "ammo",
+        "label": "Ammo",
+        "name": "ammo"
+      }
+    ]
+  },
+  {
     "default": "off",
     "description": "Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him",
     "id": "ice-traps",

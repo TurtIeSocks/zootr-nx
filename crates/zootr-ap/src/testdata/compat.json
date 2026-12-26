@@ -877,6 +877,24 @@
     },
     "265": {
       "name": "Windmill Man's Soul"
+    },
+    "266": {
+      "name": "Bombs (5)"
+    },
+    "267": {
+      "name": "Bombchus (5)"
+    },
+    "268": {
+      "name": "Arrows (10)"
+    },
+    "269": {
+      "name": "Deku Seeds (5)"
+    },
+    "270": {
+      "name": "Deku Nuts (3)"
+    },
+    "271": {
+      "name": "Deku Sticks (3)"
     }
   },
   "settings": {
@@ -1068,6 +1086,87 @@
     "fairies": "toggle",
     "fast-fishing": "toggle",
     "fifty-token-hint": "toggle",
+    "filler-boulders": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-breakables": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-fish": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-keys": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-plants": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-refills": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-signs": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-started": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
+    "filler-thanks": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold",
+      "recovery-heart",
+      "ammo"
+    ],
     "fishermans-hat": "toggle",
     "fishing-any-size": "toggle",
     "fishsanity": "toggle",
@@ -1289,6 +1388,43 @@
     ],
     "open-waterfall": "toggle",
     "owl-always-flies": "toggle",
+    "pack-arrows": {
+      "max": 20,
+      "min": 1,
+      "step": 1
+    },
+    "pack-bombchus": {
+      "max": 20,
+      "min": 1,
+      "step": 1
+    },
+    "pack-bombs": {
+      "max": 20,
+      "min": 1,
+      "step": 1
+    },
+    "pack-nuts": {
+      "max": 20,
+      "min": 1,
+      "step": 1
+    },
+    "pack-seeds": {
+      "max": 20,
+      "min": 1,
+      "step": 1
+    },
+    "pack-sizes": [
+      "vanilla",
+      "sparse",
+      "normal",
+      "plentiful",
+      "custom"
+    ],
+    "pack-sticks": {
+      "max": 20,
+      "min": 1,
+      "step": 1
+    },
     "plant-beans": "toggle",
     "pots": "toggle",
     "progressive-items": "toggle",
@@ -1306,6 +1442,11 @@
     "randomizer-tab": "toggle",
     "rocks": "toggle",
     "running-race": "toggle",
+    "rupees-for-ammo": {
+      "max": 100,
+      "min": 0,
+      "step": 5
+    },
     "ruto-in-jabu": "toggle",
     "scrub-price-fixed": {
       "max": 1000,
