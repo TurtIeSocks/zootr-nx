@@ -892,6 +892,11 @@
       "min": 1,
       "step": 1
     },
+    "barren-hints": {
+      "max": 10,
+      "min": 0,
+      "step": 1
+    },
     "beans": [
       "vanilla",
       "shuffled"
@@ -1055,6 +1060,11 @@
       "min": 25,
       "step": 25
     },
+    "entrance-hints": {
+      "max": 10,
+      "min": 0,
+      "step": 1
+    },
     "fairies": "toggle",
     "fast-fishing": "toggle",
     "fifty-token-hint": "toggle",
@@ -1142,6 +1152,15 @@
       "by-wallet"
     ],
     "great-fairy-prices-affordable": "toggle",
+    "hint-clarity": [
+      "place",
+      "area"
+    ],
+    "hint-distribution": [
+      "everything",
+      "needed",
+      "the-way"
+    ],
     "hints": [
       "off",
       "always",
