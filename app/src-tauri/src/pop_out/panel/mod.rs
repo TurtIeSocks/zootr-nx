@@ -3,7 +3,8 @@
 //! A plain window did neither (PR #981). On the Mac it's a non-activating
 //! panel ([`mac`]), and on Linux an X11 window the window manager keeps on
 //! the game's ([`linux`]), or in the Steam Deck's game mode a part of the
-//! one window that shows over the game ([`stage`]).
+//! one window that shows over the game ([`stage`]). On Windows it's an
+//! always-on-top window ([`windows`]).
 //!
 //! It's built borderless and see-through, which a window can't become
 //! later: Window and Floating are different windows, and switching between
@@ -11,6 +12,8 @@
 
 use tauri::WebviewWindow;
 use zootr_live::game_window::Frame;
+#[cfg(not(target_os = "macos"))]
+use {zootr_live::game_window, zootr_services::config::Config};
 
 use super::overlay::OnGame;
 
@@ -18,17 +21,17 @@ use super::overlay::OnGame;
 mod linux;
 #[cfg(target_os = "macos")]
 mod mac;
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-mod other;
 #[cfg(target_os = "linux")]
 mod stage;
+#[cfg(windows)]
+mod windows;
 
 #[cfg(target_os = "linux")]
 use linux as imp;
 #[cfg(target_os = "macos")]
 use mac as imp;
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-use other as imp;
+#[cfg(windows)]
+use windows as imp;
 
 pub(super) use imp::{forget, is, menu_opens, over, passes, refused, set, show, typing};
 #[cfg(target_os = "linux")]
@@ -59,6 +62,14 @@ pub(super) fn seat(_: &tauri::AppHandle, _: Option<Frame>, _: Vec<Seat>) {}
 /// built with a title bar for a window, without one to float.
 pub(super) fn reopens(window: &WebviewWindow, floats: bool) -> tauri::Result<bool> {
     Ok(window.is_decorated()? == floats)
+}
+
+/// The game's window now, if there is one.
+#[cfg(not(target_os = "macos"))]
+fn game() -> Option<u32> {
+    let target = Config::load().ok()?.target().ok()?;
+    let pids = game_window::pids(&target).ok()?;
+    Some(game_window::main_window(&pids).ok()??.id)
 }
 
 /// Runs `f` on the main thread and waits for it (inline when already

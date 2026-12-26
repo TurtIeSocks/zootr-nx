@@ -119,7 +119,7 @@ impl Write for Pipe {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use std::os::windows::io::FromRawHandle;
 
     use super::*;

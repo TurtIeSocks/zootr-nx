@@ -16,6 +16,7 @@ pub(crate) mod menu;
 mod overlay;
 mod pad;
 mod panel;
+mod pixels;
 mod watch;
 
 use serde::{Deserialize, Serialize};
@@ -89,9 +90,6 @@ pub(crate) struct Shaped {
     /// Where an overlay with no spot of its own was put on the game: the
     /// page keeps it.
     on: Option<OnGame>,
-    /// The page shows without its window, which must stay hidden: an
-    /// overlay in game mode, where a second window would replace the game.
-    staged: bool,
 }
 
 /// Why some modes can't be picked here, each none when they can.
@@ -202,6 +200,8 @@ fn build(app: &AppHandle, label: &str, floats: bool) -> Res<WebviewWindow> {
     // Part of the game rather than an app of its own, so a desktop doesn't
     // announce it as it shows either.
     config.skip_taskbar |= floats;
+    // On Windows a shadow brings a border with it, inside the window's size.
+    config.shadow &= !floats || !cfg!(windows);
     // An overlay's page may be see-through, and a panel never changes
     // shape after it's built, so every floating one can be.
     config.transparent |= floats;
@@ -282,14 +282,14 @@ pub(crate) fn pop_out_shape(
             reopen: true,
             game: None,
             on: None,
-            staged: false,
         });
     }
     apply(&app, &window, &shape).map_err(|e| e.to_string())?;
     // The system traces a window's shadow round what its page draws, so
     // an overlay's see-through page would wear an outline that follows the
-    // map about.
-    if let Err(e) = window.set_shadow(shape.mode != PopMode::Overlay) {
+    // map about. On Windows only a plain window has one, as it's built.
+    let shadow = shape.mode != PopMode::Overlay && !(floats && cfg!(windows));
+    if let Err(e) = window.set_shadow(shadow) {
         log::warn!("{}: couldn't set its shadow: {e}", window.label());
     }
     let label = window.label().to_string();
@@ -299,7 +299,6 @@ pub(crate) fn pop_out_shape(
             reopen: false,
             game,
             on,
-            staged: panel::staged(),
         });
     }
     let (game, was_overlay) = placed.unplace(&label);
@@ -317,7 +316,6 @@ pub(crate) fn pop_out_shape(
         reopen: false,
         game,
         on: None,
-        staged: false,
     })
 }
 
