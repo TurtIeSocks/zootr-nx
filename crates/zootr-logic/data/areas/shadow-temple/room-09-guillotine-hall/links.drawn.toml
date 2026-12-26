@@ -79,11 +79,13 @@ guess = true
 [[link]]
 from = "d"
 to = 11
-needs = "lens and push"
+needs = "silver:shadow-temple-falling-spikes-room and lens and push"
 via = "walk"
 why = "through the door the five silver rupees open, under the falling spikes behind the stone block hidden in the wall"
 evidence = [
     "guides (raw/ign/shadow-temple.md:130): the Lens shows a hole right of the falling traps with a large stone block in it, pulled out and pushed under the spikes to make the road safe",
+    "guides (raw/ign/shadow-temple.md:122): five silver rupees by the Beamos are collected to open the door",
+    "game data: silver rupee counter 2682914567583010156 holds the shutter between the hall and this room (place.toml, puzzle 05)",
     "guides (raw/zeldadungeon/shadow-temple.md:62): the hidden block is pushed under both spike platforms so they can't squash Link",
     "guides (raw/ootguide/shadow-temple.md:44): the hidden block is revealed and pushed between both falling ceilings",
 ]

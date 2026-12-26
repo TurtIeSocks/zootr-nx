@@ -3,10 +3,22 @@
 
 [[check]]
 hash = 1111717451118505545
+needs = "silver:shadow-temple-spinning-blade-room"
+why = "the chest is in the barred alcove in the room's east wall, which the five silver rupees open"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:87): the last silver rupee opens an area across the room, with the first small key in it",
+    "game data: silver rupee counter 2699463646692811448 holds the alcove's bars (place.toml, puzzle 04)",
+]
 guess = true
 
 [[check]]
 hash = 1516979191701649719
+needs = "silver:shadow-temple-spinning-blade-room"
+why = "the pot is in the barred alcove in the room's east wall, which the five silver rupees open"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:87): the last silver rupee opens an area across the room, with the first small key in it",
+    "game data: silver rupee counter 2699463646692811448 holds the alcove's bars (place.toml, puzzle 04)",
+]
 guess = true
 
 [[check]]
@@ -27,6 +39,12 @@ evidence = [
 
 [[check]]
 hash = 6702955117999869897
+needs = "silver:shadow-temple-spinning-blade-room"
+why = "the pot is in the barred alcove in the room's east wall, which the five silver rupees open"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:87): the last silver rupee opens an area across the room, with the first small key in it",
+    "game data: silver rupee counter 2699463646692811448 holds the alcove's bars (place.toml, puzzle 04)",
+]
 guess = true
 
 [[check]]
