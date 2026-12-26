@@ -1,23 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 9
 needs = "flag:#168522b6"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 3812060363698300263 shut until flag #168522b6; Spirit Temple Switch Shutter A 01 14682441564867530945 shut until flag #168522b6"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 11
-needs = "lock:1089148012550653889"
+needs = "lock:1089148012550653889 and (kokiri-sword or adult-sword or smash)"
 via = "door"
-why = "door 1089148012550653889; Spirit Temple Door Chain Lock A 01 1089148012550653889: lock:1089148012550653889"
-guess = true
-
-[[link]]
-to = 11
-needs = "lock:1089148012550653889"
-via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Door Chain Lock A 01 1089148012550653889, Spirit Temple Switch Shutter A 01 1598277279179137240, Switch Shutter A 06 4096269655935660797, Enemy Counter A 09 12166311299760632441; Spirit Temple Door Chain Lock A 01 1089148012550653889: lock:1089148012550653889"
+why = "through the locked door, for a small key, into the Iron Knuckle's room. It holds both doors, so what beats it is asked here"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:118): the locked door at the corridor's end takes the small key just earned",
+    "guides (raw/ign/spirit-temple.md:124-128): the Iron Knuckle is fought with the sword, in the openings its axe leaves",
+    "guides (raw/ign/spirit-temple.md:134): explosives are its other answer",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: an Iron Knuckle has Life 34 (probe hurts). A Deku Stick does 2 a swing and a seed or the Boomerang 1, which no guide fights it with, so the rule asks a sword, a blast or the hammer",
+]
 guess = true

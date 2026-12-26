@@ -1,62 +1,76 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by playtest, game data and both references.
 [[check]]
 hash = 3717705376223508790
-needs = "song-of-time and iron-boots and zora-tunic"
-why = "the underwater silver rupees chest: five rupees 10 to 18 m under the water, round Song of Time blocks: the Iron Boots sink Link, on the drowning timer without the Zora Tunic"
+needs = "song-of-time and iron-boots and zora-tunic and swim"
+why = "the underwater silver rupees chest: five rupees 10 to 18 m under the water, round Song of Time blocks: the Iron Boots sink Link, on the drowning timer without the Zora Tunic. The boots come off to float up, which asks swimming"
 evidence = [
     "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic (or Pro), no Hookshot",
     "game data: silver puzzle 12's counter at 76.5, 94.0, -43.9 beside the chest (78.5, 94.0, -43.9); its five rupees at y 76.0 to 83.5 (17242164039040252401, 980294080683028356, 2227933132469324312, 14916358415073176190, 15974290870850886067) under a water surface at 93.6",
     "game data: four hook shot targets at y 82.5, four Song of Time blocks at y 91.4 and three Song of Time signs in the room",
     "both references: Archipelago's Underwater Silver Rupee Chest on Hookshot, Song of Time, Iron Boots and Zora Tunic; Ship's GTG_SILVER_WATER on the Song of Time, Iron Boots and the water timer",
+    "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
+    "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
 ]
+guess = true
 
-# Underwater Room: silver rupee spots, by their copy's hash. Deep under
-# the water, round the Song of Time blocks: the Iron Boots sink Link, on
-# the drowning timer without the Zora Tunic.
 [[check]]
 hash = 4848750683706652384
-needs = "song-of-time and iron-boots and zora-tunic"
-why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+needs = "song-of-time and iron-boots and zora-tunic and swim"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks. The boots come off to float up, which asks swimming"
 evidence = [
     "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)",
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
+    "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
+    "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
 ]
+guess = true
 
 [[check]]
 hash = 7081832400545952953
-needs = "song-of-time and iron-boots and zora-tunic"
-why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+needs = "song-of-time and iron-boots and zora-tunic and swim"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks. The boots come off to float up, which asks swimming"
 evidence = [
     "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)",
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
+    "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
+    "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
 ]
+guess = true
 
 [[check]]
 hash = 11173738815177823867
-needs = "song-of-time and iron-boots and zora-tunic"
-why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+needs = "song-of-time and iron-boots and zora-tunic and swim"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks. The boots come off to float up, which asks swimming"
 evidence = [
     "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)",
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
+    "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
+    "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
 ]
+guess = true
 
 [[check]]
 hash = 15033911767537537068
-needs = "song-of-time and iron-boots and zora-tunic"
-why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+needs = "song-of-time and iron-boots and zora-tunic and swim"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks. The boots come off to float up, which asks swimming"
 evidence = [
     "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)",
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
+    "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
+    "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
 ]
+guess = true
 
 [[check]]
 hash = 16697926999004944220
-needs = "song-of-time and iron-boots and zora-tunic"
-why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks"
+needs = "song-of-time and iron-boots and zora-tunic and swim"
+why = "deep among the Song of Time blocks: the Iron Boots sink Link and the Zora Tunic holds his breath; the check asks what its rupee asks. The boots come off to float up, which asks swimming"
 evidence = [
     "playtest 2026-12-08, the maintainer: all five rupees and the chest need the Song of Time, the Iron Boots and the Zora Tunic, no Hookshot (room-09-underwater-room/flags.toml)",
     "Ship: gerudo_training_ground.cpp:191-206, the Song of Time and the Iron Boots",
+    "guides (raw/ign/gerudo-training-ground.md:59): the last two rupees take the Iron Boots on and off in turn, to swim up the corners and sink onto them",
+    "guides (raw/zeldadungeon/gerudo-training-ground.md:124-126): the five are taken by putting the Iron Boots on and off, and Link then comes back up at the top",
 ]
+guess = true

@@ -12,16 +12,6 @@ evidence = [
     "derive: this floor (x 9.1 to 15.1, y 127.0 to 130.2) drops 1.3 m onto the flight at 10.5, 126.6, -45.0, part b's floor",
 ]
 
-# The block's top, 5 m over the balcony on both sides.
-[[part]]
-key = "c"
-at = "0,129.15,-45.7"
-why = "the top of the balcony's block: no walk reaches it, and it drops 5 m to either side"
-evidence = [
-    "game data: the room shell's block spans x -1.8 to 1.8, z -49.4 to -42.0, from the balcony's floor at 124.16 up to about 129; its top floor (x -1.7 to 1.7, z -49.2 to -44.4) stands 5 m over the balcony at 124.15 on both sides",
-    "playtest 2026-11-29 (Spirit round 5): child Link on the west balcony was stopped by the block at x -2.0 at six z values",
-]
-
 # The platform before the Nabooru room's chained door, under the statue's face.
 [[part]]
 key = "d"
@@ -40,10 +30,6 @@ part = "d"
 [[part-name]]
 part = "b"
 name = "east stair and east 3F: the locked door to the spike wall hall and the jump to the mirror room"
-
-[[part-name]]
-part = "c"
-name = "top of the balcony's block, 5 m over both sides"
 
 [[part-name]]
 part = "d"

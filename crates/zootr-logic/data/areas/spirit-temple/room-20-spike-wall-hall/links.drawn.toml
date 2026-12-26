@@ -1,23 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 21
-needs = "always"
+needs = "explosives or mirror-shield"
 via = "walk"
-why = "walk, 2 edges"
-guess = true
+why = "into the upper Anubis room, whose Beamos and three Anubis hold both doors. The Beamos takes explosives or its own beam sent back, and the floor plate's fire takes the Anubis"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-06, the maintainer: all three Anubis died to the floor plate's trap, with no Song of Time, by walking off the ledge, which costs a heart",
+    "the Beamos's hand row: explosives or the Mirror Shield",
+    "guides (raw/ign/spirit-temple.md:228, raw/zeldadungeon/spirit-temple.md:176, raw/polygon/spirit-temple.md:129, raw/game8/spirit-temple.md:253, raw/ootguide/spirit-temple.md:71): the room's Beamos sits on a platform across the pit and takes a thrown bomb; no guide uses the Hammer here",
+]
 
 [[link]]
 to = "7b"
 needs = "lock:3867137281472223901"
 via = "door"
-why = "door 3867137281472223901; Spirit Temple Door Chain Lock A 01 3867137281472223901: lock:3867137281472223901; Spirit Temple Door Chain Lock A 01 14205258134302873666: lock:3867137281472223901"
-guess = true
-
-[[link]]
-to = "7b"
-needs = "lock:3867137281472223901"
-via = "jump"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 1239725692126790626, Spirit Temple Door Chain Lock A 01 3867137281472223901, Spirit Temple Door Chain Lock A 01 14205258134302873666; Spirit Temple Door Chain Lock A 01 3867137281472223901: lock:3867137281472223901; Spirit Temple Door Chain Lock A 01 14205258134302873666: lock:3867137281472223901"
+why = "back through the locked door"
 guess = true

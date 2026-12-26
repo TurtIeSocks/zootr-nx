@@ -1,29 +1,35 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2203243501006528435
-needs = "(hookshot) and (flag:#2c0072f2)"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); by hookshot: hookshot; its graph waits on flag #2c0072f2"
+needs = "longshot and flag:#2c0072f2"
+why = "on the statue's west hand, called with Zelda's Lullaby on the east one: the Longshot pulls Link up to it"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:216-218): the Longshot goes up to the east hand, the lullaby is played on it, and a chest appears on the opposite hand",
+    "guides (raw/game8/spirit-temple.md:239): the Longshot reaches the chest on the other palm",
+    "guides (raw/zeldadungeon/spirit-temple.md:160): the lullaby on one hand calls a chest on the other, and Link grapples over",
+    "game data: the hands' targets stand 19.6 m apart, past the Hookshot's reach (11.4 m) and within the Longshot's (21.4 m)",
+]
 guess = true
 
 [[check]]
 hash = 4371345945889970610
 guess = true
 
-# Settled by game data, derive and the guides.
 [[check]]
 hash = 5086449036385341804
-needs = "longshot or (hookshot and scarecrows-song)"
-why = "the Skulltula clings 12 m up, past the Hookshot's 10 m from the floor: the Longshot takes it from there; the adult's route in the guides calls Pierre with the Scarecrow's Song from the statue's west hand and hooks onto its ledge; the child's floors lie too far under it for the Boomerang"
-guess = true
+needs = "longshot and scarecrows-song"
+why = "on a ledge 12 m up the hall's west side: from the statue's west hand the Scarecrow's Song calls Pierre onto the ledge, and the Longshot pulls Link to him"
 evidence = [
+    "guides (raw/ign/spirit-temple.md:222): on the west hand the Scarecrow's Song calls Pierre to the high ledge, and the Longshot latches onto him",
+    "guides (raw/game8/spirit-temple.md:243): the Scarecrow's Song calls Pierre onto the ledge that can't be reached otherwise",
+    "guides (raw/polygon/spirit-temple.md:119): on the west wrist the Scarecrow's Song calls Pierre, and the Longshot goes over to him",
+    "the baseline sheet: every guide plays the song. The Longshot alone, from the hall's floor, is within reach by the numbers but nobody played it, so it stays out",
     "game data: Gold Skulltula 5086449036385341804 at -23.1, 129.7, -66.7, 12.0 m above the floor; the navmesh island under it (746) joins no walk floor of the room; Scarecrow Marker B 00 8019879562736786440 and Pierre at -17.8, 129.1, -67.4, 5.4 m from it; probe arsenal: Hookshot range 10, Longshot 20",
-    "derive: 12.0 m from its room's floor, its token stays there: longshot",
     "playtest 2026-12-07, a slot, child with the Boomerang: the nearest floor he reaches lies about 25 m under it (30 m off); a throw from there struck a Keese, the Skulltula lived, and no walk reaches its ledge; Archipelago gives the child's Boomerang only as a trick (logic_spirit_lobby_gs)",
-    "guides: the adult plays the Scarecrow's Song from the west hand and hooks Pierre to the Skulltula's ledge (raw/ign/spirit-temple.md:222; raw/game8/spirit-temple.md:243; raw/zeldadungeon/spirit-temple.md:161; raw/nintendolife/spirit-temple.md:186; raw/polygon/spirit-temple.md:119; raw/zeldacentral/spirit-temple.md:155-159); none names the Hover Boots or a Hookshot from the floor",
-    "Ship: the Longshot from the floor, the Hookshot from the inner west hand, any kill from the ledge (RC_SPIRIT_TEMPLE_GS_LOBBY); Archipelago: adult on the Hookshot or Hover Boots, child on the Boomerang under logic_spirit_lobby_gs",
 ]
+guess = true
 
 [[check]]
 hash = 7951190351490769890

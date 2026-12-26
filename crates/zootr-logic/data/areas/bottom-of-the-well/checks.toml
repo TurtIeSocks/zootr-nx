@@ -212,19 +212,19 @@ name = "BotW B1 Invisible Chest"
 
 [[check]]
 hash = 2976328581859030383
-name = "BotW B1 Before Dead Hand Pot 1" # guess: the room on the way to Dead Hand
+name = "BotW B1 After Dead Hand Pot 1" # the maintainer, 2026-12-25: these pots are past Dead Hand
 
 [[check]]
 hash = 5999281521813032298
-name = "BotW B1 Before Dead Hand Pot 2" # guess: the room on the way to Dead Hand
+name = "BotW B1 After Dead Hand Pot 2" # the maintainer, 2026-12-25: these pots are past Dead Hand
 
 [[check]]
 hash = 18305487040364591494
-name = "BotW B1 Before Dead Hand Pot 3" # guess: the room on the way to Dead Hand
+name = "BotW B1 After Dead Hand Pot 3" # the maintainer, 2026-12-25: these pots are past Dead Hand
 
 [[check]]
 hash = 2004752143010431306
-name = "BotW B1 Before Dead Hand Pot 4" # guess: the room on the way to Dead Hand
+name = "BotW B1 After Dead Hand Pot 4" # the maintainer, 2026-12-25: these pots are past Dead Hand
 
 [[check]]
 hash = 16654774376625985726

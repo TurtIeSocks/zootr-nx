@@ -4,8 +4,13 @@
 [[flag]]
 hash = 0xbca3b267
 name = "Spirit Temple Room08 Unlocked 01"
-needs = "hammer"
-why = "Hammer Switch A 01 sets it (1): hammer"
+needs = "hammer and longshot"
+why = "the rusted switch stands on the ledge in the north-east corner, pulled up to with the Longshot from the statue's hand"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:216): the Longshot goes up to the statue's hand and on to the north-east ledge, where the plate takes the Megaton Hammer",
+    "guides (raw/polygon/spirit-temple.md:115): Link pulls himself to the target in the north-east corner with the Longshot and hits the button with the hammer",
+    "guides (raw/zeldadungeon/spirit-temple.md:162): the floor switch is over in the north-east corner, smashed with the hammer",
+]
 guess = true
 
 [[flag]]
