@@ -1813,6 +1813,27 @@
     "label": "Shuffle Ganon's Soul"
   },
   {
+    "default": "off",
+    "description": "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man",
+    "id": "npc-souls",
+    "kind": "choice",
+    "label": "Shuffle NPC Souls",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off",
+        "name": "off"
+      },
+      {
+        "forces": [],
+        "id": "story",
+        "label": "Story",
+        "name": "story"
+      }
+    ]
+  },
+  {
     "default": false,
     "description": "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
     "id": "king-zora-moved",

@@ -7643,6 +7643,175 @@
       ],
       "count": 0,
       "item": "Ganon's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Saria's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Darunia's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Ruto's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Nabooru's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Zelda's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Sheik's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Impa's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Great Fairies' Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Mido's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "King Zora's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Talon's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Malon's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=story"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Windmill Man's Soul"
     }
   ],
   "shares": {
