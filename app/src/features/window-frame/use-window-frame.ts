@@ -23,7 +23,7 @@ const onGame = (mode: string) => mode === "docked" || mode === "overlay";
 /**
  * Keeps this pop out's frame: puts it back where it last sat, in the mode
  * it had, then shows it (it opens hidden, so it never lands somewhere and
- * jumps); saves where it moves, and its size as it's resized while open;
+ * jumps), unless it's an overlay, which shows with the game; saves where it moves, and its size as it's resized while open;
  * and gives it its mode, side and collapse again whenever they change,
  * opening it again when the mode needs another kind of window. A
  * window that `fits` what it draws (the items, a section) sizes itself, so
@@ -83,10 +83,11 @@ export function useWindowFrame(fits: boolean) {
           staysHidden = true;
           return;
         }
-        // The watch shows an overlay once it's over the game. Shown here,
-        // it took the game's focus on Windows, and stayed up if the watch
-        // had just hidden it.
-        staysHidden = mode === "overlay";
+        // In game mode the page shows over the game without its window. The
+        // watch shows an overlay's once the game's on screen: shown here, it
+        // stayed up with no game, the watch having hidden it already, and
+        // took the game's focus on Windows.
+        staysHidden = r.data.staged || mode === "overlay";
         if (live) {
           useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);

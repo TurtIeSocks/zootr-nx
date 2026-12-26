@@ -48,10 +48,16 @@ impl Places {
     }
 }
 
-/// The game the panel last attached to, and through which target. The
-/// panel polls every second, and attaching each time read and scanned all
-/// of `main` on the Mac, and dropped the values' kept places.
-static ATTACHED: Mutex<Option<(Target, Arc<Dev>)>> = Mutex::new(None);
+/// A game attached to and kept, and through which target. The panel polls
+/// every second, and attaching each time read and scanned all of `main` on
+/// the Mac, and dropped the values' kept places.
+type Attached = Mutex<Option<(Target, Arc<Dev>)>>;
+
+/// The panel's and the map's.
+static ATTACHED: Attached = Mutex::new(None);
+/// The overlays' watch's own: a connection answers one read at a time, and
+/// behind the map's long ones the watch waited seconds for its few words.
+static WATCHED: Attached = Mutex::new(None);
 
 /// Whether the harness started each target's game, held two seconds: `ps`
 /// is slow beside a memory read, and the watch asks ten times a second.
@@ -70,13 +76,22 @@ fn harnessed(target: &Target) -> bool {
 /// harness started: an agent's run holds it, and the app's writes (a taken
 /// button, a switch, a request) would play against it.
 pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
+    attached(&ATTACHED)
+}
+
+/// [`dev_game`], through the overlays' watch's own connection.
+pub(crate) fn watched_game() -> anyhow::Result<Arc<Dev>> {
+    attached(&WATCHED)
+}
+
+fn attached(kept: &Attached) -> anyhow::Result<Arc<Dev>> {
     let config = Config::load()?;
     let target = config.target()?;
     anyhow::ensure!(
         !harnessed(&target),
         "an agent's run holds the game, so the app leaves it alone"
     );
-    let mut kept = ATTACHED.lock().unwrap();
+    let mut kept = kept.lock().unwrap();
     if let Some((was, dev)) = kept.as_ref()
         && *was == target
         && dev.game().u64(dev.global()).is_ok()

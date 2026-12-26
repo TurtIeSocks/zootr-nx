@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { commands, type MapState, type Unseen } from "@/bindings";
 import { keep } from "@/lib/api";
 import { hiddenAreas } from "@/lib/map/reveal";
+import { poll } from "@/lib/poll";
 import { useUi } from "@/stores/ui";
 
 /** How often the map asks what Link has found and been to, in ms. */
@@ -37,11 +38,10 @@ export function useReveal(state: MapState | null, dev = false) {
       // An unchanged answer keeps the last, so nothing redraws.
       setUnseen(keep(next));
     };
-    void ask();
-    const timer = setInterval(ask, POLL);
+    const stop = poll(ask, POLL);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
       setUnseen(NONE);
     };
   }, [on]);

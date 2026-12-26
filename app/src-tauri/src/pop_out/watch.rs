@@ -29,9 +29,11 @@ use super::{DEV, MINIMAP, pixels};
 /// How often the game's window is read.
 const TICK: Duration = Duration::from_millis(100);
 /// Every this many ticks the game's processes are found again, since the
-/// target can change and the game can restart, and a hidden minimap is
-/// asked for again, for a game started since.
+/// target can change and the game can restart.
 const PIDS_EVERY: u32 = 20;
+/// Every this many ticks a hidden minimap is hidden again: a loaded save, an
+/// age swap or a restart shows it.
+const HIDE_EVERY: u32 = 5;
 /// The part of `ui.json` that keeps the game's window as last seen still.
 const LAST_FRAME: &str = "gameFrame";
 /// How long the cursor rests on an overlay before it's no longer hovered,
@@ -297,7 +299,7 @@ fn watch(app: &AppHandle) {
         };
         let minimap = overlays.iter().any(|(l, _)| l == MINIMAP);
         let due = tick % PIDS_EVERY == 0;
-        let wanted = minimap != hides_minimap() || (minimap && due);
+        let wanted = minimap != hides_minimap() || (minimap && tick % HIDE_EVERY == 0);
         if !seen.harness && wanted && (due || seen.unswitched != Some(minimap)) {
             seen.unswitched = (!hide_minimap(minimap)).then_some(minimap);
         }
@@ -347,7 +349,7 @@ fn watch(app: &AppHandle) {
             }
         }
         if frame.is_some() && overlays.iter().any(|(_, o)| o.show != Show::Always) {
-            match crate::dev_panel::dev_game().and_then(|dev| dev.stick()) {
+            match crate::dev_panel::watched_game().and_then(|dev| dev.stick()) {
                 Ok(stick) => seen.toggle.read(stick),
                 Err(e) => log::debug!("The left stick can't be read: {e:#}"),
             }
@@ -421,7 +423,7 @@ fn keep_frame(app: &AppHandle, seen: &mut Seen, frame: Option<Frame>) {
 
 /// Hides the game's minimap, or gives it back. Whether the game took it.
 fn hide_minimap(hide: bool) -> bool {
-    match crate::dev_panel::dev_game().and_then(|dev| dev.hide_minimap(hide)) {
+    match crate::dev_panel::watched_game().and_then(|dev| dev.hide_minimap(hide)) {
         Ok(()) => {
             HID_MINIMAP.store(hide, Ordering::Relaxed);
             true

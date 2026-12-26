@@ -14,6 +14,7 @@ import {
 } from "@/bindings";
 import { call, keep, message } from "@/lib/api";
 import { type FullTest, full, fullTest } from "@/lib/config";
+import { poll } from "@/lib/poll";
 import { once } from "@/stores/once";
 
 /** How often the game and the saved setups are read again. */
@@ -285,9 +286,7 @@ const started = once(async () => {
   call(commands.gameOptions())
     .then((options) => useDev.setPath("options", options))
     .catch((e) => useDev.setPath("error", message(e)));
-  void read();
-  const id = setInterval(read, POLL_MS);
-  return () => clearInterval(id);
+  return poll(read, POLL_MS);
 });
 
 export const { init, stop } = started;

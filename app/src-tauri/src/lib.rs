@@ -51,6 +51,7 @@ mod running;
 mod runs;
 mod save_editor;
 mod seeds;
+mod shared_answer;
 mod slaying;
 mod status;
 mod targets;

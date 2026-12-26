@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { commands } from "@/bindings";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { same } from "@/lib/api";
+import { poll } from "@/lib/poll";
 
 /** How often the map asks which way the game draws its floors, in ms. */
 const POLL = 2000;
@@ -21,11 +22,10 @@ export function useFollowingPoll() {
       if (!same(following, store.getState().following))
         store.setState({ following });
     };
-    void ask();
-    const timer = setInterval(ask, POLL);
+    const stop = poll(ask, POLL);
     return () => {
       live = false;
-      clearInterval(timer);
+      stop();
       store.setState({ following: undefined });
     };
   }, [store]);
