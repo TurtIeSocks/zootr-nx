@@ -368,6 +368,19 @@ class TestSkipCutscenesTurnsEverySkipOn(ZnxTestBase):
         self.assertTrue(all(values[o["id"]] for o in SKIPS["options"]))
 
 
+class TestATricksPlacesGoByTheirNames(ZnxTestBase):
+    """Two places listed, the trick itself off: those two on, the rest off."""
+
+    picked = ["Shadow Temple", "Bottom of the Well"]
+    options = {"trick_no_lens": False, "no_lens_of_truth_in": picked}
+
+    def test_listed_on_rest_off(self) -> None:
+        values = self.world.setting_values
+        places = next(e for e in OPTIONS if e["id"] == "no-lens-of-truth-in")["options"]
+        self.assertEqual([o["label"] for o in places if values[o["id"]]], self.picked)
+        self.assertFalse(values["trick-no-lens"])
+
+
 class TestFortressKeysMixedIsRolled(ZnxTestBase):
     """The world rolls Mixed to Rings or Keysanity, and the slot's
     settings carry the roll, never Mixed."""

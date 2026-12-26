@@ -15,8 +15,8 @@ use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
-    At, Bombchus, BossEntrances, DungeonEntrances, Id, Kind, NewGame, Setting, Settings, Words,
-    def, value_word,
+    At, Bombchus, BossEntrances, DungeonEntrances, Id, Kind, NewGame, Setting, Settings, TrickItem,
+    Words, def, tricks, value_word,
 };
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
 use zootr_logic::holders::gifts;
@@ -284,6 +284,17 @@ pub(super) fn door_cases() -> Vec<Settings> {
             &[over, mixed, decoupled, Setting::ShuffleSpawns],
         ),
     ]
+}
+
+/// The golden's cases for an item spared in every place it's asked, with
+/// its own toggle off: the places alone.
+pub(super) fn trick_cases() -> Vec<Settings> {
+    let full = |item: &'static TrickItem| {
+        let mut s = base();
+        s.extend(item.places().map(|at| (at.setting(), Value::Bool(true))));
+        s
+    };
+    tricks::ITEMS.iter().map(full).collect()
 }
 
 /// The value `id` needs of a setting: a split's part its option.
@@ -594,7 +605,7 @@ pub(super) fn open() -> Words {
 mod tests {
     use super::*;
     use crate::OPTIONS;
-    use zootr_ids::settings::Scrubs;
+    use zootr_ids::settings::{Scrubs, TrickAt, words_on};
     use zootr_logic::rules::settings_read;
 
     /// Every value of each joint member meets every value of each other
@@ -666,6 +677,19 @@ mod tests {
         {
             let def = def(*id);
             assert!(!def.parent.is_some_and(|p| OPTIONS.contains(&p)), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_trick_case_holds_one_items_places_with_its_own_toggle_off() {
+        let cases = trick_cases();
+        assert_eq!(cases.len(), tricks::ITEMS.len());
+        for (case, item) in cases.iter().zip(tricks::ITEMS) {
+            let on = words_on(case);
+            assert!(!on.has(item.everywhere), "{}", item.word);
+            for at in TrickAt::ALL {
+                assert_eq!(on.has(at.setting()), at.item() == item, "{at:?}");
+            }
         }
     }
 

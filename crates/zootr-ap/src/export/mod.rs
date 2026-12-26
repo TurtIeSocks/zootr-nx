@@ -22,7 +22,8 @@ use super::deal::{Dealt, base};
 use super::golden::{self, Sheet};
 use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{
-    Dump, Everything, Seed, domains, door_cases, every_door, mixes, open, paired, values, variants,
+    Dump, Everything, Seed, domains, door_cases, every_door, mixes, open, paired, trick_cases,
+    values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
@@ -217,6 +218,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
                 .map(Variant::settings),
         )
         .chain(door_cases())
+        .chain(trick_cases())
         .map(|s| played(&s))
         .collect();
     // It pairs Progressive Items on with each other case's options too:

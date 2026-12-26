@@ -64,7 +64,7 @@ pub(super) fn options() -> Value {
             "id": set.id, "label": set.label, "kind": "set",
             "description": set.description,
             "options": (members.iter())
-                .map(|d| json!({ "id": d.id, "label": d.label }))
+                .map(|d| json!({ "id": d.id, "label": set.label_of(d) }))
                 .collect::<Vec<_>>(),
             "default": members.iter().filter(on).map(|d| &d.id).collect::<Vec<_>>(),
         });
