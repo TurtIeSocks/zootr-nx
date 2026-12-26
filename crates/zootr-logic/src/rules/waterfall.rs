@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::chips::{Chip, Needs};
-use super::rooms::tree::{AREAS, is_baseline};
-use super::rooms::{Link, Room, part_of};
+use super::rooms::tree::is_baseline;
+use super::rooms::{Link, Room, part_of, place_folder};
 use super::switches::Switches;
 use super::{Book, Origin, parse};
 use crate::impossible::Mark;
@@ -201,8 +201,7 @@ pub fn waterfall(book: &Book, marks: &BTreeMap<u64, Mark>, hash: u64) -> Waterfa
         .collect();
     let folder = (rooms.first().map(|r| r.leaf.as_str()))
         .or(entry.map(|e| e.origin.path.as_str()))
-        .and_then(|p| p.strip_prefix(AREAS))
-        .and_then(|p| p.split('/').next());
+        .and_then(place_folder);
     let place = folder.and_then(|f| book.places.iter().find(|p| p.folder == f));
     let area = place.map_or_else(Vec::new, |p| ways_at(book, &p.path()));
     let mut copies = vec![];

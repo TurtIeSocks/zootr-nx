@@ -58,7 +58,7 @@ courtyard = "setting:met-zelda or (item:cucco and soul-talon)"
 
 # The gap between Death Mountain Crater's sides and its floor (Sheik and
 # the Fire Temple door), past the broken bridge, in the heat.
-crater-gap = { needs = "goron-tunic and (hookshot or hover-boots)", root = true }
+crater-gap = { needs = "goron-tunic:death-mountain-crater and (hookshot or hover-boots)", root = true }
 
 # Link climbs a ladder, vines or a wall he can grab from the start. The day
 # climbing is shuffled, this word becomes an item behind a setting, as
@@ -150,7 +150,7 @@ flare-dancer = { needs = "hammer or hookshot or (explosives and (melee or shoot 
 # Colossus, the Wasteland with the Lens, and the Hover Boots over the
 # quicksand into the fortress. A check there stands in the valley's
 # fortress side region instead.
-fortress-side = { needs = "valley-crossing or (setting:trick-reverse-mirage-desert and adult and requiem-of-spirit and lens and hover-boots)", root = true }
+fortress-side = { needs = "valley-crossing or (setting:trick-reverse-mirage-desert and adult and requiem-of-spirit and lens:haunted-wasteland and hover-boots)", root = true }
 
 gold-gauntlets = "(adult or setting:both-ages-golden-gauntlets) and item:golden-gauntlets"
 
@@ -220,7 +220,7 @@ kill-big-octo = { needs = "boomerang and melee", root = true }
 
 # Bongo Bongo: arrows or the Hookshot stun its hands and its eye, seen
 # with the Lens, then a sword (playtest 2026-12-09, the maintainer).
-kill-bongo-bongo = { needs = "(bow or hookshot) and lens and adult-sword", root = true }
+kill-bongo-bongo = { needs = "(bow or hookshot) and lens:shadow-temple and adult-sword", root = true }
 
 # Ganon: a Light Arrow stuns him, his tail takes the hammer or Biggoron's
 # Sword, and the Master Sword ends it.
@@ -442,7 +442,7 @@ swim = "item:bronze-scale or setting:shuffle-swim=off"
 # list, with the Light Arrows for each barrier, four trials' silver
 # rupees and the castle's one small key, for the Light Trial's door), or
 # Ganon's Trials is Done.
-trials-cleared = { needs = "setting:ganons-trials=done or (keys:inside-ganons-castle:1 and silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)", root = true }
+trials-cleared = { needs = "setting:ganons-trials=done or (keys:inside-ganons-castle:1 and silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens:inside-ganons-castle and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)", root = true }
 
 # Gerudo Valley's big bridge, between the Hyrule Field side and the
 # fortress side (the tent, its grotto, the chest and the fortress gate). A

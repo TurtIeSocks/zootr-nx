@@ -33,7 +33,7 @@ guess = true
 
 [[check]]
 hash = 578077075299673958
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic)"
+needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
 why = "in reach from its room; lies 12.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
 guess = true
 
@@ -67,7 +67,7 @@ guess = true
 
 [[check]]
 hash = 1586568880795558629
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic)"
+needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
 why = "in reach from its room; lies 12.9 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
 guess = true
 
@@ -185,7 +185,7 @@ guess = true
 
 [[check]]
 hash = 4525337806931267688
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic)"
+needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
 why = "in reach from its room; lies 12.1 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
 guess = true
 
@@ -337,7 +337,7 @@ guess = true
 
 [[check]]
 hash = 9989181491842997674
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic)"
+needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
 why = "in reach from its room; lies 11.4 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
 guess = true
 
@@ -365,7 +365,7 @@ guess = true
 
 [[check]]
 hash = 10848757081092766316
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic)"
+needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
 why = "in reach from its room; lies 12.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
 guess = true
 

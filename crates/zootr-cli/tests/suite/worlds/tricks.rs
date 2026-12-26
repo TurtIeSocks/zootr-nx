@@ -2,10 +2,10 @@ use std::collections::HashMap;
 
 use zootr_game::known::map;
 use zootr_game::world::Era;
-use zootr_ids::settings::{NewGame, Setting, Settings};
+use zootr_ids::settings::{NewGame, Setting, Settings, TrickAt, tricks};
 use zootr_ids::vocab::Item;
 use zootr_logic::logic::Source;
-use zootr_logic::rules::Ctx;
+use zootr_logic::rules::{Ctx, Need};
 
 use super::*;
 
@@ -128,4 +128,34 @@ fn the_wells_basement_waits_on_the_suns_song_or_its_trick() {
         Setting::TrickRedeadsNoSunsSong,
     );
     assert!(got.is_none_or(|got| got == [false, true]), "{got:?}");
+}
+
+/// An item's own toggle is all of its places' toggles together, at every
+/// check, way and source of the world: no rule asks the item with no place
+/// to its name.
+#[test]
+fn an_items_own_toggle_is_all_of_its_places() {
+    if no_names() {
+        return;
+    }
+    let world = |on: &mut dyn Iterator<Item = Setting>| {
+        let mut ctx = Ctx::unrolled(&NewGame::default());
+        on.for_each(|s| ctx.on.insert(s));
+        built(&ctx, every_check())
+    };
+    let settled = |need: &Need| [Era::Child, Era::Adult].map(|era| need.in_era(era));
+    for item in tricks::ITEMS {
+        let own = world(&mut std::iter::once(item.everywhere));
+        let places = world(&mut item.places().map(TrickAt::setting));
+        for (a, b) in own.locations.iter().zip(&places.locations) {
+            assert_eq!(settled(&a.need), settled(&b.need), "check {}", a.hash);
+        }
+        for (a, b) in own.edges.iter().zip(&places.edges) {
+            let to = &own.places[a.to];
+            assert_eq!(settled(&a.need), settled(&b.need), "a way to {to:?}");
+        }
+        for (a, b) in own.sources.iter().zip(&places.sources) {
+            assert_eq!(settled(&a.need), settled(&b.need), "{}", a.name);
+        }
+    }
 }

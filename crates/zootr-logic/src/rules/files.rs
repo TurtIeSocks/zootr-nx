@@ -12,11 +12,13 @@ use toml::Spanned;
 
 use super::data::{self, Lines, Origin};
 use super::rooms::tree::AREAS;
-use super::{Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms, whole};
+use super::{
+    Book, CheckEntry, Ctx, Expr, PartRule, friendly, halves, kinds, parse, rooms, tricks, whole,
+};
 use crate::entrances::warps::OWLS;
 use crate::lang::{FLAG, SETTING, flag_hex, setting_id};
 use crate::logic::regions::map_word;
-use crate::settings;
+use crate::settings::{self, TrickAt};
 use crate::vocab;
 use crate::world::Era;
 
@@ -46,9 +48,14 @@ fn source_word(word: &str) -> Result<String> {
 }
 
 /// The settings the logic files read, a room's too, by id:
-/// `setting:bombchus=free` reads `bombchus`.
+/// `setting:bombchus=free` reads `bombchus`. A place's trick is read by its
+/// item's word there ([`tricks`]), which no file spells as a setting.
 pub fn settings_read() -> &'static BTreeSet<String> {
-    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| settings_in(data::tree()));
+    static READ: LazyLock<BTreeSet<String>> = LazyLock::new(|| {
+        let mut read = settings_in(data::tree());
+        read.extend(TrickAt::ALL.map(|at| at.word().to_owned()));
+        read
+    });
     &READ
 }
 
@@ -185,6 +192,13 @@ impl Book {
         };
         // The places first: an exit may leave every map below a folder.
         (book.rooms, book.places) = rooms::load(room_files, names)?;
+        for room in &mut book.rooms {
+            let place = rooms::place_folder(&room.leaf).context("a room under no place")?;
+            (room.file.rules_mut()).for_each(|expr| tricks::scope(expr, place));
+        }
+        for place in &mut book.places {
+            (place.keys.iter_mut()).for_each(|k| tricks::scope(&mut k.expr, &place.folder));
+        }
         book.kinds = kinds::load(room_files)?;
         for &(name, text) in files {
             book.add(name, text, names)
@@ -309,6 +323,9 @@ impl Book {
         let need = |needs: &str, origin: &Origin| -> Result<Expr> {
             let mut expr = parse(needs).with_context(|| origin.to_string())?;
             friendly::words(&mut expr).with_context(|| origin.to_string())?;
+            if let Some(place) = rooms::place_folder(name) {
+                tricks::scope(&mut expr, place);
+            }
             Ok(expr)
         };
         if name == ABILITIES || name == crate::damage::breaks::FILE {
@@ -835,6 +852,7 @@ mod tests {
             read.contains("dungeon-shortcuts"),
             "a room file reads it, no rule file does"
         );
+        assert!((TrickAt::ALL.iter()).all(|at| read.contains(at.word())));
         let words = settings::rule_words();
         let known = |id: &String| {
             words

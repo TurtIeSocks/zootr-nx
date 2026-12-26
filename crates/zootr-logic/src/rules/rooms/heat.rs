@@ -13,15 +13,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use oot_api::Ability;
 
 use super::{Expr, Key, RoomFile, Spots, part_of};
-use crate::rules::ALWAYS;
+use crate::rules::{ALWAYS, tricks};
 
 /// What the heat asks: the Pro trick lifts it, and the word keeps its age.
 pub const TUNIC: Ability = Ability::GoronTunic;
 
-/// Whether `expr` names [`TUNIC`] anywhere: a rule written with it keeps
-/// its own say.
+/// Whether `expr` names [`TUNIC`] anywhere, a place written with it or not:
+/// a rule written with it keeps its own say.
 fn names(expr: &Expr) -> bool {
-    expr.words().any(|w| w == TUNIC.word())
+    expr.words().any(|w| tricks::bare(w) == TUNIC.word())
 }
 
 /// `expr` and [`TUNIC`] both.

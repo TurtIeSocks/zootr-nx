@@ -6,7 +6,7 @@ needs = "adult"
 [[exit]]
 from = "hyrule-field-adult"
 to = "water-temple"
-needs = "iron-boots and zora-tunic and hookshot"
+needs = "iron-boots and zora-tunic:lake-hylia and hookshot"
 
 # Morpha's door asks nothing: her room's own door asks the route (room
 # 11's link), and her fight is `kill-morpha` on her checks, so her room

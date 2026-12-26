@@ -7,7 +7,7 @@ use super::rooms::BEAN;
 use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::dungeon::Dungeon;
 use crate::lang::flag_hex;
-use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting};
+use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, TrickItem};
 use crate::vocab::Beat;
 use crate::world::Era;
 
@@ -137,6 +137,9 @@ impl Book {
                     ctx.word(id)
                 }
                 Some((super::defeat::DEFEAT, scope)) => self.defeat(scope, ctx)?,
+                Some((head, place)) if let Some(item) = TrickItem::from_word(head) => {
+                    self.spared(item, place, ctx)?
+                }
                 Some(("silver", slug)) => {
                     let (nn, _) = (crate::holders::silver::by_slug(slug))
                         .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;
