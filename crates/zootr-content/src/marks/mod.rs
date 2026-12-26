@@ -1,9 +1,9 @@
 //! Breakables marked while they hold a check. A dealt breakable stands as
 //! a marked copy of its actor until Link picks up its item, then as its
 //! vanilla twin (`picked`). The copy shows a copy of its model whose
-//! albedo is painted gold ([`paint`]), made from the dump each seed, and
-//! keeps its host's rows, its tags among them, so it lifts and breaks the
-//! same. Every seed writes the same copies, but for the drop tables of
+//! albedo is painted gold, or violet for a sign ([`paint`]), made from the
+//! dump each seed, and keeps its host's rows, its tags among them, so it
+//! lifts and breaks the same. Every seed writes the same copies, but for the drop tables of
 //! one that drops as it's lifted ([`lifted`]), and only dealt holders name
 //! them, so a kind the shuffle leaves out stays vanilla. A cow holding a
 //! check shows the marked cow ([`COW`]), which `cows` points its copies at.
@@ -22,7 +22,7 @@ use crate::actors::{CopyFile, Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
-use crate::paint::{Canvas, Upright};
+use crate::paint::{Canvas, Color, GOLD, Upright, VIOLET};
 use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
@@ -37,9 +37,9 @@ enum Paint {
     Brace,
     /// The small crate: a Triforce on each face's island.
     Faces,
-    /// Rocks, hives, grass, ferns, trees, signs, butterflies and cows: the
-    /// whole albedo in brightened gold.
-    Tint,
+    /// The whole albedo in a brightened color: signs in violet, and rocks,
+    /// hives, grass, ferns, trees, butterflies and cows in gold.
+    Tint(Color),
 }
 
 /// A breakable's model, and the albedos its copy repaints.
@@ -92,14 +92,14 @@ static ROCK: Model = Model {
     project: field::OBJ_ROCK_A,
     fmdb: actor::OBJ_LIFT_ROCK_A_01.name(),
     albedos: &[texture::MT_ROCK_LIFT_ROCK_A_01_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 static HIVE: Model = Model {
     project: field::OBJ_KOKIRI_BEEHIVE_A,
     fmdb: actor::OBJ_KOKIRI_BEEHIVE_A_01.name(),
     albedos: &[texture::OBJ_HIDING_HOLE_BEEHIVE_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 /// Grass: its blades, and the billboard it's drawn as from afar.
@@ -110,7 +110,7 @@ static GRASS: Model = Model {
         texture::PLANT_LIFT_GRASS_A_02_ALB,
         texture::OBJ_PLANT_A_BILL_BOARD_ALB,
     ],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 
@@ -120,7 +120,7 @@ static BUTTERFLY: Model = Model {
     project: actor::ANIMAL_BUTTERFLY.name(),
     fmdb: actor::ANIMAL_BUTTERFLY.name(),
     albedos: &[texture::MT_BODY_ANIMAL_BUTTERFLY_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 
@@ -132,7 +132,7 @@ pub(crate) static COW: Model = Model {
         texture::MT_BODY_ANIMAL_COW_ALB,
         texture::MT_TEETH_ANIMAL_COW_ALB,
     ],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 
@@ -141,7 +141,7 @@ static FERN: Model = Model {
     project: field::LAND_KOKIRI_PLANTS_A,
     fmdb: actor::LAND_KOKIRI_ZENMAI_A_02.name(),
     albedos: &[texture::PLANT_KOKIRI_FERN_OSMUND_A_03_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 
@@ -153,7 +153,7 @@ static LEAFY_PLANT: Model = Model {
         texture::PLANT_KOKIRI_FERN_OSMUND_A_01_ALB,
         texture::PLANT_KOKIRI_FERN_OSMUND_A_03_ALB,
     ],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 
@@ -166,7 +166,7 @@ static TREE: Model = Model {
         texture::TREE_SPRUCE_LEAF_A_01_ALB,
         texture::OBJ_TREE_A_BILLBOARD_01_ALB,
     ],
-    paint: Paint::Tint,
+    paint: Paint::Tint(GOLD),
     colored: false,
 };
 
@@ -175,7 +175,7 @@ static SIGNBOARD: Model = Model {
     project: field::OBJ_KOKIRI_SIGNBOARD_A,
     fmdb: actor::OBJ_KOKIRI_SIGNBOARD_A_01.name(),
     albedos: &[texture::WOOD_SIGN_BOARD_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -184,7 +184,7 @@ static GUIDE_POST_01: Model = Model {
     project: field::OBJ_KOKIRI_GUIDE_POST_A,
     fmdb: field::OBJ_KOKIRI_GUIDE_POST_A_01,
     albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -193,7 +193,7 @@ static GUIDE_POST_02: Model = Model {
     project: field::OBJ_KOKIRI_GUIDE_POST_A,
     fmdb: field::OBJ_KOKIRI_GUIDE_POST_A_02,
     albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -202,7 +202,7 @@ static ZORA_POST_01: Model = Model {
     project: field::OBJ_ZORA_GUIDE_POST_A,
     fmdb: actor::OBJ_ZORA_GUIDE_POST_A_01.name(),
     albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -211,7 +211,7 @@ static ZORA_POST_02: Model = Model {
     project: field::OBJ_ZORA_GUIDE_POST_A,
     fmdb: actor::OBJ_ZORA_GUIDE_POST_A_02.name(),
     albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -220,7 +220,7 @@ static ZORA_SIGN: Model = Model {
     project: field::OBJ_ZORA_SIGNBOARD_A,
     fmdb: field::OBJ_ZORA_SIGNBOARD_A_01,
     albedos: &[texture::WOOD_SIGN_BOARD_ZORA_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -229,7 +229,7 @@ static CRATER_SIGN: Model = Model {
     project: field::OBJ_DEATH_MT_CRATER_SIGNBOARD_A,
     fmdb: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01.name(),
     albedos: &[texture::ROCK_DEATH_MT_CRATER_SIGNBOARD_A_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -238,7 +238,7 @@ static TRAIL_SIGN: Model = Model {
     project: field::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A,
     fmdb: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01.name(),
     albedos: &[texture::ROCK_DEATH_MT_TRAIL_SIGNBOARD_A_01_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -247,7 +247,7 @@ static LAKE_SIGN: Model = Model {
     project: field::OBJ_LAKE_HRL_SIGN_BOARD_A,
     fmdb: actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01.name(),
     albedos: &[texture::OBJ_LAKE_HRL_SIGN_BOARD_A_01_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -256,7 +256,7 @@ static MASK_SIGN: Model = Model {
     project: field::LAND_HRL_CITY_SHOP_MASK_INSIDE,
     fmdb: field::LAND_HRL_CITY_SHOP_MASK_INSIDE_BOAD,
     albedos: &[texture::HRL_CITY_SHOP_MASK_INSIDE_PARTS_D_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -268,7 +268,7 @@ static SHOP_SIGN: Model = Model {
         texture::WOOD_KAKARIKO_SIGNBOARD_B_ALB,
         texture::ETC_KAKARIKO_SHEIKAH_A_ALB,
     ],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -277,7 +277,7 @@ static DOOR_SIGN: Model = Model {
     project: field::LAND_LON_LON_DOOR_SIGN_A,
     fmdb: actor::LAND_LON_LON_DOOR_SIGN_A_01.name(),
     albedos: &[texture::LAND_LON_LON_DOOR_SIGN_A_01_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -286,7 +286,7 @@ static RULES_SIGN: Model = Model {
     project: field::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE,
     fmdb: field::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_SIGN_BOARD,
     albedos: &[texture::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_RULE_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -295,7 +295,7 @@ static STONE_SIGN_01: Model = Model {
     project: field::LAND_HRL_FIELD_FIELD_PROP_A,
     fmdb: field::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_01,
     albedos: &[texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -307,7 +307,7 @@ static STONE_SIGN_02: Model = Model {
         texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB,
         texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_02_ALB,
     ],
-    paint: Paint::Tint,
+    paint: Paint::Tint(VIOLET),
     colored: false,
 };
 
@@ -709,7 +709,7 @@ fn paint(canvas: &mut Canvas, style: Paint, triforce: &Mark) {
                 canvas.stamp(triforce, at, FACE_STAMP_HEIGHT, 1.0, Upright::AsIs);
             }
         }
-        Paint::Tint => canvas.tint(),
+        Paint::Tint(color) => canvas.tint(color),
     }
 }
 
@@ -851,7 +851,7 @@ mod tests {
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let albedo = texture::OBJ_TREE_A_BILLBOARD_01_ALB;
         let triforce = Mark::triforce(&romfs).unwrap();
-        write_albedo(&romfs, &mut builder, albedo, Paint::Tint, &triforce).unwrap();
+        write_albedo(&romfs, &mut builder, albedo, Paint::Tint(GOLD), &triforce).unwrap();
         let copy = builder
             .read(&textures::path(&marked(albedo).unwrap()))
             .unwrap();

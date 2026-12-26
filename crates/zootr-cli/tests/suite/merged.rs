@@ -4,14 +4,14 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ounce_formats::murmur3;
-use zootr_edits::picked;
 use zootr_edits::pickups::seats;
 use zootr_edits::spots::Spot as Row;
+use zootr_edits::{picked, signs};
 use zootr_game::{checks, world};
 use zootr_hook::Spot;
 use zootr_logic::holders::links::Links;
 use zootr_logic::holders::pickups::RUPEE_TREE;
-use zootr_logic::holders::{fairies, fish, pickups, roster, signs};
+use zootr_logic::holders::{fairies, fish, pickups, roster};
 use zootr_seed::tracker::{Flag, Tracker};
 
 use crate::written::{self, Mod, placed};
@@ -92,9 +92,9 @@ fn both_copies_tick_their_one_check() {
         if signs::is_holder(&p.holder) {
             let main = gate(&p.main_file, p.main);
             assert_eq!(main, signs::flag_at(&p.holder, p.main));
-            // One that takes turns with another keeps its own gate.
+            // One a quest puts up or takes down waits on that too.
             let own = checks::load_banc(&seed.romfs, &p.copy_file).unwrap();
-            let own = world::presence_of(placed(&own, p.copy)).map(|g| g.flag);
+            let own = world::presence_of(placed(&own, p.copy)).map(|_| signs::shown(p.copy));
             assert_eq!(gate(&p.copy_file, p.copy), own.or(main), "sign {}", p.copy);
             read += 1;
         } else if seats::places(&p.holder) {

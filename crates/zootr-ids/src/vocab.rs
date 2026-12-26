@@ -311,6 +311,8 @@ words! {
         PreludeScene = "prelude-scene": flag::MARKET_ADULT_GET_LIGHT_PRELUDE.name();
         // The child plays the song for Pierre at Lake Hylia, which asks for it.
         RecordedScarecrowsSong = "recorded-scarecrows-song": flag::ASK_BONOORU_LISTENTOTHESONG.name();
+        // Adult Talon leaves Kakariko for his ranch.
+        TalonHome = "talon-home": flag::KAKARIKO_VILLAGE_LEAVE_KAKARIKO_NPC_HYLIA_TALON_ADULT.name();
     }
 }
 
@@ -417,6 +419,7 @@ const DONE: &[(Deed, Done)] = &[
     (Deed::Event(Event::FieldNote11), Done::Bool),
     (Deed::Event(Event::JabuOpened), Done::Bool),
     (Deed::Event(Event::PreludeScene), Done::Bool),
+    (Deed::Event(Event::TalonHome), Done::Bool),
     // The child played the song for Pierre: the quest is at that step or past
     // it, which is what the tracker reads before Bonooru's check is available.
     (

@@ -13,6 +13,7 @@ use crate::checks::{
 };
 use crate::known::{ActorName, AreaName, FlowName, ItemName, Name, actor, field, flow, item};
 use crate::per_dump::PerDump;
+use crate::world::{Presence, presence_of};
 
 /// Every sign actor Link can read.
 pub const SIGNS: [&ActorName; 21] = [
@@ -61,6 +62,8 @@ pub struct Sign {
     pub room: Option<u32>,
     /// The `EventSetting` row its read runs in the vanilla game.
     pub row: String,
+    /// The quest flag it stands by in the vanilla game, if any.
+    pub gate: Option<Presence>,
 }
 
 impl Sign {
@@ -147,6 +150,7 @@ fn read(romfs: &Romfs) -> Result<Vec<Sign>> {
                 check: hash,
                 room: room_of(a),
                 row,
+                gate: presence_of(a),
             };
             match signs.iter_mut().find(|s| s.hash == sign.hash) {
                 Some(s) if is_child(&sign.file) && !is_child(&s.file) => *s = sign,

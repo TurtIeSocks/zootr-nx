@@ -39,3 +39,14 @@ era = "child"
 region = "inside-skulltula-house"
 item = "item:giants-wallet"
 needs = "item:gold-skulltula-token*30"
+
+# Adult Talon goes home to his ranch: the Pocket Cucco wakes him, and he
+# leaves when Link talks to him with Epona won. Skip Epona's Race starts with
+# her won, with no song to call her.
+[[source]]
+name = "Talon goes home"
+place = "kakariko-village-adult"
+era = "adult"
+region = "inside-boss-house"
+item = "event:talon-home"
+needs = "(item:pocket-egg or item:pocket-cucco) and (epona or setting:skip-epona-race)"

@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use oot_api::Check;
 use zootr_game::checks::ItemCheck;
@@ -243,4 +243,36 @@ fn the_vanilla_serenade_asks_for_the_block_puzzles_rupees() {
     let mut items = BTreeSet::new();
     serenade.need.items(&mut items);
     assert!(items.contains(silver::rupee(3).get()), "{items:?}");
+}
+
+/// Hyrule Field's fourth north sign stands only once adult Talon is home:
+/// woken by the Pocket Cucco, and sent off with Epona won.
+#[test]
+fn a_sign_put_up_for_talon_s_return_waits_for_it() {
+    if no_names() {
+        return;
+    }
+    // Whether Link gets to it holding everything but `without`.
+    let stands = |more: &[Setting], without: &[&ItemName]| {
+        let on = [Setting::Signs, Setting::TradeChain, Setting::Songs];
+        let new_game = NewGame {
+            on: Words::of(on.iter().chain(more).copied()),
+            ..Default::default()
+        };
+        let world = world_of(&new_game);
+        let mut have = all_of(&new_game, &dealt(&new_game));
+        have.items.retain(|i, _| !without.iter().any(|w| *w == i));
+        let play = world.play(&have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter()).any(|l| {
+            let era = world.places[l.place].1;
+            l.hash == Check::HFNorthSign4 && seen[l.place] && l.need.met(&play.have, era)
+        })
+    };
+    let song = item::MELODY_EPONA_SONG;
+    assert!(stands(&[], &[]));
+    assert!(!stands(&[], &[item::POCKET_EGG, item::POCKET_CUCCO]));
+    assert!(!stands(&[], &[song]));
+    // The skip starts with Epona won, so Talon asks for no song.
+    assert!(stands(&[Setting::SkipEponaRace], &[song]));
 }

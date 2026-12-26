@@ -216,6 +216,39 @@ mod tests {
         assert!(both.iter().flatten().all(super::super::mesh::facing_up));
     }
 
+    /// The game's own spot for [`SUNK`] is under the ground. A dealt one
+    /// stands on it, with the two it shares the spot with.
+    #[test]
+    fn the_sunk_sign_stands_on_the_ground_once_dealt() {
+        use zootr_edits::signs::{self, SUNK};
+        use zootr_game::checks::{TRANSLATE, actors, load_banc, vec3};
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let found = signs::find(&romfs).unwrap();
+        let sign = found.iter().find(|s| SUNK == s.hash).unwrap();
+        let mut doc = load_banc(&romfs, &sign.file).unwrap();
+        let spots = |doc: &ounce_formats::BymlDoc| -> Vec<_> {
+            let actors = actors(&doc.root).unwrap().iter();
+            actors.filter_map(|a| vec3(a, TRANSLATE)).collect()
+        };
+        let before = spots(&doc);
+        signs::place(&mut doc.root, &HashMap::from([(sign.hash, sign)])).unwrap();
+        let after = spots(&doc);
+        let moved: Vec<_> = (before.iter().zip(&after))
+            .filter(|(a, b)| a != b)
+            .collect();
+        assert_eq!(moved.len(), 3);
+        let map = zootr_game::known::map::HYRULE_FIELD_ADULT;
+        let walls = walls(&romfs, map, &[]).unwrap();
+        for ([x, sunk, z], [_, y, _]) in moved {
+            let floors = walls.iter().flat_map(|w| w.floors_at(*x, *z));
+            let ground = floors.fold(f32::MIN, f32::max);
+            assert!(ground - sunk > 2.0, "{ground} over {sunk}");
+            assert!((ground - y).abs() < 0.1, "{ground} against {y}");
+        }
+    }
+
     /// How many of `map`'s navmesh corners stand over its terrain, and
     /// how many of those stand on it (within 0.3 m), with the terrain's
     /// wall names. `None` without the dev dump.
