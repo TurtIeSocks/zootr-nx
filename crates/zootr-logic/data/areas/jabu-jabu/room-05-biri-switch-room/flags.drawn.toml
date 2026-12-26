@@ -14,5 +14,5 @@ evidence = [
     "guides (raw/ign/jabu-jabu.md:193): barriers before the switch stop the Slingshot from hitting it straight on",
     "guides (raw/ign/jabu-jabu.md:200): from the top of the pillar Navi targets the switch and the Boomerang slides round the barrier to hit it, opening the door below",
     "main also let the Slingshot, the Bow and the Longshot trip it, read from the switch's parameters and never played",
+    "playtest 2026-12-25 (baseline route, question 7): from the top of the tall pillar the Boomerang, locked on, tripped the switch twice and the door below opened. The Slingshot never hit it, from the top or from four spots on the floor",
 ]
-guess = true
