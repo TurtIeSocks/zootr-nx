@@ -1,14 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 2368579369146395445
-needs = "hookshot"
-why = "rupee 5 stands high by the hookshot targets: the Hookshot from every door"
+needs = "hookshot and (hover-boots or (song-of-time and jump))"
+why = "rupee 5 stands high by the hookshot targets: the Hookshot from every door, off the middle platform, which the guides reach on the Hover Boots or by a jump from the Song of Time's blocks"
 evidence = [
     "playtest 2026-12-08, the maintainer: rupee 5 needs the Hookshot from all entrances",
-    "guides (raw/ign/gerudo-training-ground.md:47-53) and Ship (gerudo_training_ground.cpp:182): the Hookshot to the high ledge",
+    "guides (raw/ign/gerudo-training-ground.md:53): Link hovers from the ledge with the blue blocks to the north, and hookshots to the high ledge for the last silver rupee",
+    "guides (raw/polygon/gerudo-training-ground.md:56-58): without the Longshot, Link jumps from the time block to the center platform and hookshots from there",
 ]
+guess = true
 
 [[check]]
 hash = 3438876188776749212
@@ -20,9 +22,10 @@ evidence = [
 
 [[check]]
 hash = 10612919987963674108
-guess = true
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 2 needs nothing from the south, nothing from the west, Hookshot or Hover Boots from the north",
+]
 
-# Settled by playtest.
 [[check]]
 hash = 11087196331772080142
 needs = "hover-boots"
@@ -33,4 +36,7 @@ evidence = [
 
 [[check]]
 hash = 13212566305220149652
-guess = true
+part = "b"
+evidence = [
+    "playtest 2026-12-08, the maintainer: rupee 3 needs Hover Boots or Longshot from the south or the west, nothing from the north",
+]
