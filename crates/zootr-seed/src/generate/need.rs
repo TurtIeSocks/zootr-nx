@@ -126,9 +126,9 @@ mod tests {
     use crate::generate::seed::{known_game, world_of};
     use crate::settings::Settings;
 
-    /// The Water Temple's chests say the water levels their rules hold
-    /// at, where those differ by level: the one behind the basement gate
-    /// holds at the low and the middle water, never at the high.
+    /// The Water Temple's chests say the water levels their own rules
+    /// hold at: the Dragon Chest at the low water alone. One whose rule
+    /// names no level says none, since the links into its room hold them.
     #[test]
     fn a_check_held_at_some_water_levels_says_them() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -139,29 +139,23 @@ mod tests {
         let spawns = Spawns::default();
         let new_game = known_game(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
         let (world, words) = world_of(&romfs, &new_game).unwrap();
-        let (text, items, said) = need(
-            &world,
-            &words,
-            Check::WaterTempleB1CentralPillarChest.hash(),
-        );
-        assert!(text.ends_with(" and (water:low or water:middle)"), "{text}");
-        assert!(items.iter().any(|i| i.contains("Hookshot")), "{items:?}");
-        assert!(
-            said.ends_with(", with the water at low or the water at middle"),
-            "{said}"
-        );
         // The Dragon Chest at the low water alone.
-        let (text, _, said) = need(&world, &words, Check::WaterTemple1FDragonChest.hash());
+        let (text, items, said) = need(&world, &words, Check::WaterTemple1FDragonChest.hash());
         assert!(text.ends_with(" and water:low"), "{text}");
+        assert!(items.iter().any(|i| i.contains("Hookshot")), "{items:?}");
         assert!(said.ends_with(", with the water at low"), "{said}");
-        // The Compass Chest takes the Iron Boots but at the low water.
-        let (text, _, said) = need(&world, &words, Check::WaterTemple1FCompassChest.hash());
-        assert!(text.contains(" and water:low) or ("), "{text}");
-        assert!(
-            text.ends_with(" and (water:middle or water:high))"),
-            "{text}"
-        );
-        assert_eq!(said.matches(", with the water at").count(), 2, "{said}");
+        // The chest behind the basement gate and the Compass Chest name no
+        // level of their own.
+        for check in [
+            Check::WaterTempleB1CentralPillarChest,
+            Check::WaterTemple1FCompassChest,
+        ] {
+            let (text, _, said) = need(&world, &words, check.hash());
+            assert!(
+                !text.contains("water:") && !said.contains("the water at"),
+                "{text} / {said}"
+            );
+        }
         // The Deku Tree's 2F Map Chest, outside the temple, names no water.
         let (text, _, said) = need(&world, &words, Check::DekuTree2FMapChest.hash());
         assert!(
