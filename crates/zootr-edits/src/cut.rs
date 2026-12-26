@@ -54,7 +54,6 @@ const HORSE: &str = "Epona's rides and jumps, which the timeline performs";
 const MINIGAME: &str = "a minigame, which Link starts";
 const BOSS: &str = "a boss fight's own scene, which carries its spawn";
 const LISTENED: &str = "an actor or the map listens to it from inside";
-const CHOICE_EFFECTS: &str = "its choices lead to different effects";
 const CLOCK: &str = "its timeline sets the clock, which a flag can't";
 const CARRIES: &str = "its warps carry Link across, which no cut copies";
 const FINALE: &str = "the final battle and the ending play whole";
@@ -104,7 +103,6 @@ pub(crate) const KEPT: &[(&FlowName, &str)] = &[
     (scene::SACRED_FOREST_0000, LISTENED),
     (scene::SHADOW_TEMPLE_0010, LISTENED),
     (scene::TIME_TEMPLE_0065, LISTENED),
-    (scene::GERUDO_0025, CHOICE_EFFECTS),
     (scene::KAKARIKO_0030, CLOCK),
     (scene::KAKARIKO_0040, CLOCK),
     // The tower escape's Longshot target: the scene, not the Longshot, takes

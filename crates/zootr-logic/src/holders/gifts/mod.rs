@@ -127,7 +127,7 @@ pub enum Song {
 /// `cutscenes::DEKU_DEATH`, the rest by the rule in `cut`, which keeps
 /// Sheik's Bolero, Minuet and Serenade: the sweep still starts those through
 /// their callers.
-pub const SKIPPED_IN: [(&FlowName, &FlowName); 19] = [
+pub const SKIPPED_IN: [(&FlowName, &FlowName); 20] = [
     (scene::MELODY_GET_ZELDA, flow::DOOR_OF_TIME),
     (scene::KOKIRI_0155, flow::GOTO_HYRULE_CASTLE),
     (scene::KOKIRI_0130, ESCAPE),
@@ -147,6 +147,7 @@ pub const SKIPPED_IN: [(&FlowName, &FlowName); 19] = [
     (scene::MELODY_GET_SHINE, flow::ALL_SAGE),
     (scene::MELODY_GET_STORM, actor::NPC_HYLIA_009_ADULT.flow()),
     (scene::TIME_TEMPLE_0130, flow::ALL_SAGE),
+    (givers::CARD_SCENE, flow::SAGE_OF_SPIRIT),
 ];
 
 /// The flow every dungeon's boss warp leaves through.
