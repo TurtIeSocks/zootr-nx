@@ -67,22 +67,35 @@ pub fn write(
     tables: &mut Tables,
     mode: SilverRupees,
 ) -> Result<()> {
-    let copies = made(mode);
+    let names: Vec<_> = made(mode).into_iter().map(|(c, ..)| c).collect();
+    write_copies(romfs, builder, tables, &names)?;
+    tables.plain_deal(&names)
+}
+
+/// Writes the copies among `items`, and the pouch's model with a pouch, for
+/// [`write()`] or for another player's item to show.
+pub fn write_copies(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    items: &[ItemName],
+) -> Result<()> {
+    let copies: Vec<_> = (items.iter())
+        .filter_map(|i| Some((i, copy_of(i)?.1)))
+        .collect();
     if copies.is_empty() {
         return Ok(());
     }
     let chest = ActorPack::load(romfs, SMALL)?;
     let token = ActorPack::load(romfs, actor::OBJ_RUPEE_TOKEN_SILVER)?;
-    let is_pouch = mode == SilverRupees::Pouches;
-    if is_pouch {
+    if copies.iter().any(|(_, is_pouch)| *is_pouch) {
         Host::read(romfs, &LOOK)?.paint(builder, 1, SILVER)?;
     }
-    let shows = shows(&token, is_pouch)?;
-    for (name, ..) in &copies {
+    for (name, is_pouch) in copies {
+        let shows = shows(&token, is_pouch)?;
         copies::copy_showing(builder, tables, &chest, name, &shows, AnswersTo::Itself)?;
     }
-    let names: Vec<_> = copies.into_iter().map(|(c, ..)| c).collect();
-    tables.plain_deal(&names)
+    Ok(())
 }
 
 /// The pack a copy is built as, the same as [`write()`] writes it, for a

@@ -10,19 +10,21 @@
 //! tinted the way keys take their dungeon's color. A trap's get says
 //! "FOOL!", and the hook freezes Link (`crate::ice_traps`).
 
+use std::collections::BTreeSet;
+
 use anyhow::Result;
 use ounce_formats::{BymlDoc, set_param};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use crate::actors::{
     CopyFile, POUCH, POUCH_ACTOR, Tables, actor_path, doc, path_of, pouch_actor, raw, renamed,
-    resolved, with_ref,
+    resolved, row, with_ref,
 };
 use crate::copies::{MADE, TEXT_PARTS, pointed};
 use crate::ice_traps;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::{ItemName, field, item};
-use crate::made::made_pack;
+use crate::made::{made_pack, write_copies};
 use crate::paint::{Color, Host, Look};
 use crate::text::{Copies, CopyLine, Says};
 
@@ -455,6 +457,12 @@ pub fn write(
             write_spirit(builder, &host, &CLASS_LOOK.name(n + 1), *color)?;
         }
     }
+    // Another slot's settings deal copies this seed's may not.
+    let shown: BTreeSet<ItemName> = foreign.iter().map(|f| f.shows).collect();
+    let unmade: Vec<_> = (shown.into_iter())
+        .filter(|item| row(&tables.actor, item).is_err())
+        .collect();
+    write_copies(romfs, builder, tables, &unmade, modes)?;
     let key = ActorPack::load(romfs, SMALL)?;
     for f in foreign {
         f.copied().write(romfs, builder, tables, &key, modes)?;
@@ -466,7 +474,7 @@ pub fn write(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::actors::{PLAIN_DEAL, row};
+    use crate::actors::PLAIN_DEAL;
     use crate::copies::POUCH_TEXT;
     use crate::dungeon::Dungeon;
     use crate::game::dev_dump;
@@ -640,6 +648,40 @@ mod tests {
             let made = made_pack(&romfs, &f.shows, &keys).unwrap().unwrap();
             assert_eq!(shows(&built), shows(&made), "{}", f.shows);
         }
+    }
+
+    #[test]
+    fn an_item_only_the_other_seed_makes_shows_its_model() {
+        let Some(romfs) = dev_dump() else { return };
+        let keys = KeyModes::default();
+        let shown = [
+            crate::keys::ring(Dungeon::ForestTemple),
+            crate::keys::fortress(),
+            crate::map_copies::copies().next().unwrap(),
+            crate::holders::silver::rupee(1),
+            crate::holders::silver::pouch(1),
+        ];
+        let foreign: Vec<Foreign> = (shown.into_iter().enumerate())
+            .map(|(n, shows)| Foreign {
+                shows,
+                actor: actor(n + 1),
+                ..hookshot_for("Player2")
+            })
+            .collect();
+        let dir = scratch::dir("zootr-foreign-theirs");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        // What this seed makes on its own, its keys left where they are.
+        key_tints::write(&romfs, &mut builder, &mut tables, true.into(), &keys, false).unwrap();
+        write(&romfs, &mut builder, &mut tables, &foreign, &keys).unwrap();
+        builder.finish().unwrap();
+        for f in &foreign {
+            let written = dir.join("romfs").join(pack_file(&f.actor));
+            assert!(written.is_file(), "{}", f.shows);
+            assert!(row(&tables.actor, &f.actor).is_ok(), "{}", f.shows);
+        }
+        let pouch = crate::silver_items::LOOK.name(1);
+        assert!(dir.join("romfs").join(model_path(&pouch)).is_file());
     }
 
     #[test]

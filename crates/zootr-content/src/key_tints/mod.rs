@@ -131,6 +131,24 @@ pub fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Opt
     own_pack(&template, item, &model).map(Some)
 }
 
+/// Writes the key copies among `items`, for another player's item to show:
+/// each shows a model [`write()`] paints whatever the seed deals.
+pub fn write_copies(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    items: &[ItemName],
+    modes: &KeyModes,
+) -> Result<()> {
+    for item in items {
+        if let Some((template, model)) = copy_of(item, modes) {
+            let template = ActorPack::load(romfs, template)?;
+            copy(builder, tables, &template, item, &model, AnswersTo::Itself)?;
+        }
+    }
+    Ok(())
+}
+
 /// The key `item` copies and the model it shows as its place's mode deals
 /// it.
 fn copy_of(item: &ItemName, modes: &KeyModes) -> Option<(&'static ItemName, String)> {
