@@ -4,7 +4,8 @@
 //! on, with the keys Link holds by then, leaves it in reach of the items
 //! Link holds. The seed passes when that play beats Ganondorf. It's a check
 //! apart from the counts: a calculator bug can't ship a seed the worst
-//! player locks himself out of.
+//! player locks himself out of. A dungeon that keeps its hand counts is
+//! left to them ([`crate::keys::by_hand`]).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -13,6 +14,7 @@ use anyhow::{Context, Result, ensure};
 use super::scope::Scope;
 use super::{Gives, Got, Play, World};
 use crate::engine::worst::{Form, Graph, MAX_WORDS, Words};
+use crate::keys::{DUNGEONS, by_hand};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::world::Era;
 
@@ -69,7 +71,8 @@ impl Dungeon {
     }
 }
 
-/// The counted dungeons of one world ([`super::worst::counted`]).
+/// The dungeons the sim plays in one world: each with small keys that
+/// reads its rules there ([`by_hand`]).
 pub struct Sim {
     dungeons: Vec<Dungeon>,
     /// Each place's dungeon and node there, if a counted dungeon holds it.
@@ -102,7 +105,7 @@ impl Sim {
     pub fn new(world: &World, book: &Book, ctx: &Ctx) -> Result<Self> {
         let mut at = vec![None; world.places.len()];
         let mut dungeons = Vec::new();
-        for d in super::worst::counted() {
+        for d in DUNGEONS.into_iter().filter(|&d| !by_hand(d, ctx)) {
             let scope = Scope::of(world, book, ctx, d.word())?;
             let built = super::worst::graph(world, book, ctx, &scope, d).with_context(|| d)?;
             let need = |(w, era): &(String, Option<Era>)| {
