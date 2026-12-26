@@ -2839,6 +2839,35 @@
           "when": {
             "setting": "boss-keys=shuffled"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@3=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -2984,6 +3013,35 @@
           "count": 1,
           "when": {
             "setting": "boss-keys=shuffled"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@2=rings"
+              }
+            ]
           }
         }
       ],
@@ -6373,6 +6431,19 @@
           }
         },
         {
+          "count": 5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=rings"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
           "count": 8,
           "when": {
             "all": [
@@ -6459,6 +6530,86 @@
               },
               {
                 "setting": "keys@1=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@2=rings"
               }
             ]
           }
@@ -6606,6 +6757,35 @@
           "count": 1,
           "when": {
             "setting": "boss-keys=shuffled"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@5=rings"
+              }
+            ]
           }
         }
       ],
@@ -7208,6 +7388,35 @@
           "when": {
             "setting": "boss-keys=shuffled"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@6=rings"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -7545,6 +7754,35 @@
           "count": 1,
           "when": {
             "setting": "boss-keys=shuffled"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "keys@4=rings"
+              }
+            ]
           }
         }
       ],
