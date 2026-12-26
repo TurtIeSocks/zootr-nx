@@ -204,8 +204,8 @@ fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> V
         known::flow::GET_STONE_OF_FIRE,
         known::flow::SAGE_OF_WATER,
         known::flow::MINI_GAME_HORSE_RACE,
-        &actor::NPC_PIERRE.flow(),
-        &actor::NPC_HYLIA_049_ADULT.flow(),
+        actor::NPC_PIERRE.flow(),
+        actor::NPC_HYLIA_049_ADULT.flow(),
     ];
     let mut out = Vec::new();
     for name in names {
