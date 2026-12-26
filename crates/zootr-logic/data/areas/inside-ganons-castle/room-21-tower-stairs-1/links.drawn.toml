@@ -1,23 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 20
-needs = "always"
+needs = "kill-dinolfos"
 via = "walk"
-why = "walk, 1 edges"
-guess = true
-
-[[link]]
-to = 20
-needs = "always"
-via = "jump"
-why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Enemy Counter A 01 5075846104240857100, Switch Shutter A 02 8577396838863388927"
+why = "back down into the Dinolfos' room, asking what the way up into it asks"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:398-400): the two Dinolfos are beaten, which opens the locked door to the next stairs",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[link]]
 to = 22
-needs = "always"
+needs = "kill-stalfos"
 via = "walk"
-why = "walk, 2 edges"
+why = "up the stairs to the Stalfos' room. The two hold both its doors, so what beats them is asked here"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:404-408): the two Stalfos are beaten, which opens the locked door to the next stairs",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true

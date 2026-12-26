@@ -43,6 +43,10 @@ guess = true
 [[rupee]]
 rupee = 12932474451250284286
 puzzle = "inside-ganon-castle-light-trial-boulder-room"
-needs = "always"
-why = "in reach from its room; 3.7 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
-guess = true
+needs = "hookshot"
+why = "the rupee hangs 3.7 m up, under a Hookshot target on the ceiling"
+evidence = [
+    "game data: Rupee Token Silver 12932474451250284286 at -69.2, 103.4, -21.0, 3.7 m over the 99.7 floor, under Hook Shot Target A 12 13290470071083275072 (-67.5, 108.3, -21.0)",
+    "guides: the Longshot (Hookshot, Nintendo Life) on the ceiling target for the fifth rupee (raw/ign/ganons-castle.md:182, raw/nintendolife/ganons-castle.md:107)",
+    "Ship: UPPER_LIGHT_SILVER on the Hookshot (ganons_castle.cpp:455)",
+]

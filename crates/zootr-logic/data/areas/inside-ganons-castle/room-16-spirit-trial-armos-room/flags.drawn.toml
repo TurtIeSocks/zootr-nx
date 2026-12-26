@@ -5,9 +5,8 @@
 [[flag]]
 hash = 0xcf4f16d6
 name = "Inside Ganon Castle Dungeon Room16 Silver Rupee"
-needs = "hookshot and kill-amos and (explosives or hammer or mirror-shield)"
-why = "one of the five silver rupees floats high, under a Hookshot target, an Armos wakes in the corner by another, and a third lies at the foot of the centre Beamos"
-guess = true
+needs = "hookshot and kill-amos and (explosives or hammer or mirror-shield) and jump"
+why = "one of the five silver rupees floats high, under a Hookshot target, an Armos wakes in the corner by another, a third lies at the foot of the centre Beamos, and the three in the corners lie past spike traps, jumped over"
 evidence = [
     "playtest 2026-12-08, the maintainer: the Hookshot clears the Armos in the Spirit Trial's Armos room",
     "game data: Rupee Token Silver 14789842768175616537 at -22.3, 106.9, 18.7, 3.0 m over the 103.9 floor, under Hook Shot Target A 12 15807087930812391182 (-22.3, 109.1, 18.8)",
@@ -15,20 +14,32 @@ evidence = [
     "game data: Enemy Amos 7214668742136349898 at -22.0, 103.9, 26.3 (room 16), 2.4 m from Rupee Token Silver 1147072597743544245 (-21.3, 104.5, 28.6); probe hurts: Life 1, hurt by arrows, bombs, fire, the Hammer, the Hookshot and seeds, not by a sword",
     "guides: the corner statue is an Armos, broken with the Hammer or a bomb (raw/ign/ganons-castle.md:59; raw/zeldadungeon/ganons-castle.md:106; raw/polygon/ganons-castle.md:101; raw/ootguide/ganons-castle.md:70); the Hookshot hurts it too, so it asks nothing past the Hookshot",
     "the Beamos leg is the guess, and the only one: the flag counts all five rupees, so it asks what the Beamos's rupee asks (checks.toml, Silver Rupee 3), on the guides and one unclear play of 2026-12-20",
+    "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
 ]
+guess = true
 
 [[rupee]]
 rupee = 1147072597743544245
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "always"
-why = "in reach from its room"
+needs = "kill-amos and jump"
+why = "the rupee lies in the corner beside the room's one live Armos, which keeps Link off it until it is broken, and past a spike trap, jumped over"
+evidence = [
+    "game data: probe silver pairs this check (Silver Rupee 5) with Rupee Token Silver 1147072597743544245 at -21.3, 104.5, 28.6, 2.4 m from Enemy Amos 7214668742136349898 (-22.0, 103.9, 26.3), with a Move Spike at -21.3, 103.9, 28.5",
+    "guides: the corner statue is an Armos, broken with the Hammer or a bomb before its rupee is taken (raw/ign/ganons-castle.md:59, raw/zeldadungeon/ganons-castle.md:106, raw/ootguide/ganons-castle.md:70)",
+    "playtest 2026-12-20, a slot, an adult with the Master Sword alone: three tries each stopped 1.4 to 1.8 m short of the rupee, the Armos shoving Link into the walls for half a heart, and a sword slash at it showed no hit. The spike trap's collision also stood in the last 1.5 m, so the play doesn't tell the Armos from the trap",
+    "the room's flag (flags.toml) already asks kill-amos for this Armos, on the maintainer's play of 2026-12-08",
+    "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+]
 guess = true
 
 [[rupee]]
 rupee = 4589048204522226052
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "always"
-why = "in reach from its room"
+needs = "jump"
+why = "in a corner past a spike trap, jumped over"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+]
 guess = true
 
 [[rupee]]
@@ -41,13 +52,23 @@ guess = true
 [[rupee]]
 rupee = 17115775210154037982
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "always"
-why = "in reach from its room"
+needs = "explosives or hammer or mirror-shield"
+why = "the rupee lies at the foot of the room's centre Beamos, and the guides take the Beamos out before they take it"
+evidence = [
+    "game data: probe silver pairs this check (Silver Rupee 3) with Rupee Token Silver 17115775210154037982 at -23.1, 104.0, 20.1, 1.8 m from Enemy Beamos 10314802415333902283 (-22.3, 103.9, 18.5)",
+    "guides: the Beamos goes first, then the rupee where it stood (raw/ign/ganons-castle.md:57, raw/ootguide/ganons-castle.md:69; raw/nintendolife/ganons-castle.md:81 takes the Beamos out first)",
+    "the need is the Beamos kind's own played rule (actors/enemies.toml: explosives, the Hammer or its laser off the Mirror Shield); the derived word kill-beamos counts a blade, which that kind's plays rule out",
+    "playtest 2026-12-20, a slot, an adult with the Master Sword alone: Link came within 1.0 m once and was shoved back each time he neared the centre, for half a heart once; the player never saw what did the shoving, so a dash past a Beamos looking away is not ruled out",
+    "Ship takes this rupee with nothing (ganons_castle.cpp:381-384): it models no Beamos here",
+]
 guess = true
 
 [[rupee]]
 rupee = 17436329256518407226
 puzzle = "inside-ganon-castle-spirit-trial-armos-room"
-needs = "always"
-why = "in reach from its room"
+needs = "jump"
+why = "in a corner past a spike trap, jumped over"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:346-354): each of the three corner diamonds lies past a spinning spike trap, which Link jumps over",
+]
 guess = true

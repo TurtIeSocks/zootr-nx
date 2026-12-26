@@ -1,16 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 9
 needs = "flag:#2bd3636f"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 13976063739260614866 shut until flag #2bd3636f; Inside Ganon Castle Switch Shutter A 01 15970872372384393881 shut until flag #2bd3636f"
+why = "past the gold-marked block to the step switch that opens the core's door, and over the unseen platform to it; Switch Shutter A 02 13976063739260614866 shut until flag #2bd3636f; Inside Ganon Castle Switch Shutter A 01 15970872372384393881 shut until flag #2bd3636f"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:131): the Golden Gauntlets toss the rock off the way to a switch that unlocks the door, and a hidden platform crossed in the Hover Boots leads to it",
+    "guides (raw/game8/ganons-castle.md:104-112): the boulder left of the chest is lifted, the pedestal past it opens the door, and the Lens and the Hover Boots cross the unseen platform",
+    "game data: the shutter waits on the flag",
+]
 guess = true

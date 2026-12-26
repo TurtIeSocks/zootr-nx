@@ -1,16 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 24
-needs = "always"
+needs = "kill-iron-knuckle-black"
 via = "walk"
-why = "walk, 2 edges"
+why = "back down into the Iron Knuckles' room, asking what the way up into it asks"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:412-416): the two Iron Knuckles are beaten, then the large chest gives the Boss Key",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: the black and the white Iron Knuckle have one damage table, and both set the room's four flags",
+]
 guess = true
 
 [[link]]
-to = 63
+to = "63b"
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "up the stairs to the room with the twelve pots"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:420): the room past the Iron Knuckles holds the pots, and the boss door is up the long stairs after it",
+]
 guess = true

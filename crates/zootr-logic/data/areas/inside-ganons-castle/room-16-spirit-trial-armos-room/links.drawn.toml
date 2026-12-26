@@ -1,16 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "the way back"
 guess = true
 
 [[link]]
 to = 17
-needs = "flag:#cf4f16d6"
+needs = "flag:#cf4f16d6 and kill-torch-slug"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 15753719666647890570 shut until flag #cf4f16d6; Inside Ganon Castle Switch Shutter A 01 16623306469348177484 shut until flag #cf4f16d6"
+why = "through the door the room's five silver rupees open. The two Torch Slugs past it hold a chest, so what beats them is asked here; Switch Shutter A 02 15753719666647890570 shut until flag #cf4f16d6; Inside Ganon Castle Switch Shutter A 01 16623306469348177484 shut until flag #cf4f16d6"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:63): two of them wait in the next room, slammed with the Megaton Hammer, which brings a small chest",
+    "guides (raw/game8/ganons-castle.md:356-360): the five diamonds open the door, and beating the two slugs past it brings the chest",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: Torch Slugs 3296012618006928435 and 1633973548362522018 stand at -41.9, 103.9, 17.5 and -41.0, 103.9, 14.5",
+    "game data: the shutter waits on the flag",
+]
 guess = true

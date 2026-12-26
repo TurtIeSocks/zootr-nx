@@ -1,2 +1,22 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; spots.toml overrides it.
+
+# The room is one floor on main, so a far rupee asked no Song of Time.
+[[part]]
+key = "b"
+at = "44.9,102.9,57.7"
+why = "the platforms across the pit, from the first one the wind carries Link to round to the exit: the guides reach them from the Song of Time's block in the Hover Boots"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:87-89): the Song of Time makes a platform before the fan. Link jumps onto it, puts on the Hover Boots and runs with the wind to the far platform, then on across for the next three silver rupees",
+    "guides (raw/game8/ganons-castle.md:152-176): from the blue block the Hover Boots and the wind reach the next platform, and each far rupee is a jump or a hover on from there",
+    "playtest 2026-12-20, a slot, an adult with no Hover Boots: a roll, a walk and a jump attack off the entry platform all fell into the pit, and no fan pushed Link",
+    "game data: the pit (Abyss A 01 at 37.3, 80.5, 44.6) lies between the entry's shutter (29.7, 102.9, 31.4) and the exit's (45.2, 102.9, 58.1)",
+]
+
+[[part-name]]
+part = "a"
+name = "the entry platform and the Song of Time's block"
+
+[[part-name]]
+part = "b"
+name = "across the pit, on to the exit"

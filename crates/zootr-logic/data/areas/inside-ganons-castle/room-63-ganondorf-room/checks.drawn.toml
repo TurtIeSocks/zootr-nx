@@ -1,62 +1,77 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 1055635021226486472
+part = "b"
 guess = true
 
 [[check]]
 hash = 1185671408211081309
+part = "b"
 guess = true
 
 [[check]]
 hash = 1233314011453258338
+part = "b"
 guess = true
 
 [[check]]
 hash = 1256062463004045470
+part = "b"
 guess = true
 
 [[check]]
 hash = 5141569671064688651
+part = "b"
 guess = true
 
 [[check]]
 hash = 6010734382728304229
+part = "b"
 guess = true
 
 [[check]]
 hash = 7047512893980601783
+part = "b"
 guess = true
 
 [[check]]
 hash = 7330407673084744120
+part = "b"
 guess = true
 
 [[check]]
 hash = 8069783618440617703
+part = "b"
 guess = true
 
 [[check]]
 hash = 10109473840124398829
+part = "b"
 guess = true
 
 [[check]]
 hash = 12010740629239674066
+part = "b"
 guess = true
 
 [[check]]
 hash = 16388263394523613039
+part = "b"
 guess = true
 
 [[check]]
 hash = 17027579458987042843
+part = "b"
 guess = true
 
 [[check]]
 hash = 17668076197895283103
+part = "b"
 guess = true
 
 [[check]]
 hash = 17841467755509540953
+part = "b"
 guess = true
