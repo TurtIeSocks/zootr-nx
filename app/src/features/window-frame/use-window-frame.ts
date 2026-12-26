@@ -83,11 +83,10 @@ export function useWindowFrame(fits: boolean) {
           staysHidden = true;
           return;
         }
-        // In game mode the page shows over the game without its window. The
-        // watch shows an overlay's once the game's on screen: shown here, it
-        // stayed up with no game, the watch having hidden it already, and
-        // took the game's focus on Windows.
-        staysHidden = r.data.staged || mode === "overlay";
+        // The watch shows an overlay once it's over the game. Shown here,
+        // it took the game's focus on Windows, and stayed up if the watch
+        // had just hidden it.
+        staysHidden = mode === "overlay";
         if (live) {
           useGameFrame.setPath("frame", r.data.game);
           if (r.data.on) useUi.setPath("pop.on", r.data.on);
