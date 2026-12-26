@@ -41,9 +41,10 @@ const UNSAVED: [&FlagName; 2] = [OCTO_SCENE, OCTO_DOOR];
 const OCTO_SCENE: &FlagName = flag::HAVE_PLAYED_EVENT_GET_STONE_OF_WATER_RUTO_GET_STONE;
 const OCTO_DOOR: &FlagName = flag::INSIDE_JABU_JABU_BELLY_GIMIC_MIDBOSS_DOORLOCK;
 
-/// Big Octo's room, and the area on its floor around the lift.
+/// Big Octo's room, and the area round its lift. The one
+/// on its floor reaches the door, and would bar it with Link outside.
 const OCTO_ROOM: &ModuleName = module::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_06_PREFAB_336B;
-const FLOOR: &Name = field::AREA_603D;
+const LIFT: &Name = field::AREA_3D0B;
 
 /// Clears [`CLEARED`] on each map load and keeps [`UNSAVED`] out of the
 /// save, when `new_game` lets Link leave a fight alive.
@@ -91,9 +92,9 @@ fn wakes_again(room: &[u8]) -> Result<Vec<u8>> {
     let named = field::GAME_DATA_NAME_BOOL;
     let played = (field::HOLD_GAME_DATA_GET_BOOL_SIMPLE, named);
     let played = reader(all, node(&g, played, OCTO_SCENE.get())?)?;
-    // Link is by the lift. The first to watch the floor watches for him.
-    let floor = (field::ACTOR_LOGIC_AREA_ACTOR, field::INSTANCE_NAME);
-    let link = reader(field::SENSOR_HIT_INFO_MULTI, node(&g, floor, FLOOR.get())?)?;
+    // Link is by the lift.
+    let lift = (field::ACTOR_LOGIC_AREA_ACTOR, field::INSTANCE_NAME);
+    let link = reader(field::SENSOR_HIT_INFO_MULTI, node(&g, lift, LIFT.get())?)?;
     let watched = g.nodes[link].str(field::ACTOR_NAME);
     ensure!(
         watched == Some(field::PLAYER.get()),
