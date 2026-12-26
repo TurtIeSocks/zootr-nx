@@ -4,9 +4,9 @@
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
-    At, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind, OpenForest,
-    Pick, Place, Setting, SettingDef, Settings, ShopSlots, Sizes, Skip, StartingAge, Words, def,
-    place, schema,
+    At, BossKeys, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind,
+    OpenForest, Pick, Place, Setting, SettingDef, Settings, ShopSlots, Sizes, Skip, StartingAge,
+    Words, def, place, schema,
 };
 
 /// The settings the AP world exposes, by id. An option changes the
@@ -379,6 +379,9 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
+/// Boss keys on their dungeons' key rings: the world would read Small Keys,
+/// Boss Keys and each dungeon's roll together.
+const BOSS_KEYS_ON_RINGS: &str = "boss keys on key rings";
 /// A gate's Custom goal: AP's fill needs its rule in the world, and free
 /// text isn't a choice.
 const CUSTOM_GOALS: &str = "custom goals";
@@ -454,6 +457,13 @@ pub fn marked() -> Vec<SettingDef> {
 /// waits for. Dungeon keys leave out Mixed only: one setting value can't
 /// carry a roll per dungeon.
 const HELD: &[(Pick, &str, &str)] = &[
+    // The export builds no seed of it beside each value of Small Keys and
+    // each dungeon's own roll, which say whether the boss key is on a ring.
+    (
+        BossKeys::Rings.pick(),
+        " With On Keyrings, which waits on Small Keys at Key rings or Rings or Keysanity, a dungeon's key ring holds its boss key too. With Small Keys at Rings or Keysanity, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key is shuffled on its own.",
+        BOSS_KEYS_ON_RINGS,
+    ),
     // The world's rules can't read a seed's draw yet.
     (
         Enemies::Shuffled.pick(),

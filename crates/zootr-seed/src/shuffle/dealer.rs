@@ -464,6 +464,39 @@ mod tests {
         }
     }
 
+    /// On Keyrings: the boss key chests are still checks, and a temple with
+    /// a ring deals no boss key of its own.
+    #[test]
+    fn a_boss_key_on_its_ring_leaves_its_chest_a_check_and_the_pool_a_rupee() {
+        for keys in [DungeonKeys::Rings, DungeonKeys::Mixed] {
+            let deal = |boss_keys| {
+                let new_game = NewGame {
+                    keys,
+                    boss_keys,
+                    seed: 7,
+                    ..NewGame::default()
+                };
+                let modes = KeyModes::of(&new_game);
+                dealt(&new_game).map(|(checks, items)| (checks.len(), items, modes))
+            };
+            let (Some((checks, items, modes)), Some((shuffled, all, _))) =
+                (deal(BossKeys::Rings), deal(BossKeys::Shuffled))
+            else {
+                return;
+            };
+            assert_eq!((checks, items.len()), (shuffled, all.len()));
+            let dungeons = keys::DUNGEONS.into_iter();
+            let rings = dungeons.filter(|d| modes.boss_on_ring(*d)).count();
+            assert!(rings > 0);
+            let rupees = |i: &[ItemName]| count(i, keys::INSTEAD);
+            assert_eq!(rupees(&items), rupees(&all) + rings);
+            for d in keys::DUNGEONS.into_iter().filter(|d| d.boss_key()) {
+                let own = usize::from(!modes.boss_on_ring(d));
+                assert_eq!(count(&items, &keys::boss_copy(d)), own, "{d}");
+            }
+        }
+    }
+
     /// A freed cell takes its thief and her key out of the pool
     /// (maintainer, 2026-11-27). A ring opens every cell.
     #[test]

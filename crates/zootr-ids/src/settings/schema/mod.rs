@@ -179,16 +179,7 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Lock Overworld Doors",
             "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
         ),
-        base(
-            choice(
-                Setting::BossKeys,
-                place::DUNGEONS,
-                "Boss Keys",
-                "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. Either way the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
-                BossKeys::label,
-            ),
-            BossKeys::Vanilla,
-        ),
+        boss_keys_def(),
         base(
             choice(
                 Setting::GanonsBossKey,
@@ -498,9 +489,43 @@ fn start_def() -> SettingDef {
     }
 }
 
+/// Boss Keys, whose pick of the key rings waits until small keys come as
+/// rings, in every dungeon or in some.
+fn boss_keys_def() -> SettingDef {
+    let def = base(
+        choice(
+            Setting::BossKeys,
+            place::DUNGEONS,
+            "Boss Keys",
+            "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. With On Keyrings, which waits on Small Keys at Key rings or Rings or Keysanity, a dungeon's key ring holds its boss key too. With Small Keys at Rings or Keysanity, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key is shuffled on its own. With any pick but Vanilla the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+            BossKeys::label,
+        ),
+        BossKeys::Vanilla,
+    );
+    let rings = [DungeonKeys::Rings, DungeonKeys::Mixed].map(Requires::is);
+    picks_need(def, &rings, |pick: BossKeys| pick == BossKeys::Rings)
+}
+
+/// `def` with each pick `waits` says does waiting until one of `needs`
+/// is so.
+fn picks_need<T: Worded>(
+    mut def: SettingDef,
+    needs: &[Requires],
+    waits: impl Fn(T) -> bool,
+) -> SettingDef {
+    if let Kind::Choice { options, .. } = &mut def.kind {
+        for o in options {
+            if T::from_word(&o.id).is_some_and(&waits) {
+                o.requires = needs.to_vec();
+            }
+        }
+    }
+    def
+}
+
 /// Link's Pocket, whose picks of a reward wait until the rewards move.
 fn pocket_def() -> SettingDef {
-    let mut def = base(
+    let def = base(
         choice(
             Setting::LinksPocket,
             place::START,
@@ -510,16 +535,10 @@ fn pocket_def() -> SettingDef {
         ),
         LinksPocket::Off,
     );
-    if let Kind::Choice { options, .. } = &mut def.kind {
-        for o in options {
-            if LinksPocket::from_word(&o.id).is_some_and(LinksPocket::is_reward) {
-                o.requires = vec![Requires::not(DungeonRewards::Vanilla)];
-            }
-        }
-    }
+    let rewards = [Requires::not(DungeonRewards::Vanilla)];
     SettingDef {
         randomizes: true,
-        ..def
+        ..picks_need(def, &rewards, LinksPocket::is_reward)
     }
 }
 

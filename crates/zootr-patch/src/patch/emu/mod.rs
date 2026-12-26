@@ -622,6 +622,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
 
     const RING: &str = "Item_FakeKeyRing";
     const KEY: &str = "Item_FakeSmallKey";
+    const BOTH: &str = "Item_FakeRingAndBossKey";
     for mut m in machines() {
         let b = m.h.build;
         let (cell, gd, map, entries, got) = (
@@ -643,6 +644,7 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
         let credits = [
             (RING, Credit::Int(counter, 8)),
             (KEY, Credit::Add(counter, 1)),
+            (BOTH, Credit::Ring(counter, 8)),
         ];
         m.table(TableSpec {
             credits: &credits,
@@ -650,7 +652,13 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
         });
         let site = b.calls.pickup_count;
         let what = format!("{} pickup window count", m.h.release.name());
-        for (name, shows) in [(RING, Some(5)), (KEY, Some(5)), ("Item_FakeOther", None)] {
+        let names = [
+            (RING, Some(5)),
+            (KEY, Some(5)),
+            (BOTH, Some(5)),
+            ("Item_FakeOther", None),
+        ];
+        for (name, shows) in names {
             m.uc.mem_write(got + 0x10, &[name.as_bytes(), &[0]].concat())
                 .unwrap();
             let set = m.set_registers();

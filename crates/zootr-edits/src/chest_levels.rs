@@ -71,6 +71,8 @@ enum Gives {
     Bool(String),
     /// Gives it, then sets its credit, an Int.
     Int(String, i32),
+    /// Gives it, then sets a key ring's two: its counter and its boss key.
+    Ring(String, i32, String),
 }
 
 /// The items a seed's chests give through a copy, and the chest events
@@ -97,6 +99,11 @@ impl Levels {
         let set = (credits.into_iter()).filter_map(|(key, sets)| match sets {
             Sets::Bool(name) => Some((key, Gives::Bool(name))),
             Sets::Int(name, value) => Some((key, Gives::Int(name, value))),
+            Sets::Ring {
+                counter,
+                keys,
+                boss,
+            } => Some((key, Gives::Ring(counter, keys, boss))),
             Sets::Add(..) => None,
         });
         let mut credits: HashMap<ItemName, Gives> = set.collect();
@@ -248,14 +255,21 @@ fn entry(
     ensure!(calls.next().is_none(), "calls Success_ twice");
     let call = flows::params_mut(&mut f.events[at as usize].kind);
     flows::set(call, field::CONTENT_NAME, flows::string(item))?;
+    let set_bool = |f: &mut Flowchart, name: &str| {
+        flows::set_after(f, &models.set_bool, at, name, Value::Bool(vec![true]))
+    };
+    let set_int = |f: &mut Flowchart, name: &str, value: i32| {
+        let set = int_setter(models, entry::EVENT_TRIGGER_SET_GAME_DATA_INT);
+        flows::set_after(f, &set, at, name, Value::Int(vec![value]))
+    };
     match gives {
         Gives::Level => levels::by_level_at(f, &models.level, item, at, lines),
-        Gives::Bool(name) => {
-            flows::set_after(f, &models.set_bool, at, name, Value::Bool(vec![true]))
-        }
-        Gives::Int(name, value) => {
-            let set = int_setter(models, entry::EVENT_TRIGGER_SET_GAME_DATA_INT);
-            flows::set_after(f, &set, at, name, Value::Int(vec![*value]))
+        Gives::Bool(name) => set_bool(f, name),
+        Gives::Int(name, value) => set_int(f, name, *value),
+        // Each goes right after the call, so the counter's runs first.
+        Gives::Ring(counter, keys, boss) => {
+            set_bool(f, boss)?;
+            set_int(f, counter, *keys)
         }
     }
 }
@@ -272,21 +286,25 @@ fn int_setter(models: &Models, action: &EntryName) -> Model {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::keys::KeyModes;
     use crate::known::{actor, item};
-    use crate::settings::DungeonKeys;
+    use crate::settings::{BossKeys, DungeonKeys};
 
-    /// The first ring and the first boss key copy, with what each sets.
+    /// What each key copy sets, with the temples' boss keys on their rings.
+    fn sets() -> Vec<(ItemName, Sets)> {
+        let modes = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        crate::key_tints::sets(true.into(), &modes, false)
+    }
+
+    /// The first boss key copy, the first ring alone and the first with its
+    /// boss key, with what each sets.
     fn keys() -> Vec<(ItemName, Sets)> {
-        let all = crate::key_tints::sets(
-            true.into(),
-            &crate::keys::KeyModes::fixed(DungeonKeys::Rings),
-            false,
-        );
-        let first = |bool: bool| {
-            let found = all.iter().find(|(_, s)| matches!(s, Sets::Bool(_)) == bool);
-            found.cloned().unwrap()
-        };
-        vec![first(true), first(false)]
+        let first = |kind: fn(&Sets) -> bool| sets().into_iter().find(|(_, s)| kind(s)).unwrap();
+        vec![
+            first(|s| matches!(s, Sets::Bool(_))),
+            first(|s| matches!(s, Sets::Int(..))),
+            first(|s| matches!(s, Sets::Ring { .. })),
+        ]
     }
 
     /// A seed's copies with the Hookshot and [`keys`] dealt, and a rupee
@@ -303,11 +321,7 @@ mod tests {
             romfs,
             &drops,
             Lines::climbing(),
-            crate::key_tints::sets(
-                true.into(),
-                &crate::keys::KeyModes::fixed(DungeonKeys::Rings),
-                false,
-            ),
+            sets(),
             &Twins::load(romfs).unwrap(),
         )
         .unwrap()
@@ -318,11 +332,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let sets = crate::key_tints::sets(
-            true.into(),
-            &crate::keys::KeyModes::fixed(DungeonKeys::Singles),
-            false,
-        );
+        let sets =
+            crate::key_tints::sets(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
         let drops = (1..)
             .zip(&sets)
             .map(|(n, (key, _))| (n, Dropped::from(key)));
@@ -396,7 +407,7 @@ mod tests {
             let data = &rewrites[&flows::rel(&base.flow)];
             let flow = Flowchart::parse(data).unwrap().unwrap();
             for (key, sets) in keys() {
-                let call = (flow.events.iter())
+                let mut after = (flow.events.iter())
                     .find_map(|e| match &e.kind {
                         EventKind::SubFlow { params, next, .. }
                             if flows::param(params, field::CONTENT_NAME) == Some(&key) =>
@@ -406,32 +417,40 @@ mod tests {
                         _ => None,
                     })
                     .unwrap_or_else(|| panic!("{} never gives {key}", base.event));
-                let EventKind::Action {
-                    actor,
-                    action,
-                    params,
-                    ..
-                } = &flow.events[call as usize].kind
-                else {
-                    panic!("{key}'s call isn't followed by a set");
+                let bool = |n| {
+                    let set = entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL;
+                    (set, n, Value::Bool(vec![true]))
                 };
-                let (setter, name, value) = match &sets {
-                    Sets::Bool(n) => (
-                        entry::EVENT_TRIGGER_SET_GAME_DATA_BOOL,
-                        n,
-                        Value::Bool(vec![true]),
-                    ),
-                    Sets::Int(n, v) => (
-                        entry::EVENT_TRIGGER_SET_GAME_DATA_INT,
-                        n,
-                        Value::Int(vec![*v]),
-                    ),
+                let int = |n, v| {
+                    let set = entry::EVENT_TRIGGER_SET_GAME_DATA_INT;
+                    (set, n, Value::Int(vec![v]))
+                };
+                let runs = match &sets {
+                    Sets::Bool(n) => vec![bool(n)],
+                    Sets::Int(n, v) => vec![int(n, *v)],
+                    Sets::Ring {
+                        counter,
+                        keys,
+                        boss,
+                    } => vec![int(counter, *keys), bool(boss)],
                     Sets::Add(..) => panic!("no add in keys()"),
                 };
-                let ran = &flow.actor_of(*actor).actions[*action as usize];
-                assert_eq!(ran, setter.get(), "{key}");
-                assert_eq!(flows::param(params, flows::GAME_DATA), Some(name.as_str()));
-                assert_eq!(flows::held(params, field::VALUE), Some(&value), "{key}");
+                for (setter, name, value) in runs {
+                    let EventKind::Action {
+                        actor,
+                        action,
+                        params,
+                        next,
+                    } = &flow.events[after as usize].kind
+                    else {
+                        panic!("{key}'s call isn't followed by a set of {name}");
+                    };
+                    let ran = &flow.actor_of(*actor).actions[*action as usize];
+                    assert_eq!(ran, setter.get(), "{key}");
+                    assert_eq!(flows::param(params, flows::GAME_DATA), Some(name.as_str()));
+                    assert_eq!(flows::held(params, field::VALUE), Some(&value), "{key}");
+                    after = next.unwrap_or(after);
+                }
             }
         }
     }

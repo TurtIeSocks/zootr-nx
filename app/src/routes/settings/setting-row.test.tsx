@@ -166,6 +166,31 @@ test("a setting greys out while the choice it needs, in another section, sits at
   expect(screen.queryByText(/Off with/)).toBeNull();
 });
 
+test("a pick greys out until another choice sits at one of the picks it needs", () => {
+  const keys = choice("keys", "Fake Keys", ["Vanilla", "Rings", "Mixed"]);
+  const bosses = choice("bosses", "Fake Bosses", ["Vanilla", "Ringed"]);
+  const pick = bosses.kind.type === "choice" && bosses.kind.options[1];
+  if (!pick) throw new Error("no second pick");
+  pick.requires = ["rings", "mixed"].map((is) => ({
+    id: "keys",
+    not: null,
+    is,
+    holds: null,
+  }));
+  const ringed = () => screen.getByRole("button", { name: "Ringed" });
+  show({ defs: [keys, bosses] });
+  expect(ringed().hasAttribute("disabled")).toBe(true);
+  expect(screen.getByText(/Needs/).textContent).toBe(
+    "Ringed: Needs one of: Fake Keys: Rings, or Fake Keys: Mixed",
+  );
+  for (const at of ["rings", "mixed"]) {
+    cleanup();
+    show({ defs: [keys, bosses], settings: { keys: at } });
+    expect(ringed().hasAttribute("disabled")).toBe(false);
+    expect(screen.queryByText(/Needs/)).toBeNull();
+  }
+});
+
 test("a toggle whose requirement is unmet shows off, and keeps its value", () => {
   const shops = toggle("shops", "Shopsanity");
   const prices = {

@@ -199,6 +199,33 @@ mod tests {
         assert!(on.has(LinksPocket::Anything) && moved);
     }
 
+    /// Boss keys go on the key rings only where small keys come as rings, in
+    /// every dungeon or in some. Until then the pick plays as Vanilla.
+    #[test]
+    fn boss_keys_wait_for_key_rings_to_go_on_them() {
+        for &keys in DungeonKeys::ALL {
+            let settings = Settings::from([
+                (Setting::Keys, keys.into()),
+                (Setting::BossKeys, BossKeys::Rings.into()),
+            ]);
+            let plays = match keys {
+                DungeonKeys::Rings | DungeonKeys::Mixed => BossKeys::Rings,
+                _ => BossKeys::Vanilla,
+            };
+            assert!(words_on(&settings).has(plays), "{keys:?}");
+            let new_game = NewGame::from_settings(&settings).unwrap();
+            assert_eq!(new_game.boss_keys, plays, "{keys:?}");
+        }
+        let schema = schema();
+        let def = schema.iter().find(|d| d.id == Setting::BossKeys).unwrap();
+        let Kind::Choice { options, .. } = &def.kind else {
+            panic!("Boss Keys is a choice")
+        };
+        for o in options {
+            assert_eq!(o.requires.is_empty(), o.id != BossKeys::Rings.word());
+        }
+    }
+
     #[test]
     fn a_setting_that_needs_another_names_a_toggle_or_a_pick() {
         let schema = schema();

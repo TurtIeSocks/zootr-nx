@@ -84,6 +84,13 @@ fn rings_and_bags_are_dealt_and_said() {
     };
     let rings = &first.report.key_rings;
     assert_eq!(rings.len(), keys::DUNGEONS.len(), "{rings:?}");
+    // Each temple's boss key is on its ring, so only Ganon's Castle's is dealt.
+    let spots = first.report.spots.iter().map(|s| ItemName::of(&s.item));
+    let bosses: Vec<ItemName> = spots.filter(keys::is_boss).collect();
+    assert!(
+        (bosses.iter()).all(|b| *b == keys::boss_copy(Dungeon::GanonsCastle)),
+        "{bosses:?}"
+    );
     let bags = bombchu_bags::BAGS.into_iter();
     for bag in bags.chain([item::NUT_BAG_SMALL, item::STICK_BAG_SMALL]) {
         let mut spots = first.report.spots.iter();

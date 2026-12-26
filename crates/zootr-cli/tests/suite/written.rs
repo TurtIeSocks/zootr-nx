@@ -22,7 +22,7 @@ use zootr_game::progress::{Run, Step, StepEvent};
 use zootr_game::{checks, flows};
 use zootr_hook::Spot;
 use zootr_ids::settings::{
-    AdultJabu, Bombchus, BossEntrances, Bridge, DropPick, DungeonEntrances, DungeonKeys,
+    AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, DropPick, DungeonEntrances, DungeonKeys,
     GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame,
     NpcSouls, OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
 };
@@ -344,7 +344,7 @@ pub fn off() -> Option<&'static Mod> {
 
 /// A seed of the game's first build, 1.0.0, with what [`every`] can't have
 /// beside its own picks: every cut scene played, each level of a line its own
-/// item, a ring for each dungeon's keys, the maps and compasses held, the
+/// item, a ring for each dungeon's keys with its boss key on it, the maps and compasses held, the
 /// fortress freed, the bags in the pool and a Hookshot in hand. The lights and
 /// Jabu's wall ask for an actor only 1.1.1 has.
 pub fn first_build() -> Option<&'static Mod> {
@@ -369,6 +369,7 @@ pub fn first_build() -> Option<&'static Mod> {
         }
         settings.set(Setting::Bombchus, Bombchus::Bag);
         settings.set(Setting::Keys, DungeonKeys::Rings);
+        settings.set(Setting::BossKeys, BossKeys::Rings);
         settings.set(Setting::MapsCompasses, MapsCompasses::Start);
         settings.set(Setting::GerudoFortress, GerudoFortress::Freed);
         settings.set(Setting::StartInventory, &Start::of(&[Item::Hookshot]));

@@ -134,13 +134,20 @@ pub fn label(item: &ItemName) -> String {
 /// The text file holding those lines.
 pub const POUCH_TEXT: &str = "ActorMsg/PouchContent";
 
-/// What a copy sets as it's found: a Bool true, an Int to a value, or one
-/// more on an Int.
+/// What a copy sets as it's found: a Bool true, an Int to a value, one
+/// more on an Int, or a key ring's two.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sets {
     Bool(String),
     Int(String, i32),
     Add(String, i32),
+    /// A key ring its dungeon's boss key is on: the small key counter to
+    /// `keys`, and the boss key's Bool true.
+    Ring {
+        counter: String,
+        keys: i32,
+        boss: String,
+    },
 }
 
 /// `sets` as the hook's table names it.
@@ -152,6 +159,8 @@ pub fn as_credits(sets: Vec<(ItemName, Sets)>) -> Vec<(ItemName, Credit)> {
         Sets::Bool(name) => Credit::Bool(hash(&name)),
         Sets::Int(name, value) => Credit::Int(hash(&name), small(value)),
         Sets::Add(name, n) => Credit::Add(hash(&name), small(n)),
+        // The hook knows the Bool beside each counter (`small_keys::boss`).
+        Sets::Ring { counter, keys, .. } => Credit::Ring(hash(&counter), small(keys)),
     };
     (sets.into_iter())
         .map(|(item, s)| (item, credit(s)))

@@ -74,6 +74,10 @@ fn each_mix_of_settings_fills_a_seed() {
             (Setting::Keys, DungeonKeys::Singles.into()),
         ]),
         Settings::from([(Setting::Keys, DungeonKeys::Mixed.into())]),
+        Settings::from([
+            (Setting::Keys, DungeonKeys::Mixed.into()),
+            (Setting::BossKeys, BossKeys::Rings.into()),
+        ]),
         with_gifts(Settings::from([(Setting::Keys, DungeonKeys::Rings.into())])),
         Settings::from([
             (Setting::Keys, DungeonKeys::Start.into()),

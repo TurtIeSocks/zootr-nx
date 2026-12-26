@@ -159,8 +159,8 @@ impl KeyMode {
 }
 
 picks! {
-    /// Where the temples' boss keys are: as [`DungeonKeys`], or each copy at any
-    /// check.
+    /// Where the temples' boss keys are: as [`DungeonKeys`], each copy at any
+    /// check, or on their dungeons' key rings.
     BossKeys for Setting::BossKeys {
         /// Found in their chests, as in the game
         #[default]
@@ -169,6 +169,10 @@ picks! {
         Start = "start": DungeonKeys::Start.label();
         /// Each one at any check, and the chests that held them are checks
         Shuffled = "shuffled": "Shuffled";
+        /// Each on its dungeon's key ring. A dungeon whose small keys come one
+        /// at a time has no ring, so its boss key is Shuffled
+        /// ([`crate::keys::KeyModes::boss`])
+        Rings = "rings": "On Keyrings";
     }
 }
 

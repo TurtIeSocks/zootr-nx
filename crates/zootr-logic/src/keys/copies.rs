@@ -21,6 +21,7 @@ pub fn copy_text(template: &ItemName, place: KeyPlace, modes: &KeyModes) -> &'st
     match template == BOSS {
         true => &BOSS_TEXT,
         false if modes.mode(place) == KeyMode::Singles => &SINGLE_TEXT,
+        false if modes.boss_on_ring(place) => &BOSS_RING_TEXT,
         false => &RING_TEXT,
     }
 }
@@ -41,6 +42,15 @@ const RING_TEXT: CopyText = [
     (Some("You found {the} {} key ring!"), true),
     (Some("It holds every {} small key."), false),
 ];
+/// A ring's with its boss key on it.
+const BOSS_RING_TEXT: CopyText = {
+    let [name, message, _] = RING_TEXT;
+    [
+        name,
+        message,
+        (Some("It holds every {} key, boss key too."), false),
+    ]
+};
 const SINGLE_TEXT: CopyText = [
     (Some("{} Small Key"), true),
     (Some("You found {a} {} small key!"), true),
