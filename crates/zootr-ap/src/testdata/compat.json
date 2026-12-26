@@ -976,6 +976,42 @@
     },
     "298": {
       "name": "Fishing Man's Soul"
+    },
+    "299": {
+      "name": "Kokiri Shopkeeper's Soul"
+    },
+    "300": {
+      "name": "Potion Shopkeeper's Soul"
+    },
+    "301": {
+      "name": "Bazaar Shopkeeper's Soul"
+    },
+    "302": {
+      "name": "Goron Shopkeeper's Soul"
+    },
+    "303": {
+      "name": "Zora Shopkeeper's Soul"
+    },
+    "304": {
+      "name": "Bombchu Shopkeeper's Soul"
+    },
+    "305": {
+      "name": "Bean Seller's Soul"
+    },
+    "306": {
+      "name": "Carpet Seller's Soul"
+    },
+    "307": {
+      "name": "Medigoron's Soul"
+    },
+    "308": {
+      "name": "Granny's Soul"
+    },
+    "309": {
+      "name": "Beggar's Soul"
+    },
+    "310": {
+      "name": "Business Scrubs' Soul"
     }
   },
   "settings": {
@@ -1462,7 +1498,8 @@
       "off",
       "story",
       "quests",
-      "games"
+      "games",
+      "merchants"
     ],
     "ocarina-of-time-hint": "toggle",
     "one-hit-ko": "toggle",

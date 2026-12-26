@@ -30,7 +30,7 @@ const ASLEEP: Stand = Stand::Stone(&[Spot::asleep(&[])]);
 ///
 /// A statue keeps the person's own gate, but knows nothing of what their
 /// map's logic makes them on: each says that here.
-const STANDING: [Standing; 79] = [
+const STANDING: [Standing; 104] = [
     at(
         Placement::KFSariaChild,
         name::SOUL_SARIA,
@@ -273,12 +273,12 @@ const STANDING: [Standing; 79] = [
     at(
         Placement::ZDDivingZoraFrozen,
         name::SOUL_DIVING_ZORA,
-        ZD_DIVING_ZORA,
+        THAWED_ZORA,
     ),
     at(
         Placement::ZDDivingZoraThawed,
         name::SOUL_DIVING_ZORA,
-        ZD_DIVING_ZORA,
+        THAWED_ZORA,
     ),
     at(Placement::GraveyardDampe, name::SOUL_DAMPE, STONE),
     at(Placement::GraveyardDampeGhost, name::SOUL_DAMPE, STONE),
@@ -291,6 +291,99 @@ const STANDING: [Standing; 79] = [
     at(Placement::GFArcheryGerudo, name::SOUL_ARCHERY_GERUDO, STONE),
     at(Placement::LHFishingManChild, name::SOUL_FISHING_MAN, STONE),
     at(Placement::LHFishingManAdult, name::SOUL_FISHING_MAN, STONE),
+    at(
+        Placement::KFShopkeeperChild,
+        name::SOUL_KOKIRI_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::KFShopkeeperChildEarly,
+        name::SOUL_KOKIRI_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::KFShopkeeperAdult,
+        name::SOUL_KOKIRI_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::MarketPotionShopkeeper,
+        name::SOUL_POTION_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::KakPotionShopkeeperAdult,
+        name::SOUL_POTION_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::KakPotionShopkeeperBurned,
+        name::SOUL_POTION_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::MarketBazaarShopkeeper,
+        name::SOUL_BAZAAR_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::KakBazaarShopkeeperAdult,
+        name::SOUL_BAZAAR_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::KakBazaarShopkeeperBurned,
+        name::SOUL_BAZAAR_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::GCShopkeeperChild,
+        name::SOUL_GORON_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::GCShopkeeperAdult,
+        name::SOUL_GORON_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::ZDShopkeeperChild,
+        name::SOUL_ZORA_SHOPKEEPER,
+        STONE,
+    ),
+    at(
+        Placement::ZDShopkeeperFrozen,
+        name::SOUL_ZORA_SHOPKEEPER,
+        THAWED_ZORA,
+    ),
+    at(
+        Placement::ZDShopkeeperThawed,
+        name::SOUL_ZORA_SHOPKEEPER,
+        THAWED_ZORA,
+    ),
+    at(
+        Placement::MarketBombchuShopkeeper,
+        name::SOUL_BOMBCHU_SHOPKEEPER,
+        STONE,
+    ),
+    at(Placement::ZRBeanSeller, name::SOUL_BEAN_SELLER, STONE),
+    at(
+        Placement::WastelandCarpetSellerChild,
+        name::SOUL_CARPET_SELLER,
+        STONE,
+    ),
+    at(
+        Placement::WastelandCarpetSellerAdult,
+        name::SOUL_CARPET_SELLER,
+        STONE,
+    ),
+    at(Placement::GCMedigoronChild, name::SOUL_MEDIGORON, STONE),
+    at(Placement::GCMedigoronAdult, name::SOUL_MEDIGORON, STONE),
+    at(Placement::KakGrannyAdult, name::SOUL_GRANNY, SECOND),
+    at(Placement::KakGrannyBurned, name::SOUL_GRANNY, SECOND),
+    at(Placement::MarketBeggarHimself, name::SOUL_BEGGAR, STONE),
+    at(Placement::KakBeggarAdult, name::SOUL_BEGGAR, STONE),
+    at(Placement::KakBeggarBurned, name::SOUL_BEGGAR, STONE),
 ];
 
 /// The cursed Skulltula family, each with who they are once cured: the
@@ -421,7 +514,7 @@ const KAK_TALON: Stand = Stand::Stone(&[Spot::asleep(&[&[Off(
 )]])]);
 
 /// Under the ice until the adult's domain thaws.
-const ZD_DIVING_ZORA: Stand = Stand::Stone(&[Spot::first(&[&[On(flag::ZORA_DOMAIN_EXIST_WATER)]])]);
+const THAWED_ZORA: Stand = Stand::Stone(&[Spot::first(&[&[On(flag::ZORA_DOMAIN_EXIST_WATER)]])]);
 
 /// The people who are there without it, and only say so.
 pub(super) const MUTED: [(&ActorName, &ItemName); 4] = [

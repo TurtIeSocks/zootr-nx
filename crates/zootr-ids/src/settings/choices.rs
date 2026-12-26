@@ -37,6 +37,8 @@ picks! {
         Quests = "quests": "Quests";
         /// And those with a game to play
         Games = "games": "Games";
+        /// And those who sell
+        Merchants = "merchants": "Merchants";
     }
 }
 

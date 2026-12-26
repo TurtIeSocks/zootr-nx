@@ -7,7 +7,9 @@ use oot_api::Check;
 use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::npcs::{NPCS, Npc, What};
-use zootr_ids::settings::{Frogs, NewGame, NpcSouls, Setting, Settings, favorites};
+use zootr_ids::settings::{
+    Beans, Frogs, NewGame, NpcSouls, Setting, Settings, ShopSlots, favorites,
+};
 use zootr_ids::vocab::Item;
 
 use super::*;
@@ -34,7 +36,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         return;
     }
     let settings = Settings::from([
-        (Setting::NpcSouls, NpcSouls::Games.into()),
+        (Setting::NpcSouls, NpcSouls::Merchants.into()),
         (Setting::NpcGifts, true.into()),
         (Setting::Songs, true.into()),
         (Setting::TradeChain, true.into()),
@@ -45,6 +47,11 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         (Setting::Fishsanity, true.into()),
         (Setting::LooseItems, true.into()),
         (Setting::FishermansHat, true.into()),
+        (Setting::Shopsanity, true.into()),
+        (Setting::ShopSlots, ShopSlots::Eight.into()),
+        (Setting::Merchants, true.into()),
+        (Setting::Beans, Beans::Shuffled.into()),
+        (Setting::Beggar, true.into()),
         (Setting::MetZelda, false.into()),
     ]);
     let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();

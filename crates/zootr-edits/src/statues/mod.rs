@@ -29,6 +29,7 @@ use crate::{known, npcs};
 mod look;
 pub mod mute;
 mod people;
+pub mod sales;
 pub mod scenes;
 pub mod serenade;
 #[cfg(test)]
@@ -280,6 +281,9 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
             ] {
                 map.remove(key);
             }
+            // The carpet's seller is tied to his wares.
+            let phive = map.get_mut("Phive").and_then(|p| p.as_mut_map().ok());
+            phive.map(|p| p.remove("ConstraintLink"));
             map.insert(checks::TRANSLATE.into(), at.clone());
             match turn {
                 Some(turn) => map.insert(checks::ROTATE.into(), turn.clone()),

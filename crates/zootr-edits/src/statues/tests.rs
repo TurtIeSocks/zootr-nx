@@ -9,7 +9,7 @@ use crate::settings::NpcSouls;
 
 fn shuffled() -> NewGame {
     NewGame {
-        npc_souls: NpcSouls::Games,
+        npc_souls: NpcSouls::Merchants,
         ..Default::default()
     }
 }
@@ -35,6 +35,7 @@ fn a_setting_off_moves_and_mutes_nobody() {
 
 #[test]
 fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
+    use known::ours::name::{SOUL_BUSINESS_SCRUBS, SOUL_GREAT_FAIRIES};
     let placed: Vec<u64> = standing().map(|s| s.placement.hash()).collect();
     let once: HashSet<_> = placed.iter().collect();
     assert_eq!(once.len(), placed.len());
@@ -42,10 +43,12 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
     let scenes = scenes::fields(&new_game);
     let fairies = Placement::HCGreatFairyMark.hash().to_string();
     for npc in npcs::waiting(&new_game) {
-        // The Great Fairies are only ever called up.
-        let gone = match npc.actor == known::ours::name::SOUL_GREAT_FAIRIES {
-            true => scenes.iter().any(|f| f.starts_with(&fairies)),
-            false => standing()
+        let gone = match npc.actor {
+            // The Great Fairies are only ever called up.
+            a if a == SOUL_GREAT_FAIRIES => scenes.iter().any(|f| f.starts_with(&fairies)),
+            // The scrubs fight on, and refuse a sale.
+            a if a == SOUL_BUSINESS_SCRUBS => sales::captions(&new_game).is_some(),
+            _ => standing()
                 .map(|s| s.soul)
                 .chain(MUTED.map(|m| m.1))
                 .any(|soul| soul == npc.actor),
@@ -210,6 +213,13 @@ fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> V
         actor::ANIMAL_COW.flow(),
         known::flow::MINI_GAME_HIT_TARGET,
         known::flow::MINI_GAME_SEQUENTIAL_CHOICE_TREASURE,
+        actor::NPC_HYLIA_021_SHOP_CHILD.flow(),
+        actor::NPC_HYLIA_020_SHOP_CHILD.flow(),
+        actor::NPC_HYLIA_020_SHOP_ADULT.flow(),
+        actor::NPC_HYLIA_018_SHOP_CHILD.flow(),
+        actor::NPC_HYLIA_018_SHOP_ADULT.flow(),
+        known::flow::ENEMY_SCRUB_BUSINESS_COMMON,
+        known::flow::FIELD_PLANT_MAGIC_BEAN,
     ];
     let mut out = Vec::new();
     for name in names {
@@ -228,8 +238,10 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         return;
     };
     use crate::known::ours::name::{
-        SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BONOORU, SOUL_CHEST_GAME_MAN, SOUL_DARUNIA,
-        SOUL_DIVING_ZORA, SOUL_INGO, SOUL_SHEIK, SOUL_SHOOTING_GALLERY_MAN, SOUL_ZELDA,
+        SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BAZAAR_SHOPKEEPER, SOUL_BEAN_SELLER,
+        SOUL_BOMBCHU_SHOPKEEPER, SOUL_BONOORU, SOUL_BUSINESS_SCRUBS, SOUL_CHEST_GAME_MAN,
+        SOUL_DARUNIA, SOUL_DIVING_ZORA, SOUL_INGO, SOUL_POTION_SHOPKEEPER, SOUL_SHEIK,
+        SOUL_SHOOTING_GALLERY_MAN, SOUL_ZELDA,
     };
     let asked = new_questions(&romfs, |r| scenes::flows(r, &shuffled()).unwrap());
     let by_flow = [
@@ -242,6 +254,11 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         (SOUL_ARCHERY_GERUDO, 1),
         (SOUL_SHOOTING_GALLERY_MAN, 3),
         (SOUL_CHEST_GAME_MAN, 3),
+        (SOUL_BOMBCHU_SHOPKEEPER, 3),
+        (SOUL_POTION_SHOPKEEPER, 7),
+        (SOUL_BAZAAR_SHOPKEEPER, 6),
+        (SOUL_BUSINESS_SCRUBS, 4),
+        (SOUL_BEAN_SELLER, 2),
     ];
     let each = |(soul, n)| std::iter::repeat_n(got_flag(soul), n);
     assert_eq!(
