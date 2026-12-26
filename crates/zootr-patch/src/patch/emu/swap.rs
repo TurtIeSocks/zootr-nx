@@ -22,7 +22,7 @@ use super::*;
 pub(super) const FAKE: u64 = 0x5000_0000;
 const MANAGER: At<Residents> = fake(0);
 const ENTRIES: At<Resident> = fake(0x1000);
-const CAMERA: At<Actor> = fake(0x3000);
+pub(super) const CAMERA: At<Actor> = fake(0x3000);
 const CAMERA_PARTS: At<Components> = fake(0x3400);
 const CAMERA_COMPONENT: At<CameraComponent> = fake(0x3800);
 /// The new (adult) Link, his components and his camera target part.
@@ -31,7 +31,7 @@ const ADULT_PARTS: At<Components> = fake(0x4400);
 const PART: At<CameraTarget> = fake(0x4800);
 /// The old (child) Link, a player [`is_player`] accepts: his components
 /// and his player object, its resource named `Player`.
-const LINK: At<Actor> = fake(0x6000);
+pub(super) const LINK: At<Actor> = fake(0x6000);
 const LINK_PARTS: At<Components> = fake(0x6800);
 const OLD_PART: At<CameraTarget> = fake(0x6900);
 const PLAYER: At<Player> = fake(0x8000);
@@ -65,7 +65,7 @@ const fn fake<T>(from: u64) -> At<T> {
 
 /// A call into the game the hook made.
 #[derive(Debug, PartialEq)]
-enum Call {
+pub(super) enum Call {
     Pause(&'static str, String),
     SetBool(u32, bool),
     Create(At<Residents>, u64),
@@ -77,7 +77,7 @@ enum Call {
 pub(super) struct Game {
     m: Machine,
     bools: BTreeMap<u32, bool>,
-    calls: Vec<Call>,
+    pub(super) calls: Vec<Call>,
     /// What create answers, call by call (1 once it runs out).
     creates: Vec<u64>,
     /// The name hash of what Link's drawn bow shoots, or no bow drawn.
@@ -183,7 +183,7 @@ impl Game {
     }
 
     /// Where the hook keeps its shared state in this build.
-    fn list(&self) -> u64 {
+    pub(super) fn list(&self) -> u64 {
         at(list(self.build()))
     }
 

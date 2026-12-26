@@ -894,7 +894,7 @@ unsafe extern "C" fn link_update(actor: At<Actor>) {
         start::card(main, &table, actor);
         ask::when_due(main, &table, actor);
         hunt::win(main, &table, actor);
-        dev::hide_minimap(main, table.offsets);
+        dev::hide_minimap(main, table.offsets, actor);
         if table.flags & ICE_TRAPS != 0 {
             look::fit(main, &table);
             freeze::freeze(main, &table, actor);
