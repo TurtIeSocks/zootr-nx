@@ -144,6 +144,11 @@ mod tests {
         needs = "goron-tunic or hover-boots"
         via = "walk"
         why = "a rule that names the tunic keeps its say"
+        [[link]]
+        to = 2
+        needs = "goron-tunic:death-mountain-crater"
+        via = "climb"
+        why = "and so does one that names another place's"
     "#;
 
     #[test]
@@ -175,7 +180,13 @@ mod tests {
         // hall: nothing.
         assert_eq!(needs(2), ["hookshot", "always"]);
         // Already naming the tunic: left alone, no second word.
-        assert_eq!(needs(3), ["goron-tunic or hover-boots"]);
+        assert_eq!(
+            needs(3),
+            [
+                "goron-tunic or hover-boots",
+                "goron-tunic:death-mountain-crater"
+            ]
+        );
         // Each link's own text stays as its file has it: the editor writes
         // it, and pairs a link with the one back by it.
         let written: Vec<&str> = links(1).iter().map(|l| l.needs.as_str()).collect();
