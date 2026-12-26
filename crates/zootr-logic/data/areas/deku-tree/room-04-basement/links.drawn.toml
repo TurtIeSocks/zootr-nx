@@ -71,10 +71,11 @@ evidence = [
 [[link]]
 from = "b"
 to = 9
-needs = "dive and beat-deku-scrub and (setting:dungeon-shortcuts or fire or (sticks and push))"
+needs = "dive and beat-deku-scrub and (setting:dungeon-shortcuts or fire or bow or (sticks and push))"
 via = "drop"
-why = "through the web in the ledge's floor into B2's pit of water, where the three scrubs wait, so what beats them is asked on the way down. The web burns to magic fire, or to a Deku Stick lit at the switch candle below and carried back up the block Link pushed off the ledge. Dungeon Shortcuts takes the web out"
+why = "through the web in the ledge's floor into B2's pit of water, where the three scrubs wait, so what beats them is asked on the way down. The web burns to magic fire, to an arrow shot through the switch candle below, or to a Deku Stick lit at that candle and carried back up the block Link pushed off the ledge. Dungeon Shortcuts takes the web out"
 evidence = [
+    "playtest 2026-12-25, the maintainer (#1749): an arrow shot in B1 through the torch hits the web to B2 and burns it, at both ages, and it is not hard",
     "the maintainer, 2026-12-02: the way down to B2 drops into a pit of water",
     "the maintainer, 2026-12-02: both basement blocks need the Power Bracelet when lift is shuffled",
     "playtest 2026-11-24, the maintainer: bombs don't break the web",

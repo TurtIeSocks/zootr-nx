@@ -18,6 +18,7 @@ use zootr_logic::logic::regions::map_of;
 use zootr_logic::logic::{Source, held};
 use zootr_logic::rules::{Ctx, Have};
 
+use super::reviewed::{FIRE, takes_with};
 use super::*;
 
 #[test]
@@ -559,6 +560,28 @@ fn an_arrow_through_the_lit_torch_raises_the_wasteland_chest() {
     assert!(!raised(&have), "nothing lights the torches");
     have.add(lights[0]);
     assert!(raised(&have));
+}
+
+/// The Deku Tree's basement candle lights an arrow shot through it, and
+/// that burns the floor web over the way down to B2 (#1749): with no fire,
+/// the Bow gets an adult to the scrub brothers' room.
+#[test]
+fn an_arrow_through_the_basement_candle_burns_the_web_to_b2() {
+    if no_names() {
+        return;
+    }
+    let got = takes_with(
+        [(Setting::Grass, true.into())],
+        (map::INSIDE_THE_DEKU_TREE, None, Era::Adult),
+        &[&FIRE[..], &[Item::Bow]].concat(),
+        Item::Bow,
+        &[
+            Check::DekuTreeB2ScrubBrothersGrass1,
+            Check::DekuTreeB2ScrubBrothersGrass2,
+            Check::DekuTreeB2ScrubBrothersGrass3,
+        ],
+    );
+    assert_eq!(got, [0, 3]);
 }
 
 /// The Lost Woods dive surfaces in a pool beside the waterfall's way
