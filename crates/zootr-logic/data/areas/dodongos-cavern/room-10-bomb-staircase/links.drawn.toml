@@ -29,6 +29,7 @@ why = "up the broken stair, which drops only when the bomb flowers along it blow
 evidence = [
     "game data: Bomb Flower Chain Explosion Manager 10474712916684003797 links the eight Bomb Flower A 02 along the stair (-45.9, 103.7, -42.5 to -51.9) to Broken Stair A 01 7755736649088098775 (link Stairs)",
     "both references: Dodongos Cavern Staircase Room to Dodongos Cavern Climb on explosives, the first strength upgrade or Din's Fire (Archipelago), Ship the same",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): a flower lifted from beside the stairs and set down in the gap in the row blew the whole row, and the stairs came down with none of Link's own bombs",
 ]
 
 [[link]]
@@ -45,4 +46,6 @@ to = 12
 needs = "always"
 via = "walk"
 why = "the door at the stair's top into the Armos room"
-guess = true
+evidence = [
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): Link climbed the lowered stairs and went through the door at the top into the Armos room",
+]
