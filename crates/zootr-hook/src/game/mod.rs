@@ -676,8 +676,9 @@ pub unsafe extern "C" fn pickup_count(
 ) -> i32 {
     unsafe {
         if let Some((main, table)) = table()
-            && let Some(Credit::Int(counter, _) | Credit::Add(counter, _)) =
-                name(*got).and_then(|got| table.credit(got))
+            && let Some(
+                Credit::Int(counter, _) | Credit::Add(counter, _) | Credit::Ring(counter, _),
+            ) = name(*got).and_then(|got| table.credit(got))
             && let Some(gd) = dev::single(main, table.offsets.gamedata)
             && let Some(keys) = gamedata::get_int(gd, Saved::at(counter))
         {
@@ -807,9 +808,14 @@ unsafe fn credit(main: usize, table: &Table, added: &[u8], picked: bool) {
     unsafe {
         match credit {
             Credit::Bool(hash) => dev::set_bool(main, table.offsets, gd, Saved::at(hash), true),
-            Credit::Int(hash, n) => {
+            Credit::Int(hash, n) | Credit::Ring(hash, n) => {
                 for counter in counters(hash) {
                     gamedata::set_int(gd, Saved::at(counter), n.into());
+                }
+                if matches!(credit, Credit::Ring(..))
+                    && let Some(boss) = crate::small_keys::boss(Saved::at(hash))
+                {
+                    dev::set_bool(main, table.offsets, gd, boss, true);
                 }
             }
             Credit::Add(hash, n) => {

@@ -380,7 +380,7 @@ pub(super) fn door_need(
     // Ganon's Castle's key may come from a goal: its word says which.
     let key = match dungeon == Dungeon::GanonsCastle {
         true => book.resolve(Setting::GanonsBossKey.word(), ctx)?,
-        false => crate::keys::boss_key(dungeon),
+        false => crate::keys::boss_key(dungeon, &ctx.keys),
     };
     Ok(Some(crate::keys::boss_door(key, small)))
 }

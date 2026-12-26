@@ -25,7 +25,7 @@ export function Needs({ needs, picks }: NeedsProps) {
       {picks && `${picks.join(", ")}: `}
       {!alone && "Needs one of: "}
       {needs.map((n, i) => (
-        <Fragment key={`${n.id}-${n.not}-${n.holds}`}>
+        <Fragment key={`${n.id}-${n.not}-${n.is}-${n.holds}`}>
           {i > 0 && ", or "}
           <Need needs={n} alone={alone} />
         </Fragment>
@@ -40,9 +40,9 @@ const pickLabel = (def: SettingDef, id: string) =>
     ? def.kind.options.find((o) => o.id === id)?.label
     : undefined) ?? id;
 
-/** One requirement as words. Alone: "Needs Other on first" or "Off with
- * Other: Pick". Among several: "Other on", "Other not Pick". Either way a
- * starting inventory's: "Other holding word". A randomizer is no setting, so
+/** One requirement as words. Alone: "Needs Other on first", "Needs Other:
+ * Pick" or "Off with Other: Pick". Among several: "Other on", "Other: Pick",
+ * "Other not Pick". Either way a starting inventory's: "Other holding word". A randomizer is no setting, so
  * it has no link. */
 function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
   const needed = useConfig((s) => s.schema.find((d) => d.id === needs.id));
@@ -60,6 +60,15 @@ function Need({ needs, alone }: { needs: Requires; alone: boolean }) {
       <>
         {alone && "Needs "}
         {link} holding {needs.holds}
+      </>
+    );
+  }
+
+  if (needs.is !== null) {
+    return (
+      <>
+        {alone && "Needs "}
+        {link}: {pickLabel(needed, needs.is)}
       </>
     );
   }

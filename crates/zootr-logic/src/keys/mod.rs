@@ -175,8 +175,11 @@ pub fn boss_door(key: Need, small: Option<Need>) -> Need {
     Need::All([Some(key), small].into_iter().flatten().collect())
 }
 
-/// `dungeon`'s boss key copy, held.
-pub fn boss_key(dungeon: Dungeon) -> Need {
+/// `dungeon`'s boss key, held: its copy, or the key ring it's on.
+pub fn boss_key(dungeon: Dungeon, modes: &KeyModes) -> Need {
+    if modes.boss_on_ring(dungeon) {
+        return rings_of(dungeon, 1);
+    }
     Need::Items {
         actors: vec![boss_copy(dungeon).to_string()],
         count: 1,
@@ -198,7 +201,7 @@ mod tests {
 
     use super::*;
     use crate::known::{AreaName, actor, item, map};
-    use crate::settings::{FortressKeys, Words};
+    use crate::settings::{BossKeys, FortressKeys, Words};
 
     #[test]
     fn each_ring_and_boss_key_takes_a_red_rupee_s_place() {
@@ -350,8 +353,9 @@ mod tests {
         let need = |keys| dungeon_need(&forest, &ctx(keys, &[])).map(|n| n.to_string());
         assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
         let door = |keys, open| {
-            let small = smalls(temple, temple.keys(), &ctx(keys, open));
-            boss_door(boss_key(temple), small)
+            let ctx = ctx(keys, open);
+            let small = smalls(temple, temple.keys(), &ctx);
+            boss_door(boss_key(temple, &ctx.keys), small)
         };
         let ring_door = door(DungeonKeys::Rings, &[]).to_string();
         assert!(ring_door.contains(boss_copy(temple).get()));
@@ -390,6 +394,19 @@ mod tests {
         };
         let copies = (vec![super::ring(temple).to_string()], temple.keys());
         assert_eq!((actors, count), copies);
+    }
+
+    #[test]
+    fn a_boss_door_asks_the_ring_its_key_is_on() {
+        needs_names!();
+        let modes = KeyModes::roll(DungeonKeys::Mixed, 7).with_bosses(BossKeys::Rings);
+        for d in DUNGEONS.into_iter().filter(|d| d.boss_key()) {
+            let key = match modes.boss_on_ring(d) {
+                true => ring(d),
+                false => boss_copy(d),
+            };
+            assert_eq!(boss_key(d, &modes).to_string(), key.get(), "{d}");
+        }
     }
 
     #[test]

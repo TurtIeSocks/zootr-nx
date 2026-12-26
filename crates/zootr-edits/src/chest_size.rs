@@ -1,12 +1,12 @@
 //! What size each chest takes. Matches contents makes a chest big when it
 //! holds an item the seed needs, the boss key chest when it holds a boss
-//! key, and small otherwise. Keys and tokens stay small whatever logic
+//! key or a key ring with one, and small otherwise. Keys and tokens stay small whatever logic
 //! says: a seed holds many of each, and big chests for all of them would
 //! hide the hint.
 
 use crate::checks::{self, Size};
 use crate::foreign::{Foreign, Owner};
-use crate::keys;
+use crate::keys::{self, KeyModes};
 use crate::known::{ItemName, item};
 use crate::settings::{ChestSize, NewGame};
 
@@ -51,7 +51,7 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName) -> Size {
         Standing::Own(item) => item,
         Standing::Theirs { progression } => return big_if(progression),
     };
-    if keys::is_boss(item) {
+    if KeyModes::of(new_game).gives_boss(item) {
         Size::Boss
     } else if keys::is_small(item) || item == item::TOKEN_GOLD {
         Size::Small
@@ -72,6 +72,7 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
+    use crate::settings::{BossKeys, DungeonKeys};
 
     fn copy(actor: &str, shows: &ItemName, owner: Owner) -> Foreign {
         Foreign {
@@ -135,6 +136,21 @@ mod tests {
             Size::Boss,
             "a boss key copy"
         );
+    }
+
+    #[test]
+    fn a_ring_with_a_boss_key_takes_the_boss_key_s_size() {
+        needs_names!();
+        let new_game = NewGame {
+            keys: DungeonKeys::Rings,
+            boss_keys: BossKeys::Rings,
+            ..NewGame::default()
+        };
+        let size = |d| of(&new_game, &[], &keys::ring(d));
+        assert_eq!(size(Dungeon::ForestTemple), Size::Boss);
+        // One has no boss key, the other's isn't on its ring.
+        assert_eq!(size(Dungeon::BottomOfTheWell), Size::Small);
+        assert_eq!(size(Dungeon::GanonsCastle), Size::Small);
     }
 
     #[test]

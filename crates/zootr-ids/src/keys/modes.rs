@@ -92,9 +92,29 @@ impl KeyModes {
         Self { ganon_goal, ..self }
     }
 
-    /// Where `dungeon`'s boss key is, `None` when a goal gives it.
+    /// Where `dungeon`'s boss key is, `None` when a goal gives it. With no
+    /// ring to be on, it's shuffled.
     pub fn boss(&self, dungeon: Dungeon) -> Option<BossKeys> {
-        boss_of(dungeon, self.setting, self.bosses, self.ganon_goal)
+        let boss = boss_of(dungeon, self.setting, self.bosses, self.ganon_goal)?;
+        Some(match (boss, self.mode(dungeon)) {
+            (BossKeys::Rings, KeyMode::Singles) => BossKeys::Shuffled,
+            _ => boss,
+        })
+    }
+
+    /// Whether `place`'s key ring gives its boss key too.
+    pub fn boss_on_ring(&self, place: impl Into<KeyPlace>) -> bool {
+        match place.into() {
+            KeyPlace::Dungeon(d) => d.boss_key() && self.boss(d) == Some(BossKeys::Rings),
+            KeyPlace::Fortress => false,
+        }
+    }
+
+    /// Whether finding `item` gives a boss key: its copy, or a ring that
+    /// holds one.
+    pub fn gives_boss(&self, item: &ItemName) -> bool {
+        is_boss(item)
+            || (DUNGEONS.into_iter()).any(|d| self.boss_on_ring(d) && copy_in(&*RINGS, d) == item)
     }
 
     /// These modes with the Fortress's keys dealt as `keys` says for
@@ -238,6 +258,36 @@ mod tests {
         let start = modes(DungeonKeys::Start, BossKeys::Shuffled);
         assert_eq!(start.dealt(), temples);
         assert_eq!(start.started().len(), 39 + 1);
+    }
+
+    /// On Keyrings: a dungeon that deals a ring deals no boss key copy, and
+    /// one that deals single keys deals its own. Ganon's Castle's goes with
+    /// its row.
+    #[test]
+    fn a_boss_key_on_a_ring_is_dealt_with_it_and_alone_where_there_is_none() {
+        needs_names!();
+        for (keys, seed) in [(DungeonKeys::Rings, 0), (DungeonKeys::Mixed, 7)] {
+            let modes = KeyModes::roll(keys, seed).with_bosses(BossKeys::Rings);
+            let dealt = modes.dealt();
+            assert!(modes.started().is_empty());
+            for d in DUNGEONS.into_iter().filter(|d| d.boss_key()) {
+                let (ring, copy) = (copy_in(&*RINGS, d), copy_in(&*BOSSES, d));
+                let on_ring = modes.mode(d) == KeyMode::Rings && d != Dungeon::GanonsCastle;
+                assert_eq!(modes.boss_on_ring(d), on_ring, "{keys:?} {d}");
+                assert_eq!(dealt.contains(copy), !on_ring, "{keys:?} {d}");
+                assert_eq!(modes.gives_boss(ring), on_ring, "{keys:?} {d}");
+                assert!(modes.gives_boss(copy), "{keys:?} {d}");
+            }
+            assert!(!modes.boss_on_ring(Dungeon::BottomOfTheWell));
+            assert!(!modes.boss_on_ring(KeyPlace::Fortress));
+        }
+        // Mixed at this seed shows both.
+        let mixed = KeyModes::roll(DungeonKeys::Mixed, 7).with_bosses(BossKeys::Rings);
+        let temples = |d: &Dungeon| d.boss_key() && *d != Dungeon::GanonsCastle;
+        let on: Vec<bool> = (DUNGEONS.into_iter().filter(temples))
+            .map(|d| mixed.boss_on_ring(d))
+            .collect();
+        assert!(on.contains(&true) && on.contains(&false), "{on:?}");
     }
 
     #[test]

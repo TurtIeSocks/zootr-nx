@@ -12,24 +12,21 @@
 //! Fortress's keys, their own actors already, show a model of their own.
 
 mod bosses;
+mod credits;
 mod rings;
 
 use anyhow::{Context, Result};
 use ounce_formats::Byml;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
-#[cfg(any(test, feature = "fixture"))]
-use zootr_hook::Credit;
 
 use crate::actors::{CopyFile, Tables, raw};
 use crate::checks::{self, DROP_ACTOR, GYAML};
-#[cfg(any(test, feature = "fixture"))]
-use crate::copies::as_credits;
-use crate::copies::{AnswersTo, Sets, copy, own_pack, pointed};
+use crate::copies::{AnswersTo, copy, own_pack, pointed};
 use crate::dungeon::Dungeon;
 use crate::keys::copies::{copied_as, copy_text};
 use crate::keys::{
-    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_copy, boss_flag,
-    chest_key, dungeon_of, fortress, ring, small_flag,
+    BOSS, BOSS_COPY, DUNGEONS, FORTRESS_KEY, KeyModes, KeyPlace, SMALL, boss_copy, chest_key,
+    dungeon_of, fortress, ring,
 };
 use crate::known::{ItemName, area, item};
 use crate::notes;
@@ -37,6 +34,9 @@ use crate::paint::{Color, Host, Look};
 use crate::settings::KeyMode;
 use crate::text::{Copies, CopyLine, Named, Says};
 pub use bosses::{Bosses, write_castle};
+#[cfg(any(test, feature = "fixture"))]
+pub use credits::credits;
+pub use credits::sets;
 
 /// The small key's, named like the floor key that shows it.
 pub(crate) const SMALL_LOOK: Look = Look {
@@ -212,41 +212,6 @@ pub fn made(
         made.push((self::fortress(), SMALL, KeyPlace::Fortress));
     }
     made
-}
-
-/// What each copy sets as it's found: with `bosses` a boss key's flag, with
-/// a dungeon's keys coming as a ring that ring's counter, full, with them
-/// coming one at a time one more on its counter, and with `fortress` the
-/// Fortress's counter the same way.
-pub fn sets(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(ItemName, Sets)> {
-    let mut out = Vec::new();
-    let small = |place: KeyPlace| {
-        let counter = small_flag(place);
-        let sets = match modes.mode(place) {
-            KeyMode::Rings => Sets::Int(counter, place.keys() as i32),
-            KeyMode::Singles => Sets::Add(counter, 1),
-        };
-        (ring(place), sets)
-    };
-    for d in DUNGEONS {
-        if bosses.has(d) {
-            out.push((boss_copy(d), Sets::Bool(boss_flag(d))));
-        }
-        if modes.copies() {
-            out.push(small(d.into()));
-        }
-    }
-    if fortress {
-        out.push(small(KeyPlace::Fortress));
-    }
-    out
-}
-
-/// [`sets`] as the hook's table names it. The seed adds the map copies'
-/// (`generate::write`), so only tests ask for the keys' alone.
-#[cfg(any(test, feature = "fixture"))]
-pub fn credits(bosses: Bosses, modes: &KeyModes, fortress: bool) -> Vec<(ItemName, Credit)> {
-    as_credits(sets(bosses, modes, fortress))
 }
 
 /// Writes each dungeon's model and actor copies, the boss key's only with
@@ -445,7 +410,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::keys::copies::english_name;
     use crate::known::{Name, field};
-    use crate::settings::DungeonKeys;
+    use crate::settings::{BossKeys, DungeonKeys};
 
     #[test]
     fn a_key_copy_is_labelled_by_its_own_lines() {
@@ -474,6 +439,8 @@ mod tests {
             captions(&KeyModes::fixed(DungeonKeys::Rings), true.into(), false),
             captions(&KeyModes::fixed(DungeonKeys::Singles), false.into(), false),
         );
+        let both = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        let both = captions(&both, true.into(), false);
         let rels = crate::text::archives(&romfs).unwrap();
         assert_eq!(rels.len(), 16);
         for rel in rels {
@@ -486,6 +453,7 @@ mod tests {
             let (old, places) = (read(&data, &pouch), read(&data, crate::names::AREAS));
             let line = |m: &Msbt, label: String| m.get(&label).unwrap().unwrap();
             let ring_text = read(&crate::text::copied(&data, &rel, &rings).unwrap(), &pouch);
+            let both_text = read(&crate::text::copied(&data, &rel, &both).unwrap(), &pouch);
             let single_text = read(&crate::text::copied(&data, &rel, &singles).unwrap(), &pouch);
             let (small, boss_key) = (SMALL.get(), BOSS.get());
             // Every language keeps the game's own captions but a ring's
@@ -509,6 +477,19 @@ mod tests {
                         ring(forest),
                         "_GetCaption",
                         "It holds every Forest Temple small key.",
+                    ),
+                    (&both_text, ring(forest), "_Name", "Forest Temple Key Ring"),
+                    (
+                        &both_text,
+                        ring(forest),
+                        "_GetCaption",
+                        "It holds every Forest Temple key, boss key too.",
+                    ),
+                    (
+                        &both_text,
+                        ring(ganon),
+                        "_GetCaption",
+                        "It holds every Ganondorf's Castle small key.",
                     ),
                     (
                         &ring_text,
@@ -626,85 +607,6 @@ mod tests {
                 line(&old, format!("{small}_GetCaption")),
                 "{rel}"
             );
-        }
-    }
-
-    #[test]
-    fn each_copy_credits_its_dungeon_s_flag_or_counter() {
-        if crate::game::no_names() {
-            return;
-        }
-        let bosses = DUNGEONS.iter().filter(|d| d.boss_key()).count();
-        assert_eq!(
-            credits(true.into(), &KeyModes::fixed(DungeonKeys::Start), false).len(),
-            bosses
-        );
-        assert_eq!(
-            credits(false.into(), &KeyModes::fixed(DungeonKeys::Rings), false).len(),
-            DUNGEONS.len()
-        );
-        assert!(credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), false).is_empty());
-        // The Fortress copy, one more on its counter, as `probe data` names it.
-        let fortress = credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), true);
-        assert_eq!(
-            fortress,
-            [(
-                super::fortress(),
-                Credit::Add(crate::saved::FORTRESS_KEYS.id(), 1)
-            )]
-        );
-        let forest = Dungeon::ForestTemple;
-        let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
-        let of = |name: ItemName| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
-        // The Forest Temple's, as `probe data` names them.
-        assert_eq!(of(boss_copy(forest)), Some(Credit::Bool(0x4273_33a0)));
-        assert_eq!(
-            of(ring(forest)),
-            Some(Credit::Int(crate::saved::FOREST_TEMPLE_KEYS.id(), 5))
-        );
-        let singles = super::credits(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
-        let one = singles
-            .iter()
-            .find(|(n, _)| *n == ring(forest))
-            .map(|c| c.1);
-        assert_eq!(
-            one,
-            Some(Credit::Add(crate::saved::FOREST_TEMPLE_KEYS.id(), 1))
-        );
-    }
-
-    /// The hook gives the keys found what a copy credits to the keys held.
-    #[test]
-    fn the_hook_pairs_each_place_s_held_counter_with_its_found_one() {
-        use crate::saved::Saved;
-        if crate::game::no_names() {
-            return;
-        }
-        let counter = |name: String| Saved::at(ounce_formats::murmur3(name));
-        let pairs =
-            KeyPlace::all().map(|p| (counter(small_flag(p)), counter(crate::keys::found_flag(p))));
-        assert!(pairs.eq(zootr_hook::small_keys::COUNTERS));
-        let boss = counter(boss_flag(Dungeon::ForestTemple));
-        assert_eq!(zootr_hook::small_keys::found(boss), None);
-    }
-
-    #[test]
-    fn a_mixed_seed_fills_its_ring_dungeons_counter_and_ticks_the_rest_one_a_key() {
-        if crate::game::no_names() {
-            return;
-        }
-        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
-        let sets = sets(true.into(), &modes, false);
-        let mixed = modes.rings().len();
-        assert!(mixed > 0 && mixed < DUNGEONS.len(), "seed 7 rolls one way");
-        for d in DUNGEONS {
-            let counter = small_flag(d);
-            let found = sets.iter().find(|(name, _)| *name == ring(d));
-            let want = match modes.mode(d) {
-                KeyMode::Rings => Sets::Int(counter, d.keys() as i32),
-                KeyMode::Singles => Sets::Add(counter, 1),
-            };
-            assert_eq!(found.map(|(_, sets)| sets), Some(&want), "{d}");
         }
     }
 

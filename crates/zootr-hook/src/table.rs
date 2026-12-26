@@ -282,6 +282,10 @@ pub enum Credit {
     Add(u32, i16),
     /// An ice trap: Link freezes once he's free to.
     Freeze,
+    /// A key ring with its dungeon's boss key: the small key counter set as
+    /// [`Self::Int`] does, and the flag [`crate::small_keys::boss`] pairs
+    /// with it set true.
+    Ring(u32, i16),
 }
 
 /// A credit in the table: its name's hash, then the [`Credit`].
@@ -297,6 +301,7 @@ impl Credit {
             1 => Some(Self::Int(hash, i16::from_le_bytes([v0, v1]))),
             2 => Some(Self::Add(hash, i16::from_le_bytes([v0, v1]))),
             3 => Some(Self::Freeze),
+            4 => Some(Self::Ring(hash, i16::from_le_bytes([v0, v1]))),
             _ => None,
         }
     }
@@ -308,6 +313,7 @@ impl Credit {
             Self::Int(hash, value) => (1, hash, value),
             Self::Add(hash, value) => (2, hash, value),
             Self::Freeze => (3, 0, 0),
+            Self::Ring(hash, value) => (4, hash, value),
         };
         let mut out = [kind; Self::SIZE];
         out[1..5].copy_from_slice(&hash.to_le_bytes());
@@ -592,6 +598,7 @@ mod tests {
         ("Key_03", Credit::Int(0x0bad_f00d, 9)),
         ("Key_04", Credit::Add(0xfeed_face, 1)),
         ("FakeTrap", Credit::Freeze),
+        ("Key_05", Credit::Ring(0x0ddb_a115, 5)),
     ];
 
     fn with_table<T>(f: impl FnOnce(Table) -> T) -> T {

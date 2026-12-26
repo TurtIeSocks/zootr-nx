@@ -940,7 +940,8 @@
     "boss-keys": [
       "vanilla",
       "start",
-      "shuffled"
+      "shuffled",
+      "rings"
     ],
     "boss-rush-chests": "toggle",
     "bowling-all-prizes": "toggle",

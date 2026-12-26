@@ -173,6 +173,12 @@ saved! {
     HAS_BOMBCHU: Bool = 0x5ab4_9c8e,
     /// Ganon's Castle's boss key.
     HAS_GANONS_BOSS_KEY: Bool = 0x2fd5_9293,
+    /// The temples' boss keys.
+    HAS_FOREST_TEMPLE_BOSS_KEY: Bool = 0x4273_33a0,
+    HAS_FIRE_TEMPLE_BOSS_KEY: Bool = 0xb72d_73df,
+    HAS_WATER_TEMPLE_BOSS_KEY: Bool = 0x79da_f80a,
+    HAS_SHADOW_TEMPLE_BOSS_KEY: Bool = 0xc33c_66cf,
+    HAS_SPIRIT_TEMPLE_BOSS_KEY: Bool = 0x1984_c03f,
     /// The small keys Link holds for each place that has them
     /// ([`crate::small_keys`]).
     WELL_KEYS: Int = 0x7dd7_9d10,

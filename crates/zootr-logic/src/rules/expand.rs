@@ -95,7 +95,7 @@ impl Book {
     fn ganon_key(&self, goal: Option<&str>, ctx: &Ctx) -> Result<Need> {
         match goal {
             Some(_) => self.gate(goal, ctx),
-            None => Ok(crate::keys::boss_key(Dungeon::GanonsCastle)),
+            None => Ok(crate::keys::boss_key(Dungeon::GanonsCastle, &ctx.keys)),
         }
     }
 
