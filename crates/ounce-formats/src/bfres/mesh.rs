@@ -17,7 +17,7 @@ pub(super) const FILE_SIZE: usize = 0x1c;
 /// The pool's size stays a multiple of this, and each buffer in it starts
 /// on a multiple of the smaller.
 pub(super) const POOL_ALIGN: usize = 0x1000;
-const BUFFER_ALIGN: usize = 0x100;
+pub(super) const BUFFER_ALIGN: usize = 0x100;
 /// A mesh: its submeshes, its index buffer's size, where its indices
 /// start in the pool, their format and count, the vertex they count from,
 /// and how many submeshes.
@@ -97,8 +97,8 @@ pub(super) fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u
     put(&mut out, info + 4, size + growth)?;
     let len = out.len();
     put(&mut out, FILE_SIZE, len)?;
-    relocate(&mut out, end, growth)?;
-    grow_blocks(&mut out, end, growth)?;
+    relocate(&mut out, end, growth.try_into()?)?;
+    grow_blocks(&mut out, end, growth.try_into()?)?;
 
     let v = r.ptr(at + SHAPE_VERTICES)?;
     put(&mut out, v + VERTEX_DATA, vertex_data)?;
@@ -106,24 +106,21 @@ pub(super) fn replace(data: &[u8], shape: &str, lods: &[RawLod]) -> Result<Vec<u
     put(&mut out, r.ptr(v + VERTEX_SIZES)?, positions.len() * stride)?;
     let mut first = 0;
     for ((mesh, lod), faces) in meshes.iter().zip(lods).zip(faces) {
-        let count = lod.indices.len();
-        put(&mut out, mesh.at + MESH_FACES, faces)?;
-        put(&mut out, mesh.at + MESH_COUNT, count)?;
-        put(&mut out, mesh.at + MESH_FIRST, first)?;
-        put(&mut out, r.ptr(mesh.at + MESH_BUFFER_SIZE)?, 2 * count)?;
-        // Its first submesh draws it all: the byte of the indices it starts
-        // at, and how many. The rest are empty, after it.
-        let submeshes = r.ptr(mesh.at + MESH_SUBMESHES)?;
-        for j in 0..mesh.submeshes {
-            let (start, count) = if j == 0 { (0, count) } else { (2 * count, 0) };
-            put(&mut out, submeshes + 8 * j, start)?;
-            put(&mut out, submeshes + 8 * j + 4, count)?;
-        }
+        mesh.draw(&mut out, faces, lod.indices.len(), first)?;
         first += lod.vertices.len();
     }
-    let boxes = meshes.iter().map(|m| 1 + m.submeshes).sum();
-    bounds.write(&mut out, data, at, boxes)?;
+    bounds.write(&mut out, at, &meshes)?;
     Ok(out)
+}
+
+/// The box and sphere of the shape of `data` named `shape`, and of each of
+/// its levels of detail, set to hold every one of `points`: the game
+/// draws the shape while they're in view.
+pub fn bound_shape(data: &mut [u8], shape: &str, points: &[[f32; 3]]) -> Result<()> {
+    let at = shape_at(data, shape)?;
+    let bounds = Bounds::of(points).with_context(|| format!("{shape}: no point to hold"))?;
+    let meshes = Mesh::all(data, at)?;
+    bounds.write(data, at, &meshes)
 }
 
 /// One mesh header of a shape, as read.
@@ -160,6 +157,32 @@ impl Mesh {
                 })
             })
             .collect()
+    }
+
+    /// Makes it draw `count` indices from `faces` in the pool, counted from
+    /// the vertex `first`. Its headers are where they were in the file it
+    /// was read from: before the pool.
+    pub(super) fn draw(
+        &self,
+        out: &mut [u8],
+        faces: usize,
+        count: usize,
+        first: usize,
+    ) -> Result<()> {
+        put(out, self.at + MESH_FACES, faces)?;
+        put(out, self.at + MESH_COUNT, count)?;
+        put(out, self.at + MESH_FIRST, first)?;
+        let size = Reader(out).ptr(self.at + MESH_BUFFER_SIZE)?;
+        put(out, size, 2 * count)?;
+        // Its first submesh draws it all: the byte of the indices it starts
+        // at, and how many. The rest are empty, after it.
+        let submeshes = Reader(out).ptr(self.at + MESH_SUBMESHES)?;
+        for j in 0..self.submeshes {
+            let (start, count) = if j == 0 { (0, count) } else { (2 * count, 0) };
+            put(out, submeshes + 8 * j, start)?;
+            put(out, submeshes + 8 * j + 4, count)?;
+        }
+        Ok(())
     }
 
     /// Its triangles, as indices counted from its first vertex.
@@ -206,17 +229,16 @@ impl Bounds {
         })
     }
 
-    /// The `count` bounding boxes of the shape at `shape` (each of its
-    /// meshes' and of their submeshes') and its sphere set to these, so the
-    /// game never culls a part of it.
-    fn write(&self, out: &mut [u8], data: &[u8], shape: usize, count: usize) -> Result<()> {
-        let r = Reader(data);
-        let boxes = r.ptr(shape + SHAPE_BOXES)?;
+    /// The bounding boxes of the shape at `shape` (each of its `meshes`' and
+    /// of their submeshes') and its sphere set to these, so the game never
+    /// culls a part of it.
+    fn write(&self, out: &mut [u8], shape: usize, meshes: &[Mesh]) -> Result<()> {
+        let r = Reader(out);
+        let (boxes, sphere) = (r.ptr(shape + SHAPE_BOXES)?, r.ptr(shape + SHAPE_SPHERE)?);
         let box_ = [self.centre, self.extent].concat();
-        for i in 0..count {
+        for i in 0..meshes.iter().map(|m| 1 + m.submeshes).sum() {
             put_floats(out, boxes + 24 * i, &box_);
         }
-        let sphere = r.ptr(shape + SHAPE_SPHERE)?;
         let [x, y, z] = self.centre;
         put_floats(out, sphere, &[x, y, z, self.radius]);
         Ok(())

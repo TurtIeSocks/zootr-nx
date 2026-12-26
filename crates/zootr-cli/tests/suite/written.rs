@@ -24,7 +24,7 @@ use zootr_hook::Spot;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, Bridge, DropPick, DungeonEntrances, DungeonKeys,
     GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame,
-    OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
+    NpcSouls, OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
@@ -296,7 +296,7 @@ pub const TOLD: (usize, usize) = (6, 10);
 /// A seed whose dungeons, bosses, ways between areas and starts all move,
 /// with a trap in many a check and one check in forty excluded. Its stones
 /// tell of ways, barren areas and the very check. Its fights are twice as
-/// hard and wait for the bosses' souls, and either Link uses every item, in
+/// hard and wait for the bosses' souls, as people do for theirs, and either Link uses every item, in
 /// autumn.
 pub fn ways() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
@@ -314,6 +314,7 @@ pub fn ways() -> Option<&'static Mod> {
         settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         settings.set(Setting::OpenForest, OpenForest::Open);
+        settings.set(Setting::NpcSouls, NpcSouls::Story);
         settings.set(Setting::IceTraps, IceTraps::Lots);
         settings.set(Setting::Hints, StoneHints::Always);
         settings.set(Setting::HintClarity, HintClarity::Place);

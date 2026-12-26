@@ -40,7 +40,7 @@ guess = true
 [[link]]
 from = "b"
 to = 6
-needs = "lift and kill-big-octo"
+needs = "lift and soul-ruto and kill-big-octo"
 via = "walk"
 why = "along the corridor from the west ledge into the Big Octo's room. Link throws Ruto onto the stone's platform, which brings the Big Octo down, and the platform up to 2F runs once it is beaten"
 evidence = [

@@ -15,6 +15,7 @@ use crate::gamedata::got_flag;
 use crate::grid::{self, Held, Section};
 use crate::grid::{NUT_BAGS, STICK_BAGS};
 use crate::known::{FlagName, ItemName, flag, item};
+use crate::npcs::{self, NPCS};
 use crate::pouch::Pouch;
 use crate::saved::{self, MAX_HEARTS, RUPEES};
 use crate::savefile::Edit;
@@ -225,7 +226,8 @@ impl Start {
     pub fn add_word(&mut self, word: &str, n: i32) -> Result<()> {
         if word == ARSENAL {
             let keys = BUILDINGS.iter().map(|b| (b.item, 1));
-            (KIT.iter().copied().chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
+            let souls = NPCS.iter().map(|n| (n.item, 1));
+            (KIT.iter().copied().chain(souls).chain(keys)).try_for_each(|(i, n)| self.add(i, n))?;
             self.add_word(HEARTS, CONTAINERS)?;
             return self.add_word(RUPEE_WORD, crate::prices::MOST);
         }
@@ -355,8 +357,8 @@ impl Start {
 
     /// Fit it to a seed whose pouch table is `pouch` (`inventory::seeded`):
     /// hold each smallest bag the seed's new games do, and each the ammo
-    /// it holds brings, drop a Bombchu Bag, a boss's soul or a building's
-    /// key the seed doesn't have, and bring each ammo down to the room its
+    /// it holds brings, drop a Bombchu Bag, a boss's or a person's soul or a
+    /// building's key the seed doesn't have, and bring each ammo down to the room its
     /// bags leave. Returns what came down or went, as `word: was -> now`.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
         let held = self.held();
@@ -371,6 +373,7 @@ impl Start {
         for (item, a) in Item::all_slots() {
             let some = BOMBCHU_BAGS.contains(&a)
                 || grid::section(a) == Some(Section::Souls)
+                || npcs::is_soul(a)
                 || buildings::is_key(a);
             let lacked = some && !pouch.deals(a);
             if lacked && let Some(was) = self.0.remove(item.word()) {
@@ -551,6 +554,7 @@ mod tests {
             assert_eq!(s.count(item), n, "{item}");
         }
         assert!(BUILDINGS.iter().all(|b| s.holds(b.item)));
+        assert!(NPCS.iter().all(|n| s.holds(n.item)));
         assert_eq!((s.0[HEARTS], s.rupees()), (CONTAINERS, crate::prices::MOST));
         // A top tier brings the tiers below it.
         for item in [

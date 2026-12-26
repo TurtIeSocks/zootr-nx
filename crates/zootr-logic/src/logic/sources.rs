@@ -10,8 +10,9 @@ use super::{Build, Gives, Source, added, eras_of};
 use crate::checks::ItemCheck;
 use crate::holders::gifts;
 use crate::holders::shops;
-use crate::rules::Need;
+use crate::npcs;
 use crate::rules::rooms::names_water;
+use crate::rules::{Have, Need};
 use crate::world::Era;
 
 impl Build<'_> {
@@ -51,11 +52,16 @@ impl Build<'_> {
                 None => s.place.clone(),
             };
             let age = Era::of(&s.era).with_context(|| format!("source {}", s.name))?;
-            // The carpenters' keys, and a Great Fairy's offering: she asks
-            // it whether her gift is a check or her own.
+            // The carpenters' keys, a Great Fairy's offering, which she asks
+            // whether her gift is a check or her own, and a person's soul.
             let keys = super::carpenters::source_need(book, ctx, &s.item)?;
             let pay = added::fairy_pay(book, ctx, s)?;
-            let more: Vec<Need> = keys.into_iter().chain(pay).collect();
+            let souls = added::souls(book, ctx, npcs::behind_source(&s.item))?;
+            // One that asks nothing on this seed leaves the rule as written.
+            let empty = Have::default();
+            let asks = |n: &Need| !(n.met(&empty, Era::Child) && n.met(&empty, Era::Adult));
+            let souls = souls.into_iter().map(|a| a.need).filter(asks);
+            let more: Vec<Need> = keys.into_iter().chain(pay).chain(souls).collect();
             let places = (self.pinned(&s.place, age).into_iter())
                 .map(|era| (self.at(&place, era)).with_context(|| format!("source {}", s.name)))
                 .collect::<Result<_>>()?;

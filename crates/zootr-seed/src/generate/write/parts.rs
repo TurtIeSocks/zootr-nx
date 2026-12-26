@@ -147,6 +147,7 @@ impl<'a> Parts<'a> {
             bools.extend(shelves.bools.iter().cloned());
         }
         bools.extend(crate::low::flags(Lines::of(new_game)));
+        bools.extend(crate::statues::serenade::flags(new_game));
         bools.extend(gifts::flags(&new_game.on));
         bools.extend(dampe::flags(self.drops));
         bools.extend(crate::dream::flags(self.drops));
@@ -176,6 +177,10 @@ impl<'a> Parts<'a> {
         exps.extend(ammo::exps(Lines::of(self.new_game)));
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
+        exps.extend(crate::statues::exps(&self.reads.people, gd)?);
+        exps.extend(crate::statues::mute::exps(self.romfs, gd, self.new_game)?);
+        exps.extend(crate::statues::scenes::exps(self.new_game, gd)?);
+        exps.extend(crate::statues::serenade::exps(self.new_game, gd)?);
         exps.extend(crate::signs::exps(&self.reads.signs));
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
@@ -287,6 +292,7 @@ impl<'a> Parts<'a> {
         if let Some(goal) = Gate::Bridge.goal(new_game) {
             bridge::need_goal(root, ours, &goal)?;
         }
+        crate::statues::scenes::game_data(root, new_game)?;
         if new_game.plant_beans {
             crate::beans::plant(root)?;
         }
@@ -335,6 +341,11 @@ impl<'a> Parts<'a> {
         fields.extend(crate::time_savers::fields(romfs, new_game)?);
         self.models(builder, tables)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
+        crate::statues::write(romfs, builder, tables, &self.reads.people)?;
+        crate::statues::mute::write(romfs, builder, new_game)?;
+        crate::statues::mute::event(&mut events, new_game)?;
+        crate::statues::serenade::event(&mut events, new_game)?;
+        fields.extend(crate::statues::scenes::fields(new_game));
         crate::signs::rows(romfs, &mut events, &self.reads.signs)?;
         let calls = crate::fairies::call::calls(&self.reads.fairies, drops);
         crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;

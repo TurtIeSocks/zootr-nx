@@ -1,8 +1,8 @@
-# The windmill drains the well, and only child Link fits inside.
+# Its man's windmill drains the well, and only child Link fits inside.
 [[exit]]
 from = "kakariko-village-child"
 to = "bottom-of-the-well"
-needs = "song-of-storms"
+needs = "song-of-storms and soul-windmill-man"
 
 [[exit]]
 from = "kakariko-village/map-adult"

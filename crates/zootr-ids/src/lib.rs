@@ -23,6 +23,7 @@ pub mod english;
 pub mod grid;
 pub mod keys;
 pub mod low;
+pub mod npcs;
 pub mod packs;
 pub mod pouch;
 pub mod prices;

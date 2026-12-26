@@ -481,7 +481,7 @@ mod tests {
     use crate::flags::PLAYED;
     use ounce_romfs::Romfs;
 
-    use crate::settings::{Setting, Skips};
+    use crate::settings::{NewGame, NpcSouls, Setting, Skips};
     use oot_api::{GetStoneOfForest, MeetDekuTree};
     use ounce_formats::Flowchart;
     use std::collections::BTreeSet;
@@ -769,27 +769,33 @@ mod tests {
     }
 
     #[test]
-    fn the_saria_skip_points_the_forest_door_at_the_fields_first_arrival() {
+    fn the_forest_door_boots_the_fields_first_arrival_past_sarias_bridge() {
         needs_names!();
-        let on = Skips {
-            saria: true,
+        let skipped = NewGame {
+            skips: Skips {
+                saria: true,
+                ..Default::default()
+            },
             ..Default::default()
         };
-        let fields = crate::cutscenes::fields(&on);
+        let away = NewGame {
+            npc_souls: NpcSouls::Story,
+            ..Default::default()
+        };
         let (door, arrival) = (BRIDGE_DOOR.0.hash(), FIELD_ARRIVE.1);
         use crate::checks::DYNAMIC;
-        assert_eq!(
-            fields,
-            [
-                format!("{door}.{DYNAMIC}.{}={arrival}", field::INIT_EVENT_NAME),
-                format!(
-                    "{door}.{DYNAMIC}.{}={}",
-                    field::INIT_EVENT_FLAG,
-                    played_flag(arrival)
-                ),
-            ]
-        );
-        assert!(crate::cutscenes::fields(&Skips::default()).is_empty());
+        let first = [
+            format!("{door}.{DYNAMIC}.{}={arrival}", field::INIT_EVENT_NAME),
+            format!(
+                "{door}.{DYNAMIC}.{}={}",
+                field::INIT_EVENT_FLAG,
+                played_flag(arrival)
+            ),
+        ];
+        for game in [skipped, away] {
+            assert_eq!(crate::cutscenes::fields(&game), first);
+        }
+        assert!(crate::cutscenes::fields(&NewGame::default()).is_empty());
     }
 
     /// The meeting's spot, as a seed with the Great Deku Tree skip writes

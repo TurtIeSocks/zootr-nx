@@ -117,6 +117,7 @@ pub fn named() -> impl Iterator<Item = ItemName> {
     let tables = english::ITEMS.iter().map(|(n, _)| **n);
     let tables = tables.chain(PROGRESSIVE.iter().map(|n| **n));
     let tables = tables.chain(crate::buildings::ACTORS.into_iter().copied());
+    let tables = tables.chain(crate::npcs::ACTORS.into_iter().copied());
     let trap = std::iter::once(ice_traps::pooled());
     tables.chain(COPIES.keys().copied()).chain(trap)
 }

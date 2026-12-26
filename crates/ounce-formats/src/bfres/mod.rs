@@ -2,9 +2,10 @@
 //! shape's whole mesh replaced by one appended to the memory pool.
 //!
 //! The children: `codec` packs and unpacks the stored vertex values,
-//! `grow` adds bones, `mesh` writes the new meshes, `names` finds shapes and
-//! reads the pool's strings, and `relocate` moves the pool, blocks and
-//! relocation table when the pool grows.
+//! `cut` keeps a part of a model, `grow` adds bones, `mesh` writes the new
+//! meshes, `names` finds shapes and reads the pool's strings, and `relocate`
+//! moves the pool, blocks and relocation table when the pool grows or
+//! shrinks.
 
 use anyhow::{Context, Result, ensure};
 
@@ -12,9 +13,11 @@ use crate::reader::Reader;
 
 mod anim;
 mod codec;
+mod cut;
 mod grow;
 mod mesh;
 mod names;
+mod paint;
 mod relocate;
 mod shape;
 mod skeleton;
@@ -23,18 +26,20 @@ mod skinned;
 pub use anim::{AnimParam, bone_visibility, material_anim, set_material_anim};
 use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
+pub use cut::cut;
 pub use grow::{NewBone, add_bones};
-pub use mesh::hide_shape;
 use mesh::{Mesh, RawLod, replace};
+pub use mesh::{bound_shape, hide_shape};
 pub use names::shape_names;
 pub(crate) use names::{find_magic, name_at};
 use names::{shape_at, try_name_at};
+pub use paint::{Paint, paint};
 use relocate::Pool;
 pub use relocate::pointers;
 pub(crate) use relocate::put_floats;
 pub use shape::{Shape, shapes_of};
 pub use skeleton::{
-    Affine, Parts, Skeleton, angles, invert, model_vertices, move_smooth_matrix, multiply,
+    Affine, Parts, Skeleton, angles, apply, invert, model_vertices, move_smooth_matrix, multiply,
     posed_vertices, repose, set_bone_translation, skeleton,
 };
 pub use skinned::{SkinnedLod, SkinnedVertex, replace_mesh_skinned, skinned_lods};

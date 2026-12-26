@@ -6,7 +6,7 @@
 [[exit]]
 from = "zora-domain-child"
 to = "zora-fountain-child"
-needs = "setting:king-zora-moved or item:rutos-letter"
+needs = "setting:king-zora-moved or (item:rutos-letter and soul-king-zora)"
 
 [[exit]]
 from = "zora-river-child"

@@ -118,6 +118,7 @@ impl NewGame {
             dungeon_entrances,
             boss_entrances,
             adult_jabu: chosen::<AdultJabu>(settings, Setting::AdultJabuJabu),
+            npc_souls: chosen::<NpcSouls>(settings, Setting::NpcSouls),
             excluded: BTreeSet::new(),
             shop_slots: on(Setting::Shopsanity)
                 .then(|| chosen::<ShopSlots>(settings, Setting::ShopSlots)),
@@ -237,6 +238,7 @@ mod tests {
                 dungeon_entrances: DungeonEntrances::Off,
                 boss_entrances: BossEntrances::Off,
                 adult_jabu: AdultJabu::Off,
+                npc_souls: NpcSouls::Off,
                 excluded: BTreeSet::new(),
                 seed: 0,
                 carried_prices: Default::default(),

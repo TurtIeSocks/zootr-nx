@@ -1,0 +1,318 @@
+//! What a statue is: an actor of its own for each person, copied from the
+//! frozen Zora, who only stands there. It has the person's model with every
+//! color grayed and a stone texture over it, their usual pose held still,
+//! and their own solid shape, unless they float.
+
+use std::collections::BTreeSet;
+
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, asb, materials, paint};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
+
+use super::{Person, schedule};
+use crate::actors::{
+    self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
+    resolved,
+};
+use crate::known::{ActorName, Name, actor, field, texture};
+use crate::paths::{anim_file, model_file};
+
+/// Poses to hold when a person's schedule names none their graph has.
+const IDLE: [&Name; 2] = [field::ACT_NORMAL_WAIT, field::WAIT];
+
+/// Who floats where they'd be: adult Ruto, over a flooded shaft. Her statue
+/// goes without a body, since one with a body sinks out of sight (live,
+/// 2026-12-26).
+const AFLOAT: &ActorName = actor::NPC_ZORA_RUTO_ADULT_001;
+
+/// The statue of `person`.
+pub(super) fn statue(person: &str) -> String {
+    format!("{person}_RandoStatue")
+}
+
+/// Write the statue of each of `people` who has one.
+pub fn write(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    people: &[Person],
+) -> Result<()> {
+    let stones = people.iter().filter(|p| !p.spots.is_empty());
+    let names: BTreeSet<&str> = stones.map(|p| p.actor.as_str()).collect();
+    if names.is_empty() {
+        return Ok(());
+    }
+    let frozen = ActorPack::load(romfs, actor::NPC_ZORA_004_FROZEN.get())?;
+    for name in names {
+        let person = ActorPack::load(romfs, name)?;
+        (Statue::new(romfs, &frozen, &person, name))
+            .and_then(|s| s.write(builder, tables))
+            .with_context(|| format!("{name}'s statue"))?;
+    }
+    Ok(())
+}
+
+struct Statue<'a> {
+    romfs: &'a Romfs,
+    frozen: &'a ActorPack,
+    person: &'a ActorPack,
+    of: &'a str,
+    name: String,
+    /// The person's components.
+    refs: BymlMap,
+}
+
+impl<'a> Statue<'a> {
+    fn new(
+        romfs: &'a Romfs,
+        frozen: &'a ActorPack,
+        person: &'a ActorPack,
+        of: &'a str,
+    ) -> Result<Self> {
+        Ok(Self {
+            romfs,
+            frozen,
+            person,
+            of,
+            name: statue(of),
+            refs: person.param()?[COMPONENTS].as_map()?.clone(),
+        })
+    }
+
+    /// The path of the person's component `key`.
+    fn at(&self, key: &Name) -> Result<String> {
+        let path = self.refs.text(key).with_context(|| format!("no {key}"))?;
+        Ok(pack_path(path))
+    }
+
+    fn write(&self, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+        let info_at = self.at(MODEL)?;
+        let mut info = resolved(self.person, &info_at)?;
+        let look = self.stone(builder, &info)?;
+        look.wear(&mut info)?;
+        let anim_at = self.at(ANIMATION)?;
+        let mut animation = resolved(self.person, &anim_at)?;
+        look.carry(&mut animation)?;
+        let graph = self.at(field::AS_REF)?;
+        let pose = self.pose(&graph)?;
+        let held = self.hold(builder, &graph)?;
+        let play = BymlMap::from_iter([(field::AUTO_PLAY_AS_NAME.get().into(), text(pose))]);
+        let play_at = actors::path_of(self.frozen, field::AS_INFO_REF)?;
+
+        let mut writer = self.frozen.writer();
+        let mut param = self.frozen.param()?;
+        let mut own = param[COMPONENTS].as_map()?.clone();
+        for (key, pack, like, doc) in [
+            (MODEL, self.person, info_at, info),
+            (ANIMATION, self.person, anim_at, animation),
+            (field::AS_INFO_REF, self.frozen, play_at, play),
+        ] {
+            let path = actors::renamed(&like, &self.name);
+            let raw = actors::bytes(pack, &like)?;
+            let bytes = actors::doc(doc, &BymlDoc::parse(raw)?).to_binary();
+            builder.add_scaled_entry(&path, &like, raw.len(), bytes.len())?;
+            writer.add_file(path.clone(), bytes);
+            own.insert(key.get().into(), reference(&path));
+        }
+        own.insert(field::AS_REF.get().into(), reference(&held));
+        // Not their effects or sounds: the windmill man's notes play with his
+        // pose, even held.
+        if self.refs.contains_key(&**field::NPC_INFO_PARAM) {
+            lend(&mut writer, &mut own, field::NPC_INFO_PARAM, self.person)?;
+        }
+        if self.of == AFLOAT.get() {
+            own.remove(&**PHYSICS);
+        } else if let Some(physics) = self.refs.get(&**PHYSICS) {
+            let solid = |f: &String| f.starts_with("Phive/") || f.contains("/Physics/");
+            for file in self.person.files().into_iter().filter(solid) {
+                writer.add_file(file.clone(), actors::raw(self.person, &file)?);
+            }
+            own.insert(PHYSICS.get().into(), physics.clone());
+        }
+
+        param.insert(COMPONENTS.into(), Byml::Map(own));
+        let like = actor_path(actor::NPC_ZORA_004_FROZEN.get());
+        let like = BymlDoc::parse(actors::bytes(self.frozen, &like)?)?;
+        let bytes = actors::doc(param, &like).to_binary();
+        // It holds every part itself, where the person's own file inherits
+        // most. Sized like that one the game runs out of room for the parts
+        // and crashes, so it's sized like the file they come from.
+        let size = |f: &String| self.person.raw(f).map_or(0, <[u8]>::len);
+        let files = self.person.files().into_iter();
+        let full = files.filter(|f| f.starts_with("Actor/")).max_by_key(size);
+        let full = full.context("no actor param")?;
+        builder.add_entry(&actor_path(&self.name), &full, bytes.len(), bytes.len())?;
+        writer.add_file(actor_path(&self.name), bytes);
+        let pack = writer.to_binary();
+        builder.add(&pack_file(&self.name), &pack, &pack_file(self.of))?;
+
+        tables.copy(&self.name, self.of)?;
+        let mut rows = Ok(());
+        tables.edit(&self.name, |actor, game| {
+            rows = look.carry(actor).and_then(|()| look.wear(game));
+            let color = text(look.color.as_str());
+            actor.insert(field::MODEL_VARIATION_FMAB_NAME.get().into(), color);
+            actor.remove(&**field::MODEL_VARIATION_FMAB_FRAME);
+            actor.remove(&**field::ACTOR_NAME);
+        })?;
+        rows
+    }
+
+    /// Their model's stone look, written once for everyone who shares it.
+    fn stone(&self, builder: &mut ModBuilder, info: &BymlMap) -> Result<Look> {
+        let project = info.text(ARCHIVE).context("no project")?;
+        let fmdb = info.text(field::FMDB_NAME).context("no fmdb")?;
+        let look = Look::of(fmdb);
+        if !builder.has(&anim_file(&look.name)) {
+            let paints = stone(&self.romfs.read(&model_file(project, fmdb))?)?;
+            let bytes = paint(&format!("{}.anim", look.name), &look.color, &paints)?;
+            let like = anim_file(field::CMN_TEX_CHARA_NPC_KOKIRI_WC_001);
+            builder.add(&anim_file(&look.name), &bytes, &like)?;
+        }
+        Ok(look)
+    }
+
+    /// The state their schedule has them take where they stand, if their
+    /// graph has it, else a plain idle.
+    fn pose(&self, graph: &str) -> Result<String> {
+        let graph = self.romfs.read(&format!("{graph}.zs"))?;
+        let mut names = Vec::new();
+        let at = schedule(self.of);
+        if self.romfs.has(&at) {
+            let doc = BymlDoc::parse(&self.romfs.read(&at)?)?;
+            let list = (doc.root.look(field::DEFAULT_SCHEDULE))
+                .and_then(|s| s.look(field::ACTION_SCHEDULE)?.as_array().ok());
+            let first = list.and_then(|l| l.first()?.look(field::SETTING)?.look(field::ARRIVAL_AS));
+            if let Some(name) = first {
+                names.push(name.as_string()?.to_string());
+            }
+        }
+        names.extend(IDLE.map(|n| n.get().to_owned()));
+        let has = |n: &&String| {
+            let whole = [b"\0", n.as_bytes(), b"\0"].concat();
+            graph.windows(whole.len()).any(|w| w == whole)
+        };
+        let found = names.iter().find(has).cloned();
+        found.with_context(|| format!("none of {names:?} in the graph"))
+    }
+
+    /// Their animation `graph` with every clip held on its first frame.
+    fn hold(&self, builder: &mut ModBuilder, graph: &str) -> Result<String> {
+        let held = graph.replace("AS/", "AS/Rando_Held_");
+        let [from, to] = [graph, &held].map(|g| format!("{g}.zs"));
+        if builder.has(&to) {
+            return Ok(held);
+        }
+        let mut bytes = self.romfs.read(&from)?;
+        let size = bytes.len();
+        let added = asb::retime(&mut bytes, 0.0, |_| true)?;
+        builder.add_sized(&to, &bytes, &from, size)?;
+        let room = builder.entry(&to).context("no size entry")?;
+        builder.raise(&to, room + added * asb::NODE_COST)?;
+        let events = |g: &str| {
+            let stem = g.trim_start_matches("AS/").trim_end_matches(".asb");
+            format!("AnimationEvent/AsNode/{stem}.baev.zs")
+        };
+        if self.romfs.has(&events(graph)) {
+            let bytes = self.romfs.read(&events(graph))?;
+            builder.add(&events(&held), &bytes, &events(graph))?;
+        }
+        Ok(held)
+    }
+}
+
+/// The color animation that turns one model to stone.
+struct Look {
+    /// The archive that holds it.
+    name: String,
+    color: String,
+}
+
+impl Look {
+    fn of(fmdb: &str) -> Self {
+        let name = format!("Rando_Stone_{fmdb}");
+        Self {
+            color: format!("{name}_Color"),
+            name,
+        }
+    }
+
+    /// Play it over `model` in place of the colors it would.
+    fn wear(&self, model: &mut BymlMap) -> Result<()> {
+        let Self { name, color } = self;
+        let [chara, npc] = [field::CMN_TEX_CHARA, field::CMN_TEX_CHARA_NPC];
+        let fmab = format!("Work/Model/CmnTex/{chara}/{npc}/{name}/output/{color}.fmab");
+        let own = [
+            (field::FMAB, text(fmab)),
+            (field::FRAME, Byml::I32(0)),
+            (field::IS_PLAY, Byml::Bool(true)),
+        ];
+        let mut anims = vec![Byml::from_iter(own.map(|(k, v)| (k.get(), v)))];
+        let key = field::MODEL_VARIATION_ANIMS.get();
+        if let Some(vanilla) = model.get(key) {
+            let color = |a: &&Byml| {
+                let file = a.look(field::FMAB).and_then(|f| f.as_string().ok());
+                file.is_some_and(|f| f.ends_with(".fmab"))
+            };
+            anims.extend(vanilla.as_array()?.iter().filter(|a| !color(a)).cloned());
+        }
+        model.insert(key.into(), Byml::Array(anims));
+        Ok(())
+    }
+
+    /// Add its archive to those `list` loads.
+    fn carry(&self, list: &mut BymlMap) -> Result<()> {
+        let archives = list.get_mut(&**ANIMATIONS).context("no archives")?;
+        let own = [(ARCHIVE.get(), text(self.name.as_str()))];
+        archives.as_mut_array()?.push(Byml::from_iter(own));
+        Ok(())
+    }
+}
+
+/// What turns each material of `model` to stone. Its see-through ones keep
+/// their textures.
+fn stone(model: &[u8]) -> Result<Vec<Paint>> {
+    let mut out: Vec<Paint> = Vec::new();
+    for m in materials(model)? {
+        if out.iter().any(|p| p.material == m.name) {
+            continue;
+        }
+        let color = |(sampler, texture): &(&String, &String)| {
+            let n = sampler.strip_prefix("_a").map(str::parse::<u8>);
+            // Skin also reads the red light takes on through it.
+            let skin = texture.ends_with("_Slt");
+            !m.see_through && (skin || matches!(n, Some(Ok(_))))
+        };
+        let over = |(sampler, _): (&String, &String)| {
+            let stone = texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB;
+            (sampler.clone(), stone.get().to_owned())
+        };
+        let samplers = m.samplers.iter().zip(&m.textures);
+        let textures: Vec<_> = samplers.filter(color).map(over).collect();
+        // The first four are the material's own colors.
+        let params: Vec<_> = (m.params.iter().take(4))
+            .map(|&(hash, old)| (hash, old, gray(old)))
+            .filter(|(_, old, new)| old != new)
+            .map(|(hash, _, new)| (hash, new))
+            .collect();
+        if !(textures.is_empty() && params.is_empty()) {
+            out.push(Paint {
+                material: m.name,
+                textures,
+                params,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// A color as bright, with no hue.
+fn gray([r, g, b, a]: [f32; 4]) -> [f32; 4] {
+    let l = 0.299 * r + 0.587 * g + 0.114 * b;
+    [l, l, l, a]
+}
+
+fn text(s: impl Into<String>) -> Byml {
+    let s: String = s.into();
+    Byml::String(s.into())
+}

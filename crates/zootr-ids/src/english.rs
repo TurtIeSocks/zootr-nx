@@ -1,8 +1,8 @@
 //! What each item is called in English. Ours, never the game's text: the
 //! classic words where the remake's differ.
 
-use crate::buildings;
 use crate::known::{ItemName, item, ours};
+use crate::{buildings, npcs};
 
 /// Each item by its actor. An upgrade line's levels are named one by one.
 pub const ITEMS: &[(&ItemName, &str)] = &[
@@ -187,11 +187,12 @@ pub fn same(actor: &ItemName) -> &ItemName {
         .map_or(actor, |(_, to)| to)
 }
 
-/// What `actor` is called, a building's key too.
+/// What `actor` is called, a building's key and a person's soul too.
 pub fn item(actor: &ItemName) -> Option<&'static str> {
     let actor = same(actor);
     let named = ITEMS.iter().find(|(n, _)| *n == actor);
     named
         .map(|(_, english)| *english)
         .or_else(|| buildings::english(actor))
+        .or_else(|| npcs::english(actor))
 }

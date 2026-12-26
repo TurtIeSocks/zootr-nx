@@ -36,6 +36,7 @@ pub mod starter;
 mod table;
 pub mod warps;
 
+pub use made::module as set_module;
 pub use roll::{Entrances, Shuffle};
 pub use spawns::{LEAVE_AREAS, LEAVE_CHECKS, Pool as SpawnPool, SpawnPins, Spawns, Start, leaves};
 use table::block_of;

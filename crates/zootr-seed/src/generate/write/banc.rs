@@ -166,6 +166,8 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
         edited |= crate::cows::place(root, &parts.reads.cows)?;
+        edited |= crate::statues::place(root, &parts.reads.people)?;
+        edited |= crate::statues::serenade::place(&rel, root, new_game)?;
         // Before the signs, one of which it moves to the map's other file.
         edited |= entrances::Shuffle::of(new_game).interiors
             && entrances::let_out::place(romfs, &rel, root)?;

@@ -35,6 +35,8 @@ const SOURCES: [&[&str]; TIERS] = [
         EFFECTS,
         // What Link is short of, and what makes it so.
         "GameParameter/DropGlobalParam",
+        // What a person does and says by the hour, and the poses they take.
+        "Component/AIScheduleParam",
         // The leaf types the foliage system draws, a marked shrub's among them.
         FOLIAGE_PACK,
         // The rooms' environments: which a dungeon's data heats.
@@ -59,7 +61,7 @@ const SOURCES: [&[&str]; TIERS] = [
 const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
-const MODELS: [&Name; 11] = [
+const MODELS: [&Name; 15] = [
     actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
@@ -72,6 +74,11 @@ const MODELS: [&Name; 11] = [
     item::SCALE_GOLD.name(),
     item::SCALE_SILVER.name(),
     field::OBJ_T_BOX_A,
+    // The hair their souls' faces go without.
+    field::NPC_U_GREAT_FAIRY,
+    field::NPC_GERUDO_GEU_NABOORU,
+    field::NPC_HYLIA_WU_SHEIK,
+    field::NPC_HYLIA_WC_MALON_CHILD,
 ];
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which

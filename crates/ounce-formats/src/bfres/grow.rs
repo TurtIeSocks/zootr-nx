@@ -95,8 +95,8 @@ pub fn add_bones(data: &[u8], new: &[NewBone]) -> Result<Vec<u8>> {
     let mut out = [&data[..start], &added, &data[start..]].concat();
     let len = out.len();
     put(&mut out, FILE_SIZE, len)?;
-    relocate(&mut out, start, added.len())?;
-    grow_blocks(&mut out, start, added.len())?;
+    relocate(&mut out, start, added.len().try_into()?)?;
+    grow_blocks(&mut out, start, added.len().try_into()?)?;
     stretch(&mut out, at, end)?;
     let moved = start + BONE_SIZE * all;
     for (field, to) in [(BONES, start), (NAMES, moved)] {

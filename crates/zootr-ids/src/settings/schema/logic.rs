@@ -115,6 +115,16 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
+                Setting::NpcSouls,
+                place::WIN_CONDITION,
+                "Shuffle NPC Souls",
+                "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man",
+                NpcSouls::label,
+            ),
+            NpcSouls::Off,
+        ),
+        base(
+            choice(
                 Setting::AdultJabuJabu,
                 place::AREA_ACCESS,
                 "Adult Jabu-Jabu",

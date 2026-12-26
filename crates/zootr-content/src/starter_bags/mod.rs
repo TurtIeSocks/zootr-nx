@@ -225,6 +225,7 @@ pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
         abilities.into_iter().for_each(|a| pouch.lack(a));
     }
     crate::souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
+    crate::npc_souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
     crate::door_keys::lacked(new_game).for_each(|k| pouch.lack(k));
 }
 

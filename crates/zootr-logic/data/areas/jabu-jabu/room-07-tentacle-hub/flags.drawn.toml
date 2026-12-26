@@ -11,7 +11,7 @@ guess = true
 [[flag]]
 hash = 0xf13c8337
 name = "Insidejabujabu Room7 01 Cleared"
-needs = "lift and swim and flag:#eddaa0bd and flag:#f6412c4b"
+needs = "lift and soul-ruto and swim and flag:#eddaa0bd and flag:#f6412c4b"
 why = "the red pad holds the door only while a weight stands on it, and the weight is Ruto: Link lifts her on B1, gets her across the Map room, where he swims after her, and rides the scrub room's lift up to 1F with her"
 evidence = [
     "guides (raw/ign/jabu-jabu.md:83): Link throws Ruto across the Map room's pit, then raises the water to swim after her",

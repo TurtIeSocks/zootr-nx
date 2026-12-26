@@ -219,6 +219,9 @@ impl Glyph {
         if crate::buildings::ACTORS.contains(&name) {
             return Glyph::SmallKey;
         }
+        if crate::npcs::is_soul(name) {
+            return Glyph::Soul;
+        }
         GLYPHS
             .iter()
             .find_map(|&(n, glyph)| (n == name).then_some(glyph))

@@ -25,8 +25,8 @@ use zootr_game::{
 #[cfg(test)]
 use zootr_ids::{ammo, buildings};
 use zootr_ids::{
-    areas, bottles, dungeon, english, grid, prices, progressive, settings, shows, starting, steps,
-    vocab,
+    areas, bottles, dungeon, english, grid, npcs, prices, progressive, settings, shows, starting,
+    steps, vocab,
 };
 
 pub mod area_volumes;

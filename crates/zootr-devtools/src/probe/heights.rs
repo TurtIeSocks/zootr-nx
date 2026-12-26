@@ -452,45 +452,41 @@ fn row(f: &Frame) -> String {
     format!("[{}]", f.map(|v| format!("{v:.4}")).join(","))
 }
 
-/// A model's vertices, whether a shape is skinned to more than one bone
-/// (posed then by the root alone), and where its root bones bind.
-///
-/// A clip sets the root bones outright, so the vertices go into the space
-/// under them: the bind takes them out of the model's space. Left in it,
-/// a model binding its skeleton's root 0.18 m up (the Recovery Heart) took that
-/// lift twice once its clip set the same 0.18 m.
+/// A model as it stands with no clip: whether a shape is skinned to more
+/// than one bone (posed then by the root alone), where its root bones rest,
+/// and what it draws, as [`stood`] gives it.
 fn mesh(data: &[u8]) -> Result<(Kind, Frame, Vec<[f32; 3]>)> {
-    let skeleton = ounce_formats::skeleton(data)?;
-    let rest = root_rest(&skeleton, &skeleton.bones);
-    let under = heights::invert(&rest);
-    let mut kind = Kind::Mesh;
-    let mut points = Vec::new();
-    for shape in ounce_formats::shapes_of(data)? {
-        match ounce_formats::model_vertices(data, &skeleton, &shape.name) {
-            Ok(placed) => points.extend(placed.into_iter().map(|(p, _)| heights::apply(&under, p))),
-            Err(e) => eprintln!("  {}: {e}", shape.name),
-        }
-        if shape.skin > 1 {
-            kind = Kind::Skinned;
-        }
-    }
+    let skinned = (ounce_formats::shapes_of(data)?.iter()).any(|s| s.skin > 1);
+    let kind = if skinned { Kind::Skinned } else { Kind::Mesh };
+    let (rest, points) = stood(data, &HashMap::new())?;
     Ok((kind, rest, points))
 }
 
-/// A model's vertices as clip `anim` in `clip` poses its
-/// skeleton at its first frame, and where its root binds there: under it,
-/// as [`mesh`] gives a model's, so the clip's root frames place them.
+/// A model as clip `anim` in `clip` poses its skeleton at its first frame,
+/// as [`stood`] gives it, so the clip's root frames place its vertices.
 fn posed(data: &[u8], clip: &[u8], anim: &str) -> Result<(Frame, Vec<[f32; 3]>)> {
+    let moved = ounce_formats::bases(clip, anim)?.unwrap_or_default();
+    stood(data, &moved.into_iter().collect())
+}
+
+/// Where a model's root bones rest with `moved` bones moved, and its
+/// vertices then. A shape that draws nothing adds none: a part a soul's face
+/// is cut from keeps one, where the body was.
+///
+/// A clip sets the root bones outright, so the vertices go into the space
+/// under them: the rest takes them out of the model's space. Left in it,
+/// a model resting its skeleton's root 0.18 m up (the Recovery Heart) took
+/// that lift twice once its clip set the same 0.18 m.
+fn stood(data: &[u8], moved: &HashMap<String, Base>) -> Result<(Frame, Vec<[f32; 3]>)> {
     let skeleton = ounce_formats::skeleton(data)?;
-    let moved: HashMap<String, Base> = ounce_formats::bases(clip, anim)?
-        .unwrap_or_default()
-        .into_iter()
-        .collect();
     let pose = skeleton.posed(|bone| moved.get(bone).copied());
     let rest = root_rest(&skeleton, &pose);
     let under = heights::invert(&rest);
     let mut points = Vec::new();
     for shape in ounce_formats::shapes_of(data)? {
+        if ounce_formats::triangles(data, &shape.name).is_ok_and(|t| t.is_empty()) {
+            continue;
+        }
         match ounce_formats::posed_vertices(data, &skeleton, &shape.name, &pose) {
             Ok(placed) => points.extend(placed.into_iter().map(|p| heights::apply(&under, p))),
             Err(e) => eprintln!("  {}: {e}", shape.name),

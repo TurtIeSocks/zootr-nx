@@ -1191,6 +1191,71 @@
   },
   {
     "class": "progression",
+    "id": 253,
+    "name": "Saria's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 254,
+    "name": "Darunia's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 255,
+    "name": "Ruto's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 256,
+    "name": "Nabooru's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 257,
+    "name": "Zelda's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 258,
+    "name": "Sheik's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 259,
+    "name": "Impa's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 260,
+    "name": "Great Fairies' Soul"
+  },
+  {
+    "class": "progression",
+    "id": 261,
+    "name": "Mido's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 262,
+    "name": "King Zora's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 263,
+    "name": "Talon's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 264,
+    "name": "Malon's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 265,
+    "name": "Windmill Man's Soul"
+  },
+  {
+    "class": "progression",
     "id": 23,
     "name": "Progressive Bomb Bag"
   },

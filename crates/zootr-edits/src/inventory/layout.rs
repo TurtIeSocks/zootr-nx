@@ -124,7 +124,7 @@ fn width(of: Section) -> u8 {
     match of {
         Section::Equipment | Section::Stones => 3,
         Section::Masks | Section::Dungeons | Section::Bosses => 4,
-        Section::Upgrades | Section::Quest | Section::Souls => 5,
+        Section::Upgrades | Section::Quest | Section::Souls | Section::NpcSouls => 5,
         Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
         Section::DoorKeys => 8,
     }

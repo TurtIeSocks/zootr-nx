@@ -1,0 +1,245 @@
+use std::collections::{HashMap, HashSet};
+
+use ounce_formats::BymlDoc;
+
+use super::*;
+use crate::game::dev_dump;
+use crate::gamedata::got_flag;
+use crate::settings::NpcSouls;
+
+fn story() -> NewGame {
+    NewGame {
+        npc_souls: NpcSouls::Story,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_setting_off_moves_and_mutes_nobody() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let off = NewGame::default();
+    let gd = GameData::load(&romfs).unwrap();
+    assert!(find(&romfs, &off).unwrap().is_empty());
+    assert!(mute::exps(&romfs, &gd, &off).unwrap().is_empty());
+    assert!(scenes::fields(&off).is_empty());
+    assert!(scenes::exps(&off, &gd).unwrap().is_empty());
+    assert!(serenade::exps(&off, &gd).unwrap().is_empty());
+    let mut rewrites = crate::flows::Rewrites::new(&romfs);
+    mute::talk(&mut rewrites, &off).unwrap();
+    scenes::flows(&mut rewrites, &off).unwrap();
+    serenade::split(&mut rewrites, &off).unwrap();
+    assert!(rewrites.is_empty());
+}
+
+#[test]
+fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
+    let placed: Vec<u64> = STANDING.iter().map(|s| s.placement.hash()).collect();
+    let once: HashSet<_> = placed.iter().collect();
+    assert_eq!(once.len(), placed.len());
+    let new_game = story();
+    let scenes = scenes::fields(&new_game);
+    let fairies = Placement::HCGreatFairyMark.hash().to_string();
+    for npc in npcs::waiting(&new_game) {
+        // The Great Fairies are only ever called up.
+        let gone = match npc.actor == known::ours::name::SOUL_GREAT_FAIRIES {
+            true => scenes.iter().any(|f| f.starts_with(&fairies)),
+            false => STANDING.iter().any(|s| s.soul == npc.actor),
+        };
+        assert!(gone, "{}", npc.english);
+    }
+    for soul in STANDING.iter().map(|s| s.soul).chain(MUTED.map(|m| m.1)) {
+        assert!(waits(&new_game, soul), "{soul}");
+    }
+}
+
+/// Each map's actors before and after, with everyone away.
+#[test]
+fn a_statue_stands_where_its_person_would_only_without_the_soul() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let gd = GameData::load(&romfs).unwrap();
+    let people = find(&romfs, &story()).unwrap();
+    assert_eq!(people.len(), STANDING.len());
+    let programs: HashMap<_, _> = exps(&people, &gd).unwrap().into_iter().collect();
+    let mut left: HashSet<u64> = people.iter().map(Person::hash).collect();
+    for (rel, doc) in checks::bancs(&romfs).unwrap() {
+        let mut doc = BymlDoc::clone(&doc.unwrap());
+        let before = checks::actors(&doc.root).unwrap().len();
+        if !place(&mut doc.root, &people).unwrap() {
+            continue;
+        }
+        let actors = checks::actors(&doc.root).unwrap();
+        let on = |a: &Byml| presence_of(a).map(|p| (p.flag, p.negated));
+        let mut stones = 0;
+        for p in &people {
+            let Some(real) = actors.iter().find(|a| hash_of(a) == Some(p.hash())) else {
+                continue;
+            };
+            left.remove(&p.hash());
+            assert_eq!(on(real), Some((p.gate(), false)), "{rel}");
+            assert_eq!(str_field(real, checks::GYAML), Some(&*p.actor));
+            for (n, (at, turn)) in p.spots.iter().enumerate() {
+                let hash = known::hash(&p.stone_gate(n));
+                let stone = actors.iter().filter(|a| hash_of(a) == Some(hash));
+                let [stone] = stone.collect::<Vec<_>>()[..] else {
+                    panic!("{rel}: {} at spot {n}", p.actor);
+                };
+                assert_eq!(on(stone), Some((p.stone_gate(n), false)));
+                assert_eq!(stone.look(checks::TRANSLATE), Some(at));
+                assert_eq!(stone.look(checks::ROTATE), turn.as_ref());
+                assert!(stone.look("Links").is_none());
+                stones += 1;
+            }
+        }
+        assert_eq!(actors.len(), before + stones, "{rel}");
+    }
+    assert!(left.is_empty(), "{left:?}");
+    for p in &people {
+        let soul = shows::owned(p.standing.soul.get());
+        let real = &programs[&p.gate()];
+        assert!(real.windows(soul.len()).any(|w| w == soul), "{}", p.actor);
+        for n in 0..p.spots.len() {
+            let missing = shows::not(soul.clone());
+            let stone = &programs[&p.stone_gate(n)];
+            let asks = stone.windows(missing.len()).any(|w| w == missing);
+            assert!(asks, "{} at spot {n}", p.actor);
+        }
+    }
+}
+
+/// Talon links an anchor to walk to as well, over the moat.
+#[test]
+fn a_sleeper_is_a_statue_where_he_sleeps() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let people = find(&romfs, &story()).unwrap();
+    let mut talon = None;
+    let mut bed = None;
+    for (_, doc) in checks::bancs(&romfs).unwrap() {
+        let doc = doc.unwrap();
+        let actors = checks::actors(&doc.root).unwrap();
+        let hash = Placement::HCTalonAsleep.hash();
+        let Some(him) = actors.iter().find(|a| hash_of(a) == Some(hash)) else {
+            continue;
+        };
+        let ends: Vec<_> = checks::links(him).iter().filter_map(checks::dst).collect();
+        let linked = actors
+            .iter()
+            .filter(|a| hash_of(a).is_some_and(|h| ends.contains(&h)));
+        bed = linked
+            .filter(|a| str_field(a, checks::GYAML) == Some(actor::ANCHOR_SLEEP.get()))
+            .find_map(|a| a.look(checks::TRANSLATE).cloned());
+        talon = people.iter().find(|p| p.hash() == hash);
+    }
+    let [(at, _)] = &talon.unwrap().spots[..] else {
+        panic!("one spot");
+    };
+    assert_eq!(Some(at), bed.as_ref());
+}
+
+/// A field replaces a placement's flag and keeps its negation, so each start
+/// has to know the gate the game gave it.
+#[test]
+fn each_scenes_start_has_the_gate_it_says() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let mut own = scenes::owns();
+    let mut wrong = Vec::new();
+    for (rel, doc) in checks::bancs(&romfs).unwrap() {
+        let doc = doc.unwrap();
+        for a in checks::actors(&doc.root).unwrap() {
+            let Some(says) = hash_of(a).and_then(|h| own.remove(&h)) else {
+                continue;
+            };
+            let has = presence_of(a).map(|p| p.flag);
+            if has.as_deref() != says.map(|f| f.get()) {
+                wrong.push(format!("{rel}: {:?} has {has:?}", hash_of(a)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert!(own.is_empty(), "nowhere: {own:?}");
+}
+
+#[test]
+fn two_people_in_one_scene_are_both_asked_for() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let gd = GameData::load(&romfs).unwrap();
+    let box_ = Placement::KFMidoAndSariaBox.hash();
+    let fields = scenes::fields(&story());
+    let gate = fields
+        .iter()
+        .find_map(|f| f.strip_prefix(&box_.to_string()));
+    let gate = gate.unwrap().rsplit_once('=').unwrap().1;
+    let exps = scenes::exps(&story(), &gd).unwrap();
+    let (_, program) = exps.iter().find(|(name, _)| name == gate).unwrap();
+    use crate::known::ours::name::{SOUL_MIDO, SOUL_SARIA};
+    let both = shows::and(
+        shows::owned(SOUL_MIDO.get()),
+        shows::owned(SOUL_SARIA.get()),
+    );
+    assert_eq!(*program, both);
+}
+
+/// The Bool each question `flow` gained asks.
+fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> Vec<String> {
+    use crate::flows::{self, GAME_DATA, IS_BOOL, param};
+    let mut rewrites = crate::flows::Rewrites::new(romfs);
+    edit(&mut rewrites);
+    let names = [
+        known::scene::SY_OCARINA,
+        known::flow::GET_STONE_OF_FIRE,
+        known::flow::SAGE_OF_WATER,
+    ];
+    let mut out = Vec::new();
+    for name in names {
+        let was = flows::load(romfs, name).unwrap().unwrap().events.len();
+        let now = rewrites.flow(name.get()).unwrap();
+        let asked = flows::events(&now, IS_BOOL).into_iter();
+        let new = asked.filter(|&(at, _)| usize::from(at) >= was);
+        out.extend(new.map(|(_, p)| param(p, GAME_DATA).unwrap().to_owned()));
+    }
+    out
+}
+
+#[test]
+fn the_scenes_a_flow_starts_ask_the_soul() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    use crate::known::ours::name::{SOUL_DARUNIA, SOUL_SHEIK, SOUL_ZELDA};
+    let asked = new_questions(&romfs, |r| scenes::flows(r, &story()).unwrap());
+    let [zelda, darunia] = [SOUL_ZELDA, SOUL_DARUNIA].map(got_flag);
+    assert_eq!(asked, [zelda, darunia.clone(), darunia]);
+    let asked = new_questions(&romfs, |r| serenade::split(r, &story()).unwrap());
+    assert_eq!(asked, [got_flag(SOUL_SHEIK)]);
+}
+
+#[test]
+fn the_serenades_spot_is_wired_as_the_maps_own_doors_are() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let rel = crate::placed::static_file(known::area::ICE_CAVERN, known::map::ICE_CAVERN);
+    let mut doc = BymlDoc::parse(&romfs.read(&rel).unwrap()).unwrap();
+    assert!(serenade::place(&rel, &mut doc.root, &story()).unwrap());
+    let groups = doc.root.as_map().unwrap().get(field::AI_GROUPS.get());
+    let Some(Byml::Array(groups)) = groups else {
+        panic!("no logic groups");
+    };
+    // A module the game lacks loads without a word and joins nothing.
+    let logic = |group| checks::str_field(group, "Logic").unwrap();
+    let (spot, own) = groups.split_last().unwrap();
+    assert!(
+        own.iter().any(|g| logic(g) == logic(spot)),
+        "{}",
+        logic(spot)
+    );
+}

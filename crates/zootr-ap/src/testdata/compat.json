@@ -838,6 +838,45 @@
     },
     "252": {
       "name": "Fishing Hole Key"
+    },
+    "253": {
+      "name": "Saria's Soul"
+    },
+    "254": {
+      "name": "Darunia's Soul"
+    },
+    "255": {
+      "name": "Ruto's Soul"
+    },
+    "256": {
+      "name": "Nabooru's Soul"
+    },
+    "257": {
+      "name": "Zelda's Soul"
+    },
+    "258": {
+      "name": "Sheik's Soul"
+    },
+    "259": {
+      "name": "Impa's Soul"
+    },
+    "260": {
+      "name": "Great Fairies' Soul"
+    },
+    "261": {
+      "name": "Mido's Soul"
+    },
+    "262": {
+      "name": "King Zora's Soul"
+    },
+    "263": {
+      "name": "Talon's Soul"
+    },
+    "264": {
+      "name": "Malon's Soul"
+    },
+    "265": {
+      "name": "Windmill Man's Soul"
     }
   },
   "settings": {
@@ -1118,6 +1157,10 @@
     "no-pickup-texts": "toggle",
     "no-tutorials": "toggle",
     "npc-gifts": "toggle",
+    "npc-souls": [
+      "off",
+      "story"
+    ],
     "ocarina-of-time-hint": "toggle",
     "one-tap-songs": "toggle",
     "open-forest": [

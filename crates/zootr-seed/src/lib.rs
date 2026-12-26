@@ -26,7 +26,7 @@ use zootr_edits::{
     item_names, jabu_body, jabu_mood, jabu_mouth, jabu_wall, lizalfos, masks, narrowing, navi,
     picked, pickups, pool, presets, rescue, retry, return_prompt, rolled_warps, running_man,
     scrubs, sheik_crater, shops, shortcuts, signs, silver, spawn, spots, start_card, start_edits,
-    thaw, time_savers, trade_chain, trap_chests, water_temple, woods_tunnel, wrapper,
+    statues, thaw, time_savers, trade_chain, trap_chests, water_temple, woods_tunnel, wrapper,
 };
 use zootr_game::{
     actors, checks, copies, events, flows, game, gamedata, known, logging, names, per_dump,
@@ -34,7 +34,7 @@ use zootr_game::{
     world, zip,
 };
 use zootr_ids::{
-    ammo, bottles, dungeon, english, grid, low, packs, pouch, prices, progressive, settings,
+    ammo, bottles, dungeon, english, grid, low, npcs, packs, pouch, prices, progressive, settings,
     starting, steps, vocab,
 };
 use zootr_logic::{

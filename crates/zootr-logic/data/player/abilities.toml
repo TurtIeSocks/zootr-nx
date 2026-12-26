@@ -54,7 +54,7 @@ break-ice = "melee or smash or bow or hookshot or longshot"
 
 # Hyrule Castle's courtyard, past Talon asleep by the crates. Only the cucco
 # wakes him. Met Zelda starts with him woken and gone.
-courtyard = "setting:met-zelda or item:cucco"
+courtyard = "setting:met-zelda or (item:cucco and soul-talon)"
 
 # The gap between Death Mountain Crater's sides and its floor (Sheik and
 # the Fire Temple door), past the broken bridge, in the heat.
@@ -405,6 +405,23 @@ soul-morpha = "item:morpha-soul or setting:shuffle-boss-souls=off"
 soul-phantom-ganon = "item:phantom-ganon-soul or setting:shuffle-boss-souls=off"
 soul-twinrova = "item:twinrova-soul or setting:shuffle-boss-souls=off"
 soul-volvagia = "item:volvagia-soul or setting:shuffle-boss-souls=off"
+
+# A person's soul (`npcs`): held, or not shuffled. Code adds it to what they
+# give. A way they stand in asks it here or on its link, beside the preset
+# that clears them out of it.
+soul-darunia = "item:darunia-soul or setting:npc-souls=off"
+soul-great-fairies = "item:great-fairies-soul or setting:npc-souls=off"
+soul-impa = "item:impa-soul or setting:npc-souls=off"
+soul-king-zora = "item:king-zora-soul or setting:npc-souls=off"
+soul-malon = "item:malon-soul or setting:npc-souls=off"
+soul-mido = "item:mido-soul or setting:npc-souls=off"
+soul-nabooru = "item:nabooru-soul or setting:npc-souls=off"
+soul-ruto = "item:ruto-soul or setting:npc-souls=off"
+soul-saria = "item:saria-soul or setting:npc-souls=off"
+soul-sheik = "item:sheik-soul or setting:npc-souls=off"
+soul-talon = "item:talon-soul or setting:npc-souls=off"
+soul-windmill-man = "item:windmill-man-soul or setting:npc-souls=off"
+soul-zelda = "item:zelda-soul or setting:npc-souls=off"
 
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals

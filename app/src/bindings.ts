@@ -737,7 +737,7 @@ export const FLOAT_BAR = 28.0 as const;
 
 export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
-export const TRACKER_COLUMNS = 12 as const;
+export const TRACKER_COLUMNS = 13 as const;
 
 export const TRACKER_MAX_GAP = 24 as const;
 
@@ -3361,7 +3361,7 @@ export type SeasonPick = "vanilla" | "winter" |
 /**  Drawn when the seed is built. Never the storm. */
 "random";
 
-export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "DoorKeys" | "Dungeons" | 
+export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "NpcSouls" | "DoorKeys" | "Dungeons" | 
 /**
  *  The bosses a goal can ask beaten: the goal builder's alone, never
  *  in the tracker's layout ([`Section::ALL`]).

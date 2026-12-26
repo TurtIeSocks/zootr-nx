@@ -90,13 +90,19 @@ impl Table {
     }
 }
 
+/// `at`, `growth` bytes further on, or back where that's negative.
+fn moved(at: usize, growth: isize) -> Result<usize> {
+    at.checked_add_signed(growth).context("before the start")
+}
+
 /// Moves the relocation table's sections, entries and pointers for
-/// `growth` bytes inserted at `at`. The table follows the pool, so it has
-/// moved too: the header learns where.
-pub(super) fn relocate(out: &mut [u8], at: usize, growth: usize) -> Result<()> {
+/// `growth` bytes inserted at `at`, or taken out before it where that's
+/// negative. The table follows the pool, so it has moved too: the header
+/// learns where.
+pub(super) fn relocate(out: &mut [u8], at: usize, growth: isize) -> Result<()> {
     let old = Reader(out).offset(RELOCATIONS)?;
     ensure!(old >= at, "the relocation table is before the pool's end");
-    put(out, RELOCATIONS, old + growth)?;
+    put(out, RELOCATIONS, moved(old, growth)?)?;
     let table = Table::find(out)?;
     put(out, table.at + 4, table.at)?;
     for s in 0..table.sections {
@@ -104,20 +110,20 @@ pub(super) fn relocate(out: &mut [u8], at: usize, growth: usize) -> Result<()> {
         let r = Reader(out);
         let (offset, size) = (r.offset(section + 8)?, r.offset(section + 12)?);
         if offset >= at {
-            put(out, section + 8, offset + growth)?;
+            put(out, section + 8, moved(offset, growth)?)?;
         } else if offset + size >= at {
-            put(out, section + 12, size + growth)?;
+            put(out, section + 12, moved(size, growth)?)?;
         }
     }
     for e in 0..table.entries {
         let location = Reader(out).offset(table.entry(e))?;
         if location >= at {
-            put(out, table.entry(e), location + growth)?;
+            put(out, table.entry(e), moved(location, growth)?)?;
         }
     }
     for (p, to) in pointers(out)? {
         if to >= at {
-            out[p..p + 8].copy_from_slice(&((to + growth) as u64).to_le_bytes());
+            out[p..p + 8].copy_from_slice(&(moved(to, growth)? as u64).to_le_bytes());
         }
     }
     Ok(())
@@ -160,24 +166,54 @@ pub(super) fn stretch(out: &mut [u8], at: usize, end: usize) -> Result<()> {
     bail!("no section holds {at:#x}")
 }
 
-/// Each block whose span holds `at` grown by `growth`, and each link to a
-/// block past it lengthened.
-pub(super) fn grow_blocks(out: &mut [u8], at: usize, growth: usize) -> Result<()> {
-    let mut block = first_block(out)?;
-    while block != 0 {
+/// The relocation table's two sections of the pool, its indices' and its
+/// vertices', parted `indices` bytes into it.
+pub(super) fn part(out: &mut [u8], pool: &Pool, indices: usize) -> Result<()> {
+    let table = Table::find(out)?;
+    let r = Reader(out);
+    let held = |s: &usize| -> Result<bool> {
+        let at = r.offset(table.section(*s) + 8)?;
+        Ok((pool.start..pool.start + pool.size).contains(&at))
+    };
+    let mut inside = Vec::new();
+    for s in 0..table.sections {
+        if held(&s)? {
+            inside.push(table.section(s));
+        }
+    }
+    let [faces, vertices] = inside[..] else {
+        bail!("{} sections of the pool, not 2", inside.len());
+    };
+    for (section, at, size) in [
+        (faces, pool.start, indices),
+        (vertices, pool.start + indices, pool.size - indices),
+    ] {
+        put(out, section + 8, at)?;
+        put(out, section + 12, size)?;
+    }
+    Ok(())
+}
+
+/// Each block whose span holds `at` grown by `growth`, as [`relocate()`]
+/// has it, and each link to a block past it made as much longer.
+pub(super) fn grow_blocks(out: &mut [u8], at: usize, growth: isize) -> Result<()> {
+    // Where each block was, before what's past `at` moved.
+    let mut was = first_block(out)?;
+    while was != 0 {
+        let past = was >= at;
+        let block = if past { moved(was, growth)? } else { was };
         let r = Reader(out);
         let (next, size) = (r.offset(block + 4)?, r.offset(block + 8)?);
-        if block < at && block + size >= at {
-            put(out, block + 8, size + growth)?;
+        if !past && was + size >= at {
+            put(out, block + 8, moved(size, growth)?)?;
         }
         if next == 0 {
             break;
         }
-        let to = block + next;
-        if block < at && to >= at {
-            put(out, block + 4, next + growth)?;
+        if !past && was + next >= at {
+            put(out, block + 4, moved(next, growth)?)?;
         }
-        block = if to >= at { to + growth } else { to };
+        was += next;
     }
     Ok(())
 }

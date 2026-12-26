@@ -17,6 +17,7 @@ export const MAIN: Section[][] = [
     "Stones",
     "Medallions",
     "Souls",
+    "NpcSouls",
     "DoorKeys",
   ],
   ["Upgrades", "Quest", "Trade", "Masks", "Bosses"],

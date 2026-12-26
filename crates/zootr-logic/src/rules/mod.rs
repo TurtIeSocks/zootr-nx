@@ -191,7 +191,7 @@ mod tests {
     use crate::known::{item, map};
     use crate::vocab::{Beat, Event};
 
-    use crate::settings::{At, Bombchus, Setting, Words};
+    use crate::settings::{At, Bombchus, NpcSouls, Setting, Words};
     use crate::world::Era;
 
     pub(super) fn ctx(progressive: bool, on: &[At]) -> Ctx {
@@ -618,6 +618,7 @@ mod tests {
                 Bombchus::BombBag.at(),
                 At::Off(Setting::ShuffleMasks),
                 At::Off(Setting::LockOverworldDoors),
+                NpcSouls::Off.at(),
             ],
         );
         let bow = item::RANGE_BOW;
@@ -716,7 +717,7 @@ mod tests {
     fn the_new_givers_need_their_rules_and_nothing_less() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = ctx(true, &[]);
+        let c = ctx(true, &[NpcSouls::Off.at()]);
         // Placed pickups have no giver, so these are by hash.
         let pickups = [
             ("Fire Arrows", Check::LHSun.hash()),
@@ -920,7 +921,10 @@ mod tests {
         ];
         for (from, to, setting, item, era) in ways {
             let expr = rule(from, to);
-            let need = |on: &[At]| book.need(expr, &ctx(true, on)).unwrap();
+            let need = |on: &[At]| {
+                let on = [on, &[NpcSouls::Off.at()]].concat();
+                book.need(expr, &ctx(true, &on)).unwrap()
+            };
             assert!(need(&[At::On(setting)]).met(&have(&[]), era), "{setting}");
             assert!(!need(&[]).met(&have(&[]), era), "{from} without {setting}");
             assert!(need(&[]).met(&have(item), era), "{from} with {item:?}");
