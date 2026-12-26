@@ -11,9 +11,9 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, ensure};
 use ounce_formats::vec3::{bounds, cross, length, normalized, sub};
 use ounce_formats::{
-    SkinnedLod, SkinnedVertex, Texture, materials, pack, posed_normals, posed_vertices, redraw,
-    rename, rename_keeping, rename_whole, replace_mesh_skinned, set_param, shapes_of, skeleton,
-    skinned_lods, top_level, triangles, unpack,
+    SkinnedLod, SkinnedVertex, Texture, attribute, materials, pack, posed_normals, posed_vertices,
+    redraw, rename, rename_keeping, rename_whole, replace_mesh_skinned, set_param, shapes_of,
+    skeleton, skinned_lods, top_level, triangles, unpack,
 };
 use ounce_romfs::{ModBuilder, Romfs};
 
@@ -61,6 +61,8 @@ struct Corner {
     at: [f32; 3],
     normal: [f32; 3],
     uv: [f32; 2],
+    /// Where it is in the picture that cuts it out.
+    cut: [f32; 2],
 }
 
 /// One material's part of a face: its triangles and its picture.
@@ -78,10 +80,19 @@ impl Part {
         let area = |t: &[Corner; 3]| length(cross(sub(t[1].at, t[0].at), sub(t[2].at, t[0].at)));
         self.tris.iter().map(area).sum::<f32>().sqrt()
     }
+}
 
-    /// The picture at `uv`, repeated past its edges.
-    fn texel(&self, uv: [f32; 2]) -> [f32; 4] {
-        sample(&self.picture, uv[0].rem_euclid(1.0), uv[1].rem_euclid(1.0))
+/// `picture` at `uv`, repeated past its edges.
+fn texel(picture: &Texture, uv: [f32; 2]) -> [f32; 4] {
+    sample(picture, uv[0].rem_euclid(1.0), uv[1].rem_euclid(1.0))
+}
+
+/// How much of `picture` is there at `uv`. A clear BC1 texel is decoded as
+/// solid black, which no feather or hair is.
+fn seen(picture: &Texture, uv: [f32; 2]) -> f32 {
+    match texel(picture, uv) {
+        [0.0, 0.0, 0.0, _] => 0.0,
+        [.., alpha] => alpha,
     }
 }
 
@@ -92,25 +103,27 @@ fn between(a: &Corner, b: &Corner) -> Corner {
         at: [0, 1, 2].map(|k| (a.at[k] + b.at[k]) / 2.0),
         normal: normalized(normal),
         uv: [0, 1].map(|k| (a.uv[k] + b.uv[k]) / 2.0),
+        cut: [0, 1].map(|k| (a.cut[k] + b.cut[k]) / 2.0),
     }
 }
 
 impl Part {
-    /// Adds what of `tri` its picture doesn't cut out, split up to `splits`
+    /// Adds what of `tri` `picture` doesn't cut out, split up to `splits`
     /// times where it cuts some.
-    fn add_seen(&mut self, tri: [Corner; 3], splits: u32) {
+    fn add_seen(&mut self, tri: [Corner; 3], picture: &Texture, splits: u32) {
         let [a, b, c] = &tri;
         let [ab, bc, ca] = [between(a, b), between(b, c), between(c, a)];
         let quarters = [[*a, ab, ca], [ab, *b, bc], [ca, bc, *c], [ab, bc, ca]];
-        let middle = |t: &[Corner; 3]| [0, 1].map(|k| t.iter().map(|c| c.uv[k]).sum::<f32>() / 3.0);
-        let alphas = quarters.map(|q| self.texel(middle(&q))[3]);
-        let seen = alphas.iter().filter(|a| **a >= SEEN).count();
-        if seen == quarters.len() {
+        let middle =
+            |t: &[Corner; 3]| [0, 1].map(|k| t.iter().map(|c| c.cut[k]).sum::<f32>() / 3.0);
+        let alphas = quarters.map(|q| seen(picture, middle(&q)));
+        let kept = alphas.iter().filter(|a| **a >= SEEN).count();
+        if kept == quarters.len() {
             self.tris.push(tri);
         } else if splits > 0 {
             quarters
                 .into_iter()
-                .for_each(|q| self.add_seen(q, splits - 1));
+                .for_each(|q| self.add_seen(q, picture, splits - 1));
         } else if alphas.iter().sum::<f32>() / 4.0 >= SEEN {
             self.tris.push(tri);
         }
@@ -163,14 +176,19 @@ fn parts(romfs: &Romfs, face: &[u8]) -> Result<Vec<Part>> {
         if tris.is_empty() || mat.see_through {
             continue;
         }
-        let first = mat.samplers.iter().position(|s| s == "_a0");
-        let Some(name) = first.map(|i| &mat.textures[i]) else {
+        let named = |sampler: &str| {
+            let i = mat.samplers.iter().position(|s| s == sampler)?;
+            Some(&mat.textures[i])
+        };
+        let read = |name: &String| top_level(&romfs.read(&textures::path(name)).ok()?).ok();
+        let Some(cut) = named("_a0").and_then(read) else {
             continue;
         };
-        let read = romfs.read(&textures::path(name)).ok();
-        let Some(picture) = read.and_then(|d| top_level(&d).ok()) else {
-            continue;
-        };
+        // Kaepora's feathers are cut by one picture and marked by another,
+        // laid over the whole of his face.
+        let over = named("_a1").filter(|n| Some(*n) != named("_a0"));
+        let over = over.zip(attribute(face, &shape.name, "_u1").ok());
+        let over = over.and_then(|(n, uvs)| Some((read(n)?, uvs)));
         let at = posed_vertices(face, &skel, &shape.name, &world)?;
         let normals = posed_normals(face, &skel, &shape.name, &world)?;
         let lods = skinned_lods(face, &shape.name)?;
@@ -178,7 +196,7 @@ fn parts(romfs: &Romfs, face: &[u8]) -> Result<Vec<Part>> {
         let mut part = Part {
             skin: mat.name.contains("Face"),
             tris: Vec::new(),
-            picture,
+            picture: over.as_ref().map_or(&cut, |o| &o.0).clone(),
             lo: [f32::MAX; 2],
             hi: [f32::MIN; 2],
         };
@@ -186,10 +204,11 @@ fn parts(romfs: &Romfs, face: &[u8]) -> Result<Vec<Part>> {
             let tri = t.map(|i| Corner {
                 at: at[i],
                 normal: normalized(normals[i]),
-                uv: uvs[i].uv,
+                uv: (over.as_ref()).map_or(uvs[i].uv, |(_, over)| [over[i][0], over[i][1]]),
+                cut: uvs[i].uv,
             });
             match mat.cut_out {
-                true => part.add_seen(tri, SPLITS),
+                true => part.add_seen(tri, &cut, SPLITS),
                 false => part.tris.push(tri),
             }
         }
@@ -283,7 +302,7 @@ fn light(parts: &[Part], cells: &[Cell], size: usize) -> Vec<f32> {
                     let along = [x, y][k] as f32 + 0.5 - cell[k] - EDGE;
                     part.lo[k] + along / (cell[k + 2] - 2.0 * EDGE) * (part.hi[k] - part.lo[k])
                 });
-                let [r, g, b, _] = part.texel(uv);
+                let [r, g, b, _] = texel(&part.picture, uv);
                 let luma = (r * 0.3 + g * 0.59 + b * 0.11) / 255.0;
                 out[y * size + x] = luma;
                 own.push(luma);
@@ -403,4 +422,31 @@ pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Resu
         files.push((textures::path(&map(&name, kind)), data, path));
     }
     Ok(Ghost { name, files })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::dev_dump;
+    use crate::known::ours::name;
+    use crate::npcs::woken_by;
+
+    /// Kaepora's feathers are cards whose own picture is solid black around
+    /// each, and his markings are in another.
+    #[test]
+    fn a_face_shows_nothing_cut_out_of_it() {
+        let Some(romfs) = dev_dump() else { return };
+        for soul in [name::SOUL_KAEPORA, name::SOUL_BUSINESS_SCRUBS] {
+            let face = super::super::face::face(&romfs, woken_by(soul).unwrap()).unwrap();
+            let (mut black, mut all) = (0, 0);
+            for part in parts(&romfs, &face.data).unwrap() {
+                for tri in &part.tris {
+                    let uv = [0, 1].map(|k| tri.iter().map(|c| c.uv[k]).sum::<f32>() / 3.0);
+                    all += 1;
+                    black += usize::from(seen(&part.picture, uv) == 0.0);
+                }
+            }
+            assert!(black * 20 < all, "{soul}: {black} of {all} are black");
+        }
+    }
 }
