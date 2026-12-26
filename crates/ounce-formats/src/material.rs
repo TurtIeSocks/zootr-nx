@@ -41,12 +41,14 @@ const SAMPLER_NODE: usize = 0x10;
 const RENDER: usize = 0x40;
 const RENDER_SCAN: usize = 16;
 const MODES: [&str; 4] = ["opaque", "mask", "custom", "translucent"];
+const CUT_OUT: &[u8] = b"mask";
 const BLENDED: [&str; 2] = ["custom", "translucent"];
 
 /// One material of a model: its name, the textures it samples, the sampler
 /// (`_a0`) each is read through, its
-/// four-float parameters by their names' hashes, and whether it's drawn
-/// blended over what's behind it (a glass, a glow) rather than solid.
+/// four-float parameters by their names' hashes, whether it's drawn
+/// blended over what's behind it (a glass, a glow) rather than solid, and
+/// whether its albedo's alpha cuts it out (hair, lashes).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelMaterial {
     pub name: String,
@@ -54,6 +56,7 @@ pub struct ModelMaterial {
     pub samplers: Vec<String>,
     pub params: Vec<(u64, [f32; 4])>,
     pub see_through: bool,
+    pub cut_out: bool,
 }
 
 /// Every material in a model, in file order.
@@ -96,6 +99,7 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
         textures,
         samplers,
         params,
+        cut_out: mode == Some(CUT_OUT),
         see_through: mode.is_some_and(|m| BLENDED.iter().any(|b| b.as_bytes() == m)),
     })
 }

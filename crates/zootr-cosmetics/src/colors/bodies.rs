@@ -376,6 +376,7 @@ mod tests {
             samplers: vec![],
             params: vec![],
             see_through: false,
+            cut_out: false,
         }
     }
 

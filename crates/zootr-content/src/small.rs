@@ -25,11 +25,11 @@ use crate::shown::{Anim, Shown};
 
 /// How long a small one's longest side is, in metres: a little taller than
 /// a small key.
-const SIZE: f32 = 0.6;
+pub(crate) const SIZE: f32 = 0.6;
 
 /// What the skeleton root's name says in place of the root's: a word of the
 /// same length.
-const SOUL: &str = "Soul";
+pub(crate) const SOUL: &str = "Soul";
 
 /// The most vertices a head draws. At a pickup's size, more don't show.
 const MOST: usize = 10_000;

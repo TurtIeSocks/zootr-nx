@@ -8,11 +8,6 @@ use crate::npcs::{NPCS, Npc};
 use crate::shown::Shown;
 use crate::small::{Small, small};
 
-/// What each face's name starts with: ours, as `_Rando_` says, so nothing
-/// looks for it in the dump. A name is as long as the model's it copies,
-/// and the shortest leaves three letters for the number.
-const FACE: &str = "Npc_Rando_";
-
 /// The bones a face goes without, with all under them: hair so long that
 /// the face would be tiny.
 const LOOSE: [(&ActorName, &[&Name]); 4] = [
@@ -37,22 +32,16 @@ fn shown(romfs: &Romfs, npc: &Npc) -> Result<Shown> {
     Shown::of(&ActorPack::load(romfs, npc.shown)?)
 }
 
-/// `npc`'s face's name, where their model's is `len` long.
-fn named(npc: &Npc, len: usize) -> String {
-    let n = 1 + NPCS.iter().take_while(|n| n.actor != npc.actor).count();
-    format!("{FACE}{n:0width$}", width = len.saturating_sub(FACE.len()))
+/// Which of the people `npc` is, counting from 1.
+pub(super) fn number(npc: &Npc) -> usize {
+    1 + NPCS.iter().take_while(|n| n.actor != npc.actor).count()
 }
 
-/// `npc`'s face's name.
-pub(super) fn name(romfs: &Romfs, npc: &Npc) -> Result<String> {
-    Ok(named(npc, shown(romfs, npc)?.project.len()))
-}
-
-/// `npc`'s face, made from the dump.
+/// `npc`'s face, made from the dump, under its model's own name.
 pub(super) fn face(romfs: &Romfs, npc: &Npc) -> Result<Small> {
     let shown = shown(romfs, npc)?;
     let loose = LOOSE.iter().find(|(who, _)| *who == npc.shown);
-    let name = named(npc, shown.project.len());
+    let name = shown.project.clone();
     small(romfs, &shown, name, Some(loose.map_or(&[], |l| l.1)))
 }
 
@@ -74,7 +63,6 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let fairy = woken_by(name::SOUL_GREAT_FAIRIES).unwrap();
         let face = face(&romfs, fairy).unwrap();
-        assert_eq!(face.name, super::name(&romfs, fairy).unwrap());
         assert_stands(&face.data);
         assert!(face.data.len() * 5 < romfs.read(&face.like).unwrap().len());
         let faces = |data: &[u8]| -> usize {
@@ -85,12 +73,5 @@ mod tests {
                 .sum()
         };
         assert!(faces(&face.data) > 1_000);
-    }
-
-    #[test]
-    fn every_face_has_a_name_of_its_own_however_short() {
-        let names = NPCS.iter().map(|n| named(n, FACE.len() + 3));
-        let names: std::collections::BTreeSet<_> = names.collect();
-        assert!(names.len() == NPCS.len() && names.iter().all(|n| n.len() == FACE.len() + 3));
     }
 }
