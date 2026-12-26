@@ -1,17 +1,17 @@
-//! What a seed with every item on for both ages gives each Link of the
-//! other's. How one archive is lent is tested beside the code that does it.
+//! What a seed gives each Link of the other's, with every item on for both
+//! ages or Jabu-Jabu waiting for adult Link. How one archive is lent is tested beside the code that does it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use ounce_formats::fska::{frames, names};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::ActorPack;
 use zootr_content::heights::archives;
 use zootr_game::actors::{path_of, resolved};
-use zootr_game::known::{actor, field, item};
+use zootr_game::known::{ActorName, actor, field, item};
 use zootr_game::paths::anim_file;
 
-use crate::written;
+use crate::written::{self, Mod};
 
 /// What an item's clips have in their names that the plain ones lack.
 const WORDS: [&str; 7] = [
@@ -64,6 +64,26 @@ fn every_lent_clip_leaves_each_link_his_own_and_moves_as_they_do() {
         }
         assert!(moved >= least, "{who}: {moved}");
     }
+}
+
+/// Adult Link throws Princess Ruto with the child's clip and lets go of her
+/// at a frame of it. Without the clip he never did, and she fell behind him
+/// (#1757).
+#[test]
+fn the_adult_carries_ruto_with_every_clip_the_child_does_once_jabu_waits_for_him() {
+    let (Some(every), Some(off)) = (written::every(), written::off()) else {
+        return;
+    };
+    let clips = |seed: &Mod, who: &ActorName| -> BTreeSet<String> {
+        (archives(&seed.pack(who)).unwrap().iter())
+            .flat_map(|archive| names(&seed.read(&anim_file(archive))))
+            .filter(|clip| clip.contains("Ruto"))
+            .collect()
+    };
+    let theirs = clips(off, actor::PLAYER_CHILD);
+    assert!(!theirs.is_empty());
+    assert_eq!(clips(every, actor::PLAYER_ADULT), theirs);
+    assert!(clips(off, actor::PLAYER_ADULT).is_empty(), "as in the game");
 }
 
 /// The ice traps change child Link's pack too: what each writes stays.

@@ -165,6 +165,22 @@ const ADULT: Link = Link {
     ],
 };
 
+/// The adult who only carries Princess Ruto: the child's archives with her
+/// clips, the lift and the throw in 02 and the poses he holds her in in 03.
+const RUTO_CARRIER: Link = Link {
+    archives: &[
+        Archive {
+            from: field::PLAYER_CHILD_02_ANIMATION,
+            word: Word::Other(GROWN),
+        },
+        Archive {
+            from: field::PLAYER_CHILD_03_ANIMATION,
+            word: Word::Other(GROWN),
+        },
+    ],
+    ..ADULT
+};
+
 const LINKS: [Link; 2] = [CHILD, ADULT];
 
 fn events(archive: &str) -> String {
@@ -294,7 +310,19 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
 /// the adult's. [`write()`] lends them too, so
 /// only one of the two runs.
 pub fn lend_child_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let link = &CHILD;
+    lend_clips(&CHILD, romfs, builder)
+}
+
+/// Lend adult Link the child's clips for carrying Princess Ruto and nothing
+/// else. His graph throws her with the child's clip, and lets go of her at a
+/// frame of it: without it he never does, and she falls behind him.
+/// [`write()`] lends them too, so only one of the two runs.
+pub fn lend_ruto_clips(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+    lend_clips(&RUTO_CARRIER, romfs, builder)
+}
+
+/// Lend `link` his archives, and the effects their clips need.
+fn lend_clips(link: &Link, romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let pack = builder.pack(link.who)?;
     let own = Own::read(|f| builder.read(f), &pack)?;
     rewrite_with(builder, &pack, clips(link, &pack, &pack.param()?)?)?;
