@@ -19,21 +19,22 @@ USUAL = {entry["id"]: entry["default"] for entry in OPTIONS}
 def counted(rows, held) -> list:
     """`rows` with each count read as its sum: the row's `count` plus each
     of its `adds` that `held` keeps, never below 0. Rows that come to 0
-    are left out. A filler source's row below 0 takes the rest from the
-    same item's own: the pool holds more keys than key chests, and each
-    takes a chest's rupee."""
+    are left out. The key chests' row goes below 0 where the pool holds
+    more keys: each takes a rupee that filled in for another item, then a
+    chest's own."""
     sums = [row["count"] + sum(add["count"] for add in row.get("adds", []) if held(add)) for row in rows]
-    short = Counter()
-    for row, count in zip(rows, sums):
-        if count < 0 and "source" in row:
-            short[row["item"]] -= count
-    out = []
-    for row, count in zip(rows, sums):
-        if row.get("junk") and "source" not in row:
-            count -= short[row["item"]]
-        if count > 0:
-            out.append({**row, "count": count})
-    return out
+    for at, row in enumerate(rows):
+        if "source" not in row:
+            continue
+        same = [i for i, other in enumerate(rows) if other["item"] == row["item"] and i != at]
+        spares = [i for i in same if rows[i].get("source") == row["source"]]
+        spares += [i for i in same if rows[i].get("junk") and "source" not in rows[i]]
+        for i in spares:
+            owed = min(-sums[at], sums[i])
+            if owed > 0:
+                sums[at] += owed
+                sums[i] -= owed
+    return [{**row, "count": count} for row, count in zip(rows, sums) if count > 0]
 
 
 def sized(item: str, size: str) -> str:

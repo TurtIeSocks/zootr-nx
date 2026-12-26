@@ -91,8 +91,12 @@ impl<'s> Counted<'s> {
             let seed = twin(n)?;
             let modes = KeyModes::of(&seed.dealt.new_game);
             let mut junk = seed.dealt.junk.clone();
-            let slots = seed.dealt.before.iter().zip(&seed.dealt.filled.by);
-            let before = slots.map(|(raw, source)| {
+            // A slot filled in for another item is junk only past the rest.
+            let mut slots: Vec<_> = (seed.dealt.before.iter())
+                .zip(&seed.dealt.filled.by)
+                .collect();
+            slots.sort_by_key(|(_, by)| matches!(by, Some(Filler::Keys | Filler::Started)));
+            let before = slots.into_iter().map(|(raw, source)| {
                 let actor = *names::same(raw);
                 let name = names::dealt(&actor, false, &modes, Sizes::Vanilla)?;
                 let key = Key {
@@ -152,21 +156,27 @@ impl<'s> Counted<'s> {
                 counted.added[at].1.per_seed[n] += 1;
             }
         }
-        // The keys past the key chests, so each option's keys and rupees
-        // simply add up: the key chests' row owes the chests' own.
+        // Each option's keys, key chests and bottles simply add up once the
+        // key chests' row owes the chests' own for the keys past them, and
+        // the bottles' the key chests' for theirs.
         let red = names::item(keys::INSTEAD, false)?;
+        let rupees = |junk, source| Key {
+            name: red,
+            junk,
+            source,
+        };
         for n in 0..seeds.len() {
-            let short = twin(n)?.dealt.filled.short as i64;
-            for (source, by) in [(None, short), (Some(Filler::Keys), -short)] {
-                let junk = true;
-                let key = Key {
-                    name: red,
-                    junk,
-                    source,
-                };
-                let row = counted
-                    .counts
-                    .entry(key)
+            let filled = &twin(n)?.dealt.filled;
+            let (short, bottles) = (filled.short as i64, filled.bottles as i64);
+            let (own, chests, others) = (
+                rupees(true, None),
+                rupees(true, Some(Filler::Keys)),
+                rupees(false, Some(Filler::Keys)),
+            );
+            let left = counted.counts.get(&others).map_or(0, |c| c.per_seed[n]);
+            let owed = bottles - left;
+            for (key, by) in [(own, short), (chests, -short - owed), (others, owed)] {
+                let row = (counted.counts.entry(key))
                     .or_insert_with(|| none(*names::same(keys::INSTEAD)));
                 row.per_seed[n] += by;
             }

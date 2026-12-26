@@ -66,6 +66,9 @@ pub struct Filled {
     /// How many keys the pool holds past its key chests: each took a
     /// chest's own Red Rupee.
     pub short: usize,
+    /// How many of the key chests' slots hold what came in for another item
+    /// the pool can't: a cow's bottle past the pouch's five.
+    pub bottles: usize,
 }
 
 /// What filled each of `items`, one per check of `from`, before the keys
@@ -82,6 +85,11 @@ pub fn sources(
     let mut out: Vec<_> = (from.iter().zip(items))
         .map(|(hash, item)| source(by_hash.get(hash)?, item))
         .collect();
+    let other = |(hash, by): &(&u64, &Option<Filler>)| {
+        let own = by_hash.get(*hash).map(|c| keys::pooled(c));
+        **by == Some(Filler::Keys) && own != Some(keys::INSTEAD)
+    };
+    let bottles = from.iter().zip(&out).filter(other).count();
     let taken = |at: usize| items[at] != dealt[at];
     let mut short = 0;
     for at in (0..items.len()).filter(|&at| taken(at)) {
@@ -98,7 +106,11 @@ pub fn sources(
             out[spare] = filler;
         }
     }
-    Filled { by: out, short }
+    Filled {
+        by: out,
+        short,
+        bottles,
+    }
 }
 
 #[cfg(test)]

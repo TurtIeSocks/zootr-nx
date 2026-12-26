@@ -82,6 +82,10 @@ class TestRowsCountTheirSums(unittest.TestCase):
         self.assertEqual(got, [(None, 3)])
         got = [(row.get("source"), row["count"]) for row in counted(rows, lambda _: False)]
         self.assertEqual(got, [(None, 5), ("filler-keys", 1)])
+        # One that filled in for another item goes first.
+        rows.append({"item": JUNK[2], "count": 1, "source": "filler-keys"})
+        got = [(row.get("source"), row["count"]) for row in counted(rows, lambda _: True)]
+        self.assertEqual(got, [(None, 4)])
 
 
 class TestTradeOrder(unittest.TestCase):

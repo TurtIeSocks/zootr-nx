@@ -154,12 +154,14 @@ impl<'a> Dealer<'a, '_> {
     /// Zora has moved, and place the kept checks. Then deal the pool's
     /// bottles (`bottles`) and its key copies. Returns each starting item
     /// with the check whose slot it left, the items to deal, and what
-    /// filled each one's slot.
+    /// filled each one's slot, with the rupee an added item `took` still in
+    /// its own.
     pub(super) fn finish(
         &self,
         kept: Checks<'a>,
         pool: Pool,
         owned: Vec<ItemName>,
+        took: &[(usize, ItemName)],
         placed: &mut Vec<Placement<'a>>,
     ) -> Result<(Started, Vec<ItemName>, Filled)> {
         let new_game = self.new_game;
@@ -199,9 +201,15 @@ impl<'a> Dealer<'a, '_> {
         if !items.is_empty() {
             keys::swap_in(&mut items, self.silver(), &fixed, "silver rupee spots")?;
         }
-        let filled = filler::sources(self.checks, &from, &before, &items);
+        let untraded = |of: &[ItemName]| {
+            let mut of = of.to_vec();
+            took.iter().for_each(|&(at, rupee)| of[at] = rupee);
+            of
+        };
+        let filled = filler::sources(self.checks, &from, &untraded(&before), &untraded(&items));
         if self.fills() {
-            filler::settle(&new_game.fillers, &mut items, &filled.by, new_game.seed);
+            let by = filler::sources(self.checks, &from, &before, &items).by;
+            filler::settle(&new_game.fillers, &mut items, &by, new_game.seed);
         }
         Ok((started, items, filled))
     }
