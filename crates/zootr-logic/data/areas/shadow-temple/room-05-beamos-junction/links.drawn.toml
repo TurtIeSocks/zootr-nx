@@ -27,13 +27,14 @@ evidence = [
 
 [[link]]
 to = "8b"
-needs = "explosives"
+needs = "smash"
 via = "walk"
 why = "through the cracked wall on the junction's east side, to the first locked door"
 evidence = [
     "guides (raw/ign/shadow-temple.md:71): a bomb takes care of the Beamos and of the large cracked wall, with a locked door behind it",
     "guides (raw/ootguide/shadow-temple.md:37): the cracked east wall is bombed and the door behind it unlocked",
     "guides (raw/zeldadungeon/shadow-temple.md:46): this guide breaks it with the Megaton Hammer",
-    "game data: the wall's damage table (Crack Wall A 03) lists a blast and the hammer, but the pillar by the boat (Crack Wall A 02) has the same table and four Hammer swings did nothing to it in play, so only a blast is asked until the Hammer is played here (probe hurts)",
+    "game data: the wall's damage table (Crack Wall A 03) lists a blast and the hammer, but the pillar by the boat (Crack Wall A 02) has the same table and four Hammer swings did nothing to it in play (probe hurts)",
+    "playtest 2026-12-25, a slot: the Megaton Hammer broke this wall within five swings from the junction's side, right against it, with no bomb; the locked door stood in view behind it",
 ]
 guess = true

@@ -11,26 +11,27 @@ guess = true
 [[rupee]]
 rupee = 9147116868895870652
 puzzle = "shadow-temple-spinning-blade-room"
-needs = "jump"
-why = "over a wooden barrier 2.3 m up, jumped onto as the scythes pass"
+needs = "always"
+why = "over a wooden barrier 2.3 m up, which Link climbs from the floor"
 evidence = [
     "guides (raw/ign/shadow-temple.md:81): Link jumps up to clamber on a thin wooden barrier with a silver rupee while the scythes pass below",
     "game data: the rupee is at 90.3, 89.5, -34.1, 2.3 m over the floor (probe silver)",
+    "playtest 2026-12-25, a slot: with no Roc's Feather, no Hover Boots and X never pressed, Link pushed against the barrier with A from the floor at about 91.1, -33.1, climbed 2.3 m onto it and stood beside the rupee's spot. The rupee was taken earlier in the run, a try that also left him on top; the way he got up that time was not seen",
 ]
 guess = true
 
 [[rupee]]
 rupee = 9602311610613663120
 puzzle = "shadow-temple-spinning-blade-room"
-needs = "longshot"
+needs = "hookshot"
 why = "on a high ledge in the northwest corner, with a hook target over it"
 evidence = [
     "guides (raw/ign/shadow-temple.md:85): the fourth silver rupee is on a high ledge with a Longshot target over it",
     "guides (raw/zeldadungeon/shadow-temple.md:44): the one at the top left takes the Longshot",
     "guides (raw/nintendolife/shadow-temple.md:85): the last silver rupee is up a platform in the northwest corner that the Hookshot reaches",
-    "game data: the rupee is at 75.4, 90.2, -38.8, 3 m over the floor, under hook target 18426289742579299525 at 73.9, 93.3, -38.7. The guides differ, and what reach it takes isn't played, so the stricter is asked",
+    "game data: the rupee is at 75.4, 90.2, -38.8, 3 m over the floor, under hook target 18426289742579299525 at 73.9, 93.3, -38.7",
+    "playtest 2026-12-25, a slot: from the floor at 76.0, 87.2, -36.0, by the studded wooden block, the plain Hookshot caught the target and pulled Link up beside the rupee, and he took it with no Longshot. From about 77, -26 a wall stopped the shot",
 ]
-guess = true
 
 [[rupee]]
 rupee = 12788735834311322591

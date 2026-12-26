@@ -11,5 +11,6 @@ evidence = [
     "guides (raw/game8/shadow-temple.md:35): the Lens shows the unlit torches round the pedestal, and Din's Fire lights them to open the next area",
     "guides (raw/ootguide/shadow-temple.md:16): Din's Fire from the centre of the torches lights them together",
     "game data: 16 torches only the Lens shows (Candle Stick Glass Truth A 02) stand 4.9 m round the Din's Fire Pedestal A 01 at 13.9, 90.4, 45.5, and the gate they open is at z 30, inside this map (probe actors)",
+    "playtest 2026-12-25, a slot: Din's Fire cast at the ring's centre opened the gate. Before it, Fire Arrows had about 9 of the 16 torches lit at once and the gate stayed shut; the lit ones stayed lit and the rest were missed shots, so all 16 by arrows is untried",
 ]
 guess = true

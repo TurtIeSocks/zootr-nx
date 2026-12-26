@@ -53,6 +53,7 @@ evidence = [
     "guides (raw/ign/shadow-temple.md:192): Zelda's Lullaby on the deck's Triforce brings the ship to life",
     "guides (raw/nintendolife/shadow-temple.md:187): the ferry reaches the end of its run and Link has to jump off to the side",
     "guides (raw/ootguide/shadow-temple.md:65): Link jumps to the platform on the left when it appears",
+    "playtest 2026-12-25, a slot: no Roc's Feather and X never pressed. On the first ride a walk west off the deck fell out of bounds. On the second a walk off the side ended in a black screen, then Link stood on the landing at the very spot a warp had set him before the ride, so a step down and a fall with a reset can't be told apart",
     "game data: room 17 spans the dock (x 100 to 137) and the far landing (x -119 to -158); the paddle ship (Shadow Temple Paddle Ship A 01 4994605815279638863, 136.6, 39.3, -62.2) is driven by graph Shadow Temple Level Room B3FB4F J Prefab 0d87, which sets Shadow Temple Room B3FB4FJ Departure after event Shadow Temple Gimmick Ocarina; Navi's hint anchor BoatOcarinaPoint (12755103746681393328) stands on the dock at 131.1, 46.4, -62.3; that the song is Zelda's Lullaby is from Archipelago, not read",
     "Archipelago: Shadow Temple Boat to Beyond Boat, can_play(Zeldas Lullaby)",
 ]
