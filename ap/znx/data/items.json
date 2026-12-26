@@ -850,7 +850,7 @@
     "name": "Spirit Temple Silver Rupee (Boulder Room)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 209,
     "name": "Spirit Temple Silver Rupee (Silver Rupee Hall)"
   },
@@ -865,7 +865,7 @@
     "name": "Spirit Temple Silver Rupee Pouch (Boulder Room)"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 212,
     "name": "Spirit Temple Silver Rupee Pouch (Silver Rupee Hall)"
   },
