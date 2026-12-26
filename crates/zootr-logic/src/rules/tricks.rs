@@ -68,13 +68,19 @@ impl Book {
     /// What `item`'s word in `place` needs: nothing with that place's
     /// toggle on, else what the bare word does. Fails where the place has
     /// no toggle.
-    pub(super) fn spared(&self, item: &TrickItem, place: &str, ctx: &Ctx) -> Result<Need> {
+    pub(super) fn spared<'a>(
+        &'a self,
+        item: &TrickItem,
+        place: &str,
+        ctx: &Ctx,
+        path: &mut Vec<&'a str>,
+    ) -> Result<Need> {
         let word = item.word;
         let at = toggle(word, place).with_context(|| {
             let toggle = def(item.everywhere).label;
             format!("`{word}` is asked in {place}, which has no {toggle} toggle")
         })?;
-        let bare = self.resolve(word, ctx)?;
+        let bare = self.open_word(word, ctx, path)?;
         Ok(match ctx.setting(at.setting()) {
             Need::Never => bare,
             Need::Always => Need::Always,
@@ -283,6 +289,25 @@ mod tests {
                 let place_has = Area::ShadowTemple.word();
                 let written = refused(inside(place_has, &scoped(item.word, place)));
                 assert!(written.contains(&says(place)), "{written}");
+            }
+        }
+    }
+
+    /// An item's own rule may not ask its word in a place, which opens the
+    /// same rule again.
+    #[test]
+    fn an_item_whose_rule_asks_it_in_a_place_uses_itself() {
+        for at in TrickAt::ALL {
+            let word = at.item().word;
+            let asks = scoped(word, at.scope().word());
+            for abilities in [
+                format!("{word} = \"child or {asks}\"\n"),
+                format!("{word} = \"child or fake-sight\"\nfake-sight = \"{asks}\"\n"),
+            ] {
+                let err = Book::from_files(&[(ABILITIES, &abilities)]).err().unwrap();
+                let err = format!("{err:#}");
+                assert!(err.contains(&format!("`{word}` uses itself")), "{err}");
+                assert!(err.contains(ABILITIES), "{err}");
             }
         }
     }
