@@ -9,6 +9,7 @@ why = "the chest sits 8 m under water at every level: the Iron Boots take Link d
 evidence = [
     "playtest 2026-11-16: the sweep never reached it in 41 tries; the maintainer says it takes the Bow, the Longshot and the Iron Boots, and the Zora Tunic in practice",
     "playtest 2026-12-25, a slot: the Longshot alone shut the eye over the north doorway and pulled Link into this room, with no Bow. The chest was not opened",
+    "the maintainer, 2026-12-25: an eye with no cage over it takes the Longshot when it is in range. This replaces her 2026-11-16 word that the way in takes the Bow",
     "game data: chest at -1.2, 112.0, -51.8; the water planes at y 111 and 121 switch on the high level's change",
     "guides (raw/ign/water-temple.md:213-222): the stone block is pushed north from behind before the chest opens",
     "both references ask the first strength upgrade (Archipelago Water Temple.json:81; Ship water_temple.cpp:494)",

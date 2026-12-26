@@ -106,6 +106,7 @@ evidence = [
     "guides (raw/game8/water-temple.md:307): over the north entrance on 2F the eye is hit, then the Longshot takes Link in",
     "game data: the eye (Eye Switch A 05) is at -4.5, 116.6, -26.3",
     "playtest 2026-12-25, a slot: on the block floating at -4.7, 111.4, -10.4 the Longshot shut the eye and the way past it opened. Two metres nearer, at z -12.5, a second shot at the target's disc (-4.5, 114.0, -32.8) pulled Link 19.5 m into the room. No Bow was used. Shots at the eye from the water at z -16 and -14.3 did nothing. Link was warped onto the block",
+    "the maintainer, 2026-12-25: an eye with no cage over it takes the Longshot when it is in range. This replaces her 2026-11-16 word that the eye here takes the Bow",
 ]
 guess = true
 
