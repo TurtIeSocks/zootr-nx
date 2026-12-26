@@ -1,9 +1,11 @@
-import type { DevRoom } from "@/bindings";
+import type { DevRoom, DevSorted } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { clearOutline, saveOutline } from "@/features/map-view/outline-draft";
+import { movedSaid } from "@/features/map-view/outline-moved";
 import { SaveField } from "@/features/map-view/room-card/save-field";
 import { useRoomLabel } from "@/features/map-view/room-card/use-room-label";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
+import { MOD } from "@/lib/platform";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link OutlineBar}. */
@@ -37,35 +39,40 @@ export function OutlineBar({ map, room }: OutlineBarProps) {
 }
 
 /** Where the draft stands: drawn, closed or saved. Subscribes to the
- * last two. */
+ * last. */
 function Step({ map, room }: OutlineBarProps) {
-  const closed = useShell((s) => s.pages?.outline?.closed);
   const saved = useShell((s) => s.pages?.outline?.sorted);
 
-  if (saved) return <Moved />;
-
-  if (closed) return <Save map={map} room={room} />;
+  if (saved) return <Moved sorted={saved} />;
 
   return (
-    <p className="text-ink-faint">
-      Click the map for each corner, then the first to close it. Backspace drops
-      the last, Escape stops.
+    <>
+      <Hint />
+      <Save map={map} room={room} />
+    </>
+  );
+}
+
+/** How to draw, or to change what's closed. Subscribes to whether it's
+ * closed. */
+function Hint() {
+  const closed = useShell((s) => s.pages?.outline?.closed);
+
+  return (
+    <p className="mb-1.5 text-ink-faint">
+      {closed
+        ? "Drag a corner to move it."
+        : "Click the map for each corner, then the first to close it."}{" "}
+      Right-click deletes a corner, {MOD}Z undoes, Escape stops.
     </p>
   );
 }
 
-/** How many the save moved each way, and what it had no position for.
- * Subscribes to the save's result. */
-function Moved() {
-  const sorted = useShell((s) => s.pages?.outline?.sorted);
-
-  if (!sorted) return null;
-
+/** What the save moved each way, and what it had no position for. */
+function Moved({ sorted }: { sorted: DevSorted }) {
   return (
     <div>
-      <p>
-        {sorted.joined} joined the zone, {sorted.left} went back to the room.
-      </p>
+      <MovedLine sorted={sorted} />
       {sorted.unplaced.length > 0 && (
         <p className="mt-1 text-ink-faint">
           No position, left where they were: {sorted.unplaced.join(", ")}
@@ -75,10 +82,20 @@ function Moved() {
   );
 }
 
+/** What moved, in words. Subscribes to the outline's floor. */
+function MovedLine({ sorted }: { sorted: DevSorted }) {
+  const floor = useShell((s) => s.pages?.outline?.floor);
+
+  return <p>{movedSaid(sorted, floor ?? null)}.</p>;
+}
+
 /** The save of a closed ring: a new zone's asks its name first.
- * Subscribes to whether it's a new zone. */
+ * Subscribes to whether it's closed, and a new zone. */
 function Save({ map, room }: OutlineBarProps) {
+  const closed = useShell((s) => s.pages?.outline?.closed);
   const zone = useShell((s) => s.pages?.outline?.zone);
+
+  if (!closed) return null;
 
   if (zone === null) return <NewZone map={map} room={room} />;
 

@@ -63,6 +63,8 @@ export interface OutlineDraft {
   rings: Rings;
   /** Its rings are all closed: their corners drag, and it can be saved. */
   closed: boolean;
+  /** How the rings stood before each change, the last one undone first. */
+  past?: Pick<OutlineDraft, "rings" | "closed">[];
   /** A new zone's spot, where the floor zones it's made of give one. */
   at?: [number, number, number];
   /** What its save moved, once saved. */

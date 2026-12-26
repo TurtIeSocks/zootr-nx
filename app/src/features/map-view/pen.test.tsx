@@ -183,7 +183,7 @@ async function first(x: number, z: number) {
 test("a dungeon's first corner says which room the zone is in, opens its card, and the next clicks add corners", async () => {
   map(keep(), KEEP);
   await first(5, 5);
-  expect(pages()?.outline).toEqual({
+  expect(pages()?.outline).toMatchObject({
     map: "FakeKeep",
     leaf: HALL,
     room: 3,

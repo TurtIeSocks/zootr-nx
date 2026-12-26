@@ -13,8 +13,9 @@ import {
   pickOf,
 } from "@/features/map-view/dev-picks";
 import { type PanelState, usePanel } from "@/features/map-view/panel-store";
+import type { RoomsWhere } from "@/features/map-view/rooms";
 import { call } from "@/lib/api";
-import { isDungeon } from "@/lib/map/levels";
+import { inside, isDungeon } from "@/lib/map/levels";
 import { type Loaded, useLoad } from "@/lib/use-load";
 
 /** A part of a room on a map: the room itself, or a zone of it. */
@@ -62,6 +63,13 @@ export function partLabel(rooms: DevRoom[], room: number, part: string) {
 /** Whether `room` is the part `at` names. */
 export const isPart = (room: DevRoom, at: { room: number; part: string }) =>
   room.room === at.room && room.part === at.part;
+
+/** Where `zone`'s name goes, if its outline shows on the map `where`. */
+export function zoneSpot(zone: DevRoom, { floor, frame }: RoomsWhere) {
+  if (!zone.label || (floor !== null && zone.floor !== floor)) return null;
+  const [x, z] = [zone.label[0] ?? 0, zone.label[1] ?? 0];
+  return !frame || inside(frame, x, z) ? { x, z } : null;
+}
 
 /** The links into part `at`, and out of it. */
 export const linksInto = (links: LinkLine[], at: RoomAt) =>

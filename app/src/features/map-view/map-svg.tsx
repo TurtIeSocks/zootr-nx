@@ -25,6 +25,7 @@ import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { StoneMarks } from "@/features/map-view/stone-marks";
 import { useZoom } from "@/features/map-view/use-zoom";
+import { ZoneCorners } from "@/features/map-view/zone-corners";
 import {
   type Box,
   inside,
@@ -251,6 +252,7 @@ export function MapSvg({
         whole={whole}
         setBox={setBox}
       />
+      <ZoneCorners area={area} level={level} frame={frame} r={r} />
       <PenLayer area={area} level={level} frame={frame} />
       <OutlineLayer area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />

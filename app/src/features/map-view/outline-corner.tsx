@@ -1,6 +1,12 @@
 import { memo, useRef } from "react";
-import { closeRing, moveCorner } from "@/features/map-view/outline-draft";
+import { CornerDot } from "@/features/map-view/corner-dot";
+import {
+  closeRing,
+  cutCorner,
+  moveCorner,
+} from "@/features/map-view/outline-draft";
 import { toWorld } from "@/features/map-view/use-zoom";
+import { cn } from "@/lib/utils";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link OutlineCorner}. */
@@ -12,8 +18,9 @@ interface OutlineCornerProps {
   r: number;
 }
 
-/** A corner of the draft. While the draft is open, its last ring's first
- * corner closes it; once closed each drags, which the map doesn't take for
+/** A corner of the draft, which a right-click deletes. While the draft is
+ * open, its last ring's first corner closes it, and a click on another adds
+ * none on top of it; once closed each drags, which the map doesn't take for
  * a pan. Subscribes to where it stands, and whether it can close or drag.
  * Memoized: joined floor zones have dozens, and a drag moves one. */
 export const OutlineCorner = memo(function OutlineCorner({
@@ -25,51 +32,51 @@ export const OutlineCorner = memo(function OutlineCorner({
   const closed = useShell((s) => s.pages?.outline?.closed);
   const last = useShell((s) => s.pages?.outline?.rings.length === ring + 1);
 
-  const held = useRef(false);
+  // Pressed, then moved: the first move is the one an undo takes back.
+  const drag = useRef<"held" | "moved" | null>(null);
 
   const first = i === 0 && last && !closed;
 
   if (!at) return null;
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a handle for the pointer; Backspace edits the ring from the keys
-    <circle
+    <CornerDot
       data-corner={`${ring}:${i}`}
-      cx={at[0]}
-      cy={at[1]}
-      r={r * (first ? 0.7 : 0.5)}
-      fill={first ? "var(--color-focus)" : "var(--color-surface)"}
-      stroke="var(--color-focus)"
-      strokeWidth={r * 0.15}
-      className={
-        closed || first
-          ? "pointer-events-auto cursor-pointer"
-          : "pointer-events-none"
-      }
+      x={at[0]}
+      z={at[1]}
+      r={r}
+      closes={first}
+      onCut={() => cutCorner(ring, i)}
+      className={cn(
+        "pointer-events-auto",
+        closed || first ? "cursor-pointer" : "cursor-crosshair",
+      )}
       onClick={(e) => {
         e.stopPropagation();
         if (first) closeRing();
       }}
       onPointerDown={(e) => {
-        if (!closed) return;
+        if (!closed || e.button !== 0 || e.ctrlKey) return;
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = true;
+        drag.current = "held";
       }}
       onPointerMove={(e) => {
-        if (!held.current) return;
+        if (!drag.current) return;
         e.stopPropagation();
         const p = toWorld(
           e.currentTarget.ownerSVGElement,
           e.clientX,
           e.clientY,
         );
-        if (p) moveCorner(ring, i, [p[0], p[1]]);
+        if (!p) return;
+        moveCorner(ring, i, [p[0], p[1]], drag.current === "held");
+        drag.current = "moved";
       }}
       onPointerUp={(e) => {
-        if (!held.current) return;
+        if (!drag.current) return;
         e.stopPropagation();
-        held.current = false;
+        drag.current = null;
         e.currentTarget.releasePointerCapture(e.pointerId);
       }}
     />

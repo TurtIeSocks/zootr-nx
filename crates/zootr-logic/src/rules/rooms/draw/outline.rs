@@ -2,11 +2,11 @@
 //! go on its `[[part]]`, then its room's checks, switches and exits are
 //! sorted by where the map's data says they stand.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Edits, Origin, drawn, load, zone_at};
+use super::{Edits, Origin, Undo, drawn, load, save, zone_at};
 use crate::rules::rooms::{Key, MAIN, Point, part_of};
 use crate::rules::set::quote;
 use crate::shape::{Rings, a_point_in, encloses};
@@ -39,15 +39,15 @@ pub struct Outline {
 }
 
 /// What a save of an outline moved.
-#[derive(Debug, Default, PartialEq)]
 pub struct Sorted {
-    /// How many entries joined the zone.
-    pub joined: usize,
-    /// How many of the zone's went back to the room.
-    pub left: usize,
+    /// The entries that joined the zone.
+    pub joined: Vec<Thing>,
+    /// The zone's that went back to the room.
+    pub left: Vec<Thing>,
     /// The entries with no position, left where they were.
     pub unplaced: Vec<String>,
-    pub files: Vec<PathBuf>,
+    /// Puts the files back.
+    pub undo: Undo,
 }
 
 /// Stores `outline` on zone `key` of the room at `leaf`, then sorts the
@@ -111,7 +111,7 @@ pub fn outline_zone(
         .chain(
             (f.exit.iter()).map(|e| (Thing::Exit(e.hash), e.part, &e.origin, "[[exit]]", &e.name)),
         );
-    let mut sorted = Sorted::default();
+    let (mut joined, mut left, mut unplaced) = (vec![], vec![], vec![]);
     let mut put = |o: &Origin, table: &'static str, to: Key| -> Result<()> {
         let (fields, drop) = zone_at(&book, room, o, to, at)?;
         edits.change(o, table, fields, drop);
@@ -119,24 +119,33 @@ pub fn outline_zone(
     };
     for (thing, part, origin, table, name) in entries {
         let Some(s) = stands(thing) else {
-            sorted.unplaced.push(name.clone());
+            unplaced.push(name.clone());
             continue;
         };
         let on_floor = s.floor.as_ref().is_none_or(|f| *f == outline.floor);
         match (on_floor && encloses(&rings, s.at), part_of(part) == key) {
             (true, false) => {
                 put(origin, table, key)?;
-                sorted.joined += 1;
+                joined.push(thing);
             }
             (false, true) => {
                 put(origin, table, MAIN)?;
-                sorted.left += 1;
+                left.push(thing);
             }
             _ => {}
         }
     }
-    sorted.files = edits.write(dir, files)?;
-    Ok(sorted)
+    let after = edits.apply(files.clone())?;
+    save(dir, &files, &after)?;
+    Ok(Sorted {
+        joined,
+        left,
+        unplaced,
+        undo: Undo {
+            before: files,
+            after,
+        },
+    })
 }
 
 /// An outline as a file writes it.
@@ -191,7 +200,8 @@ mod tests {
             ground: Some(7.0),
         };
         let sorted = outline_zone(&dir, &lobby, key, &square(0.0), stands).unwrap();
-        assert_eq!((sorted.joined, sorted.left), (1, 0));
+        assert_eq!(sorted.joined, [Thing::Check(a)]);
+        assert!(sorted.left.is_empty());
         assert!(!sorted.unplaced.is_empty(), "its switches and exits");
         let part_of = |dir: &Path, hash: u64| {
             let book = Book::load_from(dir).unwrap();
@@ -211,7 +221,10 @@ mod tests {
         assert_eq!(p.outline, square(0.0).rings);
         assert_eq!(p.at.0, [1.0, 7.0, 1.0], "its spot moved inside");
         let sorted = outline_zone(&dir, &lobby, key, &square(10.0), stands).unwrap();
-        assert_eq!((sorted.joined, sorted.left), (0, 1));
+        assert!(sorted.joined.is_empty());
+        assert_eq!(sorted.left, [Thing::Check(a)]);
         assert_eq!(part_of(&dir, a), None);
+        sorted.undo.put_back(&dir).unwrap();
+        assert_eq!(part_of(&dir, a), Some(key), "undone, it's in the zone");
     }
 }

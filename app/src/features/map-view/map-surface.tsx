@@ -9,8 +9,8 @@ interface MapSurfaceProps {
   frame: Box;
   /** A click at `p`. */
   onPoint: (p: [number, number]) => void;
-  /** A double-click's second click, which resets the view: what the first
-   * did is taken back. */
+  /** A double-click's second click, where one resets the view: what the
+   * first did is taken back. */
   onTwice?: () => void;
   /** The pointer goes over `p`. */
   onAim?: (p: [number, number]) => void;
