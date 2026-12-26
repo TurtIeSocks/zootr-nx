@@ -204,6 +204,20 @@
   },
   {
     "default": false,
+    "description": "Each house and shop door leads into another room, and the room's way out leads back out that door. A locked door keeps its lock and a shop its hours, whatever is behind it",
+    "id": "shuffle-interior-entrances",
+    "kind": "toggle",
+    "label": "Interior Entrances"
+  },
+  {
+    "default": false,
+    "description": "Each grotto's hole drops Link into another grotto, and its bean leaf lifts him back out of the hole he fell through. Four grottos only one age visits stay put",
+    "id": "shuffle-grotto-entrances",
+    "kind": "toggle",
+    "label": "Grotto Entrances"
+  },
+  {
+    "default": false,
     "description": "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
     "id": "mixed-entrance-pools",
     "kind": "toggle",

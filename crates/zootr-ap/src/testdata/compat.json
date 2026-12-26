@@ -1570,6 +1570,8 @@
       "on-ganon"
     ],
     "shuffle-ganons-soul": "toggle",
+    "shuffle-grotto-entrances": "toggle",
+    "shuffle-interior-entrances": "toggle",
     "shuffle-jump": "toggle",
     "shuffle-kokiri-wallet": "toggle",
     "shuffle-lift": "toggle",
