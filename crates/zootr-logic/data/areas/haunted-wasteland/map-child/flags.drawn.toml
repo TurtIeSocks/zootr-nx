@@ -4,6 +4,11 @@
 [[flag]]
 hash = 0x65135953
 name = "Hounted Wasteland Treasure Box Appear"
-needs = "sticks or fire"
-why = "Candle Stick A 02 sets it (4): sticks or fire"
+needs = "sticks or fire or bow"
+why = "Candle Stick A 02 sets it (4): sticks or fire, or an arrow shot through the lit torch between the two unlit ones"
 guess = true
+evidence = [
+    "the maintainer, 2026-12-25 (#1823): an arrow through the lit torch is base logic",
+    "guides (raw/game8/haunted-wasteland.md:59, raw/nintendolife/mirage-desert.md:43, raw/zeldacentral/mirage-desert-and-desert-colossus.md:39): a plain arrow through the lit torch lights the unlit ones",
+    "game data: the lit Candle Stick A 01 at 16.0, 87.2, -93.3 stands between the unlit A 02s at 12.7 and 19.3, -98.5, in both maps",
+]

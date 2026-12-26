@@ -501,6 +501,34 @@ fn zora_rivers_gifts_wait_past_the_boulders_at_its_mouth() {
     assert_eq!(got(domain, &[]), 3, "the Domain is upriver");
 }
 
+/// The Wasteland's two unlit torches take an arrow shot through the lit
+/// one between them (#1823): with no fire, the Bow raises its chest.
+#[test]
+fn an_arrow_through_the_lit_torch_raises_the_wasteland_chest() {
+    if no_names() {
+        return;
+    }
+    const CHEST: u64 = Check::WastelandChest.hash();
+    let new_game = NewGame::default();
+    let checks = dealt(&new_game);
+    let world = built(&Ctx::unrolled(&new_game), &checks);
+    let lights = [Item::Bow, Item::FireArrows, Item::DinsFire].map(|i| i.held().unwrap().get());
+    let mut have = all_of(&new_game, &checks);
+    lights.iter().for_each(|i| _ = have.items.remove(*i));
+    let raised = |have: &Have| {
+        let kept = |s: &Source| !lights.contains(&s.item.as_str());
+        let play = world.play_in(&[world.start], &|_| true, &kept, have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter()).any(|l| {
+            let era = world.places[l.place].1;
+            l.hash == CHEST && seen[l.place] && l.need.met(&play.have, era)
+        })
+    };
+    assert!(!raised(&have), "nothing lights the torches");
+    have.add(lights[0]);
+    assert!(raised(&have));
+}
+
 /// The Lost Woods dive surfaces in a pool beside the waterfall's way
 /// into Zora's Domain, which Link swims out of onto the river's upper
 /// path, where its gifts stand (#1296). The dive takes the Silver Scale.
