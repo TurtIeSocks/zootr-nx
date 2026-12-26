@@ -10,8 +10,8 @@ use std::mem::offset_of;
 use unicorn_engine::RegisterARM64 as R;
 use zootr_hook::layout::Plain;
 use zootr_hook::layout::actor::{
-    Actor, ActorLink, CameraComponent, CameraTarget, Components, Movement, Player, Resident,
-    ResidentList, Residents, Resource,
+    Actor, ActorLink, CameraComponent, CameraTarget, Components, Player, Resident, ResidentList,
+    Residents, Resource,
 };
 use zootr_hook::saved;
 use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap, list};
@@ -35,7 +35,6 @@ pub(super) const LINK: At<Actor> = fake(0x6000);
 const LINK_PARTS: At<Components> = fake(0x6800);
 const OLD_PART: At<CameraTarget> = fake(0x6900);
 const PLAYER: At<Player> = fake(0x8000);
-const MOVEMENT: At<Movement> = PLAYER.within(Player::MOVEMENT);
 const RESOURCE: At<Resource> = fake(0xc000);
 const GAMEDATA: u64 = FAKE + 0xd000;
 const EVENTS: u64 = FAKE + 0xe000;
@@ -77,6 +76,9 @@ pub(super) enum Call {
 pub(super) struct Game {
     m: Machine,
     bools: BTreeMap<u32, bool>,
+    /// Whether a write reads as before until [`Game::flush`], as the
+    /// game's does until the next frame.
+    pub(super) queued: bool,
     pub(super) calls: Vec<Call>,
     /// What create answers, call by call (1 once it runs out).
     creates: Vec<u64>,
@@ -103,6 +105,7 @@ impl Game {
         let mut g = Self {
             m,
             bools: BTreeMap::from([(CHILD, true)]),
+            queued: false,
             calls: vec![],
             creates: vec![],
             projectile: None,
@@ -130,13 +133,7 @@ impl Game {
         // Child Link where he stands, and the player checks.
         g.set(LINK, Actor::POSITION, POSITION);
         g.set(LINK, Actor::ROTATION, ROTATION);
-        g.set(LINK, Actor::VTABLE, at(o.vtables.player) as usize);
-        g.set(LINK, Actor::COMPONENTS, LINK_PARTS);
-        g.set(LINK_PARTS, Components::MOVEMENT, MOVEMENT);
-        g.set(MOVEMENT, Movement::ACTOR, LINK);
-        g.set(PLAYER, Player::VTABLE, at(o.vtables.movement) as usize);
-        g.set(PLAYER, Player::RESOURCE, RESOURCE);
-        g.write(RESOURCE.within(Resource::NAME).addr(), b"Player\0");
+        g.m.write_words(link(h, LINK, LINK_PARTS, PLAYER, RESOURCE));
         // GameData and the events (none playing) through main's globals.
         g.write(CELLS, &[GAMEDATA, EVENTS].bytes());
         g.write(at(o.got.gamedata.at()), &CELLS.bytes());
@@ -180,6 +177,23 @@ impl Game {
     /// The build this game is.
     pub(super) fn build(&self) -> &'static Build {
         &self.m.h.build
+    }
+
+    pub(super) fn hook(&self) -> &'static Hook {
+        self.m.h
+    }
+
+    /// The next frame: the Bools written since the last read as written.
+    pub(super) fn flush(&mut self) {
+        for call in &self.calls {
+            if let &Call::SetBool(id, on) = call {
+                self.bools.insert(id, on);
+            }
+        }
+    }
+
+    pub(super) fn bool(&self, id: u32) -> bool {
+        self.bools.get(&id).copied().unwrap_or(false)
     }
 
     /// Where the hook keeps its shared state in this build.
@@ -254,12 +268,14 @@ impl Game {
         let (x0, x1, x2) = (x(R::X0), x(R::X1), x(R::X2));
         match offset {
             _ if offset == o.funcs.get_bool.at() || offset == o.funcs.get_bool_exp.at() => {
-                let value = self.bools.get(&(x2 as u32));
-                self.write(x1, &[value.copied().unwrap_or(false) as u8]);
+                let value = self.bool(x2 as u32);
+                self.write(x1, &[value as u8]);
                 1
             }
             _ if offset == o.funcs.set_bool.at() => {
-                self.bools.insert(x2 as u32, x1 & 1 == 1);
+                if !self.queued {
+                    self.bools.insert(x2 as u32, x1 & 1 == 1);
+                }
                 self.calls.push(Call::SetBool(x2 as u32, x1 & 1 == 1));
                 0
             }

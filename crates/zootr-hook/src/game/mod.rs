@@ -901,7 +901,11 @@ unsafe extern "C" fn link_update(actor: At<Actor>) {
         }
         swim::drown(main, &table, actor);
         known::watch(main, &table, actor);
-        if dev::playing(main, table.offsets) == Some(false) {
+        // Every actor's update comes here, and a Bool written now reads as
+        // before until the next frame: each would write them again.
+        if dev::is_player(main, table.offsets, actor)
+            && dev::playing(main, table.offsets) == Some(false)
+        {
             taken::mark_due(main, &table);
             if shared(main).with(List::idle) {
                 weapon_bags::repair_missing(main, &table);

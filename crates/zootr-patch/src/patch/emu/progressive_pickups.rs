@@ -51,6 +51,16 @@ fn a_loose_quiver_updates_a_closed_chest_after_the_pickup_event() {
             (chest + offset_of!(Chest, holder) as u64, holder),
             (chest + offset_of!(Chest, name) as u64, table + name(quiver)),
         ]);
+        // The updates are Link's: the actor the registers are set to.
+        let [parts, player, resource] = [0xa000, 0xb000, 0xf000].map(|n| SCRATCH + n);
+        let link = link(
+            m.h,
+            SCRATCH.into(),
+            parts.into(),
+            player.into(),
+            resource.into(),
+        );
+        m.write_words(link);
         // The content slot, by its hash.
         let (names, slots) = ((holder.into(), entry.into()), (slots.into(), slot.into()));
         m.write_words(one_slot(m.h, names, slots, 0x4290_322e));
