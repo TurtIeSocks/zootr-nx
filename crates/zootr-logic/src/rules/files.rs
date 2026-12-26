@@ -854,6 +854,7 @@ mod tests {
     /// age. A map with one copy still says its age.
     #[test]
     fn a_place_without_its_age_is_every_copy_of_the_map() {
+        needs_names!();
         let at = |place: &str| {
             let check = format!(
                 "[[check]]\nhash = 1\nname = \"x\"\nplace = \"{place}\"\nneeds = \"always\"\n"
