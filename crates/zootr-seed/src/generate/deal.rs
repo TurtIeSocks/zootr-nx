@@ -74,18 +74,19 @@ pub(super) fn deal<'a>(
     // Starts roll after the doors, from the same RNG, so a seed with them
     // off rolls the doors it always did. A seed whose fill reads logic
     // rolls only a start Link leaves on its doors ([`leaves`]).
-    // Warps roll last, from the same RNG, or come from a replayed report.
+    // Warps roll last, from the same RNG, or come from a replayed report
+    // or an Archipelago world.
     let warps = |pool: &SpawnPool, rng: &mut Rng, spawns: Option<&Spawns>| match &new_game.warp_pins
     {
-        Some(pins) => pins.clone(),
-        None => Warps::roll(pool, rng, &shuffles, spawns),
+        Some(pins) => Warps::pinned(pool, &shuffles, pins),
+        None => Ok(Warps::roll(pool, rng, &shuffles, spawns)),
     };
     let spawned = |mut entrances: Entrances, rng: &mut Rng, data: Option<&mut Data>| {
         let Some(pool) = &starts else {
             return Ok(entrances);
         };
         if !shuffles.spawns {
-            entrances.warps = warps(pool, rng, None);
+            entrances.warps = warps(pool, rng, None)?;
             return Ok(entrances);
         }
         entrances.spawns = match (&new_game.spawn_pins, data) {
@@ -97,7 +98,7 @@ pub(super) fn deal<'a>(
                 pool.roll(rng, &keep)
             }
         };
-        entrances.warps = warps(pool, rng, Some(&entrances.spawns));
+        entrances.warps = warps(pool, rng, Some(&entrances.spawns))?;
         Ok::<_, anyhow::Error>(entrances)
     };
     let roll = |rng: &mut Rng, data: Option<&mut Data>| {

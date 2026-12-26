@@ -31,6 +31,8 @@ pub const OPTIONS: &[Setting] = &[
     Setting::MixedEntrancePools,
     Setting::DecoupledEntrances,
     Setting::ShuffleSpawns,
+    Setting::ShuffleWarpSongs,
+    Setting::ShuffleOwlDrops,
     Setting::GerudoFortress,
     Setting::NpcGifts,
     Setting::Songs,
@@ -363,8 +365,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         Setting::BombchuDrops,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
-    (Setting::ShuffleWarpSongs, Later(WARPS)),
-    (Setting::ShuffleOwlDrops, Later(WARPS)),
     (Setting::ShuffleInteriorEntrances, Later(INTERIORS)),
     (Setting::ShuffleGrottoEntrances, Later(GROTTOS)),
     (
@@ -385,9 +385,6 @@ const CUSTOM_GOALS: &str = "custom goals";
 /// Triforce Hunt: the world's goal would be the pieces, and its pool
 /// would hold them.
 const TRIFORCE_HUNT: &str = "Triforce Hunt";
-/// Warp songs and owl drops: the world would carry each rolled landing, as
-/// it does the starts.
-const WARPS: &str = "warp songs and owls";
 /// Interior entrances: the Python world doesn't roll a room's doors yet.
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: nor a grotto's hole.

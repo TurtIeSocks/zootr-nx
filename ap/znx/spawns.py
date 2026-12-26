@@ -43,11 +43,13 @@ def exits(table: dict, starts: dict, opening: str, age: str) -> list:
 
 
 def lead(world, exits_: list) -> None:
-    """Points each of `exits_` (as [`exits`] names them) where it says."""
+    """Points each of `exits_` (as [`exits`] names them) where it says, but
+    one these options leave out."""
+    made = {entrance.name: entrance for entrance in world.get_entrances()}
     for exit_ in exits_:
-        entrance = world.get_entrance(exit_["name"])
-        entrance.connected_region.entrances.remove(entrance)
-        entrance.connect(world.get_region(exit_["to"]))
+        if entrance := made.get(exit_["name"]):
+            entrance.connected_region.entrances.remove(entrance)
+            entrance.connect(world.get_region(exit_["to"]))
 
 
 def pins(starts: dict) -> dict:

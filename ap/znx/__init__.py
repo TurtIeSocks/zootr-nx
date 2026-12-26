@@ -13,7 +13,7 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, pool, prices, rewards, rules, spawns, split, stones
+from . import doors, pool, prices, rewards, rules, spawns, split, stones, warps
 from .exported import (
     CLASSES,
     COMPAT,
@@ -184,6 +184,8 @@ class ZnxWorld(World):
     table: "doors.Doors | None" = None
     # Each age's start, from the export's spawn table.
     starts: dict
+    # Where each warp song and owl that rolled lands, by age.
+    landings: dict
     # Where the items it can't win without wait, when the stones read it.
     way: list[Location]
 
@@ -196,9 +198,7 @@ class ZnxWorld(World):
         self.setting_values = forced(rolled(forced(values), self.random))
         self.prices = prices.roll(self.setting_values, self.random)
         self.words = {**self.setting_values, **prices.words(self.prices)}
-        table = WORLD["spawns"]
-        rolls = self.setting_values.get(spawns.SHUFFLE)
-        self.starts = spawns.roll(table, self.random) if rolls else spawns.vanilla(table)
+        self.starts, self.landings = self.drawn_starts()
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
         deal = pool.dealt(self.rows(), self.setting_values, self.random)
@@ -210,6 +210,19 @@ class ZnxWorld(World):
             spelled_items = spelled(option.value, self.holds, bool(self.setting_values[PROGRESSIVE]))
             option.value.clear()
             option.value.update(spelled_items)
+
+    def drawn_starts(self) -> tuple[dict, dict]:
+        """Each age's start, then where the warps land, each rolled where
+        its option is on, or vanilla."""
+        table, rolls = WORLD["spawns"], self.setting_values.get(spawns.SHUFFLE)
+        starts = spawns.roll(table, self.random) if rolls else spawns.vanilla(table)
+        kinds = warps.shuffled(WORLD["warps"], self.setting_values)
+        return starts, warps.roll(kinds, table, starts if rolls else {}, self.random)
+
+    def start_exits(self) -> list:
+        """The exits to each age's start, and the warps'."""
+        opening = spawns.exits(WORLD["spawns"], self.starts, WORLD["opening"], age(self.setting_values))
+        return opening + warps.exits(WORLD["warps"], self.landings)
 
     def rows(self) -> list:
         """The pool's rows, each with its count under these options."""
@@ -227,10 +240,12 @@ class ZnxWorld(World):
         return None if tree is True else rules.closure(tree, self.player)
 
     def live_places(self, exits: list) -> set[str]:
-        """The places the options' exits lead to from the start. The world
-        holds every place some option opens, like the dead Deku Tree under
-        Adult Deku Tree, and the rest have no way in."""
-        live, todo = {self.origin_region_name}, [self.origin_region_name]
+        """The places the options' exits lead to from the start, or from
+        anywhere a start or a warp might yet roll. The world holds every
+        place some option opens, like the dead Deku Tree under Adult Deku
+        Tree, and the rest have no way in."""
+        live = {self.origin_region_name, *self.might_roll()}
+        todo = sorted(live)
         while todo:
             here = todo.pop()
             for exit_ in exits:
@@ -239,10 +254,15 @@ class ZnxWorld(World):
                     todo.append(exit_["to"])
         return live
 
+    def might_roll(self) -> set[str]:
+        """Every place a roll of the starts and the warps can pick."""
+        table = WORLD["spawns"]
+        out = {s["place"] for s in table["starts"]} if self.setting_values.get(spawns.SHUFFLE) else set()
+        return out | warps.places(warps.shuffled(WORLD["warps"], self.setting_values), table)
+
     def create_regions(self) -> None:
         open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
-        exits = list(filter(open_, WORLD["exits"]))
-        exits += spawns.exits(WORLD["spawns"], self.starts, WORLD["opening"], age(self.setting_values))
+        exits = list(filter(open_, WORLD["exits"] + self.start_exits()))
         layout = doors.Layout.of(self.setting_values)
         regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"]}
         live = self.live_places(exits + list(filter(open_, doors.ways(layout))))
@@ -434,27 +454,28 @@ class ZnxWorld(World):
     def beatable_starts(self) -> None:
         """Starts logic can't beat the seed from, as a child's at the
         Colossus with the songs vanilla, roll again, as the app's do, and
-        so do starts too short of checks for AP's fill."""
+        so do starts too short of checks for AP's fill. Where the warps
+        land rolls with them."""
         for _ in range(spawns.TRIES):
-            if not self.setting_values.get(spawns.SHUFFLE) or (self.beaten() and self.settled()):
+            if not self.shuffles_starts() or (self.beaten() and self.settled()):
                 return
             self.roll_starts()
         raise OptionError(f"no starts beat the seed in {spawns.TRIES} rolls")
 
+    def shuffles_starts(self) -> bool:
+        """Whether a start or a warp's landing rolls."""
+        return bool(self.setting_values.get(spawns.SHUFFLE) or self.landings)
+
     def roll_starts(self) -> None:
-        """Rolls the starts again, and keeps them where the world has both
-        their places."""
-        table, places = WORLD["spawns"], {r.name for r in self.get_regions()}
-        starts = spawns.roll(table, self.random)
-        if all(s["place"] in places for s in starts.values()):
-            self.starts = starts
-            spawns.lead(self, spawns.exits(table, starts, WORLD["opening"], age(self.setting_values)))
+        """Rolls the starts and landings again."""
+        self.starts, self.landings = self.drawn_starts()
+        spawns.lead(self, self.start_exits())
 
     def other_starts(self) -> bool:
         """New starts for ones no door layout beats the seed from, as a
         child's in the desert with the Spirit Temple's door his only way
-        out. False when the starts aren't shuffled."""
-        if not self.setting_values.get(spawns.SHUFFLE):
+        out. False when nothing about them is shuffled."""
+        if not self.shuffles_starts():
             return False
         self.roll_starts()
         self.beatable_starts()
@@ -524,6 +545,8 @@ class ZnxWorld(World):
             seed["rolls"]["doors"] = self.table.pins()
         if self.setting_values.get(spawns.SHUFFLE):
             seed["rolls"]["spawns"] = spawns.pins(self.starts)
+        if warps.shuffled(WORLD["warps"], self.setting_values):
+            seed["rolls"]["warps"] = warps.pins(WORLD["warps"], self.landings)
         locations = list(self.multiworld.get_locations())
         # The stones speak at every pick but Off.
         if self.setting_values.get(stones.HINTS, "off") != "off":

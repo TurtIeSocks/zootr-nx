@@ -224,6 +224,20 @@
     "label": "Overworld Spawns"
   },
   {
+    "default": false,
+    "description": "Each warp song takes Link somewhere else in the overworld, the same spot for both ages: where an exit or another song lands, never in a dungeon, and never two songs into one area. The song's question names where it goes",
+    "id": "shuffle-warp-songs",
+    "kind": "toggle",
+    "label": "Warp Songs"
+  },
+  {
+    "default": false,
+    "description": "Kaepora Gaebora's two rides, from Death Mountain's summit and from Lake Hylia, each set child Link down somewhere else in the overworld, never in a dungeon and never two into one area",
+    "id": "shuffle-owl-drops",
+    "kind": "toggle",
+    "label": "Owl Drops"
+  },
+  {
     "default": "normal",
     "description": "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
     "id": "gerudo-fortress",

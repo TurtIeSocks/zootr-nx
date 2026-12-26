@@ -130,13 +130,16 @@ impl Sheet<'_> {
             })
             .collect();
         let mut case = json!({ "settings": changed(settings), "prices": prices, "parts": parts, "rows": rows });
-        // The world rolls its own doors and starts too: a case that moves any
+        // The world rolls its own doors, starts and warps too: a case that moves any
         // takes the seed's, each door as `EXIT=TARGET`.
         if !rolled.doors.is_empty() {
             case["doors"] = rolled.doors.clone().into();
         }
         if let Some(spawns) = &rolled.spawns {
             case["spawns"] = serde_json::to_value(spawns)?;
+        }
+        if let Some(warps) = &rolled.warps {
+            case["warps"] = serde_json::to_value(warps)?;
         }
         // How many slots each filler source filled, whatever its pick: the
         // rows the world turns into it.
@@ -157,7 +160,7 @@ impl Sheet<'_> {
     }
 }
 
-/// How many seeds a case with shuffled starts tries. With every entrance
+/// How many seeds a case with shuffled starts or warps tries. With every entrance
 /// shuffled too, about one seed in 40 is [`playable`], so a hundred tries
 /// come up empty one export in twelve.
 pub const TRIES: usize = 400;
@@ -166,7 +169,7 @@ pub const TRIES: usize = 400;
 /// world's `FREE`.
 const FREE: usize = 5;
 
-/// Whether `case`'s seed is one the world keeps its starts for: the whole
+/// Whether `case`'s seed is one the world keeps its starts and warps for: the whole
 /// pool beats it, and the start alone reaches [`FREE`] checks.
 pub fn playable(case: &Value) -> bool {
     let rows = case["rows"].as_array();

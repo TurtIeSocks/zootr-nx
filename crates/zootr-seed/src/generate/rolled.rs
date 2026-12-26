@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use crate::audio::{self, Audio};
 use crate::colors::Colors;
 use crate::course::Course;
-use crate::entrances::{Entrances, SpawnPins, Warps};
+use crate::entrances::{Entrances, SpawnPins, WarpPins};
 use crate::foreign::Foreign;
 use crate::hints::Hint;
 use crate::made::Items;
@@ -29,7 +29,7 @@ pub struct Rolled {
     /// Each age's start an Archipelago seed carries, when starts shuffle.
     pub spawn_pins: Option<SpawnPins>,
     /// Where each warp song and owl lands, from a seed's report replayed.
-    pub warp_pins: Option<Warps>,
+    pub warp_pins: Option<WarpPins>,
     /// The copies standing in for other players' items, in an AP seed, and
     /// the disguised traps.
     pub foreign: Vec<Foreign>,

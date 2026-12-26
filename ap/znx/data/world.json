@@ -69276,90 +69276,6 @@
   ],
   "exits": [
     {
-      "from": "anywhere-adult",
-      "rule": {
-        "ref": 169
-      },
-      "to": "death-mountain-crater-room-01b-adult"
-    },
-    {
-      "from": "anywhere-adult",
-      "rule": {
-        "ref": 177
-      },
-      "to": "desert-colossus-adult"
-    },
-    {
-      "from": "anywhere-adult",
-      "rule": {
-        "ref": 204
-      },
-      "to": "graveyard-room-01ab-adult"
-    },
-    {
-      "from": "anywhere-adult",
-      "rule": {
-        "ref": 178
-      },
-      "to": "hyrule-field-adult"
-    },
-    {
-      "from": "anywhere-adult",
-      "rule": {
-        "ref": 175
-      },
-      "to": "market-adult"
-    },
-    {
-      "from": "anywhere-adult",
-      "rule": {
-        "ref": 174
-      },
-      "to": "sacred-forest-meadow-adult"
-    },
-    {
-      "from": "anywhere-child",
-      "rule": {
-        "ref": 169
-      },
-      "to": "death-mountain-crater-room-02b-child"
-    },
-    {
-      "from": "anywhere-child",
-      "rule": {
-        "ref": 177
-      },
-      "to": "desert-colossus-child"
-    },
-    {
-      "from": "anywhere-child",
-      "rule": {
-        "ref": 204
-      },
-      "to": "graveyard-room-02y-child"
-    },
-    {
-      "from": "anywhere-child",
-      "rule": {
-        "ref": 178
-      },
-      "to": "hyrule-field-child"
-    },
-    {
-      "from": "anywhere-child",
-      "rule": {
-        "ref": 175
-      },
-      "to": "market-child"
-    },
-    {
-      "from": "anywhere-child",
-      "rule": {
-        "ref": 174
-      },
-      "to": "sacred-forest-meadow-room-02c-child"
-    },
-    {
       "from": "barinade-room-adult",
       "rule": true,
       "to": "anywhere-adult"
@@ -71124,23 +71040,6 @@
         "ref": 835
       },
       "to": "death-mountain-trail-room-02f-child"
-    },
-    {
-      "from": "death-mountain-trail-child",
-      "rule": {
-        "any": [
-          {
-            "count": 1,
-            "items": [
-              "Din's Fire"
-            ]
-          },
-          {
-            "setting": "owl-always-flies"
-          }
-        ]
-      },
-      "to": "kakariko-village-room-03v-child"
     },
     {
       "from": "death-mountain-trail-room-01-adult",
@@ -119937,5 +119836,548 @@
       "adult": "market-adult/light-prelude",
       "child": "kokiri-forest-child/return-from-dream-world"
     }
-  }
+  },
+  "warps": [
+    {
+      "landings": [
+        {
+          "adult": "death-mountain-crater-adult/crater-goron-city-side",
+          "child": "death-mountain-crater-child/crater-goron-city-side"
+        },
+        {
+          "adult": "death-mountain-crater-adult/crater-mountain-trail-side",
+          "child": "death-mountain-crater-child/crater-mountain-trail-side"
+        },
+        {
+          "adult": "death-mountain-crater-adult/fire-bolero",
+          "child": "death-mountain-crater-child/fire-bolero"
+        },
+        {
+          "adult": "death-mountain-crater-adult/outside-of-fire-temple",
+          "child": "death-mountain-crater-child/outside-of-fire-temple"
+        },
+        {
+          "adult": "death-mountain-trail-adult/mountain-trail-crater-side",
+          "child": "death-mountain-trail-child/mountain-trail-crater-side"
+        },
+        {
+          "adult": "death-mountain-trail-adult/mountain-trail-dodongo-cavern-side",
+          "child": "death-mountain-trail-child/mountain-trail-dodongo-cavern-side"
+        },
+        {
+          "adult": "death-mountain-trail-adult/mountain-trail-goron-city-side",
+          "child": "death-mountain-trail-child/mountain-trail-goron-city-side"
+        },
+        {
+          "adult": "death-mountain-trail-adult/mountain-trail-kakariko-side",
+          "child": "death-mountain-trail-child/mountain-trail-kakariko-side"
+        },
+        {
+          "adult": "desert-colossus-adult/desert-colossus-from-hounted-wasteland",
+          "child": "desert-colossus-child/desert-colossus-from-hounted-wasteland"
+        },
+        {
+          "adult": "desert-colossus-adult/desert-colossus-from-spirit-temple-entrance",
+          "child": "desert-colossus-child/desert-colossus-from-spirit-temple-entrance"
+        },
+        {
+          "adult": "desert-colossus-adult/desert-colossus-from-spirit-temple-left-hand",
+          "child": "desert-colossus-child/desert-colossus-from-spirit-temple-left-hand"
+        },
+        {
+          "adult": "desert-colossus-adult/desert-colossus-from-spirit-temple-right-hand",
+          "child": "desert-colossus-child/desert-colossus-from-spirit-temple-right-hand"
+        },
+        {
+          "adult": "desert-colossus-adult/spirit-requiem",
+          "child": "desert-colossus-child/spirit-requiem"
+        },
+        {
+          "adult": "gerudo-valley-adult/gerudo-valley-entrance",
+          "child": "gerudo-valley-child/gerudo-valley-entrance"
+        },
+        {
+          "adult": "gerudo-valley-adult/gerudo-valley-from-lake-hylia",
+          "child": "gerudo-valley-child/gerudo-valley-from-lake-hylia"
+        },
+        {
+          "adult": "goron-city-adult/goron-city-crater-side",
+          "child": "goron-city-child/goron-city-crater-side"
+        },
+        {
+          "adult": "goron-city-adult/goron-city-lost-wood-sidebefore",
+          "child": "goron-city-child/goron-city-lost-wood-sidebefore"
+        },
+        {
+          "adult": "goron-city-adult/goron-city-mountain-trail-side",
+          "child": "goron-city-child/goron-city-mountain-trail-side"
+        },
+        {
+          "adult": "graveyard-adult/grave-yard-kakariko-side",
+          "child": "graveyard-child/grave-yard-kakariko-side"
+        },
+        {
+          "adult": "graveyard-adult/grave-yard-shadow-temple-side",
+          "child": "graveyard-child/grave-yard-shadow-temple-side"
+        },
+        {
+          "adult": "graveyard-adult/shadow-nocturne",
+          "child": "graveyard-child/shadow-nocturne"
+        },
+        {
+          "adult": "hounted-wasteland-adult/hounted-wasteland-from-desert-colossus",
+          "child": "hounted-wasteland-child/hounted-wasteland-from-desert-colossus"
+        },
+        {
+          "adult": "hyrule-field-adult/hyrule-field-front-of-gerudo-valley",
+          "child": "hyrule-field-child/hyrule-field-front-of-gerudo-valley"
+        },
+        {
+          "adult": "hyrule-field-adult/hyrule-field-front-of-kakariko-village",
+          "child": "hyrule-field-child/hyrule-field-front-of-kakariko-village"
+        },
+        {
+          "adult": "hyrule-field-adult/hyrule-field-front-of-lost-wood-bridge",
+          "child": "hyrule-field-child/hyrule-field-front-of-lost-wood-bridge"
+        },
+        {
+          "adult": "hyrule-field-adult/hyrule-field-front-of-market",
+          "child": "hyrule-field-child/hyrule-field-front-of-market"
+        },
+        {
+          "adult": "hyrule-field-adult/hyrule-field-front-of-zora-river",
+          "child": "hyrule-field-child/hyrule-field-front-of-zora-river"
+        },
+        {
+          "adult": "hyrule-field-adult/hyrule-field-front-of-zora-river-under-water",
+          "child": "hyrule-field-child/hyrule-field-front-of-zora-river-under-water"
+        },
+        {
+          "adult": "hyrule-field-adult/lake-hylia-from-gerudo-valley",
+          "child": "hyrule-field-child/lake-hylia-from-gerudo-valley"
+        },
+        {
+          "adult": "hyrule-field-adult/outside-of-water-temple",
+          "child": "hyrule-field-child/outside-of-water-temple"
+        },
+        {
+          "adult": "hyrule-field-adult/water-serenade",
+          "child": "hyrule-field-child/water-serenade"
+        },
+        {
+          "adult": "hyrule-field-adult/zora-lake-hylia-from-zora-domain",
+          "child": "hyrule-field-child/zora-lake-hylia-from-zora-domain"
+        },
+        {
+          "adult": "kakariko-village-adult/kakariko-village-entrance",
+          "child": "kakariko-village-child/kakariko-village-entrance"
+        },
+        {
+          "adult": "kakariko-village-adult/kakariko-grave-yard-side",
+          "child": "kakariko-village-child/kakariko-grave-yard-side"
+        },
+        {
+          "adult": "kakariko-village-adult/kakariko-mountain-trail-side",
+          "child": "kakariko-village-child/kakariko-mountain-trail-side"
+        },
+        {
+          "adult": "kakariko-village-adult/kakariko-well-side",
+          "child": "kakariko-village-child/kakariko-well-side"
+        },
+        {
+          "adult": "kokiri-forest-adult/front-deku-tree",
+          "child": "kokiri-forest-child/front-deku-tree"
+        },
+        {
+          "adult": "kokiri-forest-adult/kokiri-forest-front-of-lost-wood",
+          "child": "kokiri-forest-child/kokiri-forest-front-of-lost-wood"
+        },
+        {
+          "adult": "kokiri-forest-adult/lost-wood-bridge-front-of-hyrule-field",
+          "child": "kokiri-forest-child/lost-wood-bridge-front-of-hyrule-field"
+        },
+        {
+          "adult": "lost-wood-adult/lost-wood-entrance",
+          "child": "lost-wood-child/lost-wood-entrance"
+        },
+        {
+          "adult": "lost-wood-adult/lost-wood-front-of-sacred-forest-meadow",
+          "child": "lost-wood-child/lost-wood-front-of-sacred-forest-meadow"
+        },
+        {
+          "adult": "lost-wood-adult/lost-wood-goron-city-sidebefore",
+          "child": "lost-wood-child/lost-wood-goron-city-sidebefore"
+        },
+        {
+          "adult": "lost-wood-adult/lost-wood-zora-river-side",
+          "child": "lost-wood-child/lost-wood-zora-river-side"
+        },
+        {
+          "adult": "market-adult/light-prelude",
+          "child": "market-child/light-prelude"
+        },
+        {
+          "adult": "market-adult/market-entrance",
+          "child": "market-child/market-entrance"
+        },
+        {
+          "adult": "sacred-forest-meadow-adult/forest-minuet",
+          "child": "sacred-forest-meadow-child/forest-minuet"
+        },
+        {
+          "adult": "sacred-forest-meadow-adult/outside-of-forest-temple",
+          "child": "sacred-forest-meadow-child/outside-of-forest-temple"
+        },
+        {
+          "adult": "sacred-forest-meadow-adult/sacred-forest-meadow-front-of-lost-wood",
+          "child": "sacred-forest-meadow-child/sacred-forest-meadow-front-of-lost-wood"
+        },
+        {
+          "adult": "zora-domain-adult/zora-domain-from-zora-fountain",
+          "child": "zora-domain-child/zora-domain-from-zora-fountain"
+        },
+        {
+          "adult": "zora-domain-adult/zora-domain-from-zora-river",
+          "child": "zora-domain-child/zora-domain-from-zora-river"
+        },
+        {
+          "adult": "zora-fountain-adult/zora-fountain-from-inside-jabu-jabu-belly",
+          "child": "zora-fountain-child/zora-fountain-from-inside-jabu-jabu-belly"
+        },
+        {
+          "adult": "zora-fountain-adult/zora-fountain-from-zora-domain",
+          "child": "zora-fountain-child/zora-fountain-from-zora-domain"
+        },
+        {
+          "adult": "zora-river-adult/zora-river-entrance",
+          "child": "zora-river-child/zora-river-entrance"
+        },
+        {
+          "adult": "zora-river-adult/zora-river-entrance-under-water",
+          "child": "zora-river-child/zora-river-entrance-under-water"
+        },
+        {
+          "adult": "zora-river-adult/zora-river-from-zora-domain",
+          "child": "zora-river-child/zora-river-from-zora-domain"
+        },
+        {
+          "adult": "zora-river-adult/zora-river-lost-wood-side",
+          "child": "zora-river-child/zora-river-lost-wood-side"
+        }
+      ],
+      "setting": "shuffle-warp-songs",
+      "warps": {
+        "fire-bolero": {
+          "adult": {
+            "from": "anywhere-adult",
+            "rule": {
+              "ref": 169
+            },
+            "to": "death-mountain-crater-room-01b-adult"
+          },
+          "child": {
+            "from": "anywhere-child",
+            "rule": {
+              "ref": 169
+            },
+            "to": "death-mountain-crater-room-02b-child"
+          }
+        },
+        "forest-minuet": {
+          "adult": {
+            "from": "anywhere-adult",
+            "rule": {
+              "ref": 174
+            },
+            "to": "sacred-forest-meadow-adult"
+          },
+          "child": {
+            "from": "anywhere-child",
+            "rule": {
+              "ref": 174
+            },
+            "to": "sacred-forest-meadow-room-02c-child"
+          }
+        },
+        "light-prelude": {
+          "adult": {
+            "from": "anywhere-adult",
+            "rule": {
+              "ref": 175
+            },
+            "to": "market-adult"
+          },
+          "child": {
+            "from": "anywhere-child",
+            "rule": {
+              "ref": 175
+            },
+            "to": "market-child"
+          }
+        },
+        "shadow-nocturne": {
+          "adult": {
+            "from": "anywhere-adult",
+            "rule": {
+              "ref": 204
+            },
+            "to": "graveyard-room-01ab-adult"
+          },
+          "child": {
+            "from": "anywhere-child",
+            "rule": {
+              "ref": 204
+            },
+            "to": "graveyard-room-02y-child"
+          }
+        },
+        "spirit-requiem": {
+          "adult": {
+            "from": "anywhere-adult",
+            "rule": {
+              "ref": 177
+            },
+            "to": "desert-colossus-adult"
+          },
+          "child": {
+            "from": "anywhere-child",
+            "rule": {
+              "ref": 177
+            },
+            "to": "desert-colossus-child"
+          }
+        },
+        "water-serenade": {
+          "adult": {
+            "from": "anywhere-adult",
+            "rule": {
+              "ref": 178
+            },
+            "to": "hyrule-field-adult"
+          },
+          "child": {
+            "from": "anywhere-child",
+            "rule": {
+              "ref": 178
+            },
+            "to": "hyrule-field-child"
+          }
+        }
+      }
+    },
+    {
+      "landings": [
+        {
+          "child": "death-mountain-crater-child/crater-goron-city-side"
+        },
+        {
+          "child": "death-mountain-crater-child/crater-mountain-trail-side"
+        },
+        {
+          "child": "death-mountain-crater-child/fire-bolero"
+        },
+        {
+          "child": "death-mountain-crater-child/outside-of-fire-temple"
+        },
+        {
+          "child": "death-mountain-trail-child/mountain-trail-crater-side"
+        },
+        {
+          "child": "death-mountain-trail-child/mountain-trail-dodongo-cavern-side"
+        },
+        {
+          "child": "death-mountain-trail-child/mountain-trail-goron-city-side"
+        },
+        {
+          "child": "death-mountain-trail-child/mountain-trail-kakariko-side"
+        },
+        {
+          "child": "desert-colossus-child/desert-colossus-from-hounted-wasteland"
+        },
+        {
+          "child": "desert-colossus-child/desert-colossus-from-spirit-temple-entrance"
+        },
+        {
+          "child": "desert-colossus-child/desert-colossus-from-spirit-temple-left-hand"
+        },
+        {
+          "child": "desert-colossus-child/desert-colossus-from-spirit-temple-right-hand"
+        },
+        {
+          "child": "desert-colossus-child/spirit-requiem"
+        },
+        {
+          "child": "gerudo-valley-child/gerudo-valley-entrance"
+        },
+        {
+          "child": "gerudo-valley-child/gerudo-valley-from-lake-hylia"
+        },
+        {
+          "child": "goron-city-child/goron-city-crater-side"
+        },
+        {
+          "child": "goron-city-child/goron-city-lost-wood-sidebefore"
+        },
+        {
+          "child": "goron-city-child/goron-city-mountain-trail-side"
+        },
+        {
+          "child": "graveyard-child/grave-yard-kakariko-side"
+        },
+        {
+          "child": "graveyard-child/grave-yard-shadow-temple-side"
+        },
+        {
+          "child": "graveyard-child/shadow-nocturne"
+        },
+        {
+          "child": "hounted-wasteland-child/hounted-wasteland-from-desert-colossus"
+        },
+        {
+          "child": "hyrule-castle/hyrule-castle-entrance"
+        },
+        {
+          "child": "hyrule-field-child/hyrule-field-front-of-gerudo-valley"
+        },
+        {
+          "child": "hyrule-field-child/hyrule-field-front-of-kakariko-village"
+        },
+        {
+          "child": "hyrule-field-child/hyrule-field-front-of-lost-wood-bridge"
+        },
+        {
+          "child": "hyrule-field-child/hyrule-field-front-of-market"
+        },
+        {
+          "child": "hyrule-field-child/hyrule-field-front-of-zora-river"
+        },
+        {
+          "child": "hyrule-field-child/hyrule-field-front-of-zora-river-under-water"
+        },
+        {
+          "child": "hyrule-field-child/lake-hylia-from-gerudo-valley"
+        },
+        {
+          "child": "hyrule-field-child/outside-of-water-temple"
+        },
+        {
+          "child": "hyrule-field-child/water-serenade"
+        },
+        {
+          "child": "hyrule-field-child/zora-lake-hylia-from-zora-domain"
+        },
+        {
+          "child": "kakariko-village-child/from-mountain-trail"
+        },
+        {
+          "child": "kakariko-village-child/kakariko-village-entrance"
+        },
+        {
+          "child": "kakariko-village-child/kakariko-grave-yard-side"
+        },
+        {
+          "child": "kakariko-village-child/kakariko-mountain-trail-side"
+        },
+        {
+          "child": "kakariko-village-child/kakariko-well-side"
+        },
+        {
+          "child": "kokiri-forest-child/front-deku-tree"
+        },
+        {
+          "child": "kokiri-forest-child/kokiri-forest-front-of-lost-wood"
+        },
+        {
+          "child": "kokiri-forest-child/lost-wood-bridge-front-of-hyrule-field"
+        },
+        {
+          "child": "kokiri-forest-child/return-from-dream-world"
+        },
+        {
+          "child": "lost-wood-child/lost-wood-entrance"
+        },
+        {
+          "child": "lost-wood-child/lost-wood-front-of-sacred-forest-meadow"
+        },
+        {
+          "child": "lost-wood-child/lost-wood-goron-city-sidebefore"
+        },
+        {
+          "child": "lost-wood-child/lost-wood-zora-river-side"
+        },
+        {
+          "child": "market-child/market-entrance"
+        },
+        {
+          "child": "market-child/market-front-of-hyrule-castle"
+        },
+        {
+          "child": "sacred-forest-meadow-child/forest-minuet"
+        },
+        {
+          "child": "sacred-forest-meadow-child/outside-of-forest-temple"
+        },
+        {
+          "child": "sacred-forest-meadow-child/sacred-forest-meadow-front-of-lost-wood"
+        },
+        {
+          "child": "zora-domain-child/zora-domain-from-lake-hylia"
+        },
+        {
+          "child": "zora-domain-child/zora-domain-from-zora-fountain"
+        },
+        {
+          "child": "zora-domain-child/zora-domain-from-zora-river"
+        },
+        {
+          "child": "zora-fountain-child/zora-fountain-from-inside-jabu-jabu-belly"
+        },
+        {
+          "child": "zora-fountain-child/zora-fountain-from-zora-domain"
+        },
+        {
+          "child": "zora-river-child/zora-river-entrance"
+        },
+        {
+          "child": "zora-river-child/zora-river-entrance-under-water"
+        },
+        {
+          "child": "zora-river-child/zora-river-from-zora-domain"
+        },
+        {
+          "child": "zora-river-child/zora-river-lost-wood-side"
+        }
+      ],
+      "setting": "shuffle-owl-drops",
+      "warps": {
+        "lake": {
+          "child": {
+            "from": "hyrule-field-child",
+            "rule": {
+              "ref": 27
+            }
+          }
+        },
+        "summit": {
+          "child": {
+            "from": "death-mountain-trail-child",
+            "rule": {
+              "any": [
+                {
+                  "count": 1,
+                  "items": [
+                    "Din's Fire"
+                  ]
+                },
+                {
+                  "setting": "owl-always-flies"
+                }
+              ]
+            },
+            "to": "kakariko-village-room-03v-child"
+          }
+        }
+      }
+    }
+  ]
 }

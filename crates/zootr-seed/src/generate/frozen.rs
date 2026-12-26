@@ -48,7 +48,7 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Resu
         new_game.spawn_pins = Some(report.spawns.pins());
     }
     if shuffle.warps() {
-        new_game.warp_pins = Some(report.warps.clone());
+        new_game.warp_pins = Some(report.warps.pins());
     }
     if new_game.stone_hints.on() {
         match report.stones.is_empty() {

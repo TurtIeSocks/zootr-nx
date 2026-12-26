@@ -42,6 +42,7 @@ use zootr_seed::boss_rewards;
 
 mod doors;
 mod spawns;
+mod warps;
 use rows::Ctx;
 
 /// Items that aren't progression but are worth more than filler.
@@ -122,12 +123,14 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     };
     let places = cx.places()?;
     // A moved door's edges are the door table's, which the world places,
-    // and so are Return to Start's to each age's spawn.
+    // and so are Return to Start's to each age's spawn, and each warp
+    // song's and owl's.
     let moved = doors::moved(&table)?;
     let own: BTreeSet<usize> = (w.vias.iter())
         .filter(|v| moved.contains(&v.door))
         .map(|v| v.edge)
         .chain(w.starts.returns.iter().map(|&(_, e)| e))
+        .chain(w.warps.iter().map(|w| w.edge))
         .collect();
     // What a seed that moves doors adds, under the settings that pick it.
     let mut added = Vec::new();
@@ -148,6 +151,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         edges.len()
     );
     let doors = doors::doors(&cx, &mut rules, &table, w, &shuffled.world)?;
+    let warps = warps::table(&cx, &mut rules, &dump.spawns, w, &shuffled.world)?;
     let (checks, events) = cx.rows(&mut rules, &seeds, &pooled, &mut ids)?;
     let goal = cx.at(
         &mut rules,
@@ -182,6 +186,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "ages": ages,
         "opening": namer::OPENING,
         "spawns": spawns::table(&cx, &dump.spawns, w)?,
+        "warps": warps,
         "places": places,
         "exits": exits,
         "doors": doors,
@@ -250,7 +255,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
             .collect(),
         slots: &slots,
     };
-    // The app's fill and the world roll the starts again until they beat
+    // The app's fill and the world roll the starts and warps again until they beat
     // the seed with room to begin, and a case's seed does too: past its
     // first try, each takes a seed no other case's first try does.
     let golden_cases = par_map(&cases, |&(n, s)| {
@@ -262,7 +267,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
             if n >= mixed {
                 case["mixed"] = true.into();
             }
-            if rolled.spawns.is_none() || golden::playable(&case) {
+            if !rolled.may_dead_end() || golden::playable(&case) {
                 return Ok(case);
             }
         }
@@ -435,12 +440,13 @@ fn same_edges(a: &World, b: &World) -> bool {
     a.edges.len() == b.edges.len() && a.edges.iter().zip(&b.edges).all(same)
 }
 
-/// The edges of `w` but for those `moved`'s doors make, which the world
-/// places itself, each as it reads.
+/// The edges of `w` but for those `moved`'s doors and the warps make, which
+/// the world places itself, each as it reads.
 fn kept_edges(w: &World, moved: &[usize]) -> BTreeMap<String, Edge> {
     let gone: BTreeSet<usize> = (w.vias.iter())
         .filter(|v| moved.contains(&v.door))
         .map(|v| v.edge)
+        .chain(w.warps.iter().map(|w| w.edge))
         .collect();
     (w.edges.iter().enumerate())
         .filter(|(i, _)| !gone.contains(i))

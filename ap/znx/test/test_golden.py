@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
 
-from .. import PROGRESSIVE, VICTORY, ZnxWorld, doors, prices, spawns, split
+from .. import PROGRESSIVE, VICTORY, ZnxWorld, doors, prices, spawns, split, warps
 from ..exported import OPTIONS, TRAP, TURNS, WORLD, golden
 from ..options import attr
 from ..pool import TRADED, USUAL, dealt, lined
@@ -30,15 +30,16 @@ class TestGolden(ZnxTestBase):
         for n, case in enumerate(golden()):
             # A case's rows share its settings, so they share its world.
             self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
-            # The world takes the prices, parts, doors and starts the app's
-            # seed had, not its own, and places nothing: a row says all Link
-            # holds.
+            # The world takes the prices, parts, doors, starts and warps the
+            # app's seed had, not its own, and places nothing: a row says
+            # all Link holds.
             pins = case.get("doors", [])
             with (
                 patch.object(prices, "roll", lambda *_: case["prices"]),
                 patch.object(split, "parts", lambda *_: case["parts"]),
                 patch.object(doors.Doors, "roll", lambda self, *_, **__: self.apply(pins)),
                 patch.object(spawns, "roll", lambda table, _: spawns.pinned(table, case["spawns"])),
+                patch.object(warps, "roll", lambda _, table, *__: warps.pinned(table, case.get("warps", {}))),
                 patch.object(ZnxWorld, "pre_fill"),
             ):
                 self.world_setup()

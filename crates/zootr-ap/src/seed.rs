@@ -19,7 +19,7 @@ use zootr_ids::settings::{
     At, Bombchus, BossEntrances, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers, Id, Kind,
     NewGame, PACKS, Setting, Settings, Sizes, TrickItem, Words, def, tricks, value_word,
 };
-use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table};
+use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
 use zootr_logic::holders::gifts;
 use zootr_logic::logic::{Data, Got, Location, Play, World, held};
 use zootr_logic::rules::{Book, Ctx, Have};
@@ -83,11 +83,21 @@ fn lines(new_game: &NewGame, open: &Words) -> Lines {
 }
 
 /// What a golden case's seed rolled, which the world takes instead of
-/// rolling its own: each moved door as `EXIT=TARGET`, and the starts.
+/// rolling its own: each moved door as `EXIT=TARGET`, the starts, and where
+/// the warps land.
 #[derive(Default)]
 pub struct Rolled {
     pub doors: Vec<String>,
     pub spawns: Option<SpawnPins>,
+    pub warps: Option<WarpPins>,
+}
+
+impl Rolled {
+    /// Whether it rolled what can leave Link short of the seed: a start he
+    /// can't get far from, or a warp song or owl that lands him at one.
+    pub fn may_dead_end(&self) -> bool {
+        self.spawns.is_some() || self.warps.is_some()
+    }
 }
 
 /// What every seed reads from the game, read once for the export's many.
@@ -136,8 +146,9 @@ impl Seed {
         Self::build_with(dump, settings, open, Entrances::opened)
     }
 
-    /// [`Seed::build_in`] with its shuffled doors and starts rolled from
-    /// `seed`, and where each door leads as `EXIT=TARGET`, and each start.
+    /// [`Seed::build_in`] with its shuffled doors, starts and warps rolled
+    /// from `seed`, and where each door leads as `EXIT=TARGET`, each start,
+    /// and where each warp lands.
     pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Rolled)> {
         let mut rolled = Rolled::default();
         let built = Self::build_with(dump, settings, &Words::default(), |table, shuffle| {
@@ -147,6 +158,11 @@ impl Seed {
             if shuffle.spawns {
                 doors.spawns = dump.spawns.roll(rng, &|_| true);
                 rolled.spawns = Some(doors.spawns.pins());
+            }
+            if shuffle.warps() {
+                let spawns = shuffle.spawns.then_some(&doors.spawns);
+                doors.warps = Warps::roll(&dump.spawns, rng, &shuffle, spawns);
+                rolled.warps = Some(doors.warps.pins());
             }
             Ok(doors)
         })?;
@@ -247,7 +263,8 @@ fn doors_at(dungeons: DungeonEntrances, bosses: BossEntrances, pools: &[Setting]
 }
 
 /// Every door any entrance option moves leading to every target any pool
-/// gives it: the seed the export reads the doors from.
+/// gives it, and the warps shuffled: the seed the export reads the doors
+/// and the warps from.
 pub(super) fn every_door() -> Settings {
     doors_at(
         DungeonEntrances::OnGanon,
@@ -255,13 +272,16 @@ pub(super) fn every_door() -> Settings {
         &[
             Setting::ShuffleOverworldEntrances,
             Setting::MixedEntrancePools,
+            Setting::ShuffleWarpSongs,
+            Setting::ShuffleOwlDrops,
         ],
     )
 }
 
-/// The golden's cases for the door pools and the starts, which only the
-/// world rolls, so no option's seed varies them: each pool, coupled and
-/// not, and the starts alone and with every door moved.
+/// The golden's cases for the door pools, the starts and the warps, which
+/// only the world rolls, so no option's seed varies them: each pool, coupled
+/// and not, the starts and each kind of warp alone, and them all with every
+/// door moved and with none.
 pub(super) fn door_cases() -> Vec<Settings> {
     use DungeonEntrances::{Off, On, OnGanon};
     let (home, bosses) = (BossEntrances::Off, BossEntrances::On);
@@ -269,6 +289,11 @@ pub(super) fn door_cases() -> Vec<Settings> {
         Setting::ShuffleOverworldEntrances,
         Setting::MixedEntrancePools,
         Setting::DecoupledEntrances,
+    );
+    let (spawns, songs, owls) = (
+        Setting::ShuffleSpawns,
+        Setting::ShuffleWarpSongs,
+        Setting::ShuffleOwlDrops,
     );
     vec![
         doors_at(Off, home, &[over]),
@@ -278,11 +303,15 @@ pub(super) fn door_cases() -> Vec<Settings> {
         doors_at(Off, bosses, &[]),
         doors_at(Off, bosses, &[decoupled]),
         doors_at(OnGanon, bosses, &[over, mixed, decoupled]),
-        doors_at(Off, home, &[Setting::ShuffleSpawns]),
+        doors_at(Off, home, &[spawns]),
+        doors_at(Off, home, &[songs]),
+        doors_at(Off, home, &[owls]),
+        doors_at(Off, home, &[spawns, songs, owls]),
+        doors_at(OnGanon, bosses, &[over, mixed, decoupled, spawns]),
         doors_at(
             OnGanon,
             bosses,
-            &[over, mixed, decoupled, Setting::ShuffleSpawns],
+            &[over, mixed, decoupled, spawns, songs, owls],
         ),
     ]
 }

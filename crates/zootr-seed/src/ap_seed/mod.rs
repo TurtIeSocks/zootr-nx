@@ -142,6 +142,9 @@ pub struct Rolls {
     /// Each age's start, when the seed shuffles them.
     #[serde(default)]
     pub spawns: Option<crate::entrances::SpawnPins>,
+    /// Where each warp song and owl lands, when the seed shuffles any.
+    #[serde(default)]
+    pub warps: Option<crate::entrances::WarpPins>,
 }
 
 /// One hint: where one of this slot's items is, or an area to skip.
