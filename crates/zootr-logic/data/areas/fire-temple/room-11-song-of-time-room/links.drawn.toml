@@ -1,30 +1,37 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-[[link]]
-to = 10
-needs = "always"
-via = "walk"
-why = "walk, 27 edges"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 10
 needs = "lock:3821680550391843340"
 via = "door"
-why = "door 458358399851065497, 1357454618756669151, 3821680550391843340, 17520323088057735070; Door Chain Lock A 04 3821680550391843340: lock:3821680550391843340; Door Chain Lock A 04 11850579166655186247: lock:3821680550391843340"
+why = "the way back through the locked south door; Door Chain Lock A 04 3821680550391843340: lock:3821680550391843340; Door Chain Lock A 04 11850579166655186247: lock:3821680550391843340"
 guess = true
 
 [[link]]
-to = 10
-needs = "lock:3821680550391843340"
-via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 3821680550391843340, Door Chain Lock A 04 11850579166655186247; Door Chain Lock A 04 3821680550391843340: lock:3821680550391843340; Door Chain Lock A 04 11850579166655186247: lock:3821680550391843340"
-guess = true
+to = "10c"
+needs = "always"
+via = "walk"
+why = "out by the chamber's north door, which has no lock"
+evidence = [
+    "guides (raw/ign/fire-temple.md:240): Link keeps north through the chamber to the side of the maze he couldn't reach before",
+    "playtest 2026-12-07 (fire-maze-center): Link opened the north door from inside the chamber with one press, stood in the maze's north side, and walked back in through it",
+]
 
 [[link]]
-to = 10
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+from = "b"
+to = 33
+needs = "setting:dungeon-shortcuts=off and hammer and goron-tunic and kill-volvagia"
+via = "drop"
+why = "hammer the panel past the cell, and the hanging pillar under it falls with Link in front of the boss door. With Dungeon Shortcuts it lies below already. What beats Volvagia is asked on the way to her door"
+evidence = [
+    "guides (raw/game8/fire-temple.md:157-161): at the back of the Goron's prison the hammer on the giant platform drops Link to the first floor",
+    "guides (raw/zeldadungeon/fire-temple.md:149): the next floor switch past the Goron's cell makes the pillar fall and brings Link down outside the boss chamber",
+    "guides (raw/nintendolife/fire-temple.md:141): a circular panel at the end of the cell sends Link and the pillar down before the boss room",
+    "game data: the pillar (Fire Temple Hammer Drop Pillar A 01 8177655486739024991) hangs at -25.5, 145.9, 0.0, level with the cell's floor (145.2)",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "IGN fire-temple.md:298: a giant panel by the last Goron's cell connects to the pillar; hit it with the Megaton Hammer and you drop to 1F in front of the Boss Door",
+    "game data: the pillar's base (Land FireTemple 10 Bace A 04 10380249198335426552 at -28.0, 167.0, 0.0) stands on this room's floor, over the boss door (-25.8, 100.3, 0.1)",
+    "Ship fire_temple.cpp: the fire maze platforms hit the platform with the Megaton Hammer (LOGIC_FIRE_HIT_PLATFORM), which opens the near boss pillar and the boss door from it",
+]
 guess = true

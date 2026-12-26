@@ -1,3 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
 hot = true
+
+[[part]]
+key = "b"
+at = "33.0,147.0,-2.5"
+why = "the Compass's enclosure behind the eye switch's shutters, over the lava"
+evidence = [
+    "guides (raw/ign/fire-temple.md:148): the west door leads to a small enclosed area overlooking the rest of the room, with the Compass's chest",
+    "game data: the chest 16713240760352215634 at 34.1, 147.1, -5.7, beside Switch Shutter A 02 6545418845981059466 and Fire Temple Switch Shutter A 01 14097512838582689444 (33.2 to 33.7, 147.0, 0.1), under Eye Switch A 02 10626901571824694765, which sets the shutters' flag",
+]
+
+[[part-name]]
+part = "a"
+name = "the metal platforms ahead of the wall of fire, up to the block at the north end"
+
+[[part-name]]
+part = "b"
+name = "the Compass's enclosure"

@@ -499,7 +499,14 @@ mod tests {
 
     /// The Fire Temple's node, its book, and its book after a clear.
     fn cleared(tag: &str) -> (String, Book, Book) {
-        let (files, book) = load(&deku_scratch(tag, &[Area::FireTemple])).unwrap();
+        cleared_after(tag, |_| {})
+    }
+
+    /// As [`cleared`], with `edit` made to the files first.
+    fn cleared_after(tag: &str, edit: impl FnOnce(&mut Files)) -> (String, Book, Book) {
+        let (mut files, _) = load(&deku_scratch(tag, &[Area::FireTemple])).unwrap();
+        edit(&mut files);
+        let book = read(&files);
         let of = format!("/{}/", Area::FireTemple);
         let room = book.rooms.iter().find(|r| r.leaf.contains(&of)).unwrap();
         let node = room.node.clone();
@@ -567,11 +574,19 @@ mod tests {
 
     /// A small-key door between two rooms stays locked, though its lock
     /// stood on a link inside one of them. One inside a room goes with
-    /// the zones it stood between, and the count says so.
+    /// the zones it stood between, and the count says so: the door to the
+    /// mesh wall over the fire jet, once the block's ride up from there
+    /// leaves from before it.
     #[test]
     fn a_door_between_two_rooms_stays_locked() {
         needs_names!();
-        let (node, book, after) = cleared("clear-locks");
+        let (node, book, after) = cleared_after("clear-locks", |files| {
+            let jet = "/room-21-block-push-room/links.drawn.toml";
+            let (_, text) = files.iter_mut().find(|(p, _)| p.ends_with(jet)).unwrap();
+            let ride = "from = \"b\"\nto = 4\n";
+            assert!(text.contains(ride));
+            *text = text.replace(ride, "to = 4\n");
+        });
         // Each lock's word, with whether it's on a link between two rooms.
         let locks = |book: &Book| -> BTreeSet<(String, bool)> {
             let rooms = book.rooms.iter().filter(|r| r.node == node);

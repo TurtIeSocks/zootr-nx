@@ -1,9 +1,15 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 11
-needs = "hammer"
+to = "11b"
+needs = "hammer and song-of-time"
 via = "fall"
-why = "fall; Fire Temple Hammer Drop Floor A 01 5854007370953330285: hammer; on terrain floor no live run has walked"
+why = "break the grey rocks, play the Song of Time to move the block off the hole, and drop into the eighth Goron's cell"
+evidence = [
+    "guides (raw/ign/fire-temple.md:285-287): Link breaks the grey rocks, plays the Song of Time at the blue block, and drops through the hole it leaves to the switch by the Goron",
+    "guides (raw/game8/fire-temple.md:151): Link clears the debris, plays the Song of Time to remove the Time Block, then drops down",
+    "guides (raw/zeldadungeon/fire-temple.md:147): Link destroys the rubble, plays the Song of Time to move the block, and drops down the hole",
+    "game data: Song Of Time Block A 01 12099350609518356317 stands at -50.8, 152.5, 0.0 on this room's floor, over the cell's switch (-49.2, 145.2, 0.0)",
+]
 guess = true

@@ -1,6 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 5556173334779815044
+needs = "kill-gold-skulltula-far"
+why = "on the wall by the top room's door, out of a blade's reach from the floor, so what kills it must also bring the token"
+evidence = [
+    "guides (raw/ign/fire-temple.md:175): a Gold Skulltula sits along the wall by the top door",
+    "game data: the Gold Skulltula stands at 40.0, 189.1, -19.8, 12 m over the alcove's floor (177.0)",
+]
 guess = true

@@ -3,145 +3,180 @@
 
 [[part]]
 part = "volvagia-room"
-needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and (hover-boots or (keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8))"
-why = ""
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and ((keys:fire-temple:7 and smash) or keys:fire-temple:8))"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "1"
 needs = "keys:fire-temple:2"
-why = "the door from 15 to 0 first, then out of reach"
+why = "the door from 0 to 15 first, then out of reach"
 
 [[part]]
 part = "1b"
 needs = "keys:fire-temple:2"
-why = "the door from 15 to 0 first, then out of reach"
+why = "the door from 0 to 15 first, then out of reach"
 
 [[part]]
 part = "3"
 needs = "keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 21 to 21c, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10 to 24, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10d to 24 first, then out of reach"
 
 [[part]]
 part = "4"
-needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+needs = "keys:fire-temple:4"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21 first, then out of reach"
 
 [[part]]
 part = "4b"
-needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
 
 [[part]]
 part = "5"
-needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+needs = "keys:fire-temple:4"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21 first, then out of reach"
 
 [[part]]
 part = "5b"
-needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
+
+[[part]]
+part = "5c"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
 
 [[part]]
 part = "6"
 needs = "keys:fire-temple:5"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
 
 [[part]]
 part = "7"
-needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
 
 [[part]]
 part = "8"
-needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
+
+[[part]]
+part = "8b"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
 
 [[part]]
 part = "10"
 needs = "keys:fire-temple:6"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6 first, then out of reach"
 
 [[part]]
 part = "10b"
 needs = "keys:fire-temple:5"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
+
+[[part]]
+part = "10c"
+needs = "keys:fire-temple:7"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
+
+[[part]]
+part = "10d"
+needs = "keys:fire-temple:7"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "11"
-needs = "keys:fire-temple:6"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "keys:fire-temple:7"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
+
+[[part]]
+part = "11b"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "12"
-needs = "(keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "13"
-needs = "(keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "14"
-needs = "(keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
+
+[[part]]
+part = "15"
+needs = "keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10d to 24 first, then out of reach"
 
 [[part]]
 part = "16"
 needs = "keys:fire-temple:5"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
+
+[[part]]
+part = "16b"
+needs = "keys:fire-temple:5"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b first, then out of reach"
 
 [[part]]
 part = "17"
 needs = "keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 21 to 21c, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10 to 24, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10d to 24 first, then out of reach"
 
 [[part]]
 part = "18"
 needs = "keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 21 to 21c, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10 to 24, the door from 21 to 21b first, then out of reach"
+why = "the door from 0 to 1, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10d to 24 first, then out of reach"
 
 [[part]]
 part = "19"
 needs = "keys:fire-temple:2"
-why = "the door from 15 to 0 first, then out of reach"
+why = "the door from 0 to 15 first, then out of reach"
 
 [[part]]
 part = "21"
 needs = "keys:fire-temple:3"
-why = "the door from 0 to 1, the door from 15 to 0 first, then out of reach"
+why = "the door from 0 to 1, the door from 0 to 15 first, then out of reach"
 
 [[part]]
 part = "21b"
-needs = "keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 10 to 10b, the door from 10 to 11, the door from 10 to 24 first, then out of reach"
+needs = "keys:fire-temple:4"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21 first, then out of reach"
 
 [[part]]
 part = "21c"
 needs = "keys:fire-temple:2"
-why = "the door from 15 to 0 first, then out of reach"
+why = "the door from 0 to 15 first, then out of reach"
 
 [[part]]
 part = "22"
 needs = "keys:fire-temple:2"
-why = "the door from 15 to 0 first, then out of reach"
+why = "the door from 0 to 15 first, then out of reach"
 
 [[part]]
 part = "24"
-needs = "(keys:fire-temple:6 and smash) or keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "25"
-needs = "(keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "27"
-needs = "(keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8"
-why = "the door from 0 to 1, the door from 15 to 0, the door from 21 to 21c, the door from 5 to 6, the door from 21 to 21b first, then out of reach"
+needs = "(keys:fire-temple:7 and smash) or keys:fire-temple:8"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"
 
 [[part]]
 part = "33"
-needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and (hover-boots or (keys:fire-temple:6 and flare-dancer and smash) or keys:fire-temple:8))"
-why = ""
+needs = "setting:dungeon-shortcuts or (setting:dungeon-shortcuts=off and ((keys:fire-temple:7 and smash) or keys:fire-temple:8))"
+why = "the door from 0 to 1, the door from 0 to 15, the door from 21c to 21, the door from 21 to 21b, the door from 5 to 6, the door from 10 to 10b first, then out of reach"

@@ -1,13 +1,14 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and a guide.
 [[link]]
 to = 5
-needs = "push and (explosives or bow or hookshot)"
+needs = "push and jump and (explosives or bow or hookshot)"
 via = "climb"
-why = "climb the room by its second block and hit its switch, up into the boulder maze: a plain block, which the Power Bracelet moves (the references asked the Goron Bracelet)"
+why = "pull the block under the fire wall and climb it, leap to where the flames stood, and hit the switch again from there to clear the mesh up into the boulder maze: a plain block, which the Power Bracelet moves (the references asked the Goron Bracelet)"
 evidence = [
+    "guides (raw/ign/fire-temple.md:119-121): Link pulls a stone block out of a corner, climbs past the first wall of fire from it, then hits the switch again with the Bow or the Hookshot to climb to the third floor",
+    "guides (raw/zeldadungeon/fire-temple.md:76-77): Link climbs the block, leaps over to where the fire was, and tosses a bomb at the switch from there",
     "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
     "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
     "guides: IGN 119-121, Game8 79, Zelda Dungeon 75-77, Nintendo Life 71-73, ootguide 33 (raw/<guide>/fire-temple.md): pull the block against the ledge, climb it, hit the switch with a bomb, an arrow or the Hookshot, no bracelet named",
@@ -17,16 +18,11 @@ guess = true
 
 [[link]]
 from = "b"
-to = "a"
+to = "5c"
 needs = "always"
-via = "drop"
-why = "drop 2.1 m"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 m, falling up to 2.1 m: within a running jump off the edge (3.6 m for that fall)"
+via = "climb"
+why = "back up the mesh to the maze's upper platforms"
+evidence = [
+    "guides (raw/ign/fire-temple.md:198): Link climbs back up to the high platforms",
+]
 guess = true

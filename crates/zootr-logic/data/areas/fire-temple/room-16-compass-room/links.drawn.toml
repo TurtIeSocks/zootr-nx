@@ -1,51 +1,40 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 5
-needs = "always"
-via = "walk"
-why = "walk, 14 edges"
-guess = true
-
-[[link]]
-to = 5
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.3 m, falling up to 2.9 m: within a running jump off the edge (3.9 m for that fall)"
+to = "5c"
+needs = "push"
+via = "climb"
+why = "push the block at the north end out into the boulder maze, onto its upper platforms"
+evidence = [
+    "guides (raw/ign/fire-temple.md:171): the block pushed out of the fire wall room gives access to the high platforms over the rolling boulders",
+    "guides (raw/game8/fire-temple.md:97-101): Link climbs up and pushes the block at the top, and comes back into the Boulder Maze on its upper level",
+    "guides (raw/zeldadungeon/fire-temple.md:100): the block at the north end is pushed down to get back to the boulder room, now on the higher level",
+    "game data: Fire Temple Movable Box A 02 7468251232987904214 stands at 40.6, 150.4, -17.5, and its anchor lies at 43.1, 147.0, -17.5 in the maze",
+]
 guess = true
 
 [[link]]
 to = 6
 needs = "goron-tunic"
 via = "walk"
-why = "walk, 35 edges"
-guess = true
-
-[[link]]
-to = 6
-needs = "jump and goron-tunic"
-via = "jump"
-why = "level gap 1.0 to 1.8 m: within a running jump (2.7 m)"
+why = "the way back to the passage"
 guess = true
 
 [[link]]
 to = "10b"
 needs = "always"
 via = "walk"
-why = "walk, 58 edges"
+why = "up onto the ledge on the left of the platforms, before the locked door"
+evidence = [
+    "guides (raw/ign/fire-temple.md:155): a ledge on the left lets Link pull himself up out of the fire wall's way, beside a locked door",
+]
 guess = true
 
 [[link]]
-to = "10b"
-needs = "jump"
-via = "jump"
-why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "10b"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+from = "b"
+to = 6
+needs = "goron-tunic"
+via = "walk"
+why = "the way back through the shutters"
 guess = true

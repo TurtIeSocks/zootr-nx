@@ -1,28 +1,49 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 1299294558999405209
+evidence = [
+    "guides (raw/ign/fire-temple.md:238): far to the west of the south side a fire spout guards some pots",
+]
 guess = true
 
 [[check]]
 hash = 3049694327750200002
+part = "c"
+needs = "lift and break-pot"
+why = "in the north side's far corner among the hidden flame walls: a stone on the switch puts them out, then what breaks a pot"
+evidence = [
+    "guides (raw/ign/fire-temple.md:242-246): Link carries a stone from the two in the north back to the switch in the middle, which puts out the flames and every fire trap in the room",
+    "guides (raw/game8/fire-temple.md:119): a stone block set on the switch lowers the fire wall blocking the exit",
+    "guides (raw/zeldadungeon/fire-temple.md:125): the switch lowers all the room's flames but needs something heavy on it, and two small blocks stand at the far north end",
+    "game data: the stones (Broken Box A 03 at -49.7, 148.6, -28.0 and -48.5, 148.6, -29.2) take the same lift grade as a pot",
+    "game data: the pot stands at -31.3, 147.0, -24.2",
+]
 guess = true
 
 [[check]]
 hash = 12809751476932043688
+evidence = [
+    "guides (raw/ign/fire-temple.md:238): far to the west of the south side a fire spout guards some pots",
+]
 guess = true
 
 [[check]]
 hash = 12945617941305968586
 needs = "flag:#4631d402"
-why = "0.7 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #4631d402"
+why = "the seventh Goron's cell on the maze's northern wall, whose floor switch frees him before his chest"
+evidence = [
+    "guides (raw/ign/fire-temple.md:213-231): Link heads north round a flame jet and through the first hidden flame walls to the Goron on the northern wall, whose switch is right before him",
+]
 guess = true
 
 [[check]]
 hash = 17781326666964833523
+part = "d"
 guess = true
 
 [[check]]
 hash = 18015303210027196984
+part = "d"
 guess = true

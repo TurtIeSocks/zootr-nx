@@ -1,17 +1,19 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data, both references, a guide and a playtest.
-# The fence up to the Megaton Hammer's room burns until the crystal
-# switch over the shaft is hit, and only for a few seconds then.
 [[link]]
 to = 13
-needs = "far-switch and goron-tunic"
+needs = "(explosives or bow or goron-bracelet) and goron-tunic"
 via = "climb"
-why = "hit the crystal switch (Switch Hit A 04 3911290811316781290) from range, then climb the fence before its flames come back"
+why = "hit the crystal switch (Switch Hit A 04 3911290811316781290) from the ledge with a blast, an arrow or one of the room's Bomb Flowers, then hit it again and run past the flames to climb the fence before they come back"
 evidence = [
-    "local guide (thewayfinder, Fire Temple 7.4): hit the crystal switch with a bomb or the Hookshot to shut off the flames on the fence, then climb up",
+    "guides (raw/ign/fire-temple.md:266): one of the room's plentiful Bomb Flowers tossed at the switch lowers the jets, and a second one lets Link past the flames on the mesh wall after it goes off",
+    "guides (raw/game8/fire-temple.md:143): Link drops the Bomb Flowers onto the switch to lower the fire wall, then climbs the fence at the end",
+    "guides (raw/polygon/fire-temple.md:126): Link throws a bomb flower at the diamond-shaped object below the ledge, then another, and runs across before the fire returns",
+    "guides (raw/nintendolife/fire-temple.md:125): a bomb dropped from above or an arrow hits the switch",
+    "game data: five Bomb Flowers grow 7.0 to 11.0 m from the switch, the nearest (Bomb Flower A 03 5739939583287509278) at -74.2, 182.1, 10.5, 7.0 m off and 3.5 m over it. A thrown one opens what stands within 23.5 m of where it grew",
     "playtest 2026-12-01 (fire-hammer): an arrow from the crystal ledge sparked the crystal switch, which changed colour; the flames dropping and the chest were not seen in play",
     "game data: Switch Hit A 04 3911290811316781290 at -73.4, 178.6, 16.5 is room 12's; room 13's floor (the step switch Step Switch A 02 12554840317369602718 at -58.9, 188.8, 0.4, the Megaton Hammer chest at -31.8, 196.1, -12.7) has no walk, jump or climb to any other room",
     "both references: Ship climbs from Switch Climb 4F to 5F on CanHitSwitch at bomb-throw range and the climb, then walks the Narrow Stairs to the Megaton Hammer chest; Archipelago's Fire Temple Upper wants explosives",
 ]
+guess = true

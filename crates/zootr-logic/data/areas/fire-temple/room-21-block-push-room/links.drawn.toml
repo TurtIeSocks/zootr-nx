@@ -1,76 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 4
-needs = "push"
-via = "ride"
-why = "push the block onto the geyser and ride it up to the floor over this room: a plain block, which the Power Bracelet moves (the references asked the Goron Bracelet)"
-evidence = [
-    "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
-    "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
-    "guides: IGN 105, Game8 75, Zelda Dungeon 72, Nintendo Life 67, Polygon 45, ootguide 27 (raw/<guide>/fire-temple.md): push the block off its ledge onto the fire jet and ride it up, no bracelet named",
-    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
-]
-guess = true
-
-# Settled by game data and both references.
-[[link]]
-to = 10
-needs = "never"
-via = "walk"
-why = "the flame maze is no part of the geyser room: two of its placements carry room 21's index by mistake"
-evidence = [
-    "game data: Ground Control Actor Rotate 17337114946453182181 at -37.7, 147.0, -18.4 and Fire A 02 3163397251779996157 at -38.2, 148.0, -20.8 carry DefaultDungeonRoomIndex 21, 125 m from the geyser room (centre anchor 90.0, 112.1, 0.0); they seed room 21 on the maze's floor at 147 m",
-    "both references reach the flame maze only past the boulder maze, on the Goron Bracelet and a switch shot (Archipelago: Elevator Room to Boulder Maze Lower on strength and explosives, the Bow or the Hookshot; Ship: the shortcut room's 3F on the Goron Bracelet and a switch hit at bomb-throw range)",
-]
-
-[[link]]
-to = 10
-needs = "never"
-via = "jump"
-why = "as the walk: the stray seeds join the rooms, not the floor"
-evidence = [
-    "game data: as the walk link, DefaultDungeonRoomIndex 21 on two flame maze placements",
-]
-
-[[link]]
-to = 10
-needs = "never"
-via = "hover"
-why = "as the walk: the stray seeds join the rooms, not the floor"
-evidence = [
-    "game data: as the walk link, DefaultDungeonRoomIndex 21 on two flame maze placements",
-]
-
-[[link]]
-to = "b"
-needs = "lock:724416859636160277"
+from = "c"
+to = "a"
+needs = "lock:3614902084320549987"
 via = "door"
-why = "door 724416859636160277; Door Chain Lock A 04 724416859636160277: lock:724416859636160277; Door Chain Lock A 04 13475324076957814956: lock:724416859636160277"
+why = "the locked door at the end of the lava room's bridge; Door Chain Lock A 04 3614902084320549987: lock:3614902084320549987; Door Chain Lock A 04 9376753061236760564: lock:3614902084320549987"
+evidence = [
+    "guides (raw/ign/fire-temple.md:101): Link opens the locked door across the bridge onto a room with a huge jet of fire",
+    "guides (raw/zeldadungeon/fire-temple.md:74): Link runs ahead and uses the key on the locked door",
+]
 guess = true
 
 [[link]]
 to = "c"
 needs = "lock:3614902084320549987"
 via = "door"
-why = "door 3614902084320549987; Door Chain Lock A 04 3614902084320549987: lock:3614902084320549987; Door Chain Lock A 04 9376753061236760564: lock:3614902084320549987"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "lock:724416859636160277"
-via = "door"
-why = "door 724416859636160277; Door Chain Lock A 04 724416859636160277: lock:724416859636160277; Door Chain Lock A 04 13475324076957814956: lock:724416859636160277"
-guess = true
-
-[[link]]
-from = "c"
-to = 1
-needs = "goron-tunic"
-via = "walk"
-why = "walk, 3 edges"
+why = "the way back through the first locked door; Door Chain Lock A 04 3614902084320549987: lock:3614902084320549987; Door Chain Lock A 04 9376753061236760564: lock:3614902084320549987"
 guess = true
 
 [[link]]
@@ -78,13 +25,39 @@ from = "c"
 to = 1
 needs = "jump and goron-tunic"
 via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m)"
+why = "the way back over the sinking floor to the bridge"
 guess = true
 
 [[link]]
-from = "c"
-to = "a"
-needs = "lock:3614902084320549987"
+to = "b"
+needs = "lock:724416859636160277 and climb"
 via = "door"
-why = "door 3614902084320549987; Door Chain Lock A 04 3614902084320549987: lock:3614902084320549987; Door Chain Lock A 04 9376753061236760564: lock:3614902084320549987"
+why = "past the jet, the second locked door and the mesh wall behind it; Door Chain Lock A 04 724416859636160277: lock:724416859636160277; Door Chain Lock A 04 13475324076957814956: lock:724416859636160277"
+evidence = [
+    "guides (raw/ign/fire-temple.md:103): past the jet a second locked door opens on the mesh wall, which climbs to the top of the room, with pots in its corners",
+    "guides (raw/game8/fire-temple.md:75): Link climbs the chains and drops the block onto the furnace from the top",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "lock:724416859636160277"
+via = "door"
+why = "the way back through the second locked door; Door Chain Lock A 04 724416859636160277: lock:724416859636160277; Door Chain Lock A 04 13475324076957814956: lock:724416859636160277"
+guess = true
+
+[[link]]
+from = "b"
+to = 4
+needs = "push"
+via = "ride"
+why = "push the block onto the geyser and ride it up to the floor over this room: a plain block, which the Power Bracelet moves (the references asked the Goron Bracelet)"
+evidence = [
+    "guides (raw/ign/fire-temple.md:105): the block pushed off the edge lands on the flame jet, and Link hops down onto it to ride up to the next floor",
+    "game data: Fire Temple Movable Box A 01 18125602028486116866 at 104.7, 115.6, -2.5 (room 21) rides a geyser tunnel from 119.85 to 125.9 m (TunnelStartY, TunnelEndY), up to the upper floor at 127 to 128.5 m; room 4 above holds a second pushable block (Movable Box A 02 17644828231607508670 at 82.3, 132.7, 15.8) and a hit switch (Switch Hit A 04 10685423602875874200 at 87.8, 133.1, 16.1)",
+    "both references: Archipelago, Elevator Room to Boulder Maze Lower needs Progressive Strength Upgrade and (has_explosives or Bow or Hookshot); Ship, Lava Geyser 2F needs the Goron Bracelet, Shortcut Room 3F needs the bracelet and CanHitSwitch(ED_BOMB_THROW)",
+    "guides: IGN 105, Game8 75, Zelda Dungeon 72, Nintendo Life 67, Polygon 45, ootguide 27 (raw/<guide>/fire-temple.md): push the block off its ledge onto the fire jet and ride it up, no bracelet named",
+    "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
+]
 guess = true
