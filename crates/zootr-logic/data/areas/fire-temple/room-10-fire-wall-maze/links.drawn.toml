@@ -60,6 +60,7 @@ evidence = [
     "guides (raw/game8/fire-temple.md:119): a stone block set on the switch lowers the fire wall blocking the exit",
     "guides (raw/zeldadungeon/fire-temple.md:125): the switch lowers all the room's flames but needs something heavy on it, and two small blocks stand at the far north end",
     "game data: the stones (Broken Box A 03 at -49.7, 148.6, -28.0 and -48.5, 148.6, -29.2) take the same lift grade as a pot",
+    "playtest 2026-12-25, a slot: with no stone on the switch the big flames before the west alcove stopped Link, walking and rolling. He tried one place along them",
 ]
 guess = true
 
@@ -87,6 +88,8 @@ evidence = [
     "guides (raw/game8/fire-temple.md:129-133): it is immune to swords and arrows while on fire: the Hookshot puts the flames out, then a sword or arrows hurt the small form",
     "guides (raw/zeldadungeon/fire-temple.md:126): a bomb dropped before it strips the fire, then Link runs the small body down and slashes it",
     "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
+    "playtest 2026-12-25, a slot: all three False Doors broke, to a bomb or the hammer, and none hid a real door. A stone wall stands behind the one at -32.8, 147.0, 3.1, and open maze floor behind the ones at -38.0, 147.0, -5.6 and -58.0, 147.0, -26.5",
+    "playtest 2026-12-25, a slot: with the flames still up Link did not get from any of the three to the upper Flare Dancer's chained door. The big flames stopped him, and he tried one place along them",
 ]
 guess = true
 

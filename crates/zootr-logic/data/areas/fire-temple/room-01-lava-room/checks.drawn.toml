@@ -20,6 +20,7 @@ why = "over the platforms to the north cell, whose floor switch frees the Goron 
 evidence = [
     "guides (raw/ign/fire-temple.md:42): Link crosses the large stone platforms to the second Goron's cage, moving quickly as some of them sink",
     "guides (raw/zeldadungeon/fire-temple.md:59): Link jumps over to the north side and steps on the floor switch to free the second Goron",
+    "playtest 2026-12-25, a slot, two runs with no jump: not settled. Link ran off the edges from the bridge onto the stone platforms, and walked from the cell's ledge onto the nearest sinking one. Every run over the two sinking platforms ended in the lava or low against a platform's side. The moving platform was not tried",
 ]
 guess = true
 

@@ -12,6 +12,8 @@ evidence = [
     "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
     "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
     "game data: the Hookshot's target stands at -30.8, 107.0, -12.4, about 14 m from the door's floor and 10 m from the ledge a hop away. The hook reaches 11.4 m",
+    "playtest 2026-12-25, a slot, two runs with the pillar still up and no jump: from the floor Link walks in on, the Hookshot fell about 2.1 m short at the nearest spot (13.5 m to the target, and it reaches 11.4). From the second ledge to the north the target was 9 m off, and the hook caught nothing from the one spot tried. The way with the pillar down was not tried",
+    "playtest 2026-12-25, a slot: from the target's platform Link climbed to the pots' ledge and broke one. A warp under the floor set up the hook that brought him there, so it does not show the way over",
 ]
 guess = true
 
@@ -23,6 +25,7 @@ evidence = [
     "guides (raw/ign/fire-temple.md:25-27): Link heads south and hops across several platforms over the lava to a far ledge and the first Goron",
     "guides (raw/game8/fire-temple.md:59): Link jumps across the platforms to the left and steps on the switch to free the Goron",
     "game data: the ledges on the way stand 1.5 to 3 m apart over the lava (probe collision)",
+    "playtest 2026-12-25, a slot: with no jump Link ran off the edges over the first three gaps, from the door's floor to the third ledge. At the fourth, onto the floor with the switch, every run ended in the lava or against the third ledge's own side, on five headings or more. He never stood on the switch",
 ]
 guess = true
 
@@ -37,6 +40,8 @@ evidence = [
     "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
     "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
     "game data: the Hookshot's target stands at -30.8, 107.0, -12.4, about 14 m from the door's floor and 10 m from the ledge a hop away. The hook reaches 11.4 m",
+    "playtest 2026-12-25, a slot, two runs with the pillar still up and no jump: from the floor Link walks in on, the Hookshot fell about 2.1 m short at the nearest spot (13.5 m to the target, and it reaches 11.4). From the second ledge to the north the target was 9 m off, and the hook caught nothing from the one spot tried. The way with the pillar down was not tried",
+    "playtest 2026-12-25, a slot: from the target's platform Link climbed to the pots' ledge and broke one. A warp under the floor set up the hook that brought him there, so it does not show the way over",
 ]
 guess = true
 
@@ -51,6 +56,8 @@ evidence = [
     "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
     "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
     "game data: the Hookshot's target stands at -30.8, 107.0, -12.4, about 14 m from the door's floor and 10 m from the ledge a hop away. The hook reaches 11.4 m",
+    "playtest 2026-12-25, a slot, two runs with the pillar still up and no jump: from the floor Link walks in on, the Hookshot fell about 2.1 m short at the nearest spot (13.5 m to the target, and it reaches 11.4). From the second ledge to the north the target was 9 m off, and the hook caught nothing from the one spot tried. The way with the pillar down was not tried",
+    "playtest 2026-12-25, a slot: from the target's platform Link climbed to the pots' ledge and broke one. A warp under the floor set up the hook that brought him there, so it does not show the way over",
 ]
 guess = true
 
@@ -65,5 +72,7 @@ evidence = [
     "playtest 2026-12-07, a slot: from the lower platform (y 105.3) Link climbs to the pots' ledge (y 110) on foot and breaks a pot, so the platform is the way up once reached",
     "both references also take the Hover Boots (Archipelago: Fire Temple Lower; Ship: RR_FIRE_TEMPLE_NEAR_BOSS_TARGET): no float played here reached",
     "game data: the Hookshot's target stands at -30.8, 107.0, -12.4, about 14 m from the door's floor and 10 m from the ledge a hop away. The hook reaches 11.4 m",
+    "playtest 2026-12-25, a slot, two runs with the pillar still up and no jump: from the floor Link walks in on, the Hookshot fell about 2.1 m short at the nearest spot (13.5 m to the target, and it reaches 11.4). From the second ledge to the north the target was 9 m off, and the hook caught nothing from the one spot tried. The way with the pillar down was not tried",
+    "playtest 2026-12-25, a slot: from the target's platform Link climbed to the pots' ledge and broke one. A warp under the floor set up the hook that brought him there, so it does not show the way over",
 ]
 guess = true
