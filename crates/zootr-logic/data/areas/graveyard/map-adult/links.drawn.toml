@@ -58,10 +58,9 @@ guess = true
 [[link]]
 from = "c"
 to = "t"
-needs = "always"
+needs = "soul-dampe"
 via = "walk"
-why = "walk, 11 edges"
-guess = true
+why = "walk, 11 edges, past a shutter 1.2 m behind Dampe (15463667043472836912) that opens only while he races: played shut without his soul, open once he races"
 
 [[link]]
 from = "c"

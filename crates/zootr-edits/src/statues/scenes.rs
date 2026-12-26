@@ -12,7 +12,9 @@ use crate::flags::played_flag;
 use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
 use crate::gamedata::{self, GameData, Op, got_flag};
 use crate::known::ours::name;
-use crate::known::{ActorName, FlagName, ItemName, actor, entry, field, flag, flow, scene};
+use crate::known::{
+    ActorName, FlagName, FlowName, ItemName, actor, entry, field, flag, flow, scene,
+};
 use crate::settings::NewGame;
 use crate::shows;
 
@@ -308,6 +310,26 @@ pub fn game_data(root: &mut Byml, new_game: &NewGame) -> Result<()> {
     )
 }
 
+/// A door shut at some hours, where its keeper speaks through it.
+struct Door {
+    flow: &'static FlowName,
+    keeper: &'static ActorName,
+    soul: &'static ItemName,
+}
+
+const DOORS: [Door; 2] = [
+    Door {
+        flow: flow::MINI_GAME_HIT_TARGET,
+        keeper: actor::NPC_HYLIA_019_SHOP_CHILD,
+        soul: name::SOUL_SHOOTING_GALLERY_MAN,
+    },
+    Door {
+        flow: flow::MINI_GAME_SEQUENTIAL_CHOICE_TREASURE,
+        keeper: actor::NPC_HYLIA_022_SHOP_CHILD,
+        soul: name::SOUL_CHEST_GAME_MAN,
+    },
+];
+
 /// The flows that ask a soul before their scene, or before the part of it
 /// a person has.
 pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
@@ -336,6 +358,30 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
         rewrites.edit(actor::NPC_PIERRE.flow(), |f| {
             alone(f, actor::NPC_BONOORU, name::SOUL_BONOORU)
         })?;
+    }
+    // The pupil in the domain has the diving Zora join in.
+    if waits(new_game, name::SOUL_DIVING_ZORA) {
+        rewrites.edit(actor::NPC_ZORA_002.flow(), |f| {
+            let parts = silent(f, None, actor::NPC_ZORA_001, name::SOUL_DIVING_ZORA)?;
+            ensure!(parts == 3, "the diving Zora has {parts} parts");
+            Ok(())
+        })?;
+    }
+    // Epona's Song to the fortress's cow brings the archery's Gerudo.
+    if waits(new_game, name::SOUL_ARCHERY_GERUDO) {
+        rewrites.edit(actor::ANIMAL_COW.flow(), |f| {
+            alone(f, actor::NPC_GERUDO_008, name::SOUL_ARCHERY_GERUDO)
+        })?;
+    }
+    for door in &DOORS {
+        if waits(new_game, door.soul) {
+            rewrites.edit(door.flow, |f| {
+                let from = f.start(entry::CHECK_RESTRICTED_DOOR)?;
+                let lines = silent(f, Some(from), door.keeper, door.soul)?;
+                ensure!(lines == 3, "{} has {lines} lines", door.keeper);
+                Ok(())
+            })?;
+        }
     }
     // Her talk is quiet without her soul, but not what she's shown.
     if waits(new_game, name::SOUL_ANJU) {
@@ -399,12 +445,32 @@ fn shown_to_anju(f: &mut Flowchart) -> Result<()> {
 
 /// Have the one thing `person` does in all of `f` wait for `soul`.
 fn alone(f: &mut Flowchart, person: &ActorName, soul: &ItemName) -> Result<()> {
-    let all = (0..f.events.len() as u16).filter(|&at| does(f, at, person));
-    let [at] = all.collect::<Vec<_>>()[..] else {
-        anyhow::bail!("{person} does more or less than one thing");
+    let parts = silent(f, None, person, soul)?;
+    ensure!(parts == 1, "{person} does {parts} things, not one");
+    Ok(())
+}
+
+/// Have each thing `person` does, from event `from` on or in all of `f`,
+/// wait for `soul`. Returns how many.
+fn silent(
+    f: &mut Flowchart,
+    from: Option<u16>,
+    person: &ActorName,
+    soul: &ItemName,
+) -> Result<usize> {
+    let all: Vec<u16> = match from {
+        Some(from) => flows::reachable_from(f, Some(from)).into_iter().collect(),
+        None => (0..f.events.len() as u16).collect(),
     };
-    let past = f.next(at).context("nothing follows")?;
-    ask_soul(f, soul, f.links_to(at), at, past)
+    let theirs: Vec<u16> = all.into_iter().filter(|&at| does(f, at, person)).collect();
+    for &at in &theirs {
+        let past = match f.next(at) {
+            Some(past) => past,
+            None => flows::ending_or_new(f).context("nothing waits")?,
+        };
+        ask_soul(f, soul, f.links_to(at), at, past)?;
+    }
+    Ok(theirs.len())
 }
 
 /// Whether event `at` is something `person` does.

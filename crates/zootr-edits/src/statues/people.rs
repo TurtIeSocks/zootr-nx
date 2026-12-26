@@ -30,7 +30,7 @@ const ASLEEP: Stand = Stand::Stone(&[Spot::asleep(&[])]);
 ///
 /// A statue keeps the person's own gate, but knows nothing of what their
 /// map's logic makes them on: each says that here.
-const STANDING: [Standing; 65] = [
+const STANDING: [Standing; 79] = [
     at(
         Placement::KFSariaChild,
         name::SOUL_SARIA,
@@ -248,6 +248,49 @@ const STANDING: [Standing; 65] = [
     at(Placement::LHPierre, name::SOUL_PIERRE, STONE),
     at(Placement::LHBonooruChild, name::SOUL_BONOORU, STONE),
     at(Placement::LHBonooruAdult, name::SOUL_BONOORU, STONE),
+    at(
+        Placement::MarketShootingGalleryMan,
+        name::SOUL_SHOOTING_GALLERY_MAN,
+        STONE,
+    ),
+    at(
+        Placement::KakShootingGalleryManAdult,
+        name::SOUL_SHOOTING_GALLERY_MAN,
+        STONE,
+    ),
+    at(
+        Placement::KakShootingGalleryManBurned,
+        name::SOUL_SHOOTING_GALLERY_MAN,
+        STONE,
+    ),
+    at(Placement::MarketBowlingLady, name::SOUL_BOWLING_LADY, STONE),
+    at(
+        Placement::MarketChestGameMan,
+        name::SOUL_CHEST_GAME_MAN,
+        STONE,
+    ),
+    at(Placement::ZDDivingZoraChild, name::SOUL_DIVING_ZORA, STONE),
+    at(
+        Placement::ZDDivingZoraFrozen,
+        name::SOUL_DIVING_ZORA,
+        ZD_DIVING_ZORA,
+    ),
+    at(
+        Placement::ZDDivingZoraThawed,
+        name::SOUL_DIVING_ZORA,
+        ZD_DIVING_ZORA,
+    ),
+    at(Placement::GraveyardDampe, name::SOUL_DAMPE, STONE),
+    at(Placement::GraveyardDampeGhost, name::SOUL_DAMPE, STONE),
+    // He comes up only to call Link back.
+    at(
+        Placement::GraveyardDampeGhostCalling,
+        name::SOUL_DAMPE,
+        Stand::Away,
+    ),
+    at(Placement::GFArcheryGerudo, name::SOUL_ARCHERY_GERUDO, STONE),
+    at(Placement::LHFishingManChild, name::SOUL_FISHING_MAN, STONE),
+    at(Placement::LHFishingManAdult, name::SOUL_FISHING_MAN, STONE),
 ];
 
 /// The cursed Skulltula family, each with who they are once cured: the
@@ -376,6 +419,9 @@ pub(super) fn standing() -> impl Iterator<Item = &'static Standing> {
 const KAK_TALON: Stand = Stand::Stone(&[Spot::asleep(&[&[Off(
     flag::KAKARIKO_VILLAGE_LEAVE_KAKARIKO_NPC_HYLIA_TALON_ADULT,
 )]])]);
+
+/// Under the ice until the adult's domain thaws.
+const ZD_DIVING_ZORA: Stand = Stand::Stone(&[Spot::first(&[&[On(flag::ZORA_DOMAIN_EXIST_WATER)]])]);
 
 /// The people who are there without it, and only say so.
 pub(super) const MUTED: [(&ActorName, &ItemName); 4] = [

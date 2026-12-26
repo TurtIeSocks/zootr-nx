@@ -8476,6 +8476,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8494,6 +8500,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8514,6 +8526,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8532,6 +8550,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8552,6 +8576,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8570,6 +8600,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8590,6 +8626,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8608,6 +8650,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8628,6 +8676,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8646,6 +8700,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8666,6 +8726,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8684,6 +8750,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8704,6 +8776,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8716,6 +8794,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8730,6 +8814,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8742,6 +8832,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8756,6 +8852,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8768,6 +8870,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8782,6 +8890,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8794,6 +8908,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8808,6 +8928,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8820,6 +8946,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8834,6 +8966,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8846,6 +8984,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8860,6 +9004,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8872,6 +9022,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8886,6 +9042,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8898,6 +9060,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8912,6 +9080,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8924,6 +9098,12 @@
           "count": 1,
           "when": {
             "setting": "npc-souls=quests"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
           }
         }
       ],
@@ -8938,6 +9118,12 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
@@ -8951,10 +9137,107 @@
           "when": {
             "setting": "npc-souls=quests"
           }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
         }
       ],
       "count": 0,
       "item": "Bonooru's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Shooting Gallery Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bowling Lady's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Chest Game Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Diving Zora's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dampé's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Archery Gerudo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls=games"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Fishing Man's Soul"
     },
     {
       "added": true,

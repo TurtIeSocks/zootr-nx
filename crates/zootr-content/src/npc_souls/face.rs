@@ -10,9 +10,9 @@ use crate::npcs::{NPCS, Npc};
 use crate::shown::Shown;
 use crate::small::{Small, small};
 
-/// The bones a face goes without, with all under them: hair so long that
-/// the face would be tiny.
-const LOOSE: [(&ActorName, &[&Name]); 4] = [
+/// The bones a face goes without, with all under them: hair or a tail so
+/// long that the face would be tiny, and the halo Dampé's ghost wears.
+const LOOSE: [(&ActorName, &[&Name]); 6] = [
     (actor::NPC_HYLIA_SHEIK_ADULT, &[field::PH_HAIR_BACK_1]),
     (actor::NPC_GERUDO_NABOORU_ADULT, &[field::PH_PONYTAIL_ROOT]),
     (
@@ -27,6 +27,8 @@ const LOOSE: [(&ActorName, &[&Name]); 4] = [
         actor::DEMO_NPC_GREAT_FAIRY_001,
         &[field::BRAID_1_L, field::BRAID_1_R, field::BRAID_1_CENTER],
     ),
+    (actor::NPC_ZORA_001, &[field::PH_HEAD_FIN_2]),
+    (actor::NPC_HYLIA_DAMPE_001, &[field::PH_RING]),
 ];
 
 /// A frog's model rests upright, its nose to the sky: a quarter turn puts
