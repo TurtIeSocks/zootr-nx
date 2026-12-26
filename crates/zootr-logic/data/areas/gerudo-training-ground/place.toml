@@ -3,24 +3,6 @@ derived = true
 drawn = true
 rooms = "gerudo-training-ground"
 
-# Nine locks, all inside the central maze (room 8). The counts are the
-# maintainer's, played on 2026-12-08: the maze path's chests take 2, 4, 5
-# and 7 keys and the hidden ceiling chest 1 (with the Lens). The maze's
-# right side is a part of room 8 now: its 2 keys are on the link into it
-# from the maze lobby, since the lava room's west door opens it with none,
-# so its three chests are left out here. The chest by the scarecrow, over
-# the maze, is reached by the statue room's catwalk and takes none. The
-# other six key chests (rooms 1, 4, 5, 7, 9, 10) lie behind no lock.
-[keys]
-keys = 0
-checks = [
-    { hash = 10696620323243142689, keys = 2 },
-    { hash = 8186301369655588602, keys = 4 },
-    { hash = 10743352138513225188, keys = 5 },
-    { hash = 1941083939696166170, keys = 7 },
-    { hash = 4320448574091221496, keys = 1 },
-]
-
 # The Boulder Room (2) lies between the Stalfos Room (1) and the Wolfos
 # Room (3) and holds two counters, with two sets of five rupees on the same
 # spots. Which set appears depends on the door Link came in by, and its

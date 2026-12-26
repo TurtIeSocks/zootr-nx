@@ -1,6 +1,11 @@
-//! How many small keys a dungeon check needs, room by room (EIE row 2).
-//! Each dungeon's `place.toml` counts them in its `[keys]`, by the room its
-//! placement names (`DefaultDungeonRoomIndex`), with keys dealt as copies.
+//! How many small keys a dungeon check needs, room by room, counted by
+//! hand (EIE row 2). A dungeon's `place.toml` counts them in its `[keys]`,
+//! by the room its placement names (`DefaultDungeonRoomIndex`).
+//!
+//! Only the Water Temple keeps one, and logic reads it only with the keys
+//! in their own chests ([`keys::by_hand`]). Every other count is its
+//! part's rule in its dungeon's `keys.derived.toml`, by the worst-order
+//! calculator ([`crate::logic::worst`]).
 //!
 //! Each count is the worst order Link could spend keys in: a lock needs 1
 //! plus every other lock he can open without passing it, since he may have
@@ -9,19 +14,17 @@
 //! dungeon doesn't list, `rooms` the rooms it does, and `checks` the
 //! checks whose count isn't their room's.
 //!
-//! A dungeon with no `[keys]` asks for all its keys at every check, which
-//! keeps them out of their own dungeon: debt the ledger counts.
+//! A check that reaches here in a dungeon with no `[keys]` asks for all
+//! its keys.
 
-use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::{Context, Result, ensure};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::keys;
-use crate::known::AreaName;
 use crate::logic::rooms_past_boss_door;
 use crate::rules::rooms::tree::{AREAS, PLACE};
 use crate::vocab;
@@ -142,33 +145,8 @@ fn need(dungeon: Dungeon, room: Option<u32>, hash: Option<u64>) -> u32 {
     tabled(dungeon).and_then(room).unwrap_or(dungeon.keys())
 }
 
-/// A dungeon's small keys, for a map.
-#[derive(Serialize)]
-pub struct RoomKeys {
-    pub total: u32,
-    /// Whether the table counts them by room. If not, every room needs
-    /// them all.
-    pub by_room: bool,
-    /// What a check in each room needs, by room.
-    pub rooms: BTreeMap<u32, u32>,
-}
-
-/// The small keys of the dungeon `area` and what each of `rooms` needs.
-/// `None` outside a dungeon with keys.
-pub fn rooms_of(area: &AreaName, rooms: impl IntoIterator<Item = u32>) -> Option<RoomKeys> {
-    let dungeon = keys::dungeon_in(area)?;
-    Some(RoomKeys {
-        total: dungeon.keys(),
-        by_room: is_tabled(dungeon),
-        rooms: rooms
-            .into_iter()
-            .map(|r| (r, need(dungeon, Some(r), None)))
-            .collect(),
-    })
-}
-
-/// Whether logic counts `check`'s keys by its room, rather than asking for
-/// all its dungeon's keys.
+/// Whether its dungeon's table counts `check`'s keys by its room, rather
+/// than asking for all its dungeon's keys.
 pub fn by_room(check: &ItemCheck) -> bool {
     (keys::dungeon_in(&check.area).and_then(tabled))
         .is_some_and(|d| check.room.is_some() || d.checks.iter().any(|c| c.hash == check.hash))
@@ -195,7 +173,9 @@ mod tests {
     #[test]
     fn the_table_names_dungeons_with_keys_and_counts_no_more_than_they_have() {
         needs_names!();
-        assert!(!TABLED.is_empty());
+        // A table anywhere else would be one logic never reads.
+        let tabled: Vec<Dungeon> = TABLED.iter().map(|(d, _)| *d).collect();
+        assert_eq!(tabled, [Dungeon::WaterTemple]);
         let bad = "[keys]\nkeys = 3\n";
         assert!(load(&[("areas/bottom-of-the-well/place.toml", bad)]).is_err());
         let unknown = "[keys]\nkeys = 0\n";
@@ -210,85 +190,59 @@ mod tests {
     }
 
     #[test]
-    fn the_well_s_inner_rooms_need_both_keys_and_the_rest_none() {
+    fn the_water_temple_s_rooms_past_its_locks_need_keys_and_the_rest_none() {
         needs_names!();
-        let of = |keys| Some((Dungeon::BottomOfTheWell, keys));
-        let well = Dungeon::BottomOfTheWell.name();
-        assert_eq!(count(&at(well, Some(4))), of(2));
-        assert_eq!(count(&at(well, Some(5))), of(2));
-        assert_eq!(count(&at(well, Some(1))), of(0));
+        let water = Dungeon::WaterTemple;
+        let of = |keys| Some((water, keys));
+        assert_eq!(count(&at(water.name(), Some(4))), of(3));
+        assert_eq!(count(&at(water.name(), Some(15))), of(4));
+        assert_eq!(count(&at(water.name(), Some(3))), of(0));
         // A placement naming no room asks for them all.
-        assert_eq!(count(&at(well, None)), of(2));
-        assert!(by_room(&at(well, Some(1))) && !by_room(&at(well, None)));
+        assert_eq!(count(&at(water.name(), None)), of(water.keys()));
+        assert!(by_room(&at(water.name(), Some(3))) && !by_room(&at(water.name(), None)));
         assert_eq!(count(&at(&MapName::of("FakeField"), Some(1))), None);
     }
 
     #[test]
-    fn a_map_gets_each_room_s_count_and_the_dungeon_s_total() {
+    fn a_dungeon_with_no_table_asks_for_all_its_keys_in_every_room() {
         needs_names!();
-        let well = rooms_of(area::BOTTOM_OF_THE_WELL, [1, 4]).unwrap();
-        assert_eq!((well.total, well.by_room), (2, true));
-        assert_eq!(well.rooms, BTreeMap::from([(1, 0), (4, 2)]));
-        assert!(rooms_of(&AreaName::of("FakeField"), [1]).is_none());
-    }
-
-    #[test]
-    fn the_light_trial_past_its_lock_needs_ganon_s_castle_s_key() {
-        needs_names!();
-        let castle = Dungeon::GanonsCastle;
-        for (room, need) in [(13, 0), (14, 1), (15, 1), (1, 0), (24, 0)] {
-            let check = at(castle.name(), Some(room));
-            assert_eq!(count(&check), Some((castle, need)), "{room}");
+        let well = Dungeon::BottomOfTheWell;
+        assert!(!is_tabled(well) && well.keys() > 0);
+        for room in [Some(1), Some(4), None] {
+            let check = at(well.name(), room);
+            assert_eq!(count(&check), Some((well, well.keys())), "{room:?}");
+            assert!(!by_room(&check), "{room:?}");
         }
     }
 
     #[test]
-    fn tabled_dungeons_checks_name_their_rooms() {
+    fn the_water_temple_s_checks_name_their_rooms() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let settings = crate::settings::Settings::from([(Setting::Pots, true.into())]);
         let new_game = crate::settings::NewGame::from_settings(&settings).unwrap();
         let checks = crate::holders::roster::dealt(&romfs, &new_game).unwrap();
-        let well = |c: &&ItemCheck| c.area == area::BOTTOM_OF_THE_WELL.get();
-        let by_hash = |hash| checks.iter().find(|c| c.hash == hash).unwrap();
-        // Its key chest and a pot in the hall, and the purple rupee chest
-        // past it: no key.
-        for hash in [
-            Check::BotWB1RightBottomFakeWallChest,
-            Check::BotWB1UnderwaterPot1,
-            Check::BotWB1InvisibleChest,
-        ]
-        .map(|p| p.hash())
-        {
-            assert_eq!(count(by_hash(hash)).map(|c| c.1), Some(0), "{hash}");
-        }
-        // The west inner room's three pots, behind a lock.
-        let inner: Vec<_> = (checks.iter().filter(well))
-            .filter(|c| matches!(c.room, Some(4 | 5)))
+        let water = |c: &&ItemCheck| c.area == area::WATER_TEMPLE.get();
+        let keys = |check: Check| {
+            let hash = check.hash();
+            count(checks.iter().find(|c| c.hash == hash).unwrap()).map(|c| c.1)
+        };
+        // The compass room is behind no lock.
+        assert_eq!(keys(Check::WaterTemple1FCompassChest), Some(0));
+        // The third key's own chest asks 2, where its room asks 3, and the
+        // pots on the lobby's 2F shelf ask 3, where the lobby asks none.
+        assert_eq!(keys(Check::WaterTemple2FCrackedWallChest), Some(2));
+        assert_eq!(keys(Check::WaterTemple2FLobbyPot1), Some(3));
+        assert_eq!(keys(Check::WaterTemple2FLobbyPot2), Some(3));
+        // The boss key's room is past the last lock.
+        let past: Vec<_> = (checks.iter().filter(water))
+            .filter(|c| c.room == Some(15))
             .collect();
-        assert!(inner.len() >= 3, "{}", inner.len());
-        assert!(inner.iter().all(|c| count(c).map(|c| c.1) == Some(2)));
-        // The Light Trial's Lens chest stands before its lock.
-        assert_eq!(
-            count(by_hash(Check::GanonsCastleLightTrialLullabyChest.hash())).map(|c| c.1),
-            Some(0)
-        );
-        let past: Vec<_> = (checks.iter())
-            .filter(|c| c.area == area::INSIDE_GANON_CASTLE.get())
-            .filter(|c| matches!(c.room, Some(14 | 15)))
-            .collect();
-        assert!(!past.is_empty() && past.iter().all(|c| count(c).map(|c| c.1) == Some(1)));
-        // Every check in a tabled dungeon names its room, but a boss's gift.
-        let tabled = |c: &&ItemCheck| keys::dungeon_in(&c.area).is_some_and(is_tabled);
-        let roomless: Vec<_> = (checks.iter().filter(tabled))
+        assert!(!past.is_empty() && past.iter().all(|c| count(c).map(|c| c.1) == Some(4)));
+        // Every check there names its room, but a boss's gift.
+        let roomless: Vec<_> = (checks.iter().filter(water))
             .filter(|c| !by_room(c) && crate::holders::gifts::of(c).is_none())
-            .map(|c| (&c.holder, c.hash, &c.item))
-            .collect();
-        assert!(roomless.is_empty(), "{roomless:?}");
-        // Every check in the well names its room.
-        let roomless: Vec<_> = (checks.iter().filter(well))
-            .filter(|c| !by_room(c))
             .map(|c| (&c.holder, c.hash, &c.item))
             .collect();
         assert!(roomless.is_empty(), "{roomless:?}");

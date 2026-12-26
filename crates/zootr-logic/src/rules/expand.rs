@@ -183,7 +183,7 @@ impl Book {
                 }
                 Some(("flag", name)) if !name.is_empty() => Need::Flag(name.into()),
                 // A small-key door, named: it opens as `small-key` does,
-                // since keys gate by the counts (`keys::dungeon_need`).
+                // since keys gate by each part's rule (`logic::worst`).
                 Some(("lock", id)) if id.parse::<u64>().is_ok() => Need::Always,
                 // A soil's bean, planted: a room file's `[[bean]]` gives it.
                 Some(("bean", _)) => {

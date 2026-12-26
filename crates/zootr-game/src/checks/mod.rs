@@ -81,8 +81,8 @@ pub struct ItemCheck {
     pub presence: Option<Presence>,
     /// Whether a logic module makes the placement appear or watches it.
     pub watched: Watched,
-    /// The dungeon room the placement names, if any: the room logic counts
-    /// keys for (`key_rooms`).
+    /// The dungeon room the placement names, if any: the room a hand key
+    /// table counts by (`key_rooms`).
     pub room: Option<u32>,
 }
 

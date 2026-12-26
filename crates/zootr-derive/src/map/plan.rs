@@ -2,7 +2,7 @@
 //! every placement on them, and each lock with the rooms on either side.
 //! The ledger draws it, and the map tracker where there's no map art.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use anyhow::Result;
 use ounce_formats::vec3::flat;
@@ -12,7 +12,6 @@ use serde::Serialize;
 use super::rooms::{LOCK, LOCK_REACH, Rooms};
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
-use zootr_logic::key_rooms::{self, RoomKeys};
 
 #[derive(Serialize)]
 pub struct Plan {
@@ -22,8 +21,6 @@ pub struct Plan {
     pub faces: Vec<Face>,
     pub placed: Vec<Spot>,
     pub locks: Vec<Lock>,
-    /// `None` outside a dungeon with small keys.
-    pub keys: Option<RoomKeys>,
     /// Each face's middle, and the faces any crossing but a locked door
     /// joins it to, either way: what a room plan picks its faces by.
     #[serde(skip)]
@@ -60,8 +57,7 @@ pub struct Spot {
     pub at: [f32; 3],
     /// Its navmesh room (`Face::room`).
     pub room: Option<usize>,
-    /// The dungeon room it names, which key logic counts by. A check
-    /// naming none needs all its dungeon's keys.
+    /// The dungeon room it names.
     pub dungeon_room: Option<u32>,
     /// Its storey: its face's, or the one nearest its height off the mesh.
     pub floor: usize,
@@ -144,9 +140,6 @@ pub fn plan(romfs: &Romfs, map: &MapName) -> Result<Plan> {
             floor: on_floor(p.pose.at),
         })
         .collect();
-    let area = map.folder()?;
-    let numbered: BTreeSet<u32> = named.values().copied().collect();
-    let keys = key_rooms::rooms_of(&area, numbered);
     Ok(Plan {
         map: map.name().to_string(),
         vertices: mesh.vertices.clone(),
@@ -154,7 +147,6 @@ pub fn plan(romfs: &Romfs, map: &MapName) -> Result<Plan> {
         faces,
         placed: spots,
         locks,
-        keys,
         centers: graph.centers.clone(),
         joins: super::rooms::joined(&graph, &locked),
     })
