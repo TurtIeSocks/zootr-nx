@@ -140,7 +140,7 @@ pub fn deal_keeping<'a>(
     let junk = (pool.items.iter().copied())
         .filter(|i| pool::JUNK.contains(&i))
         .collect();
-    let traded = pool::swap_in(&mut pool.items, &added)?;
+    let traded = pool::swap_in(&mut pool.items, &added, d.copies(&placed))?;
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
     let (started, items) = d.finish(kept, pool, owned, &mut placed)?;

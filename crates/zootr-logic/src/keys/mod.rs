@@ -23,6 +23,11 @@ pub fn is_shuffled(item: &ItemName) -> bool {
     is_copy(item) || crate::holders::silver::is_copy(item) || maps::is_copy(item)
 }
 
+/// Each key copy `modes` deals, the dungeons' and the Fortress's.
+pub fn dealt(modes: &KeyModes) -> impl Iterator<Item = ItemName> {
+    modes.dealt().into_iter().chain(modes.fortress_dealt())
+}
+
 /// Each copy `modes` deals, the dungeons' and the Fortress's, takes the
 /// place of a key chest's or a thief's Red Rupee, but for those `placed`
 /// already holds. With nothing left to deal (an AP seed fixes every
@@ -31,8 +36,12 @@ pub fn deal_copies(items: &mut [ItemName], modes: &KeyModes, placed: &[ItemName]
     if items.is_empty() {
         return Ok(());
     }
-    let keys = modes.dealt().into_iter().chain(modes.fortress_dealt());
-    swap_in(items, keys, placed, "key chests for the dungeons' keys")
+    swap_in(
+        items,
+        dealt(modes),
+        placed,
+        "key chests for the dungeons' keys",
+    )
 }
 
 /// What makes room when the pool has no junk left for an item to replace.
@@ -47,17 +56,24 @@ pub fn swap_in(
     placed: &[ItemName],
     what: &str,
 ) -> Result<()> {
-    let mut placed = placed.to_vec();
-    for copy in copies {
-        if let Some(i) = placed.iter().position(|p| *p == copy) {
-            placed.swap_remove(i);
-            continue;
-        }
+    for copy in unplaced(copies, placed) {
         let rupee = items.iter().position(|i| i == INSTEAD);
         let rupee = rupee.with_context(|| format!("too few {what}: {NEEDS_ROOM}"))?;
         items[rupee] = copy;
     }
     Ok(())
+}
+
+/// `copies` less those `placed` already holds.
+pub fn unplaced(
+    copies: impl IntoIterator<Item = ItemName>,
+    placed: &[ItemName],
+) -> impl Iterator<Item = ItemName> {
+    let mut placed = placed.to_vec();
+    copies.into_iter().filter(move |copy| {
+        let at = placed.iter().position(|p| p == copy);
+        at.map(|at| placed.swap_remove(at)).is_none()
+    })
 }
 
 /// A `keys:<dungeon>:<n>` word's dungeon and its count, from what follows
