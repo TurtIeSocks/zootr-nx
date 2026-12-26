@@ -123,6 +123,7 @@ beforeEach(() => {
     ok({
       id: null,
       rows,
+      unshuffled: [],
       doors: [],
       start: [],
       stones: [],
@@ -270,6 +271,7 @@ test("Hero only steps through the rounds with a hero check", async () => {
     ok({
       id: null,
       rows: [rows[0], hero(rows[1] as Row), ...rows.slice(2)],
+      unshuffled: [],
       doors: [],
       start: [],
       stones: [],
@@ -343,6 +345,7 @@ async function openChained() {
     ok({
       id: null,
       rows: chained,
+      unshuffled: [],
       doors: [],
       start: [],
       stones: [],
