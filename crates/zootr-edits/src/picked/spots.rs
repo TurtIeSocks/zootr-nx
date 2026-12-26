@@ -66,7 +66,7 @@ pub fn spots(
             placed,
             // The hook won't tick a twinned spot whose key says it's whole.
             twin: h.twin().filter(|_| *keyed).unwrap_or(0),
-            held: h.twin().map_or(0, |_| murmur3(h.held())),
+            held: h.held().map_or(0, murmur3),
             far: *far,
             follows: false,
             // Known-able: a breakable's break (Twin, Gone) or a pickup

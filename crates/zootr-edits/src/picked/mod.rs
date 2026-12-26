@@ -4,7 +4,8 @@
 //! by the hook at the pickup, swaps one for the other through their
 //! Presence, from the next map load on: the hook also sets the twin's
 //! [`held`] Bool, which the game clears on each load. Until then nothing
-//! stands where Link broke the holder.
+//! stands where Link broke the holder. A tree isn't broken by its drop, so
+//! its twin stands from the take on.
 //!
 //! The twin has a key of its own, like its holder's, and the hook breaks it
 //! at the take. So it comes back when a broken breakable does: once its
@@ -134,13 +135,18 @@ pub struct Holder {
     pub far: u16,
     /// Whether it sets its key as it drops. A butterfly turns without.
     pub keyed: bool,
+    /// Whether it still stands once it has dropped, as a tree does: its twin
+    /// takes its place at the take, not at the next load.
+    pub stays: bool,
 }
 
 impl Holder {
-    /// The Bool that holds its twin back ([`held`]). Copies the two ages
-    /// share go by one: either's drop may be what the hook finds taken.
-    fn held(&self) -> String {
-        held(if self.shared { self.check } else { self.hash })
+    /// The Bool that holds its twin back ([`held`]), if one does. Copies
+    /// the two ages share go by one: either's drop may be what the hook
+    /// finds taken.
+    fn held(&self) -> Option<String> {
+        self.twin().filter(|_| !self.stays)?;
+        Some(held(if self.shared { self.check } else { self.hash }))
     }
 
     /// Its twin's hash, if it has one.
@@ -218,7 +224,7 @@ pub fn held(hash: u64) -> String {
 }
 
 /// The BoolExp the twin of the holder placed as `hash` stands by:
-/// its [`got`], and not [`held`].
+/// its [`got`], and not [`held`] unless the holder [stays](Holder::stays).
 pub fn grown(hash: u64) -> String {
     format!("Rando_Grown_{hash}")
 }
@@ -294,6 +300,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
                 after: after(c),
                 far,
                 keyed: !BUTTERFLIES.holds(c),
+                stays: TREES.holds(c),
             };
             (c.hash, holder)
         })
@@ -301,12 +308,11 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
     found.into_values().collect()
 }
 
-/// Each twinned holder's [`held`] Bool, once each.
+/// Each [`held`] Bool, once each.
 pub fn held_flags(holders: &[Holder]) -> Vec<String> {
     let mut seen = HashSet::new();
     (holders.iter())
-        .filter(|h| h.twin().is_some())
-        .map(Holder::held)
+        .filter_map(Holder::held)
         .filter(|name| seen.insert(name.clone()))
         .collect()
 }
@@ -356,11 +362,11 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
     });
     out.extend(exps);
     let grown_of = |h: &Holder| {
-        let got = Op::Exp(murmur3(got(h.check)));
-        (
-            grown(h.hash),
-            vec![got, bool_of(&h.held()), Op::Not, Op::And],
-        )
+        let mut program = vec![Op::Exp(murmur3(got(h.check)))];
+        if let Some(held) = h.held() {
+            program.extend([bool_of(&held), Op::Not, Op::And]);
+        }
+        (grown(h.hash), program)
     };
     out.extend(holders.iter().filter(|h| h.twin().is_some()).map(grown_of));
     out
