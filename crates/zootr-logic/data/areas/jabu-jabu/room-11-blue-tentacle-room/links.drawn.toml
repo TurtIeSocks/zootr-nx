@@ -1,9 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 7
-needs = "flag:#5dda96a6"
+needs = "always"
 via = "walk"
-why = "walk, 3 edges; Inside Jabu Jabu Switch Shutter A 02 4062573694028313747 shut until flag #5dda96a6"
+why = "back through the door to the hub"
+evidence = [
+    "main waited here on the room's enemy counter, whose rule read never: the blue parasite hangs 24.4 m over the floor, past what derive lets a throw reach. The way in asks the Boomerang, which beats the parasite and its Biri",
+]
 guess = true

@@ -1,2 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+# The room has two sides. Main kept them as one, so the west token and
+# the Big Octo's corridor were reached from under Ruto's hole.
+[[part]]
+key = "b"
+at = "-8.7,84.8,-86.0"
+why = "the west side of Ruto's room: the ledge under the west hole, with the corridor to the Big Octo. Nothing leads up to it from the east side's floor"
+evidence = [
+    "guides (raw/ign/jabu-jabu.md:45): half of this room is blocked off, so Link has to find a different way to drop down from above later",
+    "guides (raw/ign/jabu-jabu.md:151-158): from the new ledge Link jumps down to the lower floor for the south-west door, then warps back up to the ledge for the hall to the north-west",
+    "game data: the green parasite's body (Inside Jabu Jabu Tentacle A 03 2995157809597468563) stands on it at -8.7, 84.8, -86.0, 2.8 m over the east side's floor (the Map room's door at 10.6, 82.0, -80.7)",
+]
+
+[[part-name]]
+part = "a"
+name = "east side: under Ruto's hole, with the vines and the doors to the Map room and the Octorok room"
+
+[[part-name]]
+part = "b"
+name = "west ledge: under the green parasite's hole, to the Big Octo"
