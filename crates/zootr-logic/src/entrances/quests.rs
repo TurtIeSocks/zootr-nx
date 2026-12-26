@@ -1,13 +1,14 @@
-//! The boss quests' fight steps, once boss doors are shuffled (boss
+//! The boss quests' fight steps, once Link can leave a boss alive (boss
 //! entrances spec). The game marks them as it marks a minigame: while the
 //! quest stands on one, the game doesn't save. Every load reads the step again.
 //!
-//! Vanilla never shows it, since Link can't leave a boss alive. A shuffled
-//! boss door lets him, or takes him to another boss with his own quest at
-//! the hall before its door: the game then stopped saving at the next load,
-//! wherever he stood, until that boss was beaten (live, 2026-12-17). So the
-//! steps lose the mark. What guards the fight itself is the boss door's
-//! shutter, which [`super::leave`] ends.
+//! Vanilla never shows it, since Link can't leave a boss alive. [`leavable`]
+//! says what lets him, and a shuffled boss door also takes him to another
+//! boss with his own quest at the hall before its door. The game then
+//! stopped saving at the next load, wherever he stood, until that boss was
+//! beaten (live, 2026-12-17, and #1816 with Return to Start). So the steps
+//! lose the mark. What guards the fight itself is the boss door's shutter,
+//! which [`super::leave`] ends at a shuffled door.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
@@ -50,8 +51,12 @@ pub fn leavable(new_game: &NewGame) -> bool {
     new_game.returns() || new_game.on.has(Setting::KeepProgress) || Shuffle::of(new_game).bosses
 }
 
-/// The quest table with no boss step marked.
-pub fn write(builder: &mut ModBuilder) -> Result<()> {
+/// The quest table with no boss step marked, when `new_game` lets Link leave
+/// a boss alive.
+pub fn write(builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
+    if !leavable(new_game) {
+        return Ok(());
+    }
     let rel = rsdb::path(CHALLENGES);
     let mut doc = BymlDoc::parse(&builder.read(&rel)?)?;
     unmark(&mut doc.root)?;
@@ -87,6 +92,7 @@ fn at_the_boss(step: &BymlMap) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Words;
 
     /// Each quest's marked steps, by name.
     fn marked(table: &mut Byml) -> Vec<Vec<String>> {
@@ -112,5 +118,27 @@ mod tests {
         unmark(&mut doc.root).unwrap();
         // Jabu's miniboss, the Poe sisters, Dark Link and the ship.
         assert_eq!(counts(marked(&mut doc.root)), [0, 0, 1, 1, 0, 1, 1, 0]);
+    }
+
+    /// Return to Start and a Try Again that keeps his progress leave a boss
+    /// behind as a shuffled door does (#1816).
+    #[test]
+    fn the_steps_lose_the_mark_wherever_link_can_leave_a_boss_alive() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-boss-steps");
+        let writes = |on: &[Setting]| {
+            let new_game = NewGame {
+                on: Words::of(on.iter().copied()),
+                ..NewGame::default()
+            };
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            write(&mut builder, &new_game).unwrap();
+            !builder.written().is_empty()
+        };
+        assert!(!writes(&[]));
+        assert!(writes(&[Setting::ReturnToStart]));
+        assert!(writes(&[Setting::KeepProgress]));
     }
 }
