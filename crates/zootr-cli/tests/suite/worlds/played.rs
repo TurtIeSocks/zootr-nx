@@ -372,3 +372,36 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     kit.add(BOTTLE.get());
     assert!(gets(&plain, (pad, Era::Child), &kit, SPIDER));
 }
+
+/// A child start with the Door of Time closed reaches no adult map before
+/// the moat scene, even holding every item: an adult map's checks wait for
+/// the door (#1400). The scene counts the beaten bosses, not the stones
+/// held, so stones dealt to adult checks never hold the door shut.
+#[test]
+fn a_closed_door_keeps_a_child_start_out_of_every_adult_map() {
+    if no_names() {
+        return;
+    }
+    let new_game = NewGame {
+        door: DoorOfTime::Closed,
+        age: Era::Child,
+        ..NewGame::default()
+    };
+    let world = world_of(&new_game);
+    let all = all_of(&new_game, &dealt(&new_game));
+    let moat = Deed::Event(Event::MoatScene).id();
+    let adult_maps = |moat_played: bool| {
+        let mut have = all.clone();
+        if !moat_played {
+            have.items.remove(&*moat);
+        }
+        let kept = |s: &Source| moat_played || s.item != *moat;
+        let play = world.play_in(&[world.start], &|_| true, &kept, &have, &HashMap::new());
+        (world.places.iter().zip(world.seen(&play.have)))
+            .filter(|(p, seen)| *seen && p.1 == Era::Adult)
+            .map(|(p, _)| p.0.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(adult_maps(false), Vec::<String>::new());
+    assert!(!adult_maps(true).is_empty(), "the door opens after it");
+}
