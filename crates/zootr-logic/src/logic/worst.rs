@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, bail, ensure};
 
 use super::regions::map_of;
-use super::rooms::{LEVEL, RoomPlaces, named_part};
+use super::rooms::{LEVEL, Part, RoomPlaces, named_part};
 use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
@@ -186,14 +186,100 @@ impl Build<'_> {
 /// A dungeon's graph, and what each of its numbers stands for.
 pub struct Built {
     pub graph: Graph,
-    /// Each node's place in the world.
+    /// Each node's place in the world. A place past the water's levels
+    /// (the boss's room) is a node at each.
     pub places: Vec<usize>,
+    /// The place Link walks in to, to stand at each of the graph's
+    /// starts: the entrance, whichever level its copy is at.
+    pub doors: Vec<usize>,
     pub words: Vec<Atom>,
     /// Each word's need, resolved.
     pub resolved: HashMap<String, Need>,
     /// Each gate's arc, with the need and age of the edge it stands for:
     /// the gates share one word, which no rule credits Link with.
     pub gates: Vec<(usize, Need, Era)>,
+    /// The water's levels by the graph's number for each, a new game's
+    /// first: none where the dungeon has no water.
+    pub levels: Vec<String>,
+}
+
+/// The nodes of a dungeon whose water may have levels.
+struct Nodes<'a> {
+    world: &'a World,
+    /// The dungeon's node, and the part its entrance is: its start
+    /// level's copy takes the dungeon's own name.
+    node: &'a str,
+    entrance: Option<Part>,
+    /// Each node's place and level.
+    all: Vec<(usize, usize)>,
+    /// Each place's nodes.
+    of: HashMap<usize, Vec<usize>>,
+    /// Each part's copy at each level and age.
+    copies: HashMap<(Part, Era, usize), usize>,
+}
+
+impl<'a> Nodes<'a> {
+    /// The nodes of `places`, where `level` gives a place its level's
+    /// number among `levels`, or `None` past them.
+    fn new(
+        world: &'a World,
+        node: &'a str,
+        places: impl Iterator<Item = usize>,
+        levels: usize,
+        level: impl Fn(usize) -> Option<usize>,
+    ) -> Self {
+        let parts = |off: bool| -> Vec<Part> {
+            let names = world.places.iter().map(|p| p.0.as_str());
+            (names.filter(|n| n.contains(LEVEL) == off))
+                .filter_map(|n| named_part(node, n))
+                .collect()
+        };
+        let here = parts(false);
+        let entrance = parts(true).into_iter().find(|p| !here.contains(p));
+        let mut nodes = Self {
+            world,
+            node,
+            entrance,
+            all: Vec::new(),
+            of: HashMap::new(),
+            copies: HashMap::new(),
+        };
+        for p in places {
+            let at = match level(p) {
+                Some(l) => l..l + 1,
+                None => 0..levels.max(1),
+            };
+            for l in at {
+                nodes.of.entry(p).or_default().push(nodes.all.len());
+                if let Some(part) = level(p).and_then(|_| nodes.part(p)) {
+                    let era = world.places[p].1;
+                    nodes.copies.insert((part, era, l), nodes.all.len());
+                }
+                nodes.all.push((p, l));
+            }
+        }
+        nodes
+    }
+
+    /// The part the place `p` is a copy of.
+    fn part(&self, p: usize) -> Option<Part> {
+        let name = self.world.places[p].0.as_str();
+        match name == self.node {
+            true => self.entrance,
+            false => named_part(self.node, name),
+        }
+    }
+
+    /// The node of the place `p` at `level`: its part's copy there, or
+    /// its own past the levels.
+    fn at(&self, p: usize, level: usize) -> Option<usize> {
+        let own = || self.of.get(&p)?.iter().find(|&&n| self.all[n].1 == level);
+        let copy = |part| self.copies.get(&(part, self.world.places[p].1, level));
+        match self.of.get(&p)?.len() {
+            1 => self.part(p).and_then(copy).or_else(own).copied(),
+            _ => own().copied(),
+        }
+    }
 }
 
 /// The graph of `dungeon`, which `scope` holds in `world`.
@@ -205,19 +291,30 @@ pub fn graph(
     dungeon: Dungeon,
 ) -> Result<Built> {
     let node = dungeon.name().get();
-    let places: Vec<usize> = (0..world.places.len()).filter(|&i| scope.kept[i]).collect();
-    let at: HashMap<usize, usize> = places.iter().enumerate().map(|(n, &p)| (p, n)).collect();
     let water = (book.places.iter())
         .find(|p| p.rooms.as_deref() == Some(node))
         .and_then(|p| p.water.as_ref());
-    let read_at = |p: usize| {
-        let (name, era) = &world.places[p];
-        (*era, level_at(water, node, name))
+    // A new game's level is the graph's first.
+    let levels: Vec<&str> = water.map_or(Vec::new(), |w| {
+        let rest = w.levels.iter().filter(|l| **l != w.start);
+        [&w.start]
+            .into_iter()
+            .chain(rest)
+            .map(String::as_str)
+            .collect()
+    });
+    let name = |p: usize| world.places[p].0.as_str();
+    let level = |p: usize| {
+        let at = level_at(water, node, name(p))?;
+        levels.iter().position(|l| *l == at)
     };
+    let kept = (0..world.places.len()).filter(|&i| scope.kept[i]);
+    let nodes = Nodes::new(world, node, kept, levels.len(), level);
+    let read_at = |p: usize| (world.places[p].1, level_at(water, node, name(p)));
     let mut b = Build {
         book,
         ctx,
-        places,
+        places: nodes.all.iter().map(|&(p, _)| p).collect(),
         words: Vec::new(),
         locks: Vec::new(),
         flags: HashMap::new(),
@@ -225,7 +322,7 @@ pub fn graph(
     };
     let set: Vec<_> = (world.sources.iter())
         .filter(|s| s.gives == super::Gives::Flag)
-        .filter(|s| s.places.iter().any(|p| at.contains_key(p)))
+        .filter(|s| s.places.iter().any(|p| nodes.of.contains_key(p)))
         .collect();
     for s in &set {
         let next = b.flags.len();
@@ -234,14 +331,14 @@ pub fn graph(
     let mut sources = Vec::new();
     for s in set {
         let expr = (s.words.as_ref()).with_context(|| format!("source {}: no words", s.name))?;
-        for &p in s.places.iter().filter(|p| at.contains_key(p)) {
+        for (&p, at) in s.places.iter().filter_map(|p| Some((p, nodes.of.get(p)?))) {
             let need = b.form(expr, read_at(p))?;
             let flag = b.flags[&s.item];
-            sources.push(worst::Source {
-                at: vec![at[&p]],
-                need,
+            sources.extend(at.iter().map(|&n| worst::Source {
+                at: vec![n],
+                need: need.clone(),
                 flag,
-            });
+            }));
         }
     }
     let boss = dungeon.boss().map(|r| r.get());
@@ -259,53 +356,135 @@ pub fn graph(
     let links = world.boss_links();
     for (i, e) in world.edges.iter().enumerate() {
         let Some(from) = e.from else { continue };
-        let (Some(&f), Some(&t)) = (at.get(&from), at.get(&e.to)) else {
+        let (Some(at), true) = (nodes.of.get(&from), nodes.of.contains_key(&e.to)) else {
             continue;
         };
-        let (to, read) = (&world.places[e.to].0, read_at(from));
+        let (to, read) = (name(e.to), read_at(from));
         let era = read.0;
-        let need = match e.words.as_ref().or(links.get(&i).copied()) {
-            Some(words) => b.form(words, read)?,
-            None if Some(to.as_str()) == boss => b.form(boss_rule(to)?, read)?,
-            // A door between maps that asks nothing.
-            None if e.need == Need::Always => Form::True,
-            None => {
-                gates.push((arcs.len(), e.need.clone(), era));
-                b.atom(None)
+        let words = e.words.as_ref().or(links.get(&i).copied());
+        // A tablet's link, between two levels' copies of its part, sets
+        // the water. Any other way keeps it: Return to Start, a boss's
+        // door.
+        let sets = words.is_some()
+            && level(from).is_some_and(|l| level(e.to).is_some_and(|m| l != m))
+            && nodes.part(from) == nodes.part(e.to);
+        for &f in at {
+            let t = match sets {
+                true => nodes.of[&e.to][0],
+                false => (nodes.at(e.to, nodes.all[f].1))
+                    .with_context(|| format!("{to}: no copy at the level of {}", name(from)))?,
+            };
+            let need = match words {
+                Some(words) => b.form(words, read)?,
+                None if Some(to) == boss => b.form(boss_rule(to)?, read)?,
+                // A door between maps that asks nothing.
+                None if e.need == Need::Always => Form::True,
+                None => {
+                    gates.push((arcs.len(), e.need.clone(), era));
+                    b.atom(None)
+                }
+            };
+            if need != Form::False {
+                arcs.push(worst::Arc {
+                    from: f,
+                    to: t,
+                    need,
+                });
             }
-        };
-        if need != Form::False {
-            arcs.push(worst::Arc {
-                from: f,
-                to: t,
-                need,
-            });
         }
     }
-    let starts = (scope.from.iter().flatten())
-        .filter_map(|p| at.get(p).copied())
-        .collect();
+    let (starts, doors) = (scope.from.iter().flatten())
+        .flat_map(|&p| (0..levels.len().max(1)).map(move |l| (p, l)))
+        .filter_map(|(p, l)| Some((nodes.at(p, l)?, p)))
+        .unzip();
     ensure!(
         b.words.len() <= worst::MAX_WORDS,
         "{node}: {} words",
         b.words.len()
     );
+    let (level, alike) = match levels.is_empty() {
+        true => (Vec::new(), Vec::new()),
+        false => (
+            nodes.all.iter().map(|&(_, l)| l).collect(),
+            alike(world, book, ctx, &nodes, read_at)?,
+        ),
+    };
     let graph = Graph {
-        nodes: b.places.len(),
+        nodes: nodes.all.len(),
         starts,
         arcs,
         sources,
         words: b.words.len(),
         locks: b.locks.len(),
         flags: b.flags.len(),
+        level,
+        alike,
     };
     Ok(Built {
         graph,
         places: b.places,
+        doors,
         words: b.words,
         resolved: b.resolved,
         gates,
+        levels: levels.into_iter().map(str::to_owned).collect(),
     })
+}
+
+/// The group each of `nodes` is of ([`Graph::alike`]): a place past the
+/// levels is one, and so are the copies of a part whose checks read
+/// alike at their levels. A key rule is a check's, so Link at any copy
+/// that holds what another does is as good as at the other.
+fn alike<'a>(
+    world: &World,
+    book: &Book,
+    ctx: &Ctx,
+    nodes: &Nodes,
+    read_at: impl Fn(usize) -> At<'a>,
+) -> Result<Vec<usize>> {
+    // Read apart from the graph's words: these are compared, never met.
+    let mut b = Build {
+        book,
+        ctx,
+        places: Vec::new(),
+        words: Vec::new(),
+        locks: Vec::new(),
+        flags: HashMap::new(),
+        resolved: HashMap::new(),
+    };
+    let mut holds: HashMap<usize, Vec<(u64, Form)>> = HashMap::new();
+    for l in world
+        .locations
+        .iter()
+        .filter(|l| nodes.of.contains_key(&l.place))
+    {
+        let rule = match &l.words {
+            Some(words) => b.form(words, read_at(l.place))?,
+            None => Form::True,
+        };
+        if rule != Form::False {
+            holds.entry(l.place).or_default().push((l.hash, rule));
+        }
+    }
+    holds
+        .values_mut()
+        .for_each(|h| h.sort_by_key(|(hash, _)| *hash));
+    let none = Vec::new();
+    // A part's copy is told by what it holds, any other place by its
+    // number.
+    let key = |p: usize| match (nodes.part(p), nodes.of[&p].len()) {
+        (Some(part), 1) => (Some(part), holds.get(&p).unwrap_or(&none), usize::MAX),
+        _ => (None, &none, p),
+    };
+    let mut groups = Vec::new();
+    let mut group = |p: usize| {
+        let key = (world.places[p].1, key(p));
+        groups.iter().position(|g| *g == key).unwrap_or_else(|| {
+            groups.push(key);
+            groups.len() - 1
+        })
+    };
+    Ok(nodes.all.iter().map(|&(p, _)| group(p)).collect())
 }
 
 /// How a keys file names `place`, beside dungeon `node`'s map: its room
@@ -528,14 +707,14 @@ mod tests {
         assert!(format!("{:#}", got.unwrap_err()).contains("no place word"));
     }
 
-    /// What the Water Temple's room 5 asks in `ctx`, its hand count `hand`:
-    /// its own rule asks 4. `None` with no game data.
-    fn water_room_5(ctx: &Ctx, hand: Option<Need>) -> Option<Option<Option<Need>>> {
+    /// What the Water Temple's room 8 asks in `ctx`, its hand count `hand`:
+    /// its own rule asks 4, at any water. `None` with no game data.
+    fn water_room_8(ctx: &Ctx, hand: Option<Need>) -> Option<Option<Option<Need>>> {
         let romfs = crate::game::dev_dump()?;
         let book = Book::built_in().unwrap();
         let exits = crate::world::exits(&romfs).unwrap();
         let rooms = RoomPlaces::new(&book.rooms, &book.places, &exits).unwrap();
-        let place = (format!("{}#05", map::WATER_TEMPLE.get()), Era::Adult);
+        let place = (format!("{}#08", map::WATER_TEMPLE.get()), Era::Adult);
         Some(small_keys(book, &rooms, &place, ctx, || hand.clone()).unwrap())
     }
 
@@ -552,7 +731,7 @@ mod tests {
             let mut settings = crate::settings::favorites::randomizer();
             settings.extend([(Setting::Keys, keys.into())]);
             let ctx = Ctx::unrolled(&NewGame::from_settings(&settings).unwrap());
-            let Some(rule) = water_room_5(&ctx, water_keys(3, &ctx)) else {
+            let Some(rule) = water_room_8(&ctx, water_keys(3, &ctx)) else {
                 return;
             };
             let dealt = keys != DungeonKeys::Vanilla;
@@ -570,7 +749,7 @@ mod tests {
             open: Words::of([vanilla, singles]),
             ..Ctx::for_checks()
         };
-        let Some(rule) = water_room_5(&ctx, water_keys(3, &ctx)) else {
+        let Some(rule) = water_room_8(&ctx, water_keys(3, &ctx)) else {
             return;
         };
         let asks = [(vanilla, 3), (singles, 4)].map(|(keys, count)| {

@@ -75,9 +75,13 @@ pub fn of<'b>(bare: &Bare, book: &'b Book) -> Result<BTreeMap<u64, (Fewest, Opti
         let Some(rule) = worst::rule_at(book, &bare.rooms, place)? else {
             continue;
         };
+        // A rule under a water level is read at the place's own.
+        let level = bare.rooms.level_of(&place.0);
+        let leveled = level.map(|l| bare.ctx.at_water(Some(l)));
+        let ctx = leveled.as_ref().unwrap_or(&bare.ctx);
         let k = Fewest::of(rule.map(|r| &r.expr), |w, every| {
             let have = if every { &bare.everything } else { &start };
-            let need = book.need(&Expr::Word(w.into()), &bare.ctx);
+            let need = book.need(&Expr::Word(w.into()), ctx);
             need.is_ok_and(|n| n.met(have, place.1))
         });
         let part = rule.map(|r| r.part.as_str());

@@ -192,7 +192,9 @@ impl Build<'_> {
             Some(kind) => Need::All(vec![need, kind.need]),
             None => need,
         };
-        let keys: Vec<Need> = (added::keys(self.book, ctx, check, Some((&self.rooms, place)))?
+        // Its part's key rule, at its copy's water level as its own is.
+        let at = Some((&self.rooms, place));
+        let keys: Vec<Need> = (added::keys(self.book, self.ctx_of(&place.0), check, at)?
             .into_iter())
         .map(|a| a.need)
         .collect();

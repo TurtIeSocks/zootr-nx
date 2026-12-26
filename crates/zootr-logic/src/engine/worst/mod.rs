@@ -2,9 +2,15 @@
 //! any door he stands at, so a part counts as reached with `k` keys only
 //! when every order the worst player could spend them in leaves it in
 //! reach. [`Graph::rules`] finds each part's fewest keys and words.
+//!
+//! Where a dungeon's water has levels, the level lasts as an open lock
+//! does ([`State`]): the worst player may leave it at any he can set, and
+//! Link comes back in at the one it was left at.
 
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
+
+mod spends;
 
 /// A set of a dungeon's words, one bit each.
 pub type Words = u128;
@@ -53,12 +59,44 @@ pub struct Source {
 #[derive(Clone, Debug, Default)]
 pub struct Graph {
     pub nodes: usize,
+    /// Where Link comes in, at each level.
     pub starts: Vec<usize>,
     pub arcs: Vec<Arc>,
     pub sources: Vec<Source>,
     pub words: usize,
     pub locks: usize,
     pub flags: usize,
+    /// The level each node stands at, where the dungeon's water has
+    /// levels: empty where it has one. A new game's is level 0. An arc
+    /// between two levels sets the water to the level it lands at.
+    pub level: Vec<usize>,
+    /// The group each node is of, where several stand for one place (a
+    /// part's copies at the levels that hold the same things): Link at
+    /// any of them is at them all. Empty where each is its own.
+    pub alike: Vec<usize>,
+}
+
+/// What lasts of a dungeon: its open locks and the level its water
+/// stands at. Link comes in at that level's starts whenever he likes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct State {
+    pub open: Open,
+    pub level: usize,
+}
+
+impl State {
+    /// `open` at the level a new game has.
+    pub fn of(open: Open) -> Self {
+        Self { open, level: 0 }
+    }
+}
+
+/// How the worst player keeps Link from a part: the locks he opens, in
+/// his order, and the level he leaves the water at.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Lost {
+    pub locks: Vec<usize>,
+    pub level: usize,
 }
 
 /// One way for a part to be safe: `keys` keys and every word of `words`.
@@ -77,9 +115,9 @@ pub struct Rule {
     /// pairs and no keys are to blame.
     pub reached: bool,
     pub pairs: Vec<Pair>,
-    /// With a key fewer than its pairs ask, the locks the worst player
-    /// opens, in his order, before Link can't reach the part.
-    pub worst: Option<Vec<usize>>,
+    /// With a key fewer than its pairs ask, how the worst player leaves
+    /// the part out of Link's reach.
+    pub worst: Option<Lost>,
 }
 
 impl Form {
@@ -217,6 +255,21 @@ impl Todo {
     }
 }
 
+/// `per`, a value for each node, with each node's joined to those of
+/// the nodes of its group in `groups`: each its own where that's empty.
+fn joined<T: Clone>(groups: &[usize], per: &mut [T], join: impl Fn(&mut T, &T)) {
+    let mut of: HashMap<usize, T> = HashMap::new();
+    for (v, &group) in per.iter().zip(groups) {
+        match of.entry(group) {
+            Entry::Occupied(mut e) => join(e.get_mut(), v),
+            Entry::Vacant(e) => drop(e.insert(v.clone())),
+        }
+    }
+    for (v, group) in per.iter_mut().zip(groups) {
+        *v = of[group].clone();
+    }
+}
+
 /// Adds `new` to `ways`, keeping the minimal: whether that changed it.
 fn merge(ways: &mut Vec<Words>, new: Vec<Words>) -> bool {
     let merged = minimal([&ways[..], &new[..]].concat());
@@ -245,28 +298,78 @@ impl Graph {
         Index { out, readers }
     }
 
-    /// What Link reaches through `open`, holding `words`.
-    pub fn reach(&self, words: Words, open: Open) -> Vec<bool> {
-        let mut seen = vec![false; self.nodes];
-        let mut flags = vec![false; self.flags];
-        self.starts.iter().for_each(|&s| seen[s] = true);
+    /// The level `node` stands at.
+    fn level(&self, node: usize) -> usize {
+        self.level.get(node).copied().unwrap_or(0)
+    }
+
+    /// Link comes in at `level`: its starts are in `seen`.
+    fn enter(&self, level: usize, seen: &mut [bool]) {
+        for &s in self.starts.iter().filter(|&&s| self.level(s) == level) {
+            seen[s] = true;
+        }
+    }
+
+    /// Grows `seen` and `flags` by what Link holding `words` reaches
+    /// through `open`. With `across` he sets the water too, and comes in
+    /// again at each level he sets it to.
+    fn spread(
+        &self,
+        words: Words,
+        open: Open,
+        seen: &mut [bool],
+        flags: &mut [bool],
+        across: bool,
+    ) {
         let mut grew = true;
         while grew {
             grew = false;
             for s in &self.sources {
                 let at = s.at.iter().any(|&a| seen[a]);
-                if !flags[s.flag] && at && s.need.met(words, open, &flags) {
+                if !flags[s.flag] && at && s.need.met(words, open, flags) {
                     flags[s.flag] = true;
                     grew = true;
                 }
             }
             for a in &self.arcs {
-                if seen[a.from] && !seen[a.to] && a.need.met(words, open, &flags) {
+                let (from, to) = (self.level(a.from), self.level(a.to));
+                let stays = across || from == to;
+                if seen[a.from] && !seen[a.to] && stays && a.need.met(words, open, flags) {
                     seen[a.to] = true;
+                    self.enter(to, seen);
                     grew = true;
                 }
             }
         }
+    }
+
+    /// `per`, a value for each node, with each node's joined to those of
+    /// the nodes it's alike.
+    fn alike<T: Clone>(&self, per: &mut [T], join: impl Fn(&mut T, &T)) {
+        joined(&self.alike, per, join);
+    }
+
+    /// Where Link can be from `at`, holding `words`: [`Graph::reach`],
+    /// and each node alike one he reaches.
+    fn stands(&self, words: Words, at: State) -> Vec<bool> {
+        let mut seen = self.reach(words, at);
+        self.alike(&mut seen, |a, b| *a |= *b);
+        seen
+    }
+
+    /// What Link reaches from `at`, holding `words`: he sets no flag the
+    /// worst player may have left unset, and the water to any level he
+    /// can.
+    pub fn reach(&self, words: Words, at: State) -> Vec<bool> {
+        let mut seen = vec![false; self.nodes];
+        self.enter(at.level, &mut seen);
+        self.spread(
+            words,
+            at.open,
+            &mut seen,
+            &mut vec![false; self.flags],
+            true,
+        );
         seen
     }
 
@@ -287,7 +390,7 @@ impl Graph {
             if best.iter().all(Option::is_some) {
                 break;
             }
-            let seen = self.reach(words, open);
+            let seen = self.reach(words, State::of(open));
             for (b, _) in best.iter_mut().zip(seen).filter(|(b, s)| b.is_none() && *s) {
                 *b = Some(open.count_ones());
             }
@@ -302,12 +405,14 @@ impl Graph {
             .fold(0, |o, a| o | a.need.locks())
     }
 
-    /// Each node's fewest-word ways in through `open`.
-    fn ways(&self, index: &Index, open: Open) -> Vec<Vec<Words>> {
+    /// Each node's fewest-word ways in from `at`, as [`Graph::reach`]
+    /// reaches it.
+    fn ways(&self, index: &Index, at: State) -> Vec<Vec<Words>> {
         let mut node: Vec<Vec<Words>> = vec![Vec::new(); self.nodes];
         let mut flag: Vec<Vec<Words>> = vec![Vec::new(); self.flags];
         let mut todo = Todo::new(self);
-        for &s in &self.starts {
+        let starts = |level: usize| self.starts.iter().filter(move |&&s| self.level(s) == level);
+        for &s in starts(at.level) {
             node[s] = vec![0];
             todo.push(&index.out[s]);
         }
@@ -315,15 +420,24 @@ impl Graph {
             match job {
                 Job::Arc(i) => {
                     let a = &self.arcs[i];
-                    let new = both(&node[a.from], &a.need.ways(open, &flag));
-                    if merge(&mut node[a.to], new) {
-                        todo.push(&index.out[a.to]);
+                    let new = both(&node[a.from], &a.need.ways(at.open, &flag));
+                    if !merge(&mut node[a.to], new) {
+                        continue;
+                    }
+                    todo.push(&index.out[a.to]);
+                    // At another level, he comes in again by any way to it.
+                    let level = self.level(a.to);
+                    for &s in starts(level).filter(|&&s| level != at.level && s != a.to) {
+                        let back = node[a.to].clone();
+                        if merge(&mut node[s], back) {
+                            todo.push(&index.out[s]);
+                        }
                     }
                 }
                 Job::Source(i) => {
                     let s = &self.sources[i];
-                    let at = minimal(s.at.iter().flat_map(|&n| node[n].clone()).collect());
-                    let new = both(&at, &s.need.ways(open, &flag));
+                    let at_any = minimal(s.at.iter().flat_map(|&n| node[n].clone()).collect());
+                    let new = both(&at_any, &s.need.ways(at.open, &flag));
                     if merge(&mut flag[s.flag], new) {
                         todo.push(&index.readers[s.flag]);
                     }
@@ -333,91 +447,10 @@ impl Graph {
         node
     }
 
-    /// Every set of locks the worst player holding `words` can have open
-    /// with `keys` keys, each with the set before it and the lock he opened
-    /// last.
-    fn spends(&self, words: Words, keys: u32) -> HashMap<Open, Option<(Open, usize)>> {
-        let mut seen = HashMap::from([(0, None)]);
-        let mut todo: VecDeque<Open> = VecDeque::from([0]);
-        while let Some(open) = todo.pop_front() {
-            if open.count_ones() >= keys {
-                continue;
-            }
-            let next = self.touched(&self.reach(words, open)) & !open;
-            for l in (0..self.locks).filter(|l| next & (1 << l) != 0) {
-                let child = open | 1 << l;
-                if let Entry::Vacant(e) = seen.entry(child) {
-                    e.insert(Some((open, l)));
-                    todo.push_back(child);
-                }
-            }
-        }
-        seen
-    }
-
-    /// Whether Link holding `words` reaches no lock beyond those `open`.
-    fn stuck(&self, words: Words, open: Open) -> bool {
-        self.touched(&self.reach(words, open)) & !open == 0
-    }
-
-    /// Every set of locks the worst player holding `words` can end on with
-    /// `keys` keys: each one spent, or no lock left in reach. He may hold a
-    /// key until he holds more words, so a player holding `words` now could
-    /// have spent his keys in any of these orders, and in no other.
-    pub fn ends(&self, words: Words, keys: u32) -> Vec<Open> {
-        self.ends_of(&self.spends(words, keys), words, keys)
-    }
-
-    /// [`Graph::ends`] among `spends`, fewest locks first.
-    fn ends_of(
-        &self,
-        spends: &HashMap<Open, Option<(Open, usize)>>,
-        words: Words,
-        keys: u32,
-    ) -> Vec<Open> {
-        let mut ends: Vec<Open> = (spends.keys().copied())
-            .filter(|&o| o.count_ones() == keys || self.stuck(words, o))
-            .collect();
-        ends.sort_unstable_by_key(|o| (o.count_ones(), *o));
-        ends
-    }
-
-    /// The locks the worst player holding `words` opens with `keys` keys,
-    /// in his order, to end with `node` out of Link's reach: `None` when
-    /// every end leaves it in reach.
-    pub fn worst(&self, words: Words, keys: u32, node: usize) -> Option<Vec<usize>> {
-        let spends = self.spends(words, keys);
-        let ends = self.ends_of(&spends, words, keys);
-        let open = (ends.into_iter()).find(|&o| !self.reach(words, o)[node])?;
-        Some(Self::order(&spends, open))
-    }
-
     /// The nodes on each side of lock `l`'s door: the first way through it.
     pub fn door(&self, l: usize) -> Option<(usize, usize)> {
         let through = self.arcs.iter().find(|a| a.need.names(l))?;
         Some((through.from, through.to))
-    }
-
-    /// What Link reaches holding `words` whichever of `ends` the worst
-    /// player left open.
-    pub fn sure(&self, words: Words, ends: &[Open]) -> Vec<bool> {
-        let mut sure = vec![true; self.nodes];
-        for &open in ends {
-            let reach = self.reach(words, open);
-            sure.iter_mut().zip(reach).for_each(|(s, r)| *s &= r);
-        }
-        sure
-    }
-
-    /// The locks in `open`, in the order the worst player opened them.
-    fn order(spends: &HashMap<Open, Option<(Open, usize)>>, mut open: Open) -> Vec<usize> {
-        let mut out = Vec::new();
-        while let Some(Some((before, l))) = spends.get(&open) {
-            out.push(*l);
-            open = *before;
-        }
-        out.reverse();
-        out
     }
 
     /// Each node's rule with the dungeon's `keys` keys. The worst player
@@ -426,38 +459,69 @@ impl Graph {
         assert!(self.words <= MAX_WORDS, "{} words", self.words);
         let index = self.index();
         let spends = self.spends(Words::MAX, keys);
-        let reached: HashMap<Open, Vec<bool>> = (spends.keys())
-            .map(|&open| (open, self.reach(Words::MAX, open)))
+        let left = Self::left(&spends);
+        let reached: HashMap<State, Vec<bool>> = (left.iter())
+            .map(|&at| (at, self.reach(Words::MAX, at)))
             .collect();
-        // The sets he can end on with each count of keys: out of keys, or
-        // out of doors he can reach.
-        let mut ends: Vec<Vec<Open>> = vec![Vec::new(); keys as usize + 1];
-        for &open in spends.keys() {
-            let spent = open.count_ones();
-            match self.touched(&reached[&open]) & !open == 0 {
-                true => (spent..=keys).for_each(|k| ends[k as usize].push(open)),
-                false => ends[spent as usize].push(open),
-            }
+        let stands: HashMap<State, Vec<bool>> = (left.iter())
+            .map(|&at| (at, self.stands(Words::MAX, at)))
+            .collect();
+        let any = |a: &[Words], b: &[Words]| minimal([a, b].concat());
+        // Each node's ways in from what he left, and with keys to spare:
+        // a state is left with a key in hand only by whoever reaches no
+        // door still shut from it, so the words that reach one are a way
+        // on to wherever he spends it. The worst player's own may be
+        // more than Link's, and where the water has levels the state he
+        // goes on to may not hold what this one does.
+        let (mut ways, mut spare) = (HashMap::new(), HashMap::new());
+        for &at in &left {
+            let mut held = self.ways(&index, at);
+            let shut = |a: &&Arc| a.need.locks() & !at.open != 0;
+            let on = (self.arcs.iter().filter(shut)).flat_map(|a| held[a.from].clone());
+            let on = minimal(on.collect());
+            self.alike(&mut held, |a, b| *a = any(a, b));
+            let more: Vec<Vec<Words>> = held.iter().map(|w| any(w, &on)).collect();
+            ways.insert(at, held);
+            spare.insert(at, more);
         }
+        // What he can leave with each count of keys: out of keys, or
+        // with keys to spare.
+        let mut ends: Vec<Vec<(State, bool)>> = vec![Vec::new(); keys as usize + 1];
+        for &at in &left {
+            let spent = at.open.count_ones();
+            ends[spent as usize].push((at, false));
+            (spent + 1..=keys).for_each(|k| ends[k as usize].push((at, true)));
+        }
+        // The worst player's own ends: those he spent every key at, or
+        // reaches no door still shut from.
+        let stuck = |at: &State| self.touched(&reached[at]) & !at.open == 0;
+        let his = |(at, more): &(State, bool)| !more || stuck(at);
         ends.iter_mut().for_each(|e| e.sort_unstable());
-        let ways: HashMap<Open, Vec<Vec<Words>>> = (spends.keys())
-            .map(|&open| (open, self.ways(&index, open)))
-            .collect();
         let every = self.ways(
             &index,
-            Open::MAX >> (Open::BITS as usize - self.locks.max(1)),
+            State::of(Open::MAX >> (Open::BITS as usize - self.locks.max(1))),
         );
         (0..self.nodes)
             .map(|p| {
                 let ins = &every[p];
-                let mut safe: Vec<Words> = Vec::new();
+                // Safe with k keys is safe with every count from k up: a
+                // key more shuts a way where it sets the water.
+                let mut above = vec![0];
+                let mut safe: Vec<Vec<Words>> = (ends.iter().rev())
+                    .map(|ends| {
+                        for (at, more) in ends {
+                            if above.is_empty() {
+                                break;
+                            }
+                            let ways = if *more { &spare } else { &ways };
+                            above = both(&above, &ways[at][p]);
+                        }
+                        above.clone()
+                    })
+                    .collect();
+                safe.reverse();
                 let mut pairs: Vec<Pair> = Vec::new();
-                for (k, ends) in ends.iter().enumerate() {
-                    let now = (ends.iter()).fold(vec![0], |acc, open| match acc.is_empty() {
-                        true => acc,
-                        false => both(&acc, &ways[open][p]),
-                    });
-                    safe = minimal([safe, now].concat());
+                for (k, safe) in safe.iter().enumerate() {
                     // What k keys ask past each way in, unless some ways
                     // were left out.
                     let past = match ins.len() < CAP {
@@ -475,9 +539,9 @@ impl Graph {
                 }
                 let fewest = pairs.iter().map(|q| q.keys).min();
                 let worst = fewest.filter(|&k| k > 0).and_then(|k| {
-                    let lost = |o: &&Open| !reached[*o][p];
-                    let open = ends[k as usize - 1].iter().find(lost)?;
-                    Some(Self::order(&spends, *open))
+                    let lost = |end: &&(State, bool)| his(end) && !stands[&end.0][p];
+                    let (at, _) = ends[k as usize - 1].iter().find(lost)?;
+                    Some(Self::lost(&spends, *at))
                 });
                 Rule {
                     reached: !ins.is_empty(),
@@ -494,16 +558,16 @@ mod tests {
     use super::*;
     use Form::{All, Any, Lock, Word};
 
-    fn arc(from: usize, to: usize, need: Form) -> Arc {
+    pub(super) fn arc(from: usize, to: usize, need: Form) -> Arc {
         Arc { from, to, need }
     }
 
     /// Both ways through each door.
-    fn door(a: usize, b: usize, lock: usize) -> [Arc; 2] {
+    pub(super) fn door(a: usize, b: usize, lock: usize) -> [Arc; 2] {
         [arc(a, b, Lock(lock)), arc(b, a, Lock(lock))]
     }
 
-    fn graph(nodes: usize, locks: usize, words: usize, arcs: Vec<Arc>) -> Graph {
+    pub(super) fn graph(nodes: usize, locks: usize, words: usize, arcs: Vec<Arc>) -> Graph {
         let starts = vec![0];
         Graph {
             nodes,
@@ -515,8 +579,13 @@ mod tests {
         }
     }
 
+    pub(super) fn lost(locks: &[usize], level: usize) -> Option<Lost> {
+        let locks = locks.to_vec();
+        Some(Lost { locks, level })
+    }
+
     /// Each node's pairs, as (keys, words).
-    fn pairs(rules: &[Rule]) -> Vec<Vec<(u32, Words)>> {
+    pub(super) fn pairs(rules: &[Rule]) -> Vec<Vec<(u32, Words)>> {
         let pair = |q: &Pair| (q.keys, q.words);
         rules
             .iter()
@@ -540,17 +609,7 @@ mod tests {
         let g = graph(3, 2, 0, [door(0, 1, 0), door(0, 2, 1)].concat());
         let rules = g.rules(2);
         assert_eq!(pairs(&rules), [vec![(0, 0)], vec![(2, 0)], vec![(2, 0)]]);
-        assert_eq!(rules[1].worst, Some(vec![1]));
-    }
-
-    #[test]
-    fn the_worst_order_for_a_room_ends_with_it_out_of_reach() {
-        let g = graph(3, 2, 0, [door(0, 1, 0), door(0, 2, 1)].concat());
-        // One key goes on either door, so each room is lost to the other's.
-        assert_eq!(g.worst(0, 1, 1), Some(vec![1]));
-        assert_eq!(g.worst(0, 1, 2), Some(vec![0]));
-        assert_eq!(g.worst(0, 2, 1), None);
-        assert_eq!(g.door(1), Some((0, 2)));
+        assert_eq!(rules[1].worst, lost(&[1], 0));
     }
 
     #[test]
@@ -609,18 +668,25 @@ mod tests {
     }
 
     /// Every set the worst player holding `words` can end on with `keys`,
-    /// one spend order at a time.
-    fn ends(g: &Graph, words: Words, keys: u32, open: Open, out: &mut Vec<Open>) {
-        let next = g.touched(&g.reach(words, open)) & !open;
+    /// one spend order at a time, and in `passed` each he comes by.
+    fn ends(
+        g: &Graph,
+        (words, keys): (Words, u32),
+        open: Open,
+        out: &mut Vec<Open>,
+        passed: &mut Vec<Open>,
+    ) {
+        passed.push(open);
+        let next = g.touched(&g.reach(words, State::of(open))) & !open;
         if open.count_ones() == keys || next == 0 {
             return out.push(open);
         }
         for l in (0..g.locks).filter(|l| next & (1 << l) != 0) {
-            ends(g, words, keys, open | 1 << l, out);
+            ends(g, (words, keys), open | 1 << l, out, passed);
         }
     }
 
-    fn random(rng: &mut zootr_game::rng::Rng) -> Graph {
+    pub(super) fn random(rng: &mut zootr_game::rng::Rng) -> Graph {
         let mut below = |n: usize| rng.below(n as u64) as usize;
         let (nodes, locks, words) = (3 + below(4), 1 + below(3), below(3));
         let need = |below: &mut dyn FnMut(usize) -> usize| {
@@ -666,23 +732,30 @@ mod tests {
             for keys in 0..=all {
                 // The rules' worst player holds every word, the sim's Link's.
                 let every = |words: Words| {
-                    let mut out = Vec::new();
-                    ends(&g, words, keys, 0, &mut out);
-                    out
+                    let (mut out, mut passed) = (Vec::new(), Vec::new());
+                    ends(&g, (words, keys), 0, &mut out, &mut passed);
+                    (out, passed)
                 };
-                let worst = every(Words::MAX);
+                let (_, passed) = every(Words::MAX);
                 for words in 0..(1 << g.words) as Words {
-                    let mut found = g.ends(words, keys);
-                    let mut out = every(words);
+                    // What the worst player leaves Link: each set he
+                    // comes by is one, unless Link has a key to spend and
+                    // a door in reach to spend it on.
+                    let left = |&&o: &&Open| o.count_ones() == keys || g.stuck(words, State::of(o));
+                    let worst: Vec<Open> = passed.iter().filter(left).copied().collect();
+                    let mut found = g.ends(words, keys, keys);
+                    let (out, _) = every(words);
+                    let mut out: Vec<State> = out.into_iter().map(State::of).collect();
                     found.sort_unstable();
                     out.sort_unstable();
                     out.dedup();
                     assert_eq!(found, out, "{g:?}\n{keys} keys, words {words:b}");
-                    let reach = |ends: &[Open]| -> Vec<Vec<bool>> {
-                        ends.iter().map(|&o| g.reach(words, o)).collect()
+                    let reach = |ends: &mut dyn Iterator<Item = State>| -> Vec<Vec<bool>> {
+                        ends.map(|at| g.reach(words, at)).collect()
                     };
-                    let (mine, reach) = (reach(&out), reach(&worst));
-                    let open = g.reach(words, Open::MAX);
+                    let mine = reach(&mut out.iter().copied());
+                    let reach = reach(&mut worst.iter().copied().map(State::of));
+                    let open = g.reach(words, State::of(Open::MAX));
                     let sure = g.sure(words, &found);
                     for (p, rule) in rules.iter().enumerate() {
                         let mine = mine.iter().all(|r| r[p]);

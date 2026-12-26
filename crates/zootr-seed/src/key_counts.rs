@@ -13,6 +13,7 @@ use zootr_logic::logic::Place;
 use zootr_logic::logic::scope::Scope;
 use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, door, graph, label, named};
 use zootr_logic::rules::data;
+use zootr_logic::rules::rooms::WATER;
 use zootr_logic::rules::rooms::draw::Files;
 use zootr_logic::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use zootr_logic::rules::rooms::tree::DERIVED;
@@ -27,6 +28,9 @@ pub struct Rule {
     /// Its room and part (`12b`), or past the dungeon's rooms its place
     /// word ([`label`]): its boss's room, a ledge only it reaches.
     pub part: String,
+    /// The water level its copy of the part stands at: `None` with no
+    /// water, and past the levels.
+    pub level: Option<String>,
     /// Whether Link reaches it at all, holding every key.
     pub reached: bool,
     /// Its pairs as a rule, or `None` when it needs no key, and `never`
@@ -134,6 +138,7 @@ fn rules(
         graph,
         places,
         words,
+        levels,
         ..
     } = graph(world, book, ctx, scope, dungeon)?;
     let keys = dungeon.keys();
@@ -149,11 +154,17 @@ fn rules(
                 .reached
                 .then(|| rule_of(&r.pairs, &words, &keys_word, place.1));
             let needs = needs.flatten();
-            let why = r.worst.map(|order| {
-                let order: Vec<String> = order.into_iter().map(lock).collect();
-                match order.is_empty() {
-                    true => "no order spends a key before it's out of reach".into(),
-                    false => format!("{} first, then out of reach", order.join(", ")),
+            let why = r.worst.map(|lost| {
+                let order: Vec<String> = lost.locks.into_iter().map(lock).collect();
+                let water = (levels.get(lost.level).filter(|_| lost.level > 0))
+                    .map(|level| format!("the water left {level}"));
+                match (order.is_empty(), water) {
+                    (true, None) => "no order spends a key before it's out of reach".into(),
+                    (true, Some(water)) => format!("{water}, then out of reach"),
+                    (false, None) => format!("{} first, then out of reach", order.join(", ")),
+                    (false, Some(water)) => {
+                        format!("{} first, {water}, then out of reach", order.join(", "))
+                    }
                 }
             });
             // A part that asks no key may have no name a keys file takes.
@@ -163,6 +174,7 @@ fn rules(
                 None => part.unwrap_or_else(|_| place.0.clone()),
             };
             Ok(Rule {
+                level: bare.rooms.level_of(&place.0).map(str::to_owned),
                 place,
                 part,
                 reached: r.reached,
@@ -186,23 +198,51 @@ fn distinct<T: PartialEq>(all: impl IntoIterator<Item = T>) -> Vec<T> {
 }
 
 /// A part's rule at one age from `copies`, its rule at each water level
-/// that reaches it: any copy's gets Link what the part holds, so the rule
-/// is whichever of theirs he meets, and none where a copy asks none.
+/// that reaches it. Each level's copy keeps its own rule, since Link at
+/// the low water isn't at the high: written once where they ask alike,
+/// else each under its level (`water:low and ...`), which logic reads at
+/// the copy's own. Copies with no level are one place past the water (a
+/// boss's room), and logic can't tell which level's way Link took in: a
+/// copy's rule leaves out what its own way in asks, so the place asks
+/// what every one of them does.
 fn over_levels(copies: &[&Rule]) -> Option<(Expr, String)> {
-    let needs = (copies.iter().map(|r| r.needs.as_ref())).collect::<Option<Vec<_>>>()?;
     let never = Expr::Word(NEVER.into());
-    let ways = needs.into_iter().flat_map(|n| match n {
-        Expr::Any(ways) => ways.clone(),
-        way => vec![way.clone()],
-    });
-    let mut ways = distinct(ways.filter(|w| *w != never));
-    let whys = distinct(copies.iter().filter_map(|r| r.why.as_deref()));
+    let levels: Option<Vec<&str>> = copies.iter().map(|r| r.level.as_deref()).collect();
+    let Some(levels) = levels else {
+        let mut needs = distinct(copies.iter().filter_map(|r| r.needs.clone()));
+        let whys = distinct(copies.iter().filter_map(|r| r.why.as_deref()));
+        let needs = match needs.len() {
+            0 => return None,
+            _ if needs.contains(&never) => never,
+            1 => needs.remove(0),
+            _ => Expr::All(needs),
+        };
+        return Some((needs, whys.join(". And: ")));
+    };
+    if copies.windows(2).all(|w| w[0].needs == w[1].needs) {
+        let first = copies.first()?;
+        return Some((first.needs.clone()?, first.why.clone().unwrap_or_default()));
+    }
+    let at = |level: &str, needs: &Option<Expr>| {
+        let water = Expr::Word(format!("{WATER}{level}"));
+        match needs.clone() {
+            None => water,
+            Some(Expr::All(terms)) => Expr::All([vec![water], terms].concat()),
+            Some(needs) => Expr::All(vec![water, needs]),
+        }
+    };
+    let asked = (levels.iter().zip(copies)).filter(|(_, r)| r.needs.as_ref() != Some(&never));
+    let mut ways: Vec<Expr> = asked.map(|(level, r)| at(level, &r.needs)).collect();
     let needs = match ways.len() {
         0 => never,
         1 => ways.remove(0),
         _ => Expr::Any(ways),
     };
-    Some((needs, whys.join(". Or: ")))
+    let whys = levels.iter().zip(copies).filter_map(|(level, r)| {
+        let why = r.why.as_deref()?;
+        Some(format!("at the {level} water: {why}"))
+    });
+    Some((needs, whys.collect::<Vec<_>>().join(". ")))
 }
 
 /// A dungeon's rules as its keys file holds them: one entry for a part
@@ -338,11 +378,17 @@ mod tests {
     use super::*;
 
     /// A rule of part `5b` at `era` in the copy `place` names, asking
-    /// `needs`.
+    /// `needs`: a place with a `#` is a part's copy, at the high water
+    /// unless its name says another.
     fn rule(place: &str, era: Era, needs: Option<&str>) -> Rule {
+        let level = place.contains('#').then(|| {
+            let level = place.split_once('~').map_or("high", |(_, level)| level);
+            level.to_owned()
+        });
         Rule {
             place: (place.to_owned(), era),
             part: "5b".into(),
+            level,
             reached: true,
             needs: needs.map(|n| parse(n).unwrap()),
             why: needs.map(|n| format!("why {n}")),
@@ -354,37 +400,72 @@ mod tests {
         (entries.iter().map(|e| (e.era, e.needs.as_str()))).collect()
     }
 
-    /// Link gets a part's checks at whichever water level he stands in
-    /// it, so its rule is any of its copies'.
+    /// Link at one water level isn't at another, so a part asks under
+    /// each level what its copy there does, and nothing at a level that
+    /// never has it safe.
     #[test]
-    fn a_part_asks_what_any_of_its_water_levels_does() {
+    fn a_part_asks_at_each_water_level_what_its_copy_there_does() {
         let rules = [
             rule("Hall#05b", Era::Adult, Some("keys:hall:2")),
-            rule(
-                "Hall#05b~low",
-                Era::Adult,
-                Some("keys:hall:1 and hookshot or keys:hall:2"),
-            ),
+            rule("Hall#05b~low", Era::Adult, Some("keys:hall:1 and hookshot")),
             rule("Hall#05b~middle", Era::Adult, Some("never")),
         ];
         let entries = entries(&rules);
-        assert_eq!(
-            needs(&entries),
-            [(None, "keys:hall:2 or (keys:hall:1 and hookshot)")]
-        );
-        let why = "why keys:hall:2. Or: why keys:hall:1 and hookshot or keys:hall:2. Or: why never";
+        let asked = "(water:high and keys:hall:2) or (water:low and keys:hall:1 and hookshot)";
+        assert_eq!(needs(&entries), [(None, asked)]);
+        let why = "at the high water: why keys:hall:2. at the low water: why keys:hall:1 and hookshot. at the middle water: why never";
         assert_eq!(entries[0].why, why);
     }
 
-    /// A level whose copy asks no key frees the part at that age.
+    /// A level whose copy asks no key frees the part at that level alone.
     #[test]
-    fn a_water_level_that_asks_no_key_frees_its_part() {
+    fn a_water_level_that_asks_no_key_frees_its_part_there() {
         let rules = [
             rule("Hall#05b", Era::Child, Some("keys:hall:2")),
             rule("Hall#05b", Era::Adult, Some("keys:hall:2")),
             rule("Hall#05b~low", Era::Adult, None),
         ];
-        assert_eq!(needs(&entries(&rules)), [(Some(Era::Child), "keys:hall:2")]);
+        assert_eq!(
+            needs(&entries(&rules)),
+            [
+                (Some(Era::Child), "keys:hall:2"),
+                (
+                    Some(Era::Adult),
+                    "(water:high and keys:hall:2) or water:low"
+                )
+            ]
+        );
+    }
+
+    /// Levels that ask alike are written once, with no level named.
+    #[test]
+    fn a_part_every_water_level_asks_alike_names_no_level() {
+        let rules = [
+            rule("Hall#05b", Era::Adult, Some("keys:hall:2")),
+            rule("Hall#05b~low", Era::Adult, Some("keys:hall:2")),
+        ];
+        assert_eq!(needs(&entries(&rules)), [(None, "keys:hall:2")]);
+    }
+
+    /// A place past the levels is one place, whichever level Link came
+    /// to it at: it asks what each level's way in leaves over.
+    #[test]
+    fn a_place_past_the_water_asks_what_every_level_does() {
+        let rules = [
+            rule("Lair", Era::Adult, Some("keys:hall:2")),
+            rule("Lair", Era::Adult, Some("keys:hall:2")),
+            rule("Lair", Era::Adult, Some("keys:hall:1 and hookshot")),
+            rule("Lair", Era::Adult, None),
+        ];
+        assert_eq!(
+            needs(&entries(&rules)),
+            [(None, "keys:hall:2 and (keys:hall:1 and hookshot)")]
+        );
+        let lost = [
+            rule("Lair", Era::Adult, Some("keys:hall:2")),
+            rule("Lair", Era::Adult, Some("never")),
+        ];
+        assert_eq!(needs(&entries(&lost)), [(None, "never")]);
     }
 
     /// No level's copy safe at any count leaves the part at `never`.
