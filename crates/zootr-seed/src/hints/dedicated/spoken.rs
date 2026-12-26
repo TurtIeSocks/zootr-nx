@@ -9,7 +9,7 @@ use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use super::super::Place;
-use super::super::{PAGE, door, fits, paged, word};
+use super::super::{PAGE, door, fits, item_word, paged, word};
 use super::{At, Dedicated, Line, Names};
 use crate::known::{ItemName, Name, area, field};
 use crate::names::{AREAS, ITEMS, pretty};
@@ -160,9 +160,7 @@ fn reads(
     labels: &HashMap<ItemName, String>,
     english: bool,
 ) -> String {
-    let item = (hint.named.clone())
-        .or_else(|| (labels.get(&hint.item)).and_then(|l| word(pouch, l)))
-        .unwrap_or_else(|| pretty(&hint.item));
+    let item = (hint.named.clone()).unwrap_or_else(|| item_word(pouch, labels, &hint.item));
     let place = match (&hint.place, english) {
         // A dedicated hint never tells of a way: one reads as its area.
         (
@@ -819,5 +817,17 @@ mod tests {
         assert_eq!(english, want);
         let other = reads(hint, (&none, &none), &labels, false);
         assert_eq!(other, "Fake Gem for Zelda:\nFake Pot 3 (Zelda)");
+    }
+
+    #[test]
+    fn a_dedicated_hint_calls_ruto_s_letter_by_its_own_name() {
+        let (_, mut answered) = diary();
+        let hint = &mut answered[0];
+        hint.place = Place::Words("Fake Pot 3".into());
+        hint.item = *item::BOTTLE_LETTER;
+        hint.named = None;
+        let (none, labels) = (HashMap::new(), HashMap::new());
+        let other = reads(hint, (&none, &none), &labels, false);
+        assert_eq!(other, "Ruto's Letter:\nFake Pot 3");
     }
 }
