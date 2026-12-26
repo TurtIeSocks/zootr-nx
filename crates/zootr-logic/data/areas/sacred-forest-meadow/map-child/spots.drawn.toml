@@ -6,6 +6,7 @@ room = 2
 key = "c"
 at = "11.026786,100.60491,27.137278"
 why = "derived: a walk of 7133 faces"
+region = "sacred-forest-meadow-past-gate"
 
 [[part]]
 key = "d"

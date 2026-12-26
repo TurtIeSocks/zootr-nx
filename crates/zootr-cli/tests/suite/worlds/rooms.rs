@@ -618,3 +618,42 @@ fn the_mazes_fourth_chest_waits_on_the_silver_gauntlets() {
     have.add(item::GAUNTLET_SILVER.get());
     assert_eq!(copies(&have), both(true));
 }
+
+/// Saria waits past the Sacred Forest Meadow's maze, whose gate opens once
+/// the Wolfos before it falls (#1742): a child from the Lost Woods beats
+/// it for her song, dealt or her own, and the Minuet lands past the gate.
+#[test]
+fn sarias_song_waits_past_the_wolfos_at_the_mazes_gate() {
+    if no_names() {
+        return;
+    }
+    let meadow = map::SACRED_FOREST_MEADOW_CHILD.get();
+    let woods = map::LOST_WOOD_CHILD.get();
+    // Else a child always has sticks, which beat a Wolfos.
+    let bag = At::On(Setting::ShuffleStickBag);
+    let dealt = world(&[bag, At::On(Setting::Songs), At::On(Setting::MetZelda)]);
+    let vanilla = world(&[bag]);
+    let song = item::MELODY_SARIA_SONG.get();
+    // Whether Link gets the check, or the song itself where it isn't dealt.
+    let got = |world: &World, more: &[&ItemName]| {
+        let in_meadow = |i: usize| {
+            let (node, era) = &world.places[i];
+            map_of(node) == meadow && *era == Era::Child
+        };
+        let from = (world.edges.iter())
+            .filter(|e| (e.from).is_some_and(|f| world.places[f].0.starts_with(woods)))
+            .find(|e| in_meadow(e.to))
+            .unwrap()
+            .to;
+        let mut have = held::start(&Default::default());
+        let kit = [item::OCARINA_FAIRY, item::MELODY_ZELDA_LULLABY];
+        kit.iter().chain(more).for_each(|i| have.add(i.get()));
+        let play = world.play_in(&[from], &in_meadow, &|_| true, &have, &HashMap::new());
+        play.reached.contains(&Check::SFMSongFromSaria.hash()) || play.have.items.contains_key(song)
+    };
+    for (world, what) in [(&dealt, "dealt"), (&vanilla, "her own")] {
+        assert!(!got(world, &[]), "{what}: the gate is shut");
+        assert!(got(world, &[item::SWORD_KOKIRI]), "{what}: the Wolfos");
+        assert!(got(world, &[item::MELODY_FOREST_MINUET]), "{what}: Minuet");
+    }
+}
