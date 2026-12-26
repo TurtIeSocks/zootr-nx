@@ -25,18 +25,39 @@ pub struct Tint<'a> {
 /// colors go in direct values nothing reads. Fails on a call that already
 /// has a tint.
 pub fn tint_calls(file: &[u8], tints: &[Tint]) -> Result<Vec<u8>> {
+    for Tint { user, call, .. } in tints {
+        ensure!(
+            record(file, user, call)?.mask & RGB_MASK == 0,
+            "{user}'s {call} already has a tint"
+        );
+    }
+    paint(file, tints, |tint| record(file, tint.user, tint.call))
+}
+
+/// `file` with each of `tints`' calls playing what `from`'s asset call `key`
+/// plays, in its color, whatever it played before.
+pub fn recast_calls(file: &[u8], from: &str, key: &str, tints: &[Tint]) -> Result<Vec<u8>> {
+    let like = record(file, from, key)?;
+    paint(file, tints, |tint| {
+        let mut own = like.clone();
+        let named = name_offset(file, tint.call)?;
+        let named = named.with_context(|| format!("nothing is named {}", tint.call))?;
+        own.rename(file, key, u32::try_from(named)?)?;
+        Ok(own)
+    })
+}
+
+/// `file` with each of `tints`' calls playing the asset params `params`
+/// gives for it, in its color.
+fn paint(file: &[u8], tints: &[Tint], params: impl Fn(&Tint) -> Result<Record>) -> Result<Vec<u8>> {
     let mut out = file.to_vec();
     let mut values = Values::read(file)?;
     let mut records = Vec::new();
     for tint in tints {
-        let mut record = record(file, tint.user, tint.call)?;
-        ensure!(
-            record.mask & RGB_MASK == 0,
-            "{}'s {} already has a tint",
-            tint.user,
-            tint.call
-        );
+        let mut record = params(tint)?;
         let before = (record.mask & ((1 << RGB.start) - 1)).count_ones() as usize;
+        let had = (record.mask & RGB_MASK).count_ones() as usize;
+        record.words.drain(before..before + had);
         for (i, v) in tint.rgb.into_iter().enumerate() {
             record.words.insert(before + i, values.index(v, &mut out)?);
         }
@@ -283,5 +304,11 @@ mod tests {
         let red = [swing("Fake0", [4.0, 0.5, 0.25])];
         let once = tint_calls(&file(3), &red).unwrap();
         assert!(tint_calls(&once, &red).is_err());
+        let blue = [swing("Fake0", [0.25, 1.0, 4.0])];
+        let twice = recast_calls(&once, "Fake1", "Swing", &blue).unwrap();
+        assert_eq!(
+            tint_of(&twice, "Fake0", "Swing").unwrap(),
+            Some(blue[0].rgb)
+        );
     }
 }

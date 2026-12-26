@@ -78,6 +78,7 @@ fn hue(value: [f32; 4]) -> Option<Color> {
 mod tests {
     use super::*;
     use crate::colors::{PALETTES, Picked, files, jobs, palette};
+    use crate::paths::{EFFECT_FILES, EFFECT_INDEX};
 
     /// A mod's effect bundle holds other colors than the game's: it's
     /// painted as it is, not refused.
@@ -115,9 +116,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let index = romfs.read(files::EFFECT_INDEX).unwrap();
+        let index = romfs.read(EFFECT_INDEX).unwrap();
         let index = ounce_formats::Byml::from_binary(&index).unwrap();
-        let listed = index.as_map().unwrap()["BinaryDict"].as_map().unwrap();
+        let listed = index.as_map().unwrap()[EFFECT_FILES].as_map().unwrap();
         for palette in PALETTES {
             for w in palette.writes {
                 let Kind::Vfx { bundle, .. } = w.kind else {

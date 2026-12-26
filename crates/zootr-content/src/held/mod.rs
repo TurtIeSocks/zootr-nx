@@ -138,6 +138,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
             name: &name,
             template: ActorPack::load(romfs, getter)?,
             item,
+            glint: None,
             price: None,
             stand: Stand::Body,
             display: false,

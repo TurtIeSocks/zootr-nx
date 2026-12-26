@@ -46,6 +46,7 @@ impl Prop {
             // loaded (Mac, 2026-12-10).
             template: ActorPack::load(romfs, crate::pickups::TEMPLATES[0])?,
             item: items.pack(romfs, shown)?,
+            glint: None,
             price: None,
             // Shown like a shop shelf item, standing where the prop stood.
             stand: standins::Stand::ShelfAt(ActorPack::load(romfs, self.actor)?),

@@ -8,13 +8,13 @@ use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
 use super::drops::{pickup_for, template_for};
-use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps};
+use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps, water};
 use crate::actors::Tables;
 use crate::ammo;
 use crate::checks::{self, Dropped, GYAML, ItemCheck};
 use crate::holders::dream;
 use crate::holders::links::Links;
-use crate::known::{ItemName, actor, item};
+use crate::known::{EFFECTS, ItemName, actor, item};
 use crate::made::Items;
 use crate::marks;
 use crate::standins::chain::Then;
@@ -51,6 +51,25 @@ impl Moved<'_> {
         self.actor.starts_with(NEW) || self.actor.starts_with(stale::STEP)
     }
 
+    /// Whether it's placed where it lies, not dropped there.
+    pub(super) fn lies(&self) -> bool {
+        self.field == GYAML
+    }
+
+    /// Whether it lies in water.
+    pub(super) fn in_water(&self) -> bool {
+        self.lies() && water::covers(self.of)
+    }
+
+    /// The actor whose look it has: the item's, or the pickup's when it's
+    /// one of the game's.
+    pub(super) fn shown(&self) -> &str {
+        match self.built() {
+            true => self.item,
+            false => &self.actor,
+        }
+    }
+
     /// Whether only the step before it drops it, as it goes stale: a
     /// tree's step past the first, which no placement holds
     /// ([`super::trees`]).
@@ -80,8 +99,9 @@ fn key(field: &'static str, holder: &str) -> &'static str {
 /// time. Ammo still steps when a holder keeps its own drop, a boulder's
 /// item always lies in its seat, and a silver rupee's spot always gets a
 /// stand-in: the rupee placed there gives nothing of its own, even when
-/// its puzzle's copy (its check's own item) lands back on it. A boulder's
-/// copy lies in its check's own seat, so it's left out.
+/// its puzzle's copy (its check's own item) lands back on it. So does an
+/// item in water with nothing to show there ([`water`]). A boulder's copy
+/// lies in its check's own seat, so it's left out.
 pub fn moved<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Dropped>,
@@ -109,7 +129,9 @@ pub fn moved<'a>(
         holders.into_iter().enumerate()
     {
         let item = checks::item_at(drops, of, vanilla);
-        if item == vanilla && !seated && !silver && ammo::need(item, progressive).is_none() {
+        let unseen = |item: &str| field == GYAML && water::covers(of) && water::dull(item);
+        let lies_as_is = item == vanilla && !seated && !silver && !unseen(item);
+        if lies_as_is && ammo::need(item, progressive).is_none() {
             continue;
         }
         let tree = super::TREES.places(holder);
@@ -135,11 +157,13 @@ pub fn moved<'a>(
             step,
         };
         // A Skulltula always uses a hovering version of its reward, even
-        // if the item has a pickup actor of its own that normally falls.
+        // if the item has a pickup actor of its own that normally falls,
+        // and one unseen in water a version that sparkles.
         let pickup = |item| {
             (!hovering)
                 .then(|| pickup_for(item, field == DROP))
                 .flatten()
+                .filter(|pickup| !unseen(pickup))
         };
         let Some(steps) = steps::of(of, item, progressive, hall) else {
             let prefix = if hovering { stale::HOVER } else { NEW };
@@ -211,6 +235,9 @@ pub fn write(
         .any(|m| m.hovering)
         .then(|| ActorPack::load(romfs, super::drops::DROPPED))
         .transpose()?;
+    let effects = (moved.iter().any(|m| m.built() && m.in_water()))
+        .then(|| builder.read(EFFECTS))
+        .transpose()?;
     // Many items share a holder or a template: each pack is read once.
     let mut read: HashMap<String, Vec<u8>> = HashMap::new();
     let mut load = |name: &str| -> Result<ActorPack> {
@@ -223,16 +250,21 @@ pub fn write(
         // A placed item reaches down to where the actor placed there did,
         // or to the floor in a boulder's seat, the rock being half buried.
         // A falling or hovering one moves its body instead.
-        let goods = match m.field == GYAML {
+        let goods = match m.lies() {
             true if seats::places(m.holder) => Some(None),
             true => Some(Some(load(m.holder)?)),
             false => None,
         };
         let placed = if m.built() {
+            let dark = match effects.as_ref().filter(|_| m.in_water()) {
+                Some(effects) => !water::shines(effects, tables, m.item)?,
+                None => false,
+            };
             let pickup = StandIn {
                 name: &m.actor,
                 template: load(m.template)?,
                 item: items.pack(romfs, m.item)?,
+                glint: dark.then(|| load(water::SPARKLE)).transpose()?,
                 price: None,
                 stand: goods.map_or(Stand::Body, Stand::Placed),
                 display: false,
@@ -264,6 +296,7 @@ pub fn write(
             fields.extend(placed.fields(m.hash));
         }
     }
+    fields.extend(water::light(builder, tables, checks, &moved)?);
     // A holder keeping its own drop needs a fixed drop because its table
     // goes (`tabled`), and a butterfly because its table's fairy isn't the
     // pool's. Ammo's drops were already written as steps above.
@@ -564,7 +597,10 @@ mod tests {
             fields.iter().any(|f| f.starts_with(&arrows_at)),
             "{fields:?}"
         );
-        assert!(fields.contains(&format!("{letter}.{GYAML}={}", item::OBJ_SHIELD_HYLIAN)));
+        // The letter lies under water, where the shield's own pickup shows
+        // nothing.
+        let letter_at = format!("{letter}.{GYAML}={NEW}");
+        assert!(fields.iter().any(|f| f.starts_with(&letter_at)));
         builder.finish().unwrap();
     }
 
@@ -659,11 +695,8 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let checks = LOOSE.checks(&romfs).unwrap();
         let of = |holder: &Name| {
-            checks
-                .iter()
-                .find(|c| c.holder == holder.get())
-                .unwrap()
-                .hash
+            let mut dry = checks.iter().filter(|c| !water::covers(c.hash));
+            dry.find(|c| c.holder == holder.get()).unwrap().hash
         };
         let (green, blue) = (of(item::OBJ_RUPEE_GREEN), of(item::OBJ_RUPEE_BLUE));
         let drops = HashMap::from([

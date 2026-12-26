@@ -17,6 +17,7 @@ mod stale;
 pub mod steps;
 pub mod taken;
 pub mod trees;
+pub mod water;
 pub mod webs;
 
 pub use drops::pickup_for;
