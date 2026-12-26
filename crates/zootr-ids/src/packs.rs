@@ -184,10 +184,16 @@ pub fn given(sizes: Sizes, item: &ItemName) -> Option<&'static ItemName> {
     of.map(|a| a.pack)
 }
 
+/// Every form of ammo a check holds: [`AMMO`]'s kinds in order, each kind's
+/// pack first.
+pub fn forms() -> impl Iterator<Item = &'static ItemName> {
+    AMMO.iter()
+        .flat_map(|a| std::iter::once(a.pack).chain(a.forms.iter().copied()))
+}
+
 /// Whether `item` is ammo, as a pack or in any form a check holds.
 pub fn is_ammo(item: &ItemName) -> bool {
-    let forms = |a: &Ammo| *a.pack == *item || a.forms.iter().any(|f| **f == *item);
-    AMMO.iter().any(forms)
+    forms().any(|f| f == item)
 }
 
 #[cfg(test)]

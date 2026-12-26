@@ -44,14 +44,16 @@ pub const JUNK: [&ItemName; 4] = [
 ];
 
 /// Where `pool` holds what an added item takes with no [`JUNK`] left: a
-/// Recovery Heart, then ammo. The last pack of a kind stays, since a check
-/// can need it. Each counts by its name, as Archipelago's world has them.
+/// Recovery Heart, then ammo in the order of [`forms`](crate::packs::forms),
+/// which Archipelago's world takes it in too. The last pack of a kind stays,
+/// since a check can need it. Each counts by its name, as that world has them.
 fn spare(pool: &[ItemName]) -> Option<usize> {
     let heart = pool.iter().position(|i| same(i) == item::OBJ_HEART);
-    let twice = |i: &&ItemName| pool.iter().filter(|o| same(o) == same(i)).count() > 1;
     heart.or_else(|| {
-        let mut slots = pool.iter().enumerate();
-        slots.find_map(|(at, i)| (crate::packs::is_ammo(i) && twice(&i)).then_some(at))
+        crate::packs::forms().find_map(|form| {
+            let mut held = (0..pool.len()).filter(|&at| same(&pool[at]) == same(form));
+            held.next().filter(|_| held.next().is_some())
+        })
     })
 }
 
@@ -229,6 +231,10 @@ mod tests {
         // The last pack of a kind stays: a check can need it.
         assert_eq!(pool, [*chus, bags[2], *bombs, bags[1], bags[0]]);
         assert!(swap_in(&mut pool, &bags[..1], 0).is_err());
+        // The kinds go in one order, wherever the pool holds them.
+        let mut pool = [*chus, *chus, *bombs, *bombs];
+        let traded = swap_in(&mut pool, &bags[..2], 0).unwrap();
+        assert_eq!(traded, [(2, *bombs), (0, *chus)]);
     }
 
     #[test]
