@@ -6,7 +6,9 @@ to = 1
 needs = "child"
 via = "crawl"
 why = "back through the crawl hole"
-guess = true
+evidence = [
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): after Dead Hand Link crawled back through the hole to the hall",
+]
 
 [[link]]
 to = 11
@@ -19,6 +21,7 @@ evidence = [
     "playtest 2026-11-29, a slot: child Link opened Well Switch Shutter A 01 18026681071134944615 from the north wing walkway with A and walked onto the balcony",
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
     "the maintainer, 2026-12-25: the walkway from the crawlspace to the Skulltula's door needs no jump",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): Link walked the walkway with no jump, and the shutter barred itself behind him once he was through",
 ]
 
 [[link]]

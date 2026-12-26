@@ -17,6 +17,7 @@ evidence = [
     "game data: the crawl hole (Air Wall Crawl Hole 1071409222344474206 and 17610705661194824810, crawl anchor 14100558691657164121, 0.0, 98.8, -59.0) sits on floor at 98.8 m, which derive marks swum, under Well Water Plane A 03 (14538165406930147334, surface 101.4 m)",
     "game data: the Triforce symbol (TriForce Point A 10, 4188361037485949024, 0.0, 101.8, -51.1) stands by it; event Bottom Of The Well Level Room 01 Ocarina runs Water Level Down, which sets Bottom Of The Well Room 01 Stop Water, deletes the Triforce point and fades the waterfalls (graph Bottom Of The Well Level Room 01 Prefab c8ac, which also drives four Ground Control Resident Move To actors; that they lower the water planes is inferred)",
     "both references open this crawl only once the water is lowered by Zelda's Lullaby (Ship RR_BOTW_NEAR_BOSS_LOWER: LOGIC_BOTW_LOWERED_WATER and crawl; Archipelago Invisible Chest and Lens of Truth Chest: can_play(Zeldas Lullaby))",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): with Zelda's Lullaby played the water drained and Link crawled into the north wing",
 ]
 
 [[link]]
