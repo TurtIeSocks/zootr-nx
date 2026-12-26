@@ -23,7 +23,7 @@ use super::golden::{self, Sheet};
 use super::rule::{self, Rules, Spot, all, any};
 use super::seed::{
     Dump, Everything, Seed, app_reads_case, domains, door_cases, every_door, mixes, open, paired,
-    trick_cases, values, variants,
+    pool_cases, trick_cases, values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
@@ -220,6 +220,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         )
         .chain(door_cases())
         .chain(trick_cases())
+        .chain(pool_cases())
         .chain([app_reads_case()])
         .map(|s| played(&s))
         .collect();
@@ -278,7 +279,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     out.insert("items.json", pretty(&Value::Array(items))?);
     out.insert(
         "pool.json",
-        pretty(&pool::pool_json(pool, &levels, &kept, &names)?)?,
+        pretty(&pool::pool_json(pool, &counted, &levels, &kept)?)?,
     );
     out.insert("options.json", pretty(&options::options())?);
     out.insert("golden.json", golden::write(&golden_cases)?);

@@ -3,7 +3,7 @@
 
 use super::options::offered;
 use crate::prices::{Part, Seller};
-use crate::settings::{Kind, Setting, def};
+use crate::settings::{FILLERS, Kind, PACKS, Setting, def};
 
 /// The entrance settings that only pick what the world rolls: the pools
 /// it rolls the doors in (the door table holds every door's ways either
@@ -56,13 +56,23 @@ const STONES: [Setting; 4] = [
     Setting::EntranceHints,
 ];
 
+/// What the pool's rows turn into: the world deals the rows as every
+/// option but these leaves them, then sizes the packs, fills each source's
+/// slots with its pick and trades rupees for ammo itself, as the app's deal
+/// does. What a Custom pack gives, only the app reads.
+fn world_deals(id: Setting) -> bool {
+    let sizes = [Setting::PackSizes, Setting::RupeesForAmmo];
+    sizes.contains(&id) || PACKS.contains(&id) || FILLERS.contains(&id)
+}
+
 /// Whether setting `id` changes no row of the export, so it builds no seed
 /// for it: a price block's, which each player's world rolls its prices
 /// from (a priced check's wallet is a word naming its price's tier), one of
-/// [`WORLD_ROLLS`], one of [`STONES`], or one only the app reads.
+/// [`WORLD_ROLLS`], one of [`STONES`], one the world deals by, or one only
+/// the app reads.
 pub fn changes_no_row(id: Setting) -> bool {
     let listed = [&WORLD_ROLLS[..], &APP_READS, &STONES].concat();
-    listed.contains(&id) || price_settings().any(|s| s == id)
+    listed.contains(&id) || world_deals(id) || price_settings().any(|s| s == id)
 }
 
 /// Each setting that neither a rule nor the pool reads, off its default: a

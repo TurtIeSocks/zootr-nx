@@ -8,19 +8,21 @@ use ounce_formats::par_map;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::{Ctx, Namer, USEFUL};
+use super::{Ctx, USEFUL};
 use crate::ids::Ids;
 use crate::names;
 use crate::rule;
 use crate::seed::Seed;
 use crate::when::{Counts, steps, sums};
-use zootr_content::ice_traps;
+use zootr_content::{filler, ice_traps};
 use zootr_edits::pool;
+use zootr_game::checks::Filler;
 use zootr_game::known::{ItemName, item};
 use zootr_game::worded::Worded;
+use zootr_ids::packs::{self, AMMO};
 use zootr_ids::progressive::Lines;
-use zootr_ids::settings::{IceTraps, Setting, Settings};
-use zootr_logic::keys::KeyModes;
+use zootr_ids::settings::{Brings, FILLERS, IceTraps, NewGame, Setting, Settings, Sizes};
+use zootr_logic::keys::{self, KeyModes};
 
 /// How much an item asks of the world's fill, least first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -45,6 +47,8 @@ pub(super) struct Counted<'s> {
     counts: BTreeMap<Key<'s>, Count>,
     /// In `pool::added`'s order, the order the world trades them.
     added: Vec<(&'s str, Count)>,
+    /// The names a trap may take the place of.
+    trappable: BTreeSet<&'s str>,
 }
 
 /// What a pool row is keyed by, in the order that sorts the rows.
@@ -54,13 +58,15 @@ struct Key<'s> {
     /// Whether the trade may take it: a chest's rupee, not a pot's, though
     /// both share a name, and not one dealt after the trade.
     junk: bool,
-    /// Whether a trap may.
-    trappable: bool,
+    /// What filled the slot, whose pick the world turns it into.
+    source: Option<Filler>,
 }
 
 /// An item's count in each seed.
 struct Count {
-    per_seed: Vec<u32>,
+    /// Below 0 where the pool holds more keys than key chests: each takes
+    /// a chest's own rupee, which the world nets.
+    per_seed: Vec<i64>,
     actor: ItemName,
 }
 
@@ -85,17 +91,18 @@ impl<'s> Counted<'s> {
             let seed = twin(n)?;
             let modes = KeyModes::of(&seed.dealt.new_game);
             let mut junk = seed.dealt.junk.clone();
-            let before = (seed.dealt.before.iter()).map(|raw| {
+            let slots = seed.dealt.before.iter().zip(&seed.dealt.filled.by);
+            let before = slots.map(|(raw, source)| {
                 let actor = *names::same(raw);
-                let name = names::dealt(&actor, false, &modes)?;
+                let name = names::dealt(&actor, false, &modes, Sizes::Vanilla)?;
                 let key = Key {
                     name,
                     junk: (junk.iter().position(|j| j == raw))
                         .map(|at| junk.swap_remove(at))
                         .is_some(),
-                    trappable: seed.trappable.contains(raw),
+                    source: *source,
                 };
-                Ok((key, actor))
+                Ok((key, actor, seed.trappable.contains(raw)))
             });
             // Added items follow the seed's own settings, not the twin's:
             // a Magic Meter joins the pool for a progressive seed even with
@@ -113,7 +120,9 @@ impl<'s> Counted<'s> {
         let mut counted = Self {
             counts: BTreeMap::new(),
             added: Vec::new(),
+            trappable: BTreeSet::new(),
         };
+        let mut wanted = BTreeSet::new();
         let each: Vec<usize> = (0..seeds.len()).collect();
         let none = |actor| Count {
             per_seed: vec![0; seeds.len()],
@@ -121,8 +130,13 @@ impl<'s> Counted<'s> {
         };
         for (n, named) in par_map(&each, named).into_iter().enumerate() {
             let (before, added) = named?;
-            for (key, actor) in before {
+            for (key, actor, trappable) in before {
                 let name = key.name;
+                let kind = match trappable {
+                    true => &mut counted.trappable,
+                    false => &mut wanted,
+                };
+                kind.insert(name);
                 let row = counted.counts.entry(key).or_insert_with(|| none(actor));
                 ensure!(row.actor == actor, "{name} names two items");
                 row.per_seed[n] += 1;
@@ -138,6 +152,28 @@ impl<'s> Counted<'s> {
                 counted.added[at].1.per_seed[n] += 1;
             }
         }
+        // The keys past the key chests, so each option's keys and rupees
+        // simply add up: the key chests' row owes the chests' own.
+        let red = names::item(keys::INSTEAD, false)?;
+        for n in 0..seeds.len() {
+            let short = twin(n)?.dealt.filled.short as i64;
+            for (source, by) in [(None, short), (Some(Filler::Keys), -short)] {
+                let junk = true;
+                let key = Key {
+                    name: red,
+                    junk,
+                    source,
+                };
+                let row = counted
+                    .counts
+                    .entry(key)
+                    .or_insert_with(|| none(*names::same(keys::INSTEAD)));
+                row.per_seed[n] += by;
+            }
+        }
+        // The world picks what turns to traps by name.
+        let both: Vec<_> = counted.trappable.intersection(&wanted).collect();
+        ensure!(both.is_empty(), "a trap may take only some of {both:?}");
         Ok(counted)
     }
 
@@ -156,7 +192,7 @@ impl<'s> Counted<'s> {
             let key = Key {
                 name,
                 junk: false,
-                trappable: false,
+                source: None,
             };
             (key, c, true)
         });
@@ -208,8 +244,8 @@ impl<'s> Counted<'s> {
             if key.junk {
                 row["junk"] = true.into();
             }
-            if key.trappable {
-                row["trappable"] = true.into();
+            if let Some(source) = key.source {
+                row["source"] = json!(FILLERS[source as usize]);
             }
             pool.push(row);
         }
@@ -217,6 +253,11 @@ impl<'s> Counted<'s> {
         // its key level's id.
         for (line, key) in keys {
             items.push(json!({ "id": ids.item(key), "name": line, "class": class(line) }));
+        }
+        // The names the world's packs go by at any Pack Sizes but Vanilla.
+        for ammo in &AMMO {
+            let name = names::pack_name(ammo.pack).context("a pack has a name")?;
+            items.push(json!({ "id": ids.pack(ammo.pack), "name": name, "class": class(name) }));
         }
         // The traps the world swaps in for its trappable items.
         let trap = ice_traps::pooled();
@@ -260,7 +301,7 @@ pub(super) fn kept(cx: &Ctx, seeds: &[&Seed]) -> Result<Vec<Vec<Value>>> {
         .map(|s| Lines::of(&s.dealt.new_game))
         .collect();
     let when = |actor: &ItemName| {
-        let counts: Vec<u32> = lines.iter().map(|l| u32::from(l.in_line(actor))).collect();
+        let counts: Vec<i64> = lines.iter().map(|l| i64::from(l.in_line(actor))).collect();
         let counts = Counts {
             base: counts[0],
             by_variant: &counts[1..],
@@ -274,14 +315,56 @@ pub(super) fn kept(cx: &Ctx, seeds: &[&Seed]) -> Result<Vec<Vec<Value>>> {
         .collect())
 }
 
-/// `pool.json`: the pool's rows, the junk the trade takes, the traps and
-/// their shares, and each line's levels with the `when` each holds under
-/// ([`kept`]).
+/// What the world turns the rows into, all by name: at each Pack Sizes but
+/// Vanilla each form of ammo and magic jar as its pack, every form of ammo
+/// and the six packs a random one is drawn from, each filler pick's item
+/// (none for ammo), and the rupees traded for ammo, cheapest first.
+fn turns() -> Result<Value> {
+    // The game's own keys, so only a pack changes its name.
+    let modes = KeyModes::of(&NewGame::default());
+    let name = |actor: &ItemName| names::item(actor, false);
+    let sized = |sizes: Sizes| -> Result<BTreeMap<&str, &str>> {
+        let mut out = BTreeMap::new();
+        for actor in names::named() {
+            let given = packs::given(sizes, &actor).unwrap_or(&actor);
+            let (was, now) = (name(&actor)?, names::dealt(given, false, &modes, sizes)?);
+            if was != now {
+                out.insert(was, now);
+            }
+        }
+        Ok(out)
+    };
+    let mut packs = serde_json::Map::new();
+    for &sizes in Sizes::ALL.iter().filter(|s| **s != Sizes::Vanilla) {
+        packs.insert(sizes.word().to_owned(), json!(sized(sizes)?));
+    }
+    let mut ammo = BTreeSet::new();
+    for actor in names::named().filter(packs::is_ammo) {
+        ammo.insert(name(&actor)?);
+        ammo.extend(names::pack_name(&actor));
+    }
+    let mut brings = serde_json::Map::new();
+    for &pick in Brings::ALL {
+        let item = pick.item().map(name).transpose()?;
+        brings.insert(pick.word().to_owned(), json!(item));
+    }
+    let rolled: Vec<&str> = AMMO.iter().map(|a| name(a.pack)).collect::<Result<_>>()?;
+    let traded: Vec<&str> = (filler::TRADED.iter())
+        .map(|color| name(color[0]))
+        .collect::<Result<_>>()?;
+    Ok(json!({
+        "packs": packs, "ammo": ammo, "rolled": rolled, "brings": brings, "traded": traded,
+    }))
+}
+
+/// `pool.json`: the pool's rows, the junk the trade takes, what the rows
+/// turn into ([`turns`]), the traps, what they take and their shares, and
+/// each line's levels with the `when` each holds under ([`kept`]).
 pub(super) fn pool_json(
     rows: Vec<Value>,
+    counted: &Counted,
     levels: &[rule::Line],
     kept: &[Vec<Value>],
-    names: &Namer,
 ) -> Result<Value> {
     // Each line's levels by its name, each its own name then its events:
     // with progressive items on, the world deals each a seed keeps as the
@@ -298,8 +381,17 @@ pub(super) fn pool_json(
         .map(|&v| (v.word().to_owned(), json!(v.share())))
         .collect();
     let junk: Vec<&str> = (pool::JUNK.iter())
-        .map(|j| names.item(names::same(j)))
+        .map(|j| names::item(j, false))
         .collect::<Result<_>>()?;
-    let trap = names.item(&ice_traps::pooled())?;
-    Ok(json!({ "junk": junk, "rows": rows, "trap": trap, "shares": shares, "levels": levels }))
+    // A pack goes by two names, and a trap takes it by either.
+    let mut trappable = counted.trappable.clone();
+    for ammo in &AMMO {
+        if trappable.contains(names::item(ammo.pack, false)?) {
+            trappable.extend(names::pack_name(ammo.pack));
+        }
+    }
+    Ok(json!({
+        "junk": junk, "rows": rows, "turns": turns()?, "trap": ice_traps::NAME,
+        "trappable": trappable, "shares": shares, "levels": levels,
+    }))
 }

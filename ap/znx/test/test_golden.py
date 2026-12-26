@@ -4,14 +4,24 @@ option and item set."""
 
 import unittest
 from collections import Counter
+from random import Random
 from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
 
-from .. import PROGRESSIVE, VICTORY, ZnxWorld, dealt, doors, lined, prices, spawns, split
-from ..exported import OPTIONS, TRAP, WORLD, golden
+from .. import PROGRESSIVE, VICTORY, ZnxWorld, doors, prices, spawns, split
+from ..exported import OPTIONS, TRAP, TURNS, WORLD, golden
 from ..options import attr
+from ..pool import TRADED, USUAL, dealt, lined
 from . import ZnxTestBase, ap_value
+
+
+def one_ammo(counts: Counter) -> Counter:
+    """`counts` with every piece of ammo under one name."""
+    out = Counter()
+    for item, count in counts.items():
+        out["ammo" if item in TURNS["ammo"] else item] += count
+    return out
 
 
 class TestGolden(ZnxTestBase):
@@ -56,10 +66,21 @@ class TestGolden(ZnxTestBase):
     def pool_matches(self, case: dict) -> None:
         """The last row holds all Rust dealt, before any of it turned to
         traps: which items do is each side's own roll."""
-        pool, _ = dealt(self.world.rows())
-        if self.world.setting_values[PROGRESSIVE]:
+        values = self.world.setting_values
+        rows = self.world.rows()
+        pool = dealt(rows, values, Random(0))
+        if values[PROGRESSIVE]:
             pool = lined(pool)
-        self.assertEqual(pool, Counter(case["rows"][-1]["items"]))
+        want = Counter(case["rows"][-1]["items"])
+        if values[TRADED] or any(values[id_] == "ammo" for id_ in USUAL if id_.startswith("filler-")):
+            # Each side rolls a random piece of ammo's kind itself.
+            pool, want = one_ammo(pool), one_ammo(want)
+        self.assertEqual(pool, want)
+        filled = Counter()
+        for row in rows:
+            if "source" in row:
+                filled[row["source"]] += row["count"]
+        self.assertEqual(filled, Counter(case.get("sources", {})))
         self.assertEqual(self.world.dealt[TRAP], case.get("traps", 0))
         checks = [location for location in self.multiworld.get_locations(self.player) if location.address is not None]
         self.assertEqual(len(checks), pool.total())

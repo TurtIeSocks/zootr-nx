@@ -182,6 +182,7 @@ impl Ctx<'_> {
                             forbid.insert(names.item_in(actor, Some(form))?);
                         }
                         forbid.extend(names::ring_name(actor));
+                        forbid.extend(names::pack_name(actor));
                     }
                     let mut row = json!({
                         "id": ids.location(hash),
@@ -224,7 +225,7 @@ impl Ctx<'_> {
 
     /// The settings a row holds in, or none when it always does. Held twice
     /// is an error: two of its options would each deal it.
-    fn when(&self, seeds: &[u32], what: &Value) -> Result<Option<Value>> {
+    fn when(&self, seeds: &[i64], what: &Value) -> Result<Option<Value>> {
         match self.steps(seeds).as_slice() {
             [(1, rule)] => Ok(limit(rule)),
             other => bail!("{what} isn't held once: {other:?}"),
@@ -234,14 +235,14 @@ impl Ctx<'_> {
     /// The settings a spot holds in, or none when it always does. Two
     /// options may each put a check there, as an adult start and an open
     /// Door of Time both leave Rauru's to the opening.
-    fn spot_when(&self, seeds: &[u32], what: &Value) -> Result<Option<Value>> {
+    fn spot_when(&self, seeds: &[i64], what: &Value) -> Result<Option<Value>> {
         let steps = self.steps(seeds);
         let first = steps.first();
         let (_, rule) = first.with_context(|| format!("{what} is in no settings"))?;
         Ok(limit(rule))
     }
 
-    fn steps(&self, seeds: &[u32]) -> Vec<(u32, Value)> {
+    fn steps(&self, seeds: &[i64]) -> Vec<(u32, Value)> {
         let counts = Counts {
             base: seeds[0],
             by_variant: &seeds[1..],
@@ -287,7 +288,7 @@ fn limit(rule: &Value) -> Option<Value> {
 /// order (the base first), hold it, the first one's copy less where it
 /// is, and where it is.
 pub(super) struct Row {
-    seeds: Vec<u32>,
+    seeds: Vec<i64>,
     value: Value,
     spots: Spots,
 }
@@ -296,8 +297,8 @@ pub(super) struct Row {
 /// and rule, by the rule's text) with the seeds it's at there.
 #[derive(Clone, Default)]
 struct Spots {
-    seeds: Vec<u32>,
-    at: BTreeMap<(usize, Arc<str>), (Value, Vec<u32>)>,
+    seeds: Vec<i64>,
+    at: BTreeMap<(usize, Arc<str>), (Value, Vec<i64>)>,
 }
 
 impl Spots {

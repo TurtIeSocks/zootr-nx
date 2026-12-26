@@ -13,21 +13,19 @@ from Fill import fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, prices, rewards, rules, spawns, split, stones
+from . import doors, pool, prices, rewards, rules, spawns, split, stones
 from .exported import (
     CLASSES,
     COMPAT,
     DEDICATED,
     HASHES,
     ITEM_NAME_TO_ID,
-    JUNK,
     LEVELS,
     LINES,
     LOCATION_NAME_TO_ID,
     OPTIONS,
     POOL,
     SHARES,
-    TRAP,
     WORLD,
 )
 from .options import ZnxOptions, attr, setting_values
@@ -46,81 +44,6 @@ LANDS = {
     "any-dungeon": lambda own, at: at is not None,
     "overworld": lambda own, at: at is None,
 }
-
-
-
-def counted(rows, held) -> list:
-    """`rows` with each count read as its sum: the row's `count` plus each
-    of its `adds` that `held` keeps, never below 0. Rows that come to 0
-    are left out."""
-    out = []
-    for row in rows:
-        count = max(0, row["count"] + sum(add["count"] for add in row.get("adds", []) if held(add)))
-        if count:
-            out.append({**row, "count": count})
-    return out
-
-
-def dealt(rows) -> tuple[Counter, Counter]:
-    """The items `rows` hold, each `added` one in place of the cheapest
-    rupee left among the `junk` rows (a chest's, not a pot's), in row
-    order; and those of them a trap may take. One with no rupee left
-    refuses the seed, as the app's deal does."""
-    counts, takeable, trappable = Counter(), Counter(), Counter()
-    trappable_junk = set()
-    added = []
-    for row in rows:
-        item, count = row["item"], row["count"]
-        if row.get("added"):
-            added += [item] * count
-        else:
-            counts[item] += count
-        if row.get("junk"):
-            takeable[item] += count
-        if row.get("trappable"):
-            trappable[item] += count
-            if row.get("junk"):
-                trappable_junk.add(item)
-    left = []
-    for item in added:
-        rupee = next((j for j in JUNK if takeable[j] > 0), None)
-        if rupee is None:
-            left.append(item)
-            continue
-        takeable[rupee] -= 1
-        counts[rupee] -= 1
-        counts[item] += 1
-        if rupee in trappable_junk:
-            trappable[rupee] -= 1
-    if left:
-        raise OptionError(f"no junk rupee left in the pool for {', '.join(left)}: turn on Chests")
-    return +counts, +trappable
-
-
-def traded(rows) -> Counter:
-    """The items `rows` hold after the trade."""
-    return dealt(rows)[0]
-
-
-def trapped(counts: Counter, trappable: Counter, share: list[int], random) -> Counter:
-    """`counts` with `share` of `trappable` (rounded up) turned to traps,
-    picked by `random`."""
-    n, d = share
-    pieces = sorted(trappable.elements())
-    traps = -(-len(pieces) * n // d)
-    out = counts.copy()
-    for item in random.sample(pieces, traps):
-        out[item] -= 1
-    out[TRAP] += traps
-    return +out
-
-
-def lined(counts: Counter) -> Counter:
-    """`counts` with each line's levels named by the line."""
-    out = Counter()
-    for item, count in counts.items():
-        out[LINES.get(item, item)] += count
-    return out
 
 
 def spelled(counts: dict, holds, progressive: bool) -> dict:
@@ -278,9 +201,10 @@ class ZnxWorld(World):
         self.starts = spawns.roll(table, self.random) if rolls else spawns.vanilla(table)
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
-        self.dealt = trapped(*dealt(self.rows()), share, self.random)
+        deal = pool.dealt(self.rows(), self.setting_values, self.random)
+        self.dealt = pool.trapped(deal, share, self.random)
         if self.setting_values[PROGRESSIVE]:
-            self.dealt = lined(self.dealt)
+            self.dealt = pool.lined(self.dealt)
         # Both inventories take either mode's names: logic reads this one's.
         for option in (self.options.start_inventory, self.options.start_inventory_from_pool):
             spelled_items = spelled(option.value, self.holds, bool(self.setting_values[PROGRESSIVE]))
@@ -289,7 +213,7 @@ class ZnxWorld(World):
 
     def rows(self) -> list:
         """The pool's rows, each with its count under these options."""
-        return counted(POOL, self.holds)
+        return pool.counted(POOL, self.holds)
 
     def holds(self, row: dict) -> bool:
         """Whether these options hold `row`: a check, event, pool row or
@@ -441,7 +365,7 @@ class ZnxWorld(World):
     def get_filler_item_name(self) -> str:
         # One our deal has too. An item link's group world has no options
         # set: every row, with every add that gives more.
-        counts = traded(counted(POOL, lambda add: add["count"] > 0)) if not hasattr(self, "dealt") else self.pool()
+        counts = self.pool() if hasattr(self, "dealt") else pool.every()
         filler = Counter({item: n for item, n in counts.items() if CLASSES[item] == "filler"})
         return filler.most_common(1)[0][0]
 

@@ -28,12 +28,16 @@ WORLD = shared(load("world"))
 ITEMS = load("items")
 _POOL = load("pool")
 # Rows of the pool before the trade; an `added` row's item takes the place
-# of the cheapest of `JUNK` left, as the app's `starter_bags::swap_in` does.
+# of the cheapest of `JUNK` left, as the app's `pool::swap_in` does.
 POOL = _POOL["rows"]
 JUNK = _POOL["junk"]
-# The trap the world swaps in for a share of its `trappable` items, by
+# What the rows turn into under Pack Sizes, the filler picks and the rupees
+# traded for ammo (`pool.settled`).
+TURNS = _POOL["turns"]
+# The trap the world swaps in for a share of the items it may take, by
 # Ice Traps' value, as the app's `ice_traps::swap` does.
 TRAP = _POOL["trap"]
+TRAPPABLE = frozenset(_POOL["trappable"])
 SHARES = _POOL["shares"]
 # Each upgrade line's levels by its name, lowest first: each one's names
 # (its own, then the events that give it) and the `when` it holds under.

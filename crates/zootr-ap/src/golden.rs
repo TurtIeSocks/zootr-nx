@@ -16,7 +16,7 @@ use super::seed::{Dump, Rolled, Seed};
 use super::{OPTIONS, SETS};
 use zootr_edits::shops::Slot;
 use zootr_game::rng::Rng;
-use zootr_ids::settings::{Setting, SettingDef, Settings, def};
+use zootr_ids::settings::{FILLERS, Setting, SettingDef, Settings, def};
 use zootr_logic::keys::KeyModes;
 
 /// How many shares a case splits the pool in. Its first row holds none, and
@@ -113,7 +113,7 @@ impl Sheet<'_> {
             let progressive = new_game.on.has(Setting::ProgressiveItems);
             let items = pool
                 .iter()
-                .map(|a| super::names::dealt(a, progressive, &modes))
+                .map(|a| super::names::dealt(a, progressive, &modes, new_game.packs.sizes))
                 .collect::<Result<Vec<_>>>()?;
             rows.push(json!({
                 "items": counted(&items, &self.item_ids)?,
@@ -137,6 +137,15 @@ impl Sheet<'_> {
         }
         if let Some(spawns) = &rolled.spawns {
             case["spawns"] = serde_json::to_value(spawns)?;
+        }
+        // How many slots each filler source filled, whatever its pick: the
+        // rows the world turns into it.
+        let mut sources = BTreeMap::new();
+        for filler in seed.dealt.filled.by.iter().flatten() {
+            *sources.entry(FILLERS[*filler as usize]).or_insert(0u32) += 1;
+        }
+        if !sources.is_empty() {
+            case["sources"] = json!(sources);
         }
         // How many of the pool turn to traps. Which ones is each side's own
         // roll.
