@@ -955,6 +955,27 @@
     },
     "291": {
       "name": "Bonooru's Soul"
+    },
+    "292": {
+      "name": "Shooting Gallery Man's Soul"
+    },
+    "293": {
+      "name": "Bowling Lady's Soul"
+    },
+    "294": {
+      "name": "Chest Game Man's Soul"
+    },
+    "295": {
+      "name": "Diving Zora's Soul"
+    },
+    "296": {
+      "name": "Dampé's Soul"
+    },
+    "297": {
+      "name": "Archery Gerudo's Soul"
+    },
+    "298": {
+      "name": "Fishing Man's Soul"
     }
   },
   "settings": {
@@ -1438,7 +1459,8 @@
     "npc-souls": [
       "off",
       "story",
-      "quests"
+      "quests",
+      "games"
     ],
     "ocarina-of-time-hint": "toggle",
     "one-hit-ko": "toggle",

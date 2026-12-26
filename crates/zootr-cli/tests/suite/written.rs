@@ -314,7 +314,7 @@ pub fn ways() -> Option<&'static Mod> {
         settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         settings.set(Setting::OpenForest, OpenForest::Open);
-        settings.set(Setting::NpcSouls, NpcSouls::Quests);
+        settings.set(Setting::NpcSouls, NpcSouls::Games);
         settings.set(Setting::IceTraps, IceTraps::Lots);
         settings.set(Setting::Hints, StoneHints::Always);
         settings.set(Setting::HintClarity, HintClarity::Place);

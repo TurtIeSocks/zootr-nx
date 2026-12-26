@@ -34,7 +34,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         return;
     }
     let settings = Settings::from([
-        (Setting::NpcSouls, NpcSouls::Quests.into()),
+        (Setting::NpcSouls, NpcSouls::Games.into()),
         (Setting::NpcGifts, true.into()),
         (Setting::Songs, true.into()),
         (Setting::TradeChain, true.into()),
@@ -42,6 +42,9 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         (Setting::GoldSkulltulas, true.into()),
         (Setting::HundredTokenReward, true.into()),
         (Setting::RunningRace, true.into()),
+        (Setting::Fishsanity, true.into()),
+        (Setting::LooseItems, true.into()),
+        (Setting::FishermansHat, true.into()),
         (Setting::MetZelda, false.into()),
     ]);
     let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();

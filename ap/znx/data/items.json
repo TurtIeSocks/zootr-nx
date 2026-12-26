@@ -1351,6 +1351,41 @@
   },
   {
     "class": "progression",
+    "id": 292,
+    "name": "Shooting Gallery Man's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 293,
+    "name": "Bowling Lady's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 294,
+    "name": "Chest Game Man's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 295,
+    "name": "Diving Zora's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 296,
+    "name": "Dampé's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 297,
+    "name": "Archery Gerudo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 298,
+    "name": "Fishing Man's Soul"
+  },
+  {
+    "class": "progression",
     "id": 272,
     "name": "Triforce Piece"
   },

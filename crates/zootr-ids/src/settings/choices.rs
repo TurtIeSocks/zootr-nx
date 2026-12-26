@@ -35,6 +35,8 @@ picks! {
         Story = "story": "Story";
         /// And those with a quest or a trade of their own
         Quests = "quests": "Quests";
+        /// And those with a game to play
+        Games = "games": "Games";
     }
 }
 

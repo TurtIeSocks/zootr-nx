@@ -9,6 +9,7 @@ use crate::known::{ActorName, ItemName};
 use crate::settings::{NewGame, NpcSouls, Setting};
 use crate::vocab::{Event, Item};
 
+mod games;
 mod quests;
 mod story;
 
@@ -101,7 +102,10 @@ pub const COUNT: usize = NPCS.len();
 
 /// Everyone with a soul, in the order the tracker lists them: a pick's own
 /// people after the last one's.
-pub const NPCS: [Npc; 32] = joined(&story::PEOPLE, &quests::PEOPLE);
+pub const NPCS: [Npc; 39] = {
+    let quests: [Npc; 32] = joined(&story::PEOPLE, &quests::PEOPLE);
+    joined(&quests, &games::PEOPLE)
+};
 
 /// Each soul's actor, in [`NPCS`]' order.
 pub const ACTORS: [&ItemName; COUNT] = {
@@ -198,6 +202,7 @@ mod tests {
         assert_eq!(picked(NpcSouls::Off), 0);
         assert_eq!(picked(NpcSouls::Story), 13);
         assert_eq!(picked(NpcSouls::Quests), 32);
+        assert_eq!(picked(NpcSouls::Games), 39);
     }
 
     #[test]
