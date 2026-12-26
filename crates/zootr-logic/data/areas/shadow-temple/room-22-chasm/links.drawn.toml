@@ -1,30 +1,24 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 23
-needs = "always"
+needs = "lens and hover-boots"
 via = "walk"
-why = "walk, 2 edges"
+why = "over the invisible platforms to the boss door"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:222): a giant pit stands before the boss door, crossed over invisible platforms in the Hover Boots",
+    "guides (raw/game8/shadow-temple.md:69): the Lens reveals the invisible platforms, and the Hover Boots walk to them",
+    "game data: the chasm's floors, Glass Truth A 16 to A 21, show only under the Lens",
+]
 guess = true
 
 [[link]]
 to = "17b"
-needs = "always"
+needs = "setting:dungeon-shortcuts"
 via = "walk"
-why = "walk, 15 edges"
-guess = true
-
-[[link]]
-to = "17b"
-needs = "jump"
-via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = "17b"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 9004148931003786585 from 15.6 to 18.6 m, within its reach (21.4 m); Scarecrow Marker B 00 9004148931003786585: scarecrows-song"
+why = "back over the fallen pillar. Its cracked base is on the landing's side, so from here the bridge stands only with Dungeon Shortcuts, or once Link has been there"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 5, a slot): no bridge stands before the pillar falls, and Link fell into the chasm at z about -31.5",
+]
 guess = true

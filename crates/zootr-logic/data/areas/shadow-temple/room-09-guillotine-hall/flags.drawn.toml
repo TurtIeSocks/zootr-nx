@@ -4,30 +4,50 @@
 [[rupee]]
 rupee = 8375847763553399153
 puzzle = "shadow-temple-falling-spikes-room"
-needs = "always"
-why = "in reach from its room; inf m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "climb and hover-boots"
+why = "on the wooden platforms south of the pit floor, 5.2 m over it: up the scaffolding and across the gap in the Hover Boots"
+part = "d"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:124): the scaffolding on the south side is climbed and the Hover Boots cross the gap for a silver rupee",
+    "game data: the rupee is at 49.3, 61.6, 86.4, over the pit floor at 56.4 (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 13656417116405932317
 puzzle = "shadow-temple-falling-spikes-room"
-needs = "always"
-why = "in reach from its room; inf m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
-guess = true
+needs = "hover-boots and lens"
+why = "the rupee stands on an invisible platform across the pit's north rim, solid only under the Lens, and Link falls from the rim without the Hover Boots"
+part = "d"
+evidence = [
+    "playtest 2026-11-30 (Shadow round 4, a slot): without the Lens, and with it on (eye overlay seen in the frame, no floor shown), Link fell at z about 66 to y 32.5; with the Hover Boots and the Lens on he crossed z 68.9 to 55.9 (room-09-guillotine-hall/links.toml:60-71)",
+    "game data: probe silver puts Falling Spikes Room Silver Rupee 4 at 56.9, 57.0, 64.0, 0.6 m over Glass Truth A 22 (56.9, 56.4, 64.0)",
+    "guides (raw/ign/shadow-temple.md:126, raw/zeldadungeon/shadow-temple.md:60): the last silver rupee is on an invisible platform, seen with the Lenses; Ship lists no Lens for the pit rupees (shadow_temple.cpp:161-165), which the guides refuse",
+]
 
 [[rupee]]
 rupee = 17625633452448708041
 puzzle = "shadow-temple-falling-spikes-room"
-needs = "always"
-why = "in reach from its room; 24.2 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "hover-jump"
+why = "in the air off the last moving platform, stepped into at the top of its rise"
+part = "d"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:122): the first silver rupee is taken from the moving platform at the top of its rise, by stepping off it, the Hover Boots an easy way",
+    "guides (raw/zeldadungeon/shadow-temple.md:60): Link rides the moving platform up and jumps to the rupee",
+    "game data: the rupee is at 65.9, 63.6, 81.2, over the pit floor at 56.4 (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 2291757050750111111
 puzzle = "shadow-temple-falling-spikes-room"
-needs = "always"
-why = "in reach from its room; 2.0 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "jump"
+why = "over the pit floor, 1.9 m up: taken with a jump"
 part = "d"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:124): Link jumps for the third silver rupee as a spike trap passes",
+    "game data: the rupee is at 55.8, 58.3, 86.4, over the pit floor at 56.4 (probe silver)",
+]
 guess = true
 
 [[rupee]]
