@@ -5,12 +5,16 @@
 [[flag]]
 hash = 0x7a447d5e
 name = "Inside Ganon Castle Dungeon Room10 Silver Rupee"
-needs = "gold-gauntlets and goron-tunic"
-why = "one silver rupee lies under a pillar only the Golden Gauntlets lift, in a lava room"
+needs = "gold-gauntlets and goron-tunic and jump"
+why = "one silver rupee lies under a pillar only the Golden Gauntlets lift, and two are jumped to, in a lava room"
 evidence = [
     "game data: Rupee Token Silver 8585876699831930812 at -47.5, 105.7, -71.0 under Lift Rock C 01 3853917559410573871 (-47.5, 105.7, -70.9), gold-gauntlets by probe tools",
     "both references: the fire silver rupees on the Golden Gauntlets and the Goron Tunic (Ship: FireTimer and CanUse(RG_GOLDEN_GAUNTLETS); Archipelago: Fire Trial Ending on Goron Tunic and Golden Gauntlets)",
+    "guides (raw/ign/ganons-castle.md:159-161): tossing the slab slams a large stalactite into the lava, a new platform with the last silver rupee at its top",
+    "guides (raw/game8/ganons-castle.md:254-266): the lifted boulder drops a stalactite from the ceiling, and Link jumps to it from the Torch Slug's platform for the fifth diamond",
+    "game data: the rupee stands at -17.6, 106.1, -83.5, 10.0 m over the room's floor",
 ]
+guess = true
 
 [[rupee]]
 rupee = 1686951565661788206
@@ -29,8 +33,13 @@ guess = true
 [[rupee]]
 rupee = 3877375224278289387
 puzzle = "inside-ganon-castle-fire-trial-room"
-needs = "always"
-why = "in reach from its room; 10.0 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "gold-gauntlets and jump"
+why = "on top of the stalactite the gold-marked rock knocks into the lava, reached with a jump"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:159-161): tossing the slab slams a large stalactite into the lava, a new platform with the last silver rupee at its top",
+    "guides (raw/game8/ganons-castle.md:254-266): the lifted boulder drops a stalactite from the ceiling, and Link jumps to it from the Torch Slug's platform for the fifth diamond",
+    "game data: the rupee stands at -17.6, 106.1, -83.5, 10.0 m over the room's floor",
+]
 guess = true
 
 [[rupee]]

@@ -1,16 +1,12 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 63
+to = "63b"
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-to = 63
-needs = "always"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 03 4569037702968299446, Switch Shutter A 06 12407628967255354392"
+why = "down to the pots' side of the boss door"
+evidence = [
+    "game data: main's link here crosses the seam under the boss door (Inside Ganon Castle Switch Shutter A 03 at 0.1, 171.0, -7.0), so this room lies before it",
+]
 guess = true

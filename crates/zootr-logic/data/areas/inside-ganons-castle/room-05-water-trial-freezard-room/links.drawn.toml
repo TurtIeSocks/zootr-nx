@@ -1,36 +1,25 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "always"
 via = "walk"
-why = "walk, 30 edges"
+why = "the way back"
 guess = true
 
-[[link]]
-to = 1
-needs = "always"
-via = "drop"
-why = "drop 2.9 to 3.9 m"
-guess = true
-
-[[link]]
-to = 1
-needs = "jump"
-via = "jump"
-why = "level gap 0.7 to 1.8 m: within a running jump (2.7 m)"
-guess = true
-
-# Settled by game data.
-# The red ice wall's faces are split off from both rooms (some 'room none'),
-# so derive finds no way from the Freezard Room to the Block Room.
 [[link]]
 to = 6
-needs = "blue-fire"
+needs = "break-ice and blue-fire"
 via = "walk"
-why = "melt the red ice wall with the room's own blue fire, then on to the Block Room"
+why = "through the ice pillars round the room's Blue Fire, then through the red ice before the block room, melted with that fire"
 evidence = [
-    "game data: Red Ice A 04 11193391832596447117 at 61.1, 99.5, -20.9; logic explain: room 5 faces 72, 1934, 1936 and room 6 faces 59, 61, 1930 lie either side of it with 'room none' faces 60 to 71 between, every edge through the ice and none crossing; Blue Fire A 01 14604086141143948350 burns in room 5 at 50.2, 100.0, -21.0",
+    "game data: 22 ice pillars (Broken Ice Pillar A 01 and A 02) stand in the room, most in a ring round the Blue Fire at 50.2, 100.0, -21.0",
+    "game data: an ice pillar has Life 1 and breaks to a blade, the hammer, a blast, an arrow or a hook's tip. The Boomerang, a seed and Din's Fire do nothing to it (probe hurts)",
+    "guides (raw/polygon/ganons-castle.md:63): the ice stalagmites round the Blue Fire in the middle are broken, the fire is bottled and it melts the red ice",
+    "guides (raw/nintendolife/ganons-castle.md:149): Link smashes through the stalagmites and bottles some Blue Fire",
+    "guides (raw/ign/ganons-castle.md:105): Blue Fire melts the red ice at the back, and one more is bottled before going on",
     "both references: the Water Trial Block Room on blue fire (Ship: Blue Fire Room to Block Room on BlueFire; Archipelago: Water Trial Ending on Blue Fire and Hammer)",
+    "game data: Red Ice A 04 11193391832596447117 at 61.1, 99.5, -20.9 stands before the block room's door (64.7, 99.5, -21.0), and Blue Fire A 01 14604086141143948350 burns in room 5 at 50.2, 100.0, -21.0",
 ]
+guess = true

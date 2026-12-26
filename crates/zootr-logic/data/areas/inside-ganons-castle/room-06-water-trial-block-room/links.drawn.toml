@@ -1,16 +1,21 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 7
-needs = "(flag:#79c94a4f) and (blue-fire)"
+to = 5
+needs = "break-ice and blue-fire"
 via = "walk"
-why = "walk, 2 edges; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 on the way across the room shut until flag #79c94a4f; Red Ice A 04 11193391832596447117 on the way across the room: blue-fire"
+why = "back past the red ice Link melted on the way in"
 guess = true
 
 [[link]]
 to = 7
 needs = "(flag:#79c94a4f) and (blue-fire)"
-via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside Ganon Castle Switch Shutter A 01 9454360734666596216, Switch Shutter A 02 10927114721012185265, Switch Shutter A 02 12503595069082971869; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Red Ice A 04 11193391832596447117 on the way across the room: blue-fire"
+via = "walk"
+why = "through the door the rusted switch opens, with Blue Fire for the red ice over the switch; Inside Ganon Castle Switch Shutter A 01 9454360734666596216 shut until flag #79c94a4f; Switch Shutter A 02 12503595069082971869 shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 on the way across the room shut until flag #79c94a4f; Switch Shutter A 02 10927114721012185265 shut until flag #79c94a4f"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:107-109): the two ice blocks are pushed until one stands under the ledge, the red ice there is melted and the Megaton Hammer slams the button, which unlocks the door",
+    "guides (raw/game8/ganons-castle.md:206-232): two blocks are pushed to reach the red ice on the high ledge, Blue Fire melts it and the Megaton Hammer presses the button",
+    "game data: the shutter waits on the flag",
+]
 guess = true

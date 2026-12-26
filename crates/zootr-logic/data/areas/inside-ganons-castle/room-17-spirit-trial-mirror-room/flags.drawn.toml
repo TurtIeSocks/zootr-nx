@@ -12,8 +12,14 @@ guess = true
 [[flag]]
 hash = 0x7e05d77e
 name = "Inside Ganon Castle Dungeon Room17 Solar Switch"
-needs = "light"
-why = "Solar Switch A 02 sets it (1): light"
+needs = "fire-arrows and light"
+why = "a web over the ceiling keeps the sun out: a Fire Arrow burns it, then the Mirror Shield turns the light onto the emblem by the archway"
+part = "b"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:69): a Fire Arrow burns away what covers the ceiling, and the Mirror Shield then lights the sun emblems",
+    "guides (raw/game8/ganons-castle.md:368-372): a Fire Arrow destroys the web on the ceiling to let the light in, and the shield turns it onto the emblem beside the archway, which opens the door",
+    "guides (raw/zeldadungeon/ganons-castle.md:109): a Fire Arrow at the web lets sunlight in, reflected onto the symbol by the opening",
+]
 guess = true
 
 # Settled by both references, with the flag's own name.

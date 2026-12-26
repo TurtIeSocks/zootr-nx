@@ -1,16 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 13
 needs = "lock:2283475099250961327"
 via = "door"
-why = "door 2283475099250961327; Door Chain Lock A 01 2283475099250961327: lock:2283475099250961327; Door Chain Lock A 01 10894516617929325162: lock:2283475099250961327"
+why = "back through the chained key door"
 guess = true
 
 [[link]]
 to = 15
 needs = "flag:#1af5aa9e"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 02 2806105675148724010 shut until flag #1af5aa9e; Inside Ganon Castle Switch Shutter A 01 18370141889105081871 shut until flag #1af5aa9e"
+why = "through the door the room's five silver rupees open; Switch Shutter A 02 2806105675148724010 shut until flag #1af5aa9e; Inside Ganon Castle Switch Shutter A 01 18370141889105081871 shut until flag #1af5aa9e"
+evidence = [
+    "guides (raw/game8/ganons-castle.md:318): the five diamonds open the locked door to the next area",
+    "game data: the shutter waits on the flag",
+]
 guess = true
