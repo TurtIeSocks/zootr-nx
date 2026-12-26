@@ -117,7 +117,7 @@ pub fn played_set(name: &str) -> String {
 /// Whether one of the skips above handles `name` by itself, which the cut of
 /// the other story scenes leaves alone.
 pub(crate) fn owned(name: &str) -> bool {
-    let groups: [&[&FlowName]; 11] = [
+    let groups: [&[&FlowName]; 12] = [
         &INTRO,
         &SARIA,
         &OWL,
@@ -128,6 +128,7 @@ pub(crate) fn owned(name: &str) -> bool {
         &DEKU_DEATH,
         &IMPA,
         &GREAT_DEKU,
+        &ERUPTIONS,
         &[SARIA_WAVE, SARIA_GIFT, FIELD_ARRIVAL],
     ];
     among(name, &groups)
@@ -251,7 +252,7 @@ pub fn skip<'a>(
     // A logic graph reading the played flag waits for the scene, so it's
     // set where the scene would play, as for these. A scene skipped by name
     // is skipped whatever it changes: its graph only guards it.
-    let named = |c: &Cutscene| among(&c.name, &[&INTRO, &SARIA, &OWL, &POSED]);
+    let named = |c: &Cutscene| among(&c.name, &[&INTRO, &SARIA, &OWL, &POSED, &ERUPTIONS]);
     let at_end = |c: &Cutscene| {
         (c.graph && !named(c)) || among(&c.name, &[&FLAG_AT_END, &ZELDA, &DEKU_DEATH, &IMPA])
     };
@@ -324,6 +325,9 @@ pub fn skip<'a>(
     }
     if picked.iter().any(|c| c.name == SWORD) {
         flags.extend(sword_flags());
+    }
+    if skips.areas.contains(&Skip::DeathMountain) {
+        flags.extend(rock_flags());
     }
     if skips.areas.contains(&Skip::Fairies) {
         fountain::trim(&mut out)?;

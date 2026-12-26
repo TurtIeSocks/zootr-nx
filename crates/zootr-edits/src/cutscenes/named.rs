@@ -282,6 +282,30 @@ pub(super) fn sword_flags() -> [String; 2] {
     ]
 }
 
+/// Death Mountain erupting on the way up the trail, the child's scene then
+/// the adult's two. The map starts each and listens to it for when to drop
+/// its first rock, so none is cut. Their flags and [`ROCKS`] all set at a
+/// new game, no scene starts, and the rocks and the sky over them are as
+/// they'd be after it (#1813).
+pub(super) const ERUPTIONS: [&FlowName; 3] = [
+    scene::DEATH_MT_TRAIL_0005,
+    scene::DEATH_MT_TRAIL_0006,
+    scene::DEATH_MT_TRAIL_0007,
+];
+/// What the maps set as an eruption plays: it started, its first rock fell,
+/// and for the adult, it ended.
+const ROCKS: [&FlagName; 5] = [
+    flag::MOUNTAIN_TRAIL_CHILD_FALLING_ROCK_DEMO_ACTIVATED,
+    flag::MOUNTAIN_TRAIL_CHILD_DROP_FIRST_FALLING_ROCK,
+    flag::MOUNTAIN_TRAIL_ADULT_FALLING_ROCK_DEMO_ACTIVATED,
+    flag::MOUNTAIN_TRAIL_ADULT_DROP_FIRST_FALLING_ROCK,
+    flag::MOUNTAIN_TRAIL_ADULT_FALLING_ROCK_DEMO_ENDED,
+];
+/// [`ROCKS`], set. The scenes' own flags are set as any skipped scene's.
+pub(super) fn rock_flags() -> impl Iterator<Item = String> {
+    ROCKS.iter().map(|f| format!("{f}=true"))
+}
+
 /// The field's first entry, which a line past the bridge starts until the
 /// owl's scene there is played. It sets the clock where the field's
 /// arrival scene played: in sight once the scene is skipped, the sky
@@ -481,7 +505,7 @@ mod tests {
     use crate::flags::PLAYED;
     use ounce_romfs::Romfs;
 
-    use crate::settings::{NewGame, NpcSouls, Setting, Skips};
+    use crate::settings::{NewGame, NpcSouls, Setting, Skip, Skips};
     use oot_api::{GetStoneOfForest, MeetDekuTree};
     use ounce_formats::Flowchart;
     use std::collections::BTreeSet;
@@ -596,6 +620,25 @@ mod tests {
         }
         let (_, flags) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &Skips::default()).unwrap();
         assert!(!flags.iter().any(|f| f.contains(SWORD.get())));
+    }
+
+    #[test]
+    fn the_eruptions_never_start_and_leave_the_rocks_falling() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let all = Flows::shared(&romfs).unwrap();
+        let set: Vec<String> = (ERUPTIONS.iter().map(|n| played_set(n)))
+            .chain(rock_flags())
+            .collect();
+        let mut without = Skips::every();
+        assert!(without.areas.remove(&Skip::DeathMountain));
+        for (skips, skipped) in [(Skips::every(), true), (without, false)] {
+            let (_, flags) = skip(&romfs, &all, &skips).unwrap();
+            for flag in &set {
+                assert_eq!(flags.contains(flag), skipped, "{flag}");
+            }
+        }
     }
 
     #[test]

@@ -221,6 +221,9 @@ impl Catalogue {
         if skips.areas.contains(&Skip::Songs) {
             named.extend(IMPA);
         }
+        if skips.areas.contains(&Skip::DeathMountain) {
+            named.extend(ERUPTIONS);
+        }
         // The final battle and the ending play whole, whatever the areas.
         let area = |c: &&Cutscene| {
             c.area.is_some_and(|a| skips.areas.contains(&a)) && !super::whole(&c.name)
@@ -310,6 +313,7 @@ mod tests {
             .chain(&ZELDA)
             .chain(&DEKU_DEATH)
             .chain(&IMPA)
+            .chain(&ERUPTIONS)
             .map(|n| n.get())
             .collect();
         assert!(named.iter().all(|n| catalogue.get(n).is_some()));
