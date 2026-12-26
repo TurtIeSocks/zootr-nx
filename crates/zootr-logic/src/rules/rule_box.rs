@@ -10,7 +10,7 @@ use anyhow::{Context, Result, bail};
 use super::rooms::{BEAN, LOCK, Place, Room, WATER, level_lacked, room_part, rule, says_small_key};
 use super::switches::Switches;
 use super::words::water_word;
-use super::{Book, Ctx, flag_named};
+use super::{Book, Ctx, flag_named, tricks};
 
 /// A word a rule may say, with what it means.
 pub struct Word {
@@ -99,7 +99,8 @@ pub fn words(book: &Book, folder: &str) -> Result<Vec<Word>> {
 pub fn check(book: &Book, folder: &str, text: &str) -> Result<String> {
     let place = place(book, folder)?;
     let kept = Switches::of(book, Some(place)).store(text.trim())?;
-    let expr = rule(&kept)?;
+    let mut expr = rule(&kept)?;
+    tricks::scope(&mut expr, folder);
     book.need(&expr, &Ctx::for_checks())?;
     let rooms = rooms_of(book, place);
     let set: BTreeSet<u32> = (rooms.iter())
@@ -139,6 +140,7 @@ mod tests {
     use oot_api::Area;
 
     use super::*;
+    use crate::settings::{TrickAt, tricks::ITEMS};
 
     /// The Deku Tree: moved in this branch's data, with switches.
     const DEKU: &str = Area::DekuTree.word();
@@ -176,6 +178,28 @@ mod tests {
         assert!(refused("switch:fake-nothing").contains("fake-nothing"));
         assert!(refused("flag:#0badf1a6").contains("0badf1a6"));
         assert!(refused("bean:fake-soil").contains("bean:fake-soil"));
+    }
+
+    /// An item's word is typed bare where its place has a toggle, and with
+    /// another place's written out anywhere. The file keeps what was typed.
+    #[test]
+    fn an_items_word_needs_a_toggle_where_its_typed() {
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        for item in ITEMS {
+            let err = check(book, DEKU, item.word).unwrap_err().to_string();
+            let says = format!("`{}` is asked in {DEKU}", item.word);
+            assert!(err.contains(&says), "{err}");
+            assert!(check(book, DEKU, &format!("{}:{DEKU}", item.word)).is_err());
+        }
+        for at in TrickAt::ALL {
+            let (word, scope) = (at.item().word, at.scope().word());
+            let written = format!("{word}:{scope}");
+            assert_eq!(check(book, DEKU, &written).unwrap(), written);
+            if place(book, scope).is_ok() {
+                assert_eq!(check(book, scope, word).unwrap(), word);
+            }
+        }
     }
 
     #[test]

@@ -1,7 +1,8 @@
 //! A check's logic as the map's dev mode shows it, top down (logic
 //! layout spec, "Waterfall"): the ways into its place, the folders' and
 //! rooms' links on the way to it, then its own rule, each with where it's
-//! written. Also where each check's rule comes from, which colours its pin.
+//! written. A rule shows here with no place to its words ([`tricks`]): the
+//! cards that edit one read [`links_of`]. Also where each check's rule comes from, which colours its pin.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,7 +12,7 @@ use super::chips::{Chip, Needs};
 use super::rooms::tree::is_baseline;
 use super::rooms::{Link, Room, part_of, place_folder};
 use super::switches::Switches;
-use super::{Book, Origin, parse};
+use super::{Book, Origin, parse, tricks};
 use crate::impossible::Mark;
 
 /// Where a check's winning rule comes from.
@@ -233,7 +234,7 @@ pub fn waterfall(book: &Book, marks: &BTreeMap<u64, Mark>, hash: u64) -> Waterfa
     }
     let hand = entry.filter(|e| !e.room).map(|e| RuleLine {
         what: "hand rule".into(),
-        needs: e.needs.to_string(),
+        needs: tricks::unscoped(&e.needs.to_string()),
         why: String::new(),
         evidence: vec![],
         guess: false,
@@ -262,7 +263,7 @@ pub fn waterfall(book: &Book, marks: &BTreeMap<u64, Mark>, hash: u64) -> Waterfa
 fn check_line(c: &super::rooms::Check) -> RuleLine {
     RuleLine {
         what: "check".into(),
-        needs: c.needs.clone(),
+        needs: tricks::unscoped(&c.needs),
         why: c.why.clone(),
         evidence: c.evidence.clone(),
         guess: c.guess,
@@ -282,7 +283,7 @@ fn ways_at(book: &Book, dir: &str) -> Vec<RuleLine> {
         }
         out.push(RuleLine {
             what,
-            needs: needs.to_owned(),
+            needs: tricks::unscoped(needs),
             why: String::new(),
             evidence: vec![],
             guess: false,
@@ -320,9 +321,13 @@ fn links_into(book: &Book, room: &Room, part: super::rooms::Key) -> Vec<LinkLine
     let rooms: Vec<&Room> = (book.rooms.iter())
         .filter(|r| r.node == room.node && r.live)
         .collect();
-    links_where(book, &rooms, |l| {
+    let mut links = links_where(book, &rooms, |l| {
         l.to == room.file.room && l.to_part == part
-    })
+    });
+    for link in &mut links {
+        link.line.needs = tricks::unscoped(&link.line.needs);
+    }
+    links
 }
 
 /// Every room link of `rooms`, which are one map's.
@@ -439,6 +444,28 @@ mod tests {
             assert_eq!(l.to, room.file.room);
             assert!(l.line.at.line > 0 && l.line.at.path.starts_with(&l.leaf));
         }
+    }
+
+    /// No line of a check that asks one of the items says a place, nor one
+    /// its file writes out.
+    #[test]
+    fn a_line_says_an_items_word_with_no_place() {
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        let scoped = |e: &crate::rules::Expr| e.words().any(|w| tricks::bare(w) != w);
+        let mut lines = 0;
+        for (hash, _) in book.checks().filter(|(_, c)| scoped(&c.needs)) {
+            let fall = waterfall(book, &BTreeMap::new(), hash);
+            let copies = (fall.copies.iter()).flat_map(|c| {
+                let links = c.links.iter().map(|l| &l.line);
+                (links.chain(&c.ways).chain(&c.replaced)).chain([&c.check])
+            });
+            for line in copies.chain(&fall.area).chain(&fall.hand) {
+                assert_eq!(line.needs, tricks::unscoped(&line.needs));
+                lines += 1;
+            }
+        }
+        assert!(lines > 0);
     }
 
     #[test]

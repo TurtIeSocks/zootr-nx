@@ -13,7 +13,7 @@ use zootr_ids::settings::NewGame;
 use zootr_logic::entrances::Spawns;
 use zootr_logic::logic::added;
 use zootr_logic::rules::switches::Switches;
-use zootr_logic::rules::{Book, Ctx};
+use zootr_logic::rules::{Book, Ctx, tricks};
 use zootr_seed::bare::{self, every_check};
 use zootr_seed::standing::Standing;
 
@@ -69,6 +69,7 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
     )?;
     standing.update(&[], &[], &BTreeSet::new());
     let switches = Switches::of(book, None);
+    let show = |rule: &str| tricks::unscoped(&switches.show(rule));
     let mut out = format!("# Why: {name} ({hash})\n\n## The way\n\n");
     let details = standing.details(hash);
     if details.steps.is_empty() {
@@ -83,7 +84,7 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
         };
         let flag = (s.flag.as_ref()).map_or(String::new(), |f| format!(" (to set {f})"));
         let met = if s.met { "" } else { " ✗" };
-        writeln!(out, "{}. {at}{}{flag}{met}", i + 1, switches.show(&s.words))?;
+        writeln!(out, "{}. {at}{}{flag}{met}", i + 1, show(&s.words))?;
     }
 
     writeln!(out, "\n## Its own need\n")?;
@@ -94,14 +95,14 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
             let part = c.part.map_or(String::new(), |k| format!(" {k}"));
             let needs = match c.needs.is_empty() {
                 true => "none: its kind's".to_owned(),
-                false => switches.show(&c.needs),
+                false => show(&c.needs),
             };
             format!("- `{}`{part}: {needs}", r.leaf)
         })
         .collect();
     match (copies.is_empty(), book.check(hash)) {
         (false, _) => writeln!(out, "{}", copies.join("\n"))?,
-        (true, Some(c)) => writeln!(out, "- its rule: {}", switches.show(&c.needs.to_string()))?,
+        (true, Some(c)) => writeln!(out, "- its rule: {}", show(&c.needs.to_string()))?,
         (true, None) => writeln!(out, "- none")?,
     }
 
@@ -126,7 +127,7 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
             out,
             "- {}: {} (`{}`, {}:{})",
             a.what,
-            switches.show(&need),
+            show(&need),
             a.code,
             a.file,
             a.line

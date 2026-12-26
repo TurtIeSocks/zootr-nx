@@ -356,14 +356,26 @@ fn start(have: &Have, new_game: &NewGame, names: &SeedNames, started: &[(ItemNam
         })
         .collect();
     items.sort_by(|a, b| a.name.cmp(&b.name));
-    let read = rules::settings_read();
-    let on = (settings::schema().iter())
-        .filter(|d| read.contains(d.id.word()))
-        .filter_map(|d| changed(d, &new_game.on));
     Start {
         items,
-        settings: age(new_game).into_iter().chain(on).collect(),
+        settings: (age(new_game).into_iter())
+            .chain(listed(&new_game.on))
+            .collect(),
     }
+}
+
+/// The settings logic's rules read that `on` changes, as the start lists
+/// them. A toggle goes unsaid where its parent, which turns it on, is
+/// listed.
+fn listed(on: &Words) -> impl Iterator<Item = String> {
+    let read = rules::settings_read();
+    let said = move |d: &settings::SettingDef| {
+        let read = read.contains(d.id.word());
+        read.then(|| changed(d, on)).flatten()
+    };
+    (settings::schema().iter())
+        .filter(move |d| d.parent.and_then(|p| said(settings::def(p))).is_none())
+        .filter_map(said)
 }
 
 /// How the start lists setting `def` with `on` set: a toggle that's on by
@@ -705,6 +717,7 @@ mod tests {
     use crate::prices::{Mode, Part, Seller};
     use crate::settings::{
         At, BossEntrances, DungeonEntrances, FortressKeys, OpenForest, Setting, StartingAge,
+        tricks::ITEMS,
     };
     use crate::vocab::Item;
 
@@ -829,6 +842,49 @@ mod tests {
         // Whichever age it rolls.
         let random = of(Setting::StartingAge, StartingAge::Random.into());
         assert!((0..8).all(|seed| runs(&random, seed)));
+    }
+
+    /// What the start lists with each of `on` turned on, past what it lists
+    /// of the defaults.
+    fn lists(on: &[Setting]) -> Vec<String> {
+        let words = |on: &[Setting]| {
+            let on = on.iter().map(|&s| (s, true.into()));
+            settings::words_on(&Settings::from_iter(on))
+        };
+        let plain: Vec<String> = listed(&words(&[])).collect();
+        let on = words(on);
+        listed(&on).filter(|s| !plain.contains(s)).collect()
+    }
+
+    #[test]
+    fn a_start_lists_an_items_trick_alone_or_the_places_picked() {
+        let label = |s: Setting| settings::def(s).label.to_owned();
+        for item in ITEMS {
+            let every = item.everywhere;
+            assert_eq!(lists(&[every]), [label(every)]);
+            for at in item.places() {
+                assert_eq!(lists(&[at.setting()]), [label(at.setting())]);
+                assert_eq!(lists(&[every, at.setting()]), [label(every)]);
+            }
+        }
+        let off: Vec<String> = listed(&settings::words_on(&Settings::new())).collect();
+        for item in ITEMS {
+            let own = [item.everywhere].into_iter();
+            for s in own.chain(item.places().map(|at| at.setting())) {
+                assert!(!off.contains(&label(s)));
+            }
+        }
+    }
+
+    /// No rule reads Ruto in Jabu-Jabu itself, so what it opens is listed.
+    #[test]
+    fn a_start_lists_what_an_unlisted_parent_turns_on() {
+        let opened = [Setting::JabuOpen, Setting::KingZoraMoved];
+        let mut labels = opened.map(|s| settings::def(s).label.to_owned());
+        let mut now = lists(&[Setting::RutoInJabu]);
+        labels.sort();
+        now.sort();
+        assert_eq!(now, labels);
     }
 
     /// A starting item names the check whose pool slot it left, and one that

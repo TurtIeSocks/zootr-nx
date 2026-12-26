@@ -23,6 +23,18 @@ pub(super) fn bare(word: &str) -> &str {
     }
 }
 
+/// `rule`, as text, with each of the items' words bare: how a rule shows
+/// to someone who isn't editing it.
+pub fn unscoped(rule: &str) -> String {
+    let ends = |c: char| c.is_whitespace() || matches!(c, '(' | ')' | ',');
+    (rule.split_inclusive(ends))
+        .map(|part| {
+            let word = part.trim_end_matches(ends);
+            format!("{}{}", bare(word), &part[word.len()..])
+        })
+        .collect()
+}
+
 /// The toggle for `item`'s word in `place`, if there's one.
 fn toggle(item: &str, place: &str) -> Option<TrickAt> {
     TrickItem::from_word(item)?.at(TrickScope::from_word(place)?)
@@ -272,6 +284,33 @@ mod tests {
                 let written = refused(inside(place_has, &scoped(item.word, place)));
                 assert!(written.contains(&says(place)), "{written}");
             }
+        }
+    }
+
+    #[test]
+    fn a_rule_shows_its_words_with_no_place_and_the_rest_as_typed() {
+        for at in TrickAt::ALL {
+            let word = at.item().word;
+            let rule = |word: &str| format!("2 of ({word}, bow, {word})  and flag:#0d00d00d");
+            let written = rule(&scoped(word, at.scope().word()));
+            assert_eq!(unscoped(&written), rule(word));
+            assert_eq!(unscoped(&rule(word)), rule(word));
+        }
+        assert_eq!(unscoped("water:low or keys:a:2"), "water:low or keys:a:2");
+    }
+
+    /// The label a player reads is the name the app gives the place.
+    #[test]
+    fn a_toggles_label_ends_with_its_places_name() {
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        for at in TrickAt::ALL {
+            let TrickScope::Area(area) = at.scope() else {
+                continue;
+            };
+            let place = book.places.iter().find(|p| p.folder == area.word());
+            let end = format!(": {}", place.unwrap().name);
+            assert!(def(at.setting()).label.ends_with(&end), "{at:?}: {end}");
         }
     }
 
