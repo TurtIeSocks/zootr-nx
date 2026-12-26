@@ -12,7 +12,7 @@ use crate::checks::ItemCheck;
 use crate::copies::MADE;
 use crate::known::{AreaName, ItemName, MapName, map};
 use crate::names::slug;
-use crate::settings::SilverRupees;
+use crate::settings::{Id, Setting, SilverMode, SilverModes};
 
 /// Rupees a puzzle's door asks for.
 pub const PER_PUZZLE: usize = 5;
@@ -212,14 +212,34 @@ pub fn english_name(item: &ItemName) -> Option<String> {
     full_name(&PUZZLES[nn - 1], is_pouch).ok()
 }
 
-/// The copies `mode` deals: five rupees a puzzle, or one pouch.
-pub fn dealt(mode: SilverRupees) -> Vec<ItemName> {
-    let rupees = |nn| std::iter::repeat_n(rupee(nn), PER_PUZZLE);
+/// The setting of puzzle `nn`'s own mode under Mixed.
+pub fn part(nn: usize) -> Id {
+    Id::Part(Setting::SilverRupees, nn)
+}
+
+/// What puzzle `nn`'s rupees come as with `mode`, and how many copies hold
+/// all five: the rupee five times, or its pouch once.
+pub fn copies(nn: usize, mode: SilverMode) -> (ItemName, usize) {
     match mode {
-        SilverRupees::Vanilla => Vec::new(),
-        SilverRupees::Shuffled => numbered().flat_map(|(nn, _)| rupees(nn)).collect(),
-        SilverRupees::Pouches => numbered().map(|(nn, _)| pouch(nn)).collect(),
+        SilverMode::Shuffled => (rupee(nn), PER_PUZZLE),
+        SilverMode::Pouches => (pouch(nn), 1),
     }
+}
+
+/// Each puzzle whose rupees `modes` move, by its number, with how they come.
+pub fn moved(
+    modes: &SilverModes,
+) -> impl Iterator<Item = (usize, &'static Puzzle, SilverMode)> + use<> {
+    let modes = *modes;
+    numbered().filter_map(move |(nn, puzzle)| Some((nn, puzzle, modes.mode(nn)?)))
+}
+
+/// The copies `modes` deal: each puzzle's five rupees, or its one pouch.
+pub fn dealt(modes: &SilverModes) -> Vec<ItemName> {
+    let copies = moved(modes).map(|(nn, _, mode)| copies(nn, mode));
+    copies
+        .flat_map(|(item, count)| std::iter::repeat_n(item, count))
+        .collect()
 }
 
 /// Whether `item` is a silver rupee or pouch copy.
@@ -235,6 +255,7 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::known::actor;
     use crate::names::pretty;
+    use crate::settings::SILVER_PUZZLES;
 
     #[test]
     fn each_map_goes_by_its_pretty_name() {
@@ -253,7 +274,7 @@ mod tests {
 
     #[test]
     fn the_table_numbers_17_puzzles_in_a_fixed_order() {
-        assert_eq!(PUZZLES.len(), 17);
+        assert_eq!(PUZZLES.len(), SILVER_PUZZLES);
         let (first, last) = (&PUZZLES[0], &PUZZLES[16]);
         assert_eq!(
             (first.counter, first.map),

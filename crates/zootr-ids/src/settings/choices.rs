@@ -227,7 +227,8 @@ impl FortressKeys {
 
 picks! {
     /// Where the silver rupees are: in their rooms, each one in the pool, or
-    /// each puzzle's five as one pouch in the pool.
+    /// each puzzle's five as one pouch in the pool. How each puzzle's come is
+    /// its [`SilverMode`](super::SilverMode).
     SilverRupees for Setting::SilverRupees {
         /// In their rooms, counted as the game counts them
         #[default]
@@ -236,6 +237,8 @@ picks! {
         Shuffled = "shuffled": "Shuffled";
         /// Each puzzle's five as one pouch in the pool, every spot a check
         Pouches = "pouches": "Pouches";
+        /// Each puzzle rolls its own from the seed: its five rupees, or a pouch
+        Mixed = "mixed": "Shuffled or Pouches";
     }
 }
 

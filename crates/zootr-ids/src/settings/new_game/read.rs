@@ -124,6 +124,7 @@ impl NewGame {
                 .then(|| chosen::<ShopSlots>(settings, Setting::ShopSlots)),
             slot_parts: carried(settings, Setting::ShopSlots),
             key_parts: carried(settings, Setting::Keys),
+            silver_parts: carried(settings, Setting::SilverRupees),
             seed: 0,
             carried_prices: Default::default(),
             age: match chosen::<StartingAge>(settings, Setting::StartingAge) {
@@ -229,6 +230,7 @@ mod tests {
                 shop_slots: None,
                 slot_parts: Default::default(),
                 key_parts: Default::default(),
+                silver_parts: Default::default(),
                 keys: DungeonKeys::Vanilla,
                 fortress_keys: FortressKeys::Vanilla,
                 silver_rupees: SilverRupees::Vanilla,

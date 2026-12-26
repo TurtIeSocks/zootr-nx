@@ -2,7 +2,7 @@
 //! rule asks and what one search does are tested beside them.
 
 use zootr_edits::start_edits;
-use zootr_ids::settings::{DungeonKeys, Setting, Settings, SilverRupees, favorites};
+use zootr_ids::settings::{DungeonKeys, Setting, Settings, SilverModes, SilverRupees, favorites};
 use zootr_logic::holders::silver;
 use zootr_logic::logic::held;
 use zootr_logic::rules::Book;
@@ -27,12 +27,17 @@ fn a_silver_door_short_one_rupee_keeps_everything_behind_it() {
         Setting::GoldSkulltulas,
     ];
     let (_book, fixed) = (Book::load().unwrap(), Fixed::new());
-    for mode in [SilverRupees::Shuffled, SilverRupees::Pouches] {
+    for mode in [
+        SilverRupees::Shuffled,
+        SilverRupees::Pouches,
+        SilverRupees::Mixed,
+    ] {
         let settings = Settings::from(on.map(|s| (s, true.into())))
             .with(Setting::SilverRupees, mode)
             .with(Setting::Keys, DungeonKeys::Singles);
         let settings = favorites::randomizer_and(settings);
         let new_game = start_edits::new_game(&settings).unwrap();
+        let modes = SilverModes::of(&new_game);
         let checks = dealt(&new_game);
         let world = world_of(&new_game);
         let start = held::start(&new_game);
@@ -40,10 +45,7 @@ fn a_silver_door_short_one_rupee_keeps_everything_behind_it() {
         let all = provable(&world, &checks, &deal, &start);
         let mut doors = 0;
         for (nn, puzzle) in silver::numbered() {
-            let copy = match mode {
-                SilverRupees::Pouches => silver::pouch(nn),
-                _ => silver::rupee(nn),
-            };
+            let copy = silver::copies(nn, modes.mode(nn).unwrap()).0;
             let at = deal.items.iter().position(|i| *i == copy).unwrap();
             let copy = deal.items.swap_remove(at);
             let short = provable(&world, &checks, &deal, &start);

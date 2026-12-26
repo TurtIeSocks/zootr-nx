@@ -4,7 +4,7 @@
 use super::*;
 use crate::actors;
 use crate::bronze_scale;
-use crate::settings::Setting;
+use crate::settings::{Setting, SilverModes};
 
 /// What `write_mod`'s passes share: the seed, and what's read and worked
 /// out for it once.
@@ -492,7 +492,7 @@ impl<'a> Parts<'a> {
         if maps_move(new_game).dealt() {
             map_copies::write(romfs, builder, tables)?;
         }
-        crate::silver_items::write(romfs, builder, tables, new_game.silver_rupees)?;
+        crate::silver_items::write(romfs, builder, tables, &SilverModes::of(new_game))?;
         // One tag table for all: each adds its copies' rows.
         let mut tags = crate::rsdb::Tags::load(romfs)?;
         let lifted = pickups::lifter_drops(

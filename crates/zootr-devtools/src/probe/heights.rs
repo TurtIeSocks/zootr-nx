@@ -15,7 +15,7 @@ use zootr_content::standins::{self};
 use zootr_game::actors::Tables;
 use zootr_game::known::{ItemName, field, hash, item};
 use zootr_ids::progressive;
-use zootr_ids::settings::{Bombchus, NewGame, Setting, SilverRupees, Words};
+use zootr_ids::settings::{Bombchus, NewGame, Setting, SilverModes, SilverRupees, Words};
 use zootr_logic::keys::KeyModes;
 
 const MODELS: &str = "Model/";
@@ -55,10 +55,12 @@ fn another_game() -> Foreign {
 const WRITERS: [Writer; 4] = [
     |romfs, builder, tables| Wanted::every().write(romfs, builder, tables),
     |romfs, builder, tables| {
-        zootr_content::silver_items::write(romfs, builder, tables, SilverRupees::Shuffled)
+        let modes = SilverModes::unrolled(SilverRupees::Shuffled);
+        zootr_content::silver_items::write(romfs, builder, tables, &modes)
     },
     |romfs, builder, tables| {
-        zootr_content::silver_items::write(romfs, builder, tables, SilverRupees::Pouches)
+        let modes = SilverModes::unrolled(SilverRupees::Pouches);
+        zootr_content::silver_items::write(romfs, builder, tables, &modes)
     },
     |romfs, builder, tables| {
         let modes = KeyModes::default();
