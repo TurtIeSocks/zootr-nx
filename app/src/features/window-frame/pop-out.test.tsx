@@ -411,6 +411,21 @@ test("a window opened only to be opened again never shows", async () => {
   expect(win.show).not.toHaveBeenCalled();
 });
 
+test("an overlay leaves showing itself to the game's watch", async () => {
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(popOutShape).toHaveBeenCalled());
+  await act(async () => {});
+  expect(win.show).not.toHaveBeenCalled();
+});
+
+test("an overlay that can't be shaped still shows", async () => {
+  popOutShape.mockResolvedValueOnce({ status: "error", error: "no" } as never);
+  useUi.setPath("pop.mode", "overlay");
+  show();
+  await waitFor(() => expect(win.show).toHaveBeenCalled());
+});
+
 test("a floating window asks for key only while a field has focus", async () => {
   useUi.setPath("pop.mode", "floating");
   render(
