@@ -163,18 +163,17 @@ def kept(holds) -> dict:
 
 
 def forced(values: dict) -> dict:
-    """`values` with what each picked choice forces written in, as the
-    app and our seed do (`settings::with_picks`): Adult opens the Door of
-    Time and the forest. A set's parent, if it has one, on turns all it
-    lists on."""
+    """`values` with what each picked choice and each toggle that's on
+    forces written in, as the app and our seed do
+    (`settings::with_picks`): Adult opens the Door of Time and the forest,
+    and Ruto in Jabu-Jabu moves King Zora."""
     out = dict(values)
     for entry in OPTIONS:
-        if entry["kind"] == "set" and "parent" in entry and values[entry["parent"]]:
-            out.update({o["id"]: True for o in entry["options"]})
-        picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), None)
-        for word in picked.get("forces", []) if picked else []:
-            setting, _, value = word.partition("=")
-            out[setting] = value or True
+        value = values.get(entry["id"])
+        picked = entry if value is True else next((o for o in entry.get("options", []) if o["id"] == value), {})
+        for word in picked.get("forces", []):
+            setting, _, pick = word.partition("=")
+            out[setting] = pick or True
     return out
 
 

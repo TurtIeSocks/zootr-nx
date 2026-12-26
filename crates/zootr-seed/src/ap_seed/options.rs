@@ -18,6 +18,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::MetZelda,
     Setting::DoorOfTime,
     Setting::JabuOpen,
+    Setting::RutoInJabu,
     Setting::OpenWaterfall,
     Setting::AdultDekuTree,
     Setting::LakeRefilled,
@@ -148,7 +149,25 @@ pub const OPTIONS: &[Setting] = &[
     Setting::MaskQuestDone,
     Setting::AdultJabuJabu,
     Setting::DaySkulltulas,
+    Setting::DropSizes,
+    Setting::DropBombs,
+    Setting::DropBombchus,
+    Setting::DropArrows,
+    Setting::DropNuts,
+    Setting::DropSticks,
+    Setting::BreakableDrops,
+    Setting::BreakableDropHearts,
+    Setting::BreakableDropMagic,
+    Setting::BreakableDropAmmo,
+    Setting::BreakableDropRupees,
+    Setting::EnemyDrops,
+    Setting::EnemyDropHearts,
+    Setting::EnemyDropMagic,
+    Setting::EnemyDropAmmo,
+    Setting::EnemyDropRupees,
     Setting::BreakablesRespawn,
+    Setting::UnusableAmmo,
+    Setting::StandInRupee,
     Setting::BlueFireArrows,
     Seller::Scrub.id(Part::Mode),
     Seller::Scrub.id(Part::Fixed),
@@ -160,6 +179,10 @@ pub const OPTIONS: &[Setting] = &[
     Seller::Scrub.id(Part::WeightGiant),
     Seller::Scrub.id(Part::Affordable),
     Setting::Enemies,
+    Setting::OneHitKo,
+    Setting::DamageMultiplier,
+    Setting::EnemyHealth,
+    Setting::EnemySpeed,
     Setting::Menus,
     Setting::NoTutorials,
     Setting::NoPickupTexts,
@@ -253,7 +276,7 @@ impl Set {
     }
 
     /// The parent setting that turns every member on, if any.
-    pub fn parent(&self) -> Option<Setting> {
+    fn parent(&self) -> Option<Setting> {
         match self.of {
             Of::Parent(parent) => Some(parent),
             Of::Section(_) => None,
@@ -274,27 +297,10 @@ impl Set {
     }
 }
 
-/// The entrance settings that only pick what the world rolls: the pools
-/// it rolls the doors in (the door table holds every door's ways either
-/// way), and whether it rolls the starts (the spawn table holds them all).
-const WORLD_ROLLS: [Setting; 4] = [
-    Setting::ShuffleOverworldEntrances,
-    Setting::MixedEntrancePools,
-    Setting::DecoupledEntrances,
-    Setting::ShuffleSpawns,
-];
-
-/// Whether only the world reads setting `id`: a price block's, which each
-/// player's world rolls its prices from, or one of [`WORLD_ROLLS`]. It
-/// changes no row (a priced check's wallet is a word naming its price's
-/// tier), so the export builds no seed for it.
-pub fn world_reads(id: Setting) -> bool {
-    WORLD_ROLLS.contains(&id) || price_settings().any(|s| s == id)
-}
-
-/// Every price block's settings, which only the world's draw reads.
-pub fn price_settings() -> impl Iterator<Item = Setting> {
-    (Seller::ALL.iter()).flat_map(|s| Part::ALL.iter().map(|p| s.id(*p)))
+/// What toggle `id` turns on with it: its children.
+pub fn turns_on(id: Setting) -> impl Iterator<Item = Setting> {
+    let children = schema().iter().filter(move |d| d.parent == Some(id));
+    children.map(|d| d.id)
 }
 
 /// Every setting the world sets: each option, then each set's children.
@@ -328,10 +334,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (Setting::TriforcePiecesNeeded, Later(TRIFORCE_HUNT)),
     (Setting::BridgeGoal, Later(CUSTOM_GOALS)),
     (Setting::GanonsBossKeyGoal, Later(CUSTOM_GOALS)),
-    (Setting::OneHitKo, Later(DIFFICULTY)),
-    (Setting::DamageMultiplier, Later(DIFFICULTY)),
-    (Setting::EnemyHealth, Later(DIFFICULTY)),
-    (Setting::EnemySpeed, Later(DIFFICULTY)),
     (
         Setting::ReturnToStart,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
@@ -340,22 +342,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         Setting::BombchuDrops,
         Never("Every randomizer has it, so Link can find more Bombchus once he runs out"),
     ),
-    (Setting::DropSizes, Later(RESOURCE_DROPS)),
-    (Setting::DropBombs, Later(RESOURCE_DROPS)),
-    (Setting::DropBombchus, Later(RESOURCE_DROPS)),
-    (Setting::DropArrows, Later(RESOURCE_DROPS)),
-    (Setting::DropNuts, Later(RESOURCE_DROPS)),
-    (Setting::DropSticks, Later(RESOURCE_DROPS)),
-    (Setting::BreakableDrops, Later(RESOURCE_DROPS)),
-    (Setting::BreakableDropHearts, Later(RESOURCE_DROPS)),
-    (Setting::BreakableDropMagic, Later(RESOURCE_DROPS)),
-    (Setting::BreakableDropAmmo, Later(RESOURCE_DROPS)),
-    (Setting::BreakableDropRupees, Later(RESOURCE_DROPS)),
-    (Setting::EnemyDrops, Later(RESOURCE_DROPS)),
-    (Setting::EnemyDropHearts, Later(RESOURCE_DROPS)),
-    (Setting::EnemyDropMagic, Later(RESOURCE_DROPS)),
-    (Setting::EnemyDropAmmo, Later(RESOURCE_DROPS)),
-    (Setting::EnemyDropRupees, Later(RESOURCE_DROPS)),
     (Setting::PackSizes, Later(RESOURCE_POOL)),
     (crate::settings::PACKS[0], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[1], Later(RESOURCE_POOL)),
@@ -363,8 +349,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (crate::settings::PACKS[3], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[4], Later(RESOURCE_POOL)),
     (crate::settings::PACKS[5], Later(RESOURCE_POOL)),
-    (Setting::UnusableAmmo, Later(RESOURCE_POOL)),
-    (Setting::StandInRupee, Later(RESOURCE_POOL)),
     (Setting::RupeesForAmmo, Later(RESOURCE_POOL)),
     (crate::settings::FILLERS[0], Later(RESOURCE_POOL)),
     (crate::settings::FILLERS[1], Later(RESOURCE_POOL)),
@@ -378,7 +362,6 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (Setting::HintDistribution, Later(STONE_PICK)),
     (Setting::HintClarity, Later(STONE_PICK)),
     (Setting::BarrenHints, Later(BARREN_HINTS)),
-    (Setting::RutoInJabu, Later(TURNS_ON)),
     (Setting::EntranceHints, Later(ENTRANCE_HINTS)),
     (Setting::ShuffleWarpSongs, Later(WARPS)),
     (Setting::ShuffleOwlDrops, Later(WARPS)),
@@ -409,17 +392,9 @@ const WARPS: &str = "warp songs and owls";
 const INTERIORS: &str = "interior entrances";
 /// Grotto entrances: nor a grotto's hole.
 const GROTTOS: &str = "grotto entrances";
-/// Resource Drops: no rule reads them, so they wait only to be played.
-const RESOURCE_DROPS: &str = "resource drops";
 /// The Resource Pool: the world's item names carry their counts, and its
 /// pool the game's own amounts.
 const RESOURCE_POOL: &str = "the resource pool";
-/// Difficulty: no rule reads it, so it waits only to be played.
-const DIFFICULTY: &str = "difficulty";
-
-/// Ruto in Jabu-Jabu turns two options on, which the Python world does for a
-/// choice's pick alone.
-const TURNS_ON: &str = "options that turn others on";
 
 /// Which checks the stones name, and how closely: the Python world picks
 /// them from the multiworld.

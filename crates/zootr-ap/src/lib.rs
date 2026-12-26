@@ -36,6 +36,7 @@ pub mod timing;
 mod trouble;
 mod when;
 
+pub use zootr_seed::ap_seed::no_row::*;
 pub use zootr_seed::ap_seed::options::*;
 pub use zootr_seed::ap_seed::{AP_COMPAT, ApSeed, GAME, Placed, RECEIVED, Resolved, check_room};
 use zootr_seed::ap_seed::{deal, ids};

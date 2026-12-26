@@ -918,6 +918,32 @@
     ],
     "boss-rush-chests": "toggle",
     "bowling-all-prizes": "toggle",
+    "breakable-drop-ammo": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "breakable-drop-hearts": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "breakable-drop-magic": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "breakable-drop-rupees": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "breakable-drops": [
+      "vanilla",
+      "as-needed",
+      "custom",
+      "nothing"
+    ],
     "breakables-respawn": "toggle",
     "bunny-hood-speed": {
       "max": 150,
@@ -935,6 +961,11 @@
     ],
     "cows": "toggle",
     "crates": "toggle",
+    "damage-multiplier": {
+      "max": 1600,
+      "min": 50,
+      "step": 25
+    },
     "dampe-first-dig": "toggle",
     "dampes-diary": "toggle",
     "day-skulltulas": "toggle",
@@ -944,6 +975,38 @@
       "song",
       "open"
     ],
+    "drop-arrows": {
+      "max": 30,
+      "min": 3,
+      "step": 3
+    },
+    "drop-bombchus": {
+      "max": 10,
+      "min": 1,
+      "step": 1
+    },
+    "drop-bombs": {
+      "max": 10,
+      "min": 1,
+      "step": 1
+    },
+    "drop-nuts": {
+      "max": 10,
+      "min": 1,
+      "step": 1
+    },
+    "drop-sizes": [
+      "vanilla",
+      "sparse",
+      "normal",
+      "plentiful",
+      "custom"
+    ],
+    "drop-sticks": {
+      "max": 10,
+      "min": 1,
+      "step": 1
+    },
     "dungeon-rewards": [
       "vanilla",
       "bosses",
@@ -956,6 +1019,42 @@
       "vanilla",
       "shuffled"
     ],
+    "enemy-drop-ammo": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "enemy-drop-hearts": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "enemy-drop-magic": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "enemy-drop-rupees": {
+      "max": 100,
+      "min": 0,
+      "step": 1
+    },
+    "enemy-drops": [
+      "vanilla",
+      "as-needed",
+      "custom",
+      "nothing"
+    ],
+    "enemy-health": {
+      "max": 1000,
+      "min": 25,
+      "step": 25
+    },
+    "enemy-speed": {
+      "max": 300,
+      "min": 25,
+      "step": 25
+    },
     "fairies": "toggle",
     "fast-fishing": "toggle",
     "fifty-token-hint": "toggle",
@@ -1162,6 +1261,7 @@
       "story"
     ],
     "ocarina-of-time-hint": "toggle",
+    "one-hit-ko": "toggle",
     "one-tap-songs": "toggle",
     "open-forest": [
       "closed",
@@ -1187,6 +1287,7 @@
     "randomizer-tab": "toggle",
     "rocks": "toggle",
     "running-race": "toggle",
+    "ruto-in-jabu": "toggle",
     "scrub-price-fixed": {
       "max": 1000,
       "min": 0,
@@ -1322,6 +1423,13 @@
     "skip-cutscenes": "toggle",
     "skip-epona-race": "toggle",
     "songs": "toggle",
+    "stand-in-rupee": [
+      "green",
+      "blue",
+      "red",
+      "purple",
+      "gold"
+    ],
     "starting-age": [
       "child",
       "adult",
@@ -1345,6 +1453,10 @@
     "trick-redeads-no-suns-song": "toggle",
     "trick-reverse-mirage-desert": "toggle",
     "twenty-token-hint": "toggle",
+    "unusable-ammo": [
+      "as-needed",
+      "rupees"
+    ],
     "zelda-light-arrows-hint": "toggle",
     "zoras-domain-thawed": "toggle"
   },

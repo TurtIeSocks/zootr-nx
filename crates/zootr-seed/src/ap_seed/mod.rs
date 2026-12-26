@@ -18,6 +18,7 @@ use crate::shuffle::Fixed;
 
 pub mod deal;
 pub mod ids;
+pub mod no_row;
 pub mod options;
 
 use deal::{Dealt, base, named_by_id};

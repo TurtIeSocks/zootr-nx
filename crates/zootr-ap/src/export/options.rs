@@ -4,8 +4,9 @@ use serde_json::{Value, json};
 
 use super::super::{
     JOINT, OPTIONS, SETS, SPLIT, ap_forces, default_of, described, offered, option_name, rolls,
+    turns_on,
 };
-use zootr_ids::settings::{Kind, SettingDef, def, was_toggle};
+use zootr_ids::settings::{Kind, Setting, SettingDef, def, was_toggle};
 
 /// Each exposed option as AP builds it.
 pub(super) fn options() -> Value {
@@ -16,7 +17,13 @@ pub(super) fn options() -> Value {
             "default": default_of(d),
         });
         row["kind"] = match &d.kind {
-            Kind::Toggle { .. } => "toggle",
+            Kind::Toggle { .. } => {
+                let forces: Vec<Setting> = turns_on(d.id).collect();
+                if !forces.is_empty() {
+                    row["forces"] = json!(forces);
+                }
+                "toggle"
+            }
             Kind::Choice { .. } => {
                 row["options"] = offered(d.id, &d.kind)
                     .map(|o| {
@@ -60,18 +67,14 @@ pub(super) fn options() -> Value {
     let sets = SETS.iter().map(|set| {
         let members = set.members();
         let on = |d: &&&SettingDef| matches!(d.kind, Kind::Toggle { default: true });
-        let mut row = json!({
+        json!({
             "id": set.id, "label": set.label, "kind": "set",
             "description": set.description,
             "options": (members.iter())
                 .map(|d| json!({ "id": d.id, "label": set.label_of(d) }))
                 .collect::<Vec<_>>(),
             "default": members.iter().filter(on).map(|d| &d.id).collect::<Vec<_>>(),
-        });
-        if let Some(parent) = set.parent() {
-            row["parent"] = json!(parent);
-        }
-        row
+        })
     });
     Value::Array(rows.chain(sets).collect())
 }
@@ -79,7 +82,7 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_ids::settings::{Setting, favorites::COMFORTS};
+    use zootr_ids::settings::{Skip, favorites::COMFORTS};
 
     /// An Archipelago game has no favorite to turn the comfort toggles on.
     /// Return to Start is no option there: every randomizer has it.
@@ -93,6 +96,23 @@ mod tests {
             let mut rows = options.as_array().unwrap().iter();
             let row = rows.find(|o| o["id"] == id.word());
             assert_eq!(row.map(|r| &r["default"]), Some(&true.into()), "{id}");
+        }
+    }
+
+    /// The world reads each option's own value, so a child on through its
+    /// parent is on there only by what the parent's row forces.
+    #[test]
+    fn a_parent_forces_its_children() {
+        let options = options();
+        for (id, child) in [
+            (Setting::RutoInJabu, Setting::JabuOpen),
+            (Setting::RutoInJabu, Setting::KingZoraMoved),
+            (Setting::Skip(Skip::All), Setting::Skip(Skip::Songs)),
+        ] {
+            let mut rows = options.as_array().unwrap().iter();
+            let row = rows.find(|o| o["id"] == id.word()).unwrap();
+            let forces = row["forces"].as_array().unwrap();
+            assert!(forces.iter().any(|f| f == child.word()), "{id} {child}");
         }
     }
 

@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::deal::{Dealt, base, parts};
 use super::when::{Domain, Variant};
-use super::{JOINT, MERGED, exposed, offered, rolls, split_at, world_reads};
+use super::{JOINT, MERGED, app_reads_off, changes_no_row, exposed, offered, rolls, split_at};
 use zootr_content::ice_traps;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
@@ -346,11 +346,19 @@ fn parent(id: Id, domains: &[Domain], base: &Settings) -> Option<(Setting, Value
     (first.or(base.get(p)) != Some(&v)).then_some((p, v))
 }
 
+/// The golden's case for the settings only the app reads, each off its
+/// default: no option's seed varies them.
+pub(super) fn app_reads_case() -> Settings {
+    let mut s = base();
+    s.extend(app_reads_off());
+    s
+}
+
 /// Every exposed option and the values the world offers, the base's first.
 pub(super) fn domains() -> Result<Vec<Domain>> {
     let base = base();
     let mut out = Vec::new();
-    for id in exposed().into_iter().filter(|id| !world_reads(*id)) {
+    for id in exposed().into_iter().filter(|id| !changes_no_row(*id)) {
         let kind = &def(id).kind;
         let values: Vec<Value> = match kind {
             Kind::Toggle { .. } => {
@@ -580,7 +588,7 @@ fn cover(sizes: &[usize]) -> Vec<Vec<usize>> {
 /// the on words of each preset that follows one.
 pub(super) fn open() -> Words {
     let mut out = Words::default();
-    for id in exposed().into_iter().filter(|id| !world_reads(*id)) {
+    for id in exposed().into_iter().filter(|id| !changes_no_row(*id)) {
         let kind = &def(id).kind;
         match kind {
             Kind::Toggle { .. } => {
@@ -606,7 +614,6 @@ mod tests {
     use super::*;
     use crate::OPTIONS;
     use zootr_ids::settings::{Scrubs, TrickAt, words_on};
-    use zootr_logic::rules::settings_read;
 
     /// Every value of each joint member meets every value of each other
     /// member in a paired case or the base, from far fewer cases than
@@ -667,19 +674,6 @@ mod tests {
         assert!(rows.len() < 30, "{} rows", rows.len());
     }
 
-    /// The world reads each option's own value, so none may be on through a
-    /// parent the world offers.
-    #[test]
-    fn an_exposed_rule_setting_has_no_exposed_parent() {
-        for id in OPTIONS
-            .iter()
-            .filter(|id| settings_read().contains(id.word()))
-        {
-            let def = def(*id);
-            assert!(!def.parent.is_some_and(|p| OPTIONS.contains(&p)), "{id}");
-        }
-    }
-
     #[test]
     fn a_trick_case_holds_one_items_places_with_its_own_toggle_off() {
         let cases = trick_cases();
@@ -693,15 +687,14 @@ mod tests {
         }
     }
 
-    /// Each player's world rolls the prices, so no price setting changes
-    /// a row: the export builds no seed for one.
+    /// Each player's world rolls the prices, and only the app reads the
+    /// drops, so the export builds no seed for either.
     #[test]
-    fn a_price_setting_builds_no_seed() {
-        assert!(OPTIONS.iter().any(|&id| super::world_reads(id)));
-        let price = |(id, _): (Id, &serde_json::Value)| matches!(id, Id::Setting(id) if super::world_reads(id));
+    fn a_setting_that_changes_no_row_builds_no_seed() {
+        assert!(OPTIONS.iter().any(|&id| changes_no_row(id)));
+        let idle = |(id, _): (Id, &Value)| matches!(id, Id::Setting(id) if changes_no_row(id));
         for v in variants().unwrap() {
-            let priced = v.overlay.known().any(price);
-            assert!(!priced, "{:?}", v.overlay);
+            assert!(!v.overlay.known().any(idle), "{:?}", v.overlay);
         }
     }
 

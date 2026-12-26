@@ -12,7 +12,7 @@ use crate::lang::Expr;
 pub type Place = (String, Era);
 
 /// A way from one place to another, and what it asks.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Edge {
     /// `None` for a warp, usable from any place in the destination's era.
     pub from: Option<usize>,
@@ -25,7 +25,7 @@ pub struct Edge {
 }
 
 /// A check at one place. A dungeon check can be at both eras' copies.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Location {
     pub hash: u64,
     pub place: usize,
@@ -36,7 +36,7 @@ pub struct Location {
 }
 
 /// An item Link gets outside the shuffle, or a flag he sets in a room.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Source {
     pub name: String,
     /// Reaching any one of them is enough.
@@ -59,7 +59,7 @@ pub enum Gives {
 }
 
 /// What Link can walk, collect and finish.
-#[derive(Clone, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Graph {
     pub places: Vec<Place>,
     pub edges: Vec<Edge>,
