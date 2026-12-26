@@ -31,5 +31,6 @@ evidence = [
     "both references: Ship's Narrow Path Room reaches the Fire Wall Cage on the eye target and the Fire Wall Chase by its door",
     "guides (raw/game8/fire-temple.md:97): Link jumps onto the metal grating, which sets off the fire wall, then runs and jumps across the platforms to stay ahead of it",
     "guides (raw/zeldadungeon/fire-temple.md:100): Link runs ahead of the flames and jumps across the gaps to the ledge at the north end",
+    "playtest 2026-12-25, a slot, two runs with no jump: not settled. Link caught the edge of the first metal grating and got onto it. Past it he fell in the lava going west and going north, and never reached the next grating, the north ledge or the locked door",
 ]
 guess = true

@@ -16,5 +16,6 @@ why = "on to the hall of statues and across it to the far ledge: a hook on the s
 evidence = [
     "guides (raw/ign/water-temple.md:144-148): the blue switch raises and lowers the statues with their targets, and Link jumps on top of the last to ride it up to the high ledge",
     "guides (raw/game8/water-temple.md:213-221): the Hookshot hits the switch and the targets by turns, Link jumps over the dragon's head, and a last hit raises him to the ledge",
+    "playtest 2026-12-25, a slot: no way from the south ledge onto the lowered statue was found. Longshot shots at it hit walls or caught nothing, and a jump fell in the water about 3 m short. From the north ledge, the one this link leads to, where a warp put him, Link ran off onto the lowered statue with no jump, climbed its head by walking into it, hit the switch with the Longshot, rode up and walked back onto the ledge",
 ]
 guess = true

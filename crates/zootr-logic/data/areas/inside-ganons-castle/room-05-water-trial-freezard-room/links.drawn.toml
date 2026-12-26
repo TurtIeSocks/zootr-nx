@@ -21,5 +21,6 @@ evidence = [
     "guides (raw/ign/ganons-castle.md:105): Blue Fire melts the red ice at the back, and one more is bottled before going on",
     "both references: the Water Trial Block Room on blue fire (Ship: Blue Fire Room to Block Room on BlueFire; Archipelago: Water Trial Ending on Blue Fire and Hammer)",
     "game data: Red Ice A 04 11193391832596447117 at 61.1, 99.5, -20.9 stands before the block room's door (64.7, 99.5, -21.0), and Blue Fire A 01 14604086141143948350 burns in room 5 at 50.2, 100.0, -21.0",
+    "playtest 2026-12-25, a slot: with every ice pillar standing the bottle stayed empty from six sides, walking and rolling in. One swing of the Master Sword broke five pillars, and the next scoop filled it with Blue Fire. How few have to break was not tried, nor was every gap, and the two Freezards never woke",
 ]
 guess = true

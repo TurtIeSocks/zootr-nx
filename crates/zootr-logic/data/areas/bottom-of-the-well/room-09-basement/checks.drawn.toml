@@ -13,7 +13,13 @@ guess = true
 
 [[check]]
 hash = 2575627336307115468
+needs = "swim"
+why = "it floats at the surface of the basement's deep pool, so Link swims to it"
 guess = true
+evidence = [
+    "game data: Rupee Token Silver 15275262799417877871 at -7.9, 87.3, -12.3, the height of the pool's surface (Water Plane A 01 5313983831070215676, 87.3 m); every face within 3 m is swum",
+    "guides (raw/ign/bottom-of-the-well.md:73, raw/nintendolife/bottom-of-the-well.md:87, raw/game8/bottom-of-the-well.md:114, raw/polygon/bottom-of-the-well.md:63): one silver rupee is in or over the pool",
+]
 
 [[check]]
 hash = 3254903088755265820

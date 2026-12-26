@@ -19,6 +19,7 @@ evidence = [
     "guides (raw/zeldadungeon/fire-temple.md:125): the switch lowers all the room's flames but needs something heavy on it, and two small blocks stand at the far north end",
     "game data: the stones (Broken Box A 03 at -49.7, 148.6, -28.0 and -48.5, 148.6, -29.2) take the same lift grade as a pot",
     "game data: the pot stands at -31.3, 147.0, -24.2",
+    "playtest 2026-12-25, a slot, two runs on foot from the seventh Goron's cell with the fire traps on: not settled. One got within 2.9 m of the pot, with a wall of flames between. The other stopped 13.5 m short at a flame wall and a rolling rock",
 ]
 guess = true
 

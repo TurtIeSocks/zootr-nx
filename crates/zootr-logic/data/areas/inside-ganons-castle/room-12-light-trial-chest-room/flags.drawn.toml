@@ -4,16 +4,20 @@
 [[flag]]
 hash = 0x0a75e11a
 name = "Enemy Counter A 01 3899478571611088721"
-needs = "(kill-skulltula) and (kill-keese) and (kill-floormaster-far)"
-why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese; 4.3 m from its room's floor: what kills it from there"
-guess = true
+needs = "kill-skulltula and kill-keese"
+why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese. The Skulltula hangs 4.3 m from its room's floor and comes down to a blade's reach when Link is near"
+evidence = [
+    "playtest 2026-12-25, a slot: seen through the Lens, the Skulltula hung 4.2 m up and came down to about 1.4 m once Link stood within about 2.5 m. The Master Sword alone killed it, with jump slashes at its back. In a second fight the sword killed it and all three Keese",
+]
 
 [[flag]]
 hash = 0xce8159c9
 name = "Enemy Counter A 01 290374327542697828"
-needs = "(kill-skulltula) and (kill-keese) and (kill-floormaster-far)"
-why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese; 4.3 m from its room's floor: what kills it from there"
-guess = true
+needs = "kill-skulltula and kill-keese"
+why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese. The Skulltula hangs 4.3 m from its room's floor and comes down to a blade's reach when Link is near"
+evidence = [
+    "playtest 2026-12-25, a slot: seen through the Lens, the Skulltula hung 4.2 m up and came down to about 1.4 m once Link stood within about 2.5 m. The Master Sword alone killed it, with jump slashes at its back. In a second fight the sword killed it and all three Keese",
+]
 
 # Settled by game data.
 [[flag]]
@@ -25,4 +29,5 @@ evidence = [
     "game data: Enemy Skulltula Truth 2728970570046451540 (-40.6, 104.0, -21.0) and Enemy Keese Truth 13278425263127022303, 7784311683591261554, 8295711502225959716 in room 12: the Truth variants, seen through the Lens",
     "playtest 2026-11-30 (Ganon round 1): once Link was in, the shutter he came through was shut behind him and the far door shut too, with #ce91ac58 false throughout; no enemy showed in frames without the Lens, and five of the six side chests opened while he was shut in",
     "both references: the Invisible Enemies Chest on the Lens (Archipelago: logic_lens_castle or Lens; Ship: Lens and kill a Big Skulltula and three Keese)",
+    "playtest 2026-12-25, a slot: with the Lens off, the Master Sword alone beat the Skulltula and all three Keese, and #ce91ac58 read true. Nothing showed on screen to aim by, no shadow and no lock, and Link was aimed by positions a player can't see. So it can be done blind, but that is No Lens of Truth's ground and the Lens stays asked",
 ]

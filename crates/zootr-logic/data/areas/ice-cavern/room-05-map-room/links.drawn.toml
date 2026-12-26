@@ -16,6 +16,7 @@ why = "up the stone platforms in the middle of the ice sheet to the raised platf
 evidence = [
     "guides (raw/game8/ice-cavern.md:76): Link jumps up the platforms in the middle to get to the top",
     "guides (raw/ign/ice-cavern.md:100): from the raised platform Link jumps across north to an icy structure backed by red ice",
+    "playtest 2026-12-25, a slot: from the ice, neither platform was reached. The pots' platform stands 4.0 m up: walking into its west face did nothing, and a jump there rose 0.46 m. Not every face was tried, nor the way in from the room's door",
 ]
 guess = true
 
@@ -36,6 +37,7 @@ why = "past the font, through the gap its flames melt in the red ice, and round 
 evidence = [
     "guides (raw/game8/ice-cavern.md:80): destroying the frozen stalagmite releases blue flames that melt the red crystals blocking the way",
     "guides (raw/game8/ice-cavern.md:88): the newly opened entrance leads round to a frozen chest",
+    "playtest 2026-12-25, a slot: one sword cut broke the lid, Blue Fire came out and the red ice beside the font was gone",
 ]
 guess = true
 
@@ -45,4 +47,7 @@ to = "b"
 needs = "flag:#db47af35"
 via = "walk"
 why = "back through the gap in the red ice to the font"
+evidence = [
+    "playtest 2026-12-25, a slot: one sword cut broke the lid, Blue Fire came out and the red ice beside the font was gone",
+]
 guess = true

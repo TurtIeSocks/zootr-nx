@@ -3,9 +3,9 @@
 
 [[link]]
 to = 1
-needs = "break-ice and kill-freezard"
+needs = "kill-freezard"
 via = "walk"
-why = "down the corridor through the ice pillars that stand across it, into the Freezards' room, whose gate waits on all three"
+why = "down the corridor and round the ice pillars that stand in it, into the Freezards' room, whose gate waits on all three"
 evidence = [
     "guides (raw/game8/ice-cavern.md:50): the sword clears the frozen stalagmites from the way down the entrance corridor",
     "guides (raw/ign/ice-cavern.md:55-59): three Freezards hold the first open room, and the gate past them opens once they are destroyed",
@@ -13,5 +13,6 @@ evidence = [
     "game data: 16 pillars stand across the corridor between x -3.9 and 4.9, z 52.7 and 62.6",
     "game data: an ice pillar (Broken Ice Pillar A 01 to 04) has Life 1 and breaks to a blade, a Deku Stick, the hammer, a blast, an arrow that isn't a Fire Arrow, or a hook's tip. The Boomerang, a seed, a roll and Din's Fire do nothing to it (probe hurts)",
     "playtest 2026-11-24, the maintainer: the entrance isn't blocked by red ice, a few pots are in it",
+    "playtest 2026-12-25, a slot: walked from the entrance past the corridor's ice pillars into the Freezards' room with nothing swung, along the west side. The east side's gaps stopped Link",
+    "playtest 2026-12-25, a slot: the gate stayed shut with two of the three Freezards beaten by the sword, and opened after the third",
 ]
-guess = true

@@ -49,15 +49,18 @@ evidence = [
 
 [[link]]
 to = 9
-needs = "pass-redeads"
+needs = "pass-redeads and swim"
 via = "drop"
-why = "the hidden hole over the Basement drops Link through without the Lens. ReDeads stand in the Basement, so Sun's Song, or the trick that goes without it, is asked on the way in"
+why = "the hidden hole over the Basement drops Link through without the Lens, into a deep pool. ReDeads stand in the Basement, so Sun's Song, or the trick that goes without it, is asked on the way in"
 evidence = [
     "playtest 2026-11-28, Mac: child Link with no Lens stepped onto Well Glass Truth A 10 at 0.0, 100.0, -18.5 and dropped 14.4 m into room 9",
     "game data: its pack is a GlassTruthDisappear object with a pass-through area",
     "Ship bottom_of_the_well.cpp: the fall to the basement ooze needs nothing",
     "the maintainer, 2026-12-25: ReDeads and Gibdos ask Sun's Song on the way into their room; going without it is to be a trick, off by default; the whole basement is under it",
     "game data: three Enemy ReDead stand in it (18277843311960716965, 17240450441554144876, 12525333505497745015)",
+    "game data: the pool under the hole (Water Plane A 01 5313983831070215676) has its surface at 87.3 m, and every face within 3 m of the landing is swum",
+    "playtest 2026-12-25 (the well route run): Link fell through the hole and was swimming in the pool below",
+    "guides (raw/ign/bottom-of-the-well.md:75): the basement's pools are ones Link can fall into from above",
 ]
 
 [[link]]

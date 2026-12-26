@@ -46,14 +46,14 @@ guess = true
 
 [[link]]
 to = "21c"
-needs = "jump"
-via = "jump"
-why = "along the bridge and over the sinking floor at its end, onto the locked door's step"
+needs = "always"
+via = "walk"
+why = "a straight run along the bridge and over the sinking floor at its end, onto the locked door's step"
 evidence = [
     "guides (raw/ign/fire-temple.md:101): Link crosses the long bridge to the east side and opens the locked door there",
     "game data: a sinking floor 4.8 m long lies between the bridge and the door, with 1 to 2 m of lava on each side of it",
+    "playtest 2026-12-25, a slot: with no jump Link ran straight along the bridge and over the sinking floor to the locked door on the first try. The door took a key (7 to 6) and he went through",
 ]
-guess = true
 
 [[link]]
 from = "b"

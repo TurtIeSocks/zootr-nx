@@ -10,6 +10,7 @@ evidence = [
     "guides (raw/ign/spirit-temple.md:216): the Longshot goes up to the statue's hand and on to the north-east ledge, where the plate takes the Megaton Hammer",
     "guides (raw/polygon/spirit-temple.md:115): Link pulls himself to the target in the north-east corner with the Longshot and hits the button with the hammer",
     "guides (raw/zeldadungeon/spirit-temple.md:162): the floor switch is over in the north-east corner, smashed with the hammer",
+    "playtest 2026-12-25, a slot: with the Hookshot and no Longshot, a shot from the statue's east hand (reached by warp) pulled Link to the target under the ledge, where he hung: A, X and the stick didn't bring him up. A walk and a jump north off the east upper floor both landed on the shelf 4.4 m below the ledge",
 ]
 guess = true
 
@@ -39,4 +40,7 @@ hash = 0x2c0072f2
 name = "Spirit Temple Room08 TBox On 03"
 needs = "zeldas-lullaby"
 why = "confirmed: Zelda's Lullaby on the Triforce Point on the east hand makes the west hand's chest appear"
+evidence = [
+    "playtest 2026-12-25, a slot: Link played Zelda's Lullaby on the mark on the east hand, and the chest appeared on the west hand",
+]
 guess = true

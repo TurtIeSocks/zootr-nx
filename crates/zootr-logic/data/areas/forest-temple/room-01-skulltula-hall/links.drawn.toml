@@ -10,7 +10,13 @@ guess = true
 
 [[link]]
 to = 2
-needs = "always"
+needs = "kill-skulltula"
 via = "walk"
-why = "walk, 1 edges"
+why = "past the Skulltula that drops from the ceiling and blocks the hall before the main hall"
+evidence = [
+    "playtest 2026-12-25 (the Forest route run, a slot): on foot from the entrance to the main hall, the Skulltula in the hall had to be slain to pass",
+    "game data: Enemy Skulltula 13046508257388254562 hangs at 0.0, 108.6, 35.9, over the hall between the locked door and the main hall",
+    "guides (raw/ign/forest-temple.md:31): defeat the large Skulltula who tries to block your way",
+    "guides (raw/game8/forest-temple.md:69): defeat the Skulltula that falls from the ceiling, then take the next door to the main hall",
+]
 guess = true

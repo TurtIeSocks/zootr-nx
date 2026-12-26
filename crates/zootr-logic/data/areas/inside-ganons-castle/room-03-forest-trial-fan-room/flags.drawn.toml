@@ -18,6 +18,7 @@ evidence = [
     "guides (raw/ign/ganons-castle.md:89): the Mirror Shield turns the Beamos's laser back on it before the Hover Boots go on to the far side",
     "guides (raw/game8/ganons-castle.md:156-176): the Mirror Shield beats the Beamos, and the Longshot takes the rupee over the switch's target before Link goes on to the last ledge",
     "guides (raw/ign/ganons-castle.md:87): Link jumps onto the Song of Time's platform before the wind takes him on",
+    "playtest 2026-12-25, a slot: from the step switch the plain Hookshot pulled Link 9.8 m to the raised target, twice, and he climbed onto its top at 42.3, 104.6, 41.3. The rupee was not taken: he stood under it, 0.9 m below, and jumped with Roc's Feather, and it stayed live but was never drawn. A shot at the rupee itself from the switch was just out of the plain Hookshot's reach. The Longshot was not tried",
 ]
 guess = true
 
@@ -43,6 +44,7 @@ evidence = [
     "game data: Rupee Token Silver 8097387562381544300 at 41.9, 105.5, 40.8 over Extending Platform A 01 and Hook Shot Target A 09 (42.2, 100.8, 41.2), raised by Step Switch A 01 (46.3, 99.0, 50.0)",
     "guides: the switch, then a Longshot target (raw/ign/ganons-castle.md:91, raw/game8/ganons-castle.md:168-178, raw/polygon/ganons-castle.md:55; Zelda Dungeon line 66 and Nintendo Life line 177 say Hookshot)",
     "playtest 2026-12-20, a slot, the same kit: from the entry platform a roll and a walk went 4.5 m of the 14.2 m and fell into the pit. The Hookshot and the Longshot at the target are unplayed",
+    "playtest 2026-12-25, a slot: from the step switch the plain Hookshot pulled Link 9.8 m to the raised target, twice, and he climbed onto its top at 42.3, 104.6, 41.3. The rupee was not taken: he stood under it, 0.9 m below, and jumped with Roc's Feather, and it stayed live but was never drawn. A shot at the rupee itself from the switch was just out of the plain Hookshot's reach. The Longshot was not tried",
 ]
 guess = true
 
@@ -58,6 +60,7 @@ evidence = [
     "guides (raw/polygon/ganons-castle.md:55): with the Song of Time's crystal taken, the Hover Boots go on for the rest",
     "guides (raw/ign/ganons-castle.md:89): the Mirror Shield turns the Beamos's laser back on it before the Hover Boots go on to the far side",
     "guides (raw/game8/ganons-castle.md:156-176): the Mirror Shield beats the Beamos, and the Longshot takes the rupee over the switch's target before Link goes on to the last ledge",
+    "playtest 2026-12-25, a slot: from the exit's platform in the Hover Boots Link never reached the rupee, 2 m lower over the pit. No ride on a fan was aimed at it, so nothing is settled",
 ]
 guess = true
 
@@ -73,6 +76,7 @@ evidence = [
     "playtest 2026-12-20, a slot, the same kit: from the exit platform's west edge at 42.1, 102.9, 57.2, a walk off the edge passed 1.1 m from the rupee and 28 m below it",
     "guides (raw/ign/ganons-castle.md:89): the Mirror Shield turns the Beamos's laser back on it before the Hover Boots go on to the far side",
     "guides (raw/game8/ganons-castle.md:156-176): the Mirror Shield beats the Beamos, and the Longshot takes the rupee over the switch's target before Link goes on to the last ledge",
+    "playtest 2026-12-25, a slot: in the Hover Boots, a walk off the exit's platform at 42.4, 102.9, 57.4 ended hanging from the pillar under the rupee. Climbing up, Link was carried off it into the pit, by the fans' wind as it seemed, and a jump at it fell short too. Not taken, and a better aimed try is not ruled out",
 ]
 guess = true
 

@@ -56,6 +56,7 @@ evidence = [
     "game data: Water Temple Crack Wall A 01 8260753825821756465 at 34.7, 111.5, -4.5 takes full damage from bombs and the hammer (kinds.toml); the alcove under the main water volume (Water Plane A 01 12541865752730803128)",
     "both references: Ship's Side Tower 2F to Cracked Wall on the low or middle water level and explosives; Archipelago's Cracked Wall region from Middle Water Level, itself past the Lullaby",
     "playtest round 6 (a slot): at the high water the alcove is flooded, Link swimming at y 115.5 with the Gold Skulltula 4.8 m below him; round 5 broke the crack with a bomb set down in front of it",
+    "playtest 2026-12-25, a slot: at the low water, from the ledge before the wall, a swing of the Megaton Hammer broke it. A warp and a climb put Link there. Runs off the room's top carried him far out over the ledge, which lies under the top floor's overhang, and no other way onto it at the low water was found",
     "the level: low or middle, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
 ]
 guess = true

@@ -3,60 +3,73 @@ derived = true
 drawn = true
 rooms = "fire-temple"
 
-# Eight locks, in one line but for the loop door and the eighth (below).
-# Lock 1, at (10.5, 105, 0): foyer (0) to the lava room (1) and its
-# bombable cell (22), and the Like Like room (19) off it. Ship needs 2
-# keys here, 1 for a spare it may spend on the loop door, but ours is shut
-# off by Hammer pillars and the Hammer lies past lock 5, so only 1 is
-# needed (the near boss chest, in room 2, is the one free key). Lock 2, at
-# (68.3, 105, 0), is Ship's lava geyser lock: lava room to the geyser
-# corridor (21), 2 keys. Lock 3, at (111.8, 107.6, 0), is the corridor's
-# far end, Ship's lock into the shortcut: up to the shortcut room (4) and
-# on to the boulder maze (5), the eye switch passage (6), the ledges (7,
-# 8) and the upper hall (16), 3 keys. Lock 4, at (41.7, 147, -8.6), is the
-# maze's north door into the eye switch passage (6). Ship has two locks
-# between maze and fire wall chase; ours has this one plus a free south
-# door and the eye switch, so Link may spend a key here but need not:
-# rooms 6 and 16 stay at 3, and lock 4 counts as a spare in the counts
-# after it. Lock 5, at (5.2, 150.6, 0.1), is Ship's last-but-one lock: the
-# upper hall (16) to the fire wall maze (10), 1 plus locks 1 to 4 is 5.
-# Past it lie the maze, the Flare Dancer room (24) and the Hammer's rooms
-# (9, 12, 13, 14, 25, 27). Lock 6, at (-44.5, 147, 8.7), shuts the Song of
-# Time cage (11) from the maze, but the cage's south door is free,
-# matching Ship's upper way in, so room 11 takes 5. Lock 7, at (7, 100,
-# 3.8), is the loop door (needs the Hammer): it is Ship's last lock and
-# opens nothing, as the loop (3, 15, 17, 18) is entered free from the
-# foyer's west door, so those take 0. The single lock on the upper Flare
-# Dancer's shutter (-63.9, 148, -6.6), the eighth, is a key lock too:
-# every remake guide spends the last key on that door, from the fire wall
-# maze (10) into room 24 (IGN 248, Nintendo Life 117, Zelda Central 143,
-# ootguide 51). But Link need not spend it: bombing the maze's False Door
-# uncovers a real door into room 24 (room 10's links, on explosives; the
-# maintainer, 2026-12-12), and the chained shutter is then a way back out.
-# So rooms 24, 9, 12, 13, 14, 25 and 27 stay at 5, like lock 4's spare.
-# The boss door's lock is not a key lock. Check: room 2's chest needs 0;
-# rooms 1 and 22 need 1 (3 keys); room 4's needs 3 (4 keys); both boulder
-# maze chests need 3 (6 keys); rooms 10 and 11 need 5: all 8 taken.
+# Eight locks, counted over this place's links in the worst order Link
+# could spend his keys: a lock needs 1 plus every other lock he can open
+# without passing it. The Megaton Hammer can come from outside, so the
+# loop door is one of those everywhere but in the loop.
+#   Lock 1 (10.5, 105, 0): foyer (0) to the lava room (1), its bombable
+#     cell (22) and the Like Like room (19). The loop door first: 2 keys.
+#   Lock 2 (68.3, 105, 0): lava room to the fire jet room (21). 3 keys.
+#   Lock 3 (111.8, 107.6, 0): the fire jet room's floor to its upper ledge,
+#     where its pots stand, then the fire wall cell (4) and the boulder
+#     maze's floor (5). 4 keys.
+#   Lock 4 (41.7, 147, -8.6): the maze's north door to the eye switch
+#     passage (6), the only way on to the fire wall chase (16), the maze's
+#     upper platforms (5), the shortcut chest's cell (4) and the ledges
+#     (7, 8). 5 keys.
+#   Lock 5 (5.2, 150.6, 0.1): the chase to the flame maze's entry side
+#     (10). 6 keys.
+#   Lock 6 (-44.5, 147, 8.7): the entry side to the centre chamber (11),
+#     whose free north door leads to the maze's north half and its west
+#     alcove (10). 7 keys.
+#   Lock 7 (-63.9, 148, -6.6): the alcove to the upper Flare Dancer (24).
+#     The maze's False Door is a second way there with no lock (the
+#     maintainer, 2026-12-12), so rooms 24, 12, 13, 14, 25 and 27 and the
+#     eighth Goron's cell (11) stay at 7, the smaller of the two. With no
+#     `smash` for that door they need 8, which one count can't say:
+#     `keys.derived.toml` does.
+#   Lock 8 (7, 100, 3.8): the loop door, behind the entry hall's statue,
+#     the only way into the loop (15, 18, 3, 17). All 8 keys.
+# Room 9 has no link and no check: its count is left as it was. The boss
+# door's lock is not a key lock, and what lies past it names no room.
+#
+# Check, with every key in its own chest and chests shuffled: a new game
+# opens the loop door then, which saves one key of each count. Room 2's chest needs 0; rooms 1
+# and 22 need 1 (3 keys); the maze's lower chest needs 3 (4 keys); its
+# upper chest and room 4's need 4 (6 keys); room 10's needs 5 (7 keys);
+# room 11's needs 6: all 8 taken.
 [keys]
 keys = 0
 rooms = [
-    { room = 1, keys = 1 },
-    { room = 4, keys = 3 },
-    { room = 5, keys = 3 },
-    { room = 6, keys = 3 },
-    { room = 7, keys = 3 },
-    { room = 8, keys = 3 },
+    { room = 1, keys = 2 },
+    { room = 3, keys = 8 },
+    { room = 4, keys = 5 },
+    { room = 5, keys = 4 },
+    { room = 6, keys = 5 },
+    { room = 7, keys = 5 },
+    { room = 8, keys = 5 },
     { room = 9, keys = 5 },
-    { room = 10, keys = 5 },
-    { room = 11, keys = 5 },
-    { room = 12, keys = 5 },
-    { room = 13, keys = 5 },
-    { room = 14, keys = 5 },
-    { room = 16, keys = 3 },
-    { room = 19, keys = 1 },
-    { room = 21, keys = 2 },
-    { room = 22, keys = 1 },
-    { room = 24, keys = 5 },
-    { room = 25, keys = 5 },
-    { room = 27, keys = 5 },
+    { room = 10, keys = 6 },
+    { room = 11, keys = 7 },
+    { room = 12, keys = 7 },
+    { room = 13, keys = 7 },
+    { room = 14, keys = 7 },
+    { room = 15, keys = 8 },
+    { room = 16, keys = 5 },
+    { room = 17, keys = 8 },
+    { room = 18, keys = 8 },
+    { room = 19, keys = 2 },
+    { room = 21, keys = 4 },
+    { room = 22, keys = 2 },
+    { room = 24, keys = 7 },
+    { room = 25, keys = 7 },
+    { room = 27, keys = 7 },
+]
+checks = [
+    # The maze's upper chest, on the platforms past lock 4.
+    { hash = 9634924691849556346, keys = 5 },
+    # Flame Maze Pots 5, 4 and 1, past lock 6.
+    { hash = 3049694327750200002, keys = 7 },
+    { hash = 17781326666964833523, keys = 7 },
+    { hash = 18015303210027196984, keys = 7 },
 ]

@@ -9,5 +9,6 @@ why = "fall; Fire Temple Hammer Drop Floor A 01 14787586599670225959: hammer"
 evidence = [
     "guides (raw/ign/fire-temple.md:285): the button in the next room, hit with the hammer, drops a series of platforms that lead back down to 3F",
     "guides (raw/game8/fire-temple.md:151): at the bottom of the stairs Link hits the platform with the hammer to drop down",
+    "playtest 2026-12-25, a slot: one pound of the hammer broke the round floor at -28.0, 167.5, 0.0, and Link fell 14.4 m to -28.0, 153.1, 0.0 in this link's room below. A warp put him on the round floor",
 ]
 guess = true

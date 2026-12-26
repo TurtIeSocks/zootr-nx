@@ -351,17 +351,12 @@ mod tests {
     }
 
     #[test]
-    fn the_water_temples_sunken_key_wants_boots_tunic_bow_and_longshot() {
+    fn the_water_temples_sunken_key_wants_boots_tunic_and_longshot() {
         needs_names!();
         let book = Book::built_in().unwrap();
         let c = ctx(false, &[]);
         let needs = need_at(book, Check::WaterTemple1FCentralBowTargetChest, &c);
-        let all: [&str; 4] = [
-            item::RANGE_BOW,
-            item::LONGSHOT,
-            item::HEAVY_BOOT,
-            item::ARMOR_ADULT_ZORA,
-        ];
+        let all: [&str; 3] = [item::LONGSHOT, item::HEAVY_BOOT, item::ARMOR_ADULT_ZORA];
         assert!(needs.met(&have(&all), Era::Adult));
         assert!(!needs.met(&have(&all), Era::Child));
         for missing in all {

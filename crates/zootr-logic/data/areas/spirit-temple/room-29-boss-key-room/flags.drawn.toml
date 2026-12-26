@@ -4,6 +4,10 @@
 [[flag]]
 hash = 0x0ce90901
 name = "Have Played Event.Sprit Temple Room30 Step Switch"
-needs = "bow and hookshot and kill-tricky-door and kill-torch-slug"
+needs = "eye-switch and hookshot and kill-tricky-door and kill-torch-slug"
 why = "confirmed: the step switch stands in its own alcove past the fire ring, up the net the eye switch drops; a false door hides the eye, and Torch Slugs guard the room"
+evidence = [
+    "playtest 2026-12-25, a slot: the Megaton Hammer broke the False Door, and one Hookshot shot from about 3.6 m closed the eye behind it and the net beside it swung down. Only the Hookshot was tried on the eye, and Link didn't go on up the net to the step switch",
+    "the maintainer, 2026-12-25: an eye switch not behind bars takes any of `shoot or boomerang or hookshot`, the word `eye-switch`",
+]
 guess = true

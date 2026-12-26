@@ -51,15 +51,17 @@ guess = true
 [[link]]
 from = "b"
 to = 8
-needs = "child and (explosives or fire or sticks)"
+needs = "child and (explosives or fire)"
 via = "crawl"
-why = "the crawl hole between the upper ledge and the larva room fits child Link only, and a wall web covers its far end"
+guess = true
+why = "the crawl hole between the upper ledge and the larva room fits child Link only, and a wall web covers its far end. No torch burns on this side of the web, so a Deku Stick has nothing to light it"
 evidence = [
     "playtest 2026-11-24, the maintainer: the crawl hole is child only",
     "game data: Inside The Deku Tree Spider Web A 02 508480315453848674 at -53.2, 82.3, 12.0, on the larva room's east wall, between the room and Fld Obj Air Wall Crawl Hole 16188498550072501143 (-43.0, 80.7, 7.5)",
     "guides (raw/ign/deku-tree.md:183): burn away the webbing to the east with a lit Deku Stick and crawl through the small passage back to the basement",
     "the maintainer, 2026-12-25: a web stands between the larva room and the crawl hole, and fire or a Deku Stick burns it",
     "playtest 2026-12-25, a slot, a child: the web stopped Link at x -53.2 from the larva room's side until a lit stick burned it",
+    "game data: the larva room's torch, Obj Candle Stick A 01 15265686945340671400 at -68.1, 82.3, 13.2, is behind the web from here, and the basement's switch candle (876478605270402086, -12.9, 79.4, -10.5) is at the other end of the crawl",
 ]
 
 # The only way down to the scrubs' room is through the floor web into the

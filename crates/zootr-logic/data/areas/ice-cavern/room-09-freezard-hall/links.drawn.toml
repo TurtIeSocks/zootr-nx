@@ -3,9 +3,12 @@
 
 [[link]]
 to = 8
-needs = "always"
+needs = "silver:ice-cavern-block-puzzle"
 via = "walk"
-why = "the way back"
+why = "back through the gate the block puzzle's five silver rupees open"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:152): the way from the block puzzle to the southern corridor is a gate, unsealed by that room's silver rupees",
+]
 guess = true
 
 [[link]]
@@ -18,4 +21,5 @@ evidence = [
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
     "game data: Red Ice A 04 16134962554615344128 at -46.7, 109.1, 24.9, in front of Switch Shutter A 02 8075604269458561056 (-46.3, 109.6, 25.4) and Ice Cave Switch Shutter A 02 6080385011425235023 (-46.3, 109.6, 25.8); the baseline's walk and step links already need blue-fire for it",
     "Ship: After Block Room to Before Final Room on BlueFire",
+    "playtest 2026-12-25, a slot: the doorway was closed by red ice until one bottle of Blue Fire was poured on it. Inside, both doors were barred while the White Wolfos lived",
 ]

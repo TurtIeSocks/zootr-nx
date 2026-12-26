@@ -3,7 +3,11 @@
 
 [[link]]
 to = 9
-needs = "always"
+needs = "flag:#d2f46f66 or (setting:decoupled-entrances=off and setting:mixed-entrance-pools=off)"
 via = "walk"
-why = "walk, 1 edges"
+why = "back through the scrubs' gate, shut from this side too until the three scrubs are beaten. Only decoupled doors or mixed pools land Link before it from elsewhere: any other way he left through it, already open"
 guess = true
+evidence = [
+    "game data: Switch Shutter A 01 2271429267365535837, with a Switch Shutter A 02 on each side of it (7338135400039561278, 8293133627293221405), stays shut until flag #d2f46f66",
+    "guides (raw/ign/deku-tree.md:189-193, raw/zeldadungeon/deku-tree.md:128): the door opens once the three scrubs are beaten",
+]

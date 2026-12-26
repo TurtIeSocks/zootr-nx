@@ -37,7 +37,9 @@ evidence = [
     "guides (raw/polygon/shadow-temple.md:107): past the Skulltula the Longshot goes to the target on the ceiling",
     "guides (raw/nintendolife/shadow-temple.md:161): this guide crosses the pit with the Hookshot",
     "guides (raw/ign/shadow-temple.md:166): this guide races across in the Hover Boots between gusts",
-    "game data: the floor stops from x 75 to 82, with hook targets at 72.7 and 83.7, 62.0, 6.4. The guides differ and no crossing is played, so the stricter hook is asked",
+    "game data: the floor stops from x 75 to 82, with hook targets at 72.7 and 83.7, 62.0, 6.4. The guides differ, so the stricter hook is asked",
+    "playtest 2026-12-25, a slot: from 72, 56, 6 in the Hover Boots, a run east after a three second wait carried Link over the pit to the far floor's east lip, where he hung at about x 84.5. He was not seen standing there, and the gusts dropped him on other tries",
+    "playtest 2026-12-25, a slot: from the west edge at about 74.6, 56.0, 6.3 the plain Hookshot was fired twice at the target at 83.7, 62.0, 6.4 and never pulled Link across",
 ]
 guess = true
 
@@ -66,6 +68,8 @@ evidence = [
     "guides (raw/polygon/shadow-temple.md:107): past the Skulltula the Longshot goes to the target on the ceiling",
     "guides (raw/nintendolife/shadow-temple.md:161): this guide crosses the pit with the Hookshot",
     "guides (raw/ign/shadow-temple.md:166): this guide races across in the Hover Boots between gusts",
-    "game data: the floor stops from x 75 to 82, with hook targets at 72.7 and 83.7, 62.0, 6.4. The guides differ and no crossing is played, so the stricter hook is asked",
+    "game data: the floor stops from x 75 to 82, with hook targets at 72.7 and 83.7, 62.0, 6.4. The guides differ, so the stricter hook is asked",
+    "playtest 2026-12-25, a slot: from 72, 56, 6 in the Hover Boots, a run east after a three second wait carried Link over the pit to the far floor's east lip, where he hung at about x 84.5. He was not seen standing there, and the gusts dropped him on other tries",
+    "playtest 2026-12-25, a slot: from the west edge at about 74.6, 56.0, 6.3 the plain Hookshot was fired twice at the target at 83.7, 62.0, 6.4 and never pulled Link across",
 ]
 guess = true

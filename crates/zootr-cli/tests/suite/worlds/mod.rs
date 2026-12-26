@@ -11,6 +11,7 @@ mod grottos;
 mod houses;
 mod locations;
 mod played;
+mod reviewed;
 mod rides;
 mod rooms;
 mod rules;

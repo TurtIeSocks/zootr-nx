@@ -49,5 +49,7 @@ evidence = [
     "guides (raw/zeldadungeon/shadow-temple.md:78): Link turns round past the pit and takes it with the Longshot",
     "guides (raw/polygon/shadow-temple.md:107): turning round before the drop, the Longshot takes its token",
     "guides (raw/game8/shadow-temple.md:82): the Longshot takes it in the corridor of fans",
+    "playtest 2026-12-25, a slot: from the ledge past the pit at 84.0, 56.0, 6.1, set there by a warp, in the Iron Boots, one plain Hookshot shot killed it and a second brought its token",
+    "game data: that ledge (y 56, x 82 to 84.5) is 8 m over the lower hall's floor, where the way in from the Gibdo room lands with the plain Hookshot. No shot from down there is played, so the Longshot stays asked (probe collision)",
 ]
 guess = true

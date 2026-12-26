@@ -11,5 +11,6 @@ evidence = [
     "guides (raw/game8/fire-temple.md:151): Link clears the debris, plays the Song of Time to remove the Time Block, then drops down",
     "guides (raw/zeldadungeon/fire-temple.md:147): Link destroys the rubble, plays the Song of Time to move the block, and drops down the hole",
     "game data: Song Of Time Block A 01 12099350609518356317 stands at -50.8, 152.5, 0.0 on this room's floor, over the cell's switch (-49.2, 145.2, 0.0)",
+    "playtest 2026-12-25, a slot, no Song of Time in hand: the round floor at -28.0, 153.1, 0.0 did not break to the hammer, swung over and over at its middle and in a jump slash, so the pounds alone do not drop Link to the cell or the pillar under it",
 ]
 guess = true

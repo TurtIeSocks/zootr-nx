@@ -49,6 +49,7 @@ evidence = [
     "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
     "playtest 2026-12-08, the maintainer: the Before Heavy Block Chest needs the room's Wolfos beaten",
     "game data: four Enemy Wolfos and four Enemy Wolfos White set the room's flag, #85ec522f",
+    "playtest 2026-12-25, a slot: with no Lens of Truth, from a warp onto the walkway, Link went through the door onto the ledge, walked west through the wall with no jump and dropped 2 m among the Wolfos. So the Lens shows the way and opens nothing: it stays asked, as in the guides, and No Lens of Truth is sound here",
 ]
 guess = true
 
