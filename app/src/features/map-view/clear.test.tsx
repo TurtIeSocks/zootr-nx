@@ -31,7 +31,7 @@ vi.mock("@/bindings", () => ({
   commands: {
     devClears: answers.clears,
     devClearMap: answers.clear,
-    devUndoClear: answers.undo,
+    devUndo: answers.undo,
   },
 }));
 

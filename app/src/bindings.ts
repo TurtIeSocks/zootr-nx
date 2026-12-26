@@ -471,11 +471,6 @@ export const commands = {
 	/**  What clearing map `map` would take away. */
 	devClears: (map: string) => typedError<DevClears, string>(__TAURI_INVOKE("dev_clears", { map })),
 	/**
-	 *  Puts the files the last clear changed back as they were, refused once
-	 *  any logic file changed since.
-	 */
-	devUndoClear: () => typedError<null, string>(__TAURI_INVOKE("dev_undo_clear")),
-	/**
 	 *  Adds the link `at` with its rule and note, and the link back when
 	 *  `both`.
 	 */
@@ -503,7 +498,7 @@ export const commands = {
 	 *  Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
 	 *  floor `floor`, then sorts the room's entries by where they stand: a
 	 *  check by its pin, a switch by what sets it, an exit by where Link lands
-	 *  beside it, else its trigger.
+	 *  beside it, else its trigger. Kept to undo.
 	 */
 	devOutlineZone: (map: string, leaf: string, zone: string, rings: (([(number | null), (number | null)])[])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, rings, floor })),
 	/**  Names switch `hash` of the room at `leaf` in words. */
@@ -569,6 +564,11 @@ export const commands = {
 	 *  did.
 	 */
 	devTakeShortcut: (label: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_take_shortcut", { label })),
+	/**
+	 *  Puts the files the last edit changed back as they were, refused once
+	 *  any logic file changed since.
+	 */
+	devUndo: () => typedError<null, string>(__TAURI_INVOKE("dev_undo")),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	/**
 	 *  Gives the calling pop out `shape`: its frame and level for the mode,
@@ -1418,6 +1418,13 @@ export type DevLogic = {
 /**  The logic files on disk changed: time to read them again. */
 export type DevLogicChanged = null;
 
+/**  How many of a room's entries moved, by kind. */
+export type DevMoved = {
+	checks: number,
+	switches: number,
+	exits: number,
+};
+
 /**  A live actor a placement made, for the panel's Live actors. */
 export type DevNear = {
 	/**  The placement's hash, as text: a u64 doesn't fit a JS number. */
@@ -1500,12 +1507,14 @@ export type DevSets = {
 
 /**  What saving an outline moved. */
 export type DevSorted = {
-	/**  How many entries joined the zone. */
-	joined: number,
-	/**  How many of the zone's went back to the room. */
-	left: number,
+	/**  What joined the zone. */
+	joined: DevMoved,
+	/**  What of the zone's went back to the room. */
+	left: DevMoved,
 	/**  The entries with no position, left where they were. */
 	unplaced: string[],
+	/**  The version of the logic it makes. */
+	version: number,
 };
 
 /**

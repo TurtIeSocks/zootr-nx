@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { drawing } from "@/features/map-view/outline-draft";
 import type { Box } from "@/lib/map/levels";
 
 /** What a shift press on the map takes a dragged box to: the handler
@@ -34,8 +35,8 @@ const kept = new Map<string, View>();
 // that can't pass re-renders the map forever.
 const sameBox = (a: Box, b: Box) => a.every((n, i) => Object.is(n, b[i]));
 
-/** Wheel zoom about the pointer, drag to pan and double-click to reset,
- * over `whole`, telling `onMove` of each. A press that doesn't move still
+/** Wheel zoom about the pointer, drag to pan and double-click to reset
+ * (not while drawing, where it's two clicks), over `whole`, telling `onMove` of each. A press that doesn't move still
  * clicks what's under it. A new frame starts whole, and with `keep` the
  * view comes back as last left on the same frame. Where `onBox` gives a
  * handler, a shift drag draws a box (`marquee`) and hands it over in
@@ -126,6 +127,7 @@ export function useZoom(
       drag.current = null;
     },
     onDoubleClick: () => {
+      if (drawing()) return;
       onMove?.();
       setBox(whole);
     },

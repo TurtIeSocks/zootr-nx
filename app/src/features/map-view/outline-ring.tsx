@@ -4,7 +4,7 @@ import { OutlineCorner } from "@/features/map-view/outline-corner";
 import {
   addCorner,
   clearOutline,
-  dropCorner,
+  undoDraw,
 } from "@/features/map-view/outline-draft";
 import { ringsPath } from "@/features/map-view/rooms-data";
 import type { Box } from "@/lib/map/levels";
@@ -12,16 +12,18 @@ import { typing } from "@/lib/typing";
 import { useShell } from "@/stores/shell";
 
 /** The draft on the map: the surface its corners are clicked on, its
- * rings and their corners. Backspace drops the last corner and Escape the
- * draft. Escape is taken before an open card sees it, which would close
+ * rings and their corners. ⌘Z (Ctrl+Z) and Backspace undo its last change,
+ * and Escape drops it. Escape is taken before an open card sees it, which would close
  * too. */
 export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (typing(e)) return;
-      if (e.key === "Backspace") {
+      const undo =
+        (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z";
+      if (undo || e.key === "Backspace") {
         e.preventDefault();
-        dropCorner();
+        undoDraw();
       }
       if (e.key === "Escape") {
         e.stopPropagation();
@@ -48,14 +50,7 @@ function Surface({ frame }: { frame: Box }) {
 
   if (closed) return null;
 
-  return (
-    <MapSurface
-      tool="outline"
-      frame={frame}
-      onPoint={addCorner}
-      onTwice={dropCorner}
-    />
-  );
+  return <MapSurface tool="outline" frame={frame} onPoint={addCorner} />;
 }
 
 /** The rings through the corners, filled once closed. Subscribes to the

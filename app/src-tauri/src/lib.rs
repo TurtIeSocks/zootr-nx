@@ -464,7 +464,6 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::dev_override_link,
             map_dev::clear::dev_clear_map,
             map_dev::clear::dev_clears,
-            map_dev::clear::dev_undo_clear,
             map_dev::draw::dev_add_link,
             map_dev::draw::dev_add_zone,
             map_dev::draw::dev_change_link,
@@ -489,6 +488,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::parts::dev_warp_part,
             map_dev::shortcuts::dev_shortcuts,
             map_dev::shortcuts::dev_take_shortcut,
+            map_dev::undo::dev_undo,
             pop_out::dev_pop_out,
             pop_out::pop_out_shape,
             pop_out::pop_out_reopen,
@@ -669,7 +669,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map::Maps::default());
             app.manage(bench::Benches::default());
             app.manage(map_dev::DevLogics::default());
-            app.manage(map_dev::clear::LastClear::default());
+            app.manage(map_dev::undo::LastEdit::default());
             app.manage(map_dev::watch::Watched::default());
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());

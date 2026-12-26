@@ -364,6 +364,9 @@ test("in a place not moved, adding waits for the move", async () => {
   expect(screen.getByText("Move this place first")).toBeTruthy();
 });
 
+/** `checks` moved by an outline's save, and nothing else. */
+const moved = (checks: number) => ({ checks, switches: 0, exits: 0 });
+
 test("a new zone's outline is named at its save, which adds it and sorts its room", async () => {
   mock();
   const add = vi
@@ -371,7 +374,9 @@ test("a new zone's outline is named at its save, which adds it and sorts its roo
     .mockImplementation(() => ok("c"));
   const sort = vi
     .spyOn(commands, "devOutlineZone")
-    .mockImplementation(() => ok({ joined: 1, left: 0, unplaced: [] }));
+    .mockImplementation(() =>
+      ok({ joined: moved(1), left: moved(0), unplaced: [], version: 11 }),
+    );
   card(panel(10));
   fireEvent.click(
     await screen.findByRole("button", { name: "Outline a zone" }),
@@ -405,16 +410,19 @@ test("a new zone's outline is named at its save, which adds it and sorts its roo
     [4, 4],
   ];
   expect(sort).toHaveBeenCalledWith(MAP, HALL, "c", [ring], "1F");
-  expect(outline()).toMatchObject({ zone: "c", sorted: { joined: 1 } });
+  expect(outline()).toMatchObject({ zone: "c", sorted: { joined: moved(1) } });
 });
 
 test("a zone's outline saves on it, says what moved, and goes with the card", async () => {
   mock();
-  const sort = vi
-    .spyOn(commands, "devOutlineZone")
-    .mockImplementation(() =>
-      ok({ joined: 2, left: 1, unplaced: ["Fake gate"] }),
-    );
+  const sort = vi.spyOn(commands, "devOutlineZone").mockImplementation(() =>
+    ok({
+      joined: moved(2),
+      left: moved(1),
+      unplaced: ["Fake gate"],
+      version: 12,
+    }),
+  );
   const view = card(panel(11));
   fireEvent.click(
     await screen.findByRole("button", { name: "Outline Fake Ledge" }),
@@ -427,7 +435,9 @@ test("a zone's outline saves on it, says what moved, and goes with the card", as
   fireEvent.click(
     await screen.findByRole("button", { name: "Save the outline" }),
   );
-  await screen.findByText("2 joined the zone, 1 went back to the room.");
+  await screen.findByText(
+    "1 check went back to the room, 2 checks joined the zone.",
+  );
   screen.getByText("No position, left where they were: Fake gate");
   expect(sort).toHaveBeenCalledWith(
     MAP,

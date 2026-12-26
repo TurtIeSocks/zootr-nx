@@ -16,20 +16,45 @@ use zootr_logic::shape::{Rings, a_point_in, encloses};
 use zootr_seed::map::join::joined;
 use zootr_services::config::Config;
 
-use super::checkout;
 use super::rooms::outlined;
+use super::undo::LastEdit;
+use super::{DevLogics, checkout};
 use crate::map::{FloorZone, Maps, floor_zones};
 use crate::{Res, blocking};
 
 /// What saving an outline moved.
 #[derive(Serialize, Type)]
 pub(crate) struct DevSorted {
-    /// How many entries joined the zone.
-    joined: u32,
-    /// How many of the zone's went back to the room.
-    left: u32,
+    /// What joined the zone.
+    joined: DevMoved,
+    /// What of the zone's went back to the room.
+    left: DevMoved,
     /// The entries with no position, left where they were.
     unplaced: Vec<String>,
+    /// The version of the logic it makes.
+    version: u32,
+}
+
+/// How many of a room's entries moved, by kind.
+#[derive(Default, Serialize, Type)]
+pub(crate) struct DevMoved {
+    checks: u32,
+    switches: u32,
+    exits: u32,
+}
+
+impl DevMoved {
+    fn of(things: &[Thing]) -> Self {
+        let mut moved = Self::default();
+        for t in things {
+            *match t {
+                Thing::Check(_) => &mut moved.checks,
+                Thing::Switch(..) => &mut moved.switches,
+                Thing::Exit(_) => &mut moved.exits,
+            } += 1;
+        }
+        moved
+    }
 }
 
 /// Floor zones joined, for a new zone.
@@ -77,7 +102,7 @@ pub(crate) async fn dev_join_zones(map: String, picked: Vec<u32>) -> Res<DevJoin
 /// Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
 /// floor `floor`, then sorts the room's entries by where they stand: a
 /// check by its pin, a switch by what sets it, an exit by where Link lands
-/// beside it, else its trigger.
+/// beside it, else its trigger. Kept to undo.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_outline_zone(
@@ -124,10 +149,12 @@ pub(crate) async fn dev_outline_zone(
             floor,
         };
         let sorted = draw::outline_zone(&checkout()?, &leaf, zone.parse()?, &outline, stands)?;
+        app.state::<LastEdit>().keep(sorted.undo);
         Ok(DevSorted {
-            joined: sorted.joined as u32,
-            left: sorted.left as u32,
+            joined: DevMoved::of(&sorted.joined),
+            left: DevMoved::of(&sorted.left),
             unplaced: sorted.unplaced,
+            version: app.state::<DevLogics>().refresh()?.version,
         })
     })
     .await

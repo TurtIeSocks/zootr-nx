@@ -1,9 +1,10 @@
 import type { StoreApi } from "zustand";
 import { commands, type DevClears } from "@/bindings";
 import { closeCard } from "@/features/map-view/dev-picks";
+import { offerUndo } from "@/features/map-view/offer-undo";
 import { dropDrawn } from "@/features/map-view/outline-draft";
 import type { PanelState } from "@/features/map-view/panel-store";
-import { mapOf, roomOf, versionOf } from "@/features/map-view/rooms-data";
+import { mapOf, roomOf } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { areaOf, isDungeon } from "@/lib/map/levels";
@@ -60,23 +61,9 @@ export async function clearMap(
   const open = roomOf(useChecks.getState().picked ?? "");
   if (open?.map === map && open.part !== "a") closeCard();
 
-  const id = toast.success(`Cleared ${label}`, {
-    lasting: true,
-    action: { label: "Undo", run: () => void undo(label) },
+  offerUndo(panel, {
+    text: `Cleared ${label}`,
+    undone: `${label} is as it was`,
+    version,
   });
-  const stop = panel.subscribe((s) => {
-    if (versionOf(s) <= version) return;
-    stop();
-    toast.dismiss(id);
-  });
-}
-
-/** Puts back what the last clear took. */
-async function undo(label: string) {
-  try {
-    await call(commands.devUndoClear());
-    toast.success(`${label} is as it was`);
-  } catch (e) {
-    toast.error(e);
-  }
 }

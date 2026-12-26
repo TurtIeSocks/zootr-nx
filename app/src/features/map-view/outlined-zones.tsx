@@ -9,9 +9,10 @@ import {
   ringsPath,
   tint,
   useRooms,
+  zoneSpot,
 } from "@/features/map-view/rooms-data";
 import { ZoneArea } from "@/features/map-view/zone-area";
-import { type Box, inside, type Level } from "@/lib/map/levels";
+import type { Box, Level } from "@/lib/map/levels";
 
 /** Props for {@link OutlinedZones}. */
 interface OutlinedZonesProps {
@@ -52,10 +53,8 @@ const Zones = memo(function Zones({
   const zones =
     rooms.status === "ok"
       ? rooms.data.rooms.flatMap((zone) => {
-          const at = zone.label;
-          if (!at || (floor !== null && zone.floor !== floor)) return [];
-          const [x, z] = [at[0] ?? 0, at[1] ?? 0];
-          return !frame || inside(frame, x, z) ? [{ zone, x, z }] : [];
+          const spot = zoneSpot(zone, { map, floor, frame });
+          return spot ? [{ zone, ...spot }] : [];
         })
       : [];
 
