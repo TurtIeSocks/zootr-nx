@@ -67,3 +67,31 @@ fn a_moved_hole_leads_into_its_target_s_room_and_keeps_its_cover() {
         [true, true]
     );
 }
+
+/// With exits decoupled a hole can lead into a grotto whose own way out
+/// still leads home, as Kakariko's open hole into Zora's Domain's grotto.
+/// The bean leaf there is the game's own, so Link comes out in the Domain.
+#[test]
+fn a_way_out_that_leads_home_lets_out_a_link_who_came_by_another_hole() {
+    if no_names() {
+        return;
+    }
+    const IN: &str = "kakariko-village>open-grotto";
+    const ZORAS: &str = "zora-domain>storms-grotto";
+    let table = table();
+    let new_game = NewGame {
+        on: Words::of([Setting::ShuffleGrottoEntrances, Setting::DecoupledEntrances]),
+        ..Default::default()
+    };
+    let doors = Entrances::led(table, &[(IN, ZORAS), (ZORAS, IN)]);
+    let world = built(&Ctx::new(&new_game, &doors), &dealt(&new_game));
+    let village = (world.places.iter())
+        .position(|p| *p == (KAKARIKO_VILLAGE_CHILD.get().to_owned(), Era::Child))
+        .unwrap();
+    // The open hole and the way out ask for nothing.
+    let hole = world.seen_in(&[village], &|_| true, &Have::default());
+    let out = table.resolve("storms-grotto>zora-domain").unwrap();
+    let outs = world.vias.iter().filter(|v| v.door == out);
+    let landed: Vec<bool> = outs.map(|v| hole[world.edges[v.edge].to]).collect();
+    assert!(landed.contains(&true), "{landed:?}");
+}

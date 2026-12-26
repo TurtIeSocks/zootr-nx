@@ -58,11 +58,16 @@ pub(super) fn arrival<'a>(
     arrivals.contains(&to).then_some(to)
 }
 
-/// Whether the seed's roll moves exit `x`, or hides or hasn't placed it
-/// yet: a made door leads where its room file's links do until then.
+/// Whether the seed's roll moves exit `x` or its way back, or hides or
+/// hasn't placed one of them yet: a made door leads where its room file's
+/// links do until then. With exits decoupled one way can lead home while
+/// the other moves, and a room Link enters by another door still has to let
+/// him out.
 pub(super) fn moves(ctx: &Ctx, table: &Table, x: usize) -> bool {
-    let id = &table.exit(x).id;
-    (ctx.entrances.as_ref()).is_some_and(|m| m.targets(id) != [id.as_str()] || m.hidden(id))
+    let exit = table.exit(x);
+    let mut ways = std::iter::once(exit).chain(exit.pair.map(|p| table.exit(p)));
+    (ctx.entrances.as_ref())
+        .is_some_and(|m| ways.any(|e| m.targets(&e.id) != [e.id.as_str()] || m.hidden(&e.id)))
 }
 
 /// Edge `edge` of [`Graph::edges`](crate::engine::Graph::edges) goes through `door` to `target`, by
