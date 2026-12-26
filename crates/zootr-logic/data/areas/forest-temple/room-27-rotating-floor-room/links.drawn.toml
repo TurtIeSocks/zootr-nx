@@ -1,13 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
 [[link]]
 to = 29
-needs = "setting:dungeon-shortcuts or push"
+needs = "(setting:dungeon-shortcuts or (push and bow)) and kill-phantom-ganon"
 via = "walk"
-why = "from the top of the stairs past the boss door onto the arena's floor, a separate navmesh piece: a walk through the doorway, not a jump, once the turned walls open the barred passage"
+why = "turn the basement's walls until the lit torch faces the frozen eye, melt it with an arrow through the flame, and go north through the gate it opens and the boss door. With Dungeon Shortcuts the gate stands open. What beats Phantom Ganon is asked on the way in"
 evidence = [
     "game data: room 27's stair (part 554) tops out at 72.0 m by the arena; room 29's floor (part 910, Warp Point A 01 7322827475260825437 at 0.0, 74.7, -62.5) has no edge to it",
     "both references reach the boss from the basement once its hallway is open (Ship Basement to Boss Entryway on the Goron Bracelet, then the boss key door)",
+    "guides (raw/ign/forest-temple.md:325-331): push the walls round to a switch that lights a torch, on until the torch faces the frozen eye, then an arrow through the flame melts it and the eye opens the gate north to the boss door",
+    "game data: eye switch 18179844149316132602 at 24.9, 62.1, -3.5, in the basement",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
 ]
+guess = true

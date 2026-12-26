@@ -1,14 +1,9 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by both references.
-# The middle block (Movable Box A 05 at 115 m) pushed to the wall is the
-# step up to the block room's top (room 9, the bubble lamp room, at
-# 124.5 m), where the key door leads on.
 [[link]]
 to = 9
 needs = "push"
-guess = true
 via = "climb"
 why = "push the middle block to the wall and climb it to the room's top"
 evidence = [
@@ -16,19 +11,13 @@ evidence = [
     "game data: a pushable block (Movable Box A 05, 2.5 m) stands on the middle floor at 115 m, 9.5 m under the top's floor at 124.5 m, by the chained key door at 124.5 m",
     "game data: Player.action.grabpushpull asks a lift grade only of a heavy block (kind 3, Middle or High: the silver block); every other block pushes with none, and under the lift shuffle the Power Bracelet's hook refuses only a Link with no bracelet (docs/research/binary.md, the lift grade). This block is a Movable Box A 05, the one the guides push in the Fire Temple before any gauntlets, so it takes `push`",
 ]
+guess = true
 
 [[link]]
 to = "7b"
 needs = "push"
 via = "walk"
 why = "walk, 1 edges; Movable Box A 05 5967897558962041323 on the way across the room: push"
-guess = true
-
-[[link]]
-to = "7b"
-needs = "(hover-boots) and (push)"
-via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Movable Box A 05 5967897558962041323 on the way across the room: push"
 guess = true
 
 [[link]]
@@ -42,16 +31,9 @@ evidence = [
 ]
 
 [[link]]
-to = "b"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
 from = "b"
 to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+needs = "flag:#2662855d"
+via = "walk"
+why = "back off the chest's pad the way Link walked onto it"
 guess = true

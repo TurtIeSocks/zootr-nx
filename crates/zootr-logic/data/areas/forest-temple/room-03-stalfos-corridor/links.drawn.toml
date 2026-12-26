@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
@@ -10,7 +10,11 @@ guess = true
 
 [[link]]
 to = 4
-needs = "always"
+needs = "kill-stalfos"
 via = "walk"
-why = "walk, 1 edges"
+why = "into the Stalfos room, whose door shuts until both Stalfos fall: what beats them is asked on the way in"
+evidence = [
+    "game data: flag #7a0dfb05 (Gimmick Defeat Enemy Open Forest Temple 01) waits on the room's two Stalfos, and runs its shutter and its chest",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true

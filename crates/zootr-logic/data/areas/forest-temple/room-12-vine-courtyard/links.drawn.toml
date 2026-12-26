@@ -1,80 +1,57 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
 needs = "song-of-time"
 via = "walk"
 why = "walk, 1 edges; Song Of Time Block A 01 18213160908111148771: song-of-time"
-guess = true
-
-# The block room's door is on the upper ledge, between two shutters. The
-# doorway's floor is a part of its own that no spot names, so derive's walk
-# through it left from the courtyard floor's part. The ledge's own way in
-# is left out: the ledge is reached only past the block room, so nothing
-# is lost.
-[[link]]
-to = 6
-needs = "never"
-via = "walk"
-why = "the courtyard's floor reaches the block room only through the upper ledge's door, 7.9 m above it"
 evidence = [
-    "game data: the only arcs between rooms 12 and 6 cross the ledge's door: the ledge's face 1413 (-48.8, 107.0, -13.5) to the doorway's 2931 (-48.3, 107.0, -12.9) through Switch Shutter A 02 12119757978883278710, then on to room 6's 1384 (-48.5, 107.0, -12.2) through it and Forest Temple Switch Shutter A 03 9521508169413026823; 2931 is a part of its own that no spot names",
-    "guides (raw/ign/forest-temple.md:215, raw/ign/forest-temple.md:239, raw/zeldadungeon/forest-temple.md:169-172): Link comes out on the ledge from the floors above and takes its southern door back into the block room",
-    "both references: Ship joins the Block Push Room's courtyard alcove to the NW Courtyard Upper alone, and Archipelago's NW Outdoors has no way into the Block Push Room",
+    "playtest 2026-12-25 (the Forest route run, a slot): the Song of Time played before the blue block in the main hall's north-west corner took it away, and the door behind it opened onto the west courtyard, all on foot",
 ]
-
-[[link]]
-to = "5b"
-needs = "never"
-via = "jump"
-why = "back through the pillar line at x -24.6, as from the hall"
 guess = true
-evidence = [
-    "playtest 2026-11-30 (Forest round 4, a slot): from the hall side Link crossed once at z -9.5 (to -30.2, 99.3, -9.4) and never again in seven tries at that spot, stopping at x -21.5 or falling at x -24.5; from the courtyard side all five tries stopped at x -25.7. The one crossing could not be repeated, so it is not counted as a way",
-    "both references reach the northwest courtyard from the main hall only through the Song of Time block room",
-]
-
-# Settled by game data and both references.
-[[link]]
-to = "b"
-needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
-via = "drop"
-why = "into the flooded well: Link floats at the surface unless the Iron Boots sink him or the Golden Scale dives him to the bottom, or the west ledge's switch has drained it"
-guess = true
-evidence = [
-    "game data: the well's floor (walk floor 1166) lies about 12 m under the water plane at y 98.4",
-    "both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots",
-]
-
-[[link]]
-to = "b"
-needs = "iron-boots or item:silver-scale*2 or flag:#eb6e7c9e"
-via = "climb"
-why = "as the drop: the ladders run down under water"
-guess = true
-evidence = [
-    "both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots",
-]
-
-[[link]]
-to = "d"
-needs = "never"
-via = "walk"
-why = "up from the courtyard floor to its upper ledge, 7.9 m higher: no stair or ivy is known to join them"
-guess = true
-evidence = [
-    "Archipelago: the Outside Upper Ledge drops to the NW Outdoors (True) but has no way back up; it's reached from the Straightened Hall or, on Hover Boots, the Block Push Room",
-    "game data: the ledge's walk floor 1285 lies at y 107, the courtyard's floor at y 99.1",
-]
 
 [[link]]
 to = "c"
-needs = "hookshot"
+needs = "hookshot and kill-skullwalltula-far"
 via = "hookshot"
 why = "up the east vines, their Skullwalltulas shot down with the Hookshot, to the first balcony, then the Hookshot to the target on the drain ledge to the north"
 evidence = [
     "guides: IGN 83-85, Game8 143-153, Zelda Dungeon 113-114, Nintendo Life 55-57, Polygon 37-41, ootguide 21 (raw/<guide>/forest-temple.md)",
+    "guides (raw/ign/forest-temple.md:83-85): clear the Skullwalltulas off the vines with the Hookshot, climb to the first balcony, then Hookshot to the target on the balcony to the north, where a switch lowers the well's water",
+    "game data: three Enemy Skullwalltula in the temple, on these vines",
+    "playtest 2026-12-25 (the Forest route run, a slot): from the first balcony (-12.0, 113.9, -41.5) the Hookshot pulled Link to the target on the drain ledge; from the courtyard's floor the target is 21 m off, past the hook's 11.4. The Skullwalltulas were hooked off the vines first. The climb up the vines to the balcony wasn't made: Link was set down on it",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the drain ledge, back down to the courtyard's floor"
+guess = true
+
+[[link]]
+to = "b"
+needs = "iron-boots or flag:#eb6e7c9e"
+via = "drop"
+why = "into the well: the Iron Boots sink Link to its floor with the water up, or the drain ledge's switch empties it"
+evidence = [
+    "game data: the well's floor (walk floor 1166) lies about 12 m under the water plane at y 98.4",
+    "both references: NW courtyard to the sewer on the Golden Scale or the Iron Boots",
+    "playtest 2026-11-30 (Forest round 13, a slot): sunk with the Iron Boots to the well floor at 85.6, Link walked to the chest and opened it under water",
+    "guides (raw/ign/forest-temple.md:85-87): the switch lowers the water in the well, and a leap into it lands in the shallows",
+]
+guess = true
+
+[[link]]
+to = "e"
+needs = "longshot"
+via = "longshot"
+why = "the Longshot reaches the Gold Skulltula on the north-west wall from the courtyard's floor, and brings its token"
+evidence = [
+    "playtest 2026-12-07, a slot, adult at night: from -36, 99.2, -12 a Longshot killed the Skulltula about 14 m off and brought its token (frames f021, f023)",
 ]
 guess = true
 
@@ -89,17 +66,14 @@ guess = true
 [[link]]
 from = "b"
 to = 15
-needs = "swim"
-via = "drop"
-why = "drop 0.9 m into water"
-guess = true
-
-[[link]]
-from = "b"
-to = 15
-needs = "jump"
-via = "jump"
-why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m)"
+needs = "flag:#eb6e7c9e and swim"
+via = "swim"
+why = "with the well drained, Link lands in the water left in the passage and swims along it to the key chest's end"
+evidence = [
+    "guides: IGN 87, Game8 153-157, Zelda Dungeon 115, Nintendo Life 59, Polygon 41, ootguide 21 (raw/<guide>/forest-temple.md)",
+    "playtest 2026-12-25 (the Forest route run, a slot): with the well drained Link dropped in from the west courtyard and swam: at -34.2, 86.2, -42.7 on the way, and again where he was set down at -27.4 and at -10.0 along the passage. He walked out at the chest's end, opened the chest and climbed the ladder into the east courtyard",
+    "game data: a second water plane (2857136014876768159, at 87.6) stands in the passage once the first is gone, over a floor at 85.6; the chest, the pots and the ladder's foot stand at 88.0, above it",
+]
 guess = true
 
 [[link]]
@@ -108,18 +82,9 @@ to = 15
 needs = "iron-boots"
 via = "sink"
 why = "walk floor under deep water in the Iron Boots, 4 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = 15
-needs = "flag:#eb6e7c9e"
-via = "walk"
-why = "with the well drained, Link lands in shallow water and runs along the passage to the key chest's end"
 evidence = [
-    "guides: IGN 87, Game8 153-157, Zelda Dungeon 115, Nintendo Life 59, Polygon 41, ootguide 21 (raw/<guide>/forest-temple.md)",
+    "the maintainer, 2026-12-25: a scale's dive opens no chest on the well's floor, and the Iron Boots work there",
 ]
-guess = true
 
 [[link]]
 from = "d"
@@ -140,7 +105,24 @@ guess = true
 [[link]]
 from = "d"
 to = 22
-needs = "always"
+needs = "kill-floormaster"
 via = "walk"
-why = "walk, 1 edges"
+why = "into the Floormaster room, which seals behind Link until the Floormaster falls: what beats it is asked on the way in"
+evidence = [
+    "game data: flags #0ad068f9 and #ee0a514f wait on Floormaster 15292927570579238268, and run the room's shutter and its chest",
+    "guides (raw/ign/forest-temple.md:222-234): the room to the west seals Link in with a Floormaster, and a chest with a key appears once it falls",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
+guess = true
+
+[[link]]
+from = "d"
+to = "e"
+needs = "hookshot"
+via = "hookshot"
+why = "from the small ledge that wraps round the south door, the Hookshot reaches the Gold Skulltula on the wall past it"
+evidence = [
+    "guides (raw/ign/forest-temple.md:217): a small ledge wraps round the side of the south door, and the Gold Skulltula on the wall past it is in the Hookshot's reach from there",
+    "playtest 2026-12-25 (the Forest route run, a slot): from the small ledge at -38.3, 106.1, -13.5 the plain Hookshot killed the Gold Skulltula and brought its token; from -42.1, 106.1, -13.9 the corner's wall was in the way",
+]
 guess = true

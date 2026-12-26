@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 5
@@ -8,10 +8,6 @@ via = "walk"
 why = "walk, 1 edges"
 guess = true
 
-# Settled by both references.
-# The block room's floor meets the lower block ledge (room 7) along a
-# 6 m wall at x -53.5, with no climbable actor placed: the climb is in
-# the room's own collision, which derive doesn't read.
 [[link]]
 to = 7
 needs = "always"
@@ -27,11 +23,4 @@ to = 9
 needs = "flag:#9fa20f98"
 via = "ride"
 why = "ride moving floor 13316454886115529094 along its rail: a guess until a playtest; moving floor 13316454886115529094 still until flag #9fa20f98"
-guess = true
-
-[[link]]
-to = 12
-needs = "flag:#aa9dc048"
-via = "walk"
-why = "walk, 1 edges; Forest Temple Switch Shutter A 03 9521508169413026823 shut until flag #aa9dc048; Switch Shutter A 02 12119757978883278710 shut until flag #aa9dc048"
 guess = true

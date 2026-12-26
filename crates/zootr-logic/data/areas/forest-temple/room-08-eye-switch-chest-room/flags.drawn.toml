@@ -5,10 +5,12 @@
 [[flag]]
 hash = 0x2662855d
 name = "Forest Temple Room08 Eye Switch Clear"
-needs = "shoot or boomerang"
-why = "the eye over the chest's pad turns the Hookshot off (its placement's isHitHookShot is false), so only a missile or the Boomerang trips it"
+needs = "shoot"
+why = "the eye over the chest's pad sits behind a wire mesh and turns the Hookshot off (its placement's isHitHookShot is false), so only an arrow or a seed trips it"
 guess = true
 evidence = [
     "game data: eye switch 2027922184611737526 (-52.8, 119.5, 5.9) has isHitHookShot false; its graph sets #2662855d and drops the chest in",
-    "both references take the Bow or the Slingshot for this eye; the Boomerang is unproven",
+    "both references take the Bow or the Slingshot for this eye",
+    "game data: a wire mesh (Wire Mesh A 02 8365086069109899372) stands on the eye, as on each of the four eyes in the game whose isHitHookShot is false",
+    "the maintainer, 2026-12-25: an eye locked behind bars takes only the Bow and the Slingshot, where a bare one takes the Boomerang and the Hookshot too",
 ]
