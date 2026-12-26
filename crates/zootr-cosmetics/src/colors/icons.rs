@@ -1,12 +1,16 @@
-//! The items' pictures in the menus.
+//! The items' pictures in the menus, and our own items' textures.
 
 use super::*;
 
-/// Icons a seed may write as copies of the game's: each and the one it
-/// copies.
-const COPIES: [(&Tex, &Tex); 1] = [(&files::icon::KOKIRI_WALLET, &files::icon::WALLET_SMALL)];
+/// Textures a seed may write from the game's: each and the one it's drawn
+/// from.
+const COPIES: [(&Tex, &Tex); 3] = [
+    (&files::icon::KOKIRI_WALLET, &files::icon::WALLET_SMALL),
+    (&files::icon::KOKIRIS_FEATHER, &files::ADULT_FEATHER),
+    (&files::ITEM_FEATHER, &files::ADULT_FEATHER),
+];
 
-/// Paint each copy the seed `has` as the icon it copies.
+/// Paint each copy the seed `has` as the one it's drawn from.
 pub(super) fn copy<'a>(
     by_file: &mut BTreeMap<&'a str, Vec<(&'a Tex, Vec<Job<'a>>)>>,
     has: impl Fn(&str) -> bool,
@@ -24,21 +28,22 @@ pub(super) fn copy<'a>(
 mod tests {
     use super::*;
 
-    /// The shuffled Kokiri Wallet shows the game's, and its icon is a copy a
-    /// seed writes only then.
+    /// A shuffled Kokiri Wallet shows the game's, and Kokiri's Feather the
+    /// one on Link's cap: a seed writes the copies only then.
     #[test]
-    fn the_kokiri_wallets_copy_is_painted_where_a_seed_has_it() {
-        let (own, like) = (&files::icon::KOKIRI_WALLET, &files::icon::WALLET_SMALL);
-        let wallets = palette("wallets").unwrap();
+    fn a_copy_is_painted_where_a_seed_has_it() {
         let blue = Picked::of([32, 80, 208]);
-        let jobs = || jobs(wallets, &blue).unwrap();
-        for shuffled in [false, true] {
-            let mut by_file = BTreeMap::from([(like.path(), vec![(like, jobs())])]);
-            copy(&mut by_file, |path| shuffled && path == own.path());
-            let painted = by_file
-                .get(own.path())
-                .map(|p| (p[0].0.path(), p[0].1.len()));
-            assert_eq!(painted, shuffled.then(|| (own.path(), jobs().len())));
+        let palettes = ["wallets", "feather", "feather"];
+        for ((own, like), id) in COPIES.into_iter().zip(palettes) {
+            let jobs = || jobs(palette(id).unwrap(), &blue).unwrap();
+            for shuffled in [false, true] {
+                let mut by_file = BTreeMap::from([(like.path(), vec![(like, jobs())])]);
+                copy(&mut by_file, |path| shuffled && path == own.path());
+                let painted = by_file
+                    .get(own.path())
+                    .map(|p| (p[0].0.path(), p[0].1.len()));
+                assert_eq!(painted, shuffled.then(|| (own.path(), jobs().len())));
+            }
         }
     }
 

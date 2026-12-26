@@ -358,8 +358,8 @@ fn the_falling_spikes_room_waits_on_a_silver_rupee_jumped_to() {
     let got = takes_with(
         [(Setting::ShuffleJump, true.into())],
         (map::SHADOW_TEMPLE, None, Era::Adult),
-        &[Item::RocsFeather],
-        Item::RocsFeather,
+        &[Item::KokirisFeather, Item::RocsFeather],
+        Item::KokirisFeather,
         &[Check::ShadowTempleB3FallingSpikesSwitchChest],
     );
     assert_eq!(got, [0, 1]);

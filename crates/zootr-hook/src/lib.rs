@@ -41,6 +41,7 @@ mod cursors;
 pub mod dream;
 pub mod entry;
 pub mod fairies;
+mod feather;
 #[cfg(target_os = "none")]
 mod game;
 mod gear;
@@ -100,6 +101,7 @@ pub use build::{
     Room, Sizes, V65536, V131072, Vtables,
 };
 pub use cursors::{CURSOR_REACH, Cursor, moved};
+pub use feather::{CAP_SLOT, Feather, FeatherWorn, Slots, is_child};
 pub use gear::{
     ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, GORON_WORN, Gauntlets, HANDS_SLOT,
     MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through, hud_child,
@@ -167,7 +169,7 @@ pub const fn list(b: &Build) -> u32 {
 /// its sound pick and the − header build. Then the actor creator, which the
 /// gear creations go on to.
 /// One word past the last entry.
-pub const SLOTS: u32 = entry::GEAR_HANDS + 4;
+pub const SLOTS: u32 = entry::CELL_WORN + 4;
 
 /// The Deku Seed's name hash, the projectile an empty bow says "no Deku
 /// seeds" for and the draw says "Shoot Seed" for. Every other one says

@@ -1,4 +1,4 @@
-//! Roc's Feather's own cell on the pause menu's Equipment page (Roc's
+//! The feathers' own cell on the pause menu's Equipment page (Roc's
 //! Feather spec, "The pause menu cell"). The page makes one cell per
 //! entry of the pouch table's equipment list and binds each to the
 //! layout part its button name names, so a cell is one more entry and
@@ -10,7 +10,7 @@ use ounce_formats::layout::{Tree, add_part, move_pane};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields};
 use ounce_romfs::ModBuilder;
 
-use super::{FEATHER, LIKE};
+use super::{KOKIRIS, LIKE, ROCS};
 use crate::game::POUCH_TABLE;
 use crate::known::{field, pane};
 use crate::layouts::edit_layout;
@@ -63,9 +63,10 @@ fn edit(layout: &[u8]) -> Result<Vec<u8>> {
     Ok(tree.build())
 }
 
-/// The equipment list's new last entry: the feather, usable at both
-/// ages, on the new part. Page-edge jumps stay on the Stone's entry.
-fn entry(root: &mut Byml) -> Result<()> {
+/// The equipment list's new last entry: the feathers, usable at both ages,
+/// on the new part. The cell shows the first one Link has, so Roc's comes
+/// before Kokiri's. Page-edge jumps stay on the Stone's entry.
+pub(crate) fn entry(root: &mut Byml) -> Result<()> {
     let list = (root.as_mut_map()?.get_mut(field::EQUIPMENT_ARRAY.get()))
         .context("the pause menu lacks its equipment list")?
         .as_mut_array()?;
@@ -73,22 +74,19 @@ fn entry(root: &mut Byml) -> Result<()> {
         .iter()
         .find(|row| names(row, LIKE.get()))
         .context("the Stone of Agony's entry")?;
-    let mut actor = stone.as_map()?[field::ACTOR.get()].as_array()?[0]
-        .as_map()?
-        .clone();
-    actor.insert(
-        field::ACTOR_SHORT.get().into(),
-        Byml::String(FEATHER.get().into()),
-    );
+    let like = stone.as_map()?[field::ACTOR.get()].as_array()?[0].as_map()?;
+    let actors = [ROCS, KOKIRIS].map(|feather| {
+        let mut actor = like.clone();
+        let name = Byml::String(feather.get().into());
+        actor.insert(field::ACTOR_SHORT.get().into(), name);
+        Byml::Map(actor)
+    });
     ensure!(
-        !list.iter().any(|row| names(row, FEATHER)),
-        "the feather has a cell already"
+        !list.iter().any(|row| names(row, ROCS)),
+        "the feathers have a cell already"
     );
     let mut row = BymlMap::default();
-    row.insert(
-        field::ACTOR.get().into(),
-        Byml::Array(vec![Byml::Map(actor)]),
-    );
+    row.insert(field::ACTOR.get().into(), Byml::Array(actors.into()));
     row.insert(
         field::BTN_NAME.get().into(),
         Byml::String(part_name().into()),
@@ -249,7 +247,7 @@ mod tests {
             .as_array()
             .unwrap();
         let last = list.last().unwrap();
-        assert!(names(last, FEATHER));
+        assert!(names(last, ROCS) && names(last, KOKIRIS));
         let row = last.as_map().unwrap();
         assert_eq!(row[field::BTN_NAME.get()], Byml::String(part_name().into()));
         assert_eq!(row.len(), 2, "no page-edge jumps of its own");

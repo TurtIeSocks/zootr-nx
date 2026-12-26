@@ -51,8 +51,9 @@ pub const SHUFFLED_LIFT: u32 = 1024;
 /// The seed shuffles swimming: Link voids out of deep water until he owns
 /// a level of the scale line, the Bronze Scale first.
 pub const SHUFFLED_SWIM: u32 = 2048;
-/// The seed shuffles jumping: the game's jump check says no until Link
-/// owns Roc's Feather.
+/// The seed shuffles jumping: Link jumps, side hops, flips back and
+/// jump attacks only while he wears a feather, and Roc's jumps again in
+/// midair.
 pub const SHUFFLED_JUMP: u32 = 4096;
 /// The header's flag for a seed with Full Wallets: each wallet arrives
 /// full.

@@ -14,7 +14,7 @@ mod globals;
 mod typed;
 
 #[cfg(target_os = "none")]
-pub use funcs::{Fixed, Message, Payload, To, get_bool as Getter};
+pub use funcs::{Fixed, Message, Name, Payload, To, get_bool as Getter};
 pub use funcs::{Funcs, ResidentCreate};
 pub use globals::{Bss, Got};
 pub use typed::{Func, Global};
@@ -100,6 +100,11 @@ pub struct Entries {
     /// schedulers' verb pickers before verb 13. See
     /// `docs/research/rocs-feather.md`.
     pub jump_check: u32,
+    /// His side hop's, backflip's and jump attack's checks, as the jump's.
+    /// The first two are leaves until they know he's Link.
+    pub side_hop_check: u32,
+    pub backflip_check: u32,
+    pub jump_attack_check: u32,
     /// The ocarina guide strip's fill for the songbook (`ui`): the
     /// one-tap songs add Y's. See `docs/research/songbook.md`.
     pub song_guides: u32,
@@ -154,6 +159,11 @@ pub struct Calls {
     /// `ccmp`, and the cells' call to the worn test.
     pub gear_worn: u32,
     pub gear_mark: u32,
+    /// The Equipment page's A press: its equip of the cell's item, and the
+    /// worn test after it. Then the item panel's worn test.
+    pub cell_equip: u32,
+    pub cell_worn: u32,
+    pub panel_worn: u32,
     /// The equipment code's calls to the actor creator: in the actor
     /// maker, the pouch's maker and the spawner's three.
     pub gear_create1: u32,
@@ -559,6 +569,9 @@ pub const V131072: Build = Build {
         guides_set: 0xa6_97b0,
         system_update: 0x33c_e600,
         jump_check: 0x7f_b690,
+        side_hop_check: 0x7f_b860,
+        backflip_check: 0x7f_bbb0,
+        jump_attack_check: 0x7f_4020,
         song_guides: 0x33f_33e0,
         pickup_update: 0x2e8_8f70,
         pot_update: 0x26e_ec90,
@@ -594,6 +607,7 @@ pub const V131072: Build = Build {
         anim_frame: Func::new(0x2d_2d90),
         equipped: Func::new(0x17_b6e0),
         worn: Func::new(0xa7_1080),
+        equip: Func::new(0xa7_acd0),
         redraw: Func::new(0x20_8350),
         icon: Func::new(0xa7_37e0),
         cancel_sleep: Func::new(0x94_3550),
@@ -634,6 +648,9 @@ pub const V131072: Build = Build {
         pot_lay: Func::new(0x26e_e0a0),
         condition_sensors: Func::new(0x291_b820),
         take_sensor: Func::new(0x329_1870),
+        put_on: Func::new(0x101_3f20),
+        delete_actor: Func::new(0xce_feb0),
+        play_clip: Func::new(0x93_3270),
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -653,6 +670,9 @@ pub const V131072: Build = Build {
         gear_menu: 0x33b_a69c,
         gear_worn: 0xa7_0818,
         gear_mark: 0xa7_05a8,
+        cell_equip: 0x33b_a7b8,
+        cell_worn: 0x33b_a6b0,
+        panel_worn: 0xa6_a0d4,
         gear_create1: 0x101_47c0,
         gear_create2: 0x2df_8c20,
         gear_create3: 0x2e0_2208,

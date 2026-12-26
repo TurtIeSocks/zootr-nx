@@ -4,7 +4,8 @@
 use super::typed::{Func, typed};
 use crate::layout::At;
 use crate::layout::actor::{
-    Actor, ActorLink, Component, Controller, EquipmentUser, Messenger, MoveState, Node, Residents,
+    Actor, ActorLink, Component, Controller, EquipmentUser, Messenger, MoveState, Node,
+    PlayerComponent, Residents,
 };
 use crate::layout::chest::{HolderSlot, Owner};
 use crate::layout::data::GameData;
@@ -124,6 +125,8 @@ typed! {
         equipped(pouch: At<Pouch>, child: u8, _: u32) -> i32;
         /// Whether Link wears the named equipment.
         worn(menu: At<PouchMenu>, item: Name) -> bool;
+        /// Puts the named equipment on, or takes it off.
+        equip(menu: At<PouchMenu>, item: Name, _: u32, _: u32);
         /// Applies a cell layout's animation frames.
         redraw(cell: At<Cell>, _: u32);
         /// Loads an Equipment cell's picture by name.
@@ -217,6 +220,13 @@ typed! {
         /// `OneShotRequestDeleteConditionSensor` runs.
         condition_sensors(systems: At<Systems>) -> At<ConditionSensors>;
         take_sensor(sensors: At<ConditionSensors>);
+        /// Makes the named actor in an equipment slot, in place of what's
+        /// there.
+        put_on(user: At<EquipmentUser>, slot: u32, piece: Name, _: u32, _: u32) -> u64;
+        /// Asks for an actor's delete, once however often it's asked.
+        delete_actor(actor: At<Actor>, _: u32);
+        /// Starts one of Link's clips by name, as his jump does with 15.
+        play_clip(link: At<PlayerComponent>, _: u32, clip: Name, _: u32, _: u32);
     }
 }
 

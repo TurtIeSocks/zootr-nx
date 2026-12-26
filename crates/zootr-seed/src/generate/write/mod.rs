@@ -535,6 +535,9 @@ pub fn write_mod(
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
+    if new_game.on.has(Setting::ShuffleJump) {
+        crate::feathers::worn::bare(&mut builder)?;
+    }
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     adult_jabu::lend_ruto(romfs, &mut builder, new_game)?;
     // After ageless items, which add to the same sound users.

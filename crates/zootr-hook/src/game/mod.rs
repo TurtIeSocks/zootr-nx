@@ -142,8 +142,9 @@ global_asm!(
     // through the pacibsp and slot, keeps its result, hands the handler
     // that result and the function's first argument, and then returns to
     // the function's caller. With `keep` off, the handler's answer goes
-    // back in the result's place.
-    ".macro function_hook_after handler, resume, keep=1",
+    // back in the result's place. With `sign` off it runs no pacibsp: a
+    // leaf's slot runs its first word.
+    ".macro function_hook_after handler, resume, keep=1, sign=1",
     "stp x29, x30, [sp, #-0x30]!",
     "mov x29, sp",
     "str x0, [sp, #0x18]",
@@ -161,7 +162,9 @@ global_asm!(
     "ldp x29, x30, [sp], #0x30",
     "ret",
     "1:",
+    ".if \\sign",
     "pacibsp",
+    ".endif",
     "b \\resume",
     ".endm",
     // A controller read: calls the game's stub through `stub`, then hands
@@ -226,6 +229,11 @@ global_asm!(
     "b taken_full_entry",
     "b pot_updated_entry",
     "b gear_hands_entry",
+    "b side_hop_check_entry",
+    "b backflip_check_entry",
+    "b jump_attack_check_entry",
+    "b cell_equip",
+    "b cell_worn",
     "entries_end:",
     "map_loaded_resume:",
     "brk #0",
@@ -261,6 +269,8 @@ global_asm!(
     "brk #0",
     "pot_updated_resume:",
     "brk #0",
+    "jump_attack_check_resume:",
+    "brk #0",
     // The call wraps' slots: each a `b` to its function's first word.
     // The hook's own calls of the pouch add come here too.
     ".global add_to_pouch",
@@ -283,9 +293,15 @@ global_asm!(
     "taken_full_resume:",
     "brk #0",
     "brk #0",
-    // The leaf hook's slot, two words: the word the `b` took the place
-    // of, then a `b` past it.
+    // The leaf hooks' slots, two words each: the word the `b` took the
+    // place of, then a `b` past it.
     "drop_actor_resume:",
+    "brk #0",
+    "brk #0",
+    "side_hop_check_resume:",
+    "brk #0",
+    "brk #0",
+    "backflip_check_resume:",
     "brk #0",
     "brk #0",
     "npad_full_stub:",
@@ -422,9 +438,16 @@ global_asm!(
     ".pushsection .text.answer_stubs, \"ax\"",
     "lift_grade_entry:",
     "function_hook_after lift_grade, lift_grade_resume, 0",
-    // Link's jump check: `jump_check` answers in its place.
+    // Link's checks of the moves a feather gives: `feather_move` answers
+    // in their place.
     "jump_check_entry:",
-    "function_hook_after jump_check, jump_check_resume, 0",
+    "function_hook_after feather_move, jump_check_resume, 0",
+    "jump_attack_check_entry:",
+    "function_hook_after feather_move, jump_attack_check_resume, 0",
+    "side_hop_check_entry:",
+    "function_hook_after feather_move, side_hop_check_resume, 0, 0",
+    "backflip_check_entry:",
+    "function_hook_after feather_move, backflip_check_resume, 0, 0",
     // The one-tap songs: Y's guide in the songbook's strip.
     "song_guides_entry:",
     "function_hook_after song_guides, song_guides_resume",
@@ -907,6 +930,7 @@ unsafe extern "C" fn link_update(actor: At<Actor>) {
             freeze::freeze(main, &table, actor);
         }
         swim::drown(main, &table, actor);
+        feather::update(main, &table, actor);
         known::watch(main, &table, actor);
         // Every actor's update comes here, and a Bool written now reads as
         // before until the next frame: each would write them again.

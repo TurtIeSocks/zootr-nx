@@ -321,6 +321,9 @@ pub const ADULT_HAIR: Tex = Tex {
 };
 pub const CHILD_HAIR: Tex = tex("Tex/Player_Child_Hairs_Gn0.bntx.zs");
 
+/// The feather a seed that shuffles jumping draws from Link's cap.
+pub const ITEM_FEATHER: Tex = tex("Tex/Mt_Item_Rando_Fe02_Alb.bntx.zs");
+
 named! {
     TEXTURES;
     IRIS = texture::EYE_INNER_IRIS_CMN_TEX_CHARA_EYE_ALB,
@@ -571,8 +574,10 @@ pub mod icon {
         WALLET_LARGE = item::WALLET_LARGE,
         SILVER_SCALE = item::SCALE_SILVER,
         GOLD_SCALE = item::SCALE_GOLD,
-        // Our own item's: a seed that shuffles the wallet writes it.
+        // Our own items': a seed that shuffles the wallet or jumping writes
+        // them.
         KOKIRI_WALLET = ours::name::KOKIRI_WALLET,
+        KOKIRIS_FEATHER = ours::name::KOKIRIS_FEATHER,
     }
 }
 

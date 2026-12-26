@@ -29,6 +29,7 @@ ours! {
     KOKIRI_WALLET = "Item_Rando_KokiriWallet",
     POWER_BRACELET = "Item_Rando_PowerBracelet",
     BRONZE_SCALE = "Item_Rando_BronzeScale",
+    KOKIRIS_FEATHER = "Item_Rando_KokirisFeather",
     ROCS_FEATHER = "Item_Rando_RocsFeather",
     TRIFORCE_PIECE = "Item_Rando_TriforcePiece",
     SOUL_GOHMA = "Item_Rando_SoulGohma",

@@ -32,6 +32,7 @@ const PROGRESSIVE: &[&ItemName] = &[
     item::NUT_BAG_MEDIUM,
     crate::bombchu_bags::SMALL,
     crate::magic::meter::METER,
+    crate::feathers::KOKIRIS,
 ];
 
 /// `name` in English, or as the game has it where it has none.

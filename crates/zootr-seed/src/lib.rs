@@ -12,8 +12,8 @@
 extern crate zootr_game;
 
 use zootr_content::{
-    ageless, beans, bronze_scale, door_keys, filler, foreign, goal_key, held, hook_event, hunt,
-    ice_traps, key_tints, made, magic, map_copies, marks, menu_slots, notes, notice, opening,
+    ageless, beans, bronze_scale, door_keys, feathers, filler, foreign, goal_key, held, hook_event,
+    hunt, ice_traps, key_tints, made, magic, map_copies, marks, menu_slots, notes, notice, opening,
     overlay, pack_rows, seed_names, silver_items, songbook, souls, starter_bags, text, twins,
     znx_menu,
 };

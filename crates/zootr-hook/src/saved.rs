@@ -378,6 +378,9 @@ ours! {
     /// The towns' Christmas lights are off, in a seed that hangs them. Named
     /// for off, so a file from before they were hung shows them.
     LIGHTS_OFF: Bool = "Rando_Lights_Off",
+    /// The feather Link chose in the menu, beside the ones he had then
+    /// ([`FeatherWorn`](crate::FeatherWorn)), in a seed that shuffles jumping.
+    FEATHER_WORN: Int = "Rando_FeatherWorn",
     /// This file has seen the card about Warp (N64).
     WARP_CARD_SHOWN: Bool = "Rando_StartCard_Shown",
 

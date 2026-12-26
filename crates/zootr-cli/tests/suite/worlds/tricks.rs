@@ -71,7 +71,12 @@ fn dins_fire_alone_reaches_the_deku_trees_basement_only_with_its_trick() {
         (map::INSIDE_THE_DEKU_TREE, 4, Era::Child),
         &[Setting::ShuffleSwim, Setting::ShuffleJump],
         &[Item::DinsFire],
-        &[Item::BronzeScale, Item::IronBoots, Item::RocsFeather],
+        &[
+            Item::BronzeScale,
+            Item::IronBoots,
+            Item::KokirisFeather,
+            Item::RocsFeather,
+        ],
         Setting::TrickDekuBasementDinsFire,
     );
     assert!(got.is_none_or(|got| got == [false, true]), "{got:?}");

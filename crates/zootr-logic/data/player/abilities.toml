@@ -179,10 +179,15 @@ ice-arrows = "magic and bow and item:ice-arrows"
 
 iron-boots = "(adult or setting:both-ages-iron-boots) and item:iron-boots"
 
-# Link jumps with X (a gap, or off an edge onto lower floor) with Roc's
-# Feather. Jumping unshuffled, he jumps from the start. Running off a
-# ledge only drops him, so a drop needs no word.
-jump = "item:rocs-feather or setting:shuffle-jump=off"
+# Link jumps with X (a gap, or off an edge onto lower floor), backflips,
+# side hops and jump attacks with Kokiri's Feather or the one above it,
+# which `item:kokiris-feather` knows. Jumping unshuffled, he does from the
+# start. Running off a ledge only drops him, so a drop needs no word.
+jump = "item:kokiris-feather or setting:shuffle-jump=off"
+
+# A second jump in midair, with Roc's Feather. No rule asks for it until its
+# reach is measured (`limits.toml`).
+double-jump = "item:rocs-feather and setting:shuffle-jump=on"
 
 # The Kokiri at the forest's exit is out of child Link's way: the setting
 # moves him, or the Great Deku Tree is done.

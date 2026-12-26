@@ -741,7 +741,9 @@
       "level": 1
     },
     "220": {
-      "name": "Roc's Feather"
+      "name": "Roc's Feather",
+      "line": "Progressive Feather",
+      "level": 2
     },
     "221": {
       "name": "Gohma's Soul"

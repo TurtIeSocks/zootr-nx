@@ -268,7 +268,7 @@ const PAUSE: &[Slot] = &[
     slot(Quest, "Double Defense", &[item::FAIRY_BLESS_DEFENSE_DOUBLE]),
     slot(Quest, "Gerudo Card", &[item::TOKEN_GERUDO]),
     slot(Quest, "Stone of Agony", &[item::AGONY_STONE]),
-    slot(Quest, "Roc's Feather", &[ours::name::ROCS_FEATHER]),
+    slot(Quest, "Feather", &[ours::name::KOKIRIS_FEATHER, ours::name::ROCS_FEATHER]),
     Slot { count: Some(item::TOKEN_GOLD), ..slot(Quest, "Gold Skulltulas", &[item::TOKEN_GOLD]) },
     slot(Songs, "Zelda's Lullaby", &[item::MELODY_ZELDA_LULLABY]),
     slot(Songs, "Epona's Song", &[item::MELODY_EPONA_SONG]),

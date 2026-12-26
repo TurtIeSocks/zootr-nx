@@ -125,8 +125,8 @@ fn each_comfort_writes_its_part_and_none_is_vanilla() {
                 "a thief's key in its color",
                 seed.wrote(&pack_file(&format!("{}01", keys::FORTRESS_KEY))),
             ),
-            // Roc's Feather adds a row of its own.
-            ("a row an item", rows(&seed.read(POUCH_TABLE)) > game + 1),
+            // Each feather adds a row of its own.
+            ("a row an item", rows(&seed.read(POUCH_TABLE)) > game + 2),
             ("the menu's tab", seed.wrote(&znx_menu::path())),
             (
                 "the way back to the start",

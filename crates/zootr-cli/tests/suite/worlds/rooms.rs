@@ -4,7 +4,7 @@ use oot_api::Check;
 use zootr_game::known::item::{
     self, ARMOR_ADULT_GORON, BOMB_BAG_SMALL, BOOMERANG, OBJ_ARMOR_GORON,
 };
-use zootr_game::known::ours::name::{BRONZE_SCALE, POWER_BRACELET, ROCS_FEATHER};
+use zootr_game::known::ours::name::{BRONZE_SCALE, KOKIRIS_FEATHER, POWER_BRACELET};
 use zootr_game::known::{ItemName, MapName, field, map};
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
@@ -195,15 +195,15 @@ fn got_with_jump_shuffled<const N: usize>(
     new_game.on = (new_game.on.iter())
         .filter(|id| !id.starts_with(jump.word()))
         .cloned()
-        .chain([format!("{jump}=on")])
         .collect();
+    new_game.on.insert(jump);
     let checks = dealt(&new_game);
     let ctx = Ctx::unrolled(&new_game);
     let world = built(&ctx, &checks);
     Some(cases.map(|without| {
         let mut all = all_of(&new_game, &checks);
-        // No vanilla check holds Roc's Feather.
-        all.add(ROCS_FEATHER.get());
+        // No vanilla check holds Kokiri's Feather.
+        all.add(KOKIRIS_FEATHER.get());
         for item in without {
             all.items.remove(*item);
         }
@@ -219,10 +219,10 @@ fn got_with_jump_shuffled<const N: usize>(
 
 /// The Kokiri Sword chest stands on a block in the boulder maze, which
 /// only a jump from the maze's rim reaches (#908): with jumping
-/// shuffled, the child gets it only with Roc's Feather.
+/// shuffled, the child gets it only with Kokiri's Feather.
 #[test]
 fn the_kokiri_sword_chest_waits_on_a_jump() {
-    let feather = ROCS_FEATHER.get();
+    let feather = KOKIRIS_FEATHER.get();
     let got = got_with_jump_shuffled(
         Default::default(),
         Check::KFKokiriSwordChest.hash(),
@@ -246,7 +246,7 @@ fn the_ice_cavern_waits_on_a_jump_or_the_hover_boots() {
         (Setting::DoorOfTime, DoorOfTime::Open.into()),
     ]);
     let new_game = NewGame::from_settings(&settings).unwrap();
-    let feather = ROCS_FEATHER.get();
+    let feather = KOKIRIS_FEATHER.get();
     let hover = item::HOVER_BOOT.get();
     let cases: [&[&str]; 3] = [&[hover], &[feather], &[feather, hover]];
     let got = got_with_jump_shuffled(new_game, Check::IceCavernHallPot1.hash(), cases);
@@ -398,7 +398,7 @@ fn only_the_longshot_reaches_the_pocket_under_the_fire_temples_doorstep() {
 
 /// The Nocturne of Shadow lands on the graveyard's pad ledge, and Link
 /// walks off its west end into the graveyard and on to Kakariko, with
-/// no Roc's Feather (playtest 2026-12-07: a child started at the
+/// no feather (playtest 2026-12-07: a child started at the
 /// Colossus's pad with jumping shuffled, warped there with only an
 /// ocarina and the song, and took a Kakariko crate). Each age starts at
 /// the Colossus's pad, which no walk leaves for Kakariko.
@@ -557,7 +557,7 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
         At::On(Setting::ShuffleSwim),
     ]);
     assert_eq!(got(&shuffled, &[]), [false, false]);
-    assert_eq!(got(&shuffled, &[ROCS_FEATHER]), [true, false]);
+    assert_eq!(got(&shuffled, &[KOKIRIS_FEATHER]), [true, false]);
     assert_eq!(got(&shuffled, &[item::HOVER_BOOT]), [true, true]);
 }
 

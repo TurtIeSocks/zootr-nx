@@ -295,6 +295,9 @@ impl<'a> Parts<'a> {
             crate::znx_menu::game_data(root)?;
         }
         rest.game_data(root)?;
+        if new_game.on.has(Setting::ShuffleJump) {
+            crate::feathers::worn::game_data(root)?;
+        }
         let copies: Vec<ItemName> = new_game.foreign.iter().map(|f| f.actor).collect();
         gamedata::join_structs(root, keys::SMALL, &copies)?;
         if let Some(goal) = Gate::Bridge.goal(new_game) {
@@ -481,6 +484,9 @@ impl<'a> Parts<'a> {
             crate::magic::strip(tables)?;
         }
         Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
+        if new_game.on.has(Setting::ShuffleJump) {
+            crate::feathers::worn::write(romfs, builder, tables)?;
+        }
         Enabled::of(&new_game.on).write(romfs, builder, tables, &|palette| {
             crate::colors::first(&new_game.colors, palette)
         })?;

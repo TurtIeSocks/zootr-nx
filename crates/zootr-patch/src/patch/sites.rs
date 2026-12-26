@@ -109,7 +109,7 @@ pub(super) const fn tick_stubs(b: &Build) -> [u32; 2] {
 /// a function's first word either clashes with one of those or splits the
 /// function where it translates it. The drop reader, which has no
 /// `pacibsp`, is in [`leaves`].
-pub(super) const fn hooks(b: &Build) -> [(u32, u32); 17] {
+pub(super) const fn hooks(b: &Build) -> [(u32, u32); 18] {
     let e = &b.entries;
     [
         (e.map_loaded, entry::MAP_LOADED),
@@ -129,6 +129,7 @@ pub(super) const fn hooks(b: &Build) -> [(u32, u32); 17] {
         (e.jump_check, entry::JUMP_CHECK),
         (e.song_guides, entry::SONG_GUIDES),
         (e.pot_update, entry::POT_UPDATED),
+        (e.jump_attack_check, entry::JUMP_ATTACK_CHECK),
     ]
 }
 
@@ -302,17 +303,32 @@ pub(super) struct Leaf {
 
 /// `ldr x8, [x1, #0x40]`, the drop reader's first word.
 const LDR_X8_X1_40: u32 = 0xf940_2028;
+/// `ldr x8, [x0, #0x270]`, the side hop and backflip checks' first word.
+const LDR_X8_X0_270: u32 = 0xf941_3808;
 
 /// The leaf hooks. The drop reader, as a loading room reads a chest's
 /// placement, goes to `drop_actor` first. Its two calls sit on words a
 /// build that translates the game's code ahead of time finds its own
-/// hooks by, so the reader is hooked, not its calls.
-pub(super) const fn leaves(b: &Build) -> [Leaf; 1] {
-    [Leaf {
-        function: b.funcs.reader,
-        entry: entry::DROP_ACTOR,
-        word: LDR_X8_X1_40,
-    }]
+/// hooks by, so the reader is hooked, not its calls. Link's side hop and
+/// backflip checks go to `feather_move`, as his jump's does.
+pub(super) const fn leaves(b: &Build) -> [Leaf; 3] {
+    [
+        Leaf {
+            function: b.funcs.reader,
+            entry: entry::DROP_ACTOR,
+            word: LDR_X8_X1_40,
+        },
+        Leaf {
+            function: b.entries.side_hop_check,
+            entry: entry::SIDE_HOP_CHECK,
+            word: LDR_X8_X0_270,
+        },
+        Leaf {
+            function: b.entries.backflip_check,
+            entry: entry::BACKFLIP_CHECK,
+            word: LDR_X8_X0_270,
+        },
+    ]
 }
 
 /// Whether build `b`'s shared state fits under its panic word, 8 byte

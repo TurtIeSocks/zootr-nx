@@ -224,6 +224,10 @@ pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
         pouch.wait_for_ammo();
         abilities.into_iter().for_each(|a| pouch.lack(a));
     }
+    // Unshuffled jumping comes with Kokiri's Feather alone.
+    if !new_game.on.has(Setting::ShuffleJump) {
+        pouch.lack(crate::feathers::ROCS);
+    }
     crate::souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
     crate::npc_souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
     crate::door_keys::lacked(new_game).for_each(|k| pouch.lack(k));
@@ -269,7 +273,7 @@ type GetText = (
     [Option<&'static str>; 3],
     bool,
 );
-const GET_TEXT: [GetText; 10] = [
+const GET_TEXT: [GetText; 11] = [
     (
         item::NUT_BAG_SMALL,
         item::NUT_BAG_MEDIUM,
@@ -321,12 +325,22 @@ const GET_TEXT: [GetText; 10] = [
         true,
     ),
     (
-        crate::rocs_feather::FEATHER,
-        crate::rocs_feather::LIKE,
+        crate::feathers::KOKIRIS,
+        crate::feathers::LIKE,
+        [
+            Some("Kokiri's Feather"),
+            Some("You got Kokiri's Feather!"),
+            Some("Now you can jump, backflip and side hop."),
+        ],
+        true,
+    ),
+    (
+        crate::feathers::ROCS,
+        crate::feathers::LIKE,
         [
             Some("Roc's Feather"),
             Some("You got Roc's Feather!"),
-            Some("Now you can jump."),
+            Some("Now you can jump again in midair."),
         ],
         true,
     ),
@@ -384,7 +398,7 @@ pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = ItemName> + use<> {
 }
 
 /// The get text of each bag `new_game` adds, which the game lacks, and the
-/// Magic Meter's, Power Bracelet's, Bronze Scale's and Roc's Feather's,
+/// Magic Meter's, Power Bracelet's, Bronze Scale's and feathers',
 /// which every seed has.
 pub fn captions(new_game: &NewGame) -> Copies<'static> {
     let bombchus = bombchu_bags::pooled(new_game);
@@ -408,11 +422,8 @@ pub fn captions(new_game: &NewGame) -> Copies<'static> {
                 .into_iter()
                 .flatten(),
         )
-        .chain([
-            crate::power_bracelet::text(),
-            crate::bronze_scale::text(),
-            crate::rocs_feather::text(),
-        ]);
+        .chain([crate::power_bracelet::text(), crate::bronze_scale::text()])
+        .chain(crate::feathers::text());
     Copies::of_items(new)
 }
 
@@ -506,7 +517,8 @@ mod tests {
         let every = [
             crate::power_bracelet::BRACELET,
             crate::bronze_scale::SCALE,
-            crate::rocs_feather::FEATHER,
+            crate::feathers::KOKIRIS,
+            crate::feathers::ROCS,
             crate::magic::meter::METER,
         ];
         let labels: Vec<_> = (captions(&game).new.into_iter()).map(|l| l.label).collect();
@@ -515,7 +527,8 @@ mod tests {
             .collect();
         want.push(format!("{}_Caption", crate::power_bracelet::BRACELET));
         want.push(format!("{}_Caption", crate::bronze_scale::SCALE));
-        want.push(format!("{}_Caption", crate::rocs_feather::FEATHER));
+        want.push(format!("{}_Caption", crate::feathers::KOKIRIS));
+        want.push(format!("{}_Caption", crate::feathers::ROCS));
         assert_eq!(labels, want);
         let nuts = NewGame {
             on: Words::of([Setting::ShuffleNutBag]),
@@ -531,7 +544,7 @@ mod tests {
             bombchus: Bombchus::Bag,
             ..game
         };
-        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4 + 4 + 4);
+        assert_eq!(captions(&chus).new.len(), 9 + 3 + 4 + 4 + 4 + 4);
     }
 
     /// The game has every other level's.
