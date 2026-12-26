@@ -2,7 +2,8 @@
 //! layout spec, "Waterfall"): the ways into its place, the folders' and
 //! rooms' links on the way to it, then its own rule, each with where it's
 //! written. A rule shows here with no place to its words ([`tricks`]): the
-//! cards that edit one read [`links_of`]. Also where each check's rule comes from, which colours its pin.
+//! cards that edit one read [`links_of`]. Also where each check's rule comes
+//! from, which colours its pin.
 
 use std::collections::{BTreeMap, BTreeSet};
 
