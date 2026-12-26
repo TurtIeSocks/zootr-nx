@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use oot_api::Check;
 use zootr_game::known::map::BOTTOM_OF_THE_WELL;
@@ -16,7 +16,8 @@ use super::*;
 /// hand room out to the Silver Gauntlets ledge asks the sun block
 /// room's pouch, a need code adds with no words: a gate. Holding every
 /// item and each count of every dungeon's keys, the sim lets Link
-/// stand wherever logic gives him a check, through such a gate too.
+/// stand where logic gives him a check, through such a gate too. A check
+/// the Water Temple gives at several water levels is his at any one.
 #[test]
 fn the_sim_lets_link_through_a_gate_he_meets() {
     if no_names() {
@@ -46,11 +47,18 @@ fn the_sim_lets_link_through_a_gate_he_meets() {
         let (_play, gate) = sim.play(&world, &have, &HashMap::new());
         let have = world.play(&have, &HashMap::new()).have;
         let seen = world.seen(&have);
+        let mut given: BTreeMap<_, Vec<usize>> = BTreeMap::new();
         for l in &world.locations {
             let era = world.places[l.place].1;
-            if seen[l.place] && l.need.met(&have, era) && !gate[l.place] {
-                let name = Book::name(l.hash).unwrap_or("?");
-                lost.push(format!("{k} keys: {name} at {:?}", world.places[l.place]));
+            if seen[l.place] && l.need.met(&have, era) {
+                given.entry((l.hash, era)).or_default().push(l.place);
+            }
+        }
+        for ((hash, _), places) in given {
+            if !places.iter().any(|&p| gate[p]) {
+                let name = Book::name(hash).unwrap_or("?");
+                let at: Vec<_> = places.iter().map(|&p| &world.places[p]).collect();
+                lost.push(format!("{k} keys: {name} at {at:?}"));
             }
         }
     }

@@ -7,15 +7,16 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, bail, ensure};
 
 use super::regions::map_of;
-use super::rooms::{RoomPlaces, named_part};
+use super::rooms::{LEVEL, RoomPlaces, named_part};
 use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
 use crate::engine::worst::{self, Form, Graph};
+use crate::keys::{boss_room_of, by_hand, dungeon_in};
 use crate::lang::setting_id;
 use crate::rules::rooms::key_rules::KeyRule;
 use crate::rules::rooms::tree;
-use crate::rules::rooms::{LOCK, room_part};
+use crate::rules::rooms::{LOCK, WATER, Water, room_part};
 use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
 use crate::settings::Setting;
 use crate::vocab;
@@ -87,22 +88,37 @@ fn any(forms: Vec<Form>) -> Form {
     }
 }
 
+/// An age and the water level a rule is read at ([`level_at`]).
+type At<'a> = (Era, Option<&'a str>);
+
+/// The water level the place `place` stands at, beside a dungeon `node`
+/// with `water`: its copy's, or the level a new file starts at.
+fn level_at<'a>(water: Option<&'a Water>, node: &str, place: &'a str) -> Option<&'a str> {
+    let water = water?;
+    match place.split_once(LEVEL) {
+        Some((_, level)) => Some(level),
+        None => (map_of(place) == node).then_some(water.start.as_str()),
+    }
+}
+
 impl Build<'_> {
-    fn form(&mut self, expr: &Expr, era: Era) -> Result<Form> {
+    fn form(&mut self, expr: &Expr, at: At) -> Result<Form> {
         Ok(match expr {
-            Expr::Word(w) => self.word(w, era)?,
-            Expr::All(es) => all(es
-                .iter()
-                .map(|e| self.form(e, era))
-                .collect::<Result<_>>()?),
-            Expr::Any(es) => any(es
-                .iter()
-                .map(|e| self.form(e, era))
-                .collect::<Result<_>>()?),
+            Expr::Word(w) => self.word(w, at)?,
+            Expr::All(es) => all(es.iter().map(|e| self.form(e, at)).collect::<Result<_>>()?),
+            Expr::Any(es) => any(es.iter().map(|e| self.form(e, at)).collect::<Result<_>>()?),
         })
     }
 
-    fn word(&mut self, w: &str, era: Era) -> Result<Form> {
+    fn word(&mut self, w: &str, (era, level): At) -> Result<Form> {
+        // The water stands at one level in each copy of a part.
+        if let (Some(asked), Some(level)) = (w.strip_prefix(WATER), level) {
+            return Ok(if asked == level {
+                Form::True
+            } else {
+                Form::False
+            });
+        }
         if let Some(id) = w.strip_prefix(LOCK) {
             let id: u64 = id.parse().with_context(|| format!("`{w}`"))?;
             let at = self.locks.iter().position(|&l| l == id);
@@ -191,6 +207,13 @@ pub fn graph(
     let node = dungeon.name().get();
     let places: Vec<usize> = (0..world.places.len()).filter(|&i| scope.kept[i]).collect();
     let at: HashMap<usize, usize> = places.iter().enumerate().map(|(n, &p)| (p, n)).collect();
+    let water = (book.places.iter())
+        .find(|p| p.rooms.as_deref() == Some(node))
+        .and_then(|p| p.water.as_ref());
+    let read_at = |p: usize| {
+        let (name, era) = &world.places[p];
+        (*era, level_at(water, node, name))
+    };
     let mut b = Build {
         book,
         ctx,
@@ -212,7 +235,7 @@ pub fn graph(
     for s in set {
         let expr = (s.words.as_ref()).with_context(|| format!("source {}: no words", s.name))?;
         for &p in s.places.iter().filter(|p| at.contains_key(p)) {
-            let need = b.form(expr, world.places[p].1)?;
+            let need = b.form(expr, read_at(p))?;
             let flag = b.flags[&s.item];
             sources.push(worst::Source {
                 at: vec![at[&p]],
@@ -239,10 +262,11 @@ pub fn graph(
         let (Some(&f), Some(&t)) = (at.get(&from), at.get(&e.to)) else {
             continue;
         };
-        let (to, era) = (&world.places[e.to].0, world.places[from].1);
+        let (to, read) = (&world.places[e.to].0, read_at(from));
+        let era = read.0;
         let need = match e.words.as_ref().or(links.get(&i).copied()) {
-            Some(words) => b.form(words, era)?,
-            None if Some(to.as_str()) == boss => b.form(boss_rule(to)?, era)?,
+            Some(words) => b.form(words, read)?,
+            None if Some(to.as_str()) == boss => b.form(boss_rule(to)?, read)?,
             // A door between maps that asks nothing.
             None if e.need == Need::Always => Form::True,
             None => {
@@ -296,15 +320,26 @@ pub fn label(rooms: &RoomPlaces, node: &str, place: &str) -> Result<String> {
 
 /// How a why names `place` beside dungeon `node`'s map: as [`label`] does
 /// where a keys file can name it, with `rooms` or by its name alone, else
-/// its name.
+/// its name. A water level's copy of a part says which ([`leveled`]).
 pub fn named(rooms: Option<&RoomPlaces>, node: &str, place: &str) -> String {
     let part = match rooms {
         Some(rooms) => rooms.part_at(node, place),
         None => named_part(node, place),
     };
-    part.map(|(room, part)| room_part(room, part))
+    let name = part
+        .map(|(room, part)| room_part(room, part))
         .or_else(|| past(place).ok())
-        .unwrap_or_else(|| place.to_owned())
+        .unwrap_or_else(|| place.to_owned());
+    leveled(name, place)
+}
+
+/// `name` with the water level `place` is a part's copy at: nothing more
+/// at the level a new file starts at, or with no water.
+pub fn leveled(name: String, place: &str) -> String {
+    match place.split_once(LEVEL) {
+        Some((_, level)) => format!("{name} at the {level} water"),
+        None => name,
+    }
 }
 
 /// How a why names lock `l` of `graph`: by the first way through its door,
@@ -340,7 +375,7 @@ pub fn rule_at<'b>(
         let at = |e: Option<Era>| p.keys.iter().find(|r| r.part == part && r.era == e);
         at(Some(*era)).or_else(|| at(None))
     };
-    let own = crate::keys::boss_room_of(map).map_or(map, |d| d.name().get());
+    let own = boss_room_of(map).map_or(map, |d| d.name().get());
     Ok(
         match book.places.iter().find(|p| p.rooms.as_deref() == Some(own)) {
             Some(p) if p.keys.is_empty() => None,
@@ -355,13 +390,19 @@ pub fn rule_at<'b>(
     )
 }
 
-/// The small keys `place` asks by [`rule_at`], resolved for `ctx`.
+/// The small keys `place` asks by [`rule_at`], resolved for `ctx`: `None`
+/// too where its dungeon keeps its hand counts there ([`by_hand`]).
 pub(super) fn small_keys(
     book: &Book,
     rooms: &RoomPlaces,
     place: &Place,
     ctx: &Ctx,
 ) -> Result<Option<Option<Need>>> {
+    let map = map_of(&place.0);
+    let dungeon = boss_room_of(map).or_else(|| dungeon_in(map));
+    if dungeon.is_some_and(|d| by_hand(d, ctx)) {
+        return Ok(None);
+    }
     let Some(rule) = rule_at(book, rooms, place)? else {
         return Ok(None);
     };
@@ -405,19 +446,55 @@ pub(super) fn door_need(
     Ok(Some(crate::keys::boss_door(key, small)))
 }
 
-/// Each dungeon the calculator counts: all with keys but the Water Temple,
-/// which keeps its hand table until its levels are derived.
-pub fn counted() -> impl Iterator<Item = Dungeon> {
-    (crate::keys::DUNGEONS.into_iter()).filter(|&d| d != Dungeon::WaterTemple)
-}
-
 #[cfg(test)]
 mod tests {
 
     use super::*;
     use crate::known::map;
     use crate::rules::Have;
-    use crate::settings::NewGame;
+    use crate::settings::{DungeonKeys, NewGame};
+
+    /// A part's copy is read at its own water level, the part's own place
+    /// at the level a new file starts at, and a place outside at none.
+    #[test]
+    fn a_place_is_read_at_the_water_level_it_is_a_copy_at() {
+        let water = Water {
+            levels: vec!["low".into(), "high".into()],
+            start: "high".into(),
+        };
+        let at = |place| level_at(Some(&water), "FakeWater", place);
+        assert_eq!(at("FakeWater#04b~low"), Some("low"));
+        assert_eq!(at("FakeWater#04b"), Some("high"));
+        assert_eq!(at("FakeWater"), Some("high"));
+        assert_eq!(at("FakeField"), None);
+        assert_eq!(level_at(None, "FakeWater", "FakeWater#04b"), None);
+        // A why says which copy, and a keys file names the part alone.
+        let name = named(None, "FakeWater", "FakeWater#04b~low");
+        assert_eq!(name, "4b at the low water");
+        assert_eq!(named(None, "FakeWater", "FakeWater#04b"), "4b");
+    }
+
+    /// `water:low` holds in the low water's copy alone: there a door's
+    /// lock is all that's left to ask, and at another level no key opens
+    /// the way.
+    #[test]
+    fn a_water_word_holds_at_its_level_alone() {
+        needs_names!();
+        let ctx = Ctx::for_checks();
+        let mut b = Build {
+            book: Book::built_in().unwrap(),
+            ctx: &ctx,
+            places: vec![],
+            words: vec![],
+            locks: vec![],
+            flags: HashMap::new(),
+            resolved: HashMap::new(),
+        };
+        let door = crate::rules::parse("water:low and lock:7").unwrap();
+        let at = |b: &mut Build, level| b.form(&door, (Era::Adult, Some(level))).unwrap();
+        assert_eq!(at(&mut b, "low"), Form::Lock(0));
+        assert_eq!(at(&mut b, "high"), Form::False);
+    }
 
     /// A place a keys file can't name is an error, not a dungeon that
     /// keeps its hand table.
@@ -430,6 +507,24 @@ mod tests {
         let place = ("FakeHall".to_owned(), Era::Adult);
         let got = small_keys(&book, &RoomPlaces::default(), &place, &Ctx::for_checks());
         assert!(format!("{:#}", got.unwrap_err()).contains("no place word"));
+    }
+
+    /// With its keys in their own chests the Water Temple keeps its hand
+    /// counts: a place of its reads no rule there, and reads its part's
+    /// with the keys dealt.
+    #[test]
+    fn the_water_temple_reads_no_rule_with_its_keys_in_their_chests() {
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        let rule = |keys: DungeonKeys| {
+            let mut settings = crate::settings::favorites::randomizer();
+            settings.extend([(Setting::Keys, keys.into())]);
+            let ctx = Ctx::unrolled(&NewGame::from_settings(&settings).unwrap());
+            let place = (format!("{}#05", map::WATER_TEMPLE.get()), Era::Adult);
+            small_keys(book, &RoomPlaces::default(), &place, &ctx).unwrap()
+        };
+        assert_eq!(rule(DungeonKeys::Vanilla), None);
+        assert!(rule(DungeonKeys::Singles).is_some());
     }
 
     /// The dungeon shortcuts give the worst player more doors to waste keys

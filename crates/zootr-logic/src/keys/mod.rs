@@ -164,6 +164,18 @@ pub fn keeps_own_key(check: &ItemCheck, ctx: &Ctx) -> bool {
     ctx.keys.setting() == DungeonKeys::Vanilla && check.item == SMALL
 }
 
+/// Whether `dungeon` keeps its hand counts in `ctx`'s seed, and the spend
+/// sim leaves it be: the Water Temple with its keys in their own chests.
+/// Its water is state the calculator's level copies don't hold. A key Link
+/// finds at the low water can't go on a door only the high water reaches
+/// until the central pillar's door is open, and the copies let it. So the
+/// rules ask the Longshot Chest for the key that waits on the Longshot,
+/// and the sim fails every fill. With keys dealt from outside, Link can
+/// hold them at any water, and the rules stand.
+pub fn by_hand(dungeon: Dungeon, ctx: &Ctx) -> bool {
+    ctx.keys.setting() == DungeonKeys::Vanilla && dungeon == Dungeon::WaterTemple
+}
+
 /// The dungeon with a boss key whose boss room `room` is.
 pub fn boss_room_of(room: &str) -> Option<Dungeon> {
     (DUNGEONS.into_iter()).find(|d| d.boss().is_some_and(|r| *r == *room))

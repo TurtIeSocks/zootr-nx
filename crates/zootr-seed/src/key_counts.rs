@@ -8,14 +8,15 @@ use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{At, NewGame};
 use zootr_ids::vocab;
 use zootr_logic::engine::worst::{Pair, Words};
+use zootr_logic::keys::DUNGEONS;
 use zootr_logic::logic::Place;
 use zootr_logic::logic::scope::Scope;
-use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, counted, door, graph, label, named};
+use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, door, graph, label, named};
 use zootr_logic::rules::data;
 use zootr_logic::rules::rooms::draw::Files;
 use zootr_logic::rules::rooms::key_rules::{self, KEYS, KeyRule};
 use zootr_logic::rules::rooms::tree::DERIVED;
-use zootr_logic::rules::{Book, Ctx, Expr, NEVER, always};
+use zootr_logic::rules::{Book, Ctx, Expr, NEVER};
 
 use crate::bare::{self, Bare};
 
@@ -155,9 +156,11 @@ fn rules(
                     false => format!("{} first, then out of reach", order.join(", ")),
                 }
             });
+            // A part that asks no key may have no name a keys file takes.
+            let part = label(&bare.rooms, node, &place.0);
             let part = match needs {
-                Some(_) => label(&bare.rooms, node, &place.0)?,
-                None => name(p),
+                Some(_) => part?,
+                None => part.unwrap_or_else(|_| place.0.clone()),
             };
             Ok(Rule {
                 place,
@@ -171,39 +174,75 @@ fn rules(
         .collect()
 }
 
+/// Each of `all`, once, in the order it first shows.
+fn distinct<T: PartialEq>(all: impl IntoIterator<Item = T>) -> Vec<T> {
+    let mut out = Vec::new();
+    for one in all {
+        if !out.contains(&one) {
+            out.push(one);
+        }
+    }
+    out
+}
+
+/// A part's rule at one age from `copies`, its rule at each water level
+/// that reaches it: any copy's gets Link what the part holds, so the rule
+/// is whichever of theirs he meets, and none where a copy asks none.
+fn over_levels(copies: &[&Rule]) -> Option<(Expr, String)> {
+    let needs = (copies.iter().map(|r| r.needs.as_ref())).collect::<Option<Vec<_>>>()?;
+    let never = Expr::Word(NEVER.into());
+    let ways = needs.into_iter().flat_map(|n| match n {
+        Expr::Any(ways) => ways.clone(),
+        way => vec![way.clone()],
+    });
+    let mut ways = distinct(ways.filter(|w| *w != never));
+    let whys = distinct(copies.iter().filter_map(|r| r.why.as_deref()));
+    let needs = match ways.len() {
+        0 => never,
+        1 => ways.remove(0),
+        _ => Expr::Any(ways),
+    };
+    Some((needs, whys.join(". Or: ")))
+}
+
 /// A dungeon's rules as its keys file holds them: one entry for a part
 /// every age that reaches it asks alike, else one for each age.
 fn entries(rules: &[Rule]) -> Vec<KeyRule> {
     let mut out: Vec<KeyRule> = Vec::new();
-    let mut parts: Vec<&str> = Vec::new();
-    for r in rules {
-        if !parts.contains(&r.part.as_str()) {
-            parts.push(&r.part);
-        }
-    }
-    for part in parts {
+    for part in distinct(rules.iter().map(|r| r.part.as_str())) {
         let of: Vec<&Rule> = rules
             .iter()
             .filter(|r| r.part == part && r.reached)
             .collect();
-        let asked = |r: &&&Rule| r.needs.is_some();
-        let alike = of.windows(2).all(|w| w[0].needs == w[1].needs);
-        for r in of.iter().filter(asked).take(if alike { 1 } else { 2 }) {
+        let aged: Vec<(Era, Option<(Expr, String)>)> = distinct(of.iter().map(|r| r.place.1))
+            .into_iter()
+            .map(|era| {
+                let copies: Vec<&Rule> = of.iter().copied().filter(|r| r.place.1 == era).collect();
+                (era, over_levels(&copies))
+            })
+            .collect();
+        let needs =
+            |a: &(Era, Option<(Expr, String)>)| a.1.as_ref().map(|(needs, _)| needs.clone());
+        let alike = aged.windows(2).all(|w| needs(&w[0]) == needs(&w[1]));
+        let asked = aged
+            .into_iter()
+            .filter_map(|(era, rule)| Some((era, rule?)));
+        for (era, (needs, why)) in asked.take(if alike { 1 } else { 2 }) {
             out.push(KeyRule {
                 part: part.to_owned(),
-                era: (!alike).then_some(r.place.1),
-                needs: r.needs.as_ref().map(Expr::to_string).unwrap_or_default(),
-                why: r.why.clone().unwrap_or_default(),
+                era: (!alike).then_some(era),
+                needs: needs.to_string(),
+                why,
                 evidence: vec![],
-                expr: r.needs.clone().unwrap_or_else(always),
+                expr: needs,
             });
         }
     }
     out
 }
 
-/// Each dungeon's `keys.derived.toml` but the Water Temple's ([`every`]),
-/// by its path under the logic folder.
+/// Each dungeon's `keys.derived.toml` ([`every`]), by its path under the
+/// logic folder.
 pub fn files(romfs: &Romfs, book: &Book) -> Result<Vec<(String, String)>> {
     (every(romfs, book, None)?.into_iter())
         .map(|(dungeon, rules)| Ok((path(book, dungeon)?, key_rules::text(&entries(&rules)))))
@@ -239,7 +278,7 @@ fn counts_in(book: &Book, dungeon: Dungeon, node: &str) -> bool {
 /// Writes the counts that name the map `node` in `files` anew, from the
 /// rest of them. `book` is what they were before an edit there.
 pub fn recount(romfs: &Romfs, book: &Book, files: &mut Files, node: &str) -> Result<()> {
-    let stale = (counted().filter(|&d| counts_in(book, d, node)))
+    let stale = (DUNGEONS.into_iter().filter(|&d| counts_in(book, d, node)))
         .map(|d| Ok((d, path(book, d)?)))
         .collect::<Result<Vec<_>>>()?;
     if stale.is_empty() {
@@ -263,7 +302,7 @@ pub fn recount(romfs: &Romfs, book: &Book, files: &mut Files, node: &str) -> Res
     Ok(())
 }
 
-/// Each [`counted`] dungeon's rules, or only `only`'s when given.
+/// The rules of each dungeon with small keys, or only `only`'s when given.
 pub fn every(
     romfs: &Romfs,
     book: &Book,
@@ -274,7 +313,7 @@ pub fn every(
     opened.extend([(OPEN, true.into())]);
     let open = Ctx::unrolled(&NewGame::from_settings(&opened)?);
     let mut out = Vec::new();
-    for d in counted() {
+    for d in DUNGEONS {
         if only.is_some_and(|o| o != d) {
             continue;
         }
@@ -290,4 +329,71 @@ pub fn every(
         ));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use zootr_logic::rules::parse;
+
+    use super::*;
+
+    /// A rule of part `5b` at `era` in the copy `place` names, asking
+    /// `needs`.
+    fn rule(place: &str, era: Era, needs: Option<&str>) -> Rule {
+        Rule {
+            place: (place.to_owned(), era),
+            part: "5b".into(),
+            reached: true,
+            needs: needs.map(|n| parse(n).unwrap()),
+            why: needs.map(|n| format!("why {n}")),
+            best: None,
+        }
+    }
+
+    fn needs(entries: &[KeyRule]) -> Vec<(Option<Era>, &str)> {
+        (entries.iter().map(|e| (e.era, e.needs.as_str()))).collect()
+    }
+
+    /// Link gets a part's checks at whichever water level he stands in
+    /// it, so its rule is any of its copies'.
+    #[test]
+    fn a_part_asks_what_any_of_its_water_levels_does() {
+        let rules = [
+            rule("Hall#05b", Era::Adult, Some("keys:hall:2")),
+            rule(
+                "Hall#05b~low",
+                Era::Adult,
+                Some("keys:hall:1 and hookshot or keys:hall:2"),
+            ),
+            rule("Hall#05b~middle", Era::Adult, Some("never")),
+        ];
+        let entries = entries(&rules);
+        assert_eq!(
+            needs(&entries),
+            [(None, "keys:hall:2 or (keys:hall:1 and hookshot)")]
+        );
+        let why = "why keys:hall:2. Or: why keys:hall:1 and hookshot or keys:hall:2. Or: why never";
+        assert_eq!(entries[0].why, why);
+    }
+
+    /// A level whose copy asks no key frees the part at that age.
+    #[test]
+    fn a_water_level_that_asks_no_key_frees_its_part() {
+        let rules = [
+            rule("Hall#05b", Era::Child, Some("keys:hall:2")),
+            rule("Hall#05b", Era::Adult, Some("keys:hall:2")),
+            rule("Hall#05b~low", Era::Adult, None),
+        ];
+        assert_eq!(needs(&entries(&rules)), [(Some(Era::Child), "keys:hall:2")]);
+    }
+
+    /// No level's copy safe at any count leaves the part at `never`.
+    #[test]
+    fn a_part_no_water_level_makes_safe_is_never() {
+        let rules = [
+            rule("Hall#05b", Era::Adult, Some("never")),
+            rule("Hall#05b~low", Era::Adult, Some("never")),
+        ];
+        assert_eq!(needs(&entries(&rules)), [(None, "never")]);
+    }
 }

@@ -363,7 +363,9 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
                         .best
                         .map(|b| format!("\n    spent well: {b}"))
                         .unwrap_or_default();
-                    println!("{} {:?}: {needs}{why}{best}", r.part, r.place.1);
+                    let at = format!("{:?}", r.place.1);
+                    let at = zootr_logic::logic::worst::leveled(at, &r.place.0);
+                    println!("{} {at}: {needs}{why}{best}", r.part);
                 }
             }
         }

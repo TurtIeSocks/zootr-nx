@@ -1,0 +1,97 @@
+# Each part's small keys in the worst order Link could spend them,
+# from `zootr logic keys --write`. A part asking none isn't listed.
+
+[[part]]
+part = "0b"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 to 5 first, then out of reach"
+
+[[part]]
+part = "0c"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "0d"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "1"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "2"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "4"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "5"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "6"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "7"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "10"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "12"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 to 5 first, then out of reach"
+
+[[part]]
+part = "14"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 to 5 first, then out of reach"
+
+[[part]]
+part = "15"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 to 5 first, then out of reach"
+
+[[part]]
+part = "15b"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 to 5 first, then out of reach"
+
+[[part]]
+part = "20"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "21"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "22"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 at the middle water to 0b at the middle water first, then out of reach"
+
+[[part]]
+part = "24"
+needs = "keys:water-temple:4"
+why = "the door from 0 at the low water to 0c at the low water, the door from 0 at the middle water to 10 at the middle water, the door from 0 to 5 first, then out of reach"
+
+[[part]]
+part = "25"
+needs = "keys:water-temple:3"
+why = "the door from 0 to 5, the door from 0 at the middle water to 0b at the middle water first, then out of reach"

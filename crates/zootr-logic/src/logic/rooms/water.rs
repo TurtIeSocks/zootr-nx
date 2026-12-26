@@ -206,6 +206,15 @@ mod tests {
             .map(String::from)
             .into()
         );
+        // A copy's name holds its part's room and key, whatever its level.
+        assert_eq!(
+            places.part_at("FakeWater", "FakeWater#04b~low"),
+            Some((4, b))
+        );
+        assert_eq!(
+            places.part_at("FakeWater", "FakeWater#03~low"),
+            Some((3, MAIN))
+        );
         assert_eq!(places.level_of("FakeWater"), Some("high"));
         assert_eq!(places.level_of("FakeWater#04b~low"), Some("low"));
         assert_eq!(places.start_copy("FakeWater#03~low"), "FakeWater");

@@ -28,9 +28,10 @@ pub use water::LEVEL;
 pub type Part = (u32, crate::rules::rooms::Key);
 
 /// The room and part the name of `place` holds, a place of dungeon `node`'s
-/// past its entrance: `{node}#{room}{part}`.
+/// past its entrance, at any water level: `{node}#{room}{part}`.
 pub fn named_part(node: &str, place: &str) -> Option<Part> {
-    read_room_part(place.strip_prefix(node)?.strip_prefix('#')?)
+    let part = place.strip_prefix(node)?.strip_prefix('#')?;
+    read_room_part(part.split_once(LEVEL).map_or(part, |(part, _)| part))
 }
 
 /// Each live dungeon's room parts, by its node.
