@@ -140,10 +140,10 @@ impl<'a> Nearest<'a> {
 
 /// Where a shape keeps each attribute a [`SkinnedVertex`] carries, its
 /// skin, and the skeleton its bones name.
-struct Skinned {
+pub(super) struct Skinned {
     shape: String,
-    start: usize,
-    stride: usize,
+    pub(super) start: usize,
+    pub(super) stride: usize,
     position: Slot,
     uv: Option<Slot>,
     normal: Option<usize>,
@@ -159,7 +159,7 @@ struct Skinned {
 }
 
 impl Skinned {
-    fn find(data: &[u8], shape: &str) -> Result<Self> {
+    pub(super) fn find(data: &[u8], shape: &str) -> Result<Self> {
         let info = shape_named(data, shape)?;
         let buffer = Buffer::find(data, shape)?;
         let slots = |names: [&str; 2]| -> Result<Vec<Slot>> {
@@ -239,7 +239,7 @@ impl Skinned {
         self.bone_named(bone)
     }
 
-    fn read(&self, r: &Reader, i: usize) -> Result<SkinnedVertex> {
+    pub(super) fn read(&self, r: &Reader, i: usize) -> Result<SkinnedVertex> {
         let at = self.start + self.stride * i;
         let mut ids = Vec::new();
         for s in &self.indices {

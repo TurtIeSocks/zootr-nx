@@ -29,6 +29,11 @@ pub const BASE_COLOR: u64 = 0x68e1_31e7_2bcd_91ad;
 const NAME: usize = 0x08;
 const TEXTURES: usize = 0x20;
 const TEXTURE_COUNT: usize = 0xa2;
+/// Where it points at its samplers' names, a dictionary: past its count and
+/// its root, one node a texture, each with its name after its tree.
+const SAMPLERS: usize = 0x38;
+const SAMPLER_NAMES: usize = 0x20;
+const SAMPLER_NODE: usize = 0x10;
 
 /// Where a material points at its render settings' values, in its
 /// shader's order. The first of them that is a blend mode says how it's
@@ -38,13 +43,15 @@ const RENDER_SCAN: usize = 16;
 const MODES: [&str; 4] = ["opaque", "mask", "custom", "translucent"];
 const BLENDED: [&str; 2] = ["custom", "translucent"];
 
-/// One material of a model: its name, the textures it samples, its
+/// One material of a model: its name, the textures it samples, the sampler
+/// (`_a0`) each is read through, its
 /// four-float parameters by their names' hashes, and whether it's drawn
 /// blended over what's behind it (a glass, a glow) rather than solid.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelMaterial {
     pub name: String,
     pub textures: Vec<String>,
+    pub samplers: Vec<String>,
     pub params: Vec<(u64, [f32; 4])>,
     pub see_through: bool,
 }
@@ -67,8 +74,13 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
         Ok(String::from_utf8_lossy(name).into_owned())
     };
     let names = r.ptr(material + TEXTURES)?;
-    let textures = (0..r.u8(material + TEXTURE_COUNT)? as usize)
+    let count = r.u8(material + TEXTURE_COUNT)? as usize;
+    let textures = (0..count)
         .map(|i| text(names + 8 * i))
+        .collect::<Result<_>>()?;
+    let nodes = r.ptr(material + SAMPLERS)?;
+    let samplers = (0..count)
+        .map(|i| text(nodes + SAMPLER_NAMES + SAMPLER_NODE * i))
         .collect::<Result<_>>()?;
     let params = entries(data, material)?
         .into_iter()
@@ -82,6 +94,7 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
     Ok(ModelMaterial {
         name: text(material + NAME)?,
         textures,
+        samplers,
         params,
         see_through: mode.is_some_and(|m| BLENDED.iter().any(|b| b.as_bytes() == m)),
     })

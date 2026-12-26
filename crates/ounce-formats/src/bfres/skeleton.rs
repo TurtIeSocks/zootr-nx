@@ -468,7 +468,7 @@ fn carriers(
 }
 
 /// `m` applied to `v`, moved by its translation when `w` is 1.
-pub(super) fn apply(m: &Affine, v: [f32; 3], w: f32) -> [f32; 3] {
+pub fn apply(m: &Affine, v: [f32; 3], w: f32) -> [f32; 3] {
     std::array::from_fn(|row| {
         m[row][0] * v[0] + m[row][1] * v[1] + m[row][2] * v[2] + m[row][3] * w
     })
