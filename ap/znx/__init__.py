@@ -258,11 +258,10 @@ class ZnxWorld(World):
     def check_goals(self) -> None:
         """Refuses a goal of the player's own that every item and event of
         the seed together can't meet, as one past what the pool deals."""
-        state = CollectionState(self.multiworld)
-        ours = [item for item in self.multiworld.itempool if item.player == self.player]
-        events = [location.item for location in self.get_locations() if location.address is None]
-        for item in ours + self.get_pre_fill_items() + events:
-            state.collect(item, True)
+        state = self.holding()
+        for location in self.get_locations():
+            if location.address is None:
+                state.collect(location.item, True)
         for goal, _, _ in goals.asked(self.setting_values):
             if not rules.closure(self.goal_rules()[goal], self.player)(state):
                 text = self.setting_values[goal]
@@ -432,9 +431,26 @@ class ZnxWorld(World):
 
     def beaten(self) -> bool:
         """Whether the whole pool beats the seed, each moved door leading
-        anywhere it still might."""
-        state = self.multiworld.get_all_state(allow_partial_entrances=True)
-        return state.has(VICTORY, self.player)
+        anywhere it still might. The door roll asks hundreds of times, so
+        it sweeps this slot alone, and stops at the win."""
+        state = self.holding()
+        left = [location for location in self.get_locations() if location.advancement]
+        while not state.has(VICTORY, self.player):
+            reached = [location for location in left if location.can_reach(state)]
+            if not reached:
+                return False
+            for location in reached:
+                state.collect(location.item, True, location)
+            left = [location for location in left if location not in state.locations_checked]
+        return True
+
+    def holding(self) -> CollectionState:
+        """A state with every item this slot deals."""
+        state = CollectionState(self.multiworld)
+        ours = [item for item in self.multiworld.itempool if item.player == self.player]
+        for item in ours + self.get_pre_fill_items():
+            state.collect(item, True)
+        return state
 
     def settled(self) -> bool:
         """Whether every fill AP makes from here has somewhere to put its

@@ -68,8 +68,8 @@ class TestStuckDoors(unittest.TestCase):
         """Two doors that only fit one way round, `b` first: `a` fails
         after `c`, then `b` fails after `a`."""
         table = doors.Doors.__new__(doors.Doors)
-        table.might = {}
-        table.layout = SimpleNamespace(moved=("a", "b", "c"))
+        table.leads, table.taken = {}, set()
+        table.layout = SimpleNamespace(moved=("a", "b", "c"), group=lambda _: ["a", "b", "c"])
         table.world = SimpleNamespace(random=random.Random(0), settled=lambda: True)
         tried = []
 
@@ -79,15 +79,15 @@ class TestStuckDoors(unittest.TestCase):
                 return None
             return "b" if sources[0] == "a" else "a"
 
-        with patch.object(table, "place", place), patch.object(table, "close"):
+        with patch.multiple(table, place=place, open=lambda _: None, close=lambda: None):
             table.roll()
         self.assertLess(len(tried), 5, tried[:5])
 
     def test_a_layout_turned_down_drops_the_order(self) -> None:
         """`a` fails once, and no layout with `a` placed first settles."""
         table = doors.Doors.__new__(doors.Doors)
-        table.might = {}
-        table.layout = SimpleNamespace(moved=("a", "b", "c"))
+        table.leads, table.taken = {}, set()
+        table.layout = SimpleNamespace(moved=("a", "b", "c"), group=lambda _: ["a", "b", "c"])
         tried = []
 
         def place(sources: list[str]) -> str | None:
@@ -95,26 +95,34 @@ class TestStuckDoors(unittest.TestCase):
             return "a" if len(tried) == 1 else None
 
         table.world = SimpleNamespace(random=random.Random(0), settled=lambda: tried[-1][0] != "a")
-        with patch.object(table, "place", place), patch.object(table, "close"):
+        with patch.multiple(table, place=place, open=lambda _: None, close=lambda: None):
             table.roll()
         self.assertEqual(tried[1][0], "a")
+
+
+    def test_the_smallest_pools_go_first(self) -> None:
+        table = doors.Doors.__new__(doors.Doors)
+        table.leads, table.taken = {}, set()
+        pools = {"a": "abc", "b": "abc", "c": "abc", "x": "xy", "y": "xy"}
+        table.layout = SimpleNamespace(moved=tuple(pools), group=lambda d: list(pools[d]))
+        table.world = SimpleNamespace(random=random.Random(0), settled=lambda: True)
+        tried = []
+        with patch.multiple(table, place=tried.append, open=lambda _: None, close=lambda: None):
+            table.roll()
+        self.assertEqual({*tried[0][:2]}, {"x", "y"})
 
 
 class TestRolled(ZnxTestBase):
     options = {"shuffle_dungeon_entrances": "on"}
 
-    def leads(self) -> dict[str, str]:
-        return {d: t for t, ds in self.world.table.might.items() for d in ds}
-
     def test_each_door_leads_to_one_target_of_its_group(self) -> None:
         table = self.world.table
-        for target, ds in table.might.items():
-            self.assertEqual(len(ds), 1, target)
-            (door,) = ds
+        self.assertEqual(sorted(table.leads), sorted(table.leads.values()))
+        for door, target in table.leads.items():
             self.assertIn(target, table.layout.group(door), door)
 
     def test_a_ways_back_lead_where_its_door_came_from(self) -> None:
-        leads = self.leads()
+        leads = self.world.table.leads
         for door, target in leads.items():
             if self.world.table.layout.coupled:
                 self.assertEqual(leads[DOORS[target]["pair"]], DOORS[door]["pair"], door)
@@ -123,14 +131,45 @@ class TestRolled(ZnxTestBase):
         table = self.world.table
         pins = [p.split("=") for p in table.pins()]
         self.assertEqual(sorted(door for door, _ in pins), sorted(table.layout.moved))
-        self.assertTrue(all(self.leads()[door] == target for door, target in pins))
+        self.assertTrue(all(table.leads[door] == target for door, target in pins))
 
     def test_no_way_is_left_open_but_the_one_each_door_takes(self) -> None:
-        self.assertEqual(len(self.world.table.ways), len(self.world.table.layout.tabled()))
+        table = self.world.table
+        for hub in table.hubs.values():
+            self.assertFalse(hub.exits or hub.entrances, hub.name)
+        for (door, age), copy in table.ways.items():
+            land = table.lands.get((table.leads[door], age))
+            self.assertEqual([e.connected_region for e in copy.parent_region.exits], [land] if land else [], door)
 
     def test_the_whole_pool_beats_the_seed(self) -> None:
         state = self.multiworld.get_all_state()
         self.assertTrue(state.has(VICTORY, self.player))
+
+
+class TestBeaten(ZnxTestBase):
+    """`beaten` sweeps this slot alone up to its win, and says what AP's
+    own sweep of everything does, through open doors and placed ones."""
+
+    run_default_tests = False
+    options = {
+        "shuffle_dungeon_entrances": "on",
+        "shuffle_boss_entrances": "on",
+        "shuffle_interior_entrances": True,
+    }
+
+    def test_it_agrees_with_the_whole_sweep(self) -> None:
+        said, whole = set(), type(self.world).beaten
+
+        def beaten(world) -> bool:
+            says = whole(world)
+            state = world.multiworld.get_all_state(allow_partial_entrances=True)
+            self.assertEqual(says, state.has(VICTORY, world.player))
+            said.add(says)
+            return says
+
+        with patch.object(type(self.world), "beaten", beaten):
+            while len(said) < 2:
+                self.world_setup()
 
 
 class TestRolledForRoom(ZnxTestBase):
