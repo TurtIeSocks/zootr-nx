@@ -16,7 +16,7 @@ use crate::gamedata::got_flag;
 use crate::holders::links::Links;
 use crate::keys::KeyModes;
 use crate::known::ItemName;
-use crate::logic::{Got, World, held};
+use crate::logic::{Data, Got, World, held};
 use crate::progress::{Run, Step};
 use crate::rules::{self, Book, Have};
 use crate::seed_names::SeedNames;
@@ -24,7 +24,7 @@ use crate::settings::{self, NewGame, Settings, SilverMode, SilverModes, Words};
 use crate::shuffle::{self, Fixed};
 use crate::silver;
 use crate::world::Era;
-use crate::{fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps};
+use crate::{fill, gamedata, gifts, hints, ice_traps, icons, places, presets, steps, unshuffled};
 
 /// Shuffle the chests around `fixed`, unless `new_game` keeps them vanilla,
 /// and write the mod. With `frozen`, a seed's report, every check holds
@@ -729,11 +729,15 @@ pub fn known_game(
 
 /// The logic world of `new_game` and the words its rules read as. With
 /// [`known_game`]'s it's the Checks tab's logic: each door the player
-/// doesn't know leads nowhere.
+/// doesn't know leads nowhere. It places what the seed leaves
+/// [`unshuffled`] too, which gives nothing.
 pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
+    let left = unshuffled::checks(romfs, checks.iter().map(|c| c.hash))?;
     let (book, ctx) = (Book::built_in()?.clone(), new_game.ctx());
-    let world = World::build(romfs, &book, &ctx, &checks)?;
+    let mut data = Data::read(romfs, &checks)?;
+    let (mut world, left) = World::and_undealt(&mut data, &book, &ctx, &checks, &left)?;
+    world.graph.locations.extend(left);
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
 }
 

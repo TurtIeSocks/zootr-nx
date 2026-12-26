@@ -10,7 +10,7 @@ import {
 import { listening } from "@/features/window-frame";
 import { stoneOf } from "@/lib/checks/stones";
 import { cn } from "@/lib/utils";
-import { init as initChecks, useChecks } from "@/stores/checks";
+import { init as initChecks, rowAt, useChecks } from "@/stores/checks";
 import { init as initSeeds } from "@/stores/seeds";
 
 /** The drawer's margin round its card (`p-2`), in logical pixels. */
@@ -114,7 +114,7 @@ function LastCheckCard({
   hash: string | null;
   onClose: () => void;
 }) {
-  const row = useChecks((s) => s.rows.find((r) => r.spot.hash === hash));
+  const row = useChecks((s) => rowAt(s, hash));
 
   return <CheckCard row={row} anchor={null} pinned onClose={onClose} />;
 }

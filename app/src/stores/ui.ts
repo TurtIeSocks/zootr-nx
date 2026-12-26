@@ -170,6 +170,11 @@ export interface Ui {
   /** Shared: which check kinds get no pin, and no row in the list beside
    * the map. */
   mapHiddenKinds: CheckKind[];
+  /** Shared: pins for the Gold Skulltulas the seed leaves unshuffled,
+   * whatever `mapHiddenKinds` hides. */
+  mapSkulltulas: boolean;
+  /** Shared: the same for the heart pieces. */
+  mapHeartPieces: boolean;
   /** The spot by a thing every warp to one lands at: the map's Warp
    * here's and the dev panel's actors'. Any window sets it. */
   warpSpot: WarpSpot;
@@ -307,6 +312,8 @@ const INITIAL: Ui = {
   mapHintSize: 1,
   mapRoomSize: 1,
   mapHiddenKinds: [],
+  mapSkulltulas: false,
+  mapHeartPieces: false,
   warpSpot: "auto",
   mapDev: false,
   mapDerived: false,

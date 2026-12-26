@@ -10,6 +10,7 @@ import { useDevMap } from "@/features/map-view/use-dev-map";
 import { shownLevel, useFollowPoll } from "@/features/map-view/use-follow";
 import { useFollowingPoll } from "@/features/map-view/use-following";
 import { useReveal } from "@/features/map-view/use-reveal";
+import { useUnshuffled } from "@/features/map-view/use-unshuffled";
 import { keepsBoth } from "@/lib/checks/rows";
 import { forAge } from "@/lib/map/levels";
 import { useRunning } from "@/stores/measure";
@@ -40,7 +41,8 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   const [known] = useUi.usePath(KNOWN_PATHS[filterPath]);
 
   const age = usePanel((s) => s.age);
-  const { state, all, doors, view, error } = useDevMap(seeded);
+  const { state, all: drawn, doors, view, error } = useDevMap(seeded);
+  const unshuffled = useUnshuffled();
   const measuring = useRunning();
   const { hidden, lost } = useReveal(state, view.on);
   useFollowingPoll();
@@ -54,6 +56,9 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
 
   useFollowPoll(state, mode, { on: asks, auto, always: bare });
 
+  // Dev mode and the bench draw every check already.
+  const beside = !view.on && !bench;
+
   // Following, each step keeps a level of its own making: one with the
   // same value is the same level, so nothing redraws for it.
   const keptKey = JSON.stringify(keptLevel);
@@ -64,17 +69,23 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
     [state, keptKey, auto, age],
   );
 
+  const all = useMemo(
+    () => (beside ? [...drawn, ...unshuffled] : drawn),
+    [drawn, unshuffled, beside],
+  );
   // The age picked leaves out the checks only the other age can get.
   const aged = useMemo(() => all.filter(forAge(level.age)), [all, level.age]);
   // A kind's layer is off, or the list's search leaves a check out: it
   // gets no pin, no list row, and no share of an area's badge. A check
-  // from a seed that kept no kind has no layer to lose. Without the list
+  // from a seed that kept no kind has no layer to lose, and one it leaves
+  // unshuffled has a layer of its own. Without the list
   // there's no search to see, so none applies.
   const layered = useMemo(() => {
     const searched = matcher(list ? query : "", view);
     return aged.filter(
       (r) =>
-        (!r.spot.kind || !hiddenKinds.includes(r.spot.kind)) && searched(r),
+        (r.unshuffled || !r.spot.kind || !hiddenKinds.includes(r.spot.kind)) &&
+        searched(r),
     );
   }, [aged, hiddenKinds, list, query, view]);
   const rows = useMemo(

@@ -133,6 +133,9 @@ pub(crate) struct ChecksState {
     /// The run's seed's history entry, once it has one.
     id: Option<u32>,
     rows: Vec<Row>,
+    /// The Skulltulas and heart pieces it leaves unshuffled, which the map
+    /// can show beside its checks.
+    unshuffled: Vec<Row>,
     /// Its shuffled doors, none with the setting off.
     doors: Vec<DoorRow>,
     /// What Link starts with, which a check's rule marks.
@@ -205,8 +208,16 @@ fn game(app: &AppHandle) -> anyhow::Result<(Romfs, Arc<GameData>)> {
 /// Sends what `flips` changed in `s`: doors, checks, stones read, and logic
 /// again when Link's `held` items or the checks moved. Checks `live` are
 /// stamped with the time they ticked, else none: they were done while
-/// nothing watched.
-fn flipped(app: &AppHandle, s: &mut Tracking, flips: &Flips, held: bool, live: bool) {
+/// nothing watched. What changed `beside` them, in what the seed leaves
+/// unshuffled, never gets a time.
+fn flipped(
+    app: &AppHandle,
+    s: &mut Tracking,
+    flips: &Flips,
+    beside: &Flips,
+    held: bool,
+    live: bool,
+) {
     let doors = flips.doors || flips.stones.iter().any(|name| s.tells_a_way(name));
     if doors {
         let moved = History::load().and_then(|history| {
@@ -219,6 +230,7 @@ fn flipped(app: &AppHandle, s: &mut Tracking, flips: &Flips, held: bool, live: b
     }
     let at = s.tick(flips, live);
     send(app, s.id, flips, None, at);
+    send(app, s.id, beside, None, None);
     if flips.known {
         let _ = KnownEvent {
             seed: s.id,
@@ -237,7 +249,7 @@ fn flipped(app: &AppHandle, s: &mut Tracking, flips: &Flips, held: bool, live: b
             .emit(app);
         }
     }
-    if held || doors || !flips.checked.is_empty() || !flips.unchecked.is_empty() {
+    if held || doors || [flips, beside].into_iter().any(Flips::ticked) {
         update(app, s);
     }
 }
@@ -333,11 +345,8 @@ impl Checks {
         let entry = &*tracked.entry(&history, id)?;
         Ok(ChecksState {
             id: Some(id),
-            rows: s
-                .tracker
-                .rows(&entry.noted(), &s.report, s.standing.as_ref(), |f| {
-                    gd.as_ref()?.label(f)
-                }),
+            rows: s.rows(entry, |f| gd.as_ref()?.label(f)),
+            unshuffled: s.unshuffled(),
             doors: s.doors(entry),
             start: s.report.start.items.clone(),
             stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
@@ -377,8 +386,9 @@ impl Checks {
             return;
         };
         let flips = s.tracker.change(change);
+        let beside = s.change_unshuffled(change);
         let held = s.standing.as_mut().is_some_and(|st| st.change(change));
-        flipped(app, s, &flips, held, true);
+        flipped(app, s, &flips, &beside, held, true);
     }
 
     /// Takes the flags already set in the game as a live session attached,
@@ -394,6 +404,7 @@ impl Checks {
             return;
         };
         let flips = s.tracker.attach(base.flags(), base.in_play);
+        let beside = s.attach_unshuffled(base.flags(), base.in_play);
         let mut held = false;
         if base.in_play
             && let Some(st) = &mut s.standing
@@ -401,7 +412,7 @@ impl Checks {
             st.load(|h| base.scalar(h));
             held = true;
         }
-        flipped(app, s, &flips, held, false);
+        flipped(app, s, &flips, &beside, held, false);
     }
 
     /// Keeps what the Archipelago room says about seed `seed`. Done before

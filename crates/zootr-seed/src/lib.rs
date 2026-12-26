@@ -67,4 +67,5 @@ pub mod shuffle;
 pub mod standing;
 pub mod summed;
 pub mod tracker;
+pub mod unshuffled;
 pub mod znx_data;

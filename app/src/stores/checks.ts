@@ -38,6 +38,9 @@ interface Checks {
   id: number | null;
   /** Every check of the run's seed, as the backend last sent it. */
   rows: Row[];
+  /** The Skulltulas and heart pieces the seed leaves unshuffled, for the
+   * map alone: they're none of its checks, so nothing counts them. */
+  unshuffled: Row[];
   /** The seed's shuffled doors, none with the setting off. */
   doors: DoorRow[];
   /** What Link starts with in the seed. */
@@ -75,6 +78,7 @@ export const useChecks = create<Checks>()(
       loaded: false,
       id: null,
       rows: [],
+      unshuffled: [],
       doors: [],
       start: [],
       stones: [],
@@ -103,9 +107,21 @@ const rehintAreas = () =>
 useChecks.subscribePath("rows", rehintAreas);
 useChecks.subscribePath("stones", rehintAreas);
 
+/** Changes every row by `change`: the seed's, and those it leaves
+ * unshuffled. */
+const changeAll = (change: (rows: Row[]) => Row[]) => {
+  useChecks.setPath("rows", change);
+  useChecks.setPath("unshuffled", change);
+};
+
+/** The row of check `hash`, one the seed leaves unshuffled too. */
+export function rowAt(s: Checks, hash: string | null) {
+  const at = (r: Row) => r.spot.hash === hash;
+  return s.rows.find(at) ?? s.unshuffled.find(at);
+}
+
 /** Ticks or unticks the check an event names. */
-const apply = (event: ChecksEvent) =>
-  useChecks.setPath("rows", (rows) => flip(rows, event));
+const apply = (event: ChecksEvent) => changeAll((rows) => flip(rows, event));
 
 /** Puts a mark on its check's row, or clears it. */
 const remark = ({ hash, mark }: Pick<MarkEvent, "hash" | "mark">) =>
@@ -114,7 +130,7 @@ const remark = ({ hash, mark }: Pick<MarkEvent, "hash" | "mark">) =>
 /** Takes the statuses logic changed, and the maps it says are out of
  * reach. */
 const stand = ({ statuses, unreached }: StandingEvent) => {
-  useChecks.setPath("rows", (rows) => restand(rows, statuses));
+  changeAll((rows) => restand(rows, statuses));
   useChecks.setPath("unreached", unreached);
 };
 
@@ -139,15 +155,15 @@ export async function load() {
   const held: (() => void)[] = [];
   early = held;
   try {
-    const { id, rows, doors, start, stones, elsewhere, unreached } = await call(
-      commands.checksState(trackedSource()),
-    );
+    const { id, rows, unshuffled, doors, start, stones, elsewhere, unreached } =
+      await call(commands.checksState(trackedSource()));
     if (early !== held) return;
     useChecks.setState((s) => ({
       ...s,
       loaded: true,
       id,
       rows,
+      unshuffled,
       start,
       stones,
       elsewhere,

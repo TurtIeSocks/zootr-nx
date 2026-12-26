@@ -97,6 +97,9 @@ pub struct Standing {
     needs: HashMap<u64, Vec<String>>,
     /// The checks generation left out as impossible (`Spot::impossible`).
     left: HashSet<u64>,
+    /// The checks its seed leaves unshuffled whose standing it says beside
+    /// the seed's own ([`Standing::beside`]).
+    beside: Vec<u64>,
     /// The places Link reaches holding every item the rules name.
     ever: Vec<bool>,
     statuses: HashMap<u64, CheckStatus>,
@@ -181,9 +184,16 @@ impl Standing {
             first: HashMap::new(),
             needs: HashMap::new(),
             left: HashSet::new(),
+            beside: Vec::new(),
             ever,
             statuses: HashMap::new(),
         })
+    }
+
+    /// Says where `spots` stand too, which the seed leaves unshuffled
+    /// ([`crate::unshuffled`]).
+    pub fn beside(&mut self, spots: &[Spot]) {
+        self.beside = spots.iter().map(|s| s.hash).collect();
     }
 
     /// Reads what Link holds from a save, `value` giving a save value by
@@ -239,7 +249,8 @@ impl Standing {
 
     /// Asks logic again for what Link holds now: the start's items, what
     /// the `checked` spots held, and the save. Returns each spot whose
-    /// status changed since the last time.
+    /// status changed since the last time, those [beside](Self::beside)
+    /// the seed's too.
     pub fn update(
         &mut self,
         start: &[Held],
@@ -285,11 +296,12 @@ impl Standing {
         }
         self.needs = (self.fewest).count_in(&self.world, &self.have, &pool, &held_back);
         let mut changed = vec![];
-        for spot in spots {
-            let status = self.status(spot.hash, checked.contains(&spot.hash));
-            if self.statuses.get(&spot.hash) != Some(&status) {
-                self.statuses.insert(spot.hash, status.clone());
-                changed.push((spot.hash, status));
+        let hashes = spots.iter().map(|s| s.hash);
+        for hash in hashes.chain(self.beside.iter().copied()) {
+            let status = self.status(hash, checked.contains(&hash));
+            if self.statuses.get(&hash) != Some(&status) {
+                self.statuses.insert(hash, status.clone());
+                changed.push((hash, status));
             }
         }
         changed

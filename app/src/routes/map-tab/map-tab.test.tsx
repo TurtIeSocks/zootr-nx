@@ -124,6 +124,9 @@ afterEach(() => {
   useUi.setPath("mapBackground", null);
   useUi.setPath("mapPinSize", 1);
   useUi.setPath("mapHiddenKinds", []);
+  useUi.setPath("mapSkulltulas", false);
+  useUi.setPath("mapHeartPieces", false);
+  useChecks.setPath("unshuffled", []);
   game.child = true;
   game.at = [5, 0, 7];
   drawer.asked = [];
@@ -257,6 +260,66 @@ test("a layer turned off takes its kind's pins and its list rows with it", async
   expect(mapList().queryByRole("button", { name: "Near" })).toBeNull();
   expect(mapList().getByRole("button", { name: "Far" })).toBeTruthy();
   expect(useUi.getState().mapHiddenKinds).toEqual(["pot"]);
+});
+
+/** The tab on Fake Field, which leaves a Skulltula and a heart piece
+ * unshuffled beside a pot, with the map's layers open. */
+async function openUnshuffled() {
+  const left = (hash: string, name: string, kind: CheckKind) => ({
+    ...ofKind(hash, name, kind),
+    unshuffled: true,
+  });
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [ofKind("4", "Near", "pot")],
+    unshuffled: [left("1", "Web", "skulltula"), left("2", "Shelf", "heart")],
+  });
+  render(<MapTab />);
+  await screen.findByRole("img", { name: "World map" });
+  fireEvent.click(screen.getByRole("button", { name: /^Fake Field:/ }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  layers();
+}
+
+const box = (name: string) => screen.findByRole("checkbox", { name });
+
+test("each unshuffled layer pins and lists its own, and counts none", async () => {
+  await openUnshuffled();
+  const counted = useChecks.getState().total;
+  const web = "Web, Available, not shuffled";
+  expect(screen.queryByRole("button", { name: web })).toBeNull();
+  fireEvent.click(await box("Gold Skulltula locations"));
+  await screen.findByRole("button", { name: web });
+  expect(mapList().getByRole("button", { name: "Web" })).toBeTruthy();
+  expect(mapList().queryByRole("button", { name: "Shelf" })).toBeNull();
+  fireEvent.click(await box("Piece of Heart locations"));
+  await waitFor(() =>
+    expect(mapList().getByRole("button", { name: "Shelf" })).toBeTruthy(),
+  );
+  fireEvent.click(await box("Gold Skulltula locations"));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: web })).toBeNull(),
+  );
+  expect(useChecks.getState().total).toBe(counted);
+});
+
+test("hiding the Skulltula kind keeps the unshuffled ones", async () => {
+  useUi.setPath("mapHiddenKinds", ["skulltula"]);
+  useUi.setPath("mapSkulltulas", true);
+  await openUnshuffled();
+  await screen.findByRole("button", { name: "Web, Available, not shuffled" });
+});
+
+test("an unshuffled one Link took shows done", async () => {
+  useUi.setPath("mapSkulltulas", true);
+  await openUnshuffled();
+  act(() =>
+    useChecks.setPath("unshuffled", (rows) =>
+      rows.map((r) => ({ ...r, checked: true })),
+    ),
+  );
+  await screen.findByRole("button", { name: /^Web, Done, not shuffled/ });
 });
 
 test("a hidden kind comes off its area's badge", async () => {

@@ -1,9 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
-import type { ChecksState } from "@/bindings";
 import { PanelPage } from "@/components/page-header";
 import { Checks } from "@/routes/checks/checks";
-import { row } from "@/routes/checks/fixture";
+import { emptyState, row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { virtual } from "@/test/virtual";
 
@@ -21,15 +20,9 @@ test("a panel page holds its absolutely placed content inside it", () => {
 });
 
 test("the checks list scrolls on its own, a positioned container", () => {
-  const state: ChecksState = {
-    id: 7,
+  const state = emptyState({
     rows: [row("1", "Kokiri Forest", "Front left", { age: "Child" })],
-    doors: [],
-    start: [],
-    stones: [],
-    elsewhere: [],
-    unreached: [[], []],
-  };
+  });
   useChecks.setState({ ...state, loaded: true });
   render(<Checks />, virtual);
   // The virtual list scrolls itself, a viewport between it and the table.

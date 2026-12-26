@@ -26,6 +26,7 @@ mod saves;
 mod seeds;
 mod stones;
 mod sweep;
+mod unshuffled;
 mod vanilla;
 mod ways;
 mod worlds;

@@ -86,6 +86,13 @@ pub struct Flips {
     pub stones: Vec<String>,
 }
 
+impl Flips {
+    /// Whether a spot was checked or unchecked.
+    pub fn ticked(&self) -> bool {
+        !self.checked.is_empty() || !self.unchecked.is_empty()
+    }
+}
+
 /// One shuffled door on the Checks tab.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -161,6 +168,9 @@ pub struct Row {
     /// The room's hint at it, until it's checked.
     pub hint: Option<RoomHint>,
     pub got: Option<Got>,
+    /// The seed leaves it unshuffled ([`crate::unshuffled`]): it holds what
+    /// the game gives there.
+    pub unshuffled: bool,
 }
 
 impl Row {
@@ -181,6 +191,7 @@ impl Row {
             by: None,
             ticked: None,
             hint: None,
+            unshuffled: false,
         }
     }
 }
@@ -394,13 +405,13 @@ impl Tracker {
             .collect()
     }
 
-    /// The Checks tab's rows for a seed's report and what's `noted` on it,
+    /// The Checks tab's rows for a seed's `spots` and what's `noted` on it,
     /// with `label` giving each flag's label. Checks left out as impossible
     /// have none.
     pub fn rows(
         &self,
         noted: &Noted,
-        report: &Report,
+        spots: &[Spot],
         standing: Option<&Standing>,
         label: impl Fn(u32) -> Option<String>,
     ) -> Vec<Row> {
@@ -432,10 +443,11 @@ impl Tracker {
                     .then(|| self.hints.get(&spot.hash).cloned())
                     .flatten(),
                 got: Got::of(&ItemName::of(&spot.item)),
+                unshuffled: false,
             }
         };
         // A check generation left as impossible is no row.
-        let shown = report.spots.iter().filter(|s| !s.impossible);
+        let shown = spots.iter().filter(|s| !s.impossible);
         shown.map(row).collect()
     }
 
@@ -746,7 +758,7 @@ mod tests {
             ..Noted::NONE
         };
         let label = |f| (f == MIDO[2].1).then(|| "by the bed".to_owned());
-        let rows = t.rows(&noted, &report, None, label);
+        let rows = t.rows(&noted, &report.spots, None, label);
         let got: Vec<_> = rows
             .iter()
             .map(|r| {
@@ -790,7 +802,7 @@ mod tests {
             })
             .collect();
         let report = holding(spots);
-        let rows = t.rows(&Noted::NONE, &report, None, |_| None);
+        let rows = t.rows(&Noted::NONE, &report.spots, None, |_| None);
         let got: Vec<_> = rows.into_iter().map(|r| r.got).collect();
         let hookshot = Got::Item {
             icon: item::HOOKSHOT.to_string(),
@@ -809,7 +821,7 @@ mod tests {
             ..spot(2)
         };
         let report = holding(vec![spot(1), gone]);
-        let rows = mido().rows(&Noted::NONE, &report, None, |_| None);
+        let rows = mido().rows(&Noted::NONE, &report.spots, None, |_| None);
         let hashes: Vec<u64> = rows.iter().map(|r| r.spot.hash).collect();
         assert_eq!(hashes, [1]);
     }
@@ -837,7 +849,7 @@ mod tests {
             },
         ]);
         let report = holding(vec![spot(MIDO[2].0), spot(1), spot(9)]);
-        let rows = t.rows(&Noted::NONE, &report, None, |_| None);
+        let rows = t.rows(&Noted::NONE, &report.spots, None, |_| None);
         let got: Vec<_> = (rows.iter())
             .map(|r| (r.checked, r.by, r.hint.as_ref().map(|h| h.item.as_str())))
             .collect();
@@ -865,7 +877,7 @@ mod tests {
             ..Noted::NONE
         };
         let row = |t: &Tracker| {
-            let r = &t.rows(&noted, &report, None, |_| None)[0];
+            let r = &t.rows(&noted, &report.spots, None, |_| None)[0];
             (r.by, r.ticked)
         };
         assert_eq!(row(&t), (Some(By::Hand), Some(100)));
@@ -910,7 +922,7 @@ mod tests {
         assert!(!t.change(&bool_(hash, "false -> true")).known);
         // The row shows it known, and the chest's never is.
         let report = holding(spots.to_vec());
-        let rows = t.rows(&Noted::NONE, &report, None, |_| None);
+        let rows = t.rows(&Noted::NONE, &report.spots, None, |_| None);
         let known: Vec<bool> = rows.iter().map(|r| r.known).collect();
         assert_eq!(known, [true, false]);
         // An older save, from before the break, takes the mark back.

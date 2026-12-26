@@ -50,6 +50,9 @@ export function CheckInfo({
         <span>{nameOf(row)}</span>
         <AgeBadge age={row.age} first={row.first} />
         <RoomBadges row={row} />
+        {row.unshuffled && (
+          <span className="text-ink-muted text-xs">Not shuffled</span>
+        )}
         {label && <span className="text-ink-muted text-xs">{label}</span>}
         {onClose && (
           <Button
@@ -119,6 +122,7 @@ function Lacks({ row, details, dev, showWhere }: LacksProps) {
   const { spot } = row;
   // Link saw it lying there, so there's nothing to spoil.
   const seen = dev ? null : itemSeen(row);
+  const told = dev || !!seen || row.unshuffled;
 
   return (
     <>
@@ -132,7 +136,7 @@ function Lacks({ row, details, dev, showWhere }: LacksProps) {
       )}
       <p className="mt-1 text-ink-muted">
         <span className="text-ink-faint">Holds: </span>
-        <Spoil dev={dev || !!seen} hash={spot.hash} label="Show what it holds">
+        <Spoil dev={told} hash={spot.hash} label="Show what it holds">
           <span className="font-medium text-ink">{seen ?? itemOf(spot)}</span>
         </Spoil>
       </p>
