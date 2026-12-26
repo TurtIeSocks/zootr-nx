@@ -34,6 +34,17 @@ evidence = [
 guess = true
 
 [[check]]
+hash = 8144266723486145695
+needs = "gold-gauntlets and bow and hover-boots"
+why = "it stands on the gauntlets chest's platform, past the Like Like's island: the lit far torch raises the steps to the island, and the Hover Boots cross the gap after it"
+evidence = [
+    "game data: Lift Rock C 05 8144266723486145695 at 40.6, 103.9, -106.8, on the platform of the gauntlets chest 17657623307936361670 (48.3, 104.0, -105.3)",
+    "guides (raw/ign/ganons-castle.md:125-127): past the Like Like the Hover Boots cross a small gap to another large stone slab, seen before the Lens is put on",
+    "guides (raw/game8/ganons-castle.md:96-112): the Hover Boots reach the other path after the Like Like, and the large boulder is left of the gauntlets chest",
+]
+guess = true
+
+[[check]]
 hash = 11807736569286227819
 needs = "bow and hover-jump and break-pot"
 why = "same island as Like Like Pot 1"

@@ -169,7 +169,7 @@ mod tests {
             (Setting::Grass, 160),
             (Setting::Hives, 21),
             (Setting::Pots, 531),
-            (Setting::Rocks, 253),
+            (Setting::Rocks, 258),
             (Setting::Signs, 113),
             (Setting::Trees, 51),
         ];

@@ -23,6 +23,7 @@ pub const ACTOR_LOGIC_DOOR_CHAIN_LOCK: &Name = &n!(0x8263127dd4931d4e);
 pub const ACTOR_LOGIC_ELEVATOR_LIFT_A_00: &Name = &n!(0xaa17860b433af340);
 pub const ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD: &Name = &n!(0x91a09447beced047);
 pub const ACTOR_LOGIC_EVENT_REQUEST_ACTOR: &Name = &n!(0x7722bd9b4a483afe);
+pub const ACTOR_LOGIC_LIFT_ROCK: &Name = &n!(0x63b2964201faffac);
 pub const ACTOR_LOGIC_NPC: &Name = &n!(0xa325eb0301d89ebf);
 pub const ACTOR_LOGIC_SIMPLE_ACTOR: &Name = &n!(0x9ca0dd67080b6a13);
 pub const ACTOR_LOGIC_SPIDERWEB: &Name = &n!(0x316ae415c8f8672d);

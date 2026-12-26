@@ -52,7 +52,21 @@ name = "Ganons Castle Shadow Trial Pot 1"
 hash = 1589383710068100920
 name = "Ganons Castle Shadow Trial Pot 2"
 
-# Fire Trial: the last room's pots.
+# Ours, as OoTR has none: the gold rock before the far switch.
+[[check]]
+hash = 8144266723486145695
+name = "Ganons Castle Shadow Trial Gold Rock"
+
+# Fire Trial: the last room's pots, and two gold rocks (ours): one before
+# the trial's door in the lobby, one over a silver rupee inside.
+[[check]]
+hash = 6251811700274725607
+name = "Ganons Castle Fire Trial Door Gold Rock"
+
+[[check]]
+hash = 3853917559410573871
+name = "Ganons Castle Fire Trial Gold Rock"
+
 [[check]]
 hash = 17654863825837636295
 name = "Ganons Castle Fire Trial Pot 1"
@@ -60,6 +74,11 @@ name = "Ganons Castle Fire Trial Pot 1"
 [[check]]
 hash = 12505442962093959743
 name = "Ganons Castle Fire Trial Pot 2"
+
+# Ours: the gold rock before the Light Trial's door in the lobby.
+[[check]]
+hash = 7808482170470849591
+name = "Ganons Castle Light Trial Door Gold Rock"
 
 # Light Trial: the first room's six chests, three of them ice traps, and
 # the one the invisible enemies leave; the Lullaby room's two chests; the

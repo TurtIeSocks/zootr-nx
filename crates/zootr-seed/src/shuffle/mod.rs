@@ -838,7 +838,7 @@ mod tests {
             (Filler::Fish, item::T_BOX_RUPEE_BLUE, 38),
             (Filler::Signs, item::OBJ_RUPEE_GREEN, 113),
             (Filler::Plants, item::OBJ_RUPEE_GREEN, 210),
-            (Filler::Rocks, item::OBJ_RUPEE_GREEN, 104),
+            (Filler::Rocks, item::OBJ_RUPEE_GREEN, 109),
             (Filler::Drops, item::OBJ_HEART, 575),
             (Filler::Thanks, item::OBJ_RUPEE_PURPLE, 7),
             (Filler::Refills, item::T_BOX_RUPEE_RED, 20),
@@ -869,7 +869,7 @@ mod tests {
         for (row, n) in [
             (Setting::FillerSigns, 113),
             (Setting::FillerPlants, 210),
-            (Setting::FillerBoulders, 104),
+            (Setting::FillerBoulders, 109),
             (Setting::FillerBreakables, 575),
         ] {
             let after = pool(&everything(&[(row, Brings::Gold.into())]));
