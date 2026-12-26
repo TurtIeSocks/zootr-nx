@@ -61,3 +61,15 @@ class TestPricesByWallet(ZnxTestBase):
         self.assertEqual(set(carried), set(SALES))
         for hash_, rupees in carried.items():
             self.assertEqual(self.world.words[f"price@{hash_}"], tier(rupees))
+
+
+class TestADearFairyIsPaidByTheHouseOfSkulltula(ZnxTestBase):
+    """With NPC Gifts off the House of Skulltula's wallets are events, for
+    10 and 30 tokens, and each Gold Skulltula that isn't shuffled drops
+    its own: a Great Fairy's gift is in reach at any price."""
+
+    options = {"great_fairy_prices": "fixed", "great_fairy_price_fixed": 1000}
+
+
+class TestADearFairyIsPaidWithTheTokensShuffled(ZnxTestBase):
+    options = {"great_fairy_prices": "fixed", "great_fairy_price_fixed": 1000, "gold_skulltulas": True}
