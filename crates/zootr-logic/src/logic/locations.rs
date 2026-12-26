@@ -263,12 +263,78 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
 
+    use oot_api::{Ability, Area};
+
+    use super::super::{Build, Place, Scan};
     use super::switches;
-
+    use crate::dungeon::Dungeon;
+    use crate::engine::Have;
     use crate::known::actor;
-
+    use crate::rules::{Book, Ctx};
+    use crate::settings::{Setting, TrickItem, Words};
     use crate::tools::Tools;
+    use crate::world::Era;
+
+    /// An obstacle only the Lens shows is met by its place's toggle where
+    /// the place has one, and by the Lens' own anywhere.
+    #[test]
+    fn an_obstacle_is_spared_by_the_toggle_of_its_place() {
+        needs_names!();
+        let lens = Ability::Lens.word();
+        let item = TrickItem::from_word(lens).unwrap();
+        let (own, shadow) = (item.everywhere, item.at(Area::ShadowTemple.into()).unwrap());
+        assert_eq!(item.at(Area::DekuTree.into()), None);
+        let place = |area: Area| {
+            let text = format!("name = \"Fake\"\nderived = true\nrooms = \"{area}\"\n");
+            (format!("areas/{area}/place.toml"), text)
+        };
+        let places = [Area::ShadowTemple, Area::DekuTree].map(place);
+        let abilities = format!("{lens} = \"setting:{own}\"");
+        let book = Book::from_parts(
+            &[(crate::rules::files::ABILITIES, &abilities)],
+            &crate::rules::data::pairs(&places),
+        )
+        .unwrap();
+        let at = [Dungeon::ShadowTemple, Dungeon::DekuTree]
+            .map(|d| -> Place { (d.name().get().to_owned(), Era::Child) });
+        let scan = Scan {
+            obstacles: (at.iter())
+                .map(|(node, _)| (node.clone(), [(lens.to_owned(), 1)].into()))
+                .collect(),
+            ..Default::default()
+        };
+        let met = |on: Option<Setting>| {
+            let ctx = Ctx {
+                on: Words::of(on),
+                ..Ctx::for_checks()
+            };
+            let (gates, ages) = Default::default();
+            let b = Build {
+                book: &book,
+                ctx: &ctx,
+                waters: Default::default(),
+                scan: &scan,
+                rooms: Default::default(),
+                index: Default::default(),
+                boss_rooms: Default::default(),
+                gates: &gates,
+                creation_ages: &ages,
+                shop_slots: &[],
+                cows: &[],
+                moved_doors: Default::default(),
+            };
+            let mut by_tool = HashMap::new();
+            (at.each_ref()).map(|place| {
+                let need = b.obstacles_at(place, &mut by_tool).unwrap();
+                need.met(&Have::default(), Era::Child)
+            })
+        };
+        assert_eq!(met(None), [false, false]);
+        assert_eq!(met(Some(shadow.setting())), [true, false]);
+        assert_eq!(met(Some(own)), [true, true]);
+    }
 
     #[test]
     fn switches_take_their_tool() {

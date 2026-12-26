@@ -162,7 +162,7 @@ impl Book {
 
     /// [`Self::from_named`] with the names built in.
     #[cfg(test)]
-    pub(super) fn from_parts(files: &[(&str, &str)], room_files: &[(&str, &str)]) -> Result<Self> {
+    pub(crate) fn from_parts(files: &[(&str, &str)], room_files: &[(&str, &str)]) -> Result<Self> {
         Self::from_named(files, room_files, crate::check_names::all())
     }
 
