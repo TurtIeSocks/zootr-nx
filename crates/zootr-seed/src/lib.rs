@@ -17,7 +17,7 @@ use zootr_content::{
     overlay, pack_rows, seed_names, silver_items, songbook, souls, starter_bags, text, twins,
     znx_menu,
 };
-use zootr_cosmetics::{audio, colors, lights, season};
+use zootr_cosmetics::{audio, colors, lights, season, weather};
 use zootr_edits::{
     adult_jabu, arrivals, blue_fire_arrows, blue_warps, bombchus, bombs, bow_ring, bridge, bushes,
     carpenters, chest_levels, chest_looks, chest_size, chest_twins, course, cows, cutscenes, dampe,

@@ -4,7 +4,6 @@
 mod frost;
 mod ground;
 mod leaves;
-mod weather;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{BymlDoc, BymlMap};
@@ -14,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::modded::Mods;
 use crate::rng::Rng;
+use crate::weather;
 
 /// What the suite asks of a whole mod: whether its ground is a season's.
 #[cfg(any(test, feature = "fixture"))]
@@ -134,8 +134,14 @@ const AUTUMN: Look = Look {
 /// Puts the world in `season`. The mods' files (`modded`) stay as they are,
 /// and each one that does comes back as a note. After the marks, whose gold
 /// it leaves alone, and on either side of the colors: a sky's color and
-/// falling snow are different parts of one pack.
-pub fn write(builder: &mut ModBuilder, season: Season, modded: &[String]) -> Result<Vec<String>> {
+/// falling snow are different parts of one pack. `weathers` is whether the
+/// player picks the weather ([`weather::offered`]), a storm's end with it.
+pub fn write(
+    builder: &mut ModBuilder,
+    season: Season,
+    weathers: bool,
+    modded: &[String],
+) -> Result<Vec<String>> {
     let mut mods = Mods::new("Season", modded);
     let look = match season {
         Season::Vanilla => return Ok(mods.notes),
@@ -148,14 +154,14 @@ pub fn write(builder: &mut ModBuilder, season: Season, modded: &[String]) -> Res
         weather::snowfall(builder, &mut mods)?;
     }
     if season == Season::Snowstorm {
-        weather::storm(builder, &mut mods)?;
+        weather::storm(builder, weathers, &mut mods)?;
     }
     Ok(mods.notes)
 }
 
 /// Edits each BYML in the pack at `path` that `picks` takes by its name, and
 /// sizes it by what it gained.
-fn edit_pack(
+pub(crate) fn edit_pack(
     builder: &mut ModBuilder,
     path: &str,
     picks: impl Fn(&str) -> bool,
@@ -256,7 +262,7 @@ mod tests {
         };
         let dir = scratch::dir("zootr-season-vanilla");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let notes = write(&mut builder, Season::Vanilla, &[]).unwrap();
+        let notes = write(&mut builder, Season::Vanilla, false, &[]).unwrap();
         assert!(builder.written().is_empty() && notes.is_empty());
         assert_eq!(spoiler(Season::Vanilla), "");
     }
@@ -537,7 +543,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let (files, _) = wrote(&romfs, "zootr-season-storm", &[], weather::storm);
+        let storm = |b: &mut ModBuilder<'_>, m: &mut Mods<'_>| weather::storm(b, false, m);
+        let (files, _) = wrote(&romfs, "zootr-season-storm", &[], storm);
         let named = |data: &[u8]| {
             let mut names = Vec::new();
             let doc = BymlDoc::parse(data).unwrap();
@@ -546,7 +553,7 @@ mod tests {
             }
             names
         };
-        let snowy = |name: &String| name == weather::STORM;
+        let snowy = |name: &String| name == weather::SNOWY;
         let worlds = romfs.files(weather::WORLDS).unwrap();
         let written = |map: &MapName| files.get(&weather::world(map));
         for (path, data) in files.iter().filter(|(p, _)| worlds.contains(p)) {

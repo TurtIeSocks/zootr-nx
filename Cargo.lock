@@ -7085,6 +7085,7 @@ dependencies = [
  "workspace-hack",
  "zootr-content",
  "zootr-game",
+ "zootr-hook",
 ]
 
 [[package]]

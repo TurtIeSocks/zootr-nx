@@ -501,6 +501,13 @@ pub fn write_mod(
     if new_game.christmas_lights {
         gamedata::add_bools(&mut data.root, &[crate::lights::FLAG.name().to_string()])?;
     }
+    let page = new_game.on.has(Setting::RandomizerTab);
+    let held = crate::overlay::held(&new_game.overlays)?;
+    let weathers = crate::weather::offered(page, &held);
+    if weathers {
+        gamedata::add_valued_ints(&mut data.root, &crate::weather::ints())?;
+        gamedata::add_exps(&mut data.root, &crate::weather::exps(&gd)?)?;
+    }
     builder.write(gamedata::PATH, &data.to_binary())?;
     gamedata::heap::write(romfs, &mut builder)?;
     bombs::write(&mut builder)?;
@@ -510,7 +517,7 @@ pub fn write_mod(
     crate::time_savers::write(romfs, &mut builder, new_game)?;
     let cycled = crate::menu_slots::Cycled::of(new_game);
     crate::menu_slots::write(&mut builder, &cycled)?;
-    if new_game.on.has(Setting::RandomizerTab) {
+    if page {
         crate::znx_menu::write(&mut builder)?;
     }
     dig::write(romfs, &mut builder, drops, &new_game.items())?;
@@ -532,10 +539,15 @@ pub fn write_mod(
     // Last: a feature copying a texture copies it as the dump has it.
     let mut custom_files = laid.notes;
     let colors = crate::colors::write(&mut builder, &new_game.colors, &laid.files)?;
-    let season = crate::season::write(&mut builder, new_game.season, &laid.files)?;
+    let season = crate::season::write(&mut builder, new_game.season, weathers, &laid.files)?;
+    let weather = crate::weather::write(&mut builder, page, &held)?;
     // After the season: they hang on the maps as the seed has them by now.
     let lights = crate::lights::write(&mut builder, new_game.christmas_lights, &laid.files)?;
-    let looks = colors.into_iter().chain(season).chain(lights);
+    let looks = colors
+        .into_iter()
+        .chain(season)
+        .chain(weather)
+        .chain(lights);
     custom_files.extend(looks.map(crate::overlay::ModNote::from));
     let keyed: Vec<_> = (parts.rupees.iter())
         .filter_map(|r| ammo::line(ammo::copied(r)?, Lines::of(new_game)))

@@ -372,6 +372,8 @@ ours! {
     /// The towns' Christmas lights are off, in a seed that hangs them. Named
     /// for off, so a file from before they were hung shows them.
     LIGHTS_OFF: Bool = "Rando_Lights_Off",
+    /// The weather the player picked, a [`Weather`](crate::weather::Weather).
+    WEATHER: Int = "Rando_Weather",
     /// This file has seen the card about Warp (N64).
     WARP_CARD_SHOWN: Bool = "Rando_StartCard_Shown",
 

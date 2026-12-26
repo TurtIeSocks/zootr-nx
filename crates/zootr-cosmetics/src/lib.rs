@@ -12,6 +12,7 @@ pub mod lights;
 mod modded;
 pub mod model;
 pub mod season;
+pub mod weather;
 
 /// A spoiler's section: `title`, then a line for each of `rows`, its key and
 /// what it says, the keys as wide as the widest. Nothing without rows.
