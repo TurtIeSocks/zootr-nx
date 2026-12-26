@@ -7,7 +7,7 @@ use super::rooms::BEAN;
 use super::{Book, Ctx, Expr, Need, item, parse};
 use crate::dungeon::Dungeon;
 use crate::lang::flag_hex;
-use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting};
+use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, TrickItem};
 use crate::vocab::Beat;
 use crate::world::Era;
 
@@ -29,18 +29,30 @@ impl Book {
         Ok(match expr {
             Expr::All(exprs) => Need::All(many(exprs, path)?),
             Expr::Any(exprs) => Need::Any(many(exprs, path)?),
-            Expr::Word(word) => {
-                if let Some(inner) = self.abilities.get(word) {
-                    ensure!(!path.contains(&word.as_str()), "`{word}` uses itself");
-                    path.push(word);
-                    let need = self.expand(inner, ctx, path)?;
-                    path.pop();
-                    need
-                } else {
-                    self.word(word, ctx)?
-                }
-            }
+            Expr::Word(word) => self.open_word(word, ctx, path)?,
         })
+    }
+
+    /// What `word` needs, reached through the ability words of `path`.
+    pub(super) fn open_word<'a>(
+        &'a self,
+        word: &'a str,
+        ctx: &Ctx,
+        path: &mut Vec<&'a str>,
+    ) -> Result<Need> {
+        if let Some(inner) = self.abilities.get(word) {
+            ensure!(!path.contains(&word), "`{word}` uses itself");
+            path.push(word);
+            let need = self.expand(inner, ctx, path)?;
+            path.pop();
+            return Ok(need);
+        }
+        match word.split_once(':') {
+            Some((head, place)) if let Some(item) = TrickItem::from_word(head) => {
+                self.spared(item, place, ctx, path)
+            }
+            _ => self.word(word, ctx),
+        }
     }
 
     /// The `[[rupee]]` entries of the live rooms.

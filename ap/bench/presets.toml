@@ -238,6 +238,9 @@ trick-dc-torches-bow = true
 trick-dc-baby-dodongo-wall = true
 trick-redeads-no-suns-song = true
 skipped-cutscenes = ["skip-intro", "skip-kokiri"]
+no-lens-of-truth-in = ["trick-no-lens-shadow-temple", "trick-no-lens-bottom-of-the-well"]
+no-goron-tunic-in = ["trick-no-goron-tunic-fire-temple"]
+no-zora-tunic-in = ["trick-no-zora-tunic-lake-hylia"]
 both-ages = [
   "both-ages-kokiri-sword", "both-ages-master-sword", "both-ages-giants-knife",
   "both-ages-biggoron-sword", "both-ages-deku-shield", "both-ages-mirror-shield",

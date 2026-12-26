@@ -52,6 +52,7 @@ fn defs() -> Vec<SettingDef> {
     all.push(start_def());
     all.push(pocket_def());
     all.extend(cutscene_defs());
+    all.extend(tricks::ITEMS.iter().flat_map(spared_defs));
     all.extend(trick_defs());
     for d in &mut all {
         d.gives = gives(d);
@@ -417,28 +418,20 @@ fn enhancement_defs() -> Vec<SettingDef> {
     ]
 }
 
+/// Pro: `item`'s own toggle, then each place's, which it turns on.
+fn spared_defs(item: &'static TrickItem) -> impl Iterator<Item = SettingDef> {
+    let everywhere = toggle(item.everywhere, item.section, item.label, item.about);
+    let places = item.places().map(|at| SettingDef {
+        parent: Some(item.everywhere),
+        ..toggle(at.setting(), item.section, at.label(), at.about())
+    });
+    [everywhere].into_iter().chain(places)
+}
+
 /// Pro: tricks logic leaves out until one is on. Each only changes what a
 /// logic word expects.
 fn trick_defs() -> Vec<SettingDef> {
     vec![
-        toggle(
-            Setting::TrickNoLens,
-            place::TRICKS,
-            "No Lens of Truth",
-            "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
-        ),
-        toggle(
-            Setting::TrickNoGoronTunic,
-            place::TRICKS,
-            "No Goron Tunic",
-            "Logic expects Link through the hot rooms of Death Mountain Crater and the Fire Temple on the heat timer, without the Goron Tunic. Off, it asks for the tunic",
-        ),
-        toggle(
-            Setting::TrickNoZoraTunic,
-            place::TRICKS,
-            "No Zora Tunic",
-            "Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic",
-        ),
         toggle(
             Setting::TrickDeku3fNoRange,
             place::TRICKS,

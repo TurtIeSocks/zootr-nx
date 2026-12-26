@@ -11,13 +11,13 @@ use oot_api::Check;
 use ounce_romfs::Romfs;
 use zootr_edits::start_edits;
 use zootr_game::checks::ItemCheck;
-use zootr_game::game::{Release, dev_dump, dev_dump_of};
+use zootr_game::game::{Release, dev_dump, dev_dump_of, no_names};
 use zootr_ids::settings::{Setting, favorites};
 use zootr_logic::holders::links::table as spots;
 use zootr_logic::holders::{roster, vanilla};
 use zootr_logic::impossible::{Mark, every_kind, listed, marks};
 use zootr_logic::logic::{World, held};
-use zootr_logic::rules::{Book, Ctx, LOGIC_DIR, data};
+use zootr_logic::rules::{Book, Ctx, LOGIC_DIR, data, tricks};
 use zootr_seed::bare::always;
 use zootr_seed::fill::provable;
 use zootr_seed::shuffle::{Fixed, deal};
@@ -152,6 +152,18 @@ fn the_always_list_is_fresh() {
 fn the_shared_spots_list_is_fresh() {
     let Some(romfs) = dev_dump() else { return };
     is_fresh(spots::FILE, &spots::text(&romfs).unwrap(), "shared-spots");
+}
+
+/// Fails when a rule joined or left one of the toggles for the Lens or a
+/// tunic: read what the toggle says it covers, then rewrite the list with
+/// `ZOOTR_TRICKS=update`.
+#[test]
+fn the_tricks_list_is_fresh() {
+    if no_names() {
+        return;
+    }
+    let fresh = tricks::text(Book::built_in().unwrap());
+    is_fresh(tricks::FILE, &fresh, "tricks");
 }
 
 /// Hold `file` in the logic data to `fresh`, writing it first when the make

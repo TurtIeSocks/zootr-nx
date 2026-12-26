@@ -19,7 +19,7 @@ use zootr_logic::rules::rooms::edit::{self, CheckEdit};
 use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
-use zootr_logic::rules::{Book, parse};
+use zootr_logic::rules::{Book, parse, tricks};
 use zootr_logic::shape::{Rings, a_point_in};
 use zootr_services::config::Config;
 
@@ -158,9 +158,10 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
             let keys = (book.places.iter())
                 .flat_map(|p| &p.keys)
                 .filter(|k| k.part == spot)
-                .map(|k| match k.era {
-                    Some(era) => format!("{era:?}: {}", k.needs).to_lowercase(),
-                    None => k.needs.clone(),
+                .map(|k| (k.era, tricks::unscoped(&k.needs)))
+                .map(|(era, needs)| match era {
+                    Some(era) => format!("{era:?}: {needs}").to_lowercase(),
+                    None => needs,
                 })
                 .collect();
             DevRoom {
@@ -329,6 +330,22 @@ pub(crate) async fn dev_set_part_name(leaf: String, part: String, name: String) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A part's keys show with no place to their words, and its checks'
+    /// rules, which the card saves, as their files write them.
+    #[test]
+    fn keys_drop_the_place_a_checks_rule_writes() {
+        zootr_game::needs_names!();
+        let book = Book::built_in().unwrap();
+        let scoped = |needs: &str| tricks::unscoped(needs) != needs;
+        let kept = (book.places.iter()).flat_map(|p| &p.keys);
+        assert!(kept.into_iter().any(|k| scoped(&k.needs)));
+        let parts: Vec<DevRoom> = (book.rooms.iter())
+            .flat_map(|r| parts_of(book, None, r))
+            .collect();
+        assert!(!parts.iter().flat_map(|p| &p.keys).any(|k| scoped(k)));
+        assert!((parts.iter().flat_map(|p| &p.rules)).any(|r| scoped(&r.needs)));
+    }
 
     #[test]
     fn outlines_are_worked_out_again_for_another_dump_or_logic() {

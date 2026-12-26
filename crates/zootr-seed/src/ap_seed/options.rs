@@ -221,6 +221,26 @@ pub const SETS: &[Set] = &[
         of: Of::Section(place::BOTH_AGES),
         description: "Each item either Link can use: child Link the adult's, adult Link the child's",
     },
+    // The members of the next three come from the settings table. An item
+    // with no set fails `each_trick_item_has_a_set_of_its_places`.
+    Set {
+        id: "no-lens-of-truth-in",
+        label: "No Lens of Truth In",
+        of: Of::Parent(Setting::TrickNoLens),
+        description: "Each place logic expects Link through without the Lens of Truth, with No Lens of Truth off. On, it's every place",
+    },
+    Set {
+        id: "no-goron-tunic-in",
+        label: "No Goron Tunic In",
+        of: Of::Parent(Setting::TrickNoGoronTunic),
+        description: "Each hot place logic expects Link through on the heat timer, with No Goron Tunic off. On, it's every place",
+    },
+    Set {
+        id: "no-zora-tunic-in",
+        label: "No Zora Tunic In",
+        of: Of::Parent(Setting::TrickNoZoraTunic),
+        description: "Each underwater place logic expects Link through on the drowning timer, with No Zora Tunic off. On, it's every place",
+    },
 ];
 
 impl Set {
@@ -243,6 +263,14 @@ impl Set {
     /// The settings this set lists.
     pub fn members(&self) -> Vec<&'static SettingDef> {
         schema().iter().filter(|d| self.holds(d)).collect()
+    }
+
+    /// Member `member`'s name in the set's list: its label, less what the
+    /// parent's already says ("Parent: Place" reads "Place").
+    pub fn label_of(&self, member: &SettingDef) -> &'static str {
+        let parent = self.parent().map(|p| def(p).label);
+        let rest = parent.and_then(|p| member.label.strip_prefix(p)?.strip_prefix(": "));
+        rest.unwrap_or(member.label)
     }
 }
 
@@ -678,6 +706,7 @@ pub fn described(id: Setting, description: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::tricks;
 
     /// Each held sentence is still in its setting's text, so the world's
     /// copy never offers an option it leaves out.
@@ -759,6 +788,24 @@ mod tests {
             assert!(defs.iter().any(|d| d.id == *id), "{id} isn't a setting");
             let twice = super::LEFT_OUT.iter().filter(|(other, _)| other == id);
             assert_eq!(twice.count(), 1, "{id} is left out twice");
+        }
+    }
+
+    /// An item's places are its set, each by its name alone.
+    #[test]
+    fn each_trick_item_has_a_set_of_its_places() {
+        for item in tricks::ITEMS {
+            let mut sets = SETS.iter().filter(|s| s.parent() == Some(item.everywhere));
+            let set = sets
+                .next()
+                .unwrap_or_else(|| panic!("{} has no set", item.word));
+            assert!(sets.next().is_none(), "{} has two sets", item.word);
+            let members = set.members().into_iter();
+            let parent = def(item.everywhere).label;
+            let full = |d| format!("{parent}: {}", set.label_of(d));
+            let listed: Vec<_> = members.map(|d| (d.id, full(d))).collect();
+            let places = (item.places()).map(|at| (at.setting(), at.label().to_owned()));
+            assert_eq!(listed, places.collect::<Vec<_>>());
         }
     }
 

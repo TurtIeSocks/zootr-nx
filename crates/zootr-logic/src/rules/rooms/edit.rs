@@ -205,6 +205,7 @@ mod tests {
     use super::*;
     use crate::rules::data;
     use crate::rules::switches::Switches;
+    use crate::rules::tricks;
 
     /// A live room's leaf and a derived check of it on its main part, and
     /// one on another part, with that part's key.
@@ -222,6 +223,37 @@ mod tests {
                 Some((r.leaf.clone(), main.hash, other.hash, other.part?))
             })
             .expect("a live room with checks on two parts")
+    }
+
+    /// A place written out shows on the check's card, which gives its file's
+    /// text, and is saved as written. Without it the rule doesn't load.
+    #[test]
+    fn a_written_scope_shows_and_is_saved_as_written() {
+        needs_names!();
+        let dir = deku_scratch("written-scope", &[]);
+        let book = Book::load_from(&dir).unwrap();
+        let scoped = |needs: &str| tricks::unscoped(needs) != needs;
+        let (leaf, hash, needs) = (book.rooms.iter())
+            .flat_map(|r| r.file.check.iter().map(move |c| (r, c)))
+            .find(|(_, c)| scoped(&c.needs))
+            .map(|(r, c)| (r.leaf.clone(), c.hash, c.needs.clone()))
+            .expect("a check of Hyrule Field's asks for Lake Hylia's water");
+        let shown = Switches::of(&book, None).show(&needs);
+        assert_eq!(shown, needs);
+        let set = |needs: String| {
+            let needs = Some(needs);
+            let edit = CheckEdit {
+                needs,
+                ..Default::default()
+            };
+            set_checks(&dir, &[(leaf.clone(), hash)], &edit)
+        };
+        let typed = format!("bow and ({shown})");
+        set(typed.clone()).unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        let check = room_at(&book, &leaf).unwrap().file.check(hash, None);
+        assert_eq!(check.unwrap().needs, typed);
+        assert!(set(tricks::unscoped(&shown)).is_err());
     }
 
     #[test]

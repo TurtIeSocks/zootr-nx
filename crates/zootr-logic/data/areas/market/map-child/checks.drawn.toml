@@ -129,7 +129,7 @@ guess = true
 # piece's: the same game.
 [[check]]
 hash = 6781536951709667179
-needs = "lens and wallet"
+needs = "lens:treasure-chest-game and wallet"
 why = "the replay prize on the heart piece chest's spot, won the same way"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 part = "e"
@@ -143,7 +143,7 @@ evidence = [
 # shows the key's chest, and the game costs 10 rupees.
 [[check]]
 hash = 16881481538337649070
-needs = "lens and wallet"
+needs = "lens:treasure-chest-game and wallet"
 why = "the Lens picks each room's key chest; the game costs 10 rupees"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 part = "e"

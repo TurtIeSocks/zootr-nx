@@ -74,11 +74,14 @@ test("scope: only logic and shuffles roll", () => {
     def("logic", { group: LOGIC }),
     def("comfort", { group: "Enhancements" }),
     def("trick", { group: "Pro" }),
+    def("trick-place", { group: "Pro", parent: "trick" }),
+    def("trick-other", { group: "Pro", parent: "trick" }),
     grid,
   ];
   const settings: Settings = {
     comfort: true,
-    trick: true,
+    trick: false,
+    "trick-place": true,
     grid: { sword: 1 },
     plando: "x",
     exclude: ["a"],
@@ -88,6 +91,7 @@ test("scope: only logic and shuffles roll", () => {
     const out = roll(schema, settings, { random: seeded(i) });
     for (const id of Object.keys(settings))
       expect(out[id]).toEqual(settings[id]);
+    expect(out).not.toHaveProperty("trick-other");
   }
 });
 

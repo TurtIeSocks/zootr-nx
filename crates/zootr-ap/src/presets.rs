@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, bail};
 
-use zootr_ids::settings::schema;
+use super::SETS;
 
 /// What each slot starts with: the test seeds' items, by AP name.
 const START: [&str; 5] = [
@@ -35,15 +35,16 @@ pub(super) fn options(name: &str) -> Result<Vec<String>> {
                 toml::Value::Boolean(b) => b.to_string(),
                 toml::Value::Integer(n) => n.to_string(),
                 toml::Value::String(s) => super::option_name(s),
-                // A set's keys are its settings' labels.
+                // A set's keys are its settings' names in it.
                 toml::Value::Array(ids) => {
+                    let set = SETS.iter().find(|s| s.id == id);
+                    let set = set.with_context(|| format!("no set {id}"))?;
+                    let members = set.members();
                     let label = |v: &toml::Value| -> Result<String> {
                         let id = v.as_str().with_context(|| format!("{name}.{id}: ids"))?;
-                        let def = schema().iter().find(|d| d.id.word() == id);
-                        Ok(format!(
-                            "{:?}",
-                            def.with_context(|| format!("no setting {id}"))?.label
-                        ))
+                        let def = members.iter().find(|d| d.id.word() == id);
+                        let def = def.with_context(|| format!("no {id} in {}", set.id))?;
+                        Ok(format!("{:?}", set.label_of(def)))
                     };
                     let labels: Vec<String> = ids.iter().map(label).collect::<Result<_>>()?;
                     format!("[{}]", labels.join(", "))
@@ -160,6 +161,8 @@ mod tests {
     fn a_set_goes_by_its_settings_labels() {
         let lines = options("all-on").unwrap();
         let line = r#"skipped_cutscenes: ["Skip the Intro", "Kokiri Forest"]"#;
+        assert!(lines.contains(&line.to_owned()), "{lines:?}");
+        let line = r#"no_lens_of_truth_in: ["Shadow Temple", "Bottom of the Well"]"#;
         assert!(lines.contains(&line.to_owned()), "{lines:?}");
     }
 

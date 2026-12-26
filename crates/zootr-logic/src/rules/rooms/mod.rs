@@ -14,7 +14,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -48,7 +48,7 @@ pub use named::names_water;
 pub(super) use named::{check_book_water, level_lacked};
 pub(super) use parse::{rule, unique};
 pub use spots::{FloorClaim, Grotto, Part, PartName, Point, SpotLink, Spots, UNDER, Wall};
-pub use tree::{Place, Water, place_of};
+pub use tree::{Place, Water, place_folder, place_of};
 
 /// Whether the data file at `path` is a room file, a kinds file or the
 /// holders' labels.
@@ -147,6 +147,17 @@ impl RoomFile {
             .chain(of(&self.bean))
             .chain(of(&self.rupee))
             .chain(of(&self.level))
+    }
+
+    /// Each of [`Self::rules`], to rewrite in place.
+    pub(in crate::rules) fn rules_mut(&mut self) -> impl Iterator<Item = &mut Expr> {
+        (self.link.iter_mut().map(|e| &mut e.expr))
+            .chain(self.spot_link.iter_mut().map(|e| &mut e.expr))
+            .chain(self.check.iter_mut().map(|e| &mut e.expr))
+            .chain(self.flag.iter_mut().map(|e| &mut e.expr))
+            .chain(self.bean.iter_mut().map(|e| &mut e.expr))
+            .chain(self.rupee.iter_mut().map(|e| &mut e.expr))
+            .chain(self.level.iter_mut().map(|e| &mut e.expr))
     }
 
     /// The keys of its parts: [`MAIN`] alone for a room of one part.
@@ -913,6 +924,13 @@ pub struct Room {
     pub spots: Spots,
     /// Each derived rule one of yours replaced here.
     pub overruled: Vec<Overruled>,
+}
+
+impl Room {
+    /// The folder of the place it's in.
+    pub fn place(&self) -> Result<&str> {
+        place_folder(&self.leaf).context("a room under no place")
+    }
 }
 
 /// A dungeon's folder name: its map's name in kebab case.

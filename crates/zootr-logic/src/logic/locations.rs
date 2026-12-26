@@ -1,16 +1,23 @@
 //! Each check's places in the world, and what it needs at each.
 
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 
+use super::regions::map_of;
 use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
 use crate::holders::{gifts, scrubs, shops};
 use crate::npcs;
-use crate::rules::{CheckEntry, Expr, Need, PartRule};
+use crate::rules::rooms::place_of;
+use crate::rules::{CheckEntry, Expr, Need, PartRule, parse, tricks};
 use crate::tools::Tools;
 use crate::world::node_of;
+
+/// Each obstacle's need, by the folder of the place it stands in and its
+/// tool.
+type ByTool<'s> = HashMap<(Option<&'s str>, &'s str), Need>;
 
 impl Build<'_> {
     /// The place of hand region `region` in `node`'s map: the part that
@@ -42,7 +49,7 @@ impl Build<'_> {
     ) -> Result<Vec<Location>> {
         let ctx = self.ctx;
         let pocket = gifts::pocket(&ctx.on);
-        // Each obstacle's need, resolved once.
+        // Each obstacle's need in each place, resolved once.
         let mut by_tool = HashMap::new();
         let mut locations = Vec::new();
         let mut seen = HashSet::new();
@@ -150,13 +157,13 @@ impl Build<'_> {
     /// What `check` needs at `place` beyond its presence and cost: its
     /// `rule`, else the place's obstacles and its gate, then its kind's
     /// word and its keys.
-    fn need_at(
-        &self,
+    fn need_at<'s>(
+        &'s self,
         check: &ItemCheck,
         rule: Option<&CheckEntry>,
         place: &Place,
         tools: &mut Tools,
-        by_tool: &mut HashMap<String, Need>,
+        by_tool: &mut ByTool<'s>,
     ) -> Result<Need> {
         let ctx = self.ctx;
         let need = match rule {
@@ -168,7 +175,8 @@ impl Build<'_> {
                 let obstacles = self.obstacles_at(place, by_tool)?;
                 match self.gates.get(&check.placement()) {
                     Some(gate) => {
-                        let gate = self.resolve(&switches(gate, tools)?)?;
+                        let gate = switches(gate, tools)?;
+                        let gate = self.resolve_in(self.folder_of(&place.0), &gate)?;
                         Need::All(vec![gate, obstacles])
                     }
                     None => obstacles,
@@ -196,20 +204,38 @@ impl Build<'_> {
         (rule.parts.iter().find(here)).map_or(&rule.needs, |p| &p.needs)
     }
 
-    /// What `place`'s obstacles need, each tool's need resolved once into
-    /// `by_tool`. A map for one era drops the obstacles only the other era
-    /// clears.
-    fn obstacles_at(&self, place: &Place, by_tool: &mut HashMap<String, Need>) -> Result<Need> {
+    /// The folder of the place that holds the place node `node`'s map, if
+    /// one does.
+    fn folder_of(&self, node: &str) -> Option<&str> {
+        let node = map_of(self.rooms.start_copy(node));
+        place_of(&self.book.places, node).map(|p| p.folder.as_str())
+    }
+
+    /// `rule`, read from the game and not a rule file, resolved in the
+    /// place `folder`: a word its toggles spare takes its scope.
+    fn resolve_in(&self, folder: Option<&str>, rule: &str) -> Result<Need> {
+        let mut expr = parse(rule)?;
+        if let Some(folder) = folder {
+            tricks::scope_known(&mut expr, folder);
+        }
+        self.book.need(&expr, self.ctx)
+    }
+
+    /// What `place`'s obstacles need, each tool's need resolved once for
+    /// its place into `by_tool`. A map for one era drops the obstacles only
+    /// the other era clears.
+    fn obstacles_at<'s>(&'s self, place: &Place, by_tool: &mut ByTool<'s>) -> Result<Need> {
         let Some(tools) = self.scan.obstacles.get(&place.0) else {
             return Ok(Need::Always);
         };
         let one_era = eras_of(&self.scan.places, &place.0).len() == 1;
+        let folder = self.folder_of(&place.0);
         let mut needs = Vec::new();
         for tool in tools.keys() {
-            if !by_tool.contains_key(tool) {
-                by_tool.insert(tool.clone(), self.resolve(tool)?);
-            }
-            let need = &by_tool[tool];
+            let need = match by_tool.entry((folder, tool)) {
+                Entry::Occupied(need) => need.into_mut(),
+                Entry::Vacant(at) => at.insert(self.resolve_in(folder, tool)?),
+            };
             if !(one_era && !need.possible(place.1)) {
                 needs.push(need.clone());
             }
@@ -237,12 +263,78 @@ fn switches(rule: &str, tools: &mut Tools) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
 
+    use oot_api::{Ability, Area};
+
+    use super::super::{Build, Place, Scan};
     use super::switches;
-
+    use crate::dungeon::Dungeon;
+    use crate::engine::Have;
     use crate::known::actor;
-
+    use crate::rules::{Book, Ctx};
+    use crate::settings::{Setting, TrickItem, Words};
     use crate::tools::Tools;
+    use crate::world::Era;
+
+    /// An obstacle only the Lens shows is met by its place's toggle where
+    /// the place has one, and by the Lens' own anywhere.
+    #[test]
+    fn an_obstacle_is_spared_by_the_toggle_of_its_place() {
+        needs_names!();
+        let lens = Ability::Lens.word();
+        let item = TrickItem::from_word(lens).unwrap();
+        let (own, shadow) = (item.everywhere, item.at(Area::ShadowTemple.into()).unwrap());
+        assert_eq!(item.at(Area::DekuTree.into()), None);
+        let place = |area: Area| {
+            let text = format!("name = \"Fake\"\nderived = true\nrooms = \"{area}\"\n");
+            (format!("areas/{area}/place.toml"), text)
+        };
+        let places = [Area::ShadowTemple, Area::DekuTree].map(place);
+        let abilities = format!("{lens} = \"setting:{own}\"");
+        let book = Book::from_parts(
+            &[(crate::rules::files::ABILITIES, &abilities)],
+            &crate::rules::data::pairs(&places),
+        )
+        .unwrap();
+        let at = [Dungeon::ShadowTemple, Dungeon::DekuTree]
+            .map(|d| -> Place { (d.name().get().to_owned(), Era::Child) });
+        let scan = Scan {
+            obstacles: (at.iter())
+                .map(|(node, _)| (node.clone(), [(lens.to_owned(), 1)].into()))
+                .collect(),
+            ..Default::default()
+        };
+        let met = |on: Option<Setting>| {
+            let ctx = Ctx {
+                on: Words::of(on),
+                ..Ctx::for_checks()
+            };
+            let (gates, ages) = Default::default();
+            let b = Build {
+                book: &book,
+                ctx: &ctx,
+                waters: Default::default(),
+                scan: &scan,
+                rooms: Default::default(),
+                index: Default::default(),
+                boss_rooms: Default::default(),
+                gates: &gates,
+                creation_ages: &ages,
+                shop_slots: &[],
+                cows: &[],
+                moved_doors: Default::default(),
+            };
+            let mut by_tool = HashMap::new();
+            (at.each_ref()).map(|place| {
+                let need = b.obstacles_at(place, &mut by_tool).unwrap();
+                need.met(&Have::default(), Era::Child)
+            })
+        };
+        assert_eq!(met(None), [false, false]);
+        assert_eq!(met(Some(shadow.setting())), [true, false]);
+        assert_eq!(met(Some(own)), [true, true]);
+    }
 
     #[test]
     fn switches_take_their_tool() {

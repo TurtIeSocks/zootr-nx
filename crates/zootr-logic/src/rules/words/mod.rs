@@ -9,7 +9,7 @@ use anyhow::Result;
 use oot_api::Ability;
 
 use super::rooms::{BEAN, RUPEE, WATER};
-use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item};
+use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item, tricks};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
 use crate::lang::{FLAG, SETTING};
@@ -145,6 +145,7 @@ impl Words {
     /// The rule a word reads as in its place: an ability's that's neither a
     /// root nor names an item itself, where its reading ends.
     fn opens(&self, word: &str) -> Option<&Expr> {
+        let word = tricks::bare(word);
         let rule = self.book.abilities.get(word)?;
         (!self.book.roots.contains(word) && !rule.words().any(item::names)).then_some(rule)
     }
@@ -289,7 +290,7 @@ impl Words {
             .collect();
         let inner = |w: &String, n: &Need| {
             (direct(&self.book.abilities[w]).into_iter())
-                .any(|d| settled.iter().any(|(o, m)| *o == d && m == n))
+                .any(|d| (settled.iter()).any(|(o, m)| *o == tricks::bare(d) && m == n))
         };
         let mut forms: Vec<(Need, String)> = (settled.iter())
             .filter(|(w, n)| self.opens(w).is_none() && !inner(w, n))
@@ -451,8 +452,10 @@ impl Words {
 
     /// A word for the player ([`Words::label`]), or as the rule files
     /// write it: there an item, a word that reads as one, a room flag and a
-    /// soil's bean still read by name.
+    /// soil's bean still read by name. An item's word reads the same in
+    /// every place ([`tricks`]).
     fn say(&self, word: &str, say: Say) -> String {
+        let word = tricks::bare(word);
         let root = self.book.roots.contains(word);
         let named = (self.book.abilities.contains_key(word) && !root)
             || item::names(word)
@@ -667,7 +670,9 @@ fn title(words: &str) -> String {
 #[cfg(test)]
 pub(super) mod tests {
     use super::super::files::ABILITIES;
+    use super::super::tests::ctx;
     use super::*;
+    use crate::settings::{At, TrickAt};
 
     pub fn items(actors: &[&str]) -> Need {
         let actors = actors.iter().map(|a| (*a).to_owned()).collect();
@@ -773,6 +778,85 @@ bow = \"adult and item:bow\"
         assert_eq!(any, "Kill Fake A", "with no check, the first word");
         let (own, _) = w.texts_for(7, &[(&need, Era::Adult)]);
         assert_eq!(own, "Kill Fake B");
+    }
+
+    /// An item's word that says its place reads as the bare one, whatever
+    /// its rule is, and is gone where that place's trick is on.
+    #[test]
+    fn a_word_scoped_to_a_place_reads_as_its_bare_word() {
+        needs_names!();
+        for at in TrickAt::ALL {
+            let word = at.item().word;
+            let scoped = format!("{word}:{}", at.scope());
+            for rule in [
+                "\"adult and item:bow\"",
+                "\"jump or hover-boots\"",
+                "{ needs = \"jump or hover-boots\", root = true }",
+            ] {
+                let mut w = words(&[(ABILITIES, &format!("{ITEMS}{word} = {rule}"))]);
+                assert_eq!(reads(&w, &scoped), reads(&w, word), "{rule}");
+                assert_eq!(w.say(&scoped, Say::Label), w.say(word, Say::Label));
+                // One that opens loses its place: no real one does.
+                if w.opens(word).is_some() {
+                    continue;
+                }
+                w.ctx = ctx(true, &[At::On(at.setting())]);
+                let expr = super::super::parse(&scoped).unwrap();
+                let need = w.book.need(&expr, &w.ctx).unwrap();
+                assert_eq!(w.said(&[(Some(&expr), &need, Era::Child)]), None);
+            }
+        }
+    }
+
+    #[test]
+    fn a_check_that_names_a_scoped_word_reads_the_bare_one() {
+        needs_names!();
+        for at in TrickAt::ALL {
+            let word = at.item().word;
+            let same = format!(
+                "a-fake = {{ needs = \"jump or hover-boots\", root = true }}\n\
+                 {word} = {{ needs = \"jump or hover-boots\", root = true }}"
+            );
+            let scoped = format!("{word}:{}", at.scope());
+            let check = format!("[[check]]\nhash = 7\nname = \"x\"\nneeds = \"{scoped}\"\n");
+            let w = words(&[(ABILITIES, &format!("{ITEMS}{same}")), ("A.toml", &check)]);
+            let need = w.book.resolve(&*scoped, &w.ctx).unwrap();
+            let (own, _) = w.texts_for(7, &[(&need, Era::Adult)]);
+            assert_eq!(own, w.say(word, Say::Label));
+        }
+    }
+
+    /// The real words: every check that asks one of the items in a place
+    /// names the item.
+    #[test]
+    fn a_places_check_reads_the_item_and_never_the_place() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        let words = Words::new(&romfs, book.clone(), Ctx::for_checks()).unwrap();
+        for item in crate::settings::tricks::ITEMS {
+            assert!(words.opens(item.word).is_none(), "{} opens", item.word);
+            let label = words.say(item.word, Say::Label);
+            let mut asked = 0;
+            for (_, c) in book.checks() {
+                if !c
+                    .needs
+                    .words()
+                    .any(|w| w != item.word && tricks::bare(w) == item.word)
+                {
+                    continue;
+                }
+                let need = book.need(&c.needs, &words.ctx).unwrap();
+                let Some(said) = words.said(&[(Some(&c.needs), &need, Era::Adult)]) else {
+                    continue;
+                };
+                assert!(!said.contains(&format!("{}:", item.word)), "{said}");
+                asked += usize::from(said.contains(&label));
+            }
+            assert!(asked > 0, "no check says {label}");
+        }
     }
 
     #[test]

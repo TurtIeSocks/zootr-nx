@@ -223,8 +223,31 @@ fn tidy(notes: &[&str]) -> String {
 mod tests {
     use oot_api::{Area, Check};
     use zootr_logic::rules::data::tree;
+    use zootr_logic::rules::{rooms::place_folder, tricks};
 
     use super::*;
+
+    /// A rule shows as its file writes it, a place it says for one of the
+    /// items' words too.
+    #[test]
+    fn a_rule_shows_as_written() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap();
+        let place = Area::HyruleField.word();
+        let page = show(&romfs, tree(), book, place, None).unwrap();
+        let rooms = book
+            .rooms
+            .iter()
+            .filter(|r| place_folder(&r.leaf) == Some(place));
+        let written: Vec<&str> = rooms
+            .flat_map(|r| r.file.check.iter().map(|c| c.needs.as_str()))
+            .filter(|needs| tricks::unscoped(needs) != *needs)
+            .collect();
+        assert!(!written.is_empty());
+        assert!(written.iter().all(|needs| page.contains(needs)));
+    }
 
     /// A place's page ends with the entries no room holds, each with its
     /// need, and counts its own checks. One room's page leaves them out.

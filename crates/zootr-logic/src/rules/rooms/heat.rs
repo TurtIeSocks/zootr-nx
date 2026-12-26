@@ -13,15 +13,15 @@ use std::collections::{BTreeMap, BTreeSet};
 use oot_api::Ability;
 
 use super::{Expr, Key, RoomFile, Spots, part_of};
-use crate::rules::ALWAYS;
+use crate::rules::{ALWAYS, tricks};
 
 /// What the heat asks: the Pro trick lifts it, and the word keeps its age.
 pub const TUNIC: Ability = Ability::GoronTunic;
 
-/// Whether `expr` names [`TUNIC`] anywhere: a rule written with it keeps
-/// its own say.
+/// Whether `expr` names [`TUNIC`] anywhere, a place written with it or not:
+/// a rule written with it keeps its own say.
 fn names(expr: &Expr) -> bool {
-    expr.words().any(|w| w == TUNIC.word())
+    expr.words().any(|w| tricks::bare(w) == TUNIC.word())
 }
 
 /// `expr` and [`TUNIC`] both.
@@ -144,6 +144,11 @@ mod tests {
         needs = "goron-tunic or hover-boots"
         via = "walk"
         why = "a rule that names the tunic keeps its say"
+        [[link]]
+        to = 2
+        needs = "goron-tunic:death-mountain-crater"
+        via = "climb"
+        why = "and so does one that names another place's"
     "#;
 
     #[test]
@@ -175,7 +180,13 @@ mod tests {
         // hall: nothing.
         assert_eq!(needs(2), ["hookshot", "always"]);
         // Already naming the tunic: left alone, no second word.
-        assert_eq!(needs(3), ["goron-tunic or hover-boots"]);
+        assert_eq!(
+            needs(3),
+            [
+                "goron-tunic or hover-boots",
+                "goron-tunic:death-mountain-crater"
+            ]
+        );
         // Each link's own text stays as its file has it: the editor writes
         // it, and pairs a link with the one back by it.
         let written: Vec<&str> = links(1).iter().map(|l| l.needs.as_str()).collect();

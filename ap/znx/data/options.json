@@ -2205,21 +2205,21 @@
   },
   {
     "default": false,
-    "description": "Logic expects Link to find what the Lens of Truth shows without it: invisible chests, fake walls and hidden floors. Off, it asks for the Lens and the magic to use it",
+    "description": "Turns on every place below. Logic expects Link to find what the Lens of Truth shows without it, wherever it is asked",
     "id": "trick-no-lens",
     "kind": "toggle",
     "label": "No Lens of Truth"
   },
   {
     "default": false,
-    "description": "Logic expects Link through the hot rooms of Death Mountain Crater and the Fire Temple on the heat timer, without the Goron Tunic. Off, it asks for the tunic",
+    "description": "Turns on every place below. Logic expects Link through hot places on the heat timer without the Goron Tunic, wherever it is asked",
     "id": "trick-no-goron-tunic",
     "kind": "toggle",
     "label": "No Goron Tunic"
   },
   {
     "default": false,
-    "description": "Logic expects Link through underwater stretches on the drowning timer, without the Zora Tunic. Off, it asks for the tunic",
+    "description": "Turns on every place below. Logic expects Link through underwater places on the drowning timer without the Zora Tunic, wherever it is asked",
     "id": "trick-no-zora-tunic",
     "kind": "toggle",
     "label": "No Zora Tunic"
@@ -2502,5 +2502,103 @@
         "label": "Golden Gauntlets"
       }
     ]
+  },
+  {
+    "default": [],
+    "description": "Each place logic expects Link through without the Lens of Truth, with No Lens of Truth off. On, it's every place",
+    "id": "no-lens-of-truth-in",
+    "kind": "set",
+    "label": "No Lens of Truth In",
+    "options": [
+      {
+        "id": "trick-no-lens-shadow-temple",
+        "label": "Shadow Temple"
+      },
+      {
+        "id": "trick-no-lens-bottom-of-the-well",
+        "label": "Bottom of the Well"
+      },
+      {
+        "id": "trick-no-lens-gerudo-training-ground",
+        "label": "Gerudo Training Ground"
+      },
+      {
+        "id": "trick-no-lens-inside-ganons-castle",
+        "label": "Ganon's Castle"
+      },
+      {
+        "id": "trick-no-lens-spirit-temple",
+        "label": "Spirit Temple"
+      },
+      {
+        "id": "trick-no-lens-gerudo-valley",
+        "label": "Gerudo Valley"
+      },
+      {
+        "id": "trick-no-lens-haunted-wasteland",
+        "label": "Haunted Wasteland"
+      },
+      {
+        "id": "trick-no-lens-treasure-chest-game",
+        "label": "Treasure Chest Game"
+      }
+    ],
+    "parent": "trick-no-lens"
+  },
+  {
+    "default": [],
+    "description": "Each hot place logic expects Link through on the heat timer, with No Goron Tunic off. On, it's every place",
+    "id": "no-goron-tunic-in",
+    "kind": "set",
+    "label": "No Goron Tunic In",
+    "options": [
+      {
+        "id": "trick-no-goron-tunic-fire-temple",
+        "label": "Fire Temple"
+      },
+      {
+        "id": "trick-no-goron-tunic-gerudo-training-ground",
+        "label": "Gerudo Training Ground"
+      },
+      {
+        "id": "trick-no-goron-tunic-inside-ganons-castle",
+        "label": "Ganon's Castle"
+      },
+      {
+        "id": "trick-no-goron-tunic-death-mountain-crater",
+        "label": "Death Mountain Crater"
+      }
+    ],
+    "parent": "trick-no-goron-tunic"
+  },
+  {
+    "default": [],
+    "description": "Each underwater place logic expects Link through on the drowning timer, with No Zora Tunic off. On, it's every place",
+    "id": "no-zora-tunic-in",
+    "kind": "set",
+    "label": "No Zora Tunic In",
+    "options": [
+      {
+        "id": "trick-no-zora-tunic-water-temple",
+        "label": "Water Temple"
+      },
+      {
+        "id": "trick-no-zora-tunic-zora-fountain",
+        "label": "Zora's Fountain"
+      },
+      {
+        "id": "trick-no-zora-tunic-lake-hylia",
+        "label": "Lake Hylia"
+      },
+      {
+        "id": "trick-no-zora-tunic-forest-temple",
+        "label": "Forest Temple"
+      },
+      {
+        "id": "trick-no-zora-tunic-gerudo-training-ground",
+        "label": "Gerudo Training Ground"
+      }
+    ],
+    "parent": "trick-no-zora-tunic"
   }
 ]

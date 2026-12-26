@@ -1,16 +1,17 @@
 use std::collections::HashMap;
 
-use oot_api::Ability;
+use oot_api::{Ability, Area};
 use zootr_game::known::{ItemName, item};
 use zootr_game::rng::Rng;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{
-    self, BossEntrances, BossKeys, DoorOfTime, DungeonKeys, NewGame, Setting, Settings,
+    self, BossEntrances, BossKeys, DoorOfTime, DungeonKeys, NewGame, Setting, Settings, TrickItem,
 };
 use zootr_ids::vocab::{Beat, Item};
 use zootr_logic::entrances::{Entrances, Role, Shuffle};
 use zootr_logic::keys;
 use zootr_logic::logic::{World, held, rooms_past_boss_door};
+use zootr_logic::rules::Need;
 
 use super::*;
 
@@ -176,6 +177,43 @@ fn a_swapped_room_asks_the_door_that_leads_there() {
                 .contains(Dungeon::FireTemple.name().get())
     });
     assert!(hot.all(|v| v.parts.as_ref().unwrap().1 == tunic));
+}
+
+/// Behind another dungeon's door, Volvagia's room asks the Goron Tunic
+/// until the Fire Temple's own toggle spares it: no other place's does.
+#[test]
+fn volvagias_heat_is_the_fire_temples_behind_any_door() {
+    if no_names() {
+        return;
+    }
+    let (new_game, doors) = swapped(Dungeon::ForestTemple, Dungeon::FireTemple);
+    let item = TrickItem::from_word(Ability::GoronTunic.word()).unwrap();
+    let temple = item.at(Area::FireTemple.into()).unwrap();
+    let tunic = (Book::built_in().unwrap())
+        .resolve(item.word, &Ctx::unrolled(&new_game))
+        .unwrap();
+    for on in std::iter::once(None).chain(item.places().map(Some)) {
+        let mut new_game = new_game.clone();
+        on.into_iter()
+            .for_each(|at| new_game.on.insert(at.setting()));
+        let world = world_led(&new_game, &doors);
+        let asks: Vec<&Need> = (world.vias.iter())
+            .filter(|v| v.boss_room)
+            .filter(|v| {
+                let (to, _) = &world.places[world.edges[v.edge].to];
+                to.contains(Dungeon::FireTemple.name().get())
+            })
+            .map(|v| &v.parts.as_ref().unwrap().1)
+            .collect();
+        let want = match on == Some(temple) {
+            true => &Need::Always,
+            false => &tunic,
+        };
+        assert!(
+            !asks.is_empty() && asks.iter().all(|n| *n == want),
+            "{on:?}"
+        );
+    }
 }
 
 /// A child's boss is an adult's once an adult's door leads there.

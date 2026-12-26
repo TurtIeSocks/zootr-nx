@@ -31,6 +31,7 @@ pub mod schema;
 mod set;
 pub mod silver;
 pub mod switches;
+pub mod tricks;
 mod wallet;
 pub mod waterfall;
 mod whole;
@@ -166,7 +167,7 @@ impl Book {
     /// game there instead.
     pub fn required(&self, expr: &Expr) -> BTreeSet<String> {
         match expr {
-            Expr::Word(word) => match self.abilities.get(word) {
+            Expr::Word(word) => match self.abilities.get(tricks::bare(word)) {
                 Some(inner) => self.required(inner),
                 None => BTreeSet::from([word.clone()]),
             },

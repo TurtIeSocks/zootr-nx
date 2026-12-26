@@ -275,6 +275,12 @@ pub fn place_of<'p>(places: &'p [Place], node: &str) -> Option<&'p Place> {
     places.iter().find(|p| p.holds(node))
 }
 
+/// The folder of the place the leaf or file at `path` is under:
+/// `fire-temple` of `areas/fire-temple/links.toml`.
+pub fn place_folder(path: &str) -> Option<&str> {
+    path.strip_prefix(AREAS)?.split('/').next()
+}
+
 /// `dir` under `root`, or `root` itself when `dir` is empty.
 fn join(root: &str, dir: &str) -> String {
     match dir {

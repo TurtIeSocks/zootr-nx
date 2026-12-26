@@ -6,7 +6,7 @@ needs = "adult"
 [[exit]]
 from = "death-mountain-crater-adult"
 to = "fire-temple"
-needs = "goron-tunic"
+needs = "goron-tunic:death-mountain-crater"
 
 # Boss doors. Boss keys are `always`, like small keys.
 #

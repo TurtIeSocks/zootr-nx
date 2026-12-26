@@ -357,6 +357,7 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
             for (_, rules) in shown.transpose()?.into_iter().flatten() {
                 for r in rules {
                     let Some(needs) = r.needs else { continue };
+                    let needs = rules::tricks::unscoped(&needs.to_string());
                     let why = r.why.map(|w| format!("\n    {w}")).unwrap_or_default();
                     let best = r
                         .best
