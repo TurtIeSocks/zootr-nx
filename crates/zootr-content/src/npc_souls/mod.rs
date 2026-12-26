@@ -30,7 +30,7 @@ fn color(since: NpcSouls) -> Color {
         NpcSouls::Quests => [43, 194, 202],
         NpcSouls::Games => [255, 168, 52],
         NpcSouls::Merchants => [43, 194, 97],
-        NpcSouls::All => [237, 97, 170],
+        NpcSouls::All => [225, 232, 245],
     }
 }
 
