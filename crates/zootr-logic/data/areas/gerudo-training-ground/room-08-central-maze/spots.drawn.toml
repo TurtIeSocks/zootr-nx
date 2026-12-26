@@ -76,14 +76,6 @@ evidence = [
     "logic explain: face 430 at -2.0, 105.0, -41.0 is walk floor 365 (159 faces, y 105.0, x -8.2 to 6.5, z -34 to -43), 7 m over the lobby's floor",
 ]
 
-[[part]]
-key = "v"
-at = "3.4,103.03,-43.3"
-why = "the tops of the maze's walls east of the center"
-evidence = [
-    "logic explain: face 5168 at 3.4, 103.03, -43.3 is walk floor 5090 (48 faces at y 103.0, x 2.4 to 12.5)",
-]
-
 [[part-name]]
 part = "b"
 name = "the catwalk over the maze's north end: the Near Scarecrow Chest, through the statue room's north door"
@@ -127,7 +119,3 @@ name = "the maze's right side: the three Maze Right chests, off the lava room's 
 [[part-name]]
 part = "t"
 name = "the top floor over the maze lobby: the Hidden Ceiling Chest"
-
-[[part-name]]
-part = "v"
-name = "the tops of the maze's walls east of the center, under the catwalk"

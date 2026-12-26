@@ -1,53 +1,29 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 2
+to = "2b"
 needs = "hookshot"
 via = "walk"
-why = "into the Boulder Room by its north door, walled in by fire: the Hookshot takes Link over it; or into the Boulder Room by its north door, walled in by fire: the Hookshot takes Link over it"
+why = "into the Boulder Room by its north door, walled in by fire: the Hookshot takes Link over it"
 evidence = [
-    "as the link from part c to room 2",
+    "playtest 2026-12-08, the maintainer: entering from the north, all rupees and the south entrance need the Hookshot (Link is trapped behind a flame wall on all sides)",
+    "guides (raw/polygon/gerudo-training-ground.md:100): a fire wall stands right in front of the door, crossed by the hookshot target on the ceiling",
 ]
 
-[[link]]
-to = 2
-needs = "hookshot"
-via = "jump"
-why = "as the walk: the same door and fire"
-evidence = [
-    "as the link from part c to room 2",
-]
-
-[[link]]
-to = 2
-needs = "hover-boots and hookshot"
-via = "hover"
-why = "a float still ends inside the same fire"
-evidence = [
-    "as the link from part c to room 2",
-]
-
-# The side room past the eye switch and the silver block.
 [[link]]
 to = 10
-needs = "flag:#9961be86 and silver-gauntlets"
+needs = "flag:#9961be86 and silver-gauntlets and kill-like-like"
 via = "walk"
-why = "the door opens on the eye switch, and the huge silver block stands in the way"
+why = "the door opens on the eye switch, and the huge silver block stands in the way. The Like Likes inside hold the Second Chest, so what beats them is asked here"
 evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:99): with the gauntlets the large block is pushed into a hole, and the eye switch over the sealed door, shown by the Lens, opens it",
     "playtest 2026-12-08, the maintainer: the room behind the heavy block needs an eye switch and the Silver Gauntlets",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-08, the maintainer: the Heavy Block Second Chest needs kill-like-like",
+    "game data: the three Enemy Like Like set the Second Chest's flag, #db00f008",
 ]
 
-[[link]]
-to = 10
-needs = "flag:#9961be86 and silver-gauntlets"
-via = "jump"
-why = "as the walk: the same door"
-evidence = [
-    "as the walk link to room 10",
-]
-
-# Settled by playtest and game data.
 [[link]]
 to = "b"
 needs = "hookshot and lens"
@@ -63,19 +39,17 @@ evidence = [
 [[link]]
 from = "b"
 to = "a"
-needs = "always"
+needs = "lens and kill-wolfos and kill-wolfos-white"
 via = "drop"
-why = "down from the ledge to the octagon floor, 2 m below"
+why = "in from the statue room's side: through the false wall only the Lens shows, down to the octagon floor. The Wolfos and White Wolfos inside hold the Before Heavy Block Chest, so what beats them is asked here"
 evidence = [
+    "guides (raw/game8/gerudo-training-ground.md:107): the Lens is used to get into the room of Wolfos from the statue room's side",
+    "guides (raw/polygon/gerudo-training-ground.md:88): with the Lens on, Link jumps through the hole in the wall, and faces two Wolfos and two White Wolfos",
     "logic explain: the ledge at y 106 over the floor at y 104",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "playtest 2026-12-08, the maintainer: the Before Heavy Block Chest needs the room's Wolfos beaten",
+    "game data: four Enemy Wolfos and four Enemy Wolfos White set the room's flag, #85ec522f",
 ]
-
-[[link]]
-from = "b"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 m, falling up to 2.0 m: within a running jump off the edge (3.6 m for that fall)"
 guess = true
 
 [[link]]
@@ -83,13 +57,8 @@ from = "b"
 to = "4b"
 needs = "goron-tunic"
 via = "walk"
-why = "walk, 1 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = "4b"
-needs = "(longshot) and (scarecrows-song) and goron-tunic"
-via = "longshot"
-why = "longshot to target 6572899987226388103 from 15.7 to 21.1 m, within its reach (21.4 m); Scarecrow Marker B 00 6572899987226388103: scarecrows-song"
+why = "through the door on the ledge onto the statue room's rim walkway, in the heat"
+evidence = [
+    "guides (raw/ign/gerudo-training-ground.md:114): the door through the invisible gap leads to a large round lava room that needs the Goron Tunic",
+]
 guess = true

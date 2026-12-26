@@ -5,5 +5,10 @@
 hash = 0xa08ebbb9
 name = "Gerudo Training Ground Room04 Spawn Treasure Box"
 needs = "bow"
-why = "confirmed: from the ring floor, shoot the eye target over the north door, which raises the statues, then the statues' eyes, which drains the lava"
-guess = true
+why = "from the ring floor, the eye over the hammer room's door raises the statue, and shooting the statue's own eyes drains the lava. One flag covers both, so it asks the Bow the play names. The first eye stands behind a mesh, where only an arrow or a seed reaches it"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Eye Statue Chest needs the Bow and the Goron Tunic (the tunic optional with Pro)",
+    "playtest 2026-12-09, the maintainer: from the ring floor, the eye target over the north door raises the statues, their eyes drain the lava, and the chest opens",
+    "guides (raw/nintendolife/gerudo-training-ground.md:92): the eye over the lower doorway raises the boulder, whose own eyes are each hit with an arrow",
+    "game data: Wire Mesh A 03 stands before the eye switch 3152694108250938959, whose isHitHookShot is false",
+]

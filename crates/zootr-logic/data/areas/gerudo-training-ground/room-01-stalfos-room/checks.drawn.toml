@@ -1,8 +1,11 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 13501407288943710656
 needs = "flag:#d8bd9906"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #d8bd9906"
-guess = true
+why = "the chest appears once the room's Stalfos are beaten"
+evidence = [
+    "playtest 2026-12-08, the maintainer: the Stalfos Chest needs kill-stalfos, nothing more",
+    "game data: the four Enemy Stalfos set the room's three flags, #19f45a5b, #cbabd293 and #d8bd9906",
+]

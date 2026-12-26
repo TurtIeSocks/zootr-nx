@@ -5,7 +5,7 @@
 [[flag]]
 hash = 0x108dfa5a
 name = "Gerudo Training Ground Room10 Eye Switch TBox"
-needs = "projectile"
+needs = "eye-switch"
 why = "an eye switch: a seed, an arrow, the Boomerang or the Hookshot hits it"
 evidence = [
     "playtest 2026-12-08, the maintainer: the Heavy Block First Chest needs an eye switch",
