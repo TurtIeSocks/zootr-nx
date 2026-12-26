@@ -3,6 +3,123 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.43.0] - 2026-12-26
+
+### Added
+
+- Pop outs sit on the game on Linux
+- The Deku Tree's rules, rewritten from the guides' route
+- Dodongo's Cavern from the guides' route (baseline logic)
+- The Cavern's play-through, as evidence on its rules
+- Bottom of the Well from the guides' route (baseline logic)
+- The well's play-through, as evidence on its rules
+- Forest Temple from the guides' route (baseline logic)
+- The drained well's passage asks a swim, with the play-through's evidence
+- Five tricks the baseline places leave strict
+- Jabu-Jabu's Belly's baseline rules, from the guides' route
+- Jabu-Jabu's play-through, as evidence on its rules
+- The Ice Cavern's baseline rules, from the guides' route
+- The Spirit Temple's baseline rules, from the guides' route
+- The Gerudo Training Ground's baseline rules, from the guides' route
+- The Shadow Temple's baseline rules, from the guides' route
+- The Water Temple's baseline rules, from the guides' route
+- Ganon's Castle's baseline rules, from the guides' route
+- The Fire Temple's baseline rules, from the guides' route
+- A place's page and item sets cover its own entries
+- A check's card names its room to enter and its own rule
+- Find the game in the Steam Deck's game mode
+- Show overlays in the Steam Deck's game mode
+- The game's window and the overlays on Windows
+- The map and minimap show only during play
+- Cut a piece out of a model, and paint one from a file
+- Shuffle the souls of the people in the story
+- A toggle for each place that asks the Lens or a tunic
+- A parent stands in for its section under All and None
+- The Lens and the tunics are spared place by place
+- A word's place stays out of what a player reads
+- Each item trick's places are a set of their own
+- An NPC's soul is their face as a Poe's ghost
+- Offer the settings only the app reads
+- An item's sources that share a name are taken once
+- Offer the stone hint settings in Archipelago
+- Offer Pack Sizes, Rupees for Ammo and the filler picks
+- Offer Shuffle Warp Songs and Shuffle Owl Drops
+- Offer Triforce Hunt
+- The spend sim says where logic and the worst player part
+- Boss keys can go on key rings
+- Take the player's own goal at the bridge and Ganon's Boss Key
+
+### Fixed
+
+- Overlays come back, stay click-through and find a launched game
+- Hiding the minimap writes its flag once, from Link alone
+- An adult climbs onto the Deku Tree's basement ledge from the pool
+- The Deku Tree's pools ask dive, and two of its open entries are settled
+- The Deku Tree's basement ledge asks the pool with Dungeon Shortcuts on too
+- Three of Dodongo's Cavern's open entries are settled by the maintainer
+- Two of the Well's pots are walked up to, and its walkway asks no jump
+- The Well's four pots past Dead Hand are named for where they stand
+- The Forest Temple's barred eyes ask a shot, and fire opens its frozen eye
+- Jabu-Jabu's pillar room evidence no longer claims a wade
+- Jabu-Jabu's pillar room is a wade, so its door asks no swim
+- Goron City's fourth maze chest asks for the Silver Gauntlets
+- Saria's Song waits on the Wolfos at the maze's gate
+- The watch reads the game through a connection of its own
+- Hiding the game's minimap no longer crashes big loads
+- The map's polls stop holding up the dev panel
+- An overlay stays down on a launch with no game
+- An overlay waits for the app to show it
+- The merge keeps this branch's shape of a pop out
+- The watch reads the game through a connection of its own
+- Added items leave the red rupees the keys need
+- What Link is low on is written once a frame, not by every actor
+- The Ice Cavern's rules after its play-through
+- The Spirit Temple's rules after its play-through
+- The Shadow Temple's rules after its play-through
+- The Water Temple's rules after its play-through
+- The Training Ground's rules after its play-through
+- The Water Temple's north eye takes the Longshot on the maintainer's word
+- The Fire Temple's rules after its play-through
+- The Deku Tree's rules after its review
+- The Bottom of the Well's rules after its review
+- The Forest Temple's rules after its review
+- Jabu-Jabu's rules after its review
+- The Ice Cavern's rules after its review
+- The Shadow Temple's rules after its review
+- The Fire Temple's rules after its review
+- Ganon's Castle's rules after its play-through
+- A door layout turned down drops the stuck doors' order
+- A dealt bottle never holds a Big Poe
+- An arrow through the lit torch raises the Wasteland's chest
+- An adult climbs to Zora's River's raised land with no bean
+- An arrow through the basement candle burns the Deku Tree's web to B2
+- The adult wades to Zora's River's vines, and the grotto gap takes a jump or the Hover Boots
+- The child's way to Zora's River's vines takes the Cucco and a swim
+- An item's rule that asks it in a place uses itself
+- Starts no door layout can beat roll again
+- A Gold Skulltula's token counts as the save has it
+- The House of Skulltula's wallets pay a dear Great Fairy
+- Build another player's key ring in a slot that deals none
+- An update reopens under its pinned Dock icon
+- A check marked in one window shows in the others
+- Death Mountain erupts before Link gets there
+- Either age can claim the Gold Skulltula rewards
+- Count the red rupees that stand in for keys and bottles exactly
+- A scrub the seed leaves alone asks for the first bag
+- A bagless Link hears why a scrub won't sell
+- Adult Link throws Princess Ruto
+- Shuffled doors lend adult Link Ruto's clips too
+- Build every place a warp or a start might roll
+- Queen Gohma's gate opens again after Link leaves her alive
+- The game saves again after Link leaves a boss alive
+- Put each traded rupee back in the slot it left
+- Skip the guard's talk after the last carpenter
+- Bring the music back when a cut scene was to do it
+- Vanilla rerolls a seed a bad key spender strands
+- Cut the Poes taking the Forest Temple's flames
+- Count both scenes the last two merges added
+- Keep the golden custom goal under the expression's limit
+
 ## [0.42.0] - 2026-12-25
 
 ### Added
