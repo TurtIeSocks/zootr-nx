@@ -12,4 +12,5 @@ evidence = [
     "playtest 2026-11-28, Mac: child Link with no Lens walked through Well Glass Truth A 01 at 0.0, 100.0, 14.7, room 0 to room 1",
     "game data: its pack holds a pass-through area (tools.rs PASS_THROUGH)",
     "Ship bottom_of_the_well.cpp: passing the entryway's fake wall lensless is intended in vanilla",
+    "playtest 2026-12-25 (the well route run, a child with no Roc's Feather): the Skulltula stopped a walk past it (0.7 of 7.5 m), two hits of the Kokiri Sword beat it, and Link walked through the end wall with the Lens off",
 ]

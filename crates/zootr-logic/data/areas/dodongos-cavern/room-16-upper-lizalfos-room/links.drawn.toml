@@ -20,5 +20,5 @@ why = "the far door to the eye switches' bridge, open once both Lizalfos are bea
 evidence = [
     "guides (raw/ign/dodongos-cavern.md:169): once they've been defeated, the other door back to the west opens",
     "playtests 2026-12-21, a slot: coming into either Lizalfos room from its exit side also starts the fight and bars both doors until both are beaten, and the chest appears after",
+    "playtest 2026-12-25 (the Cavern route run, a child with no Roc's Feather): with both Lizalfos beaten the door to the eye switches' bridge opened and Link left by it",
 ]
-guess = true
