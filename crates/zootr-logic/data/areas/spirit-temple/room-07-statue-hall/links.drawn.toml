@@ -1,38 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
-
-# The climb derive reads down to the silver rupee hall is the one room 4's
-# hand links shut: no climb joins the two rooms.
-[[link]]
-to = 4
-needs = "never"
-via = "climb"
-why = "no climb from the statue room down to the silver rupee hall: the climb's foot is a ledge over the hall that its climb strips don't reach, and the hall's edge under it is fenced"
-evidence = [
-    "playtest round 1, a slot (room 4's climb to room 7): the strips at x -11.7 and -17.8 climb from 104.8 to 110.6 and stop under a ceiling, the east strip is shut by a net wall, and `dev go` to Air Wall Climb Player 2918417179202257876 at -15.2, 111.6, -56.2 found no mesh near it",
-    "game data: the climb runs from room 7's face 33359 to room 4's faces at y 111.95 (33310, 33311, 33382, 33383 round -15, 111.95, -56.4), above the strips' tops",
-    "both references: the child side's statue room leads back only to the sun room (Ship's Statue Room Child to Sun On Floor 2F); neither joins it to the silver rupee hall",
-]
-
-[[link]]
-to = 6
-needs = "flag:#eaa23cd1"
-via = "walk"
-why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 17569862636469890641 shut until flag #eaa23cd1"
-guess = true
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 8
-needs = "flag:#e9f2539b"
+needs = "climb and flag:#e9f2539b"
 via = "walk"
-why = "walk, 1 edges; Switch Shutter A 06 3269562273989566610 shut until flag #e9f2539b; Spirit Temple Switch Shutter A 01 14560799131067915419 shut until flag #e9f2539b; Switch Shutter A 06 15593451472745456947 shut until flag #e9f2539b"
+why = "up on 3F, through the door the floor switch opens: Link climbs the mesh wall to the ledge and pushes the statue on it down onto the switch"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:104-106): a barred door on 3F waits on a sunken switch, and the statue on the ledge up a small mesh wall is pushed down onto it",
+    "guides (raw/zeldadungeon/spirit-temple.md:90): Link climbs the grating and pushes the statue down onto the switch",
+]
 guess = true
 
 [[link]]
 to = 18
 needs = "flag:#0f91b475"
 via = "walk"
-why = "walk, 1 edges; Spirit Temple Switch Shutter A 01 8083289725046989008 shut until flag #0f91b475"
+why = "back into the mirror room by the door its sun opens"
 guess = true
 
 [[link]]
@@ -46,103 +30,9 @@ guess = true
 to = "b"
 needs = "flag:#0f91b475"
 via = "walk"
-why = "walk, 2 edges; Switch Shutter A 06 7399089995198592265 shut until flag #0f91b475"
+why = "up to the east stair by the door the mirror room's sun opens"
 guess = true
 
-[[link]]
-from = "b"
-to = "a"
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.4 to 3.9 m"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 18309757472256513138 from 5.6 to 7.7 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 3285676156671258978, 7403095596802967835, 14318819769613677364 from 14.0 to 21.3 m, within its reach (21.4 m)"
-guess = true
-
-# Settled by game data and a playtest.
-[[link]]
-from = "b"
-to = 18
-needs = "flag:#0f91b475"
-via = "jump"
-why = "the east 2F door into the Mirror Room stays shut until its switch, as Room 18's way back says"
-evidence = [
-    "game data: Switch Shutter A 06 7399089995198592265 at 20.9, 119.2, -47.5 and Spirit Temple Switch Shutter A 01 8083289725046989008 at 21.2, 119.2, -47.5 stand in that door, shut until flag #0f91b475",
-    "derive: before part b split off, this hop carried both shutters' flag; Room 18's link back to 7b still does",
-]
-
-[[link]]
-from = "b"
-to = 18
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 876108895472176682 from 17.1 to 17.7 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "b"
-to = 20
-needs = "lock:3867137281472223901"
-via = "door"
-why = "door 3867137281472223901; Spirit Temple Door Chain Lock A 01 3867137281472223901: lock:3867137281472223901; Spirit Temple Door Chain Lock A 01 14205258134302873666: lock:3867137281472223901"
-guess = true
-
-[[link]]
-from = "b"
-to = 20
-needs = "lock:3867137281472223901"
-via = "jump"
-why = "level gap 1.8 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Spirit Temple Switch Shutter A 01 1239725692126790626, Spirit Temple Door Chain Lock A 01 3867137281472223901, Spirit Temple Door Chain Lock A 01 14205258134302873666; Spirit Temple Door Chain Lock A 01 3867137281472223901: lock:3867137281472223901; Spirit Temple Door Chain Lock A 01 14205258134302873666: lock:3867137281472223901"
-guess = true
-
-[[link]]
-from = "c"
-to = "a"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 3285676156671258978, 7403095596802967835, 14318819769613677364 from 16.7 to 21.3 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "c"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.9 to 5.0 m"
-guess = true
-
-[[link]]
-from = "d"
-to = 32
-needs = "always"
-via = "jump"
-why = "level gap 1.3 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 11880473245622015774, Spirit Temple Switch Shutter A 03 16853997340662105473"
-guess = true
-
-# The platform hangs before the statue's face from the start under Dungeon
-# Shortcuts. The Hookshot falls short of it from everywhere Link tried.
 [[link]]
 to = "d"
 needs = "setting:dungeon-shortcuts and longshot"
@@ -152,3 +42,49 @@ evidence = [
     "playtest 2026-12-22, a slot, Dungeon Shortcuts on: from the hall's floor at -11.8, 114.2, -54.9 the Longshot took the platform's west target (-3.6, 133.9, -54.7), Link climbed onto the top, and a second pull took him to the statue's mouth and the chained door",
     "playtest 2026-12-22, the same run: with the Hookshot alone nothing on the platform was in reach from the floor, the west ledge (y 119), the landing (y 123.5), the balcony (y 124.2) or the statue's wrists",
 ]
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "walk"
+why = "down the east stair to the hall's floor"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:214-216): out of the mirror room Link drops down to the statue's base",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = 18
+needs = "flag:#0f91b475"
+via = "walk"
+why = "the east 2F door into the Mirror Room stays shut until its switch, as Room 18's way back says"
+evidence = [
+    "game data: Switch Shutter A 06 7399089995198592265 at 20.9, 119.2, -47.5 and Spirit Temple Switch Shutter A 01 8083289725046989008 at 21.2, 119.2, -47.5 stand in that door, shut until flag #0f91b475",
+    "derive: before part b split off, this hop carried both shutters' flag; Room 18's link back to 7b still does",
+]
+
+[[link]]
+from = "b"
+to = 20
+needs = "lock:3867137281472223901"
+via = "door"
+why = "through the locked door at the top of the east stair, for a small key"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:226): on 3F, on the hall's east side, the new small key opens the door",
+]
+guess = true
+
+[[link]]
+from = "d"
+to = 32
+needs = "kill-nabooru"
+via = "walk"
+why = "through the chained door behind the statue's face, into Nabooru's fight. The Boss Key and the small keys are asked at every boss's door by the code"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:318-322): past the door waits an Iron Knuckle, Nabooru under her armor, beaten with a sword or Bombchus",
+    "guides (raw/game8/spirit-temple.md:321-323): the witches set the Iron Knuckle on Link as he comes in, and beating it shows Nabooru",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
+guess = true

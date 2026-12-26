@@ -1,23 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 2
 needs = "child"
 via = "crawl"
-why = "crawl 2500665814437245963; Air Wall Crawl Hole 1286498859016223250: child; Air Wall Crawl Hole 3739024771782160800: child"
+why = "the way back"
 guess = true
 
 [[link]]
-to = 4
+to = "4b"
 needs = "(flag:#117af7e1) and (flag:#abd74cf1)"
 via = "walk"
-why = "walk, 1 edges; Enemy Counter A 09 6596676445407279346 shut until flag #117af7e1; Switch Shutter A 06 7784853789682577687 shut until flag #117af7e1; Switch Shutter A 06 7784853789682577687 shut until flag #abd74cf1; Spirit Temple Switch Shutter A 01 9669391222688573879 shut until flag #117af7e1; Spirit Temple Switch Shutter A 01 9669391222688573879 shut until flag #abd74cf1; Switch Shutter A 06 17993265765729459830 shut until flag #abd74cf1"
-guess = true
-
-[[link]]
-to = 4
-needs = "(flag:#117af7e1) and (flag:#abd74cf1)"
-via = "jump"
-why = "level gap 0.7 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 06 7784853789682577687, Spirit Temple Switch Shutter A 01 9669391222688573879; Switch Shutter A 06 7784853789682577687 shut until flag #117af7e1; Switch Shutter A 06 7784853789682577687 shut until flag #abd74cf1; Spirit Temple Switch Shutter A 01 9669391222688573879 shut until flag #117af7e1; Spirit Temple Switch Shutter A 01 9669391222688573879 shut until flag #abd74cf1"
+why = "through the door the Anubis holds, onto the north floor of the silver rupee hall"
+evidence = [
+    "guides (raw/ign/spirit-temple.md:64): the burnt Anubis unlocks the door nearby",
+    "guides (raw/ign/spirit-temple.md:76): the door leads to the far side of the room that couldn't be crossed before",
+]
 guess = true

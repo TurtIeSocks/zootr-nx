@@ -18,7 +18,14 @@ const RELEASED: &str = include_str!("testdata/released.json");
 /// Released locations renamed anyway, by id, with their new name: the
 /// stable check names spec's exceptions, each one the maintainer's call.
 /// Drop an entry once a release ships the new name.
-const RENAMED: &[(u64, &str)] = &[];
+const RENAMED: &[(u64, &str)] = &[
+    // The four pots in the room past Dead Hand, named for the way in
+    // before a play showed where they stand (the maintainer, 2026-12-25).
+    (567, "BotW B1 After Dead Hand Pot 4"),
+    (595, "BotW B1 After Dead Hand Pot 1"),
+    (694, "BotW B1 After Dead Hand Pot 2"),
+    (1046, "BotW B1 After Dead Hand Pot 3"),
+];
 /// Released locations taken out on purpose, by id: the Recovery Heart and
 /// Green Rupee under each Deku Tree scrub, which are scrub drops, not
 /// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.

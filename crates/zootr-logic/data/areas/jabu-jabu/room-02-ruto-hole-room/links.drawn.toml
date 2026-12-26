@@ -38,5 +38,6 @@ evidence = [
     "guides (raw/ign/jabu-jabu.md:147-151): with the green parasite beaten the barrier in the room of pits is gone: Link takes Ruto back and drops through onto a new ledge",
     "game data: Inside Jabu Jabu Tentacle A 03 2995157809597468563 stands at -8.7, 84.8, -86.0, under the west hole (Hole Floor Frame A 01 16694859513234529056 at -8.8, 91.1, -86.0); the room's graph deletes it once the green parasite's death has played",
     "main asked the same of the walk from this room to the Big Octo, with the two sides as one",
+    "playtest 2026-12-25 (baseline route, question 5): with the green parasite alive its cage closes the west hole. Link walked onto it and did not fall",
 ]
 guess = true
