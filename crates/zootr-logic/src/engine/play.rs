@@ -6,6 +6,15 @@ use zootr_game::world::Era;
 
 use super::*;
 
+/// What Link has past the graph's own edges, by where he stands and
+/// what he holds: more places he stands at, and places whose checks
+/// alone are in his reach.
+#[derive(Default)]
+pub struct Past {
+    pub at: Vec<usize>,
+    pub checks: Vec<usize>,
+}
+
 impl Graph {
     /// Grow `seen` to every place reachable with `have`, among the places
     /// `inside` keeps, never by the edges `skip` names.
@@ -13,29 +22,45 @@ impl Graph {
         let mut grew = true;
         while grew {
             grew = false;
-            let mut era_seen = [false; 2];
-            for (i, s) in seen.iter().enumerate() {
-                if *s {
-                    era_seen[self.places[i].1 as usize] = true;
-                }
-            }
+            let eras = self.stood(seen);
             for (i, e) in self.edges.iter().enumerate() {
                 if seen[e.to] || !inside(e.to) || skip.contains(&i) {
                     continue;
                 }
-                let (from, era) = match e.from {
-                    Some(f) => (seen[f], self.places[f].1),
-                    None => {
-                        let era = self.places[e.to].1;
-                        (era_seen[era as usize], era)
-                    }
-                };
-                if from && e.need.met(have, era) {
+                if self.crossed(e, seen, eras, have) {
                     seen[e.to] = true;
                     grew = true;
                 }
             }
         }
+    }
+
+    /// Whether any of the places `seen` is in each era.
+    fn stood(&self, seen: &[bool]) -> [bool; 2] {
+        let mut eras = [false; 2];
+        for (i, _) in seen.iter().enumerate().filter(|(_, s)| **s) {
+            eras[self.places[i].1 as usize] = true;
+        }
+        eras
+    }
+
+    /// Whether Link holding `have` at the places `seen`, some in each of
+    /// `eras`, walks `edge`.
+    fn crossed(&self, edge: &Edge, seen: &[bool], eras: [bool; 2], have: &Have) -> bool {
+        let (from, era) = match edge.from {
+            Some(f) => (seen[f], self.places[f].1),
+            None => {
+                let era = self.places[edge.to].1;
+                (eras[era as usize], era)
+            }
+        };
+        from && edge.need.met(have, era)
+    }
+
+    /// Whether Link holding `have` at the places `seen` walks `edge`,
+    /// wherever it leads.
+    pub fn crosses(&self, edge: &Edge, seen: &[bool], have: &Have) -> bool {
+        self.crossed(edge, seen, self.stood(seen), have)
     }
 
     /// Collect everything reachable from `START`, starting with `start`,
@@ -55,33 +80,54 @@ impl Graph {
         start: &Have,
         items: &HashMap<u64, &str>,
     ) -> Play {
-        self.play_by(from, inside, sources, &[], start, items)
+        let none = |_: &[bool], _: &Have| Past::default();
+        (self.play_by(from, inside, sources, &[], &none, start, items)).0
+    }
+
+    /// [`Graph::play_in`] with what `past` gives past the graph's own
+    /// edges, and by the end the places Link stands at, then those whose
+    /// checks he reaches.
+    pub fn play_past(
+        &self,
+        from: &[usize],
+        inside: &dyn Fn(usize) -> bool,
+        past: &dyn Fn(&[bool], &Have) -> Past,
+        start: &Have,
+        items: &HashMap<u64, &str>,
+    ) -> (Play, [Vec<bool>; 2]) {
+        self.play_by(from, inside, &|_| true, &[], past, start, items)
     }
 
     /// What Link reaches from `from` alone with `start` and nothing at the
     /// checks, with the places he sees: how far a start lets him go. Never
     /// by the edges `skip` names.
     pub fn reach_from(&self, from: usize, skip: &[usize], start: &Have) -> (Play, Vec<bool>) {
-        let play = self.play_by(&[from], &|_| true, &|_| true, skip, start, &HashMap::new());
+        let none = |_: &[bool], _: &Have| Past::default();
+        let nothing = HashMap::new();
+        let (play, _) = self.play_by(&[from], &|_| true, &|_| true, skip, &none, start, &nothing);
         let mut seen = vec![false; self.places.len()];
         seen[from] = true;
         self.grow(&mut seen, &play.have, &|_| true, skip);
         (play, seen)
     }
 
-    /// [`Graph::play_in`], never by the edges `skip` names.
+    /// [`Graph::play_past`], taking only the sources `sources` keeps
+    /// and never by the edges `skip` names.
+    #[allow(clippy::too_many_arguments)]
     fn play_by(
         &self,
         from: &[usize],
         inside: &dyn Fn(usize) -> bool,
         sources: &dyn Fn(&Source) -> bool,
         skip: &[usize],
+        past: &dyn Fn(&[bool], &Have) -> Past,
         start: &Have,
         items: &HashMap<u64, &str>,
-    ) -> Play {
+    ) -> (Play, [Vec<bool>; 2]) {
         let mut have = start.clone();
         let mut seen = vec![false; self.places.len()];
         from.iter().for_each(|&f| seen[f] = true);
+        let mut near = seen.clone();
         let (mut reached, mut sourced) = (HashSet::new(), vec![false; self.sources.len()]);
         // An item's sources that share a name are its copies, each at a
         // place with its own need: one item, taken once.
@@ -90,10 +136,16 @@ impl Graph {
         let mut rounds = Vec::new();
         loop {
             self.grow(&mut seen, &have, inside, skip);
+            let more = past(&seen, &have);
+            more.checks.into_iter().for_each(|p| near[p] = true);
+            let stood = |p: usize| !std::mem::replace(&mut seen[p], true);
+            if more.at.into_iter().map(stood).fold(false, |a, b| a | b) {
+                continue;
+            }
             let mut round = Vec::new();
             for (i, l) in self.locations.iter().enumerate() {
-                let era = self.places[l.place].1;
-                if first[i].is_none() && seen[l.place] && l.need.met(&have, era) {
+                let (era, at) = (self.places[l.place].1, seen[l.place] || near[l.place]);
+                if first[i].is_none() && at && l.need.met(&have, era) {
                     first[i] = Some(rounds.len());
                     if reached.insert(l.hash) {
                         round.push(Got::Check(l.hash));
@@ -123,12 +175,14 @@ impl Graph {
             }
             rounds.push(round);
         }
-        Play {
+        near.iter_mut().zip(&seen).for_each(|(n, s)| *n |= *s);
+        let play = Play {
             have,
             rounds,
             reached,
             first,
-        }
+        };
+        (play, [seen, near])
     }
 
     /// The age each one-age check in `reached` needs something done at

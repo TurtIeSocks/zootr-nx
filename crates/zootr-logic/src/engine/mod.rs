@@ -21,3 +21,4 @@ pub mod worst;
 pub use fewest::Fewest;
 pub use graph::{Edge, Gives, Got, Graph, Location, Place, Play, Source};
 pub use need::{Have, Need, texts};
+pub use play::Past;

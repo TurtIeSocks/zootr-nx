@@ -44,7 +44,7 @@ fn the_sim_lets_link_through_a_gate_he_meets() {
             have.items
                 .insert(keys::ring(d).to_string(), k.min(d.keys()));
         }
-        let (_play, gate) = sim.play(&world, &have, &HashMap::new());
+        let (_play, [_, gate]) = sim.play(&world, &have, &HashMap::new()).unwrap();
         let have = world.play(&have, &HashMap::new()).have;
         let seen = world.seen(&have);
         let mut given: BTreeMap<_, Vec<usize>> = BTreeMap::new();

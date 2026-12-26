@@ -96,11 +96,7 @@ fn every_boss_waits_behind_his_own_door_s_keys() {
         if d < Dungeon::ForestTemple {
             continue;
         }
-        // Morpha's door is past none of his temple's locks.
-        for key in keys_of(d)
-            .into_iter()
-            .skip(usize::from(d == Dungeon::WaterTemple))
-        {
+        for key in keys_of(d) {
             // The Hover Boots cross to Volvagia's door with no small key.
             let without = [key.get(), item::HOVER_BOOT.get()];
             assert!(!beats(&world, &new_game, d, &without), "{key}");
@@ -108,10 +104,13 @@ fn every_boss_waits_behind_his_own_door_s_keys() {
     }
 }
 
-/// A new file starts at the high water, so the way to Morpha asks no
-/// small key and no Lullaby. The Hover Boots or a swim cross the lobby.
+/// A new file starts at the high water, where the way to Morpha is past
+/// none of his temple's locks. A player who lowers the water first is
+/// past them all before it's high again, so Morpha asks every small key
+/// and what turns the water back: the Lullaby, and a swim to the doors
+/// on the way. The Hover Boots cross the lobby, and don't swim.
 #[test]
-fn morpha_asks_the_longshot_a_way_across_and_his_boss_key() {
+fn morpha_asks_his_keys_the_longshot_and_what_turns_the_water_back() {
     if no_names() {
         return;
     }
@@ -121,6 +120,8 @@ fn morpha_asks_the_longshot_a_way_across_and_his_boss_key() {
         (Setting::ShuffleSwim, true.into()),
         // Or the diving game gives Link its scale.
         (Setting::NpcGifts, true.into()),
+        // Or Impa teaches him the Lullaby.
+        (Setting::Songs, true.into()),
         // Closed, it opens only past child Link's swims.
         (Setting::DoorOfTime, DoorOfTime::Open.into()),
     ]);
@@ -132,11 +133,11 @@ fn morpha_asks_the_longshot_a_way_across_and_his_boss_key() {
     let held = |item: Item| item.held().unwrap().get();
     let scales = [Item::BronzeScale, Item::SilverScale].map(held);
     let boots = held(Item::HoverBoots);
-    assert!(falls(&[small.get(), held(Item::ZeldasLullaby)]));
-    assert!(falls(&scales));
     assert!(falls(&[boots]));
-    assert!(!falls(&[scales[0], scales[1], boots]));
-    for needed in [boss.get(), held(Item::Longshot), held(Item::IronBoots)] {
+    assert!(!falls(&scales));
+    let lullaby = held(Item::ZeldasLullaby);
+    let (longshot, irons) = (held(Item::Longshot), held(Item::IronBoots));
+    for needed in [small.get(), boss.get(), lullaby, longshot, irons] {
         assert!(!falls(&[needed]), "{needed}");
     }
 }
