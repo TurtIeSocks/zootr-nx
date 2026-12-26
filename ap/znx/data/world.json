@@ -69271,7 +69271,27 @@
           }
         }
       ],
-      "name": "victory"
+      "name": "victory",
+      "when": {
+        "setting": "win-condition=defeat-ganon"
+      }
+    },
+    {
+      "at": [
+        {
+          "place": "opening",
+          "rule": {
+            "count": "triforce-pieces-needed",
+            "items": [
+              "Triforce Piece"
+            ]
+          }
+        }
+      ],
+      "name": "victory",
+      "when": {
+        "setting": "win-condition=triforce-hunt"
+      }
     }
   ],
   "exits": [

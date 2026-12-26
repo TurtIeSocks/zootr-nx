@@ -58,7 +58,7 @@ fn spare(pool: &[ItemName]) -> Option<usize> {
 /// Put each of `added` in `pool` in place of the cheapest rupee it holds,
 /// or of what it can [`spare`]. The last `copies` Red Rupees ([`INSTEAD`])
 /// are the places of the key and silver rupee copies dealt later, so they
-/// go after all else. Returns each one with what it took, or
+/// go after all else. Returns the slot each one took, with what it held, or
 /// refuses the seed when one finds nothing, naming it: left out, the item
 /// would never come.
 /// An empty pool trades nothing: plando placed every check (an
@@ -67,7 +67,7 @@ pub fn swap_in(
     pool: &mut [ItemName],
     added: &[ItemName],
     copies: usize,
-) -> Result<Vec<(ItemName, ItemName)>> {
+) -> Result<Vec<(usize, ItemName)>> {
     let mut reds = pool.iter().filter(|i| *i == INSTEAD).count();
     let mut traded = Vec::new();
     let mut left = Vec::new();
@@ -81,7 +81,7 @@ pub fn swap_in(
         match at {
             Some(at) => {
                 reds -= usize::from(pool[at] == *INSTEAD);
-                traded.push((item, pool[at]));
+                traded.push((at, pool[at]));
                 pool[at] = item;
             }
             None => match left.last_mut() {
@@ -203,7 +203,7 @@ mod tests {
         let bags = BAGS.map(ItemName::of);
         let traded = swap_in(&mut pool, &bags, 0).unwrap();
         assert_eq!(pool, [BAGS[2], "Item_A", BAGS[0], BAGS[1]]);
-        assert_eq!(traded, [(bags[0], green), (bags[1], green), (bags[2], red)]);
+        assert_eq!(traded, [(2, green), (3, green), (0, red)]);
     }
 
     #[test]
@@ -213,7 +213,7 @@ mod tests {
         let mut pool = [red, red, purple];
         let bags = BAGS.map(ItemName::of);
         let traded = swap_in(&mut pool, &bags, 1).unwrap();
-        assert_eq!(traded, [(bags[0], red), (bags[1], purple), (bags[2], red)]);
+        assert_eq!(traded, [(0, red), (2, purple), (1, red)]);
     }
 
     #[test]
@@ -225,10 +225,7 @@ mod tests {
         let mut pool = [*chus, *bombs, *bombs, heart, green];
         let bags = BAGS.map(ItemName::of);
         let traded = swap_in(&mut pool, &bags, 0).unwrap();
-        assert_eq!(
-            traded,
-            [(bags[0], green), (bags[1], heart), (bags[2], *bombs)]
-        );
+        assert_eq!(traded, [(4, green), (3, heart), (1, *bombs)]);
         // The last pack of a kind stays: a check can need it.
         assert_eq!(pool, [*chus, bags[2], *bombs, bags[1], bags[0]]);
         assert!(swap_in(&mut pool, &bags[..1], 0).is_err());

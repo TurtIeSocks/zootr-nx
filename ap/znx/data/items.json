@@ -1256,6 +1256,11 @@
   },
   {
     "class": "progression",
+    "id": 272,
+    "name": "Triforce Piece"
+  },
+  {
+    "class": "progression",
     "id": 23,
     "name": "Progressive Bomb Bag"
   },

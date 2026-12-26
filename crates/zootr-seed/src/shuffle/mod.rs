@@ -106,9 +106,9 @@ pub struct Deal<'a> {
     /// The rupees `added` could take. One a later step deals isn't here,
     /// like a bottle's past the pouch's five.
     pub junk: Vec<ItemName>,
-    /// Each of `added` with the rupee it took. One that finds none
-    /// refuses the deal.
-    pub traded: Vec<(ItemName, ItemName)>,
+    /// Each slot of `items` one of `added` took, with the rupee it held.
+    /// One that finds none refuses the deal.
+    pub traded: Vec<(usize, ItemName)>,
     /// The checks that hold their own item without a shuffle, by hash: the
     /// ones a setting keeps (`pool`), and in vanilla mode every free one.
     pub kept: Vec<u64>,
@@ -144,15 +144,10 @@ pub fn deal_keeping<'a>(
     let junk = (pool.items.iter().copied())
         .filter(|i| pool::JUNK.contains(&i))
         .collect();
-    let before = pool.items.clone();
     let traded = pool::swap_in(&mut pool.items, &added, d.copies(&placed))?;
-    let took: Vec<_> = (pool.items.iter().zip(before).enumerate())
-        .filter(|(_, (now, was))| *now != was)
-        .map(|(at, (_, was))| (at, was))
-        .collect();
     let unshuffled = new_game.vanilla.then_some(&free).into_iter().flatten();
     let kept_at = kept.iter().chain(unshuffled).map(|c| c.hash).collect();
-    let (started, items, filled) = d.finish(kept, pool, owned, &took, &mut placed)?;
+    let (started, items, filled) = d.finish(kept, pool, owned, &traded, &mut placed)?;
     Ok(Deal {
         placed,
         free,
