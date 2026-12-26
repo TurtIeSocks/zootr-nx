@@ -339,9 +339,8 @@ pub fn last<'a>(
 }
 
 /// The archive `data` (at `rel`) with every stone's line naming one of
-/// `hints`. `labels` maps each item to its name's label. An item of a
-/// line `progressive` climbs is named by its line, in English: the game
-/// has no word for one.
+/// `hints`. `labels` maps each item to its name's label, for one the game
+/// has a word for ([`wordless`]).
 pub(crate) fn language(
     data: &[u8],
     rel: &str,
@@ -365,8 +364,8 @@ pub(crate) fn language(
         let named = |a: &str| word(&areas, a).unwrap_or_else(|| pretty(a));
         let item = || {
             hint.item
-                .map_or_else(String::new, |held| match progressive.label(&held) {
-                    Some(line) => line.to_owned(),
+                .map_or_else(String::new, |held| match wordless(&held, progressive) {
+                    Some(name) => name.to_owned(),
                     None => (labels.get(&held))
                         .and_then(|l| word(&pouch, l))
                         .unwrap_or_else(|| pretty(&held)),
@@ -395,6 +394,13 @@ pub(crate) fn language(
         msbt.set(stone, &parts)?;
     }
     replace_file(data, &path, &msbt.to_binary())
+}
+
+/// `item`'s name in English when the game has no word for it: an item of a
+/// line `progressive` climbs goes by its line, since its level gives
+/// whichever one Link lacks, and Ruto's Letter would read as a bottle.
+fn wordless(item: &ItemName, progressive: Lines) -> Option<&'static str> {
+    (progressive.label(item)).or_else(|| crate::names::misnamed(item))
 }
 
 /// `names`' word for `label`, when it has one.
@@ -637,6 +643,29 @@ mod tests {
             subject(fr, area::FIRE_TEMPLE.get(), "Temple du Feu"),
             "Temple du Feu"
         );
+    }
+
+    /// The game's own word for it is its bottle's, which any bottle bears.
+    #[test]
+    fn a_stone_tells_ruto_s_letter_from_a_bottle_in_every_language() {
+        let Some(romfs) = dev_dump() else { return };
+        let letter = item::BOTTLE_LETTER;
+        let hints = [Hint {
+            kind: Kind::Item,
+            place: Place::Area(area::KOKIRI_FOREST.to_string()),
+            item: Some(*letter),
+            hash: None,
+        }];
+        let label = crate::names::name_label(&romfs, letter).unwrap();
+        let labels = HashMap::from([(*letter, label.unwrap())]);
+        for rel in text::archives(&romfs).unwrap() {
+            let data = romfs.read(&rel).unwrap();
+            let data = language(&data, &rel, &hints, &labels, Lines::default()).unwrap();
+            let sarc = Sarc::new(&data).unwrap();
+            let lines = messages(sarc.get_data(&format!("{FILE}.msbt")).unwrap()).unwrap();
+            let said = &lines[stones(&lines)[0]];
+            assert!(said.contains("Ruto's Letter"), "{rel}: {said}");
+        }
     }
 
     #[test]

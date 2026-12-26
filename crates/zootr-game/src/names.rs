@@ -18,12 +18,22 @@ pub const ITEMS: &str = "ActorMsg/PouchContent.msbt";
 /// The actor prefixes to strip from a name, longest first.
 const PREFIXES: [&str; 4] = [MADE, "Item_", "TBox_", "Obj_"];
 
-/// Items whose game text names something else: Ruto's Letter goes by its
-/// bottle's name, a Gold Skulltula Token by `Token`.
-const OWN: [(&ItemName, &str); 2] = [
-    (item::BOTTLE_LETTER, "Ruto's Letter"),
-    (item::TOKEN_GOLD, "Gold Skulltula Token"),
-];
+/// Items the game's text calls by another item's name: Ruto's Letter goes
+/// by its bottle's.
+const MISNAMED: [(&ItemName, &str); 1] = [(item::BOTTLE_LETTER, "Ruto's Letter")];
+
+/// Items the game's text cuts short: a Gold Skulltula Token is a `Token`.
+const SHORT: [(&ItemName, &str); 1] = [(item::TOKEN_GOLD, "Gold Skulltula Token")];
+
+/// The name of an item the game's text calls by another's, in English: the
+/// game has no word for it.
+pub fn misnamed(item: &ItemName) -> Option<&'static str> {
+    own(&MISNAMED, item)
+}
+
+fn own(names: &[(&ItemName, &'static str)], item: &ItemName) -> Option<&'static str> {
+    names.iter().find(|(n, _)| *n == item).map(|(_, own)| *own)
+}
 
 /// What the game's text calls its areas and items. How a seed deals them
 /// is zootr-seed's.
@@ -82,10 +92,9 @@ impl Names {
     }
 
     pub fn item(&self, item: &ItemName) -> String {
-        if let Some((_, own)) = OWN.iter().find(|(n, _)| *n == item) {
-            return (*own).to_owned();
-        }
-        (self.text(item)).map_or_else(|| pretty(item), str::to_owned)
+        (misnamed(item).or_else(|| own(&SHORT, item)))
+            .or_else(|| self.text(item))
+            .map_or_else(|| pretty(item), str::to_owned)
     }
 }
 
