@@ -6,11 +6,12 @@
 //! key. A chest's flow knows the boss key only by its own name, so the hook
 //! credits a boss key copy, and a seed without the hook keeps the boss key
 //! as it is. With key rings, each dungeon's ring is a small key copy the
-//! game doesn't count, showing a ring of its keys ([`rings`]), and the hook
-//! fills the counter. With Keysanity the same copy is a single key, and
+//! game doesn't count, showing a ring of its keys ([`rings`], [`boss_ring`]
+//! where its boss key is on it), and the hook fills the counter. With Keysanity the same copy is a single key, and
 //! shows one. The Gerudo
 //! Fortress's keys, their own actors already, show a model of their own.
 
+mod boss_ring;
 mod bosses;
 mod credits;
 mod rings;
@@ -64,7 +65,8 @@ pub(crate) const BOSS_LOOK: Look = Look {
     shine: None,
 };
 /// A key ring's: the small key's textures with a plain metal corner, on a
-/// model of the dungeon's keys around a hoop.
+/// model of the dungeon's keys around a hoop. One with its boss key on it
+/// takes its name from here and the rest from [`BOSS_LOOK`].
 pub(crate) const RING_LOOK: Look = Look {
     copy: "Obj_Rando_KeyRing_",
     ..SMALL_LOOK
@@ -245,12 +247,16 @@ fn write_for(
     let floor = ActorPack::load(romfs, SMALL_LOOK.host)?;
     let chest = ActorPack::load(romfs, SMALL)?;
     let boss_chest = ActorPack::load(romfs, BOSS)?;
-    // A ring's model, where `place`'s keys come as one.
+    // A ring's model, where `place`'s keys come as one: with its boss key
+    // where that's on it.
     let ring_of = |builder: &mut ModBuilder, place: KeyPlace, tint: Color| -> Result<String> {
         let mode = modes.mode(place);
         let name = ring_model(place, mode);
-        if mode == KeyMode::Rings {
-            let model = rings::model(&small.model, place.keys() as usize)?;
+        let keys = place.keys() as usize;
+        if modes.boss_on_ring(place) {
+            boss_ring::write(builder, &name, (&small, &boss_look), keys, tint)?;
+        } else if mode == KeyMode::Rings {
+            let model = rings::model(&small.model, keys)?;
             small.write_as(builder, &name, &model, tint, Some(&rings::CORNER))?;
         }
         Ok(name)
@@ -742,7 +748,9 @@ mod tests {
             (fortress(), SMALL_LOOK.host),
             (boss_copy(temple), BOSS_LOOK.host),
         ];
-        for keys in [DungeonKeys::Singles, DungeonKeys::Rings].map(KeyModes::fixed) {
+        let rings = KeyModes::fixed(DungeonKeys::Rings);
+        let with_boss = rings.with_bosses(BossKeys::Rings);
+        for keys in [KeyModes::fixed(DungeonKeys::Singles), rings, with_boss] {
             let (_, tables) = forest(&romfs, &keys, "key-tints-hulls");
             let hull = |pack: &ActorPack| {
                 let shown = heights::shown(&goods, pack, Role::Shelf, Some(&pose)).unwrap();

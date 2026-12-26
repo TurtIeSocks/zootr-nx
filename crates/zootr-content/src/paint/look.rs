@@ -154,6 +154,25 @@ impl Host {
         )
     }
 
+    /// Each texture's first level by kind, as [`Self::write_as`] draws it
+    /// with this `tint` and `corner`.
+    pub(crate) fn painted(
+        &self,
+        tint: Color,
+        corner: &Corner,
+    ) -> Result<Vec<(&'static str, Texture)>> {
+        (self.textures.iter())
+            .map(|(kind, _, _, top)| {
+                let mut t = top.clone();
+                if *kind == ALBEDO {
+                    super::tint(&mut t.rgba, tint);
+                }
+                (corner.draw)(&mut t, &top.rgba, kind)?;
+                Ok((*kind, t))
+            })
+            .collect()
+    }
+
     /// [`Self::write_as`] with the albedo painted by `albedo`.
     pub(crate) fn write_with(
         &self,
@@ -193,12 +212,13 @@ impl Host {
 }
 
 /// A corner of a copy's textures drawn by the copy's own code, for what its
-/// host's have no texels for (a key ring's iron and gold).
-pub(crate) struct Corner {
+/// host's have no texels for (a key ring's iron and gold, the small keys on
+/// one with a boss key).
+pub(crate) struct Corner<'a> {
     /// Draws it on a first level, given the host's texels and the kind.
-    pub(crate) draw: fn(&mut Texture, &[u8], &str) -> Result<()>,
+    pub(crate) draw: &'a (dyn Fn(&mut Texture, &[u8], &str) -> Result<()> + Sync),
     /// Whether texel `x`, `y` of a `w` by `h` texture is in it.
-    pub(crate) holds: fn(usize, usize, usize, usize) -> bool,
+    pub(crate) holds: &'a (dyn Fn(usize, usize, usize, usize) -> bool + Sync),
 }
 
 /// Paints an albedo's first level, its texels RGBA.
@@ -231,6 +251,10 @@ fn texture(
     }
     if let Some(corner) = corner {
         (corner.draw)(&mut t, &top.rgba, kind)?;
+    }
+    // A kind the corner has nothing for keeps the host's own blocks.
+    if t.rgba == top.rgba {
+        return Ok(data.to_vec());
     }
     let (w, h) = (t.width, t.height);
     redraw(data, &t.rgba, |x, y| {
