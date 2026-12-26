@@ -113,4 +113,7 @@ fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
     let loose = world_of(&book);
     let why = stuck(&loose, 1).expect("the sim finds it stuck");
     assert!(why.contains("BotW B1 GS West Inner Room"), "{why}");
+    // Where logic and the sim part ways: the cell, shut by the hall's door.
+    let spent = "Bottom of the Well with 1 of its 2 keys, the door from 1 to 1k first: ";
+    assert!(why.contains(spent), "{why}");
 }

@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use anyhow::{Context, Result, bail, ensure};
 
 use super::regions::map_of;
-use super::rooms::RoomPlaces;
+use super::rooms::{RoomPlaces, named_part};
 use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
@@ -292,6 +292,26 @@ pub fn label(rooms: &RoomPlaces, node: &str, place: &str) -> Result<String> {
         Some((room, part)) => Ok(room_part(room, part)),
         None => past(place),
     }
+}
+
+/// How a why names `place` beside dungeon `node`'s map: as [`label`] does
+/// where a keys file can name it, with `rooms` or by its name alone, else
+/// its name.
+pub fn named(rooms: Option<&RoomPlaces>, node: &str, place: &str) -> String {
+    let part = match rooms {
+        Some(rooms) => rooms.part_at(node, place),
+        None => named_part(node, place),
+    };
+    part.map(|(room, part)| room_part(room, part))
+        .or_else(|| past(place).ok())
+        .unwrap_or_else(|| place.to_owned())
+}
+
+/// How a why names lock `l` of `graph`: by the first way through its door,
+/// each side as `named` has its node.
+pub fn door(graph: &Graph, l: usize, named: impl Fn(usize) -> String) -> String {
+    let (from, to) = graph.door(l).unwrap_or((0, 0));
+    format!("the door from {} to {}", named(from), named(to))
 }
 
 /// How a keys file names `place`, past a dungeon's rooms ([`label`]).

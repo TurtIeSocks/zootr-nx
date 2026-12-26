@@ -10,7 +10,7 @@ use zootr_ids::vocab;
 use zootr_logic::engine::worst::{Pair, Words};
 use zootr_logic::logic::Place;
 use zootr_logic::logic::scope::Scope;
-use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, counted, graph, label};
+use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, counted, door, graph, label, named};
 use zootr_logic::rules::data;
 use zootr_logic::rules::rooms::draw::Files;
 use zootr_logic::rules::rooms::key_rules::{self, KEYS, KeyRule};
@@ -128,11 +128,7 @@ fn rules(
 ) -> Result<Vec<Rule>> {
     let world = &bare.world;
     let node = dungeon.name().get();
-    // In a why, a place with no word goes by its name.
-    let named = |p: usize| {
-        let name = &world.places[p].0;
-        label(&bare.rooms, node, name).unwrap_or_else(|_| name.clone())
-    };
+    let name = |p: usize| named(Some(&bare.rooms), node, &world.places[p].0);
     let Built {
         graph,
         places,
@@ -142,16 +138,7 @@ fn rules(
     let keys = dungeon.keys();
     let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
-    // Each lock by the first way through its door.
-    let door = |l: usize| {
-        let through = (graph.arcs.iter()).find(|a| a.need.names(l));
-        let (from, to) = through.map_or((0, 0), |a| (a.from, a.to));
-        format!(
-            "the door from {} to {}",
-            named(places[from]),
-            named(places[to])
-        )
-    };
+    let lock = |l: usize| door(&graph, l, |n| name(places[n]));
     let rules = graph.rules(keys);
     let best = graph.best(Words::MAX);
     (places.iter().zip(rules).zip(best))
@@ -162,7 +149,7 @@ fn rules(
                 .then(|| rule_of(&r.pairs, &words, &keys_word, place.1));
             let needs = needs.flatten();
             let why = r.worst.map(|order| {
-                let order: Vec<String> = order.into_iter().map(door).collect();
+                let order: Vec<String> = order.into_iter().map(lock).collect();
                 match order.is_empty() {
                     true => "no order spends a key before it's out of reach".into(),
                     false => format!("{} first, then out of reach", order.join(", ")),
@@ -170,7 +157,7 @@ fn rules(
             });
             let part = match needs {
                 Some(_) => label(&bare.rooms, node, &place.0)?,
-                None => named(p),
+                None => name(p),
             };
             Ok(Rule {
                 place,

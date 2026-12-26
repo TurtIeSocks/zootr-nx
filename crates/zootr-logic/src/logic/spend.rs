@@ -6,12 +6,12 @@
 //! apart from the counts: a calculator bug can't ship a seed the worst
 //! player locks himself out of.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use anyhow::{Context, Result, ensure};
 
 use super::scope::Scope;
-use super::{Play, World};
+use super::{Gives, Got, Play, World};
 use crate::engine::worst::{Form, Graph, MAX_WORDS, Words};
 use crate::rules::{Book, Ctx, Have, Need};
 use crate::settings::DungeonKeys;
@@ -22,7 +22,10 @@ const NAMED: usize = 8;
 
 /// A dungeon the sim plays.
 struct Dungeon {
+    of: crate::dungeon::Dungeon,
     graph: Graph,
+    /// Each node, as a why names it ([`super::worst::named`]).
+    names: Vec<String>,
     /// Each word's need and the age it's met at: `None` for the gates'
     /// shared word, which no arc names here: each gate has its own.
     words: Vec<Option<(Need, Era)>>,
@@ -31,9 +34,8 @@ struct Dungeon {
 }
 
 impl Dungeon {
-    /// Its nodes Link is sure to reach holding `have`, the worst player
-    /// spending his keys with Link's own items.
-    fn sure(&self, have: &Have) -> Vec<bool> {
+    /// How many of its keys Link holds with `have`, and which of its words.
+    fn held(&self, have: &Have) -> (u32, Words) {
         let keys = (self.counts.iter())
             .take_while(|n| n.met(have, Era::Adult))
             .count();
@@ -41,7 +43,30 @@ impl Dungeon {
         let words = (self.words.iter().enumerate())
             .filter(|(_, w)| held(w))
             .fold(0 as Words, |ws, (w, _)| ws | 1 << w);
-        (self.graph).sure(words, &self.graph.ends(words, keys as u32))
+        (keys as u32, words)
+    }
+
+    /// Its nodes Link is sure to reach holding `have`, the worst player
+    /// spending his keys with Link's own items.
+    fn sure(&self, have: &Have) -> Vec<bool> {
+        let (keys, words) = self.held(have);
+        (self.graph).sure(words, &self.graph.ends(words, keys))
+    }
+
+    /// How the worst player keeps Link holding `have` from `node`: the keys
+    /// he holds there and the doors they go on first.
+    fn spent(&self, have: &Have, node: usize) -> String {
+        let (keys, words) = self.held(have);
+        let order = self.graph.worst(words, keys, node).unwrap_or_default();
+        let doors: Vec<String> = (order.into_iter())
+            .map(|l| super::worst::door(&self.graph, l, |n| self.names[n].clone()))
+            .collect();
+        let first = match doors.is_empty() {
+            true => String::new(),
+            false => format!(", {} first", doors.join(", ")),
+        };
+        let (label, all) = (self.of.label(), self.of.keys());
+        format!("{label} with {keys} of its {all} keys{first}")
     }
 }
 
@@ -106,8 +131,11 @@ impl Sim {
             for (node, &p) in built.places.iter().enumerate() {
                 at[p] = (!free.contains(&p)).then_some((dungeons.len(), node));
             }
+            let name = |&p: &usize| super::worst::named(None, d.name().get(), &world.places[p].0);
             dungeons.push(Dungeon {
+                of: d,
                 graph,
+                names: built.places.iter().map(name).collect(),
                 words,
                 counts,
             });
@@ -147,7 +175,8 @@ impl Sim {
     }
 
     /// Why the worst player keeps Link from beating `items`, which logic
-    /// plays as `logic`: the checks logic reaches and the sim doesn't.
+    /// plays as `logic`: where the two part ways ([`Self::parted`]), then
+    /// the checks logic reaches and the sim doesn't.
     /// `None` when the sim beats it, or when logic itself doesn't (a fill
     /// asks every provable check reached, not Ganondorf).
     pub fn stuck(
@@ -165,19 +194,71 @@ impl Sim {
         if world.beaten_at(&seen, &play.have) {
             return None;
         }
-        let name = |h: &u64| Book::name(*h).map_or_else(|| h.to_string(), String::from);
-        let mut lost: Vec<String> = logic.reached.difference(&play.reached).map(name).collect();
-        lost.sort();
-        let more = lost.len().saturating_sub(NAMED);
-        lost.truncate(NAMED);
-        let more = match more {
-            0 => String::new(),
-            n => format!(" and {n} more"),
-        };
+        let lost = logic
+            .reached
+            .difference(&play.reached)
+            .map(|&h| Book::named(h))
+            .collect();
         Some(format!(
-            "the worst key spends keep Link from Ganondorf and {}{more}",
-            lost.join(", ")
+            "the worst key spends keep Link from Ganondorf and {}. {}",
+            listed(lost),
+            self.parted(world, &play, &gate)
         ))
+    }
+
+    /// Where logic and the sim's `play` part ways: the checks and sources
+    /// logic opens with what that play leaves Link holding, at places
+    /// `gate` shuts, under how the worst player shuts each dungeon's
+    /// ([`Dungeon::spent`]). A rule and the sim disagree there. The rest of
+    /// what the sim loses only follows.
+    fn parted(&self, world: &World, play: &Play, gate: &[bool]) -> String {
+        let seen = world.seen(&play.have);
+        let opens = |p: usize, need: &Need| seen[p] && need.met(&play.have, world.places[p].1);
+        let how = |p: usize| match self.at[p] {
+            Some((d, node)) if !gate[p] => self.dungeons[d].spent(&play.have, node),
+            _ => "Past what they shut".into(),
+        };
+        let mut shut: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for l in &world.locations {
+            if opens(l.place, &l.need) && !play.reached.contains(&l.hash) {
+                shut.entry(how(l.place))
+                    .or_default()
+                    .push(Book::named(l.hash));
+            }
+        }
+        // A flag is taken by each of its sources, an item by its first.
+        let took = |got: &Got| match got {
+            Got::Source(i) => Some(*i),
+            Got::Check(_) => None,
+        };
+        let took: HashSet<usize> = play.rounds.iter().flatten().filter_map(took).collect();
+        let held: HashSet<&str> = took.iter().map(|&i| &*world.sources[i].name).collect();
+        for (i, s) in world.sources.iter().enumerate() {
+            let taken = took.contains(&i) || s.gives != Gives::Flag && held.contains(&*s.name);
+            let at = s.places.iter().find(|&&p| opens(p, &s.need));
+            if let Some(&p) = at.filter(|_| !taken) {
+                shut.entry(how(p)).or_default().push(s.name.clone());
+            }
+        }
+        if shut.is_empty() {
+            return "Logic opens nothing they shut with what Link holds by then".into();
+        }
+        let shut: Vec<String> = (shut.into_iter())
+            .map(|(how, names)| format!("{how}: {}", listed(names)))
+            .collect();
+        format!("Logic opens what they shut. {}", shut.join(". "))
+    }
+}
+
+/// The first [`NAMED`] of `names` in order, and how many more there are.
+fn listed(mut names: Vec<String>) -> String {
+    names.sort();
+    names.dedup();
+    let more = names.len().saturating_sub(NAMED);
+    names.truncate(NAMED);
+    match more {
+        0 => names.join(", "),
+        n => format!("{} and {n} more", names.join(", ")),
     }
 }
 
@@ -209,6 +290,8 @@ mod tests {
             need: Form::Lock(lock),
         };
         let dungeon = Dungeon {
+            of: crate::dungeon::Dungeon::BottomOfTheWell,
+            names: ["hall", "cave A", "cave B"].map(String::from).into(),
             graph: Graph {
                 nodes: 3,
                 starts: vec![0],
@@ -239,5 +322,16 @@ mod tests {
         let (play, gate) = played(2);
         assert_eq!(gate, [true; 3]);
         assert_eq!(play.reached.len(), 2);
+    }
+
+    #[test]
+    fn a_shut_cave_goes_by_the_keys_held_and_the_door_they_went_on() {
+        let (_, sim) = caves();
+        let mut have = Have::default();
+        have.add(K);
+        assert_eq!(
+            sim.dungeons[0].spent(&have, 1),
+            "Bottom of the Well with 1 of its 2 keys, the door from hall to cave B first"
+        );
     }
 }

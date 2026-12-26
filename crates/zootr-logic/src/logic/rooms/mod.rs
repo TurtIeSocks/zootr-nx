@@ -27,6 +27,12 @@ pub use water::LEVEL;
 /// A room and one of its parts.
 pub type Part = (u32, crate::rules::rooms::Key);
 
+/// The room and part the name of `place` holds, a place of dungeon `node`'s
+/// past its entrance: `{node}#{room}{part}`.
+pub fn named_part(node: &str, place: &str) -> Option<Part> {
+    read_room_part(place.strip_prefix(node)?.strip_prefix('#')?)
+}
+
 /// Each live dungeon's room parts, by its node.
 #[derive(Default)]
 pub struct RoomPlaces {
@@ -141,7 +147,7 @@ impl RoomPlaces {
         if place == node {
             return Some(d.entrance);
         }
-        read_room_part(place.strip_prefix(node)?.strip_prefix('#')?)
+        named_part(node, place)
     }
 
     /// The place of the part of `node`'s map that stands for hand region
