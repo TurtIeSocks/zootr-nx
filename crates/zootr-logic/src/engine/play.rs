@@ -83,6 +83,9 @@ impl Graph {
         let mut seen = vec![false; self.places.len()];
         from.iter().for_each(|&f| seen[f] = true);
         let (mut reached, mut sourced) = (HashSet::new(), vec![false; self.sources.len()]);
+        // An item's sources that share a name are its copies, each at a
+        // place with its own need: one item, taken once.
+        let mut taken: HashSet<&str> = HashSet::new();
         let mut first = vec![None; self.locations.len()];
         let mut rounds = Vec::new();
         loop {
@@ -101,7 +104,9 @@ impl Graph {
                 let here = |&p: &usize| seen[p] && s.need.met(&have, self.places[p].1);
                 if !sourced[i] && sources(s) && s.places.iter().any(here) {
                     sourced[i] = true;
-                    round.push(Got::Source(i));
+                    if s.gives == Gives::Flag || taken.insert(&s.name) {
+                        round.push(Got::Source(i));
+                    }
                 }
             }
             if round.is_empty() {
@@ -280,6 +285,47 @@ mod tests {
         assert!(play.reached.contains(&1));
         assert!(play.have.flags().contains(flag) && play.have.items.is_empty());
         assert_eq!(play.rounds.len(), 2, "the flag first, then the check");
+    }
+
+    /// An item's source standing at two places, each with its own need, is
+    /// one item: a play takes the copy it reaches first, and not the other.
+    #[test]
+    fn an_items_source_at_two_places_is_taken_once() {
+        let place = |name: &str, era| (name.to_owned(), era);
+        let copy = |at| Source {
+            name: "Fake Spider".into(),
+            places: vec![at],
+            item: "Fake_Token".into(),
+            gives: Gives::Item,
+            need: Need::Always,
+            words: None,
+        };
+        let world = Graph {
+            places: vec![
+                place("FakeHill_Child", Era::Child),
+                place("FakeHill_Adult", Era::Adult),
+            ],
+            edges: vec![Edge {
+                from: Some(0),
+                to: 1,
+                need: Need::Always,
+                words: None,
+            }],
+            sources: vec![copy(0), copy(1)],
+            ..Default::default()
+        };
+        let play = world.play(&Have::default(), &HashMap::new());
+        assert_eq!(play.have.items.get("Fake_Token"), Some(&1));
+        let other = Source {
+            name: "Fake Other Spider".into(),
+            ..copy(1)
+        };
+        let world = Graph {
+            sources: vec![copy(0), other],
+            ..world
+        };
+        let play = world.play(&Have::default(), &HashMap::new());
+        assert_eq!(play.have.items.get("Fake_Token"), Some(&2));
     }
 
     /// A child hill, its adult copy behind a flag, an adult cave open to
