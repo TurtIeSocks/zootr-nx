@@ -2,7 +2,8 @@
 //! slot Link doesn't own: with all five owned, its get shows and Link gets
 //! nothing. The pool deals exactly as many as the starting bottles leave
 //! room for. Ruto's Letter is one while King Zora hasn't moved; every other
-//! is a random pick from Ship's list of normal bottles. Cows bring a rupee.
+//! is a random pick from Ship's list of normal bottles, less the Big Poe.
+//! Cows bring a rupee.
 
 use anyhow::{Result, ensure};
 
@@ -41,6 +42,18 @@ pub const COW: &ItemName = item::T_BOX_RUPEE_RED;
 
 /// Salt for the contents' roll, so it doesn't follow the deal's.
 const SALT: u64 = 0xb0771e5;
+
+/// A dealt bottle's contents: any of [`CONTENTS`] but a Big Poe, which
+/// would pay the collector without the hunt. A Big Poe picks again, so
+/// every other seed deals as it did.
+fn roll(rng: &mut Rng) -> ItemName {
+    loop {
+        let content = **rng.pick(&CONTENTS);
+        if content != *item::BOTTLE_BIG_POE {
+            return content;
+        }
+    }
+}
 
 /// Five starting bottles leave the letter no slot, so they need King
 /// Zora moved, when the letter isn't dealt.
@@ -110,7 +123,7 @@ impl Deal {
                 }
             }
             if let (Some(rng), false) = (rng.as_mut(), letter(&items[i])) {
-                items[i] = **rng.pick(&CONTENTS);
+                items[i] = roll(rng);
             }
         }
         Ok(())
@@ -203,6 +216,20 @@ mod tests {
             .collect();
         assert!(rolls.len() > 5, "contents vary by seed");
         assert_eq!(&deal(0, true, None)[..5], &pool()[..5]);
+    }
+
+    #[test]
+    fn no_dealt_bottle_holds_a_big_poe() {
+        needs_names!();
+        let rolls: std::collections::BTreeSet<_> = (0..400)
+            .flat_map(|s| deal(0, false, Some(s)))
+            .filter(is_bottle)
+            .collect();
+        assert!(!rolls.contains(item::BOTTLE_BIG_POE));
+        let rest = CONTENTS.iter().filter(|c| **c != item::BOTTLE_BIG_POE);
+        for content in rest {
+            assert!(rolls.contains(*content), "{content:?} is never dealt");
+        }
     }
 
     #[test]
