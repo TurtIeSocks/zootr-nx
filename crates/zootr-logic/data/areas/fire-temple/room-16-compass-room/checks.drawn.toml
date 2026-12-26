@@ -1,5 +1,5 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 876976950103637140
@@ -13,11 +13,9 @@ guess = true
 hash = 11945600822575070219
 guess = true
 
-# Settled by game data and the guides.
-# The compass's enclosure is behind the eye switch's shutters, though
-# derive counts it in the fire wall room.
 [[check]]
 hash = 16713240760352215634
+part = "b"
 needs = "flag:#8f62d9dc"
 why = "the chest stands in the enclosure behind the eye switch's shutters, which open once the eye over them is shot"
 evidence = [

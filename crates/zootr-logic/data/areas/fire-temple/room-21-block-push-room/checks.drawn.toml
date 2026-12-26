@@ -1,10 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 1614774357493893481
+part = "b"
+evidence = [
+    "guides (raw/ign/fire-temple.md:103): past the jet a second locked door opens on the mesh wall, which climbs to the top of the room, with pots in its corners",
+    "game data: the pots stand 9 m over the jet's floor, on the ledge the mesh wall climbs to",
+]
 guess = true
 
 [[check]]
 hash = 7276364588106931231
+part = "b"
+evidence = [
+    "guides (raw/ign/fire-temple.md:103): past the jet a second locked door opens on the mesh wall, which climbs to the top of the room, with pots in its corners",
+    "game data: the pots stand 9 m over the jet's floor, on the ledge the mesh wall climbs to",
+]
 guess = true

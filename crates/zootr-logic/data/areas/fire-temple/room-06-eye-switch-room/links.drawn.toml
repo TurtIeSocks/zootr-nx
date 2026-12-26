@@ -1,40 +1,35 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 5
 needs = "lock:3911543763743438890"
 via = "door"
-why = "door 3911543763743438890, 8924322743887267313, 17882013266314738226; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
+why = "the way back through the locked door; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
 guess = true
 
 [[link]]
-to = 5
-needs = "lock:3911543763743438890"
-via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 3911543763743438890, Door Chain Lock A 04 9610047693107658139; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
+to = "16b"
+needs = "flag:#8f62d9dc and goron-tunic"
+via = "walk"
+why = "through the west door into the Compass's enclosure, once the eye over it is shot; Switch Shutter A 02 6545418845981059466 shut until flag #8f62d9dc; Fire Temple Switch Shutter A 01 14097512838582689444 shut until flag #8f62d9dc"
+evidence = [
+    "guides (raw/ign/fire-temple.md:148): Link shoots the eye over the sealed west door and enters a small enclosed area with the Compass",
+    "guides (raw/zeldadungeon/fire-temple.md:90): the eye is hit with the Hookshot or the Bow to open the door to the Compass",
+    "game data: the shutters (33.2 to 34.1, 147.0, 0.1) stand under Eye Switch A 02 10626901571824694765, which sets their flag",
+]
 guess = true
 
-# The south door, unlocked, leads into the fire wall room. Derive labels
-# the floor on both sides of it room 16's, so its walk from room 6 went
-# by the eye switch's shutters instead.
 [[link]]
 to = 16
-needs = "goron-tunic"
+needs = "jump and goron-tunic"
 via = "walk"
-why = "the passage's south door opens onto the fire wall room with no key or switch; the eye switch's shutters keep only the compass's enclosure"
+why = "the passage's south door opens with no key or switch onto the fire wall room, whose metal platforms Link leaps along ahead of the wall of fire"
 evidence = [
     "game data: Fire Temple Door A 01 11098823977820063202 at 42.7, 147.0, 8.8 has no lock or shutter; the floor on both sides (faces 695 at 42.0, 147.0, 7.0 and 3465 at 41.4, 147.0, 10.9) is labelled room 16's",
     "guides (raw/ign/fire-temple.md:148-153, raw/game8/fire-temple.md:91-93, raw/zeldadungeon/fire-temple.md:90): the passage has a door to the south and the eye switch's sealed door to the west; behind the sealed door is the compass's chest, and the south door leads into the lava room",
     "both references: Ship's Narrow Path Room reaches the Fire Wall Cage on the eye target and the Fire Wall Chase by its door",
+    "guides (raw/game8/fire-temple.md:97): Link jumps onto the metal grating, which sets off the fire wall, then runs and jumps across the platforms to stay ahead of it",
+    "guides (raw/zeldadungeon/fire-temple.md:100): Link runs ahead of the flames and jumps across the gaps to the ledge at the north end",
 ]
-
-# Settled by game data.
-[[link]]
-to = 16
-needs = "jump and flag:#8f62d9dc and goron-tunic"
-via = "jump"
-why = "rooms 6 and 16 meet only at the shuttered doorway: the jump runs through it, so it waits for the shutters like the walk"
-evidence = [
-    "game data: the jump's arc runs along the passage at z 1.1, 0.25 m past the end of Switch Shutter A 02 6545418845981059466 and Fire Temple Switch Shutter A 01 14097512838582689444, in the doorway's slot; derive clips arcs against a shutter's footprint with no sideways margin, so it missed them",
-]
+guess = true

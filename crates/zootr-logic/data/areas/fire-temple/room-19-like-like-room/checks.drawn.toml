@@ -1,12 +1,13 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
 [[check]]
 hash = 6789992996625105554
-needs = "always"
-why = "the token hangs 1.5 m over the Like Like ledge's floor, in a sword's reach"
+needs = "kill-gold-skulltula"
+why = "the token hangs 1.5 m over the Like Like ledge's floor, in a sword's reach: what kills it"
 evidence = [
+    "guides (raw/ign/fire-temple.md:81): on the back wall behind the Like Like Link beats a Gold Skulltula and claims its token",
     "game data: the gold skulltula at 67.7, 115.3, -47.0 over the ledge's floor at 113.8",
     "Ship allows the adult's close range there; the ledge itself is reached by the Song of Time stairs (room 1's link)",
 ]
+guess = true

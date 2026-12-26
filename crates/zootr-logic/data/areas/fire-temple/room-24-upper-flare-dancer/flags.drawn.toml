@@ -4,8 +4,11 @@
 [[flag]]
 hash = 0x24e3031b
 name = "Enemy Counter A 01 14309107894148445869"
-needs = "flare-dancer"
-why = "Enemy Middle Boss Flare Dancer sets it (1): flare-dancer"
+needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+why = "the Flare Dancer's death sets it"
+evidence = [
+    "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
+]
 guess = true
 
 # Settled by game data, both references, a guide and a playtest.
@@ -17,20 +20,28 @@ guess = true
 [[flag]]
 hash = 0xcbcbc9b8
 name = "Fire Temple Room24 Event Has Played"
-needs = "flare-dancer"
+needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
 why = "a Hookshot or a bomb strips the Flare Dancer's fire while it spins, then its core is chased down and hit; the hammer does both"
 evidence = [
-    "local guide (thewayfinder, Fire Temple 7.1 to 7.2): hit it with the Hookshot or a bomb as it spins to strip its fire, then slash the core before it reignites",
+    "guides (raw/ign/fire-temple.md:250): the Hookshot yanks the metal core out of the fire, then Link hacks at it with the sword",
+    "guides (raw/game8/fire-temple.md:129-133): it is immune to swords and arrows while on fire: the Hookshot puts the flames out, then a sword or arrows hurt the small form",
+    "guides (raw/zeldadungeon/fire-temple.md:126): a bomb dropped before it strips the fire, then Link runs the small body down and slashes it",
+    "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
     "playtest 2026-12-01 (fire-hammer): Fire Temple Room24 Event Has Played read false before the Flare Dancer died and true after, set by the game",
     "Ship logic.cpp CanKillEnemy(RE_FLARE_DANCER): the hammer, the Hookshot, or explosives with a jump slash, the Bow, the Slingshot or the Boomerang",
 ]
+guess = true
 
 [[flag]]
 hash = 0xf764d7da
 name = "Gimmick Defeat Enemy Open Fire Temple 01"
-needs = "flare-dancer"
+needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
 why = "the room's graph sets it as the Flare Dancer dies, beside Fire Temple Room24 Event Has Played, and the rising floor waits on it"
 evidence = [
+    "guides (raw/ign/fire-temple.md:250): the Hookshot yanks the metal core out of the fire, then Link hacks at it with the sword",
+    "guides (raw/game8/fire-temple.md:129-133): it is immune to swords and arrows while on fire: the Hookshot puts the flames out, then a sword or arrows hurt the small form",
+    "guides (raw/zeldadungeon/fire-temple.md:126): a bomb dropped before it strips the fire, then Link runs the small body down and slashes it",
+    "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
     "game data: the room 24 prefab graph writes Gimmick Defeat Enemy Open Fire Temple 01 (TriggerGameDataSetBoolTrue) and Fire Temple Room24 Event Has Played on the Flare Dancer's death, and the rise floor's graph moves on it",
-    "local guide (thewayfinder, Fire Temple 7.1 to 7.3): strip its fire with the Hookshot or a bomb, slash the core; once it's destroyed the central platform rises",
 ]
+guess = true

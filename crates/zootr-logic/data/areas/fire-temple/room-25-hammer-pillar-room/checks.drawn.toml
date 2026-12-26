@@ -1,10 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 9487554220373337506
+evidence = [
+    "guides (raw/ign/fire-temple.md:285): the large grey rocks over the prison are broken apart with the hammer",
+]
 guess = true
 
 [[check]]
 hash = 18166761150827896849
+evidence = [
+    "guides (raw/ign/fire-temple.md:285): the large grey rocks over the prison are broken apart with the hammer",
+]
 guess = true

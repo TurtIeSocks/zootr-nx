@@ -1,9 +1,34 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = "b"
+needs = "hookshot and jump"
+via = "hookshot"
+why = "step on the switch and hook the target on each raised pillar in turn, jumping to the next platform between them"
+evidence = [
+    "guides (raw/ign/fire-temple.md:185): a switch raises two pillars with Hookshot targets, which Link hooks one after the other to reach the three chests",
+    "guides (raw/polygon/fire-temple.md:98): Link Hookshots to the first target, jumps over to the next platform, then Hookshots to the last",
+    "playtest 2026-11-29, round 2 on a slot: through the door at 41.2, 187.0, -14.6 Link stood on the entry ledge at 187 m with lava 6.2 m below; the navmesh gives the chest platform at 194.4 m no route to the ledge",
+    "game data: hookshot targets stand on the platform's wall at 30.9, 191.2, -6.0 (Fire Temple Hook Shot Target A 01 18343952623511593877) and 30.8, 194.8, -5.8 (Hook Shot Target A 01 139534094207412728), 11.6 m from the ledge",
+    "both references: Ship's Fire Temple 5F Ruins holds the scarecrow chest and the top gold skulltula past the scarecrow climb",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "drop"
+why = "down off the chest platforms to the entry ledge"
+evidence = [
+    "guides (raw/zeldadungeon/fire-temple.md:108): Link drops down and heads back through the door",
+]
+guess = true
 
 [[link]]
 to = 7
-needs = "jump"
-via = "jump"
-why = "gap 1.0 m, falling up to 2.2 m: within a running jump off the edge (3.7 m for that fall)"
+needs = "always"
+via = "walk"
+why = "the way back"
 guess = true

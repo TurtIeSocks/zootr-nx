@@ -1,3 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; spots.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
 hot = true
+
+[[part]]
+key = "b"
+at = "33.0,194.4,-8.5"
+why = "the chest platform across the lava, reached by hooking the targets on the raised pillars"
+evidence = [
+    "guides (raw/ign/fire-temple.md:185): a switch raises two pillars with Hookshot targets, which Link hooks one after the other to reach the three chests",
+    "playtest 2026-11-29, round 2 on a slot: through the door at 41.2, 187.0, -14.6 Link stood on the entry ledge at 187 m with lava 6.2 m below; the navmesh gives the chest platform at 194.4 m no route to the ledge",
+    "game data: hookshot targets stand on the platform's wall at 30.9, 191.2, -6.0 (Fire Temple Hook Shot Target A 01 18343952623511593877) and 30.8, 194.8, -5.8 (Hook Shot Target A 01 139534094207412728), 11.6 m from the ledge",
+    "both references: Ship's Fire Temple 5F Ruins holds the scarecrow chest and the top gold skulltula past the scarecrow climb",
+]
+
+[[part-name]]
+part = "a"
+name = "the entry ledge, with the switch that raises the targets"
+
+[[part-name]]
+part = "b"
+name = "the chest platforms across the lava"

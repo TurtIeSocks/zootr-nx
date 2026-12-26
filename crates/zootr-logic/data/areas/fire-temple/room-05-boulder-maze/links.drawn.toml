@@ -1,72 +1,59 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 6
 needs = "lock:3911543763743438890 and goron-tunic"
 via = "door"
-why = "door 3911543763743438890, 8924322743887267313, 17882013266314738226; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
+why = "the locked door on the maze's west side, into the passage with the eye switch; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
+evidence = [
+    "guides (raw/ign/fire-temple.md:146): on the maze's west side a locked door opens onto a connecting passage",
+]
 guess = true
 
 [[link]]
-to = 6
-needs = "lock:3911543763743438890 and goron-tunic"
-via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Door Chain Lock A 04 3911543763743438890, Door Chain Lock A 04 9610047693107658139; Door Chain Lock A 04 3911543763743438890: lock:3911543763743438890; Door Chain Lock A 04 9610047693107658139: lock:3911543763743438890"
-guess = true
-
-# The boulder maze reaches the fire wall room only through the connecting
-# passage (room 6, past the locked door) and the block shortcut, which is
-# pushed from the fire wall room's side. Derive's links cross terrain floor.
-[[link]]
-to = 16
-needs = "never and goron-tunic"
-via = "walk"
-why = "the maze reaches the fire wall room through the connecting passage, past its locked door, or once the block at the fire wall room's north end is pushed down from that side, which room 16's walk to the maze already stands for"
-evidence = [
-    "game data: derive's walk crosses only terrain faces labelled the maze's: 28448 to 28459 (37.3 to 38.7, 147.0, -15.3 to -14.8), beside the shortcut's block (Fire Temple Movable Box A 02 7468251232987904214 at 40.6, 150.4, -17.5), and slopes of 42 to 46 degrees round 21.9, 147.4, -12.3 onto room 16's 3715",
-    "guides (raw/ign/fire-temple.md:146-153, raw/ign/fire-temple.md:171): from the maze Link opens the locked door into the connecting passage and takes its south door into the fire wall room, whose large block he pushes back into the maze for a shortcut",
-    "both references: Ship's Boulder Maze Lower reaches the Narrow Path Room on small keys and the Boulder Maze Upper never; Archipelago's Boulder Maze Lower reaches the Narrow Path Room on a key, and the Boulder Maze Upper only from it",
-]
-
-[[link]]
-to = 16
-needs = "never and goron-tunic"
-via = "jump"
-why = "as the walk: the maze and the fire wall room meet only at the shortcut's block and through the connecting passage"
-evidence = [
-    "game data: as the walk",
-]
-
-[[link]]
+from = "c"
 to = "4b"
-needs = "smash"
+needs = "jump and smash"
 via = "fall"
-why = "fall; Fire Temple Crack Floor A 01 5036984609780716265: smash"
+why = "over the platforms to the cracked floor, broken open to drop into the fifth Goron's cell; Fire Temple Crack Floor A 01 5036984609780716265: smash"
+evidence = [
+    "guides (raw/ign/fire-temple.md:187-189): Link carefully leaps over the boulders to a central platform with a large crack, and a bomb opens a pit in it",
+    "guides (raw/zeldadungeon/fire-temple.md:101): Link jumps across to the east side of the room and blasts the rubble on the ground open",
+    "game data: the cracked floor lies at 151.1, 4 m over the maze's floor",
+]
 guess = true
 
-# Settled by game data.
-# Nav sees Pierre's feet, not his body, so the ledge's lip hides him
-# from every maze floor spot and derive writes no pull up to him.
 [[link]]
+from = "c"
 to = "b"
 needs = "hookshot and scarecrows-song"
 via = "hookshot"
-why = "play the Scarecrow's Song on the maze floor, then hookshot Pierre (Npc Pierre Call Ocarina 16217101088271851816) up onto his ledge"
+why = "play the Scarecrow's Song on the upper platforms, then hookshot Pierre (Npc Pierre Call Ocarina 16217101088271851816) up onto his ledge"
 evidence = [
+    "guides (raw/ign/fire-temple.md:173-175): from the raised platforms Link plays the Scarecrow's Song to summon Pierre above, and Hookshots up to him",
+    "guides (raw/game8/fire-temple.md:101): on the upper level Link plays the Scarecrow's Song and Hookshots to Pierre",
     "game data: Pierre appears at 41.9, 157.0, -10.5 once the Scarecrow's Song sets Appear SCARECROW FIRE TEMPLE 01, and the Scarecrow Marker B 00 17503730889789491193 that the hookshot catches stands at his spot",
     "both references: Ship enters Boulder Maze 4F from Boulder Maze Upper by ReachScarecrow (hookshot and the Scarecrow's Song); Archipelago gates the scarecrow chest and both scarecrow gold skulltulas on the same",
 ]
-
-[[link]]
-to = "b"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 17503730889789491193 from 11.4 to 21.4 m, within its reach (21.4 m); Scarecrow Marker B 00 17503730889789491193: scarecrows-song"
 guess = true
 
-# From the ledge the hookshot catches the target on the rising floor,
-# which carries Link up into the Skulltula Ledge room.
+[[link]]
+from = "c"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the platforms down to the maze's floor"
+guess = true
+
+[[link]]
+from = "c"
+to = 16
+needs = "goron-tunic"
+via = "walk"
+why = "the way back past the block to the fire wall room's north end"
+guess = true
+
 [[link]]
 from = "b"
 to = 7

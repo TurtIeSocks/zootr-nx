@@ -1,16 +1,16 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[check]]
 hash = 10887294463827394248
 guess = true
 
-# Settled by game data and both references.
 [[check]]
 hash = 14706322686481615109
 needs = "hammer"
 why = "the red boulder in front of it breaks to the hammer only (its kind), then a sword reaches it from the floor"
 evidence = [
+    "guides (raw/ign/fire-temple.md:304): the large grey rock at the end of the room is broken with the hammer to reach a Gold Skulltula",
     "game data: the token (Enemy Skulltula Gold at 11.2, 101.5, -43.2) sits 1.5 m over the floor behind Obj BrokenRock A 02 10887294463827394248 at 11.2, 100.0, -42.5",
     "both references: Ship, GS Boss Key Loop on CanKillEnemy at close range; Archipelago, True once in the loop (the loop needs the hammer)",
 ]
