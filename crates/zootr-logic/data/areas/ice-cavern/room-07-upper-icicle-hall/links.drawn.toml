@@ -1,37 +1,23 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 3
-needs = "always"
+needs = "blue-fire and flag:#db47af35"
 via = "walk"
-why = "walk, 4 edges"
-guess = true
-
-[[link]]
-to = 3
-needs = "blue-fire"
-via = "jump"
-why = "level gap 0.7 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Red Ice A 04 12214319674592646459; Red Ice A 04 12214319674592646459: blue-fire"
-guess = true
-
-[[link]]
-to = 3
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
+why = "back through the red ice wall into the spinning blade room"
+evidence = [
+    "guides (raw/game8/ice-cavern.md:110): back in the spinning blade room the Blue Flame melts the red ice on the first floor to the left",
+    "game data: Red Ice A 04 12214319674592646459 at -5.4, 100.0, -14.2 is the only opening between the hall and the spinning blade room",
+]
 guess = true
 
 [[link]]
 to = 8
 needs = "always"
 via = "walk"
-why = "walk, 16 edges"
-guess = true
-
-[[link]]
-to = 8
-needs = "jump"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m)"
+why = "on to the block puzzle"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:137): past the red ice and across a small gap lies a large room of blocks and pillars over an icy floor",
+]
 guess = true

@@ -1,30 +1,22 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
-needs = "always"
+needs = "flag:#80b64019"
 via = "walk"
-why = "walk, 15 edges"
-guess = true
-
-[[link]]
-to = 1
-needs = "always"
-via = "jump"
-why = "gap 0.8 to 3.8 m, falling up to 3.9 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Enemy Counter A 06 13930176761513686547"
+why = "back through the Freezards' gate, open once they are beaten"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:59): once the Freezards are destroyed a large gate opens onto the next winding corridor",
+]
 guess = true
 
 [[link]]
 to = 3
 needs = "always"
 via = "walk"
-why = "walk, 19 edges"
-guess = true
-
-[[link]]
-to = 3
-needs = "jump"
-via = "jump"
-why = "gap 2.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
+why = "on up the winding corridor to the spinning blade room"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:59-73): the corridor past the gate winds up to the cavern with the spinning scythe",
+]
 guess = true
