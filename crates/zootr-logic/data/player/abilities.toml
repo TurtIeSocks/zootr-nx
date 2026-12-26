@@ -120,7 +120,7 @@ door-windmill = "item:windmill-key or setting:lock-overworld-doors=off"
 
 # Epona, won from Ingo in a race he asks 20 rupees to ride first. Skip
 # Epona's Race starts with her won.
-epona = { needs = "eponas-song and (wallet or setting:skip-epona-race)", root = true }
+epona = { needs = "eponas-song and ((wallet and soul-ingo) or setting:skip-epona-race)", root = true }
 
 eponas-song = "ocarina and item:eponas-song"
 explosives = { needs = "bombs or bombchus", root = true }
@@ -306,14 +306,14 @@ magic-beans = "item:magic-bean"
 # Doubled Magic does.
 magic-item = "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin"
 
-mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song)"
+mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song and soul-skull-kids and soul-running-man)"
 
 # The masks the Deku Theater asks for: found in the pool with
 # `shuffle-masks`, else lent by the Happy Mask Shop. The shop opens once the
 # Kakariko guard has seen the letter, and each mask after the first waits
 # on the last one paid for. The Mask of Truth comes after every mask is
 # sold, and the Skull Kid who buys the Skull Mask needs Saria's Song.
-mask-shop = { needs = "setting:shuffle-masks=off and kakariko-gate-open and wallet and door-mask-shop", root = true }
+mask-shop = { needs = "setting:shuffle-masks=off and kakariko-gate-open and wallet and door-mask-shop and soul-mask-salesman", root = true }
 
 # The Master Sword. With Master Sword shuffle off, the pedestal gives it
 # to every adult (a vanilla source at the Temple of Time).
@@ -357,7 +357,7 @@ push = { needs = "lift", root = true }
 requiem-of-spirit = "ocarina and item:requiem-of-spirit"
 
 sarias-song = "ocarina and item:sarias-song"
-scarecrows-song = "ocarina and item:scarecrows-song"
+scarecrows-song = "ocarina and item:scarecrows-song and soul-pierre"
 serenade-of-water = "ocarina and item:serenade-of-water"
 
 # A shield Link can hold up: the Deku Shield, the Hylian Shield at either
@@ -409,16 +409,36 @@ soul-volvagia = "item:volvagia-soul or setting:shuffle-boss-souls=off"
 # A person's soul (`npcs`): held, or not shuffled. Code adds it to what they
 # give. A way they stand in asks it here or on its link, beside the preset
 # that clears them out of it.
+quest-souls-off = "setting:npc-souls=off or setting:npc-souls=story"
+soul-anju = "item:anju-soul or quest-souls-off"
+soul-biggoron = "item:biggoron-soul or quest-souls-off"
+soul-bonooru = "item:bonooru-soul or quest-souls-off"
+soul-carpenter-boss = "item:carpenter-boss-soul or quest-souls-off"
 soul-darunia = "item:darunia-soul or setting:npc-souls=off"
+soul-dog-lady = "item:dog-lady-soul or quest-souls-off"
+soul-fado = "item:fado-soul or quest-souls-off"
+soul-frogs = "item:frogs-soul or quest-souls-off"
 soul-great-fairies = "item:great-fairies-soul or setting:npc-souls=off"
+soul-grog = "item:grog-soul or quest-souls-off"
 soul-impa = "item:impa-soul or setting:npc-souls=off"
+soul-ingo = "item:ingo-soul or quest-souls-off"
 soul-king-zora = "item:king-zora-soul or setting:npc-souls=off"
+soul-lake-scientist = "item:lake-scientist-soul or quest-souls-off"
+soul-link-the-goron = "item:link-the-goron-soul or quest-souls-off"
 soul-malon = "item:malon-soul or setting:npc-souls=off"
+soul-man-on-the-roof = "item:man-on-the-roof-soul or quest-souls-off"
+soul-mask-salesman = "item:mask-salesman-soul or quest-souls-off"
 soul-mido = "item:mido-soul or setting:npc-souls=off"
 soul-nabooru = "item:nabooru-soul or setting:npc-souls=off"
+soul-pierre = "item:pierre-soul or quest-souls-off"
+soul-poe-collector = "item:poe-collector-soul or quest-souls-off"
+soul-rolling-goron = "item:rolling-goron-soul or quest-souls-off"
+soul-running-man = "item:running-man-soul or quest-souls-off"
 soul-ruto = "item:ruto-soul or setting:npc-souls=off"
 soul-saria = "item:saria-soul or setting:npc-souls=off"
 soul-sheik = "item:sheik-soul or setting:npc-souls=off"
+soul-skull-kids = "item:skull-kids-soul or quest-souls-off"
+soul-skulltula-family = "item:skulltula-family-soul or quest-souls-off"
 soul-talon = "item:talon-soul or setting:npc-souls=off"
 soul-windmill-man = "item:windmill-man-soul or setting:npc-souls=off"
 soul-zelda = "item:zelda-soul or setting:npc-souls=off"

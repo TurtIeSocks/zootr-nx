@@ -7,9 +7,9 @@ use crate::game::dev_dump;
 use crate::gamedata::got_flag;
 use crate::settings::NpcSouls;
 
-fn story() -> NewGame {
+fn shuffled() -> NewGame {
     NewGame {
-        npc_souls: NpcSouls::Story,
+        npc_souls: NpcSouls::Quests,
         ..Default::default()
     }
 }
@@ -35,21 +35,24 @@ fn a_setting_off_moves_and_mutes_nobody() {
 
 #[test]
 fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
-    let placed: Vec<u64> = STANDING.iter().map(|s| s.placement.hash()).collect();
+    let placed: Vec<u64> = standing().map(|s| s.placement.hash()).collect();
     let once: HashSet<_> = placed.iter().collect();
     assert_eq!(once.len(), placed.len());
-    let new_game = story();
+    let new_game = shuffled();
     let scenes = scenes::fields(&new_game);
     let fairies = Placement::HCGreatFairyMark.hash().to_string();
     for npc in npcs::waiting(&new_game) {
         // The Great Fairies are only ever called up.
         let gone = match npc.actor == known::ours::name::SOUL_GREAT_FAIRIES {
             true => scenes.iter().any(|f| f.starts_with(&fairies)),
-            false => STANDING.iter().any(|s| s.soul == npc.actor),
+            false => standing()
+                .map(|s| s.soul)
+                .chain(MUTED.map(|m| m.1))
+                .any(|soul| soul == npc.actor),
         };
         assert!(gone, "{}", npc.english);
     }
-    for soul in STANDING.iter().map(|s| s.soul).chain(MUTED.map(|m| m.1)) {
+    for soul in standing().map(|s| s.soul).chain(MUTED.map(|m| m.1)) {
         assert!(waits(&new_game, soul), "{soul}");
     }
 }
@@ -61,9 +64,12 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
         return;
     };
     let gd = GameData::load(&romfs).unwrap();
-    let people = find(&romfs, &story()).unwrap();
-    assert_eq!(people.len(), STANDING.len());
-    let programs: HashMap<_, _> = exps(&people, &gd).unwrap().into_iter().collect();
+    let people = find(&romfs, &shuffled()).unwrap();
+    assert_eq!(people.len(), standing().count());
+    let programs: HashMap<_, _> = exps(&people, &gd, &shuffled())
+        .unwrap()
+        .into_iter()
+        .collect();
     let mut left: HashSet<u64> = people.iter().map(Person::hash).collect();
     for (rel, doc) in checks::bancs(&romfs).unwrap() {
         let mut doc = BymlDoc::clone(&doc.unwrap());
@@ -116,7 +122,7 @@ fn a_sleeper_is_a_statue_where_he_sleeps() {
     let Some(romfs) = dev_dump() else {
         return;
     };
-    let people = find(&romfs, &story()).unwrap();
+    let people = find(&romfs, &shuffled()).unwrap();
     let mut talon = None;
     let mut bed = None;
     for (_, doc) in checks::bancs(&romfs).unwrap() {
@@ -173,12 +179,12 @@ fn two_people_in_one_scene_are_both_asked_for() {
     };
     let gd = GameData::load(&romfs).unwrap();
     let box_ = Placement::KFMidoAndSariaBox.hash();
-    let fields = scenes::fields(&story());
+    let fields = scenes::fields(&shuffled());
     let gate = fields
         .iter()
         .find_map(|f| f.strip_prefix(&box_.to_string()));
     let gate = gate.unwrap().rsplit_once('=').unwrap().1;
-    let exps = scenes::exps(&story(), &gd).unwrap();
+    let exps = scenes::exps(&shuffled(), &gd).unwrap();
     let (_, program) = exps.iter().find(|(name, _)| name == gate).unwrap();
     use crate::known::ours::name::{SOUL_MIDO, SOUL_SARIA};
     let both = shows::and(
@@ -197,6 +203,9 @@ fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> V
         known::scene::SY_OCARINA,
         known::flow::GET_STONE_OF_FIRE,
         known::flow::SAGE_OF_WATER,
+        known::flow::MINI_GAME_HORSE_RACE,
+        &actor::NPC_PIERRE.flow(),
+        &actor::NPC_HYLIA_049_ADULT.flow(),
     ];
     let mut out = Vec::new();
     for name in names {
@@ -214,11 +223,23 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
     let Some(romfs) = dev_dump() else {
         return;
     };
-    use crate::known::ours::name::{SOUL_DARUNIA, SOUL_SHEIK, SOUL_ZELDA};
-    let asked = new_questions(&romfs, |r| scenes::flows(r, &story()).unwrap());
-    let [zelda, darunia] = [SOUL_ZELDA, SOUL_DARUNIA].map(got_flag);
-    assert_eq!(asked, [zelda, darunia.clone(), darunia]);
-    let asked = new_questions(&romfs, |r| serenade::split(r, &story()).unwrap());
+    use crate::known::ours::name::{
+        SOUL_ANJU, SOUL_BONOORU, SOUL_DARUNIA, SOUL_INGO, SOUL_SHEIK, SOUL_ZELDA,
+    };
+    let asked = new_questions(&romfs, |r| scenes::flows(r, &shuffled()).unwrap());
+    let by_flow = [
+        (SOUL_ZELDA, 1),
+        (SOUL_DARUNIA, 2),
+        (SOUL_INGO, 1),
+        (SOUL_BONOORU, 1),
+        (SOUL_ANJU, 4),
+    ];
+    let each = |(soul, n)| std::iter::repeat_n(got_flag(soul), n);
+    assert_eq!(
+        asked,
+        by_flow.into_iter().flat_map(each).collect::<Vec<_>>()
+    );
+    let asked = new_questions(&romfs, |r| serenade::split(r, &shuffled()).unwrap());
     assert_eq!(asked, [got_flag(SOUL_SHEIK)]);
 }
 
@@ -229,7 +250,7 @@ fn the_serenades_spot_is_wired_as_the_maps_own_doors_are() {
     };
     let rel = crate::placed::static_file(known::area::ICE_CAVERN, known::map::ICE_CAVERN);
     let mut doc = BymlDoc::parse(&romfs.read(&rel).unwrap()).unwrap();
-    assert!(serenade::place(&rel, &mut doc.root, &story()).unwrap());
+    assert!(serenade::place(&rel, &mut doc.root, &shuffled()).unwrap());
     let groups = doc.root.as_map().unwrap().get(field::AI_GROUPS.get());
     let Some(Byml::Array(groups)) = groups else {
         panic!("no logic groups");
