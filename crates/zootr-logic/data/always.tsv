@@ -373,15 +373,9 @@ spirit-temple	Spirit Temple 1F Lobby Pot 5	child	0
 spirit-temple	Spirit Temple 1F Lobby Pot 6	adult	0
 spirit-temple	Spirit Temple 1F Lobby Pot 7	adult	0
 spirit-temple	Spirit Temple 1F Lobby Pot 8	child	0
-water-temple	Water Temple 2F Lobby Pot 1	adult	0
-water-temple	Water Temple 2F Lobby Pot 2	adult	0
 water-temple	Water Temple 2F Map Room Pot 1	adult	17
 water-temple	Water Temple 2F Map Room Pot 2	adult	17
-water-temple	Water Temple 3F Lobby Pot 1	adult	0
-water-temple	Water Temple 3F Lobby Pot 2	adult	0
-water-temple	Water Temple 3F Lobby Pot 3	adult	0
-water-temple	Water Temple 3F Lobby Pot 4	adult	0
-water-temple	Water Temple 3F Map Chest	adult	17
+water-temple	Water Temple 3F Map Chest	adult	17b
 zora-domain	ZD Near Diving Game Adult Pot 1	adult	2
 zora-domain	ZD Near Diving Game Adult Pot 2	adult	2
 zora-domain	ZD Near Diving Game Adult Pot 3	adult	2

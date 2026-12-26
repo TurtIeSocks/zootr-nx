@@ -1,9 +1,9 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
-to = 0
+to = "0d"
 needs = "always"
 via = "walk"
-why = "walk, 1 edges"
+why = "back through the broken wall to the lobby's east shelf"
 guess = true

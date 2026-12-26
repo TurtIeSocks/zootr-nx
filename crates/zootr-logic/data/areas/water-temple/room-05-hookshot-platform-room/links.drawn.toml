@@ -1,9 +1,20 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = 0
+needs = "hookshot and swim"
+via = "walk"
+why = "back over the platforms and out of the locked door to the lobby"
+guess = true
 
 [[link]]
 to = 6
-needs = "always"
-via = "walk"
-why = "walk, 2 edges"
+needs = "hookshot and jump"
+via = "hookshot"
+why = "on to the hall of statues and across it to the far ledge: a hook on the switch raises and lowers the statues, the targets on them carry Link over, and he jumps onto the last one to ride it up"
+evidence = [
+    "guides (raw/ign/water-temple.md:144-148): the blue switch raises and lowers the statues with their targets, and Link jumps on top of the last to ride it up to the high ledge",
+    "guides (raw/game8/water-temple.md:213-221): the Hookshot hits the switch and the targets by turns, Link jumps over the dragon's head, and a last hit raises him to the ledge",
+]
 guess = true

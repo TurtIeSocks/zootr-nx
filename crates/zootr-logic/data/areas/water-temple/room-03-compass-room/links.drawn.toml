@@ -1,0 +1,12 @@
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
+
+[[link]]
+to = 0
+needs = "iron-boots and swim"
+via = "swim"
+why = "back down through the water and up the pit to the lobby"
+evidence = [
+    "main's inside rule asks the boots and the swim of the whole temple: they are named here, where the way uses them",
+]
+guess = true

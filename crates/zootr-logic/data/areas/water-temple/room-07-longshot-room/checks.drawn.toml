@@ -1,11 +1,11 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; checks.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
-# Settled by game data and both references.
 [[check]]
 hash = 18059711820131847165
-needs = "hookshot and adult-sword"
-why = "the chest past Dark Link, who falls to a sword"
 evidence = [
     "Archipelago: Dark Link Region on can_use(Hookshot); both references beat Dark Link with a sword",
+    "guides (raw/ign/water-temple.md:186): past Dark Link the way opens to the Longshot",
+    "game data: the room's door waits on Dark Link's flag, and the way in to him asks what beats him",
 ]
+guess = true
