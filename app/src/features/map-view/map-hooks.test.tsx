@@ -5,6 +5,7 @@ import { keep } from "@/features/map-view/fixture";
 import { hookSaid } from "@/features/map-view/hook-said";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { useUi } from "@/stores/ui";
+import { DebugMap } from "@/test/debug-map";
 
 const SQUARE: [number, number][] = [
   [0, 0],
@@ -48,17 +49,20 @@ afterEach(() => {
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
 
-const drawn = (on: boolean) => {
+const drawn = (on: boolean, debug = true) => {
   useUi.setState({ mapHooks: on });
   return render(
-    <svg role="img" aria-label="map">
+    <DebugMap on={debug}>
       <MapHooks area={keep()} level={level} r={1} />
-    </svg>,
+    </DebugMap>,
   );
 };
 
-test("the layer draws nothing while its box is off", () => {
+test("the layer draws nothing while its box or debug is off", () => {
   drawn(false);
+  expect(document.querySelector("[data-hooks]")).toBeNull();
+  cleanup();
+  drawn(true, false);
   expect(document.querySelector("[data-hooks]")).toBeNull();
 });
 

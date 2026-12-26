@@ -1,11 +1,11 @@
 import { memo, useMemo } from "react";
 import type { Area, MapObject } from "@/bindings";
+import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { useObjects } from "@/features/map-view/objects-data";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { type Level, layerMap } from "@/lib/map/levels";
-import { useUi } from "@/stores/ui";
 
 /** Props for {@link MapObjects}. */
 interface MapObjectsProps {
@@ -15,11 +15,11 @@ interface MapObjectsProps {
   r: number;
 }
 
-/** The Objects (game) layer (derive from rooms spec, step 4): what Link
+/** The Objects layer (derive from rooms spec, step 4): what Link
  * interacts with and every enemy spawn, a dot coloured by kind, while its
  * box is on. A dungeon shows its floor's, an area its age's map's. */
 export function MapObjects({ area, level, r }: MapObjectsProps) {
-  const on = useUi((s) => s.mapObjects);
+  const on = useDebugLayer("mapObjects");
 
   if (!on || !area) return null;
 

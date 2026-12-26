@@ -5,13 +5,9 @@ import { askClear } from "@/features/map-view/clear-map";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { useBusy, useRun } from "@/lib/request";
 
-/** Clears the map shown of its zones (draw the logic spec, 5), under the
- * pen in dev mode, once its dialog is answered. */
+/** Clears the map shown of its zones (draw the logic spec, 5), once its
+ * dialog is answered. */
 export function ClearButton() {
-  const dev = usePanel((s) => s.dev.on);
-
-  if (!dev) return null;
-
   return (
     <>
       <ClearTrigger />

@@ -382,7 +382,7 @@ export function actions(s: ActionState): Hit[] {
             group: "actions",
             key: "map-dev",
             trail: ["Action"],
-            title: "Map dev mode",
+            title: "Map debug",
             icon: Bug,
             body: s.mapDev
               ? "On: the map shows every check. Turns it off"

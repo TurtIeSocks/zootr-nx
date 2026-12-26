@@ -227,14 +227,9 @@ test("the ruler and the outline tool put each other away", () => {
   expect(useShell.getState().pages?.outline).toBeUndefined();
 });
 
-test("the world map has no ruler, and nor does the app without Developer Tools", async () => {
+test("the world map has no ruler", async () => {
   map(undefined, WORLD);
   expect(find('[aria-label="Ruler"]').getAttribute("aria-disabled")).toBe(
     "true",
   );
-  cleanup();
-  useConfig.setPath("config.dev_tools", false);
-  map();
-  act(openRuler);
-  expect(drawn("[data-ruler], [aria-label='Ruler']")).toBe(0);
 });

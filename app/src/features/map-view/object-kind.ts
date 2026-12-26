@@ -29,7 +29,7 @@ export const objectSaid = (o: MapObject): Said => [
     o.stops ? `${o.kind}: stops ${o.stops}` : o.kind,
     o.label ? `${o.name} (${o.label})` : o.name,
     o.room === null ? "The map's one room" : `Room ${o.room}`,
-    o.surface ? `on ${o.surface}` : "on no floor zone",
+    o.surface ? `on ${o.surface}` : "on no floor",
     `y ${(o.at[1] ?? 0).toFixed(1)}`,
   ],
 ];

@@ -19,7 +19,7 @@ interface GameRoomMarksProps {
   onLevel: (level: Level) => void;
 }
 
-/** The Rooms (game) layer's marks (derive from rooms spec, step 1), over
+/** The Rooms layer's marks (derive from rooms spec, step 1), over
  * its floors and the zones on them: the links between a dungeon floor's
  * rooms, then each room's number and name. */
 export function GameRoomMarks({ area, level, r, onLevel }: GameRoomMarksProps) {

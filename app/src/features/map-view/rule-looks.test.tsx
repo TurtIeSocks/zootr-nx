@@ -4,7 +4,6 @@ import { commands, type DevLogic } from "@/bindings";
 import { CheckPin } from "@/features/map-view/check-pin";
 import type { DevView } from "@/features/map-view/dev-view";
 import { LogicBanner } from "@/features/map-view/logic-banner";
-import { MapLayers } from "@/features/map-view/map-layers";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { RULE_LOOKS } from "@/features/map-view/rule-looks";
 import { row } from "@/routes/checks/fixture";
@@ -58,24 +57,6 @@ test("in dev mode a pin's colour is where its rule comes from", () => {
   const off = pin("1", false);
   expect(off.dataset.rule).toBeUndefined();
   expect(off.getAttribute("class")).not.toContain(RULE_LOOKS.guess.className);
-});
-
-test("the layers name each rule colour in dev mode alone", () => {
-  const legend = (on: boolean) => {
-    render(
-      <PanelContext value={createPanel({ dev: view(on) })}>
-        <MapLayers />
-      </PanelContext>,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Check layers" }));
-  };
-  legend(false);
-  expect(screen.queryByText("Rule (dev mode)")).toBeNull();
-  cleanup();
-  legend(true);
-  expect(screen.getByText("Rule (dev mode)")).toBeTruthy();
-  for (const look of Object.values(RULE_LOOKS))
-    expect(screen.getByText(look.label)).toBeTruthy();
 });
 
 test("a file that doesn't load says where, and opens there", () => {

@@ -5,17 +5,13 @@ import { closeRuler } from "@/features/map-view/ruler-tool";
 import { usePutAway } from "@/features/map-view/use-put-away";
 import { MeasureCard } from "@/features/measure";
 import { cn } from "@/lib/utils";
-import { useDevTools } from "@/stores/config";
 import { useShell } from "@/stores/shell";
 
-/** The measuring tool's card, under the map's corner while the ruler is
- * out. */
+/** The measuring tool's card, beside the tools while the ruler is out. */
 export function RulerCard() {
   const on = useShell((s) => s.pages?.ruler);
 
-  const devTools = useDevTools();
-
-  if (!on || !devTools) return null;
+  if (!on) return null;
 
   return <OpenCard />;
 }

@@ -4,7 +4,6 @@ import {
   useFloorRooms,
   useGameRoomsShown,
 } from "@/features/map-view/game-rooms-data";
-import { usePanel } from "@/features/map-view/panel-store";
 import {
   openPart,
   ringsPath,
@@ -22,7 +21,7 @@ interface GameRoomsProps {
   r: number;
 }
 
-/** The Rooms (game) layer (derive from rooms spec, step 1): a dungeon
+/** The Rooms layer (derive from rooms spec, step 1): a dungeon
  * floor's rooms as the game's map draws them, from its room mask, while
  * its box is on. Their names and links draw over the zones on them
  * (`GameRoomMarks`). */
@@ -78,18 +77,16 @@ interface GameRoomPathProps {
   r: number;
 }
 
-/** A room's floor as the game draws it, which in dev mode opens the room
- * itself (hand-owned places spec, C3), and is brighter while its card is
- * open. Subscribes to dev mode and whether it's picked. */
+/** A room's floor as the game draws it, which opens the room itself
+ * (hand-owned places spec, C3), and is brighter while its card is open.
+ * Subscribes to whether it's picked. */
 function GameRoomPath({ map, room, d, r }: GameRoomPathProps) {
-  const dev = usePanel((s) => s.dev.on);
-
   const at = map ? { map, room, part: "a" } : null;
   const key = at && roomKey(at);
 
   const lit = useChecks((s) => key !== null && s.picked === key);
 
-  const open = dev && at ? () => openPart(at) : undefined;
+  const open = at ? () => openPart(at) : undefined;
   const colour = tint(room, "a");
 
   return (

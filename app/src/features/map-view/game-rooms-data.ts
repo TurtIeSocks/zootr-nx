@@ -1,10 +1,9 @@
 import { type Area, commands, type GameRoom } from "@/bindings";
-import { usePanel } from "@/features/map-view/panel-store";
+import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { call } from "@/lib/api";
 import { isDungeon, type Level } from "@/lib/map/levels";
 import { onceEach } from "@/lib/once-each";
 import { type Loaded, useLoad } from "@/lib/use-load";
-import { useUi } from "@/stores/ui";
 
 const loadGameRooms = onceEach((dungeon) =>
   call(commands.mapGameRooms(dungeon)),
@@ -16,12 +15,6 @@ export const useGameRooms = (
   dungeon: string,
 ): Loaded<Record<string, GameRoom[]>> => useLoad(loadGameRooms, dungeon, true);
 
-/** Which box turns the Rooms (game) layer on: dev mode has its own, on
- * from the start. The minimap has no boxes to turn it off by, and keeps
- * the plain one. */
-export const useGameRoomsLayer = () =>
-  usePanel((s) => (s.dev.on && !s.bare ? "mapDevGameRooms" : "mapGameRooms"));
-
 /** No floor's rooms, one array so nothing redraws for it. */
 const NO_ROOMS: GameRoom[] = [];
 
@@ -32,12 +25,9 @@ export function useFloorRooms(dungeon: string, floor: string): GameRoom[] {
   return (rooms.status === "ok" && rooms.data[floor]) || NO_ROOMS;
 }
 
-/** Whether the Rooms (game) layer draws on `level`: its box is on, over a
- * dungeon's floor. */
+/** Whether the Rooms layer draws on `level`: over a dungeon's floor. */
 export function useGameRoomsShown(area: Area | undefined, level: Level) {
-  const layer = useGameRoomsLayer();
-
-  const on = useUi((s) => s[layer]);
+  const on = useDebugLayer("mapGameRooms");
 
   return on && !!area && isDungeon(area) && level.floor !== null;
 }

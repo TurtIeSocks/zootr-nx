@@ -25,7 +25,7 @@ export function ZoneCard({ mark, hash, box, ...card }: ZoneCardProps) {
     <SaidCard
       {...card}
       anchor={anchor}
-      label="Floor zone"
+      label="Floor type"
       said={zoneSaid(zone)}
     />
   );

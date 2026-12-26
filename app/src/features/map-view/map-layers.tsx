@@ -4,12 +4,8 @@ import type { CheckKind } from "@/bindings";
 import { AllNone } from "@/components/checklist";
 import { CheckboxField } from "@/components/toggle-field";
 import { CornerPopover } from "@/features/map-view/corner-popover";
-import { useGameRoomsLayer } from "@/features/map-view/game-rooms-data";
 import { KindIcon } from "@/features/map-view/kind-icon";
-import { usePanel } from "@/features/map-view/panel-store";
-import { RULE_LOOKS, RULE_ORDER } from "@/features/map-view/rule-looks";
 import { KIND_ORDER, KINDS } from "@/lib/map/check-kinds";
-import { cn } from "@/lib/utils";
 import { setHiddenKinds, useUi } from "@/stores/ui";
 
 /** A kind's mark: its icon on the disc a pin draws on. */
@@ -23,8 +19,7 @@ const mark = (kind: CheckKind): ReactNode => (
 );
 
 /** The map's check kinds, each one a layer: the icons the legend used, now
- * with a box per kind, so a kind you don't want stops getting pins. In dev
- * mode it also says what each pin's colour says of its rule. */
+ * with a box per kind, so a kind you don't want stops getting pins. */
 export function MapLayers() {
   const hiddenCount = useUi((s) => s.mapHiddenKinds.length);
 
@@ -56,67 +51,16 @@ export function MapLayers() {
       </ul>
       <LayerBox layer="mapSkulltulas" label="Gold Skulltula locations" />
       <LayerBox layer="mapHeartPieces" label="Piece of Heart locations" />
-      <GameRoomsBox />
-      <LayerBox layer="mapFloorZones" label="Floor zones (game)" />
-      <LayerBox layer="mapObjects" label="Objects (game)" />
-      <LayerBox layer="mapHooks" label="Hookshot reach (game)" />
-      <DevLegend />
     </CornerPopover>
   );
 }
 
-function DevLegend() {
-  const dev = usePanel((s) => s.dev.on);
-
-  if (!dev) return null;
-
-  return (
-    <>
-      <p className="mt-3 mb-1 font-medium text-xs">Rule (dev mode)</p>
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
-        {RULE_ORDER.map((r) => (
-          <li key={r} className="flex items-center gap-1.5 text-xs">
-            <svg
-              viewBox="0 0 24 24"
-              className={cn("size-4 shrink-0", RULE_LOOKS[r].className)}
-              aria-hidden
-            >
-              <circle cx={12} cy={12} r={11} fill="currentColor" />
-            </svg>
-            {RULE_LOOKS[r].label}
-          </li>
-        ))}
-      </ul>
-      <LayerBox layer="mapDerived" label="Derived pieces" />
-      <LayerBox layer="mapDoors" label="Doors" />
-      <LayerBox layer="mapLandmarks" label="Landmarks: what asks a skill" />
-    </>
-  );
-}
-
-/** The Rooms (game) layer's box. It subscribes to which one turns it on. */
-function GameRoomsBox() {
-  const layer = useGameRoomsLayer();
-
-  return <LayerBox layer={layer} label="Rooms (game)" />;
-}
-
-/** A layer's box. It subscribes to that layer. */
+/** The box of a layer of unshuffled pins. It subscribes to that layer. */
 function LayerBox({
   layer,
   label,
 }: {
-  layer:
-    | "mapSkulltulas"
-    | "mapHeartPieces"
-    | "mapGameRooms"
-    | "mapDevGameRooms"
-    | "mapFloorZones"
-    | "mapObjects"
-    | "mapHooks"
-    | "mapDerived"
-    | "mapDoors"
-    | "mapLandmarks";
+  layer: "mapSkulltulas" | "mapHeartPieces";
   label: string;
 }) {
   const shown = useUi((s) => s[layer]);
