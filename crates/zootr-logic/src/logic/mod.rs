@@ -68,6 +68,26 @@ pub const WARP_SONGS: &[&Name] = &[
     field::LIGHT_PRELUDE,
 ];
 
+/// An edge a warp song or an owl makes, by index in
+/// [`Graph::edges`](crate::engine::Graph::edges).
+#[derive(Clone, Debug, PartialEq)]
+pub struct WarpEdge {
+    /// The song's pad or the owl's ride, its key in
+    /// [`Warps`](crate::entrances::Warps).
+    pub warp: String,
+    pub edge: usize,
+}
+
+impl WarpEdge {
+    /// The same edge once its list follows `before` others.
+    fn after(self, before: usize) -> Self {
+        Self {
+            edge: self.edge + before,
+            ..self
+        }
+    }
+}
+
 /// One seed's world: its [`Graph`], which it reads as, and what the graph
 /// was built from.
 pub struct World {
@@ -78,6 +98,8 @@ pub struct World {
     /// target other than its own.
     pub moved: HashSet<(usize, usize)>,
     pub starts: Starts,
+    /// Each edge a warp song or an owl makes.
+    pub warps: Vec<WarpEdge>,
     /// What the Banc files hold, which every seed's world shares.
     scan: Arc<Scan>,
 }
@@ -105,6 +127,7 @@ impl World {
             vias: Vec::new(),
             moved: HashSet::new(),
             starts: Starts::default(),
+            warps: Vec::new(),
             scan: Arc::default(),
         }
     }
@@ -175,7 +198,7 @@ impl World {
                 .collect(),
         };
         let at = |node: &str, era: Era| b.at(node, era);
-        let mut edges = b.warp_edges()?;
+        let (mut edges, mut warps) = b.warp_edges()?;
         let (doors, mut vias) = exits::edges(
             book,
             ctx,
@@ -189,11 +212,13 @@ impl World {
         )?;
         vias.iter_mut().for_each(|v| v.edge += edges.len());
         edges.extend(doors);
-        edges.extend(b.ride_edges()?);
+        let (rides, owls) = b.ride_edges()?;
+        warps.extend(owls.into_iter().map(|w| w.after(edges.len())));
+        edges.extend(rides);
         edges.extend(b.room_edges()?);
-        let (warps, mut returns) = b.start_edges(&maps)?;
+        let (starts, mut returns) = b.start_edges(&maps)?;
         returns.iter_mut().for_each(|(_, e)| *e += edges.len());
-        edges.extend(warps);
+        edges.extend(starts);
         b.rules_have_checks(checks)?;
         let locations = b.locations(checks, tools)?;
         let undealt = b.locations(undealt, tools)?;
@@ -220,6 +245,7 @@ impl World {
             vias,
             moved,
             starts,
+            warps,
             scan: shared,
         };
         Ok((world, undealt))
@@ -320,8 +346,8 @@ impl Build<'_> {
     }
 
     /// Each warp song's landing, from anywhere in its era.
-    fn warp_edges(&self) -> Result<Vec<Edge>> {
-        let mut edges = Vec::new();
+    fn warp_edges(&self) -> Result<(Vec<Edge>, Vec<WarpEdge>)> {
+        let (mut edges, mut warps) = (Vec::new(), Vec::new());
         for (node, song, era) in &self.scan.warps {
             // Each pad's start position is named after its song, unless the
             // song lands somewhere else.
@@ -329,6 +355,10 @@ impl Build<'_> {
                 Some(at) => self.lands_at(&at.map, &at.spot, *era)?,
                 None => self.lands_at(node, song, *era)?,
             };
+            warps.push(WarpEdge {
+                warp: song.clone(),
+                edge: edges.len(),
+            });
             edges.push(Edge {
                 from: None,
                 to,
@@ -339,7 +369,7 @@ impl Build<'_> {
                 words: None,
             });
         }
-        Ok(edges)
+        Ok((edges, warps))
     }
 
     /// A live dungeon's rooms, joined by their links at each water level,

@@ -7,12 +7,15 @@ use crate::settings::{FILLERS, Kind, PACKS, Setting, def};
 
 /// The entrance settings that only pick what the world rolls: the pools
 /// it rolls the doors in (the door table holds every door's ways either
-/// way), and whether it rolls the starts (the spawn table holds them all).
-const WORLD_ROLLS: [Setting; 4] = [
+/// way), and whether it rolls the starts (the spawn table holds them all)
+/// and where the warp songs and owls land (the warp table does).
+const WORLD_ROLLS: [Setting; 6] = [
     Setting::ShuffleOverworldEntrances,
     Setting::MixedEntrancePools,
     Setting::DecoupledEntrances,
     Setting::ShuffleSpawns,
+    Setting::ShuffleWarpSongs,
+    Setting::ShuffleOwlDrops,
 ];
 
 /// The settings only the app reads, as it makes the seed: how hard the

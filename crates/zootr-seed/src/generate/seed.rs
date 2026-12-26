@@ -526,6 +526,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
             None => extras.doors.clone(),
         },
         spawn_pins: extras.ap.as_ref().and_then(|ap| ap.rolls.spawns.clone()),
+        warp_pins: extras.ap.as_ref().and_then(|ap| ap.rolls.warps.clone()),
         colors: extras.colors.clone(),
         season: extras.season,
         christmas_lights: extras.christmas_lights,
@@ -689,6 +690,10 @@ fn carries_its_rolls(table: &Table, settings: &Settings, new_game: &Rolled) -> R
     ensure!(
         shuffle.spawns == new_game.spawn_pins.is_some(),
         "an Archipelago seed carries the starts its world rolled, and only then"
+    );
+    ensure!(
+        shuffle.warps() == new_game.warp_pins.is_some(),
+        "an Archipelago seed carries the warps its world rolled, and only then"
     );
     Entrances::all_pinned(table, shuffle, &new_game.door_pins)
         .context("an Archipelago seed carries the doors its world rolled")?;

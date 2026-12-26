@@ -5,12 +5,12 @@
 use anyhow::{Context, Result};
 
 use super::regions::spelled;
-use super::{Build, Edge, eras_of};
+use super::{Build, Edge, WarpEdge, eras_of};
 
 impl Build<'_> {
-    /// Each ride's edge, in every era its map has.
-    pub(super) fn ride_edges(&self) -> Result<Vec<Edge>> {
-        let mut edges = Vec::new();
+    /// Each ride's edge, in every era its map has, and which are an owl's.
+    pub(super) fn ride_edges(&self) -> Result<(Vec<Edge>, Vec<WarpEdge>)> {
+        let (mut edges, mut owls) = (Vec::new(), Vec::new());
         for ride in &self.book.rides {
             let start = self.arrival_named(&ride.to, &ride.lands)?;
             let from = match (&ride.region, &ride.leaves) {
@@ -32,6 +32,10 @@ impl Build<'_> {
             // A ride keeps Link's age: none lands an era its map hasn't.
             let eras = eras_of(&self.scan.places, &ride.from);
             for era in eras.into_iter().filter(|e| lands.contains(e)) {
+                owls.extend(ride.owl.iter().map(|owl| WarpEdge {
+                    warp: owl.clone(),
+                    edge: edges.len(),
+                }));
                 edges.push(Edge {
                     from: Some(self.at(&from, era)?),
                     to: self.lands_at(to, start, era)?,
@@ -40,7 +44,7 @@ impl Build<'_> {
                 });
             }
         }
-        Ok(edges)
+        Ok((edges, owls))
     }
 
     /// `map`'s arrival point spelled `spot`.

@@ -286,15 +286,17 @@ impl Pool {
 
     /// The starts `pins` names, each its age's from this pool.
     pub fn pinned(&self, pins: &SpawnPins) -> Result<Spawns> {
-        let of = |era: Era, spawn: &str| {
-            let found = (self.starts.iter()).find(|(e, s)| *e == era && s.public() == spawn);
-            let found = found.with_context(|| format!("no {era} start {spawn} to pin"))?;
-            Ok::<_, anyhow::Error>(found.1.clone())
-        };
         Ok(Spawns {
-            child: of(Era::Child, &pins.child)?,
-            adult: of(Era::Adult, &pins.adult)?,
+            child: self.named(Era::Child, &pins.child)?,
+            adult: self.named(Era::Adult, &pins.adult)?,
         })
+    }
+
+    /// The start `era` has here that a pin names `spawn`.
+    pub(super) fn named(&self, era: Era, spawn: &str) -> Result<Start> {
+        let found = (self.starts.iter()).find(|(e, s)| *e == era && s.public() == spawn);
+        let found = found.with_context(|| format!("no {era} start {spawn} to pin"))?;
+        Ok(found.1.clone())
     }
 
     /// Every start a roll picks from, each with its age.

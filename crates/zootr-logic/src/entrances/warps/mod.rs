@@ -6,7 +6,9 @@ use std::collections::{BTreeMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
-use super::{Shuffle, SpawnPool, Spawns, Start};
+use anyhow::{Context, Result, ensure};
+
+use super::{Shuffle, SpawnPins, SpawnPool, Spawns, Start, kebab};
 
 use crate::known::{AreaName, FlowName, Name, actor, field};
 use crate::rng::Rng;
@@ -73,6 +75,17 @@ pub struct Warps {
     pub owls: BTreeMap<String, Start>,
 }
 
+/// Where each rolled warp lands as an Archipelago world carries it, by
+/// [`Start::public`]: a song by its pad's spot in kebab case, an owl by its
+/// ride's word.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WarpPins {
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub songs: BTreeMap<String, SpawnPins>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub owls: BTreeMap<String, String>,
+}
+
 impl Warps {
     pub fn is_vanilla(&self) -> bool {
         self.songs.is_empty() && self.owls.is_empty()
@@ -115,6 +128,41 @@ impl Warps {
         out
     }
 
+    /// Where each rolled warp lands, as an Archipelago seed carries it.
+    pub fn pins(&self) -> WarpPins {
+        WarpPins {
+            songs: (self.songs.iter())
+                .map(|(song, to)| (kebab(song), to.pins()))
+                .collect(),
+            owls: (self.owls.iter())
+                .map(|(owl, to)| (owl.clone(), to.public()))
+                .collect(),
+        }
+    }
+
+    /// The landings `pins` names from `pool`, each a warp's that `shuffle`
+    /// moves.
+    pub fn pinned(pool: &SpawnPool, shuffle: &Shuffle, pins: &WarpPins) -> Result<Self> {
+        ensure!(
+            (shuffle.songs || pins.songs.is_empty()) && (shuffle.owls || pins.owls.is_empty()),
+            "a warp that isn't shuffled is pinned"
+        );
+        let songs = pins.songs.iter().map(|(song, to)| {
+            let known = SONGS.iter().find(|s| kebab(s.pad.get()) == *song);
+            let known = known.with_context(|| format!("no warp song {song} to pin"))?;
+            Ok((known.pad.get().to_owned(), pool.pinned(to)?))
+        });
+        let owls = pins.owls.iter().map(|(owl, to)| {
+            let known = OWLS.iter().find(|o| o.ride == owl);
+            known.with_context(|| format!("no owl {owl} to pin"))?;
+            Ok((owl.clone(), pool.named(Era::Child, to)?))
+        });
+        Ok(Self {
+            songs: songs.collect::<Result<_>>()?,
+            owls: owls.collect::<Result<_>>()?,
+        })
+    }
+
     /// The spoiler's rows: each rolled song, then each owl, with where it
     /// lands.
     pub fn rows(&self) -> impl Iterator<Item = (String, String)> + '_ {
@@ -140,7 +188,7 @@ impl Warps {
 
 /// Each arrival point both ages' maps of one area hold under one spot, so
 /// one `NextStartPos` serves both.
-fn song_targets(pool: &SpawnPool) -> Vec<Landing> {
+pub fn song_targets(pool: &SpawnPool) -> Vec<Landing> {
     let of = |era: Era| pool.starts().iter().filter(move |(e, _)| *e == era);
     of(Era::Child)
         .filter_map(|(_, child)| {
@@ -156,7 +204,7 @@ fn song_targets(pool: &SpawnPool) -> Vec<Landing> {
 
 /// Each child arrival point but the Temple of Time's pad, as Ship keeps an
 /// owl out of the temple: owls fly a child only.
-fn owl_targets(pool: &SpawnPool) -> Vec<Start> {
+pub fn owl_targets(pool: &SpawnPool) -> Vec<Start> {
     (pool.starts().iter())
         .filter(|(e, s)| *e == Era::Child && s.spot != field::LIGHT_PRELUDE.get())
         .map(|(_, s)| s.clone())
@@ -216,6 +264,19 @@ mod tests {
             let distinct: HashSet<AreaName> = areas.iter().copied().collect();
             assert_eq!(distinct.len(), areas.len(), "seed {seed}: {areas:?}");
         }
+    }
+
+    #[test]
+    fn pins_name_the_landings_they_came_from() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (pool, both) = (pool(&romfs), warping(true, true));
+        let warps = Warps::roll(pool, &mut Rng::new(1), &both, None);
+        let pins = warps.pins();
+        assert_eq!(Warps::pinned(pool, &both, &pins).unwrap(), warps);
+        let owls = warping(false, true);
+        assert!(Warps::pinned(pool, &owls, &pins).is_err());
     }
 
     #[test]
