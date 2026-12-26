@@ -1,9 +1,9 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 18
 needs = "(flag:#87e91260) and (lock:15182601213658853510)"
 via = "door"
-why = "door 15182601213658853510; Shadow Temple Switch Shutter A 04 7859741725793759796 shut until flag #87e91260; Door Chain Lock A 01 15182601213658853510: lock:15182601213658853510"
+why = "back out through the fifth locked door, once both spike walls are gone"
 guess = true

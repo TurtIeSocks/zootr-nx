@@ -1,30 +1,32 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 1
 needs = "lens"
 via = "walk"
-why = "level gap 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Shadow Temple Glass Truth A 02 6004844096000162064; Shadow Temple Glass Truth A 02 6004844096000162064: lens; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+why = "the way back, through the false wall"
 guess = true
 
 [[link]]
 to = 3
-needs = "lens"
+needs = "lens and pass-redeads and kill-gibdo and kill-keese"
 via = "walk"
-why = "walk, 3 edges; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
-guess = true
-
-[[link]]
-to = 3
-needs = "lens"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Switch Shutter A 02 5189774182790692684, Shadow Temple Switch Shutter A 04 7274532379203988907, Switch Shutter A 02 9089848814704833811, Enemy Counter A 01 13681937029525383595; Shadow Temple Glass Truth A 06 8186914755257967616 on the way across the room: lens; Shadow Temple Glass Truth A 03 8399607056669868731 on the way across the room: lens"
+why = "through the hidden door in the north into the map room, which shuts behind Link until its ReDead and two Keese are beaten"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:44): a hidden doorway to the north shows under the Lens",
+    "guides (raw/ign/shadow-temple.md:46): the room seals behind Link for a ReDead and several Keese, and beating them brings the Dungeon Map's chest",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "the maintainer, 2026-12-25: ReDeads and Gibdos are always asked for, on the way into their room",
+]
 guess = true
 
 [[link]]
 to = 26
 needs = "lens"
 via = "walk"
-why = "level gap 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Shadow Temple Glass Truth A 03 1144809748251420620; Shadow Temple Glass Truth A 03 1144809748251420620: lens"
+why = "through the hidden doors on the west side to the hall whose floor falls"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:50-54): a hidden opening in the west wall, then another in the northwest corner, lead to the long hallway",
+]
 guess = true

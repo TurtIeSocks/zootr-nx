@@ -18,27 +18,46 @@ guess = true
 [[rupee]]
 rupee = 9849443246461641807
 puzzle = "shadow-temple-invisible-spikes"
-needs = "hookshot"
-why = "in reach from its room; 4.1 m from its room's floor, 1.9 m under hookshot target 16595400179210990767: the pull to it carries Link through it"
+needs = "lens and hookshot"
+why = "4.1 m over the floor in the southwest corner, under hook target 16595400179210990767, which only the Lens shows: the pull to it carries Link through the rupee"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:152): a silver rupee floats high in the southwest corner with a hidden hook target over it, and Link zips up to grab it",
+]
 guess = true
 
 [[rupee]]
 rupee = 13896797847188709148
 puzzle = "shadow-temple-invisible-spikes"
-needs = "always"
-why = "in reach from its room; 3.1 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "lens and longshot"
+why = "3.1 m over the floor under a hidden hook target, taken on the way up to it"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:152): another hook target in the northeast hangs over a silver rupee and is used the same way",
+    "guides (raw/zeldadungeon/shadow-temple.md:70): several of the rupees take the Longshot to a target just over them",
+    "guides (raw/game8/shadow-temple.md:54): the Longshot reaches some of the rupees",
+]
 guess = true
 
 [[rupee]]
 rupee = 16183969571895848375
 puzzle = "shadow-temple-invisible-spikes"
-needs = "always"
-why = "in reach from its room; 2.9 m from its room's floor, past a walk's grab (1.5 m); what takes it isn't traced"
+needs = "lens and longshot and jump"
+why = "2.9 m over the floor beside the invisible ledge, taken by jumping off it"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:154): Link zips to the invisible ledge and jumps off its side to grab the silver rupee",
+    "guides (raw/zeldadungeon/shadow-temple.md:70): several of the rupees take the Longshot to a target just over them",
+    "game data: the rupee is at 50.3, 56.1, 29.5 (probe silver)",
+]
 guess = true
 
 [[rupee]]
 rupee = 18152506944143638672
 puzzle = "shadow-temple-invisible-spikes"
-needs = "lens"
-why = "it stands in a part of its room closed off; Shadow Temple Glass Truth A 16 8589045983142644252 in front: lens"
+needs = "lens and longshot"
+why = "on the invisible ledge in the northwest corner, 3.5 m up under a hook target"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:154): a high invisible ledge in the northwest corner has a hook target over it, zipped to for the final silver rupee",
+    "guides (raw/zeldadungeon/shadow-temple.md:70): several of the rupees take the Longshot to a target just over them",
+    "guides (raw/game8/shadow-temple.md:54): the Longshot reaches some of the rupees",
+    "game data: the rupee is at 46.4, 55.9, 29.1, behind Glass Truth A 16 8589045983142644252 (probe silver)",
+]
 guess = true

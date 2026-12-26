@@ -1,20 +1,25 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 22
-needs = "always"
+needs = "lens and hover-boots"
 via = "walk"
-why = "walk, 2 edges"
+why = "the way back over the invisible platforms"
+evidence = [
+    "guides (raw/ign/shadow-temple.md:222): a giant pit stands before the boss door, crossed over invisible platforms in the Hover Boots",
+    "guides (raw/game8/shadow-temple.md:69): the Lens reveals the invisible platforms, and the Hover Boots walk to them",
+    "game data: the chasm's floors, Glass Truth A 16 to A 21, show only under the Lens",
+]
 guess = true
 
-# Settled by game data and both references.
 [[link]]
 to = 24
-needs = "always"
+needs = "kill-bongo-bongo"
 via = "drop"
-why = "down the hole past the boss door into Bongo Bongo's arena"
+why = "down the hole past the boss door into Bongo Bongo's arena. He holds the heart and the reward, so what beats him is asked here"
 evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
     "game data: Bongo Bongo's arena (Land Shadow Temple Room A 10, -138.6, -13.8, 30.0; Start Pos Sage Of Shadow at -138.3, -11.5, 22.0) lies 53 m under this room's floor; No Escape Area Sage Of Shadow Before Boss Room spans 24.2 m down at -138.5, 31.6 and the drop's Area 15699518035429813819 sits at -138.2, 17.2, 29.6",
     "both references enter the boss room from the boss door with its key only (Ship RR_SHADOW_TEMPLE_BOSS_ENTRYWAY: boss key)",
 ]

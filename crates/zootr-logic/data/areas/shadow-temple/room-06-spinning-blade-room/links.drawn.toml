@@ -1,20 +1,13 @@
-# Moved from derive by `zootr logic move` (hand-owned places spec).
-# Edit it here; links.toml overrides it.
+# Baseline rules: the guides' route, room by room (baseline logic spec,
+# 2026-12-25).
 
 [[link]]
 to = 5
 needs = "always"
 via = "walk"
-why = "walk, 2 edges"
+why = "the way back"
 guess = true
 
-# Settled by playtest and the maintainer.
-# The lift runs on its own, but a block at its foot (Movable Box A 05,
-# 3873385058732997992, at 106.5, 42, -43.6) shuts it off from the boat
-# room until Link pulls it from the boat room's side. So the ride down
-# only ever brings him back to a boat room he reached the other way:
-# logic never takes it. The ride up (room 17's link) pulls the block
-# first.
 [[link]]
 to = 17
 needs = "setting:dungeon-shortcuts"
