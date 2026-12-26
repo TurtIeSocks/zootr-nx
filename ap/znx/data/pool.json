@@ -106,6 +106,24 @@
         ]
       }
     ],
+    "Progressive Feather": [
+      {
+        "names": [
+          "Kokiri's Feather"
+        ],
+        "when": {
+          "setting": "shuffle-jump"
+        }
+      },
+      {
+        "names": [
+          "Roc's Feather"
+        ],
+        "when": {
+          "setting": "shuffle-jump"
+        }
+      }
+    ],
     "Progressive Hookshot": [
       {
         "names": [
@@ -8721,6 +8739,19 @@
       ],
       "count": 0,
       "item": "Bombchu Bag (40)"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "shuffle-jump"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Kokiri's Feather"
     },
     {
       "added": true,

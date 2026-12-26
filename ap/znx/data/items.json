@@ -1141,6 +1141,11 @@
   },
   {
     "class": "progression",
+    "id": 324,
+    "name": "Kokiri's Feather"
+  },
+  {
+    "class": "progression",
     "id": 220,
     "name": "Roc's Feather"
   },
@@ -1538,6 +1543,11 @@
     "class": "progression",
     "id": 26,
     "name": "Progressive Deku Stick Bag"
+  },
+  {
+    "class": "progression",
+    "id": 325,
+    "name": "Progressive Feather"
   },
   {
     "class": "progression",
