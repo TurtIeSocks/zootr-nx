@@ -2,10 +2,10 @@
 //!
 //! | Check | Needs |
 //! |---|---|
-//! | a jailed cell's thief | the cell's reach and `melee` |
+//! | a jailed cell's thief | the cell's reach, `melee` and its carpenter's soul: she comes only once Link has met him |
 //! | a jailed cell's pot | that cell open: its thief beaten (the door opens only then) and its key by key mode |
 //! | a freed cell's pot | the cell's reach |
-//! | the card, `event:carpenters-freed` | every jailed cell open |
+//! | the card, `event:carpenters-freed` | every jailed cell open, and the Gerudo's soul for the last door |
 //! | `event:beat-gerudo-thief` | the 1 Torch Jail's thief beaten |
 //!
 //! A cell's reach is the fortress floor for the 1 Torch Jail and the
@@ -89,20 +89,25 @@ fn inside(book: &Book, ctx: &Ctx, cell: &Cell, mode: GerudoFortress) -> Result<N
     }
 }
 
-/// Every cell jailed under `mode` opened.
+/// Every cell jailed under `mode` opened: the last one's door asks the
+/// Gerudo's soul too, since one of them hands the card over.
 fn all_open(book: &Book, ctx: &Ctx, mode: GerudoFortress) -> Result<Need> {
     let mut needs = vec![key(ctx, mode)];
     for cell in CELLS.iter().filter(|c| mode.jails(c.n)) {
         needs.push(beaten(book, ctx, cell)?);
     }
+    if mode.jailed() > 0 {
+        needs.push(book.resolve(Ability::SoulGerudo, ctx)?);
+    }
     Ok(Need::All(needs))
 }
 
-/// `cell`'s thief beaten: the cell reached, and a weapon.
+/// `cell`'s thief beaten: the cell reached, its carpenter met, and a weapon.
 fn beaten(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
     Ok(Need::All(vec![
         reach(book, ctx, cell)?,
         book.resolve(Ability::Melee, ctx)?,
+        book.resolve(cell.soul, ctx)?,
     ]))
 }
 
@@ -139,7 +144,9 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::rules::Have;
-    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, Settings, Words};
+    use crate::settings::{
+        FortressKeys as Keys, GerudoFortress as Mode, NewGame, NpcSouls, Settings, Words,
+    };
     use crate::vocab::Item;
     use crate::world::Era;
 
@@ -149,10 +156,15 @@ mod tests {
     /// A seed's logic under Gerudo Fortress `mode` and Fortress Keys `keys`,
     /// as the settings make it.
     fn ctx(mode: Mode, keys: Keys) -> Ctx {
+        with_souls(mode, keys, NpcSouls::Off)
+    }
+
+    fn with_souls(mode: Mode, keys: Keys, souls: NpcSouls) -> Ctx {
         let settings = Settings::new()
             .with(Setting::GerudoFortress, mode)
-            .with(Setting::FortressKeys, keys);
-        Ctx::unrolled(&crate::settings::NewGame::from_settings(&settings).unwrap())
+            .with(Setting::FortressKeys, keys)
+            .with(Setting::NpcSouls, souls);
+        Ctx::unrolled(&NewGame::from_settings(&settings).unwrap())
     }
 
     /// Link with `items` and `copies` Fortress key copies.
@@ -209,6 +221,37 @@ mod tests {
         assert!(card(&ctx, &have(&[], 0)));
         assert_eq!(pots(&ctx, &have(&[], 0)), [true, false]);
         assert_eq!(pots(&ctx, &have(&[HOOK], 0)), [true, true]);
+    }
+
+    #[test]
+    fn a_jailed_cell_waits_for_its_carpenter_s_soul_and_the_card_for_the_gerudo_s() {
+        needs_names!();
+        let ctx = with_souls(Mode::Normal, Keys::Vanilla, NpcSouls::All);
+        let carpenters = [
+            Item::IchiroSoul,
+            Item::JiroSoul,
+            Item::SabooroSoul,
+            Item::ShiroSoul,
+        ];
+        let with = |souls: &[Item]| have(&[&[SWORD, HOOK], souls].concat(), 0);
+        assert_eq!(pots(&ctx, &with(&[])), [false, false]);
+        assert_eq!(pots(&ctx, &with(&carpenters[..1])), [true, false]);
+        assert_eq!(pots(&ctx, &with(&carpenters[1..2])), [false, true]);
+        assert!(!card(&ctx, &with(&carpenters)));
+        let all = [&carpenters[..], &[Item::GerudoSoul]].concat();
+        assert!(card(&ctx, &with(&all)));
+        assert!(!card(&ctx, &with(&all[1..])));
+    }
+
+    #[test]
+    fn carpenters_out_from_the_start_ask_no_soul() {
+        needs_names!();
+        let freed = with_souls(Mode::Freed, Keys::Vanilla, NpcSouls::All);
+        assert!(card(&freed, &have(&[], 0)));
+        assert_eq!(pots(&freed, &have(&[HOOK], 0)), [true, true]);
+        let fast = with_souls(Mode::Fast, Keys::Vanilla, NpcSouls::All);
+        let one = [SWORD, Item::IchiroSoul, Item::GerudoSoul];
+        assert!(card(&fast, &have(&one, 0)) && !card(&fast, &have(&one[..2], 0)));
     }
 
     #[test]

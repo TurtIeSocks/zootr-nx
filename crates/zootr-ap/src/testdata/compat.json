@@ -1012,6 +1012,45 @@
     },
     "310": {
       "name": "Business Scrubs' Soul"
+    },
+    "311": {
+      "name": "Hylian Guards' Soul"
+    },
+    "312": {
+      "name": "Kokiri's Soul"
+    },
+    "313": {
+      "name": "Gerudo's Soul"
+    },
+    "314": {
+      "name": "Hylians' Soul"
+    },
+    "315": {
+      "name": "Gorons' Soul"
+    },
+    "316": {
+      "name": "Zoras' Soul"
+    },
+    "317": {
+      "name": "Ichiro's Soul"
+    },
+    "318": {
+      "name": "Jiro's Soul"
+    },
+    "319": {
+      "name": "Sabooro's Soul"
+    },
+    "320": {
+      "name": "Shiro's Soul"
+    },
+    "321": {
+      "name": "Kaepora Gaebora's Soul"
+    },
+    "322": {
+      "name": "Know-It-All Brothers' Soul"
+    },
+    "323": {
+      "name": "Honey and Darling's Soul"
     }
   },
   "settings": {
@@ -1500,7 +1539,8 @@
       "story",
       "quests",
       "games",
-      "merchants"
+      "merchants",
+      "all"
     ],
     "ocarina-of-time-hint": "toggle",
     "one-hit-ko": "toggle",

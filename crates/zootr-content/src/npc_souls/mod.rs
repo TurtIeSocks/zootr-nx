@@ -30,6 +30,7 @@ fn color(since: NpcSouls) -> Color {
         NpcSouls::Quests => [43, 194, 202],
         NpcSouls::Games => [255, 168, 52],
         NpcSouls::Merchants => [43, 194, 97],
+        NpcSouls::All => [225, 232, 245],
     }
 }
 
@@ -179,6 +180,7 @@ mod tests {
             (NpcSouls::Quests, 32),
             (NpcSouls::Games, 39),
             (NpcSouls::Merchants, 51),
+            (NpcSouls::All, 64),
         ] {
             let new_game = game(pick);
             assert_eq!((OURS.in_seed)(&new_game, &[saria]).len(), souls);

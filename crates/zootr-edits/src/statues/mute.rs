@@ -13,7 +13,7 @@ use ounce_formats::{Byml, BymlDoc, EventKind, Fields, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
-use super::{MUTED, schedule, waits};
+use super::{people, schedule, waits};
 use crate::actors::PARENT;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
@@ -33,9 +33,9 @@ const QUESTS: &str = "Pack/AIScheduleParam.pack.zs";
 type Muted = (&'static ActorName, &'static ItemName);
 
 fn muted(new_game: &NewGame) -> Vec<Muted> {
-    let mut muted = MUTED.to_vec();
-    muted.retain(|(_, soul)| waits(new_game, soul));
-    muted
+    (people::muted())
+        .filter(|(_, soul)| waits(new_game, soul))
+        .collect()
 }
 
 fn text(s: &str) -> Byml {
@@ -68,14 +68,20 @@ fn gate(soul: &ItemName, flag: &str, back: bool) -> String {
     format!("{}_{not}{flag}", missing(soul))
 }
 
-/// The schedules quests give `actor` in `pack`, by file.
-fn quests(pack: &Sarc, actor: &ActorName) -> Vec<(String, Vec<u8>)> {
-    let own = schedule(actor.get());
-    let (_, own) = own.rsplit_once('/').expect("a path");
-    let end = format!("_{own}");
+/// The schedules quests give `actor` in `pack`, by file. A few say when
+/// after the name, where another actor's name can go on too.
+fn quests(romfs: &Romfs, pack: &Sarc, actor: &ActorName) -> Vec<(String, Vec<u8>)> {
+    let theirs = |file: &str| {
+        let Some((_, rest)) = file.split_once(&format!("_{actor}")) else {
+            return false;
+        };
+        let more = rest.split(['.', '_']).nth(1).unwrap_or_default();
+        rest.starts_with('.')
+            || rest.starts_with('_') && !romfs.has(&schedule(&format!("{actor}_{more}")))
+    };
     (pack.files())
         .filter_map(|f| Some((f.name()?.to_owned(), f.data.to_vec())))
-        .filter(|(name, _)| name.ends_with(&end))
+        .filter(|(name, _)| theirs(name))
         .collect()
 }
 
@@ -97,7 +103,7 @@ pub fn exps(romfs: &Romfs, gd: &GameData, new_game: &NewGame) -> Result<Vec<(Str
         };
         add(missing(soul), gone.clone());
         let mut docs = vec![BymlDoc::parse(&romfs.read(&schedule(actor.get()))?)?];
-        for (_, data) in quests(&pack, actor) {
+        for (_, data) in quests(romfs, &pack, actor) {
             docs.push(BymlDoc::parse(&data)?);
         }
         for row in docs.iter().flat_map(rows) {
@@ -125,7 +131,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Res
         let (new, had, has) = quieted(&romfs.read(&path)?, soul)?;
         builder.write(&path, &new)?;
         sizes.push((path, had, has));
-        for (file, data) in quests(&pack, actor) {
+        for (file, data) in quests(romfs, &pack, actor) {
             let (new, had, has) = quieted(&data, soul)?;
             packed.add_file(file.as_str(), new);
             sizes.push((file, had, has));
@@ -236,14 +242,28 @@ mod tests {
     use crate::game::dev_dump;
 
     #[test]
+    fn a_quests_schedule_is_theirs_whatever_follows_the_name() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let pack = romfs.read(QUESTS).unwrap();
+        let pack = Sarc::new(&pack[..]).unwrap();
+        let found = |actor| quests(&romfs, &pack, actor).len();
+        // Two of the rescue's steps, and the second again once it's done.
+        assert_eq!(found(actor::NPC_GERUDO_001), 3);
+        // Her adult self is someone else.
+        assert_eq!(found(actor::NPC_GERUDO_002), 0);
+    }
+
+    #[test]
     fn a_silent_person_does_as_they_did_and_says_one_line() {
         let Some(romfs) = dev_dump() else {
             return;
         };
         let pack = romfs.read(QUESTS).unwrap();
         let pack = Sarc::new(&pack[..]).unwrap();
-        for (actor, soul) in MUTED {
-            let mut all = quests(&pack, actor);
+        for (actor, soul) in people::muted() {
+            let mut all = quests(&romfs, &pack, actor);
             let own = schedule(actor.get());
             all.push((own.clone(), romfs.read(&own).unwrap()));
             for (file, data) in all {

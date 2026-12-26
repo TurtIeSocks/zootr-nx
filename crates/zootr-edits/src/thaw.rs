@@ -94,11 +94,24 @@ pub fn lands(on: &Words, place: String) -> String {
     }
 }
 
+/// Whether Banc file `rel` is one of [`MAPS`]'.
+fn thaws(rel: &str) -> bool {
+    let file = paths::file_name(rel);
+    MAPS.iter().any(|m| file.starts_with(&format!("{m}_")))
+}
+
+/// Points `flag`, read off a placement of Banc file `rel`, where [`banc`]
+/// points the placement.
+pub fn gate(rel: &str, flag: &mut String) {
+    if thaws(rel) && [SAGE, LAKE_SCENE].iter().any(|f| *f == flag.as_str()) {
+        *flag = WATER.to_string();
+    }
+}
+
 /// Points the placements of Banc file `rel` at [`WATER`] if it's one of
 /// [`MAPS`]'. Returns how many.
 pub fn banc(rel: &str, root: &mut Byml) -> Result<usize> {
-    let file = paths::file_name(rel);
-    if !MAPS.iter().any(|m| file.starts_with(&format!("{m}_"))) {
+    if !thaws(rel) {
         return Ok(0);
     }
     let root = root.as_mut_map()?;
@@ -201,6 +214,23 @@ mod tests {
             n += swapped;
         }
         check_banc(n).unwrap();
+    }
+
+    #[test]
+    fn a_flag_read_off_a_placement_follows_it() {
+        needs_names!();
+        let gated = |map: &MapName, flag: &FlagName| {
+            let mut read = flag.to_string();
+            gate(&format!("Banc/{map}_Prefab.bcett.byml.zs"), &mut read);
+            read
+        };
+        let done = SAGE.to_string();
+        for map in MAPS {
+            assert_eq!(gated(map, SAGE), WATER.get());
+            assert_eq!(gated(map, LAKE_SCENE), WATER.get());
+        }
+        assert_eq!(gated(MAPS[0], REMARKS), REMARKS.get());
+        assert_eq!(gated(map::MARKET_CHILD, SAGE), done);
     }
 
     /// The lists hold every file of these maps and their Zoras that asks for

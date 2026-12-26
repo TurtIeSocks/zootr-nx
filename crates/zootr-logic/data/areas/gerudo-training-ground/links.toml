@@ -1,7 +1,7 @@
 [[exit]]
 from = "gerudo-fortress-adult"
 to = "gerudo-training-ground"
-needs = "item:gerudo-card and wallet"
+needs = "item:gerudo-card and soul-gerudo and wallet"
 
 # Inside each dungeon. A door's rule above holds at the door. Once doors
 # shuffle, a door adds what the dungeon behind it needs inside, which that

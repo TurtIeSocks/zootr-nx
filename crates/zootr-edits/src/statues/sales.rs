@@ -6,10 +6,9 @@
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Value};
 
-use super::scenes::ask_soul;
+use super::scenes::{ask_by, ask_soul};
 use super::waits;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, SET_BOOL, string};
-use crate::gamedata::got_flag;
 use crate::known::ours::name;
 use crate::known::{EntryName, actor, entry, field, flag, flow};
 use crate::scrubs;
@@ -99,13 +98,7 @@ fn plant_alone(f: &mut Flowchart, asks: &Model) -> Result<()> {
             super::scenes::does(f, his, actor::NPC_HYLIA_047_CHILD),
             "the seller has no part in planting"
         );
-        let owned = string(&got_flag(name::SOUL_BEAN_SELLER));
-        let ask = asks.ask(f, [(GAME_DATA, owned)], his, past)?;
-        let into = f.links_to(his);
-        let into = into
-            .into_iter()
-            .filter(|l| *l != ounce_formats::Link::Branch(ask, 0));
-        f.link_all(into.collect::<Vec<_>>(), Some(ask))?;
+        ask_by(f, asks, name::SOUL_BEAN_SELLER, f.links_to(his), his, past)?;
     }
     Ok(())
 }
@@ -125,12 +118,13 @@ pub fn captions(new_game: &NewGame) -> Option<Copies<'static>> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::gamedata::got_flag;
     use crate::settings::NpcSouls;
 
     fn edited(flow: &'static crate::known::FlowName) -> Option<Flowchart> {
         let romfs = dev_dump()?;
         let new_game = NewGame {
-            npc_souls: NpcSouls::Merchants,
+            npc_souls: NpcSouls::All,
             ..Default::default()
         };
         let mut rewrites = Rewrites::new(&romfs);

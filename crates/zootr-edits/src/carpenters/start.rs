@@ -25,7 +25,8 @@ use crate::steps;
 
 /// The carpenters counted freed, and those still to free.
 const HELPED: &FlagName = flag::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED;
-const LEFT: &FlagName = flag::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED_02;
+pub(crate) const LEFT: &FlagName =
+    flag::GERUDO_FORTRESS_MEET_FOUR_CARPENTER_NUM_OF_CARPENTER_HELPED_02;
 
 /// The edits a new game under `mode` makes: each freed cell's state, the
 /// counts, and under Freed the clear event's results and the head

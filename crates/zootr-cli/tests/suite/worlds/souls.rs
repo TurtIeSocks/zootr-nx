@@ -15,7 +15,7 @@ use zootr_ids::vocab::Item;
 use super::*;
 
 /// A check behind each person who stands in a way.
-const BEHIND: [(Item, Check); 9] = [
+const BEHIND: [(Item, Check); 12] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
@@ -28,6 +28,18 @@ const BEHIND: [(Item, Check); 9] = [
         Item::PierreSoul,
         Check::ForestTemple1FGSRaisedIslandCourtyard,
     ),
+    (Item::HylianGuardsSoul, Check::LWDekuTheaterMaskOfTruth),
+    (Item::HyliansSoul, Check::LWDekuTheaterMaskOfTruth),
+    (Item::GerudoSoul, Check::GerudoTrainingGroundEyeStatueChest),
+];
+
+/// Who gives nothing and stands in no way.
+const IDLE: [Item; 5] = [
+    Item::NabooruSoul,
+    Item::ZorasSoul,
+    Item::KaeporaSoul,
+    Item::KnowItAllBrothersSoul,
+    Item::HoneyAndDarlingSoul,
 ];
 
 #[test]
@@ -36,7 +48,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         return;
     }
     let settings = Settings::from([
-        (Setting::NpcSouls, NpcSouls::Merchants.into()),
+        (Setting::NpcSouls, NpcSouls::All.into()),
         (Setting::NpcGifts, true.into()),
         (Setting::Songs, true.into()),
         (Setting::TradeChain, true.into()),
@@ -84,9 +96,8 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
                 wrong.push(format!("{check:?} doesn't wait for {}", npc.english));
             }
         }
-        // Nabooru gives nothing and stands in no way.
         let free = all.iter().all(|h| without.contains(h));
-        if free != (npc.item == Item::NabooruSoul) {
+        if free != IDLE.contains(&npc.item) {
             wrong.push(format!("{} keeps back all or nothing", npc.english));
         }
     }

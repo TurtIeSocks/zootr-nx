@@ -3,13 +3,13 @@
 //! needs is found, so it plays the next time Link comes by. A few start from
 //! a flow or on a flag, and those ask the soul there.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
 use ounce_formats::{Byml, EventKind, Flowchart, Link};
 
 use super::{sales, waits};
 use crate::flags::played_flag;
-use crate::flows::{self, Bools, GAME_DATA, IS_BOOL, Rewrites};
+use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites};
 use crate::gamedata::{self, GameData, Op, got_flag};
 use crate::known::ours::name;
 use crate::known::{
@@ -80,7 +80,7 @@ const fn bridge(placement: Placement) -> Start {
     }
 }
 
-const STARTS: [Start; 81] = [
+const STARTS: [Start; 110] = [
     at(
         Placement::KFMidoAndSariaBox,
         &[name::SOUL_MIDO, name::SOUL_SARIA],
@@ -258,6 +258,38 @@ const STARTS: [Start; 81] = [
     ),
     at(Placement::ShadowTemplePierreSpot2, &[name::SOUL_PIERRE]),
     at(Placement::ShadowTemplePierreSpot3, &[name::SOUL_PIERRE]),
+    at(Placement::GFCell1LockBox, &[name::SOUL_ICHIRO]),
+    at(Placement::GFCell1ComeBackBox, &[name::SOUL_ICHIRO]),
+    at(Placement::GFCell1WalkAwayBox, &[name::SOUL_ICHIRO]),
+    at(Placement::GFCell2LockBox, &[name::SOUL_JIRO]),
+    at(Placement::GFCell2ComeBackBox, &[name::SOUL_JIRO]),
+    at(Placement::GFCell2WalkAwayBox, &[name::SOUL_JIRO]),
+    at(Placement::GFCell3LockBox, &[name::SOUL_SABOORO]),
+    at(Placement::GFCell3ComeBackBox, &[name::SOUL_SABOORO]),
+    at(Placement::GFCell3WalkAwayBox, &[name::SOUL_SABOORO]),
+    at(Placement::GFCell4LockBox, &[name::SOUL_SHIRO]),
+    at(Placement::GFCell4ComeBackBox, &[name::SOUL_SHIRO]),
+    at(Placement::GFCell4WalkAwayBox, &[name::SOUL_SHIRO]),
+    at(Placement::GFCell4CallingBox, &[name::SOUL_SHIRO]),
+    at(Placement::HFKaeporaByLakeHyliaScene, &[name::SOUL_KAEPORA]),
+    at(
+        Placement::HFKaeporaByGerudoValleyScene,
+        &[name::SOUL_KAEPORA],
+    ),
+    at(Placement::HFKaeporaByCastleScene, &[name::SOUL_KAEPORA]),
+    at(Placement::HFKaeporaOfDreamScene, &[name::SOUL_KAEPORA]),
+    at(Placement::MarketKaeporaScene, &[name::SOUL_KAEPORA]),
+    at(Placement::ZRKaeporaScene, &[name::SOUL_KAEPORA]),
+    at(Placement::ZRKaeporaAfterZeldaScene, &[name::SOUL_KAEPORA]),
+    at(Placement::KFKokiriAtExitBox, &[name::SOUL_KOKIRI]),
+    at(Placement::KFKokiri11StopsLinkBox, &[name::SOUL_KOKIRI]),
+    at(Placement::KFKokiri11LooksBox, &[name::SOUL_KOKIRI]),
+    at(Placement::KFKokiri10RockBox, &[name::SOUL_KOKIRI]),
+    at(Placement::KFKokiri10RockShortBox, &[name::SOUL_KOKIRI]),
+    at(Placement::GCGoron4DekuStickBox, &[name::SOUL_GORONS]),
+    at(Placement::GCGoron4StolenStickBox, &[name::SOUL_GORONS]),
+    at(Placement::ZDZora7RutoBox, &[name::SOUL_ZORAS]),
+    at(Placement::ZDZora7KingBox, &[name::SOUL_ZORAS]),
 ];
 
 /// Each scene's start that waits in `new_game`, and the souls it waits for.
@@ -384,6 +416,109 @@ const DOORS: [Door; 7] = [
     ),
 ];
 
+/// Someone with a part in a scene of others', which goes on without them.
+struct Other {
+    flow: &'static FlowName,
+    person: &'static ActorName,
+    soul: &'static ItemName,
+    parts: usize,
+}
+
+const fn other(
+    flow: &'static FlowName,
+    person: &'static ActorName,
+    soul: &'static ItemName,
+    parts: usize,
+) -> Other {
+    Other {
+        flow,
+        person,
+        soul,
+        parts,
+    }
+}
+
+const OTHERS: [Other; 12] = [
+    // The pupil in the domain has the diving Zora join in.
+    other(
+        actor::NPC_ZORA_002.flow(),
+        actor::NPC_ZORA_001,
+        name::SOUL_DIVING_ZORA,
+        3,
+    ),
+    // Epona's Song to the fortress's cow brings the archery's Gerudo.
+    other(
+        actor::ANIMAL_COW.flow(),
+        actor::NPC_GERUDO_008,
+        name::SOUL_ARCHERY_GERUDO,
+        1,
+    ),
+    // The windmill man's storm wakes them.
+    other(
+        actor::NPC_HYLIA_009_CHILD.flow(),
+        actor::NPC_HYLIA_010_CHILD,
+        name::SOUL_HYLIANS,
+        2,
+    ),
+    other(
+        actor::NPC_HYLIA_009_CHILD.flow(),
+        actor::NPC_HYLIA_051_CHILD,
+        name::SOUL_HYLIANS,
+        2,
+    ),
+    // They run from the fire as Link comes to Kakariko.
+    other(
+        scene::SY_BANC_CHANGE_ARRIVE,
+        actor::NPC_HYLIA_007_ADULT,
+        name::SOUL_HYLIANS,
+        2,
+    ),
+    other(
+        scene::SY_BANC_CHANGE_ARRIVE,
+        actor::NPC_HYLIA_010_ADULT,
+        name::SOUL_HYLIANS,
+        2,
+    ),
+    other(
+        actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD.flow(),
+        actor::NPC_HYLIA_051_ADULT,
+        name::SOUL_HYLIANS,
+        2,
+    ),
+    other(
+        actor::NPC_HYLIA_021_SHOP_CHILD.flow(),
+        actor::NPC_HYLIA_031_CHILD,
+        name::SOUL_HYLIANS,
+        2,
+    ),
+    other(
+        flow::MINI_GAME_DIVING,
+        actor::NPC_ZORA_006,
+        name::SOUL_ZORAS,
+        3,
+    ),
+    // She teaches the shield just bought.
+    other(
+        actor::NPC_KOKIRI_001_SHOP_CHILD.flow(),
+        actor::NPC_KOKIRI_010_CHILD,
+        name::SOUL_KOKIRI,
+        3,
+    ),
+    other(
+        actor::NPC_KOKIRI_001_SHOP_ADULT.flow(),
+        actor::NPC_KOKIRI_011_ADULT,
+        name::SOUL_KOKIRI,
+        1,
+    ),
+    // He calls out as a thief comes, at whichever cell.
+    other(
+        flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER,
+        actor::NPC_HYLIA_016_ADULT,
+        name::SOUL_SHIRO,
+        21,
+    ),
+];
+
 /// The flows that ask a soul before their scene, or before the part of it
 /// a person has.
 pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
@@ -413,20 +548,6 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
             alone(f, actor::NPC_BONOORU, name::SOUL_BONOORU)
         })?;
     }
-    // The pupil in the domain has the diving Zora join in.
-    if waits(new_game, name::SOUL_DIVING_ZORA) {
-        rewrites.edit(actor::NPC_ZORA_002.flow(), |f| {
-            let parts = silent(f, None, actor::NPC_ZORA_001, name::SOUL_DIVING_ZORA)?;
-            ensure!(parts == 3, "the diving Zora has {parts} parts");
-            Ok(())
-        })?;
-    }
-    // Epona's Song to the fortress's cow brings the archery's Gerudo.
-    if waits(new_game, name::SOUL_ARCHERY_GERUDO) {
-        rewrites.edit(actor::ANIMAL_COW.flow(), |f| {
-            alone(f, actor::NPC_GERUDO_008, name::SOUL_ARCHERY_GERUDO)
-        })?;
-    }
     for door in &DOORS {
         if waits(new_game, door.soul) {
             rewrites.edit(door.flow, |f| {
@@ -436,6 +557,16 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
                 Ok(())
             })?;
         }
+    }
+    // The Kokiri Shop's adult flow asks nothing of the save.
+    let asking = flows::timeline(rewrites.romfs(), flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER)?;
+    let asks = Model::first(&asking, IS_BOOL)?;
+    for other in OTHERS.iter().filter(|o| waits(new_game, o.soul)) {
+        rewrites.edit(other.flow, |f| {
+            let parts = silent_by(f, &asks, None, other.person, other.soul)?;
+            ensure!(parts == other.parts, "{} has {parts} parts", other.person);
+            Ok(())
+        })?;
     }
     // Her talk is quiet without her soul, but not what she's shown.
     if waits(new_game, name::SOUL_ANJU) {
@@ -472,8 +603,21 @@ pub(super) fn ask_soul(
     found: u16,
     missing: u16,
 ) -> Result<()> {
+    let asks = Model::first(f, IS_BOOL)?;
+    ask_by(f, &asks, soul, links, found, missing)
+}
+
+/// [`ask_soul`] by a question of another flow, for one that has none.
+pub(super) fn ask_by(
+    f: &mut Flowchart,
+    asks: &Model,
+    soul: &ItemName,
+    links: impl IntoIterator<Item = Link>,
+    found: u16,
+    missing: u16,
+) -> Result<()> {
     let owned = flows::string(&got_flag(soul));
-    let ask = Bools::load(f)?.ask(f, owned, found, missing)?;
+    let ask = asks.ask(f, [(GAME_DATA, owned)], found, missing)?;
     f.link_all(links, Some(ask))
 }
 
@@ -512,25 +656,45 @@ fn silent(
     person: &ActorName,
     soul: &ItemName,
 ) -> Result<usize> {
+    let asks = Model::first(f, IS_BOOL)?;
+    silent_by(f, &asks, from, person, soul)
+}
+
+/// [`silent`] by a question of another flow, for one that has none.
+fn silent_by(
+    f: &mut Flowchart,
+    asks: &Model,
+    from: Option<u16>,
+    person: &ActorName,
+    soul: &ItemName,
+) -> Result<usize> {
     let all: Vec<u16> = match from {
         Some(from) => flows::reachable_from(f, Some(from)).into_iter().collect(),
         None => (0..f.events.len() as u16).collect(),
     };
     let theirs: Vec<u16> = all.into_iter().filter(|&at| does(f, at, person)).collect();
     for &at in &theirs {
-        let past = match f.next(at) {
-            Some(past) => past,
-            None => flows::ending_or_new(f).context("nothing waits")?,
-        };
-        ask_soul(f, soul, f.links_to(at), at, past)?;
+        let past = f.next(at).or_else(|| flows::ending_or_new(f));
+        let ask = f.events.len();
+        ask_by(f, asks, soul, f.links_to(at), at, past.unwrap_or(at))?;
+        // An answer with no case of its own ends the branch, as in the
+        // Kokiri Shop's own question.
+        if past.is_none() {
+            let EventKind::Switch { cases, .. } = &mut f.events[ask].kind else {
+                bail!("{} pushed no question", f.name);
+            };
+            cases.retain(|c| c.0 == EventKind::YES);
+        }
     }
     Ok(theirs.len())
 }
 
-/// Whether event `at` is something `person` does.
+/// Whether event `at` is something `person` does, or a call to a flow of
+/// theirs.
 pub(super) fn does(f: &Flowchart, at: u16, person: &ActorName) -> bool {
     match &f.events[at as usize].kind {
         EventKind::Action { actor, .. } => f.actor_of(*actor).name == person.get(),
+        EventKind::SubFlow { flowchart, .. } => flowchart == person.get(),
         _ => false,
     }
 }

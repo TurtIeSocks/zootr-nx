@@ -5,7 +5,7 @@
 
 use std::sync::LazyLock;
 
-use oot_api::{Check, Placement, SageOfSpirit, Step};
+use oot_api::{Ability, Check, Placement, SageOfSpirit, Step};
 
 use crate::checks::ItemCheck;
 use crate::keys;
@@ -23,6 +23,8 @@ pub struct Cell {
     /// The carpenter jailed here, and his placement in the cell (which
     /// the table's test checks every other placement against).
     pub carpenter: &'static ActorName,
+    /// The word that asks his soul.
+    pub soul: Ability,
     #[cfg_attr(not(test), allow(dead_code))]
     pub placement: Placement,
     /// The thief guarding him, by placement, and the flow entry that runs
@@ -68,6 +70,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
     Cell {
         n: 1,
         carpenter: actor::NPC_HYLIA_013_ADULT,
+        soul: Ability::SoulIchiro,
         placement: Placement::GFCell1Carpenter,
         thief: Placement::GFCell1Thief,
         thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF01,
@@ -83,6 +86,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
     Cell {
         n: 2,
         carpenter: actor::NPC_HYLIA_014_ADULT,
+        soul: Ability::SoulJiro,
         placement: Placement::GFCell2Carpenter,
         thief: Placement::GFCell2Thief,
         thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF02,
@@ -98,6 +102,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
     Cell {
         n: 3,
         carpenter: actor::NPC_HYLIA_015_ADULT,
+        soul: Ability::SoulSabooro,
         placement: Placement::GFCell3Carpenter,
         thief: Placement::GFCell3Thief,
         thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF03,
@@ -113,6 +118,7 @@ pub const CELLS: [Cell; settings::CELLS] = [
     Cell {
         n: 4,
         carpenter: actor::NPC_HYLIA_016_ADULT,
+        soul: Ability::SoulShiro,
         placement: Placement::GFCell4Carpenter,
         thief: Placement::GFCell4Thief,
         thief_call: entry::GERUDO_FORTRESS_DESTROY_GERUDO_THIEF04,

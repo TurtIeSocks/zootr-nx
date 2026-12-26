@@ -341,9 +341,10 @@ pub(super) fn kept(cx: &Ctx, seeds: &[&Seed]) -> Result<Vec<Vec<Value>>> {
 }
 
 /// What the world turns the rows into, all by name: at each Pack Sizes but
-/// Vanilla each form of ammo and magic jar as its pack, every form of ammo
-/// and the six packs a random one is drawn from, each filler pick's item
-/// (none for ammo), and the rupees traded for ammo, cheapest first.
+/// Vanilla each form of ammo and magic jar as its pack, every form of ammo in
+/// the order the pool gives them up, the six packs a random one is drawn from,
+/// each filler pick's item (none for ammo), and the rupees traded for ammo,
+/// cheapest first.
 fn turns() -> Result<Value> {
     // The game's own keys, so only a pack changes its name.
     let modes = KeyModes::of(&NewGame::default());
@@ -363,10 +364,14 @@ fn turns() -> Result<Value> {
     for &sizes in Sizes::ALL.iter().filter(|s| **s != Sizes::Vanilla) {
         packs.insert(sizes.word().to_owned(), json!(sized(sizes)?));
     }
-    let mut ammo = BTreeSet::new();
-    for actor in names::named().filter(packs::is_ammo) {
-        ammo.insert(name(&actor)?);
-        ammo.extend(names::pack_name(&actor));
+    // In the order the pool gives them up (`zootr_edits::pool`).
+    let mut ammo: Vec<&str> = Vec::new();
+    for actor in packs::forms().filter(|f| names::named().any(|n| n == **f)) {
+        for named in names::pack_name(actor).into_iter().chain([name(actor)?]) {
+            if !ammo.contains(&named) {
+                ammo.push(named);
+            }
+        }
     }
     let mut brings = serde_json::Map::new();
     for &pick in Brings::ALL {
