@@ -612,7 +612,7 @@ pub fn is_pickup(check: &ItemCheck) -> bool {
 mod tests {
     use std::collections::BTreeSet;
 
-    use oot_api::Check;
+    use oot_api::{Check, Placement};
     use ounce_romfs::ActorPack;
 
     use super::*;
@@ -756,10 +756,10 @@ mod tests {
         ]
         .map(|p| p.hash());
         let crates = [
-            Check::DMCNearDMTCrate1,
-            Check::GCBoulderMazeCrate,
-            Check::LHLabAdultCrate,
-            Check::MarketGuardHouseCrate4,
+            Placement::DMCGSLateCrate,
+            Placement::GCGSBoulderMazeLateCrate,
+            Placement::LHGSLabLateCrate,
+            Placement::MarketGSGuardHouseLateCrate,
         ]
         .map(|p| p.hash());
         let watched = watchers(&romfs).unwrap();

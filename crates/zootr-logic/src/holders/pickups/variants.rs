@@ -51,6 +51,13 @@ pub const EXCLUDED: &[Placement] = &[
     // Link has a quiver and no arrows. It's the game's own refill for a Link
     // who ran out, so it stays one (maintainer, 2026-12-26).
     Placement::ForestTempleUpperStalfosRefillPot,
+    // The plain crate that stands where a Gold Skulltula's crate did, once
+    // the spider is dead. Breaking the first crate and killing the spider
+    // is one check, the Skulltula's (maintainer, 2026-12-27).
+    Placement::DMCGSLateCrate,
+    Placement::GCGSBoulderMazeLateCrate,
+    Placement::LHGSLabLateCrate,
+    Placement::MarketGSGuardHouseLateCrate,
 ];
 
 /// Whether the placement `hash` is one of [`EXCLUDED`], no check of its

@@ -187,10 +187,6 @@ hash = 3870071239709713434
 name = "GC Maze Chest 4" # guess: four chests where OoTR has three, so ours
 
 [[check]]
-hash = 8694345348366441423
-name = "GC Boulder Maze Crate"
-
-[[check]]
 hash = 1632991845137831542
 name = "GC Boulder Maze Child Rock"
 

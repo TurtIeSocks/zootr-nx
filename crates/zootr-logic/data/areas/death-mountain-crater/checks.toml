@@ -81,10 +81,6 @@ name = "DMC Deku Scrub" # guess: OoTR scrub sells bombs here, the remake one a h
 
 # Near DMT: crates, pots and rocks on the ledge where the trail comes in
 [[check]]
-hash = 12627030076101040890
-name = "DMC Near DMT Crate 1"
-
-[[check]]
 hash = 4502491733150659917
 name = "DMC Near DMT Crate 2"
 

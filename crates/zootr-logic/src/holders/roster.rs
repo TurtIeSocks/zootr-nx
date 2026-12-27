@@ -189,7 +189,7 @@ mod tests {
             (Setting::BossHearts, 8),
             (Setting::Bushes, 160),
             (Setting::Cows, 8),
-            (Setting::Crates, 37),
+            (Setting::Crates, 33),
             (Setting::Fairies, 199),
             (Setting::Fishsanity, 38),
             (Setting::Freestanding, 15),
