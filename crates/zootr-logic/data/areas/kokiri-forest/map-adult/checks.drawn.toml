@@ -744,12 +744,12 @@ guess = true
 [[check]]
 hash = 14818888396401495482
 part = "h"
-needs = "flag:#79c4cccf and shield"
-why = "its graph waits on flag #79c4cccf, the three Deku Scrub Brothers beaten. An adult is asked for a shield too, the one way played as an adult"
+needs = "flag:#79c4cccf"
+why = "its graph waits on flag #79c4cccf, the three Deku Scrub Brothers beaten. An adult beats them with a ranged weapon and no shield, as a child does"
 evidence = [
     "playtest 2026-12-01, Kokiri Forest round 2, a slot, adult, no Deku Shield: the brothers never came out",
     "playtest 2026-11-20, the maintainer, adult with the Hylian Shield, at the Deku Tree's three brothers, the same actor: the nuts went back in order and the brothers were beaten",
-    "Not settled: whether an adult's ranged weapon brings them out with no shield, so this takes the strict side",
+    "playtest, the maintainer (told 2026-12-27), adult with the bow alone and no shield: the brothers were beaten. A scrub stays in the ground while Link holds his aim on it, which may be why the 2026-12-01 run saw none come out",
 ]
 guess = true
 

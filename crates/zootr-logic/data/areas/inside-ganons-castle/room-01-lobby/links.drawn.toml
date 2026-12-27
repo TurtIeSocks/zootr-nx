@@ -65,9 +65,13 @@ guess = true
 
 [[link]]
 to = 16
-needs = "spirit-trial-open"
+needs = "spirit-trial-open and defeat:#cf4f16d6"
 via = "walk"
-why = "through the Spirit Trial's door"
+why = "through the Spirit Trial's door, into the room whose silver rupees wait on its Armos and its Beamos: what beats both is asked on the way in"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: two of the room's five silver rupees lie beside the live Armos and at the foot of the centre Beamos, and the door on to room 17 opens on all five (flag #cf4f16d6)",
+]
 guess = true
 
 [[link]]

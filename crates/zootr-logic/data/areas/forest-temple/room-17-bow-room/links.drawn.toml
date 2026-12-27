@@ -10,7 +10,11 @@ guess = true
 
 [[link]]
 to = 18
-needs = "lock:1943513177335400798"
+needs = "lock:1943513177335400798 and bow and defeat:#a2befb49"
 via = "door"
-why = "door 1943513177335400798, 2293725469462648563, 15288679770191528000; Door Chain Lock A 01 1943513177335400798: lock:1943513177335400798; Door Chain Lock A 01 14140591231016289377: lock:1943513177335400798"
+why = "into Beth's room, whose far door stays shut until an arrow calls her out of her painting and she is beaten: both are asked on the way in; door 1943513177335400798, 2293725469462648563, 15288679770191528000; Door Chain Lock A 01 1943513177335400798: lock:1943513177335400798; Door Chain Lock A 01 14140591231016289377: lock:1943513177335400798"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+    "game data: the door on to room 19 stays shut until Beth is called out of her painting and beaten (flags #71ac9d84, #a2befb49 and #a73ee4b5 on its shutter)",
+]
 guess = true

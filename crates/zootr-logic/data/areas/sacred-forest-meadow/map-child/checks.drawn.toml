@@ -60,7 +60,7 @@ why = "grass round the first hole, in the courtyard where the Wolfos attacks: wh
 evidence = [
     "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
     "game data: he stands at -7.1, 100.0, 52.4, within 6 m of the three tufts (probe actors)",
-    "strict: whether a seed may hide the only weapon in this grass isn't settled",
+    "the maintainer, 2026-12-27: this grass may not hide the only weapon that beats him. What beats an enemy that stops the way is never found in his own room",
 ]
 guess = true
 
@@ -71,7 +71,7 @@ why = "grass round the first hole, in the courtyard where the Wolfos attacks: wh
 evidence = [
     "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
     "game data: he stands at -7.1, 100.0, 52.4, within 6 m of the three tufts (probe actors)",
-    "strict: whether a seed may hide the only weapon in this grass isn't settled",
+    "the maintainer, 2026-12-27: this grass may not hide the only weapon that beats him. What beats an enemy that stops the way is never found in his own room",
 ]
 guess = true
 
@@ -82,7 +82,7 @@ why = "grass round the first hole, in the courtyard where the Wolfos attacks: wh
 evidence = [
     "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
     "game data: he stands at -7.1, 100.0, 52.4, within 6 m of the three tufts (probe actors)",
-    "strict: whether a seed may hide the only weapon in this grass isn't settled",
+    "the maintainer, 2026-12-27: this grass may not hide the only weapon that beats him. What beats an enemy that stops the way is never found in his own room",
 ]
 guess = true
 
