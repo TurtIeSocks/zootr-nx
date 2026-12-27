@@ -303,9 +303,32 @@ fn entries(rules: &[Rule]) -> Vec<KeyRule> {
     out
 }
 
+/// `rules` with `never` for an age that stands in no copy of a part the
+/// other age stands in. A keys file leaves that age out, so it reads the
+/// other's rule, which the settings that made the file keep out of reach
+/// by the way there. A layout's rules are read under other settings too
+/// (a world that takes one from a pool), where that way may open: a child
+/// in the Water Temple, by another dungeon's door.
+fn barred(mut rules: Vec<Rule>) -> Vec<Rule> {
+    let stands: Vec<(String, Era)> = (rules.iter().filter(|r| r.reached))
+        .map(|r| (r.part.clone(), r.place.1))
+        .collect();
+    for r in rules.iter_mut().filter(|r| !r.reached) {
+        let other = stands
+            .iter()
+            .any(|(part, era)| *part == r.part && *era != r.place.1);
+        if other && !stands.contains(&(r.part.clone(), r.place.1)) {
+            r.reached = true;
+            r.needs = Some(Expr::Word(NEVER.into()));
+        }
+    }
+    rules
+}
+
 /// The rules of `dungeon` in `world` with its small keys lying at the
 /// checks `lying`, as a keys file's text: what a seed that lays them
-/// there plays by ([`Book::lay`]).
+/// there plays by ([`Book::lay`]), with `never` for an age that never
+/// stands in a part ([`barred`]).
 pub fn layout(
     world: &World,
     rooms: &RoomPlaces,
@@ -317,7 +340,7 @@ pub fn layout(
     let scope = Scope::of(world, book, ctx, dungeon.word())?;
     let rules =
         rules((world, rooms), book, ctx, &scope, dungeon, lying).with_context(|| dungeon)?;
-    Ok(key_rules::text(&entries(&rules)))
+    Ok(key_rules::text(&entries(&barred(rules))))
 }
 
 /// How many keys have a spot to wait at, where `asking[k]` spots ask `k`
