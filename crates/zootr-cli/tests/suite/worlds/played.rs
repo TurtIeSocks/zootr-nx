@@ -294,7 +294,10 @@ fn dream_world_breakables_open_as_their_enemies_fall() {
     if no_names() {
         return;
     }
+    // With Kakariko's gate open, a child without Gohma beaten still walks
+    // from the Lost Woods, by Goron City and the trail, to a bed and Zelda.
     let on = [
+        Setting::KakarikoGate,
         Setting::DreamBreakables,
         Setting::Pots,
         Setting::Crates,

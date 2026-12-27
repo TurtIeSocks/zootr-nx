@@ -227,3 +227,40 @@ part = "e"
 evidence = [
     "game data: the sign at 4.1, 208.2, -144.3, beside room 5's spot (6.3, 208.4, -138.3)",
 ]
+
+[[check]]
+hash = 3659972394505899282
+part = "e"
+needs = "gossip-stone-song"
+why = "the Gossip Stone partway up the climbing wall: its fairy comes to a song. It stands with the summit, so from below it asks for the wall's three Skullwalltulas, which is strict: nobody tried the climb past them"
+evidence = [
+    "guides (raw/game8/death-mountain-trail.md:86): the Gossip Stone is in the middle of the netted wall near the path to the Crater",
+    "guides (raw/ign/dodongos-cavern.md:288): take out the Skullwalltulas along the mesh before climbing up",
+    "game data: Link's spot to play is a ledge at 4.7, 198.5, -122.3, 10.4 m up the wall, over two of its three Skullwalltulas, and no walk joins it to the wall's foot or its top (probe nav)",
+    "game data: its placement is at 6.7, 199.6, -122.3 (probe actors)",
+]
+guess = true
+
+[[check]]
+hash = 16731437031572268791
+part = "j"
+needs = "gossip-stone-song"
+why = "the Gossip Stone in the cow grotto: its fairy comes to a song"
+evidence = [
+    "guides (raw/ign/grottos.md:179-183): a Bomb clears the boulder over the grotto, and inside are a Gossip Stone and a cow",
+    "guides (raw/game8/death-mountain-trail.md:87): the Gossip Stone is in a grotto near the middle of the map",
+    "game data: it stands 3.6 m from the grotto's cow (probe actors)",
+    "game data: its placement is at -24.8, 65.1, -17.5 (probe actors)",
+]
+guess = true
+
+[[check]]
+hash = 11832380105004662555
+part = "b"
+needs = "bean:dmt and song-of-storms"
+why = "the bean's sprout, in the soil by Dodongo's Cavern: its fairy comes to the Song of Storms"
+evidence = [
+    "game data: the sprout stands on the bean soil by Dodongo's Cavern (probe actors)",
+    "game data: its placement is at -45.5, 109.7, -20.3 (probe actors)",
+]
+guess = true

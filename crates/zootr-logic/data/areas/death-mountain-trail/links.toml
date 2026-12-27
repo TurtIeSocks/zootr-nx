@@ -51,3 +51,14 @@ needs = "always"
 from = "kakariko-village-child"
 to = "death-mountain-trail-child"
 needs = "kakariko-gate-open"
+
+# Back into the village as a child: the same gate, shut from this side too.
+# The game makes its shutter until the letter has been shown, whichever side
+# Link comes from (game data: probe ainb on Kakariko's OpenGate module, #1
+# from #2), and it stands 3.3 m past where he lands on the trail. guess, and
+# strict: a first walk into Goron City from the trail also drops it (game
+# data: the arrival scene's flow, #164, then the Goron's Ruby quest's).
+[[exit]]
+from = "death-mountain-trail-child"
+to = "kakariko-village-child"
+needs = "kakariko-gate-open"
