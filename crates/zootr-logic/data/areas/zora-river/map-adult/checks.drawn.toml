@@ -28,7 +28,6 @@ part = "ag"
 
 [[check]]
 hash = 3661284024861567877
-part = "at"
 guess = true
 
 [[check]]
@@ -87,7 +86,6 @@ guess = true
 
 [[check]]
 hash = 13410543774724933525
-part = "au"
 guess = true
 
 [[check]]
@@ -107,7 +105,6 @@ part = "ai"
 
 [[check]]
 hash = 17324353931517538893
-part = "au"
 guess = true
 
 [[check]]
@@ -183,17 +180,14 @@ part = "aj"
 
 [[check]]
 hash = 2298283628328435720
-part = "av"
 guess = true
 
 [[check]]
 hash = 3328888660444152381
-part = "av"
 guess = true
 
 [[check]]
 hash = 4582064739131737845
-part = "av"
 guess = true
 
 [[check]]

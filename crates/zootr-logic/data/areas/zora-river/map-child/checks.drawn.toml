@@ -30,7 +30,6 @@ guess = true
 
 [[check]]
 hash = 3661284024861567877
-part = "aq"
 guess = true
 
 [[check]]
@@ -92,7 +91,6 @@ guess = true
 
 [[check]]
 hash = 13410543774724933525
-part = "ar"
 guess = true
 
 [[check]]
@@ -111,7 +109,6 @@ guess = true
 
 [[check]]
 hash = 17324353931517538893
-part = "ar"
 guess = true
 
 [[check]]
@@ -181,17 +178,14 @@ part = "ag"
 
 [[check]]
 hash = 2298283628328435720
-part = "as"
 guess = true
 
 [[check]]
 hash = 3328888660444152381
-part = "as"
 guess = true
 
 [[check]]
 hash = 4582064739131737845
-part = "as"
 guess = true
 
 [[check]]
