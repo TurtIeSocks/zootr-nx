@@ -37,9 +37,13 @@ export function sheetOf(area: Area | undefined, level: Level): Sheet | null {
   };
 }
 
-/** Whether `sheet` shows the place `end` is. An area's map has no floors,
- * whatever the place says. */
-export const holds = (sheet: Sheet, end: Omit<Sheet, "child">) =>
+/** Whether `sheet` shows the place `end` is, with `floors` shown at once. An
+ * area's map has no floors, whatever the place says. */
+export const holds = (
+  sheet: Sheet,
+  end: Omit<Sheet, "child">,
+  floors: (string | null)[],
+) =>
   end.map === sheet.map &&
   end.room === sheet.room &&
-  (sheet.floor === null || end.floor === sheet.floor);
+  (sheet.floor === null || floors.includes(end.floor));

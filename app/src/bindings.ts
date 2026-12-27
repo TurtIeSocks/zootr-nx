@@ -2231,6 +2231,13 @@ export type Got =
 /**  Another player's item. */
 { kind: "elsewhere" };
 
+/**  One of a dungeon's floors. */
+export type GroundFloor = {
+	label: string,
+	/**  How high it goes, in m: none for the highest. */
+	top: number | null,
+};
+
 /**  Pieces of ground of one kind. */
 export type GroundPiece = {
 	/**  Link bumps into it and doesn't see it. */
@@ -2605,6 +2612,8 @@ export type MapGround = {
 	float: number | null,
 	/**  The steepest ground Link walks, in degrees. */
 	steepest: number | null,
+	/**  A dungeon's floors, the lowest first. */
+	floors: GroundFloor[],
 };
 
 /**

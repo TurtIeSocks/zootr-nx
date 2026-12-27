@@ -49,6 +49,8 @@ export interface View3d {
   /** The ground under `(cx, cy)` of the page, or with `y` where it would be
    * at that height. None where there's none. */
   spot: (cx: number, cy: number, y?: number) => Corner | null;
+  /** The dungeon floor height `y` is on: none off a dungeon. */
+  floorAt: (y: number) => string | null;
   /** What a pin's radius stands for where a mark is laid out in m. */
   metres: number;
 }
@@ -68,6 +70,17 @@ export function useMetres(r: number) {
 
   return view?.metres ?? r;
 }
+
+/** The dungeon floor a click at `p` is on: in 3D the one there, and on the
+ * flat map `floor`, the one shown. None off a dungeon. */
+export const floorOn = (
+  view: View3d | null,
+  p: Corner | undefined,
+  floor: string | null,
+) =>
+  view && floor !== null && p?.[2] !== undefined
+    ? (view.floorAt(p[2]) ?? floor)
+    : floor;
 
 /** The floor nearest height `y`. */
 export const near = (y: number | null | undefined): MapLevel => ({

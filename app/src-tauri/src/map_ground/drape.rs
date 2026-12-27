@@ -12,8 +12,7 @@ use zootr_derive::map::ground::{Drape, Level};
 use zootr_game::world::on_new_file;
 use zootr_logic::shape::{Corners, Heights, Rings};
 
-use super::{ground, named};
-use crate::map::Maps;
+use super::ground;
 use crate::{Res, blocking, lock_fresh};
 
 /// What shapes' path on the ground's starts with.
@@ -110,9 +109,7 @@ fn meant(
     area: &str,
     child: bool,
 ) -> anyhow::Result<impl Fn(&MapLevel, &Rings) -> Level> {
-    let maps = app.state::<Maps>();
-    let drawn = maps.drawn(app)?.2;
-    let floors = maps.heights(app, named(&drawn.areas, area, child)?.1)?;
+    let floors = super::floors(app, area, child)?;
     const EVERY: Level = Level::Between([f32::MIN, f32::MAX]);
     Ok(move |level: &MapLevel, rings: &Rings| match level {
         MapLevel::Near(y) => Level::Near(*y),

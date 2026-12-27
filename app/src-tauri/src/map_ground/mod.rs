@@ -15,6 +15,7 @@ use zootr_game::known::MapName;
 use zootr_game::world::{Presence, on_new_file};
 use zootr_logic::shape::Rings;
 use zootr_seed::map::art::Area;
+use zootr_seed::map::pins::Floors;
 
 pub(crate) mod drape;
 
@@ -54,6 +55,16 @@ pub(crate) struct MapGround {
     float: f32,
     /// The steepest ground Link walks, in degrees.
     steepest: f32,
+    /// A dungeon's floors, the lowest first.
+    floors: Vec<GroundFloor>,
+}
+
+/// One of a dungeon's floors.
+#[derive(Serialize, Type)]
+pub(crate) struct GroundFloor {
+    label: String,
+    /// How high it goes, in m: none for the highest.
+    top: Option<f32>,
 }
 
 /// Pieces of ground of one kind.
@@ -97,6 +108,17 @@ fn ground(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Arc<Ground
         let clip = Clip::of(area, &drawn.rooms).context("it has no picture")?;
         let name = format!("ground/{key}");
         Ground::kept(&romfs, &MapName::of(map), Some(&clip), &name)
+    })
+}
+
+/// Area `area`'s floors by height, when it's a dungeon or a room plan.
+fn floors(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Option<Floors>> {
+    let maps = app.state::<Maps>();
+    let drawn = maps.drawn(app)?.2;
+    let (area, map) = named(&drawn.areas, area, child)?;
+    Ok(match maps.heights(app, &area.name)? {
+        Some(own) => Some(own),
+        None => maps.heights(app, map)?,
     })
 }
 
@@ -207,6 +229,9 @@ pub(crate) async fn map_ground(app: AppHandle, area: String, child: bool) -> Res
             spread: ground.spread(),
             float: float(child),
             steepest: steepest(),
+            floors: (floors(&app, &area, child)?.iter().flat_map(Floors::tops))
+                .map(|(label, top)| GroundFloor { label, top })
+                .collect(),
         })
     })
     .await

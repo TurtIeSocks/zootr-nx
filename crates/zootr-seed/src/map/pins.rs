@@ -388,6 +388,22 @@ impl Floors {
         super::art::label(self.level(y))
     }
 
+    /// How high floor `label`'s ground is, when the map has it.
+    pub fn ground(&self, label: &str) -> Option<f32> {
+        let mut grounds = self.grounds.iter();
+        let found = grounds.find(|(l, _)| super::art::label(*l) == label);
+        found.map(|g| g.1)
+    }
+
+    /// Each floor by its label, the lowest first, and how high it goes: no
+    /// height for the highest.
+    pub fn tops(&self) -> Vec<(String, Option<f32>)> {
+        let next = self.grounds.iter().skip(1).map(|g| Some(g.1 - GIVE));
+        (self.grounds.iter().zip(next.chain([None])))
+            .map(|((level, _), top)| (super::art::label(*level), top))
+            .collect()
+    }
+
     /// From how low to how high floor `label` goes, as [`Self::at`] tells
     /// them apart, when the map has it.
     pub fn band(&self, label: &str) -> Option<[f32; 2]> {
@@ -583,6 +599,13 @@ mod tests {
         assert_eq!(floors.band("1F"), Some([9.0, 19.0]));
         assert_eq!(floors.band("2F"), Some([19.0, f32::MAX]));
         assert_eq!(floors.band("B3"), None);
+        let tops = floors.tops();
+        let tops: Vec<_> = tops.iter().map(|(l, y)| (l.as_str(), *y)).collect();
+        assert_eq!(tops, [("B1", Some(9.0)), ("1F", Some(19.0)), ("2F", None)]);
+        assert_eq!(
+            (floors.ground("2F"), floors.ground("B3")),
+            (Some(20.0), None)
+        );
     }
 
     #[test]

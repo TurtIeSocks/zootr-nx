@@ -80,6 +80,21 @@ test("an arrow between two pins of a level is drawn, one that leaves it ends at 
   expect(both.edges).toEqual([]);
 });
 
+test("an arrow to a floor shown too is drawn whole, by the floor it leaves", () => {
+  const s = state({
+    pins: [pin("1", "FakeKeep", 5, 5, "B1"), pin("2", "FakeKeep", 9, 9, "1F")],
+  });
+  const up = { ...keepB1, floor: "1F" };
+  const arrows = [{ from: "1", to: "2", glow: "all" as const }];
+  const on = (level: typeof up | typeof keepB1) => {
+    const got = reachOn(s, level, arrows, [keepB1, up]);
+    return [got.drawn.length, got.edges.length];
+  };
+  expect(on(keepB1)).toEqual([1, 0]);
+  expect(on(up)).toEqual([0, 0]);
+  expect(reachOn(s, up, arrows, [up]).edges).toHaveLength(1);
+});
+
 test("a check on a pin it shares is found by that pin, and an arrow within one pin isn't drawn", () => {
   const s = state({
     pins: [

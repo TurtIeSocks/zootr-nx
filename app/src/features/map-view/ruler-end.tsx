@@ -1,5 +1,6 @@
 import { Placed } from "@/features/map-view/placed";
 import { useDrag } from "@/features/map-view/use-drag";
+import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import type { Point } from "@/lib/map/levels";
 import { drag, release, shown, useMeasure } from "@/stores/measure";
 import { useShell } from "@/stores/shell";
@@ -32,8 +33,9 @@ function Grip({
   const placing = useMeasure((s) => s.placing);
   const out = useShell((s) => s.pages?.ruler);
 
+  const view = useView3d();
   const { handlers } = useDrag({
-    move: (_, p) => drag(which, p),
+    move: (_, p) => drag(which, p, (floor) => floorOn(view, p, floor)),
     drop: release,
     high,
   });

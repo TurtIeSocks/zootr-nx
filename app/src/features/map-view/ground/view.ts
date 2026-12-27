@@ -1,4 +1,9 @@
-import { commands, type MapLevel, type MapSpot } from "@/bindings";
+import {
+  commands,
+  type GroundFloor,
+  type MapLevel,
+  type MapSpot,
+} from "@/bindings";
 import type { View3d } from "@/features/map-view/view-3d";
 import { call } from "@/lib/api";
 import { type Box, inside, type Point } from "@/lib/map/levels";
@@ -21,12 +26,14 @@ export interface OpenView extends View3d {
   close: () => void;
 }
 
-/** Opens the view of area `area`'s ground on `stage`, drawn over `frame`. */
+/** Opens the view of area `area`'s ground on `stage`, drawn over `frame`: a
+ * dungeon's has `floors`. */
 export function openView(
   stage: Stage,
   area: string,
   child: boolean,
   frame: Box,
+  floors: GroundFloor[],
 ): OpenView {
   const followers = openFollowers(stage);
   const tints = openTints(stage, (shapes) => drape(area, child, shapes));
@@ -70,6 +77,8 @@ export function openView(
           : under(stage.sight(), on, stage.aspect(), y);
       return at ? [at[0], at[2], at[1]] : null;
     },
+    floorAt: (y) =>
+      floors.find((f) => f.top === null || y < f.top)?.label ?? null,
     // About a pin's size on a map 250 m wide.
     metres: Math.max(frame[2] / 250, 1),
     bring(at) {

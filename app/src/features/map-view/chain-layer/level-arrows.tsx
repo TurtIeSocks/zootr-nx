@@ -4,6 +4,7 @@ import { ArrowLine } from "@/features/map-view/chain-layer/arrow-line";
 import { EdgeBadge } from "@/features/map-view/chain-layer/edge-badge";
 import { useArrows } from "@/features/map-view/chain-layer/use-arrows";
 import { Placed } from "@/features/map-view/placed";
+import { useLevels } from "@/features/map-view/shown-levels";
 import { placeIn, useSpread } from "@/features/map-view/use-spread";
 import { useMetres } from "@/features/map-view/view-3d";
 import { edgePoint, groupEdges, levelLabel, reachOn } from "@/lib/map/chain";
@@ -33,18 +34,19 @@ export function LevelArrows({
   const arrows = useArrows();
   const spread = useSpread();
   const metres = useMetres(r);
+  const levels = useLevels(level);
 
   const at = (p: Pin) => placeIn(spread, p.hash, p);
 
   // Kept, because the map draws on every pan and zoom, and this is work over
   // every arrow.
   const drawn = useMemo(
-    () => reachOn(state, level, arrows).drawn,
-    [state, level, arrows],
+    () => reachOn(state, level, arrows, levels).drawn,
+    [state, level, arrows, levels],
   );
   const edges = useMemo(
-    () => reachOn(state, level, arrows).edges,
-    [state, level, arrows],
+    () => reachOn(state, level, arrows, levels).edges,
+    [state, level, arrows, levels],
   );
 
   return (

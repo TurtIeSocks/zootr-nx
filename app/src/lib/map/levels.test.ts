@@ -18,6 +18,7 @@ import {
   picturesOf,
   pinsOn,
   rowsOn,
+  stacked,
   WORLD,
 } from "@/lib/map/levels";
 import { hiddenAreas } from "@/lib/map/reveal";
@@ -418,4 +419,15 @@ test("a room both ages hold is found once: the one holding checks, else the age'
   expect(oneEach(none, [adult, child], 0).map((a) => a.name)).toEqual([
     "FakeField_Child#c",
   ]);
+});
+
+test("in 3D a dungeon shows its floors up to the one picked, or all", () => {
+  const s = state();
+  const floors = (floor: string, all = false) =>
+    stacked(s, { area: "FakeKeep", age: 0, floor }, all).map((l) => l.floor);
+  expect(floors("B1")).toEqual(["B1"]);
+  expect(floors("1F")).toEqual(["B1", "1F"]);
+  expect(floors("B1", true)).toEqual(["B1", "1F"]);
+  const field = { area: "FakeField", age: 0, floor: null } as const;
+  expect(stacked(s, field, true)).toEqual([field]);
 });

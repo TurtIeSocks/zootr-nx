@@ -29,7 +29,7 @@ import { type Level, WORLD } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
-import { onBothMaps, spot } from "@/test/both-maps";
+import { onBothMaps, spot, viewNow } from "@/test/both-maps";
 import { OnMap } from "@/test/on-map";
 
 const part = (n: number, leaf: string, drawn = true): DevRoom => ({
@@ -86,6 +86,14 @@ vi.mock("@/bindings", () => ({
           { room: 3, name: "Fake Hall", outline: square(0, 10), label: [5, 5] },
           { room: 9, name: null, outline: square(20, 30), label: [25, 25] },
           { room: 4, name: null, outline: square(12, 18), label: [15, 15] },
+        ],
+        B1: [
+          {
+            room: 3,
+            name: "Fake Hall",
+            outline: square(40, 50),
+            label: [45, 45],
+          },
         ],
       },
     }),
@@ -191,6 +199,16 @@ onBothMaps(() => {
     if (!next) throw new Error("no outline surface");
     fireEvent.click(next, { clientX: 8, clientY: 5, detail: 1 });
     expect(pages()?.outline?.ring).toEqual([spot(5, 5), spot(8, 5)]);
+  });
+
+  test("in 3D a corner clicked on a lower floor starts the zone there", async () => {
+    const view = viewNow();
+    if (!view) return;
+    const low = vi.spyOn(view, "floorAt").mockReturnValue("B1");
+    map(keep(), KEEP);
+    await first(45, 45);
+    expect(low).toHaveBeenCalledWith(5);
+    expect(pages()?.outline).toMatchObject({ room: 3, floor: "B1" });
   });
 
   test("an area's zone is in its map's one room, wherever its first corner", async () => {

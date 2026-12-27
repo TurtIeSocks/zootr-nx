@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Area } from "@/bindings";
 import { GLASS } from "@/features/map-view/glass";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
+import { useAllFloors } from "@/features/map-view/shown-levels";
 import type { Box } from "@/lib/map/levels";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
@@ -31,7 +32,9 @@ export function Ground(props: GroundProps) {
   const water = useUi((s) => s.mapGroundWater);
   const unseen = useUi((s) => s.mapGroundUnseen);
   const hills = useUi((s) => s.mapGroundHills);
-  const cut = useShell((s) => s.pages?.mapCut?.[props.area.name]);
+  const picked = useShell((s) => s.pages?.mapCut?.[props.area.name]);
+
+  const all = useAllFloors();
 
   const box = useRef<HTMLDivElement>(null);
   const loaded = useLoad(
@@ -45,12 +48,18 @@ export function Ground(props: GroundProps) {
   const [drawn, setDrawn] = useState<{ key: string } | null>(null);
 
   const { area, frame } = props;
-  const { age } = props.level;
+  const { age, floor } = props.level;
   const ground = loaded.status === "ok" ? loaded.data : null;
   // An area's other age stays up while this one loads. Another area doesn't.
   const mine = ground?.key.slice(1) === area.name ? ground : null;
   const picture = area.dungeon ? null : area.pictures[age];
   const at = drawn?.key.slice(1) === area.name ? mine : null;
+  const top = all
+    ? undefined
+    : at?.head.floors.find((f) => f.label === floor)?.top;
+  // The slider's height or the floor's, the lower.
+  const cut =
+    top == null ? picked : Math.min(top, picked ?? Number.POSITIVE_INFINITY);
 
   useEffect(() => {
     if (!box.current) return;
@@ -97,7 +106,7 @@ export function Ground(props: GroundProps) {
         className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
       >
         {stage && at && drawn?.key === groundKey(area.name, age) && (
-          <OverGround {...props} stage={stage} />
+          <OverGround {...props} stage={stage} floors={at.head.floors} />
         )}
       </div>
       {stage && <Steering {...props} stage={stage} />}

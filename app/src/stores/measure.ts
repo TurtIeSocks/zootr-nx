@@ -172,15 +172,20 @@ export function aim(sheet: Sheet, at: Corner) {
     useMeasure.setPath("draft", { ...draft, to: placed(sheet, at) });
 }
 
-/** Drags one of the ruler's ends. {@link release} keeps it. */
-export function drag(which: "from" | "to", at: Corner) {
+/** Drags one of the ruler's ends to `at`, on the floor `on` says, given the
+ * one it was on. {@link release} keeps it. */
+export function drag(
+  which: "from" | "to",
+  at: Corner,
+  on: (floor: string | null) => string | null = (floor) => floor,
+) {
   const s = useMeasure.getState();
   const was = shown(s);
   const end = was?.[which];
   if (was && end)
     useMeasure.setPath("draft", {
       ...was,
-      [which]: { ...end, at: up(at) },
+      [which]: { ...end, at: up(at), floor: on(end.floor) },
     });
 }
 

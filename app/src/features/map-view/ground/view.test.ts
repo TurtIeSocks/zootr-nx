@@ -12,7 +12,7 @@ test("the view comes along only as what it follows nears its edge", () => {
   const sight = { at: [0, 0, 0] as Point, far: 9, yaw: 1, tilt: 1 };
   const turn = vi.fn();
   Object.assign(stage, { sight: () => sight, turn });
-  const view = openView(stage, "FakeKeep", true, [0, 0, 500, 500]);
+  const view = openView(stage, "FakeKeep", true, [0, 0, 500, 500], []);
   view.bring([100, 5, 50]);
   expect(turn).not.toHaveBeenCalled();
   view.bring([195, 5, 50]);
@@ -32,7 +32,7 @@ test("the pointer finds the ground, or where a height would be under it", () => 
   stage.el.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
   const down = { at: [3, 0, 4] as Point, far: 9, yaw: 0, tilt: 0 };
   Object.assign(stage, { sight: () => down, aspect: () => 1 });
-  const view = openView(stage, "FakeKeep", true, [0, 0, 500, 500]);
+  const view = openView(stage, "FakeKeep", true, [0, 0, 500, 500], []);
   expect(view.spot(50, 50)).toEqual([3, 4, 7]);
   const [x = 0, z = 0, y] = view.spot(50, 50, 2) ?? [];
   expect([x, z]).toEqual([expect.closeTo(3), expect.closeTo(4)]);
@@ -40,4 +40,18 @@ test("the pointer finds the ground, or where a height would be under it", () => 
   at = null;
   expect(view.spot(50, 50)).toBeNull();
   view.close();
+});
+
+test("a height is on the dungeon floor it's under the top of", () => {
+  const { stage } = fakeStage();
+  const floors = [
+    { label: "B1", top: 90 },
+    { label: "1F", top: null },
+  ];
+  const view = openView(stage, "FakeKeep", true, [0, 0, 500, 500], floors);
+  expect([80, 90, 200].map(view.floorAt)).toEqual(["B1", "1F", "1F"]);
+  view.close();
+  const field = openView(stage, "FakeField", true, [0, 0, 500, 500], []);
+  expect(field.floorAt(80)).toBeNull();
+  field.close();
 });

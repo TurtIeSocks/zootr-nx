@@ -13,9 +13,10 @@ import {
   switchSpread,
 } from "@/features/map-view/rooms";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
+import { useFloors } from "@/features/map-view/shown-levels";
 import { SwitchMark } from "@/features/map-view/switch-mark";
 import { placeIn } from "@/features/map-view/use-spread";
-import { useView3d } from "@/features/map-view/view-3d";
+import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import { message } from "@/lib/api";
 import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import type { Corner } from "@/lib/map/rings";
@@ -79,6 +80,7 @@ interface SwitchesProps {
 function Switches({ ask, where, frame, r }: SwitchesProps) {
   const outlines = useOutlines(ask.map);
   const rooms = useRooms(ask.map);
+  const floors = useFloors(where.floor);
 
   if (outlines.status !== "ok" || rooms.status !== "ok") return null;
 
@@ -91,13 +93,16 @@ function Switches({ ask, where, frame, r }: SwitchesProps) {
           toast.info("No switch there: logic has an entry only for those shown")
         }
       />
-      <Spots
-        ask={ask}
-        where={where}
-        switches={outlines.data.switches}
-        rooms={rooms.data.rooms}
-        r={r}
-      />
+      {floors.map((floor) => (
+        <Spots
+          key={floor}
+          ask={ask}
+          where={{ ...where, floor }}
+          switches={outlines.data.switches}
+          rooms={rooms.data.rooms}
+          r={r}
+        />
+      ))}
     </>
   );
 }
@@ -163,12 +168,13 @@ function Parts({ ask, where, dungeon, frame }: PartsProps) {
     if (rooms.status === "error") return toast.error(rooms.error);
     if (drawn.status === "error") return toast.error(drawn.error);
     if (rooms.status !== "ok" || drawn.status !== "ok") return;
-    const game = dungeon ? (drawn.data[where.floor ?? ""] ?? []) : null;
+    const floor = floorOn(view, p, where.floor);
+    const game = dungeon ? (drawn.data[floor ?? ""] ?? []) : null;
     const there = await onFloorOf(rooms.data.rooms, p, view).catch(message);
     // The card may have stopped asking since.
     if (useShell.getState().pages?.mapPick !== ask) return;
     if (typeof there === "string") return toast.error(there);
-    const at = partUnder(there, game, where.floor, p);
+    const at = partUnder(there, game, floor, p);
     give(
       typeof at === "string" ? at : ask.take({ room: at.room, part: at.part }),
     );

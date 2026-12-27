@@ -6,6 +6,7 @@ import { roomUnder } from "@/features/map-view/room-under";
 import { roomsWhere } from "@/features/map-view/rooms";
 import { openPart, useRooms } from "@/features/map-view/rooms-data";
 import { SnapSurface } from "@/features/map-view/snap-surface";
+import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import { useBorders } from "@/features/map-view/zone-edit";
 import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import type { Corner } from "@/lib/map/rings";
@@ -55,25 +56,33 @@ interface PenProps {
   r: number;
 }
 
-/** The surface. A click in a room starts a zone there and opens the room's
- * card, and one anywhere else says why not. Subscribes to the map's
+/** The surface. A click in a room starts a zone there, in 3D on the floor
+ * clicked, and opens the room's card, and one anywhere else says why not. Subscribes to the map's
  * rooms. */
 function Pen({ map, floor, dungeon, frame, r }: PenProps) {
   const rooms = useRooms(map);
   const borders = useBorders(map, floor);
   const drawn = useGameRooms(dungeon);
+  const view = useView3d();
 
   const start = (p: Corner) => {
     if (rooms.status === "error") return toast.error(rooms.error);
     if (drawn.status === "error") return toast.error(drawn.error);
     if (rooms.status !== "ok" || drawn.status !== "ok") return;
+    const on = floorOn(view, p, floor);
     const room = roomUnder(
       rooms.data.rooms,
-      dungeon ? (drawn.data[floor ?? ""] ?? []) : null,
+      dungeon ? (drawn.data[on ?? ""] ?? []) : null,
       p,
     );
     if (typeof room === "string") return toast.info(room);
-    startOutline({ map, leaf: room.leaf, room: room.room, zone: null, floor });
+    startOutline({
+      map,
+      leaf: room.leaf,
+      room: room.room,
+      zone: null,
+      floor: on,
+    });
     addCorner(p);
     openPart({ map, room: room.room, part: "a" });
   };
