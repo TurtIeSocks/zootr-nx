@@ -19,7 +19,7 @@ use crate::key_counts;
 use crate::keys::{self, DUNGEONS};
 use crate::logic::scope::{Inside, Scope};
 use crate::logic::spend::Sim;
-use crate::logic::{Data, World, held, worst};
+use crate::logic::{Data, World, held, past_boss_door, worst};
 use crate::narrowing::{self, Let};
 use crate::progress::Run;
 use crate::rng::Rng;
@@ -55,11 +55,14 @@ impl Pick<'_> {
     /// The dungeons whose small keys the seed lays by layout: those whose
     /// copies (each key, or its ring) the deal keeps inside, where the
     /// counting rules leave them fewer spots than copies
-    /// ([`key_counts::room_in`]). A spot is a check the settings alone
-    /// leave free that may hold the copy and isn't excluded. It asks the
-    /// fewest copies that meet its part's rule in the dungeon's keys file,
-    /// Link holding every other item. Plando and the seed's doors have no
-    /// say, so every build of the seed's world lays the same dungeons.
+    /// ([`key_counts::room_in`]). A spot is a check before the boss door
+    /// that the settings alone leave free, that may hold the copy and
+    /// isn't excluded. It asks the fewest copies that meet its part's rule
+    /// in the dungeon's keys file, Link holding every other item. Past the
+    /// boss door a check's own rule asks no key, the door does, and a
+    /// shuffle may lead another dungeon's door there: none is a spot.
+    /// Plando and the seed's doors have no say, so every build of the
+    /// seed's world lays the same dungeons.
     pub fn laid(&self, data: &Data) -> Result<Vec<Dungeon>> {
         let (world, checks, new_game) = (self.world, self.checks, self.new_game);
         if !lays(new_game) {
@@ -88,6 +91,9 @@ impl Pick<'_> {
                 let mut fewest = None;
                 for l in world.locations.iter().filter(|l| l.hash == c.hash) {
                     let place = &world.places[l.place];
+                    if past_boss_door(&rooms, &place.0) {
+                        continue;
+                    }
                     let need = worst::keys_at(self.book, &rooms, place, self.ctx)?;
                     let met = |have: &Have| need.as_ref().is_none_or(|n| n.met(have, place.1));
                     fewest = fewest.into_iter().chain(holding.iter().position(met)).min();
