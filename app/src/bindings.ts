@@ -389,6 +389,13 @@ export const commands = {
 	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
 	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
+	/**  Area `area`'s ground as the 3D map draws it, for a child or an adult. */
+	mapGround: (area: string, child: boolean) => typedError<MapGround, string>(__TAURI_INVOKE("map_ground", { area, child })),
+	/**
+	 *  The floors at `at` (x, z) on area `area`, the highest first, as a child
+	 *  or an adult finds them on a new file.
+	 */
+	mapFloors: (area: string, child: boolean, at: [(number | null), (number | null)]) => typedError<MapFloor[], string>(__TAURI_INVOKE("map_floors", { area, child, at })),
 	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
@@ -2194,6 +2201,24 @@ export type Got =
 /**  Another player's item. */
 { kind: "elsewhere" };
 
+/**  Pieces of ground of one kind. */
+export type GroundPiece = {
+	/**  Link bumps into it and doesn't see it. */
+	unseen: boolean,
+	/**  It's there on a new file, at the age shown. */
+	shown: boolean,
+	triangles: number,
+};
+
+/**  A water's surface. */
+export type GroundWater = {
+	/**  How far under its surface it reaches, in m. */
+	deep: number | null,
+	/**  It's there on a new file, at the age shown. */
+	shown: boolean,
+	triangles: number,
+};
+
 export type Group = "link" | "gear" | "masks" | "bags" | "epona" | "effects" | "world" | "hud";
 
 /**  An item Link starts with. */
@@ -2502,6 +2527,36 @@ export type LogicError = {
 	path: string | null,
 	line: number | null,
 	message: string,
+};
+
+/**  A floor at a spot of the map. */
+export type MapFloor = {
+	/**  How high it is, in m. */
+	y: number | null,
+	/**  How steep it is, in degrees from level. */
+	slope: number | null,
+	/**  How deep it lies in water, in m: none when it's dry. */
+	water: number | null,
+};
+
+/**  An area's ground, all but its triangles. */
+export type MapGround = {
+	/**  Where the map's scheme serves its triangles. */
+	path: string,
+	/**  How many points its triangles share. */
+	points: number,
+	/**  Its pieces, in its triangles' order, neighbours alike as one. */
+	pieces: GroundPiece[],
+	/**  Its waters, in its triangles' order. */
+	waters: GroundWater[],
+	/**  From how low to how high it goes, in m. */
+	heights: [(number | null), (number | null)],
+	/**  From how low to how high nearly all its floors lie, in m. */
+	spread: [(number | null), (number | null)],
+	/**  How deep Link floats, at the age shown, in m. */
+	float: number | null,
+	/**  The steepest ground Link walks, in degrees. */
+	steepest: number | null,
 };
 
 /**

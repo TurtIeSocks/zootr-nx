@@ -111,6 +111,13 @@ pub fn eras_of(file: &str) -> Vec<Era> {
     }
 }
 
+/// Whether what's shown by `presence` is there on a new file, for a child or
+/// an adult: no flag is set but the one that says Link is a child.
+pub fn on_new_file(presence: Option<&Presence>, child: bool) -> bool {
+    let set = |flag: &str| child && flag == crate::known::flag::SEQUENCE_IS_CHILDHOOD.get();
+    presence.is_none_or(|p| set(&p.flag) != p.negated)
+}
+
 /// `presence` as shown in a listing: its flag, or `-` for none.
 pub fn shown(presence: Option<&Presence>) -> String {
     presence.map_or("-".into(), ToString::to_string)
@@ -279,6 +286,20 @@ pub fn alternatives(romfs: &Romfs) -> Result<BTreeMap<MapName, String>> {
 mod tests {
     use super::*;
     use crate::known::{area, map};
+
+    #[test]
+    fn a_new_file_has_no_flag_set_but_childhood() {
+        let by = |flag: &str, negated| {
+            let flag = flag.to_owned();
+            Some(Presence { flag, negated })
+        };
+        let there = |p: Option<Presence>, child| on_new_file(p.as_ref(), child);
+        let childhood = crate::known::flag::SEQUENCE_IS_CHILDHOOD.get();
+        assert!(there(None, true));
+        assert!(!there(by("FakeMelted", false), true) && there(by("FakeMelted", true), false));
+        assert!(there(by(childhood, false), true) && !there(by(childhood, false), false));
+        assert!(there(by(childhood, true), false) && !there(by(childhood, true), true));
+    }
 
     #[test]
     fn an_age_reads_as_the_command_line_writes_it() {

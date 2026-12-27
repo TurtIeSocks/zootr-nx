@@ -207,6 +207,12 @@ impl Maps {
         Ok((drawn.areas.clone(), drawn.regions.clone()))
     }
 
+    /// The dump's folder and its files, and what it gives the map.
+    pub(crate) fn drawn(&self, app: &AppHandle) -> anyhow::Result<(PathBuf, Romfs, Arc<Drawn>)> {
+        let dump = self.dump(app)?;
+        Ok((dump.game, dump.config.romfs()?, dump.drawn))
+    }
+
     /// Map `map`'s floors by height, when it's a dungeon's or has a plan.
     pub(crate) fn heights(&self, app: &AppHandle, map: &str) -> anyhow::Result<Option<Floors>> {
         Ok(self.dump(app)?.drawn.heights.get(map).cloned())

@@ -214,6 +214,19 @@ export interface Ui {
   /** Debug's Hookshot reach layer: each hookshot target with the floor
    * Link can fire the Hookshot or the Longshot at it from. */
   mapHooks: boolean;
+  /** Debug's map shows an area in 3D. */
+  mapThree: boolean;
+  /** What colors the 3D map's ground: the map's art, how high it is or how
+   * steep. */
+  mapGroundLook: "art" | "height" | "slope";
+  /** The 3D map draws a line at each m of height. */
+  mapGroundLines: boolean;
+  /** It tints water by whether Link wades or swims there. */
+  mapGroundWater: boolean;
+  /** It draws the walls Link bumps into and can't see. */
+  mapGroundUnseen: boolean;
+  /** It draws the hills past where the map's art ends. */
+  mapGroundHills: boolean;
   /** The abilities marked along a measurement on the map, by id. */
   measureTicks: string[];
   /** The spoiler's tab, its Way of the Hero filter, and its checks
@@ -335,6 +348,12 @@ const INITIAL: Ui = {
   mapFloorZones: false,
   mapObjects: false,
   mapHooks: false,
+  mapThree: false,
+  mapGroundLook: "art",
+  mapGroundLines: true,
+  mapGroundWater: true,
+  mapGroundUnseen: false,
+  mapGroundHills: false,
   measureTicks: ["level-jump", "hover", "boomerang", "hookshot", "longshot"],
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },

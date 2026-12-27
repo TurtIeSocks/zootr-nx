@@ -1,0 +1,433 @@
+//! A map's ground as Link meets it (map in 3D spec): every floor at a spot,
+//! the highest first, with the water over each. It holds every state of the
+//! map at once: a floor or a water a flag shows says which.
+
+use anyhow::Result;
+use ounce_formats::vec3::{bounds, cross, sub};
+use ounce_romfs::Romfs;
+use zootr_game::known::MapName;
+use zootr_game::placed::Map;
+use zootr_game::world::Presence;
+use zootr_seed::map::art::Area;
+
+use super::sketch::RoomFloor;
+use crate::nav::floors::{self, Tri};
+use crate::nav::mesh::{Wall, facing_up, floor_normal, walls};
+use crate::nav::sheets::{self, Sheet};
+
+pub use self::mesh::{Kind, Mesh, Piece};
+
+mod file;
+mod mesh;
+
+/// What an invisible wall's mesh has in its name, one among the solid ones
+/// too.
+const UNSEEN: &str = "Airwall";
+/// How far under a water's bottom a floor may lie and still be its bed, in
+/// m, as derive has it.
+const UNDER: f32 = 1.0;
+
+/// A map's solid ground and its waters.
+pub struct Ground {
+    pub mesh: Mesh,
+    pub waters: Vec<Sheet>,
+    /// How much room a floor needs over it, in m: the child's height, so
+    /// each floor either age stands on counts.
+    room: f32,
+}
+
+/// The part of a map an area's picture shows.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Clip {
+    /// `[left, top, width, depth]`, in m.
+    pub frame: [f32; 4],
+    /// From how low to how high, in m.
+    pub heights: [f32; 2],
+}
+
+/// How far under a room plan's lowest floor and over its highest its walls
+/// are still its own, in m. Past that lies the map it's under.
+const ROOM: [f32; 2] = [2.0, 8.0];
+
+impl Clip {
+    /// What `area`'s picture shows of its map: the whole height of it, or
+    /// for a room plan its own room, whose floor is among `rooms`. `None`
+    /// for one with no picture.
+    pub fn of(area: &Area, rooms: &[RoomFloor]) -> Option<Self> {
+        let ys = || {
+            (rooms.iter().filter(|r| r.id == area.name))
+                .flat_map(|r| r.faces.iter().flatten().map(|v| v[1]))
+        };
+        let heights = match ys().next() {
+            None => [f32::NEG_INFINITY, f32::INFINITY],
+            Some(first) => [
+                ys().fold(first, f32::min) - ROOM[0],
+                ys().fold(first, f32::max) + ROOM[1],
+            ],
+        };
+        Some(Self {
+            frame: area.frame?,
+            heights,
+        })
+    }
+
+    /// Whether any of `t`'s bounds lie in it.
+    fn keeps(&self, t: &Tri) -> bool {
+        let [left, top, width, depth] = self.frame;
+        let (lo, hi) = bounds(*t);
+        let [low, high] = self.heights;
+        let within = |k: usize, from: f32, to: f32| hi[k] >= from && lo[k] <= to;
+        within(0, left, left + width) && within(2, top, top + depth) && within(1, low, high)
+    }
+}
+
+/// A floor at a spot.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Floor {
+    pub y: f32,
+    /// How steep it is, in degrees from level.
+    pub slope: f32,
+    /// Its collision mesh.
+    pub mesh: String,
+    /// `None` when it's always there.
+    pub presence: Option<Presence>,
+    /// The waters it lies in, the highest first.
+    pub waters: Vec<Over>,
+}
+
+/// Water over a floor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Over {
+    /// From the floor up to its surface, in m.
+    pub deep: f32,
+    /// `None` when it's always there.
+    pub presence: Option<Presence>,
+}
+
+impl Ground {
+    /// Map `map`'s ground, what `clip` leaves of it.
+    pub fn of(romfs: &Romfs, map: &MapName, clip: Option<&Clip>) -> Result<Self> {
+        let placed = Map::open(romfs, map)?.placements();
+        let walls = walls(romfs, map, &placed)?;
+        let (air, seen): (Vec<&Wall>, Vec<&Wall>) =
+            (walls.solid.iter()).partition(|w| w.name.contains(UNSEEN));
+        let unseen: Vec<&Wall> = walls.air.iter().chain(air).collect();
+        let mut waters = sheets::sheets(romfs, &placed)?;
+        if let Some(clip) = clip {
+            waters.retain(|w| w.triangles.iter().any(|t| clip.keeps(t)));
+        }
+        Ok(Self {
+            mesh: Mesh::of(&seen, &unseen, clip),
+            waters,
+            room: floors::height(romfs, true)?,
+        })
+    }
+
+    /// The floors at (x, z) in any state of the map, the highest first. One
+    /// with something solid too low over it for Link to stand up is no
+    /// floor, unless a flag can take that away and leave the floor.
+    pub fn floors(&self, x: f32, z: f32) -> Vec<Floor> {
+        let opens =
+            |over: &Option<Presence>, floor: &Option<Presence>| over.is_some() && over != floor;
+        self.standing([x, z], |_| true, opens)
+    }
+
+    /// [`Self::floors`] in the one state `there` says what's there in.
+    pub fn floors_when(
+        &self,
+        x: f32,
+        z: f32,
+        there: impl Fn(Option<&Presence>) -> bool,
+    ) -> Vec<Floor> {
+        self.standing([x, z], there, |_, _| false)
+    }
+
+    /// The floors at `at` among what's `there`, the highest first. What
+    /// `opens` over a floor (its presence, then the floor's) never blocks it.
+    fn standing(
+        &self,
+        [x, z]: [f32; 2],
+        there: impl Fn(Option<&Presence>) -> bool,
+        opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
+    ) -> Vec<Floor> {
+        let mut found = self.mesh.column(x, z);
+        found.retain(|(_, _, p)| p.kind != Kind::Unseen && there(p.presence.as_ref()));
+        found.sort_by(|a, b| b.0.total_cmp(&a.0));
+        (found.iter().enumerate())
+            .filter(|(_, (_, t, piece))| piece.ridable && floor_normal(t) && facing_up(t))
+            .filter(|&(i, (y, _, piece))| {
+                !(found[..i].iter()).any(|(over, _, by)| {
+                    over - y < self.room && !opens(&by.presence, &piece.presence)
+                })
+            })
+            .map(|(_, (y, t, piece))| {
+                let mut waters = self.over([x, *y, z]);
+                waters.retain(|w| there(w.presence.as_ref()));
+                Floor {
+                    y: *y,
+                    slope: slope(t),
+                    mesh: piece.name.clone(),
+                    presence: piece.presence.clone(),
+                    waters,
+                }
+            })
+            .collect()
+    }
+
+    /// From how low to how high its floors lie, in m, but for the lowest
+    /// and the highest hundredth of them: a hole under a map or a peak past
+    /// it would leave the rest one color.
+    pub fn spread(&self) -> [f32; 2] {
+        let seen = self.mesh.pieces.iter();
+        let mut floors: Vec<(f32, f32)> = seen
+            .filter(|p| p.ridable && p.kind != Kind::Unseen)
+            .flat_map(|p| p.triangles.clone())
+            .map(|i| self.mesh.triangle(i))
+            .filter(|t| floor_normal(t) && facing_up(t))
+            .map(|t| {
+                let area = cross(sub(t[1], t[0]), sub(t[2], t[0]))[1];
+                (t.iter().map(|p| p[1]).sum::<f32>() / 3.0, area)
+            })
+            .collect();
+        floors.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        let all: f64 = floors.iter().map(|f| f64::from(f.1)).sum();
+        let at = |part: f64| {
+            let mut under = 0.0;
+            let found = floors.iter().find(|f| {
+                under += f64::from(f.1);
+                under >= all * part
+            });
+            found.or(floors.last()).map_or(0.0, |f| f.0)
+        };
+        [at(0.01), at(0.99)]
+    }
+
+    /// The waters floor at `p` lies in, the highest first.
+    fn over(&self, p: [f32; 3]) -> Vec<Over> {
+        let mut over: Vec<Over> = (self.waters.iter())
+            .filter_map(|w| {
+                let deep = w.surface(p[0], p[2])? - p[1];
+                (0.0 < deep && deep <= w.deep + UNDER).then(|| Over {
+                    deep,
+                    presence: w.presence.clone(),
+                })
+            })
+            .collect();
+        over.sort_by(|a, b| b.deep.total_cmp(&a.deep));
+        over
+    }
+}
+
+/// How steep `t` is, in degrees from level.
+fn slope([p, q, r]: &Tri) -> f32 {
+    let n = cross(sub(*q, *p), sub(*r, *p));
+    n[0].hypot(n[2]).atan2(n[1].abs()).to_degrees()
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+
+    pub fn flag(name: &str) -> Option<Presence> {
+        Some(Presence {
+            flag: name.into(),
+            negated: false,
+        })
+    }
+
+    /// A 10 m square facing up at height `y`, shown by `presence`.
+    pub fn slab(name: &str, y: f32, presence: Option<Presence>) -> Wall {
+        let [a, b, c, d] = [[0.0, 0.0], [0.0, 10.0], [10.0, 10.0], [10.0, 0.0]];
+        let tri = |t: [[f32; 2]; 3]| t.map(|[x, z]| [x, y, z]);
+        Wall {
+            presence,
+            ..Wall::new(name, vec![tri([a, b, c]), tri([a, c, d])])
+        }
+    }
+
+    pub fn ground(solid: Vec<Wall>, waters: Vec<Sheet>) -> Ground {
+        let solid: Vec<&Wall> = solid.iter().collect();
+        Ground {
+            mesh: Mesh::of(&solid, &[], None),
+            waters,
+            room: 1.5,
+        }
+    }
+
+    /// A pool over the slabs, 8 m deep, its surface at `top`.
+    pub fn water(top: f32, presence: Option<Presence>) -> Sheet {
+        Sheet {
+            name: "FakeWater".into(),
+            triangles: sheets::top(([0.0; 3], [10.0, top, 10.0])),
+            deep: 8.0,
+            presence,
+        }
+    }
+
+    fn heights(ground: &Ground) -> Vec<f32> {
+        ground.floors(4.0, 3.0).iter().map(|f| f.y).collect()
+    }
+
+    #[test]
+    fn a_bridge_over_a_bed_is_two_floors_the_bridge_first() {
+        let g = ground(
+            vec![slab("bed", 100.0, None), slab("bridge", 104.0, None)],
+            vec![],
+        );
+        assert_eq!(heights(&g), [104.0, 100.0]);
+        assert_eq!(g.floors(4.0, 3.0)[0].mesh, "bridge");
+        assert!(g.floors(11.0, 3.0).is_empty(), "past its edge");
+    }
+
+    #[test]
+    fn a_floor_under_a_slab_too_low_to_stand_under_is_none() {
+        let g = ground(
+            vec![slab("bed", 100.0, None), slab("slab", 100.5, None)],
+            vec![],
+        );
+        assert_eq!(heights(&g), [100.5]);
+    }
+
+    /// A flag can take the ice away, and the bed is a floor then.
+    #[test]
+    fn a_floor_under_what_a_flag_takes_away_stays() {
+        let ice = |presence| slab("ice", 100.5, presence);
+        let g = ground(
+            vec![slab("bed", 100.0, None), ice(flag("FakeFrozen"))],
+            vec![],
+        );
+        assert_eq!(heights(&g), [100.5, 100.0]);
+        assert_eq!(g.floors(4.0, 3.0)[0].presence, flag("FakeFrozen"));
+        let when = |frozen: bool| {
+            let floors = g.floors_when(4.0, 3.0, |p| p.is_none() || frozen);
+            floors.iter().map(|f| f.y).collect::<Vec<_>>()
+        };
+        assert_eq!((when(true), when(false)), (vec![100.5], vec![100.0]));
+        // One flag shows both, so the lower is never open.
+        let bed = slab("bed", 100.0, flag("FakeFrozen"));
+        assert_eq!(
+            heights(&ground(vec![bed, ice(flag("FakeFrozen"))], vec![])),
+            [100.5]
+        );
+    }
+
+    #[test]
+    fn steep_ground_unridable_ground_and_ceilings_are_no_floor() {
+        let steep = Wall::new(
+            "cliff",
+            vec![[[0.0, 90.0, 0.0], [0.0, 90.0, 10.0], [10.0, 110.0, 10.0]]],
+        );
+        let slick = Wall {
+            ridable: false,
+            ..slab("slick", 100.0, None)
+        };
+        let ceiling = Wall::new(
+            "ceiling",
+            vec![[[0.0, 90.0, 0.0], [10.0, 90.0, 0.0], [10.0, 90.0, 10.0]]],
+        );
+        assert!(heights(&ground(vec![steep, slick, ceiling], vec![])).is_empty());
+    }
+
+    #[test]
+    fn a_floor_says_its_slope() {
+        let t = [[0.0, 0.0, 0.0], [0.0, 0.0, 10.0], [10.0, 5.0, 0.0]];
+        let g = ground(vec![Wall::new("ramp", vec![t])], vec![]);
+        assert!((g.floors(2.0, 2.0)[0].slope - 26.565).abs() < 0.01);
+    }
+
+    /// Each water over a floor counts, and none over the bridge does.
+    #[test]
+    fn a_floor_says_the_waters_over_it_the_deepest_first() {
+        let g = ground(
+            vec![slab("bed", 100.0, None), slab("bridge", 104.0, None)],
+            vec![water(101.0, None), water(102.5, flag("FakeHigh"))],
+        );
+        let floors = g.floors(4.0, 3.0);
+        assert!(floors[0].waters.is_empty());
+        let over = |deep, presence| Over { deep, presence };
+        assert_eq!(
+            floors[1].waters,
+            [over(2.5, flag("FakeHigh")), over(1.0, None)]
+        );
+    }
+
+    /// Zora's River where Link stood (Mac, 2026-11-18): on a bank by the
+    /// Gossip Stone, across from it, and in the stream, whose water is a
+    /// sloping river piece.
+    #[test]
+    fn zoras_rivers_floors_are_where_link_stood() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let river = Ground::of(&romfs, zootr_game::known::map::ZORA_RIVER_CHILD, None).unwrap();
+        for [x, y, z] in [
+            [117.9, 112.1, -33.7],
+            [124.6, 112.7, -44.7],
+            [-10.3, 100.5, 4.0],
+        ] {
+            let floors = river.floors(x, z);
+            let near = floors.iter().find(|f| (f.y - y).abs() < 0.2);
+            assert!(near.is_some(), "{x}, {z}: {floors:?}");
+        }
+        let wet = |x, z| !river.floors(x, z).last().unwrap().waters.is_empty();
+        assert!(wet(-10.3, 4.0) && !wet(117.9, -33.7));
+    }
+
+    /// A picture shows what reaches into it, whole, between its heights.
+    #[test]
+    fn a_clip_keeps_what_reaches_into_it() {
+        let clip = Clip {
+            frame: [9.0, -5.0, 20.0, 20.0],
+            heights: [90.0, 103.0],
+        };
+        let far = Wall::new(
+            "far",
+            vec![[[0.0, 100.0, 0.0], [0.0, 100.0, 5.0], [5.0, 100.0, 0.0]]],
+        );
+        let walls = [
+            slab("bed", 100.0, None),
+            slab("roof", 104.0, None),
+            far.clone(),
+        ];
+        let mesh = Mesh::of(&walls.iter().collect::<Vec<_>>(), &[&far], Some(&clip));
+        let names: Vec<&str> = mesh.pieces.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names, ["bed"]);
+        assert_eq!((mesh.points.len(), mesh.corners.len()), (4, 2));
+    }
+
+    /// A sliver of floor far under the rest doesn't count.
+    #[test]
+    fn a_grounds_spread_leaves_out_its_odd_floors() {
+        let hole = [[0.0, 10.0, 0.0], [0.0, 10.0, 0.5], [0.5, 10.0, 0.0]];
+        let g = ground(
+            vec![
+                Wall::new("hole", vec![hole]),
+                slab("bed", 100.0, None),
+                slab("bridge", 104.0, None),
+            ],
+            vec![],
+        );
+        assert_eq!(g.spread(), [100.0, 104.0]);
+        assert_eq!(ground(vec![], vec![]).spread(), [0.0, 0.0]);
+    }
+
+    /// The look-up finds what's there wherever the grid's lines fall, one
+    /// that nobody sees too.
+    #[test]
+    fn a_column_holds_every_piece_there() {
+        let mesh = Mesh::of(
+            &[&slab("bed", 100.0, None)],
+            &[&slab("air", 103.0, None)],
+            None,
+        );
+        for at in [0.0, 2.0, 3.9, 10.0] {
+            let mut names: Vec<&str> = (mesh.column(at, 1.0).iter())
+                .map(|(_, _, p)| p.name.as_str())
+                .collect();
+            names.dedup();
+            assert_eq!(names, ["bed", "air"], "{at}");
+        }
+        assert!(mesh.column(50.0, 1.0).is_empty());
+        assert!(Mesh::default().column(0.0, 0.0).is_empty());
+    }
+}

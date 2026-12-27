@@ -21,7 +21,7 @@ use zootr_game::world::Presence;
 /// How deep a water model with no volume of its own reaches under its
 /// surface before its placement scales it, in m: the plain water tiles'
 /// cutscene copies (the Water Temple's and Lake Hylia's) have that volume.
-const DEEP: f32 = 10.0;
+pub(super) const DEEP: f32 = 10.0;
 /// The meshes of a water model that hold its volume.
 const VOLUME: &str = "WaterVolume";
 
@@ -183,7 +183,7 @@ fn inside(ring: &[[f32; 2]], p: [f32; 2]) -> bool {
 }
 
 /// The box `points` span.
-fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
+pub(super) fn span(points: impl IntoIterator<Item = [f32; 3]>) -> Option<Bounds> {
     points.into_iter().fold(None, |acc, p| {
         let (lo, hi) = acc.unwrap_or((p, p));
         Some((
@@ -219,18 +219,24 @@ pub fn model_shape(romfs: &Romfs, actor: &str) -> Result<Option<(Bounds, Triangl
     Ok(spanned(romfs, actor)?.map(|(b, _, triangles)| (b, triangles)))
 }
 
-/// The box an actor's model spans, whether it has volume meshes, and
-/// their triangles: none when a mesh's can't be read.
-fn spanned(romfs: &Romfs, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
-    let Some((project, model)) = zootr_game::actors::shown_model(&ActorPack::load(romfs, actor)?)?
-    else {
+/// The file of the model `pack`'s actor shows. `None` when it has none.
+pub(super) fn model(romfs: &Romfs, pack: &ActorPack) -> Result<Option<Vec<u8>>> {
+    let Some((project, model)) = zootr_game::actors::shown_model(pack)? else {
         return Ok(None);
     };
     let path = format!("Model/{project}.{model}.bfres.zs");
     let [(path, data)] = &romfs.search(&path)?[..] else {
         anyhow::bail!("no one model file {path} in the game");
     };
-    let data = romfs.dicts().decompress(path, data)?;
+    Ok(Some(romfs.dicts().decompress(path, data)?))
+}
+
+/// The box an actor's model spans, whether it has volume meshes, and
+/// their triangles: none when a mesh's can't be read.
+fn spanned(romfs: &Romfs, actor: &str) -> Result<Option<(Bounds, bool, Triangles)>> {
+    let Some(data) = model(romfs, &ActorPack::load(romfs, actor)?)? else {
+        return Ok(None);
+    };
     // A mesh whose vertices aren't plain floats (the Water Temple's water
     // surface) is left out: the rest of the model still spans its box.
     let meshes: Vec<(bool, Vec<[f32; 3]>, Option<Triangles>)> = (ounce_formats::shape_names(&data)

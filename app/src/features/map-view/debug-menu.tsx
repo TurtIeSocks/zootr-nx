@@ -2,6 +2,7 @@ import { Bug } from "lucide-react";
 import { CheckboxField, SwitchField } from "@/components/toggle-field";
 import { CornerPopover } from "@/features/map-view/corner-popover";
 import type { DebugLayer } from "@/features/map-view/debug-layers";
+import { GroundSection } from "@/features/map-view/ground-section";
 import { RULE_LOOKS, RULE_ORDER } from "@/features/map-view/rule-looks";
 import { toggleMapDev } from "@/lib/map/dev-mode";
 import { MAC, MOD } from "@/lib/platform";
@@ -50,6 +51,7 @@ export function DebugMenu() {
           </li>
         ))}
       </ul>
+      <GroundSection />
       <PinColours />
     </CornerPopover>
   );
