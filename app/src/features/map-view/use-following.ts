@@ -8,7 +8,8 @@ import { poll } from "@/lib/poll";
 const POLL = 2000;
 
 /** Keeps the map's store told which way the running game draws each
- * dungeon floor it draws several ways, for the floor pickers to follow. */
+ * dungeon floor it draws several ways, and whether its Water Temple is done,
+ * for the pickers to follow. */
 export function useFollowingPoll() {
   const store = usePanelStore();
 
@@ -17,7 +18,9 @@ export function useFollowingPoll() {
     const ask = async () => {
       const found = await commands.mapStates();
       if (!live) return;
-      const following = found.status === "ok" ? found.data : null;
+      const told = found.status === "ok" ? found.data : null;
+      const following = told?.floors ?? null;
+      store.setState({ after: told?.after });
       // An unchanged answer keeps the last, so nothing redraws.
       if (!same(following, store.getState().following))
         store.setState({ following });
@@ -26,7 +29,7 @@ export function useFollowingPoll() {
     return () => {
       live = false;
       stop();
-      store.setState({ following: undefined });
+      store.setState({ following: undefined, after: undefined });
     };
   }, [store]);
 }

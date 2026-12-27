@@ -10,7 +10,6 @@ use ounce_formats::par_map;
 use ounce_formats::vec3::bounds;
 use zootr_game::world::Presence;
 
-use super::Clip;
 use crate::nav::floors::Tri;
 use crate::nav::mesh::{Wall, height_in};
 use crate::nav::terrain;
@@ -40,6 +39,8 @@ pub struct Piece {
     pub ridable: bool,
     /// `None` when it's always there.
     pub presence: Option<Presence>,
+    /// The placement it's of, by its hash.
+    pub placed: Option<u64>,
     /// Its triangles, in the mesh's.
     pub triangles: Range<usize>,
 }
@@ -55,9 +56,9 @@ pub struct Mesh {
 }
 
 impl Mesh {
-    /// The mesh of `walls`, what `clip` leaves of them: the seen ones, then
-    /// those `unseen`. Pieces of one kind and one flag come together.
-    pub fn of(seen: &[&Wall], unseen: &[&Wall], clip: Option<&Clip>) -> Self {
+    /// The mesh of `walls`, the triangles `keeps` says stay: the seen ones,
+    /// then those `unseen`. Pieces of one kind and one flag come together.
+    pub fn of(seen: &[&Wall], unseen: &[&Wall], keeps: impl Fn(&Tri) -> bool + Sync) -> Self {
         let kind = |w: &Wall| match w.name.ends_with(terrain::SUFFIX) {
             true => Kind::Terrain,
             false => Kind::Placed,
@@ -66,7 +67,7 @@ impl Mesh {
             .chain(unseen.iter().map(|w| (Kind::Unseen, *w)))
             .collect();
         walls.sort_by(|(a, v), (b, w)| (a, &v.presence).cmp(&(b, &w.presence)));
-        let shared = par_map(&walls, |(_, w)| share(&w.triangles, clip));
+        let shared = par_map(&walls, |(_, w)| share(&w.triangles, &keeps));
         let mut out = Self::default();
         for ((kind, w), (points, corners)) in walls.into_iter().zip(shared) {
             if corners.is_empty() {
@@ -81,6 +82,7 @@ impl Mesh {
                 kind,
                 ridable: w.ridable,
                 presence: w.presence.clone(),
+                placed: w.placed,
                 triangles: from..out.corners.len(),
             });
         }
@@ -136,11 +138,11 @@ impl Mesh {
     }
 }
 
-/// `triangles`, what `clip` leaves of them, by their points, each once.
-fn share(triangles: &[Tri], clip: Option<&Clip>) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
+/// Those of `triangles` that `keeps` says stay, by their points, each once.
+fn share(triangles: &[Tri], keeps: impl Fn(&Tri) -> bool) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
     let mut points = vec![];
     let mut found: HashMap<[u32; 3], u32, BuildHasherDefault<Quick>> = HashMap::default();
-    let kept = (triangles.iter()).filter(|t| clip.is_none_or(|c| c.keeps(t)));
+    let kept = triangles.iter().filter(|t| keeps(t));
     let corners = kept
         .map(|t| {
             t.map(|p| {

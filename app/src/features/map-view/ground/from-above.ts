@@ -24,6 +24,7 @@ export const numbers = (w: number, h: number) =>
 export function fromAbove(renderer: THREE.WebGLRenderer, m: Materials) {
   const top = numbers(1, 1);
   const wet = numbers(1, 1);
+  const under = numbers(1, 1);
   const eye = new THREE.OrthographicCamera();
   eye.layers.enableAll();
   eye.up.set(0, 0, -1);
@@ -55,6 +56,7 @@ export function fromAbove(renderer: THREE.WebGLRenderer, m: Materials) {
       const size = [Math.ceil(w * fine), Math.ceil(d * fine)] as const;
       top.setSize(...size);
       wet.setSize(...size);
+      under.setSize(...size);
       eye.position.set(x + w / 2, high + 1, z + d / 2);
       eye.lookAt(x + w / 2, low, z + d / 2);
       [eye.left, eye.right, eye.top, eye.bottom] = [
@@ -65,15 +67,19 @@ export function fromAbove(renderer: THREE.WebGLRenderer, m: Materials) {
       ];
       [eye.near, eye.far] = [0, high - low + 2];
       eye.updateProjectionMatrix();
-      m.uniforms.top.value = m.uniforms.wet.value = null;
+      const { uniforms } = m;
+      uniforms.top.value = uniforms.wet.value = uniforms.under.value = null;
       draw(top, made.ground, m.high);
       draw(wet, made.water, m.wet);
-      m.uniforms.top.value = top.texture;
-      m.uniforms.wet.value = wet.texture;
+      uniforms.wet.value = wet.texture;
+      draw(under, made.water, m.under);
+      uniforms.top.value = top.texture;
+      uniforms.under.value = under.texture;
     },
     dispose() {
       top.dispose();
       wet.dispose();
+      under.dispose();
     },
   };
 }

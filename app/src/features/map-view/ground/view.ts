@@ -1,9 +1,16 @@
-import { commands, type MapLevel, type MapSpot } from "@/bindings";
+import {
+  commands,
+  type GroundFloor,
+  type MapLevel,
+  type MapShown,
+  type MapSpot,
+} from "@/bindings";
 import type { View3d } from "@/features/map-view/view-3d";
 import { call } from "@/lib/api";
 import { type Box, inside, type Point } from "@/lib/map/levels";
 import { drape } from "./drapes";
 import { openFollowers } from "./followers";
+import { floorAt } from "./mesh";
 import { under } from "./sight";
 import type { Stage } from "./stage";
 import { spotOf } from "./steer";
@@ -21,15 +28,17 @@ export interface OpenView extends View3d {
   close: () => void;
 }
 
-/** Opens the view of area `area`'s ground on `stage`, drawn over `frame`. */
+/** Opens the view of area `area`'s ground while `shown` on `stage`, drawn
+ * over `frame`: a dungeon's has `floors`. */
 export function openView(
   stage: Stage,
   area: string,
-  child: boolean,
+  shown: MapShown,
   frame: Box,
+  floors: GroundFloor[],
 ): OpenView {
   const followers = openFollowers(stage);
-  const tints = openTints(stage, (shapes) => drape(area, child, shapes));
+  const tints = openTints(stage, (shapes) => drape(area, shown, shapes));
   /** Where what stands for each tint is, and what keeps it there. */
   const stops = new Map<SVGGElement, () => void>();
   const put = ({ el }: Tint, at: Point) => {
@@ -46,7 +55,7 @@ export function openView(
     );
   };
   const stopTouch = touch(stage, tints, put);
-  const stand = heights(area, child);
+  const stand = heights(area, shown);
 
   return {
     follow: followers.follow,
@@ -70,6 +79,7 @@ export function openView(
           : under(stage.sight(), on, stage.aspect(), y);
       return at ? [at[0], at[2], at[1]] : null;
     },
+    floorAt: (y) => floorAt(floors, y)?.label ?? null,
     // About a pin's size on a map 250 m wide.
     metres: Math.max(frame[2] / 250, 1),
     bring(at) {
@@ -93,9 +103,9 @@ export function openView(
   };
 }
 
-/** Asks how high spots of `area` are, those asked for together at once,
+/** Asks how high spots of `area` are while `shown`, those asked for together at once,
  * each only once. */
-function heights(area: string, child: boolean) {
+function heights(area: string, shown: MapShown) {
   const asked = new Map<string, Promise<number>>();
   let batch: { spots: MapSpot[]; answer: Promise<(number | null)[]> } | null =
     null;
@@ -109,7 +119,7 @@ function heights(area: string, child: boolean) {
         spots,
         answer: Promise.resolve().then(() => {
           batch = null;
-          return call(commands.mapHeights(area, child, spots));
+          return call(commands.mapHeights(area, shown, spots));
         }),
       };
     }

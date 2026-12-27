@@ -2,15 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Area } from "@/bindings";
 import { GLASS } from "@/features/map-view/glass";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
+import { useMapShown } from "@/features/map-view/use-map-shown";
 import type { Box } from "@/lib/map/levels";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
-import { useShell } from "@/stores/shell";
-import { useUi } from "@/stores/ui";
-import { dropArt, loadArt } from "./art";
 import { Compass } from "./compass";
 import { GroundTip } from "./ground-tip";
 import { groundKey, loadGround } from "./load";
+import { Look } from "./look";
 import { OverGround } from "./over-ground";
 import { openStage, type Stage } from "./stage";
 import { Steering } from "./steering";
@@ -26,30 +25,21 @@ interface GroundProps extends Omit<MapSvgProps, "area" | "frame"> {
  * pointer, double-click to see it whole. A click on nothing closes dev
  * mode's card. */
 export function Ground(props: GroundProps) {
-  const look = useUi((s) => s.mapGroundLook);
-  const lines = useUi((s) => s.mapGroundLines);
-  const water = useUi((s) => s.mapGroundWater);
-  const unseen = useUi((s) => s.mapGroundUnseen);
-  const hills = useUi((s) => s.mapGroundHills);
-  const cut = useShell((s) => s.pages?.mapCut?.[props.area.name]);
-
   const box = useRef<HTMLDivElement>(null);
-  const loaded = useLoad(
-    loadGround,
-    groundKey(props.area.name, props.level.age),
-    true,
-  );
+  const shown = useMapShown(props.state, props.level);
 
   const [stage, setStage] = useState<Stage | null>(null);
   /** The ground drawn, by its key: a new one each time it's drawn. */
   const [drawn, setDrawn] = useState<{ key: string } | null>(null);
 
+  const key = groundKey(props.state, props.area.name, shown);
+
+  const loaded = useLoad(loadGround, key, true);
+
   const { area, frame } = props;
-  const { age } = props.level;
   const ground = loaded.status === "ok" ? loaded.data : null;
   // An area's other age stays up while this one loads. Another area doesn't.
   const mine = ground?.key.slice(1) === area.name ? ground : null;
-  const picture = area.dungeon ? null : area.pictures[age];
   const at = drawn?.key.slice(1) === area.name ? mine : null;
 
   useEffect(() => {
@@ -68,23 +58,10 @@ export function Ground(props: GroundProps) {
   }, [stage, mine]);
 
   useEffect(() => {
-    if (!stage || mine?.key !== groundKey(area.name, age)) return;
-    let live = true;
-    // With no picture to be had, its ground draws plain.
-    const art = picture ? loadArt(picture, frame).catch(() => null) : null;
-    void Promise.resolve(art).then((art) => {
-      if (!live) return dropArt(art);
-      stage.show(area.name, mine, frame, art);
-      setDrawn({ key: mine.key });
-    });
-    return () => {
-      live = false;
-    };
-  }, [stage, mine, area.name, age, picture, frame]);
-
-  useEffect(() => {
-    if (drawn) stage?.set({ look, lines, water, unseen, hills, cut });
-  }, [stage, drawn, look, lines, water, unseen, hills, cut]);
+    if (!stage || mine?.key !== key) return;
+    stage.show(area.name, mine, frame);
+    setDrawn({ key: mine.key });
+  }, [stage, mine, key, area.name, frame]);
 
   return (
     <div
@@ -96,17 +73,35 @@ export function Ground(props: GroundProps) {
         ref={box}
         className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
       >
-        {stage && at && drawn?.key === groundKey(area.name, age) && (
-          <OverGround {...props} stage={stage} />
+        {stage && at && drawn?.key === key && (
+          <OverGround
+            {...props}
+            stage={stage}
+            shown={shown}
+            floors={at.head.floors}
+          />
         )}
       </div>
+      {stage && at && drawn && (
+        <Look
+          state={props.state}
+          level={props.level}
+          area={area}
+          frame={frame}
+          stage={stage}
+          drawn={drawn}
+          ground={key}
+          floors={at.head.floors}
+        />
+      )}
       {stage && <Steering {...props} stage={stage} />}
       {stage && <Compass stage={stage} />}
       {stage && at && (
         <GroundTip
           stage={stage}
           area={area.name}
-          child={age === 0}
+          shown={shown}
+          floors={at.head.floors}
           floats={at.head.float ?? 0}
         />
       )}

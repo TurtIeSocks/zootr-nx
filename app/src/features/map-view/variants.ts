@@ -1,15 +1,21 @@
-import type { Floor, MapState, Variant } from "@/bindings";
+import type { Drawn, Floor, MapState, Variant } from "@/bindings";
 import { areaOf, isDungeon, type Level } from "@/lib/map/levels";
+import type { PagesMoments } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
+
+/** The picture name of the dungeon `level` is in, none out of one. */
+export function dungeonOf(state: MapState, level: Level) {
+  const area = areaOf(state, level);
+  return area && isDungeon(area) ? area.pictures[0] : null;
+}
 
 /** The dungeon floor `level` shows, with its dungeon's picture name. */
 export function floorOf(
   state: MapState,
   level: Level,
 ): { dungeon: string; floor: Floor } | null {
-  const area = areaOf(state, level);
-  if (!area || !isDungeon(area)) return null;
-  const dungeon = area.pictures[0];
+  const dungeon = dungeonOf(state, level);
+  if (!dungeon) return null;
   const floor = state.floors[dungeon]?.find((f) => f.label === level.floor);
   return floor ? { dungeon, floor } : null;
 }
@@ -37,6 +43,30 @@ export function pickVariant(
   const at = variants.filter((v) => v.water === level);
   const state = chosen ?? at[0]?.state ?? first.state;
   return at.find((v) => v.state === state) ?? at[0] ?? first;
+}
+
+/** The way `dungeon`'s `floor` is drawn: the running game's, `told`, while
+ * its dungeon follows the game, else as its pickers chose, `kept`. */
+export function variantOf(
+  state: MapState,
+  dungeon: string,
+  floor: Floor,
+  told: Drawn | undefined,
+  kept: PagesMoments["mapVariants"],
+): Variant | undefined {
+  const at = waterKey(state, dungeon);
+  // A followed floor has at least one axis, so the game's answer holds it.
+  return told && !kept?.manual?.[at]
+    ? pickVariant(
+        floor.variants,
+        told.water ?? undefined,
+        told.state ?? undefined,
+      )
+    : pickVariant(
+        floor.variants,
+        kept?.water?.[at],
+        kept?.state?.[stateKey(state, dungeon, floor.label)],
+      );
 }
 
 /** One axis's values among `variants`, in their order. */

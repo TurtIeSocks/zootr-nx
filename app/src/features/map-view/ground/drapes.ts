@@ -1,4 +1,4 @@
-import { commands, type MapShape } from "@/bindings";
+import { commands, type MapShape, type MapShown } from "@/bindings";
 import { GIVE } from "@/features/map-view/view-3d";
 import { call } from "@/lib/api";
 import { type Box, inside, type Point } from "@/lib/map/levels";
@@ -14,13 +14,13 @@ export interface Draped {
   box: Box;
 }
 
-/** `shapes` laid over area `area`'s ground, in their order. */
+/** `shapes` laid over area `area`'s ground while `shown`, in their order. */
 export async function drape(
   area: string,
-  child: boolean,
+  shown: MapShown,
   shapes: MapShape[],
 ): Promise<Draped[]> {
-  const made = await call(commands.mapDrape(area, child, shapes));
+  const made = await call(commands.mapDrape(area, shown, shapes));
   const got = await fetch(schemeUrl("zootr-map", made.path));
   if (!got.ok) throw new Error("Couldn't read the shapes");
   const points = new Float32Array(await got.arrayBuffer());

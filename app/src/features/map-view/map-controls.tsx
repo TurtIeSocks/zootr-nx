@@ -7,6 +7,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { AfterPicker } from "@/features/map-view/after-picker";
 import { AgePicker } from "@/features/map-view/age-picker";
 import { AreaSearch } from "@/features/map-view/area-search";
 import { BackButton } from "@/features/map-view/back-button";
@@ -84,6 +85,7 @@ export const MapControls = memo(function MapControls({
       <Corner className="top-1/2 left-3 -translate-y-1/2">
         <FloorPicker state={state} level={level} onLevel={onLevel} />
         <VariantPicker state={state} level={level} />
+        <AfterPicker state={state} level={level} />
       </Corner>
       {ages && (
         <Corner className="bottom-3 left-3">

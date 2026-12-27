@@ -9,6 +9,7 @@ use anyhow::Result;
 use ounce_romfs::{ActorPack, Romfs};
 use zootr_game::placed::Placement;
 use zootr_game::world::Presence;
+use zootr_seed::map::shown::State;
 
 use super::kinds;
 use super::mesh::height_in;
@@ -33,6 +34,8 @@ pub struct Sheet {
     pub deep: f32,
     /// `None` when it's always there.
     pub presence: Option<Presence>,
+    /// The placement it's of, by its hash.
+    pub placed: Option<u64>,
 }
 
 /// A water's model, before it's placed.
@@ -127,6 +130,7 @@ impl Sheet {
                 .collect(),
             deep: model.deep * placed.pose.scale[1].abs(),
             presence: placed.presence.clone(),
+            placed: placed.hash,
         }
     }
 
@@ -135,6 +139,19 @@ impl Sheet {
         (self.triangles.iter())
             .filter_map(|t| height_in(t, x, z))
             .max_by(f32::total_cmp)
+    }
+
+    /// Whether it's there in `state`, and how much higher than placed its
+    /// surface is then, in m.
+    pub fn shown(&self, state: &impl State) -> Option<f32> {
+        if !state.there(self.placed, self.presence.as_ref()) {
+            return None;
+        }
+        let Some(height) = state.height(self.placed) else {
+            return Some(0.0);
+        };
+        let ys = self.triangles.as_flattened().iter().map(|p| p[1]);
+        Some(height - ys.max_by(f32::total_cmp)?)
     }
 }
 

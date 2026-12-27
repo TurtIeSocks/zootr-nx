@@ -71,6 +71,8 @@ export interface PanelState {
   /** The game's {@link Following}: null with no game, undefined until
    * first asked. */
   following: Following | null | undefined;
+  /** The Water Temple is done in the running game: undefined with none. */
+  after: boolean | undefined;
   /** Link's age as the game last said, or undefined until it has. */
   age: 0 | 1 | undefined;
   /** The mark under the pointer, by hash, once the hover has waited. */
@@ -118,6 +120,8 @@ const EMPTY: MapState = {
   links: [],
   pins: [],
   stones: [],
+  refilled: false,
+  thaws: {},
 };
 
 /** A map's store, from `init` over a map with nothing drawn. */
@@ -155,6 +159,7 @@ export function createPanel(init: Partial<PanelState> = {}) {
       dev: OFF,
       here: undefined,
       following: undefined,
+      after: undefined,
       age: undefined,
       hover: null,
       own: null,

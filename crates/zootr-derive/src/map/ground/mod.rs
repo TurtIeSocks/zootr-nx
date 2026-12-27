@@ -1,6 +1,7 @@
 //! A map's ground as Link meets it (map in 3D spec): every floor at a spot,
 //! the highest first, with the water over each. It holds every state of the
-//! map at once: a floor or a water a flag shows says which.
+//! map at once: a floor or a water a flag shows says which, and so does one
+//! the game's code moves.
 
 use anyhow::Result;
 use ounce_formats::vec3::{bounds, cross, sub};
@@ -9,18 +10,23 @@ use zootr_game::known::MapName;
 use zootr_game::placed::Map;
 use zootr_game::world::Presence;
 use zootr_seed::map::art::Area;
+use zootr_seed::map::shown::State;
 
+use self::moved::Moves;
 use super::sketch::RoomFloor;
 use crate::nav::floors::{self, Tri};
-use crate::nav::mesh::{Wall, facing_up, floor_normal, walls};
+use crate::nav::mesh::{Wall, facing_up, floor_normal, walls_with};
 use crate::nav::sheets::{self, Sheet};
 
 pub use self::drape::{Drape, Level};
+pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
 
 mod drape;
 mod file;
+mod indoors;
 mod mesh;
+mod moved;
 
 /// What an invisible wall's mesh has in its name, one among the solid ones
 /// too.
@@ -107,19 +113,30 @@ pub struct Over {
 }
 
 impl Ground {
-    /// Map `map`'s ground, what `clip` leaves of it.
+    /// Map `map`'s ground: all of it, or what `clip` leaves, in a dungeon only
+    /// what's in its rooms.
     pub fn of(romfs: &Romfs, map: &MapName, clip: Option<&Clip>) -> Result<Self> {
-        let placed = Map::open(romfs, map)?.placements();
-        let walls = walls(romfs, map, &placed)?;
+        let opened = Map::open(romfs, map)?;
+        let placed = opened.placements();
+        let moves = Moves::of(map, &placed);
+        let walls = walls_with(romfs, map, &placed, true)?;
+        let mut solid = moves.drums(romfs, &placed)?;
+        solid.extend_from_slice(&walls.solid);
+        let solid = moves.walls(solid);
         let (air, seen): (Vec<&Wall>, Vec<&Wall>) =
-            (walls.solid.iter()).partition(|w| w.name.contains(UNSEEN));
+            (solid.iter()).partition(|w| w.name.contains(UNSEEN));
         let unseen: Vec<&Wall> = walls.air.iter().chain(air).collect();
-        let mut waters = sheets::sheets(romfs, &placed)?;
-        if let Some(clip) = clip {
-            waters.retain(|w| w.triangles.iter().any(|t| clip.keeps(t)));
-        }
+        let indoors = match clip {
+            Some(_) => Indoors::of(romfs, &opened)?,
+            None => None,
+        };
+        let keeps = |t: &Tri| {
+            clip.is_none_or(|c| c.keeps(t)) && indoors.as_ref().is_none_or(|i| i.keeps(t))
+        };
+        let mut waters = moves.waters(sheets::sheets(romfs, &placed)?);
+        waters.retain(|w| w.triangles.iter().any(keeps));
         Ok(Self {
-            mesh: Mesh::of(&seen, &unseen, clip),
+            mesh: Mesh::of(&seen, &unseen, keeps),
             waters,
             room: floors::height(romfs, true)?,
         })
@@ -131,38 +148,29 @@ impl Ground {
     pub fn floors(&self, x: f32, z: f32) -> Vec<Floor> {
         let opens =
             |over: &Option<Presence>, floor: &Option<Presence>| over.is_some() && over != floor;
-        self.standing([x, z], |_| true, opens)
+        self.standing([x, z], &|_: Option<&Presence>| true, opens)
     }
 
-    /// [`Self::floors`] in the one state `there` says what's there in.
-    pub fn floors_when(
-        &self,
-        x: f32,
-        z: f32,
-        there: impl Fn(Option<&Presence>) -> bool,
-    ) -> Vec<Floor> {
-        self.standing([x, z], there, |_, _| false)
+    /// [`Self::floors`] in `state` alone.
+    pub fn floors_when(&self, x: f32, z: f32, state: &impl State) -> Vec<Floor> {
+        self.standing([x, z], state, |_, _| false)
     }
 
-    /// The floors at `at` among what's `there`, the highest first. What
+    /// The floors at `at` in `state`, the highest first. What
     /// `opens` over a floor (its presence, then the floor's) never blocks it.
     fn standing(
         &self,
         [x, z]: [f32; 2],
-        there: impl Fn(Option<&Presence>) -> bool,
+        state: &impl State,
         opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
     ) -> Vec<Floor> {
-        (self.stood([x, z], &there, opens).into_iter())
-            .map(|(y, i, piece)| {
-                let mut waters = self.over([x, y, z]);
-                waters.retain(|w| there(w.presence.as_ref()));
-                Floor {
-                    y,
-                    slope: slope(&self.mesh.triangle(i)),
-                    mesh: piece.name.clone(),
-                    presence: piece.presence.clone(),
-                    waters,
-                }
+        (self.stood([x, z], state, opens).into_iter())
+            .map(|(y, i, piece)| Floor {
+                y,
+                slope: slope(&self.mesh.triangle(i)),
+                mesh: piece.name.clone(),
+                presence: piece.presence.clone(),
+                waters: self.over([x, y, z], state),
             })
             .collect()
     }
@@ -172,11 +180,13 @@ impl Ground {
     fn stood(
         &self,
         [x, z]: [f32; 2],
-        there: impl Fn(Option<&Presence>) -> bool,
+        state: &impl State,
         opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
     ) -> Vec<(f32, usize, &Piece)> {
         let mut found = self.mesh.column(x, z);
-        found.retain(|(_, _, p)| p.kind != Kind::Unseen && there(p.presence.as_ref()));
+        found.retain(|(_, _, p)| {
+            p.kind != Kind::Unseen && state.there(p.placed, p.presence.as_ref())
+        });
         found.sort_by(|a, b| b.0.total_cmp(&a.0));
         let floor = |i: usize| {
             let t = self.mesh.triangle(i);
@@ -221,12 +231,14 @@ impl Ground {
         [at(0.01), at(0.99)]
     }
 
-    /// The waters floor at `p` lies in, the highest first.
-    fn over(&self, p: [f32; 3]) -> Vec<Over> {
+    /// The waters floor at `p` lies in, in `state`, the highest first.
+    fn over(&self, p: [f32; 3], state: &impl State) -> Vec<Over> {
         let mut over: Vec<Over> = (self.waters.iter())
             .filter_map(|w| {
-                let deep = w.surface(p[0], p[2])? - p[1];
-                (0.0 < deep && deep <= w.deep + UNDER).then(|| Over {
+                // One raised keeps its bottom.
+                let up = w.shown(state)?;
+                let deep = w.surface(p[0], p[2])? + up - p[1];
+                (0.0 < deep && deep <= w.deep + up + UNDER).then(|| Over {
                     deep,
                     presence: w.presence.clone(),
                 })
@@ -267,7 +279,7 @@ pub(super) mod tests {
     pub fn ground(solid: Vec<Wall>, waters: Vec<Sheet>) -> Ground {
         let solid: Vec<&Wall> = solid.iter().collect();
         Ground {
-            mesh: Mesh::of(&solid, &[], None),
+            mesh: Mesh::of(&solid, &[], |_| true),
             waters,
             room: 1.5,
         }
@@ -280,6 +292,7 @@ pub(super) mod tests {
             triangles: sheets::top(([0.0; 3], [10.0, top, 10.0])),
             deep: 8.0,
             presence,
+            placed: None,
         }
     }
 
@@ -318,7 +331,7 @@ pub(super) mod tests {
         assert_eq!(heights(&g), [100.5, 100.0]);
         assert_eq!(g.floors(4.0, 3.0)[0].presence, flag("FakeFrozen"));
         let when = |frozen: bool| {
-            let floors = g.floors_when(4.0, 3.0, |p| p.is_none() || frozen);
+            let floors = g.floors_when(4.0, 3.0, &|p: Option<&Presence>| p.is_none() || frozen);
             floors.iter().map(|f| f.y).collect::<Vec<_>>()
         };
         assert_eq!((when(true), when(false)), (vec![100.5], vec![100.0]));
@@ -370,6 +383,37 @@ pub(super) mod tests {
         );
     }
 
+    /// A state raises a pool, and it lies as deep as before: its bottom stays.
+    #[test]
+    fn a_pool_stands_as_high_as_the_state_says() {
+        struct Raised(f32);
+        impl State for Raised {
+            fn there(&self, _: Option<u64>, _: Option<&Presence>) -> bool {
+                true
+            }
+            fn height(&self, placed: Option<u64>) -> Option<f32> {
+                (placed == Some(7)).then_some(self.0)
+            }
+        }
+        let pool = Sheet {
+            placed: Some(7),
+            ..water(101.0, None)
+        };
+        let g = ground(
+            vec![slab("bed", 90.0, None), slab("shelf", 100.0, None)],
+            vec![pool],
+        );
+        let deep = |top| {
+            let floors = g.floors_when(4.0, 3.0, &Raised(top));
+            let deep = |f: &Floor| f.waters.first().map(|w| w.deep);
+            [deep(&floors[0]), deep(&floors[1])]
+        };
+        // Its bottom is at 93, which the bed lies too far under.
+        assert_eq!(deep(103.0), [Some(3.0), None]);
+        assert_eq!(deep(99.0), [None, None]);
+        assert_eq!(g.floors(4.0, 3.0)[0].waters[0].deep, 1.0);
+    }
+
     /// Zora's River where Link stood (Mac, 2026-11-18): on a bank by the
     /// Gossip Stone, across from it, and in the stream, whose water is a
     /// sloping river piece.
@@ -408,7 +452,9 @@ pub(super) mod tests {
             slab("roof", 104.0, None),
             far.clone(),
         ];
-        let mesh = Mesh::of(&walls.iter().collect::<Vec<_>>(), &[&far], Some(&clip));
+        let mesh = Mesh::of(&walls.iter().collect::<Vec<_>>(), &[&far], |t| {
+            clip.keeps(t)
+        });
         let names: Vec<&str> = mesh.pieces.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["bed"]);
         assert_eq!((mesh.points.len(), mesh.corners.len()), (4, 2));
@@ -437,7 +483,7 @@ pub(super) mod tests {
         let mesh = Mesh::of(
             &[&slab("bed", 100.0, None)],
             &[&slab("air", 103.0, None)],
-            None,
+            |_| true,
         );
         for at in [0.0, 2.0, 3.9, 10.0] {
             let mut names: Vec<&str> = (mesh.column(at, 1.0).iter())

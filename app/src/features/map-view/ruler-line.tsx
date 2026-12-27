@@ -1,6 +1,7 @@
 import { RulerEnd } from "@/features/map-view/ruler-end";
 import { RulerTicks } from "@/features/map-view/ruler-ticks";
 import { holds } from "@/features/map-view/ruler-tool";
+import { useFloors } from "@/features/map-view/shown-levels";
 import { Track } from "@/features/map-view/track";
 import {
   highOf,
@@ -28,9 +29,10 @@ export function RulerLine({ sheet, r }: RulerLineProps) {
 
   const a = useStanding(from?.at);
   const b = useStanding(to?.at);
+  const floors = useFloors(sheet.floor);
 
-  const starts = from !== null && holds(sheet, from);
-  const ends = to !== null && holds(sheet, to);
+  const starts = from !== null && holds(sheet, from, floors);
+  const ends = to !== null && holds(sheet, to, floors);
 
   if (!a || !(starts || ends)) return null;
 

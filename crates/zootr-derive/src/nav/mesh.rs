@@ -37,6 +37,8 @@ pub struct Wall {
     pub ridable: bool,
     /// `None` when it's always there.
     pub presence: Option<Presence>,
+    /// The placement it's of, by its hash: none for a map's own terrain.
+    pub placed: Option<u64>,
 }
 
 impl Wall {
@@ -80,6 +82,7 @@ impl Wall {
             hi,
             ridable: true,
             presence: None,
+            placed: None,
         }
     }
 
@@ -331,8 +334,14 @@ impl Walls {
     }
 }
 
-/// The collision meshes placed in a level, from one walk of the dump.
+/// The collision meshes placed in a level, from one walk of the dump, its
+/// terrain's holes filled.
 pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls> {
+    walls_with(romfs, map, placed, false)
+}
+
+/// [`walls`], with the terrain's holes `cut` or not.
+pub fn walls_with(romfs: &Romfs, map: &MapName, placed: &[Placement], cut: bool) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
@@ -370,6 +379,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
                 let wall = Wall {
                     ridable,
                     presence: p.presence.clone(),
+                    placed: p.hash,
                     ..Wall::posed_where(&u.name, mesh, &p.pose, keep)
                 };
                 match (wall.triangles.is_empty(), u.air) {
@@ -382,7 +392,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
     }
     walls
         .solid
-        .extend(super::terrain::walls(romfs, map, placed)?);
+        .extend(super::terrain::walls(romfs, map, placed, cut)?);
     Ok(walls)
 }
 

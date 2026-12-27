@@ -5,7 +5,8 @@
 //! coarser ones under it. `NAME.tscb` gives the terrain's size and its top.
 //!
 //! A `.mate` beside each, named alike, says what each point's ground looks
-//! like: which layers of the game's ground texture lie there.
+//! like, which layers of the game's ground texture lie there, and where
+//! there's none: Link falls through a hole, at whatever height it's written.
 
 use std::ops::Range;
 
@@ -22,7 +23,7 @@ const GOB_ROWS: usize = 8;
 const BLOCK_GOBS: usize = 16;
 
 /// One tile's heights, row by row along +z, each along +x, as fractions of
-/// the terrain's top. 0.0 is a hole.
+/// the terrain's top. 0.0 is a hole. A `.mate` marks more ([`holes`]).
 #[derive(Clone, Debug)]
 pub struct Tile {
     pub level: u32,
@@ -44,7 +45,15 @@ impl Tile {
 /// second the level. The scale is a fitted reading: it's the one that lays
 /// the ground on the maps' navmeshes.
 pub fn tile_key(file: &str) -> Option<(u32, u32, u32)> {
-    let stem = file.strip_suffix(".hght")?;
+    key(file.strip_suffix(".hght")?)
+}
+
+/// [`tile_key`] of a tile's `.mate`.
+pub fn mate_key(file: &str) -> Option<(u32, u32, u32)> {
+    key(file.strip_suffix(".mate")?)
+}
+
+fn key(stem: &str) -> Option<(u32, u32, u32)> {
     let (head, index) = (
         stem.get(..2)?,
         u32::from_str_radix(stem.get(2..)?, 16).ok()?,
@@ -103,6 +112,8 @@ fn packed(like: &[u8], data: &[u8]) -> Result<Vec<u8>> {
     Ok(file)
 }
 
+/// The bit over a point's first layer, set where there's no ground.
+const HOLE: u8 = 128;
 /// No layer: the second and third of a point that has fewer.
 const NO_LAYER: u8 = 127;
 /// Where a point's 4 bytes name a layer. Its third is how the first two
@@ -115,7 +126,7 @@ const LAYERS: [usize; 3] = [0, 1, 3];
 pub fn relayer(file: &[u8], to: impl Fn(u8) -> u8) -> Result<Option<Vec<u8>>> {
     // Asked once a byte, since a tile names layers 200,000 times.
     let to: [u8; 256] = std::array::from_fn(|byte| {
-        let (hole, layer) = (byte as u8 & 128, byte as u8 & 127);
+        let (hole, layer) = (byte as u8 & HOLE, byte as u8 & !HOLE);
         if layer == NO_LAYER {
             byte as u8
         } else {
@@ -143,17 +154,26 @@ fn relaid(file: &[u8], to: &[u8; 256]) -> Result<Option<Vec<u8>>> {
 
 /// A `.hght` file's heights, block-linear in its samples.
 pub fn heights(file: &[u8]) -> Result<Vec<f32>> {
+    points(file, f32::from_le_bytes)
+}
+
+/// Which points of a `.mate` file are holes, as [`heights`] orders them.
+pub fn holes(file: &[u8]) -> Result<Vec<bool>> {
+    points(file, |point| point[0] & HOLE != 0)
+}
+
+/// What `read` makes of each point of a tile file's first blob, row by row.
+fn points<T>(file: &[u8], read: impl Fn([u8; 4]) -> T) -> Result<Vec<T>> {
     let (data, samples) = unpacked(file)?;
-    let blob = Reader(&data[samples]);
+    let blob = data[samples].as_chunks::<4>().0;
     let gobs_x = (SAMPLES * 4).div_ceil(64);
-    let mut out = Vec::with_capacity(SAMPLES * SAMPLES);
-    for row in 0..SAMPLES {
-        for col in 0..SAMPLES {
-            let at = swizzled(col * 4, row, gobs_x);
-            out.push(blob.f32(at)?);
-        }
-    }
-    Ok(out)
+    let at = |i: usize| swizzled(i % SAMPLES * 4, i / SAMPLES, gobs_x) / 4;
+    (0..SAMPLES * SAMPLES)
+        .map(|i| {
+            let point = blob.get(at(i)).context("a point past the tile")?;
+            Ok(read(*point))
+        })
+        .collect()
 }
 
 /// A terrain's size and top height, from its `.tscb` header.
@@ -177,6 +197,8 @@ mod tests {
         assert_eq!(tile_key("3700003093.hght"), Some((3, 7, 0x3093)));
         assert_eq!(tile_key("4100000003.hght"), None);
         assert_eq!(tile_key("0100000001.mate"), None);
+        assert_eq!(mate_key("0100000001.mate"), Some((0, 1, 1)));
+        assert_eq!(mate_key("0100000001.hght"), None);
         // Index 12 at level 2 is x 2, z 2: x takes the low bit.
         assert_eq!(morton(12), (2, 2));
         assert_eq!(morton(1), (1, 0));
@@ -228,6 +250,17 @@ mod tests {
         assert_eq!(moved[..16], file[..16], "the header");
         let size = u32::from_le_bytes(moved[16..20].try_into().unwrap());
         assert_eq!(size as usize, moved.len() - 20);
+    }
+
+    #[test]
+    fn a_hole_is_where_its_point_is() {
+        let across = (SAMPLES * 4).div_ceil(64);
+        let mut points = vec![[3, 127, 0, 127]; 0x66000 / 4];
+        points[swizzled(3 * 4, 5, across) / 4][0] |= HOLE;
+        let holes = holes(&ground(&points, &vec![HOLE; 0x66000])).unwrap();
+        assert_eq!(holes.len(), SAMPLES * SAMPLES);
+        let found: Vec<_> = (0..holes.len()).filter(|i| holes[*i]).collect();
+        assert_eq!(found, [5 * SAMPLES + 3]);
     }
 
     #[test]

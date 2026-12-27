@@ -1,17 +1,9 @@
-import { Radio } from "lucide-react";
 import type { MapState } from "@/bindings";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { GLASS } from "@/features/map-view/glass";
+import { FollowToggle } from "@/features/map-view/follow-toggle";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { useFollows } from "@/features/map-view/use-follows";
 import { floorOf, pickByHand, waterKey } from "@/features/map-view/variants";
 import type { Level } from "@/lib/map/levels";
-import { cn } from "@/lib/utils";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link FollowMark}. */
@@ -44,24 +36,5 @@ export function FollowMark({ state, level }: FollowMarkProps) {
     pickByHand(state, at.dungeon, at.floor.label, drawn?.water, drawn?.state);
   };
 
-  const label = follows ? "Following the game" : "Follow the game";
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant={follows ? "selected" : "secondary"}
-          aria-pressed={follows}
-          aria-label="Follow the game"
-          className={cn(GLASS, "rounded-sm")}
-          onClick={toggle}
-        >
-          <Radio />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
-    </Tooltip>
-  );
+  return <FollowToggle follows={follows} onToggle={toggle} />;
 }

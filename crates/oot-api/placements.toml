@@ -667,6 +667,9 @@ ColossusSheikAdultBox = 5908239113959309063
 # Deku Tree. A block's spot is where it's pushed to.
 DekuTreeLobbyVines = 14670770652390206064
 DekuTree2FScrubHeart = 8632533875205065781
+# The webs over the holes Link falls through.
+DekuTreeLobbyWeb = 278772661473487189
+DekuTreeBasementWeb = 9217804728253310381
 DekuTreeBasementBlock = 9484888122590010371
 DekuTreeBasementBlockSpot = 15632777241915932467
 DekuTreeTorchRoomBlock = 8166616304252972378
@@ -693,6 +696,9 @@ JabuRutoBox = 1799407061344935915
 
 # Forest Temple
 ForestTempleWellLadder = 6306446343189810327
+# The corridors that twist, each with the room it ends in.
+ForestTempleCorridor1 = 4108723663937576104
+ForestTempleCorridor2 = 3456880790130673479
 ForestTempleRedPoeEyeSwitch = 7569020732507755909
 ForestTempleBasementEyeSwitch = 18179844149316132602
 ForestTempleUpperStalfosRefillPot = 18069611988256927347
@@ -702,6 +708,9 @@ ForestTempleBossDoorLock = 1742952115574306870
 # Fire Temple
 FireTempleLoopDoor = 4189300454150217955
 FireTempleLoopDoorLock = 8669400158877863529
+# The pillar the Megaton Hammer drops, where it hangs and where it lands.
+FireTemplePillarRaised = 8177655486739024991
+FireTemplePillarDropped = 6957196851887297580
 FireTempleFireJetBlock = 18125602028486116866
 FireTempleLavaRoomUpperTimeBlock = 7992322371304483848
 FireTempleLavaRoomLowerTimeBlock = 4334693472860839622
@@ -728,6 +737,16 @@ WaterTempleRuto = 4740222418023755064
 WaterTempleRutoBox = 15166523380776475897
 WaterTemplePierreSpot = 4485035964373563144
 WaterTempleBossDoorLock = 8150285017328247978
+# Waters no flag shows, which the game raises with the level: the main pool
+# and those that rise with it. The Stinger Block Room's goes by its switch.
+WaterTempleMainPool = 12541865752730803128
+WaterTempleNorthPool = 5499798764312883193
+WaterTempleWestPool = 14679753326160977220
+WaterTempleSouthPool = 13625809509103869341
+WaterTempleHallPool = 13937421458905101070
+WaterTempleFarWestPool = 17461611639194146650
+WaterTempleEastPool = 10233558322579278048
+WaterTempleStingerPool = 2221795310032795971
 
 # Shadow Temple
 ShadowTempleHugePitLift = 13764789644293427132
@@ -743,6 +762,12 @@ BotWBasementSilverRupeeCounter = 16625183292448018016
 SpiritTempleCompassRoomMark = 4316994908457831678
 SpiritTempleBossKeyRoomMark = 2527441482317379920
 SpiritTempleNabooru = 8509581680103155831
+# The hanging floor the statue room's switch lowers, and the targets on it.
+SpiritTempleLift = 7095660025027729214
+SpiritTempleLiftTarget1 = 16128652889007504919
+SpiritTempleLiftTarget2 = 18267844213464448233
+SpiritTempleLiftTarget3 = 13368528697310400920
+SpiritTempleLiftTarget4 = 3088901414765214823
 SpiritTempleNabooruBox = 11838464434529423847
 SpiritTemplePierreSpot1 = 11120217987475931611
 SpiritTemplePierreSpot2 = 4336735045254120438

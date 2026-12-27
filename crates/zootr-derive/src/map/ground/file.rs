@@ -16,9 +16,9 @@ struct Head {
     room: f32,
     points: usize,
     triangles: usize,
-    pieces: Vec<(String, Kind, bool, Gate, usize)>,
-    /// Each water's name, depth, gate and triangles.
-    waters: Vec<(String, f32, Gate, usize)>,
+    pieces: Vec<(String, Kind, bool, Gate, Option<u64>, usize)>,
+    /// Each water's name, depth, gate, placement and triangles.
+    waters: Vec<(String, f32, Gate, Option<u64>, usize)>,
 }
 
 /// A presence: its flag, and whether it's read the other way round.
@@ -75,13 +75,14 @@ impl Ground {
             pieces: (self.mesh.pieces.iter())
                 .map(|p| {
                     let gate = gate(&p.presence);
-                    (p.name.clone(), p.kind, p.ridable, gate, p.triangles.len())
+                    let len = p.triangles.len();
+                    (p.name.clone(), p.kind, p.ridable, gate, p.placed, len)
                 })
                 .collect(),
             waters: (self.waters.iter())
                 .map(|w| {
                     let gate = gate(&w.presence);
-                    (w.name.clone(), w.deep, gate, w.triangles.len())
+                    (w.name.clone(), w.deep, gate, w.placed, w.triangles.len())
                 })
                 .collect(),
         })?;
@@ -97,7 +98,7 @@ impl Ground {
         let (head, body) = (rest.split_at_checked(u32::from_le_bytes(*len) as usize))
             .context("the head is cut short")?;
         let head: Head = serde_json::from_slice(head)?;
-        let wet: usize = head.waters.iter().map(|w| w.3).sum();
+        let wet: usize = head.waters.iter().map(|w| w.4).sum();
         let sizes = [head.points * 3, head.triangles * 3, wet * 9].map(number);
         ensure!(
             body.len() == sizes.iter().sum::<usize>(),
@@ -108,13 +109,14 @@ impl Ground {
         let gate = |g: Gate| g.map(|(flag, negated)| Presence { flag, negated });
         let mut from = 0;
         let pieces = (head.pieces.into_iter())
-            .map(|(name, kind, ridable, presence, len)| {
+            .map(|(name, kind, ridable, presence, placed, len)| {
                 from += len;
                 Piece {
                     name,
                     kind,
                     ridable,
                     presence: gate(presence),
+                    placed,
                     triangles: from - len..from,
                 }
             })
@@ -122,13 +124,14 @@ impl Ground {
         let corners = threes(corners).map(|c| c.map(u32::from_le_bytes)).collect();
         let mut wet = threes(waters).map(|p| p.map(f32::from_le_bytes));
         let waters = (head.waters.into_iter())
-            .map(|(name, deep, presence, len)| Sheet {
+            .map(|(name, deep, presence, placed, len)| Sheet {
                 name,
                 triangles: (0..len)
                     .map(|_| [(); 3].map(|()| wet.next().unwrap_or_default()))
                     .collect(),
                 deep,
                 presence: gate(presence),
+                placed,
             })
             .collect();
         Ok(Self {

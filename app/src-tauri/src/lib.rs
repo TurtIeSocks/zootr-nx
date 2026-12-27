@@ -449,6 +449,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_floor_zones,
             map::map_objects,
             map_ground::map_ground,
+            map_ground::map_shown,
             map_ground::map_floors,
             map_ground::drape::map_drape,
             map_ground::drape::map_heights,

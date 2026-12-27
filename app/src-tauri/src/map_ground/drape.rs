@@ -9,11 +9,10 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{Drape, Level};
-use zootr_game::world::on_new_file;
 use zootr_logic::shape::{Corners, Heights, Rings};
+use zootr_seed::map::shown::Shown;
 
-use super::{ground, named};
-use crate::map::Maps;
+use super::ground;
 use crate::{Res, blocking, lock_fresh};
 
 /// What shapes' path on the ground's starts with.
@@ -110,9 +109,7 @@ fn meant(
     area: &str,
     child: bool,
 ) -> anyhow::Result<impl Fn(&MapLevel, &Rings) -> Level> {
-    let maps = app.state::<Maps>();
-    let drawn = maps.drawn(app)?.2;
-    let floors = maps.heights(app, named(&drawn.areas, area, child)?.1)?;
+    let floors = super::floors(app, area, child)?;
     const EVERY: Level = Level::Between([f32::MIN, f32::MAX]);
     Ok(move |level: &MapLevel, rings: &Rings| match level {
         MapLevel::Near(y) => Level::Near(*y),
@@ -125,26 +122,26 @@ fn meant(
     })
 }
 
-/// `shapes` laid over area `area`'s ground, each on the floors it means, as
-/// a child or an adult finds them on a new file.
+/// `shapes` laid over area `area`'s ground in `state`, each on the floors it
+/// means.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_drape(
     app: AppHandle,
     area: String,
-    child: bool,
+    state: Shown,
     shapes: Vec<MapShape>,
 ) -> Res<MapDrapes> {
     blocking(move || {
-        let level = meant(&app, &area, child)?;
-        let ground = ground(&app, &area, child)?;
+        let level = meant(&app, &area, state.child)?;
+        let ground = ground(&app, &area, &state)?;
         let shapes: Vec<_> = (shapes.into_iter())
             .map(|s| {
                 let on = level(&s.on, &s.rings);
                 (s.rings, on)
             })
             .collect();
-        let made = ground.drapes(&shapes, |p| on_new_file(p, child));
+        let made = ground.drapes(&shapes, &state);
         let id = app.state::<Drapes>().keep(body(&made));
         Ok(MapDrapes {
             path: format!("{}{PATH}{id}", super::PATH),
@@ -168,21 +165,21 @@ fn body(made: &[Drape]) -> Vec<u8> {
         .collect()
 }
 
-/// How high each of `spots` is on area `area`, on the highest floor it
-/// means, or the nearest ground where there's no such floor.
+/// How high each of `spots` is on area `area` in `state`, on the highest
+/// floor it means, or the nearest ground where there's no such floor.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_heights(
     app: AppHandle,
     area: String,
-    child: bool,
+    state: Shown,
     spots: Vec<MapSpot>,
 ) -> Res<Vec<f32>> {
     blocking(move || {
-        let level = meant(&app, &area, child)?;
-        let ground = ground(&app, &area, child)?;
+        let level = meant(&app, &area, state.child)?;
+        let ground = ground(&app, &area, &state)?;
         Ok((spots.iter())
-            .map(|s| ground.stand(s.at, &level(&s.on, &vec![]), |p| on_new_file(p, child)))
+            .map(|s| ground.stand(s.at, &level(&s.on, &vec![]), &state))
             .collect())
     })
     .await

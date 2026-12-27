@@ -6,6 +6,7 @@ import type { PanelState } from "@/features/map-view/panel-store";
 import type { RingActions } from "@/features/map-view/ring-handle";
 import type { RoomsWhere } from "@/features/map-view/rooms";
 import { roomKey, useRooms } from "@/features/map-view/rooms-data";
+import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import { drawnAs, said } from "@/features/map-view/zone-save";
 import { call } from "@/lib/api";
 import {
@@ -59,15 +60,20 @@ export const bordersOf = (
     .map((z) => ringsNow(where.map, z));
 
 /** The outlines a zone drawn on `map` and `floor` snaps to, for a handler.
- * It subscribes to the map's rooms, and is kept between reads of them. */
+ * In 3D they're those of the floor under the pointer, at `p`. It subscribes
+ * to the map's rooms, and is kept between reads of them. */
 export function useBorders(map: string | null, floor: string | null) {
   const rooms = useRooms(map);
+  const view = useView3d();
 
   const zones = rooms.status === "ok" ? rooms.data.rooms : null;
 
   return useCallback(
-    () => (map && zones ? bordersOf({ map, floor }, zones) : []),
-    [map, floor, zones],
+    (p?: Corner) =>
+      map && zones
+        ? bordersOf({ map, floor: floorOn(view, p, floor) }, zones)
+        : [],
+    [map, floor, zones, view],
   );
 }
 

@@ -14,7 +14,7 @@ interface SnapSurfaceProps
   > {
   r: number;
   /** The outlines a corner snaps to. */
-  borders: () => Rings[];
+  borders: (p: Corner) => Rings[];
   /** A click at `p`, snapped. */
   onPoint: (p: Corner) => void;
 }
@@ -35,8 +35,8 @@ export function SnapSurface({
     <>
       <MapSurface
         {...surface}
-        onPoint={(p, e) => onPoint(snapAt({ e, spot }, p, borders()) ?? p)}
-        onAim={(p, e) => setMark(snapAt({ e, spot }, p, borders()))}
+        onPoint={(p, e) => onPoint(snapAt({ e, spot }, p, borders(p)) ?? p)}
+        onAim={(p, e) => setMark(snapAt({ e, spot }, p, borders(p)))}
       />
       {mark && (
         <OnFloor at={mark} on={near(highOf(mark))}>

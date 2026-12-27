@@ -4,6 +4,7 @@ import { dropDrawn } from "@/features/map-view/outline-draft";
 import { OutlineRing } from "@/features/map-view/outline-ring";
 import { usePanel } from "@/features/map-view/panel-store";
 import { roomsWhere } from "@/features/map-view/rooms";
+import { useFloors } from "@/features/map-view/shown-levels";
 import type { Box, Level } from "@/lib/map/levels";
 import { useShell } from "@/stores/shell";
 
@@ -26,6 +27,9 @@ export function OutlineLayer({ area, level, frame, r }: OutlineLayerProps) {
   const dev = usePanel((s) => s.dev.on);
 
   const where = roomsWhere(area, level, frame);
+
+  const floors = useFloors(where?.floor ?? null);
+
   const shown = dev ? where?.map : undefined;
 
   useEffect(
@@ -35,7 +39,7 @@ export function OutlineLayer({ area, level, frame, r }: OutlineLayerProps) {
     [shown],
   );
 
-  if (!where || !shown || map !== shown || floor !== where.floor) return null;
+  if (!shown || map !== shown || !floors.includes(floor ?? null)) return null;
 
   return <OutlineRing frame={frame} r={r} />;
 }
