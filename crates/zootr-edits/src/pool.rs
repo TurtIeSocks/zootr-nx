@@ -11,7 +11,8 @@ use crate::settings::{NewGame, Setting};
 /// The items `new_game` adds to the pool, each taking a junk item's place:
 /// the bags, wallet, bracelet, scale and feathers it shuffles, the Magic Meter
 /// when magic doesn't come with the first magic item or progressive items
-/// climb the magic line, and what each other feature adds.
+/// climb the magic line, a dungeon's spare small key, and what each other
+/// feature adds.
 pub fn added(new_game: &NewGame) -> Vec<ItemName> {
     let dealt = |id: Setting, name: &ItemName| new_game.on.has(id).then_some(*name);
     let bracelet = dealt(Setting::ShuffleLift, crate::power_bracelet::BRACELET);
@@ -34,6 +35,7 @@ pub fn added(new_game: &NewGame) -> Vec<ItemName> {
         .chain(crate::carpenters::pooled(&new_game.on).copied())
         .chain(crate::npc_souls::pooled(new_game).copied())
         .chain(crate::hunt::piece::pooled(new_game).copied())
+        .chain(crate::keys::KeyModes::of(new_game).spares())
         .collect()
 }
 
@@ -134,9 +136,10 @@ pub fn less_owned(
 mod tests {
     use super::*;
     use crate::bombchu_bags;
+    use crate::keys::KeyModes;
     use crate::known::item;
     use crate::known::ours::name;
-    use crate::settings::{At, Bombchus, Settings, Words};
+    use crate::settings::{At, Bombchus, DungeonKeys, Settings, Words};
 
     /// A new game with each of `on` turned on.
     fn game(on: &[Setting]) -> NewGame {
@@ -189,6 +192,14 @@ mod tests {
         };
         let feathers = [crate::feathers::KOKIRIS, crate::feathers::ROCS];
         assert_eq!(added(&jump), feathers.map(|f| *f));
+        // A spare small key for each temple that gets one.
+        let spare = NewGame {
+            keys: DungeonKeys::Singles,
+            on: Words::of([Setting::SpareSmallKeys]),
+            ..game.clone()
+        };
+        assert_eq!(added(&spare), KeyModes::of(&spare).spares());
+        assert_eq!(added(&spare).len(), 2);
         let all = NewGame {
             on: Words::of([
                 Setting::ShuffleNutBag,

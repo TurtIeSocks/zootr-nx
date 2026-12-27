@@ -407,6 +407,7 @@ pub fn swap(rel: &str, root: &mut Byml, bosses: bool) -> Result<usize> {
 #[cfg(test)]
 mod tests {
     use std::collections::HashMap;
+    use std::hash::{DefaultHasher, Hash, Hasher};
 
     use ounce_formats::Fields;
 
@@ -691,10 +692,18 @@ mod tests {
         }
     }
 
+    /// A scratch folder of `keys`' own under `tag`. The modes spelled out
+    /// run past what a file name holds.
+    fn scratch_for(tag: &str, keys: &KeyModes) -> scratch::Scratch {
+        let mut hasher = DefaultHasher::new();
+        format!("{keys:?}").hash(&mut hasher);
+        scratch::dir(&format!("zootr-{tag}-{:x}", hasher.finish()))
+    }
+
     /// The Forest Temple's copies and the Fortress's, their keys dealt as
     /// `keys` has them.
     fn forest(romfs: &Romfs, keys: &KeyModes, tag: &str) -> (scratch::Scratch, Tables) {
-        let dir = scratch::dir(&format!("zootr-{tag}-{keys:?}"));
+        let dir = scratch_for(tag, keys);
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         let only = [Dungeon::ForestTemple];
@@ -775,7 +784,7 @@ mod tests {
         for mode in [KeyMode::Rings, KeyMode::Singles] {
             assert!(DUNGEONS.iter().any(|&d| keys.mode(d) == mode));
         }
-        let dir = scratch::dir(&format!("zootr-key-tints-{keys:?}"));
+        let dir = scratch_for("key-tints", keys);
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
         let mut tables = Tables::load(romfs).unwrap();
         write(romfs, &mut builder, &mut tables, true.into(), keys, false).unwrap();

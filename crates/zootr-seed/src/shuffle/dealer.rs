@@ -130,13 +130,15 @@ impl<'a> Dealer<'a, '_> {
     /// the pool holds each, less what Link starts with and what plando
     /// already `placed`, and what Link starts with less those. An added
     /// item Link owns or a check holds never joins the pool, so it takes
-    /// no junk rupee's slot.
+    /// no junk rupee's slot. A key plando placed stands for a copy
+    /// [`Self::finish`] deals before it stands for a spare added here.
     pub(super) fn added(&self, placed: &[Placement<'a>]) -> (Vec<ItemName>, Vec<ItemName>) {
         let mut added: Vec<_> = (pool::added(self.new_game).iter())
             .map(|i| self.level(i))
             .collect();
-        for p in placed {
-            if let Some(at) = added.iter().position(|a| *a == self.level(&p.item)) {
+        let fixed = placed.iter().map(|p| p.item);
+        for item in keys::unplaced(fixed, &self.dealt()) {
+            if let Some(at) = added.iter().position(|a| *a == self.level(&item)) {
                 added.remove(at);
             }
         }
@@ -257,6 +259,7 @@ mod tests {
     use super::*;
     use crate::bombchu_bags;
     use crate::checks::chest;
+    use crate::dungeon::Dungeon;
     use crate::holders::{pickups, roster};
     use crate::settings::{
         Bombchus, BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyMode, SilverMode,
@@ -370,6 +373,38 @@ mod tests {
             .collect();
         let dealt = deal(&checks, &fixed, &new_game).unwrap();
         assert_eq!(dealt.items, [other]);
+    }
+
+    /// A spare small key takes a junk item's place. A copy plando sets
+    /// stands for one a key chest brought before it stands for the spare.
+    #[test]
+    fn a_spare_key_joins_the_pool_past_the_copies_plando_set() {
+        needs_names!();
+        let new_game = NewGame {
+            keys: DungeonKeys::Singles,
+            on: Words::of([Setting::SpareSmallKeys]),
+            ..NewGame::default()
+        };
+        let modes = KeyModes::of(&new_game);
+        let copies: Vec<_> = keys::dealt(&modes).collect();
+        let spares = modes.spares();
+        assert_eq!(spares.len(), 2);
+        let key = copies.iter().map(|_| *keys::SMALL);
+        let junk = spares.iter().map(|_| *pool::JUNK[0]);
+        let checks: Vec<_> = (key.chain(junk).enumerate())
+            .map(|(n, i)| chest(n as u64, &i))
+            .collect();
+        let (water, pool) = (spares[0], modes.pool(Dungeon::WaterTemple) as usize);
+        let held = |d: &Deal| d.items.iter().filter(|i| **i == water).count();
+        let dealt = deal(&checks, &Fixed::new(), &new_game).unwrap();
+        assert_eq!(held(&dealt), pool);
+        assert_eq!(dealt.items.len(), copies.len() + spares.len());
+        // One set by hand: the pool deals the rest, the spare with them.
+        let fixed: Fixed = [(0, water.to_string())].into_iter().collect();
+        assert_eq!(held(&deal(&checks, &fixed, &new_game).unwrap()), pool - 1);
+        // All of them set by hand: none is left to add.
+        let fixed: Fixed = (0..pool).map(|n| (n as u64, water.to_string())).collect();
+        assert_eq!(held(&deal(&checks, &fixed, &new_game).unwrap()), 0);
     }
 
     #[test]
