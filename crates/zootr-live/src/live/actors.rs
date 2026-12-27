@@ -160,6 +160,46 @@ pub fn pose(mem: &impl Memory, at: u64) -> Result<[f32; 12]> {
     mem.get(at.into(), layout::Actor::POSE)
 }
 
+/// An actor found by a walk, to read again without one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Held {
+    at: At<layout::Actor>,
+    /// Where its name is: another actor in its place has its own.
+    name: At<layout::Text>,
+}
+
+/// The actors at `all`, to read again.
+pub fn held<const N: usize>(mem: &impl Memory, all: [u64; N]) -> Result<[Held; N]> {
+    let names = mem.read_many(&all.map(|at| layout::Actor::NAME.span(at.into())))?;
+    let mut names = names.into_iter();
+    Ok(all.map(|at| Held {
+        at: at.into(),
+        name: At::new(names.next().map_or(0, |b| quad(&b, 0)) as usize),
+    }))
+}
+
+/// Each of `all`'s [`pose`], in one request: `None` once any is gone.
+pub fn poses<const N: usize>(
+    mem: &impl Memory,
+    main: Main,
+    all: [Held; N],
+) -> Result<Option<[[f32; 12]; N]>> {
+    let ranges = all.map(|a| (a.at.addr(), BODY));
+    let Some(bodies) = or_none(mem.read_many(&ranges))? else {
+        return Ok(None);
+    };
+    let there = |(a, b): (&Held, &Vec<u8>)| {
+        layout::Actor::VTABLE.read(b) as u64 == main.at(main.build.vtables.player)
+            && layout::Actor::NAME.read(b) == a.name
+    };
+    if bodies.len() != N || !all.iter().zip(&bodies).all(there) {
+        return Ok(None);
+    }
+    Ok(Some(std::array::from_fn(|i| {
+        layout::Actor::POSE.read(&bodies[i])
+    })))
+}
+
 /// Hide `actor`'s model, or show it again: our bit in its hide mask, so a
 /// hide of the game's own stays as it is.
 pub fn hide(mem: &impl Memory, actor: &Actor, on: bool) -> Result<()> {
@@ -409,6 +449,35 @@ mod tests {
         let mem = Counts(fake(v111()).0, Default::default());
         assert_eq!(actors(&mem, v111()).unwrap().len(), 2);
         assert_eq!(mem.1.get(), 6);
+    }
+
+    #[test]
+    fn a_held_actor_is_read_in_one_request_until_its_gone() {
+        let main = v111();
+        let (mem, ..) = fake(main);
+        let [thief, _, rock] = [0, 0x2000, 0x1000].map(|o| (HEAP + o) as u64);
+        let both = held(&mem, [thief, rock]).unwrap();
+        mem.set(rock.into(), layout::Actor::POSITION, [4.0, 5.0, 6.0])
+            .unwrap();
+        let read = || poses(&mem, main, both).unwrap();
+        let [first, second] = read().unwrap();
+        assert_eq!(first[..3], [1.5, 0.0, 0.0]);
+        assert_eq!(second[..3], [4.0, 5.0, 6.0]);
+        // Another actor in its place, then none.
+        let name = mem.get(rock.into(), layout::Actor::NAME).unwrap();
+        mem.set(rock.into(), layout::Actor::NAME, At::new(HEAP))
+            .unwrap();
+        assert_eq!(read(), None);
+        mem.set(rock.into(), layout::Actor::NAME, name).unwrap();
+        assert!(read().is_some());
+        mem.set(rock.into(), layout::Actor::VTABLE, 7).unwrap();
+        assert_eq!(read(), None);
+        // Its memory gone too.
+        let far = Held {
+            at: At::new(0x10),
+            ..both[0]
+        };
+        assert_eq!(poses(&mem, main, [far]).unwrap(), None);
     }
 
     #[test]
