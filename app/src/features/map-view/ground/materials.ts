@@ -11,18 +11,32 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
 }`;
 
+/** The same, for what has pictures of its own: where on which. */
+const PLACE_SKIN = `
+attribute float paint;
+varying vec3 w;
+varying vec2 st;
+varying float which;
+void main() {
+  w = position;
+  st = uv;
+  which = paint;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+}`;
+
 /** The most floors a dungeon has. */
 export const FLOORS = 12;
 
 /** What's hidden: over the cut, not on the floor shown alone, or a hill
  * outside the map. A floor goes from its base up, and further down where its
  * picture draws ground that none under it does: a room's pits are on its
- * own floor's map. */
+ * own floor's map. Only what's within its plan is on it: a tall room under
+ * it reaches up here too, and the walls of one over it down here. */
 const HIDE = `
 varying vec3 w;
-uniform sampler2D mask, art;
-uniform vec4 frame;
-uniform float cut, base, alone, masked, hasArt, floors;
+uniform sampler2D mask, art, plans;
+uniform vec4 frame, planFrame;
+uniform float cut, base, alone, masked, hasArt, floors, planned;
 uniform float tops[FLOORS];
 vec2 on() { return (w.xz - frame.xy) / frame.zw; }
 bool outside(vec2 uv) { return any(greaterThan(abs(uv - .5), vec2(.5))); }
@@ -46,14 +60,23 @@ bool pit() {
   for (float at = level(w.y); at < alone; at += 1.) if (near(at)) return false;
   return true;
 }
-void hide() {
-  if (w.y > cut || w.y < base && !pit()) discard;
-  if (masked < .5) return;
-  if (outside(on()) || texture2D(mask, on()).a < .5) discard;
-}
 float steep() {
   vec3 n = normalize(cross(dFdx(w), dFdy(w)));
   return degrees(acos(clamp(abs(n.y), 0., 1.)));
+}
+/** Whether this is within floor at's plan: its own frame, for a boss's room
+ * past the picture's. */
+bool within(float at) {
+  vec2 uv = (w.xz - planFrame.xy) / planFrame.zw;
+  return planned < .5 || !outside(uv) && texture2D(plans, spot(uv, at)).r > .5;
+}
+bool elsewhere() {
+  return w.y > cut || w.y < base && !pit() || alone > -.5 && !within(alone);
+}
+void hide() {
+  if (elsewhere()) discard;
+  if (masked < .5) return;
+  if (outside(on()) || texture2D(mask, on()).a < .5) discard;
 }`.replaceAll("FLOORS", `${FLOORS}`);
 
 /** Ground in front of Link, seen through: what's within SHOWS of him on the
@@ -75,6 +98,11 @@ const GROUND = `${HIDE}${THROUGH}
 uniform sampler2D top, wet, under;
 uniform float look, lines, depths, swims, steepest;
 uniform vec2 range;
+#ifdef SKIN
+uniform sampler2DArray skins;
+varying vec2 st;
+varying float which;
+#endif
 /** The floor whose picture draws this ground: its height's, or else the next
  * over it. One only under it draws what this is the ceiling of. */
 float painter() {
@@ -106,17 +134,24 @@ bool lies(vec2 water) {
 }
 void main() {
   hide();
+#ifdef SKIN
+  vec4 skin = texture(skins, vec3(st, floor(which + .5)));
+  if (skin.a < .5) discard;
+#endif
   if (before() && mod(floor(gl_FragCoord.x / 2.) + 2. * floor(gl_FragCoord.y / 2.), 4.) > .5) discard;
   vec3 n = normalize(cross(dFdx(w), dFdy(w)));
   float up = abs(n.y), slope = steep();
   vec2 uv = on(), down = vec2(uv.x, 1. - uv.y);
   bool off = outside(uv);
-  vec3 rock = vec3(.36, .33, .30), c;
+  vec3 rock = vec3(.36, .33, .30), bare = vec3(.30, .33, .28), c;
+#ifdef SKIN
+  rock = bare = skin.rgb;
+#endif
   if (look < .5) {
-    vec4 t = painted(uv);
-    vec3 floor_ = mix(vec3(.30, .33, .28), t.rgb, t.a);
+    vec4 t = off ? vec4(0.) : painted(uv);
+    vec3 floor_ = mix(bare, t.rgb, t.a);
     // What covers a dungeon's floor is its ceiling, which has no picture.
-    bool covered = off || floors < 2. && texture2D(top, down).r - w.y > 1.;
+    bool covered = off && planned < .5 || floors < 2. && texture2D(top, down).r - w.y > 1.;
     c = hasArt < .5 ? mix(rock, vec3(.42, .42, .38), smoothstep(.45, .75, up))
       : covered ? rock : mix(rock, floor_, smoothstep(.45, .75, up));
   } else if (look < 1.5) {
@@ -141,16 +176,20 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** A sheet of water goes on under the rock round its room. */
 const WATER = `${HIDE}
 void main() {
   hide();
+  bool room = false;
+  for (float at = 0.; at < floors; at += 1.) room = room || within(at);
+  if (!room) discard;
   gl_FragColor = vec4(.35, .70, .90, .12);
   #include <colorspace_fragment>
 }`;
 
 const UNSEEN = `${HIDE}
 void main() {
-  if (w.y > cut || w.y < base && !pit()) discard;
+  if (elsewhere()) discard;
   vec3 g = abs(fract(w / 2.) - .5);
   gl_FragColor = vec4(1., .30, .45, min(min(g.x, g.y), g.z) < .04 ? .45 : .12);
   #include <colorspace_fragment>
@@ -209,10 +248,17 @@ export function materials() {
     depths: { value: 1 },
     swims: { value: 0 },
     steepest: { value: 0 },
+    /** The walls' own pictures, one on the other. */
+    skins: { value: null as THREE.Texture | null },
     cut: { value: Number.MAX_VALUE },
-    /** Where the floor shown alone starts, and which it is, from 0. */
+    /** Where the floor shown alone starts, and which it is, from 0: -1 for
+     * all of them. */
     base: { value: -Number.MAX_VALUE },
-    alone: { value: 0 },
+    alone: { value: -1 },
+    /** Where each floor is, one under the other, for a dungeon. */
+    plans: { value: null as THREE.Texture | null },
+    planned: { value: 0 },
+    planFrame: { value: new THREE.Vector4(0, 0, 1, 1) },
     /** Where Link stands, and whether the ground before him is seen
      * through. */
     link: { value: new THREE.Vector3() },
@@ -239,6 +285,7 @@ export function materials() {
   return {
     uniforms,
     ground: made(GROUND),
+    skin: made(GROUND, { vertexShader: PLACE_SKIN, defines: { SKIN: 1 } }),
     water: made(WATER, clear),
     unseen: made(UNSEEN, clear),
     where: made(WHERE, read),

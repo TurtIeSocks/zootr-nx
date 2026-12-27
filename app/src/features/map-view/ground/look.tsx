@@ -12,6 +12,7 @@ import { bandOf, within } from "./mesh";
 import type { Stage } from "./stage";
 import { useArt } from "./use-art";
 import { useBase, useTop } from "./use-ends";
+import { useSkins } from "./use-skins";
 
 /** Props for {@link Look}. */
 interface LookProps {
@@ -51,6 +52,7 @@ export function Look({
   const ways = useWays(state, level);
 
   const art = useArt(area, level, frame, ways);
+  const skins = useSkins(area, drawn.key);
   const told = useLoad(loadThere, thereKey(ground, shown), true);
 
   const band = bandOf(floors, all ? null : level.floor);
@@ -70,12 +72,13 @@ export function Look({
     // Without its art, an area would show its hills for a moment.
     if (!there || art === undefined) return;
     const parts = { look, lines, water, unseen, hills };
-    stage.set({ there, art, cut, band: { at, low, high }, ...parts });
+    stage.set({ there, art, skins, cut, band: { at, low, high }, ...parts });
   }, [
     stage,
     drawn,
     there,
     art,
+    skins,
     cut,
     at,
     low,

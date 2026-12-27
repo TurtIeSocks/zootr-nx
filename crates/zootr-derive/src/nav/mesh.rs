@@ -534,6 +534,23 @@ mod tests {
         );
     }
 
+    /// Jabu-Jabu's rooms wobble, and name their meshes another way than the
+    /// rest of the game's pieces do.
+    #[test]
+    fn every_mesh_jabu_jabus_pieces_name_is_found() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let jabu = zootr_game::known::map::INSIDE_JABU_JABU_BELLY;
+        let map = Map::open(&romfs, jabu).unwrap();
+        let placed = map.placements();
+        let uses = uses(&romfs, Filter::get(&romfs).unwrap(), &placed).unwrap();
+        let found = meshes(&romfs, &uses).unwrap();
+        let named = uses.values().flatten().map(|u| &u.name);
+        let missing: Vec<_> = named.filter(|n| !found.contains_key(*n)).collect();
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+
     /// Every mesh in the game reads, and lands within 10 km of its
     /// piece: none of them is far off from a section read the wrong way.
     #[test]
