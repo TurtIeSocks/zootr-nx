@@ -718,8 +718,9 @@ mod tests {
         }
     }
 
+    /// The races' chests ask for Dampe, who opens the way, and for no tool.
     #[test]
-    fn the_minigame_chests_need_the_lens_and_the_races_nothing() {
+    fn the_minigame_chests_need_the_lens_and_the_races_only_dampe() {
         needs_names!();
         let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
@@ -730,7 +731,13 @@ mod tests {
         assert!(!treasure.met(&have(&lens[..1]), Era::Child));
         assert!(!treasure.met(&have(&[]), Era::Child));
         for race in [hookshot, heart] {
-            assert!(race.met(&have(&[]), Era::Adult));
+            assert!(!race.met(&have(&[]), Era::Adult));
+            assert!(race.met(&have(&[crate::known::ours::SOUL_DAMPE]), Era::Adult));
+        }
+        let kept = ctx(true, &NO_SOULS);
+        for hash in &gifts::PRIZE_CHESTS[1..] {
+            let race = book.need(&book.check(*hash).unwrap().needs, &kept);
+            assert!(race.unwrap().met(&have(&[]), Era::Adult));
         }
     }
 
