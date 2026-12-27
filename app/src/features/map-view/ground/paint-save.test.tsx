@@ -1,6 +1,6 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Area, DevLogic } from "@/bindings";
+import type { Area, DevLogic, MapShown } from "@/bindings";
 import { OFF } from "@/features/map-view/dev-view";
 import { mapShown, state } from "@/features/map-view/fixture";
 import {
@@ -53,7 +53,6 @@ const SQUARE = [
 ];
 const HALL = { room: 2, outline: [SQUARE] };
 const HOME = { map: "FakeKeep", room: 2 };
-const SHOWN = mapShown();
 
 const ok = (data: unknown) => ({ status: "ok", data });
 const none = { checks: 0, switches: 0, exits: 0 };
@@ -97,7 +96,8 @@ const paint = (...at: [number, number, number][]) =>
     });
   });
 
-/** The paint's layer on the keep's first floor. */
+/** The paint's layer on the keep's first floor. Returns what draws it in
+ * another state. */
 const show = async () => {
   const panel = createPanel({
     state: state(),
@@ -107,7 +107,7 @@ const show = async () => {
   const keep = panel.getState().state.areas.find((a) => a.name === "FakeKeep");
   const view = { floorAt: () => "1F" } as unknown as View3d;
   const { stage } = fakeStage();
-  render(
+  const layer = (shown: MapShown) => (
     <PanelContext value={panel}>
       <EditKeys />
       <View3dContext value={view}>
@@ -117,14 +117,16 @@ const show = async () => {
             area={keep as Area}
             level={{ area: "FakeKeep", age: 0, floor: "1F" }}
             frame={[0, 0, 100, 100]}
-            shown={SHOWN}
+            shown={shown}
           />
         </svg>
       </View3dContext>
-    </PanelContext>,
+    </PanelContext>
   );
+  const { rerender } = render(layer(mapShown()));
   // Its rooms are read.
   await act(async () => {});
+  return (shown: MapShown) => rerender(layer(shown));
 };
 
 beforeEach(() => {
@@ -254,4 +256,14 @@ test("a save that fails, or that changes nothing, leaves the paint out", async (
   await waitFor(() => expect(paintNow()?.saving).toBeUndefined());
   expect(paintNow()?.painted.size).toBe(3);
   expect(calls.save).not.toHaveBeenCalled();
+});
+
+test("paint stays on another floor or water level, and goes with the age", async () => {
+  openPaint("bucket");
+  const draw = await show();
+  paint([1, 1, 1]);
+  draw(mapShown({ at: "2F", water: 1 }));
+  expect(paintNow()?.painted.size).toBe(1);
+  draw(mapShown({ child: false }));
+  expect(paintNow()?.painted.size).toBe(0);
 });

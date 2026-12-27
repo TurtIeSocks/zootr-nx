@@ -61,7 +61,9 @@ export function usePickedZone(area: string, map: string, shown: MapShown) {
   const rooms = useRooms(map);
 
   const zones = rooms.status === "ok" ? rooms.data.rooms : null;
-  const on = JSON.stringify([area, shown]);
+  const state = JSON.stringify(shown);
+  // Another floor or water level of a dungeon keeps the paint.
+  const on = JSON.stringify([area, shown.child]);
 
   useEffect(() => {
     paintOn(on);
@@ -74,12 +76,11 @@ export function usePickedZone(area: string, map: string, shown: MapShown) {
     if (!zone) return;
     const shape = shapeOf(zones.find((z) => isPart(z, zone)));
     if (!shape) return setBase(zone, new Float32Array());
-    const [, state] = JSON.parse(on) as [string, MapShown];
-    readSquares(commands.mapPainted(area, state, shape))
+    readSquares(commands.mapPainted(area, JSON.parse(state) as MapShown, shape))
       .then((body) => setBase(zone, body))
       .catch((e) => {
         toast.error(e);
         if (paintNow()?.zone === zone) paintOf(undefined);
       });
-  }, [on, area, map, zones, picked]);
+  }, [on, state, area, map, zones, picked]);
 }

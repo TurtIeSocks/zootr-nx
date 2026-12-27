@@ -65,7 +65,7 @@ export interface PaintMoments {
   painted: Painted;
   /** How it stood before each fill and stroke, the last one undone first. */
   past: Painted[];
-  /** The ground it's on: an area's in one state. */
+  /** The ground it's on: an area's at one age. */
   on?: string;
   /** The zone it changes, none for a new one. */
   zone?: PaintedZone;
