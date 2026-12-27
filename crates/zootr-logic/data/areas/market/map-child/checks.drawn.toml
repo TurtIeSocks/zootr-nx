@@ -201,10 +201,10 @@ guess = true
 # piece's: the same game.
 [[check]]
 hash = 6781536951709667179
-quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
-part = "ag"
 needs = "lens:treasure-chest-game and wallet"
 why = "the replay prize on the heart piece chest's spot, won the same way"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+part = "ag"
 evidence = [
     "game data: the replay chest 6781536951709667179 stands on the prize chest's spot (-131.6,97.9,12.7) with a Red Rupee and the prize's open event",
 ]
@@ -215,10 +215,10 @@ evidence = [
 # shows the key's chest, and the game costs 10 rupees.
 [[check]]
 hash = 16881481538337649070
-quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
-part = "ag"
 needs = "lens:treasure-chest-game and wallet"
 why = "the Lens picks each room's key chest; the game costs 10 rupees"
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+part = "ag"
 evidence = [
     "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
     "both references: Archipelago's and Ship's Treasure Chest Game reward ask the Lens of Truth (can_use(Lens_of_Truth))",
