@@ -4,8 +4,8 @@
 [[flag]]
 hash = 0x86f8511a
 name = "Death Mountain Crater Open Tresure Box"
+defeats = [3880242758948808493, 13414137757353346076]
+part = "o"
 needs = "defeat"
 why = "Enemy Dinolfos sets it (4): kill-dinolfos"
-part = "o"
-defeats = [3880242758948808493, 13414137757353346076]
 guess = true

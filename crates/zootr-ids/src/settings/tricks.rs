@@ -113,7 +113,7 @@ pub const ITEMS: &[TrickItem] = &[
             TrickScope::Area(Area::InsideGanonsCastle), "inside-ganons-castle", "Ganon's Castle",
                 "The Fire Trial";
             TrickScope::Area(Area::DeathMountainCrater), "death-mountain-crater", "Death Mountain Crater",
-                "The crater's floor and all that is reached from it: the Bolero pad, Sheik, the rocks, rupees and bean sprout by the Fire Temple's door, the rupee ring, the bean ride up the volcano and the walk to the door";
+                "The ledge outside Goron City's door, the crater's floor and all that is reached from them: the pots, red boulders and grotto by the city, the Great Fairy, the Bolero pad, Sheik, the rocks, rupees and bean sprout by the Fire Temple's door, the rupee ring, the bean ride up the volcano and the walk to the door";
     },
     item! {
         word: Ability::ZoraTunic,

@@ -9,7 +9,9 @@ hash = 7533377855264181032
 name = "DMC Great Fairy Reward"
 place = "death-mountain-crater-adult"
 era = "adult"
-needs = "hammer and zeldas-lullaby"
+region = "death-mountain-crater-great-fairy"
+# The red boulder before her is the drawn link into her fountain (`hammer`).
+needs = "zeldas-lullaby"
 
 # Songs, dealt only with the setting on. Each is where its vanilla source
 # is and needs what it does, since the scene that teaches it starts the
