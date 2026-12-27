@@ -298,7 +298,6 @@ why = "the first Scarecrow's platform is past a running jump from the crater flo
 evidence = [
     "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
 ]
-guess = true
 
 [[link]]
 from = "b"
@@ -309,7 +308,6 @@ why = "the first Scarecrow's platform is past the Hover Boots' float from the cr
 evidence = [
     "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
 ]
-guess = true
 
 [[link]]
 from = "b"
@@ -381,4 +379,3 @@ evidence = [
     "playtest 2026-12-11, the maintainer: the pocket's rupees are reached only with the Longshot; from 10.2, 110.7, -8.0 facing northeast Link hookshots to the ledge, then from 13.3, 107.7, -17.1 facing northwest longshots into the pocket; walking off the doorstep doesn't reach them",
     "playtest 2026-12-02 (a slot) recorded a walk off the doorstep into the pocket, but took the rupees with dev collect, not by touch: the maintainer's play overrules it",
 ]
-guess = true
