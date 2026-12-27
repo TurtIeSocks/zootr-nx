@@ -51,9 +51,18 @@ const THICKNESS: &str = "_th0";
 /// jewel, and the Flare Dancer's body.
 const GLOW: [&str; 2] = ["_ec0", "_em0"];
 
-/// The sampler of the map that says what is metal. Dark Link is all metal,
-/// so no color shows on him (live, 2026-12-27), and stone is none.
+/// The sampler of the map that says what is metal: no color shows on it, a
+/// soldier's armor's or an Iron Knuckle's, and stone is none.
 const METAL: &str = "_mt0";
+
+/// The model that draws black whatever its textures and colors are, and the
+/// one its statue wears instead: the same body in plain light (live,
+/// 2026-12-27).
+const DARK: (&Name, &Name) = (field::PLAYER_ADULT_DARK, field::PLAYER_ADULT);
+
+/// Who waits on a chair. Standing, their statue is inside it, so it holds
+/// the first frame of getting up.
+const SEATED: &ActorName = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
 
 /// The statue of `person`.
 pub(super) fn statue(person: &str) -> String {
@@ -121,6 +130,7 @@ impl<'a> Statue<'a> {
     fn write(&self, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
         let info_at = self.at(MODEL)?;
         let mut info = resolved(self.person, &info_at)?;
+        undarken(&mut info)?;
         let look = self.stone(builder, &info)?;
         look.wear(&mut info)?;
         let anim_at = self.at(ANIMATION)?;
@@ -182,7 +192,9 @@ impl<'a> Statue<'a> {
         tables.copy(&self.name, self.of)?;
         let mut rows = Ok(());
         tables.edit(&self.name, |actor, game| {
-            rows = look.carry(actor).and_then(|()| look.wear(game));
+            rows = (undarken(actor))
+                .and_then(|()| look.carry(actor))
+                .and_then(|()| look.wear(game));
             let color = text(look.color.as_str());
             actor.insert(field::MODEL_VARIATION_FMAB_NAME.get().into(), color);
             actor.remove(&**field::MODEL_VARIATION_FMAB_FRAME);
@@ -219,6 +231,9 @@ impl<'a> Statue<'a> {
             if let Some(name) = first {
                 names.push(name.as_string()?.to_string());
             }
+        }
+        if self.of == SEATED.get() {
+            names.push(field::STAND_UP.get().to_owned());
         }
         names.extend(IDLE.map(|n| n.get().to_owned()));
         let states = Asb::parse(&graph)?.states()?;
@@ -301,6 +316,17 @@ impl Look {
         archives.as_mut_array()?.push(Byml::from_iter(own));
         Ok(())
     }
+}
+
+/// Have `doc`, which names its model, name the plain one if it's [`DARK`].
+fn undarken(doc: &mut BymlMap) -> Result<()> {
+    let (dark, plain) = DARK;
+    if doc.text(field::FMDB_NAME).context("no fmdb")? == dark.get() {
+        for key in [field::FMDB_NAME.get(), ARCHIVE.get()] {
+            doc.insert(key.into(), text(plain.get()));
+        }
+    }
+    Ok(())
 }
 
 /// What turns each material of `model` to stone. Its see-through ones keep
@@ -402,6 +428,21 @@ mod tests {
             GLOW.len() + 1,
             "a map no model here has: {seen:?}"
         );
+    }
+
+    /// What he has on plain Link's model stays in place: they have the same
+    /// bones, and each material of his is there too.
+    #[test]
+    fn plain_link_can_stand_in_for_dark_link() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let [dark, plain] = [DARK.0, DARK.1].map(|n| {
+            let model = romfs.read(&model_file(n, n)).unwrap();
+            let named = materials(&model).unwrap().into_iter().map(|m| m.name);
+            named.collect::<BTreeSet<_>>()
+        });
+        assert!(!dark.is_empty() && dark.is_subset(&plain));
     }
 
     /// Each has the parts and the pose a statue copies.

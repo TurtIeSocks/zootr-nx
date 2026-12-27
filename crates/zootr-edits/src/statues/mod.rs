@@ -30,6 +30,7 @@ use crate::{known, living, thaw};
 
 pub mod cells;
 mod crowds;
+pub mod doors;
 mod event_box;
 mod foes;
 pub mod locked;

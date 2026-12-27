@@ -7,11 +7,16 @@ use crate::checks::{self, SCALE, placement, referring, triple};
 use crate::entrances::set_module;
 use crate::known::{self, actor, field, module};
 
+/// How far under its floor a box starts: Link's body only meets one that
+/// starts at his feet or lower.
+const UNDER: f32 = 0.5;
+
 pub(super) struct EventBox<'a> {
     /// What its parts are named after.
     pub name: &'a str,
+    /// The middle of its floor.
     pub at: [f32; 3],
-    /// Its widths.
+    /// Its widths, and its height over the floor.
     pub size: [f32; 3],
     pub event: &'a str,
     /// The BoolExp it stands on.
@@ -23,8 +28,11 @@ impl EventBox<'_> {
     pub fn place(&self, root: &mut Byml) -> Result<()> {
         let [spot, starts, group] =
             ["Spot", "Starts", "Group"].map(|part| known::hash(&format!("{}_{part}", self.name)));
-        let (at, flat) = (|| triple(self.at), || triple([0.0; 3]));
-        let zone = vec![(SCALE, triple(self.size))];
+        let ([x, floor, z], [wide, high, deep]) = (self.at, self.size);
+        let (at, flat) = (|| triple([x, floor - UNDER, z]), || triple([0.0; 3]));
+        // It reaches its scale to each side, and up from where it's placed.
+        let zone = triple([wide / 2.0, high + UNDER, deep / 2.0]);
+        let zone = vec![(SCALE, zone)];
         let zone = placement(actor::AREA.get(), spot, at(), flat(), zone);
         let event = Byml::from_iter([(field::REQUEST_EVENT_NAME.get(), Byml::from(self.event))]);
         let request = actor::EVENT_REQUEST_ACTOR.get();

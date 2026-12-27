@@ -249,6 +249,7 @@ pub(super) fn opening<'a>(
     crate::statues::mute::talk(&mut rewrites, new_game)?;
     crate::statues::scenes::flows(&mut rewrites, new_game)?;
     crate::statues::cells::doors(&mut rewrites, new_game)?;
+    crate::statues::doors::plain(&mut rewrites, new_game)?;
     crate::statues::thieves::stay_away(&mut rewrites, new_game)?;
     crate::statues::serenade::split(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, new_game)?;

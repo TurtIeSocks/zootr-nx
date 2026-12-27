@@ -21,8 +21,8 @@ struct Room {
     foe: Placement,
     area: &'static AreaName,
     map: &'static MapName,
-    /// The middle of a box over its floor, and the box's widths: clear of
-    /// its doors, so Link's inside as he meets it.
+    /// The middle of its floor, and the widths and height of a box on it:
+    /// clear of its doors, so Link's inside as he meets it.
     at: [f32; 3],
     size: [f32; 3],
 }
@@ -32,50 +32,50 @@ const ROOMS: [Room; 7] = [
         foe: Placement::BigOcto,
         area: area::INSIDE_JABU_JABU_BELLY,
         map: map::INSIDE_JABU_JABU_BELLY,
-        at: [-33.0, 87.0, -90.0],
+        at: [-33.0, 84.9, -90.0],
         size: [15.0, 5.0, 20.0],
     },
     Room {
         foe: Placement::FireTempleLowerFlareDancer,
         area: area::FIRE_TEMPLE,
         map: map::FIRE_TEMPLE,
-        at: [-7.0, 102.0, -33.3],
+        at: [-7.0, 100.0, -33.3],
         size: [18.0, 5.0, 20.0],
     },
     Room {
         foe: Placement::FireTempleUpperFlareDancer,
         area: area::FIRE_TEMPLE,
         map: map::FIRE_TEMPLE,
-        at: [-71.9, 152.0, 2.4],
+        at: [-71.9, 148.0, 2.4],
         size: [14.0, 5.0, 14.0],
     },
     Room {
         foe: Placement::DarkLink,
         area: area::WATER_TEMPLE,
         map: map::WATER_TEMPLE,
-        at: [-77.9, 127.5, -61.8],
+        at: [-77.9, 125.5, -61.8],
         size: [44.0, 5.0, 47.0],
     },
     Room {
         foe: Placement::ShadowTempleDeadHand,
         area: area::SHADOW_TEMPLE,
         map: map::SHADOW_TEMPLE,
-        at: [-73.0, 92.4, -10.2],
+        at: [-73.0, 90.4, -10.2],
         size: [19.0, 5.0, 20.0],
     },
     Room {
         foe: Placement::NabooruIronKnuckle,
         area: area::SPIRIT_TEMPLE,
         map: map::SPIRIT_TEMPLE,
-        at: [0.0, 137.0, -89.0],
+        at: [0.0, 135.0, -89.0],
         size: [22.0, 5.0, 22.0],
     },
-    // From the balcony he walks in on, down to its floor.
+    // Up to the balcony he walks in on, ten over the floor.
     Room {
         foe: Placement::WellDeadHand,
         area: area::BOTTOM_OF_THE_WELL,
         map: map::BOTTOM_OF_THE_WELL,
-        at: [0.0, 98.5, -101.0],
+        at: [0.0, 92.3, -101.0],
         size: [18.0, 13.0, 21.0],
     },
 ];
@@ -182,10 +182,13 @@ mod tests {
                 panic!("{} has one spot", foe.actor);
             };
             let at = Byml::from_iter([(TRANSLATE, at.clone())]);
-            for (axis, at) in vec3(&at, TRANSLATE).unwrap().into_iter().enumerate() {
-                let off = (at - room.at[axis]).abs();
-                assert!(off <= room.size[axis] / 2.0 + 1.0, "{} by {off}", foe.actor);
+            let [x, y, z] = vec3(&at, TRANSLATE).unwrap();
+            let ([mid_x, floor, mid_z], [wide, high, deep]) = (room.at, room.size);
+            for (off, width) in [(x - mid_x, wide), (z - mid_z, deep)] {
+                assert!(off.abs() <= width / 2.0, "{} by {off}", foe.actor);
             }
+            // Some are placed over the floor and drop, none under it.
+            assert!((floor - 0.1..floor + high).contains(&y), "{}", foe.actor);
         }
     }
 }
