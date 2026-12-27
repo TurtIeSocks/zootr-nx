@@ -82,7 +82,10 @@ fn ways(need: &Need, era: Era) -> Result<Vec<Way>> {
 }
 
 /// Whether meeting `more` at `era` always meets `less`: `more` asks at
-/// least what `less` does. No rule asks nothing.
+/// least what `less` does. No rule asks nothing. Both must be read by one
+/// `Ctx`, so a count names the same actors in each: [`ways`] takes a count
+/// of several an actor at a time, and misses that a mix of them meets
+/// `more` where `less` counts each apart.
 pub(super) fn asks(more: Option<&Need>, less: Option<&Need>, era: Era) -> Result<bool> {
     let Some(less) = less else {
         return Ok(true);
