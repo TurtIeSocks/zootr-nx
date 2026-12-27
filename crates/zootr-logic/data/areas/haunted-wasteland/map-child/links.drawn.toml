@@ -2,64 +2,27 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "b"
-needs = "longshot or hover-boots"
-via = "jump"
-why = "back over the river of sand to the fortress's bank, the same ways"
-evidence = [
-    "playtest 2026-12-08, the maintainer: the Hover Boots cross the river of sand",
-    "both references: Archipelago's and Ship's way back asks the Longshot or the Hover Boots",
-    "hand rules: haunted-wasteland/links.toml's middle",
-]
-
-[[link]]
-to = "c"
+to = "d"
 needs = "lens"
 via = "walk"
-why = "across the desert to the Colossus, following the Phantom Guide the Lens shows"
+why = "from the ruin's monument across the desert to the Colossus, behind the Phantom Guide the Lens shows"
 evidence = [
-    "guide (raw/game8/haunted-wasteland.md:61-71): the Lens of Truth shows the Phantom Guide, which leads to the Colossus",
-    "hand rules: haunted-wasteland/links.toml's middle",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:280): before the plaque, the Lens of Truth shows the Phantom Guide, who leads across the desert",
+    "guides (raw/game8/haunted-wasteland.md:63-67): the Lens of Truth shows the Phantom Guide, and stays on to follow it",
+    "guides (raw/nintendolife/mirage-desert.md:49): the Lens of Truth reveals the Poe that guides Link the rest of the way",
+    "guides (raw/ootguide/haunted-wasteland.md:29-30): keep the Lens active and follow the ghost closely to the Colossus",
+    "game data: a volume that sends Link back stands across the straight way, at -9.0, 91.4, -57.2 (probe actors 17367403188958265277)",
 ]
-
-# The river of sand, which the walls in spots.toml cut. A live area takes
-# no region links, so the crossings the area's links.toml names are here.
-[[link]]
-from = "b"
-to = "a"
-needs = "longshot or hover-boots"
-via = "jump"
-why = "over the river of sand from the fortress's bank: the Longshot to the hook target on the far bank, or the Hover Boots over the quicksand"
-evidence = [
-    "playtest 2026-12-08, the maintainer: the Hover Boots cross the river of sand",
-    "guide (raw/game8/haunted-wasteland.md:41-43)",
-    "both references: Archipelago's and Ship's way across asks the Longshot or the Hover Boots",
-    "hand rules: haunted-wasteland/links.toml's fortress side",
-]
-
-# The Lens of Truth's way between the middle and the Colossus's end.
-[[link]]
-from = "c"
-to = "a"
-needs = "setting:trick-reverse-mirage-desert and adult and lens"
-via = "walk"
-why = "from the Colossus's end back into the desert, following the Phantom Guide the Lens shows, with Reverse Mirage Desert on; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
-evidence = [
-    "hand rules: haunted-wasteland/links.toml's Colossus side",
-]
-
-[[link]]
-from = "e"
-to = "c"
-needs = "always"
-via = "drop"
-why = "drop 3.2 to 4.7 m"
 guess = true
 
 [[link]]
-from = "e"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 2.7 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
+from = "d"
+to = "a"
+needs = "setting:trick-reverse-mirage-desert and adult and lens"
+via = "walk"
+why = "from the Colossus's end back into the desert, with no guide to follow: a trick, Reverse Mirage Desert, and an adult's alone"
+evidence = [
+    "the maintainer (2026-11-28): walking the desert back from the Colossus is too hard to ask of child Link, and an adult walks it only with Reverse Mirage Desert on",
+    "guides (raw/zeldacentral/mirage-desert-and-desert-colossus.md:45): the ghost warns that the path there is easy enough but getting back is not",
+]
 guess = true

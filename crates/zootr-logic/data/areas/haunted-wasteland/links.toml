@@ -16,7 +16,8 @@ needs = "longshot or hover-boots"
 # Requiem brings child Link to the Colossus, but walking the Wasteland back
 # from there is too hard to ask of him (maintainer, 2026-11-28), and an
 # adult walks it only with Reverse Mirage Desert on. The crate near the
-# Colossus stands on that walk, so it stays with the middle.
+# Colossus stands on the strip by the way in, before that walk starts, so
+# it's in this region.
 [[region]]
 name = "haunted-wasteland-colossus-side"
 map = "haunted-wasteland"
