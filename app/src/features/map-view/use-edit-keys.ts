@@ -1,0 +1,36 @@
+import { useEffect } from "react";
+import { turnEdit } from "@/features/map-view/logic-edits";
+import { redoDraw, undoDraw } from "@/features/map-view/outline-draft";
+import { usePanelStore } from "@/features/map-view/panel-store";
+import { typing } from "@/lib/typing";
+import { useShell } from "@/stores/shell";
+
+/** What a key press asks for: ⌘Z (Ctrl+Z) an undo, ⇧⌘Z (Ctrl+Shift+Z) and
+ * Ctrl+Y a redo. */
+function asked(e: KeyboardEvent) {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return null;
+  const key = e.key.toLowerCase();
+  if (key === "z") return e.shiftKey ? "redo" : "undo";
+  return key === "y" && e.ctrlKey ? "redo" : null;
+}
+
+/** While `on`, the undo and redo keys: of the outline being drawn, or else
+ * of the editor's saves. In a text box they're the text's. */
+export function useEditKeys(on: boolean) {
+  const panel = usePanelStore();
+
+  useEffect(() => {
+    if (!on) return;
+    const key = (e: KeyboardEvent) => {
+      const ask = asked(e);
+      if (!ask || typing(e)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      const drawn = useShell.getState().pages?.outline;
+      if (ask === "undo") drawn ? undoDraw() : void turnEdit(panel);
+      else if (!drawn || redoDraw()) void turnEdit(panel, true);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+  }, [on, panel]);
+}

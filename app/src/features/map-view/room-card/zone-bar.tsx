@@ -3,8 +3,12 @@ import { GhostButton } from "@/components/buttons/ghost";
 import { usePanel } from "@/features/map-view/panel-store";
 import { OutlineButton } from "@/features/map-view/room-card/outline-button";
 import { titleOf } from "@/features/map-view/room-card/part-title";
-import { zonesOf } from "@/features/map-view/room-card/zones-of";
-import { openPart } from "@/features/map-view/rooms-data";
+import {
+  type ZoneOption,
+  zonesOf,
+} from "@/features/map-view/room-card/zones-of";
+import { floorOf, openPart } from "@/features/map-view/rooms-data";
+import { MOD } from "@/lib/platform";
 
 /** Props for {@link ZoneBar}. */
 interface ZoneBarProps {
@@ -14,7 +18,7 @@ interface ZoneBarProps {
   rooms: DevRoom[];
 }
 
-/** On a zone's own card, its outline to edit or to draw, and the way to
+/** On a zone's own card, its outline to change or to draw, and the way to
  * its room's or area's card. */
 export function ZoneBar({ map, room, rooms }: ZoneBarProps) {
   const zone = zonesOf(rooms, room).find((z) => z.id === room.part);
@@ -22,14 +26,41 @@ export function ZoneBar({ map, room, rooms }: ZoneBarProps) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <OutlineButton
-        map={map}
-        room={room}
-        zone={zone}
-        words={zone?.outline.length ? "Edit the outline" : "Draw its outline"}
-      />
+      {zone && <OwnOutline map={map} room={room} zone={zone} />}
       {home && <Home map={map} home={home} />}
     </div>
+  );
+}
+
+/** Props for {@link OwnOutline}. */
+interface OwnOutlineProps {
+  map: string;
+  room: DevRoom;
+  zone: ZoneOption;
+}
+
+/** How to change the zone's outline on the map, or the way to its floor, or
+ * to draw it. Subscribes to the floor shown. */
+function OwnOutline({ map, room, zone }: OwnOutlineProps) {
+  const floor = usePanel(floorOf);
+
+  const drawn = zone.outline.length > 0;
+
+  if (drawn && (floor === null || zone.floor === floor))
+    return (
+      <p className="order-last w-full text-[11px] text-ink-faint">
+        On the map, drag a corner to move it, or a dot between two to add one.
+        Right-click deletes a corner, {MOD}Z undoes.
+      </p>
+    );
+
+  return (
+    <OutlineButton
+      map={map}
+      room={room}
+      zone={zone}
+      words={drawn ? `Go to ${zone.floor}` : "Draw its outline"}
+    />
   );
 }
 

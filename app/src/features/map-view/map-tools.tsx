@@ -7,12 +7,15 @@ import { RulerButton } from "@/features/map-view/ruler-button";
 import { RulerCard } from "@/features/map-view/ruler-card";
 import { closeRuler } from "@/features/map-view/ruler-tool";
 import { SelectionCard } from "@/features/map-view/selection-card";
+import { useEditKeys } from "@/features/map-view/use-edit-keys";
 
 /** The editing tools at the map's right edge while debug is on (map debug
  * tools spec, 2), their cards to the left of them. The ruler goes away with
  * them, as the pen does by itself. */
 export function MapTools() {
   const debug = usePanel((s) => s.dev.on);
+
+  useEditKeys(debug);
 
   useEffect(() => {
     if (!debug) closeRuler();

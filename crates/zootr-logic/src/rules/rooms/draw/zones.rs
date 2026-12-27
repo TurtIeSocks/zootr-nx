@@ -65,7 +65,7 @@ pub fn add_zone(dir: &Path, leaf: &str, name: &str, at: Point) -> Result<Key> {
     let lines = vec![
         part,
         format!("at = {}", quote(&at.to_string())),
-        format!("why = {}", quote(name)),
+        format!("why = {}", quote("drawn in the editor")),
     ];
     edits.add(leaf, "spots", "[[part]]", lines);
     add_name(&mut edits, leaf, key, name);

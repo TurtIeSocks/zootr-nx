@@ -30,7 +30,7 @@ export function Editor({ map, room, rooms, links }: EditorProps) {
         ) : (
           <ZoneBar {...at} />
         )}
-        <OutlineBar map={map} room={room} />
+        <OutlineBar room={room} />
         <PicksBar map={map} room={room} />
       </div>
       {main && <Zones of="zones" {...at} />}

@@ -465,11 +465,11 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::clear::dev_clear_maps,
             map_dev::clear::dev_clears,
             map_dev::draw::dev_add_link,
-            map_dev::draw::dev_add_zone,
             map_dev::draw::dev_change_link,
             map_dev::draw::dev_delete_link,
             map_dev::draw::dev_delete_zone,
             map_dev::outline::dev_join_zones,
+            map_dev::outline::dev_draw_zone,
             map_dev::outline::dev_outline_zone,
             map_dev::draw::dev_name_switch,
             map_dev::draw::dev_review,
@@ -669,7 +669,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map::Maps::default());
             app.manage(bench::Benches::default());
             app.manage(map_dev::DevLogics::default());
-            app.manage(map_dev::undo::LastEdit::default());
+            app.manage(map_dev::undo::Edits::default());
             app.manage(map_dev::watch::Watched::default());
             app.manage(map_dev::rooms::KeptOutlines::default());
             app.manage(colors::ColorPreviews::default());

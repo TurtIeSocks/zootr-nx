@@ -113,7 +113,7 @@ async function clear() {
 beforeEach(() => {
   answers.clears.mockResolvedValue(ok(TAKES));
   answers.clear.mockResolvedValue(ok(9));
-  answers.undo.mockResolvedValue(ok(null));
+  answers.undo.mockResolvedValue(ok({ edit: 1, what: "clear", version: 9 }));
 });
 
 afterEach(() => {
@@ -261,7 +261,7 @@ test("a clear closes a zone's card and offers its undo", async () => {
   act(() => panel.setState({ dev: { ...OFF, on: true, logic: logic(9) } }));
   expect(toasts()).toHaveLength(1);
   done?.action?.run();
-  await waitFor(() => expect(answers.undo).toHaveBeenCalled());
+  await waitFor(() => expect(answers.undo).toHaveBeenCalledWith(false));
 });
 
 test("the next edit takes the undo away", async () => {

@@ -18,5 +18,5 @@ test("what moved, in words, back to the area or the room", () => {
   ).toBe(
     "1 switch went back to the room, 1 check, 2 switches and 1 exit joined the zone",
   );
-  expect(movedSaid({ joined: none, left: none }, null)).toBe("Nothing moved");
+  expect(movedSaid({ joined: none, left: none }, null)).toBe("");
 });

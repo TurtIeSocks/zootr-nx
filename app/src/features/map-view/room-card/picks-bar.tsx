@@ -1,5 +1,6 @@
 import type { DevRoom } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
+import { usePanelStore } from "@/features/map-view/panel-store";
 import { dropPicks, joinPicks } from "@/features/map-view/zone-picks";
 import { useBusy, useRun } from "@/lib/request";
 import { useShell } from "@/stores/shell";
@@ -45,13 +46,17 @@ function Count() {
   );
 }
 
-/** Joins them into a new zone's outline, in the card's request. */
+/** Joins them into a new zone, in the card's request. */
 function MakeZone({ room }: Pick<PicksBarProps, "room">) {
   const busy = useBusy();
   const run = useRun();
+  const panel = usePanelStore();
 
   return (
-    <GhostButton disabled={busy} onClick={() => run(() => joinPicks(room))}>
+    <GhostButton
+      disabled={busy}
+      onClick={() => run(() => joinPicks(panel, room))}
+    >
       Make a zone
     </GhostButton>
   );

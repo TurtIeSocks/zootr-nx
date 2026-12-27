@@ -190,8 +190,7 @@ test("a dungeon's first corner says which room the zone is in, opens its card, a
     room: 3,
     zone: null,
     floor: "1F",
-    rings: [[[5, 5]]],
-    closed: false,
+    ring: [[5, 5]],
   });
   expect(pages()?.pen).toBeUndefined();
   expect(useChecks.getState().picked).toBe(
@@ -200,11 +199,9 @@ test("a dungeon's first corner says which room the zone is in, opens its card, a
   const next = document.querySelector("[data-outline-surface]");
   if (!next) throw new Error("no outline surface");
   fireEvent.click(next, { clientX: 8, clientY: 5, detail: 1 });
-  expect(pages()?.outline?.rings).toEqual([
-    [
-      [5, 5],
-      [8, 5],
-    ],
+  expect(pages()?.outline?.ring).toEqual([
+    [5, 5],
+    [8, 5],
   ]);
 });
 
@@ -216,7 +213,7 @@ test("an area's zone is in its map's one room, wherever its first corner", async
     leaf: FAKE,
     room: 1,
     floor: null,
-    rings: [[[40, 60]]],
+    ring: [[40, 60]],
   });
 });
 

@@ -1,12 +1,6 @@
-import type {
-  DevClears,
-  DevSorted,
-  DoorEnd,
-  SaveEdit,
-  SlotRow,
-} from "@/bindings";
+import type { DevClears, DoorEnd, SaveEdit, SlotRow } from "@/bindings";
 import type { Level } from "@/lib/map/levels";
-import type { Rings } from "@/lib/map/rings";
+import type { Corner, Rings } from "@/lib/map/rings";
 
 /** A switch of save slots waiting on Discard: the slot asked for, the one
  * it leaves, and how many changes it drops. */
@@ -55,20 +49,27 @@ export interface OutlineDraft {
   /** The room's leaf, which the save writes in. */
   leaf: string;
   room: number;
-  /** The zone outlined, or none for a new one, named at the save. */
+  /** The zone outlined, or none for a new one. */
   zone: string | null;
   /** The floor it's drawn on, none off a dungeon. */
   floor: string | null;
-  /** Its rings. While it's open, the last is the one being drawn. */
+  /** The corners of its ring, in turn: closing it saves it. */
+  ring: Corner[];
+  /** How the ring stood before each change, the last one undone first. */
+  past?: Corner[][];
+  /** What a redo brings back, the next one last: the ring as it stood, or
+   * the save an undo took back. */
+  future?: (Corner[] | "saved")[];
+  /** Its ring is closed and being saved. */
+  saving?: boolean;
+}
+
+/** A saved outline changed on the map, while its save runs and until the
+ * map reads the zone again. */
+export interface ZoneEdit {
+  /** The zone, as a pick of it is kept. */
+  zone: string;
   rings: Rings;
-  /** Its rings are all closed: their corners drag, and it can be saved. */
-  closed: boolean;
-  /** How the rings stood before each change, the last one undone first. */
-  past?: Pick<OutlineDraft, "rings" | "closed">[];
-  /** A new zone's spot, where the floor zones it's made of give one. */
-  at?: [number, number, number];
-  /** What its save moved, once saved. */
-  sorted?: DevSorted;
 }
 
 /** The floor zones picked to make a zone of (draw the logic spec, 3): all
@@ -139,6 +140,8 @@ export type PagesMoments = {
   };
   /** The outline being drawn, while the card that started it is open. */
   outline?: OutlineDraft;
+  /** The saved outline being changed. */
+  zoneEdit?: ZoneEdit;
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */
   pen?: boolean;

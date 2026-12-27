@@ -71,7 +71,7 @@ const part = (room: number, key: string): DevRoom => ({
   stays: false,
 });
 
-const calls = vi.hoisted(() => ({ join: vi.fn() }));
+const calls = vi.hoisted(() => ({ join: vi.fn(), draw: vi.fn() }));
 
 vi.mock("@/bindings", () => ({
   commands: {
@@ -88,6 +88,7 @@ vi.mock("@/bindings", () => ({
       }),
     devRuleWords: () => Promise.resolve({ status: "ok", data: [] }),
     devJoinZones: calls.join,
+    devDrawZone: calls.draw,
   },
 }));
 
@@ -226,11 +227,11 @@ test("a floor zone of another room, of no room or picked over an outline is refu
     }),
   );
   await click("ground");
-  expect(said).toHaveBeenLastCalledWith("Save or cancel the outline first");
+  expect(said).toHaveBeenLastCalledWith("Close or cancel the outline first");
   expect(outline()).toBeDefined();
 });
 
-test("Make a zone joins those picked into an outline whose corners drag, and a refusal shows in the card", async () => {
+test("Make a zone saves those picked as a new zone and opens it, and a refusal shows in the card", async () => {
   const store = await dev();
   render(
     <PanelContext value={store}>
@@ -253,21 +254,35 @@ test("Make a zone joins those picked into an outline whose corners drag, and a r
     status: "ok",
     data: { rings: square, at: [5, 0.5, 5] },
   });
-  fireEvent.click(make());
-  await waitFor(() => expect(outline()).toBeDefined());
-  expect(calls.join).toHaveBeenLastCalledWith("FakeKeep", [0, 1]);
-  expect(outline()).toMatchObject({
-    room: 3,
-    zone: null,
-    floor: "1F",
-    closed: true,
-    rings: square,
-    at: [5, 0.5, 5],
+  const none = { checks: 0, switches: 0, exits: 0 };
+  const sorted = {
+    joined: none,
+    left: none,
+    unplaced: [],
+    edit: 1,
+    version: 0,
+  };
+  calls.draw.mockResolvedValueOnce({
+    status: "ok",
+    data: { zone: "c", sorted },
   });
-  expect(picks()).toBeUndefined();
-  expect(
-    await screen.findByRole("textbox", { name: "Name of the new zone" }),
-  ).toBeTruthy();
+  fireEvent.click(make());
+  await waitFor(() => expect(picks()).toBeUndefined());
+  expect(calls.join).toHaveBeenLastCalledWith("FakeKeep", [0, 1]);
+  expect(calls.draw).toHaveBeenCalledWith(
+    {
+      map: "FakeKeep",
+      leaf: "dungeons/fake-keep/room-03",
+      floor: "1F",
+      rings: square,
+    },
+    "New Zone 1",
+    [5, 0.5, 5],
+  );
+  expect(outline()).toBeUndefined();
+  expect(useChecks.getState().picked).toBe(
+    roomKey({ map: "FakeKeep", room: 3, part: "c" }),
+  );
 });
 
 test("Drop them drops every one picked", async () => {

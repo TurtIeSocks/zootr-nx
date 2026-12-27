@@ -475,11 +475,6 @@ export const commands = {
 	 *  `both`.
 	 */
 	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
-	/**
-	 *  Adds a zone named `name` to the room at `leaf`, its spot `at`.
-	 *  Returns its key.
-	 */
-	devAddZone: (leaf: string, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<string, string>(__TAURI_INVOKE("dev_add_zone", { leaf, name, at })),
 	/**  Changes link `at`, and the link back as `back` says. */
 	devChangeLink: (at: DevLinkAt, change: DevLinkChange, back: DevBack) => typedError<null, string>(__TAURI_INVOKE("dev_change_link", { at, change, back })),
 	/**  Deletes link `at`, and the link back while the two are a pair. */
@@ -495,12 +490,12 @@ export const commands = {
 	 */
 	devJoinZones: (map: string, picked: number[]) => typedError<DevJoined, string>(__TAURI_INVOKE("dev_join_zones", { map, picked })),
 	/**
-	 *  Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
-	 *  floor `floor`, then sorts the room's entries by where they stand: a
-	 *  check by its pin, a switch by what sets it, an exit by where Link lands
-	 *  beside it, else its trigger. Kept to undo.
+	 *  Adds a zone named `name` to `outline`'s room and saves the outline on
+	 *  it, kept to undo as one. `at` is its spot, which moves inside.
 	 */
-	devOutlineZone: (map: string, leaf: string, zone: string, rings: (([(number | null), (number | null)])[])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, rings, floor })),
+	devDrawZone: (outline: DevOutline, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_draw_zone", { outline, name, at })),
+	/**  Saves `outline` on zone `zone` of its room, kept to undo. */
+	devOutlineZone: (outline: DevOutline, zone: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { outline, zone })),
 	/**  Names switch `hash` of the room at `leaf` in words. */
 	devNameSwitch: (leaf: string, hash: number, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_name_switch", { leaf, hash, name })),
 	/**  Marks `entry` reviewed. */
@@ -565,10 +560,10 @@ export const commands = {
 	 */
 	devTakeShortcut: (label: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_take_shortcut", { label })),
 	/**
-	 *  Puts the files the last edit changed back as they were, refused once
-	 *  any logic file changed since.
+	 *  Undoes the editor's last save, or with `redo` makes the last one undone
+	 *  again. None where there's none. Refused once a file of it changed since.
 	 */
-	devUndo: () => typedError<null, string>(__TAURI_INVOKE("dev_undo")),
+	devUndo: (redo: boolean) => typedError<DevTurn | null, string>(__TAURI_INVOKE("dev_undo", { redo })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	/**
 	 *  Gives the calling pop out `shape`: its frame and level for the mode,
@@ -1364,6 +1359,13 @@ export type DevClears = {
 	regions: string[],
 };
 
+/**  A new zone, drawn and saved. */
+export type DevDrawn = {
+	/**  Its key. */
+	zone: string,
+	sorted: DevSorted,
+};
+
 /**  An entry to mark reviewed. */
 export type DevEntry = { kind: "link"; at: DevLinkAt } | { kind: "check"; leaf: string; hash: string; part: string } | { kind: "switch"; leaf: string; hash: number } | 
 /**  Every entry of the room at `leaf`. */
@@ -1443,6 +1445,15 @@ export type DevNear = {
 	hidden: Hidden,
 };
 
+/**  An outline drawn on a map, to save. */
+export type DevOutline = {
+	map: string,
+	/**  The room's leaf. */
+	leaf: string,
+	rings: (([(number | null), (number | null)])[])[],
+	floor: string,
+};
+
 /**  One part of a room on a map, as the layer's card shows it. */
 export type DevRoom = {
 	room: number,
@@ -1517,6 +1528,8 @@ export type DevSorted = {
 	left: DevMoved,
 	/**  The entries with no position, left where they were. */
 	unplaced: string[],
+	/**  The save's id, as an undo names it. */
+	edit: number,
 	/**  The version of the logic it makes. */
 	version: number,
 };
@@ -1552,6 +1565,16 @@ export type DevSwitches = {
 	magic: boolean,
 	/**  Every ammo kind and rupees. */
 	resources: boolean,
+};
+
+/**  A save undone or redone. */
+export type DevTurn = {
+	/**  The save's id. */
+	edit: number,
+	/**  What it changed, in words. */
+	what: string,
+	/**  The version of the logic it makes. */
+	version: number,
 };
 
 /**  A GameData value as the dev panel's Set shows it. */

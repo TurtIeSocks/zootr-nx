@@ -1,7 +1,7 @@
 import type { StoreApi } from "zustand";
 import { commands, type DevClears } from "@/bindings";
 import { closeCard } from "@/features/map-view/dev-picks";
-import { offerUndo } from "@/features/map-view/offer-undo";
+import { inTurn, offerUndo } from "@/features/map-view/logic-edits";
 import { dropDrawn } from "@/features/map-view/outline-draft";
 import type { PanelState } from "@/features/map-view/panel-store";
 import { mapOf, roomOf } from "@/features/map-view/rooms-data";
@@ -120,7 +120,7 @@ export async function clearMap(
 ) {
   const maps = mapsOf(clearing, useUi.getState().mapClearBoth);
   const names = maps.map((m) => m.map);
-  const version = await call(commands.devClearMaps(names));
+  const version = await inTurn(() => call(commands.devClearMaps(names)));
   put(undefined);
   names.forEach(dropDrawn);
   const open = roomOf(useChecks.getState().picked ?? "");
@@ -129,9 +129,5 @@ export async function clearMap(
   const label = labelOf(clearing.area, maps);
   const stays = staying(maps).map((s) => `${s.what}, ${s.why}`);
   const left = stays.length > 0 ? `. Stays: ${stays.join("; ")}` : "";
-  offerUndo(panel, {
-    text: `Cleared ${label}${left}`,
-    undone: `${label} is as it was`,
-    version,
-  });
+  offerUndo(panel, `Cleared ${label}${left}`, version);
 }

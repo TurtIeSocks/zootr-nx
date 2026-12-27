@@ -13,8 +13,8 @@ function things({ checks, switches, exits }: DevMoved) {
     .join(" and ");
 }
 
-/** What an outline's save moved: "2 checks went back to the area". `floor`
- * is the dungeon's shown, none off a dungeon. */
+/** What an outline's save moved: "2 checks went back to the area", empty
+ * where nothing did. `floor` is the dungeon's shown, none off a dungeon. */
 export function movedSaid(
   { joined, left }: Pick<DevSorted, "joined" | "left">,
   floor: string | null,
@@ -24,5 +24,5 @@ export function movedSaid(
     out && `${out} went back to the ${floor === null ? "area" : "room"}`,
     into && `${into} joined the zone`,
   ].filter(Boolean);
-  return said.length > 0 ? said.join(", ") : "Nothing moved";
+  return said.join(", ");
 }

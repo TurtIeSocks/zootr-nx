@@ -1,5 +1,11 @@
 import { memo } from "react";
-import { openPart, roomKey, tint } from "@/features/map-view/rooms-data";
+import {
+  openPart,
+  ringsPath,
+  roomKey,
+  tint,
+} from "@/features/map-view/rooms-data";
+import { useEdited } from "@/features/map-view/zone-edit";
 import { useChecks } from "@/stores/checks";
 
 /** Props for {@link ZoneArea}. */
@@ -13,7 +19,8 @@ interface ZoneAreaProps {
 }
 
 /** A zone's floor, in its tint, which opens its card. Brighter while its
- * card is open. Subscribes to whether it's picked. Memoized: a map's rooms
+ * card is open. Subscribes to whether it's picked, and to
+ * its outline while a change to it is saved. Memoized: a map's rooms
  * read again redraw only the zone that changed. */
 export const ZoneArea = memo(function ZoneArea({
   map,
@@ -22,7 +29,11 @@ export const ZoneArea = memo(function ZoneArea({
   d,
   r,
 }: ZoneAreaProps) {
-  const lit = useChecks((s) => s.picked === roomKey({ map, room, part }));
+  const key = roomKey({ map, room, part });
+
+  const lit = useChecks((s) => s.picked === key);
+
+  const edited = useEdited(key);
 
   const colour = tint(room, part);
 
@@ -30,7 +41,7 @@ export const ZoneArea = memo(function ZoneArea({
     // biome-ignore lint/a11y/noStaticElementInteractions: the zone's name is its button, this the mouse's bigger target
     <path
       data-zone={`${room}:${part}`}
-      d={d}
+      d={edited ? ringsPath(edited) : d}
       fill={colour}
       fillOpacity={lit ? 0.32 : 0.14}
       fillRule="evenodd"
