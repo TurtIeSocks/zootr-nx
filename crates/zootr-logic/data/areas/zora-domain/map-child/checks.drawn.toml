@@ -7,6 +7,12 @@ guess = true
 
 [[check]]
 hash = 1608689548758434535
+needs = "always"
+why = "the shop is a counter in the open domain, with no door"
+evidence = [
+    "guides (raw/game8/zora-s-domain.md:79): the shop is west of the domain and sells recovery items, armor and arrows",
+    "game data: the ice in its doorway stands in the adult's frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
@@ -55,6 +61,12 @@ guess = true
 
 [[check]]
 hash = 9176923586745152655
+needs = "always"
+why = "the shop is a counter in the open domain, with no door"
+evidence = [
+    "guides (raw/game8/zora-s-domain.md:79): the shop is west of the domain and sells recovery items, armor and arrows",
+    "game data: the ice in its doorway stands in the adult's frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
