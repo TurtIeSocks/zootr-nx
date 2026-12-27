@@ -4,8 +4,8 @@
 [[flag]]
 hash = 0xe93c9183
 name = "Sacred Forest Meadow Field Wolfos Defeat 02"
+defeats = [6790616587038814461, 9813844785826323517]
+part = "u"
 needs = "defeat"
 why = "Enemy Wolfos sets it (4): kill-wolfos"
-part = "u"
-defeats = [6790616587038814461, 9813844785826323517]
 guess = true
