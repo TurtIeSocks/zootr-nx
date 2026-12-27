@@ -39,8 +39,8 @@ pub fn give(
     if fish.is_empty() {
         return Ok(());
     }
-    let (template, pouch) = grant::Models::load(rewrites.romfs())?;
-    let inline = grant::Models::of(&template, &pouch);
+    let charts = grant::Models::load(rewrites.romfs())?;
+    let inline = grant::Models::of(charts.each_ref())?;
     rewrites.edit(FLOW, |flow| gate(flow, &inline, fish, drops, level))
 }
 

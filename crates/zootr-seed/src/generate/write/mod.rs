@@ -182,6 +182,7 @@ pub(super) fn opening<'a>(
     if new_game.randomized {
         flags.extend(goron_door::flags(all));
         goron_door::talk(&mut rewrites)?;
+        crate::counter::show(&mut rewrites)?;
     }
     if crate::door_keys::locked(new_game) {
         crate::door_keys::lines::ask(&mut rewrites)?;

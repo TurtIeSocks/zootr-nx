@@ -548,7 +548,7 @@ pub(crate) mod tests {
     pub(super) const FADE: &str =
         "UISystemActor.EventEventFadeIn(Length=1 IsWaitEnd=true IsNoPlayAnime=false Color=0)";
 
-    /// The grant, then the get window's two lines.
+    /// The grant, then the get window's two lines and the counter.
     pub(super) fn granted(item: &ItemName) -> Vec<String> {
         let talk = |id: &str| {
             format!(
@@ -582,7 +582,18 @@ pub(crate) mod tests {
         [granting(item)]
             .into_iter()
             .chain(grant::GET_LINES.iter().map(|l| talk(l)))
+            .chain([counted(item)])
             .collect()
+    }
+
+    /// The counter's window, opened on `item`.
+    fn counted(item: &ItemName) -> String {
+        format!(
+            r#"{}.{}({}="{item}")"#,
+            actor::UI_SYSTEM_ACTOR,
+            entry::EVENT_TRIGGER_REQUEST_OPEN_PICK_UP_WINDOW,
+            field::ACTOR_NAME
+        )
     }
 
     pub(super) const GRANT_PREFIX: &str = "PouchSystemActor.EventTriggerAddOrRemovePouchContent(";

@@ -16,7 +16,7 @@ use crate::copies::{self, AnswersTo, Sets, Shows};
 use crate::keys::SMALL;
 use crate::known::{ActorName, ItemName, actor, item, ours};
 use crate::made::Made;
-use crate::paint::{Host, Look};
+use crate::paint::{Host, Look, Shine};
 use crate::saved::TRIFORCE_PIECES;
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
@@ -27,9 +27,6 @@ pub(super) const SHOWS: &ItemName = item::MEDAL_LIGHT;
 /// The actor the piece is posed as: the pause menu's medallion, which
 /// plays the item spin the get's medallion doesn't.
 const POSED: &ActorName = actor::ITEM_MEDAL_LIGHT_IMPORTANT_MENU;
-/// The piece's metal and roughness: half metal, so the gold shows in a
-/// dark room, and rough enough that a face catches more than one view.
-const SHINE: [u8; 2] = [128, 110];
 /// The piece's model: the medallion's, named as long, its maps made flat
 /// (the triangle's UVs don't fit them).
 static LOOK: Look = Look {
@@ -41,7 +38,12 @@ static LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: true,
-    shine: Some(SHINE),
+    // Polished gold. The glow is a dim one of its own color.
+    shine: Some(Shine {
+        metal: 190,
+        rough: 50,
+        glow: [84, 56, 10],
+    }),
 };
 const ENGLISH: &str = "Triforce Piece";
 
@@ -71,6 +73,12 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
         AnswersTo::Itself,
     )?;
     tables.plain_deal(&[*PIECE])
+}
+
+/// The piece's ammo counter counts to the pieces `hunt` needs, where the
+/// seed hunts. For after [`write()`], and before a stand-in copies the row.
+pub fn count_to_goal(tables: &mut Tables, hunt: Option<Hunt>) -> Result<()> {
+    hunt.map_or(Ok(()), |h| tables.count_to(PIECE, h.needed as i32))
 }
 
 /// The piece's pack, the same as [`write()`] writes it, for a holder that
@@ -157,6 +165,7 @@ mod tests {
     use super::*;
     use crate::copies::TEXT_PARTS;
     use crate::known::field;
+    use ounce_formats::Byml;
 
     fn hunt() -> Option<Hunt> {
         Some(Hunt::new(12, 9).unwrap())
@@ -188,6 +197,24 @@ mod tests {
         assert_eq!(text.new.len(), TEXT_PARTS.len());
         assert!(matches!(&text.new[2].says, Says::Text(t) if t == "Hold 9 to win."));
         assert!(captions(None).new.is_empty());
+    }
+
+    #[test]
+    fn the_counter_counts_to_the_pieces_needed() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut tables = Tables::load(&romfs).unwrap();
+        tables.copy_pouch(PIECE, SMALL).unwrap();
+        let row = |t: &Tables| crate::rsdb::row(&t.pouch, PIECE).unwrap();
+        let bare = row(&tables);
+        count_to_goal(&mut tables, None).unwrap();
+        assert_eq!(row(&tables), bare);
+        count_to_goal(&mut tables, hunt()).unwrap();
+        let counted = row(&tables);
+        assert_eq!(counted.get(field::FIXED_MAX_NUM.get()), Some(&Byml::I32(9)));
+        assert!(counted.contains_key(field::SMALL_BAG_ACTOR.get()));
+        assert!(!counted.contains_key(field::IS_ABLE_TO_GET_BAG_IF_GET.get()));
     }
 
     /// The get's medallion plays no archives, so a piece posed as it held

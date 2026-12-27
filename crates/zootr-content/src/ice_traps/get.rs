@@ -166,9 +166,9 @@ mod tests {
     #[test]
     fn an_inline_grant_shows_one_page_for_a_trap() {
         let Some(romfs) = dev_dump() else { return };
-        let (template, pouch) = crate::grant::Models::load(&romfs).unwrap();
-        let mut flow = Flowchart::parse(&pouch.to_bytes()).unwrap().unwrap();
-        let inline = crate::grant::Models::of(&template, &pouch);
+        let charts = crate::grant::Models::load(&romfs).unwrap();
+        let mut flow = Flowchart::parse(&charts[1].to_bytes()).unwrap().unwrap();
+        let inline = crate::grant::Models::of(charts.each_ref()).unwrap();
         let trap = fake_traps()[0];
         let grant = inline.push(&mut flow, string(trap.get()), None).unwrap();
         let mut rewrites = Rewrites::new(&romfs);

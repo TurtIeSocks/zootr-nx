@@ -262,10 +262,10 @@ mod tests {
         // The bracelet, then the step, right after the gift scene's flag.
         let gift = at(&|l| is_set(l, scene::GORON_0030)).unwrap();
         assert_eq!(ran[gift + 1], FADE, "{ran:?}");
-        assert_eq!(ran[gift + 2..gift + 5], granted(item), "{ran:?}");
+        assert_eq!(ran[gift + 2..gift + 6], granted(item), "{ran:?}");
         let (quest, step) = crate::steps::named(GetStoneOfFire::DodongoCavernOpne);
         for (param, value) in [(field::CHALLENGE_NAME, quest), (field::STEP_NAME, step)] {
-            assert!(ran[gift + 5].contains(&format!(r#"{param}="{value}""#)));
+            assert!(ran[gift + 6].contains(&format!(r#"{param}="{value}""#)));
         }
         assert_eq!(grants(&flow, item), 1);
         if item != BRACELET {

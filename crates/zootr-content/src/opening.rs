@@ -192,7 +192,7 @@ pub fn grant(rewrites: &mut Rewrites, grants: &[Grant]) -> Result<()> {
             bail!("{} isn't a pouch item. `zootr items` lists them", g.item);
         }
     }
-    let (template, pouch) = inline::Models::load(romfs)?;
+    let [template, pouch, _] = inline::Models::load(romfs)?;
     let wait = inline::frame(&pouch)?;
     let gauge = gauge_calls(romfs, grants)?;
     rewrites.edit(OPENING, |flow| {
@@ -294,7 +294,7 @@ mod tests {
         start.add(Item::BombBag, 1).unwrap();
         start.add(Item::KokiriSword, 1).unwrap();
         let pouch = crate::pouch::Pouch::load(&romfs).unwrap();
-        let (template, pouch_flow) = inline::Models::load(&romfs).unwrap();
+        let [template, pouch_flow, _] = inline::Models::load(&romfs).unwrap();
         let wait = inline::frame(&pouch_flow).unwrap();
         chain(&mut flow, &template, &wait, &start.grants(&pouch)).unwrap();
         let save = only(&flow, AUTOSAVE).unwrap();

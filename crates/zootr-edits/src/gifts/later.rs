@@ -145,16 +145,14 @@ pub(super) fn skipped(gift: &Gift, rewrites: &Rewrites) -> Result<bool> {
 
 /// The inline grant's models, from `flows`.
 pub(super) fn models(flows: &Flows) -> Result<crate::grant::Models<'_>> {
-    let chart = |name: &str| {
+    let chart = |name: &FlowName| {
         flows
             .charts
-            .get(name)
+            .get(name.get())
             .with_context(|| format!("no {name} flow"))
     };
-    Ok(crate::grant::Models::of(
-        chart(crate::grant::TEMPLATE)?,
-        chart(crate::grant::POUCH)?,
-    ))
+    let [template, pouch, get] = crate::grant::Models::FROM.map(chart);
+    crate::grant::Models::of([template?, pouch?, get?])
 }
 
 #[cfg(test)]
@@ -368,7 +366,7 @@ mod tests {
         let grant = granting(item);
         assert_eq!(ran.iter().filter(|l| **l == grant).count(), 1, "{item}");
         assert_eq!(ran[at[3] + 1], FADE);
-        assert_eq!(ran[at[3] + 2..at[3] + 5], granted(item));
+        assert_eq!(ran[at[3] + 2..at[3] + 6], granted(item));
         assert_eq!(flows::render(&flow).matches(&grant).count(), 1);
         // The rest of the scene stays: her talk flag, her warp, both quest
         // steps and the fades.
@@ -439,8 +437,8 @@ mod tests {
                 ))
             })
             .unwrap();
-        assert_eq!(ran[at + 1..at + 4], granted(item::MEDAL_FIRE));
-        let without = [&ran[..at + 1], &ran[at + 4..]].concat();
+        assert_eq!(ran[at + 1..at + 5], granted(item::MEDAL_FIRE));
+        let without = [&ran[..at + 1], &ran[at + 5..]].concat();
         assert_eq!(without, before);
         // Nothing dealt and no skip at all: the flow isn't written.
         let (plain, _) = seed(&romfs, &Default::default(), None);
@@ -477,11 +475,11 @@ mod tests {
             "{ran:?}"
         );
         let grant = granting(item);
-        let tail = &ran[ran.len() - 6..];
+        let tail = &ran[ran.len() - 7..];
         assert!(is_set(&tail[0], scene::MELODY_GET_ZELDA), "{tail:?}");
         assert_eq!(tail[1], FADE);
-        assert_eq!(tail[2..5], granted(item));
-        assert_eq!(tail[5], banc);
+        assert_eq!(tail[2..6], granted(item));
+        assert_eq!(tail[6], banc);
         assert_eq!(
             flows::render(&flow).matches(&grant).count(),
             1,
@@ -589,12 +587,12 @@ mod tests {
         assert_eq!(ran[..at], was[..at]);
         assert!(is_set(&ran[at], scene::GERUDO_0025), "{}", ran[at]);
         // Nothing faded out before it, so a fade-in would flash.
-        assert_eq!(ran[at + 1..at + 4], granted(item::MEDAL_WATER));
+        assert_eq!(ran[at + 1..at + 5], granted(item::MEDAL_WATER));
         // The cell door lowered the music for the talk to bring back.
         let release = entry::EVENT_SOUND_RELEASE_DUCKING.get();
-        assert!(ran[at + 4].contains(release), "{}", ran[at + 4]);
+        assert!(ran[at + 5].contains(release), "{}", ran[at + 5]);
         // The quest's step and the guard's flag among them.
-        assert_eq!(ran[at + 5..], was[at + 1..]);
+        assert_eq!(ran[at + 6..], was[at + 1..]);
     }
 
     #[test]
@@ -655,7 +653,7 @@ mod tests {
             for at in sets {
                 let mut shown = Vec::new();
                 let mut e = at;
-                for _ in 0..3 + fades as usize {
+                for _ in 0..granted(item).len() + fades as usize {
                     e = after(e);
                     shown.push(event(&flow, e));
                 }

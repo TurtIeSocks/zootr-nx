@@ -11,6 +11,7 @@ use anyhow::{Context, Result, bail};
 use ounce_formats::{Actor, EventKind, Flowchart, Params, Value};
 use ounce_romfs::Romfs;
 
+use crate::counter::{self, Counter};
 use crate::flows::{self, ACTOR, GRANT, Model, only, param};
 use crate::known::{
     ActorName, EntryName, FlowName, ItemName, Name, actor, entry, field, flow, scene,
@@ -63,33 +64,43 @@ pub fn frame(pouch: &Flowchart) -> Result<Model> {
     Ok(wait)
 }
 
-/// The two flows an inline grant copies its events from, as [`Models::load`]
+/// The flows an inline grant copies its events from, as [`Models::load`]
 /// reads them.
-pub(crate) type ModelCharts = (Flowchart, Flowchart);
+pub(crate) type ModelCharts = [Flowchart; 3];
 
-/// The grant's model flows: the starting items' grant and the get window.
+/// The grant's model flows: the starting items' grant, the get window and
+/// the counter's window call.
 pub struct Models<'a> {
     template: &'a Flowchart,
     pouch: &'a Flowchart,
+    counter: Counter,
 }
 
 impl<'a> Models<'a> {
-    /// Read the two flows, for [`Self::of`] to borrow.
+    /// The flows it copies from, in [`Self::of`]'s order.
+    pub const FROM: [&'static FlowName; 3] = [TEMPLATE, POUCH, counter::TEMPLATE];
+
+    /// Read [`Self::FROM`], for [`Self::of`] to borrow.
     pub fn load(romfs: &Romfs) -> Result<ModelCharts> {
-        Ok((template(romfs)?, flows::timeline(romfs, POUCH)?))
+        let [template, pouch, get] = Self::FROM.map(|name| flows::timeline(romfs, name));
+        Ok([template?, pouch?, get?])
     }
 
-    /// The two flows [`Self::load`] read, to copy from.
-    pub fn of(template: &'a Flowchart, pouch: &'a Flowchart) -> Self {
-        Self { template, pouch }
+    /// The flows [`Self::load`] read, to copy from.
+    pub fn of([template, pouch, get]: [&'a Flowchart; 3]) -> Result<Self> {
+        Ok(Self {
+            template,
+            pouch,
+            counter: Counter::of(get)?,
+        })
     }
 
-    /// Grant `item`, a name or an argument, then show the get window, then
-    /// go on to `next`. Returns the grant.
+    /// Grant `item`, a name or an argument, then show the get window and
+    /// the counter, then go on to `next`. Returns the grant.
     pub fn push(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
         let (grant, params) = grant_event(self.template)?;
-        let params = granting(params, item, Value::Bool(vec![false]))?;
-        let mut first = next;
+        let params = granting(params, item.clone(), Value::Bool(vec![false]))?;
+        let mut first = Some(self.counter.push(flow, item, next)?);
         for id in GET_LINES.iter().rev() {
             let (actor, params) = told(self.pouch, id)?;
             first = Some(flow.act(actor, TALK, params.clone(), first));
