@@ -223,6 +223,7 @@ class ZnxWorld(World):
     landings: dict
     # Where the items it can't win without wait, when the stones read it.
     way: list[Location]
+    barren: list[str]
     # The dungeon of each key copy the options keep inside, by its name.
     pinned: dict[str, str]
     # Each dungeon whose small keys lie by a layout, and each by its
@@ -710,10 +711,12 @@ class ZnxWorld(World):
         }
 
     def pre_output(self) -> None:
-        """The Way, read here since the outputs are written on threads of
-        their own beside AP's playthrough, which takes items out as it goes."""
-        values = self.setting_values
-        self.way = stones.way(self.multiworld, self.player) if stones.reads_way(values) else []
+        """The Way and the barren areas, read here since the outputs are
+        written on threads of their own beside AP's playthrough, which takes
+        items out as it goes."""
+        values, reads = self.setting_values, stones.reads_way(self.setting_values)
+        self.way = stones.way(self.multiworld, self.player) if reads else []
+        self.barren = stones.skipped(self.multiworld, self.player, values, self.way, self.random) if reads else []
 
     def generate_output(self, output_directory: str) -> None:
         names = self.multiworld.player_name
@@ -751,7 +754,7 @@ class ZnxWorld(World):
         # The stones speak at every pick but Off.
         if self.setting_values.get(stones.HINTS, "off") != "off":
             seed["hints"] = stones.hints(
-                locations, self.player, names, HASHES, self.setting_values, self.way, self.random
+                locations, self.player, names, HASHES, self.setting_values, self.way, self.barren, self.random
             )
         # Each dedicated hint on names where its item waits, in any world.
         asked = [line for id, lines in DEDICATED.items() if self.setting_values.get(id) for line in lines]

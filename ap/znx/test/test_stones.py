@@ -10,7 +10,7 @@ from BaseClasses import CollectionState, ItemClassification
 from .. import stones
 from ..exported import DEDICATED, HASHES, WORLD
 from ..stones import STONES
-from . import ZnxTestBase
+from . import ZnxTestBase, ap_value
 from .test_output import apznx
 
 AREAS = {check["hash"]: check["area"] for check in WORLD["checks"]}
@@ -73,6 +73,14 @@ class TestBarren(ZnxTestBase):
         self.assertFalse({location.area for location in self.world.way}.intersection(skipped))
         named = {AREAS[str(h["own"])] for h in seed["hints"] if "own" in h}
         self.assertFalse(named.intersection(skipped))
+        # Link wins with every one of them left alone.
+        self.assertTrue(stones.skips(self.multiworld, self.player, skipped))
+
+
+class TestBarrenWithASpareKey(TestBarren):
+    """A key more than locks: two areas can hold what Link needs one of."""
+
+    options = {**TestBarren.options, "keys": ap_value("keys", "singles"), "spare_small_keys": True}
 
 
 def check(name: str, area: str, item: str = "Fake Rupee", owner: int = 1, player: int = 1, **more) -> SimpleNamespace:
@@ -89,7 +97,9 @@ class TestPicks(unittest.TestCase):
     def said(self, locations: list, needed: list = (), seed: int = 7, **values) -> list[dict]:
         picked = {"hint-distribution": "everything", "hint-clarity": "area", "barren-hints": 0, **values}
         hashes = {location.name: str(n) for n, location in enumerate(locations)}
-        return stones.hints(locations, 1, {2: "Zelda"}, hashes, picked, list(needed), random.Random(seed))
+        rolls = random.Random(seed)
+        skipped = stones.barren(locations, 1, list(needed), picked["barren-hints"], rolls, lambda _: True)
+        return stones.hints(locations, 1, {2: "Zelda"}, hashes, picked, list(needed), skipped, rolls)
 
     def test_an_area_with_another_slot_s_progression_is_not_barren(self) -> None:
         gem = check("Pot 1", "fake-hill", "Fake Gem", owner=2, kind=ItemClassification.progression)
@@ -97,8 +107,17 @@ class TestPicks(unittest.TestCase):
         need = check("Pot 3", "fake-cave", "Fake Bow", kind=ItemClassification.progression)
         # A check left vanilla is no reason to name its area.
         kept = check("Pot 4", "fake-well", address=None)
-        found = stones.barren([gem, spare, need, kept], 1, [need], 5, random.Random(7))
+        found = stones.barren([gem, spare, need, kept], 1, [need], 5, random.Random(7), lambda _: True)
         self.assertEqual(found, ["fake-lake"])
+
+    def test_barren_areas_link_can_t_skip_together_lose_the_later_one(self) -> None:
+        # Two areas hold both copies of a key between them, and Link needs one.
+        pots = [check("Pot 1", "fake-hill"), check("Pot 2", "fake-lake"), check("Pot 3", "fake-cave")]
+        drawn = stones.barren(pots, 1, [], 5, random.Random(7), lambda _: True)
+        self.assertEqual(sorted(drawn), ["fake-cave", "fake-hill", "fake-lake"])
+        one = lambda areas: not {"fake-hill", "fake-lake"} <= set(areas)
+        later = max(drawn.index("fake-hill"), drawn.index("fake-lake"))
+        self.assertEqual(stones.barren(pots, 1, [], 5, random.Random(7), one), drawn[:later] + drawn[later + 1 :])
 
     def test_a_trap_is_never_named(self) -> None:
         trap = check("Pot 1", "fake-hill", "Ice Trap", kind=ItemClassification.trap)

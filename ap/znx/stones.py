@@ -48,10 +48,45 @@ def order(location: Location) -> tuple[int, str]:
     return location.player, location.name
 
 
-def barren(locations: list[Location], player: int, needed: list[Location], count: int, random) -> list[str]:
+def skips(multiworld: MultiWorld, player: int, areas: list[str]) -> bool:
+    """Whether `player` still wins with nothing the checks of `areas` hold."""
+    left = [
+        location
+        for location in multiworld.get_filled_locations()
+        if location.advancement and not (location.player == player and getattr(location, "area", None) in areas)
+    ]
+    state = CollectionState(multiworld)
+    state.sweep_for_advancements(left)
+    return multiworld.completion_condition[player](state)
+
+
+def together(areas: list[str], skips) -> list[str]:
+    """The barren areas of `areas` Link can skip together, in their order:
+    one he can't skip with those before it is dropped, as in the app. Each
+    is skipped alone. Two may still hold every copy of an item between
+    them, where a seed deals more copies than its rules ask."""
+    if len(areas) < 2 or skips(areas):
+        return areas
+    kept: list[str] = []
+    for area in areas:
+        if skips([*kept, area]):
+            kept.append(area)
+    return kept
+
+
+def skipped(multiworld: MultiWorld, player: int, values: dict, needed: list[Location], random) -> list[str]:
+    """The barren areas the stones name: none while each names a step of
+    the Way."""
+    count = 0 if values[DISTRIBUTION] == THE_WAY else values[BARREN]
+    locations = list(multiworld.get_locations())
+    return barren(locations, player, needed, count, random, lambda areas: skips(multiworld, player, areas))
+
+
+def barren(locations: list[Location], player: int, needed: list[Location], count: int, random, skips) -> list[str]:
     """Up to `count` areas of `player`'s world with nothing on its Way and no
-    other slot's progression item, each once. An area with more checks is
-    likelier, as in the app."""
+    other slot's progression item, each once, that `skips` leaves Link
+    winning without ([`together`]). An area with more checks is likelier,
+    as in the app."""
     ours = [location for location in locations if location.player == player and location.area]
     asked = {
         location.area
@@ -68,20 +103,24 @@ def barren(locations: list[Location], player: int, needed: list[Location], count
         [area] = random.choices(areas, [weights[area] for area in areas])
         out.append(area)
         del weights[area]
-    return out
+    return together(out, skips)
 
 
 def hints(
-    locations: list[Location], player: int, names: dict, hashes: dict, values: dict, needed: list[Location], random
+    locations: list[Location],
+    player: int,
+    names: dict,
+    hashes: dict,
+    values: dict,
+    needed: list[Location],
+    skipped: list[str],
+    random,
 ) -> list[dict]:
-    """The barren areas, then up to one hint for each stone left: where this
-    slot's items are, in any slot's world, as Hint Distribution picks them.
-    None names a barren area, and no two say the same thing. The mod repeats
-    them over the stones when there are fewer."""
+    """The barren areas `skipped`, then up to one hint for each stone left:
+    where this slot's items are, in any slot's world, as Hint Distribution
+    picks them. None names a barren area, and no two say the same thing.
+    The mod repeats them over the stones when there are fewer."""
     pick = values[DISTRIBUTION]
-    # Each stone names a step of the Way then.
-    count = 0 if pick == THE_WAY else values[BARREN]
-    skipped = barren(locations, player, needed, count, random)
     found = [
         location
         for location in locations
