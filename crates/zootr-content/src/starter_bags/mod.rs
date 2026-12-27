@@ -229,7 +229,7 @@ pub fn seed(pouch: &mut crate::pouch::Pouch, new_game: &NewGame) {
         pouch.lack(crate::feathers::ROCS);
     }
     crate::souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
-    crate::npc_souls::unshuffled(new_game).for_each(|s| pouch.lack(s));
+    crate::ghosts::unshuffled(new_game).for_each(|s| pouch.lack(s));
     crate::door_keys::lacked(new_game).for_each(|k| pouch.lack(k));
 }
 

@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
+use crate::holders::enemies::Defeats;
 use crate::holders::{cows, shops};
 use crate::known::{Name, field, item};
 use crate::rules::{Book, Ctx, Expr, Need};
@@ -107,6 +108,8 @@ pub struct World {
     pub made: Vec<Made>,
     /// What the Banc files hold, which every seed's world shares.
     scan: Arc<Scan>,
+    /// The enemies its rules were read with, as `Ctx::defeats` has them.
+    defeats: Option<Arc<Defeats>>,
 }
 
 impl Deref for World {
@@ -135,6 +138,7 @@ impl World {
             warps: Vec::new(),
             made: Vec::new(),
             scan: Arc::default(),
+            defeats: None,
         }
     }
 
@@ -150,6 +154,15 @@ impl World {
         checks: &[ItemCheck],
     ) -> Result<Self> {
         Self::and_undealt(data, book, ctx, checks, &[]).map(|(world, _)| world)
+    }
+
+    /// `ctx` with the enemies this world was read with, so a rule read
+    /// beside it asks the same fights.
+    fn reads(&self, ctx: &Ctx) -> Ctx {
+        Ctx {
+            defeats: self.defeats.clone(),
+            ..ctx.clone()
+        }
     }
 
     /// [`World::from_data`], and where the `undealt` checks would be in it:
@@ -256,6 +269,7 @@ impl World {
             warps,
             made,
             scan: shared,
+            defeats: ctx.defeats.clone(),
         };
         Ok((world, undealt))
     }

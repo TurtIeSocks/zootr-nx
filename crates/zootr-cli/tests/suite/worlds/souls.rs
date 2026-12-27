@@ -1,19 +1,20 @@
-//! The people whose souls are shuffled: what stays out of Link's reach with
-//! all else in his bags.
+//! The people and enemies whose souls are shuffled: what stays out of
+//! Link's reach with all else in his bags.
 
 use std::collections::HashSet;
 
 use oot_api::Check;
 use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
-use zootr_ids::npcs::{NPCS, Npc, SETTINGS, What};
+use zootr_ids::living::{self, SOULS, Soul};
+use zootr_ids::npcs::{NPCS, What};
 use zootr_ids::settings::{Beans, Frogs, NewGame, Setting, Settings, ShopSlots, favorites};
 use zootr_ids::vocab::Item;
 
 use super::*;
 
-/// A check behind each person who stands in a way.
-const BEHIND: [(Item, Check); 12] = [
+/// A check behind each person who stands in a way, and each enemy.
+const BEHIND: [(Item, Check); 19] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
@@ -29,11 +30,17 @@ const BEHIND: [(Item, Check); 12] = [
     (Item::HylianGuardsSoul, Check::LWDekuTheaterMaskOfTruth),
     (Item::HyliansSoul, Check::LWDekuTheaterMaskOfTruth),
     (Item::GerudoSoul, Check::GerudoTrainingGroundEyeStatueChest),
+    (Item::NabooruSoul, Check::SpiritTemple3FTwinrovaHeart),
+    (Item::DarkLinkSoul, Check::WaterTemple3FLongshotChest),
+    (Item::BigOctoSoul, Check::Jabu2FBarinadeHeart),
+    (Item::FlareDancerSoul, Check::FireTemple1FFlareDancerChest),
+    (Item::DeadHandSoul, Check::ShadowTempleB1HoverBootsChest),
+    (Item::PoeSistersSoul, Check::ForestTempleB2PhantomGanonHeart),
+    (Item::GerudoThiefSoul, Check::GFHideoutGerudoMembershipCard),
 ];
 
 /// Who gives nothing and stands in no way.
-const IDLE: [Item; 5] = [
-    Item::NabooruSoul,
+const IDLE: [Item; 4] = [
     Item::ZorasSoul,
     Item::KaeporaSoul,
     Item::KnowItAllBrothersSoul,
@@ -41,7 +48,7 @@ const IDLE: [Item; 5] = [
 ];
 
 #[test]
-fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
+fn each_soul_alone_keeps_back_all_that_rests_on_it() {
     if no_names() {
         return;
     }
@@ -62,14 +69,15 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         (Setting::Beans, Beans::Shuffled.into()),
         (Setting::Beggar, true.into()),
         (Setting::MetZelda, false.into()),
+        (Setting::BossHearts, true.into()),
     ]);
-    settings.extend(SETTINGS.map(|id| (id, true.into())));
+    settings.extend(living::settings().map(|id| (id, true.into())));
     let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();
     let checks = dealt(&new_game);
     let world = world_of(&new_game);
     // The souls are among what the shuffles add.
     let added = pool::added(&new_game);
-    let got = |without: Option<&Npc>| -> HashSet<u64> {
+    let got = |without: Option<&Soul>| -> HashSet<u64> {
         let held = |i: &&ItemName| without.is_none_or(|w| w.actor != *i);
         let mut have = all_of(&new_game, &checks);
         added.iter().filter(held).for_each(|i| have.add(i));
@@ -79,24 +87,26 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
     };
     let all = got(None);
     let mut wrong = Vec::new();
-    for npc in &NPCS {
-        let without = got(Some(npc));
-        let rests = npc.rests.iter().filter_map(|r| match r.what {
+    for soul in &SOULS {
+        let without = got(Some(soul));
+        let person = NPCS.iter().find(|n| n.soul.item == soul.item);
+        let rests = person.map(|n| n.rests).unwrap_or_default();
+        let rests = rests.iter().filter_map(|r| match r.what {
             What::Check(check) => Some(check),
             _ => None,
         });
-        let past = BEHIND.iter().filter(|(item, _)| *item == npc.item);
+        let past = BEHIND.iter().filter(|(item, _)| *item == soul.item);
         for check in rests.chain(past.map(|&(_, check)| check)) {
             let hash = check.hash();
             if !all.contains(&hash) {
                 wrong.push(format!("{check:?} is never reached"));
             } else if without.contains(&hash) {
-                wrong.push(format!("{check:?} doesn't wait for {}", npc.english));
+                wrong.push(format!("{check:?} doesn't wait for {}", soul.english));
             }
         }
         let free = all.iter().all(|h| without.contains(h));
-        if free != IDLE.contains(&npc.item) {
-            wrong.push(format!("{} keeps back all or nothing", npc.english));
+        if free != IDLE.contains(&soul.item) {
+            wrong.push(format!("{} keeps back all or nothing", soul.english));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");

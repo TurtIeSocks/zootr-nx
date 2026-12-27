@@ -6,9 +6,11 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, asb, materials, paint};
+use ounce_formats::asb::{self, Asb};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, materials, paint};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
 
+use super::foes::FLYING;
 use super::{PARTNERS, Person, schedule};
 use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
@@ -17,8 +19,10 @@ use crate::actors::{
 use crate::known::{ActorName, Name, actor, field, texture};
 use crate::paths::{anim_file, model_file};
 
-/// Poses to hold when a person's schedule names none their graph has.
-const IDLE: [&Name; 2] = [field::ACT_NORMAL_WAIT, field::WAIT];
+/// Poses to hold when a person's schedule names none their graph has. The
+/// first is Dark Link's, whose `Wait` is Link's: it reads what Link holds and
+/// does, and a statue does neither, so it stood arms out (live, 2026-12-27).
+const IDLE: [&Name; 3] = [field::DARK_WAIT, field::ACT_NORMAL_WAIT, field::WAIT];
 
 /// The clips that hop the Kokiri keeper up onto his counter, and a frame
 /// that has him up there in each: on their first he's on the floor behind
@@ -33,17 +37,32 @@ const HOPS_UP: ([&Name; 2], f32) = (
 /// 2026-12-26).
 const AFLOAT: &ActorName = actor::NPC_ZORA_RUTO_ADULT_001;
 
-/// Whether `actor`'s statue has no body: a second one on its holder's spot
-/// would push both apart.
+/// Whether `actor`'s statue has no body: one in the air would fall, and a
+/// second on its holder's spot would push both apart.
 fn bodiless(actor: &str) -> bool {
-    actor == AFLOAT.get() || PARTNERS.iter().any(|(_, p)| p.get() == actor)
+    let held = PARTNERS.iter().map(|(_, p)| p);
+    actor == AFLOAT.get() || FLYING.iter().chain(held).any(|a| a.get() == actor)
 }
 
 /// The sampler of the map that says how thin a skin is.
 const THICKNESS: &str = "_th0";
 
-/// The sampler of the map that glows by itself: a Zora's skin, a jewel.
-const GLOW: &str = "_ec0";
+/// The samplers of the maps that glow by themselves: a Zora's skin or a
+/// jewel, and the Flare Dancer's body.
+const GLOW: [&str; 2] = ["_ec0", "_em0"];
+
+/// The sampler of the map that says what is metal: no color shows on it, a
+/// soldier's armor's or an Iron Knuckle's, and stone is none.
+const METAL: &str = "_mt0";
+
+/// The model that draws black whatever its textures and colors are, and the
+/// one its statue wears instead: the same body in plain light (live,
+/// 2026-12-27).
+const DARK: (&Name, &ActorName) = (field::PLAYER_ADULT_DARK, actor::PLAYER_ADULT);
+
+/// Who waits on a chair. Standing, their statue is inside it, so it holds
+/// the first frame of getting up.
+const SEATED: &ActorName = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
 
 /// The statue of `person`.
 pub(super) fn statue(person: &str) -> String {
@@ -111,6 +130,7 @@ impl<'a> Statue<'a> {
     fn write(&self, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
         let info_at = self.at(MODEL)?;
         let mut info = resolved(self.person, &info_at)?;
+        undarken(&mut info)?;
         let look = self.stone(builder, &info)?;
         look.wear(&mut info)?;
         let anim_at = self.at(ANIMATION)?;
@@ -172,7 +192,9 @@ impl<'a> Statue<'a> {
         tables.copy(&self.name, self.of)?;
         let mut rows = Ok(());
         tables.edit(&self.name, |actor, game| {
-            rows = look.carry(actor).and_then(|()| look.wear(game));
+            rows = (undarken(actor))
+                .and_then(|()| look.carry(actor))
+                .and_then(|()| look.wear(game));
             let color = text(look.color.as_str());
             actor.insert(field::MODEL_VARIATION_FMAB_NAME.get().into(), color);
             actor.remove(&**field::MODEL_VARIATION_FMAB_FRAME);
@@ -210,13 +232,14 @@ impl<'a> Statue<'a> {
                 names.push(name.as_string()?.to_string());
             }
         }
+        if self.of == SEATED.get() {
+            names.push(field::STAND_UP.get().to_owned());
+        }
         names.extend(IDLE.map(|n| n.get().to_owned()));
-        let has = |n: &&String| {
-            let whole = [b"\0", n.as_bytes(), b"\0"].concat();
-            graph.windows(whole.len()).any(|w| w == whole)
-        };
-        let found = names.iter().find(has).cloned();
-        found.with_context(|| format!("none of {names:?} in the graph"))
+        let states = Asb::parse(&graph)?.states()?;
+        let found = names.iter().find(|n| states.contains(&n.as_str()));
+        let found = found.with_context(|| format!("none of {names:?} in the graph"))?;
+        Ok(found.clone())
     }
 
     /// Their animation `graph` with every clip held on its first frame, or on
@@ -295,6 +318,17 @@ impl Look {
     }
 }
 
+/// Have `doc`, which names its model, name the plain one if it's [`DARK`].
+fn undarken(doc: &mut BymlMap) -> Result<()> {
+    let (dark, plain) = DARK;
+    if doc.text(field::FMDB_NAME).context("no fmdb")? == dark.get() {
+        for key in [field::FMDB_NAME.get(), ARCHIVE.get()] {
+            doc.insert(key.into(), text(plain.get()));
+        }
+    }
+    Ok(())
+}
+
 /// What turns each material of `model` to stone. Its see-through ones keep
 /// their textures.
 fn stone(model: &[u8]) -> Result<Vec<Paint>> {
@@ -307,7 +341,8 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
             let n = sampler.strip_prefix("_a").map(str::parse::<u8>);
             // Skin also reads the red light takes on through it.
             let skin = texture.ends_with("_Slt");
-            let stone = match sampler == GLOW {
+            let key = sampler.as_str();
+            let stone = match key == METAL || GLOW.contains(&key) {
                 true => texture::LAND_DREAM_ENEMY_BLACK_FADE_A_01_BLACK_FADE_ALB,
                 false if skin || matches!(n, Some(Ok(_))) => {
                     texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB
@@ -356,30 +391,78 @@ fn text(s: impl Into<String>) -> Byml {
 mod tests {
     use super::*;
 
-    /// Neither the light through a Zora's skin nor its own glow is left.
+    /// Neither the light through a skin, a model's own glow nor its metal is
+    /// left.
     #[test]
-    fn stone_gives_no_light() {
+    fn stone_has_no_light_or_metal() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let zora = field::NPC_ZORA_ZN_001.get();
-        let model = romfs.read(&model_file(zora, zora)).unwrap();
-        let paints = stone(&model).unwrap();
-        for m in materials(&model).unwrap() {
-            let paint = paints.iter().find(|p| p.material == m.name);
-            if m.samplers.iter().any(|s| s == GLOW) {
-                let glow = paint.unwrap().textures.iter().find(|t| t.0 == GLOW);
-                assert!(glow.unwrap().1.contains("BlackFade"), "{}", m.name);
+        let dancer = actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER.get();
+        let dark_link = field::PLAYER_ADULT_DARK.get();
+        let mut seen = BTreeSet::new();
+        for name in [zora, dancer, dark_link] {
+            let model = romfs.read(&model_file(name, name)).unwrap();
+            let paints = stone(&model).unwrap();
+            for m in materials(&model).unwrap() {
+                let paint = || paints.iter().find(|p| p.material == m.name).unwrap();
+                if m.see_through {
+                    continue;
+                }
+                let dark = |s: &&String| *s == METAL || GLOW.contains(&s.as_str());
+                for map in m.samplers.iter().filter(dark) {
+                    let over = paint().textures.iter().find(|t| t.0 == *map);
+                    assert!(over.unwrap().1.contains("BlackFade"), "{}", m.name);
+                    seen.insert(map.clone());
+                }
+                if m.samplers.iter().any(|s| s == THICKNESS) {
+                    let (hash, [.., a]) = m.params[0];
+                    let dark = (hash, [0.0, 0.0, 0.0, a]);
+                    assert!(paint().params.contains(&dark), "{}", m.name);
+                }
             }
-            if m.samplers.iter().any(|s| s == THICKNESS) {
-                let paint = paint.unwrap();
-                let (hash, [.., a]) = m.params[0];
-                assert!(
-                    paint.params.contains(&(hash, [0.0, 0.0, 0.0, a])),
-                    "{}",
-                    m.name
-                );
-            }
+        }
+        assert_eq!(
+            seen.len(),
+            GLOW.len() + 1,
+            "a map no model here has: {seen:?}"
+        );
+    }
+
+    /// What he has on plain Link's model stays in place: they have the same
+    /// bones, and each material of his is there too.
+    #[test]
+    fn plain_link_can_stand_in_for_dark_link() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let [dark, plain] = [DARK.0, DARK.1].map(|n| {
+            let model = romfs.read(&model_file(n, n)).unwrap();
+            let named = materials(&model).unwrap().into_iter().map(|m| m.name);
+            named.collect::<BTreeSet<_>>()
+        });
+        assert!(!dark.is_empty() && dark.is_subset(&plain));
+    }
+
+    /// Each has the parts and the pose a statue copies.
+    #[test]
+    fn every_enemy_turns_to_stone() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
+        let kinds = crate::foes::FOES.iter().flat_map(|f| f.kinds).copied();
+        let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
+        let held = PARTNERS.iter().map(|(_, p)| *p);
+        for kind in kinds.chain([nabooru]).chain(held) {
+            let dir = scratch::dir("zootr-stone");
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            let mut tables = Tables::load(&romfs).unwrap();
+            let pack = ActorPack::load(&romfs, kind.get()).unwrap();
+            Statue::new(&romfs, &frozen, &pack, kind.get())
+                .and_then(|s| s.write(&mut builder, &mut tables))
+                .unwrap_or_else(|e| panic!("{kind}: {e:#}"));
         }
     }
 }

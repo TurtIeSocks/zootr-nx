@@ -35,8 +35,8 @@ use zootr_game::{
     world, zip,
 };
 use zootr_ids::{
-    ammo, bottles, dungeon, english, grid, low, npcs, packs, pouch, prices, progressive, settings,
-    starting, steps, vocab,
+    ammo, bottles, dungeon, english, grid, living, low, packs, pouch, prices, progressive,
+    settings, starting, steps, vocab,
 };
 use zootr_logic::{
     area_volumes, check_names, entrances, gates, goals, holders, impossible, key_rooms, keys,

@@ -482,6 +482,15 @@ soul-zelda = "item:zelda-soul or setting:npc-souls-story=off"
 soul-zora-shopkeeper = "item:zora-shopkeeper-soul or setting:npc-souls-merchants=off"
 soul-zoras = "item:zoras-soul or setting:npc-souls-others=off"
 
+# An enemy's soul (`foes`): held, or not shuffled. Code adds it wherever a
+# rule asks to beat the enemy.
+soul-big-octo = "item:big-octo-soul or setting:enemy-souls-mini-bosses=off"
+soul-dark-link = "item:dark-link-soul or setting:enemy-souls-mini-bosses=off"
+soul-dead-hand = "item:dead-hand-soul or setting:enemy-souls-mini-bosses=off"
+soul-flare-dancer = "item:flare-dancer-soul or setting:enemy-souls-mini-bosses=off"
+soul-gerudo-thief = "item:gerudo-thief-soul or setting:enemy-souls-mini-bosses=off"
+soul-poe-sisters = "item:poe-sisters-soul or setting:enemy-souls-mini-bosses=off"
+
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals
 # none, or its own nut sent back off a shield he can raise: a child's

@@ -74,6 +74,11 @@ pub mod place {
         "NPC Souls",
         "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
     );
+    pub const ENEMY_SOULS: Place = list(
+        group::LOGIC,
+        "Enemy Souls",
+        "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
+    );
     pub const AREA_ACCESS: Place = rows(
         group::LOGIC,
         "Area Access",
@@ -190,10 +195,11 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 28] = [
+    pub const ALL: [Place; 29] = [
         LOGIC,
         WIN_CONDITION,
         NPC_SOULS,
+        ENEMY_SOULS,
         AREA_ACCESS,
         ENTRANCES,
         BOTH_AGES,

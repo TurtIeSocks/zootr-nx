@@ -119,8 +119,8 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gamedata::got_flag;
-    use crate::npcs;
     use crate::settings::Words;
+    use zootr_ids::npcs;
 
     fn edited(flow: &'static crate::known::FlowName) -> Option<Flowchart> {
         let romfs = dev_dump()?;

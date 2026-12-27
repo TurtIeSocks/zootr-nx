@@ -73,7 +73,7 @@ impl Build<'_> {
             let souls = souls.into_iter().map(|a| a.need);
             let also = rests
                 .iter()
-                .map(|(npc, rests)| parse(&rests.needs(npc.word)));
+                .map(|(npc, rests)| parse(&rests.needs(npc.soul.word)));
             let also: Vec<Expr> = also.collect::<Result<_>>()?;
             let shown = presence;
             let presence = Need::All([shown.clone()].into_iter().chain(souls).collect());

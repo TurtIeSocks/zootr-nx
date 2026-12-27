@@ -41,7 +41,7 @@ guess = true
 
 [[link]]
 to = 27
-needs = "setting:dungeon-shortcuts or (flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38 and kill-meg)"
+needs = "setting:dungeon-shortcuts or (flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38 and defeat:15753608770233591832)"
 via = "ride"
 why = "ride the main hall's lift down to the basement once the four Poe sisters are beaten: Joelle, Beth and Amy in their rooms, then Meg in this hall. With Dungeon Shortcuts it runs from the start"
 evidence = [

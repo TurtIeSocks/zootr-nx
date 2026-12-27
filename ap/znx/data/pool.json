@@ -9734,6 +9734,84 @@
         {
           "count": 1,
           "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dark Link's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Big Octo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Flare Dancer's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dead Hand's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Poe Sisters' Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gerudo Thief's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "all": [
               {
                 "setting": "keys=singles"

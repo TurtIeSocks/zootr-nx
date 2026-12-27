@@ -11,6 +11,8 @@ use crate::reader::{Reader, until_nul};
 const MAGIC: &[u8] = b"ASB ";
 const VERSION: u32 = 0x41b;
 const NODE_SIZE: usize = 0x24;
+/// How long each row of the states' table is.
+const STATE_SIZE: usize = 0x30;
 /// A blackboard property's flag word: set when the value is a blackboard
 /// entry, whose index is the low half.
 const FROM_BLACKBOARD: u32 = 1 << 31;
@@ -109,6 +111,15 @@ impl<'a> Asb<'a> {
         let rest = self.r.0.get(self.pool + at as usize..);
         let rest = (rest.filter(|r| !r.is_empty())).context("a string past the pool")?;
         Ok(std::str::from_utf8(until_nul(rest))?)
+    }
+
+    /// The name of each state the graph can play. A name elsewhere in the
+    /// file may not be one: a Bubble's holds `Wait` and has no such state.
+    pub fn states(&self) -> Result<Vec<&'a str>> {
+        let (count, table) = (self.r.u32(0xc)? as usize, self.r.u32(0x10)? as usize);
+        (0..count)
+            .map(|i| self.string(self.r.u32(table + i * STATE_SIZE)?))
+            .collect()
     }
 
     /// The index of the blackboard entry of `kind` named `name`.
@@ -465,6 +476,20 @@ mod tests {
         );
         assert_eq!(asb.node(0).unwrap(), Node::Other(vec![]));
         assert!(select_int(&mut bytes, 2, 2, &[], 3).is_err());
+    }
+
+    #[test]
+    fn the_states_are_the_table_s_not_every_name() {
+        let mut bytes = graph(0);
+        let (table, pool) = (bytes.len(), bytes.len() + 2 * STATE_SIZE);
+        bytes.resize(pool, 0);
+        for (at, value) in [(0xc, 2), (0x10, table), (0x3c, pool)] {
+            bytes[at..at + 4].copy_from_slice(&(value as u32).to_le_bytes());
+        }
+        bytes[table + STATE_SIZE] = 5;
+        bytes.extend(b"Move\0Walk\0Wait\0");
+        let asb = Asb::parse(&bytes).unwrap();
+        assert_eq!(asb.states().unwrap(), ["Move", "Walk"]);
     }
 
     #[test]

@@ -626,8 +626,10 @@ mod tests {
                 .map(|d| d.id)
                 .collect::<Vec<_>>()
         };
-        // Both Ages and NPC Souls: every toggle off.
-        let toggles = [place::BOTH_AGES, place::NPC_SOULS].map(rows).concat();
+        // Both Ages and the souls: every toggle off.
+        let toggles = [place::BOTH_AGES, place::NPC_SOULS, place::ENEMY_SOULS]
+            .map(rows)
+            .concat();
         for d in schema().iter().filter(|d| toggles.contains(&d.id)) {
             assert!(
                 matches!(d.kind, Kind::Toggle { default: false }),
@@ -659,6 +661,7 @@ mod tests {
             ]
         );
         assert_eq!(rows(place::NPC_SOULS), crate::npcs::SETTINGS);
+        assert_eq!(rows(place::ENEMY_SOULS), crate::foes::SETTINGS);
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
         // the Great Fairies' prices, then the wallet.
         let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));

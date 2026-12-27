@@ -9,6 +9,8 @@
 //! names the flag its enemies set, one past an enemy in the way names that
 //! enemy's placement, as `defeat:<hash>` too.
 //!
+//! A kind whose soul is shuffled asks for that too: a statue can't be beaten.
+//!
 //! `beaten:<enemy>` is the other way round: having beaten one of a kind,
 //! wherever the seed drew it. The Dream World's rematches wait on it.
 //!
@@ -22,6 +24,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 
 use super::{Book, Ctx, Expr, Need};
+use crate::foes;
 use crate::holders::enemies::Defeats;
 use crate::names::slug;
 use crate::world::{Era, eras_of};
@@ -120,7 +123,7 @@ impl Book {
     }
 
     /// What beats every one of the enemies placed at `foes`, each kind's
-    /// rule once.
+    /// rule and soul once.
     fn beat(&self, read: &Defeats, foes: &[u64]) -> Result<Expr> {
         let mut rules: Vec<Expr> = Vec::new();
         for foe in foes {
@@ -128,8 +131,11 @@ impl Book {
             let hash = murmur3(kind);
             let row = (self.kinds.iter().find(|k| k.hash == hash))
                 .with_context(|| format!("no kind row for {kind}"))?;
-            if !rules.contains(&row.expr) {
-                rules.push(row.expr.clone());
+            let soul = foes::soul_of(kind).map(|s| Expr::Word(s.word.word().to_owned()));
+            for rule in [Some(row.expr.clone()), soul].into_iter().flatten() {
+                if !rules.contains(&rule) {
+                    rules.push(rule);
+                }
             }
         }
         Ok(Expr::All(rules))
@@ -178,8 +184,11 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Placement;
+
     use super::*;
     use crate::rules::files::ABILITIES;
+    use crate::rules::rooms::Link;
 
     /// A keys file's rule sits in no entry, so it writes the scope out:
     /// a flag that's gone or that no enemy sets fails at load, before a
@@ -189,5 +198,79 @@ mod tests {
         let gone = (ABILITIES, "a = \"defeat:#0badf1a6\"");
         let err = format!("{:#}", Book::from_files(&[gone]).err().unwrap());
         assert!(err.contains("#0badf1a6"), "{err}");
+    }
+
+    /// The rooms that shut Link in with an enemy who has a soul, by the end
+    /// of their leaf.
+    const LOCKING: [(&str, Placement); 8] = [
+        ("jabu-jabu/room-06-big-octo-room", Placement::BigOcto),
+        (
+            "fire-temple/room-03-lower-flare-dancer",
+            Placement::FireTempleLowerFlareDancer,
+        ),
+        (
+            "fire-temple/room-24-upper-flare-dancer",
+            Placement::FireTempleUpperFlareDancer,
+        ),
+        ("water-temple/room-22-dark-link-room", Placement::DarkLink),
+        (
+            "shadow-temple/room-04-dead-hand-room",
+            Placement::ShadowTempleDeadHand,
+        ),
+        (
+            "spirit-temple/room-32-nabooru-room",
+            Placement::NabooruIronKnuckle,
+        ),
+        (
+            "bottom-of-the-well/room-08-dead-hand-room",
+            Placement::WellDeadHand,
+        ),
+        (
+            "bottom-of-the-well/room-11-scrub-chest-room",
+            Placement::WellDeadHand,
+        ),
+    ];
+
+    /// On the way in or on the way out: a rule that asks neither would send
+    /// Link through a room its statue holds him in.
+    #[test]
+    fn every_way_through_a_locking_room_asks_for_its_fight() {
+        needs_names!();
+        let book = Book::load().unwrap();
+        // The enemies `needs` has to have beaten.
+        let beaten = |needs: &Expr| -> BTreeSet<u64> {
+            let words = book.required(needs);
+            let foes = words.iter().flat_map(|w| {
+                let scope = scope_of(w).or_else(|| w.strip_prefix("flag:"));
+                let scope = scope.unwrap_or_default();
+                match scope.strip_prefix('#') {
+                    Some(hex) => {
+                        let hash = u32::from_str_radix(hex, 16).unwrap();
+                        let setters = book.setters(hash).into_iter();
+                        setters.flat_map(|(_, foes)| foes.to_vec()).collect()
+                    }
+                    None => scope.parse().into_iter().collect::<Vec<u64>>(),
+                }
+            });
+            foes.collect()
+        };
+        let mut wrong = Vec::new();
+        for (leaf, foe) in LOCKING {
+            let room = book.rooms.iter().find(|r| r.leaf.ends_with(leaf));
+            let room = room.unwrap_or_else(|| panic!("no {leaf}"));
+            let free = |l: &&Link| !l.off && !beaten(&l.expr).contains(&foe.hash());
+            let beside = book.rooms.iter().filter(|r| r.node == room.node);
+            let ways_in = beside.flat_map(|r| r.file.link.iter().map(move |l| (r, l)));
+            let ways_in = ways_in.filter(|(r, l)| {
+                r.file.room != room.file.room && l.to == room.file.room && free(l)
+            });
+            let ways_in: Vec<_> = ways_in.map(|(r, _)| r.leaf.as_str()).collect();
+            let ways_out = room.file.link.iter().filter(|l| l.to != room.file.room);
+            let ways_out: Vec<_> = ways_out.filter(free).map(|l| l.to).collect();
+            if !ways_in.is_empty() && !ways_out.is_empty() {
+                wrong.push(format!("{leaf}: from {ways_in:?} to {ways_out:?}"));
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 }

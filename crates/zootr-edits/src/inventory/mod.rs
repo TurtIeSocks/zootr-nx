@@ -656,7 +656,7 @@ pub(super) mod tests {
         // no menu and counts nothing: a small key's copy, its `IsGet` is all
         // it has.
         let counted = |a: &ItemName| {
-            !crate::souls::is_soul(a) && !crate::npcs::is_soul(a) && !crate::buildings::is_key(a)
+            !crate::souls::is_soul(a) && !crate::living::is_soul(a) && !crate::buildings::is_key(a)
         };
         let unowned: Vec<_> = (inv.keys.iter())
             .filter(|(a, _)| crate::known::is_ours(a) && counted(a))

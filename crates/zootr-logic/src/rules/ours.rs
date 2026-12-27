@@ -14,6 +14,7 @@ use crate::npcs::{self, NPCS};
 use crate::settings::{At, NewGame, Setting, Settings, schema};
 use crate::vocab::{Beat, Item};
 use crate::world::Era;
+use zootr_ids::living::{self, SOULS};
 
 /// A new game with each of `on` turned on.
 fn game(on: &[Setting]) -> NewGame {
@@ -126,27 +127,27 @@ fn each_door_asks_its_own_key() {
     }
 }
 
-/// Each person's word is met while their soul isn't shuffled, and once it
-/// is, by their own soul alone.
+/// Each soul's word is met while it isn't shuffled, and once it is, by that
+/// soul alone.
 #[test]
-fn each_person_asks_their_own_soul() {
+fn each_soul_s_word_asks_for_it_alone() {
     needs_names!();
     let book = Book::built_in().unwrap();
-    for n in &NPCS {
+    for s in &SOULS {
         let met = |on: bool, have: &Have| {
-            let settings = Settings::from([(n.group.setting(), on.into())]);
+            let settings = Settings::from([(s.setting, on.into())]);
             let game = NewGame::from_settings(&settings).unwrap();
-            let need = book.resolve(n.word, &Ctx::unrolled(&game)).unwrap();
+            let need = book.resolve(s.word, &Ctx::unrolled(&game)).unwrap();
             need.met(have, Era::Child) && need.met(have, Era::Adult)
         };
         let (mut own, mut others) = (Have::default(), Have::default());
-        own.add(n.actor);
-        (npcs::ACTORS.iter())
-            .filter(|a| **a != n.actor)
+        own.add(s.actor);
+        (living::ACTORS.iter())
+            .filter(|a| **a != s.actor)
             .for_each(|a| others.add(a));
-        assert!(met(false, &Have::default()), "{}", n.item);
-        assert!(!met(true, &others), "{}", n.item);
-        assert!(met(true, &own), "{}", n.item);
+        assert!(met(false, &Have::default()), "{}", s.item);
+        assert!(!met(true, &others), "{}", s.item);
+        assert!(met(true, &own), "{}", s.item);
     }
 }
 
@@ -167,7 +168,7 @@ fn what_rests_on_a_person_is_in_the_rules_once() {
             what => {
                 let id = what.id().unwrap();
                 let sources = book.sources.iter().filter(|s| s.item == id).count();
-                assert_eq!(sources, 1, "{}: {id}", n.item);
+                assert_eq!(sources, 1, "{}: {id}", n.soul.item);
             }
         }
     }

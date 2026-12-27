@@ -270,6 +270,8 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     // the seed with room to begin, and a case's seed does too: past its
     // first try, each takes a seed no other case's first try does.
     let golden_cases = par_map(&cases, |&(n, s)| {
+        // Why the last try didn't settle.
+        let mut why = "its options are refused".to_owned();
         for k in 0..golden::TRIES {
             let seed = (n + k * cases.len()) as u64;
             let lay = Lay {
@@ -283,7 +285,12 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
                     let settled = !rolled.may_dead_end() || golden::playable(&case);
                     // A door roll that leaves no way to a laid key rolls
                     // again, in the app and in a world.
-                    let settled = settled && seed.stranded().is_none();
+                    let stranded = seed.stranded();
+                    why = match stranded {
+                        Some((dungeon, _)) => format!("{dungeon} keeps a key out of reach"),
+                        None => golden::reached(&case),
+                    };
+                    let settled = settled && stranded.is_none();
                     (case, settled)
                 }
                 // The world refuses these options, by the dungeon's name.
@@ -300,8 +307,9 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
             }
         }
         bail!(
-            "case {n}: no starts beat its seed in {} tries",
-            golden::TRIES
+            "case {n}: no starts beat its seed in {} tries ({why}): {}",
+            golden::TRIES,
+            serde_json::to_string(s)?
         )
     })
     .into_iter()

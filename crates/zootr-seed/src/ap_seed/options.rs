@@ -287,6 +287,12 @@ pub const SETS: &[Set] = &[
         of: Of::Section(place::NPC_SOULS),
         description: "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
     },
+    Set {
+        id: "enemy-souls",
+        label: "Enemy Souls",
+        of: Of::Section(place::ENEMY_SOULS),
+        description: "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
+    },
     // The members of the next three come from the settings table. An item
     // with no set fails `each_trick_item_has_a_set_of_its_places`.
     Set {

@@ -248,6 +248,12 @@ words! {
         KaeporaSoul = "kaepora-soul": both ours::SOUL_KAEPORA;
         KnowItAllBrothersSoul = "know-it-all-brothers-soul": both ours::SOUL_KNOW_IT_ALL_BROTHERS;
         HoneyAndDarlingSoul = "honey-and-darling-soul": both ours::SOUL_HONEY_AND_DARLING;
+        DarkLinkSoul = "dark-link-soul": both ours::SOUL_DARK_LINK;
+        BigOctoSoul = "big-octo-soul": both ours::SOUL_BIG_OCTO;
+        FlareDancerSoul = "flare-dancer-soul": both ours::SOUL_FLARE_DANCER;
+        DeadHandSoul = "dead-hand-soul": both ours::SOUL_DEAD_HAND;
+        PoeSistersSoul = "poe-sisters-soul": both ours::SOUL_POE_SISTERS;
+        GerudoThiefSoul = "gerudo-thief-soul": both ours::SOUL_GERUDO_THIEF;
         GuardHouseKey = "guard-house-key": both ours::KEY_GUARD_HOUSE;
         MarketBazaarKey = "market-bazaar-key": both ours::KEY_MARKET_BAZAAR;
         MarketPotionShopKey = "market-potion-shop-key": both ours::KEY_MARKET_POTION_SHOP;

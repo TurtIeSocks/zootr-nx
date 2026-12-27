@@ -429,7 +429,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::ours::name;
-    use crate::npcs::woken_by;
+    use crate::living::soul_of;
 
     /// Kaepora's feathers are cards whose own picture is solid black around
     /// each, and his markings are in another.
@@ -437,7 +437,7 @@ mod tests {
     fn a_face_shows_nothing_cut_out_of_it() {
         let Some(romfs) = dev_dump() else { return };
         for soul in [name::SOUL_KAEPORA, name::SOUL_BUSINESS_SCRUBS] {
-            let face = super::super::face::face(&romfs, woken_by(soul).unwrap()).unwrap();
+            let face = super::super::face::face(&romfs, soul_of(soul).unwrap()).unwrap();
             let (mut black, mut all) = (0, 0);
             for part in parts(&romfs, &face.data).unwrap() {
                 for tri in &part.tris {

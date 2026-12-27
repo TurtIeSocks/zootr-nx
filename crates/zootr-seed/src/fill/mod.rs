@@ -192,7 +192,7 @@ fn once<'a>(
     // the pinned copies: a copy could take a seat. A person's soul comes
     // next, while the first checks are still free: the seed opens on few of
     // them, and one that gates its giver has to land there.
-    todo.sort_by_key(|i| (seated(i), pinned(i), crate::npcs::is_soul(i)));
+    todo.sort_by_key(|i| (seated(i), pinned(i), crate::living::is_soul(i)));
     rng.shuffle(&mut empty);
     let mut at = base.clone();
     at.extend(pocket.iter().map(|p| (p.check.hash, p.item.get())));
@@ -351,7 +351,7 @@ mod tests {
                     // So does a building's key.
                     (Setting::LockOverworldDoors, true.into()),
                 ]);
-                settings.extend(crate::npcs::SETTINGS.map(|id| (id, true.into())));
+                settings.extend(zootr_ids::living::settings().map(|id| (id, true.into())));
                 let new_game = starting_with(&pouch, &[item], settings);
                 let id = rule.held().unwrap().get();
                 if !starts_meeting(book, &new_game, id) {

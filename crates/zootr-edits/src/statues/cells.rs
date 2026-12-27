@@ -12,7 +12,7 @@ use crate::gamedata::Op;
 use crate::known::ours::name;
 use crate::known::{EntryName, ItemName, flow};
 use crate::settings::NewGame;
-use crate::{npcs, shows};
+use crate::{living, shows};
 use ounce_formats::murmur3;
 
 /// Where each cell's door starts to open, in [`CELLS`]' order.
@@ -29,7 +29,7 @@ fn opens(cell: &Cell) -> String {
 }
 
 fn soul(cell: &Cell) -> Result<&'static ItemName> {
-    let his = npcs::NPCS.iter().find(|n| n.word == cell.soul);
+    let his = living::SOULS.iter().find(|s| s.word == cell.soul);
     Ok(his.context("a carpenter with no soul")?.actor)
 }
 
@@ -80,7 +80,7 @@ mod tests {
             return;
         };
         let new_game = NewGame {
-            on: Words::of(npcs::SETTINGS),
+            on: Words::of(zootr_ids::npcs::SETTINGS),
             ..Default::default()
         };
         let mut rewrites = Rewrites::new(&romfs);

@@ -168,6 +168,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         edited |= crate::cows::place(root, &parts.reads.cows)?;
         edited |= crate::statues::place(root, &parts.reads.people)?;
         edited |= crate::statues::serenade::place(&rel, root, new_game)?;
+        edited |= crate::statues::locked::place(&rel, root, new_game, &parts.reads.people)?;
         // Before the signs, one of which it moves to the map's other file.
         edited |= entrances::Shuffle::of(new_game).interiors
             && entrances::let_out::place(romfs, &rel, root)?;

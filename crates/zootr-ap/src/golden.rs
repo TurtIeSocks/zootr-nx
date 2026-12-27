@@ -176,10 +176,11 @@ impl Sheet<'_> {
     }
 }
 
-/// How many seeds a case with shuffled starts or warps tries. With every entrance
-/// shuffled too, about one seed in 40 is [`playable`], so a hundred tries
-/// come up empty one export in twelve.
-pub const TRIES: usize = 400;
+/// How many seeds a case with shuffled doors, starts or warps tries. With the
+/// dungeons' doors shuffled, the Door of Time closed and small keys kept
+/// inside, about one seed in 175 reaches every key, so 400 tries come up
+/// empty one export in ten.
+pub const TRIES: usize = 2000;
 
 /// The fewest checks Link must reach with only what he starts with, as the
 /// world's `FREE`.
@@ -195,6 +196,22 @@ pub fn playable(case: &Value) -> bool {
     };
     let room = first["reachable"].as_array().map_or(0, Vec::len);
     last["goal"] == Value::Bool(true) && room >= FREE
+}
+
+/// How far `case`'s seed goes, for one [`playable`] turns down.
+pub fn reached(case: &Value) -> String {
+    let rows = case["rows"].as_array().map_or(&[][..], Vec::as_slice);
+    let count = |row: Option<&Value>| {
+        let checks = row.and_then(|r| r["reachable"].as_array());
+        checks.map_or(0, Vec::len)
+    };
+    let won = rows.last().is_some_and(|r| r["goal"] == Value::Bool(true));
+    format!(
+        "the start reaches {} checks, all items {}, and they {} the goal",
+        count(rows.first()),
+        count(rows.last()),
+        if won { "meet" } else { "miss" }
+    )
 }
 
 /// `cases` as golden.json: a JSON array, one case a line.

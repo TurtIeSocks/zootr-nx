@@ -31,12 +31,14 @@ mod tests {
     use super::*;
     use crate::flows::Rewrites;
     use crate::game::dev_dump;
+    use crate::settings::NewGame;
 
     #[test]
     fn the_save_event_only_autosaves() {
         let Some(romfs) = dev_dump() else { return };
         let mut rewrites = Rewrites::new(&romfs);
-        crate::return_prompt::branch(&mut rewrites, false).unwrap();
+        let off = NewGame::default();
+        crate::return_prompt::branch(&mut rewrites, &off).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();

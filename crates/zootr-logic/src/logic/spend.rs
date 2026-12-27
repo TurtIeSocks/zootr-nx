@@ -219,6 +219,7 @@ fn led_to(world: &World, kept: &[bool]) -> HashSet<usize> {
 impl Sim {
     /// The sim over `world`, built for `ctx`'s seed.
     pub fn new(world: &World, book: &Book, ctx: &Ctx) -> Result<Self> {
+        let ctx = &world.reads(ctx);
         let mut at = vec![None; world.places.len()];
         let mut dungeons = Vec::new();
         for d in DUNGEONS

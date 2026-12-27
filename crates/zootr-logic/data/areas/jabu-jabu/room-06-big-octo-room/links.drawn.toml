@@ -3,14 +3,14 @@
 
 [[link]]
 to = "3b"
-needs = "always"
+needs = "defeat:16747964780562462032"
 via = "walk"
 why = "walk, 4 edges"
 guess = true
 
 [[link]]
 to = 4
-needs = "always"
+needs = "defeat:16747964780562462032"
 via = "walk"
 why = "walk, 1 edges"
 guess = true

@@ -7,7 +7,9 @@
 //! says they aren't themselves ([`mute`]). What a scene does without its
 //! people is [`scenes`]' to say.
 //!
-//! With the setting off, nobody here is read and nothing is written.
+//! Enemies whose souls are shuffled wait the same way ([`foes`]).
+//!
+//! With the settings off, nobody here is read and nothing is written.
 
 use std::collections::HashMap;
 
@@ -24,10 +26,14 @@ use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
 use crate::settings::{NewGame, Setting};
 use crate::shows;
 use crate::world::{Presence, presence_of};
-use crate::{known, npcs, thaw};
+use crate::{known, living, thaw};
 
 pub mod cells;
 mod crowds;
+pub mod doors;
+mod event_box;
+mod foes;
+pub mod locked;
 mod look;
 pub mod mute;
 mod people;
@@ -36,6 +42,7 @@ pub mod scenes;
 pub mod serenade;
 #[cfg(test)]
 mod tests;
+pub mod thieves;
 
 pub use look::write;
 use people::standing;
@@ -91,12 +98,16 @@ impl Spot {
     }
 }
 
-/// Who holds a partner the map doesn't place: Honey dances with Darling.
-/// Their statue has nobody in its arms, so the partner has one too, on the
-/// same spot.
-const PARTNERS: [(&ActorName, &ActorName); 2] = [
+/// Who has a partner the map doesn't place: Honey dances with Darling, and a
+/// Flare Dancer's core wears its body of fire. Their statue has nobody with
+/// it, so the partner has one too, on the same spot.
+const PARTNERS: [(&ActorName, &ActorName); 3] = [
     (actor::NPC_HYLIA_008_CHILD, actor::NPC_HYLIA_050_CHILD),
     (actor::NPC_HYLIA_008_ADULT, actor::NPC_HYLIA_050_ADULT),
+    (
+        actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER,
+        actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
+    ),
 ];
 
 enum Term {
@@ -146,7 +157,7 @@ fn one_of(terms: &[Term], gd: &GameData, new_game: &NewGame) -> Result<Option<Ve
 
 /// Whether `new_game` shuffles `soul`.
 fn waits(new_game: &NewGame, soul: &ItemName) -> bool {
-    npcs::waiting(new_game).any(|n| n.actor == soul)
+    living::waiting(new_game).any(|s| s.actor == soul)
 }
 
 /// The schedule of what `actor` does and says through the day.
@@ -154,30 +165,29 @@ fn schedule(actor: &str) -> String {
     component_path(field::AI_SCHEDULE_PARAM, actor)
 }
 
-/// A placed person who's away until their soul is found.
+/// A placed person, or enemy, who's away until their soul is found.
 pub struct Person {
-    standing: Standing,
+    hash: u64,
+    soul: &'static ItemName,
+    /// Their statue's spots, none if they have no statue.
+    stands: &'static [Spot],
     /// Who they are.
     actor: String,
     /// Their placement's own gate.
     own: Option<Presence>,
-    /// The place and turn of each of their statue's spots.
+    /// The place and turn of each of `stands`.
     spots: Vec<(Byml, Option<Byml>)>,
 }
 
 impl Person {
-    fn hash(&self) -> u64 {
-        self.standing.placement.hash()
-    }
-
     /// The BoolExp the person stands on.
     fn gate(&self) -> String {
-        format!("Rando_SoulFound_{}", self.hash())
+        format!("Rando_SoulFound_{}", self.hash)
     }
 
     /// The BoolExp their statue stands on at spot `n`.
     fn stone_gate(&self, n: usize) -> String {
-        format!("Rando_SoulStone_{}_{n}", self.hash())
+        format!("Rando_SoulStone_{}_{n}", self.hash)
     }
 
     fn partner(&self) -> Option<&'static ActorName> {
@@ -198,7 +208,7 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
         .map(|s| (s.placement.hash(), s))
         .collect();
     let mut out = Vec::new();
-    if wanted.is_empty() {
+    if wanted.is_empty() && !foes::wait(new_game) {
         return Ok(out);
     }
     let thawed = new_game.on.has(Setting::ZorasDomainThawed);
@@ -213,11 +223,12 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
                 }
                 out.push(person);
             }
+            out.extend(foes::find(&rel, a, new_game)?);
         }
     }
     let lost: Vec<_> = wanted.values().map(|s| s.placement).collect();
     ensure!(lost.is_empty(), "no map places {lost:?}");
-    out.sort_by_key(Person::hash);
+    out.sort_by_key(|p| p.hash);
     Ok(out)
 }
 
@@ -232,27 +243,34 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml]) -> Result<Person> {
             .filter(|b| hash_of(b).is_some_and(|h| ends.contains(&h)))
             .find(|b| str_field(b, checks::GYAML) == Some(anchor.get()))
     };
-    let spots = match standing.stand {
+    let stands = match standing.stand {
         Stand::Stone(spots) => spots,
         Stand::Away => &[],
     };
-    let spots = (spots.iter())
+    let spots = (stands.iter())
         .map(|spot| {
             let at = match linked(spot.anchor) {
                 Some(at) => at,
                 None if !ANCHORS.into_iter().any(|a| linked(a).is_some()) => placed,
                 None => bail!("{actor} links no {}", spot.anchor),
             };
-            let place = at.look(checks::TRANSLATE).context("a spot with no place")?;
-            Ok((place.clone(), at.look(checks::ROTATE).cloned()))
+            place_of(at)
         })
         .collect::<Result<_>>()?;
     Ok(Person {
-        standing,
+        hash: standing.placement.hash(),
+        soul: standing.soul,
+        stands,
         actor: actor.to_owned(),
         own: presence_of(placed),
         spots,
     })
+}
+
+/// The place and turn of `at`.
+fn place_of(at: &Byml) -> Result<(Byml, Option<Byml>)> {
+    let place = at.look(checks::TRANSLATE).context("a spot with no place")?;
+    Ok((place.clone(), at.look(checks::ROTATE).cloned()))
 }
 
 /// The BoolExps `people` and their statues stand on: a person's own gate
@@ -264,12 +282,9 @@ pub fn exps(
 ) -> Result<Vec<(String, Vec<Op>)>> {
     let mut out = Vec::new();
     for p in people {
-        let found = shows::owned(p.standing.soul.get());
+        let found = shows::owned(p.soul.get());
         out.push((p.gate(), shows::within(p.own.as_ref(), found.clone(), gd)?));
-        let Stand::Stone(spots) = p.standing.stand else {
-            continue;
-        };
-        for (n, spot) in spots.iter().enumerate() {
+        for (n, spot) in p.stands.iter().enumerate() {
             let mut program = shows::not(found.clone());
             for any in spot.while_all {
                 if let Some(any) = one_of(any, gd, new_game)? {
@@ -289,7 +304,7 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
     let mut statues = Vec::new();
     let mut changed = false;
     for placed in checks::actors_mut(root)? {
-        let Some(p) = hash_of(placed).and_then(|h| people.iter().find(|p| p.hash() == h)) else {
+        let Some(p) = hash_of(placed).and_then(|h| people.iter().find(|p| p.hash == h)) else {
             continue;
         };
         placed.as_mut_map()?.remove(checks::PRESENCE);
