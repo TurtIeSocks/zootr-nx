@@ -6,7 +6,8 @@
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, asb, materials, paint};
+use ounce_formats::asb::{self, Asb};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, materials, paint};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
 
 use super::foes::FLYING;
@@ -18,8 +19,10 @@ use crate::actors::{
 use crate::known::{ActorName, Name, actor, field, texture};
 use crate::paths::{anim_file, model_file};
 
-/// Poses to hold when a person's schedule names none their graph has.
-const IDLE: [&Name; 2] = [field::ACT_NORMAL_WAIT, field::WAIT];
+/// Poses to hold when a person's schedule names none their graph has. The
+/// first is Dark Link's, whose `Wait` is Link's: it reads what Link holds and
+/// does, and a statue does neither, so it stood arms out (live, 2026-12-27).
+const IDLE: [&Name; 3] = [field::DARK_WAIT, field::ACT_NORMAL_WAIT, field::WAIT];
 
 /// The clips that hop the Kokiri keeper up onto his counter, and a frame
 /// that has him up there in each: on their first he's on the floor behind
@@ -44,8 +47,13 @@ fn bodiless(actor: &str) -> bool {
 /// The sampler of the map that says how thin a skin is.
 const THICKNESS: &str = "_th0";
 
-/// The sampler of the map that glows by itself: a Zora's skin, a jewel.
-const GLOW: &str = "_ec0";
+/// The samplers of the maps that glow by themselves: a Zora's skin or a
+/// jewel, and the Flare Dancer's body.
+const GLOW: [&str; 2] = ["_ec0", "_em0"];
+
+/// The sampler of the map that says what is metal. Dark Link is all metal,
+/// so no color shows on him (live, 2026-12-27), and stone is none.
+const METAL: &str = "_mt0";
 
 /// The statue of `person`.
 pub(super) fn statue(person: &str) -> String {
@@ -213,12 +221,10 @@ impl<'a> Statue<'a> {
             }
         }
         names.extend(IDLE.map(|n| n.get().to_owned()));
-        let has = |n: &&String| {
-            let whole = [b"\0", n.as_bytes(), b"\0"].concat();
-            graph.windows(whole.len()).any(|w| w == whole)
-        };
-        let found = names.iter().find(has).cloned();
-        found.with_context(|| format!("none of {names:?} in the graph"))
+        let states = Asb::parse(&graph)?.states()?;
+        let found = names.iter().find(|n| states.contains(&n.as_str()));
+        let found = found.with_context(|| format!("none of {names:?} in the graph"))?;
+        Ok(found.clone())
     }
 
     /// Their animation `graph` with every clip held on its first frame, or on
@@ -309,7 +315,8 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
             let n = sampler.strip_prefix("_a").map(str::parse::<u8>);
             // Skin also reads the red light takes on through it.
             let skin = texture.ends_with("_Slt");
-            let stone = match sampler == GLOW {
+            let key = sampler.as_str();
+            let stone = match key == METAL || GLOW.contains(&key) {
                 true => texture::LAND_DREAM_ENEMY_BLACK_FADE_A_01_BLACK_FADE_ALB,
                 false if skin || matches!(n, Some(Ok(_))) => {
                     texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB
@@ -358,31 +365,43 @@ fn text(s: impl Into<String>) -> Byml {
 mod tests {
     use super::*;
 
-    /// Neither the light through a Zora's skin nor its own glow is left.
+    /// Neither the light through a skin, a model's own glow nor its metal is
+    /// left.
     #[test]
-    fn stone_gives_no_light() {
+    fn stone_has_no_light_or_metal() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let zora = field::NPC_ZORA_ZN_001.get();
-        let model = romfs.read(&model_file(zora, zora)).unwrap();
-        let paints = stone(&model).unwrap();
-        for m in materials(&model).unwrap() {
-            let paint = paints.iter().find(|p| p.material == m.name);
-            if m.samplers.iter().any(|s| s == GLOW) {
-                let glow = paint.unwrap().textures.iter().find(|t| t.0 == GLOW);
-                assert!(glow.unwrap().1.contains("BlackFade"), "{}", m.name);
-            }
-            if m.samplers.iter().any(|s| s == THICKNESS) {
-                let paint = paint.unwrap();
-                let (hash, [.., a]) = m.params[0];
-                assert!(
-                    paint.params.contains(&(hash, [0.0, 0.0, 0.0, a])),
-                    "{}",
-                    m.name
-                );
+        let dancer = actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER.get();
+        let dark_link = field::PLAYER_ADULT_DARK.get();
+        let mut seen = BTreeSet::new();
+        for name in [zora, dancer, dark_link] {
+            let model = romfs.read(&model_file(name, name)).unwrap();
+            let paints = stone(&model).unwrap();
+            for m in materials(&model).unwrap() {
+                let paint = || paints.iter().find(|p| p.material == m.name).unwrap();
+                if m.see_through {
+                    continue;
+                }
+                let dark = |s: &&String| *s == METAL || GLOW.contains(&s.as_str());
+                for map in m.samplers.iter().filter(dark) {
+                    let over = paint().textures.iter().find(|t| t.0 == *map);
+                    assert!(over.unwrap().1.contains("BlackFade"), "{}", m.name);
+                    seen.insert(map.clone());
+                }
+                if m.samplers.iter().any(|s| s == THICKNESS) {
+                    let (hash, [.., a]) = m.params[0];
+                    let dark = (hash, [0.0, 0.0, 0.0, a]);
+                    assert!(paint().params.contains(&dark), "{}", m.name);
+                }
             }
         }
+        assert_eq!(
+            seen.len(),
+            GLOW.len() + 1,
+            "a map no model here has: {seen:?}"
+        );
     }
 
     /// Each has the parts and the pose a statue copies.

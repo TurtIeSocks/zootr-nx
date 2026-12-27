@@ -37,9 +37,11 @@ const WARP: Card = Card {
     event: EVENT,
 };
 
-/// Tells Link that a statue's room keeps him in ([`locked`]).
+/// Tells Link that a statue's room keeps him in ([`locked`]). Not every
+/// unused type draws: 40, `SheikahWarp`, opens and shows nothing (live,
+/// 2026-12-27).
 pub const MISSING_SOUL: Card = Card {
-    kind: (40, field::SHEIKAH_WARP),
+    kind: (9, field::SELECT_ITEM),
     title: "Missing Soul",
     says: "An enemy here is stone, so the way out\nstays shut. Leave with Warp (N64).",
     event: b"Rando_MissingSoulCard\0",
