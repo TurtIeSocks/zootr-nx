@@ -5,7 +5,7 @@ import { MapSurface } from "@/features/map-view/map-surface";
 import { switchAt } from "@/features/map-view/marks";
 import { usePanel } from "@/features/map-view/panel-store";
 import { Placed } from "@/features/map-view/placed";
-import { partUnder } from "@/features/map-view/room-under";
+import { onFloorOf, partUnder } from "@/features/map-view/room-under";
 import {
   type RoomsWhere,
   roomsWhere,
@@ -15,6 +15,8 @@ import {
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
 import { SwitchMark } from "@/features/map-view/switch-mark";
 import { placeIn } from "@/features/map-view/use-spread";
+import { useView3d } from "@/features/map-view/view-3d";
+import { message } from "@/lib/api";
 import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import type { Corner } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
@@ -150,21 +152,23 @@ interface PartsProps {
   frame: Box;
 }
 
-/** The surface a click on picks the zone there, or else the room. */
+/** The surface a click on picks the zone there, or else the room: in 3D the
+ * one on the floor clicked. */
 function Parts({ ask, where, dungeon, frame }: PartsProps) {
   const rooms = useRooms(ask.map);
   const drawn = useGameRooms(dungeon);
+  const view = useView3d();
 
-  const pick = (p: Corner) => {
+  const pick = async (p: Corner) => {
     if (rooms.status === "error") return toast.error(rooms.error);
     if (drawn.status === "error") return toast.error(drawn.error);
     if (rooms.status !== "ok" || drawn.status !== "ok") return;
-    const at = partUnder(
-      rooms.data.rooms,
-      dungeon ? (drawn.data[where.floor ?? ""] ?? []) : null,
-      where.floor,
-      p,
-    );
+    const game = dungeon ? (drawn.data[where.floor ?? ""] ?? []) : null;
+    const there = await onFloorOf(rooms.data.rooms, p, view).catch(message);
+    // The card may have stopped asking since.
+    if (useShell.getState().pages?.mapPick !== ask) return;
+    if (typeof there === "string") return toast.error(there);
+    const at = partUnder(there, game, where.floor, p);
     give(
       typeof at === "string" ? at : ask.take({ room: at.room, part: at.part }),
     );

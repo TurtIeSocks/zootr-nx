@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import type { Point } from "@/lib/map/levels";
+import type { Box, Point } from "@/lib/map/levels";
 import { fakeStage } from "@/test/fake-stage";
 import { steer } from "./steer";
 
@@ -20,9 +20,10 @@ function open() {
   stage.el.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
   stage.el.setPointerCapture = () => {};
   const mark = stage.el.appendChild(document.createElement("i"));
-  const [menu, clicked] = [vi.fn(), vi.fn()];
+  const [menu, clicked, show] = [vi.fn(), vi.fn(), vi.fn()];
+  const pick = vi.fn((): ((box: Box) => void) | null => null);
   mark.addEventListener("contextmenu", menu);
-  stop = steer(stage, () => {}, clicked);
+  stop = steer(stage, () => {}, clicked, { pick, show });
   const send = (type: string, x: number, more: PointerEventInit = {}) =>
     (more.relatedTarget ?? mark).dispatchEvent(
       new PointerEvent(type, {
@@ -33,7 +34,7 @@ function open() {
         ...more,
       }),
     );
-  return { stage, mark, menu, clicked, turn, send };
+  return { stage, mark, menu, clicked, turn, send, pick, show };
 }
 
 afterEach(() => stop());
@@ -84,4 +85,37 @@ test("a click on nothing says so, one on a mark doesn't", () => {
   send("pointerdown", 10, ground);
   send("pointerup", 10, ground);
   expect(clicked).toHaveBeenCalledTimes(1);
+});
+
+const shift = { shiftKey: true };
+
+test("a shift-drag hands its box over in place of moving the map", () => {
+  const { turn, send, pick, show } = open();
+  const take = vi.fn();
+  pick.mockReturnValue(take);
+  send("pointerdown", 40, shift);
+  send("pointermove", 10, { ...shift, clientY: 80 });
+  expect(show).toHaveBeenLastCalledWith([10, 50, 30, 30]);
+  expect(take).not.toHaveBeenCalled();
+  send("pointerup", 10, { ...shift, clientY: 80 });
+  expect(take).toHaveBeenCalledExactlyOnceWith([10, 50, 30, 30]);
+  expect(show).toHaveBeenLastCalledWith(null);
+  expect(turn).not.toHaveBeenCalled();
+});
+
+test("a shift-click draws no box, a box let go off the map is dropped, and with nothing to take it a shift-drag moves the map", () => {
+  const { turn, send, pick, show } = open();
+  const take = vi.fn();
+  pick.mockReturnValue(take);
+  send("pointerdown", 10, shift);
+  send("pointerup", 10, shift);
+  send("pointerdown", 10, shift);
+  send("pointermove", 40, shift);
+  send("pointermove", 50, { buttons: 0 });
+  expect(show).toHaveBeenLastCalledWith(null);
+  expect(take).not.toHaveBeenCalled();
+  pick.mockReturnValue(null);
+  send("pointerdown", 10, shift);
+  send("pointermove", 40, shift);
+  expect(turn).toHaveBeenCalled();
 });

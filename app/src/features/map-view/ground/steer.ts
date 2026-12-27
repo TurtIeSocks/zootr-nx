@@ -1,4 +1,5 @@
-import type { Point } from "@/lib/map/levels";
+import type { BoxPick } from "@/features/map-view/box-select";
+import { type Box, between, type Point } from "@/lib/map/levels";
 import { dragged, turned, under, zoomed } from "./sight";
 import type { Stage } from "./stage";
 
@@ -20,6 +21,8 @@ interface Press {
   /** The ground a drag holds, none for one that turns. */
   held: Point | null;
   turns: boolean;
+  /** A shift drag's: where it started, and what takes its box. */
+  box: { from: [number, number]; take: (box: Box) => void } | null;
   /** It's on the ground, not on a mark. */
   ground: boolean;
   /** What a right-click's menu was asked of. */
@@ -35,12 +38,25 @@ export function spotOf(stage: Stage, e: { clientX: number; clientY: number }) {
   ] as const;
 }
 
+/** What a shift drag does. */
+interface Boxes {
+  /** What takes its box, none where it moves the map. */
+  pick: BoxPick;
+  /** Shows the box as it's drawn, in the picture's pixels, or none. */
+  show: (box: Box | null) => void;
+}
+
 /** Drag to move over the ground, right-drag or ⌘/Ctrl-drag to turn, wheel
  * to zoom to the pointer, double-click for the whole map: each tells
- * `onMove`. A drag of a mark that keeps the pointer is the mark's. A click
+ * `onMove`. A shift drag draws a box for `boxes`. A drag of a mark that keeps the pointer is the mark's. A click
  * tells `onClick`, and a right-click its mark, once it's no drag. Returns
  * what stops it. */
-export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
+export function steer(
+  stage: Stage,
+  onMove: () => void,
+  onClick: () => void,
+  boxes: Boxes,
+) {
   const { el, canvas } = stage;
   let press: Press | null = null;
   let slid = false;
@@ -53,18 +69,27 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     return stage.hit(spot)?.at ?? under(s, spot, stage.aspect(), s.at[1]);
   };
 
+  /** Where `e` is on the picture, in pixels. */
+  const pixel = (e: PointerEvent): [number, number] => {
+    const r = el.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+
   const down = (e: PointerEvent) => {
     const ground = e.target === canvas;
     // The ground's own, passed on to what lies on it.
     if (press && !ground) return;
     slid = false;
     if (e.button !== 0 && e.button !== 2) return;
+    const turns = e.button === 2 || e.metaKey || e.ctrlKey;
+    const take = e.shiftKey && !turns ? boxes.pick() : null;
     press = {
       x: e.clientX,
       y: e.clientY,
       moved: false,
       held: null,
-      turns: e.button === 2 || e.metaKey || e.ctrlKey,
+      turns,
+      box: take && { from: pixel(e), take },
       ground,
       menu: null,
     };
@@ -74,6 +99,7 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     // A release the map never saw ends the drag.
     if (e.buttons === 0) {
       press = null;
+      boxes.show(null);
       return;
     }
     const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
@@ -87,12 +113,13 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
       press.moved = true;
       el.setPointerCapture(e.pointerId);
       if (press.turns) stage.center();
-      else
+      else if (!press.box)
         press.held = ground(
           new MouseEvent("press", { clientX: press.x, clientY: press.y }),
         );
       onMove();
     }
+    if (press.box) return boxes.show(between(press.box.from, pixel(e)));
     const s = stage.sight();
     if (press.turns) stage.turn(turned(s, -dx * TURN, -dy * TURN));
     else if (press.held)
@@ -103,6 +130,8 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     const was = press;
     slid = !!was?.moved;
     press = null;
+    boxes.show(null);
+    if (was?.box && was.moved) was.box.take(between(was.box.from, pixel(e)));
     if (!was || was.moved) return;
     // A mark takes its own.
     if (!was.turns && was.ground && !stage.clicked(e)) onClick();

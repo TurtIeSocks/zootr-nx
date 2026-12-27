@@ -4,7 +4,6 @@ import { usePanel } from "@/features/map-view/panel-store";
 import { RulerLine } from "@/features/map-view/ruler-line";
 import { sheetOf } from "@/features/map-view/ruler-tool";
 import type { Box, Level } from "@/lib/map/levels";
-import { flat } from "@/lib/map/rings";
 import { useDevTools } from "@/stores/config";
 import { aim, place, type Sheet, unplace } from "@/stores/measure";
 import { useShell } from "@/stores/shell";
@@ -49,9 +48,9 @@ function Surface({ sheet, frame }: { sheet: Sheet; frame: Box }) {
     <MapSurface
       tool="ruler"
       frame={frame}
-      onPoint={(p) => place(sheet, flat(p))}
+      onPoint={(p) => place(sheet, p)}
       onTwice={unplace}
-      onAim={(p) => aim(sheet, flat(p))}
+      onAim={(p) => aim(sheet, p)}
     />
   );
 }

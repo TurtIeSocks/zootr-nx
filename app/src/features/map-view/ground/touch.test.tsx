@@ -115,7 +115,7 @@ test("a press on what lies on the ground is its own, and so is the click that en
   const nothing = vi.fn();
   const stops = [
     touch(stage, tints, () => {}),
-    steer(stage, () => {}, nothing),
+    steer(stage, () => {}, nothing, { pick: () => null, show() {} }),
   ];
   const el = container.querySelector("g");
   if (!el) throw new Error("no shape");

@@ -2772,8 +2772,8 @@ export type MeasureChanged = Measured | null;
 
 /**  An end clicked on the map. */
 export type MeasureClick = {
-	/**  x and z in m. */
-	at: [(number | null), (number | null)],
+	/**  x, y (up), z in m: no y from the flat map, which has no heights. */
+	at: [number | null, number | null, number | null],
 	floor: string | null,
 	room: string | null,
 };
@@ -2783,8 +2783,8 @@ export type MeasureEnd = {
 	/**  The map whose picture draws it, by Banc param name. */
 	map: string,
 	/**
-	 *  x, y (up), z in m. One clicked on the map has no height: its y is
-	 *  not a number.
+	 *  x, y (up), z in m. One clicked on the flat map has no height: its y
+	 *  is not a number.
 	 */
 	at: [(number | null), (number | null), (number | null)],
 	/**  In a dungeon, its floor. */

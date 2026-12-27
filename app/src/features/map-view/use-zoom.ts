@@ -5,12 +5,9 @@ import {
   useRef,
   useState,
 } from "react";
+import type { BoxPick } from "@/features/map-view/box-select";
 import { drawing } from "@/features/map-view/outline-draft";
-import type { Box } from "@/lib/map/levels";
-
-/** What a shift press on the map takes a dragged box to: the handler
- * that gets the box, or none where a shift drag pans as any drag does. */
-export type BoxPick = () => ((box: Box) => void) | null;
+import { type Box, between } from "@/lib/map/levels";
 
 /** What a map shows: `box`, over the frame `whole`. */
 interface View {
@@ -138,9 +135,7 @@ export function useZoom(
       }
       if (!d.moved) return;
       if (d.pick) {
-        const [fx, fz] = d.pick.from;
-        const [x, z] = [Math.min(fx, b[0]), Math.min(fz, b[1])];
-        setMarquee([x, z, Math.abs(b[0] - fx), Math.abs(b[1] - fz)]);
+        setMarquee(between(d.pick.from, b));
         return;
       }
       setBox(([x, z, w, h]) => [x - (b[0] - a[0]), z - (b[1] - a[1]), w, h]);

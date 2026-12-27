@@ -54,6 +54,17 @@ export type Box = [number, number, number, number];
 export const inside = ([left, top, w, d]: Box, x: number, z: number) =>
   x >= left && x <= left + w && z >= top && z <= top + d;
 
+/** The box with `a` and `b` for its corners. */
+export const between = (
+  [ax, ay]: readonly [number, number],
+  [bx, by]: readonly [number, number],
+): Box => [
+  Math.min(ax, bx),
+  Math.min(ay, by),
+  Math.abs(bx - ax),
+  Math.abs(by - ay),
+];
+
 export const xz = (p: { at: (number | null)[] }) =>
   [p.at[0] ?? 0, p.at[2] ?? 0] as const;
 

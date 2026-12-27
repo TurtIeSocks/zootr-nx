@@ -21,8 +21,8 @@ use crate::{Res, blocking, map};
 pub(crate) struct MeasureEnd {
     /// The map whose picture draws it, by Banc param name.
     map: String,
-    /// x, y (up), z in m. One clicked on the map has no height: its y is
-    /// not a number.
+    /// x, y (up), z in m. One clicked on the flat map has no height: its y
+    /// is not a number.
     at: [f32; 3],
     /// In a dungeon, its floor.
     floor: Option<String>,
@@ -45,18 +45,18 @@ impl MeasureEnd {
 /// An end clicked on the map.
 #[derive(Clone, Debug, Deserialize, Type)]
 pub(crate) struct MeasureClick {
-    /// x and z in m.
-    at: [f32; 2],
+    /// x, y (up), z in m: no y from the flat map, which has no heights.
+    at: (f32, Option<f32>, f32),
     floor: Option<String>,
     room: Option<String>,
 }
 
 impl MeasureClick {
     fn end(self, map: &str) -> MeasureEnd {
-        let [x, z] = self.at;
+        let (x, y, z) = self.at;
         MeasureEnd {
             map: map.to_owned(),
-            at: [x, f32::NAN, z],
+            at: [x, y.unwrap_or(f32::NAN), z],
             floor: self.floor,
             room: self.room,
         }
@@ -268,21 +268,22 @@ mod tests {
     }
 
     #[test]
-    fn one_drawn_on_the_map_has_floors_and_no_heights() {
-        let click = |x, floor: &str| MeasureClick {
-            at: [x, 2.0],
+    fn one_drawn_on_the_map_has_floors_and_the_heights_it_was_given() {
+        let click = |x, y, floor: &str| MeasureClick {
+            at: (x, y, 2.0),
             floor: Some(floor.into()),
             room: None,
         };
         let m = Measured::draw(
             "FakeTemple".into(),
             false,
-            click(1.0, "B1"),
-            click(4.0, "1F"),
+            click(1.0, None, "B1"),
+            click(4.0, Some(3.0), "1F"),
         );
         let sent = serde_json::to_value(&m).unwrap();
         assert_eq!(sent["drawn"], true);
         assert_eq!(sent["from"]["at"], serde_json::json!([1.0, null, 2.0]));
+        assert_eq!(sent["to"]["at"], serde_json::json!([4.0, 3.0, 2.0]));
         assert_eq!(sent["to"]["floor"], "1F");
         assert_eq!(sent["to"]["map"], "FakeTemple");
     }

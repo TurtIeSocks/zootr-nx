@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 import type { Ability } from "@/bindings";
-import { labelsOf, ticksOf } from "@/features/map-view/ruler-marks";
+import {
+  labelsOf,
+  namesOf,
+  runOf,
+  ticksOf,
+} from "@/features/map-view/ruler-marks";
 
 const ability = (id: string, over: Partial<Ability>): Ability => ({
   id,
@@ -49,4 +54,60 @@ test("ticks nearer than their labels have room for share one", () => {
   expect(labelsOf(close.slice(0, 2), 1, 0)).toHaveLength(2);
   // Beside a line going down the map, each needs only its height.
   expect(labelsOf(close, 0.5, Math.PI / 2)).toHaveLength(3);
+});
+
+test("a line climbs to its end, and runs on past it on the level", () => {
+  const run = runOf([0, 1, 0], [3, 9, 4]);
+  expect(run.at(2.5)).toEqual([1.5, 5, 2]);
+  expect(run.at(10)).toEqual([6, 9, 8]);
+  expect(run.part(2.5, 10)).toEqual([
+    [1.5, 5, 2],
+    [3, 9, 4],
+    [6, 9, 8],
+  ]);
+  expect(run.part(5, 10)).toHaveLength(2);
+});
+
+test("names go by where their ticks show, round the line's bend", () => {
+  const tick = (name: string) => ({ id: name, name, at: 0, counts: null });
+  const ticks = [tick("Jump"), tick("Hook")];
+  // Over a flat line, each at its tick.
+  expect(
+    namesOf(
+      ticks,
+      [0, 0],
+      [
+        [50, 0],
+        [100, 0],
+      ],
+      1,
+    ),
+  ).toEqual([
+    { text: "Jump", x: 50, y: -1.2, beside: false },
+    { text: "Hook", x: 100, y: -1.2, beside: false },
+  ]);
+  // Right of a steep one, and one for both where they show together.
+  expect(
+    namesOf(
+      ticks,
+      [0, 0],
+      [
+        [0, 50],
+        [0, 51],
+      ],
+      1,
+    ),
+  ).toEqual([{ text: "Jump, Hook", x: 1, y: 50.5, beside: true }]);
+  // The whole line seen end on.
+  expect(
+    namesOf(
+      ticks,
+      [5, 5],
+      [
+        [5, 5],
+        [5, 5],
+      ],
+      1,
+    ),
+  ).toHaveLength(1);
 });

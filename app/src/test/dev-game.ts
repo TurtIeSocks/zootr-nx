@@ -256,11 +256,11 @@ const end = (x: number): MeasureEnd => ({
   floor: null,
   room: null,
 });
-/** A place clicked on a map, which has no height. */
+/** A place clicked on a map. */
 const drawnAt = (
   map: string,
-  { at: [x, z], floor, room }: MeasureClick,
-): MeasureEnd => ({ map, at: [x, null, z], floor, room });
+  { at, floor, room }: MeasureClick,
+): MeasureEnd => ({ map, at, floor, room });
 /** Starts at the origin. */
 export const measureStart = vi.fn(() =>
   measure({
