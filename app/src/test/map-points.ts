@@ -37,7 +37,8 @@ export function drag(el: Element, points: [number, number][], button = 0) {
     clientY,
   });
   fireEvent.pointerDown(el, { ...at(points[0]), button });
-  for (const p of points.slice(1)) fireEvent.pointerMove(el, at(p));
+  for (const p of points.slice(1))
+    fireEvent.pointerMove(el, { ...at(p), buttons: 1 });
   fireEvent.pointerUp(el, at(points.at(-1)));
   fireEvent.click(el);
 }

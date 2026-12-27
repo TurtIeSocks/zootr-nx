@@ -13,6 +13,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
+import { drag, flatMap, found } from "@/test/map-points";
 
 const part = (room: number, leaf: string, name: string): DevRoom => ({
   room,
@@ -116,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   useUi.setState({ mapDev: false, ...layers });
   useChecks.setState({ picked: null });
 });
@@ -155,6 +157,38 @@ test("a click on a game room opens its card in the list's place with no logic la
   expect(list()).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Close room detail" }));
   await waitFor(() => expect(list()).not.toBeNull());
+});
+
+test("a click on the map where nothing is closes the card, and a drag, a shift click or a mark's own press doesn't", async () => {
+  flatMap();
+  await shown(keep(), "1F");
+  await screen.findByText("3 Fake Hall");
+  const hall = found('[data-game-room="3"]');
+  const picture = found("image[data-ground]");
+  const map = found("svg:has(> image[data-ground])");
+  drag(hall, [[5, 5]]);
+  await card();
+
+  drag(map, [
+    [50, 50],
+    [90, 50],
+  ]);
+  fireEvent.pointerDown(map, { shiftKey: true });
+  fireEvent.click(map, { shiftKey: true });
+  fireEvent.pointerDown(hall);
+  fireEvent.click(map);
+  expect(list()).toBeNull();
+
+  for (const ground of [picture, map]) {
+    drag(ground, [[50, 50]]);
+    await waitFor(() => expect(list()).not.toBeNull());
+    // A double-click's second, on what the wider map put under it.
+    fireEvent.pointerDown(hall);
+    fireEvent.click(hall, { detail: 2 });
+    expect(list()).not.toBeNull();
+    drag(hall, [[5, 5]]);
+    await card();
+  }
 });
 
 test("an area's own card opens from its button with no logic layer on", async () => {

@@ -5,6 +5,7 @@ import { AreaWarps } from "@/features/map-view/area-warps";
 import { ChainLayer } from "@/features/map-view/chain-layer";
 import { CheckPins } from "@/features/map-view/check-pins";
 import { DerivedPieces } from "@/features/map-view/derived-pieces";
+import { deselect } from "@/features/map-view/dev-picks";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FloorImages } from "@/features/map-view/floor-images";
@@ -15,6 +16,7 @@ import { GameRooms } from "@/features/map-view/game-rooms";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { MapObjects } from "@/features/map-view/map-objects";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
+import { Marquee } from "@/features/map-view/marquee";
 import { OutlineLayer } from "@/features/map-view/outline-layer";
 import { OutlinedZones } from "@/features/map-view/outlined-zones";
 import { usePanelStore } from "@/features/map-view/panel-store";
@@ -71,7 +73,7 @@ interface MapSvgProps {
 
 /** The level's pictures, with its badges, exits, stones and pins over them,
  * as one SVG: wheel to zoom about the pointer, drag to pan, double-click to
- * see it whole. The zoom and pan are its own, so a pan redraws only this.
+ * see it whole. A click on nothing closes dev mode's card. The zoom and pan are its own, so a pan redraws only this.
  * Its pins are memoized, so keep the callbacks handed in stable. */
 export function MapSvg({
   state,
@@ -118,6 +120,7 @@ export function MapSvg({
     onMove,
     keep,
     boxed,
+    deselect,
   );
   useImperativeHandle(zoomBy, () => zoom);
 
@@ -259,21 +262,7 @@ export function MapSvg({
       <OutlineLayer area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />
       <MapPickLayer area={area} level={level} frame={frame} r={r} />
-      {marquee && (
-        <rect
-          data-marquee
-          x={marquee[0]}
-          y={marquee[1]}
-          width={marquee[2]}
-          height={marquee[3]}
-          fill="var(--color-focus)"
-          fillOpacity={0.12}
-          stroke="var(--color-focus)"
-          strokeWidth={r * 0.1}
-          strokeDasharray={`${r * 0.4} ${r * 0.25}`}
-          className="pointer-events-none"
-        />
-      )}
+      {marquee && <Marquee box={marquee} r={r} />}
     </svg>
   );
 }
