@@ -158,8 +158,9 @@ pub(super) fn deal<'a>(
             // Whether vanilla doors leave the seed beatable, asked once.
             let mut vanilla = None;
             let mut tries = 1;
+            // Every layout tried is one step, however many it takes.
+            run.step(Step::Logic)?;
             loop {
-                run.step(Step::Logic)?;
                 let (world, deal, gone) = build(data, &new_game, &new_game.entrances)?;
                 let mut reroll = shuffles && !fill::beatable(&world, checks, &deal, &start);
                 if reroll && vanilla.is_none() {
@@ -168,10 +169,10 @@ pub(super) fn deal<'a>(
                     vanilla = Some(fill::beatable(&world, checks, &deal, &start));
                 }
                 reroll &= vanilla == Some(true);
-                run.step(Step::Placing)?;
                 let filled = match reroll {
                     true => None,
                     false => {
+                        run.step(Step::Placing)?;
                         let ctx = new_game.ctx();
                         let fill = layouts::Fill {
                             data: &mut *data,
@@ -227,12 +228,14 @@ pub(super) fn deal<'a>(
                     shuffles && tries < DOOR_TRIES,
                     "no door layout logic can beat in {DOOR_TRIES} tries"
                 );
-                run.check()?;
+                run.resume(Step::Logic)?;
                 tries += 1;
+                run.detail(format!("door layout {tries}"));
                 new_game.entrances = match tries <= BLIND_TRIES {
                     true => roll(&mut doors, Some(data))?,
                     false => {
                         let beatable = |entrances: &Entrances| {
+                            run.check()?;
                             let (world, deal, _) = build(data, &new_game, entrances)?;
                             Ok(fill::beatable(&world, checks, &deal, &start))
                         };

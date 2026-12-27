@@ -275,6 +275,16 @@ impl Run {
         Ok(())
     }
 
+    /// Go on with `step`, or start it when another one runs: a step taken
+    /// again and again shows once. Errors as [`Self::step`] does.
+    pub fn resume(&self, step: Step) -> Result<()> {
+        let running = lock(&self.now).step.map(|(step, _)| step);
+        match running == Some(step) {
+            true => self.check(),
+            false => self.step(step),
+        }
+    }
+
     /// What the current step is doing now: "try 3 of 20".
     pub fn detail(&self, text: impl Into<String>) {
         let text = text.into();
@@ -378,6 +388,25 @@ mod tests {
         let sink = events.clone();
         let run = Run::silent().with(move |e| sink.lock().unwrap().push(e.clone()));
         (run, events)
+    }
+
+    #[test]
+    fn a_step_resumed_is_one_step_until_another_runs() {
+        let (run, events) = heard();
+        run.step(Step::Logic).unwrap();
+        run.resume(Step::Logic).unwrap();
+        run.detail("door layout 2");
+        run.step(Step::Placing).unwrap();
+        run.resume(Step::Logic).unwrap();
+        let events = events.lock().unwrap();
+        let began = events.iter().filter_map(|e| match e {
+            StepEvent::Began { step } => Some(*step),
+            _ => None,
+        });
+        let began: Vec<Step> = began.collect();
+        assert_eq!(began, [Step::Logic, Step::Placing, Step::Logic]);
+        run.stopper().stop();
+        assert!(stopped(&run.resume(Step::Logic).unwrap_err()).is_some());
     }
 
     #[test]
