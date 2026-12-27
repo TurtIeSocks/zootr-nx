@@ -1,653 +1,450 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; links.toml overrides it.
 
+# Nothing stands in the room itself. What names no zone lands at the mouth.
 [[link]]
-to = "d"
-needs = "smash"
-via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 6669732312980766026: smash"
-guess = true
-
-# The child's river, until a playtest walks it.
-# The river's current: off the near path it carries Link downstream.
-[[link]]
-to = "d"
-needs = "never"
-via = "drop"
-why = "a drop off the near path lands in the current, which carries Link downstream to the map's mouth and out: no drop reaches the far bank past the boulder"
-evidence = [
-    "playtest 2026-12-07, a slot, child, no bombs: stepping off the path near the boulder dropped Link 3 m into the current, which swept him to the map's mouth and on into Hyrule Field",
-    "playtest 2026-12-07, a slot, child, no bombs: a 1.9 m drop off the path (-90, 94, 25), then 8 s swimming upstream toward the vines; the current won and swept him out to Hyrule Field",
-    "guides: the path's boulders take bombs (ign spiritual-stone-of-water-zora-domain-lake-hylia.md:75-77, ign grottos.md:223-227)",
-]
-
-[[link]]
-to = "ad"
-needs = "smash"
-via = "walk"
-why = "walk, 49 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
-guess = true
-
-[[link]]
-to = "ad"
-needs = "smash"
-via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 15114269249738800955; Broken Rock A 01 15114269249738800955: smash; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "o"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 2.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 2.4 to 4.7 m"
-guess = true
-
-[[link]]
-from = "c"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 3.7 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "c"
-to = "l"
-needs = "always"
-via = "drop"
-why = "drop 2.6 m"
-guess = true
-
-[[link]]
-from = "c"
-to = "o"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 6669732312980766026: smash"
-guess = true
-
-[[link]]
-from = "d"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 m, falling up to 1.8 m: within a running jump off the edge (3.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-# Through the Zora gateway on the river path (Gate A 02 and A 03 at
-# 12.2, 106.1, -25.9). Its stairs are the actor's collision, not the
-# navmesh, which stops 1 m short on each side at the same height.
-[[link]]
-from = "d"
-to = "e"
+to = "2ac"
 needs = "always"
 via = "walk"
-why = "up the river path through the Zora gateway: its stairs (StairStep and StairSlope in the gate's pack) join two floors level within 0.01 m, 1 m apart"
-guess = true
-evidence = [
-    "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes; logic explain finds the floor below at 11.8, 106.50, -27.9 and the bank path at 12.7, 106.51, -27.4",
-    "Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same",
-]
-
-[[link]]
-from = "d"
-to = "t"
-needs = "break-rock"
-via = "drop"
-why = "drop 2.1 to 3.9 m; Lift Rock A 03 9080915605353397341: break-rock"
+why = "the river's mouth, where both ways in from Hyrule Field land"
 guess = true
 
 [[link]]
-from = "d"
-to = "t"
-needs = "break-rock"
-via = "jump"
-why = "gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 03 9080915605353397341; Lift Rock A 03 9080915605353397341: break-rock"
-guess = true
-
-# From the riverbank across the shallows to the foot of the vines that
-# climb to the raised land (the open and fairy grottos). The derive bakes
-# the climb (its part u up to f) but no way onto u from the bank.
-[[link]]
-from = "d"
-to = "f"
-needs = "lift and swim"
+from = "ae"
+to = "2ad"
+needs = "hover-jump or swim"
 via = "walk"
-why = "a Cucco carried from the river's entrance glides Link over the river, and he swims the last of the water to the foot of the vines up to the raised land; with no Cucco he drops into deep water and the current carries him off"
-guess = true
-evidence = [
-    "the maintainer, 2026-12-26 (#1758): a child can't swim to the vines with no Cucco; his way takes the Cucco and a swim",
-    "playtest (2026-12-19): with no Cucco, stepping off the bank dropped Link about 3 m into swimming water, and the current carried him downstream past the vines on every try",
-    "guide (raw/ign/grottos.md:217): use a Cucco to jump over the river and reach the vines to climb to the top",
-    "guide (raw/game8/zora-s-river.md:34): descend with the Cucco on the raised land on the river where climbable vines are present",
-    "guide (raw/game8/zora-s-river.md:50): jump down the grotto found south of the map and grab the Cucco, then head back up to the surface",
-    "Archipelago: Zora River reaches ZR Open Grotto with True, and the child's heart piece near it is is_child; Ship the same",
-    "game data: logic explain finds a walk floor (y 100.3) between the bank (part d) and the vines' foot (part u, 14.1, 103.4, -13.4), which the play found under swimming water",
-]
+why = ""
+ends = [[-61.52, -3.8], [-62.74, -8.41]]
 
 [[link]]
-from = "d"
-to = "v"
-needs = "song-of-storms"
-via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-from = "d"
-to = "ad"
-needs = "smash"
+from = "ad"
+to = "2ae"
+needs = "hover-jump or swim"
 via = "walk"
-why = "walk, 1 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
-guess = true
+why = ""
+ends = [[-62.74, -8.41], [-61.52, -3.8]]
 
 [[link]]
-from = "d"
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 8 edges; Lift Rock A 01 14826555421246983691: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = "ae"
-needs = "break-rock"
-via = "drop"
-why = "drop 0.6 m; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "ae"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 14826555421246983691; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "ae"
-needs = "(hover-boots) and (song-of-storms) and (break-rock)"
-via = "hover"
-why = "level gap 2.8 to 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock; Lift Rock A 01 14826555421246983691: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = "af"
-needs = "(break-rock) or (song-of-storms)"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-from = "d"
-to = "af"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.7 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = "ah"
-needs = "break-rock"
-via = "walk"
-why = "walk, 13 edges; Lift Rock A 01 2663263298906525797: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = "ah"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.0 to 3.3 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2663263298906525797: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = "an"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 2 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-from = "d"
-to = "an"
-needs = "(hover-boots) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-from = "e"
-to = "d"
-needs = "always"
-via = "walk"
-why = "back down the river path through the Zora gateway"
-guess = true
-evidence = [
-    "game data: the same gateway's stairs, both floors at y 106.5",
-]
-
-[[link]]
-from = "e"
-to = "d"
+from = "aj"
+to = "2ae"
 needs = "always"
 via = "drop"
-why = "drop 1.3 to 5.0 m"
-guess = true
+why = ""
+ends = [[-30.14, 10.92], [-34.76, 5.18]]
 
 [[link]]
-from = "e"
-to = "d"
-needs = "jump"
+from = "af"
+to = "2ag"
+needs = "dive or adult"
+via = "dive"
+why = ""
+ends = [[3.18, -26.45], [3.19, -43.65]]
+
+[[link]]
+from = "ag"
+to = "2af"
+needs = "hover-jump or adult"
 via = "jump"
-why = "gap 0.7 to 3.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
+why = ""
+ends = [[-28.04, -32.46], [-24.3, -26.26]]
 
 [[link]]
-from = "e"
-to = "n"
+from = "ai"
+to = "2ag"
 needs = "always"
-via = "drop"
-why = "drop 2.9 to 5.0 m; or drop 1.2 to 3.0 m"
-guess = true
+via = "walk"
+why = ""
 
 [[link]]
-from = "e"
-to = "n"
-needs = "jump"
+from = "ai"
+to = "2af"
+needs = "always"
+via = "walk"
+why = ""
+
+[[link]]
+from = "aj"
+to = "2ai"
+needs = "hover-jump"
 via = "jump"
-why = "gap 0.7 to 1.2 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall); or gap 0.7 to 3.2 m, falling up to 3.3 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-# A Cucco carried up the river, glided from the path by the waterfall to
-# the heart piece's platform by the Domain.
-[[link]]
-from = "e"
-to = "aa"
-needs = "lift"
-via = "jump"
-why = "a Cucco carried up from the river's entrance or the open grotto glides from the waterfall's path (3 m up, 20 m off) to the heart piece's platform"
-guess = true
-evidence = [
-    "maintainer (2026-12-07): carrying a Cucco is a lift, which the Power Bracelet's word asks once lifting is shuffled",
-    "guide (raw/game8/zora-s-river.md:51): bring a Cucco from the entrance of Zora River or from the grotto, then use it to glide to the platform with a heart piece near the entrance of Zora's Domain",
-    "Archipelago: ZR Near Domain Freestanding PoH asks is_child; Ship the same",
-]
-
-# The same gap as the adult's, from the raised land to the open grotto's
-# cliff.
-[[link]]
-from = "f"
-to = "w"
-needs = "jump or hover-boots"
-via = "fall"
-why = "the open grotto's cliff stands across a gap from the raised land, which a jump or the Hover Boots cross"
-guess = true
+why = "a gap of 1 to 1.5 m parts the raised land from the open grotto's cliff"
+ends = [[-17.21, 7.02], [-16.48, 3.02]]
 evidence = [
     "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
     "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
 ]
 
-# A Cucco from the open grotto, glided from the raised land down to the
-# pillar's heart piece by the Gossip Stone.
 [[link]]
-from = "f"
-to = "z"
-needs = "lift"
+from = "ai"
+to = "2aj"
+needs = "hover-jump"
 via = "jump"
-why = "a Cucco from the open grotto (reached from the raised land) glides 4.5 m down onto the pillar with the heart piece"
-guess = true
+why = "a gap of 1 to 1.5 m parts the raised land from the open grotto's cliff"
+ends = [[-16.48, 3.02], [-17.21, 7.02]]
 evidence = [
-    "maintainer (2026-12-07): carrying a Cucco is a lift, which the Power Bracelet's word asks once lifting is shuffled",
-    "guide (raw/game8/zora-s-river.md:50): grab the Cucco in the grotto, bring it to the Gossip Stone near two pillars and glide to the heart piece left of it",
-    "Archipelago: ZR Near Open Grotto Freestanding PoH asks is_child; Ship the same",
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
 ]
-
-[[link]]
-from = "f"
-to = "ab"
-needs = "smash"
-via = "fall"
-why = "fall; Broken Rock A 01 16547116969322393756: smash"
-guess = true
-
-[[link]]
-from = "f"
-to = "ag"
-needs = "(break-rock) or (smash)"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 2222529920688210414: break-rock; Broken Rock A 01 16547116969322393756: smash"
-guess = true
-
-[[link]]
-from = "f"
-to = "aj"
-needs = "break-rock"
-via = "walk"
-why = "walk, 12 edges; Lift Rock A 01 16270014503275548770: break-rock"
-guess = true
-
-[[link]]
-from = "f"
-to = "al"
-needs = "break-rock"
-via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 2204724976020882097: break-rock; Broken Rock A 01 16547116969322393756: smash"
-guess = true
-
-[[link]]
-from = "f"
-to = "am"
-needs = "(break-rock) or (smash)"
-via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 13320994476481854351: break-rock; Broken Rock A 01 16547116969322393756: smash"
-guess = true
-
-# Behind the waterfall to Zora's Domain. Zelda's Lullaby parts the
-# waterfall; the entrance's stairs (Land ZoraRiver VillageEntrance A 01)
-# are actor collision, so the navmesh leaves a level 5 m gap.
-[[link]]
-from = "e"
-to = "ac"
-needs = "setting:open-waterfall or zeldas-lullaby"
-via = "walk"
-why = "Zelda's Lullaby on the platform parts the waterfall, and Link walks over the entrance's stairs behind it to the Domain's door"
-guess = true
-evidence = [
-    "game data: Land ZoraRiver VillageEntrance A 01 at 139.7, 130.3, -40.8 carries StairStep and StairSlope shapes; logic explain finds the platform's edge at 134.1, 130.26, -41.5 and the floor behind the waterfall at 139.4, 130.23, -41.2",
-    "Archipelago: ZR Behind Waterfall asks to play Zelda's Lullaby; main's hand exit from the river to the Domain asked open-waterfall or Zelda's Lullaby",
-]
-
-[[link]]
-from = "l"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 3.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "n"
-to = "e"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 3.0 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "o"
-to = "c"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "t"
-to = "d"
-needs = "always"
-via = "drop"
-why = "drop 2.9 to 4.0 m"
-guess = true
-
-[[link]]
-from = "t"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 1.3 to 4.0 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall)"
-guess = true
-
-[[link]]
-from = "f"
-to = "d"
-needs = "always"
-via = "drop"
-why = "drop 2.5 to 4.5 m"
-guess = true
-
-[[link]]
-from = "f"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 3.7 m: within a running jump off the edge (4.1 m for that fall)"
-guess = true
-
-[[link]]
-from = "z"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 3.0 to 4.3 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "aa"
-to = "n"
-needs = "swim"
-via = "drop"
-why = "drop 12.2 to 12.7 m into water"
-guess = true
-
-[[link]]
-from = "ac"
-to = "e"
-needs = "always"
-via = "walk"
-why = "out from behind the waterfall onto the platform"
-guess = true
-evidence = [
-    "Archipelago: ZR Behind Waterfall exits to Zora River with True",
-]
-
-[[link]]
-from = "ac"
-to = "e"
-needs = "swim"
-via = "drop"
-why = "drop 17.4 to 17.8 m into water"
-guess = true
-
-[[link]]
-from = "ad"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 49 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
-guess = true
-
-[[link]]
-from = "ad"
-to = "a"
-needs = "smash"
-via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 15114269249738800955; Broken Rock A 01 15114269249738800955: smash; Broken Rock A 01 6669732312980766026 on the way across the room: smash; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "ad"
-to = "d"
-needs = "smash"
-via = "walk"
-why = "walk, 1 edges; Broken Rock A 01 6669732312980766026: smash; Broken Rock A 01 15114269249738800955: smash"
-guess = true
-
-[[link]]
-from = "ae"
-to = "d"
-needs = "break-rock"
-via = "walk"
-why = "walk, 8 edges; Lift Rock A 01 14826555421246983691: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "d"
-needs = "break-rock"
-via = "step"
-why = "step up 0.7 to 0.8 m; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "ae"
-to = "d"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 14826555421246983691; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "ae"
-to = "d"
-needs = "(hover-boots) and (song-of-storms) and (break-rock)"
-via = "hover"
-why = "level gap 2.8 to 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock; Lift Rock A 01 14826555421246983691: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "af"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.3 to 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 14826555421246983691: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "d"
-needs = "(break-rock) or (song-of-storms)"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-from = "af"
-to = "d"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.7 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "ae"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.3 to 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 14826555421246983691: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "ah"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2663263298906525797: break-rock; Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
 
 [[link]]
 from = "ag"
-to = "f"
-needs = "(break-rock) or (smash)"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 2222529920688210414: break-rock; Broken Rock A 01 16547116969322393756: smash"
-guess = true
-
-[[link]]
-from = "ah"
-to = "d"
-needs = "break-rock"
-via = "walk"
-why = "walk, 13 edges; Lift Rock A 01 2663263298906525797: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "d"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
+to = "2ah"
+needs = "(hover-boots or cucco-hover) and swim"
 via = "hover"
-why = "level gap 3.0 to 3.3 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2663263298906525797: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; Lift Rock A 01 6005721242265519567: break-rock"
-guess = true
+why = "a Cucco glides Link over the river, and he swims the last of the water to the foot of the vines"
+ends = [[25.42, -16.72], [14.93, -13.81]]
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): a child can't swim to the vines with no Cucco; his way takes the Cucco and a swim",
+]
+
+[[link]]
+from = "af"
+to = "2ag"
+needs = "hover-jump or adult"
+via = "jump"
+why = ""
+ends = [[-24.3, -26.26], [-28.04, -32.46]]
+
+[[link]]
+from = "af"
+to = "2ae"
+needs = "hover-jump"
+via = "jump"
+why = ""
+ends = [[-29.02, -1.91], [-31.71, 1.62]]
+
+[[link]]
+from = "ae"
+to = "2af"
+needs = "hover-jump"
+via = "jump"
+why = ""
+ends = [[-31.71, 1.62], [-29.02, -1.91]]
+
+[[link]]
+from = "ag"
+to = "2ak"
+needs = "hover-boots or cucco-hover"
+via = "hover"
+why = ""
+ends = [[113.34, -61.17], [101.57, -62.23]]
 
 [[link]]
 from = "ah"
-to = "af"
-needs = "(hover-boots) and (break-rock) and (song-of-storms)"
+to = "2ai"
+needs = "climb"
+via = "climb"
+why = ""
+ends = [[6.36, -3.72], [2.35, -2.4]]
+
+[[link]]
+from = "ai"
+to = "2ah"
+needs = "always"
+via = "walk"
+why = ""
+ends = [[10.47, -12.29], [12.62, -10.56]]
+
+[[link]]
+from = "ai"
+to = "2am"
+needs = "cucco-hover or hover-boots"
 via = "hover"
-why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 2663263298906525797: break-rock; Lift Rock A 01 5153283257875856350: break-rock; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
+why = ""
+ends = [[10.86, -32.24], [-2.11, -33.96]]
+
+[[link]]
+from = "am"
+to = "2an"
+needs = "hover-jump or cucco-hover"
+via = "jump"
+why = ""
+ends = [[-2.62, -35.86], [-4.98, -38.69]]
+
+[[link]]
+from = "an"
+to = "2am"
+needs = "hover-jump or cucco-hover"
+via = "jump"
+why = ""
+ends = [[-4.98, -38.69], [-2.62, -35.86]]
+
+[[link]]
+from = "ag"
+to = "2ap"
+needs = "zeldas-lullaby or setting:open-waterfall"
+via = "walk"
+why = ""
+ends = [[131.67, -40.81], [137.25, -41.2]]
+
+[[link]]
+from = "ad"
+to = "2ac"
+needs = "smash"
+via = "walk"
+why = ""
+ends = [[-78.15, 3.63], [-75.53, 8.02]]
+
+[[link]]
+from = "ac"
+to = "2ad"
+needs = "smash"
+via = "walk"
+why = ""
+ends = [[-75.53, 8.02], [-78.15, 3.63]]
+
+[[link]]
+from = "ag"
+to = "2af"
+needs = "always"
+via = "walk"
+why = ""
+ends = [[-31.87, -27.67], [-33.05, -24.76]]
+
+[[link]]
+from = "ap"
+to = "2ag"
+needs = "setting:open-waterfall"
+via = "walk"
+why = "out through the open waterfall. Zelda's Lullaby opens it from the river's side, where Link then already stands"
+ends = [[137.29, -42.36], [131.65, -42.16]]
+
+[[link]]
+from = "ap"
+to = "2as"
+needs = "dive"
+via = "drop"
+why = "the closed waterfall drops Link into the deep water below, which he swims out of or walks out of in the Iron Boots"
+ends = [[137.29, -43.0], [136.0, -45.5]]
+
+[[link]]
+from = "ag"
+to = "2ao"
+needs = "silver-scale or iron-boots"
+via = "sink"
+why = ""
+ends = [[125.0, -23.51], [125.1, -20.29]]
+
+[[link]]
+from = "ao"
+to = "2ag"
+needs = "swim"
+via = "swim"
+why = ""
+ends = [[126.16, -20.04], [126.05, -23.41]]
+
+[[link]]
+from = "ad"
+to = "2v"
+needs = "song-of-storms"
+via = "fall"
+why = "the grotto's cover opens to the Song of Storms"
 guess = true
 
 [[link]]
 from = "aj"
-to = "f"
-needs = "break-rock"
-via = "walk"
-why = "walk, 12 edges; Lift Rock A 01 16270014503275548770: break-rock"
+to = "2w"
+needs = "always"
+via = "fall"
+why = "the open grotto's mouth lies bare on its cliff"
 guess = true
 
-# The Lost Woods dive surfaces in a pool to the right of the Zora's
-# Domain waterfall's way in; derive finds no way out of it (#1296).
 [[link]]
-from = "ak"
-to = "e"
-needs = "swim"
-via = "swim"
-why = "out of the Lost Woods dive's pool, north onto the bank and up its slope to the river's upper path"
+from = "ai"
+to = "2ab"
+needs = "smash"
+via = "fall"
+why = "the fountain lies under a boulder"
+guess = true
+
+[[link]]
+from = "ad"
+to = "2af"
+needs = "always"
+via = "walk"
+why = "the path along the river joins the bean seller's corner to the lower bridge"
+guess = true
 evidence = [
-    "the maintainer (2026-12-09, #1296): facing the waterfall, Link comes out of a pool of water to the right of the Zora's Domain waterfall entrance",
-    "game data: the dive's starts stand at 122.6, 118.0, -14.1 under the pool's surface (y 122.9); north of it collision floor rises from 120.8 at z -22.0 to the path's navmesh at 125.5, z -25.9, below the water's surface at its foot",
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
 ]
 
 [[link]]
-from = "al"
-to = "f"
-needs = "break-rock"
+from = "af"
+to = "2ad"
+needs = "always"
 via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 2204724976020882097: break-rock; Broken Rock A 01 16547116969322393756: smash"
+why = "the path along the river joins the bean seller's corner to the lower bridge"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+]
+
+[[link]]
+from = "af"
+to = "2ag"
+needs = "always"
+via = "walk"
+why = "up the river path through the Zora gateway"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+    "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes",
+    "Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same",
+]
+
+[[link]]
+from = "ad"
+to = "2aq"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "af"
+to = "2aq"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ae"
+to = "2aq"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "af"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ag"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ai"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "aj"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ag"
+to = "2as"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "as"
+to = "2ar"
+needs = "always"
+via = "drop"
+why = "down the falls with the current"
 guess = true
 
 [[link]]
-from = "am"
-to = "f"
-needs = "(break-rock) or (smash)"
-via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 13320994476481854351: break-rock; Broken Rock A 01 16547116969322393756: smash"
+from = "ar"
+to = "2aq"
+needs = "always"
+via = "drop"
+why = "down the falls with the current"
 guess = true
 
 [[link]]
-from = "an"
-to = "d"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 2 edges; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
+from = "aq"
+to = "2ac"
+needs = "always"
+via = "drop"
+why = "the current carries Link down to the river's mouth"
 guess = true
+evidence = [
+    "playtest 2026-12-07: stepping off the path near the boulder dropped a child into the current, which swept him to the map's mouth",
+]
 
 [[link]]
-from = "an"
-to = "d"
-needs = "(hover-boots) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
+from = "aq"
+to = "2ad"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
 guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "aq"
+to = "2ae"
+needs = "always"
+via = "walk"
+why = "out of the water onto the isle"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "as"
+to = "2ag"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "ai"
+to = "2al"
+needs = "hover-jump or cucco-hover"
+via = "jump"
+why = ""
+ends = [[10.81, -33.81], [6.59, -35.0]]

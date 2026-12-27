@@ -3,15 +3,15 @@
 
 # The frogs give their heart piece the first time they hear the Song of
 # Storms, whatever else they've heard. Their ocarina game opens once
-# they've heard all six songs. They sit upriver, past the boulders at its
-# mouth (links.toml).
+# they've heard all six songs. They sit up the river, past the gateway
+# (links.toml).
 [[check]]
 hash = 11346219189188191312
 name = "ZR Frogs in the Rain" # guess: the remake's heart piece follows the sixth song, which the guides give as Song of Storms
 place = "zora-river-child"
 era = "child"
 needs = "song-of-storms"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 # The frogs' own game, dealt with Frogs at Heart Pieces, as the Song of
 # Storms' reward above is.
@@ -22,7 +22,7 @@ name = "ZR Frogs Ocarina Game"
 place = "zora-river-child"
 era = "child"
 needs = "zeldas-lullaby and eponas-song and sarias-song and song-of-storms and song-of-time and suns-song"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 # The frogs' five songs with no heart piece, dealt with Frogs at All Seven.
 
@@ -32,7 +32,7 @@ name = "ZR Frogs Zeldas Lullaby"
 place = "zora-river-child"
 era = "child"
 needs = "zeldas-lullaby"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 [[check]]
 hash = 11817573402747508766
@@ -40,7 +40,7 @@ name = "ZR Frogs Sarias Song"
 place = "zora-river-child"
 era = "child"
 needs = "sarias-song"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 [[check]]
 hash = 12677319141741516959
@@ -48,7 +48,7 @@ name = "ZR Frogs Eponas Song"
 place = "zora-river-child"
 era = "child"
 needs = "eponas-song"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 [[check]]
 hash = 10519844607991086768
@@ -56,7 +56,7 @@ name = "ZR Frogs Suns Song"
 place = "zora-river-child"
 era = "child"
 needs = "suns-song"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 [[check]]
 hash = 15041822396189010246
@@ -64,7 +64,7 @@ name = "ZR Frogs Song of Time"
 place = "zora-river-child"
 era = "child"
 needs = "song-of-time"
-region = "zora-river-upriver"
+region = "zora-river-frogs"
 
 # The bean seller's first sale, at Merchant Price (10 rupees vanilla),
 # dealt with Beans shuffled. He's sold out after it. He sits upriver,
