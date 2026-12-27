@@ -1,4 +1,4 @@
-import { type Corner, type Rings, slid } from "@/lib/map/rings";
+import { type Corner, inRings, type Rings, slid } from "@/lib/map/rings";
 
 /** How far `p` is from `q`. */
 const far = ([px, pz]: Corner, [qx, qz]: Corner) =>
@@ -20,17 +20,27 @@ const nearest = (p: Corner, points: Corner[], reach: number) =>
     null,
   );
 
+/** The point of each edge of `rings` nearest `p`. */
+const edgePoints = (p: Corner, rings: Rings) =>
+  rings.flatMap((ring) =>
+    ring.map((b, i) => onEdge(p, ring.at(i - 1) ?? b, b)),
+  );
+
 /** Where `p` snaps to on the borders of `shapes`: a corner within `reach`,
  * or else a point of an edge. None where no border is that near. */
 export function snapTo(p: Corner, shapes: Rings[], reach: number) {
   const rings = shapes.flat();
   const corner = nearest(p, rings.flat(), reach);
   if (corner) return corner;
-  const edges = rings.flatMap((ring) =>
-    ring.map((b, i) => onEdge(p, ring.at(i - 1) ?? b, b)),
-  );
-  return nearest(p, edges, reach);
+  return nearest(p, edgePoints(p, rings), reach);
 }
+
+/** `p`, or where it's outside the shape `rings` draw the point of their
+ * border nearest it. */
+export const nearestIn = (rings: Rings, p: Corner): Corner =>
+  inRings(rings, p)
+    ? p
+    : (nearest(p, edgePoints(p, rings), Number.POSITIVE_INFINITY) ?? p);
 
 /** `rings` moved so that whichever corner is nearest a border of `shapes`
  * is on it, or as they are where none is within `reach`. */

@@ -12,7 +12,7 @@ use anyhow::{Context, Result, ensure};
 use super::zones::new_zone;
 use super::{
     Edits, LinkEdit, NewLink, add_link, back, change_link, delete_link, drawn, link, link_lines,
-    load, rule, saved, set_both,
+    load, place, rule, saved, set_both,
 };
 use crate::rules::Book;
 use crate::rules::rooms::edit::{LinkAt, room_at};
@@ -159,6 +159,7 @@ pub fn split_zone(dir: &Path, leaf: &str, key: Key) -> Result<()> {
 fn lines_of(l: &Link, from: Key, to: u32, to_part: Key) -> Vec<String> {
     let mut lines = link_lines(from, to, to_part, l.via, &l.needs, &l.why);
     lines.extend(l.off.then(|| "off = true".to_owned()));
+    lines.extend(l.ends.map(place::line));
     lines
 }
 
@@ -201,7 +202,10 @@ pub(super) fn too(book: &Book, edit: &LinkEdit) -> Result<Option<Edits>> {
     let room = edit.room(book)?;
     let at = match edit {
         LinkEdit::Add(new) => &new.at,
-        LinkEdit::Change(at, _) | LinkEdit::Both(at, _) | LinkEdit::Delete(at) => at,
+        LinkEdit::Change(at, _)
+        | LinkEdit::Both(at, _)
+        | LinkEdit::Place(at, _)
+        | LinkEdit::Delete(at) => at,
         LinkEdit::Ages(..) => return Ok(None),
     };
     let Some((other, their)) = there(book, room, at) else {
@@ -229,6 +233,7 @@ pub(super) fn too(book: &Book, edit: &LinkEdit) -> Result<Option<Edits>> {
         LinkEdit::Change(_, change) => change_link(book, &their, change).map(Some),
         LinkEdit::Both(_, false) if !paired(book, other, &their)? => Ok(None),
         LinkEdit::Both(_, on) => set_both(book, &their, *on).map(Some),
+        LinkEdit::Place(_, ends) => place::place(book, &their, *ends).map(Some),
         _ => delete_link(book, &their).map(Some),
     }
 }
@@ -272,6 +277,7 @@ pub(super) fn set_ages(book: &Book, at: &LinkAt, both: bool) -> Result<Edits> {
             Some(o) => {
                 let mut fields = rule(&l.needs, &l.why);
                 fields.push(("via", quote(l.via.word())));
+                fields.extend(l.ends.map(|e| ("ends", place::written(e))));
                 fields.extend(l.off.then(|| ("off", "true".into())));
                 let drop: &[&str] = if l.off {
                     &["one-age"]

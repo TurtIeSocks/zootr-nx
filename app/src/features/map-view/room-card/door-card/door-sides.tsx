@@ -5,7 +5,7 @@ import {
   type RoomDoor,
 } from "@/bindings";
 import { Checkbox } from "@/components/ui/checkbox";
-import { atOf } from "@/features/map-view/room-card/links";
+import { atOf } from "@/features/map-view/links";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { partLabel } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";

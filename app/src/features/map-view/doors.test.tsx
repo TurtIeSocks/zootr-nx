@@ -184,6 +184,7 @@ const link = (
   via: "door",
   off: false,
   both_ages: null,
+  ends: null,
   asks: { chips, rest },
   names: chips,
   ...patch,

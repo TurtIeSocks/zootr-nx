@@ -169,6 +169,9 @@ impl RoomFile {
     }
 }
 
+/// Two points on the map, x and z: where an arrow starts, and stops.
+pub type Ends = [[f32; 2]; 2];
+
 /// One part of this room to a part of another, or of this one.
 #[derive(Clone)]
 pub struct Link {
@@ -188,6 +191,9 @@ pub struct Link {
     pub off: bool,
     /// The other age's link between the same two zones is its own.
     pub one_age: bool,
+    /// Where its arrow on the map starts and stops, x and z, once placed by
+    /// hand. Logic never reads it.
+    pub ends: Option<Ends>,
     pub evidence: Vec<String>,
     pub expr: Expr,
     pub origin: Origin,
@@ -205,6 +211,7 @@ debug_but_origin!(Link {
     guess,
     off,
     one_age,
+    ends,
     evidence,
     expr
 });

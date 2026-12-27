@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::edit::{LinkAt, room_at};
 use super::tree::DRAWN;
-use super::{Key, Link, MAIN, Room, Via, room_part, rule as rule_of};
+use super::{Ends, Key, Link, MAIN, Room, Via, room_part, rule as rule_of};
 use crate::logic::reviewed::{cleared, guessed};
 use crate::rules::Book;
 use crate::rules::data::{self, Origin};
@@ -23,6 +23,7 @@ mod ages;
 mod checks;
 mod clear;
 mod outline;
+mod place;
 mod save;
 mod zones;
 
@@ -93,6 +94,9 @@ pub enum LinkEdit<'a> {
     Delete(LinkAt<'a>),
     /// Whether the link is of both ages, or each age's is its own.
     Ages(LinkAt<'a>, bool),
+    /// Where its arrow is on the map, and that of the link back while the
+    /// two are a pair, or none, where the map picks.
+    Place(LinkAt<'a>, Option<Ends>),
 }
 
 impl LinkEdit<'_> {
@@ -103,6 +107,7 @@ impl LinkEdit<'_> {
             LinkEdit::Change(at, _)
             | LinkEdit::Both(at, _)
             | LinkEdit::Ages(at, _)
+            | LinkEdit::Place(at, _)
             | LinkEdit::Delete(at) => at,
         };
         drawn(book, at.leaf)
@@ -304,6 +309,7 @@ pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
         LinkEdit::Both(at, both) => set_both(book, at, *both),
         LinkEdit::Delete(at) => delete_link(book, at),
         LinkEdit::Ages(at, both) => ages::set_ages(book, at, *both),
+        LinkEdit::Place(at, ends) => place::place(book, at, *ends),
     };
     let mut edits = edits?;
     if let Some(too) = ages::too(book, edit)? {
@@ -424,11 +430,13 @@ fn set_both(book: &Book, at: &LinkAt, both: bool) -> Result<Edits> {
         (true, (far, None)) => {
             let mut lines = link_lines(l.to_part, room.file.room, l.from, l.via, &l.needs, &l.why);
             lines.extend(l.off.then(|| "off = true".to_owned()));
+            lines.extend(l.ends.map(|e| place::line(place::turned(e))));
             edits.add(&far.leaf, "links", "[[link]]", lines);
         }
         (true, (_, Some((b, _)))) => {
             let mut fields = rule(&l.needs, &l.why);
             fields.extend(l.off.then(|| ("off", "true".into())));
+            fields.extend(l.ends.map(|e| ("ends", place::written(place::turned(e)))));
             edits.change(
                 &b.origin,
                 "[[link]]",

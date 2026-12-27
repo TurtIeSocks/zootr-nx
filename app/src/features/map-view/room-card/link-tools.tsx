@@ -1,10 +1,12 @@
-import { Trash2 } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { commands, type LinkLine } from "@/bindings";
+import { Tip } from "@/components/tip";
 import { Checkbox } from "@/components/ui/checkbox";
-import { atOf } from "@/features/map-view/room-card/links";
+import { atOf } from "@/features/map-view/links";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
 import { call } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 /** Props for {@link LinkTools}. */
 interface LinkToolsProps {
@@ -14,8 +16,8 @@ interface LinkToolsProps {
   what: string;
 }
 
-/** A link's switch, both ways, both ages where its ends are of both, and
- * its delete (C1's actions). */
+/** A link's switch, both ways, both ages where its ends are of both, its
+ * arrow's reset once that's placed, and its delete (C1's actions). */
 export function LinkTools({ link, both, what }: LinkToolsProps) {
   const at = atOf(link);
 
@@ -41,9 +43,21 @@ export function LinkTools({ link, both, what }: LinkToolsProps) {
           save={(on) => call(commands.devSetAges(at, on))}
         />
       )}
+      {link.ends && (
+        <Tip tip="Put its arrow back where the map draws it">
+          <WriteButton
+            icon
+            className="ml-auto"
+            aria-label={`Reset the arrow of the ${what}`}
+            write={() => call(commands.devPlaceLink(at, null))}
+          >
+            <RotateCcw />
+          </WriteButton>
+        </Tip>
+      )}
       <WriteButton
         icon
-        className="ml-auto"
+        className={cn(!link.ends && "ml-auto")}
         aria-label={`Delete the ${what}`}
         write={() => call(commands.devDeleteLink(at))}
       >

@@ -3,21 +3,23 @@ import type { Corner, Rings } from "@/lib/map/rings";
 /** Where two shapes meet on the map. */
 export interface Meeting {
   at: Corner;
-  /** They only touch there, with no border between them. */
-  touch: boolean;
+  /** The stretch of border they share, none where they only touch. */
+  border: Edge | null;
 }
 
 /** How near two borders are to be one, in the map's units: a save rounds a
  * corner to a hundredth. */
 const NEAR = 0.05;
 
-type Edge = [Corner, Corner];
+/** A stretch of border, from one point to another. */
+export type Edge = [Corner, Corner];
 
-const far = ([ax, az]: Corner, [bx, bz]: Corner) =>
+/** How far apart two points are. */
+export const far = ([ax, az]: Corner, [bx, bz]: Corner) =>
   Math.hypot(ax - bx, az - bz);
 
 /** The point `t` of the way along an edge. */
-const along = ([[ax, az], [bx, bz]]: Edge, t: number): Corner => [
+export const along = ([[ax, az], [bx, bz]]: Edge, t: number): Corner => [
   ax + (bx - ax) * t,
   az + (bz - az) * t,
 ];
@@ -81,10 +83,10 @@ export function meeting(a: Rings, b: Rings): Meeting | null {
     const at = PLACES.map((t) => along(border, t)).reduce((best, p) =>
       clear(p) > clear(best) + NEAR ? p : best,
     );
-    return { at, touch: false };
+    return { at, border };
   }
   const on = (rings: Rings, edges: Edge[]) =>
     rings.flat().find((p) => edges.some((e) => isOn(p, e)));
   const at = on(a, theirs) ?? on(b, mine);
-  return at ? { at, touch: true } : null;
+  return at ? { at, border: null } : null;
 }

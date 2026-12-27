@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Area, DevRoom } from "@/bindings";
+import { LinkEnds } from "@/features/map-view/link-ends";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { RingHandles } from "@/features/map-view/ring-handles";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
@@ -30,7 +31,7 @@ interface ZoneCornersProps {
 
 /** With debug on, the corners of the zone whose card is open, or of every
  * zone while they're all edited: to drag, add to and right-click away, each
- * change saved (map debug tools spec, 3).
+ * change saved (map debug tools spec, 3), and the ends of its links' arrows.
  * An outline being drawn has its own. Subscribes to what's picked, whether
  * they're all edited, whether one is drawn and to the Zones layer. */
 export function ZoneCorners({ area, level, frame, r }: ZoneCornersProps) {
@@ -45,11 +46,16 @@ export function ZoneCorners({ area, level, frame, r }: ZoneCornersProps) {
   const at = roomOf(picked ?? "");
   const all = edits && zones;
 
-  if (!debug || drawing || !zones || !where) return null;
+  if (!debug || drawing || !where) return null;
 
   if (!all && at?.map !== where.map) return null;
 
-  return <Corners where={where} at={at} all={all} r={r} />;
+  return (
+    <>
+      {zones && <Corners where={where} at={at} all={all} r={r} />}
+      <LinkEnds where={where} at={at} all={all} r={r} />
+    </>
+  );
 }
 
 /** Props for {@link Corners}. */

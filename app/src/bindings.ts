@@ -526,6 +526,11 @@ export const commands = {
 	/**  Makes link `at` one of both ages, or each age's its own. */
 	devSetAges: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_ages", { at, both })),
 	/**
+	 *  Puts link `at`'s arrow on the map at `ends`, x and z, or with none where
+	 *  the map picks.
+	 */
+	devPlaceLink: (at: DevLinkAt, ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])] | null) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_place_link", { at, ends })),
+	/**
 	 *  Sets check `hash`, standing in part `part` of the room at `leaf`: a
 	 *  rule of its own with its note, or its kind's with none, and its zone.
 	 */
@@ -2463,6 +2468,8 @@ export type LinkLine = {
 	 *  where its ends aren't on both.
 	 */
 	both_ages: boolean | null,
+	/**  Where its arrow starts and stops on the map, once placed. */
+	ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])] | null,
 };
 
 /**  A mod's files, as the app lists them. */

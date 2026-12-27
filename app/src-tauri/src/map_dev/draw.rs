@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_logic::rules::chips::Needs;
-use zootr_logic::rules::rooms::Key;
 use zootr_logic::rules::rooms::draw::{self, Back, Entry, LinkChange, LinkEdit, NewLink, Rule};
 use zootr_logic::rules::rooms::edit::LinkAt;
+use zootr_logic::rules::rooms::{Ends, Key};
 use zootr_logic::rules::rule_box;
 use zootr_seed::links;
 use zootr_services::config::Config;
@@ -174,6 +174,18 @@ pub(crate) async fn dev_set_both(app: AppHandle, at: DevLinkAt, both: bool) -> R
 #[specta::specta]
 pub(crate) async fn dev_set_ages(app: AppHandle, at: DevLinkAt, both: bool) -> Res<()> {
     blocking(move || relink(&app, &LinkEdit::Ages(at.at()?, both)).map(drop)).await
+}
+
+/// Puts link `at`'s arrow on the map at `ends`, x and z, or with none where
+/// the map picks.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_place_link(
+    app: AppHandle,
+    at: DevLinkAt,
+    ends: Option<Ends>,
+) -> Res<DevTurn> {
+    blocking(move || relink(&app, &LinkEdit::Place(at.at()?, ends))).await
 }
 
 /// Deletes link `at`, and the link back while the two are a pair.

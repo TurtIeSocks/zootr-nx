@@ -1,8 +1,8 @@
 import type { DevRoom, LinkLine } from "@/bindings";
+import { backOf, paired } from "@/features/map-view/links";
 import { AddLink } from "@/features/map-view/room-card/add-link";
 import { CardFold } from "@/features/map-view/room-card/card-fold";
 import { LinkRow } from "@/features/map-view/room-card/link-row";
-import { backOf, paired } from "@/features/map-view/room-card/links";
 import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
 import {

@@ -1,4 +1,5 @@
 import type { DevClears, DoorEnd, SaveEdit, SlotRow } from "@/bindings";
+import type { Ends } from "@/lib/map/arrows";
 import type { Level } from "@/lib/map/levels";
 import type { Corner, Rings } from "@/lib/map/rings";
 
@@ -135,6 +136,9 @@ export type PagesMoments = {
   /** The saved outlines changed on the map, each by its zone's pick, while
    * the save runs and until the map reads the zone again. */
   zoneEdits?: Partial<Record<string, Rings>>;
+  /** The arrows of links moved on the map, by map and arrow, while the save
+   * runs and until the map reads the link again. */
+  linkEnds?: Partial<Record<string, Ends>>;
   /** Every zone on the map shows its corners to change, not only the one
    * whose card is open, and moves on a drag. */
   editZones?: boolean;

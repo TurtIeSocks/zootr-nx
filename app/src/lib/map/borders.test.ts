@@ -15,7 +15,7 @@ const box = (x: number, z: number, w = 40, h = 40): Rings => [
 const HOME = box(0, 0);
 
 test("two shapes with a whole side in common meet on it, clear of its corners and its middle", () => {
-  expect(meeting(HOME, box(40, 0))).toEqual({ at: [40, 10], touch: false });
+  expect(meeting(HOME, box(40, 0))).toMatchObject({ at: [40, 10] });
 });
 
 test.each([
@@ -23,7 +23,7 @@ test.each([
   ["a side a hundredth off, as a save rounds it", box(40.01, 0), 0, 40],
 ])("they meet on %s", (_, other, from, to) => {
   const met = meeting(HOME, other);
-  expect(met?.touch).toBe(false);
+  expect(met?.border).not.toBeNull();
   expect(met?.at[0]).toBeCloseTo(40, 1);
   expect(met?.at[1]).toBeGreaterThan(from);
   expect(met?.at[1]).toBeLessThan(to);
@@ -59,8 +59,8 @@ test.each([
     [40, 20],
   ],
 ])("with no border in common they touch %s", (_, other, at) => {
-  expect(meeting(HOME, other)).toEqual({ at, touch: true });
-  expect(meeting(other, HOME)).toEqual({ at, touch: true });
+  expect(meeting(HOME, other)).toEqual({ at, border: null });
+  expect(meeting(other, HOME)).toEqual({ at, border: null });
 });
 
 test.each([

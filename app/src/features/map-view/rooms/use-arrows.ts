@@ -1,0 +1,118 @@
+import { useMemo } from "react";
+import {
+  arrowsOf,
+  isYours,
+  type LinkArrow,
+} from "@/features/map-view/link-arrows";
+import {
+  type RoomsWhere,
+  shapesOn,
+} from "@/features/map-view/rooms/room-spots";
+import {
+  isPart,
+  partLabel,
+  type RoomAt,
+  roomKey,
+  useOutlines,
+  useRooms,
+} from "@/features/map-view/rooms-data";
+import { useEdited } from "@/features/map-view/zone-edit";
+import { type Ends, type Run, runOf, type Stand } from "@/lib/map/arrows";
+import { xz } from "@/lib/map/levels";
+import { type Corner, ringsOf, slideOf } from "@/lib/map/rings";
+import { nearestIn } from "@/lib/map/snap";
+import { useShell } from "@/stores/shell";
+import { useUi } from "@/stores/ui";
+
+/** One end's room or zone. */
+export interface ArrowSide extends Stand, RoomAt {
+  /** Its place is hand-owned. */
+  drawn: boolean;
+  name: string;
+}
+
+/** An arrow whose two sides are on the map shown. */
+export interface ShownArrow extends LinkArrow {
+  from: ArrowSide;
+  to: ArrowSide;
+}
+
+/** The arrows of the links the layers show: of yours, of derive's or both.
+ * Subscribes to the map's rooms and outlines. */
+export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
+  const yours = useUi((s) => s.mapLinks);
+  const derived = useUi((s) => s.mapDerived);
+
+  const rooms = useRooms(map);
+  const outlines = useOutlines(map);
+
+  const data = rooms.status === "ok" ? rooms.data : null;
+  const shapes = outlines.status === "ok" ? outlines.data.shapes : null;
+
+  // Kept: an arrow draws again only when its links or its sides change.
+  return useMemo(() => {
+    if (!data || !shapes) return [];
+    const on = shapesOn(shapes, floor, frame);
+    const side = (room: number, part: string): ArrowSide | null => {
+      const at = on.find((s) => s.room === room && s.part === part)?.label;
+      if (!at) return null;
+      const zone = data.rooms.find((r) => isPart(r, { room, part }));
+      return {
+        map,
+        room,
+        part,
+        at: [...xz({ at })],
+        rings: ringsOf(zone?.outline ?? []),
+        drawn: zone?.drawn ?? false,
+        name: partLabel(data.rooms, room, part),
+      };
+    };
+    const links = data.links.filter((l) => (isYours(l) ? yours : derived));
+    return arrowsOf(links).flatMap((arrow) => {
+      const [l] = arrow.ways;
+      const from = l && side(l.from_room, l.from);
+      const to = l && side(l.to, l.to_part);
+      const apart = l?.from_room !== l?.to || l?.from !== l?.to_part;
+      return from && to && apart ? [{ ...arrow, from, to }] : [];
+    });
+  }, [map, floor, frame, data, shapes, yours, derived]);
+}
+
+/** Where a side stands while a change to its outline is saved: it, and
+ * where that puts an end placed in it. Subscribes to the outline. */
+function useSide(side: ArrowSide) {
+  const edited = useEdited(roomKey(side));
+
+  if (!edited) return { stand: side, end: (p: Corner) => p };
+
+  const [dx, dz] = slideOf(side.rings, edited) ?? [0, 0];
+  const at: Corner = [side.at[0] + dx, side.at[1] + dz];
+
+  return {
+    stand: { at, rings: edited },
+    end: ([x, z]: Corner) => nearestIn(edited, [x + dx, z + dz]),
+  };
+}
+
+/** Arrow `arrow` as it draws now: where its ends were placed, or are being
+ * dragged, or else where the map picks. Subscribes to that and to its
+ * sides' outlines. */
+export function useRun(arrow: ShownArrow, r: number): Run {
+  const { from, to, lane, ways, key } = arrow;
+
+  const dragged = useShell((s) => s.pages?.linkEnds?.[`${from.map} ${key}`]);
+
+  const a = useSide(from);
+  const b = useSide(to);
+
+  const saved = ways.find((l) => l.ends)?.ends;
+
+  if (dragged) return { ends: dragged, bow: 0 };
+
+  if (!saved) return runOf(a.stand, b.stand, lane, r);
+
+  const [[sx, sz], [ex, ez]] = saved;
+  const ends: Ends = [a.end([sx ?? 0, sz ?? 0]), b.end([ex ?? 0, ez ?? 0])];
+
+  return { ends, bow: 0 };
+}

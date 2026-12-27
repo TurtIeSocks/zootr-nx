@@ -54,6 +54,7 @@ const link = (
   via: "walk",
   off: false,
   both_ages: null,
+  ends: null,
   asks: { chips: [], rest: needs },
   names: [],
 });

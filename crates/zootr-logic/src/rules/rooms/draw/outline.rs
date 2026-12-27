@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Edits, Origin, drawn, load, save, zone_at};
+use super::{Edits, Origin, drawn, load, place, save, zone_at};
 use crate::rules::rooms::{Key, MAIN, Point, part_of};
 use crate::rules::set::quote;
 use crate::shape::{Rings, a_point_in, encloses};
@@ -86,6 +86,7 @@ pub fn outline_zone(
     ];
     fields.extend(at.map(|at| ("at", quote(&at.to_string()))));
     edits.change(&part.origin, "[[part]]", fields, vec![]);
+    place::follow(&mut edits, &book, room, key, (&part.outline, &rings));
     let f = &room.file;
     let entries = (f.check.iter())
         .map(|c| {

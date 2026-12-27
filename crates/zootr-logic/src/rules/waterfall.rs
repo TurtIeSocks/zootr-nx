@@ -12,7 +12,7 @@ use serde::Serialize;
 use super::chips::{Chip, Needs};
 use super::rooms::draw::link_both_ages;
 use super::rooms::tree::is_baseline;
-use super::rooms::{Link, Room, part_of, place_folder};
+use super::rooms::{Ends, Link, Room, part_of, place_folder};
 use super::switches::Switches;
 use super::{Book, Origin, parse, tricks};
 use crate::impossible::Mark;
@@ -93,6 +93,8 @@ pub struct LinkLine {
     /// Whether the other age's map has it too, one change for both: none
     /// where its ends aren't on both.
     pub both_ages: Option<bool>,
+    /// Where its arrow starts and stops on the map, once placed.
+    pub ends: Option<Ends>,
 }
 
 /// The check in one room or map that holds it.
@@ -393,6 +395,7 @@ fn link_line(from: &Room, l: &Link, switches: &Switches, here: &BTreeSet<u32>) -
         via: l.via.word().to_owned(),
         off: l.off,
         both_ages: None,
+        ends: l.ends,
     }
 }
 

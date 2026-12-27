@@ -80,7 +80,7 @@ function LinkPlus({ map, from, to, met, more, r }: LinkPlusProps) {
     more ? startLink(map, from, to) : void linkZones(panel, map, from, to);
   const name = `${more ? "Add another link between" : "Link"} ${nameOf(from)} and ${nameOf(to)}`;
   const [mark, on] = ["var(--color-focus)", "var(--color-surface)"];
-  const [x, z] = [met.at[0], met.at[1] - (met.touch ? r * 1.5 : 0)];
+  const [x, z] = [met.at[0], met.at[1] - (met.border ? 0 : r * 1.5)];
   const arm = r * 0.4;
 
   return (

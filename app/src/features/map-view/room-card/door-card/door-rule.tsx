@@ -6,8 +6,8 @@ import {
 } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { endOf } from "@/features/map-view/door-links";
+import { atOf } from "@/features/map-view/links";
 import { LinkNeeds } from "@/features/map-view/room-card/link-needs";
-import { atOf } from "@/features/map-view/room-card/links";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
 import { partLabel } from "@/features/map-view/rooms-data";

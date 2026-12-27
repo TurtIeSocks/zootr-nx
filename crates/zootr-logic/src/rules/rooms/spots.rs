@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use toml::Spanned;
 
-use super::{Check, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
+use super::{Check, Ends, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
 use crate::rules::Expr;
 use crate::rules::data::{Lines, Origin, debug_but_origin, placed};
 use crate::rules::files::always;
@@ -255,6 +255,9 @@ struct RawLink {
     /// (`draw::ages`).
     #[serde(default, rename = "one-age")]
     one_age: bool,
+    /// Where its arrow on the map starts and stops, x and z, once placed by
+    /// hand (`draw::place`). Logic never reads it.
+    ends: Option<Ends>,
     #[serde(default)]
     evidence: Vec<String>,
 }
@@ -400,6 +403,7 @@ impl RoomFile {
                 guess,
                 off,
                 one_age,
+                ends,
                 evidence,
             } = l;
             let to = match to {
@@ -423,6 +427,7 @@ impl RoomFile {
                     guess,
                     off,
                     one_age,
+                    ends,
                     evidence,
                     expr: always(),
                     origin,

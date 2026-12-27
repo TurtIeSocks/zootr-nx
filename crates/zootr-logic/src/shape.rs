@@ -151,6 +151,25 @@ pub fn encloses(rings: &Rings, p: [f32; 2]) -> bool {
     left.count() % 2 == 1
 }
 
+/// `p`, or where it's outside `rings` the point of their border nearest it.
+pub fn nearest_in(rings: &Rings, p: [f32; 2]) -> [f32; 2] {
+    if encloses(rings, p) {
+        return p;
+    }
+    let far = |q: &[f32; 2]| (q[0] - p[0]).hypot(q[1] - p[1]);
+    (rings.iter())
+        .flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)))
+        .map(|(a, b)| {
+            let [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+            let long = dx * dx + dz * dz;
+            let along = (p[0] - a[0]) * dx + (p[1] - a[1]) * dz;
+            let t = if long > 0.0 { along / long } else { 0.0 }.clamp(0.0, 1.0);
+            [a[0] + t * dx, a[1] + t * dz]
+        })
+        .min_by(|a, b| far(a).total_cmp(&far(b)))
+        .unwrap_or(p)
+}
+
 /// A point well inside `rings`: the middle of the biggest of the bands
 /// their corners' heights cut them in.
 pub fn a_point_in(rings: &Rings) -> Option<[f32; 2]> {

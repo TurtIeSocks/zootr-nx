@@ -54,6 +54,24 @@
     "RawLink": {
       "additionalProperties": false,
       "properties": {
+        "ends": {
+          "description": "Where its arrow on the map starts and stops, x and z, once placed by\nhand (`draw::place`). Logic never reads it.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "evidence": {
           "default": [],
           "items": {
