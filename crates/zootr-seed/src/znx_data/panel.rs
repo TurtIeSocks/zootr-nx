@@ -19,24 +19,25 @@ use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
 use crate::gifts::Gift;
 use crate::hints::{self, Hint};
-use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, dungeon_flag};
+use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, KeyModes, dungeon_flag};
 use crate::known::{AreaName, ItemName};
-use crate::packs::Packs;
 use crate::seed_names::SeedNames;
+use crate::settings::NewGame;
 use crate::tracker::Tracker;
 
 /// The area a hint naming no area on the page is given: none.
 const NO_AREA: usize = MAX_AREAS;
 
 /// The panel's lines for a seed's `spots` (their stand-ins' taken flags
-/// on them) and its `hints`.
+/// on them) and its `hints`, with the small keys `new_game` deals.
 pub fn lines(
     romfs: &Romfs,
     gd: &GameData,
     spots: &[Spot],
     hints: &[Hint],
-    packs: &Packs,
+    new_game: &NewGame,
 ) -> Result<Vec<(String, String)>> {
+    let (packs, modes) = (&new_game.packs, KeyModes::of(new_game));
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
     let rewards = || Dungeon::ALL.iter().map(|&d| reward(d));
@@ -66,7 +67,7 @@ pub fn lines(
         encode_dungeon(
             &mut dungeons,
             area,
-            small_keys(dungeon),
+            small_keys(dungeon, &modes),
             [
                 &if boss {
                     held(IS_GET_BOSS_KEY)
@@ -117,10 +118,11 @@ fn reward(dungeon: Dungeon) -> Option<&'static Gift> {
     boss_rewards::givers().find(|g| *g.area == dungeon.area())
 }
 
-/// A dungeon's small key total and the hashes of the Ints counting those
-/// held and those found, none for a dungeon without keys.
-fn small_keys(dungeon: Dungeon) -> (u8, [u32; 2]) {
-    match dungeon.keys() {
+/// How many of a dungeon's small keys there are to find as `modes` deals
+/// them, its spare counted, and the hashes of the Ints counting those
+/// held and those found. None for a dungeon without keys.
+fn small_keys(dungeon: Dungeon, modes: &KeyModes) -> (u8, [u32; 2]) {
+    match modes.pool(dungeon) {
         0 => (0, [0; 2]),
         total => (
             total as u8,
@@ -147,6 +149,7 @@ mod tests {
     use crate::hints::{Kind, Place};
     use crate::known::{area, field, item};
     use crate::saved::{Int, Saved};
+    use crate::settings::DungeonKeys;
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 
     fn spot(hash: u64, area: &str, item: &str) -> Spot {
@@ -176,7 +179,7 @@ mod tests {
 
     impl Reads for Game<'_> {
         fn int(&mut self, id: Saved<Int>) -> u32 {
-            let [held, found] = small_keys(Dungeon::ForestTemple).1;
+            let [held, found] = small_keys(Dungeon::ForestTemple, &KeyModes::default()).1;
             match id.id() {
                 h if h == held => 1,
                 h if h == found => 3,
@@ -186,6 +189,17 @@ mod tests {
         fn done(&mut self, flag: Flag) -> bool {
             self.set.contains(&flag)
         }
+    }
+
+    /// The total is every key there is to find, a spare with the rest.
+    #[test]
+    fn a_spared_dungeon_s_total_counts_its_spare_key() {
+        let water = Dungeon::WaterTemple;
+        let none = KeyModes::default();
+        let spared = KeyModes::fixed(DungeonKeys::Singles).with_spare(true);
+        assert_eq!(u32::from(small_keys(water, &none).0), water.keys());
+        assert_eq!(u32::from(small_keys(water, &spared).0), water.keys() + 1);
+        assert_eq!(small_keys(water, &spared).1, small_keys(water, &none).1);
     }
 
     #[test]
@@ -205,10 +219,11 @@ mod tests {
             item: Some(*item::HOOKSHOT),
             hash: Some(1),
         }];
-        let lines: BTreeMap<String, String> = lines(&romfs, &gd, &spots, &hints, &Packs::default())
-            .unwrap()
-            .into_iter()
-            .collect();
+        let lines: BTreeMap<String, String> =
+            lines(&romfs, &gd, &spots, &hints, &NewGame::default())
+                .unwrap()
+                .into_iter()
+                .collect();
         // A to Z, the hill then the forest, the one dungeon. Its reward isn't
         // dealt: the medallion's own flag says Link has it.
         let medal = bool_flag(&got_flag(item::MEDAL_FOREST));
@@ -255,7 +270,7 @@ mod tests {
             item: None,
             hash: None,
         }];
-        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &Packs::default())
+        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &NewGame::default())
             .unwrap())
         .into_iter()
         .collect();
@@ -280,7 +295,7 @@ mod tests {
             item: Some(*item::HOOKSHOT),
             hash: Some(1),
         }];
-        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &Packs::default())
+        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &NewGame::default())
             .unwrap())
         .into_iter()
         .collect();
