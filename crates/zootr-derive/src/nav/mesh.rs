@@ -105,6 +105,11 @@ impl Wall {
 /// The least a floor's normal points up: steeper ground is a wall.
 const FLOOR_UP: f32 = 0.7;
 
+/// The steepest ground Link walks, in degrees from level.
+pub fn steepest() -> f32 {
+    FLOOR_UP.acos().to_degrees()
+}
+
 /// Whether `t` lies no steeper than Link walks, facing up or down:
 /// [`facing_up`] tells which.
 pub fn floor_normal([p, q, r]: &[[f32; 3]; 3]) -> bool {
@@ -239,19 +244,6 @@ impl WallSet {
         let found = self.found();
         let wall = |i: usize| &self.walls[found.ends.partition_point(|&end| end <= i)];
         found.near.any(a, b, |i, t| hit(wall(i), t))
-    }
-
-    /// Every triangle over or under (x, z), whichever way it faces, with
-    /// its height there and its wall.
-    pub fn column(&self, x: f32, z: f32) -> Vec<(f32, [[f32; 3]; 3], &Wall)> {
-        let found = self.found();
-        let mut column = vec![];
-        found.near.any([x, 0.0, z], [x, 1.0, z], |i, t| {
-            let wall = &self.walls[found.ends.partition_point(|&end| end <= i)];
-            column.extend(height_in(t, x, z).map(|y| (y, *t, wall)));
-            false
-        });
-        column
     }
 
     /// Whether the segment from `a` to `b` leaves solid: passes through a
