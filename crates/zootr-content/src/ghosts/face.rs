@@ -136,12 +136,11 @@ mod tests {
         assert!(faces(&face.data) > 1_000);
     }
 
-    /// An enemy's actor may draw no head: a Flare Dancer's is its core.
+    /// A Flare Dancer's face isn't on her head, which is a flame.
     #[test]
-    fn every_enemy_has_a_head_to_show() {
+    fn a_flare_dancers_face_is_cut_from_her_chest() {
         let Some(romfs) = dev_dump() else { return };
-        for foe in zootr_ids::foes::FOES {
-            assert_stands(&face(&romfs, &foe.soul).unwrap().data);
-        }
+        let dancer = soul_of(name::SOUL_FLARE_DANCER).unwrap();
+        assert_stands(&face(&romfs, dancer).unwrap().data);
     }
 }

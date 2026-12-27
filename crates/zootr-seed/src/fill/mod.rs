@@ -333,14 +333,18 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let (book, pouch) = (Book::built_in().unwrap(), Pouch::load(&romfs).unwrap());
         let mut failed = Vec::new();
-        for progressive in [true, false] {
-            for (item, actor) in Item::all_slots() {
+        // The souls start together: a new game for each took over a second.
+        let (souls, others): (Vec<_>, Vec<_>) = (Item::all_slots())
+            .filter(|(item, actor)| {
                 let barred = section(actor).is_some_and(|s| starting::BARRED.contains(&s));
                 // Kept only beside a cap: its own test below.
-                let capped = item == Item::Bombchus;
-                let Some(rule) = rule_item(item).filter(|_| !barred && !capped) else {
-                    continue;
-                };
+                !barred && *item != Item::Bombchus && rule_item(*item).is_some()
+            })
+            .map(|(item, _)| item)
+            .partition(|item| zootr_ids::living::SOULS.iter().any(|s| s.item == *item));
+        let starts: Vec<&[Item]> = others.chunks(1).chain([&souls[..]]).collect();
+        for progressive in [true, false] {
+            for items in &starts {
                 let mut settings = Settings::from([
                     (Setting::ProgressiveItems, progressive.into()),
                     // So a starting Bombchu Bag stays in the seed.
@@ -352,10 +356,12 @@ mod tests {
                     (Setting::LockOverworldDoors, true.into()),
                 ]);
                 settings.extend(zootr_ids::living::settings().map(|id| (id, true.into())));
-                let new_game = starting_with(&pouch, &[item], settings);
-                let id = rule.held().unwrap().get();
-                if !starts_meeting(book, &new_game, id) {
-                    failed.push(format!("{item} (item:{rule}, progressive {progressive})"));
+                let new_game = starting_with(&pouch, items, settings);
+                for &item in *items {
+                    let rule = rule_item(item).unwrap();
+                    if !starts_meeting(book, &new_game, rule.held().unwrap().get()) {
+                        failed.push(format!("{item} (item:{rule}, progressive {progressive})"));
+                    }
                 }
             }
         }
