@@ -23,7 +23,7 @@ export function LinkTools({ link, both, what }: LinkToolsProps) {
   const at = atOf(link);
 
   return (
-    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+    <div className="mt-1 flex items-center gap-2 text-[11px]">
       <OptionSelect
         options={VIAS}
         value={link.via}
@@ -31,7 +31,7 @@ export function LinkTools({ link, both, what }: LinkToolsProps) {
           write(() => call(commands.devChangeLink(at, { via }, "paired")))
         }
         aria-label={`Way of the ${what}`}
-        className="h-6 w-24 text-[11px]"
+        className="h-6 min-w-0 max-w-24 flex-1 text-[11px]"
       />
       <Tick
         name="On"
@@ -80,7 +80,7 @@ function Tick({ name, what, checked, save }: TickProps) {
 
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is its control
-    <label className="flex items-center gap-1">
+    <label className="flex items-center gap-1 whitespace-nowrap">
       <Checkbox
         checked={checked}
         aria-label={`${name}: the ${what}`}

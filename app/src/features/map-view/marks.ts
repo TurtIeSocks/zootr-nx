@@ -122,12 +122,17 @@ export const switchSaid = (
   ],
 ];
 
+/** Whether link `l` is of yours: drawn, or reviewed since derive guessed
+ * it. The file of a hand-owned place holds both kinds. */
+export const isYours = ({ line }: LinkLine) =>
+  !line.guess && !line.at.path.endsWith(".derived.toml");
+
 /** A link's lines: what it is, what it needs and why, and whose. */
 const wayLines = (l: LinkLine) =>
   [
     `${l.line.what} to ${l.to}${l.to_part === "a" ? "" : l.to_part}: ${l.line.needs}`,
     l.line.why,
-    [l.line.yours ? "yours" : "derived", l.line.guess && "guess"]
+    [isYours(l) ? "yours" : "derived", l.line.guess && "guess"]
       .filter(Boolean)
       .join(", "),
   ].filter((s): s is string => !!s);

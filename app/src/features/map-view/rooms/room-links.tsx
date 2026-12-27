@@ -1,6 +1,6 @@
 import { memo, useId } from "react";
 import type { LinkLine } from "@/bindings";
-import { markKey, pairs } from "@/features/map-view/marks";
+import { isYours, markKey, pairs } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import {
   type RoomsWhere,
@@ -21,10 +21,6 @@ import { useUi } from "@/stores/ui";
 /** The way a pair's arrow draws: a free one if any, else its first. */
 const lead = (ways: LinkLine[]) =>
   ways.find((w) => w.line.needs === "always") ?? (ways[0] as LinkLine);
-
-/** Whether link `l` is of yours: drawn, or reviewed since derive guessed
- * it. */
-const isYours = ({ line }: LinkLine) => line.yours && !line.guess;
 
 /** How far a link's ends stop short of its labels, in pin radii. */
 const GAP = 1.6;

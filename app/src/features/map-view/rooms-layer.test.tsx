@@ -330,8 +330,8 @@ test("a link of yours draws on the Links layer, a derived one on the Derived", a
     ok({
       ...ROOMS,
       links: [
-        { ...up, line: { ...up.line, yours: true, at } },
-        { ...down, line: { ...down.line, yours: true, guess: true, at } },
+        { ...up, line: { ...up.line, at } },
+        { ...down, line: { ...down.line, guess: true, at } },
       ],
     }),
   );
