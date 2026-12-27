@@ -849,12 +849,13 @@ guess = true
 [[check]]
 hash = 7388645484070660331
 part = "dj"
-needs = "kill-gold-skulltula-far and zora-tunic:lake-hylia"
-why = "in the crate on the pool's floor, 9.1 m down: Link stays under in the Iron Boots to break the crate, and what kills the spider from afar brings its token"
+needs = "break-box and kill-underwater-enemy and zora-tunic:lake-hylia"
+why = "in the crate on the pool's floor, 9.1 m down: Link stays under in the Iron Boots, rolls into the crate, and the Hookshot, all that fires under water, kills the spider and brings its token"
 evidence = [
     "guides (raw/ign/gold-skulltulas.md:737): requires the Iron Boots and the Zora Tunic",
     "guides (raw/nintendolife/gold-skulltulas.md:544): sink to the bottom in the Iron Boots, and don't forget the Zora Tunic",
     "guides (raw/game8/lake-hylia.md:36): roll into the crate at the bottom, then the Hookshot kills the spider and brings the token",
+    "the maintainer, 2026-12-27: what kills an enemy under water is the Hookshot or the Longshot",
 ]
 guess = true
 
