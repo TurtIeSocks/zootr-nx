@@ -207,6 +207,7 @@ mod tests {
             evidence: Vec::new(),
             outline: Vec::new(),
             floor: None,
+            other_age: None,
             origin: Default::default(),
         }
     }

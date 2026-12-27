@@ -12,24 +12,30 @@ use anyhow::{Context, Result, bail, ensure};
 
 use super::edit::{LinkAt, room_at};
 use super::tree::DRAWN;
-use super::{Key, Link, MAIN, Room, Via, room_part};
+use super::{Ends, Key, Link, MAIN, Room, Via, room_part, rule as rule_of};
 use crate::logic::reviewed::{cleared, guessed};
 use crate::rules::Book;
 use crate::rules::data::{self, Origin};
 use crate::rules::set::{by_path_last_first, entry_at, file_at, file_or_new, quote, set_lines};
 use crate::rules::switches::Switches;
 
+mod ages;
 mod checks;
 mod clear;
 mod outline;
+mod place;
 mod save;
 mod zones;
 
+pub use ages::{
+    AgeZone, has_other_age, link_both_ages, other_age, share_zone, split_zone, zone_both_ages,
+    zones_of,
+};
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
 pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
-pub use save::{Undo, save};
+pub use save::{Undo, recorded, save};
 pub(super) use zones::name_part;
 pub use zones::{add_zone, delete_zone, set_exit_zone};
 use zones::{standing, zone, zone_at};
@@ -43,7 +49,8 @@ type Fields = Vec<(&'static str, String)>;
 /// A new drawn file's first line.
 const NEW: &str = "# Drawn in the editor (hand-owned places spec).\n";
 
-/// A link to add: from part `from` of the room at `leaf`.
+/// A link to add: from part `from` of the room at `leaf`. A walk goes the
+/// way its rule says ([`Via::after`]).
 pub struct NewLink<'a> {
     pub at: LinkAt<'a>,
     pub needs: &'a str,
@@ -57,6 +64,7 @@ pub struct NewLink<'a> {
 pub struct LinkChange {
     pub needs: Option<String>,
     pub why: Option<String>,
+    /// None: the one its rule says, once that changes ([`Via::after`]).
     pub via: Option<Via>,
     pub off: Option<bool>,
     pub back: Back,
@@ -84,6 +92,11 @@ pub enum LinkEdit<'a> {
     Both(LinkAt<'a>, bool),
     /// The link gone, and the link back while the two are a pair.
     Delete(LinkAt<'a>),
+    /// Whether the link is of both ages, or each age's is its own.
+    Ages(LinkAt<'a>, bool),
+    /// Where its arrow is on the map, and that of the link back while the
+    /// two are a pair, or none, where the map picks.
+    Place(LinkAt<'a>, Option<Ends>),
 }
 
 impl LinkEdit<'_> {
@@ -91,7 +104,11 @@ impl LinkEdit<'_> {
     pub fn room<'b>(&self, book: &'b Book) -> Result<&'b Room> {
         let at = match self {
             LinkEdit::Add(new) => &new.at,
-            LinkEdit::Change(at, _) | LinkEdit::Both(at, _) | LinkEdit::Delete(at) => at,
+            LinkEdit::Change(at, _)
+            | LinkEdit::Both(at, _)
+            | LinkEdit::Ages(at, _)
+            | LinkEdit::Place(at, _)
+            | LinkEdit::Delete(at) => at,
         };
         drawn(book, at.leaf)
     }
@@ -278,15 +295,47 @@ fn link_lines(from: Key, to: u32, to_part: Key, via: Via, needs: &str, why: &str
         .collect()
 }
 
-/// `files`, which `book` was read from, with `edit` made.
+/// `files`, which `book` was read from, with `edit` made, on the other
+/// age's map too for a link of both.
 pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
+    let new = match edit {
+        LinkEdit::Add(new) => Some(LinkEdit::Add(its_way(book, new)?)),
+        _ => None,
+    };
+    let edit = new.as_ref().unwrap_or(edit);
     let edits = match edit {
         LinkEdit::Add(new) => add_link(book, new),
         LinkEdit::Change(at, change) => change_link(book, at, change),
         LinkEdit::Both(at, both) => set_both(book, at, *both),
         LinkEdit::Delete(at) => delete_link(book, at),
+        LinkEdit::Ages(at, both) => ages::set_ages(book, at, *both),
+        LinkEdit::Place(at, ends) => place::place(book, at, *ends),
     };
-    edits?.apply(files)
+    let mut edits = edits?;
+    if let Some(too) = ages::too(book, edit)? {
+        edits.at.extend(too.at);
+        edits.new.extend(too.new);
+    }
+    edits.apply(files)
+}
+
+/// `new` going the way its rule says.
+fn its_way<'a>(book: &Book, new: &NewLink<'a>) -> Result<NewLink<'a>> {
+    let needs = rule_of(&kept(book, drawn(book, new.at.leaf)?, new.needs)?)?;
+    let via = new.at.via.after(&needs, &needs);
+    let at = LinkAt { via, ..new.at };
+    Ok(NewLink { at, ..*new })
+}
+
+/// Refuses a second link of `room` between the same two parts by the same
+/// way: the two are one, and a room file keeps one of each.
+fn only(room: &Room, from: Key, (to, to_part): (u32, Key), via: Via) -> Result<()> {
+    ensure!(
+        room.file.link((from, to, to_part, via)).is_none(),
+        "there's a {} that way already: join the two rules with `or` in it",
+        via.word()
+    );
+    Ok(())
 }
 
 fn add_link(book: &Book, new: &NewLink) -> Result<Edits> {
@@ -310,6 +359,7 @@ fn add_link(book: &Book, new: &NewLink) -> Result<Edits> {
         (n, at.from) != (at.to, at.to_part),
         "a link leads somewhere else"
     );
+    only(room, at.from, (at.to, at.to_part), at.via)?;
     let needs = &kept(book, room, new.needs)?;
     let mut edits = Edits::default();
     let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, new.why);
@@ -340,11 +390,19 @@ fn change_link(book: &Book, at: &LinkAt, change: &LinkChange) -> Result<Edits> {
     let room = drawn(book, at.leaf)?;
     let l = link(room, at)?;
     let mut fields = vec![];
+    let mut via = change.via.unwrap_or(l.via);
     if let Some(needs) = &change.needs {
-        fields.push(("needs", quote(&kept(book, room, needs)?)));
+        let needs = kept(book, room, needs)?;
+        if change.via.is_none() && needs != l.needs {
+            via = l.via.after(&rule_of(&l.needs)?, &rule_of(&needs)?);
+        }
+        fields.push(("needs", quote(&needs)));
     }
     fields.extend(change.why.as_deref().map(|w| ("why", quote(w))));
-    fields.extend(change.via.map(|v| ("via", quote(v.word()))));
+    if via != l.via {
+        only(room, l.from, (l.to, l.to_part), via)?;
+        fields.push(("via", quote(via.word())));
+    }
     fields.extend(change.off.filter(|&o| o).map(|_| ("off", "true".into())));
     let drop = saved(if change.off == Some(false) {
         &["off"]
@@ -353,9 +411,12 @@ fn change_link(book: &Book, at: &LinkAt, change: &LinkChange) -> Result<Edits> {
     });
     let mut edits = Edits::default();
     edits.change(&l.origin, "[[link]]", fields.clone(), drop.clone());
-    if let (_, Some((b, paired))) = back(book, room, l)?
+    if let (far, Some((b, paired))) = back(book, room, l)?
         && (change.back == Back::Too || (change.back == Back::Paired && paired))
     {
+        if via != l.via {
+            only(far, b.from, (b.to, b.to_part), via)?;
+        }
         edits.change(&b.origin, "[[link]]", fields, drop);
     }
     Ok(edits)
@@ -369,11 +430,13 @@ fn set_both(book: &Book, at: &LinkAt, both: bool) -> Result<Edits> {
         (true, (far, None)) => {
             let mut lines = link_lines(l.to_part, room.file.room, l.from, l.via, &l.needs, &l.why);
             lines.extend(l.off.then(|| "off = true".to_owned()));
+            lines.extend(l.ends.map(|e| place::line(place::turned(e))));
             edits.add(&far.leaf, "links", "[[link]]", lines);
         }
         (true, (_, Some((b, _)))) => {
             let mut fields = rule(&l.needs, &l.why);
             fields.extend(l.off.then(|| ("off", "true".into())));
+            fields.extend(l.ends.map(|e| ("ends", place::written(place::turned(e)))));
             edits.change(
                 &b.origin,
                 "[[link]]",

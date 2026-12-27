@@ -1,18 +1,22 @@
 import { memo } from "react";
 import type { Area, DevRoom } from "@/bindings";
+import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { MapText } from "@/features/map-view/map-text";
-import { usePanel } from "@/features/map-view/panel-store";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
 import {
   openPart,
   partName,
   ringsPath,
+  roomKey,
   tint,
   useRooms,
   zoneSpot,
 } from "@/features/map-view/rooms-data";
+import { useZoneGrip } from "@/features/map-view/use-zone-grip";
 import { ZoneArea } from "@/features/map-view/zone-area";
+import { useEdited } from "@/features/map-view/zone-edit";
 import type { Box, Level } from "@/lib/map/levels";
+import { ringsOf, slideOf } from "@/lib/map/rings";
 
 /** Props for {@link OutlinedZones}. */
 interface OutlinedZonesProps {
@@ -23,15 +27,14 @@ interface OutlinedZonesProps {
   r: number;
 }
 
-/** In dev mode, each zone outlined by hand (draw the logic spec, 4), over
- * the game's floors whichever layers are on: a click opens its card. Not
- * on the minimap. */
+/** The Zones layer: each zone outlined by hand (draw the logic spec, 4),
+ * over the game's floors. A click opens its card. */
 export function OutlinedZones({ area, level, frame, r }: OutlinedZonesProps) {
-  const dev = usePanel((s) => s.dev.on && !s.bare);
+  const on = useDebugLayer("mapZones");
 
   const where = roomsWhere(area, level, frame);
 
-  if (!dev || !where) return null;
+  if (!on || !where) return null;
 
   return (
     <Zones map={where.map} floor={where.floor} frame={where.frame} r={r} />
@@ -67,6 +70,7 @@ const Zones = memo(function Zones({
           room={zone.room}
           part={zone.part}
           d={ringsPath(zone.outline)}
+          drawn={zone.drawn}
           r={r}
         />
       ))}
@@ -90,9 +94,17 @@ interface ZoneNameProps {
 }
 
 /** A zone's name inside its outline, which opens its card from the keys
- * too, with its checks counted. */
+ * too, with its checks counted. It drags as the floor under it does, and
+ * goes with it. Subscribes to its outline while a change to it is saved. */
 function ZoneName({ map, zone, x, z, r }: ZoneNameProps) {
-  const open = () => openPart({ map, room: zone.room, part: zone.part });
+  const at = { map, room: zone.room, part: zone.part };
+
+  const edited = useEdited(roomKey(at));
+
+  const grip = useZoneGrip(at, zone.drawn);
+
+  const by = edited && slideOf(ringsOf(zone.outline), edited);
+  const [dx, dz] = by ?? [0, 0];
   const name = zone.part_name ?? keyOf(zone);
   const count = zone.checks.length;
 
@@ -103,10 +115,10 @@ function ZoneName({ map, zone, x, z, r }: ZoneNameProps) {
       tabIndex={0}
       aria-label={`Zone ${name}`}
       className="pointer-events-auto cursor-pointer"
-      onClick={open}
-      onKeyDown={(e) => e.key === "Enter" && open()}
+      {...grip}
+      onKeyDown={(e) => e.key === "Enter" && openPart(at)}
     >
-      <MapText x={x} z={z} r={r} fill={tint(zone.room, zone.part)}>
+      <MapText x={x + dx} z={z + dz} r={r} fill={tint(zone.room, zone.part)}>
         {count > 0 ? `${name} · ${count}` : name}
       </MapText>
     </g>

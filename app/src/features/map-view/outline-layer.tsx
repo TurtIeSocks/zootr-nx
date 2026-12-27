@@ -22,7 +22,6 @@ interface OutlineLayerProps {
 export function OutlineLayer({ area, level, frame, r }: OutlineLayerProps) {
   const map = useShell((s) => s.pages?.outline?.map);
   const floor = useShell((s) => s.pages?.outline?.floor);
-  const saved = useShell((s) => s.pages?.outline?.sorted);
 
   const dev = usePanel((s) => s.dev.on);
 
@@ -36,8 +35,7 @@ export function OutlineLayer({ area, level, frame, r }: OutlineLayerProps) {
     [shown],
   );
 
-  if (!where || !shown || map !== shown || floor !== where.floor || saved)
-    return null;
+  if (!where || !shown || map !== shown || floor !== where.floor) return null;
 
   return <OutlineRing frame={frame} r={r} />;
 }

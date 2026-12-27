@@ -1,12 +1,7 @@
-import type {
-  DevClears,
-  DevSorted,
-  DoorEnd,
-  SaveEdit,
-  SlotRow,
-} from "@/bindings";
+import type { DevClears, DoorEnd, SaveEdit, SlotRow } from "@/bindings";
+import type { Ends } from "@/lib/map/arrows";
 import type { Level } from "@/lib/map/levels";
-import type { Rings } from "@/lib/map/rings";
+import type { Corner, Rings } from "@/lib/map/rings";
 
 /** A switch of save slots waiting on Discard: the slot asked for, the one
  * it leaves, and how many changes it drops. */
@@ -55,20 +50,19 @@ export interface OutlineDraft {
   /** The room's leaf, which the save writes in. */
   leaf: string;
   room: number;
-  /** The zone outlined, or none for a new one, named at the save. */
+  /** The zone outlined, or none for a new one. */
   zone: string | null;
   /** The floor it's drawn on, none off a dungeon. */
   floor: string | null;
-  /** Its rings. While it's open, the last is the one being drawn. */
-  rings: Rings;
-  /** Its rings are all closed: their corners drag, and it can be saved. */
-  closed: boolean;
-  /** How the rings stood before each change, the last one undone first. */
-  past?: Pick<OutlineDraft, "rings" | "closed">[];
-  /** A new zone's spot, where the floor zones it's made of give one. */
-  at?: [number, number, number];
-  /** What its save moved, once saved. */
-  sorted?: DevSorted;
+  /** The corners of its ring, in turn: closing it saves it. */
+  ring: Corner[];
+  /** How the ring stood before each change, the last one undone first. */
+  past?: Corner[][];
+  /** What a redo brings back, the next one last: the ring as it stood, or
+   * the save an undo took back. */
+  future?: (Corner[] | "saved")[];
+  /** Its ring is closed and being saved. */
+  saving?: boolean;
 }
 
 /** The floor zones picked to make a zone of (draw the logic spec, 3): all
@@ -139,6 +133,23 @@ export type PagesMoments = {
   };
   /** The outline being drawn, while the card that started it is open. */
   outline?: OutlineDraft;
+  /** The saved outlines changed on the map, each by its zone's pick, while
+   * the save runs and until the map reads the zone again. */
+  zoneEdits?: Partial<Record<string, Rings>>;
+  /** The arrows of links moved on the map, by map and arrow, while the save
+   * runs and until the map reads the link again. */
+  linkEnds?: Partial<Record<string, Ends>>;
+  /** Every zone on the map shows its corners to change, not only the one
+   * whose card is open, and moves on a drag. */
+  editZones?: boolean;
+  /** The zone just drawn, by its pick: its card opens ready to name it. */
+  naming?: string;
+  /** The link just added on the map, by where it goes and its way: the card
+   * that opens shows it. */
+  linked?: string;
+  /** The link being added, by the pick of the part it leaves, and where it
+   * goes once that's picked: its card's form is open. */
+  linking?: { from: string; to?: string };
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */
   pen?: boolean;

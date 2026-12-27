@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Edits, Origin, Undo, drawn, load, save, zone_at};
+use super::{Edits, Origin, drawn, load, place, save, zone_at};
 use crate::rules::rooms::{Key, MAIN, Point, part_of};
 use crate::rules::set::quote;
 use crate::shape::{Rings, a_point_in, encloses};
@@ -46,8 +46,6 @@ pub struct Sorted {
     pub left: Vec<Thing>,
     /// The entries with no position, left where they were.
     pub unplaced: Vec<String>,
-    /// Puts the files back.
-    pub undo: Undo,
 }
 
 /// Stores `outline` on zone `key` of the room at `leaf`, then sorts the
@@ -88,6 +86,7 @@ pub fn outline_zone(
     ];
     fields.extend(at.map(|at| ("at", quote(&at.to_string()))));
     edits.change(&part.origin, "[[part]]", fields, vec![]);
+    place::follow(&mut edits, &book, room, key, (&part.outline, &rings));
     let f = &room.file;
     let entries = (f.check.iter())
         .map(|c| {
@@ -141,10 +140,6 @@ pub fn outline_zone(
         joined,
         left,
         unplaced,
-        undo: Undo {
-            before: files,
-            after,
-        },
     })
 }
 
@@ -224,7 +219,5 @@ mod tests {
         assert!(sorted.joined.is_empty());
         assert_eq!(sorted.left, [Thing::Check(a)]);
         assert_eq!(part_of(&dir, a), None);
-        sorted.undo.put_back(&dir).unwrap();
-        assert_eq!(part_of(&dir, a), Some(key), "undone, it's in the zone");
     }
 }

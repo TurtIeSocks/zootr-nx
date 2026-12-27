@@ -479,7 +479,6 @@ mod tests {
     use oot_api::Area;
 
     use super::super::load;
-    use super::super::save::{Undo, save};
     use super::*;
     use crate::rules::data;
     use crate::rules::rooms::write::deku_scratch;
@@ -666,28 +665,5 @@ mod tests {
         }
         let kept = clears(&read(&files), &room.node).unwrap().kept;
         assert_eq!(kept.regions, ["Fake Bank"]);
-    }
-
-    /// A clear's undo puts every file back as it was, and is refused once
-    /// one of them changed again.
-    #[test]
-    fn a_clear_is_undone_until_the_next_edit() {
-        needs_names!();
-        let dir = deku_scratch("clear-undo", &[]);
-        let (before, book) = load(&dir).unwrap();
-        let room = (book.rooms.iter())
-            .find(|r| r.drawn && r.node.contains("Deku") && !r.file.part.is_empty())
-            .expect("a room with a zone");
-        let after = clear(before.clone(), &book, &room.node).unwrap();
-        let wrote = save(&dir, &before, &after).unwrap();
-        assert!(wrote.len() > 1 && data::read(&dir).unwrap() == after);
-        let undo = Undo { before, after };
-        let text = std::fs::read_to_string(&wrote[0]).unwrap();
-        std::fs::write(&wrote[0], format!("{text}# Fake edit.\n")).unwrap();
-        let err = undo.put_back(&dir).unwrap_err().to_string();
-        assert!(err.contains("changed since"), "{err}");
-        std::fs::write(&wrote[0], text).unwrap();
-        undo.put_back(&dir).unwrap();
-        assert!(data::read(&dir).unwrap() == undo.before, "as it was");
     }
 }

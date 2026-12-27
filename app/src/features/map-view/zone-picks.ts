@@ -1,7 +1,8 @@
+import type { StoreApi } from "zustand";
 import { commands, type DevRoom, type FloorZone } from "@/bindings";
-import { startOutline } from "@/features/map-view/outline-draft";
 import type { PanelState } from "@/features/map-view/panel-store";
 import { openPart, roomOf, roomsNow } from "@/features/map-view/rooms-data";
+import { drawZone } from "@/features/map-view/zone-save";
 import { call } from "@/lib/api";
 import { ringsOf } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
@@ -30,7 +31,7 @@ export interface PickAt extends Pick<FloorZone, "room" | "floor"> {
 export async function pickZone(panel: PanelState, at: PickAt) {
   const { outline, picks } = useShell.getState().pages ?? {};
   const had = picks?.map === at.map ? picks : undefined;
-  const why = refused(at, had, !!outline && !outline.sorted);
+  const why = refused(at, had, !!outline);
   if (why) {
     toast.info(why);
     // Shows those picked, where they become a zone or are dropped.
@@ -48,7 +49,7 @@ export async function pickZone(panel: PanelState, at: PickAt) {
 
 /** Why `at` can't be picked beside `had`, if it can't. */
 function refused(at: PickAt, had: ZonePicks | undefined, drawing: boolean) {
-  if (drawing) return "Save or cancel the outline first";
+  if (drawing) return "Close or cancel the outline first";
   if (at.floor !== null && at.room === null)
     return "The game has this floor in no room";
   if (!had) return null;
@@ -70,23 +71,17 @@ async function openRoom(panel: PanelState, at: Pick<PickAt, "map" | "room">) {
     openPart({ map: at.map, room: own.room, part: "a" });
 }
 
-/** Joins the floor zones picked into a new zone's outline in `room`, its
- * corners to drag, to be named at its save. */
-export async function joinPicks({ leaf, room }: DevRoom) {
+/** Joins the floor zones picked into a new zone in `room`, saved at once. */
+export async function joinPicks(
+  panel: StoreApi<PanelState>,
+  { leaf, room }: DevRoom,
+) {
   const picks = useShell.getState().pages?.picks;
   if (!picks) return;
   const { map, floor, ids } = picks;
   const { rings, at } = await call(commands.devJoinZones(map, ids));
-  startOutline(
-    {
-      map,
-      leaf,
-      room,
-      zone: null,
-      floor,
-      at: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0],
-    },
-    ringsOf(rings),
-  );
-  openPart({ map, room, part: "a" });
+  await drawZone(panel, { map, leaf, room, floor }, ringsOf(rings), {
+    at: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0],
+  });
+  dropPicks();
 }

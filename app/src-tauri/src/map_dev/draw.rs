@@ -9,12 +9,13 @@ use tauri::{AppHandle, Manager};
 use zootr_logic::rules::chips::Needs;
 use zootr_logic::rules::rooms::draw::{self, Back, Entry, LinkChange, LinkEdit, NewLink, Rule};
 use zootr_logic::rules::rooms::edit::LinkAt;
-use zootr_logic::rules::rooms::{Key, Point};
+use zootr_logic::rules::rooms::{Ends, Key};
 use zootr_logic::rules::rule_box;
 use zootr_seed::links;
 use zootr_services::config::Config;
 
-use super::{DevLogics, checkout};
+use super::DevLogics;
+use super::undo::{DevTurn, saved};
 use crate::{Res, blocking};
 
 /// A link as the front end names it: the room at `leaf`, the part it
@@ -97,29 +98,44 @@ pub(crate) struct DevLinkChange {
     needs: Option<Needs>,
     #[specta(optional)]
     why: Option<String>,
+    /// The way to keep or take. None: the one its rule says, once that
+    /// changes.
     #[specta(optional)]
     via: Option<String>,
     #[specta(optional)]
     off: Option<bool>,
 }
 
-/// Saves `edit` in the checkout.
-fn relink(edit: &LinkEdit) -> anyhow::Result<()> {
-    links::save(&checkout()?, edit, || Config::load()?.romfs())
+/// Saves `edit` in the checkout, kept to undo.
+fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<DevTurn> {
+    let what = "link change";
+    let (_, id) = saved(app, what, |dir| {
+        links::save(dir, edit, || Config::load()?.romfs())
+    })?;
+    DevTurn::of(app, id, what)
 }
 
 /// Adds the link `at` with its rule and note, and the link back when
-/// `both`.
+/// `both`. A walk goes the way its rule says.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_add_link(at: DevLinkAt, needs: Needs, why: String, both: bool) -> Res<()> {
+pub(crate) async fn dev_add_link(
+    app: AppHandle,
+    at: DevLinkAt,
+    needs: Needs,
+    why: String,
+    both: bool,
+) -> Res<DevTurn> {
     blocking(move || {
-        relink(&LinkEdit::Add(NewLink {
-            at: at.at()?,
-            needs: &needs.text(),
-            why: why.trim(),
-            both,
-        }))
+        relink(
+            &app,
+            &LinkEdit::Add(NewLink {
+                at: at.at()?,
+                needs: &needs.text(),
+                why: why.trim(),
+                both,
+            }),
+        )
     })
     .await
 }
@@ -128,6 +144,7 @@ pub(crate) async fn dev_add_link(at: DevLinkAt, needs: Needs, why: String, both:
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_change_link(
+    app: AppHandle,
     at: DevLinkAt,
     change: DevLinkChange,
     back: DevBack,
@@ -140,7 +157,7 @@ pub(crate) async fn dev_change_link(
             off: change.off,
             back: back.into(),
         };
-        relink(&LinkEdit::Change(at.at()?, change))
+        relink(&app, &LinkEdit::Change(at.at()?, change)).map(drop)
     })
     .await
 }
@@ -148,35 +165,53 @@ pub(crate) async fn dev_change_link(
 /// Makes link `at` go both ways, or one way.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_set_both(at: DevLinkAt, both: bool) -> Res<()> {
-    blocking(move || relink(&LinkEdit::Both(at.at()?, both))).await
+pub(crate) async fn dev_set_both(app: AppHandle, at: DevLinkAt, both: bool) -> Res<()> {
+    blocking(move || relink(&app, &LinkEdit::Both(at.at()?, both)).map(drop)).await
+}
+
+/// Makes link `at` one of both ages, or each age's its own.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_set_ages(app: AppHandle, at: DevLinkAt, both: bool) -> Res<()> {
+    blocking(move || relink(&app, &LinkEdit::Ages(at.at()?, both)).map(drop)).await
+}
+
+/// Puts link `at`'s arrow on the map at `ends`, x and z, or with none where
+/// the map picks.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_place_link(
+    app: AppHandle,
+    at: DevLinkAt,
+    ends: Option<Ends>,
+) -> Res<DevTurn> {
+    blocking(move || relink(&app, &LinkEdit::Place(at.at()?, ends))).await
 }
 
 /// Deletes link `at`, and the link back while the two are a pair.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_delete_link(at: DevLinkAt) -> Res<()> {
-    blocking(move || relink(&LinkEdit::Delete(at.at()?))).await
+pub(crate) async fn dev_delete_link(app: AppHandle, at: DevLinkAt) -> Res<()> {
+    blocking(move || relink(&app, &LinkEdit::Delete(at.at()?)).map(drop)).await
 }
 
-/// Adds a zone named `name` to the room at `leaf`, its spot `at`.
-/// Returns its key.
+/// Deletes zone `zone` of the room at `leaf`, on both maps when it's of
+/// both ages, refused while a link names it.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_add_zone(leaf: String, name: String, at: [f32; 3]) -> Res<String> {
+pub(crate) async fn dev_delete_zone(app: AppHandle, leaf: String, zone: String) -> Res<DevTurn> {
     blocking(move || {
-        let key = draw::add_zone(&checkout()?, &leaf, &name, Point(at))?;
-        Ok(key.to_string())
+        let zone = zone.parse()?;
+        let what = "zone's deletion";
+        let (_, edit) = saved(&app, what, |dir| {
+            for z in draw::zones_of(dir, &leaf, zone)? {
+                draw::delete_zone(dir, &z.leaf, z.key)?;
+            }
+            Ok(())
+        })?;
+        DevTurn::of(&app, edit, what)
     })
     .await
-}
-
-/// Deletes zone `zone` of the room at `leaf`, refused while a link names
-/// it.
-#[tauri::command]
-#[specta::specta]
-pub(crate) async fn dev_delete_zone(leaf: String, zone: String) -> Res<()> {
-    blocking(move || draw::delete_zone(&checkout()?, &leaf, zone.parse()?).map(drop)).await
 }
 
 /// Sets check `hash`, standing in part `part` of the room at `leaf`: a
@@ -184,6 +219,7 @@ pub(crate) async fn dev_delete_zone(leaf: String, zone: String) -> Res<()> {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_check(
+    app: AppHandle,
     leaf: String,
     hash: String,
     part: String,
@@ -200,14 +236,10 @@ pub(crate) async fn dev_set_check(
             None => Rule::Kind,
         };
         let (part, zone): (Key, Key) = (part.parse()?, zone.parse()?);
-        draw::set_check(
-            &checkout()?,
-            &leaf,
-            crate::check_hash(&hash)?,
-            part,
-            &to,
-            zone,
-        )
+        let hash = crate::check_hash(&hash)?;
+        saved(&app, "check change", |dir| {
+            draw::set_check(dir, &leaf, hash, part, &to, zone)
+        })
         .map(drop)
     })
     .await
@@ -217,13 +249,18 @@ pub(crate) async fn dev_set_check(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_switch(
+    app: AppHandle,
     leaf: String,
     hash: u32,
     needs: String,
     zone: String,
 ) -> Res<()> {
     blocking(move || {
-        draw::set_switch(&checkout()?, &leaf, hash, needs.trim(), zone.parse()?).map(drop)
+        let zone = zone.parse()?;
+        saved(&app, "switch change", |dir| {
+            draw::set_switch(dir, &leaf, hash, needs.trim(), zone)
+        })
+        .map(drop)
     })
     .await
 }
@@ -231,21 +268,44 @@ pub(crate) async fn dev_set_switch(
 /// Names switch `hash` of the room at `leaf` in words.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_name_switch(leaf: String, hash: u32, name: String) -> Res<()> {
-    blocking(move || draw::name_switch(&checkout()?, &leaf, hash, &name).map(drop)).await
+pub(crate) async fn dev_name_switch(
+    app: AppHandle,
+    leaf: String,
+    hash: u32,
+    name: String,
+) -> Res<()> {
+    blocking(move || {
+        saved(&app, "name", |dir| {
+            draw::name_switch(dir, &leaf, hash, &name)
+        })
+        .map(drop)
+    })
+    .await
 }
 
 /// Puts exit `hash` of the room at `leaf` in zone `zone`.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_set_exit_zone(leaf: String, hash: u32, zone: String) -> Res<()> {
-    blocking(move || draw::set_exit_zone(&checkout()?, &leaf, hash, zone.parse()?).map(drop)).await
+pub(crate) async fn dev_set_exit_zone(
+    app: AppHandle,
+    leaf: String,
+    hash: u32,
+    zone: String,
+) -> Res<()> {
+    blocking(move || {
+        let zone = zone.parse()?;
+        saved(&app, "exit's zone", |dir| {
+            draw::set_exit_zone(dir, &leaf, hash, zone)
+        })
+        .map(drop)
+    })
+    .await
 }
 
 /// Marks `entry` reviewed.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_review(entry: DevEntry) -> Res<()> {
+pub(crate) async fn dev_review(app: AppHandle, entry: DevEntry) -> Res<()> {
     blocking(move || {
         let entry = match &entry {
             DevEntry::Link { at } => Entry::Link(at.at()?),
@@ -257,7 +317,7 @@ pub(crate) async fn dev_review(entry: DevEntry) -> Res<()> {
             DevEntry::Switch { leaf, hash } => Entry::Switch { leaf, hash: *hash },
             DevEntry::Room { leaf } => Entry::Room(leaf),
         };
-        draw::review(&checkout()?, &entry).map(drop)
+        saved(&app, "review", |dir| draw::review(dir, &entry)).map(drop)
     })
     .await
 }

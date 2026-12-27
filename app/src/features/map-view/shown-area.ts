@@ -27,6 +27,12 @@ export function otherMap({ level }: PanelState, area: Area) {
   return map ? { map, age: AGES[age] } : null;
 }
 
+/** {@link otherMap} of the area panel `s` shows, by name. */
+export function otherAgeMap(s: PanelState) {
+  const area = shownArea(s);
+  return (area && otherMap(s, area)?.map) ?? null;
+}
+
 /** `name` with the age panel `s` shows, where `area` has a map for each
  * age. */
 export function aged(s: PanelState, area: Area, name: string) {

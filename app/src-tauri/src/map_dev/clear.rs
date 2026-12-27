@@ -8,8 +8,8 @@ use zootr_logic::rules::rooms::draw;
 use zootr_seed::cleared;
 use zootr_services::config::Config;
 
-use super::undo::LastEdit;
-use super::{DevLogics, checkout};
+use super::DevLogics;
+use super::undo::saved;
 use crate::{Res, blocking};
 
 /// What clearing a map takes away.
@@ -56,8 +56,8 @@ pub(crate) async fn dev_clears(app: AppHandle, map: String) -> Res<DevClears> {
 #[specta::specta]
 pub(crate) async fn dev_clear_maps(app: AppHandle, maps: Vec<String>) -> Res<u32> {
     blocking(move || {
-        let undo = cleared::clear(&Config::load()?.romfs()?, &checkout()?, &maps)?;
-        app.state::<LastEdit>().keep(undo);
+        let romfs = Config::load()?.romfs()?;
+        saved(&app, "clear", |dir| cleared::clear(&romfs, dir, &maps))?;
         Ok(app.state::<DevLogics>().refresh()?.version)
     })
     .await

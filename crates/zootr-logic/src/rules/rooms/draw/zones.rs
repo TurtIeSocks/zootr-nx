@@ -58,19 +58,35 @@ pub fn add_zone(dir: &Path, leaf: &str, name: &str, at: Point) -> Result<Key> {
     ensure!(!name.is_empty(), "a zone's name says something");
     let (files, book) = load(dir)?;
     let room = drawn(&book, leaf)?;
-    let last = room.file.parts().into_iter().max().unwrap_or(MAIN);
-    let key = Key(last.0 + 1);
     let mut edits = Edits::default();
-    let part = format!("key = {}", quote(&key.to_string()));
-    let lines = vec![
-        part,
-        format!("at = {}", quote(&at.to_string())),
-        format!("why = {}", quote(name)),
-    ];
-    edits.add(leaf, "spots", "[[part]]", lines);
-    add_name(&mut edits, leaf, key, name);
+    let key = new_zone(&mut edits, room, Some(name), at, None);
     edits.write(dir, files)?;
     Ok(key)
+}
+
+/// Adds a zone to `room` in `edits`: the match of the other age's zone
+/// `other_age`, if any. Returns its key.
+pub(super) fn new_zone(
+    edits: &mut Edits,
+    room: &Room,
+    name: Option<&str>,
+    at: Point,
+    other_age: Option<Key>,
+) -> Key {
+    let last = room.file.parts().into_iter().max().unwrap_or(MAIN);
+    let key = Key(last.0 + 1);
+    let lines = [
+        format!("key = {}", quote(&key.to_string())),
+        format!("at = {}", quote(&at.to_string())),
+        format!("why = {}", quote("drawn in the editor")),
+    ];
+    let other = other_age.map(|k| format!("other-age = {}", quote(&k.to_string())));
+    let lines = lines.into_iter().chain(other).collect();
+    edits.add(&room.leaf, "spots", "[[part]]", lines);
+    if let Some(name) = name {
+        add_name(edits, &room.leaf, key, name);
+    }
+    key
 }
 
 /// Adds part `key`'s name to the room at `leaf`'s drawn spots.

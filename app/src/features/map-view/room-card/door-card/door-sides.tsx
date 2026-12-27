@@ -1,13 +1,19 @@
-import { commands, type LinkLine, type RoomDoor } from "@/bindings";
+import {
+  commands,
+  type DevRoom,
+  type LinkLine,
+  type RoomDoor,
+} from "@/bindings";
 import { Checkbox } from "@/components/ui/checkbox";
-import { atOf } from "@/features/map-view/room-card/links";
+import { atOf } from "@/features/map-view/links";
 import { useWrite } from "@/features/map-view/room-card/use-write";
-import { partName } from "@/features/map-view/rooms-data";
+import { partLabel } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
 
 /** Props for {@link DoorSides}. */
 interface DoorSidesProps {
   door: RoomDoor;
+  rooms: DevRoom[];
   /** Its links from its first side and back, one of them at least. */
   there: LinkLine | undefined;
   back: LinkLine | undefined;
@@ -15,10 +21,10 @@ interface DoorSidesProps {
 
 /** Whether a door goes each way. Ticking a way no link has writes it, with
  * the other way's rule. */
-export function DoorSides({ door, there, back }: DoorSidesProps) {
+export function DoorSides({ door, rooms, there, back }: DoorSidesProps) {
   const write = useWrite();
 
-  const names = door.sides?.map((s) => partName(s.room, s.part)) ?? [];
+  const names = door.sides?.map((s) => partLabel(rooms, s.room, s.part)) ?? [];
   const ways = [
     { link: there, other: back, name: `From ${names[0]} to ${names[1]}` },
     { link: back, other: there, name: `From ${names[1]} to ${names[0]}` },

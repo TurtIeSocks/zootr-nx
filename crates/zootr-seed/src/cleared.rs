@@ -6,14 +6,13 @@ use std::path::Path;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
-use zootr_logic::rules::rooms::draw::{self, Files, Undo};
+use zootr_logic::rules::rooms::draw::{self, Files};
 use zootr_logic::rules::{Book, data};
 
 use crate::key_counts::recount;
 
-/// Clears the maps `nodes` in the logic folder `dir`, all or none. Returns
-/// what puts the files back.
-pub fn clear(romfs: &Romfs, dir: &Path, nodes: &[String]) -> Result<Undo> {
+/// Clears the maps `nodes` in the logic folder `dir`, all or none.
+pub fn clear(romfs: &Romfs, dir: &Path, nodes: &[String]) -> Result<()> {
     let (before, mut book) = draw::load(dir)?;
     let mut after = before.clone();
     for (i, node) in nodes.iter().enumerate() {
@@ -23,8 +22,7 @@ pub fn clear(romfs: &Romfs, dir: &Path, nodes: &[String]) -> Result<Undo> {
         }
         after = cleared(romfs, &after, &book, node)?;
     }
-    draw::save(dir, &before, &after)?;
-    Ok(Undo { before, after })
+    draw::save(dir, &before, &after).map(drop)
 }
 
 /// `files`, which `book` was read from, with the map `node` cleared and
@@ -45,20 +43,18 @@ mod tests {
 
     /// The Deku Tree has no small key to count.
     #[test]
-    fn a_map_is_cleared_in_the_folder_and_put_back() {
+    fn a_map_is_cleared_in_the_folder() {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let dir = deku_scratch("clear-map", &[]);
         let before = data::read(&dir).unwrap();
-        let undo = clear(&romfs, &dir, &[Dungeon::DekuTree.name().get().into()]).unwrap();
-        assert!(undo.before == before && undo.after != before);
-        assert!(data::read(&dir).unwrap() == undo.after);
-        undo.put_back(&dir).unwrap();
-        assert!(data::read(&dir).unwrap() == before);
+        clear(&romfs, &dir, &[Dungeon::DekuTree.name().get().into()]).unwrap();
+        assert!(data::read(&dir).unwrap() != before);
     }
-    /// Both of a river's maps go in one save with one undo, and neither
-    /// does when one can't.
+
+    /// Both of a river's maps go in one save, and neither does when one
+    /// can't.
     #[test]
     fn two_maps_are_cleared_together_or_not_at_all() {
         let Some(romfs) = zootr_game::game::dev_dump() else {
@@ -75,12 +71,10 @@ mod tests {
         let bad = [nodes[0].clone(), "FakeField_Adult".into()];
         assert!(clear(&romfs, &dir, &bad).is_err());
         assert!(data::read(&dir).unwrap() == before, "neither is written");
-        let undo = clear(&romfs, &dir, &nodes).unwrap();
+        clear(&romfs, &dir, &nodes).unwrap();
         let (_, book) = draw::load(&dir).unwrap();
         for node in &nodes {
             assert_eq!(draw::clears(&book, node).unwrap().zones, 0, "{node}");
         }
-        undo.put_back(&dir).unwrap();
-        assert!(data::read(&dir).unwrap() == before, "one undo for both");
     }
 }

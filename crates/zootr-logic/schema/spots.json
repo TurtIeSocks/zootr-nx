@@ -94,6 +94,14 @@
           "pattern": "^[a-z]+$",
           "type": "string"
         },
+        "other-age": {
+          "description": "The zone it is on the other age's map, which names this one back:\nthe editor changes the two as one (`draw::ages`).",
+          "pattern": "^[a-z]+$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "outline": {
           "default": [],
           "description": "A zone's outline on the map, drawn by hand: a ring round each\nstretch of it and each hole, by its corners on the ground, x and z\nin the map's own metres. Only the map reads it (hand-owned places\nspec, A4).",

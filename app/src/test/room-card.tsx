@@ -50,6 +50,7 @@ export const part = (
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
   ...patch,
 });
 
@@ -76,6 +77,8 @@ export const link = (
   to_part: to[1],
   via,
   off: false,
+  both_ages: null,
+  ends: null,
   asks: { chips: [], rest: needs },
   names: [],
 });

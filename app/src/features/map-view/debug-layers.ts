@@ -9,9 +9,14 @@ export type DebugLayer = Extract<
   | "mapFloorZones"
   | "mapLandmarks"
   | "mapObjects"
+  | "mapZones"
+  | "mapLinks"
   | "mapDerived"
   | "mapHooks"
 >;
+
+/** Turns the Zones layer on, for a tool that draws or edits them. */
+export const showZones = () => useUi.setPath("mapZones", true);
 
 /** Whether `layer` draws: its box is on, and debug is. Never on the
  * minimap, which has no menu to turn it off by. */

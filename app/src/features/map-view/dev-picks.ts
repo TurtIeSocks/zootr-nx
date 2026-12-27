@@ -29,3 +29,9 @@ export const openPick = (pick: DevPick) =>
 
 /** Closes the card open. */
 export const closeCard = () => useChecks.setPath("picked", null);
+
+/** Closes dev mode's card, if one is open. A check's or a stone's closes
+ * itself. */
+export function deselect() {
+  if (pickOf(useChecks.getState().picked)) closeCard();
+}

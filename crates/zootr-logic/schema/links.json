@@ -54,6 +54,24 @@
     "RawLink": {
       "additionalProperties": false,
       "properties": {
+        "ends": {
+          "description": "Where its arrow on the map starts and stops, x and z, once placed by\nhand (`draw::place`). Logic never reads it.",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": [
+            "array",
+            "null"
+          ]
+        },
         "evidence": {
           "default": [],
           "items": {
@@ -84,6 +102,11 @@
         "off": {
           "default": false,
           "description": "Switched off: logic reads it as `never`, its rule kept for when\nit's switched back on (hand-owned places spec, A3).",
+          "type": "boolean"
+        },
+        "one-age": {
+          "default": false,
+          "description": "The other age's link between the same two zones is its own\n(`draw::ages`).",
           "type": "boolean"
         },
         "to": {

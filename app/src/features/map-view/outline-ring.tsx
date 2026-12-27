@@ -1,27 +1,36 @@
-import { useEffect } from "react";
-import { MapSurface } from "@/features/map-view/map-surface";
-import { OutlineCorner } from "@/features/map-view/outline-corner";
+import { useEffect, useMemo } from "react";
 import {
   addCorner,
   clearOutline,
+  cutCorner,
+  moveCorner,
+  splitCorner,
   undoDraw,
 } from "@/features/map-view/outline-draft";
+import { usePanelStore } from "@/features/map-view/panel-store";
+import type { RingActions } from "@/features/map-view/ring-handle";
+import { RingHandles } from "@/features/map-view/ring-handles";
 import { ringsPath } from "@/features/map-view/rooms-data";
+import { SnapSurface } from "@/features/map-view/snap-surface";
+import { useBorders } from "@/features/map-view/zone-edit";
+import { closeRing } from "@/features/map-view/zone-save";
 import type { Box } from "@/lib/map/levels";
 import { typing } from "@/lib/typing";
 import { useShell } from "@/stores/shell";
 
-/** The draft on the map: the surface its corners are clicked on, its
- * rings and their corners. ⌘Z (Ctrl+Z) and Backspace undo its last change,
- * and Escape drops it. Escape is taken before an open card sees it, which would close
- * too. */
+/** The draft on the map: the surface its corners are clicked on, its ring
+ * and their handles, which go while it saves. Backspace undoes its last
+ * change, as the undo keys do, and Escape drops it. Escape is taken before
+ * an open card sees it, which would close too. Subscribes to whether it's
+ * being saved. */
 export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
+  const saving = useShell((s) => s.pages?.outline?.saving);
+
   useEffect(() => {
+    if (saving) return;
     const key = (e: KeyboardEvent) => {
       if (typing(e)) return;
-      const undo =
-        (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "z";
-      if (undo || e.key === "Backspace") {
+      if (e.key === "Backspace") {
         e.preventDefault();
         undoDraw();
       }
@@ -32,42 +41,33 @@ export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
     };
     window.addEventListener("keydown", key, true);
     return () => window.removeEventListener("keydown", key, true);
-  }, []);
+  }, [saving]);
 
   return (
     <g>
-      <Surface frame={frame} />
+      {!saving && <Surface frame={frame} r={r} />}
       <Ring r={r} />
-      <Corners r={r} />
+      {!saving && <Handles r={r} />}
     </g>
   );
 }
 
-/** While the ring is open, the map under a click that adds a corner.
- * Subscribes to whether it's closed. */
-function Surface({ frame }: { frame: Box }) {
-  const closed = useShell((s) => s.pages?.outline?.closed);
-
-  if (closed) return null;
-
-  return <MapSurface tool="outline" frame={frame} onPoint={addCorner} />;
-}
-
-/** The rings through the corners, filled once closed. Subscribes to the
- * corners and whether they're closed. */
+/** The ring through the corners, closed and filled once it's being saved.
+ * Subscribes to both. */
 function Ring({ r }: { r: number }) {
-  const rings = useShell((s) => s.pages?.outline?.rings);
-  const closed = useShell((s) => s.pages?.outline?.closed);
+  const ring = useShell((s) => s.pages?.outline?.ring);
+  const saving = useShell((s) => s.pages?.outline?.saving);
 
-  // The path closes each ring, so the one being drawn loses its last "Z".
-  const d = ringsPath(rings ?? []);
+  if (!ring?.length) return null;
+
+  // The path closes the ring, so one being drawn loses its "Z".
+  const d = ringsPath([ring]);
 
   return (
     <path
-      d={closed ? d : d.slice(0, -1)}
+      d={saving ? d : d.slice(0, -1)}
       fill="var(--color-focus)"
-      fillOpacity={closed ? 0.18 : 0}
-      fillRule="evenodd"
+      fillOpacity={saving ? 0.18 : 0}
       stroke="var(--color-focus)"
       strokeWidth={r * 0.15}
       strokeLinejoin="round"
@@ -76,14 +76,47 @@ function Ring({ r }: { r: number }) {
   );
 }
 
-/** A handle on each corner of each ring. Subscribes to the rings. */
-function Corners({ r }: { r: number }) {
-  const rings = useShell((s) => s.pages?.outline?.rings);
+/** The outlines the draft's corners snap to, for a handler. It subscribes
+ * to the draft's map and floor, and the map's rooms. */
+function useDraftBorders() {
+  const map = useShell((s) => s.pages?.outline?.map) ?? null;
+  const floor = useShell((s) => s.pages?.outline?.floor) ?? null;
 
-  return rings?.flatMap((ring, k) =>
-    ring.map((_, i) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: a corner is its place in its ring
-      <OutlineCorner key={`${k}:${i}`} ring={k} i={i} r={r} />
-    )),
+  return useBorders(map, floor);
+}
+
+/** The map under the clicks that put its corners. */
+function Surface({ frame, r }: { frame: Box; r: number }) {
+  const borders = useDraftBorders();
+
+  return (
+    <SnapSurface
+      tool="outline"
+      frame={frame}
+      r={r}
+      borders={borders}
+      onPoint={addCorner}
+    />
   );
+}
+
+/** The ring's handles. Subscribes to it. */
+function Handles({ r }: { r: number }) {
+  const ring = useShell((s) => s.pages?.outline?.ring);
+
+  const panel = usePanelStore();
+  const borders = useDraftBorders();
+
+  const actions = useMemo(
+    (): RingActions => ({
+      move: (_, i, p, first) => moveCorner(i, p, first),
+      split: (_, i, p) => splitCorner(i, p),
+      cut: (_, i) => cutCorner(i),
+      close: () => void closeRing(panel),
+      borders,
+    }),
+    [panel, borders],
+  );
+
+  return ring && <RingHandles rings={[ring]} open r={r} actions={actions} />;
 }

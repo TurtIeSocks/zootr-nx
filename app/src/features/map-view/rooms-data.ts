@@ -53,11 +53,19 @@ export const roomOf = (picked: string) => partOf(pickOf(picked));
 export const partName = (room: number, part: string) =>
   part === "a" ? `${room}` : `${room}${part}`;
 
-/** How a card names part `part` of room `room` among `rooms`. */
+/** A part's own name, a room's its room's. */
+const ownName = (r: DevRoom) =>
+  r.part_name || (r.part === "a" ? r.name : null) || null;
+
+/** How a card names part `part` of room `room` among `rooms`: by its name,
+ * with its key after one that another has too, or its key alone. */
 export function partLabel(rooms: DevRoom[], room: number, part: string) {
   const r = rooms.find((x) => x.room === room && x.part === part);
-  const named = r?.part_name ?? (part === "a" ? r?.name : null);
-  return named ? `${partName(room, part)} ${named}` : partName(room, part);
+  const key = partName(room, part);
+  const name = r && ownName(r);
+  if (!name) return key;
+  const alone = rooms.every((x) => x === r || ownName(x) !== name);
+  return alone ? name : `${name} (${key})`;
 }
 
 /** Whether `room` is the part `at` names. */
@@ -166,8 +174,15 @@ export const useLevelMap = () => usePanel(mapOf);
 
 /** The rooms of the map panel `s` shows, as its layer and cards read them:
  * for a handler, which reads them when it runs. */
-export const roomsNow = (s: PanelState) =>
-  loadRooms(`${mapOf(s) ?? ""}@${versionOf(s)}`);
+export const roomsNow = (s: PanelState) => roomsOf(s, mapOf(s) ?? "");
+
+/** Map `map`'s rooms, by the logic panel `s` reads. */
+export const roomsOf = (s: PanelState, map: string) =>
+  loadRooms(`${map}@${versionOf(s)}`);
+
+/** The outlines of the map panel `s` shows, for a handler too. */
+export const outlinesNow = (s: PanelState) =>
+  loadOutlines(`${mapOf(s) ?? ""}@${versionOf(s)}`);
 
 /** Each check of `selected` in the room files of `rooms`, by leaf. */
 export const checksIn = (rooms: DevRoom[], selected: Set<string>) => [

@@ -20,22 +20,28 @@ interface OutlineButtonProps {
   words?: string;
 }
 
-/** Starts drawing a zone's outline: a new zone's on the floor shown, named
- * at the save, or a zone's own, with the corners it has to drag on their
- * floor, which the map goes to. A zone's card opens: its save is there. */
+/** Starts drawing the outline of a new zone, or of one with none, on the
+ * floor shown. One that has an outline shows its corners, on their floor,
+ * which the map goes to: they're its card's to change. */
 export function OutlineButton({ map, room, zone, words }: OutlineButtonProps) {
   const store = usePanelStore();
 
   const start = () => {
     const panel = store.getState();
     const shown = floorOf(panel);
-    const floor = shown && zone?.outline.length ? zone.floor : shown;
-    if (floor !== shown)
-      step(panel.mode, { type: "pick", level: { ...panel.level, floor } });
-    startOutline(
-      { map, leaf: room.leaf, room: room.room, zone: zone?.id ?? null, floor },
-      zone?.outline,
-    );
+    if (!zone?.outline.length)
+      startOutline({
+        map,
+        leaf: room.leaf,
+        room: room.room,
+        zone: zone?.id ?? null,
+        floor: shown,
+      });
+    else if (shown && zone.floor !== shown)
+      step(panel.mode, {
+        type: "pick",
+        level: { ...panel.level, floor: zone.floor },
+      });
     if (zone) openPart({ map, room: room.room, part: zone.id });
   };
   const off = !room.drawn;

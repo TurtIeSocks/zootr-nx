@@ -7,6 +7,9 @@ export const MAC = navigator.userAgent.includes("Mac");
 /** The modifier key the shortcuts take, as the menus and tips write it. */
 export const MOD = MAC ? "⌘" : "Ctrl+";
 
+/** The key held to go without snapping, as the tips write it. */
+export const ALT = MAC ? "⌥" : "Alt";
+
 /** A URL for `path` on one of the app's own schemes (`zootr-icon` and the
  * like). Windows' webview reaches them only as `http://<scheme>.localhost/`,
  * so Tauri builds the base. Outside the app, as in tests, the plain form. */

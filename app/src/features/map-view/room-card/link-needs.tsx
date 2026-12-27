@@ -5,8 +5,8 @@ import {
   type LinkLine,
   type RoomDoor,
 } from "@/bindings";
+import { atOf } from "@/features/map-view/links";
 import { Chips } from "@/features/map-view/room-card/chips";
-import { atOf } from "@/features/map-view/room-card/links";
 import { RuleForm } from "@/features/map-view/room-card/rule-form";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { call } from "@/lib/api";
@@ -24,6 +24,11 @@ interface LinkNeedsProps {
   /** The door whose card it's in, where its two halves are named. */
   door?: RoomDoor;
 }
+
+/** A door's link stays the walk through it, whatever its rule names. Any
+ * other's way is read from its rule. */
+const keptWay = (link: LinkLine, door?: RoomDoor) =>
+  door ? { via: link.via } : {};
 
 /** What a link needs: its switches and small key as chips, each written as
  * it's added or taken off, and the rest of its rule with its note. */
@@ -44,7 +49,7 @@ export function LinkNeeds(props: LinkNeedsProps) {
           call(
             commands.devChangeLink(
               atOf(link),
-              { needs: { chips, rest }, why },
+              { needs: { chips, rest }, why, ...keptWay(link, door) },
               back,
             ),
           )
@@ -73,7 +78,7 @@ function LinkChips({ map, rooms, link, what, back, door }: LinkNeedsProps) {
           call(
             commands.devChangeLink(
               atOf(link),
-              { needs: { chips, rest } },
+              { needs: { chips, rest }, ...keptWay(link, door) },
               back,
             ),
           ),

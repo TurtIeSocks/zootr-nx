@@ -10,8 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use super::chips::{Chip, Needs};
+use super::rooms::draw::link_both_ages;
 use super::rooms::tree::is_baseline;
-use super::rooms::{Link, Room, part_of, place_folder};
+use super::rooms::{Ends, Link, Room, part_of, place_folder};
 use super::switches::Switches;
 use super::{Book, Origin, parse, tricks};
 use crate::impossible::Mark;
@@ -89,6 +90,11 @@ pub struct LinkLine {
     pub via: String,
     /// Switched off: it loads as `never`, its rule kept.
     pub off: bool,
+    /// Whether the other age's map has it too, one change for both: none
+    /// where its ends aren't on both.
+    pub both_ages: Option<bool>,
+    /// Where its arrow starts and stops on the map, once placed.
+    pub ends: Option<Ends>,
 }
 
 /// The check in one room or map that holds it.
@@ -347,7 +353,10 @@ fn links_where(book: &Book, rooms: &[&Room], pick: impl Fn(&Link) -> bool) -> Ve
     (rooms.iter())
         .flat_map(|from| from.file.link.iter().map(move |l| (from, l)))
         .filter(|(_, l)| pick(l))
-        .map(|(from, l)| link_line(from, l, &switches, &here))
+        .map(|(from, l)| LinkLine {
+            both_ages: link_both_ages(book, from, l),
+            ..link_line(from, l, &switches, &here)
+        })
         .collect()
 }
 
@@ -385,6 +394,8 @@ fn link_line(from: &Room, l: &Link, switches: &Switches, here: &BTreeSet<u32>) -
         to_part: l.to_part.to_string(),
         via: l.via.word().to_owned(),
         off: l.off,
+        both_ages: None,
+        ends: l.ends,
     }
 }
 

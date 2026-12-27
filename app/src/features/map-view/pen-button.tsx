@@ -10,9 +10,7 @@ import { useShell } from "@/stores/shell";
  * on. The pen goes with the button. */
 export function PenButton() {
   const out = useShell((s) => s.pages?.pen) ?? false;
-  const drawing = useShell(
-    (s) => s.pages?.outline !== undefined && !s.pages.outline.sorted,
-  );
+  const drawing = useShell((s) => s.pages?.outline !== undefined);
 
   const world = usePanel((s) => s.level.area === null);
 

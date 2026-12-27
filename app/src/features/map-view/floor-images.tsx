@@ -30,6 +30,7 @@ export function FloorImages({
   return shown.map((name) => (
     <image
       key={name}
+      data-ground
       href={schemeUrl("zootr-map", `${name}.png`)}
       x={frame[0]}
       y={frame[1]}

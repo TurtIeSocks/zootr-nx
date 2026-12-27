@@ -472,35 +472,40 @@ export const commands = {
 	devClears: (map: string) => typedError<DevClears, string>(__TAURI_INVOKE("dev_clears", { map })),
 	/**
 	 *  Adds the link `at` with its rule and note, and the link back when
-	 *  `both`.
+	 *  `both`. A walk goes the way its rule says.
 	 */
-	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
-	/**
-	 *  Adds a zone named `name` to the room at `leaf`, its spot `at`.
-	 *  Returns its key.
-	 */
-	devAddZone: (leaf: string, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<string, string>(__TAURI_INVOKE("dev_add_zone", { leaf, name, at })),
+	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
 	/**  Changes link `at`, and the link back as `back` says. */
 	devChangeLink: (at: DevLinkAt, change: DevLinkChange, back: DevBack) => typedError<null, string>(__TAURI_INVOKE("dev_change_link", { at, change, back })),
 	/**  Deletes link `at`, and the link back while the two are a pair. */
 	devDeleteLink: (at: DevLinkAt) => typedError<null, string>(__TAURI_INVOKE("dev_delete_link", { at })),
 	/**
-	 *  Deletes zone `zone` of the room at `leaf`, refused while a link names
-	 *  it.
+	 *  Deletes zone `zone` of the room at `leaf`, on both maps when it's of
+	 *  both ages, refused while a link names it.
 	 */
-	devDeleteZone: (leaf: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
+	devDeleteZone: (leaf: string, zone: string) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**
 	 *  One outline round map `map`'s floor zones `picked`, by their places in
 	 *  its list, all of one room and one floor.
 	 */
 	devJoinZones: (map: string, picked: number[]) => typedError<DevJoined, string>(__TAURI_INVOKE("dev_join_zones", { map, picked })),
 	/**
-	 *  Outlines zone `zone` of the room at `leaf` in `map` with `rings` on
-	 *  floor `floor`, then sorts the room's entries by where they stand: a
-	 *  check by its pin, a switch by what sets it, an exit by where Link lands
-	 *  beside it, else its trigger. Kept to undo.
+	 *  Adds a zone named `name` to `outline`'s room and saves the outline on
+	 *  it, on the other age's map too when it's of `both`, kept to undo as one.
+	 *  `at` is its spot, which moves inside.
 	 */
-	devOutlineZone: (map: string, leaf: string, zone: string, rings: (([(number | null), (number | null)])[])[], floor: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { map, leaf, zone, rings, floor })),
+	devDrawZone: (outline: DevOutline, name: string, at: [(number | null), (number | null), (number | null)], both: boolean) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_draw_zone", { outline, name, at, both })),
+	/**
+	 *  Saves each of `outlines` on its zone, all of them or none, kept to undo
+	 *  as one.
+	 */
+	devOutlineZones: (outlines: DevZoneOutline[]) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zones", { outlines })),
+	/**
+	 *  Makes zone `zone` of the room at `leaf` one of both ages, or with
+	 *  `both` off each age's its own, kept to undo as one. Returns what moved
+	 *  on the other age's map.
+	 */
+	devShareZone: (leaf: string, zone: string, both: boolean) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_share_zone", { leaf, zone, both })),
 	/**  Names switch `hash` of the room at `leaf` in words. */
 	devNameSwitch: (leaf: string, hash: number, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_name_switch", { leaf, hash, name })),
 	/**  Marks `entry` reviewed. */
@@ -518,6 +523,13 @@ export const commands = {
 	devRuleWords: (place: string) => typedError<RuleWord[], string>(__TAURI_INVOKE("dev_rule_words", { place })),
 	/**  Makes link `at` go both ways, or one way. */
 	devSetBoth: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_both", { at, both })),
+	/**  Makes link `at` one of both ages, or each age's its own. */
+	devSetAges: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_ages", { at, both })),
+	/**
+	 *  Puts link `at`'s arrow on the map at `ends`, x and z, or with none where
+	 *  the map picks.
+	 */
+	devPlaceLink: (at: DevLinkAt, ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])] | null) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_place_link", { at, ends })),
 	/**
 	 *  Sets check `hash`, standing in part `part` of the room at `leaf`: a
 	 *  rule of its own with its note, or its kind's with none, and its zone.
@@ -544,7 +556,10 @@ export const commands = {
 	 *  and `part` given is set, all or nothing.
 	 */
 	devSetChecks: (checks: CheckAt[], needs: string | null, why: string | null, part: string | null) => typedError<null, string>(__TAURI_INVOKE("dev_set_checks", { checks, needs, why, part })),
-	/**  Names part `part` of the room at `leaf` in words, in an entry of yours. */
+	/**
+	 *  Names part `part` of the room at `leaf` in words, in an entry of yours,
+	 *  and its match on the other age's map.
+	 */
 	devSetPartName: (leaf: string, part: string, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_part_name", { leaf, part, name })),
 	/**
 	 *  Sets the need of the link `from` the room at `leaf` to room `to`'s
@@ -565,10 +580,10 @@ export const commands = {
 	 */
 	devTakeShortcut: (label: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_take_shortcut", { label })),
 	/**
-	 *  Puts the files the last edit changed back as they were, refused once
-	 *  any logic file changed since.
+	 *  Undoes the editor's last save, or with `redo` makes the last one undone
+	 *  again. None where there's none. Refused once a file of it changed since.
 	 */
-	devUndo: () => typedError<null, string>(__TAURI_INVOKE("dev_undo")),
+	devUndo: (redo: boolean) => typedError<DevTurn | null, string>(__TAURI_INVOKE("dev_undo", { redo })),
 	devPopOut: () => typedError<null, string>(__TAURI_INVOKE("dev_pop_out")),
 	/**
 	 *  Gives the calling pop out `shape`: its frame and level for the mode,
@@ -1364,6 +1379,13 @@ export type DevClears = {
 	regions: string[],
 };
 
+/**  A new zone, drawn and saved. */
+export type DevDrawn = {
+	/**  Its key. */
+	zone: string,
+	sorted: DevSorted,
+};
+
 /**  An entry to mark reviewed. */
 export type DevEntry = { kind: "link"; at: DevLinkAt } | { kind: "check"; leaf: string; hash: string; part: string } | { kind: "switch"; leaf: string; hash: number } | 
 /**  Every entry of the room at `leaf`. */
@@ -1398,6 +1420,10 @@ export type DevLinkAt = {
 export type DevLinkChange = {
 	needs?: Needs | null,
 	why?: string | null,
+	/**
+	 *  The way to keep or take. None: the one its rule says, once that
+	 *  changes.
+	 */
 	via?: string | null,
 	off?: boolean | null,
 };
@@ -1443,6 +1469,15 @@ export type DevNear = {
 	hidden: Hidden,
 };
 
+/**  An outline drawn on a map, to save. */
+export type DevOutline = {
+	map: string,
+	/**  The room's leaf. */
+	leaf: string,
+	rings: (([(number | null), (number | null)])[])[],
+	floor: string,
+};
+
 /**  One part of a room on a map, as the layer's card shows it. */
 export type DevRoom = {
 	room: number,
@@ -1481,6 +1516,11 @@ export type DevRoom = {
 	label: [(number | null), (number | null)] | null,
 	/**  It stands for a place of its own, which a clear of the map keeps. */
 	stays: boolean,
+	/**
+	 *  Whether the other age's map has this zone too, one change for both:
+	 *  none where one map does for both, or it's no zone drawn.
+	 */
+	both_ages: boolean | null,
 };
 
 /**  A map's parts and every room link between them. */
@@ -1517,6 +1557,8 @@ export type DevSorted = {
 	left: DevMoved,
 	/**  The entries with no position, left where they were. */
 	unplaced: string[],
+	/**  The save's id, as an undo names it. */
+	edit: number,
 	/**  The version of the logic it makes. */
 	version: number,
 };
@@ -1554,6 +1596,16 @@ export type DevSwitches = {
 	resources: boolean,
 };
 
+/**  A save made, undone or redone. */
+export type DevTurn = {
+	/**  The save's id. */
+	edit: number,
+	/**  What it changed, in words. */
+	what: string,
+	/**  The version of the logic it makes. */
+	version: number,
+};
+
 /**  A GameData value as the dev panel's Set shows it. */
 export type DevValue = {
 	info: Info,
@@ -1569,6 +1621,13 @@ export type DevValue = {
 	 *  so it's set through the values it reads.
 	 */
 	expr: string | null,
+};
+
+/**  An outline of a zone its room has. */
+export type DevZoneOutline = {
+	/**  The zone's key. */
+	zone: string,
+	outline: DevOutline,
 };
 
 /**  The side of the game a pop out docks to. */
@@ -2404,6 +2463,13 @@ export type LinkLine = {
 	via: string,
 	/**  Switched off: it loads as `never`, its rule kept. */
 	off: boolean,
+	/**
+	 *  Whether the other age's map has it too, one change for both: none
+	 *  where its ends aren't on both.
+	 */
+	both_ages: boolean | null,
+	/**  Where its arrow starts and stops on the map, once placed. */
+	ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])] | null,
 };
 
 /**  A mod's files, as the app lists them. */

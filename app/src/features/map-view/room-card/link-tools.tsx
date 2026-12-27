@@ -1,11 +1,12 @@
-import { Trash2 } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { commands, type LinkLine } from "@/bindings";
+import { Tip } from "@/components/tip";
 import { Checkbox } from "@/components/ui/checkbox";
-import { OptionSelect } from "@/components/ui/option-select";
-import { atOf, VIAS } from "@/features/map-view/room-card/links";
+import { atOf } from "@/features/map-view/links";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
 import { call } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 /** Props for {@link LinkTools}. */
 interface LinkToolsProps {
@@ -15,55 +16,79 @@ interface LinkToolsProps {
   what: string;
 }
 
-/** A link's way, its switch, both ways, and its delete (C1's actions). */
+/** A link's switch, both ways, both ages where its ends are of both, its
+ * arrow's reset once that's placed, and its delete (C1's actions). */
 export function LinkTools({ link, both, what }: LinkToolsProps) {
-  const write = useWrite();
-
   const at = atOf(link);
 
   return (
     <div className="mt-1 flex items-center gap-2 text-[11px]">
-      <OptionSelect
-        options={VIAS}
-        value={link.via}
-        onValueChange={(via) =>
-          write(() => call(commands.devChangeLink(at, { via }, "paired")))
-        }
-        aria-label={`Way of the ${what}`}
-        className="h-6 w-24 text-[11px]"
+      <Tick
+        name="On"
+        what={what}
+        checked={!link.off}
+        save={(on) => call(commands.devChangeLink(at, { off: !on }, "paired"))}
       />
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is its control */}
-      <label className="flex items-center gap-1">
-        <Checkbox
-          checked={!link.off}
-          aria-label={`On: the ${what}`}
-          onCheckedChange={(on) =>
-            write(() =>
-              call(commands.devChangeLink(at, { off: on !== true }, "paired")),
-            )
-          }
+      <Tick
+        name="Both ways"
+        what={what}
+        checked={both}
+        save={(on) => call(commands.devSetBoth(at, on))}
+      />
+      {link.both_ages !== null && (
+        <Tick
+          name="Both ages"
+          what={what}
+          checked={link.both_ages}
+          save={(on) => call(commands.devSetAges(at, on))}
         />
-        On
-      </label>
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is its control */}
-      <label className="flex items-center gap-1">
-        <Checkbox
-          checked={both}
-          aria-label={`Both ways: the ${what}`}
-          onCheckedChange={(on) =>
-            write(() => call(commands.devSetBoth(at, on === true)))
-          }
-        />
-        Both ways
-      </label>
+      )}
+      {link.ends && (
+        <Tip tip="Put its arrow back where the map draws it">
+          <WriteButton
+            icon
+            className="ml-auto"
+            aria-label={`Reset the arrow of the ${what}`}
+            write={() => call(commands.devPlaceLink(at, null))}
+          >
+            <RotateCcw />
+          </WriteButton>
+        </Tip>
+      )}
       <WriteButton
         icon
-        className="ml-auto"
+        className={cn(!link.ends && "ml-auto")}
         aria-label={`Delete the ${what}`}
         write={() => call(commands.devDeleteLink(at))}
       >
         <Trash2 />
       </WriteButton>
     </div>
+  );
+}
+
+/** Props for {@link Tick}. */
+interface TickProps {
+  name: string;
+  /** The link in words. */
+  what: string;
+  checked: boolean;
+  save: (on: boolean) => Promise<unknown>;
+}
+
+/** One of the link's boxes, saved as it's ticked. */
+function Tick({ name, what, checked, save }: TickProps) {
+  const write = useWrite();
+
+  return (
+    // biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is its control
+    <label className="flex items-center gap-1 whitespace-nowrap">
+      <Checkbox
+        checked={checked}
+        aria-label={`${name}: the ${what}`}
+        onCheckedChange={(on) => write(() => save(on === true))}
+      />
+      {name}
+    </label>
   );
 }

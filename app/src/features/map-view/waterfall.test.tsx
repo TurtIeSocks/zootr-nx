@@ -86,6 +86,8 @@ const card = (disk: boolean): DevCard => ({
             to_part: "a",
             via: "walk",
             off: false,
+            both_ages: null,
+            ends: null,
             asks: { chips: [], rest: "always" },
             names: [],
           },

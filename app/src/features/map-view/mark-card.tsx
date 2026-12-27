@@ -1,6 +1,7 @@
 import type { DevRooms, RoomOutlines } from "@/bindings";
 import { GameLinkCard } from "@/features/map-view/game-link-card";
 import { HookCard } from "@/features/map-view/hook-card";
+import { arrowAt } from "@/features/map-view/link-arrows";
 import type { MapCardProps } from "@/features/map-view/map-card";
 import {
   doorSaid,
@@ -9,7 +10,6 @@ import {
   linkSaid,
   type Mark,
   markOf,
-  pairs,
   type Said,
   switchAt,
   switchSaid,
@@ -96,8 +96,8 @@ function saidOf(
   data: DevRooms,
 ): Said | null {
   if (mark.kind === "link") {
-    const ways = pairs(data.links).find(([key]) => key === mark.id)?.[1];
-    return ways ? linkSaid(ways) : null;
+    const arrow = arrowAt(data.links, mark.id);
+    return arrow ? linkSaid(arrow, data) : null;
   }
   if (mark.kind === "door") {
     const door = outlines?.doors.find((d) => d.id === mark.id);

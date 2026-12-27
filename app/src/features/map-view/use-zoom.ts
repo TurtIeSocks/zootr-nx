@@ -27,6 +27,11 @@ export function toWorld(svg: SVGSVGElement | null, cx: number, cy: number) {
   return [p.x, p.y] as const;
 }
 
+/** Whether a press on `on` lands on the map itself: its pictures, or past
+ * them, and no mark, zone or tool's surface. */
+const isGround = (on: EventTarget, svg: SVGSVGElement) =>
+  on === svg || (on instanceof Element && on.hasAttribute("data-ground"));
+
 /** Each kept map's last view, by its `keep`, while the window's open. */
 const kept = new Map<string, View>();
 
@@ -40,12 +45,14 @@ const sameBox = (a: Box, b: Box) => a.every((n, i) => Object.is(n, b[i]));
  * clicks what's under it. A new frame starts whole, and with `keep` the
  * view comes back as last left on the same frame. Where `onBox` gives a
  * handler, a shift drag draws a box (`marquee`) and hands it over in
- * place of panning. */
+ * place of panning. `onGround` is told of a click on the map itself, with
+ * nothing there and no drag. */
 export function useZoom(
   whole: Box,
   onMove?: () => void,
   keep?: string,
   onBox?: BoxPick,
+  onGround?: () => void,
 ) {
   const [view, setView] = useState((): View => {
     const last = keep ? kept.get(keep) : undefined;
@@ -62,6 +69,11 @@ export function useZoom(
     /** A shift drag's: where it started, and what takes its box. */
     pick?: { from: readonly [number, number]; take: (box: Box) => void };
   } | null>(null);
+
+  // Whether the press began on the map itself and hasn't moved: a mark's
+  // drag let go over it would click it too.
+  const ground = useRef(false);
+  const clicked = useRef(false);
 
   const [marquee, setMarquee] = useState<Box | null>(null);
 
@@ -86,6 +98,19 @@ export function useZoom(
       return [ax - (ax - x) * s, az - (az - z) * s, nw, d * s];
     });
   const handlers = {
+    // On the way down, before a mark that keeps its press from the map.
+    onPointerDownCapture: (e: React.PointerEvent<SVGSVGElement>) => {
+      ground.current = !e.shiftKey && isGround(e.target, e.currentTarget);
+    },
+    onClickCapture: (e: React.MouseEvent<SVGSVGElement>) => {
+      // What the first click did can move the map under a double-click's
+      // second, which is no click on what's there now.
+      if (e.detail > 1 && clicked.current) return e.stopPropagation();
+      clicked.current = ground.current && isGround(e.target, e.currentTarget);
+    },
+    onClick: () => {
+      if (clicked.current) onGround?.();
+    },
     onPointerDown: (e: React.PointerEvent) => {
       const take = e.shiftKey ? onBox?.() : null;
       const from = take ? world(e.clientX, e.clientY) : null;
@@ -107,6 +132,7 @@ export function useZoom(
       if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 3) {
         // Captured only once it's a drag, so a press on a pin still clicks it.
         d.moved = true;
+        ground.current = false;
         e.currentTarget.setPointerCapture(e.pointerId);
         onMove?.();
       }

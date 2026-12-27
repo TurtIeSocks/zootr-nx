@@ -48,6 +48,7 @@ const part = (n: number, leaf: string, drawn = true): DevRoom => ({
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
 });
 
 const HALL = "dungeons/fake-keep/room-03-fake-hall";
@@ -151,7 +152,7 @@ function map(area: Area | undefined, level: Level, dev = true) {
         <PenButton />
         <PenHint />
         <svg aria-label="Map">
-          <PenLayer area={area} level={level} frame={[0, 0, 200, 200]} />
+          <PenLayer r={1} area={area} level={level} frame={[0, 0, 200, 200]} />
           <OutlineLayer
             area={area}
             level={level}
@@ -190,8 +191,7 @@ test("a dungeon's first corner says which room the zone is in, opens its card, a
     room: 3,
     zone: null,
     floor: "1F",
-    rings: [[[5, 5]]],
-    closed: false,
+    ring: [[5, 5]],
   });
   expect(pages()?.pen).toBeUndefined();
   expect(useChecks.getState().picked).toBe(
@@ -200,11 +200,9 @@ test("a dungeon's first corner says which room the zone is in, opens its card, a
   const next = document.querySelector("[data-outline-surface]");
   if (!next) throw new Error("no outline surface");
   fireEvent.click(next, { clientX: 8, clientY: 5, detail: 1 });
-  expect(pages()?.outline?.rings).toEqual([
-    [
-      [5, 5],
-      [8, 5],
-    ],
+  expect(pages()?.outline?.ring).toEqual([
+    [5, 5],
+    [8, 5],
   ]);
 });
 
@@ -216,7 +214,7 @@ test("an area's zone is in its map's one room, wherever its first corner", async
     leaf: FAKE,
     room: 1,
     floor: null,
-    rings: [[[40, 60]]],
+    ring: [[40, 60]],
   });
 });
 

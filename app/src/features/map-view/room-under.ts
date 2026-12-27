@@ -22,7 +22,8 @@ export function roomUnder(
 }
 
 /** The zone drawn round `p` on `floor`, or else the room there, or why
- * neither can be edited. */
+ * neither can be edited. An area shows no floor, though its zones are saved
+ * on one. */
 export function partUnder(
   rooms: DevRoom[],
   drawn: GameRoom[] | null,
@@ -32,7 +33,10 @@ export function partUnder(
   const room = roomUnder(rooms, drawn, p);
   if (typeof room === "string") return room;
   const zone = rooms.find(
-    (r) => r.leaf === room.leaf && r.floor === floor && inRings(r.outline, p),
+    (r) =>
+      r.leaf === room.leaf &&
+      (floor === null || r.floor === floor) &&
+      inRings(r.outline, p),
   );
   return zone ?? room;
 }

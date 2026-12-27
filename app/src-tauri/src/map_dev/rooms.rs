@@ -15,7 +15,7 @@ use zootr_game::checks::ItemCheck;
 use zootr_game::known::MapName;
 use zootr_logic::logic::added;
 use zootr_logic::rules::chips::Chip;
-use zootr_logic::rules::rooms::draw::stays;
+use zootr_logic::rules::rooms::draw::{self, stays};
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
 use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
@@ -24,8 +24,9 @@ use zootr_logic::rules::{Book, parse, tricks};
 use zootr_logic::shape::{Rings, a_point_in};
 use zootr_services::config::Config;
 
+use super::DevLogics;
 use super::draw::{DevLinkAt, given};
-use super::{DevLogics, checkout};
+use super::undo::saved;
 use crate::map::Maps;
 use crate::{Res, blocking};
 
@@ -66,6 +67,9 @@ pub(crate) struct DevRoom {
     label: Option<[f32; 2]>,
     /// It stands for a place of its own, which a clear of the map keeps.
     stays: bool,
+    /// Whether the other age's map has this zone too, one change for both:
+    /// none where one map does for both, or it's no zone drawn.
+    both_ages: Option<bool>,
 }
 
 /// A check's entry, as its card edits it.
@@ -214,6 +218,9 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                 floor: zone.and_then(|p| p.floor.clone()),
                 label: zone.and_then(|p| a_point_in(&p.outline)),
                 stays: stays(room, key),
+                both_ages: zone
+                    .filter(|p| !p.outline.is_empty())
+                    .and_then(|_| draw::zone_both_ages(book, room, key)),
             }
         })
         .collect()
@@ -269,6 +276,7 @@ pub(super) fn outlined(app: &AppHandle, map: &MapName) -> anyhow::Result<Arc<Roo
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_link(
+    app: AppHandle,
     leaf: String,
     from: String,
     to: u32,
@@ -284,7 +292,11 @@ pub(crate) async fn dev_set_link(
             to_part,
             via,
         };
-        edit::set_link(&checkout()?, &at.at()?, needs.trim()).map(drop)
+        let at = at.at()?;
+        saved(&app, "link change", |dir| {
+            edit::set_link(dir, &at, needs.trim())
+        })
+        .map(drop)
     })
     .await
 }
@@ -301,6 +313,7 @@ pub(crate) struct CheckAt {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_checks(
+    app: AppHandle,
     checks: Vec<CheckAt>,
     needs: Option<String>,
     why: Option<String>,
@@ -315,18 +328,33 @@ pub(crate) async fn dev_set_checks(
             why: given(why),
             part: given(part).map(|p| p.parse()).transpose()?,
         };
-        edit::set_checks(&checkout()?, &checks, &edit).map(drop)
+        saved(&app, "check changes", |dir| {
+            edit::set_checks(dir, &checks, &edit)
+        })
+        .map(drop)
     })
     .await
 }
 
-/// Names part `part` of the room at `leaf` in words, in an entry of yours.
+/// Names part `part` of the room at `leaf` in words, in an entry of yours,
+/// and its match on the other age's map.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_set_part_name(leaf: String, part: String, name: String) -> Res<()> {
+pub(crate) async fn dev_set_part_name(
+    app: AppHandle,
+    leaf: String,
+    part: String,
+    name: String,
+) -> Res<()> {
     blocking(move || {
         let part = part.parse()?;
-        edit::set_part_name(&checkout()?, &leaf, part, &name).map(drop)
+        saved(&app, "name", |dir| {
+            for z in draw::zones_of(dir, &leaf, part)? {
+                edit::set_part_name(dir, &z.leaf, z.key, &name)?;
+            }
+            Ok(())
+        })
+        .map(drop)
     })
     .await
 }

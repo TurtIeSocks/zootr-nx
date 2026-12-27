@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use toml::Spanned;
 
-use super::{Check, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
+use super::{Check, Ends, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via};
 use crate::rules::Expr;
 use crate::rules::data::{Lines, Origin, debug_but_origin, placed};
 use crate::rules::files::always;
@@ -111,6 +111,10 @@ pub struct Part {
     /// `outline` or not at all.
     #[serde(default)]
     pub floor: Option<String>,
+    /// The zone it is on the other age's map, which names this one back:
+    /// the editor changes the two as one (`draw::ages`).
+    #[serde(rename = "other-age")]
+    pub other_age: Option<super::Key>,
     #[serde(skip)]
     pub origin: Origin,
 }
@@ -122,7 +126,8 @@ debug_but_origin!(Part {
     region,
     evidence,
     outline,
-    floor
+    floor,
+    other_age
 });
 
 impl Part {
@@ -246,6 +251,13 @@ struct RawLink {
     /// it's switched back on (hand-owned places spec, A3).
     #[serde(default)]
     off: bool,
+    /// The other age's link between the same two zones is its own
+    /// (`draw::ages`).
+    #[serde(default, rename = "one-age")]
+    one_age: bool,
+    /// Where its arrow on the map starts and stops, x and z, once placed by
+    /// hand (`draw::place`). Logic never reads it.
+    ends: Option<Ends>,
     #[serde(default)]
     evidence: Vec<String>,
 }
@@ -390,6 +402,8 @@ impl RoomFile {
                 why,
                 guess,
                 off,
+                one_age,
+                ends,
                 evidence,
             } = l;
             let to = match to {
@@ -412,6 +426,8 @@ impl RoomFile {
                     why,
                     guess,
                     off,
+                    one_age,
+                    ends,
                     evidence,
                     expr: always(),
                     origin,

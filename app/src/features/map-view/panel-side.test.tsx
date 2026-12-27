@@ -13,6 +13,7 @@ import { useChecks } from "@/stores/checks";
 import { useConfig } from "@/stores/config";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
+import { drag, flatMap, found } from "@/test/map-points";
 
 const part = (room: number, leaf: string, name: string): DevRoom => ({
   room,
@@ -32,6 +33,7 @@ const part = (room: number, leaf: string, name: string): DevRoom => ({
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
 });
 
 /** The rooms read, by a logic version of each test's own: a map's are
@@ -92,6 +94,7 @@ import { field, keep, state } from "@/features/map-view/fixture";
 
 const layers = {
   mapGameRooms: true,
+  mapLinks: false,
   mapDerived: false,
   mapDoors: false,
   mapLandmarks: false,
@@ -114,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   useUi.setState({ mapDev: false, ...layers });
   useChecks.setState({ picked: null });
 });
@@ -127,7 +131,16 @@ async function shown(area: Area, floor: string | null) {
     level: { area: area.name, age: 0, floor },
   });
   useChecks.setState({ loaded: true, id: 7, rows: [], stones: [] });
-  render(<MapPanel state={state()} filter="map.filter" follow="off" list />);
+  const base = state();
+  const areas = base.areas.map((a) => (a.name === area.name ? area : a));
+  render(
+    <MapPanel
+      state={{ ...base, areas }}
+      filter="map.filter"
+      follow="off"
+      list
+    />,
+  );
   await screen.findByRole("region", { name: "Checks on the map" });
 }
 
@@ -146,10 +159,82 @@ test("a click on a game room opens its card in the list's place with no logic la
   await waitFor(() => expect(list()).not.toBeNull());
 });
 
+test("a click on the map where nothing is closes the card, and a drag, a shift click or a mark's own press doesn't", async () => {
+  flatMap();
+  await shown(keep(), "1F");
+  await screen.findByText("3 Fake Hall");
+  const hall = found('[data-game-room="3"]');
+  const picture = found("image[data-ground]");
+  const map = found("svg:has(> image[data-ground])");
+  drag(hall, [[5, 5]]);
+  await card();
+
+  drag(map, [
+    [50, 50],
+    [90, 50],
+  ]);
+  fireEvent.pointerDown(map, { shiftKey: true });
+  fireEvent.click(map, { shiftKey: true });
+  fireEvent.pointerDown(hall);
+  fireEvent.click(map);
+  expect(list()).toBeNull();
+
+  for (const ground of [picture, map]) {
+    drag(ground, [[50, 50]]);
+    await waitFor(() => expect(list()).not.toBeNull());
+    // A double-click's second, on what the wider map put under it.
+    fireEvent.pointerDown(hall);
+    fireEvent.click(hall, { detail: 2 });
+    expect(list()).not.toBeNull();
+    drag(hall, [[5, 5]]);
+    await card();
+  }
+});
+
 test("an area's own card opens from its button with no logic layer on", async () => {
   await shown(field(), null);
   fireEvent.click(await screen.findByRole("button", { name: "Area" }));
   expect((await card()).textContent).toContain("Fake Field");
+});
+
+test("an area's card has no name to give: the area is its one room", async () => {
+  await shown(field(), null);
+  fireEvent.click(await screen.findByRole("button", { name: "Area" }));
+  await screen.findByRole("button", { name: "Close room detail" });
+  await screen.findByText("Draw a zone", { selector: "section *" });
+  expect(screen.queryByRole("textbox", { name: /^Name of this/ })).toBeNull();
+});
+
+test("another age keeps the card open, on its namesake there or else the area", async () => {
+  const zone = (key: string, name: string): DevRoom => ({
+    ...part(0, "areas/fake-field", "Fake Field"),
+    part: key,
+    part_name: name,
+  });
+  answers.rooms.mockImplementation(async (map: string) => ({
+    status: "ok",
+    data: {
+      rooms: [
+        part(0, "areas/fake-field", "Fake Field"),
+        ...(map === "FakeField_Child"
+          ? [zone("b", "Fake Bank"), zone("c", "Fake Bridge")]
+          : [zone("d", "Fake Bank")]),
+      ],
+      links: [],
+    },
+  }));
+  await shown(field({ maps: ["FakeField_Child", "FakeField_Adult"] }), null);
+  const age = async (name: string, to: string) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(useChecks.getState().picked).toBe(to));
+    expect(await card()).toBeTruthy();
+  };
+  act(() => useChecks.setPath("picked", "room:FakeField_Child#0:b"));
+  await card();
+  await age("Adult", "room:FakeField_Adult#0:d");
+  await age("Child", "room:FakeField_Child#0:b");
+  act(() => useChecks.setPath("picked", "room:FakeField_Child#0:c"));
+  await age("Adult", "room:FakeField_Adult#0:a");
 });
 
 test("the card says why a map's logic can't be read", async () => {
@@ -164,7 +249,7 @@ test("the card says why a map's logic can't be read", async () => {
   expect(await screen.findByText("a rule names no word")).toBeTruthy();
 });
 
-const TOOLS = ["Area", "Draw a zone", "Ruler", "Clear the zones"];
+const TOOLS = ["Area", "Draw a zone", "Edit zones", "Ruler", "Clear the zones"];
 const tools = () =>
   TOOLS.filter((name) => screen.queryByRole("button", { name }));
 
@@ -177,6 +262,28 @@ test("the tools show while debug is on, Area on an area's map alone", async () =
   cleanup();
   await shown(keep(), "1F");
   expect(tools()).toEqual(TOOLS.slice(1));
+});
+
+test("Edit zones turns on and off, and puts the ruler away", async () => {
+  await shown(field(), null);
+  const pages = () => useShell.getState().pages;
+  fireEvent.click(await screen.findByRole("button", { name: "Ruler" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit zones" }));
+  expect(pages()).toMatchObject({ editZones: true, ruler: undefined });
+  fireEvent.click(screen.getByRole("button", { name: "Edit zones" }));
+  expect(pages()?.editZones).toBe(false);
+});
+
+test("Edit zones and Draw a zone bring the Zones layer back", async () => {
+  await shown(field(), null);
+  for (const name of ["Edit zones", "Draw a zone"]) {
+    act(() => useUi.setState({ mapZones: false }));
+    const button = await screen.findByRole("button", { name });
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button);
+    expect(useUi.getState().mapZones).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  }
 });
 
 test("debug going off puts the ruler and the pen away", async () => {

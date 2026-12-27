@@ -48,6 +48,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   useShell.setPath("pages.cardFolds", undefined);
   useUi.setState({
+    mapLinks: false,
     mapDerived: false,
     mapDoors: false,
     mapLandmarks: false,
@@ -94,6 +95,7 @@ const ROOMS: DevRooms = {
       floor: null,
       label: null,
       stays: false,
+      both_ages: null,
     },
     {
       room: 0,
@@ -113,6 +115,7 @@ const ROOMS: DevRooms = {
       floor: null,
       label: null,
       stays: false,
+      both_ages: null,
     },
   ],
   links: [
@@ -125,6 +128,8 @@ const ROOMS: DevRooms = {
       to_part: "t",
       via: "walk",
       off: false,
+      both_ages: null,
+      ends: null,
       asks: { chips: [], rest: "bombs" },
       names: [],
     },
@@ -137,6 +142,8 @@ const ROOMS: DevRooms = {
       to_part: "a",
       via: "drop",
       off: false,
+      both_ages: null,
+      ends: null,
       asks: { chips: [], rest: "always" },
       names: [],
     },
@@ -311,10 +318,37 @@ test("a click on a link opens the card of the part it leads to, and an open part
     map.querySelector('[data-via="walk"]')?.getAttribute("stroke-dasharray"),
   ).not.toBeNull();
   act(() => useChecks.setPath("picked", `room:${MAP}#0:a`));
-  const up = screen.getByRole("button", { name: /to 0t$/ });
+  const up = screen.getByRole("button", { name: /to Fake Ledge$/ });
   expect(up.getAttribute("opacity")).toBe("1");
   fireEvent.click(up);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+});
+
+test("a link of yours draws on the Links layer, a derived one on the Derived", async () => {
+  const [up, down] = ROOMS.links;
+  if (!up || !down) throw new Error("no links");
+  const at = { path: `${LEAF}/links.drawn.toml`, line: 1 };
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
+    ok({
+      ...ROOMS,
+      links: [
+        { ...up, line: { ...up.line, at } },
+        { ...down, line: { ...down.line, guess: true, at } },
+      ],
+    }),
+  );
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
+  useUi.setState({ mapLinks: true });
+  const map = drawn(43, <Rooms {...FIELD} />);
+  const vias = () =>
+    [...map.querySelectorAll("[data-room-links] [data-via]")].map((p) =>
+      p.getAttribute("data-via"),
+    );
+  await waitFor(() => expect(vias()).toEqual(["walk"]));
+  act(() => useUi.setState({ mapDerived: true }));
+  expect(vias()).toEqual(["walk", "drop"]);
+  act(() => useUi.setState({ mapLinks: false }));
+  expect(vias()).toEqual(["drop"]);
 });
 
 test("derived pieces draw only while their box is on, and take no clicks", async () => {
@@ -352,7 +386,7 @@ test("a zone with an outline isn't a derived piece", async () => {
   expect(map.querySelector('[data-piece="0:t"]')).toBeNull();
 });
 
-test("a zone with an outline draws with every layer off, and its floor and its name each open its card", async () => {
+test("a zone with an outline draws on the Zones layer, and its floor and its name each open its card", async () => {
   const [main, ledge] = ROOMS.rooms;
   if (!main || !ledge) throw new Error("no rooms");
   vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
@@ -379,12 +413,16 @@ test("a zone with an outline draws with every layer off, and its floor and its n
   const name = await screen.findByRole("button", { name: "Zone Fake Ledge" });
   expect(name.textContent).toBe("Fake Ledge · 2");
   expect(map.querySelectorAll("[data-zone]")).toHaveLength(1);
+  act(() => useUi.setState({ mapZones: false }));
+  expect(map.querySelectorAll("[data-zone]")).toHaveLength(0);
+  act(() => useUi.setState({ mapZones: true }));
+  await screen.findByRole("button", { name: "Zone Fake Ledge" });
   const floor = map.querySelector('[data-zone="0:t"]');
   if (!floor) throw new Error("no floor");
   fireEvent.click(floor);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
   act(() => useChecks.setState({ picked: null }));
-  fireEvent.click(name);
+  fireEvent.click(screen.getByRole("button", { name: "Zone Fake Ledge" }));
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
 });
 

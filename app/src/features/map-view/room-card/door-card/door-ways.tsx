@@ -6,10 +6,10 @@ import {
   type RoomDoor,
 } from "@/bindings";
 import { doorLinks, endOf } from "@/features/map-view/door-links";
+import { atOf, backOf, paired } from "@/features/map-view/links";
 import { DoorRule } from "@/features/map-view/room-card/door-card/door-rule";
 import { DoorSides } from "@/features/map-view/room-card/door-card/door-sides";
 import { LinkRow } from "@/features/map-view/room-card/link-row";
-import { atOf, backOf, paired } from "@/features/map-view/room-card/links";
 import { Section } from "@/features/map-view/room-card/section";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
 import { call } from "@/lib/api";
@@ -106,7 +106,7 @@ export function DoorWays({ map, door, data }: DoorWaysProps) {
           />
         ))}
       {!why && own.length > 0 && (
-        <DoorSides door={door} there={there} back={back} />
+        <DoorSides door={door} rooms={rooms} there={there} back={back} />
       )}
       {others.length > 0 && (
         <Section name="Other links between them">

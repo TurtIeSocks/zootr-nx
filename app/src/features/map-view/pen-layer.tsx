@@ -1,11 +1,12 @@
 import type { Area } from "@/bindings";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
-import { MapSurface } from "@/features/map-view/map-surface";
 import { addCorner, startOutline } from "@/features/map-view/outline-draft";
 import { usePanel } from "@/features/map-view/panel-store";
 import { roomUnder } from "@/features/map-view/room-under";
 import { roomsWhere } from "@/features/map-view/rooms";
 import { openPart, useRooms } from "@/features/map-view/rooms-data";
+import { SnapSurface } from "@/features/map-view/snap-surface";
+import { useBorders } from "@/features/map-view/zone-edit";
 import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
 import { useShell } from "@/stores/shell";
@@ -16,12 +17,13 @@ interface PenLayerProps {
   area: Area | undefined;
   level: Level;
   frame: Box;
+  r: number;
 }
 
 /** While the Draw button's pen is out in dev mode, the map under the click
  * that puts a new zone's first corner. Not on the minimap, which has no
  * button for it. */
-export function PenLayer({ area, level, frame }: PenLayerProps) {
+export function PenLayer({ area, level, frame, r }: PenLayerProps) {
   const on = useShell((s) => s.pages?.pen);
 
   const dev = usePanel((s) => s.dev.on && !s.bare);
@@ -37,6 +39,7 @@ export function PenLayer({ area, level, frame }: PenLayerProps) {
       // A grotto's plan is a piece of its area's map.
       dungeon={isDungeon(area) && !isRoom(area) ? area.pictures[0] : ""}
       frame={frame}
+      r={r}
     />
   );
 }
@@ -48,13 +51,15 @@ interface PenProps {
   /** The dungeon shown, by its picture, or empty off a dungeon. */
   dungeon: string;
   frame: Box;
+  r: number;
 }
 
 /** The surface. A click in a room starts a zone there and opens the room's
  * card, and one anywhere else says why not. Subscribes to the map's
  * rooms. */
-function Pen({ map, floor, dungeon, frame }: PenProps) {
+function Pen({ map, floor, dungeon, frame, r }: PenProps) {
   const rooms = useRooms(map);
+  const borders = useBorders(map, floor);
   const drawn = useGameRooms(dungeon);
 
   const start = (p: [number, number]) => {
@@ -73,9 +78,11 @@ function Pen({ map, floor, dungeon, frame }: PenProps) {
   };
 
   return (
-    <MapSurface
+    <SnapSurface
       tool="pen"
       frame={frame}
+      r={r}
+      borders={borders}
       onPoint={start}
       waiting={rooms.status === "loading" || drawn.status === "loading"}
     />

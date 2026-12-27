@@ -15,7 +15,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use oot_api::Ability;
 use schemars::JsonSchema;
 use serde::Deserialize;
 
@@ -39,6 +38,7 @@ mod parse;
 mod pins;
 pub(in crate::rules) mod spots;
 pub mod tree;
+mod via;
 pub mod write;
 pub use key::{Key, MAIN, read_room_part, room_part};
 pub(super) use layer::overlay;
@@ -49,6 +49,7 @@ pub(super) use named::{check_book_water, level_lacked};
 pub(super) use parse::{rule, unique};
 pub use spots::{FloorClaim, Grotto, Part, PartName, Point, SpotLink, Spots, UNDER, Wall};
 pub use tree::{Place, Water, place_folder, place_of};
+pub use via::Via;
 
 /// Whether the data file at `path` is a room file, a kinds file or the
 /// holders' labels.
@@ -168,78 +169,8 @@ impl RoomFile {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, JsonSchema, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "kebab-case")]
-pub enum Via {
-    Walk,
-    Door,
-    Drop,
-    Step,
-    Climb,
-    Crawl,
-    Jump,
-    Hover,
-    Hookshot,
-    Longshot,
-    Swim,
-    Dive,
-    Sink,
-    /// One way: the floor gives way under Link.
-    Fall,
-    /// A scene moves Link.
-    Event,
-    /// A moving floor carries Link along its rail.
-    Ride,
-}
-
-impl Via {
-    /// As a room file writes it.
-    pub fn word(self) -> &'static str {
-        match self {
-            Via::Walk => "walk",
-            Via::Door => "door",
-            Via::Drop => "drop",
-            Via::Step => "step",
-            Via::Climb => "climb",
-            Via::Crawl => "crawl",
-            Via::Jump => "jump",
-            Via::Hover => "hover",
-            Via::Hookshot => "hookshot",
-            Via::Longshot => "longshot",
-            Via::Swim => "swim",
-            Via::Dive => "dive",
-            Via::Sink => "sink",
-            Via::Fall => "fall",
-            Via::Event => "event",
-            Via::Ride => "ride",
-        }
-    }
-
-    /// The ability word going this way takes on top of what stands on
-    /// it: a crawl is a child's, a pull the hookshot's.
-    pub fn tool(self) -> Option<&'static str> {
-        match self {
-            Via::Crawl => Some("child"),
-            Via::Hover => Some(Ability::HoverBoots.word()),
-            Via::Hookshot => Some(Ability::Hookshot.word()),
-            Via::Longshot => Some(Ability::Longshot.word()),
-            Via::Swim => Some(Ability::Swim.word()),
-            Via::Sink => Some(Ability::IronBoots.word()),
-            Via::Jump => Some(Ability::Jump.word()),
-            _ => None,
-        }
-    }
-}
-
-impl std::str::FromStr for Via {
-    type Err = anyhow::Error;
-
-    /// A way by the word a room file writes ([`Via::word`]).
-    fn from_str(s: &str) -> Result<Self> {
-        Via::deserialize(serde::de::IntoDeserializer::into_deserializer(s))
-            .map_err(|e: serde::de::value::Error| anyhow::anyhow!("{e}"))
-    }
-}
+/// Two points on the map, x and z: where an arrow starts, and stops.
+pub type Ends = [[f32; 2]; 2];
 
 /// One part of this room to a part of another, or of this one.
 #[derive(Clone)]
@@ -258,6 +189,11 @@ pub struct Link {
     pub guess: bool,
     /// Switched off: `expr` is `never`, and `needs` the rule it had.
     pub off: bool,
+    /// The other age's link between the same two zones is its own.
+    pub one_age: bool,
+    /// Where its arrow on the map starts and stops, x and z, once placed by
+    /// hand. Logic never reads it.
+    pub ends: Option<Ends>,
     pub evidence: Vec<String>,
     pub expr: Expr,
     pub origin: Origin,
@@ -274,6 +210,8 @@ debug_but_origin!(Link {
     why,
     guess,
     off,
+    one_age,
+    ends,
     evidence,
     expr
 });

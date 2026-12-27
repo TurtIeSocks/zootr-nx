@@ -17,6 +17,7 @@ import type { Rings } from "@/lib/map/rings";
 import { toast, toasts } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
+import { drag, flatMap, found } from "@/test/map-points";
 
 const calls = vi.hoisted(() => ({
   rooms: vi.fn(),
@@ -27,7 +28,7 @@ const calls = vi.hoisted(() => ({
 vi.mock("@/bindings", () => ({
   commands: {
     devMapRooms: calls.rooms,
-    devOutlineZone: calls.save,
+    devOutlineZones: calls.save,
     devUndo: calls.undo,
   },
 }));
@@ -35,9 +36,9 @@ vi.mock("@/bindings", () => ({
 const SQUARE: Rings = [
   [
     [0, 0],
-    [4, 0],
-    [4, 4],
-    [0, 4],
+    [40, 0],
+    [40, 40],
+    [0, 40],
   ],
 ];
 
@@ -60,6 +61,14 @@ const zone = (outline: Rings, more: Partial<DevRoom> = {}) =>
   }) as DevRoom;
 
 const ok = (data: unknown) => ({ status: "ok", data });
+const sorted = (checks: number) =>
+  ok({
+    joined: moved(0),
+    left: moved(checks),
+    unplaced: [],
+    edit: 1,
+    version: version + 1,
+  });
 const moved = (checks: number) => ({ checks, switches: 0, exits: 0 });
 
 /** The map's version, new for each test: rooms are read once for each. */
@@ -91,7 +100,7 @@ async function show(on = true) {
   return panel;
 }
 
-const corners = () => [...document.querySelectorAll("[data-zone-corner]")];
+const corners = () => [...document.querySelectorAll("[data-corner]")];
 const cutAt = (i: number) => {
   const c = corners()[i];
   if (!c) throw new Error(`no corner ${i}`);
@@ -100,7 +109,10 @@ const cutAt = (i: number) => {
 
 beforeEach(() => {
   calls.rooms.mockResolvedValue(ok({ rooms: [zone(SQUARE)], links: [] }));
-  calls.undo.mockResolvedValue(ok(null));
+  calls.undo.mockResolvedValue(
+    ok({ edit: 1, what: "outline change", version: version + 2 }),
+  );
+  flatMap();
   useChecks.setState({
     picked: roomKey({ map: "FakeKeep", room: 3, part: "b" }),
   });
@@ -109,22 +121,26 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
   for (const t of toasts()) toast.dismiss(t.id);
   useChecks.setState({ picked: null });
   useShell.setPath("pages", undefined);
 });
 
-test("a zone's corners show with its card open and debug on, until its outline is edited", async () => {
+test("a zone's corners show with its card open and debug on, until another is drawn", async () => {
   await show(false);
   expect(corners()).toHaveLength(0);
   cleanup();
   await show();
   expect(corners()).toHaveLength(4);
   act(() =>
-    startOutline(
-      { map: "FakeKeep", leaf: LEAF, room: 3, zone: "b", floor: "1F" },
-      SQUARE,
-    ),
+    startOutline({
+      map: "FakeKeep",
+      leaf: LEAF,
+      room: 3,
+      zone: "b",
+      floor: "1F",
+    }),
   );
   expect(corners()).toHaveLength(0);
   act(() => useShell.setPath("pages.outline", undefined));
@@ -142,40 +158,90 @@ test.each([
   expect(corners()).toHaveLength(0);
 });
 
-test("a right-click saves the outline without the corner, says what moved, and its undo lasts to the next edit", async () => {
-  calls.save.mockImplementation(async () =>
-    ok({
-      joined: moved(0),
-      left: moved(2),
-      unplaced: [],
-      version: version + 1,
-    }),
-  );
-  const panel = await show();
-  cutAt(3);
-  // A second one before the map reads the zone again would put it back.
-  cutAt(0);
-  await waitFor(() => expect(toasts()).toHaveLength(1));
-  expect(calls.save).toHaveBeenCalledTimes(1);
-  expect(calls.save).toHaveBeenCalledWith(
-    "FakeKeep",
-    LEAF,
-    "b",
-    TRIANGLE,
-    "1F",
-  );
-  const [said] = toasts();
-  expect(said?.text).toBe("Corner deleted. 2 checks went back to the room");
-  calls.rooms.mockResolvedValue(ok({ rooms: [zone(TRIANGLE)], links: [] }));
+const rings = () =>
+  useShell.getState().pages?.zoneEdits?.[
+    roomKey({ map: "FakeKeep", room: 3, part: "b" })
+  ];
+const saved = (outline: Rings, part = "b") => ({
+  zone: part,
+  outline: { map: "FakeKeep", leaf: LEAF, rings: outline, floor: "1F" },
+});
+
+/** The map reads the zone again, outlined as `outline`. */
+async function reread(panel: Awaited<ReturnType<typeof show>>, outline: Rings) {
+  calls.rooms.mockResolvedValue(ok({ rooms: [zone(outline)], links: [] }));
   await act(async () =>
     panel.setState({ dev: { ...OFF, on: true, logic: logic() } }),
   );
-  await waitFor(() => expect(corners()).toHaveLength(3));
+}
+
+test("a right-click saves the outline without the corner, says what moved, and its undo lasts to the next edit", async () => {
+  calls.save.mockImplementation(async () => sorted(2));
+  const panel = await show();
+  cutAt(3);
+  expect(corners()).toHaveLength(3);
+  await waitFor(() => expect(toasts()).toHaveLength(1));
+  expect(calls.save).toHaveBeenCalledTimes(1);
+  expect(calls.save).toHaveBeenCalledWith([saved(TRIANGLE)]);
+  const [said] = toasts();
+  expect(said?.text).toBe("Corner deleted. 2 checks went back to the room");
+  await reread(panel, TRIANGLE);
+  await waitFor(() => expect(rings()).toBeUndefined());
+  expect(corners()).toHaveLength(3);
   expect(toasts()).toHaveLength(1);
   said?.action?.run();
-  await waitFor(() => expect(calls.undo).toHaveBeenCalled());
-  act(() => panel.setState({ dev: { ...OFF, on: true, logic: logic() } }));
+  await waitFor(() => expect(calls.undo).toHaveBeenCalledWith(false));
+  await reread(panel, SQUARE);
   expect(toasts().map((t) => t.text)).not.toContain(said?.text);
+});
+
+test("a corner drags, and a dot between two adds one, each saved as it's let go", async () => {
+  calls.save.mockImplementation(async () => sorted(0));
+  const panel = await show();
+  // One on each edge, the last corner's back to the first too.
+  expect(document.querySelectorAll("[data-between]")).toHaveLength(4);
+  drag(found('[data-corner="0:2"]'), [
+    [40, 40],
+    [50, 50],
+    [60, 60],
+  ]);
+  const [square = []] = SQUARE;
+  const out: Rings = [square.map((p, i) => (i === 2 ? [60, 60] : p))];
+  await waitFor(() => expect(calls.save).toHaveBeenCalledTimes(1));
+  expect(calls.save).toHaveBeenLastCalledWith([saved(out)]);
+  await waitFor(() => expect(toasts()[0]?.text).toBe("Corner moved"));
+  await reread(panel, out);
+  await waitFor(() => expect(rings()).toBeUndefined());
+  drag(found('[data-between="0:3"]'), [
+    [0, 20],
+    [0, 30],
+    [-10, 30],
+  ]);
+  const added: Rings = [[...(out[0] ?? []), [-10, 30]]];
+  await waitFor(() => expect(calls.save).toHaveBeenCalledTimes(2));
+  expect(calls.save).toHaveBeenLastCalledWith([saved(added)]);
+  await waitFor(() => expect(toasts()[0]?.text).toBe("Corner added"));
+});
+
+test("a change made while another saves builds on it, and is saved after it", async () => {
+  let first: (answer: unknown) => void = () => {};
+  calls.save.mockImplementationOnce(
+    () => new Promise((done) => (first = done)),
+  );
+  calls.save.mockImplementation(async () => sorted(0));
+  await show();
+  fireEvent.click(found('[data-between="0:0"]'));
+  await waitFor(() => expect(calls.save).toHaveBeenCalledTimes(1));
+  cutAt(4);
+  await act(async () => {});
+  expect(calls.save).toHaveBeenCalledTimes(1);
+  await act(async () => first(sorted(0)));
+  const [a, ...rest] = TRIANGLE[0] ?? [];
+  expect(calls.save).toHaveBeenLastCalledWith([
+    saved([[a ?? [0, 0], [20, 0], ...rest]]),
+  ]);
+  expect(corners()).toHaveLength(4);
+  expect(toasts().map((t) => t.text)).toEqual(["Corner deleted"]);
 });
 
 test("the last three corners stay, and say why", async () => {
@@ -186,11 +252,107 @@ test("the last three corners stay, and say why", async () => {
   expect(toasts()[0]?.text).toBe("An outline keeps at least 3 corners");
 });
 
-test("a save that fails says why, and the corner can be deleted again", async () => {
+test("a save that fails says why, and puts the corner back", async () => {
   calls.save.mockResolvedValue({ status: "error", error: "no such zone" });
   await show();
   cutAt(3);
   await waitFor(() => expect(toasts()[0]?.text).toContain("no such zone"));
-  cutAt(3);
-  await waitFor(() => expect(calls.save).toHaveBeenCalledTimes(2));
+  expect(corners()).toHaveLength(4);
+});
+
+/** A square beside the zone's, its left side 30 off the zone's right. */
+const BESIDE: Rings = [
+  [
+    [70, 0],
+    [90, 0],
+    [90, 40],
+    [70, 40],
+  ],
+];
+
+/** Both zones on the map, the open one named `b`. */
+const both = () =>
+  calls.rooms.mockResolvedValue(
+    ok({ rooms: [zone(SQUARE), zone(BESIDE, { part: "c" })], links: [] }),
+  );
+
+const of = (part: string, handle: string) =>
+  found(`[data-zone-corners="${part}"] [data-corner="${handle}"]`);
+
+test("Edit zones shows every zone's corners, the open one's on top, and two change at once", async () => {
+  both();
+  calls.save.mockImplementation(async () => sorted(0));
+  await show();
+  expect(corners()).toHaveLength(4);
+  act(() => useShell.setPath("pages.editZones", true));
+  const order = () =>
+    [...document.querySelectorAll("[data-zone-corners]")].map((g) =>
+      g.getAttribute("data-zone-corners"),
+    );
+  expect(order()).toEqual(["c", "b"]);
+  act(() => useChecks.setState({ picked: null }));
+  expect(order()).toEqual(["b", "c"]);
+  fireEvent.contextMenu(of("b", "0:0"));
+  fireEvent.contextMenu(of("c", "0:0"));
+  expect(corners()).toHaveLength(6);
+});
+
+test("a dragged corner snaps to another zone's corner, or else its border, but not with Alt held", async () => {
+  both();
+  calls.save.mockImplementation(async () => sorted(0));
+  await show();
+  const c = of("b", "0:2");
+  fireEvent.pointerDown(c, { pointerId: 1, clientX: 40, clientY: 40 });
+  const to = (clientX: number, clientY: number, more = {}) => {
+    fireEvent.pointerMove(c, { pointerId: 1, clientX, clientY, ...more });
+    return rings()?.[0]?.[2];
+  };
+  expect(to(66, 37)).toEqual([70, 40]);
+  expect(to(66, 20)).toEqual([70, 20]);
+  expect(to(66, 20, { altKey: true })).toEqual([66, 20]);
+  expect(to(50, 20)).toEqual([50, 20]);
+});
+
+/** A square that shares the zone's right side. */
+const JOINED: Rings = [
+  [
+    [40, 0],
+    [80, 0],
+    [80, 40],
+    [40, 40],
+  ],
+];
+
+const at = (rings: Rings, i: number, p: [number, number]): Rings => [
+  (rings[0] ?? []).map((q, j) => (j === i ? p : q)),
+];
+
+test("a corner two zones share moves both in one save, and with Alt held as it starts only the one", async () => {
+  calls.rooms.mockResolvedValue(
+    ok({ rooms: [zone(SQUARE), zone(JOINED, { part: "c" })], links: [] }),
+  );
+  calls.save.mockImplementation(async () => sorted(0));
+  await show();
+  const c = of("b", "0:2");
+  drag(c, [
+    [40, 40],
+    [40, 60],
+  ]);
+  await waitFor(() => expect(calls.save).toHaveBeenCalledTimes(1));
+  expect(calls.save).toHaveBeenLastCalledWith([
+    saved(at(SQUARE, 2, [40, 60])),
+    saved(at(JOINED, 3, [40, 60]), "c"),
+  ]);
+  fireEvent.pointerDown(c, { pointerId: 1, clientX: 40, clientY: 60 });
+  fireEvent.pointerMove(c, {
+    pointerId: 1,
+    clientX: 20,
+    clientY: 60,
+    altKey: true,
+  });
+  expect(rings()).toEqual(at(SQUARE, 2, [20, 60]));
+  const other = roomKey({ map: "FakeKeep", room: 3, part: "c" });
+  expect(useShell.getState().pages?.zoneEdits?.[other]).toEqual(
+    at(JOINED, 3, [40, 60]),
+  );
 });
