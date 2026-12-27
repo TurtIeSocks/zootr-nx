@@ -8,7 +8,10 @@ hash = 10465703333688921274
 name = "OGC Great Fairy Reward"
 place = "ganons-castle"
 era = "adult"
-needs = "gold-gauntlets and zeldas-lullaby"
+region = "ganons-castle-great-fairy"
+# The pillar before her is the drawn link into her fountain
+# (`gold-gauntlets`).
+needs = "zeldas-lullaby"
 
 # Outside Ganon's Castle. OoTR's names for the Gold Skulltula (the stone
 # archway past the broken gate, as the remake guides place it) and the

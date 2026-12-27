@@ -62,9 +62,18 @@ fn the_bridge_needs_what_its_setting_says() {
             ..Default::default()
         };
         let world = world_of(&new_game);
-        let edges = adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE);
-        assert!(!edges.is_empty());
-        edges.iter().any(|e| e.need.met(have, Era::Adult))
+        assert!(!adult_edges(&world, map::MARKET_ADULT, map::GANON_CASTLE).is_empty());
+        // The bridge spans the pit inside the grounds, so the walk is
+        // from the Market's door to the castle's, by those maps alone.
+        let on = |i: usize, map: &str| {
+            let (node, era) = &world.places[i];
+            *era == Era::Adult && in_map(node, map)
+        };
+        let (market, castle) = (map::MARKET_ADULT, map::INSIDE_GANON_CASTLE);
+        let walk = |i| on(i, market) || on(i, map::GANON_CASTLE) || on(i, castle);
+        let from: Vec<usize> = (0..world.places.len()).filter(|&i| on(i, market)).collect();
+        let seen = world.seen_in(&from, &walk, have);
+        (0..seen.len()).any(|i| seen[i] && on(i, castle))
     };
     let none = Have::default();
     assert!(up(Bridge::Vanilla, &bosses));

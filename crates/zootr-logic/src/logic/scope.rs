@@ -44,10 +44,16 @@ fn dungeons(n: &str) -> bool {
 /// The area places every edge into comes from a place `kept` keeps or
 /// from one so found, and that `kept` leads to: the ledges only a
 /// dungeon's exits reach. The largest such set, so ledges linked to each
-/// other still count.
+/// other still count. A place counts only when its other age's does too,
+/// wherever anything leads to that one: the ground a child steps onto out
+/// of a dungeon's door is no ledge of the dungeon's when an adult walks
+/// there from town.
 fn only_from(world: &Graph, kept: &[bool]) -> Vec<bool> {
     let mut into = vec![Vec::new(); world.places.len()];
     world.edges.iter().for_each(|e| into[e.to].push(e.from));
+    let mut ages: HashMap<&str, Vec<usize>> = HashMap::new();
+    let aged = world.places.iter().enumerate();
+    aged.for_each(|(i, p)| ages.entry(&p.0).or_default().push(i));
     let mut only: Vec<bool> = (world.places.iter().enumerate())
         .map(|(i, p)| !kept[i] && !into[i].is_empty() && !dungeons(&p.0))
         .collect();
@@ -56,7 +62,9 @@ fn only_from(world: &Graph, kept: &[bool]) -> Vec<bool> {
         shrank = false;
         for (i, ins) in into.iter().enumerate() {
             let ok = |f: &Option<usize>| f.is_some_and(|f| kept[f] || only[f]);
-            if only[i] && !ins.iter().all(ok) {
+            let both = |&t: &usize| only[t] || into[t].is_empty();
+            if only[i] && !(ins.iter().all(ok) && ages[world.places[i].0.as_str()].iter().all(both))
+            {
                 only[i] = false;
                 shrank = true;
             }
@@ -301,5 +309,31 @@ mod tests {
             only_from(&world, &kept),
             [false, true, true, false, false, false]
         );
+    }
+
+    #[test]
+    fn ground_the_other_age_walks_to_is_not_the_dungeon_s() {
+        use super::super::Edge;
+        let edge = |from, to| Edge {
+            from: Some(from),
+            to,
+            need: Need::Always,
+            words: None,
+        };
+        let aged = |name: &str| Era::BOTH.map(|era| (name.to_owned(), era));
+        let yard = |town: Option<usize>| {
+            // The castle's door opens onto the yard at both ages.
+            let mut world = Graph {
+                places: [aged("FakeCastle"), aged("FakeYard")].concat(),
+                edges: vec![edge(0, 2), edge(1, 3)],
+                ..Default::default()
+            };
+            // Only an adult walks there from town.
+            world.places.push(("FakeTown".to_owned(), Era::Adult));
+            world.edges.extend(town.map(|t| edge(4, t)));
+            only_from(&world, &[true, true, false, false, false])
+        };
+        assert_eq!(yard(None), [false, false, true, true, false]);
+        assert_eq!(yard(Some(3)), [false; 5]);
     }
 }
