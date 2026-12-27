@@ -501,9 +501,21 @@ pub(super) fn settled(
     Ok(new_game)
 }
 
-/// The new game `settings` start, with what `extras` adds on top. The
-/// extras' fields and gifts join the presets' own, never replace them. A
-/// random age is rolled from `seed` first, so it forces what its pick does.
+/// The exclusion list of `extras`, resolved for `new_game`. An
+/// Archipelago seed has none: its list is its YAML's, which its world
+/// read.
+fn excluded(extras: &Extras, new_game: &NewGame) -> super::exclude::Excluded {
+    match &extras.ap {
+        Some(_) => super::exclude::Excluded::default(),
+        None => super::exclude::resolve(&extras.exclude, Links::of(new_game)),
+    }
+}
+
+/// The new game `settings` start, with what `extras` adds on top: its
+/// exclusion list too, which every build of the seed's world reads (the
+/// dungeons a seed lays keys in turn on it). The extras' fields and gifts
+/// join the presets' own, never replace them. A random age is rolled
+/// from `seed` first, so it forces what its pick does.
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
@@ -527,6 +539,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     new_game.defaults.extend(extras.defaults.iter().cloned());
     new_game.fields.extend(extras.fields.iter().cloned());
     (new_game.give).extend(extras.give.iter().map(|g| ItemName::of(g)));
+    new_game.excluded = excluded(extras, &new_game).hashes;
     Ok(Rolled {
         course: crate::course::Course::of(
             extras.course.as_deref(),
@@ -666,15 +679,10 @@ pub(super) fn prepare(
     if let Some(report) = frozen {
         super::frozen::pin(romfs, &mut new_game, report)?;
     }
-    // An Archipelago seed's list is its YAML's, which its world read.
-    let excluded = match &ap {
-        Some(_) => super::exclude::Excluded::default(),
-        None => super::exclude::resolve(&extras.exclude, Links::of(&new_game)),
-    };
+    let excluded = excluded(extras, &new_game);
     for name in &excluded.unknown {
         log::warn!("the exclusion list names {name}, which no check is called: dropped");
     }
-    new_game.excluded = excluded.hashes.clone();
     let prepared = Prepared {
         new_game,
         ap,
@@ -846,6 +854,21 @@ mod tests {
         };
         let game = new_game(&settings, &extras, 0).unwrap();
         assert_eq!(game.spawn.as_deref(), Some("FakeMap_Child/FakeSpot"));
+    }
+
+    /// The tracker's and the summary's build of a seed's world reads its
+    /// exclusion list as the generator's did: the dungeons a seed lays
+    /// keys in are picked from the checks it leaves open.
+    #[test]
+    fn every_build_of_a_seed_reads_its_exclusion_list() {
+        let (&hash, name) = crate::check_names::all().first_key_value().unwrap();
+        let extras = Extras {
+            exclude: vec![name.clone()],
+            ..Default::default()
+        };
+        let game = new_game(&Settings::new(), &extras, 0).unwrap();
+        let listed = Links::of(&game).main(hash);
+        assert_eq!(game.excluded, std::collections::BTreeSet::from([listed]));
     }
 
     /// The clock waits for the field and for Impa, as in the game, until a
