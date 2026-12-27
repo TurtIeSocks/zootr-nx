@@ -8,11 +8,14 @@
 //! |---|---|---|
 //! | Queen Gohma (#1751) | her gate is down | can't get in |
 //! | Dark Link | his doors are locked | can't get in |
+//! | The Shadow Temple's Keese | their counter is out, which bars the door | is put back outside |
 //! | Big Octo | its scene has played, and the door is locked | is shut in with an octo that never wakes |
 //!
 //! So each map load clears those. Gohma's scene and Dark Link's then play
 //! again as Link walks in, since their rooms ask only the flag cleared and
-//! whether they're beaten.
+//! whether they're beaten. The Keese's counter comes out again as he walks in.
+//! Every other room's waits on the door itself, not on a flag, so it's gone
+//! with the load.
 //!
 //! Big Octo's asks for Princess Ruto on the lift, and she's gone from there
 //! once it has played. Its room now plays it again as Link walks up to the
@@ -31,10 +34,12 @@ use crate::graphs::{logic, node};
 use crate::known::{FlagName, ModuleName, Name, field, flag, module};
 use crate::settings::NewGame;
 
-/// What each map load clears: Gohma's gate and Dark Link's doors.
-const CLEARED: [&FlagName; 2] = [
+/// What each map load clears: Gohma's gate, Dark Link's doors and the
+/// Keese's counter.
+const CLEARED: [&FlagName; 3] = [
     flag::INSIDE_THE_DEKU_TREE_BOSS_AREA_SHUT_IN,
     flag::WATER_TEMPLE_DARK_LINK_ROOM_LOCKED,
+    flag::SHADOW_TEMPLE_LEVEL_ROOM_13_DOOR_CONTROL,
 ];
 /// What no save keeps: Big Octo's scene and its door.
 const UNSAVED: [&FlagName; 2] = [OCTO_SCENE, OCTO_DOOR];
@@ -116,6 +121,8 @@ fn wakes_again(room: &[u8]) -> Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use ounce_formats::ainb::{Graph, check};
 
     use super::*;
@@ -151,19 +158,49 @@ mod tests {
                 ..NewGame::default()
             };
             let gd = GameData::edited(&romfs, |root| game_data(root, &new_game)).unwrap();
-            [CLEARED, UNSAVED].map(|flags| {
-                flags.map(|flag| {
-                    let flag = ounce_formats::murmur3(flag);
-                    gd.resets().find(|(hash, ..)| *hash == flag).unwrap().2
-                })
-            })
+            let reset = |flag: &FlagName| {
+                let flag = ounce_formats::murmur3(flag);
+                gd.resets().find(|(hash, ..)| *hash == flag).unwrap().2
+            };
+            (CLEARED.map(reset), UNSAVED.map(reset))
         };
         // Kept in the save, cleared on each load beside, or only cleared.
-        let vanilla = [[8; 2]; 2];
-        let edited = [[9; 2], [1; 2]];
+        let vanilla = ([8; 3], [8; 2]);
+        let edited = ([9; 3], [1; 2]);
         assert_eq!(kept(&[]), vanilla);
         assert_eq!(kept(&[Setting::ReturnToStart]), edited);
         assert_eq!(kept(&[Setting::KeepProgress]), edited);
+    }
+
+    /// An enemy counter bars its room's door while it's out. One that comes
+    /// out by a flag stays out past a map load, unless the load clears it.
+    #[test]
+    fn no_flag_keeps_an_enemy_counter_out_past_a_map_load() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut by_flag = BTreeSet::new();
+        for file in romfs.files("Logic").unwrap() {
+            if !file.contains(".ainb") {
+                continue;
+            }
+            let g = Graph::parse(&romfs.read(&file).unwrap()).unwrap();
+            for n in &g.nodes {
+                if n.name != field::ACTOR_LOGIC_ENEMY_COUNTER.get() {
+                    continue;
+                }
+                let made = n.input(field::LOGIC_CREATE.get());
+                for s in made.iter().flat_map(|i| &i.sources) {
+                    by_flag.extend(
+                        g.nodes[s.node]
+                            .str(field::GAME_DATA_NAME_BOOL)
+                            .map(str::to_owned),
+                    );
+                }
+            }
+        }
+        let held: Vec<_> = by_flag.iter().map(String::as_str).collect();
+        assert_eq!(held, [CLEARED[2].get()]);
     }
 
     /// Ruto's way of starting the scene stays, and Link's asks for an octo

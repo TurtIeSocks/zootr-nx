@@ -22,6 +22,7 @@ pub const ACTOR_LOGIC_DODONGO_CAVE_BOSS_HOLE_EFFECT_LOCATOR: &Name = &n!(0x0db4c
 pub const ACTOR_LOGIC_DOOR: &Name = &n!(0x44994c4c255939d8);
 pub const ACTOR_LOGIC_DOOR_CHAIN_LOCK: &Name = &n!(0x8263127dd4931d4e);
 pub const ACTOR_LOGIC_ELEVATOR_LIFT_A_00: &Name = &n!(0xaa17860b433af340);
+pub const ACTOR_LOGIC_ENEMY_COUNTER: &Name = &n!(0xc0f9249229b31eb8);
 pub const ACTOR_LOGIC_ENEMY_SKULLTULA_GOLD: &Name = &n!(0x91a09447beced047);
 pub const ACTOR_LOGIC_EVENT_REQUEST_ACTOR: &Name = &n!(0x7722bd9b4a483afe);
 pub const ACTOR_LOGIC_LIFT_ROCK: &Name = &n!(0x63b2964201faffac);
