@@ -13,7 +13,7 @@ from Options import OptionError
 from .. import PROGRESSIVE, VICTORY, ZnxWorld, doors, keys, prices, spawns, split, warps
 from ..exported import OPTIONS, TRAP, TURNS, WORLD, golden
 from ..options import attr
-from ..pool import TRADED, USUAL, dealt, lined
+from ..pool import SIZES, TRADED, USUAL, dealt, lined, roomy
 from . import ZnxTestBase, ap_value
 
 
@@ -88,9 +88,12 @@ class Golden:
 
     def pool_matches(self, case: dict) -> None:
         """The last row holds all Rust dealt, before any of it turned to
-        traps: which items do is each side's own roll."""
+        traps: which items do is each side's own roll. The souls Link starts
+        with for want of room are in neither."""
         values = self.world.setting_values
-        rows = self.world.rows()
+        rows, started = roomy(self.world.rows(), values[SIZES])
+        held_first = [item.name for item in self.multiworld.precollected_items[self.player]]
+        self.assertEqual(started, [name for name in held_first if name in started])
         pool = dealt(rows, values, Random(0))
         if values[PROGRESSIVE]:
             pool = lined(pool)
