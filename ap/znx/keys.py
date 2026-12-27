@@ -198,10 +198,10 @@ class Lay:
 
 def unrolled(what: str, tries: int, turned: Counter) -> str:
     """Why no roll of `what` was kept in `tries`, by what `turned` most of
-    them down: a dungeon with a small key out of reach, or None."""
+    them down: a dungeon with a key kept inside out of reach, or None."""
     dungeon = turned.most_common(1)[0][0]
     if dungeon:
-        return f"{dungeon}: no {what} left a way to each of its small keys in {tries} rolls"
+        return f"{dungeon}: no {what} left a way to each key kept inside it in {tries} rolls"
     return f"no {what} beat the seed in {tries} rolls"
 
 

@@ -229,8 +229,8 @@ class ZnxWorld(World):
     # places before the boss door.
     lays: dict[str, keys.Lay]
     parts: dict[str, keys.Lay]
-    # The dungeon with a small key out of reach, where that's what turned
-    # the last roll of the starts or the doors down.
+    # The dungeon with a key kept inside out of reach, where that's what
+    # turned the last roll of the starts or the doors down.
     stranded: str | None = None
 
     def generate_early(self) -> None:
@@ -461,40 +461,58 @@ class ZnxWorld(World):
         stay open for the main fill."""
         keys.unplanned(self)
         rewards.place(self)
+        groups = self.pins()
+        if not groups:
+            return
+        starting = self.starting_checks()
+        kept = self.random.sample(starting, min(KEPT, len(starting)))
+        for (filler, pick, dungeon), items in groups.items():
+            try:
+                self.pin((filler, pick, dungeon), items, kept)
+            except FillError as error:
+                short = SHORT[pick] if filler else "no room inside for the keys these options keep there"
+                raise OptionError(f"{dungeon}: {short}" if dungeon else short) from error
+
+    def pins(self) -> dict[tuple[bool, str, str | None], list[Item]]:
+        """The copies `pre_fill` has yet to place, by what they are (a map
+        or compass, or a key), the pick that pins them and its dungeon."""
         maps = self.setting_values.get(MAPS)
-        # Keys first, by their dungeon: logic needs them where Link gets in.
         groups: dict[tuple[bool, str, str | None], list[Item]] = {}
         for item in self.pre_fill_items:
+            if item.location:
+                continue
             if item.name in self.pinned:
                 group = (False, "own-dungeon", self.pinned[item.name])
             else:
                 group = (True, maps, COPIES[item.name] if maps == "own-dungeon" else None)
             groups.setdefault(group, []).append(item)
-        if not groups:
-            return
-        starting = self.starting_checks()
-        kept = self.random.sample(starting, min(KEPT, len(starting)))
-        for (filler, pick, dungeon), items in sorted(groups.items(), key=lambda group: group[0][0]):
-            spots = [
-                location
-                for location in self.multiworld.get_unfilled_locations(self.player)
-                if location.address is not None and location not in kept and LANDS[pick](dungeon, location.dungeon)
-            ]
-            self.random.shuffle(spots)
-            try:
-                fill_restrictive(
-                    self.multiworld,
-                    self.without(items),
-                    spots,
-                    items,
-                    single_player_placement=True,
-                    lock=True,
-                    # A key never waits at a check that takes only filler.
-                    allow_excluded=filler,
-                )
-            except FillError as error:
-                short = SHORT[pick] if filler else "no room inside for the keys these options keep there"
-                raise OptionError(f"{dungeon}: {short}" if dungeon else short) from error
+        # Keys first, by their dungeon: logic needs them where Link gets in.
+        return dict(sorted(groups.items(), key=lambda group: group[0][0]))
+
+    def pin(self, group: tuple[bool, str, str | None], items: list[Item], kept: list[Location]) -> None:
+        """Places `items` at checks `group`'s pick lets them land at, off
+        `kept`, each where Link reaches it with the rest in hand."""
+        filler, pick, dungeon = group
+        spots = [
+            location
+            for location in self.multiworld.get_unfilled_locations(self.player)
+            if location.address is not None and location not in kept and LANDS[pick](dungeon, location.dungeon)
+        ]
+        self.random.shuffle(spots)
+        fill_restrictive(
+            self.multiworld,
+            self.without(items),
+            spots,
+            items,
+            single_player_placement=True,
+            lock=True,
+            # A key never waits at a check that takes only filler.
+            allow_excluded=filler,
+        )
+        if items:
+            # AP only warns of what it left over where the seed is beaten
+            # without it.
+            raise FillError(f"no check takes {', '.join(sorted({item.name for item in items}))}")
 
     def get_filler_item_name(self) -> str:
         # One our deal has too. An item link's group world has no options
@@ -541,7 +559,7 @@ class ZnxWorld(World):
         """Whether every fill AP makes from here has somewhere to put its
         items."""
         self.stranded = None
-        return self.roomy() and self.fits() and rewards.fit(self) and self.keyed()
+        return self.roomy() and self.fits() and rewards.fit(self) and self.keyed() and self.housed()
 
     def keyed(self) -> bool:
         """Whether the whole pool reaches each small key a layout has. The
@@ -553,6 +571,28 @@ class ZnxWorld(World):
         for dungeon, lay in self.lays.items():
             if not all(self.get_location(name).can_reach(state) for name in lay.layout["checks"]):
                 self.stranded = dungeon
+                return False
+        return True
+
+    def housed(self) -> bool:
+        """Whether each key `pre_fill` keeps in its dungeon finds a check
+        there behind the doors as they lead: placed as `pre_fill` will, and
+        taken back. Doors can leave a dungeon no way in, or one age's
+        alone, and the app rolls new ones there too."""
+        for group, items in self.pins().items():
+            if group[0]:
+                continue
+            try:
+                self.pin(group, list(items), [])
+                fits = True
+            except FillError:
+                fits = False
+            for item in items:
+                if item.location:
+                    item.location.item, item.location.locked = None, False
+                    item.location = None
+            if not fits:
+                self.stranded = group[2]
                 return False
         return True
 
