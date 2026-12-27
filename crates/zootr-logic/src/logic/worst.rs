@@ -650,8 +650,11 @@ pub(super) fn small_keys(
 }
 
 /// The small keys `place` asks by its dungeon's keys file in `ctx`'s seed
-/// ([`rule_at`]): nothing where no file's rules reach it.
+/// ([`rule_at`]): nothing where no file's rules reach it. A rule under a
+/// water level is read at the place's own, as a check there reads it.
 pub fn keys_at(book: &Book, rooms: &RoomPlaces, place: &Place, ctx: &Ctx) -> Result<Option<Need>> {
+    let leveled = rooms.level_of(&place.0).map(|l| ctx.at_water(Some(l)));
+    let ctx = leveled.as_ref().unwrap_or(ctx);
     Ok(small_keys(book, rooms, place, ctx, || None)?.flatten())
 }
 
