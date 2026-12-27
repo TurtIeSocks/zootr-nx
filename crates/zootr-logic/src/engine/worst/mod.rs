@@ -75,8 +75,9 @@ pub struct Graph {
     /// any of them is at them all. Empty where each is its own.
     pub alike: Vec<usize>,
     /// The keys that lie inside, each by the flag its sources set: Link
-    /// takes it where he sets that. No need reads such a flag. The keys
-    /// Link brings in are a count apart.
+    /// takes it where he sets that, with every other key of that flag (a
+    /// ring's). No need reads such a flag. The keys Link brings in are a
+    /// count apart.
     pub keys: Vec<usize>,
 }
 

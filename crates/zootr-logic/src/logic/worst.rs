@@ -12,13 +12,13 @@ use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
 use crate::engine::worst::{self, Form, Graph};
-use crate::keys::{boss_room_of, by_hand, dungeon_in, open_by_hand};
+use crate::keys::{boss_room_of, by_hand, doors, dungeon_in, open_by_hand};
 use crate::lang::setting_id;
 use crate::rules::rooms::key_rules::KeyRule;
 use crate::rules::rooms::tree;
 use crate::rules::rooms::{LOCK, WATER, Water, room_part};
 use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
-use crate::settings::Setting;
+use crate::settings::{KeyMode, Setting};
 use crate::vocab;
 use crate::world::Era;
 
@@ -121,6 +121,10 @@ impl Build<'_> {
         }
         if let Some(id) = w.strip_prefix(LOCK) {
             let id: u64 = id.parse().with_context(|| format!("`{w}`"))?;
+            // A door the new game opens is no lock.
+            if doors::unlocked(&self.ctx.keys) == Some(id) {
+                return Ok(Form::True);
+            }
             let at = self.locks.iter().position(|&l| l == id);
             let at = at.unwrap_or_else(|| {
                 self.locks.push(id);
@@ -400,12 +404,12 @@ pub fn graph(
         .filter_map(|(p, l)| Some((nodes.at(p, l)?, p)))
         .unzip();
     // A key is taken wherever its check is, by the check's own rule:
-    // a flag of its own says so.
+    // a flag of its own says so. A ring is every key at one flag.
     let mut keys = Vec::new();
     for hash in lying {
         let flag = b.flags.len();
         b.flags.insert(format!("key {hash:#x}"), flag);
-        keys.push(flag);
+        keys.extend(std::iter::repeat_n(flag, worth(ctx, dungeon)));
         for l in world.locations.iter().filter(|l| l.hash == *hash) {
             let Some(here) = nodes.of.get(&l.place) else {
                 continue;
@@ -572,6 +576,15 @@ fn place_of<'b>(book: &'b Book, node: &str) -> Option<&'b tree::Place> {
     book.places
         .iter()
         .find(|p| p.rooms.as_deref() == Some(node))
+}
+
+/// How many of `dungeon`'s small keys a check that holds them holds: one,
+/// or every one where they come as a ring.
+pub fn worth(ctx: &Ctx, dungeon: Dungeon) -> usize {
+    match ctx.keys.mode(dungeon) {
+        KeyMode::Rings => dungeon.keys() as usize,
+        KeyMode::Singles => 1,
+    }
 }
 
 /// Whether `dungeon`'s keys file rules its parts, so a check there asks

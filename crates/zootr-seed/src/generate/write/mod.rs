@@ -481,7 +481,7 @@ pub fn write_mod(
     edits.extend(carpenters::start::edits(&gd, new_game.gerudo_fortress)?);
     edits.extend(keys::doors::opened(
         &gd,
-        new_game.keys,
+        &KeyModes::of(new_game),
         !new_game.keep_chests,
     )?);
     edits.extend(new_game.defaults.iter().cloned());

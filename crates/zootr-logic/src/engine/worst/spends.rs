@@ -79,12 +79,20 @@ impl Graph {
             // With one level a key in reach stays in reach, so he takes
             // them all before his next move: whoever holds his words
             // would. Where the water has levels he may set it first, and
-            // leave a key behind.
-            let each = (0..self.keys.len()).filter(|k| lying & (1 << k) != 0);
+            // leave a key behind, but for those one flag gives with it:
+            // a ring's come together.
+            let with = |k: usize| {
+                let ring = (0..self.keys.len()).filter(|&i| self.keys[i] == self.keys[k]);
+                ring.fold(0, |keys, i| keys | 1 << i) & lying
+            };
+            let mut each: Vec<Open> = (0..self.keys.len()).map(with).collect();
+            each.retain(|keys| *keys != 0);
+            each.sort_unstable();
+            each.dedup();
             let waits = self.level.is_empty() && lying != 0;
             match waits {
                 true => moves.push(took(at.found | lying)),
-                false => moves.extend(each.map(|k| took(at.found | 1 << k))),
+                false => moves.extend(each.into_iter().map(|keys| took(at.found | keys))),
             }
             for a in (self.arcs.iter()).filter(|a| seen[a.from] && self.level(a.to) != at.level) {
                 if a.need.met(words, at.open, &flags) {
@@ -531,8 +539,37 @@ mod tests {
         assert_eq!(pairs(&one.rules(0))[2], [(0, 0)]);
     }
 
+    #[test]
+    fn a_ring_is_taken_whole_where_the_water_has_levels() {
+        // Lock 0 is before the water's switch and lock 1 past it, at the
+        // low water. The keys lie at the high water's entrance.
+        let arcs = || {
+            vec![
+                arc(0, 1, Lock(0)),
+                arc(1, 2, Form::True),
+                arc(3, 2, Lock(0)),
+                arc(2, 4, Lock(1)),
+            ]
+        };
+        let leveled = |g: &mut Graph| (g.starts, g.level) = (vec![0, 3], vec![0, 0, 1, 1, 1]);
+        // One at a time, he takes one through lock 0 and leaves the other
+        // above the water.
+        let mut g = graph(5, 2, 0, arcs());
+        lie(&mut g, 0, Form::True);
+        lie(&mut g, 0, Form::True);
+        leveled(&mut g);
+        assert_eq!(pairs(&g.rules(0))[4], []);
+        // A ring's two come together.
+        let mut g = graph(5, 2, 0, arcs());
+        lie(&mut g, 0, Form::True);
+        g.keys.push(g.keys[0]);
+        leveled(&mut g);
+        assert_eq!(pairs(&g.rules(0))[4], [(0, 0)]);
+    }
+
     /// [`random`], or [`leveled`] every other time, with one or two keys
-    /// lying inside: each at a node, behind a word or a lock at times.
+    /// lying inside: each at a node, behind a word or a lock at times,
+    /// and at times a ring of two.
     fn keyed(rng: &mut zootr_game::rng::Rng, levels: bool) -> Graph {
         let mut g = match levels {
             true => leveled(rng),
@@ -545,8 +582,9 @@ mod tests {
                 (3, _) => Lock(below(g.locks)),
                 _ => Form::True,
             };
-            let node = below(g.nodes);
+            let (node, ring) = (below(g.nodes), below(3) == 0);
             lie(&mut g, node, need);
+            g.keys.extend(ring.then_some(g.flags - 1));
         }
         g
     }
