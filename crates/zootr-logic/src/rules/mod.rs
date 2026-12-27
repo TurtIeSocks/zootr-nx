@@ -214,9 +214,19 @@ mod tests {
     }
 
     /// No person's soul shuffled.
-    const NO_SOULS: [At; 5] = {
+    const NO_SOULS: [At; 8] = {
         let [a, b, c, d, e] = crate::npcs::SETTINGS;
-        [At::Off(a), At::Off(b), At::Off(c), At::Off(d), At::Off(e)]
+        let [f, g, h] = zootr_ids::foes::SETTINGS;
+        [
+            At::Off(a),
+            At::Off(b),
+            At::Off(c),
+            At::Off(d),
+            At::Off(e),
+            At::Off(f),
+            At::Off(g),
+            At::Off(h),
+        ]
     };
 
     pub(super) fn ctx(progressive: bool, on: &[At]) -> Ctx {

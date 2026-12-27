@@ -23,30 +23,66 @@ const HERE: &[Spot] = &[Spot::first(&[])];
 
 /// Who has no statue. Nothing waits on the hands buried around Dead Hand or
 /// the little Peahats in the air, and the seed puts neither anywhere else.
-/// The thieves come only as their scene calls them ([`super::thieves`]).
-pub(super) const AWAY: [&ActorName; 6] = [
+/// The thieves come only as their scene calls them ([`super::thieves`]). A
+/// Deku Scrub's leaves hide it, and it has a statue of its own.
+pub(super) const AWAY: [&ActorName; 8] = [
     actor::ENEMY_PEAHAT_LARVA_INDEPENDENT,
     actor::ENEMY_DEAD_HAND_HAND,
     actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF,
     actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_02,
     actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_03,
     actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_04,
+    actor::ENEMY_SCRUB_DEKU_LEAF,
+    actor::ENEMY_SCRUB_MAD_LEAF,
 ];
 
 /// Who hangs in the air: a statue with a body would fall.
-pub(super) const FLYING: [&ActorName; 4] = [
+pub(super) const FLYING: [&ActorName; 21] = [
     actor::ENEMY_POE_JOELLE,
     actor::ENEMY_POE_BETH,
     actor::ENEMY_POE_AMY,
     actor::ENEMY_MIDDLE_BOSS_POE_MEG,
+    actor::ENEMY_POE,
+    actor::ENEMY_POE_HYRULE,
+    actor::ENEMY_POE_BIG,
+    actor::ENEMY_KEESE,
+    actor::ENEMY_KEESE_FIRE,
+    actor::ENEMY_KEESE_ICE,
+    actor::ENEMY_KEESE_TRUTH,
+    actor::ENEMY_GUAY_FIXED,
+    actor::ENEMY_BUBBLE_BLUE,
+    actor::ENEMY_BUBBLE_RED,
+    actor::ENEMY_BUBBLE_GREEN,
+    actor::ENEMY_BUBBLE_GREEN_BIG,
+    actor::ENEMY_BUBBLE_WHITE,
+    actor::ENEMY_SHABOM,
+    actor::ENEMY_SHABOM_ALWAYS_RESPAWN,
+    actor::ENEMY_BIRI,
+    actor::ENEMY_BARI,
 ];
 
-/// Who comes out of hiding as Link nears: out of the ground, or off the
-/// ceiling.
-const HIDING: [&ActorName; 3] = [
+/// Who clings to a wall or floats on or in water, in plain sight: a statue
+/// with a body would fall or sink too (live, 2026-12-26).
+pub(super) const HANGING: [&ActorName; 5] = [
+    actor::ENEMY_SKULLWALLTULA,
+    actor::ENEMY_SKULLTULA_GOLD,
+    actor::ENEMY_TEKTITE_BLUE,
+    actor::ENEMY_OCTOROK,
+    actor::ENEMY_STINGER_UNDER_WATER,
+];
+
+/// Who comes out of hiding as Link nears: out of the ground, the water or
+/// their leaves, or off the ceiling.
+const HIDING: [&ActorName; 9] = [
     actor::ENEMY_WOLFOS,
     actor::ENEMY_WOLFOS_WHITE,
     actor::ENEMY_WALLMASTER,
+    actor::ENEMY_BABY_DODONGO,
+    actor::ENEMY_LEEVER_FIXED,
+    actor::ENEMY_OCTOROK,
+    actor::ENEMY_SCRUB_DEKU,
+    actor::ENEMY_SCRUB_DEKU_BROTHERS,
+    actor::ENEMY_SCRUB_MAD,
 ];
 
 fn among(kinds: &[&ActorName], kind: &str) -> bool {
@@ -121,7 +157,9 @@ impl<'a> Foes<'a> {
     /// ground, or something waits on them.
     fn stands(&self, hash: u64, kind: &str) -> bool {
         let unseen = among(&FLYING, kind) || among(&HIDING, kind) || self.called.contains(&hash);
-        !among(&AWAY, kind) && (!unseen || self.waited.contains(&hash))
+        // Each Gold Skulltula has a token, which is a check.
+        let waited = *kind == **actor::ENEMY_SKULLTULA_GOLD || self.waited.contains(&hash);
+        !among(&AWAY, kind) && (!unseen || waited)
     }
 }
 
@@ -130,6 +168,60 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::settings::Words;
+
+    /// The enemies a map places that no enemy's soul wakes.
+    const NO_SOUL: [&ActorName; 44] = [
+        // Bosses, and what they bring.
+        actor::ENEMY_DUNGEON_BOSS_BARINADE,
+        actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO,
+        actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO_LEFT_HAND,
+        actor::ENEMY_DUNGEON_BOSS_BONGO_BONGO_RIGHT_HAND,
+        actor::ENEMY_DUNGEON_BOSS_DODONGO,
+        actor::ENEMY_DUNGEON_BOSS_GANON,
+        actor::ENEMY_DUNGEON_BOSS_GANON_SECOND_HALF_BATTLE,
+        actor::ENEMY_DUNGEON_BOSS_GANONDORF,
+        actor::ENEMY_DUNGEON_BOSS_GOHMA,
+        actor::ENEMY_DUNGEON_BOSS_KOTAKE,
+        actor::ENEMY_DUNGEON_BOSS_KOUME,
+        actor::ENEMY_DUNGEON_BOSS_MORPHA,
+        actor::ENEMY_DUNGEON_BOSS_PHANTOM_GANON,
+        actor::ENEMY_DUNGEON_BOSS_TWINROVA,
+        actor::ENEMY_DUNGEON_BOSS_VOLVAGIA,
+        actor::ENEMY_GOHMA_EGG,
+        actor::ENEMY_KOTAKE_KOUME_BATTLE_MANAGER,
+        // A person's soul has them.
+        actor::ENEMY_SCRUB_BUSINESS,
+        actor::ENEMY_SCRUB_BUSINESS_LEAF,
+        actor::ENEMY_SKULL_KID,
+        // Part of a scene: Flat and Sharp, the sisters' pictures, the theater's
+        // watchers, who give gifts, and still props.
+        actor::ENEMY_BUBBLE_GREEN_HARIBOTE,
+        actor::ENEMY_DINOLFOS_HARIBOTE,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_PHANTOM_GANON,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_PHANTOM_GANON_HORSE,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_PHANTOM_GANON_HORSE_IMITATION,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_PHANTOM_GANON_IMITATION,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_POE_AMY,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_POE_BETH,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_POE_JOELLE,
+        actor::ENEMY_GHOST_PICTURE_PERFORMER_POE_MEG,
+        actor::ENEMY_POE_FLAT,
+        actor::ENEMY_POE_SHARP,
+        actor::ENEMY_SCRUB_FOREST_STAGE,
+        actor::ENEMY_SCRUB_FOREST_STAGE_ELDER,
+        actor::ENEMY_SCRUB_FOREST_STAGE_ELDER_LEAF,
+        actor::ENEMY_SCRUB_FOREST_STAGE_LEAF,
+        actor::ENEMY_STALFOS_HARIBOTE,
+        // Traps.
+        actor::ENEMY_CRAZY_FLOOR_TILE,
+        actor::ENEMY_FLYING_POT_ICE_CAVERN,
+        actor::ENEMY_FLYING_POT_SHADOW_TEMPLE,
+        actor::ENEMY_FLYING_POT_SPIRIT_TEMPLE,
+        actor::ENEMY_TRICKY_DOOR,
+        actor::ENEMY_TRICKY_DOOR_SPIRIT_TEMPLE,
+        // Who sends the Guays, whose spawn points wait.
+        actor::ENEMY_FLOCK_GUAY_MANAGER,
+    ];
 
     #[test]
     fn every_enemy_with_a_soul_waits_for_it_outside_the_dream_world() {
@@ -159,5 +251,23 @@ mod tests {
                 .count();
             assert!(!dream || here == 0, "{rel}");
         }
+    }
+
+    #[test]
+    fn every_enemy_kind_a_map_places_has_a_soul_or_is_known_to_have_none() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let mut left = BTreeSet::new();
+        for (_, doc) in checks::bancs(&romfs).unwrap() {
+            for placed in checks::actors(&doc.unwrap().root).unwrap().iter() {
+                let kind = str_field(placed, checks::GYAML).unwrap_or_default();
+                let shown = kind.contains("_Dictionary");
+                if kind.starts_with("Enemy_") && !shown && foes::soul_of(kind).is_none() {
+                    left.insert(kind.to_owned());
+                }
+            }
+        }
+        assert_eq!(left, NO_SOUL.map(|k| k.get().to_owned()).into());
     }
 }

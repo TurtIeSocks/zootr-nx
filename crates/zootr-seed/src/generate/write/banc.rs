@@ -167,6 +167,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         // plain cow's twin its clone.
         edited |= crate::cows::place(root, &parts.reads.cows)?;
         edited |= crate::statues::place(root, &parts.reads.people)?;
+        edited |= crate::statues::spawns::place(&rel, root, new_game)?;
         edited |= crate::statues::serenade::place(&rel, root, new_game)?;
         edited |= crate::statues::locked::place(&rel, root, new_game, &parts.reads.people)?;
         // Before the signs, one of which it moves to the map's other file.

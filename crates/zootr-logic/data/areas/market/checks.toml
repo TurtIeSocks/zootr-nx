@@ -19,7 +19,7 @@ hash = 7975754981590731986
 name = "Market 5 Big Poes"
 place = "market-adult"
 era = "adult"
-needs = "bottle and bow and eponas-song"
+needs = "bottle and bow and eponas-song and soul-poe"
 region = "inside-guard-house"
 
 # The Poe collector's Gold Rupee, for the tenth Big Poe's 1000 points. The
@@ -29,7 +29,7 @@ hash = 18439654067606795684
 name = "Market Big Poes 1000 Points"
 place = "market-adult"
 era = "adult"
-needs = "bottle and bow and eponas-song"
+needs = "bottle and bow and eponas-song and soul-poe"
 region = "inside-guard-house"
 
 # The potion shop's free bottle, handed over to a child.

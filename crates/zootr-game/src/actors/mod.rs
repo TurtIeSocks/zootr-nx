@@ -150,12 +150,17 @@ pub fn path_of(pack: &ActorPack, key: &str) -> Result<String> {
     Ok(pack_path(&own_ref(pack, key)?))
 }
 
+/// What `pack`'s table component `key` holds.
+pub fn in_table(pack: &ActorPack, key: &str) -> Result<BymlMap> {
+    let table = resolved(pack, &path_of(pack, TABLE)?)?;
+    let param = component(&table, key).with_context(|| format!("{} has no {key}", pack.name))?;
+    resolved(pack, &pack_path(&param))
+}
+
 /// The `EventSetting` row the `EventName` of `pack`'s table component
 /// `key` names: a song's event at a cow, a sign's read.
 pub fn event_in(pack: &ActorPack, key: &str) -> Result<String> {
-    let table = resolved(pack, &path_of(pack, TABLE)?)?;
-    let param = component(&table, key).with_context(|| format!("{} has no {key}", pack.name))?;
-    let param = resolved(pack, &pack_path(&param))?;
+    let param = in_table(pack, key)?;
     let name = (param.get(crate::known::field::EVENT_NAME.get()))
         .and_then(|n| n.as_string().ok())
         .with_context(|| format!("{} names no event", pack.name))?;
