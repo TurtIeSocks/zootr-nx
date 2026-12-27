@@ -27,11 +27,10 @@ guess = true
 
 [[check]]
 hash = 493105369468884447
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
@@ -71,11 +70,10 @@ guess = true
 
 [[check]]
 hash = 1472455071461140792
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
@@ -92,21 +90,19 @@ guess = true
 
 [[check]]
 hash = 1702878762460339592
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
 [[check]]
 hash = 1758714094280233423
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
@@ -437,11 +433,10 @@ guess = true
 
 [[check]]
 hash = 12111374068099501077
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
@@ -465,21 +460,19 @@ guess = true
 
 [[check]]
 hash = 13030954850772711586
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
 [[check]]
 hash = 13290504378426406086
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
@@ -525,21 +518,19 @@ guess = true
 
 [[check]]
 hash = 14621798303840927376
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
 [[check]]
 hash = 14630606235340334840
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
@@ -559,11 +550,10 @@ guess = true
 
 [[check]]
 hash = 16106513735391908889
-needs = "song-of-storms and break-plant"
-why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+needs = "break-plant"
+why = "a shrub in the ring round the Song of Storms hole by Kakariko: it stands there before the song is played"
 evidence = [
-    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
-    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+    "playtest 2026-12-27, a slot, adult, no song played: all ten of the ring's shrubs stood live and were cut",
 ]
 guess = true
 
