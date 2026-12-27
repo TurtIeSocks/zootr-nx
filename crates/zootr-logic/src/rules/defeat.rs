@@ -235,6 +235,7 @@ mod tests {
     /// Link through a room its statue holds him in.
     #[test]
     fn every_way_through_a_locking_room_asks_for_its_fight() {
+        needs_names!();
         let book = Book::load().unwrap();
         // The enemies `needs` has to have beaten.
         let beaten = |needs: &Expr| -> BTreeSet<u64> {
