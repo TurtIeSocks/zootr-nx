@@ -5,6 +5,7 @@ use zootr_edits::pool;
 use zootr_game::known::map::BOTTOM_OF_THE_WELL;
 use zootr_game::progress::Run;
 use zootr_ids::dungeon::Dungeon;
+use zootr_ids::foes;
 use zootr_ids::living::SOULS;
 use zootr_ids::settings::{DungeonKeys, NewGame, Setting, Settings, SilverRupees, favorites};
 use zootr_logic::logic::spend::Sim;
@@ -69,17 +70,15 @@ fn the_sim_lets_link_through_a_gate_he_meets() {
     assert!(lost.is_empty(), "{}", lost.join("\n"));
 }
 
-/// The sim asks a fight what logic does: with one mini-boss's soul missing
+/// The sim asks a fight what logic does: with one enemy's soul missing
 /// and all else in his bags, it stands Link nowhere logic doesn't.
 #[test]
 fn the_sim_waits_for_a_soul_where_logic_does() {
     if no_names() {
         return;
     }
-    let settings = Settings::from([
-        (Setting::Keys, DungeonKeys::Singles.into()),
-        (Setting::EnemySoulsMiniBosses, true.into()),
-    ]);
+    let mut settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
+    settings.extend(foes::SETTINGS.map(|s| (s, true.into())));
     let settings = favorites::randomizer_and(settings);
     let new_game = NewGame::from_settings(&settings).unwrap();
     let ctx = Ctx::unrolled(&new_game);

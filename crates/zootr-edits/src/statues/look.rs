@@ -16,7 +16,9 @@ use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
     resolved,
 };
-use crate::known::{ActorName, Name, actor, field, texture};
+use crate::foes::soul_of;
+use crate::known::ours::name;
+use crate::known::{ActorName, ItemName, Name, actor, field, texture};
 use crate::paths::{anim_file, model_file};
 
 /// Poses to hold when a person's schedule names none their graph has. The
@@ -59,6 +61,20 @@ const GLOW: [&str; 2] = ["_ec0", "_em0"];
 /// The sampler of the map that says what is metal: no color shows on it, a
 /// soldier's armor's or an Iron Knuckle's, and stone is none.
 const METAL: &str = "_mt0";
+
+/// The sampler of the map that gives a surface its dents and folds.
+const RELIEF: &str = "_n0";
+
+/// Whose own look is stone or metal already: under a colored light a gray
+/// one looks alive (live, 2026-12-26), so theirs is flat, and as many times
+/// as bright.
+const PALE: [&ItemName; 4] = [
+    name::SOUL_ARMOS,
+    name::SOUL_ANUBIS,
+    name::SOUL_BEAMOS,
+    name::SOUL_IRON_KNUCKLE,
+];
+const BRIGHT: f32 = 1.7;
 
 /// The model that draws black whatever its textures and colors are, and the
 /// one its statue wears instead: the same body in plain light (live,
@@ -221,7 +237,9 @@ impl<'a> Statue<'a> {
         let fmdb = info.text(field::FMDB_NAME).context("no fmdb")?;
         let look = Look::of(fmdb);
         if !builder.has(&anim_file(&look.name)) {
-            let paints = stone(&self.romfs.read(&model_file(project, fmdb))?)?;
+            let pale = soul_of(self.of).is_some_and(|s| PALE.contains(&s.actor));
+            let pale = pale || self.of == SEATED.get();
+            let paints = stone(&self.romfs.read(&model_file(project, fmdb))?, pale)?;
             let bytes = paint(&format!("{}.anim", look.name), &look.color, &paints)?;
             let like = anim_file(field::CMN_TEX_CHARA_NPC_KOKIRI_WC_001);
             builder.add(&anim_file(&look.name), &bytes, &like)?;
@@ -341,9 +359,9 @@ fn undarken(doc: &mut BymlMap) -> Result<()> {
     Ok(())
 }
 
-/// What turns each material of `model` to stone. Its see-through ones keep
-/// their textures.
-fn stone(model: &[u8]) -> Result<Vec<Paint>> {
+/// What turns each material of `model` to stone, a [`PALE`] one's or the
+/// usual. Its see-through ones keep their textures.
+fn stone(model: &[u8], pale: bool) -> Result<Vec<Paint>> {
     let mut out: Vec<Paint> = Vec::new();
     for m in materials(model)? {
         if out.iter().any(|p| p.material == m.name) {
@@ -359,6 +377,9 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
                 false if skin || matches!(n, Some(Ok(_))) => {
                     texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB
                 }
+                false if pale && key == RELIEF => {
+                    texture::DUMMY_FLAT_NORMAL_CMN_TEX_CHARA_DETAIL_MAP_NRM
+                }
                 false => return None,
             };
             (!m.see_through).then(|| (sampler.clone(), stone.get().to_owned()))
@@ -372,7 +393,7 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
         let params: Vec<_> = (m.params.iter().take(4).enumerate())
             .map(|(i, &(hash, old))| match thin && i == 0 {
                 true => (hash, old, [0.0, 0.0, 0.0, old[3]]),
-                false => (hash, old, gray(old)),
+                false => (hash, old, gray(old, if pale { BRIGHT } else { 1.0 })),
             })
             .filter(|(_, old, new)| old != new)
             .map(|(hash, _, new)| (hash, new))
@@ -388,9 +409,9 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
     Ok(out)
 }
 
-/// A color as bright, with no hue.
-fn gray([r, g, b, a]: [f32; 4]) -> [f32; 4] {
-    let l = 0.299 * r + 0.587 * g + 0.114 * b;
+/// A color `times` as bright, with no hue.
+fn gray([r, g, b, a]: [f32; 4], times: f32) -> [f32; 4] {
+    let l = (0.299 * r + 0.587 * g + 0.114 * b) * times;
     [l, l, l, a]
 }
 
@@ -417,7 +438,7 @@ mod tests {
         let mut seen = BTreeSet::new();
         for name in [zora, dancer, dark_link] {
             let model = romfs.read(&model_file(name, name)).unwrap();
-            let paints = stone(&model).unwrap();
+            let paints = stone(&model, false).unwrap();
             for m in materials(&model).unwrap() {
                 let paint = || paints.iter().find(|p| p.material == m.name).unwrap();
                 if m.see_through {
