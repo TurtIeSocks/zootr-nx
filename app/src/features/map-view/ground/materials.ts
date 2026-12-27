@@ -30,7 +30,7 @@ float steep() {
 }`;
 
 const GROUND = `${HIDE}
-uniform sampler2D art, top, wet;
+uniform sampler2D art, top, wet, under;
 uniform float hasArt, look, lines, depths, swims, steepest;
 uniform vec2 range;
 vec3 ramp(float t) {
@@ -43,6 +43,11 @@ float line(float every, float wide) {
   float v = w.y / every;
   float f = abs(fract(v - .5) - .5) / max(fwidth(v), 1e-5);
   return 1. - smoothstep(wide - .5, wide + .5, f);
+}
+/** Whether this ground lies in a water: how high it is, and how deep. */
+bool lies(vec2 water) {
+  float d = water.r - w.y;
+  return d > .03 && d < water.g;
 }
 void main() {
   hide();
@@ -63,9 +68,9 @@ void main() {
     c = slope < 15. ? vec3(.33, .55, .42) : slope < 30. ? vec3(.72, .70, .38)
       : slope < steepest ? vec3(.85, .50, .24) : vec3(.55, .20, .22);
   }
-  vec2 water = off ? vec2(0.) : texture2D(wet, down).rg;
-  float d = water.r - w.y;
-  if (depths > .5 && d > .03 && d < water.g) {
+  vec2 one = texture2D(wet, down).rg, two = texture2D(under, down).rg;
+  float d = lies(one) ? one.r - w.y : lies(two) ? two.r - w.y : 0.;
+  if (depths > .5 && !off && d > 0.) {
     vec3 deep = mix(vec3(.035, .13, .50), vec3(.012, .02, .14), clamp((d - swims) / 6., 0., 1.));
     c = mix(c, d < swims ? vec3(.30, .78, .74) : deep, .8);
   }
@@ -114,6 +119,16 @@ const WET = `
 varying vec2 water;
 void main() { gl_FragColor = vec4(water, 0., 1.); }`;
 
+/** The next water down from the highest: a wide one can lie over a room's. */
+const UNDER = `
+uniform sampler2D wet;
+varying vec2 water;
+void main() {
+  vec4 over = texelFetch(wet, ivec2(gl_FragCoord.xy), 0);
+  if (over.a > .5 && water.r > over.r - .01) discard;
+  gl_FragColor = vec4(water, 0., 1.);
+}`;
+
 /** What the 3D map draws with, and what its shaders are told. */
 export function materials() {
   const uniforms = {
@@ -126,6 +141,7 @@ export function materials() {
     /** The ground's and the water's heights, seen from above. */
     top: { value: null as THREE.Texture | null },
     wet: { value: null as THREE.Texture | null },
+    under: { value: null as THREE.Texture | null },
     frame: { value: new THREE.Vector4(0, 0, 1, 1) },
     range: { value: new THREE.Vector2(0, 1) },
     look: { value: 0 },
@@ -152,6 +168,7 @@ export function materials() {
   };
   // What's read back or read from isn't a color to blend.
   const read = { blending: THREE.NoBlending };
+  const wet = { ...read, vertexShader: WET_PLACE, side: THREE.DoubleSide };
   return {
     uniforms,
     ground: made(GROUND),
@@ -159,11 +176,8 @@ export function materials() {
     unseen: made(UNSEEN, clear),
     where: made(WHERE, read),
     high: made(HIGH, read),
-    wet: made(WET, {
-      ...read,
-      vertexShader: WET_PLACE,
-      side: THREE.DoubleSide,
-    }),
+    wet: made(WET, wet),
+    under: made(UNDER, wet),
   };
 }
 
