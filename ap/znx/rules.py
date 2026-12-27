@@ -7,10 +7,29 @@ first, a count that names one with them, and a goal to its own rule.
 """
 
 from collections.abc import Callable
+from functools import wraps
 
 from BaseClasses import CollectionState
 
 Rule = Callable[[CollectionState], bool]
+
+
+def once(read):
+    """`read`, asked once for each tree: the export shares a rule many
+    places hold, so a world asks for the same ones again and again. `seen`
+    keeps the answers, for one `by` alone, and each tree with its answer,
+    so no other tree takes its id."""
+
+    @wraps(read)
+    def reader(tree, by, seen: dict | None = None):
+        if isinstance(tree, bool):
+            return read(tree, by, seen)
+        seen = {} if seen is None else seen
+        if id(tree) not in seen:
+            seen[id(tree)] = tree, read(tree, by, seen)
+        return seen[id(tree)][1]
+
+    return reader
 
 
 def held(word: str, settings: dict) -> bool:
@@ -30,7 +49,8 @@ def number(count: int | str, settings: dict) -> int:
     return settings[count] if isinstance(count, str) else count
 
 
-def fold(tree, settings: dict):
+@once
+def fold(tree, settings: dict, seen: dict):
     """`tree` with its settings read from `settings`: `True`, `False`, or a
     smaller tree."""
     if isinstance(tree, bool):
@@ -38,9 +58,9 @@ def fold(tree, settings: dict):
     if "setting" in tree:
         return held(tree["setting"], settings)
     if "goal" in tree:
-        return fold(settings[tree["goal"]], settings)
+        return fold(settings[tree["goal"]], settings, seen)
     if "of" in tree:
-        parts = [fold(part, settings) for part in tree["of"]]
+        parts = [fold(part, settings, seen) for part in tree["of"]]
         count = tree["count"] - parts.count(True)
         rest = [part for part in parts if not isinstance(part, bool)]
         if count <= 0 or count > len(rest):
@@ -51,7 +71,7 @@ def fold(tree, settings: dict):
         return {"of": rest, "count": count}
     for key, absorbs in (("all", False), ("any", True)):
         if key in tree:
-            parts = [fold(part, settings) for part in tree[key]]
+            parts = [fold(part, settings, seen) for part in tree[key]]
             if absorbs in parts:
                 return absorbs
             identity = not absorbs
@@ -62,7 +82,8 @@ def fold(tree, settings: dict):
     return {**tree, "count": number(tree["count"], settings)}
 
 
-def lined(tree, levels: dict):
+@once
+def lined(tree, levels: dict, seen: dict):
     """`tree` read with progressive items on: one of some levels of a line,
     the lowest the nth, is n of the line or its levels' events, as the
     export checks (`ap::rule::lined`)."""
@@ -70,9 +91,9 @@ def lined(tree, levels: dict):
         return tree
     for key in ("all", "any"):
         if key in tree:
-            return {key: [lined(part, levels) for part in tree[key]]}
+            return {key: [lined(part, levels, seen) for part in tree[key]]}
     if "of" in tree:
-        return {**tree, "of": [lined(part, levels) for part in tree["of"]]}
+        return {**tree, "of": [lined(part, levels, seen) for part in tree["of"]]}
     if tree["count"] == 1:
         for line, steps in levels.items():
             at = [next((i for i, s in enumerate(steps) if name in s), None) for name in tree["items"]]
@@ -92,17 +113,18 @@ def names(tree) -> set[str]:
     return set(tree["items"])
 
 
-def closure(tree, player: int) -> Rule:
+@once
+def closure(tree, player: int, seen: dict) -> Rule:
     if isinstance(tree, bool):
         return lambda state: tree
     if "all" in tree:
-        parts = [closure(part, player) for part in tree["all"]]
+        parts = [closure(part, player, seen) for part in tree["all"]]
         return lambda state: all(part(state) for part in parts)
     if "any" in tree:
-        parts = [closure(part, player) for part in tree["any"]]
+        parts = [closure(part, player, seen) for part in tree["any"]]
         return lambda state: any(part(state) for part in parts)
     if "of" in tree:
-        parts, count = [closure(part, player) for part in tree["of"]], tree["count"]
+        parts, count = [closure(part, player, seen) for part in tree["of"]], tree["count"]
         return lambda state: sum(part(state) for part in parts) >= count
     names, count = tree["items"], tree["count"]
     if len(names) == 1:

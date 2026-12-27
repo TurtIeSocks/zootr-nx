@@ -200,6 +200,10 @@ class ZnxWorld(World):
     words: dict[str, Any]
     dealt: Counter
     levels: dict
+    # Every rule read so far, folded, lined and closed (`rules.once`).
+    folds: dict
+    lines: dict
+    closures: dict
     # The rule of each goal the player wrote, by its option, and every item
     # they ask for: progression in this slot alone.
     goals: dict
@@ -224,12 +228,13 @@ class ZnxWorld(World):
         self.prices = prices.roll(self.setting_values, self.random)
         self.goals = goals.words(self.setting_values)
         self.words = {**self.setting_values, **prices.words(self.prices), **self.goals}
+        self.folds, self.lines, self.closures = {}, {}, {}
         self.starts, self.landings = self.drawn_starts()
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
         deal = pool.dealt(self.rows(), self.setting_values, self.random)
         # By a level's own name and by its line's: traps come before the line.
-        wants = [*self.goal_rules().values(), *(rules.fold(goal, self.words) for goal in self.goals.values())]
+        wants = [*self.goal_rules().values(), *(self.fold(goal) for goal in self.goals.values())]
         self.asked = frozenset().union(*map(rules.names, wants))
         self.dealt = pool.trapped(deal, share, self.random, self.asked)
         if self.setting_values[PROGRESSIVE]:
@@ -260,16 +265,20 @@ class ZnxWorld(World):
     def holds(self, row: dict) -> bool:
         """Whether these options hold `row`: a check, event, pool row or
         line's level an option adds or takes away carries `when`."""
-        return "when" not in row or rules.fold(row["when"], self.words) is True
+        return "when" not in row or self.fold(row["when"]) is True
+
+    def fold(self, tree):
+        """`tree` with what these options say of it settled."""
+        return rules.fold(tree, self.words, self.folds)
 
     def read(self, tree):
         """`tree` under these options, its levels as this mode names them."""
-        tree = rules.fold(tree, self.words)
-        return rules.lined(tree, self.levels) if self.setting_values[PROGRESSIVE] else tree
+        tree = self.fold(tree)
+        return rules.lined(tree, self.levels, self.lines) if self.setting_values[PROGRESSIVE] else tree
 
     def rule(self, tree) -> rules.Rule | None:
         tree = self.read(tree)
-        return None if tree is True else rules.closure(tree, self.player)
+        return None if tree is True else rules.closure(tree, self.player, self.closures)
 
     def goal_rules(self) -> dict:
         """The rule of each goal the player wrote, by its option."""
@@ -292,14 +301,15 @@ class ZnxWorld(World):
         anywhere a start or a warp might yet roll. The world holds every
         place some option opens, like the dead Deku Tree under Adult Deku
         Tree, and the rest have no way in."""
+        ways: dict[str, set[str]] = {}
+        for exit_ in exits:
+            ways.setdefault(exit_["from"], set()).add(exit_["to"])
         live = {self.origin_region_name, *self.might_roll()}
-        todo = sorted(live)
+        todo = list(live)
         while todo:
-            here = todo.pop()
-            for exit_ in exits:
-                if exit_["from"] == here and exit_["to"] not in live:
-                    live.add(exit_["to"])
-                    todo.append(exit_["to"])
+            new = ways.get(todo.pop(), set()) - live
+            live |= new
+            todo += new
         return live
 
     def might_roll(self) -> set[str]:
@@ -309,7 +319,7 @@ class ZnxWorld(World):
         return out | warps.places(warps.shuffled(WORLD["warps"], self.setting_values), table)
 
     def create_regions(self) -> None:
-        open_ = lambda e: rules.fold(e.get("rule", True), self.words) is not False
+        open_ = lambda e: self.fold(e.get("rule", True)) is not False
         exits = list(filter(open_, WORLD["exits"] + self.start_exits()))
         layout = doors.Layout.of(self.setting_values)
         regions = {name: Region(name, self.player, self.multiworld) for name in WORLD["places"]}
@@ -359,7 +369,7 @@ class ZnxWorld(World):
         return [
             spot
             for spot in at
-            if spot["place"] in regions and rules.fold(spot["rule"], self.words) is not False
+            if spot["place"] in regions and self.fold(spot["rule"]) is not False
         ]
 
     def place(self, name: str, code: int | None, at: list, regions: dict, origin: Region) -> ZnxLocation:

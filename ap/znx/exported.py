@@ -2,6 +2,7 @@
 
 import json
 import pkgutil
+from functools import cache
 
 
 def load(name: str):
@@ -60,6 +61,7 @@ CLASSES = {item["name"]: item["class"] for item in ITEMS}
 HASHES = {check["name"]: check["hash"] for check in WORLD["checks"]}
 
 
+@cache
 def golden() -> list:
     """golden.json's cases, each with its settings and its rows' items
     whole: the export writes one case a line, its settings as they differ
