@@ -189,6 +189,9 @@ impl<'p, 'a> Banc<'p, 'a> {
             .refer(root, &self.loud, &self.creators, &self.unbound)?;
         // Before the fields, which give each step's copy its stand-in.
         edited |= self.shelves.place(root)?;
+        if !self.shelves.sold.is_empty() {
+            edited |= shops::forest::place(root)?;
+        }
         let mut changed = checks::set_fields(root, self.fields)?;
         let (map, copies) = (&MapName::of(crate::placed::map_of(&rel)), &parts.copies);
         self.spots

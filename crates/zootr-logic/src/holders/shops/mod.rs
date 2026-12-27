@@ -7,7 +7,7 @@ mod counts;
 mod find;
 mod goods;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use anyhow::Result;
 use ounce_romfs::Romfs;
@@ -58,8 +58,8 @@ pub struct Slot {
     pub presence: HashMap<u64, Presence>,
     /// The sign under each placement that has one.
     pub signs: HashMap<u64, u64>,
-    /// The placements a vanilla "Sold Out" board stands behind.
-    pub boarded: HashSet<u64>,
+    /// The vanilla "Sold Out" board behind each placement that has one.
+    pub boarded: HashMap<u64, u64>,
     pub pos: [f32; 3],
     /// The placement's own turn, Euler X, Y, Z in radians, which the game
     /// gives its goods.
@@ -141,6 +141,8 @@ pub fn is_holder(holder: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::*;
     use crate::game::dev_dump;
     use crate::known::{area, flag};

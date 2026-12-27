@@ -8,6 +8,7 @@ mod boards;
 pub mod bombs;
 mod captions;
 pub mod cursors;
+pub mod forest;
 mod gaps;
 pub mod gate;
 pub mod rupees;
@@ -27,7 +28,7 @@ use crate::actors::{Tables, pouch_actor};
 use crate::checks::{self, Dropped, GYAML};
 use crate::flows::{IS_STRING, Model};
 use crate::heights;
-use crate::known::{FlagName, ItemName, field, flag};
+use crate::known::{FlagName, ItemName, entry, field, flag};
 use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 
@@ -185,7 +186,9 @@ fn entry_at(data: &[u8], index: i32) -> Option<ounce_formats::BymlMap> {
 }
 
 /// A shop param with each of `goods` naming its stand-in, stocked once,
-/// and that stand-in added to `listed`. An entry selling other goods at
+/// and that stand-in added to `listed`. A stand-in sells from the start,
+/// so no flag holds it back: the game's own goods can wait for one, or show
+/// sold out until one. An entry selling other goods at
 /// that index is left alone: that keeper doesn't keep the slot.
 fn limited(data: &[u8], goods: &[Kept], listed: &mut HashSet<String>) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(data)?;
@@ -203,6 +206,7 @@ fn limited(data: &[u8], goods: &[Kept], listed: &mut HashSet<String>) -> Result<
             // The game asks the price of the entry's actor, not the shelf's.
             entry.insert(field::ACTOR.to_string().into(), pouch_actor(&kept.actor));
             entry.insert(field::STOCK_NUM.to_string().into(), Byml::I32(1));
+            entry.remove(entry::RELEASE.get());
             listed.insert(kept.actor.clone());
         }
     }
@@ -222,6 +226,7 @@ mod tests {
     use ounce_formats::BymlMap;
     use ounce_romfs::pack_path;
     use roead::sarc::Sarc;
+    use std::collections::BTreeSet;
 
     #[test]
     fn a_shield_stands_up_on_a_shelf_and_the_rupee_lies_as_its_vertices_say() {
@@ -263,6 +268,14 @@ mod tests {
             let stock = entry.get(field::STOCK_NUM.get());
             (actor, stock.map(|s| s.as_int::<i32>().unwrap()))
         };
+        let held = |data: &[u8], index| {
+            let entry = entry_at(data, index).unwrap();
+            let Some(release) = entry.get(entry::RELEASE.get()) else {
+                return false;
+            };
+            (release.as_map().unwrap().values()).any(|asks| matches!(asks, Byml::Bool(true)))
+        };
+        let mut freed = BTreeSet::new();
         for slot in slots(&romfs).unwrap() {
             let index = slot.goods_index;
             let goods = [Kept::of(&slot)];
@@ -277,6 +290,10 @@ mod tests {
                     // goods once already, and leaves the shield's out.
                     assert!(matches!(before, None | Some(-1 | 1)), "{}", slot.holder());
                     assert_eq!(after, Some(1), "{}", slot.holder());
+                    if held(&data, index) {
+                        freed.insert(slot.holder());
+                    }
+                    assert!(!held(&sold, index), "{}", slot.holder());
                     // Its stand-in, so the shelf asks the stand-in's price.
                     let names = Byml::String(names.into());
                     assert_eq!(names, pouch_actor(&slot.actor()), "{}", slot.holder());
@@ -286,6 +303,9 @@ mod tests {
             }
             assert!(kept > 0, "{} has no keeper", slot.holder());
         }
+        // The bombs of both bazaars and the Blue Fire of both potion shops,
+        // and the five the Kokiri Shop has once Mido lets Link by.
+        assert_eq!(freed.len(), 4 + 5, "{freed:?}");
     }
 
     /// Its shelf would show the stand-in while the keeper sold the vanilla
@@ -536,5 +556,37 @@ mod tests {
             .filter(|f| f.starts_with(&prefix))
             .collect();
         assert_eq!(named, [format!("{prefix}{}20", signs::COUNTED).as_str()]);
+    }
+
+    #[test]
+    fn a_stand_in_drops_the_effect_of_the_goods_it_replaces() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let burns = |tables: &Tables, actor: &str| {
+            let row = row(&tables.actor, actor).unwrap();
+            row.contains_key(field::E_LINK_USER_NAME.get())
+        };
+        let slot = slots.iter().find(|s| burns(&tables, &s.goods)).unwrap();
+        let dir = scratch::dir("zootr-shelf-effects");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let sale = StandIn {
+            name: "Shop_Rando_00",
+            template: ActorPack::load(&romfs, &slot.goods).unwrap(),
+            item: ActorPack::load(&romfs, item::HOOKSHOT).unwrap(),
+            glint: None,
+            price: Some(1),
+            stand: Stand::Body,
+            display: false,
+        };
+        assert!(component(&sale.template.param().unwrap(), field::E_LINK_REF).is_some());
+        sale.build(&mut builder, &mut tables).unwrap();
+        builder.finish().unwrap();
+        assert!(!burns(&tables, sale.name));
+        let rel = ounce_romfs::pack_file(sale.name);
+        let sarc = Sarc::new(crate::game::read_built(&romfs, &dir, &rel)).unwrap();
+        let actor = sarc.get_data(&actor_path(sale.name)).unwrap();
+        let actor = Byml::from_binary(actor).unwrap();
+        assert!(component(actor.as_map().unwrap(), field::E_LINK_REF).is_none());
     }
 }

@@ -5,7 +5,7 @@
 //! behind the few goods that can run out, and the rest just vanish. So
 //! each check slot without one gets a board of its own.
 //!
-//! That board stands only once the slot's sale set its Bool
+//! Either board stands only once the slot's sale set its Bool
 //! ([`super::sold`]). Goods speak up again only once Link is done
 //! browsing, which left the shelf bare until then, and a board is up until
 //! it hears otherwise: one that loaded after its goods spoke stood behind
@@ -50,7 +50,7 @@ pub(super) fn behind(slot: &Slot, slots: &[Slot]) -> Vec<(u64, Board)> {
         rise: heights::plank(slot.hash()).unwrap_or_default(),
     };
     (slot.placements.iter())
-        .filter(|p| !slot.boarded.contains(p))
+        .filter(|p| !slot.boarded.contains_key(p))
         .map(|&p| (p, board))
         .collect()
 }
@@ -208,7 +208,7 @@ mod tests {
         for slot in &slots {
             let got: Vec<u64> = (behind(slot, &slots).into_iter()).map(|(p, _)| p).collect();
             let want: Vec<u64> = (slot.placements.iter().copied())
-                .filter(|p| !slot.boarded.contains(p))
+                .filter(|p| !slot.boarded.contains_key(p))
                 .collect();
             several += usize::from(want.len() > 1);
             assert_eq!(got, want, "{} {}", slot.shop, slot.number);
@@ -241,9 +241,9 @@ mod tests {
             GameData::edited(&romfs, |root| gamedata::add_exps(root, &shelves.exps)).unwrap();
         let boarded: usize = slots.iter().map(|s| s.boarded.len()).sum();
         // Two that goods name, and five behind the goods before the Deku
-        // Tree, which none names: always up, as those goods aren't sold yet.
+        // Tree, which none names.
         assert_eq!(boarded, 7);
-        let (mut own, mut unnamed) = (0, 0);
+        let (mut own, mut unnamed, mut gated) = (0, 0, 0);
         let mut files = banc_files(&romfs).unwrap();
         files.retain(|f| area_of(f) == area::KOKIRI_FOREST.get());
         for (_, doc) in load_bancs(&romfs, files) {
@@ -256,6 +256,30 @@ mod tests {
             }
             let list = actors(&root).unwrap();
             let all = sold_out(list);
+            for (slot, of) in slots
+                .iter()
+                .flat_map(|s| s.placements.iter().map(move |p| (s, p)))
+            {
+                let board = slot.boarded.get(of).copied().unwrap_or_else(|| hash(*of));
+                let Some(at) = list.iter().find(|a| hash_of(a) == Some(board)) else {
+                    continue;
+                };
+                let gate = presence_of(at).unwrap();
+                assert!(!gate.negated);
+                // Its Bool is added later, so it reads as a hash.
+                let sold = ours.name(murmur3(crate::shops::sold::flag(slot)));
+                // The slot's own gate still holds.
+                let want = match slot.presence.get(of) {
+                    Some(own) => {
+                        ours.learn(&own.flag);
+                        let bang = if own.negated { "!" } else { "" };
+                        format!("{bang}{} && {sold}", own.flag)
+                    }
+                    None => sold,
+                };
+                assert_eq!(ours.expr(&gate.flag).unwrap().unwrap(), want, "{of}");
+                gated += 1;
+            }
             for slot in &slots {
                 for &of in slot.placements.iter().filter(|p| vanilla.contains_key(p)) {
                     for goods in [of, copy_hash(of, 1)] {
@@ -264,29 +288,12 @@ mod tests {
                         assert!(named.iter().all(|n| all.contains(n)), "{of}: {named:?}");
                         match named[..] {
                             [board] if board == hash(of) => {
-                                assert!(!slot.boarded.contains(&of), "{of}");
-                                let at = list.iter().find(|a| hash_of(a) == Some(board)).unwrap();
-                                let gate = presence_of(at).unwrap();
-                                assert!(!gate.negated);
-                                // Its Bool is added later, so it reads as a hash.
-                                let sold = crate::shops::sold::flag(slot);
-                                let sold = ours.name(murmur3(sold));
-                                // The slot's own gate still holds.
-                                let want = match presence_of(&vanilla[&of]) {
-                                    Some(own) => {
-                                        ours.learn(&own.flag);
-                                        let bang = if own.negated { "!" } else { "" };
-                                        format!("{bang}{} && {sold}", own.flag)
-                                    }
-                                    None => sold,
-                                };
-                                let exp = ours.expr(&gate.flag).unwrap().unwrap();
-                                assert_eq!(exp, want, "{of}");
+                                assert!(!slot.boarded.contains_key(&of), "{of}");
                                 own += 1;
                             }
-                            [_] => assert!(slot.boarded.contains(&of), "{of}"),
+                            [_] => assert!(slot.boarded.contains_key(&of), "{of}"),
                             [] => {
-                                assert!(slot.boarded.contains(&of), "{of}");
+                                assert!(slot.boarded.contains_key(&of), "{of}");
                                 unnamed += 1;
                             }
                             _ => panic!("{of} names {named:?}"),
@@ -297,6 +304,7 @@ mod tests {
         }
         let placed: usize = slots.iter().map(|s| s.placements.len()).sum();
         assert_eq!((own, unnamed), (2 * (placed - 7), 2 * 5));
+        assert_eq!(gated, placed);
     }
 
     #[test]

@@ -193,7 +193,9 @@ impl<'a> Parts<'a> {
             &self.reads.people,
         )?);
         exps.extend(crate::signs::exps(&self.reads.signs, gd)?);
-        exps.extend(shelves.exps.iter().cloned());
+        if !shelves.sold.is_empty() {
+            exps.extend(shops::forest::exps(&shelves.exps));
+        }
         exps.extend(self.steps.exps.iter().cloned());
         exps.extend(self.seats.exps.iter().cloned());
         exps.extend(self.fish.exps.iter().cloned());

@@ -91,7 +91,7 @@ struct Found {
     goods_index: i32,
     presence: Option<Presence>,
     sign: Option<u64>,
-    boarded: bool,
+    boarded: Option<u64>,
 }
 
 /// A keeper's placement: the flag he stands on, if any, and the goods
@@ -142,6 +142,7 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             }
             if goods == BOARD.get() {
                 vanilla.push(VanillaBoard {
+                    hash: hash_of(actor).context("a board without Hash")?,
                     adult,
                     area,
                     pos: vec3(actor, TRANSLATE).context("a board without Translate")?,
@@ -162,12 +163,12 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
                 goods_index: goods_index(actor),
                 presence: presence_of(actor),
                 sign: signs_of(actor).find(|s| !sold_out.contains(s)),
-                boarded: false,
+                boarded: None,
             });
         }
     }
     for goods in &mut found {
-        goods.boarded = vanilla.iter().any(|b| b.backs(goods));
+        goods.boarded = vanilla.iter().find(|b| b.backs(goods)).map(|b| b.hash);
     }
     let mut out = Vec::new();
     for mut group in by_shop(merge(found)) {
@@ -218,7 +219,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
         let presence: HashMap<u64, Presence> =
             f.presence.map(|p| (f.hash, p)).into_iter().collect();
         let signs: HashMap<u64, u64> = f.sign.map(|s| (f.hash, s)).into_iter().collect();
-        let boarded = f.boarded.then_some(f.hash);
+        let boarded = f.boarded.map(|board| (f.hash, board));
         match slots.iter_mut().find(same) {
             Some(slot) => {
                 slot.placements.push(f.hash);
@@ -279,6 +280,7 @@ fn goods_index(actor: &Byml) -> i32 {
 
 /// A vanilla board, in one map file.
 struct VanillaBoard {
+    hash: u64,
     adult: bool,
     area: AreaName,
     pos: [f32; 3],

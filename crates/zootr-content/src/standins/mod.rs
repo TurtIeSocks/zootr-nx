@@ -279,6 +279,9 @@ impl StandIn<'_> {
                 None => refs.remove(key.get()),
             };
         }
+        if !self.is_pickup() {
+            refs.remove(EFFECTS.0.get());
+        }
         if let Some(glint) = &self.glint {
             lend(&mut writer, &mut refs, EFFECTS.0, glint)?;
         }
@@ -348,6 +351,11 @@ impl StandIn<'_> {
         tables.add(name, &template.name, &ItemName::of(&item.name), self.price)?;
         let users: Vec<_> = links.iter().map(|&(_, user)| user).collect();
         tables.take(name, &item.name, &users)?;
+        if !self.is_pickup() {
+            tables.edit(name, |actor, _| {
+                actor.remove(EFFECTS.1.get());
+            })?;
+        }
         if let Some(glint) = &self.glint {
             tables.take(name, &glint.name, &[EFFECTS.1])?;
         }
@@ -392,7 +400,9 @@ impl StandIn<'_> {
     /// crackle, the token's gold outline. A pickup shows the item's
     /// effects. A placed one plays the item's sounds too, while one that
     /// falls keeps the template's landing and one that `hovers` the
-    /// token's. A shop's keeps the shelf goods'.
+    /// token's. A shop's keeps the shelf goods' sounds, and no effects: the
+    /// goods' own burned under whatever stood in for them, as Blue Fire's
+    /// flame and the Poe's smoke did.
     fn links(&self, hovers: bool) -> Result<&'static [Link]> {
         Ok(match self.is_pickup() {
             false => &[],
