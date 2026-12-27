@@ -10,6 +10,7 @@ use roead::sarc::Sarc;
 
 use crate::known::ItemName;
 use crate::names::{ITEMS, name_label};
+use crate::silver_items::spoken_label;
 use ounce_romfs::Romfs;
 
 /// New lines for one message file, each a copy of a vanilla line that
@@ -33,14 +34,18 @@ impl Lines<'_> {
     }
 }
 
-/// The label naming each of `items`.
+/// The label of the line a sentence names each of `items` by.
 pub(super) fn name_labels(
     romfs: &Romfs,
     items: impl IntoIterator<Item = ItemName>,
 ) -> Result<HashMap<ItemName, String>> {
     let mut out = HashMap::new();
     for item in items {
-        if let Some(label) = name_label(romfs, &item)? {
+        let label = match spoken_label(&item) {
+            Some(label) => Some(label),
+            None => name_label(romfs, &item)?,
+        };
+        if let Some(label) = label {
             out.insert(item, label);
         }
     }

@@ -17,8 +17,8 @@ use zootr_game::{
     ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures, world,
 };
 use zootr_ids::{
-    ammo, areas, buildings, dungeon, english, living, packs, pouch, progressive, settings,
-    starting, steps, vocab,
+    ammo, buildings, dungeon, english, living, packs, pouch, progressive, settings, starting,
+    steps, vocab,
 };
 use zootr_logic::{gates, holders, keys, shape};
 

@@ -196,13 +196,18 @@ pub fn copy_of(item: &ItemName) -> Option<(usize, bool)> {
     (1..=PUZZLES.len()).contains(&nn).then_some((nn, pouch))
 }
 
+/// What a copy is, whichever puzzle it's for.
+pub fn short_name(is_pouch: bool) -> &'static str {
+    match is_pouch {
+        true => "Silver Rupee Pouch",
+        false => "Silver Rupee",
+    }
+}
+
 /// What a copy of `puzzle`'s is called: its rupee, or its pouch.
 pub fn full_name(puzzle: &Puzzle, is_pouch: bool) -> Result<String> {
     let dungeon = crate::areas::area(&puzzle.area())?;
-    let what = match is_pouch {
-        true => "Silver Rupee Pouch",
-        false => "Silver Rupee",
-    };
+    let what = short_name(is_pouch);
     Ok(format!("{dungeon} {what} ({})", puzzle.name))
 }
 

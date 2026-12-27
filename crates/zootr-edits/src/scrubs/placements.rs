@@ -237,4 +237,22 @@ mod tests {
         let text = said(&line(copy.get()));
         assert!(text.contains("Forest Temple"), "{text}");
     }
+
+    #[test]
+    fn a_silver_rupee_is_sold_by_its_puzzle_s_name() {
+        use crate::settings::{NewGame, SilverModes, SilverRupees};
+        use crate::silver::{english_name, rupee};
+        let Some(romfs) = dev_dump() else { return };
+        let copy = rupee(2);
+        let drops = HashMap::from([(SCRUBS[0].hash(), Dropped::from(copy))]);
+        let lines = lines(&drops, Scrubs::All, Default::default());
+        let modes = SilverModes::of(&NewGame {
+            silver_rupees: SilverRupees::Shuffled,
+            ..NewGame::default()
+        });
+        let copies = [crate::silver_items::captions(&modes).unwrap()];
+        let said = in_english(&romfs, &copies, std::slice::from_ref(&lines), lines.file);
+        let text = said(&line(copy.get())).replace('\n', " ");
+        assert!(text.contains(&english_name(&copy).unwrap()), "{text}");
+    }
 }
