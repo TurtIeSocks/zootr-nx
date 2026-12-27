@@ -114,6 +114,8 @@ fn shuffle(
     let mut unprovable = Vec::new();
     let mut excluded = super::exclude::names(&dealt.excluded);
     if let Some((world, filled)) = filled {
+        // A seed that lays keys words its needs by its own copy of the book.
+        let book = dealt.laid.as_ref().unwrap_or(book);
         super::need::worded(romfs, world, new_game, &mut spots, book)?;
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
         let names = filled.unprovable.iter().filter_map(|c| spot(&c.hash));
@@ -499,9 +501,21 @@ pub(super) fn settled(
     Ok(new_game)
 }
 
-/// The new game `settings` start, with what `extras` adds on top. The
-/// extras' fields and gifts join the presets' own, never replace them. A
-/// random age is rolled from `seed` first, so it forces what its pick does.
+/// The exclusion list of `extras`, resolved for `new_game`. An
+/// Archipelago seed has none: its list is its YAML's, which its world
+/// read.
+fn excluded(extras: &Extras, new_game: &NewGame) -> super::exclude::Excluded {
+    match &extras.ap {
+        Some(_) => super::exclude::Excluded::default(),
+        None => super::exclude::resolve(&extras.exclude, Links::of(new_game)),
+    }
+}
+
+/// The new game `settings` start, with what `extras` adds on top: its
+/// exclusion list too, which every build of the seed's world reads (the
+/// dungeons a seed lays keys in turn on it). The extras' fields and gifts
+/// join the presets' own, never replace them. A random age is rolled
+/// from `seed` first, so it forces what its pick does.
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
@@ -525,6 +539,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     new_game.defaults.extend(extras.defaults.iter().cloned());
     new_game.fields.extend(extras.fields.iter().cloned());
     (new_game.give).extend(extras.give.iter().map(|g| ItemName::of(g)));
+    new_game.excluded = excluded(extras, &new_game).hashes;
     Ok(Rolled {
         course: crate::course::Course::of(
             extras.course.as_deref(),
@@ -664,15 +679,10 @@ pub(super) fn prepare(
     if let Some(report) = frozen {
         super::frozen::pin(romfs, &mut new_game, report)?;
     }
-    // An Archipelago seed's list is its YAML's, which its world read.
-    let excluded = match &ap {
-        Some(_) => super::exclude::Excluded::default(),
-        None => super::exclude::resolve(&extras.exclude, Links::of(&new_game)),
-    };
+    let excluded = excluded(extras, &new_game);
     for name in &excluded.unknown {
         log::warn!("the exclusion list names {name}, which no check is called: dropped");
     }
-    new_game.excluded = excluded.hashes.clone();
     let prepared = Prepared {
         new_game,
         ap,
@@ -728,15 +738,23 @@ pub fn known_game(
     Ok(new_game)
 }
 
-/// The logic world of `new_game` and the words its rules read as. With
-/// [`known_game`]'s it's the Checks tab's logic: each door the player
-/// doesn't know leads nowhere. It places what the seed leaves
-/// [`unshuffled`] too, which gives nothing.
-pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
+/// The logic world of `new_game` and the words its rules read as, for a
+/// seed whose checks hold `held`: a seed that lays keys plays by its own
+/// copy of the book ([`crate::layouts::book`]). With [`known_game`]'s
+/// it's the Checks tab's logic: each door the player doesn't know leads
+/// nowhere. It places what the seed leaves [`unshuffled`] too, which
+/// gives nothing.
+pub(crate) fn world_of(
+    romfs: &Romfs,
+    new_game: &Rolled,
+    held: &HashMap<u64, &str>,
+) -> Result<(World, crate::rules::Words)> {
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
     let left = unshuffled::checks(romfs, checks.iter().map(|c| c.hash))?;
-    let (book, ctx) = (Book::built_in()?.clone(), new_game.ctx());
+    let (book, ctx) = (Book::built_in()?, new_game.ctx());
     let mut data = Data::read(romfs, &checks)?;
+    let laid = crate::layouts::book(&mut data, book, &ctx, &checks, new_game, held)?;
+    let book = laid.unwrap_or_else(|| book.clone());
     let (mut world, left) = World::and_undealt(&mut data, &book, &ctx, &checks, &left)?;
     world.graph.locations.extend(left);
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))
@@ -836,6 +854,21 @@ mod tests {
         };
         let game = new_game(&settings, &extras, 0).unwrap();
         assert_eq!(game.spawn.as_deref(), Some("FakeMap_Child/FakeSpot"));
+    }
+
+    /// The tracker's and the summary's build of a seed's world reads its
+    /// exclusion list as the generator's did: the dungeons a seed lays
+    /// keys in are picked from the checks it leaves open.
+    #[test]
+    fn every_build_of_a_seed_reads_its_exclusion_list() {
+        let (&hash, name) = crate::check_names::all().first_key_value().unwrap();
+        let extras = Extras {
+            exclude: vec![name.clone()],
+            ..Default::default()
+        };
+        let game = new_game(&Settings::new(), &extras, 0).unwrap();
+        let listed = Links::of(&game).main(hash);
+        assert_eq!(game.excluded, std::collections::BTreeSet::from([listed]));
     }
 
     /// The clock waits for the field and for Impa, as in the game, until a

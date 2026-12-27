@@ -7,7 +7,8 @@ use std::collections::HashMap;
 use anyhow::Result;
 
 use super::regions::map_of;
-use super::{Graph, World};
+use super::{Graph, Place, World};
+use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::engine::Play;
 use crate::rules::rooms::BEAN;
@@ -77,6 +78,52 @@ fn only_from(world: &Graph, kept: &[bool]) -> Vec<bool> {
     led
 }
 
+/// Which of `places` are `d`'s own: its map's, each room of it, and its
+/// boss's room.
+fn own(places: &[Place], d: Dungeon) -> Vec<bool> {
+    let (node, boss) = (d.name().get(), d.boss().map(|b| b.get()));
+    let own = |(n, _): &Place| {
+        n == node
+            || n.strip_prefix(node).is_some_and(|r| r.starts_with('#'))
+            || Some(n.as_str()) == boss
+    };
+    places.iter().map(own).collect()
+}
+
+/// The dungeon each check is inside: its area's, or the one whose exits
+/// alone lead to it, as the Colossus's hands are the Spirit Temple's
+/// ([`only_from`]). What a pick that keeps an item in its own dungeon
+/// reads, one list for every such pick.
+#[derive(Clone, Debug, Default)]
+pub struct Inside(HashMap<u64, Dungeon>);
+
+impl Inside {
+    /// Where each of `checks` is in `world`.
+    pub fn of(world: &Graph, checks: &[ItemCheck]) -> Self {
+        let mut inside = HashMap::new();
+        for &d in Dungeon::ALL {
+            let area = d.area();
+            let by_area = checks.iter().filter(|c| c.area == area);
+            inside.extend(by_area.map(|c| (c.hash, d)));
+            let only = only_from(world, &own(&world.places, d));
+            let led = world.locations.iter().filter(|l| only[l.place]);
+            inside.extend(led.map(|l| (l.hash, d)));
+        }
+        Self(inside)
+    }
+
+    /// The dungeon the check `hash` is inside, if it's in one.
+    pub fn dungeon(&self, hash: u64) -> Option<Dungeon> {
+        self.0.get(&hash).copied()
+    }
+}
+
+impl FromIterator<(u64, Dungeon)> for Inside {
+    fn from_iter<I: IntoIterator<Item = (u64, Dungeon)>>(inside: I) -> Self {
+        Self(inside.into_iter().collect())
+    }
+}
+
 impl<'w> Scope<'w> {
     /// The scope of `id`: a dungeon by its id (`deku-tree`), or an
     /// overworld area by its folder (`kokiri-forest`).
@@ -84,14 +131,8 @@ impl<'w> Scope<'w> {
         let places = &world.places;
         let (enter, checks, kept, from) = match Dungeon::from_word(id) {
             Some(d) => {
-                let (node, boss) = (d.name().get(), d.boss().map(|b| b.get()));
-                let mut kept: Vec<bool> = (places.iter())
-                    .map(|(n, _)| {
-                        n == node
-                            || n.strip_prefix(node).is_some_and(|r| r.starts_with('#'))
-                            || Some(n.as_str()) == boss
-                    })
-                    .collect();
+                let node = d.name().get();
+                let mut kept = own(places, d);
                 let mut checks: HashMap<u64, String> = (book.rooms.iter())
                     .filter(|r| r.node == node)
                     .flat_map(|r| r.file.check.iter().map(|c| (c.hash, c.name.clone())))

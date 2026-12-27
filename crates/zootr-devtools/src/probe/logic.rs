@@ -426,8 +426,10 @@ pub(super) fn plando(romfs: &Romfs, base: Settings) -> Result<()> {
     Ok(())
 }
 
-/// Fills seeds 1 to `seeds` and prints how many logic beats within its
-/// tries, how many tries keys could strand, and the last failure's reason. `base` is the settings they take.
+/// Fills seeds 1 to `seeds` and prints the dungeons whose small keys they
+/// lay by layout, how many logic beats within its tries, how many tries
+/// keys could strand, and the last failure's reason. `base` is the
+/// settings they take.
 pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let new_game = zootr_edits::start_edits::new_game(&base)?;
     if !new_game.fills() {
@@ -437,18 +439,45 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let book = zootr_logic::rules::Book::load()?;
     let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
-    let world = zootr_logic::logic::World::build(romfs, &book, &ctx, &checks)?;
+    let mut data = zootr_logic::logic::Data::read(romfs, &checks)?;
+    let world = zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
     let sim = zootr_logic::logic::spend::Sim::new(&world, &book, &ctx)?;
     let fixed = zootr_seed::shuffle::Fixed::new();
-    pool(&world, &checks, &fixed, &new_game)?;
+    let gone = pool(&world, &checks, &fixed, &new_game)?;
+    let pick = zootr_seed::layouts::Pick {
+        book: &book,
+        ctx: &ctx,
+        world: &world,
+        checks: &checks,
+        new_game: &new_game,
+    };
+    let laid = pick.laid(&data)?;
+    if !laid.is_empty() {
+        let laid: Vec<String> = laid.iter().map(|d| d.to_string()).collect();
+        println!("small keys laid by layout in: {}", laid.join(", "));
+    }
     let run = zootr_game::progress::Run::silent();
     let (mut beaten, mut stuck, mut last) = (0, 0, None);
     for seed in 1..=seeds {
-        let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
-        match zootr_seed::fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run) {
+        let deal = zootr_seed::shuffle::deal_keeping(&checks, &fixed, &new_game, &gone)?;
+        // As a seed is made: its keys laid first where a dungeon takes a
+        // layout.
+        let fill = zootr_seed::layouts::Fill {
+            data: &mut data,
+            book: &book,
+            ctx: &ctx,
+            checks: &checks,
+            world: &world,
+            sim: Some(&sim),
+            fixed: &fixed,
+            gone: &gone,
+            new_game: &new_game,
+            run: &run,
+        };
+        match fill.fill(deal, seed, |_, _| Ok(())) {
             Ok(filled) => {
                 beaten += 1;
-                stuck += filled.stuck.len();
+                stuck += filled.filled.stuck.len();
             }
             Err(e) => last = Some(format!("seed {seed}: {e:#}")),
         }
@@ -461,13 +490,14 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
 }
 
 /// The pool as a seed deals it, impossible checks left out: its items
-/// logic mentions, its filler, and the provable checks to spare.
+/// logic mentions, its filler, and the provable checks to spare. Returns
+/// the checks left out.
 fn pool(
     world: &zootr_logic::logic::World,
     checks: &[zootr_game::checks::ItemCheck],
     fixed: &zootr_seed::shuffle::Fixed,
     new_game: &zootr_ids::settings::NewGame,
-) -> Result<()> {
+) -> Result<std::collections::HashSet<u64>> {
     let start = zootr_logic::logic::held::start(new_game);
     let deal = zootr_seed::shuffle::deal(checks, fixed, new_game)?;
     let gone = zootr_seed::fill::impossible(world, checks, &deal, &start);
@@ -493,7 +523,7 @@ fn pool(
     if !unproved.is_empty() {
         println!("no way proved into: {}", unproved.join(", "));
     }
-    Ok(())
+    Ok(gone)
 }
 
 /// Each dealt check with what logic says it needs, one line per era, or

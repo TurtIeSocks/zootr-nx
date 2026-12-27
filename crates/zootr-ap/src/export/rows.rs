@@ -1,7 +1,10 @@
 //! The world's rows: each place's exits and spots as rules, and each
 //! check's or event's row, read off every seed.
 
+use std::cell::OnceCell;
+
 use zootr_ids::settings::{Hunt, WinCondition};
+use zootr_logic::logic::scope::Inside;
 use zootr_seed::hints::area;
 use zootr_seed::ledger::dealt_and_listed;
 use zootr_seed::map::pins::bare;
@@ -149,6 +152,9 @@ impl Ctx<'_> {
         let mut placed: BTreeMap<u64, Spots> = BTreeMap::new();
         for (n, seed) in seeds.iter().enumerate() {
             let held = (n, seeds.len());
+            // The dungeon each of its checks is inside, read once a seed
+            // and only where it adds a row.
+            let inside = OnceCell::new();
             let mut by_hash: BTreeMap<u64, Vec<(usize, &Need)>> = BTreeMap::new();
             for l in seed.world.locations.iter().chain(&seed.undealt) {
                 by_hash.entry(l.hash).or_default().push((l.place, &l.need));
@@ -193,8 +199,9 @@ impl Ctx<'_> {
                         "unprovable": !reach.checks.contains(&hash),
                         "forbid": forbid,
                     });
-                    if is_dungeon(&check.area) {
-                        row["dungeon"] = zootr_ids::areas::area(&check.area)?.into();
+                    let inside = inside.get_or_init(|| Inside::of(&seed.world, &seed.dealt.checks));
+                    if let Some(dungeon) = inside.dungeon(hash) {
+                        row["dungeon"] = zootr_ids::areas::area(&dungeon.area())?.into();
                     }
                     Ok(row)
                 };

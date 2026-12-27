@@ -5,7 +5,11 @@
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
+use crate::keys::KeyModes;
 use crate::known::{AreaName, ItemName, actor, item};
+use crate::logic::scope::Inside;
+#[cfg(test)]
+use crate::settings::{BossKeys, DungeonKeys};
 use crate::settings::{MapsCompasses, NewGame};
 use crate::{dampe, gifts, keys, map_copies, pickups};
 use oot_api::Holds;
@@ -68,6 +72,9 @@ pub struct Let {
     pub ganon: bool,
     /// The chests of the temples' boss keys moved.
     pub bosses: bool,
+    /// How the keys are dealt, for the copies a pick keeps in their own
+    /// dungeon.
+    pub modes: KeyModes,
 }
 
 impl Let {
@@ -77,6 +84,24 @@ impl Let {
             keys: new_game.keys.moved(),
             ganon: new_game.keys.moved() || new_game.ganons_boss_key.preset().is_some(),
             bosses: new_game.boss_keys.moved(),
+            modes: KeyModes::of(new_game),
+        }
+    }
+
+    /// Whether a pick keeps any item to a region, so a deal has to know
+    /// which dungeon each check is inside.
+    pub fn pins_any(&self) -> bool {
+        self.maps.pinned() || self.modes.keeps_inside()
+    }
+
+    /// How far ahead of the items that may go anywhere a pick has `item`
+    /// dealt, since the filler would spend its region's checks first: a
+    /// key copy kept in its own dungeon ahead of a map or compass copy a
+    /// region pick pins, and nothing else at all.
+    pub fn pins(&self, item: &ItemName) -> u8 {
+        match self.modes.pinned(item) {
+            Some(_) => 2,
+            None => u8::from(self.maps.pinned() && map_copies::is_copy(item)),
         }
     }
 }
@@ -155,28 +180,33 @@ pub fn is_dungeon(area: &AreaName) -> bool {
     Dungeon::ALL.iter().any(|d| d.area() == *area)
 }
 
-/// Where the maps-compasses pick lets map and compass copy `item` land. True
-/// for every other item, and for either under the picks that deal none.
-pub(crate) fn lands(check: &ItemCheck, item: &ItemName, open: Let) -> bool {
+/// Where the picks let `item` land, `inside` saying which dungeon each
+/// check is in: a key copy kept in its own dungeon there
+/// ([`KeyModes::pinned`]), and a map or compass copy where the
+/// maps-compasses pick says. True for every other item, and for those
+/// under the picks that pin none.
+pub(crate) fn lands(check: &ItemCheck, item: &ItemName, open: Let, inside: &Inside) -> bool {
+    let at = inside.dungeon(check.hash);
+    if let Some(own) = open.modes.pinned(item) {
+        return at == Some(own);
+    }
     if !map_copies::is_copy(item) {
         return true;
     }
     match open.maps {
-        MapsCompasses::OwnDungeon => {
-            map_copies::dungeon(item).is_some_and(|d| d.area() == check.area)
-        }
-        MapsCompasses::AnyDungeon => is_dungeon(&check.area),
-        MapsCompasses::Overworld => !is_dungeon(&check.area),
+        MapsCompasses::OwnDungeon => at.is_some() && at == map_copies::dungeon(item),
+        MapsCompasses::AnyDungeon => at.is_some(),
+        MapsCompasses::Overworld => at.is_none(),
         _ => true,
     }
 }
 
 /// Whether `check` may hold `item`: what its holder can give it, and where
-/// the maps-compasses pick lets a map or compass land. A region the player
-/// picked is the every-item-everywhere spec's setting exception, so it never
-/// enters [`refusal`]'s debt.
-pub fn holds(check: &ItemCheck, item: &ItemName, open: Let) -> bool {
-    allowed(check, item) && lands(check, item, open)
+/// a pick lets it land ([`lands`]). A region the player picked is the
+/// every-item-everywhere spec's setting exception, so it never enters
+/// [`refusal`]'s debt.
+pub fn holds(check: &ItemCheck, item: &ItemName, open: Let, inside: &Inside) -> bool {
+    allowed(check, item) && lands(check, item, open, inside)
 }
 
 #[cfg(test)]
@@ -195,6 +225,7 @@ pub(crate) mod tests {
             keys: false,
             ganon: false,
             bosses: false,
+            modes: KeyModes::default(),
         }
     }
 
@@ -223,16 +254,24 @@ pub(crate) mod tests {
         let copy = (map_copies::copies())
             .find(|c| map_copies::dungeon(c) == Some(Dungeon::ForestTemple))
             .unwrap();
-        let at = |area: &AreaName| ItemCheck {
+        let at = |hash: u64, area: &AreaName| ItemCheck {
             area: *area,
-            ..chest(1, &copy)
+            ..chest(hash, &copy)
         };
         let open = |maps| Let { maps, ..no() };
-        let (forest, castle, wood) = (
-            at(area::FOREST_TEMPLE),
-            at(area::INSIDE_GANON_CASTLE),
-            at(area::KOKIRI_FOREST),
+        let (forest, castle, wood, hand) = (
+            at(1, area::FOREST_TEMPLE),
+            at(2, area::INSIDE_GANON_CASTLE),
+            at(3, area::KOKIRI_FOREST),
+            at(4, area::DESERT_COLOSSUS),
         );
+        // The list says where a check is, whatever its area: a ledge only
+        // the temple's exits reach is the temple's.
+        let (temple, tower) = (Dungeon::ForestTemple, Dungeon::GanonsCastle);
+        let gift = gifts::GIFTS[0].hash();
+        let inside = &Inside::from_iter([(1, temple), (2, tower), (4, temple), (gift, temple)]);
+        let lands = |c: &ItemCheck, i: &ItemName, open| lands(c, i, open, inside);
+        let holds = |c: &ItemCheck, i: &ItemName, open| holds(c, i, open, inside);
         for maps in [
             MapsCompasses::Vanilla,
             MapsCompasses::Start,
@@ -243,15 +282,15 @@ pub(crate) mod tests {
             }
         }
         let own = open(MapsCompasses::OwnDungeon);
-        assert!(lands(&forest, &copy, own));
+        assert!(lands(&forest, &copy, own) && lands(&hand, &copy, own));
         assert!(!lands(&castle, &copy, own));
         assert!(!lands(&wood, &copy, own));
         let any = open(MapsCompasses::AnyDungeon);
-        assert!(lands(&castle, &copy, any));
+        assert!(lands(&castle, &copy, any) && lands(&hand, &copy, any));
         assert!(!lands(&wood, &copy, any));
         let out = open(MapsCompasses::Overworld);
         assert!(lands(&wood, &copy, out));
-        assert!(!lands(&forest, &copy, out));
+        assert!(!lands(&forest, &copy, out) && !lands(&hand, &copy, out));
         for maps in [
             MapsCompasses::OwnDungeon,
             MapsCompasses::AnyDungeon,
@@ -264,12 +303,47 @@ pub(crate) mod tests {
         // A gift in a dungeon can give a copy, so only the region keeps it
         // out.
         let gift = ItemCheck {
-            hash: gifts::GIFTS[0].hash(),
+            hash: gift,
             ..forest.clone()
         };
         assert!(allowed(&gift, &copy));
         assert!(!holds(&gift, &copy, out));
         assert!(holds(&gift, &copy, any));
+    }
+
+    /// A key a pick keeps in its own dungeon lands only at that dungeon's
+    /// checks, and is dealt ahead of a pinned map. With the pick off it
+    /// lands anywhere.
+    #[test]
+    fn a_key_kept_inside_lands_only_at_its_dungeons_checks() {
+        needs_names!();
+        let (forest, water) = (Dungeon::ForestTemple, Dungeon::WaterTemple);
+        let [ring, boss] = [keys::ring(forest), keys::boss_copy(forest)];
+        let map = (map_copies::copies())
+            .find(|c| map_copies::dungeon(c) == Some(forest))
+            .unwrap();
+        let inside = &Inside::from_iter([(1, forest), (2, water)]);
+        let [own, other, out] = [1, 2, 3].map(|hash| chest(hash, &ring));
+        let open = |smalls, bosses| Let {
+            maps: MapsCompasses::OwnDungeon,
+            modes: (KeyModes::fixed(DungeonKeys::Singles).with_bosses(BossKeys::Shuffled))
+                .with_inside(smalls, bosses),
+            ..no()
+        };
+        let lands = |c, i, open| lands(c, i, open, inside);
+        for (smalls, bosses) in [(false, false), (true, false), (false, true), (true, true)] {
+            let open = open(smalls, bosses);
+            for (item, kept) in [(&ring, smalls), (&boss, bosses)] {
+                assert!(lands(&own, item, open));
+                assert_eq!(lands(&other, item, open), !kept, "{item}");
+                assert_eq!(lands(&out, item, open), !kept, "{item}");
+                assert_eq!(open.pins(item), if kept { 2 } else { 0 }, "{item}");
+            }
+            assert_eq!(open.pins(&map), 1);
+            assert_eq!(open.pins(item::HOOKSHOT), 0);
+            assert!(open.pins_any());
+        }
+        assert!(!no().pins_any());
     }
 
     /// A key copy goes in a chest and in every kind of gift, and a silver

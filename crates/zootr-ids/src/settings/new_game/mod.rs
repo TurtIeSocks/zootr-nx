@@ -174,6 +174,26 @@ impl NewGame {
         self.on.has(Setting::ReturnToStart)
     }
 
+    /// Whether each small key lands inside its own dungeon
+    /// ([`Setting::KeysOwnDungeon`]): only where they come as copies and
+    /// the chests they'd land in are checks, as the row waits on both.
+    pub fn keys_inside(&self) -> bool {
+        self.inside(Setting::KeysOwnDungeon) && self.keys.copies()
+    }
+
+    /// Whether each temple's boss key lands inside its own dungeon
+    /// ([`Setting::BossKeysOwnDungeon`]): only where they're shuffled on
+    /// their own and chests are checks.
+    pub fn boss_keys_inside(&self) -> bool {
+        self.inside(Setting::BossKeysOwnDungeon) && self.boss_keys == BossKeys::Shuffled
+    }
+
+    /// Whether `row`, which keeps keys in their dungeon, is on with the
+    /// chests it needs.
+    fn inside(&self, row: Setting) -> bool {
+        self.on.has(row) && self.on.has(Setting::Chests) && !self.vanilla
+    }
+
     /// Whether a seed fills with logic: items shuffle and logic is on.
     /// Otherwise items stay put or scatter at random.
     pub fn fills(&self) -> bool {

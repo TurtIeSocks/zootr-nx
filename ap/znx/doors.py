@@ -19,11 +19,13 @@ other's maps.
 A hub lets a coupled door lead to its own way back, which `group` leaves
 out: that only lands Link where he left from, and no layout has it."""
 
+from collections import Counter
 from dataclasses import dataclass
 
 from BaseClasses import Entrance, Region
 
 from .exported import WORLD
+from .keys import unrolled
 
 DOORS = WORLD["doors"]
 DUNGEONS = "shuffle-dungeon-entrances"
@@ -120,7 +122,8 @@ class Doors:
                 for i, spot in enumerate(spots):
                     if spot["from"] in regions:
                         name = f"{spot['from']} -> {copy.name} {i}"
-                        regions[spot["from"]].connect(copy, name, world.rule(spot["rule"]))
+                        rule = world.rule(world.through(row, age, spot["rule"]))
+                        regions[spot["from"]].connect(copy, name, rule)
                 self.ways[door, age] = copy.create_exit(f"through {copy.name}")
             for age, spots in row["lands"].items():
                 copy = self.lands[door, age] = self.region(f"to {door} ({age})")
@@ -183,6 +186,7 @@ class Doors:
         # others take what it needs. The latest leads, or two that only fit
         # one way round could block each other on every roll.
         stuck: list[str] = []
+        turned = Counter()
         for tried in range(1, TRIES + 1):
             self.reopen()
             rest = sorted((d for d in self.layout.moved if d not in stuck), key=lambda d: (size[d], random.random()))
@@ -190,6 +194,7 @@ class Doors:
             door = self.place(order)
             if door is None and self.world.settled():
                 return self.close()
+            turned[None if door else self.world.stranded] += 1
             if door == order[0]:
                 # It found no target with every other door open, so no
                 # layout beats the seed from these starts.
@@ -204,7 +209,7 @@ class Doors:
             # A layout turned down with no door stuck drops the order, which
             # might lead to its like on every roll.
             stuck = [door, *(d for d in stuck if d != door)] if door else []
-        raise RollError(f"no door layout beat the seed in {TRIES} rolls")
+        raise RollError(unrolled("door layout", TRIES, turned))
 
     def reopen(self) -> None:
         """No moved door is placed."""
@@ -270,10 +275,13 @@ def vanilla(world, regions: dict) -> None:
 def connect(world, regions: dict, table: dict) -> None:
     """The own edges of each door of `table`."""
     for door, row in table.items():
+        # The age that leaves a door from each place.
+        ages = {spot["from"]: age for age, spots in row["leaves"].items() for spot in spots}
         for i, edge in enumerate(row["vanilla"]):
             if edge["from"] in regions and edge["to"] in regions:
                 name = f"{door} {i}"
-                regions[edge["from"]].connect(regions[edge["to"]], name, world.rule(edge["rule"]))
+                rule = world.rule(world.through(row, ages.get(edge["from"]), edge["rule"]))
+                regions[edge["from"]].connect(regions[edge["to"]], name, rule)
 
 
 def ways(layout: Layout) -> list[dict]:

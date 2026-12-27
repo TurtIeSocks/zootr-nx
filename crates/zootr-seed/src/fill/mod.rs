@@ -13,6 +13,7 @@ use crate::checks::ItemCheck;
 use crate::gifts;
 use crate::known::ItemName;
 use crate::logic::held::{everything, start};
+use crate::logic::scope::Inside;
 use crate::logic::spend::Sim;
 use crate::logic::{Play, World};
 use crate::narrowing::{self, Let};
@@ -20,7 +21,7 @@ use crate::progress::Run;
 use crate::rng::Rng;
 use crate::rules::Have;
 use crate::settings::NewGame;
-use crate::shuffle::{Deal, Placement};
+use crate::shuffle::{self, Deal, Placement};
 
 /// Deals tried before a seed gives up.
 pub const TRIES: u64 = 20;
@@ -101,11 +102,18 @@ pub fn fill<'a>(
     let mentioned = world.items();
     let important = |i: &ItemName| mentioned.contains(i.get());
     let open = Let::of(new_game);
-    let may = |c: &ItemCheck, i: &ItemName| narrowing::holds(c, i, open);
-    // A map or compass copy a region pick pins has to be dealt ahead of
-    // everything that may go anywhere: the filler spends the region's checks
-    // first, and then nothing is left the copy may land in.
-    let pinned = |i: &ItemName| open.maps.pinned() && crate::map_copies::is_copy(i);
+    let inside = match open.pins_any() {
+        true => Inside::of(world, checks),
+        false => Inside::default(),
+    };
+    shuffle::kept_inside(&deal.placed, open, &inside)?;
+    let may = |c: &ItemCheck, i: &ItemName| narrowing::holds(c, i, open, &inside);
+    // A copy a pick pins to a region has to be dealt ahead of everything
+    // that may go anywhere: the filler spends the region's checks first,
+    // and then nothing is left the copy may land in. A key goes ahead of a
+    // map or compass, since only some of its dungeon's checks are in reach
+    // without it ([`Let::pins`]).
+    let pinned = |i: &ItemName| open.pins(i);
     let mut last = None;
     let mut stuck = Vec::new();
     for t in 0..TRIES {
@@ -149,8 +157,8 @@ pub fn fill<'a>(
 }
 
 /// One try: Link's Pocket its reward and each boss theirs first, where the
-/// picks say so ([`boss_rewards`]), then the copies a region pick pins, then
-/// the important items, each where Link reaches it without it at one of the
+/// picks say so ([`boss_rewards`]), then the copies a pick pins to a region,
+/// keys ahead of maps and compasses, then the important items, each where Link reaches it without it at one of the
 /// `placeable` checks, then filler, gifts first since they can't hold
 /// everything. Every `provable` check has to be reached.
 #[allow(clippy::too_many_arguments)]
@@ -163,7 +171,7 @@ fn once<'a>(
     new_game: &NewGame,
     start: &Have,
     important: &dyn Fn(&ItemName) -> bool,
-    pinned: &dyn Fn(&ItemName) -> bool,
+    pinned: &dyn Fn(&ItemName) -> u8,
     rng: &mut Rng,
     may: &dyn Fn(&ItemCheck, &ItemName) -> bool,
 ) -> Result<(Vec<Placement<'a>>, HashMap<u64, &'a str>, Play)> {
@@ -177,7 +185,7 @@ fn once<'a>(
         .collect();
     let seated = |i: &ItemName| !seats.is_empty() && boss_rewards::is_reward(i);
     let (mut todo, mut filler): (Vec<ItemName>, Vec<ItemName>) =
-        (items.into_iter()).partition(|i| important(i) || pinned(i) || seated(i));
+        (items.into_iter()).partition(|i| important(i) || pinned(i) > 0 || seated(i));
     rng.shuffle(&mut todo);
     rng.shuffle(&mut filler);
     // The loop pops from the back, so the rewards sort to the end, behind

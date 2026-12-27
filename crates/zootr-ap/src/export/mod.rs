@@ -21,16 +21,17 @@ use serde_json::{Value, json};
 use super::deal::{Dealt, base};
 use super::golden::{self, Sheet};
 use super::rule::{self, Rules, Spot, all, any};
+use super::seed::layouts::{Lay, Pools, Refused, drawn};
 use super::seed::{
     Dump, Everything, Seed, app_reads_case, domains, door_cases, every_door, goal_cases,
-    hunt_cases, mixes, open, paired, pool_cases, trick_cases, values, variants,
+    hunt_cases, key_cases, mixes, open, paired, pool_cases, trick_cases, values, variants,
 };
 use super::when::{Counts, Domain, Variant, steps, word};
 use super::{JOINT, ids::Ids, names};
 pub(super) use namer::Namer;
 #[cfg(test)]
 pub(crate) use pool::Class;
-use zootr_edits::narrowing::{allowed, is_dungeon};
+use zootr_edits::narrowing::allowed;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::ItemName;
 use zootr_game::world::Era;
@@ -42,6 +43,7 @@ use zootr_seed::boss_rewards;
 
 mod doors;
 mod goals;
+mod layouts;
 mod spawns;
 mod warps;
 use rows::Ctx;
@@ -158,6 +160,9 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     events.extend(wins);
     let custom = goals::table(&mut rules, &dump, &base_seed)?;
     laps.lap("rows");
+    let pools = Pools::draw(&dump, &base, &open())?;
+    let layouts = layouts::table(&cx, &mut rules, &pools, &dump.rooms()?)?;
+    laps.lap("layouts");
     let counted = pool::Counted::new(&seeds, &settings)?;
     counted.check_sources(&seeds)?;
     let (items, pool) = counted.items_and_pool(&cx, &rules.used, &mut ids)?;
@@ -190,6 +195,10 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         "events": events,
         "goal": VICTORY,
         "copies": copies(&names)?,
+        // What a world lays a dungeon's small keys by, where it does.
+        "layouts": layouts,
+        // The key copies a row keeps inside their own dungeon.
+        "pins": layouts::pins(&names)?,
         "rewards": rewards(&names)?,
         // Each priced check's sale, which each player's world rolls.
         "priced": super::priced::table(&slots, &seeds),
@@ -227,6 +236,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         .chain(pool_cases())
         .chain(hunt_cases())
         .chain(goal_cases())
+        .chain(key_cases())
         .chain([app_reads_case()])
         .map(|s| played(&s))
         .collect();
@@ -262,13 +272,30 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let golden_cases = par_map(&cases, |&(n, s)| {
         for k in 0..golden::TRIES {
             let seed = (n + k * cases.len()) as u64;
-            let (seed, rolled) =
-                Seed::rolled_in(&dump, s, seed).with_context(|| format!("case {n}"))?;
-            let mut case = sheet.case(n, s, &seed, &rolled)?;
+            let lay = Lay {
+                pools: &pools,
+                n,
+                every: false,
+            };
+            let (mut case, settled) = match Seed::rolled_in(&dump, s, seed, lay) {
+                Ok((seed, rolled)) => {
+                    let case = sheet.case(n, s, &seed, &rolled)?;
+                    let settled = !rolled.may_dead_end() || golden::playable(&case);
+                    // A door roll that leaves no way to a laid key rolls
+                    // again, in the app and in a world.
+                    let settled = settled && seed.stranded().is_none();
+                    (case, settled)
+                }
+                // The world refuses these options, by the dungeon's name.
+                Err(e) => match e.downcast_ref::<Refused>() {
+                    Some(refused) => (golden::refused(s, refused)?, true),
+                    None => return Err(e.context(format!("case {n}"))),
+                },
+            };
             if n >= mixed {
                 case["mixed"] = true.into();
             }
-            if !rolled.may_dead_end() || golden::playable(&case) {
+            if settled {
                 return Ok(case);
             }
         }
@@ -280,6 +307,33 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     .into_iter()
     .collect::<Result<Vec<_>>>()?;
     laps.lap("golden cases");
+    // A pool's rules are worked out once, in its own seed. Every case's
+    // options with keys kept inside as each pool's seeds have them lay by
+    // a pool whose every layout asks at least the seed's own rules for it,
+    // or are refused: a new option that breaks one fails here
+    // (`Lay::book`). The twins add no option to the cases they double.
+    let twin = checked.len()..mixed;
+    let inside: Vec<(usize, Settings)> = (cases.iter())
+        .filter(|(n, _)| !twin.contains(n))
+        .flat_map(|&(n, s)| drawn(s).into_iter().map(move |(.., s)| (n, played(&s))))
+        .collect();
+    par_map(&inside, |(n, s)| {
+        let lay = Lay {
+            pools: &pools,
+            n: *n,
+            every: true,
+        };
+        match Seed::rolled_in(&dump, s, *n as u64, lay) {
+            Err(e) if !e.is::<Refused>() => {
+                let with = serde_json::to_string(&golden::changed(s))?;
+                Err(e.context(format!("keys kept inside, with {with}")))
+            }
+            _ => Ok(()),
+        }
+    })
+    .into_iter()
+    .collect::<Result<()>>()?;
+    laps.lap("keys kept inside");
     let mut out = BTreeMap::new();
     out.insert("world.json", pretty(&world)?);
     out.insert("items.json", pretty(&Value::Array(items))?);

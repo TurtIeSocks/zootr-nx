@@ -111,9 +111,7 @@ pub(super) fn doors(
             let (from_place, to) = (place(from)?, place(e.to)?);
             Some(json!({ "from": from_place, "to": to, "rule": rules.rule(&e.need, cx.era(from)) }))
         });
-        out.insert(
-            public(&exit.id),
-            json!({
+        let mut row = json!({
                 "pair": public(&table.exit(pair).id),
                 "kind": match exit.kind {
                     Kind::Overworld => "overworld",
@@ -130,8 +128,13 @@ pub(super) fn doors(
                 "leaves": spots(leaves.get(&door), "from"),
                 "lands": spots(lands.get(&door), "to"),
                 "vanilla": vanilla.collect::<Vec<_>>(),
-            }),
-        );
+        });
+        // A boss door's lock asks its dungeon's small keys, which a world
+        // that lays them reads from the layout.
+        if let Kind::Boss(Role::Into(d)) = exit.kind {
+            row["dungeon"] = zootr_ids::areas::area(&d.area())?.into();
+        }
+        out.insert(public(&exit.id), row);
     }
     Ok(Value::Object(out))
 }

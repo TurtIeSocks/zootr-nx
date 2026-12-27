@@ -69,6 +69,16 @@ impl Have {
 }
 
 impl Need {
+    /// Each need it asks all of, as written: an `All` opened up, and
+    /// `Always` left out. None where it asks nothing.
+    pub fn asked(&self) -> Vec<&Need> {
+        match self {
+            Need::Always => vec![],
+            Need::All(ns) => ns.iter().flat_map(Need::asked).collect(),
+            need => vec![need],
+        }
+    }
+
     pub fn met(&self, have: &Have, era: Era) -> bool {
         match self {
             Need::Always => true,

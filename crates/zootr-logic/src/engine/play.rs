@@ -324,6 +324,8 @@ mod tests {
                 place: 0,
                 need: Need::Flag(flag.into()),
                 words: None,
+                more: None,
+                also: vec![],
             }],
             sources: vec![Source {
                 name: "Fake Room Unlocked".into(),
@@ -400,6 +402,8 @@ mod tests {
             place,
             need: Need::Always,
             words: None,
+            more: None,
+            also: vec![],
         };
         Graph {
             places: vec![
@@ -461,6 +465,8 @@ mod tests {
                     place,
                     need: Need::Always,
                     words: None,
+                    more: None,
+                    also: vec![],
                 })
                 .collect(),
             start: 2,

@@ -119,7 +119,7 @@ pub(super) fn arrivals(node: &str, rooms: &[&Room]) -> impl Iterator<Item = (&'s
 
 /// Whether the place node `place` is past a boss doorway: a room there, or
 /// the boss's own map.
-pub(super) fn past(rooms: &RoomPlaces, place: &str) -> bool {
+pub fn past(rooms: &RoomPlaces, place: &str) -> bool {
     let start = rooms.start_copy(place);
     let map = map_of(start);
     let boss = |door: &Doorway| door.dungeon.boss().is_some_and(|b| *b == *map);
@@ -128,6 +128,24 @@ pub(super) fn past(rooms: &RoomPlaces, place: &str) -> bool {
             let room = rooms.part_at(map, start).map(|(r, _)| r);
             room.is_some_and(|r| door.past(r))
         })
+}
+
+/// The small keys the boss door of the dungeon `node` asks in `era`, by the
+/// rule of the room past it: nothing where it has no doorway, or its keys
+/// file no rule there. Read at no water level, as the door's lock is
+/// (`Doorways::keys`).
+pub fn small_keys(
+    book: &Book,
+    rooms: &RoomPlaces,
+    node: &str,
+    era: Era,
+    ctx: &Ctx,
+) -> Result<Option<Need>> {
+    let Some(door) = of(node) else {
+        return Ok(None);
+    };
+    let place = (rooms.node(node, door.room()), era);
+    Ok(worst::small_keys(book, rooms, &place, ctx, || None)?.flatten())
 }
 
 /// One way through a boss door: where it's left from, and what it asks.

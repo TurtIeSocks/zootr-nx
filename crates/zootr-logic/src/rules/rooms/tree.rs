@@ -148,7 +148,7 @@ pub struct Water {
 }
 
 /// A place: a dungeon or an overworld area, by its folder.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Place {
     /// Its folder under [`AREAS`]: `dodongos-cavern`.
     pub folder: String,
@@ -169,8 +169,12 @@ pub struct Place {
     /// A dungeon's water levels, where it has more than one.
     pub water: Option<Water>,
     /// A dungeon's small keys by part, yours over derived
-    /// ([`super::key_rules`]).
+    /// ([`super::key_rules`]): what its keys ask when they may come from
+    /// anywhere, or where a seed lays them (`lying`), that layout's.
     pub keys: Vec<super::key_rules::KeyRule>,
+    /// The checks its small keys lie at in a seed that keeps them inside
+    /// by layout ([`crate::rules::Book::lay`]). None from the files.
+    pub lying: Vec<u64>,
     pub origin: Origin,
 }
 
@@ -265,6 +269,7 @@ impl Place {
             maps,
             water: raw.water,
             keys: vec![],
+            lying: vec![],
             origin,
         })
     }
