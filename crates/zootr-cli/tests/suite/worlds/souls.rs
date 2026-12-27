@@ -38,7 +38,7 @@ const BEHIND: [(Item, Check); 33] = [
         Check::DodongosCavern1FLowerLizalfosChest,
     ),
     (Item::DinolfosSoul, Check::GerudoTrainingGroundBeamosChest),
-    (Item::ReDeadSoul, Check::ShadowTempleB1MapChest),
+    (Item::RedeadSoul, Check::ShadowTempleB1MapChest),
     (Item::GibdoSoul, Check::ShadowTempleB3AfterWindEnemyChest),
     (
         Item::LikeLikeSoul,
