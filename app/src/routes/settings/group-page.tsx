@@ -17,7 +17,7 @@ import {
   untested,
   useLockedBy,
 } from "@/lib/setting";
-import { isOn, type Patch, setToggles, tally } from "@/lib/settings";
+import { isOn, listLabel, type Patch, setToggles, tally } from "@/lib/settings";
 import { cn } from "@/lib/utils";
 import { LockedBy } from "@/routes/settings/locked-by";
 import { RandomizeButton } from "@/routes/settings/randomize-button";
@@ -253,7 +253,7 @@ const SettingItem = memo(function SettingItem({ def, bare }: SettingItemProps) {
   return (
     <ChecklistItem
       control={controlId(def)}
-      label={def.label}
+      label={listLabel(def)}
       description={bare ? undefined : description || undefined}
       tags={
         <>

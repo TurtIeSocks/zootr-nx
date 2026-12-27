@@ -5,11 +5,11 @@ use ounce_formats::BymlDoc;
 use super::*;
 use crate::game::dev_dump;
 use crate::gamedata::got_flag;
-use crate::settings::NpcSouls;
+use crate::settings::Words;
 
 fn shuffled() -> NewGame {
     NewGame {
-        npc_souls: NpcSouls::All,
+        on: Words::of(npcs::SETTINGS),
         ..Default::default()
     }
 }

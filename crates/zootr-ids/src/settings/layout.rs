@@ -69,6 +69,11 @@ pub mod place {
         "Win Condition",
         "What stands between Link and Ganondorf",
     );
+    pub const NPC_SOULS: Place = list(
+        group::LOGIC,
+        "NPC Souls",
+        "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
+    );
     pub const AREA_ACCESS: Place = rows(
         group::LOGIC,
         "Area Access",
@@ -185,9 +190,10 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 27] = [
+    pub const ALL: [Place; 28] = [
         LOGIC,
         WIN_CONDITION,
+        NPC_SOULS,
         AREA_ACCESS,
         ENTRANCES,
         BOTH_AGES,

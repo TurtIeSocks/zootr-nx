@@ -2,10 +2,9 @@
 
 use oot_api::{Ability, Check};
 
-use super::{Npc, check};
+use super::{Group, Npc, check};
 use crate::known::actor;
 use crate::known::ours::name;
-use crate::settings::NpcSouls;
 use crate::vocab::Item;
 
 pub(super) const PEOPLE: [Npc; 13] = [
@@ -15,7 +14,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_SOLDIER_003,
         english: "Hylian Guards' Soul",
         wakes: "the Hylian guards",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulHylianGuards,
         rests: &[],
     },
@@ -26,7 +25,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_KOKIRI_010_CHILD,
         english: "Kokiri's Soul",
         wakes: "the Kokiri",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulKokiri,
         rests: &[
             check(Check::KFRockCircleReward),
@@ -39,7 +38,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_GERUDO_006,
         english: "Gerudo's Soul",
         wakes: "the Gerudo",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulGerudo,
         rests: &[],
     },
@@ -49,7 +48,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_066_CHILD,
         english: "Hylians' Soul",
         wakes: "the Hylians",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulHylians,
         rests: &[],
     },
@@ -59,7 +58,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_GORON_002_CHILD,
         english: "Gorons' Soul",
         wakes: "the Gorons",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulGorons,
         rests: &[
             check(Check::FireTemple1FBigLavaRoomLowerOpenDoorChest),
@@ -79,7 +78,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_ZORA_002,
         english: "Zoras' Soul",
         wakes: "the Zoras",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulZoras,
         rests: &[],
     },
@@ -89,7 +88,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_013_CHILD,
         english: "Ichiro's Soul",
         wakes: "Ichiro the carpenter",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulIchiro,
         rests: &[],
     },
@@ -99,7 +98,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_014_CHILD,
         english: "Jiro's Soul",
         wakes: "Jiro the carpenter",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulJiro,
         rests: &[],
     },
@@ -109,7 +108,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_015_CHILD,
         english: "Sabooro's Soul",
         wakes: "Sabooro the carpenter",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulSabooro,
         rests: &[],
     },
@@ -119,7 +118,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_016_CHILD,
         english: "Shiro's Soul",
         wakes: "Shiro the carpenter",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulShiro,
         rests: &[],
     },
@@ -129,7 +128,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_KAEPORA,
         english: "Kaepora Gaebora's Soul",
         wakes: "Kaepora Gaebora",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulKaepora,
         rests: &[],
     },
@@ -139,7 +138,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_KOKIRI_002_CHILD,
         english: "Know-It-All Brothers' Soul",
         wakes: "the know-it-all brothers",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulKnowItAllBrothers,
         rests: &[],
     },
@@ -149,7 +148,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_008_CHILD,
         english: "Honey and Darling's Soul",
         wakes: "Honey and Darling",
-        since: NpcSouls::All,
+        group: Group::Others,
         word: Ability::SoulHoneyAndDarling,
         rests: &[],
     },

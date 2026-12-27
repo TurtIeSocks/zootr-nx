@@ -1,6 +1,7 @@
 //! The Logic panel's settings.
 
 use super::*;
+use crate::npcs::Group;
 
 /// The Logic panel: how items are placed, the win condition, what stands
 /// open and where doors lead.
@@ -119,15 +120,30 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "Shuffle Ganon's Soul",
             "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
         ),
-        base(
-            choice(
-                Setting::NpcSouls,
-                place::WIN_CONDITION,
-                "Shuffle NPC Souls",
-                "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man. Quests adds the Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru. Games adds the shooting gallery man, the Bombchu Bowling lady, the Treasure Chest Shop's man, the diving game Zora, Dampé, the horseback archery Gerudo and the fishing pond's owner. Merchants adds the Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs, who fight but won't sell. All adds the Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
-                NpcSouls::label,
-            ),
-            NpcSouls::Off,
+        npc_souls(
+            Group::Story,
+            "NPC Souls: Story",
+            "Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man",
+        ),
+        npc_souls(
+            Group::Quests,
+            "NPC Souls: Quests",
+            "The Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru",
+        ),
+        npc_souls(
+            Group::Games,
+            "NPC Souls: Games",
+            "The shooting gallery man, the Bombchu Bowling lady, the Treasure Chest Shop's man, the diving game Zora, Dampé, the horseback archery Gerudo and the fishing pond's owner",
+        ),
+        npc_souls(
+            Group::Merchants,
+            "NPC Souls: Merchants",
+            "The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs, who fight but won't sell",
+        ),
+        npc_souls(
+            Group::Others,
+            "NPC Souls: Everyone Else",
+            "The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
         ),
         base(
             choice(
@@ -160,4 +176,9 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             DoorOfTime::Closed,
         ),
     ]
+}
+
+/// The toggle that shuffles the souls of `group`, whose `people` it lists.
+fn npc_souls(group: Group, label: &'static str, people: &'static str) -> SettingDef {
+    toggle(group.setting(), place::NPC_SOULS, label, people)
 }

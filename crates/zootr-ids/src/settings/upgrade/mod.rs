@@ -1,5 +1,6 @@
 //! Settings saved by older versions, read as the current ones.
 
+mod souls;
 mod version;
 
 use serde_json::Value;
@@ -325,6 +326,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         settings.or_set(Setting::ShuffleMagicMeter, true);
     }
     old_toggles(settings);
+    souls::groups(settings);
     for (old, new) in SPLIT {
         if settings.take(old) == Some(true.into()) {
             for id in new {

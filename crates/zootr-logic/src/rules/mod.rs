@@ -197,7 +197,7 @@ mod tests {
     use crate::known::{item, map};
     use crate::vocab::{Beat, Event};
 
-    use crate::settings::{At, Bombchus, NpcSouls, Setting, Words};
+    use crate::settings::{At, Bombchus, Setting, Words};
     use crate::world::Era;
 
     /// `ctx` in a seed that shuffles jumping.
@@ -210,6 +210,12 @@ mod tests {
             ..ctx
         }
     }
+
+    /// No person's soul shuffled.
+    const NO_SOULS: [At; 5] = {
+        let [a, b, c, d, e] = crate::npcs::SETTINGS;
+        [At::Off(a), At::Off(b), At::Off(c), At::Off(d), At::Off(e)]
+    };
 
     pub(super) fn ctx(progressive: bool, on: &[At]) -> Ctx {
         Ctx {
@@ -629,15 +635,12 @@ mod tests {
     fn each_minigame_prize_needs_what_its_game_does() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = ctx(
-            true,
-            &[
-                Bombchus::BombBag.at(),
-                At::Off(Setting::ShuffleMasks),
-                At::Off(Setting::LockOverworldDoors),
-                NpcSouls::Off.at(),
-            ],
-        );
+        let on = [
+            Bombchus::BombBag.at(),
+            At::Off(Setting::ShuffleMasks),
+            At::Off(Setting::LockOverworldDoors),
+        ];
+        let c = ctx(true, &[&on[..], &NO_SOULS].concat());
         let bow = item::RANGE_BOW;
         let (sling, gerudo) = (item::RANGE_SLING_SHOT, item::TOKEN_GERUDO);
         let (letter, saria) = (item::ZELDA_LETTER, item::MELODY_SARIA_SONG);
@@ -734,7 +737,7 @@ mod tests {
     fn the_new_givers_need_their_rules_and_nothing_less() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = grounded(ctx(true, &[NpcSouls::Off.at()]));
+        let c = grounded(ctx(true, &NO_SOULS));
         // Placed pickups have no giver, so these are by hash.
         let pickups = [
             ("Fire Arrows", Check::LHSun.hash()),
@@ -947,7 +950,7 @@ mod tests {
         for (from, to, setting, item, era) in ways {
             let expr = rule(from, to);
             let need = |on: &[At]| {
-                let on = [on, &[NpcSouls::Off.at()]].concat();
+                let on = [on, &NO_SOULS].concat();
                 book.need(expr, &ctx(true, &on)).unwrap()
             };
             assert!(need(&[At::On(setting)]).met(&have(&[]), era), "{setting}");

@@ -2,7 +2,7 @@
 //! their soul, an item of our own in the pool. Who has one is a table
 //! ([`crate::npcs`]). Each is made as a boss's soul is ([`crate::souls`]),
 //! and shows its person's face ([`face`]) as a Poe's ghost ([`ghost`]). The
-//! ghost and its icon are in the color of the pick that first shuffles it.
+//! ghost and its icon are in its group's color.
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, Texture};
@@ -14,44 +14,42 @@ use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ItemName;
 use crate::made::Made;
-use crate::npcs::{self, ACTORS, Npc};
+use crate::npcs::{self, ACTORS, Group, Npc};
 use crate::paint::Color;
-use crate::settings::{NewGame, NpcSouls};
+use crate::settings::NewGame;
 use crate::souls;
 use crate::text::{Copies, CopyLine, Says};
 
 mod face;
 mod ghost;
 
-/// The color of the souls `since` is the first pick to shuffle.
-fn color(since: NpcSouls) -> Color {
-    match since {
-        NpcSouls::Off | NpcSouls::Story => [177, 61, 205],
-        NpcSouls::Quests => [43, 194, 202],
-        NpcSouls::Games => [255, 168, 52],
-        NpcSouls::Merchants => [43, 194, 97],
-        NpcSouls::All => [225, 232, 245],
+/// The color of `group`'s souls.
+fn color(group: Group) -> Color {
+    match group {
+        Group::Story => [177, 61, 205],
+        Group::Quests => [43, 194, 202],
+        Group::Games => [255, 168, 52],
+        Group::Merchants => [43, 194, 97],
+        Group::Others => [225, 232, 245],
     }
 }
 
 /// The souls `new_game` adds to the pool.
-pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
+pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<'_> {
     npcs::waiting(new_game).map(|n| n.actor)
 }
 
 /// The souls `new_game` doesn't shuffle: each person is there without one.
-pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<> {
-    let pick = new_game.npc_souls;
-    let off = npcs::NPCS.iter().filter(move |n| !n.shuffled(pick));
+pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<'_> {
+    let off = npcs::NPCS.iter().filter(|n| !n.shuffled(new_game));
     off.map(|n| n.actor)
 }
 
 /// The souls a seed writes: those it shuffles, and any among `items`, what
 /// its checks give or show.
 fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
-    let pick = new_game.npc_souls;
     (npcs::NPCS.iter())
-        .filter(|n| n.shuffled(pick) || items.contains(n.actor))
+        .filter(|n| n.shuffled(new_game) || items.contains(n.actor))
         .map(|n| *n.actor)
         .collect()
 }
@@ -59,7 +57,7 @@ fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
 /// `npc`'s soul's model, made from the dump.
 fn model(romfs: &Romfs, npc: &Npc) -> Result<ghost::Ghost> {
     let face = face::face(romfs, npc)?;
-    ghost::ghost(romfs, face::number(npc), &face, color(npc.since))
+    ghost::ghost(romfs, face::number(npc), &face, color(npc.group))
 }
 
 /// `npc`'s soul's copy, showing `model`.
@@ -94,7 +92,7 @@ fn write(
         copied(npc, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the person's for the model.
         tables.take(npc.actor, npc.shown, &[] as &[&str])?;
-        souls::write_icon(romfs, builder, npc.actor, color(npc.since))?;
+        souls::write_icon(romfs, builder, npc.actor, color(npc.group))?;
     }
     tables.plain_deal(items)
 }
@@ -131,7 +129,7 @@ fn captions(items: &[ItemName]) -> Copies<'static> {
 /// The soul `item`'s icon, decoded.
 fn icon(romfs: &Romfs, item: &ItemName) -> Result<Texture> {
     let npc = npcs::woken_by(item).with_context(|| format!("{item} is no soul"))?;
-    souls::spirit_icon(romfs, color(npc.since))
+    souls::spirit_icon(romfs, color(npc.group))
 }
 
 /// The people's souls.
@@ -157,11 +155,11 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::{field, is_ours};
     use crate::made::made_pack;
-    use crate::settings::{Setting, Settings};
+    use crate::settings::Settings;
     use crate::vocab::Item;
 
-    fn game(pick: NpcSouls) -> NewGame {
-        let settings = Settings::from([(Setting::NpcSouls, pick.into())]);
+    fn game(groups: &[Group]) -> NewGame {
+        let settings: Settings = groups.iter().map(|g| (g.setting(), true.into())).collect();
         NewGame::from_settings(&settings).unwrap()
     }
 
@@ -170,19 +168,17 @@ mod tests {
     #[test]
     fn a_seed_writes_only_the_souls_it_has() {
         needs_names!();
-        let off = game(NpcSouls::Off);
+        let off = game(&[]);
         assert!((OURS.in_seed)(&off, &[]).is_empty());
         let saria = *npcs::NPCS[0].actor;
         let placed = (OURS.in_seed)(&off, &[saria, ItemName::of("Item_Fake")]);
         assert_eq!(placed, [saria]);
-        for (pick, souls) in [
-            (NpcSouls::Story, 13),
-            (NpcSouls::Quests, 32),
-            (NpcSouls::Games, 39),
-            (NpcSouls::Merchants, 51),
-            (NpcSouls::All, 64),
+        for (groups, souls) in [
+            (&[Group::Story][..], 13),
+            (&[Group::Story, Group::Merchants], 25),
+            (&Group::ALL, 64),
         ] {
-            let new_game = game(pick);
+            let new_game = game(groups);
             assert_eq!((OURS.in_seed)(&new_game, &[saria]).len(), souls);
             assert_eq!(pooled(&new_game).count(), souls);
             assert_eq!(unshuffled(&new_game).count(), npcs::COUNT - souls);
@@ -193,12 +189,12 @@ mod tests {
     fn a_new_game_starts_with_a_soul_only_while_its_shuffled() {
         let Some(romfs) = dev_dump() else { return };
         let base = crate::pouch::Pouch::load(&romfs).unwrap();
-        for (pick, held) in [(NpcSouls::Off, false), (NpcSouls::Story, true)] {
+        for (groups, held) in [(&[Group::Merchants], false), (&[Group::Story], true)] {
             let mut pouch = base.clone();
-            crate::starter_bags::seed(&mut pouch, &game(pick));
+            crate::starter_bags::seed(&mut pouch, &game(groups));
             let mut start = crate::starting::Start::of(&[Item::SariaSoul]);
             start.settle(&pouch);
-            assert_eq!(start.holds(Item::SariaSoul), held, "{pick:?}");
+            assert_eq!(start.holds(Item::SariaSoul), held, "{groups:?}");
         }
     }
 

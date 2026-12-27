@@ -119,12 +119,13 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::gamedata::got_flag;
-    use crate::settings::NpcSouls;
+    use crate::npcs;
+    use crate::settings::Words;
 
     fn edited(flow: &'static crate::known::FlowName) -> Option<Flowchart> {
         let romfs = dev_dump()?;
         let new_game = NewGame {
-            npc_souls: NpcSouls::All,
+            on: Words::of(npcs::SETTINGS),
             ..Default::default()
         };
         let mut rewrites = Rewrites::new(&romfs);

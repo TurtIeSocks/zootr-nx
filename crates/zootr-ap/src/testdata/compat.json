@@ -1546,14 +1546,6 @@
     "no-pickup-texts": "toggle",
     "no-tutorials": "toggle",
     "npc-gifts": "toggle",
-    "npc-souls": [
-      "off",
-      "story",
-      "quests",
-      "games",
-      "merchants",
-      "all"
-    ],
     "ocarina-of-time-hint": "toggle",
     "one-hit-ko": "toggle",
     "one-tap-songs": "toggle",

@@ -144,9 +144,7 @@ mod tests {
     use super::*;
     use crate::known::item;
     use crate::rules::Have;
-    use crate::settings::{
-        FortressKeys as Keys, GerudoFortress as Mode, NewGame, NpcSouls, Settings, Words,
-    };
+    use crate::settings::{FortressKeys as Keys, GerudoFortress as Mode, NewGame, Settings, Words};
     use crate::vocab::Item;
     use crate::world::Era;
 
@@ -156,14 +154,14 @@ mod tests {
     /// A seed's logic under Gerudo Fortress `mode` and Fortress Keys `keys`,
     /// as the settings make it.
     fn ctx(mode: Mode, keys: Keys) -> Ctx {
-        with_souls(mode, keys, NpcSouls::Off)
+        with_souls(mode, keys, false)
     }
 
-    fn with_souls(mode: Mode, keys: Keys, souls: NpcSouls) -> Ctx {
+    fn with_souls(mode: Mode, keys: Keys, souls: bool) -> Ctx {
         let settings = Settings::new()
             .with(Setting::GerudoFortress, mode)
             .with(Setting::FortressKeys, keys)
-            .with(Setting::NpcSouls, souls);
+            .with(Setting::NpcSoulsOthers, souls);
         Ctx::unrolled(&NewGame::from_settings(&settings).unwrap())
     }
 
@@ -226,7 +224,7 @@ mod tests {
     #[test]
     fn a_jailed_cell_waits_for_its_carpenter_s_soul_and_the_card_for_the_gerudo_s() {
         needs_names!();
-        let ctx = with_souls(Mode::Normal, Keys::Vanilla, NpcSouls::All);
+        let ctx = with_souls(Mode::Normal, Keys::Vanilla, true);
         let carpenters = [
             Item::IchiroSoul,
             Item::JiroSoul,
@@ -246,10 +244,10 @@ mod tests {
     #[test]
     fn carpenters_out_from_the_start_ask_no_soul() {
         needs_names!();
-        let freed = with_souls(Mode::Freed, Keys::Vanilla, NpcSouls::All);
+        let freed = with_souls(Mode::Freed, Keys::Vanilla, true);
         assert!(card(&freed, &have(&[], 0)));
         assert_eq!(pots(&freed, &have(&[HOOK], 0)), [true, true]);
-        let fast = with_souls(Mode::Fast, Keys::Vanilla, NpcSouls::All);
+        let fast = with_souls(Mode::Fast, Keys::Vanilla, true);
         let one = [SWORD, Item::IchiroSoul, Item::GerudoSoul];
         assert!(card(&fast, &have(&one, 0)) && !card(&fast, &have(&one[..2], 0)));
     }

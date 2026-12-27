@@ -2,10 +2,9 @@
 
 use oot_api::{Ability, Check};
 
-use super::{Npc, check, item};
+use super::{Group, Npc, check, item};
 use crate::known::actor;
 use crate::known::ours::name;
-use crate::settings::NpcSouls;
 use crate::vocab::Item;
 
 pub(super) const PEOPLE: [Npc; 12] = [
@@ -15,7 +14,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_KOKIRI_001_SHOP_CHILD,
         english: "Kokiri Shopkeeper's Soul",
         wakes: "the Kokiri Shop's keeper",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulKokiriShopkeeper,
         rests: &[
             check(Check::KFShopItem1),
@@ -36,7 +35,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_020_SHOP_CHILD,
         english: "Potion Shopkeeper's Soul",
         wakes: "the potion shops' keeper",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulPotionShopkeeper,
         rests: &[
             check(Check::MarketPotionShopItem1),
@@ -64,7 +63,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_018_SHOP_CHILD,
         english: "Bazaar Shopkeeper's Soul",
         wakes: "the bazaars' keeper",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulBazaarShopkeeper,
         rests: &[
             check(Check::MarketBazaarItem1),
@@ -91,7 +90,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_GORON_011_SHOP_CHILD,
         english: "Goron Shopkeeper's Soul",
         wakes: "the Goron Shop's keeper",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulGoronShopkeeper,
         rests: &[
             check(Check::GCShopItem1),
@@ -110,7 +109,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_ZORA_011_SHOP_CHILD,
         english: "Zora Shopkeeper's Soul",
         wakes: "the Zora Shop's keeper",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulZoraShopkeeper,
         rests: &[
             check(Check::ZDShopItem1),
@@ -129,7 +128,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_021_SHOP_CHILD,
         english: "Bombchu Shopkeeper's Soul",
         wakes: "the Bombchu Shop's keeper",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulBombchuShopkeeper,
         rests: &[
             check(Check::MarketBombchuShopItem1),
@@ -148,7 +147,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_047_CHILD,
         english: "Bean Seller's Soul",
         wakes: "the man who sells Magic Beans",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulBeanSeller,
         rests: &[check(Check::ZRMagicBeanSalesman), item(Item::MagicBean)],
     },
@@ -158,7 +157,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_044_ADULT,
         english: "Carpet Seller's Soul",
         wakes: "the salesman on the flying carpet",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulCarpetSeller,
         rests: &[check(Check::WastelandBombchuSalesman)],
     },
@@ -168,7 +167,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_GORON_MEDIGORON_ADULT,
         english: "Medigoron's Soul",
         wakes: "Medigoron",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulMedigoron,
         rests: &[check(Check::GCMedigoron)],
     },
@@ -178,7 +177,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_053_ADULT,
         english: "Granny's Soul",
         wakes: "Granny at her potion shop",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulGranny,
         rests: &[
             check(Check::KakTradeOddMushroom),
@@ -192,7 +191,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD,
         english: "Beggar's Soul",
         wakes: "the beggar",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulBeggar,
         rests: &[check(Check::MarketBeggar)],
     },
@@ -204,7 +203,7 @@ pub(super) const PEOPLE: [Npc; 12] = [
         shown: actor::ENEMY_SCRUB_BUSINESS,
         english: "Business Scrubs' Soul",
         wakes: "the Business Scrubs' trade",
-        since: NpcSouls::Merchants,
+        group: Group::Merchants,
         word: Ability::SoulBusinessScrubs,
         rests: &[
             check(Check::LWDekuScrubNearBridge),

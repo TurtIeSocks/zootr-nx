@@ -1196,6 +1196,11 @@
   },
   {
     "class": "progression",
+    "id": 272,
+    "name": "Triforce Piece"
+  },
+  {
+    "class": "progression",
     "id": 253,
     "name": "Saria's Soul"
   },
@@ -1513,11 +1518,6 @@
     "class": "filler",
     "id": 323,
     "name": "Honey and Darling's Soul"
-  },
-  {
-    "class": "progression",
-    "id": 272,
-    "name": "Triforce Piece"
   },
   {
     "class": "progression",
