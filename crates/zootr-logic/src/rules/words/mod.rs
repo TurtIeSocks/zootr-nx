@@ -494,6 +494,14 @@ impl Words {
         if let Some(label) = self.labels.get(word) {
             return label.clone();
         }
+        // A counted item, as a need words it: its level, or `2 × Name`.
+        let counted = word.rsplit_once('*');
+        if counted.is_some_and(|(_, n)| n.parse::<u32>().is_ok())
+            && let Ok(need @ Need::Items { .. }) =
+                (self.book).need(&Expr::Word(word.to_owned()), &self.ctx)
+        {
+            return self.items_named(&need).0;
+        }
         if let Some((_, (name, _))) = self.flag(word) {
             return name.clone();
         }
@@ -694,6 +702,8 @@ pub(super) mod tests {
             (Item::RocsFeather, "Roc's Feather"),
             (Item::HoverBoots, "Hover Boots"),
             (Item::Bow, "Bow"),
+            (Item::Hookshot, "Hookshot"),
+            (Item::Longshot, "Longshot"),
         ];
         let id = |item: Item| item.held().unwrap().get().to_owned();
         let labels = named.map(|(item, name)| (id(item), name.to_owned()));
@@ -740,6 +750,23 @@ bow = \"adult and item:bow\"
         let w = words(&[(ABILITIES, ITEMS)]);
         let boots = reads(&w, "hover-boots");
         assert_eq!(boots, both("Hover Boots", "Hover Boots"));
+    }
+
+    /// A counted item reads as its level in an upgrade line and as a count
+    /// of any other, never as the actor's id with `*2` on it.
+    #[test]
+    fn a_counted_item_reads_as_its_level_or_its_count() {
+        needs_names!();
+        let w = words(&[(ABILITIES, ITEMS)]);
+        // As a rule file's word loads: by the game's name, its count kept.
+        let said = |rule: &str| {
+            let mut expr = super::super::parse(rule).unwrap();
+            super::super::friendly::words(&mut expr).unwrap();
+            let need = w.book.need(&expr, &w.ctx).unwrap();
+            w.said(&[(Some(&expr), &need, Era::Adult)]).unwrap()
+        };
+        assert_eq!(said("item:hookshot*2"), "Longshot");
+        assert_eq!(said("item:hover-boots*2"), "2 × Hover Boots");
     }
 
     #[test]
