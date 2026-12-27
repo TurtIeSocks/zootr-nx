@@ -383,25 +383,3 @@ evidence = [
     "playtest 2026-12-02 (a slot) recorded a walk off the doorstep into the pocket, but took the rupees with dev collect, not by touch: the maintainer's play overrules it",
 ]
 guess = true
-
-[[link]]
-from = "d"
-to = "a"
-needs = "always"
-via = "ride"
-why = "back up and out through the hole, on the leaf platform under it"
-evidence = [
-    "game data: a leaf platform sits under the hole at -17.4, 68.6, 52.6 (probe actors 7402171395023475401)",
-]
-guess = true
-
-[[link]]
-from = "o"
-to = "c"
-needs = "always"
-via = "ride"
-why = "back up and out through the hole, on the leaf platform under it"
-evidence = [
-    "game data: a leaf platform sits under the hole at -50.8, 70.9, -0.2 (probe actors 14888302002767679134)",
-]
-guess = true
