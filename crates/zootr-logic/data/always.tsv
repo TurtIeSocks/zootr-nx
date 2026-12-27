@@ -1,14 +1,12 @@
 area	check	ages	part
-death-mountain-crater	DMC Near DMT Crate 1	child	2c
-death-mountain-crater	DMC Near DMT Crate 2	child	2c
-death-mountain-crater	DMC Near DMT Pot 1	child	2c
-death-mountain-crater	DMC Near DMT Pot 2	child	2c
-death-mountain-crater	DMC Near DMT Pot 3	child	2c
-death-mountain-crater	DMC Near GC Adult Pot 1	adult	1c
-death-mountain-crater	DMC Near GC Adult Pot 2	adult	1c
-death-mountain-crater	DMC Near GC Child Pot 1	child	2d
-death-mountain-crater	DMC Near GC Child Pot 2	child	2d
-death-mountain-crater	DMC Wall Freestanding PoH	child,adult	1j,2k
+death-mountain-crater	DMC Near DMT Crate 1	child	2
+death-mountain-crater	DMC Near DMT Crate 2	child	2
+death-mountain-crater	DMC Near DMT Pot 1	child	2
+death-mountain-crater	DMC Near DMT Pot 2	child	2
+death-mountain-crater	DMC Near DMT Pot 3	child	2
+death-mountain-crater	DMC Near GC Child Pot 1	child	2ae
+death-mountain-crater	DMC Near GC Child Pot 2	child	2ae
+death-mountain-crater	DMC Wall Freestanding PoH	child,adult	1ak,2ag
 deku-tree	Deku Tree 1F Lobby Grass 1	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 2	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 3	adult	0
