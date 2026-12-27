@@ -45,7 +45,8 @@ setting = "npc-gifts"
 
 # It stands in Link's house once he holds the record of Malon's obstacle
 # race. She starts the race with Talon home again, and without her soul she
-# doesn't talk (read from the code, not played). Baseline rule: a guess
+# doesn't talk (read from the code, not played). The cow gives its check for
+# the song, which `epona` asks as well. Baseline rule: a guess
 # until the maintainer has read it.
 # guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:147-151):
 # wake Talon with the Cucco, then win Malon's race under 40 seconds.
@@ -57,7 +58,7 @@ hash = 11142894434822030727
 name = "KF Links House Cow"
 place = "kokiri-forest-adult"
 era = "adult"
-needs = "epona and event:talon-home and soul-malon"
+needs = "eponas-song and epona and event:talon-home and soul-malon"
 region = "inside-links-house"
 setting = "cows"
 
