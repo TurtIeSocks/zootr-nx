@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 
 use super::*;
 
+mod all_picks;
 mod both_ages;
 mod checks;
 mod difficulty;
@@ -14,6 +15,7 @@ mod hints;
 mod logic;
 mod presets;
 mod resources;
+use all_picks::all_pick;
 use both_ages::both_ages_defs;
 use checks::{breakable_defs, check_defs};
 use difficulty::difficulty_defs;
@@ -56,6 +58,7 @@ fn defs() -> Vec<SettingDef> {
     all.extend(trick_defs());
     for d in &mut all {
         d.gives = gives(d);
+        d.all = all_pick(d);
     }
     // Stable, so each section keeps the order the panels above give it,
     // bar those `ORDER` lists.

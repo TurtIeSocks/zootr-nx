@@ -14,7 +14,7 @@ afterEach(() => {
   cleanup();
   clearMocks();
   vi.restoreAllMocks();
-  useUi.setPath("settings", { closed: [], reset: "defaults" });
+  useUi.setPath("settings", { closed: [], reset: "defaults", picks: {} });
 });
 
 const place = (id: string, name: string) =>

@@ -54,6 +54,7 @@ export const toggleDef = (
   always: false,
   archipelago: { ap: "offered" },
   experimental: false,
+  all: null,
   ...patch,
 });
 

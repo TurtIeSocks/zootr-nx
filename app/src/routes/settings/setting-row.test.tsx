@@ -10,7 +10,7 @@ afterEach(() => {
   cleanup();
   clearMocks();
   vi.restoreAllMocks();
-  useUi.setPath("settings", { closed: [], reset: "defaults" });
+  useUi.setPath("settings", { closed: [], reset: "defaults", picks: {} });
 });
 
 test("a toggle renders a switch at its value", () => {

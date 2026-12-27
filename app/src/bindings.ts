@@ -3780,6 +3780,11 @@ export type SettingDef = {
 	 *  Experimental. The command line takes it either way.
 	 */
 	experimental: boolean,
+	/**
+	 *  What its section's All sets it to, unless it's a toggle: see
+	 *  `schema::all_picks`. With none, All only brings back the player's own.
+	 */
+	all: Value | null,
 };
 
 export type SettingsFile = {
