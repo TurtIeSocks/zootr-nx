@@ -119,14 +119,3 @@ evidence = [
     "game data: the plate on the left hand sets flag #cfc0e03b, and the chest's graph waits on it",
 ]
 guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grotto on the leaf platform under its hole"
-evidence = [
-    "game data: a leaf platform sits under the hole at -115.5, 77.0, -26.7 (probe actors)",
-]
-guess = true
