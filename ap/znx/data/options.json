@@ -1035,7 +1035,7 @@
   },
   {
     "default": "vanilla",
-    "description": "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each adds the Key Filler to the pool. With Key rings, one of a dungeon's chests brings its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise",
+    "description": "Where each dungeon's small keys are. With Vanilla each stays in the chest that held it. With Start with them Link holds every dungeon's from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon, and every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. With Anywhere each turns up at any check, its own dungeon's included. With any pick but Vanilla the chests that held them become checks, with Start with them each adding the Key Filler to the pool. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with the small keys, its chest included, unless a Ganon's Boss Key goal gives it",
     "id": "keys",
     "joint": 4,
     "kind": "choice",
@@ -1055,37 +1055,65 @@
       },
       {
         "forces": [],
-        "id": "rings",
-        "label": "Key rings",
-        "name": "rings"
+        "id": "own-dungeon",
+        "label": "Own Dungeon",
+        "name": "own_dungeon"
       },
       {
         "forces": [],
-        "id": "singles",
-        "label": "Keysanity",
-        "name": "singles"
+        "id": "anywhere",
+        "label": "Anywhere",
+        "name": "anywhere"
+      }
+    ]
+  },
+  {
+    "default": "off",
+    "description": "With On, each dungeon's small keys come as one ring that opens all its small-key doors, and one of the chests that held them brings it. With Off, each small key comes on its own. With Random, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings land where Small Keys says, which has to be Own Dungeon or Anywhere",
+    "id": "key-rings",
+    "kind": "choice",
+    "label": "Key Rings",
+    "options": [
+      {
+        "forces": [],
+        "id": "off",
+        "label": "Off",
+        "name": "off"
       },
       {
         "forces": [],
-        "id": "mixed",
-        "label": "Rings or Keysanity",
-        "name": "mixed",
+        "id": "on",
+        "label": "On",
+        "name": "on",
+        "waits": {
+          "on": [
+            "keys=own-dungeon",
+            "keys=anywhere"
+          ],
+          "plays": "off"
+        }
+      },
+      {
+        "forces": [],
+        "id": "random",
+        "label": "Random",
+        "name": "roll",
         "parts": {
           "among": [
             "singles",
             "rings"
           ],
           "count": 8
+        },
+        "waits": {
+          "on": [
+            "keys=own-dungeon",
+            "keys=anywhere"
+          ],
+          "plays": "off"
         }
       }
     ]
-  },
-  {
-    "default": false,
-    "description": "Each small key, single or on a ring, turns up at a check inside its own dungeon. Every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. Ganon's Castle's boss key goes with them while Ganon's Boss Key is at Keys",
-    "id": "keys-own-dungeon",
-    "kind": "toggle",
-    "label": "Small Keys in Own Dungeon"
   },
   {
     "default": false,
@@ -1103,7 +1131,7 @@
   },
   {
     "default": "vanilla",
-    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. With On Keyrings, which waits on Small Keys at Key rings or Rings or Keysanity, a dungeon's key ring holds its boss key too. With Small Keys at Rings or Keysanity, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key is shuffled on its own. With any pick but Vanilla the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+    "description": "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Vanilla each stays in the chest that held it. With Start with them Link holds them from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon. With Anywhere each turns up at any check, its own dungeon's included. With On Keyrings, which waits on Key Rings at On or Random, a dungeon's key ring holds its boss key too. With Key Rings at Random, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key lands on its own where Small Keys says. With any pick but Vanilla the five chests that held them become checks, with Start with them each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
     "id": "boss-keys",
     "kind": "choice",
     "label": "Boss Keys",
@@ -1122,9 +1150,15 @@
       },
       {
         "forces": [],
-        "id": "shuffled",
-        "label": "Shuffled",
-        "name": "shuffled"
+        "id": "own-dungeon",
+        "label": "Own Dungeon",
+        "name": "own_dungeon"
+      },
+      {
+        "forces": [],
+        "id": "anywhere",
+        "label": "Anywhere",
+        "name": "anywhere"
       },
       {
         "forces": [],
@@ -1133,20 +1167,13 @@
         "name": "rings",
         "waits": {
           "on": [
-            "keys=rings",
-            "keys=mixed"
+            "key-rings=on",
+            "key-rings=random"
           ],
           "plays": "vanilla"
         }
       }
     ]
-  },
-  {
-    "default": false,
-    "description": "Each temple's boss key turns up at a check inside its own dungeon. With Boss Keys at On Keyrings the boss key is on the ring, and goes where Small Keys in Own Dungeon puts the ring",
-    "id": "boss-keys-own-dungeon",
-    "kind": "toggle",
-    "label": "Boss Keys in Own Dungeon"
   },
   {
     "default": "vanilla",
