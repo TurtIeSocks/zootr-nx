@@ -49,14 +49,20 @@ impl Small {
     }
 }
 
+/// The part of a model a face is: what hangs on the bone `on`, less what
+/// hangs on the bones `loose`.
+pub(crate) struct Face<'a> {
+    pub on: &'a Name,
+    pub loose: &'a [&'a Name],
+}
+
 /// What `shown` shows, small, as `name`, which is as long as its model's:
-/// all of it, or its head alone, less what hangs on the bones `loose`. Its
-/// root is turned by `turn`, in radians.
+/// all of it, or its `face` alone. Its root is turned by `turn`, in radians.
 pub(crate) fn small(
     romfs: &Romfs,
     shown: &Shown,
     name: String,
-    loose: Option<&[&Name]>,
+    face: Option<Face>,
     turn: Option<[f32; 4]>,
 ) -> Result<Small> {
     // A name of its own goes over the project's, which the model has too.
@@ -67,8 +73,9 @@ pub(crate) fn small(
     );
     let like = shown.model();
     let mut data = romfs.read(&like)?;
-    if let Some(loose) = loose {
-        data = head(&data, loose).with_context(|| format!("{}'s head", shown.fmdb))?;
+    let cut_down = face.is_some();
+    if let Some(face) = face {
+        data = only(&data, &face).with_context(|| format!("{}'s face", shown.fmdb))?;
     }
     let read = |path: &str| romfs.read(path);
     let skel = skeleton(&data)?;
@@ -132,7 +139,7 @@ pub(crate) fn small(
             hide_shape(&mut out, shape)?;
         }
     }
-    if loose.is_some() {
+    if cut_down {
         // A head comes down from a neck's height, out of its body's bounds.
         let stands = corners(
             std::array::from_fn(|k| lo[k] * by + offset[k]),
@@ -159,20 +166,23 @@ pub(crate) fn small(
     Ok(Small { name, data, like })
 }
 
-/// `data` cut down to what hangs on its head, less what hangs on the bones
-/// `loose` or under them: hair so long that the face would be tiny.
-fn head(data: &[u8], loose: &[&Name]) -> Result<Vec<u8>> {
+/// `data` cut down to its `face`.
+fn only(data: &[u8], face: &Face) -> Result<Vec<u8>> {
     let skel = skeleton(data)?;
     let find = |bone: &Name| {
         let at = skel.bone(bone.get());
         at.with_context(|| format!("no bone {bone}"))
     };
-    let head = find(field::HEAD)?;
-    let loose = loose.iter().map(|b| find(b)).collect::<Result<Vec<_>>>()?;
+    let top = find(face.on)?;
+    let loose = face
+        .loose
+        .iter()
+        .map(|b| find(b))
+        .collect::<Result<Vec<_>>>()?;
     let on: BTreeSet<&str> = (0..skel.names.len())
         .filter(|&b| {
             let up = || std::iter::successors(Some(b), |&b| skel.parents[b]);
-            up().any(|b| b == head) && !up().any(|b| loose.contains(&b))
+            up().any(|b| b == top) && !up().any(|b| loose.contains(&b))
         })
         .map(|b| skel.names[b].as_str())
         .collect();

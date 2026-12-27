@@ -8,12 +8,12 @@ use ounce_romfs::{ActorPack, Romfs};
 use crate::known::{ActorName, Name, actor, field};
 use crate::living::{SOULS, Soul};
 use crate::shown::Shown;
-use crate::small::{Small, small};
+use crate::small::{Face, Small, small};
 
 /// The bones a face goes without, with all under them: hair or a tail so
 /// long that the face would be tiny, the halo Dampé's ghost wears, and a
-/// scrub's arms, which hang on its head.
-const LOOSE: [(&ActorName, &[&Name]); 10] = [
+/// scrub's arms, which hang on its head. A Flare Dancer's go with her skirt.
+const LOOSE: [(&ActorName, &[&Name]); 11] = [
     (actor::NPC_HYLIA_SHEIK_ADULT, &[field::PH_HAIR_BACK_1]),
     (actor::NPC_GERUDO_NABOORU_ADULT, &[field::PH_PONYTAIL_ROOT]),
     (
@@ -37,7 +37,23 @@ const LOOSE: [(&ActorName, &[&Name]); 10] = [
         actor::ENEMY_SCRUB_BUSINESS,
         &[field::CLAVICLE_L, field::CLAVICLE_R],
     ),
+    (
+        actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
+        &[
+            field::CLAVICLE_L,
+            field::CLAVICLE_R,
+            field::PH_SKIRT,
+            field::HAIR_1,
+        ],
+    ),
 ];
+
+/// Whose face isn't on the head: a Flare Dancer's is on her chest, and her
+/// head is a flame.
+const ELSEWHERE: [(&ActorName, &Name); 1] = [(
+    actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
+    field::SPINE_2,
+)];
 
 /// A frog's model rests upright, its nose to the sky: a quarter turn puts
 /// its eyes on top.
@@ -59,8 +75,12 @@ pub(super) fn face(romfs: &Romfs, soul: &Soul) -> Result<Small> {
     let loose = LOOSE.iter().find(|(who, _)| *who == soul.shown);
     let name = shown.project.clone();
     let turned = TURNED.iter().find(|(who, _)| *who == soul.shown);
-    let loose: &[&Name] = loose.map_or(&[], |l| l.1);
-    small(romfs, &shown, name, Some(loose), turned.map(|t| t.1))
+    let elsewhere = ELSEWHERE.iter().find(|(who, _)| *who == soul.shown);
+    let face = Face {
+        on: elsewhere.map_or(field::HEAD, |e| e.1),
+        loose: loose.map_or(&[], |l| l.1),
+    };
+    small(romfs, &shown, name, Some(face), turned.map(|t| t.1))
 }
 
 #[cfg(test)]
