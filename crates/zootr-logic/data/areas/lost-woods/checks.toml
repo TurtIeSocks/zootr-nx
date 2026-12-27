@@ -34,6 +34,7 @@ name = "LW Deku Theater Skull Mask"
 place = "lost-woods-child"
 era = "child"
 needs = "skull-mask"
+region = "lost-woods-forest-stage"
 
 [[check]]
 hash = 4353811140173259339
@@ -41,6 +42,7 @@ name = "LW Deku Theater Mask of Truth"
 place = "lost-woods-child"
 era = "child"
 needs = "mask-of-truth"
+region = "lost-woods-forest-stage"
 
 # Grog at the Lost Woods stump, shown Cojiro.
 [[check]]

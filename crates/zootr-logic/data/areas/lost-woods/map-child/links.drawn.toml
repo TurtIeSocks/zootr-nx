@@ -2,228 +2,60 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "b"
+to = "2f"
 needs = "always"
-via = "drop"
-why = "drop 3.9 to 5.0 m"
+via = "fall"
+why = "the Forest Stage, down the open hole in its grove"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-fire-goron-city-lost-woods.md:180): a hole in the bushes to drop down, onto an underground Forest Stage",
+    "guides (raw/zeldadungeon/temple-of-time.md:47): make for the back of the area and fall down into the grotto",
+    "game data: the hole has no cover in either age's map (probe actors --gyaml HidingHoleCover), and no plant that can be cut stands within 5 m (probe actors), so nothing asks for the grass Game8 cuts first",
+]
 guess = true
 
 [[link]]
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
+to = "2h"
+needs = "smash"
+via = "fall"
+why = "the shortcuts grotto, under the boulder by the way to Goron City"
+evidence = [
+    "guides (raw/ign/grottos.md:25): next to the Goron City shortcut: a bomb clears the boulder at the entrance",
+    "game data: only bombs, Bombchus and the hammer break the boulder over the mouth (probe hurts on the Broken Rock A 01)",
+]
+guess = true
+
+[[link]]
+to = "2i"
+needs = "smash"
+via = "fall"
+why = "the scrub grotto, under the boulder by the way to the Sacred Forest Meadow"
+evidence = [
+    "guides (raw/ign/grottos.md:37): next to the way to the Sacred Grove: a bomb clears the boulder at the entrance",
+    "guides (raw/zeldacentral/last-child-errands.md:85): blow open the cracked boulder with a bomb and drop into the grotto behind it",
+    "game data: only bombs, Bombchus and the hammer break the boulder over the mouth (probe hurts on the Broken Rock A 01)",
+]
 guess = true
 
 [[link]]
 to = "j"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-to = "k"
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "k"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "d"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "b"
-to = "f"
-needs = "always"
-via = "fall"
-why = "fall; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "l"
-needs = "smash"
-via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 9751605155924795623: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "l"
-needs = "smash"
-via = "drop"
-why = "drop 0.7 m; Broken Rock A 01 9751605155924795623: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "l"
-needs = "smash"
-via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 9751605155924795623; Broken Rock A 01 9751605155924795623: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "n"
-needs = "smash"
-via = "walk"
-why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "o"
-needs = "smash"
-via = "walk"
-why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "o"
-needs = "smash"
-via = "drop"
-why = "drop 0.5 m; Broken Rock A 01 5207698098030997501: smash"
-guess = true
-
-[[link]]
-from = "d"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 4.0 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "d"
-to = "b"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "g"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.5 to 4.8 m"
-guess = true
-
-[[link]]
-from = "g"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.2 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
+needs = "swim"
+via = "swim"
+why = "Link swims in the pool. The tunnel at its bottom asks the Silver Scale on its own exit"
+evidence = [
+    "game data: the pool's surface is at 99.0, 0.3 m under the shore Link climbs at 60.9, 99.3, -28.9 and 61.2, 99.3, -21.2, at both ages (probe water, probe collision)",
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:108-110): the Silver Scale lets Link use the pool by Zora's Domain as a shortcut to the Lost Woods",
+    "guides (raw/game8/chapter-disaster-in-zora-domain.md:43-45): dive down the pond to the entrance at its bottom, and swim forward into Zora's River",
+]
 guess = true
 
 [[link]]
 from = "j"
 to = "a"
-needs = "always"
-via = "drop"
-why = "drop 2.5 to 5.0 m"
-guess = true
-
-[[link]]
-from = "j"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 3.7 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "j"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.5 to 4.7 m"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 2.5 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "l"
-to = "b"
-needs = "smash"
-via = "walk"
-why = "walk, 31 edges; Broken Rock A 01 9751605155924795623: smash"
-guess = true
-
-[[link]]
-from = "l"
-to = "b"
-needs = "smash"
-via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 9751605155924795623; Broken Rock A 01 9751605155924795623: smash"
-guess = true
-
-[[link]]
-from = "n"
-to = "b"
-needs = "smash"
-via = "walk"
-why = "walk, 28 edges; Broken Rock A 01 12960902182455217518: smash"
-guess = true
-
-[[link]]
-from = "n"
-to = "h"
-needs = "smash"
-via = "fall"
-why = "fall; Broken Rock A 01 12960902182455217518: smash"
-guess = true
-
-[[link]]
-from = "o"
-to = "b"
-needs = "smash"
-via = "walk"
-why = "walk, 17 edges; Broken Rock A 01 5207698098030997501: smash"
-guess = true
-
-[[link]]
-from = "o"
-to = "i"
-needs = "smash"
-via = "fall"
-why = "fall; Broken Rock A 01 5207698098030997501: smash"
+needs = "swim"
+via = "swim"
+why = "up from the tunnel to the surface, and out over the low shore"
+evidence = [
+    "game data: the pool's surface is at 99.0, 0.3 m under the shore Link climbs at 60.9, 99.3, -28.9 and 61.2, 99.3, -21.2, at both ages (probe water, probe collision)",
+    "guides (raw/zeldacentral/last-child-errands.md:107): back in the Lost Woods by the tunnel from Zora's River, plant a bean at the patch just past it",
+]
 guess = true

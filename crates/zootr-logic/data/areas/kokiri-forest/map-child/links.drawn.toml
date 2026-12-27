@@ -2,714 +2,53 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "e"
-needs = "always"
-via = "drop"
-why = "drop 4.4 to 4.6 m"
-guess = true
-
-[[link]]
-to = "e"
-needs = "jump"
-via = "jump"
-why = "gap 2.7 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-[[link]]
-to = "k"
-needs = "always"
-via = "drop"
-why = "drop 3.8 to 4.9 m"
-guess = true
-
-[[link]]
-to = "k"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.0 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-to = "l"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 2.7 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-to = "t"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 16757992849254467386 from 9.9 to 11.3 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-to = "t"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 16757992849254467386 from 13.2 to 21.4 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "c"
-to = "g"
-needs = "child"
-via = "crawl"
-why = "crawl 8779240023642729796; Air Wall Crawl Hole 7824299565263004382: child; Air Wall Crawl Hole 12282954188027754131: child"
-guess = true
-
-[[link]]
-from = "c"
-to = "n"
-needs = "swim"
-via = "drop"
-why = "drop 2.2 to 4.9 m into water"
-guess = true
-
-[[link]]
-from = "c"
-to = "n"
-needs = "swim"
-via = "swim"
-why = "swim 16961545400400099485"
-guess = true
-
-[[link]]
-from = "c"
-to = "s"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 01 14765439090025621259: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "u"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 5556420768102851394: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "u"
-needs = "(hover-boots) and (break-rock)"
-via = "hover"
-why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5556420768102851394: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "v"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 13321954940214063371: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "w"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 16857565298886773615: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "x"
-needs = "(break-rock) and (lift)"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 2661037609348760452: break-rock; Lift Rock A 02 6257885313885825332: lift"
-guess = true
-
-[[link]]
-from = "c"
-to = "y"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 9296345993092817586: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 7243630621233515413: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "aa"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 15339892171811522074: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ab"
-needs = "break-rock"
-via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 9810178254940844962: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ac"
-needs = "break-rock"
-via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 16780156705177292663: break-rock; Lift Rock A 01 17186151219195818834: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 7243630621233515413: break-rock; Lift Rock A 01 8795160036094865435: break-rock; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 4182932136190668163: break-rock; Lift Rock A 01 13219695470225186387: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "af"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 4164292104786619976: break-rock; Lift Rock A 01 6429280567576879719: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ag"
-needs = "break-rock"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 13002777795600434992: break-rock; Lift Rock A 01 16780156705177292663: break-rock; Lift Rock A 01 17186151219195818834: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ah"
-needs = "break-rock"
-via = "walk"
-why = "walk, 6 edges; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ai"
-needs = "break-rock"
-via = "walk"
-why = "walk, 12 edges; Lift Rock A 01 7313645087345190627: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "ai"
-needs = "break-rock"
-via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 7313645087345190627; Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "p"
-needs = "always"
-via = "drop"
-why = "drop 1.6 to 2.9 m"
-guess = true
-
-[[link]]
-from = "c"
-to = "p"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.2 m, falling up to 3.0 m: within a running jump off the edge (3.9 m for that fall)"
-guess = true
-
-[[link]]
-from = "c"
-to = "q"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 66 edges; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
-guess = true
-
-[[link]]
-from = "g"
-to = "c"
-needs = "child"
-via = "crawl"
-why = "crawl 8779240023642729796; Air Wall Crawl Hole 7824299565263004382: child; Air Wall Crawl Hole 12282954188027754131: child"
-guess = true
-
-# The Kokiri Sword chest stands on a block 3.1 m over the boulder maze,
-# with no way up from the maze floor. A ladder at the maze's south wall
-# climbs to the rim, and the child jumps from the rim onto the block
-# (derive's rim-to-block jump), so the chest needs a jump.
-[[link]]
-from = "g"
-to = "k"
-needs = "always"
-via = "climb"
-why = "the ladder at the boulder maze's south wall, from the maze floor up to its rim: the navmesh has no edge for it"
-evidence = [
-    "the maintainer, 2026-12-06: past the boulder, the ladder at the back of the maze climbs to a platform round the edge, and Link jumps from that ledge onto the chest's platform",
-    "guides/raw/ign/kokiri-forest.md:60-62: on the south side, a ladder leading up to a higher platform, then jump across to the central platform",
-    "logic explain: the maze floor ramps to 119.6 m against the south wall (about x -82, z 47) under the rim's walk floor at 125.5 m; derive reaches the rim only from out-of-bounds terrain",
-    "game data: the block's top (about x -87 to -77, z 29 to 39) at 121.9 m has only drops to the maze floor, which stands at 118.65 m on every side",
-]
-
-[[link]]
-from = "g"
-to = "t"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 16757992849254467386 from 9.1 to 11.1 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-from = "g"
-to = "t"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 16757992849254467386 from 11.6 to 15.8 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "k"
-to = "t"
-needs = "jump"
-via = "jump"
-why = "gap 3.0 to 3.5 m, falling up to 2.7 m: within a running jump off the edge (3.8 m for that fall)"
-guess = true
-
-[[link]]
-from = "k"
-to = "t"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 16757992849254467386 from 8.0 to 11.4 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-from = "k"
-to = "t"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 16757992849254467386 from 12.0 to 21.3 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "l"
-to = "c"
-needs = "always"
-via = "drop"
-why = "drop 2.9 to 4.3 m"
-guess = true
-
-[[link]]
-from = "l"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 3.8 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "n"
-to = "c"
-needs = "swim"
-via = "swim"
-why = "swim 16961545400400099485"
-guess = true
-
-[[link]]
-from = "p"
-to = "c"
-needs = "always"
-via = "drop"
-why = "drop 3.2 to 4.4 m"
-guess = true
-
-[[link]]
-from = "p"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "q"
-to = "c"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 66 edges; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
-guess = true
-
-[[link]]
-from = "q"
-to = "h"
+to = "2h"
 needs = "song-of-storms"
 via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 389687166017056250: song-of-storms"
+why = "the hole by the Lost Woods path is covered until the Song of Storms opens it"
+evidence = [
+    "guides (raw/ign/grottos.md:17): near the entrance to the Lost Woods, requires Song of Storms to open",
+    "game data: the hole's cover is 389687166017056250, opened by the song",
+]
 guess = true
 
 [[link]]
-from = "s"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 01 14765439090025621259: break-rock"
-guess = true
-
-[[link]]
-from = "t"
-to = "g"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 3.2 m"
-guess = true
-
-[[link]]
-from = "t"
-to = "g"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-[[link]]
-from = "u"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 5556420768102851394: break-rock"
-guess = true
-
-[[link]]
-from = "u"
-to = "c"
-needs = "(hover-boots) and (break-rock)"
-via = "hover"
-why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock A 01 5556420768102851394: break-rock"
-guess = true
-
-[[link]]
-from = "v"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 13321954940214063371: break-rock"
-guess = true
-
-[[link]]
-from = "v"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 1 edges; Lift Rock A 01 13321954940214063371: break-rock"
-guess = true
-
-[[link]]
-from = "v"
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 13321954940214063371: break-rock"
-guess = true
-
-[[link]]
-from = "w"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 16857565298886773615: break-rock"
-guess = true
-
-[[link]]
-from = "w"
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 16857565298886773615: break-rock"
-guess = true
-
-[[link]]
-from = "w"
-to = "af"
-needs = "break-rock"
-via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 4164292104786619976: break-rock; Lift Rock A 01 6429280567576879719: break-rock; Lift Rock A 01 16857565298886773615: break-rock"
-guess = true
-
-[[link]]
-from = "x"
-to = "c"
-needs = "(break-rock) and (lift)"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 2661037609348760452: break-rock; Lift Rock A 02 6257885313885825332: lift"
-guess = true
-
-[[link]]
-from = "y"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 9296345993092817586: break-rock"
-guess = true
-
-[[link]]
-from = "y"
-to = "aa"
-needs = "break-rock"
-via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 9296345993092817586: break-rock; Lift Rock A 01 15339892171811522074: break-rock"
-guess = true
-
-[[link]]
-from = "z"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 7243630621233515413: break-rock"
-guess = true
-
-[[link]]
-from = "z"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 4 edges; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "z"
-to = "ah"
-needs = "break-rock"
-via = "walk"
-why = "walk, 1 edges; Lift Rock A 01 7243630621233515413: break-rock; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "aa"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 15339892171811522074: break-rock"
-guess = true
-
-[[link]]
-from = "aa"
-to = "y"
-needs = "break-rock"
-via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 9296345993092817586: break-rock; Lift Rock A 01 15339892171811522074: break-rock"
-guess = true
-
-[[link]]
-from = "ab"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 9810178254940844962: break-rock"
-guess = true
-
-[[link]]
-from = "ac"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 16780156705177292663: break-rock; Lift Rock A 01 17186151219195818834: break-rock"
-guess = true
-
-[[link]]
-from = "ac"
-to = "ag"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 16780156705177292663: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 7243630621233515413: break-rock; Lift Rock A 01 8795160036094865435: break-rock; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "v"
-needs = "break-rock"
-via = "walk"
-why = "walk, 1 edges; Lift Rock A 01 13321954940214063371: break-rock; Lift Rock A 01 8795160036094865435 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 4 edges; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "ah"
-needs = "break-rock"
-via = "walk"
-why = "walk, 10 edges; Lift Rock A 01 7243630621233515413: break-rock; Lift Rock A 01 8795160036094865435: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 4182932136190668163: break-rock; Lift Rock A 01 13219695470225186387: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "v"
-needs = "break-rock"
-via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 13321954940214063371: break-rock; Lift Rock A 01 13219695470225186387 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "w"
-needs = "break-rock"
-via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 16857565298886773615: break-rock; Lift Rock A 01 4182932136190668163 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 4164292104786619976: break-rock; Lift Rock A 01 6429280567576879719: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "w"
-needs = "break-rock"
-via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 4164292104786619976: break-rock; Lift Rock A 01 6429280567576879719: break-rock; Lift Rock A 01 16857565298886773615: break-rock"
-guess = true
-
-[[link]]
-from = "ag"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 13002777795600434992: break-rock; Lift Rock A 01 16780156705177292663: break-rock; Lift Rock A 01 17186151219195818834: break-rock"
-guess = true
-
-[[link]]
-from = "ag"
-to = "ac"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 16780156705177292663: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 6 edges; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 1 edges; Lift Rock A 01 7243630621233515413: break-rock; Lift Rock A 01 12045642716728132811: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 10 edges; Lift Rock A 01 7243630621233515413: break-rock; Lift Rock A 01 8795160036094865435: break-rock"
-guess = true
-
-[[link]]
-from = "ai"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 12 edges; Lift Rock A 01 7313645087345190627: break-rock"
-guess = true
-
-[[link]]
-from = "ai"
-to = "c"
-needs = "break-rock"
-via = "jump"
-why = "level gap 1.5 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 7313645087345190627; Lift Rock A 01 7313645087345190627: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "aj"
+to = "2aj"
 needs = "always"
 via = "door"
 why = "door 5691960718026108504, 7087424149745737902"
 guess = true
 
 [[link]]
-from = "c"
-to = "ak"
+to = "2ak"
 needs = "always"
 via = "door"
 why = "door 5297260056723171008"
 guess = true
 
 [[link]]
-from = "c"
-to = "al"
+to = "2al"
 needs = "always"
 via = "door"
 why = "door 14053229709434555159"
 guess = true
 
 [[link]]
-from = "c"
-to = "am"
+to = "2am"
 needs = "always"
 via = "door"
 why = "door 6548351885308204914"
 guess = true
 
 [[link]]
-from = "c"
-to = "an"
+to = "2an"
 needs = "always"
 via = "door"
 why = "door 10071344228448375507"
 guess = true
 
 [[link]]
-from = "c"
-to = "ao"
+to = "2ao"
 needs = "always"
 via = "door"
 why = "door 1919956585512979390"
@@ -717,7 +56,7 @@ guess = true
 
 [[link]]
 from = "aj"
-to = "c"
+to = 2
 needs = "always"
 via = "door"
 why = "door 5691960718026108504, 7087424149745737902"
@@ -725,7 +64,7 @@ guess = true
 
 [[link]]
 from = "ak"
-to = "c"
+to = 2
 needs = "always"
 via = "door"
 why = "door 5297260056723171008"
@@ -733,7 +72,7 @@ guess = true
 
 [[link]]
 from = "al"
-to = "c"
+to = 2
 needs = "always"
 via = "door"
 why = "door 14053229709434555159"
@@ -741,7 +80,7 @@ guess = true
 
 [[link]]
 from = "am"
-to = "c"
+to = 2
 needs = "always"
 via = "door"
 why = "door 6548351885308204914"
@@ -749,7 +88,7 @@ guess = true
 
 [[link]]
 from = "an"
-to = "c"
+to = 2
 needs = "always"
 via = "door"
 why = "door 10071344228448375507"
@@ -757,8 +96,133 @@ guess = true
 
 [[link]]
 from = "ao"
-to = "c"
+to = 2
 needs = "always"
 via = "door"
 why = "door 1919956585512979390"
+guess = true
+
+[[link]]
+to = "ap"
+needs = "setting:open-forest=open or (kokiri-sword and deku-shield and soul-mido)"
+via = "walk"
+why = "Mido stands on the path to the Deku Tree until Link shows him a sword and a shield, or the forest is open"
+evidence = [
+    "guides (raw/ign/kokiri-forest.md:27): Mido blocks the path, and wants a Sword and Shield equipped first",
+    "guides (raw/ign/kokiri-forest.md:77): with both on, he steps aside",
+    "guides (raw/polygon/kokiri-sword-and-shield.md:11): Mido blocks the path until Link has a sword and shield",
+    "guides (raw/zeldacentral/kokiri-forest.md:107): he will not let Link through without both a sword and a shield",
+    "guides (raw/zeldadungeon/deku-tree.md:19): he asks for a Sword and Shield before Link may pass",
+    "game data: his wall, 3960132711735390266 at 26.1, 111.6, 0.7, is wider than the walk mesh and stands while his blocker flag does, which his talk clears with a sword and a shield both held (probe actors, his flow)",
+    "The game takes any sword and shield, and beating Gohma clears him too: asking for the Kokiri Sword and the Deku Shield alone is stricter",
+]
+guess = true
+
+[[link]]
+from = "ap"
+to = "a"
+needs = "setting:open-forest=open or (kokiri-sword and deku-shield and soul-mido)"
+via = "walk"
+why = "Mido's wall stops Link from the Deku Tree's side too"
+evidence = [
+    "game data: his wall, 3960132711735390266 at 26.1, 111.6, 0.7, is wider than the walk mesh and stands while his blocker flag does, which his talk clears with a sword and a shield both held (probe actors, his flow)",
+    "game data: the wall is a solid box, so it stops Link from behind as it does from the front. Read from its shape, not played",
+]
+guess = true
+
+[[link]]
+to = "aq"
+needs = "forest-exit-open"
+via = "walk"
+why = "a Kokiri guards the bridge out of the forest until Gohma is beaten, or the forest's exit is open"
+evidence = [
+    "guides (raw/zeldacentral/kokiri-forest.md:113): one tunnel ends at a Kokiri guard who says nobody is allowed outside the forest",
+    "game data: his wall, 3896376838177072891 at -82.0, 115.1, -38.0, stands while his blocker flag does, which his talk clears once the Kokiri's Emerald quest is done (probe actors, his flow)",
+]
+guess = true
+
+[[link]]
+from = "aq"
+to = "a"
+needs = "forest-exit-open"
+via = "walk"
+why = "the Kokiri's wall stops Link from the bridge's side too"
+evidence = [
+    "game data: his wall, 3896376838177072891 at -82.0, 115.1, -38.0, stands while his blocker flag does, which his talk clears once the Kokiri's Emerald quest is done (probe actors, his flow)",
+    "game data: the wall is a solid box, so it stops Link from behind as it does from the front. Read from its shape, not played",
+]
+guess = true
+
+[[link]]
+to = "ar"
+needs = "child"
+via = "crawl"
+why = "the crawl hole at the training ground, which only the child fits"
+evidence = [
+    "guides (raw/ign/kokiri-forest.md:56): press A at the tunnel in the training ground's wall to crawl through to the other side",
+    "guides (raw/game8/chapter-link-wakes-up.md:41-43): go through the crawlway by the Kokiri",
+    "guides (raw/polygon/kokiri-sword-and-shield.md:21): crawl through the tunnel at the bottom of the training ground's wall",
+    "guides (raw/ootguide/kokiri-forest.md:16): crawl through the small stone opening at the back",
+    "game data: the crawl hole's anchor, 8779240023642729796 at -68.7, 118.6, 8.2, is only in the child's map (probe actors)",
+]
+guess = true
+
+[[link]]
+from = "ar"
+to = "a"
+needs = "child"
+via = "crawl"
+why = "back out through the crawl hole"
+evidence = [
+    "game data: the crawl hole's anchor, 8779240023642729796 at -68.7, 118.6, 8.2, is only in the child's map (probe actors)",
+]
+guess = true
+
+[[link]]
+from = "ar"
+to = "as"
+needs = "climb"
+via = "climb"
+why = "the ladder at the maze's south wall, up to its rim"
+evidence = [
+    "the maintainer, 2026-12-06: past the boulder, the ladder at the back of the maze climbs to a platform round the edge, and Link jumps from that ledge onto the chest's platform",
+    "guides (raw/ign/kokiri-forest.md:60): on the south side, a ladder leads up to a higher platform",
+    "guides (raw/game8/chapter-link-wakes-up.md:51): climb the ladder and follow the path to the chest",
+    "guides (raw/polygon/kokiri-sword-and-shield.md:27): climb the ladder, then walk around the edge",
+    "game data: the maze's floor ramps to 119.6 m against the south wall, under the rim's floor at 125.5 m",
+]
+guess = true
+
+[[link]]
+from = "as"
+to = "ar"
+needs = "climb"
+via = "climb"
+why = "back down the ladder"
+evidence = [
+    "game data: the maze's floor ramps to 119.6 m against the south wall, under the rim's floor at 125.5 m",
+]
+guess = true
+
+[[link]]
+from = "as"
+to = "at"
+needs = "roll or jump"
+via = "jump"
+why = "the gap from the rim to the block in the middle"
+evidence = [
+    "the maintainer, 2026-12-25: `roll or jump`. A roll carries Link over the gap, so it doesn't wait on the Kokiri's Feather",
+    "guides (raw/ign/kokiri-forest.md:62): jump across to the central platform",
+    "guides (raw/game8/chapter-link-wakes-up.md:51): jump to reach the platform with the chest",
+    "guides (raw/polygon/kokiri-sword-and-shield.md:27): walk around the edge and jump toward the platform with the chest",
+    "game data: the gap is 3.0 to 3.5 m wide and falls up to 2.7 m, and the block stands 3.1 m over the maze's floor",
+]
+guess = true
+
+[[link]]
+from = "at"
+to = "ar"
+needs = "always"
+via = "drop"
+why = "a drop from the block to the maze's floor"
 guess = true
