@@ -205,6 +205,12 @@ pub enum Probe {
         #[arg(long)]
         shop: Option<String>,
     },
+    /// How every item stands on a shelf, on the ground and in a chest's
+    /// get: the pose it plays, its scale, its height by its width across
+    /// the spin in metres, its reach along X, Y and Z, and `FLAT` where it
+    /// lies flat. Places where it
+    /// stands alike share a line.
+    Looks,
     /// Each shape in the models whose path contains this: the lowest and
     /// highest corner of its vertices as stored, before any pose, and each
     /// level of detail's vertex and triangle counts, and its attributes

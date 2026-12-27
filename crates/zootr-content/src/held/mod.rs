@@ -86,17 +86,6 @@ fn lent(key: &str) -> bool {
 /// The row field that has an actor calculate out of turn. The lender's row
 /// has none.
 const PRIORITY: &Name = field::CALC_PRIORITY;
-/// The pose `item` plays beside the spin when it's one of [`UNBOUND`]: its
-/// own, as its actor plays it here. Its pack names no animations, so a
-/// copy a holder drops played its template's and lay flat, on the ground
-/// and in its get ([`rest_pose`](crate::standins::rest_pose), #912).
-pub fn pose(actor: &BymlDoc, item: &ItemName) -> Result<Option<String>> {
-    if !UNBOUND.contains(&item) {
-        return Ok(None);
-    }
-    let model = actors::model(actor, item)?.with_context(|| format!("{item} shows no model"))?;
-    Ok(Some(actors::own_pose(&model)))
-}
 
 /// Write each item the game leaves out of Link's hands as the lender's
 /// actor with its own parts but `LENT`, carrying the lender's files.
@@ -169,10 +158,12 @@ fn animations(
     let at = actors::renamed(&like, name);
     let old = actors::raw(lender, &like)?;
     let mut doc = BymlDoc::parse(&old)?;
-    let theirs = actors::model(&tables.actor, LENDER)?
-        .with_context(|| format!("{LENDER} shows no model"))?;
-    let theirs = actors::own_pose(&theirs);
-    let own = pose(&tables.actor, name)?.with_context(|| format!("{name} isn't unbound"))?;
+    let pose = |item: &ItemName| -> Result<String> {
+        let model = actors::model(&tables.actor, item)?;
+        let model = model.with_context(|| format!("{item} shows no model"))?;
+        Ok(actors::own_pose(&model))
+    };
+    let (theirs, own) = (pose(LENDER)?, pose(name)?);
     let swapped = swap_strings(doc.root.as_mut_map()?, &theirs, &own);
     ensure!(swapped == 1, "{LENDER} names {theirs} {swapped} times");
     let new = doc.to_binary();

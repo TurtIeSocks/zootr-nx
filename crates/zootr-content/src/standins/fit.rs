@@ -9,7 +9,7 @@ use ounce_romfs::ActorPack;
 use super::{SPIN, TOKEN_POSE};
 use crate::actors::{ANIMATIONS, ARCHIVE, Tables, model, own_pose, row};
 use crate::heights::{self, Hull, Role, Turn, UPRIGHT};
-use crate::known::{ItemName, item};
+use crate::known::{ItemName, field, item};
 use crate::made::measured_as;
 use crate::notes;
 
@@ -42,22 +42,20 @@ pub const HOVER: f32 = 0.07;
 /// at [`MAX_SCALE`], so both keys come out one size. Biggoron's Sword
 /// and the Hammer spin about one slot wide (`research/shops.md`, frames
 /// of 0.26, 0.32 and 0.40 m by 0.8 and 1.0 m, 2026-12-06). A long model
-/// ([`long`]) takes the width alone.
+/// ([`Pick::wide`]) takes the width alone.
 pub const SHELF_BOX: [f32; 2] = [0.32, 1.0];
 /// The tallest an item its pose tilts stands ([`tilted`]), in metres: as
 /// the vanilla sticks, bombs, arrows and shields.
 pub const TILTED_HEIGHT: f32 = 0.5;
+/// How wide an item squat in its pose spins, in metres: the box's height
+/// would let a Tektite on its feet sprawl over its neighbours.
+const SQUAT_WIDTH: f32 = 0.6;
 
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
-/// `turn` with `gap` up to the shelf above. It plays the pose the game
-/// gives it, else the token's ([`vanilla_pose`]), and a model lying flat
-/// there stands up ([`standing`]). A model with a lean pose
-/// ([`lean_pose`]) leans first, as on the ground. Then it's scaled to
-/// [`SHELF_BOX`], its width alone when it's [`long`], taller where its
-/// pose tilts it ([`tilted`]), and shrunk further if its spin doesn't
-/// pass the gap ([`shrink`]): every shelf item one size, in every shop
-/// (the maintainer, 2026-12-06). Its lowest point then sits on the slot's
-/// seat, [`HOVER`] over it where that's a plank.
+/// `turn` with `gap` up to the shelf above: in its [`pose`], scaled to
+/// [`SHELF_BOX`] (taller where its pose tilts it, [`tilted`]) and shrunk
+/// further if its spin doesn't pass the gap ([`shrink`]). Its lowest point
+/// sits on the slot's seat, [`HOVER`] over it where that's a plank.
 pub fn fit(
     tables: &Tables,
     goods: &ActorPack,
@@ -67,7 +65,6 @@ pub fn fit(
     plank: Option<f32>,
 ) -> Result<Fit> {
     let place = heights::euler(turn);
-    let name = &ItemName::of(&item.name);
     // Over a plank it hovers, which leaves that much less room above.
     let hover = plank.map_or(0.0, |_| HOVER);
     let anchor = seat(tables, goods, turn, plank)? + hover;
@@ -75,19 +72,13 @@ pub fn fit(
     let hull = |pose: &str| -> Result<Hull> {
         heights::shown(goods, item, Role::Shelf, Some(pose))?.hull(&tables.actor, &item.name)
     };
-    let lean = lean_pose(&tables.actor, name, true)?;
-    let leans = lean.is_some();
-    let pose = match lean {
-        Some(lean) => lean,
-        None => standing(tables, goods, item, vanilla_pose(&tables.actor, name)?)?,
-    };
+    let pose = pose(&tables.actor, item, Role::Shelf)?;
     let shown = hull(&pose)?;
-    let size = if long(&tables.actor, name)? {
-        normal(&shown, [f32::INFINITY, SHELF_BOX[1]])
-    } else if leans {
-        normal(&shown, SHELF_BOX)
-    } else {
-        normal(&shown, SHELF_BOX).max(tilted(&hull(TOKEN_POSE)?, &shown))
+    let size = match pick(&tables.actor, &ItemName::of(&item.name))? {
+        Some(pick) if pick.wide => normal(&shown, [f32::INFINITY, SHELF_BOX[1]]),
+        Some(_) => normal(&shown, SHELF_BOX),
+        None if shown.flat() => normal(&shown, [SHELF_BOX[0], SQUAT_WIDTH]),
+        None => normal(&shown, SHELF_BOX).max(tilted(&hull(TOKEN_POSE)?, &shown)),
     };
     let scale = shrink(&shown, &place, gap, size);
     let shown = shown.scaled(scale);
@@ -100,10 +91,10 @@ pub fn fit(
 }
 
 /// The scale that keeps an item as big as [`SHELF_BOX`] has it `modelled`,
-/// up to [`TILTED_HEIGHT`], once its pose tilts it as `shown`. Its height
-/// there is its length aslant: sized by that, the Hookshot came out half
-/// as big as it lay (the maintainer, 2026-12-27). A pose that also grows
-/// the model gives that back, and a model lying flat only stands up.
+/// up to [`TILTED_HEIGHT`], once its pose tilts it as `shown`: its height
+/// there is its length aslant, which would halve the Hookshot. A pose that
+/// also grows the model gives that back. A model lying flat has no height
+/// to keep.
 fn tilted(modelled: &Hull, shown: &Hull) -> f32 {
     if modelled.flat() {
         return 0.0;
@@ -113,21 +104,53 @@ fn tilted(modelled: &Hull, shown: &Hull) -> f32 {
     kept.min(normal(shown, [TILTED_HEIGHT, SHELF_BOX[1]]))
 }
 
-/// Whether `item` is a long model standing aslant on a shelf: one of
-/// [`LEANERS`] or [`SPANNERS`]. Its height there is its length aslant,
-/// so the box's height would size it by that: the Hammer, 0.72 m tall in
-/// its pose, came out comically small beside the Kakariko Bazaar's goods
-/// (the maintainer, 2026-12-06). Its width bounds it. [`SHELF_LEANERS`]
-/// aren't long: by width alone the Mirror Shield and the Light Arrows
-/// grew to about 0.58 m tall.
-pub fn long(actor: &BymlDoc, item: &ItemName) -> Result<bool> {
-    let spans = model(actor, item)?.is_some_and(|m| SPANNERS.iter().any(|s| m == s.get()));
-    Ok(spans || lean_pose(actor, item, false)?.is_some())
+/// How the maintainer picked a model to look where the rules of [`pose`]
+/// and [`fit`] read wrong. An item with no pick follows them.
+struct Pick {
+    model: &'static ItemName,
+    /// Where it leans in Biggoron's Sword's pose. That pose tips the bone
+    /// under the root, so the spin, which turns the root, stays about up: a
+    /// lean in the placement's own turn tumbles.
+    leans: &'static [Role],
+    /// Whether [`SHELF_BOX`]'s width alone sizes it: a long model's height
+    /// is its length aslant, which would shrink it beside the other goods.
+    wide: bool,
 }
 
-/// The models sized by their width as the leaners are, though the pose
-/// that tips them is their own.
-const SPANNERS: [&ItemName; 1] = [item::HAMMER];
+/// The maintainer's picks. The first three weapons lean alike everywhere.
+/// The next three lean on a shelf alone: Biggoron's Sword is there for the
+/// broken one, which shares its model file. The Hammer stands in its own
+/// pose.
+const PICKS: [Pick; 7] = {
+    const fn pick(model: &'static ItemName, leans: &'static [Role], wide: bool) -> Pick {
+        Pick { model, leans, wide }
+    }
+    const EVERYWHERE: &[Role] = &[Role::Shelf, Role::Rest];
+    [
+        pick(item::WEAPON_SWORD_MASTER, EVERYWHERE, true),
+        pick(item::WEAPON_RANGE_BOW, EVERYWHERE, true),
+        pick(item::WEAPON_SWORD_KOKIRI, EVERYWHERE, true),
+        pick(item::WEAPON_SWORD_BIGGORON, &[Role::Shelf], false),
+        pick(item::ARROW_LIGHT, &[Role::Shelf], false),
+        pick(item::WEAPON_SHIELD_MIRROR, &[Role::Shelf], false),
+        pick(item::HAMMER, &[], true),
+    ]
+};
+
+/// The pick for `item`'s model. An item the seed makes has no row until
+/// it's written, and none of them has one.
+fn pick(actor: &BymlDoc, item: &ItemName) -> Result<Option<&'static Pick>> {
+    if row(actor, item).is_err() {
+        return Ok(None);
+    }
+    let model = model(actor, item)?;
+    Ok(model.and_then(|m| PICKS.iter().find(|p| m == p.model.get())))
+}
+
+/// Whether `item`'s width alone sizes it on a shelf ([`Pick`]).
+pub fn wide(actor: &BymlDoc, item: &ItemName) -> Result<bool> {
+    Ok(pick(actor, item)?.is_some_and(|p| p.wide))
+}
 
 /// The scale that brings `item` into `size` (height, then width across
 /// its spin), within [`MIN_SCALE`] and [`MAX_SCALE`].
@@ -147,73 +170,19 @@ fn shrink(item: &Hull, place: &Turn, gap: Option<f32>, most: f32) -> f32 {
         .unwrap_or(MIN_SCALE)
 }
 
-/// `pose`, or the Deku Shield's, which stands it up, when `item` was
-/// modelled lying flat and `pose` leaves it so on the shelf of `goods`.
-fn standing(tables: &Tables, goods: &ActorPack, item: &ActorPack, pose: String) -> Result<String> {
-    let flat = |pose: &str| -> Result<bool> {
-        let shown = heights::shown(goods, item, Role::Shelf, Some(pose))?;
-        Ok(shown.hull(&tables.actor, &item.name)?.flat())
-    };
-    let lies = flat(TOKEN_POSE)? && flat(&pose)?;
-    Ok(if lies { stand_pose() } else { pose })
+/// The pose `item` plays beside the spin wherever it stands: Biggoron's
+/// Sword's where it leans ([`Pick`]), else the one the game gives it
+/// ([`given_pose`]).
+pub fn pose(actor: &BymlDoc, item: &ActorPack, role: Role) -> Result<String> {
+    match lean_pose(actor, &ItemName::of(&item.name), role)? {
+        Some(lean) => Ok(lean),
+        None => given_pose(actor, item),
+    }
 }
 
-/// The pose a stand-in off the shelf plays beside the spin, built on
-/// `template`: its lean pose ([`lean_pose`]), a song its medallion's
-/// ([`notes::pose`]), an ocarina its own ([`crate::held::pose`]),
-/// else the first other archive `item` plays there, else the token's. It
-/// lies as that pose leaves it, spinning about up: a tipped spin would
-/// tumble (the maintainer, 2026-11-28).
-pub fn rest_pose(actor: &BymlDoc, template: &ActorPack, item: &ActorPack) -> Result<String> {
-    let name = &ItemName::of(&item.name);
-    if let Some(lean) = lean_pose(actor, name, false)? {
-        return Ok(lean);
-    }
-    // The song's own pack names no animations: its medallion's are lent
-    // at write time, so the token's would lay it flat.
-    if notes::note(name).is_some() {
-        return Ok(notes::pose());
-    }
-    if let Some(own) = crate::held::pose(actor, name)? {
-        return Ok(own);
-    }
-    let played = heights::shown(template, item, Role::Rest, None)?.archives;
-    Ok((played.into_iter())
-        .find(|a| *a != **SPIN)
-        .unwrap_or_else(|| TOKEN_POSE.to_string()))
-}
-
-/// The long models that lean in Biggoron's Sword's pose, which tips the
-/// bone under the root, so the spin, which turns the root, stays about up
-/// and fits under the shelf above. The Master Sword has no poses and the
-/// bow's own stand it up. The Kokiri Sword's own rolls it aslant on the
-/// ground, and standing straight up read wrong beside the Master Sword's
-/// lean (the maintainer, 2026-12-06, #912). A lean in the placement's turn
-/// instead makes the spin tumble (the maintainer, 2026-11-28). The pose
-/// scales the model to 0.8 on its stand-in, as Biggoron's Sword always
-/// shows.
-const LEANERS: [&ItemName; 3] = [
-    item::WEAPON_SWORD_MASTER,
-    item::WEAPON_RANGE_BOW,
-    item::WEAPON_SWORD_KOKIRI,
-];
-
-/// The models that lean so on a shelf alone. Once they stood still there,
-/// tipped across the slot. Tipped so, about 83°, the Light Arrows took no
-/// cursor in the Kokiri Shop: moving onto them left it on the item
-/// before. Off the shelf they spin standing, as they always have.
-const SHELF_LEANERS: [&ItemName; 2] = [item::ARROW_LIGHT, item::WEAPON_SHIELD_MIRROR];
-
-/// Biggoron's Sword's pose when `item`'s model is one of [`LEANERS`], or
-/// on a `shelf` one of [`SHELF_LEANERS`]. An item the seed makes has no
-/// row until it's written, and none of them leans.
-pub fn lean_pose(actor: &BymlDoc, item: &ItemName, shelf: bool) -> Result<Option<String>> {
-    if row(actor, item).is_err() {
-        return Ok(None);
-    }
-    let shelved = SHELF_LEANERS.iter().filter(|_| shelf);
-    let leans =
-        model(actor, item)?.is_some_and(|m| LEANERS.iter().chain(shelved).any(|l| m == l.get()));
+/// Biggoron's Sword's pose when `item` leans in it at `role` ([`Pick`]).
+pub fn lean_pose(actor: &BymlDoc, item: &ItemName, role: Role) -> Result<Option<String>> {
+    let leans = pick(actor, item)?.is_some_and(|p| p.leans.contains(&role));
     Ok(leans.then(|| own_pose(item::WEAPON_SWORD_BIGGORON)))
 }
 
@@ -250,12 +219,6 @@ pub fn placed_rise(
     })
 }
 
-/// The Deku Shield's shelf pose, which stands a flat model up: what a
-/// model lying flat in its pose plays instead.
-pub fn stand_pose() -> String {
-    own_pose(item::WEAPON_SHIELD_DEKU)
-}
-
 /// The pose archives an `ActorInfo` row plays beside the spin.
 fn poses(row: &BymlMap) -> impl Iterator<Item = &str> {
     let archives = match row.get(ANIMATIONS.get()) {
@@ -267,24 +230,37 @@ fn poses(row: &BymlMap) -> impl Iterator<Item = &str> {
         .filter(|a| *a != &**SPIN)
 }
 
-/// The pose `item` plays before any flat model stands up: the one the game
-/// gives it, else the token's, which leaves it as it was modelled. The
-/// game's is its model's own where any actor plays one, so a chest's form
-/// takes it too and a painted copy (a key ring) its host's, else the one
-/// its own row names: a potion plays the empty bottle's, an Ice Arrow the
-/// Fire Arrow's. A song's row shows a rupee, which it never does.
-pub fn vanilla_pose(actor: &BymlDoc, item: &ItemName) -> Result<String> {
-    let token = || TOKEN_POSE.to_string();
-    let Some(model) = model(actor, item)?.filter(|_| notes::note(item).is_none()) else {
-        return Ok(token());
+/// The pose the game gives `item`: the one its own actor plays, else its
+/// model's own where only that model plays it (an ocarina in the pouch),
+/// else the first its `ActorInfo` row names, else the token's, which leaves
+/// it as it was modelled. The pause menu's medallions share the Light
+/// Medallion's, small for the menu, so that one isn't its own. A song plays
+/// it all the same, which it has only once the seed is written.
+pub fn given_pose(actor: &BymlDoc, item: &ActorPack) -> Result<String> {
+    let name = &ItemName::of(&item.name);
+    if notes::note(name).is_some() {
+        return Ok(notes::pose());
+    }
+    let played = heights::archives(item)?;
+    if let Some(played) = played.into_iter().find(|a| *a != **SPIN) {
+        return Ok(played);
+    }
+    let Some(model) = model(actor, name)? else {
+        return Ok(TOKEN_POSE.to_string());
     };
     let own = own_pose(measured_as(&model).map_or(&model, |host| host.get()));
+    let mut players = Vec::new();
     for row in actor.root.as_array()? {
-        if poses(row.as_map()?).any(|a| a == own) {
-            return Ok(own);
+        let row = row.as_map()?;
+        if poses(row).any(|a| a == own) {
+            players.push(row.text(field::MODEL_PROJECT_NAME));
         }
     }
-    Ok((poses(&row(actor, item)?).next()).map_or_else(token, |a| a.to_string()))
+    if !players.is_empty() && players.iter().all(|m| *m == Some(model.as_str())) {
+        return Ok(own);
+    }
+    let row = row(actor, name)?;
+    Ok((poses(&row).next().unwrap_or(TOKEN_POSE)).to_string())
 }
 
 #[cfg(test)]
@@ -332,10 +308,16 @@ mod tests {
     fn a_shield_keeps_its_own_shelf_pose_and_a_medallion_takes_the_tokens() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let pose = |i: &ItemName| vanilla_pose(&tables.actor, i).unwrap();
+        let pose =
+            |i: &ItemName| given_pose(&tables.actor, &ActorPack::load(&romfs, i).unwrap()).unwrap();
         let shield = format!("{}{OWN_POSE}", item::WEAPON_SHIELD_DEKU);
         assert_eq!(pose(item::WEAPON_SHIELD_DEKU), shield);
         assert_eq!(pose(item::T_BOX_SHIELD_DEKU), shield);
-        assert_eq!(pose(item::MEDAL_FIRE), TOKEN_POSE.get());
+        // The Light Medallion's own is the pause menu's, for all six.
+        for medallion in [item::MEDAL_FIRE, item::MEDAL_LIGHT] {
+            assert_eq!(pose(medallion), TOKEN_POSE.get());
+        }
+        let ocarina = own_pose(item::OCARINA_FAIRY);
+        assert_eq!(pose(item::OCARINA_FAIRY), ocarina);
     }
 }

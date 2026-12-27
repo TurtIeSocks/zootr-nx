@@ -44,7 +44,7 @@ mod tests {
     use crate::marks::{MARKED, SHRUBS};
     use crate::notes;
     use crate::settings::Setting;
-    use crate::standins::{TOKEN_POSE, rest_pose};
+    use crate::standins::{TOKEN_POSE, pose};
 
     #[test]
     fn only_a_dropped_template_and_the_drops_lands() {
@@ -129,7 +129,7 @@ mod tests {
         let song = ActorPack::load(&romfs, item::MELODY_WATER_SERENADE).unwrap();
         for template in crate::pickups::TEMPLATES {
             let template = ActorPack::load(&romfs, template).unwrap();
-            let pose = rest_pose(&tables.actor, &template, &song).unwrap();
+            let pose = pose(&tables.actor, &song, Role::Rest).unwrap();
             assert_eq!(pose, notes::pose(), "on {}", template.name);
         }
     }
@@ -146,7 +146,7 @@ mod tests {
             let own = own_pose(&model(&tables.actor, name).unwrap().unwrap());
             for template in crate::pickups::TEMPLATES {
                 let template = ActorPack::load(&romfs, template).unwrap();
-                let pose = rest_pose(&tables.actor, &template, &ocarina).unwrap();
+                let pose = pose(&tables.actor, &ocarina, Role::Rest).unwrap();
                 assert_eq!(pose, own, "{name} on {}", template.name);
             }
         }
@@ -164,7 +164,7 @@ mod tests {
             // Its height against its length in the token's pose, where it
             // lies along its own Z.
             let aslant = |sword: &ActorPack| {
-                let pose = rest_pose(&tables.actor, &template, sword).unwrap();
+                let pose = pose(&tables.actor, sword, Role::Rest).unwrap();
                 assert_eq!(pose, lean, "{} on {}", sword.name, template.name);
                 let hull = |pose: &str| {
                     let shown = heights::shown(&template, sword, Role::Rest, Some(pose));

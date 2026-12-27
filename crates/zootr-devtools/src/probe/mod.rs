@@ -33,6 +33,7 @@ mod hooks;
 mod hurts;
 mod landmarks;
 mod logic;
+mod looks;
 mod loudness;
 mod map;
 mod n64;
@@ -217,6 +218,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Bounds { path, pose } => poses::bounds(romfs, &path, pose.as_deref()),
         Probe::Heights => heights::heights(romfs),
         Probe::Shelves { try_items, shop } => heights::shelves(romfs, &try_items, shop.as_deref()),
+        Probe::Looks => looks::print(romfs),
         Probe::Icons { pattern, out } => icons(romfs, &pattern, &out),
         Probe::Uvs { pattern, out } => uvs::uvs(romfs, &pattern, &out),
         Probe::Marks { out } => zootr_content::marks::preview(romfs, &out),
