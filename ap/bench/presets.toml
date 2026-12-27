@@ -219,6 +219,7 @@ starting-age = "child"
 rainbow-bridge = "six-medallions"
 bridge-goal = "2 of stones and beat:gohma"
 ganons-trials = "all-six"
+trials-need-medallions = true
 king-zora-moved = true
 mask-quest-done = true
 adult-jabu-jabu = "always"
