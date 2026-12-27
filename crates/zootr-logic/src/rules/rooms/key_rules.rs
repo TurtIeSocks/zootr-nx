@@ -12,10 +12,26 @@ use serde::Deserialize;
 use super::Expr;
 use crate::rules::files::always;
 use crate::rules::set::quote;
+use crate::rules::{Book, tricks};
 use crate::world::Era;
 
 /// The kind of a keys file.
 pub const KEYS: &str = "keys";
+
+impl Book {
+    /// Lay the small keys of the dungeon at `node` at the checks `lying`,
+    /// in a seed's own copy of the book: `keys`, a keys file's text, are
+    /// that layout's rules, read as its derived file is and in its place.
+    pub fn lay(&mut self, node: &str, keys: &str, lying: Vec<u64>) -> Result<()> {
+        let place = (self.places.iter_mut()).find(|p| p.rooms.as_deref() == Some(node));
+        let place = place.with_context(|| format!("{node}: no dungeon"))?;
+        let path = format!("{}: a seed's layout", place.folder);
+        place.keys = rules(Some((&path, keys)), None)?;
+        (place.keys.iter_mut()).for_each(|k| tricks::scope(&mut k.expr, &place.folder));
+        place.lying = lying;
+        Ok(())
+    }
+}
 
 /// A keys file.
 #[derive(Deserialize, JsonSchema)]
