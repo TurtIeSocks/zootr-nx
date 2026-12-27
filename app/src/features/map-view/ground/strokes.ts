@@ -6,16 +6,16 @@ import {
 } from "@/bindings";
 import {
   beginPaint,
+  metresOf,
   nearestOf,
   paintNow,
   setPaint,
   without,
   withSquares,
 } from "@/features/map-view/paint-tool";
-import { call } from "@/lib/api";
 import type { Point } from "@/lib/map/levels";
-import { schemeUrl } from "@/lib/platform";
 import { toast } from "@/lib/toast";
+import { readSquares } from "./squares";
 
 /** Fills and strokes on area `area`'s ground while `shown`. They stay out of
  * `zones`. */
@@ -28,13 +28,14 @@ export function openStrokes(
   let last: Point | null = null;
   let next: Point | null = null;
   let busy = false;
+  let drawing = false;
   let live = true;
 
   /** The squares painted from `from`, by the brush drawn on to `to`. */
   const squares = async (from: Point, to: MapPaint["to"]) => {
     const now = paintNow();
     if (!now) return new Float32Array();
-    const path = await call(
+    return readSquares(
       commands.mapPaint(area, shown, {
         from: [...from],
         to,
@@ -44,14 +45,26 @@ export function openStrokes(
         zones: now.apart ? zones() : [],
       }),
     );
-    const got = await fetch(schemeUrl("zootr-map", path));
-    if (!got.ok) throw new Error("Couldn't read the paint");
-    return new Float32Array(await got.arrayBuffer());
   };
+
+  /** How many squares the fill or stroke has left out. */
+  let out = 0;
 
   const add = (body: Float32Array) => {
     const now = paintNow();
-    if (live && now) setPaint({ painted: withSquares(now.painted, body) });
+    if (!live || !now) return;
+    const { painted, left } = withSquares(now.painted, body);
+    out += left;
+    setPaint({ painted });
+  };
+
+  /** Says what was left out, once the fill or stroke is over. */
+  const tell = () => {
+    if (out > 0)
+      toast.info(
+        `Left out ${metresOf(out)} over or under what's painted: a zone has one floor at each spot`,
+      );
+    out = 0;
   };
 
   /** Draws the stroke on to where the pointer is, one piece at a time. */
@@ -72,6 +85,7 @@ export function openStrokes(
       toast.error(e);
     } finally {
       busy = false;
+      if (!drawing) tell();
     }
   };
 
@@ -85,6 +99,7 @@ export function openStrokes(
           return void toast.info("Link can't stand there: nothing to fill");
         beginPaint();
         add(body);
+        tell();
       } catch (e) {
         toast.error(e);
       }
@@ -92,6 +107,7 @@ export function openStrokes(
     /** Starts a stroke at `at`. */
     start(at: Point) {
       beginPaint();
+      drawing = true;
       last = next = at;
       void go();
     },
@@ -99,6 +115,11 @@ export function openStrokes(
     move(at: Point) {
       next = at;
       void go();
+    },
+    /** Ends it. */
+    end() {
+      drawing = false;
+      if (!busy) tell();
     },
     /** Keeps how the paint stands, before an erase. */
     keep: beginPaint,

@@ -44,8 +44,8 @@ export interface MapViewMoments {
   back?: Level[];
 }
 
-/** Squares of ground painted on the 3D map, by where each is: x, y and z of
- * its middle, then how high its corners are. */
+/** Squares of ground painted on the 3D map, by where each is seen from
+ * above: x, y and z of its middle, then how high its corners are. */
 export type Painted = ReadonlyMap<string, Float32Array>;
 
 /** What the 3D map's paint does with a click or a drag. */
@@ -65,6 +65,24 @@ export interface PaintMoments {
   painted: Painted;
   /** How it stood before each fill and stroke, the last one undone first. */
   past: Painted[];
+  /** The ground it's on: an area's in one state. */
+  on?: string;
+  /** The zone it changes, none for a new one. */
+  zone?: PaintedZone;
+  /** The zone's ground as it was, once that's read. */
+  base?: Painted;
+  /** It's being saved. */
+  saving?: boolean;
+  /** An undo took back its save, which a redo makes again. */
+  undone?: boolean;
+}
+
+/** A zone whose ground is painted, and what it's called. */
+export interface PaintedZone {
+  map: string;
+  room: number;
+  part: string;
+  label: string;
 }
 
 /** A zone's outline being drawn on the map (hand-owned places spec, C4). */

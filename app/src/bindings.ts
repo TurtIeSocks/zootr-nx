@@ -418,6 +418,13 @@ export const commands = {
 	 *  `state`, once: x, y and z of each one's middle, then its corners' heights.
 	 */
 	mapPaint: (area: string, state: MapShown, paint: MapPaint) => typedError<string, string>(__TAURI_INVOKE("map_paint", { area, state, paint })),
+	/**  The outline of `paint` on area `area` in `state`. */
+	mapPaintOutline: (area: string, state: MapShown, paint: MapPaintDone) => typedError<MapPaintOutline, string>(__TAURI_INVOKE("map_paint_outline", { area, state, paint })),
+	/**
+	 *  Where the map's scheme serves the ground of `shape` on area `area` in
+	 *  `state` as [`map_paint`]'s squares, once.
+	 */
+	mapPainted: (area: string, state: MapShown, shape: MapShape) => typedError<string, string>(__TAURI_INVOKE("map_painted", { area, state, shape })),
 	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
@@ -2761,6 +2768,26 @@ export type MapPaint = {
 	shore: boolean,
 	/**  The zones it stays out of. */
 	zones: MapShape[],
+};
+
+/**  Paint to save. */
+export type MapPaintDone = {
+	/**  Its squares' middles. */
+	squares: ([(number | null), (number | null), (number | null)])[],
+	/**  The zone it was before, none for a new one. */
+	had: MapShape | null,
+	/**  The other zones, whose borders it meets. */
+	others: MapShape[],
+};
+
+/**  Paint as a zone's outline. */
+export type MapPaintOutline = {
+	rings: (([(number | null), (number | null)])[])[],
+	heights: ((number | null)[])[],
+	/**  Well inside it, on its floor. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  How many of its squares it takes on another floor than the paint's. */
+	off: number,
 };
 
 /**  A part of the map dev mode warps to. */

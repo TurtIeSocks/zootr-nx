@@ -1,7 +1,7 @@
 import { type Area, commands, type GameRoom } from "@/bindings";
 import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { call } from "@/lib/api";
-import { isDungeon, type Level } from "@/lib/map/levels";
+import { isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import { onceEach } from "@/lib/once-each";
 import { type Loaded, useLoad } from "@/lib/use-load";
 
@@ -14,6 +14,11 @@ const loadGameRooms = onceEach((dungeon) =>
 export const useGameRooms = (
   dungeon: string,
 ): Loaded<Record<string, GameRoom[]>> => useLoad(loadGameRooms, dungeon, true);
+
+/** The dungeon {@link useGameRooms} reads for `area`, by its picture, or
+ * empty off a dungeon. A grotto's plan is a piece of its area's map. */
+export const dungeonOf = (area: Area) =>
+  isDungeon(area) && !isRoom(area) ? (area.pictures[0] ?? "") : "";
 
 /** No floor's rooms, one array so nothing redraws for it. */
 const NO_ROOMS: GameRoom[] = [];

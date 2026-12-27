@@ -1,6 +1,7 @@
 import type { StoreApi } from "zustand";
 import { commands } from "@/bindings";
 import { clearOutline, startOutline } from "@/features/map-view/outline-draft";
+import { closePaint, reopenPaint } from "@/features/map-view/paint-tool";
 import type { PanelState } from "@/features/map-view/panel-store";
 import {
   mapOf,
@@ -11,7 +12,8 @@ import {
 } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
 import { toast } from "@/lib/toast";
-import type { OutlineDraft } from "@/stores/moments-pages";
+import type { OutlineDraft, PaintMoments } from "@/stores/moments-pages";
+import { useUi } from "@/stores/ui";
 
 /** The map editor's saves of the logic: one at a time, each undone and
  * redone from its message or the keys. */
@@ -51,11 +53,16 @@ export async function settled(panel: Panel, version: number) {
   await roomsNow(panel.getState()).catch(() => {});
 }
 
-/** A zone drawn or deleted, as an undo of its save takes it up again. */
-interface Drew {
-  zone: RoomAt;
-  /** What it was drawn as, none where floor zones made it. */
+/** What a zone's outline came of, none where floor zones made it: its
+ * corners as drawn, or its paint. */
+export interface DrawnFrom {
   draft?: OutlineDraft;
+  paint?: PaintMoments;
+}
+
+/** A zone drawn or deleted, as an undo of its save takes it up again. */
+interface Drew extends DrawnFrom {
+  zone: RoomAt;
   /** The save deleted it. */
   deleted?: boolean;
 }
@@ -67,8 +74,8 @@ const drew = new Map<number, Drew>();
 export const keepDrew = (edit: number, how: Drew) => drew.set(edit, how);
 
 /** Undoes the last save of the logic, or with `redo` makes the last one
- * undone again. A zone's outline goes back to being drawn, its ring open,
- * and a redo closes it again, while its map is shown. */
+ * undone again. A zone's outline goes back to being drawn, its ring open or
+ * its paint out, and a redo closes it again, while its map is shown. */
 export async function turnEdit(panel: Panel, redo = false) {
   try {
     const turn = await inTurn(() => call(commands.devUndo(redo)));
@@ -80,13 +87,17 @@ export async function turnEdit(panel: Panel, redo = false) {
     await settled(panel, turn.version);
     const how = drew.get(turn.edit);
     if (!how || how.zone.map !== mapOf(panel.getState())) return;
-    if (redo) clearOutline();
-    else if (how.draft) startOutline({ ...how.draft, future: ["saved"] });
+    const { draft, paint } = how;
+    if (redo) {
+      clearOutline();
+      closePaint();
+    } else if (draft) startOutline({ ...draft, future: ["saved"] });
+    // The flat map has no ground to paint.
+    else if (paint && useUi.getState().mapThree) reopenPaint(paint);
     // A new zone goes with its undo, and one deleted with its redo, so its
     // room's card opens in its place.
-    const gone = how.deleted
-      ? redo
-      : !redo && how.draft?.zone !== how.zone.part;
+    const old = draft?.zone ?? paint?.zone?.part;
+    const gone = how.deleted ? redo : !redo && old !== how.zone.part;
     openPart(gone ? { ...how.zone, part: "a" } : how.zone);
   } catch (e) {
     toast.error(e);

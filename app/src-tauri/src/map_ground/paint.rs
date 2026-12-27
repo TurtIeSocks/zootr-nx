@@ -1,12 +1,14 @@
 //! A bucket's fill or a brush's stroke on the 3D map's ground.
 
-use serde::Deserialize;
+use anyhow::Context;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Dab, Edge, Paint};
+use zootr_derive::map::ground::{Dab, Edge, Level, Outline, Paint, Zone};
+use zootr_logic::shape::{Heights, Rings};
 use zootr_seed::map::shown::Shown;
 
-use super::drape::{Drapes, MapShape, PATH, meant};
+use super::drape::{Drapes, MapLevel, MapShape, PATH, meant};
 use super::ground;
 use crate::{Res, blocking};
 
@@ -39,12 +41,7 @@ pub(crate) async fn map_paint(
     blocking(move || {
         let level = meant(&app, &area, state.child)?;
         let ground = ground(&app, &area, &state)?;
-        let zones: Vec<_> = (paint.zones.into_iter())
-            .map(|s| {
-                let on = level(&s.on, &s.rings);
-                (s.rings, on)
-            })
-            .collect();
+        let zones: Vec<_> = paint.zones.into_iter().map(|s| zone(s, &level)).collect();
         let edge = Edge {
             step: paint.step,
             shore: paint.shore,
@@ -52,8 +49,90 @@ pub(crate) async fn map_paint(
         };
         let dab = paint.to.map(|(to, radius)| Dab { to, radius });
         let made = ground.paint(paint.from, &edge, dab, &state);
-        let id = app.state::<Drapes>().keep(body(&made));
-        Ok(format!("{}{PATH}{id}", super::PATH))
+        Ok(served(&app, &made))
+    })
+    .await
+}
+
+/// Shape `s` as a zone, on the floor `level` says it means.
+fn zone(s: MapShape, level: &impl Fn(&MapLevel, &Rings) -> Level) -> Zone {
+    let on = level(&s.on, &s.rings);
+    (s.rings, on)
+}
+
+/// Where the map's scheme serves `made`, once.
+fn served(app: &AppHandle, made: &[Paint]) -> String {
+    let id = app.state::<Drapes>().keep(body(made));
+    format!("{}{PATH}{id}", super::PATH)
+}
+
+/// Where the map's scheme serves the ground of `shape` on area `area` in
+/// `state` as [`map_paint`]'s squares, once.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_painted(
+    app: AppHandle,
+    area: String,
+    state: Shown,
+    shape: MapShape,
+) -> Res<String> {
+    blocking(move || {
+        let (rings, level) = zone(shape, &meant(&app, &area, state.child)?);
+        let made = ground(&app, &area, &state)?.painted(&rings, &level, &state);
+        Ok(served(&app, &made))
+    })
+    .await
+}
+
+/// Paint to save.
+#[derive(Deserialize, Type)]
+pub(crate) struct MapPaintDone {
+    /// Its squares' middles.
+    squares: Vec<[f32; 3]>,
+    /// The zone it was before, none for a new one.
+    had: Option<MapShape>,
+    /// The other zones, whose borders it meets.
+    others: Vec<MapShape>,
+}
+
+/// Paint as a zone's outline.
+#[derive(Serialize, Type)]
+pub(crate) struct MapPaintOutline {
+    rings: Rings,
+    heights: Heights,
+    /// Well inside it, on its floor.
+    at: [f32; 3],
+    /// How many of its squares it takes on another floor than the paint's.
+    off: u32,
+}
+
+/// The outline of `paint` on area `area` in `state`.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_paint_outline(
+    app: AppHandle,
+    area: String,
+    state: Shown,
+    paint: MapPaintDone,
+) -> Res<MapPaintOutline> {
+    blocking(move || {
+        let level = meant(&app, &area, state.child)?;
+        let had = paint.had.map(|s| zone(s, &level));
+        let others: Vec<_> = paint.others.into_iter().map(|s| zone(s, &level)).collect();
+        let ground = ground(&app, &area, &state)?;
+        let made = ground.outline(&paint.squares, had.as_ref(), &others, &state);
+        let Outline {
+            rings,
+            heights,
+            at,
+            off,
+        } = made.context("too little ground is painted to outline")?;
+        Ok(MapPaintOutline {
+            rings,
+            heights,
+            at,
+            off: off as u32,
+        })
     })
     .await
 }

@@ -1,14 +1,17 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import type { Area, DevRoom, MapShape, MapShown } from "@/bindings";
-import { paintNow, wipePaint } from "@/features/map-view/paint-tool";
+import type { Area, MapShown } from "@/bindings";
+import { dungeonOf } from "@/features/map-view/game-rooms-data";
+import { paintNow } from "@/features/map-view/paint-tool";
 import { roomsWhere } from "@/features/map-view/rooms";
 import { useRooms } from "@/features/map-view/rooms-data";
-import { useView3d, zoneFloor } from "@/features/map-view/view-3d";
+import { useView3d } from "@/features/map-view/view-3d";
 import type { Box, Level, Point } from "@/lib/map/levels";
 import { useShell } from "@/stores/shell";
 import { openPaintMesh, type PaintMesh } from "./paint-mesh";
+import { PaintSave } from "./paint-save";
 import type { Stage } from "./stage";
 import { openStrokes, type Strokes } from "./strokes";
+import { othersOf, usePickedZone } from "./use-picked-zone";
 
 /** Props for {@link PaintLayer}. */
 interface PaintLayerProps {
@@ -20,8 +23,8 @@ interface PaintLayerProps {
   shown: MapShown;
 }
 
-/** While the paint is out, the ground under its clicks, and what's painted
- * on it. */
+/** While the paint is out, the ground under its clicks, what's painted on
+ * it, and its save. */
 export function PaintLayer({ area, level, frame, ...props }: PaintLayerProps) {
   const on = useShell((s) => s.pages?.paint !== undefined);
 
@@ -29,28 +32,35 @@ export function PaintLayer({ area, level, frame, ...props }: PaintLayerProps) {
 
   if (!on || !where) return null;
 
-  return <Paint {...props} area={area.name} map={where.map} />;
+  return (
+    <Paint
+      {...props}
+      area={area.name}
+      map={where.map}
+      floor={where.floor}
+      dungeon={dungeonOf(area)}
+    />
+  );
 }
-
-/** The outlines of `zones`, each on its own floor. */
-const shapesOf = (zones: DevRoom[]): MapShape[] =>
-  zones
-    .filter((z) => z.outline.length > 0)
-    .map((z) => ({ rings: z.outline, on: zoneFloor(z.heights, z.height) }));
 
 /** Props for {@link Paint}. */
 interface PaintProps extends Pick<PaintLayerProps, "stage" | "shown"> {
   area: string;
   map: string;
+  floor: string | null;
+  /** The dungeon shown, by its picture, or empty off a dungeon. */
+  dungeon: string;
 }
 
 /** The paint, gone with the map it's on. Subscribes to the map's zones,
  * which it stays out of. */
-function Paint({ stage, area, map, shown }: PaintProps) {
+function Paint({ stage, area, map, shown, ...home }: PaintProps) {
   const rooms = useRooms(map);
   const zones = useEffectEvent(() =>
-    rooms.status === "ok" ? shapesOf(rooms.data.rooms) : [],
+    rooms.status === "ok" ? othersOf(rooms.data.rooms) : [],
   );
+
+  usePickedZone(area, map, shown);
 
   const [open, setOpen] = useState<{
     mesh: PaintMesh;
@@ -64,7 +74,6 @@ function Paint({ stage, area, map, shown }: PaintProps) {
     return () => {
       mesh.close();
       strokes.close();
-      wipePaint();
       setOpen(null);
     };
   }, [stage, area, shown]);
@@ -75,6 +84,7 @@ function Paint({ stage, area, map, shown }: PaintProps) {
     <>
       <Shown mesh={open.mesh} />
       <Surface {...open} />
+      <PaintSave area={area} map={map} shown={shown} {...home} />
     </>
   );
 }
@@ -130,6 +140,7 @@ function Surface({ mesh, strokes }: { mesh: PaintMesh; strokes: Strokes }) {
   };
 
   const up = () => {
+    if (drawing.current) strokes.end();
     drawing.current = false;
     erased.current = null;
   };

@@ -1,14 +1,14 @@
 import type { Area } from "@/bindings";
-import { useGameRooms } from "@/features/map-view/game-rooms-data";
+import { dungeonOf, useGameRooms } from "@/features/map-view/game-rooms-data";
 import { addCorner, startOutline } from "@/features/map-view/outline-draft";
 import { usePanel } from "@/features/map-view/panel-store";
-import { roomUnder } from "@/features/map-view/room-under";
+import { homeAt } from "@/features/map-view/room-under";
 import { roomsWhere } from "@/features/map-view/rooms";
 import { openPart, useRooms } from "@/features/map-view/rooms-data";
 import { SnapSurface } from "@/features/map-view/snap-surface";
 import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import { useBorders } from "@/features/map-view/zone-edit";
-import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
+import type { Box, Level } from "@/lib/map/levels";
 import type { Corner } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
 import { useShell } from "@/stores/shell";
@@ -38,8 +38,7 @@ export function PenLayer({ area, level, frame, r }: PenLayerProps) {
     <Pen
       map={where.map}
       floor={where.floor}
-      // A grotto's plan is a piece of its area's map.
-      dungeon={isDungeon(area) && !isRoom(area) ? area.pictures[0] : ""}
+      dungeon={dungeonOf(area)}
       frame={frame}
       r={r}
     />
@@ -69,22 +68,17 @@ function Pen({ map, floor, dungeon, frame, r }: PenProps) {
     if (rooms.status === "error") return toast.error(rooms.error);
     if (drawn.status === "error") return toast.error(drawn.error);
     if (rooms.status !== "ok" || drawn.status !== "ok") return;
-    const on = floorOn(view, p, floor);
-    const room = roomUnder(
+    const home = homeAt(
+      map,
       rooms.data.rooms,
-      dungeon ? (drawn.data[on ?? ""] ?? []) : null,
+      dungeon ? drawn.data : null,
+      floorOn(view, p, floor),
       p,
     );
-    if (typeof room === "string") return toast.info(room);
-    startOutline({
-      map,
-      leaf: room.leaf,
-      room: room.room,
-      zone: null,
-      floor: on,
-    });
+    if (typeof home === "string") return toast.info(home);
+    startOutline({ ...home, zone: null });
     addCorner(p);
-    openPart({ map, room: room.room, part: "a" });
+    openPart({ map, room: home.room, part: "a" });
   };
 
   return (

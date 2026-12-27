@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { POPOVER_SURFACE } from "@/components/ui/popover";
 import { PaintOptions } from "@/features/map-view/paint-options";
 import {
+  askSave,
   closePaint,
+  metresOf,
   PAINTS,
+  paintChanged,
   paintNow,
   REACH,
   setPaint,
@@ -26,13 +29,14 @@ export function PaintCard() {
   return <OpenCard />;
 }
 
-/** The card, which Escape closes. `[` and `]` change how far the brush and
- * the eraser reach. */
+/** The card, which Escape closes, dropping the paint, and Enter saves. `[`
+ * and `]` change how far the brush and the eraser reach. */
 function OpenCard() {
   usePutAway(closePaint);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !typing(e) && !onButton(e)) return askSave();
       const by = { "[": -REACH.step, "]": REACH.step }[e.key];
       const now = paintNow();
       if (!by || !now || typing(e)) return;
@@ -60,6 +64,7 @@ function OpenCard() {
           <X />
         </Button>
       </header>
+      <Whose />
       <PaintOptions />
       <footer className="flex items-center gap-2">
         <Size />
@@ -74,9 +79,35 @@ function OpenCard() {
         <Button size="sm" variant="secondary" onClick={wipePaint}>
           Clear
         </Button>
+        <Save />
       </footer>
-      <p className="text-ink-faint text-xs">A test: nothing here is saved</p>
     </section>
+  );
+}
+
+/** Whether a press is a button's own. */
+const onButton = (e: KeyboardEvent) =>
+  e.target instanceof Element && !!e.target.closest("button");
+
+/** What the paint is saved as. */
+function Whose() {
+  const label = useShell((s) => s.pages?.paint?.zone?.label);
+
+  return <p className="text-xs">{label ? `Changes ${label}` : "A new zone"}</p>;
+}
+
+/** Saves the paint, once there's any to save. */
+function Save() {
+  const ready = useShell((s) => {
+    const paint = s.pages?.paint;
+    return !!paint && !paint.saving && paintChanged(paint);
+  });
+  const old = useShell((s) => s.pages?.paint?.zone !== undefined);
+
+  return (
+    <Button size="sm" disabled={!ready} onClick={askSave}>
+      {old ? "Save" : "Save as a zone"}
+    </Button>
   );
 }
 
@@ -87,9 +118,9 @@ function Title() {
   return <h2 className="font-medium">{PAINTS[tool].label}</h2>;
 }
 
-/** How much is painted: a square is half a metre wide. */
+/** How much is painted. */
 function Size() {
   const count = useShell((s) => s.pages?.paint?.painted.size) ?? 0;
 
-  return <span className="tabular-nums">{Math.round(count / 4)} m²</span>;
+  return <span className="tabular-nums">{metresOf(count)}</span>;
 }
