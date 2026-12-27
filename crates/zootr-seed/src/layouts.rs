@@ -10,7 +10,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use anyhow::{Result, bail};
+use anyhow::{Result, bail, ensure};
 use zootr_logic::engine::worst::{Graph, State, Words};
 
 use crate::checks::ItemCheck;
@@ -94,6 +94,12 @@ impl Pick<'_> {
     /// Plando and the seed's doors have no say, so every build of the
     /// seed's world lays the same dungeons.
     pub fn laid(&self, data: &Data) -> Result<Vec<Dungeon>> {
+        Ok(self.counted(data)?.into_iter().map(|(d, _)| d).collect())
+    }
+
+    /// Each dungeon [`Self::laid`] lays, with how many copies of its keys
+    /// the seed deals: the most that lie inside it.
+    fn counted(&self, data: &Data) -> Result<Vec<(Dungeon, usize)>> {
         let (world, checks, new_game) = (self.world, self.checks, self.new_game);
         if !lays(new_game) {
             return Ok(vec![]);
@@ -133,11 +139,22 @@ impl Pick<'_> {
                 }
             }
             if (key_counts::room_in(&asking) as usize) < copies {
-                laid.push(d);
+                laid.push((d, copies));
             }
         }
         Ok(laid)
     }
+}
+
+/// Refuses more of `d`'s keys lying inside it than the `copies` its seed
+/// deals. The worst player's states double with each lying key, and a
+/// seed read from a file says where they lie.
+fn bounded(d: Dungeon, lying: usize, copies: usize) -> Result<()> {
+    ensure!(
+        lying <= copies,
+        "{d}: {lying} of its small keys lie inside it, and its seed deals {copies}"
+    );
+    Ok(())
 }
 
 /// A dungeon's graph with a key lying at each of its spots, to try
@@ -358,7 +375,7 @@ impl<'a> Fill<'_, 'a, '_> {
             checks,
             new_game,
         };
-        let dungeons = pick.laid(self.data)?;
+        let dungeons = pick.counted(self.data)?;
         if dungeons.is_empty() {
             return Ok(None);
         }
@@ -367,11 +384,13 @@ impl<'a> Fill<'_, 'a, '_> {
         let inside = Inside::of(self.world, checks);
         let open = Let::of(new_game);
         let mut draws = Vec::new();
-        for d in dungeons {
+        for (d, copies) in dungeons {
             let key = keys::ring(d);
             let set = deal.placed.iter().filter(|p| p.item == key);
             let mut spots: Vec<u64> = set.map(|p| p.check.hash).collect();
             let given = spots.len();
+            let drawn = deal.items.iter().filter(|i| **i == key).count();
+            bounded(d, given + drawn, copies)?;
             let holds = |c: &&&ItemCheck| {
                 let free = reached.contains(&c.hash) && !new_game.excluded.contains(&c.hash);
                 free && narrowing::holds(c, &key, open, &inside)
@@ -379,7 +398,7 @@ impl<'a> Fill<'_, 'a, '_> {
             spots.extend(deal.free.iter().filter(holds).map(|c| c.hash));
             draws.push(Draw {
                 dungeon: d,
-                drawn: deal.items.iter().filter(|i| **i == key).count(),
+                drawn,
                 trial: Trial::new(self.world, book, ctx, d, &spots)?,
                 rng: Rng::named(seed, d.word()),
                 spots,
@@ -487,14 +506,14 @@ pub fn book(
     new_game: &NewGame,
     held: &HashMap<u64, &str>,
 ) -> Result<Option<Arc<Book>>> {
-    let layout = |d: Dungeon| {
+    let layout = |(d, copies): (Dungeon, usize)| {
         let key = keys::ring(d);
         let mut lying: Vec<u64> = (held.iter())
             .filter(|(_, item)| **item == key.get())
             .map(|(&hash, _)| hash)
             .collect();
         lying.sort_unstable();
-        (d, lying)
+        bounded(d, lying.len(), copies).map(|()| (d, lying))
     };
     if !lays(new_game) {
         return Ok(None);
@@ -507,7 +526,8 @@ pub fn book(
         checks,
         new_game,
     };
-    let layouts: Vec<Layout> = (pick.laid(data)?.into_iter().map(layout))
+    let layouts = (pick.counted(data)?.into_iter().map(layout)).collect::<Result<Vec<Layout>>>()?;
+    let layouts: Vec<Layout> = (layouts.into_iter())
         .filter(|(_, lying)| !lying.is_empty())
         .collect();
     if layouts.is_empty() {
@@ -530,6 +550,15 @@ mod tests {
         assert!(all.iter().all(|p| p.len() == 2 && p[0] < p[1]));
         assert_eq!(picks(&[4, 5, 6, 7], 0, 6), Some(vec![vec![]]));
         assert_eq!(picks(&[4, 5], 3, 6), Some(vec![]));
+    }
+
+    #[test]
+    fn no_more_keys_lie_inside_than_a_seed_deals() {
+        assert!(bounded(Dungeon::WaterTemple, 4, 4).is_ok());
+        let over = bounded(Dungeon::WaterTemple, 40, 4)
+            .unwrap_err()
+            .to_string();
+        assert!(over.contains("water-temple: 40"), "{over}");
     }
 
     #[test]
