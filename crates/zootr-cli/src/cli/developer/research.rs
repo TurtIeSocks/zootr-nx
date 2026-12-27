@@ -363,6 +363,31 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
             }
         }
         LogicCommand::Keys {
+            vanilla: true,
+            settings,
+            ..
+        } => {
+            let book = zootr_logic::rules::Book::load()?;
+            let more = zootr_ids::settings::Settings::spelled(settings);
+            let named =
+                |hash: &u64| zootr_logic::check_names::of(*hash).unwrap_or("a check with no name");
+            println!("dungeon\tkeys\tchecks\tlost\tgated");
+            for v in zootr_seed::layouts::vanilla(romfs, &book, more)? {
+                let (keys, lost, gated) = (v.lying.len(), v.lost.len(), v.gated.len());
+                println!(
+                    "{}\t{keys}\t{}\t{lost}\t{gated}",
+                    v.dungeon.label(),
+                    v.checks
+                );
+                v.lost
+                    .iter()
+                    .for_each(|c| println!("  lost   {}", named(c)));
+                v.gated
+                    .iter()
+                    .for_each(|c| println!("  gated  {}", named(c)));
+            }
+        }
+        LogicCommand::Keys {
             dungeon: Some(dungeon),
             lying,
             why,

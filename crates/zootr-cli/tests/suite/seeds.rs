@@ -387,6 +387,36 @@ fn a_spare_key_lies_behind_every_lock_it_opens() {
     assert!(behind.count() > 0);
 }
 
+/// Each dungeon's small keys, lying where the vanilla game has them,
+/// leave Link every check in the bare world however he spends them, and
+/// a rule credits each. Two settings break that, which is why Vanilla
+/// keys play by counting rules and the spend sim: Dungeon Shortcuts lets
+/// the Shadow Temple's keys go where its last floor needs them, and with
+/// Chests off the Fire Temple's loop door stays shut.
+#[test]
+fn vanilla_keys_leave_every_check_but_for_two_settings() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let book = Book::load().unwrap();
+    let tried = |more: Settings| layouts::vanilla(&romfs, &book, more).unwrap();
+    for v in tried(Settings::default()) {
+        assert_eq!(v.lying.len() as u32, v.dungeon.keys(), "{}", v.dungeon);
+        assert!(v.lost.is_empty() && v.gated.is_empty(), "{}", v.dungeon);
+    }
+    let breaks = [
+        (Setting::DungeonShortcuts, true, Dungeon::ShadowTemple),
+        (Setting::Chests, false, Dungeon::FireTemple),
+    ];
+    for (setting, value, broken) in breaks {
+        let mut more = Settings::default();
+        more.set(setting, value);
+        for v in tried(more) {
+            assert_eq!(v.lost.is_empty(), v.dungeon != broken, "{}", v.dungeon);
+        }
+    }
+}
+
 /// A small key set inside its dungeon by plando is part of the seed's
 /// layout, and the rest are laid around it. With every key set where the
 /// worst player gets stuck there's no layout left to draw, and the seed

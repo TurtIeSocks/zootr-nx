@@ -234,6 +234,21 @@ pub enum LogicCommand {
         /// than all its keys reach.
         #[arg(long, conflicts_with_all = ["dungeon", "write", "sim", "lying"])]
         spots: bool,
+        /// Each dungeon's small keys lying where the vanilla game has them
+        /// instead, against the worst order Link could spend them in:
+        /// the checks that order keeps him from, and the keys no rule
+        /// credits.
+        #[arg(long, conflicts_with_all = ["dungeon", "write", "sim", "lying", "spots"])]
+        vanilla: bool,
+        /// With `--vanilla`, a setting by id laid over the bare world's,
+        /// as `shuffle` takes it. Repeatable.
+        #[arg(
+            long = "setting",
+            value_name = "ID=VALUE",
+            requires = "vanilla",
+            value_parser = zootr_services::asked::setting
+        )]
+        settings: Vec<(String, serde_json::Value)>,
         /// With `--spots`, each dungeon's pool holding N keys more.
         #[arg(long, value_name = "N", requires = "spots", default_value_t = 0)]
         spare: usize,
