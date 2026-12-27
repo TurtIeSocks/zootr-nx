@@ -316,7 +316,7 @@ test("a click on a link opens the card of the part it leads to, and an open part
     map.querySelector('[data-via="walk"]')?.getAttribute("stroke-dasharray"),
   ).not.toBeNull();
   act(() => useChecks.setPath("picked", `room:${MAP}#0:a`));
-  const up = screen.getByRole("button", { name: /to 0t$/ });
+  const up = screen.getByRole("button", { name: /to Fake Ledge$/ });
   expect(up.getAttribute("opacity")).toBe("1");
   fireEvent.click(up);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);

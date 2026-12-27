@@ -97,7 +97,7 @@ function saidOf(
 ): Said | null {
   if (mark.kind === "link") {
     const ways = pairs(data.links).find(([key]) => key === mark.id)?.[1];
-    return ways ? linkSaid(ways) : null;
+    return ways ? linkSaid(ways, data) : null;
   }
   if (mark.kind === "door") {
     const door = outlines?.doors.find((d) => d.id === mark.id);

@@ -4,6 +4,7 @@ import {
   checksIn,
   linksInto,
   linksOutOf,
+  partLabel,
   partName,
   ringsPath,
   roomKey,
@@ -66,6 +67,28 @@ test("a room pick names its map, room and part, and a check's pick none", () => 
 test("a main part is the room alone, another the room and its key", () => {
   expect(partName(12, "a")).toBe("12");
   expect(partName(12, "b")).toBe("12b");
+});
+
+test("a part goes by its name, its key after one two parts have", () => {
+  const named = (key: string, part_name: string | null) => ({
+    ...room(1, key, []),
+    part_name,
+  });
+  const rooms = [
+    named("a", null),
+    named("b", "Fake Ledge"),
+    named("c", "Fake Pond"),
+    named("d", "Fake Pond"),
+    named("e", null),
+  ];
+  const labels = rooms.map((r) => partLabel(rooms, r.room, r.part));
+  expect(labels).toEqual([
+    rooms[0]?.name,
+    "Fake Ledge",
+    "Fake Pond (1c)",
+    "Fake Pond (1d)",
+    "1e",
+  ]);
 });
 
 test("links into and out of a part are told apart by both ends", () => {

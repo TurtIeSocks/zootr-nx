@@ -53,11 +53,19 @@ export const roomOf = (picked: string) => partOf(pickOf(picked));
 export const partName = (room: number, part: string) =>
   part === "a" ? `${room}` : `${room}${part}`;
 
-/** How a card names part `part` of room `room` among `rooms`. */
+/** A part's own name, a room's its room's. */
+const ownName = (r: DevRoom) =>
+  r.part_name || (r.part === "a" ? r.name : null) || null;
+
+/** How a card names part `part` of room `room` among `rooms`: by its name,
+ * with its key after one that another has too, or its key alone. */
 export function partLabel(rooms: DevRoom[], room: number, part: string) {
   const r = rooms.find((x) => x.room === room && x.part === part);
-  const named = r?.part_name ?? (part === "a" ? r?.name : null);
-  return named ? `${partName(room, part)} ${named}` : partName(room, part);
+  const key = partName(room, part);
+  const name = r && ownName(r);
+  if (!name) return key;
+  const alone = rooms.every((x) => x === r || ownName(x) !== name);
+  return alone ? name : `${name} (${key})`;
 }
 
 /** Whether `room` is the part `at` names. */

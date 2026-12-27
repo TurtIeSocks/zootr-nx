@@ -1,5 +1,5 @@
 import {
-  partName,
+  partLabel,
   useLevelMap,
   useRooms,
 } from "@/features/map-view/rooms-data";
@@ -22,7 +22,9 @@ export function useMovableParts(): Movable[] {
 
   if (rooms.status !== "ok" || leaves.size !== 1) return [];
 
-  return rooms.data.rooms
+  const all = rooms.data.rooms;
+
+  return all
     .filter((r) => leaves.has(r.leaf))
-    .map((r) => ({ key: r.part, label: partName(r.room, r.part) }));
+    .map((r) => ({ key: r.part, label: partLabel(all, r.room, r.part) }));
 }

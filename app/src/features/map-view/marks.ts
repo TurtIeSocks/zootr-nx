@@ -67,7 +67,7 @@ export const DOOR_TITLE: Record<Hold, string> = {
   free: "Door",
 };
 
-/** The rooms or zones a door is between: `1 Main Hall <-> 10 Staircase`. */
+/** The rooms or zones a door is between: `Main Hall <-> Staircase`. */
 export const doorName = (door: RoomDoor, rooms: DevRooms["rooms"]) =>
   door.sides?.map((s) => partLabel(rooms, s.room, s.part)).join(" <-> ") ??
   "Leads off the map";
@@ -127,10 +127,10 @@ export const switchSaid = (
 export const isYours = ({ line }: LinkLine) =>
   !line.guess && !line.at.path.endsWith(".derived.toml");
 
-/** A link's lines: what it is, what it needs and why, and whose. */
-const wayLines = (l: LinkLine) =>
+/** A link's lines: what it is, where it goes among `rooms`, what it needs and why, and whose. */
+const wayLines = (l: LinkLine, rooms: DevRooms["rooms"]) =>
   [
-    `${l.line.what} to ${l.to}${l.to_part === "a" ? "" : l.to_part}: ${l.line.needs}`,
+    `${l.line.what} to ${partLabel(rooms, l.to, l.to_part)}: ${l.line.needs}`,
     l.line.why,
     [isYours(l) ? "yours" : "derived", l.line.guess && "guess"]
       .filter(Boolean)
@@ -138,7 +138,8 @@ const wayLines = (l: LinkLine) =>
   ].filter((s): s is string => !!s);
 
 /** A pair's card: each way between them. */
-export const linkSaid = (ways: LinkLine[]): Said => ways.map(wayLines);
+export const linkSaid = (ways: LinkLine[], { rooms }: DevRooms): Said =>
+  ways.map((l) => wayLines(l, rooms));
 
 /** The links between each pair of parts, one way, keyed: each pair draws
  * one arrow (landmark derive spec). */

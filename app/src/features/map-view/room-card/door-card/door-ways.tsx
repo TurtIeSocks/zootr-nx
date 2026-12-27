@@ -106,7 +106,7 @@ export function DoorWays({ map, door, data }: DoorWaysProps) {
           />
         ))}
       {!why && own.length > 0 && (
-        <DoorSides door={door} there={there} back={back} />
+        <DoorSides door={door} rooms={rooms} there={there} back={back} />
       )}
       {others.length > 0 && (
         <Section name="Other links between them">

@@ -24,12 +24,12 @@ test("the card brings the link just added into view, once", async () => {
   useShell.setPath("pages.linked", "3:a:walk");
   card(panel(911));
   await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1));
-  expect(scroll.mock.results[0]?.value).toContain("to 3 Fake Stair");
+  expect(scroll.mock.results[0]?.value).toContain("to Fake Stair");
   expect(useShell.getState().pages?.linked).toBeUndefined();
 });
 
 test("a card opened for anything else stays where it is", async () => {
   card(panel(912));
-  await screen.findByText(/to 3 Fake Stair/);
+  await screen.findByText(/to Fake Stair/);
   expect(scroll).not.toHaveBeenCalled();
 });

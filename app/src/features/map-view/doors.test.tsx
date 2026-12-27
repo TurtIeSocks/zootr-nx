@@ -95,7 +95,7 @@ const HALL = "dungeons/fake-keep/room-01-fake-hall";
 const STAIR = "dungeons/fake-keep/room-02-fake-stair";
 const CELLAR = "dungeons/fake-keep/room-03-fake-cellar";
 const GATE = 77;
-const WEST = "Door · 1 Fake Hall <-> 2 Fake Stair";
+const WEST = "Door · Fake Hall <-> Fake Stair";
 
 const part = (
   room: number,
@@ -319,16 +319,16 @@ test("a click on a door opens its card, with only the Doors layer on", async () 
   await shown();
   fireEvent.click(await found("[data-door='7']"));
   expect((await card(WEST)).textContent).toContain(
-    "Fake Gate Switch · 3 Fake Cellar",
+    "Fake Gate Switch · Fake Cellar",
   );
 });
 
 test("a click on a switch's chip opens its card, which says what it opens", async () => {
   await shown();
   open("door", "7");
-  await press("Fake Gate Switch · 3 Fake Cellar");
+  await press("Fake Gate Switch · Fake Cellar");
   await card("Switch · Fake Gate Switch");
-  await press("Door 1 Fake Hall <-> 2 Fake Stair");
+  await press("Door Fake Hall <-> Fake Stair");
   await card(WEST);
 });
 
@@ -348,7 +348,7 @@ test("a line leads from a door to a letter where its switch is on another floor,
 test("a chip taken off writes the rule both ways, less it", async () => {
   await shown();
   open("door", "7");
-  await press("Take off Fake Gate Switch · 3 Fake Cellar");
+  await press("Take off Fake Gate Switch · Fake Cellar");
   await waitFor(() =>
     expect(calls.change).toHaveBeenCalledWith(
       { leaf: HALL, from: "a", to: 2, to_part: "a", via: "door" },
@@ -398,7 +398,7 @@ test("a boss's door edits the link into the boss's room, its key not on offer", 
   await shown();
   open("door", "9");
   expect(
-    (await card("Door · 2 Fake Stair <-> 3 Fake Cellar")).textContent,
+    (await card("Door · Fake Stair <-> Fake Cellar")).textContent,
   ).toContain("Boss door · logic asks its key by itself");
   expect(screen.queryByRole("button", { name: "+ Small key" })).toBeNull();
   expect(
@@ -412,9 +412,9 @@ test("a door whose ways differ shows a rule each, and one can stand for both", a
   answer([link([HALL, 1], 2, [gate]), link([STAIR, 2], 1)]);
   await shown();
   open("door", "7");
-  await screen.findByRole("heading", { name: "From 1 Fake Hall" });
-  await screen.findByRole("heading", { name: "From 2 Fake Stair" });
-  await press("Use the rule from 1 fake hall both ways");
+  await screen.findByRole("heading", { name: "From Fake Hall" });
+  await screen.findByRole("heading", { name: "From Fake Stair" });
+  await press("Use the rule from fake hall both ways");
   await waitFor(() =>
     expect(calls.both).toHaveBeenCalledWith(
       { leaf: HALL, from: "a", to: 2, to_part: "a", via: "door" },
@@ -429,7 +429,7 @@ test("a way edited until it reads as the other stays apart", async () => {
   open("door", "7");
   calls.version++;
   answer([link([HALL, 1], 2), link([STAIR, 2], 1)]);
-  await press("Take off Fake Gate Switch · 3 Fake Cellar");
+  await press("Take off Fake Gate Switch · Fake Cellar");
   await waitFor(() =>
     expect(screen.queryByText(/Fake Gate Switch/)).toBeNull(),
   );
@@ -440,7 +440,11 @@ test("a way edited until it reads as the other stays apart", async () => {
 test("a way turns off alone, and one no link has takes the other's rule", async () => {
   await shown();
   open("door", "7");
-  fireEvent.click(await screen.findByRole("checkbox", { name: "From 1 to 2" }));
+  fireEvent.click(
+    await screen.findByRole("checkbox", {
+      name: "From Fake Hall to Fake Stair",
+    }),
+  );
   await waitFor(() =>
     expect(calls.change).toHaveBeenCalledWith(
       { leaf: HALL, from: "a", to: 2, to_part: "a", via: "door" },
@@ -449,7 +453,9 @@ test("a way turns off alone, and one no link has takes the other's rule", async 
     ),
   );
   open("door", "8");
-  const back = await screen.findByRole("checkbox", { name: "From 3 to 1" });
+  const back = await screen.findByRole("checkbox", {
+    name: "From Fake Cellar to Fake Hall",
+  });
   expect(back.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(back);
   await waitFor(() =>
@@ -549,6 +555,9 @@ test("a click on the map names the zone drawn there on its floor, or else the ro
   expect(at("1F", [30, 15])).toBe("2a");
   expect(at("B1", [40, 5])).toBe("2a");
   expect(at("1F", [5, 5])).toBe("No room there: click in one");
+  // An area is one room and shows no floor, though its zones say one.
+  const area = PARTS.filter((r) => r.room === 2);
+  expect(partUnder(area, null, null, [40, 5])).toBe(area[1]);
 });
 
 test("a door's own link is the walk through it, not a hover over it or a way closed for good", () => {

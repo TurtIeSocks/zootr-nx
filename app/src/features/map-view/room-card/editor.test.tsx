@@ -31,7 +31,7 @@ afterEach(() => {
   useShell.setPath("pages.cardFolds", undefined);
 });
 
-const LINK = "the link to 3 Fake Stair by walk";
+const LINK = "the link to Fake Stair by walk";
 
 test("a moved room's card shows a pair once, ticked both ways, and counts what's unreviewed", async () => {
   mock();
@@ -42,7 +42,7 @@ test("a moved room's card shows a pair once, ticked both ways, and counts what's
       .getByRole("checkbox", { name: `Both ways: ${LINK}` })
       .getAttribute("aria-checked"),
   ).toBe("true");
-  screen.getByText("from 2b Fake Ledge");
+  screen.getByText("from Fake Ledge");
   expect(screen.queryByText(/from 3/)).toBeNull();
 });
 

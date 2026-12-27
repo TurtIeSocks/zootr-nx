@@ -9,7 +9,7 @@ import {
 import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
 import {
   openPart,
-  partName,
+  partLabel,
   roomOf,
   useOutlines,
   useRooms,
@@ -49,6 +49,7 @@ export const RoomLinks = memo(function RoomLinks({
   const marker = useId();
   const { enter, leave } = usePanelStore().getState();
 
+  const parts = rooms.status === "ok" ? rooms.data.rooms : [];
   const links = (rooms.status === "ok" ? rooms.data.links : []).filter((l) =>
     isYours(l) ? yours : derived,
   );
@@ -101,7 +102,7 @@ export const RoomLinks = memo(function RoomLinks({
             data-pin={pin}
             role="button"
             tabIndex={-1}
-            aria-label={`${l.line.what} from ${partName(l.from_room, l.from)} to ${partName(l.to, l.to_part)}`}
+            aria-label={`${l.line.what} from ${partLabel(parts, l.from_room, l.from)} to ${partLabel(parts, l.to, l.to_part)}`}
             opacity={focus && !lit ? 0.15 : lit ? 1 : 0.7}
             className="pointer-events-auto cursor-pointer"
             onClick={() => openPart(to)}
