@@ -13,7 +13,7 @@ use super::show;
 use zootr_game::checks::{banc_files, load_banc, str_field};
 use zootr_game::gamedata::{GameData, got_key};
 use zootr_game::known::field;
-use zootr_ids::settings::{DungeonEntrances, Setting, Settings};
+use zootr_ids::settings::{DungeonEntrances, Enemies, NewGame, Setting, Settings};
 use zootr_logic::rules::ALWAYS;
 use zootr_logic::tools::Tools;
 
@@ -436,16 +436,29 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     }
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let book = zootr_logic::rules::Book::load()?;
-    let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
-    let world = zootr_logic::logic::World::build(romfs, &book, &ctx, &checks)?;
-    let sim = zootr_logic::logic::spend::Sim::new(&world, &book, &ctx)?;
+    let built = |new_game: &NewGame| {
+        let ctx = zootr_logic::rules::Ctx::unrolled(new_game);
+        let world = zootr_logic::logic::World::build(romfs, &book, &ctx, &checks)?;
+        let sim = zootr_logic::logic::spend::Sim::new(&world, &book, &ctx)?;
+        anyhow::Ok((world, sim))
+    };
+    let mut logic = built(&new_game)?;
     let fixed = zootr_seed::shuffle::Fixed::new();
-    pool(&world, &checks, &fixed, &new_game)?;
+    pool(&logic.0, &checks, &fixed, &new_game)?;
     let run = zootr_game::progress::Run::silent();
     let (mut beaten, mut stuck, mut last) = (0, 0, None);
     for seed in 1..=seeds {
+        let new_game = NewGame {
+            seed,
+            ..new_game.clone()
+        };
+        // Each seed draws its own enemies, which its rules read.
+        if new_game.enemies == Enemies::Shuffled {
+            logic = built(&new_game)?;
+        }
+        let (world, sim) = &logic;
         let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
-        match zootr_seed::fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run) {
+        match zootr_seed::fill::fill(world, Some(sim), &checks, deal, seed, &new_game, &run) {
             Ok(filled) => {
                 beaten += 1;
                 stuck += filled.stuck.len();
