@@ -43,14 +43,21 @@ setting = "npc-gifts"
 # Song. A cow's hash is its lowest child-file placement hash, else its
 # lowest, as `cows/mod.rs` picks it. Its placements say where it is.
 
-# It stands in Link's house once he holds the horse race record, which
-# takes Epona.
+# It stands in Link's house once he holds the record of Malon's obstacle
+# race. She starts the race with Talon home again, and without her soul she
+# doesn't talk (read from the code, not played). Baseline rule: a guess
+# until the maintainer has read it.
+# guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:147-151):
+# wake Talon with the Cucco, then win Malon's race under 40 seconds.
+# guides (raw/game8/chapter-malons-friend.md:199-231): the same.
+# game data: the cow stands on the race's new-record flag, which only a won
+# race sets (probe actors, the race's flow).
 [[check]]
 hash = 11142894434822030727
 name = "KF Links House Cow"
 place = "kokiri-forest-adult"
 era = "adult"
-needs = "eponas-song"
+needs = "epona and event:talon-home and soul-malon"
 region = "inside-links-house"
 setting = "cows"
 
