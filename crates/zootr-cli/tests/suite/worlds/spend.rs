@@ -1,9 +1,11 @@
 use std::collections::{BTreeMap, HashMap};
 
 use oot_api::Check;
+use zootr_edits::pool;
 use zootr_game::known::map::BOTTOM_OF_THE_WELL;
 use zootr_game::progress::Run;
 use zootr_ids::dungeon::Dungeon;
+use zootr_ids::living::SOULS;
 use zootr_ids::settings::{DungeonKeys, NewGame, Setting, Settings, SilverRupees, favorites};
 use zootr_logic::logic::spend::Sim;
 use zootr_logic::{keys, rules};
@@ -64,6 +66,37 @@ fn the_sim_lets_link_through_a_gate_he_meets() {
     }
     lost.dedup();
     assert!(lost.is_empty(), "{}", lost.join("\n"));
+}
+
+/// The sim asks a fight what logic does: with one mini-boss's soul missing
+/// and all else in his bags, it stands Link nowhere logic doesn't.
+#[test]
+fn the_sim_waits_for_a_soul_where_logic_does() {
+    if no_names() {
+        return;
+    }
+    let settings = Settings::from([
+        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::EnemySoulsMiniBosses, true.into()),
+    ]);
+    let settings = favorites::randomizer_and(settings);
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let ctx = Ctx::unrolled(&new_game);
+    let checks = dealt(&new_game);
+    let world = built(&ctx, &checks);
+    let sim = Sim::new(&world, Book::built_in().unwrap(), &ctx).unwrap();
+    let mut wrong = Vec::new();
+    for soul in SOULS.iter().filter(|s| s.shuffled(&new_game)) {
+        let mut have = all_of(&new_game, &checks);
+        let others = pool::added(&new_game);
+        let others = others.iter().filter(|i| *i != soul.actor);
+        others.for_each(|i| have.add(i));
+        let (_play, [stands, _]) = sim.play(&world, &have, &HashMap::new()).unwrap();
+        let seen = world.seen(&world.play(&have, &HashMap::new()).have);
+        let past = (0..stands.len()).filter(|&p| stands[p] && !seen[p]);
+        wrong.extend(past.map(|p| format!("{}: {:?}", soul.english, world.places[p])));
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// A Bottom of the Well token in room 5, the skulltula cell, behind
