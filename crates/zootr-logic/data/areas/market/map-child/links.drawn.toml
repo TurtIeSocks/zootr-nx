@@ -73,86 +73,6 @@ why = "door 5239279566927705040"
 guess = true
 
 [[link]]
-from = "d"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.3 m"
-guess = true
-
-[[link]]
-from = "e"
-to = "ag"
-needs = "always"
-via = "door"
-why = "door 4799278926046747089, 14319332623518364084"
-guess = true
-
-[[link]]
-from = "g"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 2.8 to 4.3 m"
-guess = true
-
-[[link]]
-from = "g"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 m, falling up to 4.4 m: within a running jump off the edge (4.3 m for that fall)"
-guess = true
-
-[[link]]
-from = "h"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.7 to 5.0 m"
-guess = true
-
-[[link]]
-from = "h"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "h"
-to = "j"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "j"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.1 m"
-guess = true
-
-[[link]]
-from = "j"
-to = "h"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "n"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.6 m"
-guess = true
-
-[[link]]
 from = "x"
 to = "a"
 needs = "always"
@@ -233,9 +153,21 @@ why = "door 5239279566927705040"
 guess = true
 
 [[link]]
-from = "ag"
-to = "e"
+to = "ah"
+needs = "setting:door-of-time=open or (song-of-time and (setting:door-of-time=song or (event:moat-scene and item:ocarina-of-time)))"
+via = "door"
+why = "the Door of Time, by its setting: Closed, it takes the Song of Time on the Ocarina of Time once the moat scene has played"
+evidence = [
+    "guides (raw/zeldacentral/temple-of-time.md:14): needs the Ocarina of Time, the Song of Time and the three Spiritual Stones",
+    "guides (raw/zeldadungeon/temple-of-time.md:92): play the Song of Time at the altar to open the Door of Time",
+    "game data: the door stands at 118.4, 104.9, -34.0, between the hall and the pedestal at 137.7, 104.9, -34.0 (probe actors 6160701382657199989 and 11816086351956332409)",
+]
+guess = true
+
+[[link]]
+from = "ah"
+to = "a"
 needs = "always"
 via = "door"
-why = "door 4799278926046747089, 14319332623518364084"
+why = "back out to the hall: the door stays open once it has been opened"
 guess = true

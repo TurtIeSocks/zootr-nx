@@ -3,23 +3,30 @@
 
 # Richard's owner, at night. Richard goes missing only once the Kakariko
 # gate is open: before, she keeps him at home and has no reward to give.
+# She pays on the street to the town gate, not in her house: her reward
+# scene moves the dog and Link to spots there (guess: game data, the
+# errand's flow, #104 and #109, at -1.2, 100.1, 25.1 and
+# -0.3, 100.1, 26.9, and a guide leads him to that street too:
+# raw/polygon/richard-the-dog.md:23). So no house key.
 [[check]]
 hash = 11342286987436207867
 name = "Market Lost Dog"
 place = "market-child"
 era = "child"
 needs = "kakariko-gate-open"
-region = "inside-richards-house"
 
 # The Poe collector's bottle, on the sale that takes his points from 400
 # to 500: the fifth Big Poe (his flow's points == 400
-# query). OoTR's is at ten. The rule is the Big Poes' in Ship of Harkinian.
+# query). OoTR's is at ten. A Big Poe is hunted from Epona's saddle with the
+# bow, and a bottle takes it (guess: raw/zeldacentral/
+# poes-and-lake-hylia-adult.md:31-39, raw/polygon/big-poes.md:19). Epona is
+# the word, not her song: Ingo's race is part of having her.
 [[check]]
 hash = 7975754981590731986
 name = "Market 5 Big Poes"
 place = "market-adult"
 era = "adult"
-needs = "bottle and bow and eponas-song"
+needs = "bottle and bow and epona"
 region = "inside-guard-house"
 
 # The Poe collector's Gold Rupee, for the tenth Big Poe's 1000 points. The
@@ -29,7 +36,7 @@ hash = 18439654067606795684
 name = "Market Big Poes 1000 Points"
 place = "market-adult"
 era = "adult"
-needs = "bottle and bow and eponas-song"
+needs = "bottle and bow and epona"
 region = "inside-guard-house"
 
 # The potion shop's free bottle, handed over to a child.
