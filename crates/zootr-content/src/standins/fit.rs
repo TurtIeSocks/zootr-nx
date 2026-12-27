@@ -44,15 +44,19 @@ pub const HOVER: f32 = 0.07;
 /// of 0.26, 0.32 and 0.40 m by 0.8 and 1.0 m, 2026-12-06). A long model
 /// ([`long`]) takes the width alone.
 pub const SHELF_BOX: [f32; 2] = [0.32, 1.0];
+/// The tallest an item its pose tilts stands ([`tilted`]), in metres: as
+/// the vanilla sticks, bombs, arrows and shields.
+pub const TILTED_HEIGHT: f32 = 0.5;
 
 /// How `item` stands in place of the shelf `goods`, at a slot turned by
 /// `turn` with `gap` up to the shelf above. It plays the pose the game
 /// gives it, else the token's ([`vanilla_pose`]), and a model lying flat
 /// there stands up ([`standing`]). A model with a lean pose
 /// ([`lean_pose`]) leans first, as on the ground. Then it's scaled to
-/// [`SHELF_BOX`], its width alone when it's [`long`], and shrunk further if its spin doesn't pass the gap
-/// ([`shrink`]): every shelf item one size, in every shop (the
-/// maintainer, 2026-12-06). Its lowest point then sits on the slot's
+/// [`SHELF_BOX`], its width alone when it's [`long`], taller where its
+/// pose tilts it ([`tilted`]), and shrunk further if its spin doesn't
+/// pass the gap ([`shrink`]): every shelf item one size, in every shop
+/// (the maintainer, 2026-12-06). Its lowest point then sits on the slot's
 /// seat, [`HOVER`] over it where that's a plank.
 pub fn fit(
     tables: &Tables,
@@ -71,18 +75,21 @@ pub fn fit(
     let hull = |pose: &str| -> Result<Hull> {
         heights::shown(goods, item, Role::Shelf, Some(pose))?.hull(&tables.actor, &item.name)
     };
-    let pose = match lean_pose(&tables.actor, name, true)? {
+    let lean = lean_pose(&tables.actor, name, true)?;
+    let leans = lean.is_some();
+    let pose = match lean {
         Some(lean) => lean,
         None => standing(tables, goods, item, vanilla_pose(&tables.actor, name)?)?,
     };
     let shown = hull(&pose)?;
-    let [height, width] = SHELF_BOX;
-    let height = if long(&tables.actor, name)? {
-        f32::INFINITY
+    let size = if long(&tables.actor, name)? {
+        normal(&shown, [f32::INFINITY, SHELF_BOX[1]])
+    } else if leans {
+        normal(&shown, SHELF_BOX)
     } else {
-        height
+        normal(&shown, SHELF_BOX).max(tilted(&hull(TOKEN_POSE)?, &shown))
     };
-    let scale = shrink(&shown, &place, gap, normal(&shown, [height, width]));
+    let scale = shrink(&shown, &place, gap, size);
     let shown = shown.scaled(scale);
     Ok(Fit {
         pose,
@@ -90,6 +97,20 @@ pub fn fit(
         middle: shown.middle(&place, true),
         scale,
     })
+}
+
+/// The scale that keeps an item as big as [`SHELF_BOX`] has it `modelled`,
+/// up to [`TILTED_HEIGHT`], once its pose tilts it as `shown`. Its height
+/// there is its length aslant: sized by that, the Hookshot came out half
+/// as big as it lay (the maintainer, 2026-12-27). A pose that also grows
+/// the model gives that back, and a model lying flat only stands up.
+fn tilted(modelled: &Hull, shown: &Hull) -> f32 {
+    if modelled.flat() {
+        return 0.0;
+    }
+    let grown = (shown.radius() / modelled.radius()).max(1.0);
+    let kept = normal(modelled, SHELF_BOX) / grown;
+    kept.min(normal(shown, [TILTED_HEIGHT, SHELF_BOX[1]]))
 }
 
 /// Whether `item` is a long model standing aslant on a shelf: one of

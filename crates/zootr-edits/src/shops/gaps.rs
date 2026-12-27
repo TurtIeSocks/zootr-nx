@@ -62,7 +62,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::heights::{Hull, Role};
     use crate::known::{ActorName, ItemName, actor, item};
-    use crate::standins::fit::{Fit, HOVER, SHELF_BOX, fit, lean_pose};
+    use crate::standins::fit::{Fit, HOVER, SHELF_BOX, TILTED_HEIGHT, fit, lean_pose};
 
     /// At each shop slot, named, how each of `items` fits there, with its
     /// hull in the pose it plays, unscaled.
@@ -148,6 +148,24 @@ mod tests {
             for ((fit, hull), name) in fits.iter().zip(items) {
                 let width = hull.scaled(fit.scale).size().1;
                 assert!(width > SHELF_BOX[1] - 0.02, "{slot} {name}: {width}");
+            }
+        }
+    }
+
+    /// The Hookshot, sized by its height aslant, read tiny on the shelf, in
+    /// the price close-up and in the get (the maintainer, 2026-12-27). It
+    /// stands as tall as the vanilla shields, the Slingshot with it.
+    #[test]
+    fn a_tilted_item_stands_as_tall_as_a_vanilla_shield() {
+        let Some(romfs) = dev_dump() else { return };
+        let items = [item::HOOKSHOT, item::RANGE_SLING_SHOT].map(|i| i.actor());
+        for (slot, fits) in at_every_slot(&romfs, &packs(&romfs, &items)) {
+            for ((fit, hull), name) in fits.iter().zip(items) {
+                let height = hull.scaled(fit.scale).size().0;
+                assert!(
+                    (height - TILTED_HEIGHT).abs() < 0.01,
+                    "{slot} {name}: {height}"
+                );
             }
         }
     }
