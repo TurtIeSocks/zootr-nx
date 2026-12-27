@@ -2521,6 +2521,13 @@
   },
   {
     "default": false,
+    "description": "Each trial's door in Ganon's Castle is barred until Link holds that trial's medallion. A at the bars says which medallion opens them and where it waits. With the Rainbow Bridge on six medallions this adds nothing, since Link has them all by then. Off, the trials are open from the lobby, as in the game",
+    "id": "trials-need-medallions",
+    "kind": "toggle",
+    "label": "Trials Need Medallions"
+  },
+  {
+    "default": false,
     "description": "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
     "id": "shuffle-boss-souls",
     "kind": "toggle",

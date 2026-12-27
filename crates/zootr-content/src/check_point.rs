@@ -19,7 +19,7 @@ use crate::rsdb;
 use crate::text::{Copies, CopyLine, Says};
 
 /// The message file the lines are in, the locked doors' own.
-pub const FILE: &Name = field::RESTRICTED_DOOR;
+pub const FILE: &FlowName = flow::RESTRICTED_DOOR;
 /// The line of it each is made from.
 pub(crate) const SOURCE: &Name = field::RESTRICTED_DOOR_COMMON_76;
 
