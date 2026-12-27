@@ -202,10 +202,18 @@ ends = [[-31.87, -27.67], [-33.05, -24.76]]
 [[link]]
 from = "as"
 to = "1aj"
-needs = "dive or setting:open-waterfall"
-via = "dive"
-why = "the closed waterfall drops Link into the water below, which he swims out of or walks out of in the Iron Boots. Zelda's Lullaby opens it from the river's side, where he then already stands"
+needs = "setting:open-waterfall"
+via = "walk"
+why = "out through the open waterfall. Zelda's Lullaby opens it from the river's side, where Link then already stands"
 ends = [[137.29, -42.36], [131.65, -42.16]]
+
+[[link]]
+from = "as"
+to = "1av"
+needs = "dive"
+via = "drop"
+why = "the closed waterfall drops Link into the deep water below, which he swims out of or walks out of in the Iron Boots"
+ends = [[137.29, -43.0], [136.0, -45.5]]
 
 [[link]]
 from = "aj"
