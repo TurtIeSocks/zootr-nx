@@ -57,7 +57,7 @@ impl Fish {
     /// fish is caught, not broken or walked up to, so it's never known-able.
     pub fn spot(&self) -> Spot {
         let flag = murmur3(self.landed());
-        super::placed_spot(flag, &self.actor, self.pos, self.hash)
+        super::placed_spot(flag, &self.actor, &self.file, self.pos, self.hash)
     }
 }
 
@@ -188,6 +188,7 @@ mod tests {
         assert_eq!(spot.placed, 9);
         assert_eq!(spot.twin, 0);
         assert_eq!(spot.at, [1, -3, 4]);
+        assert_eq!(spot.map, Spot::map_hash(b"FakeMap_Child"));
         assert_eq!(flags(&[bass]), ["Rando_Fish_Landed_9", "Rando_Fish_Got_9"]);
         assert_eq!(at(LOACH, "x", 1).holder(), LOACH_HOLDER);
     }
