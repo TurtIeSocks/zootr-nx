@@ -28,6 +28,7 @@ use crate::actors::Tables;
 use crate::checks::{self, Dropped};
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites, string};
 use crate::gamedata::Op;
+use crate::heights::Role;
 use crate::known::{FlowName, ItemName, entry, field, scene};
 use crate::made::Items;
 use crate::progressive::Lines;
@@ -114,7 +115,7 @@ fn rises(romfs: &Romfs, tables: &Tables, item: &ItemName, items: &Items) -> Resu
     let piece = ActorPack::load(romfs, PIECE)?;
     let rise = |item: &ItemName| {
         let item = items.pack(romfs, item)?;
-        let pose = standins::rest_pose(&tables.actor, &piece, &item)?;
+        let pose = standins::pose(&tables.actor, &item, Role::Rest)?;
         standins::placed_rise(tables, Some(&piece), &piece, &item, Some(&pose))
     };
     shown(item, items).into_iter().map(rise).collect()

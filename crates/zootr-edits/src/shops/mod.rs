@@ -234,7 +234,7 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         let span = |item: &ItemName| {
             let pack = ActorPack::load(&romfs, item).unwrap();
-            let pose = vanilla_pose(&tables.actor, item).unwrap();
+            let pose = given_pose(&tables.actor, &pack).unwrap();
             let shown = heights::shown(&pack, &pack, heights::Role::Shelf, Some(&pose)).unwrap();
             shown
                 .hull(&tables.actor, item)

@@ -205,7 +205,7 @@ mod tests {
     fn the_swords_and_the_bow_lean_in_biggorons_pose_and_spin() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
-        let lean = |i: &ItemName| lean_pose(&tables.actor, i, false).unwrap();
+        let lean = |i: &ItemName| lean_pose(&tables.actor, i, Role::Rest).unwrap();
         let biggoron = Some(own_pose(item::WEAPON_SWORD_BIGGORON));
         assert_eq!(lean(item::WEAPON_SWORD_MASTER), biggoron);
         assert_eq!(lean(item::RANGE_BOW), biggoron);
@@ -246,10 +246,10 @@ mod tests {
         let shelved = [item::ARROW_LIGHT, item::SHIELD_MIRROR];
         for name in shelved {
             assert_eq!(
-                lean_pose(&tables.actor, name, true).unwrap(),
+                lean_pose(&tables.actor, name, Role::Shelf).unwrap(),
                 Some(biggoron.clone())
             );
-            assert_eq!(lean_pose(&tables.actor, name, false).unwrap(), None);
+            assert_eq!(lean_pose(&tables.actor, name, Role::Rest).unwrap(), None);
         }
         let slots = slots(&romfs).unwrap();
         let gaps = gaps(&romfs, &tables, &slots).unwrap();

@@ -21,17 +21,14 @@ pub mod chain;
 pub mod fit;
 
 pub use fit::fit;
-pub use fit::lean_pose;
-pub use fit::rest_pose;
-pub use fit::stand_pose;
-pub use fit::vanilla_pose;
+pub use fit::{given_pose, lean_pose, pose};
 pub use fit::{placed_rise, seat};
 
 /// An ActorParam's RESTBL cost per component, beyond its bytes (shops.md).
 const PART_COST: usize = 256;
 const NAME: &Name = field::ACTOR_NAME_REF;
 /// A shelf stand-in's animations: the spin the goods play when selected,
-/// then a pose on the root bones every item model has ([`vanilla_pose`]).
+/// then a pose on the root bones every item model has ([`pose`]).
 /// The token's turns nothing, for an item with no pose of its own: the
 /// medallions and the songs, which the bombs' shop pose lifted well above
 /// their spot. A third archive crashed the game as the shop loaded.
@@ -238,24 +235,18 @@ impl StandIn<'_> {
                 fit.pose
             }
             Stand::Placed(goods) => {
-                let pose = rest_pose(&tables.actor, template, item)?;
+                let pose = fit::pose(&tables.actor, item, Role::Rest)?;
                 placed.rise = placed_rise(tables, goods.as_ref(), template, item, Some(&pose))?;
                 pose
             }
             Stand::ShelfAt(goods) => {
-                // The shelf's scale, but spun about up where it stands: the
-                // shelf pose tips a long model, and the shop's spin then
-                // tumbles into the surface under it (the potion counter,
-                // maintainer 2026-12-10). rest_pose leaves it lying as the
-                // pose does but spinning about up, and placed_rise sits its
-                // lowest point on the goods'. The goods' own turn is no turn
-                // for this: the bottle's placement tips about X to stand it,
-                // and the spin turns the root about the placement's up, so
-                // inheriting that turn tips the spin's axis off up and tumbles
-                // it (maintainer 2026-12-10). The prop turns by nothing, so
-                // its spin stays about up.
+                // The shelf's scale, but in its pose off it, which spins
+                // about up: a long model's shelf pose tumbles into the
+                // potion counter. It takes no turn from the goods either:
+                // the bottle's stands it by tipping it, which would tip the
+                // spin (the maintainer, 2026-12-10).
                 let fit = fit(tables, goods, item, [0.0; 3], None, None)?;
-                let pose = rest_pose(&tables.actor, template, item)?;
+                let pose = fit::pose(&tables.actor, item, Role::Rest)?;
                 placed = Placed {
                     rise: placed_rise(tables, Some(goods), template, item, Some(&pose))?,
                     rotate: Some([0.0; 3]),
@@ -264,7 +255,7 @@ impl StandIn<'_> {
                 };
                 pose
             }
-            Stand::Body => rest_pose(&tables.actor, template, item)?,
+            Stand::Body => fit::pose(&tables.actor, item, Role::Rest)?,
         };
         let animations = self.animate(name, &pose, &like, &mut refs, &mut new_files)?;
         let links = self.links(drop_ai.is_some())?;

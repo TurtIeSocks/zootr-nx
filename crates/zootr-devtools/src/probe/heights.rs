@@ -100,7 +100,7 @@ fn added() -> Vec<ItemName> {
 /// Every item a holder can be given, once `tables` holds the rows of those
 /// the seed makes: `held`, what the checks hold in the vanilla game, among
 /// them.
-fn items(
+pub(super) fn items(
     romfs: &Romfs,
     tables: &mut Tables,
     held: impl Iterator<Item = ItemName>,
@@ -119,7 +119,7 @@ fn items(
 
 /// `item`'s pack. A copy the seed makes shows as the build binds it: its own
 /// mesh or its host's ([`zootr_content::key_tints::paint::measured_as`]).
-fn pack(romfs: &Romfs, item: &ItemName) -> Result<ActorPack> {
+pub(super) fn pack(romfs: &Romfs, item: &ItemName) -> Result<ActorPack> {
     let modes = KeyModes::default();
     let made = match notes::note(item) {
         Some(_) => None,
@@ -180,31 +180,18 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     for item in &items {
         let pack = pack(romfs, item)?;
         let row = item.get();
-        // On each template: as its own archives play (the key an item
-        // placed as its own actor shares), and as a stand-in plays the spin
-        // and its pose.
+        // As its own archives play, on each template: the key an item
+        // placed as its own actor shares.
         for template in &templates {
             add(heights::shown(template, &pack, Role::Rest, None)?, row);
-            let pose = standins::rest_pose(&tables.actor, template, &pack)?;
-            add(
-                heights::shown(template, &pack, Role::Rest, Some(&pose))?,
-                row,
-            );
         }
-        let vanilla = standins::vanilla_pose(&tables.actor, item)?;
-        let lean = standins::lean_pose(&tables.actor, item, true)?;
-        for pose in [
-            vanilla,
-            standins::stand_pose(),
-            standins::TOKEN_POSE.to_string(),
-        ]
-        .into_iter()
-        .chain(lean)
-        {
-            add(
-                heights::shown(&goods[0], &pack, Role::Shelf, Some(&pose))?,
-                row,
-            );
+        // In the pose it plays on a shelf and off, and in the token's, as
+        // it was modelled.
+        for role in [Role::Shelf, Role::Rest] {
+            let pose = standins::pose(&tables.actor, &pack, role)?;
+            for pose in [pose.as_str(), standins::TOKEN_POSE.get()] {
+                add(heights::shown(&goods[0], &pack, role, Some(pose))?, row);
+            }
         }
     }
     Ok(out)
@@ -650,8 +637,10 @@ pub(super) fn shelves(romfs: &Romfs, tries: &[String], only: Option<&str>) -> Re
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_game::copies::chest_drop;
     use zootr_game::game::dev_dump;
     use zootr_game::known::item;
+    use zootr_game::known::ours::name;
 
     /// The table's planks are the shop collision's: every slot but the
     /// Zora Shop's eight stands on one.
@@ -715,7 +704,7 @@ mod tests {
             let drop = ActorPack::load(&romfs, template).unwrap();
             for item in [item::GAUNTLET_SILVER.get(), item::GAUNTLET_GOLD.get()] {
                 let pack = ActorPack::load(&romfs, item).unwrap();
-                let pose = standins::rest_pose(&tables.actor, &drop, &pack).unwrap();
+                let pose = standins::pose(&tables.actor, &pack, Role::Rest).unwrap();
                 let shown = heights::shown(&drop, &pack, Role::Rest, Some(&pose)).unwrap();
                 let lo = shown
                     .hull(&tables.actor, item)
@@ -726,27 +715,45 @@ mod tests {
         }
     }
 
-    /// The Hookshot lay flat on the shelf and in the get after a sale, as
-    /// the Hammer had: only listed items played the pose the game gives
-    /// them (the maintainer, 2026-12-27). The Lens of Truth is a pair of
-    /// goggles, wider than tall when it stands.
+    /// The items that stand wider than tall: the Lens of Truth is a pair of
+    /// goggles, and four enemies are squat on their feet.
+    const SQUAT: [&ItemName; 5] = [
+        item::GLASS_TRUTH,
+        name::SOUL_TEKTITE,
+        name::SOUL_LIKE_LIKE,
+        name::SOUL_FLOORMASTER,
+        name::SOUL_WALLMASTER,
+    ];
+
+    /// No item lies flat, on a shelf, on the ground or in what a chest
+    /// drops: the Hookshot lay on its side on the shelf and in the get after
+    /// a sale (the maintainer, 2026-12-27).
     #[test]
-    fn no_item_lies_flat_on_a_shelf() {
+    fn no_item_lies_flat_anywhere() {
         let Some(romfs) = dev_dump() else { return };
         let mut tables = Tables::load(&romfs).unwrap();
         let checks = zootr_logic::holders::roster::all(&romfs).unwrap();
         let goods = ActorPack::load(&romfs, item::SHOP_DEKU_STICK).unwrap();
         let items = items(&romfs, &mut tables, checks.iter().map(|c| c.item)).unwrap();
-        let flat: Vec<String> = (items.iter())
-            .filter(|i| *i != item::GLASS_TRUTH)
-            .filter_map(|item| {
-                let pack = pack(&romfs, item).unwrap();
-                let fit = standins::fit(&tables, &goods, &pack, [0.0; 3], None, None).unwrap();
-                let shown = heights::shown(&goods, &pack, Role::Shelf, Some(&fit.pose)).unwrap();
-                let hull = shown.hull(&tables.actor, item).unwrap();
-                hull.flat().then(|| format!("{item} in {}", fit.pose))
-            })
-            .collect();
+        let mut flat = Vec::new();
+        for item in items.iter().filter(|i| !SQUAT.contains(i)) {
+            let pack = pack(&romfs, item).unwrap();
+            let pose = |role| standins::pose(&tables.actor, &pack, role).unwrap();
+            // A chest drops the item's own actor, or a copy posed as on the
+            // ground.
+            let dropped = (chest_drop(item) != *item).then(|| pose(Role::Rest));
+            let ways = [
+                ("shelf", Role::Shelf, Some(pose(Role::Shelf))),
+                ("ground", Role::Rest, Some(pose(Role::Rest))),
+                ("chest", Role::Rest, dropped),
+            ];
+            for (place, role, pose) in ways {
+                let shown = heights::shown(&goods, &pack, role, pose.as_deref()).unwrap();
+                if shown.hull(&tables.actor, item).unwrap().flat() {
+                    flat.push(format!("{item}, {place}: {:?}", shown.archives));
+                }
+            }
+        }
         assert!(flat.is_empty(), "{flat:#?}");
     }
 
@@ -760,7 +767,7 @@ mod tests {
         let tables = Tables::load(&romfs).unwrap();
         for item in zootr_edits::masks::ALL {
             let pack = ActorPack::load(&romfs, item).unwrap();
-            let pose = standins::vanilla_pose(&tables.actor, item).unwrap();
+            let pose = standins::given_pose(&tables.actor, &pack).unwrap();
             let shown = heights::shown(&pack, &pack, Role::Shelf, Some(&pose)).unwrap();
             let read = |name: &str, end: &str| romfs.read(&format!("{MODELS}{name}{end}")).unwrap();
             let clips = HashMap::from([(pose.clone(), read(&pose, ARCHIVE))]);
