@@ -335,10 +335,8 @@ mod tests {
 
     #[test]
     fn only_the_domain_has_a_second_map() {
-        assert_eq!(
-            after(map::ZORA_DOMAIN_ADULT),
-            *map::ZORA_DOMAIN_ADULT_ALTERNATIVE
-        );
+        let domain = map::ZORA_DOMAIN_ADULT;
+        assert_ne!(after(domain), *domain);
         let river = map::ZORA_RIVER_ADULT;
         assert_eq!(after(river), *river);
     }
@@ -350,6 +348,9 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
+        // Only the dump spells the domain's name to add to.
+        let thawed = map::ZORA_DOMAIN_ADULT_ALTERNATIVE;
+        assert_eq!(after(map::ZORA_DOMAIN_ADULT), *thawed);
         let areas = crate::map::art::areas(&romfs).unwrap();
         let (_, floors) = crate::map::rooms::drawn(&romfs).unwrap();
         let mut found: Vec<&str> = (areas.iter().filter(|a| thaws(a)))
