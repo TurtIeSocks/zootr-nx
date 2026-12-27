@@ -177,10 +177,13 @@ impl Dungeon {
             Some(level) => format!(", the water left {level}"),
             None => String::new(),
         };
-        Some(format!(
-            "{} with {keys} of its {all} keys{first}{water}",
-            self.of.label()
-        ))
+        // Keys that lie inside aren't Link's to count: the worst player
+        // takes them as he goes.
+        let held = match self.graph.keys.len() {
+            0 => format!("{keys} of its {all} keys"),
+            lying => format!("its {lying} keys lying inside"),
+        };
+        Some(format!("{} with {held}{first}{water}", self.of.label()))
     }
 }
 
