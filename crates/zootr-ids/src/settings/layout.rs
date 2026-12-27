@@ -69,12 +69,12 @@ pub mod place {
         "Win Condition",
         "What stands between Link and Ganondorf",
     );
-    pub const NPC_SOULS: Place = list(
+    pub const NPC_SOULS: Place = rows(
         group::LOGIC,
         "NPC Souls",
         "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
     );
-    pub const ENEMY_SOULS: Place = list(
+    pub const ENEMY_SOULS: Place = rows(
         group::LOGIC,
         "Enemy Souls",
         "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
