@@ -24,10 +24,19 @@ def one_ammo(counts: Counter) -> Counter:
     return out
 
 
-class TestGolden(ZnxTestBase):
+# The cases split into this many tests, so the workers share them.
+PARTS = 16
+
+
+class Golden:
+    """Every `PARTS`th case, from the `part`th."""
+
+    run_default_tests = False
+    part = 0
+
     def test_golden(self) -> None:
         whole = 0
-        for n, case in enumerate(golden()):
+        for n, case in list(enumerate(golden()))[self.part :: PARTS]:
             # A case's rows share its settings, so they share its world.
             self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
             # The world takes the prices, parts, doors, starts and warps the
@@ -88,6 +97,11 @@ class TestGolden(ZnxTestBase):
         self.assertEqual(self.world.dealt[TRAP], case.get("traps", 0))
         checks = [location for location in self.multiworld.get_locations(self.player) if location.address is not None]
         self.assertEqual(len(checks), pool.total())
+
+
+for part in range(PARTS):
+    name = f"TestGolden_{part}"
+    globals()[name] = type(name, (Golden, ZnxTestBase), {"part": part})
 
 
 class TestGoldenCoversWhatItChecks(unittest.TestCase):

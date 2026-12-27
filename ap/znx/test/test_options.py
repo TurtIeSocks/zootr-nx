@@ -5,6 +5,7 @@ import json
 import os
 import unittest
 from collections import Counter
+from hashlib import sha256
 from itertools import product
 
 from BaseClasses import LocationProgressType
@@ -26,10 +27,42 @@ def other_values(entry: dict) -> list:
     return [ap_value(entry["id"], option["id"]) for option in entry["options"] if option["id"] != entry["default"]]
 
 
+def drawn(world) -> str:
+    """A digest of all a fill reads of `world`: its regions' ways, its
+    checks and events, what each asks for, and its pool."""
+    trees = {id(rule): tree for tree, rule in world.closures.values()}
+    ask = lambda spot: trees.get(id(spot.access_rule), True)
+    leads = lambda way: way.connected_region and way.connected_region.name
+    ways = [[w.parent_region.name, w.name, leads(w), ask(w)] for w in world.get_entrances()]
+    spots = [[s.parent_region.name, s.name, s.progress_type, s.item and s.item.name, ask(s)] for s in world.get_locations()]
+    pool = [[item.name, item.classification] for item in world.multiworld.itempool + world.get_pre_fill_items()]
+    return sha256(json.dumps([ways, spots, pool]).encode()).hexdigest()
+
+
+class OptionTest(ZnxTestBase):
+    """An option's world, built from one seed to see whether it's one these
+    tests have run: more than half the options, as a skipped cutscene,
+    leave the world as it is. Only a new one takes AP's default tests, from
+    a seed of its own."""
+
+    ran: dict[str, str] = {}
+
+    def setUp(self) -> None:
+        self.world_setup(0)
+
+    def test_defaults(self) -> None:
+        name = type(self).__name__
+        first = self.ran.setdefault(drawn(self.world), name)
+        if first != name:
+            self.skipTest(f"the world of {first}")
+        self.world_setup()
+        super().test_defaults()
+
+
 for entry in OPTIONS:
     for value in other_values(entry):
         name = f"Test_{attr(entry['id'])}_{value}"
-        globals()[name] = type(name, (ZnxTestBase,), {"options": {attr(entry["id"]): value}})
+        globals()[name] = type(name, (OptionTest,), {"options": {attr(entry["id"]): value}})
 
 # The options that change the checks or the pool together (`ap::JOINT`,
 # which the export writes as each option's `joint` group): Met Zelda keeps
@@ -59,7 +92,7 @@ for group, entries in sorted(JOINT.items()):
     for combo in combos(entries):
         options = {attr(e["id"]): value for e, value in zip(entries, combo)}
         name = f"Test_joint_{group}_" + "_".join(str(value) for value in combo)
-        globals()[name] = type(name, (ZnxTestBase,), {"options": options})
+        globals()[name] = type(name, (OptionTest,), {"options": options})
 
 
 class TestTheExportNamesItsJointGroups(unittest.TestCase):

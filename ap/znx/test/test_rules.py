@@ -3,7 +3,7 @@
 import unittest
 
 from .. import kept
-from ..rules import held, lined
+from ..rules import fold, held, lined
 from . import ZnxTestBase
 
 FAKE = {"Progressive Fake": [["Fake One", "Fake Gift"], ["Fake Two"]]}
@@ -39,6 +39,20 @@ class TestHeld(unittest.TestCase):
         settings = {"fake-price": 40}
         self.assertTrue(held("fake-price=40", settings))
         self.assertFalse(held("fake-price=400", settings))
+
+
+class TestOnce(unittest.TestCase):
+    """A rule many places hold is read once a world."""
+
+    shared = {"any": [{"setting": "fake"}, rule(["Fake One"], 1)]}
+
+    def test_a_shared_rule_is_read_once(self) -> None:
+        both = fold({"all": [self.shared, {"all": [self.shared, rule(["Fake Two"], 1)]}]}, {"fake": False}, {})
+        self.assertIs(both["all"][0], both["all"][1]["all"][0])
+
+    def test_other_settings_read_it_anew(self) -> None:
+        self.assertEqual(fold(self.shared, {"fake": False}), rule(["Fake One"], 1))
+        self.assertIs(fold(self.shared, {"fake": True}), True)
 
 
 class TestNutBagLine(ZnxTestBase):

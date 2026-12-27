@@ -113,27 +113,42 @@ class TestStuckDoors(unittest.TestCase):
 
 
 class TestRolled(ZnxTestBase):
+    """What each layout holds to, asked of one a class: a roll with every
+    door in one pool can take a minute."""
+
     options = {"shuffle_dungeon_entrances": "on"}
 
-    def test_each_door_leads_to_one_target_of_its_group(self) -> None:
+    def test_defaults(self) -> None:
+        for holds in (
+            self.each_door_leads_to_one_target_of_its_group,
+            self.a_ways_back_lead_where_its_door_came_from,
+            self.pins_name_each_moved_door_once,
+            self.no_way_is_left_open_but_the_one_each_door_takes,
+            self.the_whole_pool_beats_the_seed,
+        ):
+            with self.subTest(holds.__name__):
+                holds()
+        super().test_defaults()
+
+    def each_door_leads_to_one_target_of_its_group(self) -> None:
         table = self.world.table
         self.assertEqual(sorted(table.leads), sorted(table.leads.values()))
         for door, target in table.leads.items():
             self.assertIn(target, table.layout.group(door), door)
 
-    def test_a_ways_back_lead_where_its_door_came_from(self) -> None:
+    def a_ways_back_lead_where_its_door_came_from(self) -> None:
         leads = self.world.table.leads
         for door, target in leads.items():
             if self.world.table.layout.coupled:
                 self.assertEqual(leads[DOORS[target]["pair"]], DOORS[door]["pair"], door)
 
-    def test_pins_name_each_moved_door_once(self) -> None:
+    def pins_name_each_moved_door_once(self) -> None:
         table = self.world.table
         pins = [p.split("=") for p in table.pins()]
         self.assertEqual(sorted(door for door, _ in pins), sorted(table.layout.moved))
         self.assertTrue(all(table.leads[door] == target for door, target in pins))
 
-    def test_no_way_is_left_open_but_the_one_each_door_takes(self) -> None:
+    def no_way_is_left_open_but_the_one_each_door_takes(self) -> None:
         table = self.world.table
         for hub in table.hubs.values():
             self.assertFalse(hub.exits or hub.entrances, hub.name)
@@ -141,7 +156,7 @@ class TestRolled(ZnxTestBase):
             land = table.lands.get((table.leads[door], age))
             self.assertEqual([e.connected_region for e in copy.parent_region.exits], [land] if land else [], door)
 
-    def test_the_whole_pool_beats_the_seed(self) -> None:
+    def the_whole_pool_beats_the_seed(self) -> None:
         state = self.multiworld.get_all_state()
         self.assertTrue(state.has(VICTORY, self.player))
 
