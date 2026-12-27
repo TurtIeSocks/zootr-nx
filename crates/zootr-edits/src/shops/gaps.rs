@@ -58,7 +58,7 @@ pub fn gaps(romfs: &Romfs, tables: &Tables, slots: &[Slot]) -> Result<HashMap<u6
 mod tests {
     use super::super::slots;
     use super::*;
-    use crate::actors::{OWN_POSE, own_pose};
+    use crate::actors::own_pose;
     use crate::game::dev_dump;
     use crate::heights::{Hull, Role};
     use crate::known::{ActorName, ItemName, actor, item};
@@ -180,19 +180,6 @@ mod tests {
                 slot.shop,
                 slot.number
             );
-        }
-    }
-
-    /// The Hammer lay flat in the token's pose, its head face-on to the
-    /// player (main too, 2026-12-06). It stands angled in its own, which
-    /// it plays on the ground, on every shelf.
-    #[test]
-    fn the_hammer_stands_angled_in_its_own_pose_on_every_shelf() {
-        let Some(romfs) = dev_dump() else { return };
-        let own = format!("{}{OWN_POSE}", item::HAMMER);
-        let hammer = packs(&romfs, &[item::HAMMER.actor()]);
-        for (slot, fits) in at_every_slot(&romfs, &hammer) {
-            assert_eq!(fits[0].0.pose, own, "{slot}");
         }
     }
 

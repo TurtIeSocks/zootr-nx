@@ -330,7 +330,7 @@ impl Hull {
 
     /// Whether it lies flat: thinner upright than half its narrower side
     /// across.
-    pub(crate) fn flat(&self) -> bool {
+    pub fn flat(&self) -> bool {
         self.reach(1) < 0.5 * self.reach(0).min(self.reach(2))
     }
 

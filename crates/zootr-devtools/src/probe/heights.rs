@@ -97,13 +97,16 @@ fn added() -> Vec<ItemName> {
     })
 }
 
-/// Every holder the build can show, with the actor whose `ActorInfo` box
-/// stands in when its model has no readable vertices.
-fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
+/// Every item a holder can be given, once `tables` holds the rows of those
+/// the seed makes: `held`, what the checks hold in the vanilla game, among
+/// them.
+fn items(
+    romfs: &Romfs,
+    tables: &mut Tables,
+    held: impl Iterator<Item = ItemName>,
+) -> Result<Vec<ItemName>> {
     let made = made(romfs, tables)?;
-    let checks = zootr_logic::holders::roster::all(romfs)?;
-    let slots = zootr_edits::shops::slots(romfs)?;
-    let mut items: Vec<ItemName> = checks.iter().map(|c| c.item).collect();
+    let mut items: Vec<ItemName> = held.collect();
     items.extend(RUPEES);
     let levels = progressive::LINES.iter().flat_map(|l| l.iter());
     items.extend(levels.map(|(level, _)| *level));
@@ -111,6 +114,29 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     items.extend(added());
     items.sort();
     items.dedup();
+    Ok(items)
+}
+
+/// `item`'s pack. A copy the seed makes shows as the build binds it: its own
+/// mesh or its host's ([`zootr_content::key_tints::paint::measured_as`]).
+fn pack(romfs: &Romfs, item: &ItemName) -> Result<ActorPack> {
+    let modes = KeyModes::default();
+    let made = match notes::note(item) {
+        Some(_) => None,
+        None => match zootr_content::made::made_pack(romfs, item, &modes)? {
+            Some(pack) => Some(pack),
+            None => zootr_content::foreign::pack(romfs, item, &[another_game()], &modes)?,
+        },
+    };
+    made.map_or_else(|| ActorPack::load(romfs, item), Ok)
+}
+
+/// Every holder the build can show, with the actor whose `ActorInfo` box
+/// stands in when its model has no readable vertices.
+fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String>> {
+    let checks = zootr_logic::holders::roster::all(romfs)?;
+    let slots = zootr_edits::shops::slots(romfs)?;
+    let items = items(romfs, tables, checks.iter().map(|c| c.item))?;
     let templates: Vec<ActorPack> = zootr_edits::pickups::TEMPLATES
         .iter()
         .map(|t| ActorPack::load(romfs, t))
@@ -152,17 +178,7 @@ fn universe(romfs: &Romfs, tables: &mut Tables) -> Result<BTreeMap<Shown, String
     // Each item as a stand-in: on each template, and on a shelf in each
     // pose the shelf may give it.
     for item in &items {
-        // A copy the seed makes shows as the build binds it: its own mesh
-        // or its host's ([`zootr_content::key_tints::paint::measured_as`]).
-        let modes = KeyModes::default();
-        let made = match notes::note(item) {
-            Some(_) => None,
-            None => match zootr_content::made::made_pack(romfs, item, &modes)? {
-                Some(pack) => Some(pack),
-                None => zootr_content::foreign::pack(romfs, item, &[another_game()], &modes)?,
-            },
-        };
-        let pack = made.map_or_else(|| ActorPack::load(romfs, item), Ok)?;
+        let pack = pack(romfs, item)?;
         let row = item.get();
         // On each template: as its own archives play (the key an item
         // placed as its own actor shares), and as a stand-in plays the spin
@@ -708,6 +724,30 @@ mod tests {
                 assert!(lo.abs() < 0.3, "{item} on {template}: {lo}");
             }
         }
+    }
+
+    /// The Hookshot lay flat on the shelf and in the get after a sale, as
+    /// the Hammer had: only listed items played the pose the game gives
+    /// them (the maintainer, 2026-12-27). The Lens of Truth is a pair of
+    /// goggles, wider than tall when it stands.
+    #[test]
+    fn no_item_lies_flat_on_a_shelf() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut tables = Tables::load(&romfs).unwrap();
+        let checks = zootr_logic::holders::roster::all(&romfs).unwrap();
+        let goods = ActorPack::load(&romfs, item::SHOP_DEKU_STICK).unwrap();
+        let items = items(&romfs, &mut tables, checks.iter().map(|c| c.item)).unwrap();
+        let flat: Vec<String> = (items.iter())
+            .filter(|i| *i != item::GLASS_TRUTH)
+            .filter_map(|item| {
+                let pack = pack(&romfs, item).unwrap();
+                let fit = standins::fit(&tables, &goods, &pack, [0.0; 3], None, None).unwrap();
+                let shown = heights::shown(&goods, &pack, Role::Shelf, Some(&fit.pose)).unwrap();
+                let hull = shown.hull(&tables.actor, item).unwrap();
+                hull.flat().then(|| format!("{item} in {}", fit.pose))
+            })
+            .collect();
+        assert!(flat.is_empty(), "{flat:#?}");
     }
 
     /// The table has each mask as high and low as its whole skeleton puts it
