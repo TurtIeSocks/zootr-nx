@@ -56,7 +56,22 @@ float steep() {
   return degrees(acos(clamp(abs(n.y), 0., 1.)));
 }`.replaceAll("FLOORS", `${FLOORS}`);
 
-const GROUND = `${HIDE}
+/** Ground in front of Link, seen through: what's within SHOWS of him on the
+ * picture (as a share of how far off he is) and nearer than he is, but not
+ * the floor he stands on or one below. Every fourth dot of it stays. */
+const THROUGH = `
+uniform vec3 link;
+uniform float shows;
+bool before() {
+  if (shows < .5) return false;
+  if (w.y < link.y + .4 && abs(normalize(cross(dFdx(w), dFdy(w))).y) > .6) return false;
+  vec3 to = link + vec3(0., .8, 0.) - cameraPosition, on = w - cameraPosition;
+  float far = length(to), along = dot(on, to) / far;
+  if (along > far - .8) return false;
+  return length(on - to / far * along) < along * SHOWS;
+}`.replace("SHOWS", "0.12");
+
+const GROUND = `${HIDE}${THROUGH}
 uniform sampler2D top, wet, under;
 uniform float look, lines, depths, swims, steepest;
 uniform vec2 range;
@@ -91,6 +106,7 @@ bool lies(vec2 water) {
 }
 void main() {
   hide();
+  if (before() && mod(floor(gl_FragCoord.x / 2.) + 2. * floor(gl_FragCoord.y / 2.), 4.) > .5) discard;
   vec3 n = normalize(cross(dFdx(w), dFdy(w)));
   float up = abs(n.y), slope = steep();
   vec2 uv = on(), down = vec2(uv.x, 1. - uv.y);
@@ -141,8 +157,8 @@ void main() {
 }`;
 
 /** Where each part of the picture is and how steep. */
-const WHERE = `${HIDE}
-void main() { hide(); gl_FragColor = vec4(w, steep()); }`;
+const WHERE = `${HIDE}${THROUGH}
+void main() { hide(); if (before()) discard; gl_FragColor = vec4(w, steep()); }`;
 
 /** How high it is, seen from above. */
 const HIGH = `${HIDE}
@@ -197,6 +213,10 @@ export function materials() {
     /** Where the floor shown alone starts, and which it is, from 0. */
     base: { value: -Number.MAX_VALUE },
     alone: { value: 0 },
+    /** Where Link stands, and whether the ground before him is seen
+     * through. */
+    link: { value: new THREE.Vector3() },
+    shows: { value: 0 },
   };
   const made = (
     fragmentShader: string,

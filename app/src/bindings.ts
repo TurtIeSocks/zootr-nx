@@ -416,6 +416,11 @@ export const commands = {
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
+	 *  Where Link is and how the game's camera looks at him, for the 3D map to
+	 *  turn with it. Fails with no game, and while an area loads.
+	 */
+	mapCamera: () => typedError<Looking, string>(__TAURI_INVOKE("map_camera")),
+	/**
 	 *  The states the map shows that the running game is in. Fails with no
 	 *  game.
 	 */
@@ -2589,6 +2594,18 @@ export type LogicError = {
 	path: string | null,
 	line: number | null,
 	message: string,
+};
+
+/**  Where Link is and how the camera looks at him. */
+export type Looking = {
+	/**  Where Link stands: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
+	faces: number | null,
+	/**  Which way the camera looks, in the same way. */
+	yaw: number | null,
+	/**  How far up from level it looks, in radians. */
+	pitch: number | null,
 };
 
 /**  One shape's. */

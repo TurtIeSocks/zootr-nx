@@ -86,6 +86,7 @@ export function openStage(el: HTMLElement) {
   let sight: Sight = { at: [0, 0, 0], far: 1, yaw: 0, tilt: 0 };
   let frame = 0;
   let moved = true;
+  let pinned = false;
   /** From the map to the picture. */
   const onto = new THREE.Matrix4();
 
@@ -214,6 +215,20 @@ export function openStage(el: HTMLElement) {
       if (shown) kept.set(area, next);
       again();
     },
+    /** Keeps the zoom from one area to the next, while the game turns it. */
+    pin(on: boolean) {
+      pinned = on;
+    },
+    /** Shows `at` through the ground in front of it, or nothing. */
+    reveal(at: Point | null) {
+      const u = m.uniforms;
+      const shows = at ? 1 : 0;
+      const same = u.shows.value === shows;
+      if (at) u.link.value.set(...at);
+      u.shows.value = shows;
+      // A view that moves with him draws itself.
+      if (!same) again();
+    },
     /** Calls `tell` whenever the view changes. Returns what stops it. */
     watch(tell: () => void) {
       watching.add(tell);
@@ -289,8 +304,9 @@ export function openStage(el: HTMLElement) {
       u.steepest.value = steepest ?? 0;
       const tops = ground.head.floors.map((f) => f.top ?? Number.MAX_VALUE);
       u.tops.value = u.tops.value.map((_, i) => tops[i] ?? Number.MAX_VALUE);
+      const next = kept.get(name) ?? home;
+      sight = pinned && area ? { ...next, far: sight.far } : next;
       area = name;
-      sight = kept.get(name) ?? home;
     },
     /** Draws nothing. */
     clear() {

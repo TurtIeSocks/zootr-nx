@@ -8,6 +8,7 @@ import { useBoxPick } from "@/features/map-view/box-select";
 import { deselect } from "@/features/map-view/dev-picks";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
 import { Marquee } from "@/features/map-view/marquee";
+import { useTurns } from "@/features/map-view/use-turns";
 import { type Box, inside, xyz } from "@/lib/map/levels";
 import { zoomed } from "./sight";
 import type { Stage } from "./stage";
@@ -23,14 +24,15 @@ interface SteeringProps
  * on nothing closes dev mode's card, and a shift drag draws a box, which
  * takes the checks in plain view. */
 export function Steering({ stage, onMove, zoomBy, ...shown }: SteeringProps) {
+  const turns = useTurns() !== "off";
   // About the middle, so it doesn't stop Follow as the wheel does.
   useImperativeHandle(
     zoomBy,
     () => (k) => {
-      const middle = stage.center();
+      const middle = turns ? stage.sight().at : stage.center();
       stage.turn(zoomed(stage.sight(), middle, k, stage.home()));
     },
-    [stage],
+    [stage, turns],
   );
   const pick = useBoxPick(shown, (box, pins) => {
     const boxed = pins.filter((p) => {
@@ -42,6 +44,7 @@ export function Steering({ stage, onMove, zoomBy, ...shown }: SteeringProps) {
   });
   // The drag asks as it starts: a new draw doesn't stop one.
   const asked = useEffectEvent(pick);
+  const fixed = useEffectEvent(() => turns);
 
   const [box, setBox] = useState<Box | null>(null);
 
@@ -50,6 +53,7 @@ export function Steering({ stage, onMove, zoomBy, ...shown }: SteeringProps) {
       steer(stage, () => onMove?.(), deselect, {
         pick: () => asked(),
         show: setBox,
+        pinned: () => fixed(),
       }),
     [stage, onMove],
   );

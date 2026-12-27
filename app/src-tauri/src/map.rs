@@ -18,6 +18,7 @@ use zootr_derive::map::with_plans;
 use zootr_game::known::MapName;
 use zootr_game::per_dump::kept;
 use zootr_ids::settings::{Setting, Settings};
+use zootr_live::dev::looking::Looking;
 use zootr_live::dev::on_map::OnMap;
 use zootr_live::dev::stand::Spot;
 use zootr_logic::area_volumes::Regions;
@@ -525,6 +526,14 @@ pub(crate) async fn plando_pins(app: AppHandle) -> Res<PlandoPins> {
 #[specta::specta]
 pub(crate) async fn map_here(app: AppHandle) -> Res<OnMap> {
     blocking(move || polled(&app)).await
+}
+
+/// Where Link is and how the game's camera looks at him, for the 3D map to
+/// turn with it. Fails with no game, and while an area loads.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_camera() -> Res<Looking> {
+    blocking(|| crate::dev_panel::turned_game()?.looking()).await
 }
 
 /// The states the running game is in, for the map to follow.

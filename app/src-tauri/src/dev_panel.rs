@@ -58,6 +58,9 @@ static ATTACHED: Attached = Mutex::new(None);
 /// The overlays' watch's own: a connection answers one read at a time, and
 /// behind the map's long ones the watch waited seconds for its few words.
 static WATCHED: Attached = Mutex::new(None);
+/// The 3D map's own, for the camera it turns with: read many times a second,
+/// so it neither waits on the panel nor holds it up.
+static TURNED: Attached = Mutex::new(None);
 
 /// Whether the harness started each target's game, held two seconds: `ps`
 /// is slow beside a memory read, and the watch asks ten times a second.
@@ -82,6 +85,11 @@ pub(crate) fn dev_game() -> anyhow::Result<Arc<Dev>> {
 /// [`dev_game`], through the overlays' watch's own connection.
 pub(crate) fn watched_game() -> anyhow::Result<Arc<Dev>> {
     attached(&WATCHED)
+}
+
+/// [`dev_game`], through the 3D map's own connection for the camera.
+pub(crate) fn turned_game() -> anyhow::Result<Arc<Dev>> {
+    attached(&TURNED)
 }
 
 fn attached(kept: &Attached) -> anyhow::Result<Arc<Dev>> {

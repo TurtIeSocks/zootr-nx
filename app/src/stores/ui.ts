@@ -227,6 +227,9 @@ export interface Ui {
   mapGroundUnseen: boolean;
   /** It draws the hills past where the map's art ends. */
   mapGroundHills: boolean;
+  /** While the 3D map follows Link, what it takes from the game's camera:
+   * nothing, the way it faces, or its tilt too. */
+  mapTurns: "off" | "turn" | "tilt";
   /** The abilities marked along a measurement on the map, by id. */
   measureTicks: string[];
   /** The spoiler's tab, its Way of the Hero filter, and its checks
@@ -354,6 +357,7 @@ const INITIAL: Ui = {
   mapGroundWater: true,
   mapGroundUnseen: false,
   mapGroundHills: false,
+  mapTurns: "off",
   measureTicks: ["level-jump", "hover", "boomerang", "hookshot", "longshot"],
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },

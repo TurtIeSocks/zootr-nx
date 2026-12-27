@@ -38,8 +38,11 @@ export function spotOf(stage: Stage, e: { clientX: number; clientY: number }) {
   ] as const;
 }
 
-/** What a shift drag does. */
-interface Boxes {
+/** What a shift drag does, and a wheel. */
+interface Tools {
+  /** Whether the game keeps Link in the middle: a wheel zooms about him, and
+   * the map goes on with him. */
+  pinned: () => boolean;
   /** What takes its box, none where it moves the map. */
   pick: BoxPick;
   /** Shows the box as it's drawn, in the picture's pixels, or none. */
@@ -48,14 +51,14 @@ interface Boxes {
 
 /** Drag to move over the ground, right-drag or ⌘/Ctrl-drag to turn, wheel
  * to zoom to the pointer, double-click for the whole map: each tells
- * `onMove`. A shift drag draws a box for `boxes`. A drag of a mark that keeps the pointer is the mark's. A click
+ * `onMove`. A shift drag draws a box for `tools`. A drag of a mark that keeps the pointer is the mark's. A click
  * tells `onClick`, and a right-click its mark, once it's no drag. Returns
  * what stops it. */
 export function steer(
   stage: Stage,
   onMove: () => void,
   onClick: () => void,
-  boxes: Boxes,
+  tools: Tools,
 ) {
   const { el, canvas } = stage;
   let press: Press | null = null;
@@ -82,7 +85,7 @@ export function steer(
     slid = false;
     if (e.button !== 0 && e.button !== 2) return;
     const turns = e.button === 2 || e.metaKey || e.ctrlKey;
-    const take = e.shiftKey && !turns ? boxes.pick() : null;
+    const take = e.shiftKey && !turns ? tools.pick() : null;
     press = {
       x: e.clientX,
       y: e.clientY,
@@ -99,7 +102,7 @@ export function steer(
     // A release the map never saw ends the drag.
     if (e.buttons === 0) {
       press = null;
-      boxes.show(null);
+      tools.show(null);
       return;
     }
     const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
@@ -119,7 +122,7 @@ export function steer(
         );
       onMove();
     }
-    if (press.box) return boxes.show(between(press.box.from, pixel(e)));
+    if (press.box) return tools.show(between(press.box.from, pixel(e)));
     const s = stage.sight();
     if (press.turns) stage.turn(turned(s, -dx * TURN, -dy * TURN));
     else if (press.held)
@@ -130,7 +133,7 @@ export function steer(
     const was = press;
     slid = !!was?.moved;
     press = null;
-    boxes.show(null);
+    tools.show(null);
     if (was?.box && was.moved) was.box.take(between(was.box.from, pixel(e)));
     if (!was || was.moved) return;
     // A mark takes its own.
@@ -151,6 +154,12 @@ export function steer(
   };
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
+    const k = Math.exp(e.deltaY * 0.0015);
+    if (tools.pinned()) {
+      const s = stage.sight();
+      stage.turn(zoomed(s, s.at, k, stage.home()));
+      return;
+    }
     const same =
       spin &&
       e.timeStamp - spin.when < SPIN &&
@@ -159,7 +168,6 @@ export function steer(
     if (!at) return;
     spin = { x: e.clientX, y: e.clientY, at, when: e.timeStamp };
     onMove();
-    const k = Math.exp(e.deltaY * 0.0015);
     stage.turn(zoomed(stage.sight(), at, k, stage.home()));
   };
   const double = (e: MouseEvent) => {
