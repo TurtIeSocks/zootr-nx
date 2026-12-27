@@ -103,18 +103,19 @@ def waited(values: dict) -> dict:
     """`values` with each picked option that waits on others (its `waits`)
     put back to what it plays as until one of them is picked, as the app
     does (`settings::with_picks`): boss keys go on the key rings only where
-    small keys come as rings."""
+    small keys come as rings. Each option is read as those before it play,
+    so one that waits itself meets nothing."""
     out = dict(values)
     for entry in OPTIONS:
         picked = next((o for o in entry.get("options", []) if o["id"] == values.get(entry["id"])), {})
         waits = picked.get("waits")
-        if waits and not any(values.get(setting) == pick for setting, pick in map(word_of, waits["on"])):
+        if waits and not any(out.get(setting) == pick for setting, pick in map(word_of, waits["on"])):
             out[entry["id"]] = waits["plays"]
     return out
 
 
 def word_of(word: str) -> tuple[str, str]:
-    """`keys=rings` as its setting and its pick."""
+    """`keys=anywhere` as its setting and its pick."""
     setting, _, pick = word.partition("=")
     return setting, pick
 

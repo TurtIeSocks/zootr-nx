@@ -11,7 +11,7 @@ use crate::copies::MADE;
 use crate::dungeon::Dungeon;
 use crate::known::{AreaName, FlagName, ItemName, field, flag, item};
 use crate::rng::Rng;
-use crate::settings::{BossKeys, DungeonKeys, FortressKeys};
+use crate::settings::{BossKeys, DungeonKeys, FortressKeys, KeyRings};
 
 mod modes;
 mod place;
@@ -141,10 +141,10 @@ pub fn held(check: &ItemCheck) -> &str {
         .get()
 }
 
-/// With Keysanity, every small key copy, one for each key chest, and
-/// every boss key. `fill::start` hands these over with keys from the start.
+/// With keys anywhere and no rings, every small key copy, one for each key
+/// chest, and Ganon's Castle's boss key with the temples'. `fill::start` hands these over with keys from the start.
 pub static SINGLES: LazyLock<Vec<ItemName>> =
-    LazyLock::new(|| KeyModes::roll(DungeonKeys::Singles, 0).dealt());
+    LazyLock::new(|| KeyModes::roll(DungeonKeys::Anywhere, KeyRings::Off, 0).dealt());
 
 /// The Fortress key copy, as a ring or a single key.
 static FORTRESS_COPY: LazyLock<ItemName> = LazyLock::new(fortress);
@@ -319,7 +319,7 @@ mod tests {
     #[test]
     fn a_count_shows_from_the_start_only_where_keys_are_moved() {
         let all = DUNGEONS.map(|d| format!("{}=true", shown_flag(d)));
-        for keys in [DungeonKeys::Rings, DungeonKeys::Singles, DungeonKeys::Mixed] {
+        for keys in [DungeonKeys::OwnDungeon, DungeonKeys::Anywhere] {
             assert_eq!(small_and_boss(keys, BossKeys::Vanilla), all, "{keys:?}");
         }
         let start = small_and_boss(DungeonKeys::Start, BossKeys::Vanilla);

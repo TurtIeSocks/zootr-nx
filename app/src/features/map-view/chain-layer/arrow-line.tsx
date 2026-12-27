@@ -1,3 +1,7 @@
+import { Track } from "@/features/map-view/track";
+import type { Point } from "@/lib/map/levels";
+import { looped, straight } from "@/lib/map/lines";
+import type { Corner } from "@/lib/map/rings";
 import type { Glow } from "@/lib/spoiler/glow";
 
 /** The map's own colours, off the gold and green of its pictures: cyan
@@ -11,8 +15,8 @@ const ARROW_INK: Record<Glow, string> = {
 
 /** Props for {@link ArrowLine}. */
 interface ArrowLineProps {
-  from: readonly [number, number];
-  to: readonly [number, number];
+  from: Point;
+  to: Point;
   glow: Glow;
   /** The radius of the marks it runs between, which it stops short of. */
   r: number;
@@ -21,41 +25,52 @@ interface ArrowLineProps {
 /** An arrow from one mark to another, solid for what's needed and dashed
  * for one option, on a dark edge so it reads on any picture. */
 export function ArrowLine({ from, to, glow, r }: ArrowLineProps) {
+  const through = [from, to];
+  const line = {
+    through,
+    draw: (at: Corner[]) => shaft(at, r).line,
+    strokeDasharray: glow === "any" ? `${r * 0.6} ${r * 0.4}` : undefined,
+  };
+  const head = { through, draw: (at: Corner[]) => shaft(at, r).head };
+
+  return (
+    <g data-arrow={glow} className="pointer-events-none">
+      <g stroke="black" strokeOpacity={0.7} strokeLinejoin="round">
+        <Track {...line} strokeWidth={r * 0.4} />
+        <Track {...head} fill="black" strokeWidth={r * 0.2} />
+      </g>
+      <g className={ARROW_INK[glow]} stroke="currentColor">
+        <Track {...line} strokeWidth={r * 0.2} />
+        <Track {...head} fill="currentColor" strokeWidth={r * 0.05} />
+      </g>
+    </g>
+  );
+}
+
+/** The line and the head of an arrow between two marks of radius `r`,
+ * which it stops short of: neither where they're too close to show it. */
+function shaft([from = [0, 0], to = [0, 0]]: Corner[], r: number) {
   const [dx, dz] = [to[0] - from[0], to[1] - from[1]];
   const len = Math.hypot(dx, dz);
   const gap = r * 1.2;
   const head = r * 0.9;
 
-  // Too close to show a line between them.
-  if (len < 2 * gap + head) return null;
+  if (len < 2 * gap + head) return { line: "", head: "" };
 
   const [ux, uz] = [dx / len, dz / len];
-  const [tipX, tipZ] = [to[0] - ux * gap, to[1] - uz * gap];
-  const [baseX, baseZ] = [tipX - ux * head, tipZ - uz * head];
+  const tip: Corner = [to[0] - ux * gap, to[1] - uz * gap];
+  const [baseX, baseZ] = [tip[0] - ux * head, tip[1] - uz * head];
   const wing = head * 0.55;
 
-  const line = (width: number) => (
-    <line
-      x1={from[0] + ux * gap}
-      y1={from[1] + uz * gap}
-      x2={baseX}
-      y2={baseZ}
-      strokeWidth={width}
-      strokeDasharray={glow === "any" ? `${r * 0.6} ${r * 0.4}` : undefined}
-    />
-  );
-  const points = `${tipX},${tipZ} ${baseX - uz * wing},${baseZ + ux * wing} ${baseX + uz * wing},${baseZ - ux * wing}`;
-
-  return (
-    <g data-arrow={glow} className="pointer-events-none">
-      <g stroke="black" strokeOpacity={0.7} strokeLinejoin="round">
-        {line(r * 0.4)}
-        <polygon points={points} fill="black" strokeWidth={r * 0.2} />
-      </g>
-      <g className={ARROW_INK[glow]} stroke="currentColor">
-        {line(r * 0.2)}
-        <polygon points={points} fill="currentColor" strokeWidth={r * 0.05} />
-      </g>
-    </g>
-  );
+  return {
+    line: straight([
+      [from[0] + ux * gap, from[1] + uz * gap],
+      [baseX, baseZ],
+    ]),
+    head: looped([
+      tip,
+      [baseX - uz * wing, baseZ + ux * wing],
+      [baseX + uz * wing, baseZ - ux * wing],
+    ]),
+  };
 }

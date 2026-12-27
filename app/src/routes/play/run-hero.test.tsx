@@ -67,7 +67,7 @@ const steps = () =>
 
 test("a new run offers Generate with its menu, and the Generate step is now", async () => {
   showRun(run("new", { created: NOW }));
-  expect(hero().getByText("Not generated yet")).toBeTruthy();
+  expect(hero().getByText("Not generated yet · Emu")).toBeTruthy();
   expect(hero().getByRole("button", { name: "Generate" })).toBeTruthy();
   expect(hero().queryByRole("button", { name: "Play" })).toBeNull();
   expect(hero().queryByRole("textbox", { name: "Seed" })).toBeNull();
@@ -87,21 +87,19 @@ test("a new run offers Generate with its menu, and the Generate step is now", as
   expect(items).toEqual(["Generate with a seed…", "Paste a share code…"]);
 });
 
-test("a ready run offers Generate again then Play, with the share code and the checks shuffled", () => {
+test("a ready run offers Regenerate then Play, with the ways to share and the checks shuffled", () => {
   showRun(run("ready"));
-  expect(hero().getByText("Ready to play")).toBeTruthy();
+  expect(hero().getByText("Ready to play · Emu")).toBeTruthy();
   const names = hero()
     .getAllByRole("button")
     .map((b) => b.textContent);
-  expect(names.indexOf("Play")).toBeGreaterThan(
-    names.indexOf("Generate again"),
-  );
+  expect(names.indexOf("Play")).toBeGreaterThan(names.indexOf("Regenerate"));
   expect(
     hero().queryByRole("button", { name: "More ways to generate" }),
   ).toBeNull();
-  expect(
-    hero().getByRole("button", { name: "Copy the share code" }),
-  ).toBeTruthy();
+  expect(names.indexOf("Share string")).toBeLessThan(
+    names.indexOf("Regenerate"),
+  );
   expect(steps()).toEqual([
     "done Settings",
     expect.stringMatching(/^done Generate/),
@@ -112,7 +110,7 @@ test("a ready run offers Generate again then Play, with the share code and the c
 
 test("a started run offers Continue alone, says when it was played, and has no steps", () => {
   showRun(run("started", { played: NOW - 2 * 3600 }));
-  expect(hero().getByText("In progress · played 2h ago")).toBeTruthy();
+  expect(hero().getByText("In progress · Emu · played 2h ago")).toBeTruthy();
   expect(hero().getByRole("button", { name: "Continue" })).toBeTruthy();
   expect(hero().queryByRole("button", { name: /Generate/ })).toBeNull();
   expect(hero().queryByRole("list", { name: "Steps" })).toBeNull();
@@ -126,7 +124,7 @@ test("the gold note shows only on a ready run with settings changed since its se
   cleanup();
   showRun(run("ready", {}, seed), { draft: { settings: { x: true } } });
   expect(note()?.textContent).toBe(
-    "1 setting changed since this seed. Play uses the seed as it is; generate again to use them.",
+    "1 setting changed since this seed. Play uses the seed as it is; regenerate to use them.",
   );
   expect(hero().getByRole("button", { name: "Review" })).toBeTruthy();
   cleanup();
@@ -182,7 +180,7 @@ test("Play anyway on a stale target asks about the rebuild next, and launches no
   expect(launch).not.toHaveBeenCalled();
 });
 
-test("Generate again first, from the question, generates instead of playing", async () => {
+test("Regenerate first, from the question, generates instead of playing", async () => {
   const launch = vi.spyOn(commands, "runLaunch");
   const generate = vi
     .spyOn(commands, "runGenerate")
@@ -193,7 +191,7 @@ test("Generate again first, from the question, generates instead of playing", as
   fireEvent.click(hero().getByRole("button", { name: "Play" }));
   const dialog = await screen.findByRole("dialog", { name: "Play this seed?" });
   fireEvent.click(
-    within(dialog).getByRole("button", { name: "Generate again first" }),
+    within(dialog).getByRole("button", { name: "Regenerate first" }),
   );
   await waitFor(() =>
     expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
@@ -235,7 +233,7 @@ test("Generate makes the run's seed, and Play launches the run", async () => {
 test("the card names the description, the target once, and the kind", () => {
   showRun(run("ready", { note: "Tuesday run" }));
   expect(hero().getByText("Tuesday run")).toBeTruthy();
-  expect(hero().getByText("Emu")).toBeTruthy();
+  expect(hero().getByText(/\bEmu\b/)).toBeTruthy();
   expect(hero().queryByText("Archipelago")).toBeNull();
   cleanup();
   showRun(run("new", { kind: { type: "ap", file: "/f.apznx" } }));
@@ -408,7 +406,7 @@ test("Delete asks once, deletes the run with its save, and leaves it", async () 
   await waitFor(() => expect(useRoute.getState().run).toBeNull());
 });
 
-test("the hero has a Share button beside the menu, leading with the share string", () => {
+test("the hero has a Share button, leading with the share string", () => {
   showRun(run("ready"));
   expect(hero().getByRole("button", { name: "Share string" })).toBeTruthy();
   expect(

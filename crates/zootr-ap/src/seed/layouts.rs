@@ -12,7 +12,9 @@ use zootr_game::progress::Run;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::keys::KeyModes;
-use zootr_ids::settings::{At, DungeonKeys, Id, KeyMode, NewGame, Setting, Settings, Words};
+use zootr_ids::settings::{
+    At, DungeonKeys, Id, KeyMode, KeyRings, NewGame, Setting, Settings, Words,
+};
 use zootr_logic::entrances::Entrances;
 use zootr_logic::logic::regions::map_of;
 use zootr_logic::logic::{
@@ -97,16 +99,16 @@ fn drawn_with(dungeon: Dungeon) -> Option<Setting> {
 /// `base` as each pool's seeds have it: its keys each way they come, kept
 /// inside, at the base's toggles and with each one a dungeon's pools are
 /// drawn with.
-pub(crate) fn drawn(base: &Settings) -> Vec<(DungeonKeys, Option<Setting>, Settings)> {
+pub(crate) fn drawn(base: &Settings) -> Vec<(KeyMode, Option<Setting>, Settings)> {
     let mut with = vec![None];
     with.extend(BOUNDS.iter().filter(|b| b.on).map(|b| Some(b.toggle)));
     with.dedup();
     let mut out = Vec::new();
-    for keys in [DungeonKeys::Singles, DungeonKeys::Rings] {
+    for mode in [KeyMode::Singles, KeyMode::Rings] {
         for &with in &with {
-            let mut s = settings(base, keys);
+            let mut s = settings(base, mode);
             with.iter().for_each(|&toggle| s.set(toggle, true));
-            out.push((keys, with, s));
+            out.push((mode, with, s));
         }
     }
     out
@@ -154,14 +156,14 @@ impl Pools {
     /// with ([`drawn`]).
     pub fn draw(dump: &Dump, base: &Settings, open: &Words) -> Result<Self> {
         let (mut singles, mut rings) = (Vec::new(), Vec::new());
-        for (keys, with, settings) in drawn(base) {
+        for (mode, with, settings) in drawn(base) {
             let layouts = pool(dump, &settings, open, DRAWS)?;
             let own = layouts
                 .into_iter()
                 .filter(|l| drawn_with(l.dungeon) == with);
-            match keys {
-                DungeonKeys::Rings => rings.extend(own),
-                _ => singles.extend(own),
+            match mode {
+                KeyMode::Singles => singles.extend(own),
+                KeyMode::Rings => rings.extend(own),
             }
         }
         Ok(Self { singles, rings })
@@ -307,26 +309,30 @@ fn asked<'p>(
     Ok((parts, door))
 }
 
-/// `open` without Keys' words: a pool's rules are read with its keys as
+/// `open` without Keys' or Key Rings' words: a pool's rules are read with its keys as
 /// they come, so none asks which way that is.
 fn keyed(open: &Words) -> Words {
-    let keys = Id::from(Setting::Keys).to_string();
+    let keys = [Setting::Keys, Setting::KeyRings].map(|id| Id::from(id).to_string());
     let names = |word: &&String| {
-        let rest = word.strip_prefix(&keys);
-        rest.is_some_and(|r| r.is_empty() || r.starts_with(['=', '@']))
+        let rest = |id: &String| word.strip_prefix(id.as_str());
+        (keys.iter().filter_map(rest)).any(|r| r.is_empty() || r.starts_with(['=', '@']))
     };
     open.iter().filter(|w| !names(w)).cloned().collect()
 }
 
-/// `base` with chests as checks and its keys dealt as `keys`, kept in
+/// `base` with chests as checks and its keys dealt as `mode`, kept in
 /// their own dungeon: the seed a pool is drawn from, and the golden's
 /// cases of one. Chests alone hold its keys, and the rows need those, so
 /// every world has a layout's checks.
-pub(super) fn settings(base: &Settings, keys: DungeonKeys) -> Settings {
+pub(super) fn settings(base: &Settings, mode: KeyMode) -> Settings {
     let mut s = base.clone();
     s.set(Setting::Chests, true);
-    s.set(Setting::Keys, keys);
-    s.set(Setting::KeysOwnDungeon, true);
+    s.set(Setting::Keys, DungeonKeys::OwnDungeon);
+    let rings = match mode {
+        KeyMode::Singles => KeyRings::Off,
+        KeyMode::Rings => KeyRings::On,
+    };
+    s.set(Setting::KeyRings, rings);
     s
 }
 

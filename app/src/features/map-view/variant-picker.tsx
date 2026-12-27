@@ -16,7 +16,8 @@ interface VariantPickerProps {
 /** The ways the game draws the dungeon floor shown, under its floors: the
  * Water Temple's level (L3, the highest, on top) and the floor's state, each
  * by the game's number, under the mark that follows the running game.
- * Nothing for a floor drawn one way. Only the pictures change. */
+ * Nothing for a floor drawn one way. The flat map changes its pictures
+ * alone, and the 3D one its ground and water. */
 export function VariantPicker({ state, level }: VariantPickerProps) {
   const variant = useVariant(state, level);
 

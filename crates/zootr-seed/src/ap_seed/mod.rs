@@ -293,13 +293,15 @@ impl ApSeed {
     /// The seed's settings: the export's, with the file's options over them.
     /// A file that names no Frogs is from a world before it, and one that
     /// says `true` for a choice is from when that was a toggle. Each preset
-    /// that follows a choice goes by it, in a file from before it.
+    /// that follows a choice goes by it, in a file from before it. Key picks
+    /// from before Key Rings are read once the base's chests are in.
     pub fn full_settings(&self) -> Settings {
         let mut options = self.settings.clone();
         crate::settings::old_toggles(&mut options);
         crate::settings::frogs_with_gifts(&mut options);
         let mut settings = base();
         settings.lay(options);
+        crate::settings::old_keys(&mut settings);
         options::follow(&mut settings);
         settings
     }

@@ -17,6 +17,8 @@ use zootr_derive::map::drawn::Drawn;
 use zootr_derive::map::with_plans;
 use zootr_game::known::MapName;
 use zootr_game::per_dump::kept;
+use zootr_ids::settings::{Setting, Settings};
+use zootr_live::dev::looking::Looking;
 use zootr_live::dev::on_map::OnMap;
 use zootr_live::dev::stand::Spot;
 use zootr_logic::area_volumes::Regions;
@@ -27,6 +29,7 @@ use zootr_seed::map::links::Link;
 use zootr_seed::map::nearby::{self, Near, Way};
 use zootr_seed::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
 use zootr_seed::map::rooms::GameRoom;
+use zootr_seed::map::shown;
 use zootr_seed::map::states::Following;
 use zootr_seed::unshuffled;
 use zootr_services::config::Config;
@@ -66,6 +69,11 @@ pub(crate) struct MapState {
     pins: Vec<Pin>,
     /// Each gossip stone, in a seed with stone hints.
     stones: Vec<StonePin>,
+    /// Its seed fills Lake Hylia from the start.
+    refilled: bool,
+    /// The areas the Water Temple's end changes for an adult, by name, and
+    /// whether each has another map from then on.
+    thaws: BTreeMap<String, bool>,
 }
 
 /// A seed's checks and stones where they stand.
@@ -115,8 +123,13 @@ impl Maps {
 
     fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
-        let (id, (mut pins, stones)) = match source {
-            Source::Bench => (None, self.bench_pins(app, &dump)?),
+        let refills = |s: &Settings| s.has(Setting::LakeRefilled);
+        let (id, refilled, (mut pins, stones)) = match source {
+            Source::Bench => {
+                let held = app.state::<Benches>().held();
+                let refilled = held.is_some_and(|b| refills(&b.settings));
+                (None, refilled, self.bench_pins(app, &dump)?)
+            }
             _ => {
                 let history = History::load()?;
                 let id = tracked::tracked(app, source, &history)?.and_then(|t| t.seed);
@@ -128,7 +141,8 @@ impl Maps {
                     }
                     None => (vec![], vec![]),
                 };
-                (id, pins)
+                let entry = id.and_then(|id| history.get(id).ok());
+                (id, entry.is_some_and(|e| refills(&e.settings)), pins)
             }
         };
         // A map with no drawing keeps no pins: its checks list off the map.
@@ -142,6 +156,10 @@ impl Maps {
             links: drawn.links.clone(),
             pins,
             stones,
+            refilled,
+            thaws: (drawn.areas.iter().filter(|a| shown::thaws(a)))
+                .map(|a| (a.name.clone(), shown::second_map(a)))
+                .collect(),
         })
     }
 
@@ -207,6 +225,12 @@ impl Maps {
         Ok((drawn.areas.clone(), drawn.regions.clone()))
     }
 
+    /// The dump's folder and its files, and what it gives the map.
+    pub(crate) fn drawn(&self, app: &AppHandle) -> anyhow::Result<(PathBuf, Romfs, Arc<Drawn>)> {
+        let dump = self.dump(app)?;
+        Ok((dump.game, dump.config.romfs()?, dump.drawn))
+    }
+
     /// Map `map`'s floors by height, when it's a dungeon's or has a plan.
     pub(crate) fn heights(&self, app: &AppHandle, map: &str) -> anyhow::Result<Option<Floors>> {
         Ok(self.dump(app)?.drawn.heights.get(map).cloned())
@@ -247,12 +271,12 @@ pub(crate) struct GameLink {
     to: u32,
     /// How it goes, as a room file writes it: walk, door, drop and so on.
     via: String,
-    /// The floor it leaves from, and where: x and z in m.
+    /// The floor it leaves from, and where: x, y (up), z in m.
     floor: String,
-    at: [f32; 2],
+    at: [f32; 3],
     /// The floor it lands on, and where.
     lands: String,
-    land: [f32; 2],
+    land: [f32; 3],
     /// Whether it lands higher than it leaves.
     up: bool,
     /// The way between floors it takes, which every link through one pit
@@ -275,9 +299,9 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
                 to: l.to,
                 via: l.via.word().to_string(),
                 floor: l.floor,
-                at: [l.at[0], l.at[2]],
+                at: l.at,
                 lands: l.lands,
-                land: [l.land[0], l.land[2]],
+                land: l.land,
                 up: l.land[1] > l.at[1],
                 gate: l.gate.map(|g| g as u32),
             })
@@ -504,14 +528,35 @@ pub(crate) async fn map_here(app: AppHandle) -> Res<OnMap> {
     blocking(move || polled(&app)).await
 }
 
-/// The way the running game draws each dungeon floor it draws several
-/// ways, for the map to follow. Fails with no game.
+/// Where Link is and how the game's camera looks at him, for the 3D map to
+/// turn with it. Fails with no game, and while an area loads.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn map_states(app: AppHandle) -> Res<Following> {
+pub(crate) async fn map_camera() -> Res<Looking> {
+    blocking(|| crate::dev_panel::turned_game()?.looking()).await
+}
+
+/// The states the running game is in, for the map to follow.
+#[derive(Serialize, Type)]
+pub(crate) struct GameStates {
+    /// The way it draws each dungeon floor it draws several ways.
+    floors: Following,
+    /// The Water Temple is done.
+    after: bool,
+}
+
+/// The states the map shows that the running game is in. Fails with no
+/// game.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_states(app: AppHandle) -> Res<GameStates> {
     blocking(move || {
         let dev = crate::dev_panel::dev_game()?;
-        dev.floors_drawn(&app.state::<Maps>().dump(&app)?.drawn.floors)
+        let floors = &app.state::<Maps>().dump(&app)?.drawn.floors;
+        Ok(GameStates {
+            floors: dev.floors_drawn(floors)?,
+            after: dev.thawed()?,
+        })
     })
     .await
 }

@@ -5,7 +5,10 @@ import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { useObjects } from "@/features/map-view/objects-data";
 import { usePanelStore } from "@/features/map-view/panel-store";
-import { type Level, layerMap } from "@/lib/map/levels";
+import { Placed } from "@/features/map-view/placed";
+import { Track } from "@/features/map-view/track";
+import { type Level, layerMap, xyz } from "@/lib/map/levels";
+import { looped } from "@/lib/map/lines";
 
 /** Props for {@link MapObjects}. */
 interface MapObjectsProps {
@@ -68,8 +71,7 @@ const ObjectsDrawn = memo(function ObjectsDrawn({
           map={map}
           id={o.id}
           kind={o.kind}
-          x={o.at[0] ?? 0}
-          z={o.at[2] ?? 0}
+          at={o.at}
           ring={o.ring}
           climbOnly={o.stops === "climbing"}
           r={r}
@@ -84,8 +86,7 @@ interface ObjectMarkProps {
   map: string;
   id: string;
   kind: string;
-  x: number;
-  z: number;
+  at: MapObject["at"];
   /** A wall's outline: x, z points. */
   ring: MapObject["ring"];
   /** A wall that stops only climbing, drawn dashed. */
@@ -99,8 +100,7 @@ function ObjectMark({
   map,
   id,
   kind,
-  x,
-  z,
+  at,
   ring,
   climbOnly,
   r,
@@ -125,34 +125,37 @@ function ObjectMark({
       onPointerLeave={leave}
     >
       {ring ? (
-        <polygon
-          points={ring.map(([px, pz]) => `${px ?? 0},${pz ?? 0}`).join(" ")}
+        <Track
+          through={ring.map(([px, pz]) => [px ?? 0, at[1] ?? 0, pz ?? 0])}
+          draw={looped}
           fill={color}
           fillOpacity={0.25}
           stroke={color}
           strokeWidth={r * 0.08}
           strokeDasharray={climbOnly ? `${r * 0.3} ${r * 0.2}` : undefined}
         />
-      ) : kind === "enemy" ? (
-        <rect
-          x={x - size}
-          y={z - size}
-          width={size * 2}
-          height={size * 2}
-          transform={`rotate(45 ${x} ${z})`}
-          fill={color}
-          stroke="var(--color-ink)"
-          strokeWidth={r * 0.06}
-        />
       ) : (
-        <circle
-          cx={x}
-          cy={z}
-          r={size}
-          fill={color}
-          stroke="var(--color-ink)"
-          strokeWidth={r * 0.06}
-        />
+        <Placed at={xyz({ at })}>
+          {kind === "enemy" ? (
+            <rect
+              x={-size}
+              y={-size}
+              width={size * 2}
+              height={size * 2}
+              transform="rotate(45)"
+              fill={color}
+              stroke="var(--color-ink)"
+              strokeWidth={r * 0.06}
+            />
+          ) : (
+            <circle
+              r={size}
+              fill={color}
+              stroke="var(--color-ink)"
+              strokeWidth={r * 0.06}
+            />
+          )}
+        </Placed>
       )}
     </g>
   );

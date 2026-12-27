@@ -97,16 +97,16 @@ fn the_fullest_table_fits() {
     let starts = return_start::seed_bytes(&spawns, &[0; 8]);
     for h in Hook::all() {
         for (keys, rupees) in [
-            DungeonKeys::Vanilla,
-            DungeonKeys::Rings,
-            DungeonKeys::Singles,
+            KeyModes::fixed(DungeonKeys::Vanilla),
+            KeyModes::ringed(),
+            KeyModes::fixed(DungeonKeys::Anywhere),
         ]
         .into_iter()
         .flat_map(|k| [SilverRupees::Shuffled, SilverRupees::Pouches].map(|s| (k, s)))
         {
             // Every credit a seed can write: keys, maps and compasses
             // moved, and silver rupees and Triforce pieces as items.
-            let mut credits = key_tints::credits(true.into(), &KeyModes::fixed(keys), true);
+            let mut credits = key_tints::credits(true.into(), &keys, true);
             credits.extend(as_credits(map_copies::sets()));
             credits.extend(as_credits(silver_items::sets(&SilverModes::unrolled(
                 rupees,

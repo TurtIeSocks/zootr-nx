@@ -32,6 +32,8 @@ const part = (room: number, leaf: string, name: string): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  heights: [],
+  height: null,
   stays: false,
   both_ages: null,
 });

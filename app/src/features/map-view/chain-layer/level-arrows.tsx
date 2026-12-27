@@ -3,17 +3,19 @@ import type { MapState, Pin } from "@/bindings";
 import { ArrowLine } from "@/features/map-view/chain-layer/arrow-line";
 import { EdgeBadge } from "@/features/map-view/chain-layer/edge-badge";
 import { useArrows } from "@/features/map-view/chain-layer/use-arrows";
-import { useSpread } from "@/features/map-view/use-spread";
+import { Placed } from "@/features/map-view/placed";
+import { useLevels } from "@/features/map-view/shown-levels";
+import { placeIn, useSpread } from "@/features/map-view/use-spread";
+import { useMetres } from "@/features/map-view/view-3d";
 import { edgePoint, groupEdges, levelLabel, reachOn } from "@/lib/map/chain";
-import type { Box, Level } from "@/lib/map/levels";
+import type { Box, Level, Point } from "@/lib/map/levels";
+import { middle } from "@/lib/map/lines";
 
 /** Props for {@link LevelArrows}. */
 interface LevelArrowsProps {
   state: MapState;
   level: Level;
   frame: Box;
-  /** Where a pin stands before it's spread. */
-  place: (p: Pin) => readonly [number, number];
   /** A pin's radius at the size setting's 1. */
   r: number;
   onLevel: (level: Level) => void;
@@ -26,24 +28,25 @@ export function LevelArrows({
   state,
   level,
   frame,
-  place,
   r,
   onLevel,
 }: LevelArrowsProps) {
   const arrows = useArrows();
   const spread = useSpread();
+  const metres = useMetres(r);
+  const levels = useLevels(level);
 
-  const at = (p: Pin) => spread.get(p.hash) ?? place(p);
+  const at = (p: Pin) => placeIn(spread, p.hash, p);
 
   // Kept, because the map draws on every pan and zoom, and this is work over
   // every arrow.
   const drawn = useMemo(
-    () => reachOn(state, level, arrows).drawn,
-    [state, level, arrows],
+    () => reachOn(state, level, arrows, levels).drawn,
+    [state, level, arrows, levels],
   );
   const edges = useMemo(
-    () => reachOn(state, level, arrows).edges,
-    [state, level, arrows],
+    () => reachOn(state, level, arrows, levels).edges,
+    [state, level, arrows, levels],
   );
 
   return (
@@ -58,11 +61,9 @@ export function LevelArrows({
         />
       ))}
       {groupEdges(edges).map((group) => {
-        const [mx, mz] = group.edges
-          .map((e) => at(e.pin))
-          .reduce(([x, z], [px, pz]) => [x + px, z + pz], [0, 0]);
-        const n = group.edges.length;
-        const badge = edgePoint(frame, [mx / n, mz / n], r * 2);
+        const [mx, my, mz] = middle(group.edges.map((e) => at(e.pin)));
+        const [bx, bz] = edgePoint(frame, [mx, mz], metres * 2);
+        const badge: Point = [bx, my, bz];
         return (
           <g key={`${group.at.area}-${group.at.age}-${group.at.floor}`}>
             {group.edges.map((e) => (
@@ -74,13 +75,13 @@ export function LevelArrows({
                 r={r}
               />
             ))}
-            <EdgeBadge
-              x={badge[0]}
-              z={badge[1]}
-              r={r}
-              label={levelLabel(state, group.at)}
-              onOpen={() => onLevel(group.at)}
-            />
+            <Placed at={badge}>
+              <EdgeBadge
+                r={r}
+                label={levelLabel(state, group.at)}
+                onOpen={() => onLevel(group.at)}
+              />
+            </Placed>
           </g>
         );
       })}

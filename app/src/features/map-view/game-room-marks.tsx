@@ -6,6 +6,7 @@ import {
   useGameRoomsShown,
 } from "@/features/map-view/game-rooms-data";
 import { MapText } from "@/features/map-view/map-text";
+import { OnFloor } from "@/features/map-view/on-floor";
 import { tint } from "@/features/map-view/rooms-data";
 import type { Level } from "@/lib/map/levels";
 
@@ -56,14 +57,14 @@ const Names = memo(function Names({ dungeon, floor, r }: NamesProps) {
   const rooms = useFloorRooms(dungeon, floor);
 
   return rooms.map((g) => (
-    <MapText
+    <OnFloor
       key={g.room}
-      x={g.label[0] ?? 0}
-      z={g.label[1] ?? 0}
-      r={r}
-      fill={tint(g.room, "a")}
+      at={[g.label[0] ?? 0, g.label[1] ?? 0]}
+      on={{ floor }}
     >
-      {g.name ? `${g.room} ${g.name}` : g.room}
-    </MapText>
+      <MapText r={r} fill={tint(g.room, "a")}>
+        {g.name ? `${g.room} ${g.name}` : g.room}
+      </MapText>
+    </OnFloor>
   ));
 });

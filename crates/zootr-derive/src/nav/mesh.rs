@@ -20,6 +20,7 @@ use super::near::Near;
 use super::shape::{Solid, cached, parts_of, place};
 use zootr_game::known::{MapName, field};
 use zootr_game::placed::Placement;
+use zootr_game::world::Presence;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
 const MESHES: &str = "Phive/Shape/Dcc/";
@@ -34,6 +35,10 @@ pub struct Wall {
     pub hi: [f32; 3],
     /// Link stands on it where it faces up: no unridable tag.
     pub ridable: bool,
+    /// `None` when it's always there.
+    pub presence: Option<Presence>,
+    /// The placement it's of, by its hash: none for a map's own terrain.
+    pub placed: Option<u64>,
 }
 
 impl Wall {
@@ -76,6 +81,8 @@ impl Wall {
             lo,
             hi,
             ridable: true,
+            presence: None,
+            placed: None,
         }
     }
 
@@ -100,6 +107,11 @@ impl Wall {
 
 /// The least a floor's normal points up: steeper ground is a wall.
 const FLOOR_UP: f32 = 0.7;
+
+/// The steepest ground Link walks, in degrees from level.
+pub fn steepest() -> f32 {
+    FLOOR_UP.acos().to_degrees()
+}
 
 /// Whether `t` lies no steeper than Link walks, facing up or down:
 /// [`facing_up`] tells which.
@@ -322,8 +334,14 @@ impl Walls {
     }
 }
 
-/// The collision meshes placed in a level, from one walk of the dump.
+/// The collision meshes placed in a level, from one walk of the dump, its
+/// terrain's holes filled.
 pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls> {
+    walls_with(romfs, map, placed, false)
+}
+
+/// [`walls`], with the terrain's holes `cut` or not.
+pub fn walls_with(romfs: &Romfs, map: &MapName, placed: &[Placement], cut: bool) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
@@ -360,6 +378,8 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
                 let keep = |i: usize| of(i).on_foot && of(i).ridable == ridable;
                 let wall = Wall {
                     ridable,
+                    presence: p.presence.clone(),
+                    placed: p.hash,
                     ..Wall::posed_where(&u.name, mesh, &p.pose, keep)
                 };
                 match (wall.triangles.is_empty(), u.air) {
@@ -372,7 +392,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
     }
     walls
         .solid
-        .extend(super::terrain::walls(romfs, map, placed)?);
+        .extend(super::terrain::walls(romfs, map, placed, cut)?);
     Ok(walls)
 }
 

@@ -291,7 +291,8 @@ fn gohmas_door_asks_nothing_of_either_age() {
 }
 
 /// The card's source follows the carpenters' cells: every jailed one
-/// opened (`logic::carpenters` has the rules per cell).
+/// opened (`logic::carpenters` has the rules per cell), past the patrol
+/// guards, whom the Bow, the Hookshot or the Card itself gets by.
 #[test]
 fn the_card_s_source_waits_on_every_jailed_cell() {
     if no_names() {
@@ -302,11 +303,14 @@ fn the_card_s_source_waits_on_every_jailed_cell() {
         let s = world.sources.iter().find(|s| s.item == card).unwrap();
         s.need.met(&holding(items), Era::Adult)
     };
-    let (sword, hook) = (Item::MasterSword, Item::Hookshot);
+    let (sword, hook, bow) = (Item::MasterSword, Item::Hookshot, Item::Bow);
     let normal = world(&[]);
     assert!(!source(&normal, &[sword]) && source(&normal, &[sword, hook]));
+    // The Bow passes the guards, but not the way up to the other cells.
+    assert!(!source(&normal, &[sword, bow]));
     let fast = world(&[GerudoFortress::Fast.at()]);
-    assert!(!source(&fast, &[]) && source(&fast, &[sword]));
+    assert!(!source(&fast, &[sword]) && !source(&fast, &[bow]));
+    assert!(source(&fast, &[sword, bow]) && source(&fast, &[sword, hook]));
     assert!(source(&world(&[GerudoFortress::Freed.at()]), &[]));
     // Shuffled with nobody left to free, only the pool holds it.
     let pooled = world(&[GerudoFortress::Freed.at(), At::On(Setting::NpcGifts)]);

@@ -23,8 +23,6 @@ forest-temple	Forest Temple 1F First Room Bush 8	adult	0
 forest-temple	Forest Temple 1F First Room Bush 9	adult	0
 forest-temple	Forest Temple 1F First Room Chest	adult	0
 forest-temple	Forest Temple 1F First Stalfos Chest	adult	4
-gerudo-fortress	GF Hideout 4 Torch Jail Crate	adult	1
-gerudo-fortress	GF Hideout 4 Torch Jail Pot 2	adult	1
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 1	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 2	adult	2
 gerudo-training-ground	Gerudo Training Ground Boulder Room Wolfos Door Silver Rupee 3	adult	2
@@ -39,6 +37,8 @@ goron-city	GC Upper Staircase Adult Pot 1	adult	1
 goron-city	GC Upper Staircase Adult Pot 2	adult	1
 goron-city	GC Upper Staircase Child Pot 1	child	2c
 goron-city	GC Upper Staircase Child Pot 2	child	2c
+haunted-wasteland	Wasteland Near Colossus Adult Crate	adult	1c
+haunted-wasteland	Wasteland Near Colossus Child Crate	child	2c
 hyrule-castle	HC Gate Pot 1	child	1c
 hyrule-castle	HC Gate Pot 2	child	1c
 hyrule-castle	HC Gate Tree	child	1c
@@ -87,16 +87,6 @@ hyrule-field	HF South Chest	adult	1
 hyrule-field	HF Stone Bridge Adult Tree	adult	1
 hyrule-field	HF Stone Bridge Chest	adult	1
 hyrule-field	HF Stone Bridge Child Tree	child	2
-hyrule-field	HF Storms Grotto Entrance Adult Grass 1	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 10	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 11	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 12	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 13	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 2	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 3	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 4	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 6	adult	1
-hyrule-field	HF Storms Grotto Entrance Adult Grass 8	adult	1
 hyrule-field	HF Tektite Grotto Adult Tree 1	adult	1
 hyrule-field	HF Tektite Grotto Adult Tree 2	adult	1
 hyrule-field	HF Tektite Grotto Child Tree 1	child	2
@@ -108,9 +98,6 @@ hyrule-field	LH Near Scarecrows Adult Tree 1	adult	1
 hyrule-field	LH Near Scarecrows Adult Tree 2	adult	1
 hyrule-field	LH Near Scarecrows Child Tree 1	child	2
 hyrule-field	LH Near Scarecrows Child Tree 2	child	2
-hyrule-field	LH Southwest Shore Adult Tree 1	adult	1
-hyrule-field	LH Southwest Shore Adult Tree 2	adult	1
-hyrule-field	LH Southwest Shore Adult Tree 3	adult	1
 hyrule-field	LLR GS Tree	adult	1
 ice-cavern	Ice Cavern Hall Pot 1	adult	2
 ice-cavern	Ice Cavern Hall Pot 2	adult	2

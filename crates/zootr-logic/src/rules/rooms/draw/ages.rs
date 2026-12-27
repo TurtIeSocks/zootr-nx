@@ -11,14 +11,13 @@ use anyhow::{Context, Result, ensure};
 
 use super::zones::new_zone;
 use super::{
-    Edits, LinkEdit, NewLink, add_link, back, change_link, delete_link, drawn, link, link_lines,
-    load, place, rule, saved, set_both,
+    Edits, LinkEdit, NewLink, Outline, add_link, back, change_link, delete_link, drawn, link,
+    link_lines, load, place, rule, saved, set_both,
 };
 use crate::rules::Book;
 use crate::rules::rooms::edit::{LinkAt, room_at};
 use crate::rules::rooms::{Key, Link, MAIN, Room};
 use crate::rules::set::quote;
-use crate::shape::Rings;
 
 /// A zone on one age's map.
 #[derive(Debug, PartialEq)]
@@ -87,9 +86,9 @@ pub fn zones_of(dir: &Path, leaf: &str, key: Key) -> Result<Vec<AgeZone>> {
 /// Makes zone `key` of the room at `leaf` one of both ages: the other
 /// age's map gets a zone of its name, or its own of that name is the
 /// match. The links it has to others of both ages go along, where that map
-/// has none between the two. Returns the zone there with the outline and
-/// floor to save on it.
-pub fn share_zone(dir: &Path, leaf: &str, key: Key) -> Result<(AgeZone, Rings, String)> {
+/// has none between the two. Returns the zone there with the outline to save
+/// on it, its corners as high as this one's.
+pub fn share_zone(dir: &Path, leaf: &str, key: Key) -> Result<(AgeZone, Outline)> {
     let (files, book) = load(dir)?;
     let room = drawn(&book, leaf)?;
     let part = (room.file.part.iter())
@@ -136,7 +135,15 @@ pub fn share_zone(dir: &Path, leaf: &str, key: Key) -> Result<(AgeZone, Rings, S
         }
     }
     edits.write(dir, files)?;
-    Ok((AgeZone::of(other, there), part.outline.clone(), floor))
+    let outline = Outline {
+        rings: part.outline.clone(),
+        floor,
+        heights: (part.corner_heights().into_iter())
+            .map(|r| r.into_iter().map(Some).collect())
+            .collect(),
+        keeps: false,
+    };
+    Ok((AgeZone::of(other, there), outline))
 }
 
 /// Makes zone `key` of the room at `leaf` and its match on the other age's
@@ -296,7 +303,8 @@ pub(super) fn set_ages(book: &Book, at: &LinkAt, both: bool) -> Result<Edits> {
 mod tests {
     use oot_api::Area;
 
-    use super::super::{Back, LinkChange, add_zone, delete_zone, relink, save};
+    use super::super::outline::tests::Fake;
+    use super::super::{Back, LinkChange, add_zone, delete_zone, outline_zone, relink, save};
     use super::*;
     use crate::known::map;
     use crate::rules::rooms::write::deku_scratch;
@@ -335,12 +343,13 @@ mod tests {
         /// A zone with an outline, drawn on the map at `leaf`.
         fn zone(dir: &Path, leaf: &str, name: &str) -> Key {
             let key = add_zone(dir, leaf, name, FAKE).unwrap();
-            let outline = super::super::Outline {
+            let outline = Outline {
                 rings: vec![vec![[0.0, 0.0], [4.0, 0.0], [4.0, 5.0]]],
                 floor: "1F".into(),
-                ground: None,
+                heights: vec![],
+                keeps: false,
             };
-            super::super::outline_zone(dir, leaf, key, &outline, |_| None).unwrap();
+            outline_zone(dir, leaf, key, &outline, &Fake::default()).unwrap();
             key
         }
 
@@ -417,12 +426,13 @@ mod tests {
         let f = Field::new("ages-zone");
         f.add(f.ledge);
         assert_eq!(f.both(&f.child, f.ledge), None);
-        let (there, rings, floor) = share_zone(&f.dir, &f.child, f.ledge).unwrap();
+        let (there, outline) = share_zone(&f.dir, &f.child, f.ledge).unwrap();
         assert_eq!(
-            (there.leaf.as_str(), floor.as_str()),
+            (there.leaf.as_str(), outline.floor.as_str()),
             (f.adult.as_str(), "1F")
         );
-        assert_eq!(rings[0].len(), 3);
+        assert_eq!(outline.rings[0].len(), 3);
+        assert_eq!(outline.heights, [[Some(2.0); 3]], "its spot's");
         let book = f.book();
         let adult = room_at(&book, &f.adult).unwrap();
         assert_eq!(adult.file.part_names()[&there.key], "Fake Ledge");

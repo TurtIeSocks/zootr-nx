@@ -5,7 +5,7 @@ from random import Random
 
 from .. import rolled, waited
 from ..exported import OPTIONS, WORLD
-from . import ZnxTestBase
+from . import ZnxTestBase, ap_value
 
 
 class TestAdultStartOpensTheDoorAndForest(ZnxTestBase):
@@ -44,16 +44,16 @@ class TestRutoInJabuTurnsHerTwoOn(ZnxTestBase):
         self.assertTrue(values["jabu-open"])
 
 
-# Each temple with a boss key, and its place among the dungeons whose keys
-# Mixed rolls.
+# Each temple with a boss key, and its place among the dungeons random key
+# rings roll.
 TEMPLES = {"Forest": 2, "Fire": 3, "Water": 4, "Shadow": 5, "Spirit": 6}
 
 
 class TestBossKeysGoOnTheKeyRings(ZnxTestBase):
-    """With Key rings each temple's boss key is on its ring, so the pool
+    """With key rings each temple's boss key is on its ring, so the pool
     holds no copy of it, and its chest is a check."""
 
-    options = {"keys": "rings", "boss_keys": "rings"}
+    options = {"keys": "anywhere", "key_rings": ap_value("key-rings", "on"), "boss_keys": "rings"}
 
     def test_the_ring_opens_the_boss_door(self) -> None:
         world = self.multiworld.worlds[self.player]
@@ -67,7 +67,7 @@ class TestBossKeysGoOnTheKeyRings(ZnxTestBase):
 class TestBossKeysWaitForKeyRings(ZnxTestBase):
     """Without a ring to go on they stay in their chests, as Vanilla."""
 
-    options = {"keys": "singles", "boss_keys": "rings"}
+    options = {"keys": "anywhere", "key_rings": ap_value("key-rings", "off"), "boss_keys": "rings"}
 
     def test_they_play_as_vanilla(self) -> None:
         world = self.multiworld.worlds[self.player]
@@ -77,22 +77,26 @@ class TestBossKeysWaitForKeyRings(ZnxTestBase):
             self.assertEqual(pool[f"{temple} Temple Boss Key"], 0, temple)
 
 
-class TestMixedPutsABossKeyOnlyOnARolledRing(ZnxTestBase):
-    """Rings or Keysanity rolls each dungeon: one with a ring has its boss
+class TestRandomRingsPutABossKeyOnlyOnARolledRing(ZnxTestBase):
+    """Random key rings roll each dungeon: one with a ring has its boss
     key on it, and one with single keys deals the boss key by itself."""
 
-    options = {"keys": "mixed", "boss_keys": "rings"}
+    options = {"keys": "anywhere", "key_rings": ap_value("key-rings", "random"), "boss_keys": "rings"}
 
     def test_each_temple_deals_one_or_the_other(self) -> None:
         world = self.multiworld.worlds[self.player]
         pool = world.pool()
         for temple, n in TEMPLES.items():
-            ring = world.setting_values[f"keys@{n}"] == "rings"
+            ring = world.setting_values[f"key-rings@{n}"] == "rings"
             self.assertEqual(pool[f"{temple} Temple Key Ring"], int(ring), temple)
             self.assertEqual(pool[f"{temple} Temple Boss Key"], int(not ring), temple)
 
     def test_a_waiting_pick_is_read_after_the_roll(self) -> None:
-        values = waited(rolled({"keys": "mixed", "boss-keys": "rings"}, Random(1)))
-        self.assertEqual(values["boss-keys"], "rings")
-        for keys in ("vanilla", "start", "singles"):
-            self.assertEqual(waited({"keys": keys, "boss-keys": "rings"})["boss-keys"], "vanilla", keys)
+        picked = {"keys": "anywhere", "key-rings": "random", "boss-keys": "rings"}
+        self.assertEqual(waited(rolled(picked, Random(1)))["boss-keys"], "rings")
+        self.assertEqual(waited({**picked, "key-rings": "off"})["boss-keys"], "vanilla")
+
+    def test_a_pick_that_waits_itself_meets_nothing(self) -> None:
+        for keys in ("vanilla", "start"):
+            values = waited({"keys": keys, "key-rings": "on", "boss-keys": "rings"})
+            self.assertEqual((values["key-rings"], values["boss-keys"]), ("off", "vanilla"), keys)

@@ -68,6 +68,8 @@ const part = (room: number, key: string): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  heights: [],
+  height: null,
   stays: false,
   both_ages: null,
 });
@@ -253,13 +255,14 @@ test("Make a zone saves those picked as a new zone and opens it, and a refusal s
 
   calls.join.mockResolvedValueOnce({
     status: "ok",
-    data: { rings: square, at: [5, 0.5, 5] },
+    data: { rings: square, heights: [[0, 0, 1, 1]], at: [5, 0.5, 5] },
   });
   const none = { checks: 0, switches: 0, exits: 0 };
   const sorted = {
     joined: none,
     left: none,
     unplaced: [],
+    floorless: [],
     edit: 1,
     version: 0,
   };
@@ -276,6 +279,7 @@ test("Make a zone saves those picked as a new zone and opens it, and a refusal s
       leaf: "dungeons/fake-keep/room-03",
       floor: "1F",
       rings: square,
+      heights: [[0, 0, 1, 1]],
     },
     "New Zone 1",
     [5, 0.5, 5],

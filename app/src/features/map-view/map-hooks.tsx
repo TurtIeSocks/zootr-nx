@@ -1,14 +1,28 @@
-import { memo } from "react";
-import type { Area, MapHook } from "@/bindings";
+import { memo, useMemo } from "react";
+import type { Area, MapHook, MapLevel, MapShape } from "@/bindings";
 import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { useHooks } from "@/features/map-view/hooks-data";
 import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { ringsPath } from "@/features/map-view/rooms-data";
-import { type Level, layerMap } from "@/lib/map/levels";
+import { Patch } from "@/features/map-view/patch";
+import { Placed } from "@/features/map-view/placed";
+import { Track } from "@/features/map-view/track";
+import type { Point } from "@/lib/map/levels";
+import { type Level, layerMap, xyz } from "@/lib/map/levels";
+import { looped } from "@/lib/map/lines";
 
-const COLOR = KIND_COLOR.hookshot;
+const COLOR = KIND_COLOR.hookshot ?? "currentColor";
+
+/** No floor in reach. */
+const NO_RINGS: MapShape["rings"] = [];
+
+/** A level circle of radius `range` round `at`, by points. */
+const ringRound = ([x, y, z]: Point, range: number) =>
+  Array.from({ length: 72 }, (_, i): Point => {
+    const turn = (i / 36) * Math.PI;
+    return [x + Math.cos(turn) * range, y, z + Math.sin(turn) * range];
+  });
 
 /** Props for {@link MapHooks}. */
 interface MapHooksProps {
@@ -70,6 +84,13 @@ const HooksDrawn = memo(function HooksDrawn({
   );
 });
 
+/** The floors `hook`'s `weapon` can reach, from its height. */
+function within(hook: MapHook, weapon: number): MapLevel {
+  const range = hook.reach[weapon]?.range ?? 0;
+  const [, y] = xyz(hook);
+  return { between: [y - range, y + range] };
+}
+
 /** Props for {@link HookReach}. */
 interface HookReachProps {
   map: string;
@@ -88,42 +109,44 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
 
   const hovered = usePanel((s) => s.hover === pin);
 
-  const [x = 0, , z = 0] = hook.at.map((v) => v ?? 0);
-  const path = (weapon: number) =>
-    (hook.reach[weapon]?.parts ?? [])
-      .filter((p) => p.floor === floor)
-      .map((p) => ringsPath(p.rings))
-      .join("");
+  const at = xyz(hook);
   const line = r * 0.08;
+
+  // Kept: the 3D map lays each new outline out again.
+  const [near = NO_RINGS, far = NO_RINGS] = useMemo(
+    () =>
+      hook.reach.map((w) =>
+        w.parts.filter((p) => p.floor === floor).flatMap((p) => p.rings),
+      ),
+    [hook, floor],
+  );
 
   return (
     <g data-hook={hook.name}>
       {hovered && (
-        <path
-          d={path(1)}
-          fill={COLOR}
+        <Patch
+          rings={far}
+          on={within(hook, 1)}
+          color={COLOR}
           fillOpacity={0.15}
-          fillRule="evenodd"
-          stroke={COLOR}
           strokeWidth={line}
           strokeDasharray={`${r * 0.3} ${r * 0.2}`}
         />
       )}
-      <path
-        d={path(0)}
-        fill={COLOR}
+      <Patch
+        rings={near}
+        on={within(hook, 0)}
+        color={COLOR}
         fillOpacity={hovered ? 0.35 : 0.1}
-        fillRule="evenodd"
         stroke={hovered ? COLOR : "none"}
         strokeWidth={line}
       />
       {hovered &&
         hook.reach.map((w) => (
-          <circle
+          <Track
             key={w.weapon}
-            cx={x}
-            cy={z}
-            r={w.range ?? 0}
+            through={ringRound(at, w.range ?? 0)}
+            draw={looped}
             fill="none"
             stroke={COLOR}
             strokeWidth={line}
@@ -142,15 +165,15 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
           onPointerEnter={(e) => !e.buttons && enter(pin)}
           onPointerLeave={leave}
         >
-          <circle
-            cx={x}
-            cy={z}
-            r={r * 0.45}
-            fill={COLOR}
-            fillOpacity={0.3}
-            stroke={COLOR}
-            strokeWidth={r * 0.15}
-          />
+          <Placed at={at}>
+            <circle
+              r={r * 0.45}
+              fill={COLOR}
+              fillOpacity={0.3}
+              stroke={COLOR}
+              strokeWidth={r * 0.15}
+            />
+          </Placed>
         </g>
       )}
     </g>

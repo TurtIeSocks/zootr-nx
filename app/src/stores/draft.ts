@@ -4,10 +4,12 @@ import { dotPath } from "zustand-dot";
 import type { Scope } from "@/bindings";
 import { commands, type Draft } from "@/bindings";
 import { call } from "@/lib/api";
-import type { FullConfig } from "@/lib/config";
+import type { FullConfig, Settings } from "@/lib/config";
 import { currentScope, runOf, useScope } from "@/lib/scope";
+import { keptPicks } from "@/lib/section";
 import { type Patch, patched } from "@/lib/settings";
 import { type ConfigState, saveConfig, useConfig } from "@/stores/config";
+import { useUi } from "@/stores/ui";
 
 /** A draft with every field present. */
 export type FullDraft = Required<Draft>;
@@ -201,6 +203,15 @@ export function saveDraft(
   return save;
 }
 
-/** Saves the settings with `patch` laid over them. */
-export const changeDraft = (patch: Patch, scope?: Scope) =>
-  saveDraft((c) => ({ settings: patched(c.settings, patch) }), scope);
+/** Saves the settings with `patch` laid over them, and remembers each pick
+ * it replaced for the sections' All. */
+export async function changeDraft(patch: Patch, scope?: Scope) {
+  let before: Settings = {};
+  const moved = await saveDraft((c) => {
+    before = c.settings;
+    return { settings: patched(c.settings, patch) };
+  }, scope);
+  const { schema } = useConfig.getState();
+  useUi.setPath("settings.picks", (p) => keptPicks(p, schema, before, patch));
+  return moved;
+}

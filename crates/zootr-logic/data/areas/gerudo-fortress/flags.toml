@@ -1,11 +1,12 @@
 # As its gift check says: every jailed cell open, which
-# `carpenters::logic` adds per cell, mode and key mode.
+# `carpenters::logic` adds per cell, mode and key mode. The way to a jailed
+# cell passes the patrol guards.
 [[source]]
 name = "Gerudo Membership Card"
 place = "gerudo-fortress-adult"
 era = "adult"
 item = "item:gerudo-card"
-needs = "always"
+needs = "setting:gerudo-fortress=freed or pass-gerudo-guards"
 
 # All four carpenters freed: the valley bridge, the running man's race and
 # the carpenters' talk wait for it, as in Ship. Freeing them is the card's
@@ -15,9 +16,10 @@ name = "Carpenters freed"
 place = "gerudo-fortress-adult"
 era = "adult"
 item = "event:carpenters-freed"
-needs = "always"
+needs = "setting:gerudo-fortress=freed or pass-gerudo-guards"
 
-# The 1 Torch Jail's thief beaten, the one cell both Normal and Fast jail.
+# The basement jail's thief beaten (the 2 Torches Jail), the one cell both
+# Normal and Fast jail, past the patrol guards.
 # The Dream World's thief rematch waits for one. What beating her takes is
 # her key check's, which `carpenters::logic` adds.
 [[source]]
@@ -25,4 +27,4 @@ name = "Gerudo Thief beaten"
 place = "gerudo-fortress-adult"
 era = "adult"
 item = "event:beat-gerudo-thief"
-needs = "always"
+needs = "pass-gerudo-guards"

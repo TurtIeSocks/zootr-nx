@@ -1,58 +1,18 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; links.toml overrides it.
 
-# The broken bridge, which the navmesh bakes whole.
 [[link]]
 to = "b"
 needs = "valley-crossing"
 via = "jump"
-why = "over the broken span: the carpenters' mended one, Epona's jump or the Longshot to the far remains"
+why = "over the gap: the Longshot, Epona's leap, or the planks the freed carpenters mended"
 evidence = [
-    "guide (raw/thewayfinder/gerudo-valley.md:19-37)",
-    "hand rules: abilities.toml's valley-crossing",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:27): two ways across the canyon: the Longshot on the wooden panel above the gap, or Epona's leap",
+    "guides (raw/nintendolife/gerudo-valley.md:25-28): to get in, ride Epona over the gap or use the Longshot on the target above it",
+    "guides (raw/ootguide/gerudo-valley.md:16): jump the gap with Epona or use the Longshot: walking alone cannot clear it",
+    "guides (raw/zeldadungeon/gerudo-s-fortress.md:18): the way across is broken: the Longshot, or Epona with enough momentum",
+    "guides (raw/ootguide/gerudo-valley.md:23): freeing all four carpenters repairs the bridge",
 ]
-
-# Off the field side's cliff into the river, then a swim to the bank under
-# the waterfall's stairs.
-[[link]]
-to = "c"
-needs = "swim"
-via = "drop"
-why = "Link jumps off the field side's edge north of the bridge into the river and swims upstream to the riverbank by the waterfall; derive reads no drop into water"
-guess = true
-evidence = [
-    "guide (raw/game8/gerudo-valley.md:51): as adult Link, you can jump into the north side of the river, swim to the riverbank, and follow the stairway to the hidden alcove",
-    "guide (raw/thewayfinder/gerudo-valley.md:347): as an adult, drop into the river and swim over to the ladder",
-    "both references: Archipelago's Gerudo Valley reaches GV Stream and GV Upper Stream for True",
-    "logic explain: the field side's floor at 13.3,97.67,-14.9 is walk floor 1, and the bank at -8.4,46.25,-67.2 is the river's part, which no derived link enters",
-]
-
-[[link]]
-to = "s"
-needs = "smash"
-via = "walk"
-why = "walk, 29 edges; Broken Rock A 01 437500486740655632: smash"
-guess = true
-
-[[link]]
-to = "s"
-needs = "smash"
-via = "jump"
-why = "gap 1.5 to 2.0 m, falling up to 1.0 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Broken Rock A 01 437500486740655632; Broken Rock A 01 437500486740655632: smash"
-guess = true
-
-[[link]]
-to = "ah"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 161402875664343852: break-rock"
-guess = true
-
-[[link]]
-to = "ah"
-needs = "(jump) and (break-rock)"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 01 161402875664343852: break-rock; on terrain floor no live run has walked"
 guess = true
 
 [[link]]
@@ -62,465 +22,118 @@ needs = "valley-crossing"
 via = "jump"
 why = "back over the broken bridge, the same ways"
 evidence = [
-    "guide (raw/thewayfinder/gerudo-valley.md:19-37)",
-    "hand rules: abilities.toml's valley-crossing",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:27): two ways across the canyon: the Longshot on the wooden panel above the gap, or Epona's leap",
+    "guides (raw/nintendolife/gerudo-valley.md:25-28): to get in, ride Epona over the gap or use the Longshot on the target above it",
+    "guides (raw/ootguide/gerudo-valley.md:16): jump the gap with Epona or use the Longshot: walking alone cannot clear it",
+    "guides (raw/zeldadungeon/gerudo-s-fortress.md:18): the way across is broken: the Longshot, or Epona with enough momentum",
+    "guides (raw/ootguide/gerudo-valley.md:23): freeing all four carpenters repairs the bridge",
 ]
+guess = true
 
 [[link]]
-from = "b"
-to = "k"
-needs = "hammer"
-via = "walk"
-why = "walk, 71 edges; Broken Rock A 02 235030242296092194: hammer"
+to = "am"
+needs = "swim"
+via = "swim"
+why = "off the cliff on the bridge's north side into the river, then a swim to the bank. An adult's map has no Cucco"
+evidence = [
+    "guides (raw/game8/gerudo-valley.md:51): as adult Link, jump into the north side of the river, swim to the riverbank and follow the pathway",
+    "guides (raw/polygon/heart-pieces.md:52): drop into the water on the north side, swim to the shore and follow the path behind the waterfall",
+    "guides (raw/polygon/gold-skulltulas.md:235): as young Link, drop off the edge to the right of the second bridge and swim to shore",
+    "guides (raw/ootguide/markers.md:124): reach the cow's riverside ledge by Cucco or swimming",
+]
+guess = true
+
+[[link]]
+from = "am"
+to = "an"
+needs = "swim"
+via = "swim"
+why = "the current past the bank carries a swimming Link to Lake Hylia"
+evidence = [
+    "guides (raw/game8/chapter-three-spiritual-stones.md:255): jump into the river and ride the currents all the way to Lake Hylia",
+    "guides (raw/zeldacentral/last-child-errands.md:109): from the ledge by the cow, swim down to Lake Hylia",
+    "game data: the exit stands at 10.0, 27.9, 65.8, down the river from the bank (probe actors)",
+]
+guess = true
+
+[[link]]
+from = "ao"
+to = "an"
+needs = "swim"
+via = "swim"
+why = "the river's end beside the landing: the way back to Lake Hylia is the only one on"
+evidence = [
+    "game data: the exit stands at 10.0, 27.9, 65.8, down the river from the bank (probe actors)",
+]
 guess = true
 
 [[link]]
 from = "b"
-to = "n"
-needs = "hammer"
-via = "walk"
-why = "walk, 53 edges; Broken Rock A 02 1260877297084261540: hammer"
-guess = true
-
-# The crate ledge's chest, across the gorge from the near side: the
-# Longshot pulls Link over.
-[[link]]
-from = "b"
-to = "r"
+to = "ap"
 needs = "longshot"
 via = "longshot"
-why = "from the near side of the gorge the Longshot pulls Link 18.6 m across to the ledge with the chest"
-guess = true
+why = "from the tent's side of the gorge the Longshot pulls Link to the chest on the ledge"
 evidence = [
-    "guide (raw/thewayfinder/gerudo-valley.md:355-357): a crate sits on a ledge you can't walk to; as an adult, Longshot across. Either age: Cucco (child) or Longshot (adult)",
-    "Archipelago: GV Crate Ledge from the valley asks can_use(Longshot); Ship the same",
-    "logic explain: the bridge side's floor (part b) at -12.4, 100.3, 13.9 is 18.6 m from the ledge (part r, 246 faces), which has no arc in or out",
+    "guides (raw/game8/gerudo-valley.md:50): as adult Link, use the Longshot to pull yourself to the chest",
+    "game data: the chest is a hook target 13.1 to 21.4 m off, past the Hookshot's 11.4 m, and only the Longshot lists it from the ground off the ledge (probe hooks, probe nav)",
+    "not played: the pull itself, and the drop from the tent's cliff one guide names (raw/ootguide/markers.md:128), which stays out of logic",
 ]
-
-[[link]]
-from = "b"
-to = "v"
-needs = "hammer"
-via = "walk"
-why = "walk, 27 edges; Broken Rock A 02 16340216739483509937: hammer"
 guess = true
 
 [[link]]
 from = "b"
-to = "v"
-needs = "hammer"
-via = "jump"
-why = "gap 0.8 to 1.7 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Broken Rock A 02 16340216739483509937; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "z"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 53 edges; Land Gerudo Hiding Hole Cover A 02 12817575131469044248: song-of-storms"
-guess = true
-
-[[link]]
-from = "b"
-to = "aa"
-needs = "hammer"
-via = "walk"
-why = "walk, 20 edges; Broken Rock A 02 6933130136085028789: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "aa"
-needs = "(hookshot) and (hammer)"
-via = "hookshot"
-why = "hookshot to target 13612880783193811229 from 4.6 to 5.9 m, within its reach (11.4 m); Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 11101586527269648394: hammer; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "aa"
-needs = "(longshot) and (hammer)"
-via = "longshot"
-why = "longshot to target 13612880783193811229 from 13.6 to 20.7 m, within its reach (21.4 m); Broken Rock A 02 1260877297084261540: hammer; Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 11101586527269648394: hammer; Broken Rock A 02 13220487356418123141: hammer; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "ad"
-needs = "hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "ad"
-needs = "(hookshot) and (hammer)"
-via = "hookshot"
-why = "hookshot to target 13612880783193811229 from 5.6 to 11.1 m, within its reach (11.4 m); Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 7623590182732686599: hammer; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "ad"
-needs = "(longshot) and (hammer)"
-via = "longshot"
-why = "longshot to target 13612880783193811229 from 11.8 to 21.3 m, within its reach (21.4 m); Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 7623590182732686599: hammer; Broken Rock A 02 13220487356418123141: hammer; Broken Rock A 02 16329060730828157520: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "ae"
-needs = "hammer"
-via = "walk"
-why = "walk, 15 edges; Broken Rock A 02 11101586527269648394: hammer"
-guess = true
-
-[[link]]
-from = "b"
-to = "ag"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 10113245881984180973: break-rock; Lift Rock A 01 12925874919748100001: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "ai"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 4664881360046400269: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "aj"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 10113245881984180973: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "aj"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 10113245881984180973; Lift Rock A 01 10113245881984180973: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "ak"
-needs = "hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-to = "r"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 15856256242099990922 from 13.1 to 21.4 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-to = "ab"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 51 edges; Lift Rock B 01 15973093482153030029: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "f"
-to = "b"
-needs = "explosives"
-via = "drop"
-why = "drop 4.3 to 5.0 m; Air Wall Hit Bomb Cube 12498130113080561785: explosives"
-guess = true
-
-[[link]]
-from = "g"
-to = "af"
-needs = "lens"
-via = "walk"
-why = "walk, 27 edges; TBox Glass Truth A 01 18413589940135955604: lens"
-guess = true
-
-[[link]]
-from = "g"
-to = "af"
-needs = "(hookshot) and (lens)"
-via = "hookshot"
-why = "hookshot to target 18413589940135955604 from 5.6 m, within its reach (11.4 m); TBox Glass Truth A 01 18413589940135955604: lens"
-guess = true
-
-[[link]]
-from = "k"
-to = "b"
-needs = "hammer"
-via = "walk"
-why = "walk, 71 edges; Broken Rock A 02 235030242296092194: hammer"
-guess = true
-
-[[link]]
-from = "n"
-to = "b"
-needs = "hammer"
-via = "walk"
-why = "walk, 53 edges; Broken Rock A 02 1260877297084261540: hammer"
-guess = true
-
-[[link]]
-from = "n"
-to = "v"
-needs = "(hover-boots) and (hammer)"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 02 1260877297084261540: hammer; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "s"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 29 edges; Broken Rock A 01 437500486740655632: smash"
-guess = true
-
-[[link]]
-from = "s"
-to = "a"
-needs = "(jump) and (smash)"
-via = "jump"
-why = "level gap 1.7 to 2.0 m: within a running jump (2.7 m); Broken Rock A 01 437500486740655632: smash"
-guess = true
-
-# The Octorok grotto's chest lies 3 m under its pool: Link sinks to it in
-# the Iron Boots to open it.
-[[link]]
-from = "u"
-to = "al"
-needs = "iron-boots"
-via = "sink"
-why = "from the grotto's floor where its hole lands, Link sinks in the Iron Boots to the chest on the pool's bed (31.2, -22.6, 37.0, under water at -19.4)"
-guess = true
-evidence = [
-    "guide (raw/ign/grottos.md:253-257): under the black pillar on the cliff south of the bridge, the Silver Gauntlets' rock; inside, rushing water and three Octoroks, and Iron Boots open the chest under the water",
-    "game data: the chest at 31.2, -22.6, 37.0 and the pool's surface (Land HidingHole WaterPlaneFlowing A 01) at -19.4",
-]
-
-[[link]]
-from = "v"
-to = "b"
-needs = "hammer"
-via = "walk"
-why = "walk, 27 edges; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "v"
-to = "b"
-needs = "hammer"
-via = "jump"
-why = "level gap 0.8 to 1.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 16340216739483509937; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "v"
-to = "n"
-needs = "(hover-boots) and (hammer)"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 02 1260877297084261540: hammer; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "v"
-to = "aa"
-needs = "(longshot) and (hammer)"
-via = "longshot"
-why = "longshot to target 13612880783193811229 from 13.7 m, within its reach (21.4 m); Broken Rock A 02 1260877297084261540: hammer; Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 11101586527269648394: hammer; Broken Rock A 02 13220487356418123141: hammer; Broken Rock A 02 16340216739483509937: hammer"
-guess = true
-
-[[link]]
-from = "z"
-to = "b"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 53 edges; Land Gerudo Hiding Hole Cover A 02 12817575131469044248: song-of-storms"
-guess = true
-
-[[link]]
-from = "z"
 to = "g"
 needs = "song-of-storms"
 via = "fall"
-why = "fall; Land Gerudo Hiding Hole Cover A 02 12817575131469044248: song-of-storms"
+why = "the Song of Storms behind the tent opens the hole the grotto lies under"
+evidence = [
+    "guides (raw/ign/grottos.md:247): behind the carpenters' tent past the bridge: the Song of Storms opens it",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:35): on the other side of the tent, a grotto entrance opened by playing the Song of Storms",
+    "guides (raw/zeldacentral/gerudo-fortress.md:167): near the tents the Song of Storms uncovers a hole in the ground",
+    "playtest 2026-12-07, adult: the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto, and Link dropped 17 m in",
+    "guides (raw/zeldacentral/gerudo-fortress.md:169): leave by the flower at the far end of the cave",
+]
 guess = true
 
 [[link]]
-from = "aa"
-to = "b"
-needs = "hammer"
+from = "g"
+to = "af"
+needs = "always"
 via = "walk"
-why = "walk, 20 edges; Broken Rock A 02 6933130136085028789: hammer"
-guess = true
-
-[[link]]
-from = "aa"
-to = "ad"
-needs = "hammer"
-via = "walk"
-why = "walk, 12 edges; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "aa"
-to = "ae"
-needs = "hammer"
-via = "walk"
-why = "walk, 7 edges; Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 11101586527269648394: hammer"
-guess = true
-
-[[link]]
-from = "ab"
-to = "a"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 51 edges; Lift Rock B 01 15973093482153030029: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "ab"
-to = "u"
-needs = "silver-gauntlets"
-via = "fall"
-why = "fall; Lift Rock B 01 15973093482153030029: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "ad"
-to = "b"
-needs = "hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "ad"
-to = "aa"
-needs = "hammer"
-via = "walk"
-why = "walk, 12 edges; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "ad"
-to = "ak"
-needs = "hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 02 6933130136085028789: hammer"
-guess = true
-
-[[link]]
-from = "ae"
-to = "b"
-needs = "hammer"
-via = "walk"
-why = "walk, 15 edges; Broken Rock A 02 11101586527269648394: hammer"
-guess = true
-
-[[link]]
-from = "ae"
-to = "aa"
-needs = "hammer"
-via = "walk"
-why = "walk, 7 edges; Broken Rock A 02 6933130136085028789: hammer; Broken Rock A 02 11101586527269648394: hammer"
+why = "the far end of the same grotto: nothing stands between"
 guess = true
 
 [[link]]
 from = "af"
 to = "g"
-needs = "lens"
+needs = "always"
 via = "walk"
-why = "walk, 27 edges; TBox Glass Truth A 01 18413589940135955604: lens"
+why = "back through the same grotto"
 guess = true
 
 [[link]]
-from = "ag"
-to = "b"
-needs = "break-rock"
+to = "u"
+needs = "silver-gauntlets"
+via = "fall"
+why = "the silver rock on the shelf south of the bridge covers the grotto's hole. The shelf is a drop of 5.3 m off the field side at 12.8, 96.9, 20.6, which asks nothing and hasn't been played"
+evidence = [
+    "guides (raw/ign/grottos.md:253): found under the black pillar on the cliff south of the bridge: the Silver Gauntlets lift it",
+    "game data: the rock is a Land Lift Rock at 11.5, 90.4, 36.5 (probe actors)",
+]
+guess = true
+
+[[link]]
+from = "u"
+to = "al"
+needs = "always"
 via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 10113245881984180973: break-rock; Lift Rock A 01 12925874919748100001: break-rock"
+why = "the far end of the same grotto: nothing stands between"
 guess = true
 
 [[link]]
-from = "ag"
-to = "aj"
-needs = "break-rock"
+from = "al"
+to = "u"
+needs = "always"
 via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 12925874919748100001: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 161402875664343852: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "a"
-needs = "(jump) and (break-rock)"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); Lift Rock A 01 161402875664343852: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "ai"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 4664881360046400269: break-rock"
-guess = true
-
-[[link]]
-from = "aj"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 10113245881984180973: break-rock"
-guess = true
-
-[[link]]
-from = "aj"
-to = "b"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 10113245881984180973; Lift Rock A 01 10113245881984180973: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "aj"
-to = "ag"
-needs = "break-rock"
-via = "walk"
-why = "walk, 2 edges; Lift Rock A 01 12925874919748100001: break-rock"
-guess = true
-
-[[link]]
-from = "ak"
-to = "b"
-needs = "hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 02 13220487356418123141: hammer"
-guess = true
-
-[[link]]
-from = "ak"
-to = "ad"
-needs = "hammer"
-via = "walk"
-why = "walk, 4 edges; Broken Rock A 02 6933130136085028789: hammer"
+why = "back through the same grotto"
 guess = true

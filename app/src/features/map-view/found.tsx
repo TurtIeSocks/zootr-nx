@@ -8,16 +8,14 @@ import { useItems } from "@/stores/items";
 /** Props for {@link Found}. */
 interface FoundProps {
   got: Got;
-  x: number;
-  z: number;
   /** The disc's radius. */
   size: number;
 }
 
-/** What Link found, on a disc of radius `size` at `(x, z)`. */
-export function Found({ got, x, z, size }: FoundProps) {
+/** What Link found, on a disc of radius `size` round 0,0. */
+export function Found({ got, size }: FoundProps) {
   const icon = size * ICON;
-  const mark = { x: x - icon / 2, y: z - icon / 2, size: icon };
+  const mark = { x: -icon / 2, y: -icon / 2, size: icon };
 
   if (got.kind === "trap") {
     return (
@@ -37,14 +35,7 @@ export function Found({ got, x, z, size }: FoundProps) {
   }
 
   return (
-    <FoundItem
-      key={got.icon}
-      icon={got.icon}
-      glyph={got.glyph}
-      x={x}
-      z={z}
-      size={size}
-    />
+    <FoundItem key={got.icon} icon={got.icon} glyph={got.glyph} size={size} />
   );
 }
 
@@ -57,7 +48,7 @@ interface FoundItemProps extends Omit<FoundProps, "got"> {
 /** An item's art in plain SVG, since WebKit misdraws a `foreignObject`
  * once the map's zoom scales it: the dump's icon filling the disc, else
  * the Items tab's own glyph. */
-function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
+function FoundItem({ icon, glyph, size }: FoundItemProps) {
   const game = useItems((s) => s.art === "game");
 
   const [broken, setBroken] = useState(false);
@@ -66,8 +57,8 @@ function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
     return (
       <image
         href={iconUrl(icon)}
-        x={x - size}
-        y={z - size}
+        x={-size}
+        y={-size}
         width={size * 2}
         height={size * 2}
         aria-hidden
@@ -82,8 +73,8 @@ function FoundItem({ icon, glyph, x, z, size }: FoundItemProps) {
 
   return (
     <Icon
-      x={x - s / 2}
-      y={z - s / 2}
+      x={-s / 2}
+      y={-s / 2}
       size={s}
       color="white"
       aria-hidden

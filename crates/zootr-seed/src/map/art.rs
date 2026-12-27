@@ -195,6 +195,9 @@ fn resolve(banc: &str, real: &std::collections::BTreeSet<String>) -> Option<Stri
     real.contains(&map).then_some(map)
 }
 
+/// Lake Hylia's name in the menu.
+pub const LAKE_HYLIA: &str = "LakeHylia";
+
 /// Each menu entry's spot on the world map picture, 0 to 1 across, placed
 /// by eye on its landmark. The suite checks each lands on the drawn land.
 const WORLD_SPOTS: [(&str, [f32; 2]); 31] = [
@@ -214,7 +217,7 @@ const WORLD_SPOTS: [(&str, [f32; 2]); 31] = [
     ("DeathMountainCrater", [0.630, 0.125]),
     ("ZoraRiver", [0.610, 0.515]),
     ("ZoraFountain", [0.860, 0.440]),
-    ("LakeHylia", [0.380, 0.825]),
+    (LAKE_HYLIA, [0.380, 0.825]),
     ("GerudoValley", [0.240, 0.520]),
     ("HountedWasteland", [0.150, 0.315]),
     ("DesertColossus", [0.170, 0.220]),

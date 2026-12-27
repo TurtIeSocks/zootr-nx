@@ -390,6 +390,25 @@ export const commands = {
 	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**
+	 *  Area `area`'s ground as the 3D map draws it, for a child or an adult,
+	 *  `after` the Water Temple or before.
+	 */
+	mapGround: (area: string, child: boolean, after: boolean) => typedError<MapGround, string>(__TAURI_INVOKE("map_ground", { area, child, after })),
+	/**  What of area `area`'s ground is there in `state`. */
+	mapShown: (area: string, state: MapShown) => typedError<GroundShown, string>(__TAURI_INVOKE("map_shown", { area, state })),
+	/**  The floors at `at` (x, z) on area `area` in `state`, the highest first. */
+	mapFloors: (area: string, state: MapShown, at: [(number | null), (number | null)]) => typedError<MapFloor[], string>(__TAURI_INVOKE("map_floors", { area, state, at })),
+	/**
+	 *  `shapes` laid over area `area`'s ground in `state`, each on the floors it
+	 *  means.
+	 */
+	mapDrape: (area: string, state: MapShown, shapes: MapShape[]) => typedError<MapDrapes, string>(__TAURI_INVOKE("map_drape", { area, state, shapes })),
+	/**
+	 *  How high each of `spots` is on area `area` in `state`, on the highest
+	 *  floor it means, or the nearest ground where there's no such floor.
+	 */
+	mapHeights: (area: string, state: MapShown, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, state, spots })),
+	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
 	 */
@@ -397,10 +416,15 @@ export const commands = {
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
-	 *  The way the running game draws each dungeon floor it draws several
-	 *  ways, for the map to follow. Fails with no game.
+	 *  Where Link is and how the game's camera looks at him, for the 3D map to
+	 *  turn with it. Fails with no game, and while an area loads.
 	 */
-	mapStates: () => typedError<{ [key in string]: { [key in string]: Drawn } }, string>(__TAURI_INVOKE("map_states")),
+	mapCamera: () => typedError<Looking, string>(__TAURI_INVOKE("map_camera")),
+	/**
+	 *  The states the map shows that the running game is in. Fails with no
+	 *  game.
+	 */
+	mapStates: () => typedError<GameStates, string>(__TAURI_INVOKE("map_states")),
 	/**
 	 *  How near each check is to Link in the running game, for the Checks
 	 *  page's Nearest. `doors` are the seed's shuffled doors as the page has
@@ -1400,6 +1424,8 @@ export type DevExit = {
 /**  Floor zones joined, for a new zone. */
 export type DevJoined = {
 	rings: (([(number | null), (number | null)])[])[],
+	/**  About how high each corner is, by the floor zone it's nearest. */
+	heights: ((number | null)[])[],
 	/**  The new zone's spot: a point well inside, on the floor there. */
 	at: [(number | null), (number | null), (number | null)],
 };
@@ -1476,6 +1502,12 @@ export type DevOutline = {
 	leaf: string,
 	rings: (([(number | null), (number | null)])[])[],
 	floor: string,
+	/**
+	 *  About how high each corner is, where what drew it knows, or empty:
+	 *  each goes on the floor nearest. One it doesn't know keeps to the
+	 *  floor it was on.
+	 */
+	heights: ((number | null)[])[],
 };
 
 /**  One part of a room on a map, as the layer's card shows it. */
@@ -1510,10 +1542,20 @@ export type DevRoom = {
 	 *  by corners, x and z: empty where its floor floods from its spot.
 	 */
 	outline: (([(number | null), (number | null)])[])[],
+	/**
+	 *  How high each corner of its outline is, in m, ring by ring: its own
+	 *  spot's height for all of a zone drawn before they were kept.
+	 */
+	heights: ((number | null)[])[],
 	/**  The dungeon floor its outline is drawn on. */
 	floor: string | null,
 	/**  Where its name goes, x and z: inside its outline, none without one. */
 	label: [(number | null), (number | null)] | null,
+	/**
+	 *  How high its own spot is, in m, which says which floor it means:
+	 *  none without one.
+	 */
+	height: number | null,
 	/**  It stands for a place of its own, which a clear of the map keeps. */
 	stays: boolean,
 	/**
@@ -1557,6 +1599,8 @@ export type DevSorted = {
 	left: DevMoved,
 	/**  The entries with no position, left where they were. */
 	unplaced: string[],
+	/**  Those that moved by the outline alone, with no floor where they are. */
+	floorless: string[],
 	/**  The save's id, as an undo names it. */
 	edit: number,
 	/**  The version of the logic it makes. */
@@ -2035,12 +2079,12 @@ export type GameLink = {
 	to: number,
 	/**  How it goes, as a room file writes it: walk, door, drop and so on. */
 	via: string,
-	/**  The floor it leaves from, and where: x and z in m. */
+	/**  The floor it leaves from, and where: x, y (up), z in m. */
 	floor: string,
-	at: [(number | null), (number | null)],
+	at: [(number | null), (number | null), (number | null)],
 	/**  The floor it lands on, and where. */
 	lands: string,
-	land: [(number | null), (number | null)],
+	land: [(number | null), (number | null), (number | null)],
 	/**  Whether it lands higher than it leaves. */
 	up: boolean,
 	/**
@@ -2079,6 +2123,14 @@ export type GameRoom = {
 	outline: (([(number | null), (number | null)])[])[],
 	/**  Where its label goes: its texel farthest from its edge. */
 	label: [(number | null), (number | null)],
+};
+
+/**  The states the running game is in, for the map to follow. */
+export type GameStates = {
+	/**  The way it draws each dungeon floor it draws several ways. */
+	floors: { [key in string]: { [key in string]: Drawn } },
+	/**  The Water Temple is done. */
+	after: boolean,
 };
 
 /**  What a seed's goal opens. */
@@ -2193,6 +2245,46 @@ export type Got =
 { kind: "trap" } | 
 /**  Another player's item. */
 { kind: "elsewhere" };
+
+/**  One of a dungeon's floors. */
+export type GroundFloor = {
+	label: string,
+	/**  How high it goes, in m: none for the highest. */
+	top: number | null,
+	/**
+	 *  Its states only change its picture: what the game moves for them is
+	 *  drawn as placed.
+	 */
+	still: boolean,
+};
+
+/**
+ *  Pieces of ground of one kind, which every state shows or hides
+ *  together.
+ */
+export type GroundPiece = {
+	/**  Link bumps into it and doesn't see it. */
+	unseen: boolean,
+	triangles: number,
+};
+
+/**  What of a ground is there in one state. */
+export type GroundShown = {
+	/**  Whether each of its pieces is. */
+	pieces: boolean[],
+	/**
+	 *  How much higher than placed each of its waters stands, in m: none for
+	 *  one that isn't there.
+	 */
+	waters: (number | null)[],
+};
+
+/**  A water's surface. */
+export type GroundWater = {
+	/**  How far under its surface it reaches, in m. */
+	deep: number | null,
+	triangles: number,
+};
 
 export type Group = "link" | "gear" | "masks" | "bags" | "epona" | "effects" | "world" | "hud";
 
@@ -2504,6 +2596,68 @@ export type LogicError = {
 	message: string,
 };
 
+/**  Where Link is and how the camera looks at him. */
+export type Looking = {
+	/**  Where Link stands: x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  Which way he faces, in radians: toward `(sin, 0, cos)` of it. */
+	faces: number | null,
+	/**  Which way the camera looks, in the same way. */
+	yaw: number | null,
+	/**  How far up from level it looks, in radians. */
+	pitch: number | null,
+};
+
+/**  One shape's. */
+export type MapDrape = {
+	triangles: number,
+	/**  How many points each of its rings' borders has. */
+	borders: number[],
+};
+
+/**  Shapes laid over the ground, all but their points. */
+export type MapDrapes = {
+	/**
+	 *  Where the map's scheme serves their points, once: each shape's
+	 *  triangles, point by point, then its borders.
+	 */
+	path: string,
+	/**  In the order asked. */
+	shapes: MapDrape[],
+};
+
+/**  A floor at a spot of the map. */
+export type MapFloor = {
+	/**  How high it is, in m. */
+	y: number | null,
+	/**  How steep it is, in degrees from level. */
+	slope: number | null,
+	/**  How deep it lies in water, in m: none when it's dry. */
+	water: number | null,
+};
+
+/**  An area's ground, all but its triangles. */
+export type MapGround = {
+	/**  Where the map's scheme serves its triangles. */
+	path: string,
+	/**  How many points its triangles share. */
+	points: number,
+	/**  Its pieces, in its triangles' order, neighbours alike as one. */
+	pieces: GroundPiece[],
+	/**  Its waters, in its triangles' order. */
+	waters: GroundWater[],
+	/**  From how low to how high it goes, in m. */
+	heights: [(number | null), (number | null)],
+	/**  From how low to how high nearly all its floors lie, in m. */
+	spread: [(number | null), (number | null)],
+	/**  How deep Link floats, at the age shown, in m. */
+	float: number | null,
+	/**  The steepest ground Link walks, in degrees. */
+	steepest: number | null,
+	/**  A dungeon's floors, the lowest first. */
+	floors: GroundFloor[],
+};
+
 /**
  *  A hookshot target and the floor Link can use it from (derive from rooms
  *  spec, step 6).
@@ -2525,6 +2679,17 @@ export type MapHook = {
 	/**  The Hookshot's reach, then the Longshot's. */
 	reach: MapReach[],
 };
+
+/**  Which floors a shape or a spot means. */
+export type MapLevel = 
+/**  The one nearest this height, in m. */
+({ near: number | null }) & { between?: never; corners?: never; floor?: never } | 
+/**  Every one between these heights, in m. */
+({ between: [(number | null), (number | null)] }) & { corners?: never; floor?: never; near?: never } | 
+/**  Every one of this dungeon floor, by its label. */
+({ floor: string }) & { between?: never; corners?: never; near?: never } | 
+/**  The one a zone takes, by the height of each corner of its shape. */
+({ corners: ((number | null)[])[] }) & { between?: never; floor?: never; near?: never };
 
 /**
  *  One thing on a map Link interacts with, or an enemy spawn (derive from
@@ -2590,12 +2755,42 @@ export type MapReachPart = {
 	rings: (([(number | null), (number | null)])[])[],
 };
 
+/**  A shape on the map, seen from above. */
+export type MapShape = {
+	/**  A ring round each stretch of it and each hole, by corners, x and z. */
+	rings: (([(number | null), (number | null)])[])[],
+	on: MapLevel,
+};
+
 /**  A shortcut as the menu lists it. */
 export type MapShortcut = {
 	/**  The pause map's area it's listed under, by name. */
 	area: string,
 	/**  What the menu calls it, and its name for the warp. */
 	label: string,
+};
+
+/**  What the 3D map's switches say: with none, a new file. */
+export type MapShown = {
+	/**  For a child. */
+	child: boolean,
+	/**  The Water Temple's level, 1 the lowest: none elsewhere. */
+	water: number | null,
+	/**  The state of each of a dungeon's floors, by its label. */
+	states: { [key in string]: number },
+	/**  The floor looked at: a piece on several goes by its state. */
+	at: string | null,
+	/**  The Water Temple is done. */
+	after: boolean,
+	/**  The seed fills Lake Hylia from the start. */
+	refilled: boolean,
+};
+
+/**  A spot on the map. */
+export type MapSpot = {
+	/**  Its x and z, in m. */
+	at: [(number | null), (number | null)],
+	on: MapLevel,
 };
 
 /**  What the map draws for a run's seed. */
@@ -2611,6 +2806,13 @@ export type MapState = {
 	pins: Pin[],
 	/**  Each gossip stone, in a seed with stone hints. */
 	stones: StonePin[],
+	/**  Its seed fills Lake Hylia from the start. */
+	refilled: boolean,
+	/**
+	 *  The areas the Water Temple's end changes for an adult, by name, and
+	 *  whether each has another map from then on.
+	 */
+	thaws: { [key in string]: boolean },
 };
 
 /**  A check the player set aside, got by hand, or a note on it. */
@@ -2644,8 +2846,8 @@ export type MeasureChanged = Measured | null;
 
 /**  An end clicked on the map. */
 export type MeasureClick = {
-	/**  x and z in m. */
-	at: [(number | null), (number | null)],
+	/**  x, y (up), z in m: no y from the flat map, which has no heights. */
+	at: [number | null, number | null, number | null],
 	floor: string | null,
 	room: string | null,
 };
@@ -2655,8 +2857,8 @@ export type MeasureEnd = {
 	/**  The map whose picture draws it, by Banc param name. */
 	map: string,
 	/**
-	 *  x, y (up), z in m. One clicked on the map has no height: its y is
-	 *  not a number.
+	 *  x, y (up), z in m. One clicked on the flat map has no height: its y
+	 *  is not a number.
 	 */
 	at: [(number | null), (number | null), (number | null)],
 	/**  In a dungeon, its floor. */
@@ -3578,6 +3780,11 @@ export type SettingDef = {
 	 *  Experimental. The command line takes it either way.
 	 */
 	experimental: boolean,
+	/**
+	 *  What its section's All sets it to, unless it's a toggle: see
+	 *  `schema::all_picks`. With none, All only brings back the player's own.
+	 */
+	all: Value | null,
 };
 
 export type SettingsFile = {

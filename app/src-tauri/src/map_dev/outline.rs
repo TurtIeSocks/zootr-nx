@@ -4,23 +4,29 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use anyhow::{Context, ensure};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr_derive::map::switches::places;
+use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::known::MapName;
+use zootr_game::placed::Map;
 use zootr_game::world::placed_exits;
-use zootr_logic::rules::rooms::draw::{self, Outline, Sorted, Stands, Thing};
+use zootr_logic::rules::rooms::draw::{self, Known, OnMap, Outline, Sorted, Stands, Thing};
 use zootr_logic::rules::rooms::{Key, Point, spot};
-use zootr_logic::shape::{Rings, a_point_in, encloses};
+use zootr_logic::shape::{Heights, Rings, a_point_in, encloses, nearest_in};
+use zootr_seed::generate::plando::PlandoPins;
 use zootr_seed::map::join::joined;
+use zootr_seed::map::pins::Floors;
 use zootr_services::config::Config;
 
 use super::DevLogics;
-use super::rooms::outlined;
 use super::undo::saved;
 use crate::map::{FloorZone, Maps, floor_zones};
+use crate::map_ground::Under;
 use crate::{Res, blocking};
 
 /// What saving an outline moved.
@@ -32,6 +38,8 @@ pub(crate) struct DevSorted {
     left: DevMoved,
     /// The entries with no position, left where they were.
     unplaced: Vec<String>,
+    /// Those that moved by the outline alone, with no floor where they are.
+    floorless: Vec<String>,
     /// The save's id, as an undo names it.
     edit: u32,
     /// The version of the logic it makes.
@@ -64,6 +72,8 @@ impl DevMoved {
 #[derive(Serialize, Type)]
 pub(crate) struct DevJoined {
     rings: Rings,
+    /// About how high each corner is, by the floor zone it's nearest.
+    heights: Heights,
     /// The new zone's spot: a point well inside, on the floor there.
     at: [f32; 3],
 }
@@ -93,31 +103,46 @@ pub(crate) async fn dev_join_zones(map: String, picked: Vec<u32>) -> Res<DevJoin
             .context("too little floor to outline")?;
         let [x, z] = a_point_in(&rings).context("no point inside the outline")?;
         let under = mine.iter().find(|m| encloses(&m.rings, [x, z]));
-        let [low, high] = under.unwrap_or(&first).heights;
+        let middle = |z: &FloorZone| z.heights.iter().sum::<f32>() / 2.0;
+        let heights = (rings.iter())
+            .map(|r| (r.iter()).map(|c| middle(beneath(&mine, *c))).collect())
+            .collect();
         Ok(DevJoined {
             rings,
-            at: [x, (low + high) / 2.0, z],
+            heights,
+            at: [x, middle(under.unwrap_or(&first)), z],
         })
     })
     .await
 }
 
+/// The one of `zones`, which has some, nearest `p`.
+fn beneath<'a>(zones: &[&'a FloorZone], p: [f32; 2]) -> &'a FloorZone {
+    let far = |z: &FloorZone| {
+        let [x, y] = nearest_in(&z.rings, p);
+        (x - p[0]).hypot(y - p[1])
+    };
+    (zones.iter().copied())
+        .min_by(|a, b| far(a).total_cmp(&far(b)))
+        .unwrap_or(zones[0])
+}
+
 /// What saving several outlines moved, as one: a thing one zone let go and
 /// another took only joined.
 fn together(all: Vec<Sorted>) -> Sorted {
-    let mut one = Sorted {
-        joined: vec![],
-        left: vec![],
-        unplaced: vec![],
+    let mut one = Sorted::default();
+    let once = |into: &mut Vec<String>, names: Vec<String>| {
+        for name in names {
+            if !into.contains(&name) {
+                into.push(name);
+            }
+        }
     };
     for sorted in all {
         one.joined.extend(sorted.joined);
         one.left.extend(sorted.left);
-        for name in sorted.unplaced {
-            if !one.unplaced.contains(&name) {
-                one.unplaced.push(name);
-            }
-        }
+        once(&mut one.unplaced, sorted.unplaced);
+        once(&mut one.floorless, sorted.floorless);
     }
     let joined = &one.joined;
     one.left.retain(|t| !joined.contains(t));
@@ -131,6 +156,7 @@ impl DevSorted {
             joined: DevMoved::of(&sorted.joined),
             left: DevMoved::of(&sorted.left),
             unplaced: sorted.unplaced,
+            floorless: sorted.floorless,
             edit,
             version: app.state::<DevLogics>().refresh()?.version,
         })
@@ -145,65 +171,120 @@ pub(crate) struct DevOutline {
     leaf: String,
     rings: Rings,
     floor: String,
+    /// About how high each corner is, where what drew it knows, or empty:
+    /// each goes on the floor nearest. One it doesn't know keeps to the
+    /// floor it was on.
+    heights: Known,
+}
+
+/// A map as an outline's save asks it: its ground, and where its room's
+/// entries stand on it.
+struct Sorter<'a> {
+    map: &'a str,
+    ground: Option<Under>,
+    /// Its floors by height, when it has several.
+    floors: Option<Floors>,
+    pins: Arc<PlandoPins>,
+    /// Where each switch is set, by its hash.
+    switches: HashMap<u32, [f32; 3]>,
+    exits: HashMap<u32, [f32; 3]>,
+}
+
+impl<'a> Sorter<'a> {
+    fn of(app: &AppHandle, map: &'a str, rings: &Rings) -> anyhow::Result<Self> {
+        let maps = app.state::<Maps>();
+        let romfs = Config::load()?.romfs()?;
+        let name = MapName::of(map);
+        let (logic, _) = app.state::<DevLogics>().logic()?;
+        let lands = zootr_live::dev::spots(&romfs, &name)?;
+        Ok(Self {
+            map,
+            ground: Under::of(app, map, rings)?,
+            floors: maps.heights(app, map)?,
+            pins: maps.plando(app)?,
+            switches: places(
+                &romfs,
+                &Map::open(&romfs, &name)?,
+                &rooms_on(&logic.book, &name),
+            )?,
+            exits: (placed_exits(&romfs)?.into_iter())
+                .filter(|(e, _)| e.from == map)
+                .map(|(e, at)| {
+                    let landed = e.name.as_ref().and_then(|n| lands.get(n));
+                    (spot(&e.to, &e.to_start), landed.copied().unwrap_or(at))
+                })
+                .collect(),
+        })
+    }
+}
+
+impl OnMap for Sorter<'_> {
+    /// A check stands by its pin, a switch by what sets it, an exit by
+    /// where Link lands beside it, else its trigger.
+    fn stands(&self, thing: Thing) -> Option<Stands> {
+        let (at, floor) = match thing {
+            Thing::Check(h) => (self.pins.pins.iter())
+                .find(|p| p.map == self.map && (p.hash == h || p.also.contains(&h)))
+                .map(|p| (p.at, p.floor.clone()))?,
+            Thing::Switch(h, at) => {
+                let at = at.or_else(|| self.switches.get(&h).copied())?;
+                (at, self.label(at[1]))
+            }
+            Thing::Exit(h) => {
+                let at = *self.exits.get(&h)?;
+                (at, self.label(at[1]))
+            }
+        };
+        Some(Stands { at, floor })
+    }
+
+    fn floors(&self, at: [f32; 2]) -> Vec<f32> {
+        (self.ground.as_ref())
+            .map(|g| g.floors(at))
+            .unwrap_or_default()
+    }
+
+    fn label(&self, y: f32) -> Option<String> {
+        self.floors.as_ref().map(|f| f.at(y))
+    }
 }
 
 impl DevOutline {
     /// Saves it in `dir` on zone `zone`, and on its match on the other
     /// age's map. Returns what moved on this one's.
     fn save(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
-        let sorted = self.save_here(app, dir, zone)?;
+        let sorted = self.save_here(app, dir, zone, false)?;
         for z in draw::zones_of(dir, &self.leaf, zone)?.into_iter().skip(1) {
             let there = Self {
                 map: z.map,
                 leaf: z.leaf,
                 rings: self.rings.clone(),
                 floor: self.floor.clone(),
+                heights: self.heights.clone(),
             };
-            there.save_here(app, dir, z.key)?;
+            there.save_here(app, dir, z.key, true)?;
         }
         Ok(sorted)
     }
 
     /// Saves it on zone `zone` of its own map alone, then sorts the room's
-    /// entries by where they stand: a check by its pin, a switch by what
-    /// sets it, an exit by where Link lands beside it, else its trigger.
-    fn save_here(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
-        let map = &self.map;
-        let maps = app.state::<Maps>();
-        let floors = maps.heights(app, map)?;
-        let pins = maps.plando(app)?;
-        let romfs = Config::load()?.romfs()?;
-        let name = MapName::of(map);
-        let lands = zootr_live::dev::spots(&romfs, &name)?;
-        let drawn = outlined(app, &name)?;
-        let switch = |hash| drawn.switches.iter().find(|s| s.hash == hash);
-        let exits: HashMap<u32, [f32; 3]> = (placed_exits(&romfs)?.into_iter())
-            .filter(|(e, _)| e.from == *map)
-            .map(|(e, at)| {
-                let landed = e.name.as_ref().and_then(|n| lands.get(n));
-                (spot(&e.to, &e.to_start), landed.copied().unwrap_or(at))
-            })
-            .collect();
-        let standing = |at: [f32; 3]| Stands {
-            at: [at[0], at[2]],
-            floor: floors.as_ref().map(|f| f.at(at[1])),
-        };
-        let stands = |t: Thing| match t {
-            Thing::Check(h) => (pins.pins.iter())
-                .find(|p| p.map == *map && (p.hash == h || p.also.contains(&h)))
-                .map(|p| Stands {
-                    at: [p.at[0], p.at[2]],
-                    floor: p.floor.clone(),
-                }),
-            Thing::Switch(h, at) => at.or_else(|| Some(switch(h)?.at)).map(standing),
-            Thing::Exit(h) => exits.get(&h).copied().map(standing),
-        };
+    /// entries by where they stand. With `keeps`, a corner the zone has
+    /// keeps to its floor.
+    fn save_here(
+        &self,
+        app: &AppHandle,
+        dir: &Path,
+        zone: Key,
+        keeps: bool,
+    ) -> anyhow::Result<Sorted> {
         let outline = Outline {
-            ground: floors.as_ref().and_then(|f| f.ground(&self.floor)),
             rings: self.rings.clone(),
             floor: self.floor.clone(),
+            heights: self.heights.clone(),
+            keeps,
         };
-        draw::outline_zone(dir, &self.leaf, zone, &outline, stands)
+        let map = Sorter::of(app, &self.map, &self.rings)?;
+        draw::outline_zone(dir, &self.leaf, zone, &outline, &map)
     }
 }
 
@@ -245,14 +326,9 @@ pub(crate) struct DevDrawn {
 /// Makes zone `zone` of the room at `leaf` one of both ages in `dir`, its
 /// outline saved on the other age's map. Returns what moved there.
 fn share(app: &AppHandle, dir: &Path, leaf: &str, zone: Key) -> anyhow::Result<Sorted> {
-    let (there, rings, floor) = draw::share_zone(dir, leaf, zone)?;
-    let outline = DevOutline {
-        map: there.map,
-        leaf: there.leaf,
-        rings,
-        floor,
-    };
-    outline.save_here(app, dir, there.key)
+    let (there, outline) = draw::share_zone(dir, leaf, zone)?;
+    let map = Sorter::of(app, &there.map, &outline.rings)?;
+    draw::outline_zone(dir, &there.leaf, there.key, &outline, &map)
 }
 
 /// Makes zone `zone` of the room at `leaf` one of both ages, or with
@@ -319,10 +395,12 @@ mod tests {
             joined: joined.iter().map(|h| Thing::Check(*h)).collect(),
             left: left.iter().map(|h| Thing::Check(*h)).collect(),
             unplaced: vec!["Fake Exit".into()],
+            floorless: vec!["Fake Rock".into()],
         };
         let one = together(vec![sorted(&[], &[1, 2]), sorted(&[1], &[])]);
         assert_eq!(one.joined, [Thing::Check(1)]);
         assert_eq!(one.left, [Thing::Check(2)]);
         assert_eq!(one.unplaced, ["Fake Exit"]);
+        assert_eq!(one.floorless, ["Fake Rock"]);
     }
 }

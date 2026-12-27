@@ -46,6 +46,7 @@ mod hide;
 pub mod hold;
 mod items;
 mod land;
+pub mod looking;
 mod mailbox;
 pub mod moves;
 pub mod ocarina;
@@ -148,6 +149,8 @@ pub struct Dev<M = Game> {
     /// threads (the maps' polls, the dev panel), and two at once would
     /// each count the other's answer as theirs.
     asking: Mutex<()>,
+    /// The camera and Link, where they were last found.
+    found: Mutex<looking::Found>,
 }
 
 impl Dev<Game> {
@@ -182,6 +185,7 @@ impl<M: Memory> Dev<M> {
             global: main.at(main.build.got.gamedata.at()),
             main,
             asking: Mutex::new(()),
+            found: Mutex::default(),
         }
     }
 

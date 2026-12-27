@@ -11,7 +11,7 @@ use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
-    AdultJabu, At, DungeonKeys, Id, NewGame, Setting, SilverModes, Words, value_word,
+    AdultJabu, At, DungeonKeys, Id, KeyRings, NewGame, Setting, SilverModes, Words, value_word,
 };
 use crate::world::Era;
 use zootr_game::worded::Worded;
@@ -163,7 +163,7 @@ impl Ctx {
             prices: Default::default(),
             carried: Default::default(),
             carried_prices: false,
-            keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, 0),
+            keys: crate::keys::KeyModes::roll(DungeonKeys::Vanilla, KeyRings::Off, 0),
             open: Words::default(),
             entrances: None,
             age: Era::Child,

@@ -308,7 +308,8 @@ saved! {
     /// map reads both, and room E's wins.
     DEKU_TREE_ROOM_A_CLEARED: Bool = 0xa356_fb4c,
     DEKU_TREE_ROOM_E: Bool = 0xc0cd_8da8,
-    /// The Forest Temple's two twisted corridors, each set while twisted.
+    /// The Forest Temple's two twisted corridors. The first twists the east
+    /// one while it's set, the second the west one while it isn't.
     FOREST_TEMPLE_CORRIDOR_ONE: Bool = 0x98c5_e49d,
     FOREST_TEMPLE_CORRIDOR_TWO: Bool = 0x8f83_a5b8,
     /// The Fire Temple's dropped pillar (room 10).
@@ -320,6 +321,8 @@ saved! {
     WATER_TEMPLE_LEVEL: Int = 0xbeb0_9982,
     /// Set by the Water Temple's Stinger Block Room (room 14) floor switch.
     WATER_TEMPLE_STINGER_ROOM: Bool = 0xde97_1aa8,
+    /// The Spirit Temple's hanging floor is lowered (room 31).
+    SPIRIT_TEMPLE_LIFT: Bool = 0x6fdf_77b4,
     /// The Shadow Temple's scene 0015 played.
     SHADOW_TEMPLE_SCENE: Bool = 0xe923_5fd3,
     /// The Bottom of the Well's room 1.

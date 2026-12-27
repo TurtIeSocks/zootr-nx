@@ -30,65 +30,71 @@ guess = true
 # under it and each age's rocks.
 [[check]]
 hash = 15265071047503310220
+needs = "kill-gold-skulltula-far"
+why = "on the wall under the plank bridge, out of a blade's reach: what kills it from afar has to bring its token back too"
 evidence = [
-    "guide (research/guides/gerudo-valley.md:6, the Wayfinder): GS-047 Small Bridge by the Waterfall needs Child Link, Night, Boomerang",
-    "both references: can_use(Boomerang) and at_night",
-    "play (2026-12-06, gv-bridge-gs-child, frames f002 f005 f007): a child under it stood in the river, 2.1 to 3.6 m below the live Skulltula; slashes and a jump attack never hit, and the bridge top lies 7 m off",
+    "guides (raw/polygon/gold-skulltulas.md:236): go into the water, look under the bridge, and hit it with the Boomerang from one of the rocks",
+    "guides (raw/nintendolife/gold-skulltulas.md:212): drop down below the wooden bridge at night and use the Boomerang",
+    "guides (raw/zeldacentral/last-child-errands.md:179): lock onto the Gold Skulltula above and throw the Boomerang to claim the token",
+    "playtest 2026-12-06, child: from the river 2.1 to 3.6 m below it, slashes and a jump attack never hit",
 ]
+guess = true
 
 [[check]]
 hash = 239101719535991464
-part = "b"
+part = "aj"
 guess = true
 
 [[check]]
 hash = 2810966902921961370
-part = "b"
+part = "aj"
 guess = true
 
 [[check]]
 hash = 5749619480272599461
-part = "b"
+part = "aj"
 guess = true
 
 [[check]]
 hash = 5968807343188866308
-part = "b"
+part = "aj"
 guess = true
 
 [[check]]
 hash = 8621559146002641352
-part = "b"
+part = "aj"
 guess = true
 
 [[check]]
 hash = 7456892186485218710
+part = "af"
 needs = "bean:gv and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "c"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
+guess = true
 
 [[check]]
 hash = 8326970197618554626
+part = "af"
 needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
-part = "c"
 guess = true
 
 [[check]]
 hash = 18014964102650084104
+part = "af"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "c"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
+guess = true
 
 [[check]]
 hash = 8414723300021904225
-part = "e"
+part = "ak"
 guess = true
 
 [[check]]
@@ -98,9 +104,9 @@ guess = true
 
 [[check]]
 hash = 6205043616869463865
+part = "g"
 needs = "lens"
 why = "broken from the floor beside it; TBox Glass Truth A 01 6205043616869463865 in front: lens"
-part = "g"
 guess = true
 
 [[check]]
@@ -117,16 +123,12 @@ guess = true
 # Its invisible chests want the Lens.
 [[check]]
 hash = 17750686910716887133
-needs = "song-of-storms"
-why = "the hand rule from before the area went live, laid over derive's"
 part = "g"
-evidence = [
-    "play (2026-12-07, gv-guessed, player-1207-074002 f075 f077 f083 f084): the Song of Storms at the hole cover near -45.3, 101.2, -31 opened the grotto; Link dropped 17 m in, broke the four pots and opened the chest",
-]
+guess = true
 
 [[check]]
 hash = 16129198288828948135
-part = "c"
+part = "af"
 guess = true
 
 # The ledge across the river, below the bridge. Child Link glides to it
@@ -134,9 +136,7 @@ guess = true
 # as in the original game.
 [[check]]
 hash = 15856256242099990922
-needs = "child or longshot"
-why = "the hand rule from before the area went live, laid over derive's"
-part = "p"
+part = "ai"
 guess = true
 
 [[check]]
@@ -147,7 +147,26 @@ guess = true
 # The Octorok Grotto, under the silver rock on the ledge below the bridge.
 [[check]]
 hash = 6463521162691873710
-needs = "silver-gauntlets"
-why = "the hand rule from before the area went live, laid over derive's"
 part = "ae"
+needs = "iron-boots"
+why = "the chest stands on the bed of the grotto's water, 3.2 m down: Link sinks to it in the Iron Boots"
+evidence = [
+    "guides (raw/ign/grottos.md:257): rushing water and three Octoroks inside: the Iron Boots open the chest under the water",
+    "game data: the chest stands at 31.2, -22.6, 37.0 and the water at -19.4, 3.2 m over it (probe actors)",
+    "playtest 2026-12-20, adult: three Hookshot shots from the water at 1.6 m did nothing to the chest",
+    "the maintainer (2026-12-25): a scale opens no chest under water, the Iron Boots do",
+]
+guess = true
+
+# The cow on the river bank, by the Gerudo who tends her.
+[[check]]
+hash = 9796879244811108931
+part = "af"
+needs = "eponas-song"
+why = "she gives her check for Epona's Song, played beside her on the bank"
+evidence = [
+    "guides (raw/zeldacentral/gerudo-valley.md:43-47): glide down to the green ledge, where a Gerudo stands with a cow, and play Epona's Song",
+    "guides (raw/ign/jabu-jabu.md:342): a lone Gerudo tending to her cow: play Epona's Song",
+    "game data: she stands at -7.9, 47.2, -15.2 on the bank, in the child's map alone (probe actors)",
+]
 guess = true

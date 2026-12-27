@@ -2,19 +2,18 @@ import { memo, useMemo } from "react";
 import type { Area } from "@/bindings";
 import { MapText } from "@/features/map-view/map-text";
 import { usePanel } from "@/features/map-view/panel-store";
+import { Patch } from "@/features/map-view/patch";
+import { Placed } from "@/features/map-view/placed";
 import {
   type RoomsWhere,
   roomsWhere,
   shapesOn,
 } from "@/features/map-view/rooms";
-import {
-  partName,
-  ringsPath,
-  tint,
-  useOutlines,
-} from "@/features/map-view/rooms-data";
-import { stepped, strayAt, thin } from "@/features/map-view/thin";
+import { partName, tint, useOutlines } from "@/features/map-view/rooms-data";
+import { stepped, strayAt } from "@/features/map-view/thin";
+import { near } from "@/features/map-view/view-3d";
 import type { Box, Level } from "@/lib/map/levels";
+import { xyz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link DerivedPieces}. */
@@ -66,37 +65,32 @@ const Pieces = memo(function Pieces({
               ...s,
               key: `${s.room}:${s.part}`,
               colour: tint(s.room, s.part),
-              d: ringsPath(thin(s.rings, stray)),
             }))
         : [],
-    [outlines, floor, frame, stray],
+    [outlines, floor, frame],
   );
 
   return (
     <g data-derived-pieces opacity={0.5} className="pointer-events-none">
       {shapes.map((s) => (
-        <path
+        <Patch
           key={s.key}
           data-piece={s.key}
-          d={s.d}
-          fill={s.colour}
+          rings={s.rings}
+          stray={stray}
+          on={near(s.label[1])}
+          color={s.colour}
           fillOpacity={0.2}
-          fillRule="evenodd"
-          stroke={s.colour}
+          layer={0.5}
           strokeWidth={stepped(r) * 0.1}
-          strokeLinejoin="round"
         />
       ))}
       {shapes.map((s) => (
-        <MapText
-          key={s.key}
-          x={s.label[0] ?? 0}
-          z={s.label[2] ?? 0}
-          r={r}
-          fill={s.colour}
-        >
-          {partName(s.room, s.part)}
-        </MapText>
+        <Placed key={s.key} at={xyz({ at: s.label })}>
+          <MapText r={r} fill={s.colour}>
+            {partName(s.room, s.part)}
+          </MapText>
+        </Placed>
       ))}
     </g>
   );

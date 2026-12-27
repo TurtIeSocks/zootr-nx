@@ -3,8 +3,8 @@ import type { Ability } from "@/bindings";
 /** The measuring tool's arithmetic (measuring tools spec): the distances
  * between two points, and what each of Link's abilities makes of them. */
 
-/** x, y (up), z in m, as the backend sends them. A place clicked on the map
- * has no height: its y is null. */
+/** x, y (up), z in m, as the backend sends them. A place clicked on the flat
+ * map has no height: its y is null. */
 export type Point = readonly (number | null)[];
 
 /** How far apart two points are, in m, to the centimetre shown, so what's
@@ -109,21 +109,24 @@ export const metres = (m: number) => `${m.toFixed(2)} m`;
 export const climb = (rise: number) =>
   `${metres(Math.abs(rise))} ${rise < 0 ? "down" : "up"}`;
 
-const spot = (p: Point) =>
+const spot = (p: Point, high: boolean) =>
   p
-    .filter((n) => n !== null)
-    .map((n) => n.toFixed(2))
+    .filter((_, i) => high || i !== 1)
+    .map((n) => (n ?? 0).toFixed(2))
     .join(", ");
 
-/** One line saying what was measured, for a note or an evidence entry. */
+/** One line saying what was measured, for a note or an evidence entry, and
+ * whether it was only drawn on the map. */
 export const line = (
-  { map, child }: { map: string; child: boolean },
+  { map, child, drawn }: { map: string; child: boolean; drawn: boolean },
   from: Point,
   to: Point,
   d: Distance,
 ) => {
-  const ends = `${map}, ${child ? "child" : "adult"}, from ${spot(from)} to ${spot(to)}`;
-  return d.rise === null
-    ? `${ends} (x, z), drawn on the map: ${metres(d.flat)} flat`
-    : `${ends}: ${metres(d.flat)} flat, ${climb(d.rise)}, ${metres(d.straight)} straight`;
+  const high = d.rise !== null;
+  const ends = `${map}, ${child ? "child" : "adult"}, from ${spot(from, high)} to ${spot(to, high)}`;
+  const how = `${high ? "" : " (x, z)"}${drawn ? ", drawn on the map" : ""}`;
+  const up =
+    d.rise === null ? "" : `, ${climb(d.rise)}, ${metres(d.straight)} straight`;
+  return `${ends}${how}: ${metres(d.flat)} flat${up}`;
 };

@@ -7,11 +7,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { AfterPicker } from "@/features/map-view/after-picker";
 import { AgePicker } from "@/features/map-view/age-picker";
 import { AreaSearch } from "@/features/map-view/area-search";
 import { BackButton } from "@/features/map-view/back-button";
 import { FloorPicker } from "@/features/map-view/floor-picker";
 import { RoomWarps } from "@/features/map-view/room-warps";
+import { ThreeButton } from "@/features/map-view/three-button";
 import { VariantPicker } from "@/features/map-view/variant-picker";
 import { type Box, isDungeon, type Level, WORLD } from "@/lib/map/levels";
 import { cn } from "@/lib/utils";
@@ -83,6 +85,7 @@ export const MapControls = memo(function MapControls({
       <Corner className="top-1/2 left-3 -translate-y-1/2">
         <FloorPicker state={state} level={level} onLevel={onLevel} />
         <VariantPicker state={state} level={level} />
+        <AfterPicker state={state} level={level} />
       </Corner>
       {ages && (
         <Corner className="bottom-3 left-3">
@@ -98,6 +101,7 @@ export const MapControls = memo(function MapControls({
           {follow}
           {frame && (
             <>
+              <ThreeButton />
               <Tip tip="Zoom in" side="left">
                 <Button
                   size="icon-sm"

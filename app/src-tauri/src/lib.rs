@@ -40,6 +40,7 @@ mod items;
 mod live_tab;
 mod map;
 mod map_dev;
+mod map_ground;
 mod measure;
 mod pop_out;
 mod report;
@@ -447,8 +448,14 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_game_links,
             map::map_floor_zones,
             map::map_objects,
+            map_ground::map_ground,
+            map_ground::map_shown,
+            map_ground::map_floors,
+            map_ground::drape::map_drape,
+            map_ground::drape::map_heights,
             map::map_hooks,
             map::map_here,
+            map::map_camera,
             map::map_states,
             map::checks_nearby,
             map::map_unseen,
@@ -644,9 +651,12 @@ pub fn run() -> tauri::Result<()> {
         .register_asynchronous_uri_scheme_protocol(map::SCHEME, |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             std::thread::spawn(move || {
-                let png = (app.state::<map::Pictures>())
-                    .read(request.uri().path().trim_start_matches('/'));
-                responder.respond(served(png, "image/png", request.uri()));
+                let name = request.uri().path().trim_start_matches('/');
+                let (body, mime) = match name.strip_prefix(map_ground::PATH) {
+                    Some(key) => (map_ground::serve(&app, key), "application/octet-stream"),
+                    None => (app.state::<map::Pictures>().read(name), "image/png"),
+                };
+                responder.respond(served(body, mime, request.uri()));
             });
         })
         .register_asynchronous_uri_scheme_protocol(audio::SCHEME, |ctx, request, responder| {
@@ -667,6 +677,8 @@ pub fn run() -> tauri::Result<()> {
             app.manage(save_editor::Layout::default());
             app.manage(rescue::Rescues::default());
             app.manage(Icons::default());
+            app.manage(map_ground::Grounds::default());
+            app.manage(map_ground::drape::Drapes::default());
             app.manage(audio::Customs::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());

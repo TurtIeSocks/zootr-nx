@@ -105,7 +105,7 @@ export function ScopeBanner({ editable }: ScopeBannerProps) {
   const use = started
     ? "Apply to This Run to use a change."
     : state === "ready"
-      ? "Generate again to use a change."
+      ? "Regenerate to use a change."
       : "";
 
   return (

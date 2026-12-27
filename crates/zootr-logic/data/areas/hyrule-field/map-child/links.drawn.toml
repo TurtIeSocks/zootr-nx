@@ -2,13 +2,6 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "c"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
 to = "h"
 needs = "door-stables"
 via = "door"
@@ -16,304 +9,14 @@ why = "door 14704251398830332330"
 guess = true
 
 [[link]]
-to = "k"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-to = "m"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "an"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-to = "aw"
-needs = "smash"
-via = "walk"
-why = "walk, 65 edges; Land Hrl Field Hiding Hole Cover A 01 2319887810288392884: smash"
-guess = true
-
-[[link]]
-to = "ay"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-to = "be"
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "bh"
-needs = "smash"
-via = "walk"
-why = "walk, 58 edges; Broken Rock A 01 5127423624846795718: smash"
-guess = true
-
-[[link]]
-to = "bj"
-needs = "smash"
-via = "walk"
-why = "walk, 74 edges; Land Hrl Field Hiding Hole Cover A 01 6389410949530488865: smash"
-guess = true
-
-[[link]]
-to = "bk"
-needs = "smash"
-via = "walk"
-why = "walk, 62 edges; Land Hrl Field Hiding Hole Cover A 01 2786334400301738354: smash"
-guess = true
-
-[[link]]
-to = "bm"
-needs = "smash"
-via = "walk"
-why = "walk, 58 edges; Land Hrl Field Hiding Hole Cover A 01 5432128860529907978: smash"
-guess = true
-
-[[link]]
-to = "bn"
-needs = "smash"
-via = "walk"
-why = "walk, 66 edges; Land Hrl Field Hiding Hole Cover A 01 4105624336310342731: smash"
-guess = true
-
-[[link]]
-to = "bo"
-needs = "smash"
-via = "walk"
-why = "walk, 61 edges; Land Hrl Field Hiding Hole Cover A 02 3171347527456210494: smash"
-guess = true
-
-[[link]]
-to = "bs"
-needs = "smash"
-via = "walk"
-why = "walk, 55 edges; Broken Rock A 01 125530267563245847: smash"
-guess = true
-
-[[link]]
-to = "bu"
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-to = "bu"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.0 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "bv"
-needs = "always"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416; or level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
-guess = true
-
-[[link]]
-to = "bv"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-to = "by"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 53 edges; Land Kokiri Hiding Hole Cover A 01 18359593268860138712: song-of-storms"
-guess = true
-
-[[link]]
-to = "ce"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 52 edges; Land Kokiri Hiding Hole Cover A 01 14656437530366949192: song-of-storms"
-guess = true
-
-[[link]]
-to = "cg"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-to = "ch"
-needs = "push"
-via = "walk"
-why = "walk, 27 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
-guess = true
-
-[[link]]
-to = "ch"
-needs = "push"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1909777832454915926; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
-guess = true
-
-[[link]]
-to = "ci"
-needs = "smash"
-via = "walk"
-why = "walk, 33 edges; Broken Rock A 01 15605814217953065995: smash"
-guess = true
-
-[[link]]
-to = "cj"
-needs = "push"
-via = "walk"
-why = "walk, 31 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push"
-guess = true
-
-[[link]]
-to = "ck"
-needs = "break-rock"
-via = "walk"
-why = "walk, 25 edges; Lift Rock A 03 220530141870229252: break-rock"
-guess = true
-
-[[link]]
 to = "cl"
 needs = "push"
 via = "fall"
-why = "fall; Tombstone A 03 2719764216293820259: push"
-guess = true
-
-[[link]]
-to = "cn"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 16645699538870768077: break-rock"
-guess = true
-
-[[link]]
-to = "co"
-needs = "break-rock"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 14633400672259963744: break-rock"
-guess = true
-
-[[link]]
-to = "cp"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 6105291056585907279: break-rock"
-guess = true
-
-[[link]]
-to = "cq"
-needs = "push"
-via = "walk"
-why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push"
-guess = true
-
-[[link]]
-to = "cr"
-needs = "(iron-boots) and (break-rock)"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
-guess = true
-
-[[link]]
-to = "cs"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 8040993757853149095: break-rock"
-guess = true
-
-[[link]]
-to = "cs"
-needs = "(iron-boots) and (break-rock)"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 4 edges; Lift Rock A 01 8040993757853149095: break-rock"
-guess = true
-
-[[link]]
-to = "ct"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 3817329614376327303: break-rock"
-guess = true
-
-[[link]]
-to = "cw"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 8033380555144713456: break-rock"
-guess = true
-
-[[link]]
-to = "cy"
-needs = "push"
-via = "walk"
-why = "walk, 3 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
-guess = true
-
-[[link]]
-to = "cy"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1510133839068195436; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
-guess = true
-
-[[link]]
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 23 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-to = "da"
-needs = "push"
-via = "walk"
-why = "walk, 2 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-to = "db"
-needs = "break-rock"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 16403770190582583828: break-rock"
-guess = true
-
-[[link]]
-to = "db"
-needs = "(iron-boots) and (break-rock)"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 1 edges; Lift Rock A 01 16403770190582583828: break-rock"
-guess = true
-
-[[link]]
-to = "dd"
-needs = "push"
-via = "walk"
-why = "walk, 16 edges; Tombstone A 03 2719764216293820259: push"
-guess = true
-
-[[link]]
-to = "dd"
-needs = "push"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 03 2719764216293820259; Tombstone A 03 2719764216293820259: push"
+why = "the gravestone between the lake's two bridges is pulled off the hole under it"
+evidence = [
+    "guides (raw/ign/grottos.md:239): underneath the gravestone on the platform between the wooden bridges: pull on the back of the grave to open",
+    "game data: the gravestone is a Tombstone A 03 at -204.7, 137.7, 455.6 (probe actors)",
+]
 guess = true
 
 [[link]]
@@ -332,43 +35,15 @@ guess = true
 evidence = ["game data: its map's graph has it answer nobody, from either side, until Talon is back from the castle"]
 
 [[link]]
-from = "c"
-to = "a"
-needs = "swim"
-via = "drop"
-why = "drop 3.1 to 7.3 m into water"
-guess = true
-
-[[link]]
-from = "c"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.8 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "c"
-to = "a"
-needs = "swim"
-via = "swim"
-why = "swim 4968030728246053774, 11391839067664544896"
-guess = true
-
-[[link]]
-from = "c"
-to = "k"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "c"
+from = "dk"
 to = "di"
 needs = "door-fishing-hole"
 via = "door"
-why = "door 10454826140585612685"
+why = "the fishing hut's door stands on its own porch, past the water"
+evidence = [
+    "guides (raw/zeldadungeon/exploring-hyrule.md:132): swim over to the east end of Lake Hylia and enter the building to find the Fishing Pond",
+    "game data: no dry way was found from the scarecrows' shore: the route swims, and a child wades 0.8 m at most (probe nav)",
+]
 guess = true
 
 [[link]]
@@ -380,83 +55,16 @@ why = "door 14704251398830332330"
 guess = true
 
 [[link]]
-from = "k"
-to = "a"
-needs = "swim"
-via = "drop"
-why = "drop 4.7 to 8.3 m into water"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.0 m, falling up to 4.0 m: within a running jump off the edge (4.2 m for that fall)"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "k"
-to = "c"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "k"
-to = "cg"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "m"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 1.7 to 2.5 m"
-guess = true
-
-[[link]]
-from = "m"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.3 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall)"
-guess = true
-
-[[link]]
-from = "p"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.9 m"
-guess = true
-
-[[link]]
-from = "p"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 2.8 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
 from = "t"
 to = "au"
 needs = "explosives or fire"
 via = "jump"
-why = "level gap 1.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Inside The Deku Tree Spider Web A 02 10328944807278171475; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
+why = "a giant spider web closes the way: a blast or fire clears it"
+evidence = [
+    "guides (raw/ign/grottos.md:93): a cave blocked off with giant spider webs: Din's Fire clears them, to a cow, a Gossip Stone and some jars",
+    "playtest 2026-12-06, child: a bomb broke the web 4915226130808313341 in this grotto, with no fire used",
+    "game data: all three webs, at both ages, are one actor, which bombs and Bombchus hurt (probe hurts --by-link)",
+]
 guess = true
 
 [[link]]
@@ -464,7 +72,12 @@ from = "t"
 to = "cv"
 needs = "explosives or fire"
 via = "walk"
-why = "walk, 18 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591: explosives or fire"
+why = "a giant spider web closes the way: a blast or fire clears it"
+evidence = [
+    "guides (raw/ign/grottos.md:93): a cave blocked off with giant spider webs: Din's Fire clears them, to a cow, a Gossip Stone and some jars",
+    "playtest 2026-12-06, child: a bomb broke the web 4915226130808313341 in this grotto, with no fire used",
+    "game data: all three webs, at both ages, are one actor, which bombs and Bombchus hurt (probe hurts --by-link)",
+]
 guess = true
 
 [[link]]
@@ -472,7 +85,12 @@ from = "t"
 to = "dc"
 needs = "explosives or fire"
 via = "walk"
-why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
+why = "a giant spider web closes the way: a blast or fire clears it"
+evidence = [
+    "guides (raw/ign/grottos.md:93): a cave blocked off with giant spider webs: Din's Fire clears them, to a cow, a Gossip Stone and some jars",
+    "playtest 2026-12-06, child: a bomb broke the web 4915226130808313341 in this grotto, with no fire used",
+    "game data: all three webs, at both ages, are one actor, which bombs and Bombchus hurt (probe hurts --by-link)",
+]
 guess = true
 
 [[link]]
@@ -480,61 +98,12 @@ from = "t"
 to = "de"
 needs = "explosives or fire"
 via = "walk"
-why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341: explosives or fire"
-guess = true
-
-[[link]]
-from = "am"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.7 to 4.9 m"
-guess = true
-
-[[link]]
-from = "am"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 1.2 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "an"
-to = "a"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "an"
-to = "ay"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-# Into the crawlspace on the south-west shore, where the Gold Skulltula
-# waits in a small cave. The derive finds no way through its mouth.
-[[link]]
-from = "an"
-to = "bq"
-needs = "always"
-via = "crawl"
-why = "from the shore the child crawls through the crawlspace into the small cave with the Gold Skulltula"
-guess = true
+why = "a giant spider web closes the way: a blast or fire clears it"
 evidence = [
-    "guide (raw/game8/lake-hylia.md:34): swim towards the islet southwest of Lake Hylia until you reach a crawlspace; head inside the small cavern to find the Gold Skulltula",
-    "logic explain: the shore (part am, reached by swims) and the cave's floor (part br, 312 faces, no arc in or out) lie 3.7 m apart",
+    "guides (raw/ign/grottos.md:93): a cave blocked off with giant spider webs: Din's Fire clears them, to a cow, a Gossip Stone and some jars",
+    "playtest 2026-12-06, child: a bomb broke the web 4915226130808313341 in this grotto, with no fire used",
+    "game data: all three webs, at both ages, are one actor, which bombs and Bombchus hurt (probe hurts --by-link)",
 ]
-
-[[link]]
-from = "an"
-to = "cg"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
 guess = true
 
 [[link]]
@@ -562,211 +131,73 @@ why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341:
 guess = true
 
 [[link]]
-from = "aw"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 65 edges; Land Hrl Field Hiding Hole Cover A 01 2319887810288392884: smash"
-guess = true
-
-[[link]]
-from = "aw"
-to = "ae"
+to = "2ae"
 needs = "smash"
 via = "fall"
-why = "fall; Land Hrl Field Hiding Hole Cover A 01 2319887810288392884: smash"
+why = "the rock over the grotto east of the castle's drawbridge"
+evidence = [
+    "guides (raw/ign/grottos.md:95): slightly east of the Castle Town entrance: a Bomb blows the entrance open",
+    "guides (raw/ootguide/markers.md:64): the moat-side Business Scrub: Bombs or the Megaton Hammer",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
-from = "ay"
-to = "a"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "ay"
-to = "an"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "ay"
-to = "cg"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "ba"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 2.4 to 3.9 m"
-guess = true
-
-[[link]]
-from = "be"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 1.4 m"
-guess = true
-
-[[link]]
-from = "be"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "bh"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 58 edges; Broken Rock A 01 5127423624846795718: smash"
-guess = true
-
-[[link]]
-from = "bj"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 74 edges; Land Hrl Field Hiding Hole Cover A 01 6389410949530488865: smash"
-guess = true
-
-[[link]]
-from = "bj"
-to = "ao"
+to = "2ao"
 needs = "smash"
 via = "fall"
-why = "fall; Land Hrl Field Hiding Hole Cover A 01 6389410949530488865: smash"
+why = "the cracked rock over the grotto in the ranch's southeast corner"
+evidence = [
+    "guides (raw/ign/grottos.md:123): in the southeast corner of Lon Lon Ranch: a Bomb blows the entrance open",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
-from = "bk"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 62 edges; Land Hrl Field Hiding Hole Cover A 01 2786334400301738354: smash"
-guess = true
-
-[[link]]
-from = "bk"
-to = "ag"
+to = "2ag"
 needs = "smash"
 via = "fall"
-why = "fall; Land Hrl Field Hiding Hole Cover A 01 2786334400301738354: smash"
+why = "the cracked rock over the grotto by the marsh pond"
+evidence = [
+    "guides (raw/ign/grottos.md:77): in the marshy area in the southeast: a Bomb blows the entrance open",
+    "guides (raw/game8/hyrule-field.md:34): a bomb in the rocky center of the grass circle",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
-from = "bm"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 58 edges; Land Hrl Field Hiding Hole Cover A 01 5432128860529907978: smash"
-guess = true
-
-[[link]]
-from = "bm"
-to = "ad"
+to = "2ad"
 needs = "smash"
 via = "fall"
-why = "fall; Land Hrl Field Hiding Hole Cover A 01 5432128860529907978: smash"
+why = "the rock over the grotto near the abandoned camp"
+evidence = [
+    "guides (raw/ign/grottos.md:107): on the east side of the field near an abandoned camp: Bombs blow the entrance open",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
-from = "bn"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 66 edges; Land Hrl Field Hiding Hole Cover A 01 4105624336310342731: smash"
-guess = true
-
-[[link]]
-from = "bn"
-to = "bf"
+to = "2bf"
 needs = "smash"
 via = "fall"
-why = "fall; Land Hrl Field Hiding Hole Cover A 01 4105624336310342731: smash"
+why = "the cracked rock over the grotto south of the ranch"
+evidence = [
+    "guides (raw/ign/grottos.md:71): in the forested area south of Lon Lon Ranch: a Bomb blows the entrance open",
+    "guides (raw/ootguide/markers.md:63): the stone circle southwest of the ranch opens to a Bomb or the hammer",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
-from = "bo"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 61 edges; Land Hrl Field Hiding Hole Cover A 02 3171347527456210494: smash"
-guess = true
-
-[[link]]
-from = "bo"
-to = "cf"
+to = "2cf"
 needs = "smash"
 via = "fall"
-why = "fall; Land Hrl Field Hiding Hole Cover A 02 3171347527456210494: smash"
-guess = true
-
-[[link]]
-from = "bq"
-to = "an"
-needs = "always"
-via = "crawl"
-why = "back out through the crawlspace to the shore"
-guess = true
-
-[[link]]
-from = "bs"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 55 edges; Broken Rock A 01 125530267563245847: smash"
-guess = true
-
-[[link]]
-from = "bu"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 2.7 to 4.2 m"
-guess = true
-
-[[link]]
-from = "bu"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.7 to 4.2 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "bu"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.0 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "bv"
-to = "a"
-needs = "always"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416; or level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lake Hrl Switch Shutter A 01 13573029913605419416"
-guess = true
-
-[[link]]
-from = "bv"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
+why = "the cracked rock over the fairy fountain north of the ranch"
+evidence = [
+    "guides (raw/ign/grottos.md:83): slightly north of Lon Lon Ranch: a Bomb blows the entrance open",
+    "guides (raw/game8/hyrule-field.md:62): breakable rocks among the trees northeast of the ranch: a bomb reveals the hole",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
@@ -778,219 +209,37 @@ why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591:
 guess = true
 
 [[link]]
-from = "by"
-to = "a"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 53 edges; Land Kokiri Hiding Hole Cover A 01 18359593268860138712: song-of-storms"
-guess = true
-
-[[link]]
-from = "by"
-to = "bc"
+to = "2bc"
 needs = "song-of-storms"
 via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 18359593268860138712: song-of-storms"
+why = "the closed hole on the north side of the moat, west of the drawbridge, opens to the Song of Storms"
+evidence = [
+    "guides (raw/ign/grottos.md:65): west of the Castle Town entrance, on the north side of the moat: requires the Song of Storms to open",
+    "game data: the cover is a Land Kokiri Hiding Hole Cover A 01, the kind the song takes away",
+]
 guess = true
 
 [[link]]
-from = "ce"
-to = "a"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 52 edges; Land Kokiri Hiding Hole Cover A 01 14656437530366949192: song-of-storms"
-guess = true
-
-[[link]]
-from = "ce"
-to = "at"
-needs = "song-of-storms"
+to = "2at"
+needs = "song-of-storms and pass-redeads"
 via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 14656437530366949192: song-of-storms"
+why = "the closed hole by Kakariko opens to the Song of Storms, and two ReDeads wait where Link lands: what beats a room's enemies is asked before the room, since its chest waits on them"
+evidence = [
+    "guides (raw/ign/grottos.md:101): in the plot of farmland next to the entrance to Kakariko Village: requires the Song of Storms to open",
+    "guides (raw/ign/grottos.md:105): a pitch black room with two ReDeads lying in wait: play the Sun's Song to stun them, then kill them",
+    "game data: the two ReDeads stand at 155.0, 135.8, 15.6 and 148.7, 135.8, 17.7, under the hole (probe actors)",
+]
 guess = true
 
 [[link]]
-from = "cg"
-to = "a"
-needs = "swim"
-via = "drop"
-why = "drop 8.7 m into water"
-guess = true
-
-[[link]]
-from = "cg"
-to = "a"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "cg"
-to = "k"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "cg"
-to = "an"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "cg"
-to = "ay"
-needs = "swim"
-via = "swim"
-why = "swim 11391839067664544896"
-guess = true
-
-[[link]]
-from = "ch"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 27 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
-guess = true
-
-[[link]]
-from = "ch"
-to = "a"
-needs = "push"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1909777832454915926; Lon Lon Ranch Movable Box A 01 1909777832454915926: push"
-guess = true
-
-[[link]]
-from = "ch"
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 8 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "ci"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 33 edges; Broken Rock A 01 15605814217953065995: smash"
-guess = true
-
-[[link]]
-from = "ci"
-to = "t"
+to = "2t"
 needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 15605814217953065995: smash"
-guess = true
-
-[[link]]
-from = "cj"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 31 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push"
-guess = true
-
-[[link]]
-from = "cj"
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-from = "ck"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 25 edges; Lift Rock A 03 220530141870229252: break-rock"
-guess = true
-
-[[link]]
-from = "cn"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 16645699538870768077: break-rock"
-guess = true
-
-[[link]]
-from = "co"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 14633400672259963744: break-rock"
-guess = true
-
-[[link]]
-from = "cp"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 6105291056585907279: break-rock"
-guess = true
-
-[[link]]
-from = "cq"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push"
-guess = true
-
-[[link]]
-from = "cq"
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-from = "cr"
-to = "a"
-needs = "(iron-boots) and (break-rock)"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 30 edges; Lift Rock A 01 18118085020877564799: break-rock"
-guess = true
-
-[[link]]
-from = "cs"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 19 edges; Lift Rock A 01 8040993757853149095: break-rock"
-guess = true
-
-[[link]]
-from = "cs"
-to = "a"
-needs = "(iron-boots) and (break-rock)"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 4 edges; Lift Rock A 01 8040993757853149095: break-rock"
-guess = true
-
-[[link]]
-from = "ct"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 3817329614376327303: break-rock"
-guess = true
-
-[[link]]
-from = "cu"
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 7 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
+why = "the rock over the cow grotto, north of Gerudo Valley's entrance. Its webs are past it"
+evidence = [
+    "guides (raw/ign/grottos.md:89): slightly north of the entrance to Gerudo Valley: a Bomb blows the entrance open",
+    "game data: the rock over the mouth is a Land Hrl Field Hiding Hole Cover or a Broken Rock A 01, which a blast or the hammer breaks",
+]
 guess = true
 
 [[link]]
@@ -1010,126 +259,6 @@ why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591:
 guess = true
 
 [[link]]
-from = "cw"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 8033380555144713456: break-rock"
-guess = true
-
-[[link]]
-from = "cx"
-to = "cu"
-needs = "push"
-via = "walk"
-why = "walk, 7 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "cy"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 3 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
-guess = true
-
-[[link]]
-from = "cy"
-to = "a"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lon Lon Ranch Movable Box A 01 1510133839068195436; Lon Lon Ranch Movable Box A 01 1510133839068195436: push"
-guess = true
-
-[[link]]
-from = "cy"
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "cx"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 23 edges; Lon Lon Ranch Movable Box A 01 1510133839068195436: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-from = "cx"
-to = "ch"
-needs = "push"
-via = "walk"
-why = "walk, 8 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "cx"
-to = "cj"
-needs = "push"
-via = "walk"
-why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-from = "cx"
-to = "cq"
-needs = "push"
-via = "walk"
-why = "walk, 10 edges; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-from = "cx"
-to = "cy"
-needs = "push"
-via = "walk"
-why = "walk, 13 edges; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "cx"
-to = "da"
-needs = "push"
-via = "walk"
-why = "walk, 18 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "da"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 2 edges; Lon Lon Ranch Movable Box A 01 12151272714851952334: push"
-guess = true
-
-[[link]]
-from = "da"
-to = "cx"
-needs = "push"
-via = "walk"
-why = "walk, 18 edges; Lon Lon Ranch Movable Box A 01 1909777832454915926: push; Lon Lon Ranch Movable Box A 01 6614165454739349009: push; Lon Lon Ranch Movable Box A 01 6726566719489908499: push; Lon Lon Ranch Movable Box A 01 8806649885751760244: push; Lon Lon Ranch Movable Box A 01 13028751814583218342: push"
-guess = true
-
-[[link]]
-from = "db"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 16 edges; Lift Rock A 01 16403770190582583828: break-rock"
-guess = true
-
-[[link]]
-from = "db"
-to = "a"
-needs = "(iron-boots) and (break-rock)"
-via = "sink"
-why = "walk floor under deep water in the Iron Boots, 1 edges; Lift Rock A 01 16403770190582583828: break-rock"
-guess = true
-
-[[link]]
 from = "dc"
 to = "t"
 needs = "explosives or fire"
@@ -1143,22 +272,6 @@ to = "au"
 needs = "explosives or fire"
 via = "walk"
 why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 10328944807278171475: explosives or fire"
-guess = true
-
-[[link]]
-from = "dd"
-to = "a"
-needs = "push"
-via = "walk"
-why = "walk, 16 edges; Tombstone A 03 2719764216293820259: push"
-guess = true
-
-[[link]]
-from = "dd"
-to = "a"
-needs = "push"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 03 2719764216293820259; Tombstone A 03 2719764216293820259: push"
 guess = true
 
 [[link]]
@@ -1195,24 +308,117 @@ guess = true
 
 [[link]]
 from = "di"
-to = "c"
+to = "dk"
 needs = "always"
 via = "door"
-why = "door 10454826140585612685"
-guess = true
-
-[[link]]
-from = "di"
-to = "dj"
-needs = "swim"
-via = "swim"
-why = "swim 4968030728246053774; on terrain floor no live run has walked"
+why = "back out to the hut's porch"
 guess = true
 
 [[link]]
 from = "dj"
-to = "di"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the river's landing and down to the lake, one way"
+evidence = [
+    "guides (raw/zeldadungeon/exploring-hyrule.md:116): jump into the valley's water and it carries Link south into Lake Hylia",
+]
+guess = true
+
+[[link]]
+to = "dk"
 needs = "swim"
 via = "swim"
-why = "swim 4968030728246053774; on terrain floor no live run has walked"
+why = "the water between the scarecrows' shore and the fishing hut's"
+evidence = [
+    "guides (raw/zeldadungeon/exploring-hyrule.md:132): swim over to the east end of Lake Hylia and enter the building to find the Fishing Pond",
+    "game data: no dry way was found from the scarecrows' shore: the route swims, and a child wades 0.8 m at most (probe nav)",
+]
+guess = true
+
+[[link]]
+from = "dk"
+to = "a"
+needs = "swim"
+via = "swim"
+why = "back over the water to the scarecrows' shore"
+evidence = [
+    "guides (raw/zeldadungeon/exploring-hyrule.md:132): swim over to the east end of Lake Hylia and enter the building to find the Fishing Pond",
+    "game data: no dry way was found from the scarecrows' shore: the route swims, and a child wades 0.8 m at most (probe nav)",
+]
+guess = true
+
+[[link]]
+to = "dl"
+needs = "swim"
+via = "swim"
+why = "the water round the south islet"
+evidence = [
+    "guides (raw/game8/lake-hylia.md:78): the Gossip Stone on the lone island south of the map, at both ages",
+]
+guess = true
+
+[[link]]
+from = "dl"
+to = "a"
+needs = "swim"
+via = "swim"
+why = "back over the water from the south islet"
+guess = true
+
+[[link]]
+to = "dm"
+needs = "swim"
+via = "swim"
+why = "the water between the lake's shores and the far southwest one"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:160): swim for the far shores to the southwest",
+    "guides (raw/game8/lake-hylia.md:34): swim towards the southwest of the lake to reach the crawlspace",
+]
+guess = true
+
+[[link]]
+from = "dm"
+to = "a"
+needs = "swim"
+via = "swim"
+why = "back over the water from the southwest shore"
+guess = true
+
+[[link]]
+to = "dn"
+needs = "swim"
+via = "crawl"
+why = "a swim to the small ledge by the southwest shore, then a crawl through the low hole in the rock"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:160-162): swim to the southwest: along the southern tip, the smallest of ledges leads to a tunnel to shuffle through, with a Gold Skulltula past it",
+    "guides (raw/zeldadungeon/exploring-hyrule.md:123): swim to the far southwest corner: a small crawlspace, with a Gold Skulltula inside",
+    "guides (raw/ootguide/markers.md:114): swim to the neighboring bank and crawl through the low stone opening to the cave",
+]
+guess = true
+
+[[link]]
+from = "dn"
+to = "a"
+needs = "swim"
+via = "crawl"
+why = "back out through the hole and over the water"
+guess = true
+
+[[link]]
+to = "dp"
+needs = "song-of-storms"
+via = "walk"
+why = "the rim of the hole and its shrubs, once the song has opened it"
+evidence = [
+    "guides (raw/ign/grottos.md:101): in the plot of farmland next to the entrance to Kakariko Village: requires the Song of Storms to open",
+]
+guess = true
+
+[[link]]
+from = "dp"
+to = "a"
+needs = "always"
+via = "walk"
+why = "off the hole's rim"
 guess = true

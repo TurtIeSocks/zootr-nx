@@ -10,9 +10,9 @@
 [[flag]]
 hash = 0x8bb7f3ce
 name = "Lake Hylia Secret Hole Appear Treasure Box"
+part = "ai"
 needs = "fire"
 why = "the grotto's four candlesticks need Din's Fire or Fire Arrows (`fire`): a Deku Stick lights one only from a flame, and no flame near the grotto lights a stick, so sticks alone cannot light them"
-part = "ai"
 evidence = [
     "issue #1430: the LH Grotto Chest was marked available to Child Link with sticks alone, but the reporter played it; creating fire (Fire Arrows or Din's Fire with Magic) is necessary in the first place, and regular arrows or sticks only transfer that fire to the other torches",
     "the maintainer, 2026-12-11: a narrow override for these spots; Din's Fire and Fire Arrows are valid any number of times",
@@ -21,35 +21,46 @@ evidence = [
 [[flag]]
 hash = 0x016e6bba
 name = "Hiding Hole 05 Is Enemy Dead 01"
-needs = "defeat"
-why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 defeats = [
     7238734606362909652,
     8165138679036622068,
 ]
 part = "ar"
+needs = "defeat"
+why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 guess = true
 
 [[flag]]
 hash = 0xbdbf9ba5
 name = "Kakariko Village Gimmick Is Re Dead Destroyed"
-needs = "defeat"
-why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
 defeats = [
     7238734606362909652,
     8165138679036622068,
 ]
 part = "ar"
+needs = "defeat"
+why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
 guess = true
 
 [[flag]]
 hash = 0xf3f1f35e
 name = "Hiding Hole 05 Is Enemy Dead 00"
-needs = "defeat"
-why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 defeats = [
     7238734606362909652,
     8165138679036622068,
 ]
 part = "ar"
+needs = "defeat"
+why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
+guess = true
+
+[[flag]]
+hash = 0x24465762
+name = "Have Read Hrl Field Note 12 Enemy"
+part = "ao"
+needs = "never"
+why = "only the child's kill sets it: the adult's grotto reads it and never writes it"
+evidence = [
+    "game data: the adult's map only reads the flag, to place the crate and its Gold Skulltula (flagmap node, probe ainb)",
+]
 guess = true

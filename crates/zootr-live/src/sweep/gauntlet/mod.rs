@@ -84,7 +84,7 @@ pub fn settings() -> Result<Settings> {
         .filter(|&item| item != Item::Slingshot)
         .collect();
     s.set(Setting::StartInventory, &starting::Start::of(&start));
-    s.set(Setting::Keys, DungeonKeys::Singles);
+    s.set(Setting::Keys, DungeonKeys::Anywhere);
     s.set(Setting::IceTraps, IceTraps::Some);
     for id in [
         // Keys one by one take the place of the key chests' rupees.

@@ -38,7 +38,7 @@ test("a distance is flat, up and straight, to the centimetre", () => {
   expect(distance([], [3, 5, 0])).toBeNull();
 });
 
-test("a place clicked on the map has no height, so only the flat distance is known", () => {
+test("a place clicked on the flat map has no height, so only the flat distance is known", () => {
   const drawn = distance([0, null, 0], [3, null, 4]);
   expect(drawn).toEqual({ flat: 5, rise: null, straight: 5 });
   if (!drawn) return;
@@ -53,7 +53,12 @@ test("a place clicked on the map has no height, so only the flat distance is kno
   // From the hand or not, it goes by the ground.
   expect(says({ against: "straight", reach: 5, height: 1.2 })).toBe("reaches");
   expect(
-    line({ map: "FakeHill", child: false }, [0, null, 0], [3, null, 4], drawn),
+    line(
+      { map: "FakeHill", child: false, drawn: true },
+      [0, null, 0],
+      [3, 2, 4],
+      drawn,
+    ),
   ).toBe(
     "FakeHill, adult, from 0.00, 0.00 to 3.00, 4.00 (x, z), drawn on the map: 5.00 m flat",
   );
@@ -134,9 +139,12 @@ test("the line for a note names the map, the age, the points and the way", () =>
   const from = [0, 1, 0];
   const to = [3, -3, 0];
   const far = distance(from, to);
-  expect(
-    far && line({ map: "FakeHill_Child", child: true }, from, to, far),
-  ).toBe(
-    "FakeHill_Child, child, from 0.00, 1.00, 0.00 to 3.00, -3.00, 0.00: 3.00 m flat, 4.00 m down, 5.00 m straight",
-  );
+  const says = (drawn: boolean) =>
+    far && line({ map: "FakeHill_Child", child: true, drawn }, from, to, far);
+  const ends =
+    "FakeHill_Child, child, from 0.00, 1.00, 0.00 to 3.00, -3.00, 0.00";
+  const how = "3.00 m flat, 4.00 m down, 5.00 m straight";
+  expect(says(false)).toBe(`${ends}: ${how}`);
+  // One off the 3D map has its heights, and still wasn't read from the game.
+  expect(says(true)).toBe(`${ends}, drawn on the map: ${how}`);
 });

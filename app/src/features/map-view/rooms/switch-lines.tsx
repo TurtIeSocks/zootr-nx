@@ -5,11 +5,16 @@ import { letterOf } from "@/features/map-view/game-link-marks";
 import { LetterBadge } from "@/features/map-view/letter-badge";
 import { markKey, switchAt } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
+import { Placed } from "@/features/map-view/placed";
 import { switchSpread } from "@/features/map-view/rooms/room-spots";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
+import { useBeside } from "@/features/map-view/shown-levels";
 import { SwitchMark } from "@/features/map-view/switch-mark";
-import { useSpread } from "@/features/map-view/use-spread";
-import { type Level, xz } from "@/lib/map/levels";
+import { Track } from "@/features/map-view/track";
+import { placeIn, useSpread } from "@/features/map-view/use-spread";
+import { useView3d } from "@/features/map-view/view-3d";
+import type { Level, Point } from "@/lib/map/levels";
+import { straight } from "@/lib/map/lines";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
@@ -99,12 +104,16 @@ function SwitchLine({ r, switches, ...line }: SwitchLineProps) {
 
   const spread = useSpread();
 
-  const from =
-    spread.get(markKey({ kind: "door", map: line.map, id: line.door.id })) ??
-    xz(line.door);
-  const to =
-    switchSpread(switches, line.sw.floor, r * size).get(`${line.sw.hash}`) ??
-    xz(line.sw);
+  const flat = !useView3d();
+
+  const door = markKey({ kind: "door", map: line.map, id: line.door.id });
+  const from = placeIn(spread, door, line.door);
+  const to = placeIn(
+    // Each at its true spot in 3D.
+    flat ? switchSpread(switches, line.sw.floor, r * size) : new Map(),
+    `${line.sw.hash}`,
+    line.sw,
+  );
 
   return <DrawnLine {...line} r={r * size} from={from} to={to} />;
 }
@@ -112,74 +121,121 @@ function SwitchLine({ r, switches, ...line }: SwitchLineProps) {
 /** Props for {@link DrawnLine}. */
 interface DrawnLineProps extends Omit<SwitchLineProps, "switches"> {
   /** Where its door is drawn. */
-  from: readonly [number, number];
+  from: Point;
   /** Where its switch is. */
-  to: readonly [number, number];
+  to: Point;
 }
 
 /** One line, with the end each floor has: nothing on a floor with
  * neither. */
-function DrawnLine({
-  door,
-  sw,
-  map,
-  floor,
-  r,
-  level,
-  onLevel,
-  letter,
-  name,
-  from: [x1, z1],
-  to: [x2, z2],
-}: DrawnLineProps) {
+function DrawnLine({ letter, level, onLevel, name, ...line }: DrawnLineProps) {
+  const { door, sw, map, floor, r, from, to } = line;
   const doorHere = door.floor === floor;
   const switchHere = sw.floor === floor;
-  const away = doorHere ? sw.floor : door.floor;
 
   if (!doorHere && !switchHere) return null;
 
   return (
     <g data-switch-line={sw.hash}>
-      <line
-        x1={x1}
-        y1={z1}
-        x2={x2}
-        y2={z2}
-        stroke={KIND_COLOR.switch}
-        strokeWidth={r * 0.25}
-        strokeDasharray={`${r * 0.7} ${r * 0.4}`}
-        className="pointer-events-none"
-      />
+      <Dashes {...line} here={doorHere} />
       {switchHere && (
-        <SwitchMark
-          hash={sw.hash}
-          name={name}
-          map={map}
-          x={x2}
-          z={z2}
-          r={r}
-          onOpen={() => openPick({ kind: "switch", map, id: `${sw.hash}` })}
-        />
+        <Placed at={to}>
+          <SwitchMark
+            hash={sw.hash}
+            name={name}
+            map={map}
+            r={r}
+            onOpen={() => openPick({ kind: "switch", map, id: `${sw.hash}` })}
+          />
+        </Placed>
       )}
       {!(doorHere && switchHere) && (
-        // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
-        <g
-          data-letter={letter}
-          role="button"
-          tabIndex={-1}
-          aria-label={`${letter}: the ${doorHere ? "switch" : "door"} is on ${away}`}
-          className="pointer-events-auto cursor-pointer"
-          onClick={() => onLevel({ ...level, floor: away })}
-        >
-          <LetterBadge
-            letter={letter}
-            x={doorHere ? x2 : x1}
-            y={doorHere ? z2 : z1}
-            r={r}
-            color={KIND_COLOR.switch ?? "currentColor"}
-          />
-        </g>
+        <AwayBadge
+          letter={letter}
+          what={doorHere ? "switch" : "door"}
+          at={doorHere ? to : from}
+          floor={floor}
+          away={doorHere ? sw.floor : door.floor}
+          r={r}
+          level={level}
+          onLevel={onLevel}
+        />
       )}
+    </g>
+  );
+}
+
+/** Props for {@link Dashes}. */
+interface DashesProps
+  extends Pick<DrawnLineProps, "door" | "floor" | "r" | "from" | "to"> {
+  /** The door is on this floor. */
+  here: boolean;
+}
+
+/** The line itself: the door's floor's to draw, where both are shown. */
+function Dashes({ door, floor, here, r, from, to }: DashesProps) {
+  const beside = useBeside(floor, door.floor);
+
+  if (!here && beside) return null;
+
+  return (
+    <Track
+      through={[from, to]}
+      draw={straight}
+      fill="none"
+      stroke={KIND_COLOR.switch}
+      strokeWidth={r * 0.25}
+      strokeDasharray={`${r * 0.7} ${r * 0.4}`}
+      className="pointer-events-none"
+    />
+  );
+}
+
+/** Props for {@link AwayBadge}. */
+interface AwayBadgeProps
+  extends Pick<DrawnLineProps, "letter" | "floor" | "r" | "level" | "onLevel"> {
+  /** What's on the other floor. */
+  what: "switch" | "door";
+  /** Where it is, seen from above. */
+  at: Point;
+  away: string | null;
+}
+
+/** The letter at a line's end that's on another floor, which a click goes
+ * to. None while that floor is shown too. */
+function AwayBadge({
+  letter,
+  what,
+  at,
+  floor,
+  away,
+  r,
+  level,
+  onLevel,
+}: AwayBadgeProps) {
+  const beside = useBeside(floor, away);
+
+  if (beside) return null;
+
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
+    <g
+      data-letter={letter}
+      role="button"
+      tabIndex={-1}
+      aria-label={`${letter}: the ${what} is on ${away}`}
+      className="pointer-events-auto cursor-pointer"
+      onClick={() => onLevel({ ...level, floor: away })}
+    >
+      <Placed at={at}>
+        <LetterBadge
+          letter={letter}
+          x={0}
+          y={0}
+          r={r}
+          color={KIND_COLOR.switch ?? "currentColor"}
+        />
+      </Placed>
     </g>
   );
 }

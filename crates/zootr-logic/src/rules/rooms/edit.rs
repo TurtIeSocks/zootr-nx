@@ -338,14 +338,18 @@ mod tests {
         needs_names!();
         let dir = deku_scratch("set-two-parts", &[]);
         let book = Book::load_from(&dir).unwrap();
-        let (leaf, hash) = (book.rooms.iter())
+        let (leaf, hash, part) = (book.rooms.iter())
+            .filter(|r| r.drawn)
             .find_map(|r| {
-                let checks = &r.file.check;
-                let twice = |h| checks.iter().filter(|c| c.hash == h).count() > 1;
-                let c = checks.iter().find(|c| twice(c.hash))?;
-                Some((r.leaf.clone(), c.hash))
+                let on_main = |c: &&super::super::Check| c.part.unwrap_or(MAIN) == MAIN;
+                let c = r.file.check.iter().find(on_main)?;
+                Some((r.leaf.clone(), c.hash, r.file.part.first()?.key))
             })
-            .expect("a check in two parts of one room");
+            .expect("a check on the main part of a room of two");
+        let path = dir.join(format!("{leaf}/checks.drawn.toml"));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let copied = format!("{text}\n[[check]]\nhash = {hash}\npart = \"{part}\"\nguess = true\n");
+        std::fs::write(&path, copied).unwrap();
         let before = data::read(&dir).unwrap();
         let edit = CheckEdit {
             needs: Some("bow".into()),
@@ -415,9 +419,16 @@ mod tests {
         let dir = deku_scratch("set-part-name", &[]);
         let book = Book::load_from(&dir).unwrap();
         let (leaf, part) = (book.rooms.iter())
-            .filter(|r| r.file.part_name.is_empty())
+            .filter(|r| r.drawn)
             .find_map(|r| Some((r.leaf.clone(), r.file.part.first()?.key)))
-            .expect("a room of two parts, none named");
+            .expect("a room of two parts");
+        let path = dir.join(format!("{leaf}/spots.drawn.toml"));
+        let text = std::fs::read_to_string(&path).unwrap();
+        let tables = text.trim_end().split("\n\n");
+        let unnamed: Vec<&str> = tables.filter(|t| !t.starts_with("[[part-name]]")).collect();
+        std::fs::write(&path, unnamed.join("\n\n") + "\n").unwrap();
+        let book = Book::load_from(&dir).unwrap();
+        assert!(room_at(&book, &leaf).unwrap().file.part_name.is_empty());
         set_part_name(&dir, &leaf, part, "Fake Ledge").unwrap();
         set_part_name(&dir, &leaf, MAIN, "Fake Floor").unwrap();
         let book = Book::load_from(&dir).unwrap();

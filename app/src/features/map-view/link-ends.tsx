@@ -1,6 +1,7 @@
 import { isOwn } from "@/features/map-view/link-arrows";
 import { moveEnd, saveEnds } from "@/features/map-view/link-place";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { Placed } from "@/features/map-view/placed";
 import {
   type RoomsWhere,
   type ShownArrow,
@@ -9,6 +10,8 @@ import {
 } from "@/features/map-view/rooms";
 import type { RoomAt } from "@/features/map-view/rooms-data";
 import { useDrag } from "@/features/map-view/use-drag";
+import { near, useStood } from "@/features/map-view/view-3d";
+import type { Ends } from "@/lib/map/arrows";
 
 /** Props for {@link LinkEnds}. */
 interface LinkEndsProps {
@@ -53,26 +56,47 @@ interface EndHandleProps {
   r: number;
 }
 
-/** A ring round an arrow's end, to drag. The map takes none of it for a
- * pan, a click or a double-click. Subscribes to where the arrow runs. */
+/** A ring round an arrow's end, on its zone's floor. Subscribes to where the
+ * arrow runs. */
 function EndHandle({ arrow, i, r }: EndHandleProps) {
   const { ends } = useRun(arrow, r);
 
+  const side = i === 0 ? arrow.from : arrow.to;
+
+  const [x, z] = ends[i];
+
+  const high = useStood([x, z], near(side.y));
+
+  return (
+    <Placed at={[x, high, z]}>
+      <EndGrip arrow={arrow} i={i} r={r} ends={ends} high={high} />
+    </Placed>
+  );
+}
+
+/** The ring itself, to drag. The map takes none of it for a pan, a click or
+ * a double-click. */
+function EndGrip({
+  arrow,
+  i,
+  r,
+  ends,
+  high,
+}: EndHandleProps & { ends: Ends; high: number }) {
   const panel = usePanelStore();
   const { handlers } = useDrag({
     move: (_, p) => moveEnd(arrow, ends, i, p),
     drop: () => void saveEnds(panel, arrow),
+    high,
+    level: true,
   });
 
   const { from, to } = arrow;
-  const [x, z] = ends[i];
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a handle for the pointer
     <circle
       data-link-end={`${arrow.key} ${i}`}
-      cx={x}
-      cy={z}
       r={r * 0.55}
       fill="var(--color-surface)"
       fillOpacity={0.25}

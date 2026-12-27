@@ -1,7 +1,7 @@
-"""Options the world rolls part by part (`ap::SPLIT`): Mixed keys each
-dungeon's mode, Mixed silver rupees each puzzle's, Random shop slots each
+"""Options the world rolls part by part (`ap::SPLIT`): Random key rings
+each dungeon's mode, Mixed silver rupees each puzzle's, Random shop slots each
 shop's count. Each part is a word
-of its own, `keys@3`, which the seed file's settings carry and the seed
+of its own, `key-rings@3`, which the seed file's settings carry and the seed
 takes over its own roll."""
 
 from .exported import OPTIONS

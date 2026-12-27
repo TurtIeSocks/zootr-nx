@@ -49,6 +49,13 @@ pub enum DevCommand {
         #[arg(long)]
         json: bool,
     },
+    /// Which way the camera looks at Link, as the 3D map reads it to turn
+    /// with it. With `--secs`, each change over that long, then how long a
+    /// read took.
+    Camera {
+        #[arg(long)]
+        secs: Option<f32>,
+    },
     /// Whether Link is in bounds: what's under him (navmesh, collision
     /// floor, water or nothing), the room file part he's on, whether
     /// logic reaches it with what he holds, whether he's in the abyss, and
@@ -552,6 +559,7 @@ impl DevCommand {
             Self::State
                 | Self::Shot { .. }
                 | Self::Here { .. }
+                | Self::Camera { .. }
                 | Self::Where { .. }
                 | Self::Around { .. }
                 | Self::Scene { .. }

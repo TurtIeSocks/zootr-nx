@@ -1,4 +1,6 @@
 import type { Ability } from "@/bindings";
+import type { Point } from "@/lib/map/levels";
+import type { Corner } from "@/lib/map/rings";
 import { type Distance, reachAlong } from "@/lib/measure";
 
 /** A mark across the line where an ability's reach ends. */
@@ -30,6 +32,26 @@ export const ticksOf = (
       return at === null ? [] : [{ id, name, at, counts }];
     })
     .sort((a, b) => a.at - b.at);
+
+/** The line from `a` to `b`, run on past its end: on the level there, or it
+ * would soar off a cliff. */
+export function runOf(a: Point, b: Point) {
+  const [dx, dy, dz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const flat = Math.hypot(dx, dz);
+
+  /** The point `m` along the ground. */
+  const at = (m: number): Point => {
+    const k = m / flat;
+    return [a[0] + dx * k, a[1] + dy * Math.min(k, 1), a[2] + dz * k];
+  };
+
+  return {
+    at,
+    /** What it runs through from `m` to `n` along the ground. */
+    part: (m: number, n: number) =>
+      [m, ...(m < flat && flat < n ? [flat] : []), n].map(at),
+  };
+}
 
 /** A letter's width and a line's height, as shares of the text's size. */
 const LETTER = 0.55;
@@ -71,4 +93,49 @@ interface Shared {
   from: number;
   to: number;
   text: string;
+}
+
+/** A label on the picture. */
+export interface Name {
+  text: string;
+  x: number;
+  y: number;
+  /** It goes beside the line, not over it. */
+  beside: boolean;
+}
+
+/** The labels for `ticks`, which show at `places`, in text of `size` along
+ * the line from `start`: over a flat one, right of a steep one. */
+export function namesOf(
+  ticks: Tick[],
+  start: Corner,
+  places: Corner[],
+  size: number,
+): Name[] {
+  const [x, y] = places.at(-1) ?? start;
+  const turn = Math.atan2(y - start[1], x - start[0]);
+  const beside = steep(turn);
+  const line = [start, ...places];
+  let far = 0;
+  const fars = line.map((p, i) => {
+    const was = line[i - 1] ?? p;
+    far += Math.hypot(p[0] - was[0], p[1] - was[1]);
+    return far;
+  });
+  const shown = ticks.map((t, i) => ({ ...t, at: fars[i + 1] ?? 0 }));
+  return labelsOf(shown, size, turn).map(({ at, text }) => {
+    const i = Math.max(
+      fars.findIndex((f) => f >= at),
+      1,
+    );
+    const [p, q] = [line[i - 1] ?? start, line[i] ?? start];
+    const [m, n] = [fars[i - 1] ?? 0, fars[i] ?? 0];
+    const k = n > m ? (at - m) / (n - m) : 0;
+    return {
+      text,
+      x: p[0] + (q[0] - p[0]) * k + (beside ? size : 0),
+      y: p[1] + (q[1] - p[1]) * k - (beside ? 0 : size * 1.2),
+      beside,
+    };
+  });
 }

@@ -19,8 +19,6 @@ interface BadgeProps {
   /** The hints there not yet read: a slice of their own, in the hint
    * line's purple. */
   hints?: number;
-  x: number;
-  z: number;
   r: number;
   /** Its text: how many remain, or `?` for a door not yet seen. */
   text: string;
@@ -36,8 +34,6 @@ interface BadgeProps {
 export function Badge({
   rows,
   hints = 0,
-  x,
-  z,
   r,
   text,
   label,
@@ -50,7 +46,7 @@ export function Badge({
   const total = ORDER.reduce((n, s) => n + (counts[s] ?? 0), hints);
   let from = 0;
   // The padlock's spot and size, over the ring's top right.
-  const [lx, lz, lr] = [x + r * 0.78, z - r * 0.78, r * 0.42];
+  const [lx, lz, lr] = [r * 0.78, -r * 0.78, r * 0.42];
   const ls = lr * 0.62;
 
   return (
@@ -65,7 +61,7 @@ export function Badge({
           onClick={onOpen}
           onKeyDown={(e) => e.key === "Enter" && onOpen?.()}
         >
-          <circle cx={x} cy={z} r={r} fill="var(--color-surface)" />
+          <circle r={r} fill="var(--color-surface)" />
           {total > 0 &&
             ORDER.filter((s) => counts[s]).map((s) => {
               const share = (counts[s] ?? 0) / total;
@@ -74,7 +70,7 @@ export function Badge({
               return (
                 <path
                   key={s}
-                  d={arc(x, z, r, slice.from, slice.to)}
+                  d={arc(0, 0, r, slice.from, slice.to)}
                   fill="currentColor"
                   className={lookClass(s)}
                 />
@@ -83,14 +79,12 @@ export function Badge({
           {hints > 0 && (
             <path
               data-hints
-              d={arc(x, z, r, from, from + hints / total)}
+              d={arc(0, 0, r, from, from + hints / total)}
               fill="var(--color-ap-ink)"
             />
           )}
-          <circle cx={x} cy={z} r={r * 0.62} fill="var(--color-surface)" />
+          <circle r={r * 0.62} fill="var(--color-surface)" />
           <text
-            x={x}
-            y={z}
             fontSize={r * 0.9}
             textAnchor="middle"
             dominantBaseline="central"
@@ -98,7 +92,7 @@ export function Badge({
           >
             {text}
           </text>
-          {!!counts.known && <KnownMark x={x} z={z} r={r} />}
+          {!!counts.known && <KnownMark r={r} />}
           {locked && (
             // A padlock on a disc of the surface, so it reads over the pie.
             <g data-locked className="text-ink">

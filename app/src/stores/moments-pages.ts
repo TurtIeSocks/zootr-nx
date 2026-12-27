@@ -131,6 +131,14 @@ export type PagesMoments = {
     /** Dungeons picked by hand, by seed: they stop following the game. */
     manual?: Record<string, boolean | undefined>;
   };
+  /** Shows the areas the Water Temple changes after it, or before it, as
+   * picked by hand, by seed: none while they follow the game. */
+  mapAfter?: Record<string, boolean | undefined>;
+  /** The 3D map shows a dungeon's every floor, not only those up to the one
+   * picked. */
+  allFloors?: boolean;
+  /** The height the 3D map hides its ground above, by area. */
+  mapCut?: Partial<Record<string, number>>;
   /** The outline being drawn, while the card that started it is open. */
   outline?: OutlineDraft;
   /** The saved outlines changed on the map, each by its zone's pick, while

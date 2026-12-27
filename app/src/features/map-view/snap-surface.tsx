@@ -1,6 +1,9 @@
 import { type ComponentProps, useState } from "react";
 import { MapSurface } from "@/features/map-view/map-surface";
+import { OnFloor } from "@/features/map-view/on-floor";
 import { snapAt } from "@/features/map-view/snapped";
+import { useSpot } from "@/features/map-view/use-spot";
+import { highOf, near } from "@/features/map-view/view-3d";
 import type { Corner, Rings } from "@/lib/map/rings";
 
 /** Props for {@link SnapSurface}. */
@@ -11,7 +14,7 @@ interface SnapSurfaceProps
   > {
   r: number;
   /** The outlines a corner snaps to. */
-  borders: () => Rings[];
+  borders: (p: Corner) => Rings[];
   /** A click at `p`, snapped. */
   onPoint: (p: Corner) => void;
 }
@@ -24,26 +27,28 @@ export function SnapSurface({
   onPoint,
   ...surface
 }: SnapSurfaceProps) {
+  const spot = useSpot();
+
   const [mark, setMark] = useState<Corner | null>(null);
 
   return (
     <>
       <MapSurface
         {...surface}
-        onPoint={(p, e) => onPoint(snapAt(e, p, borders()) ?? p)}
-        onAim={(p, e) => setMark(snapAt(e, p, borders()))}
+        onPoint={(p, e) => onPoint(snapAt({ e, spot }, p, borders(p)) ?? p)}
+        onAim={(p, e) => setMark(snapAt({ e, spot }, p, borders(p)))}
       />
       {mark && (
-        <circle
-          data-snap
-          cx={mark[0]}
-          cy={mark[1]}
-          r={r * 0.5}
-          fill="none"
-          stroke="var(--color-focus)"
-          strokeWidth={r * 0.2}
-          className="pointer-events-none"
-        />
+        <OnFloor at={mark} on={near(highOf(mark))}>
+          <circle
+            data-snap
+            r={r * 0.5}
+            fill="none"
+            stroke="var(--color-focus)"
+            strokeWidth={r * 0.2}
+            className="pointer-events-none"
+          />
+        </OnFloor>
       )}
     </>
   );

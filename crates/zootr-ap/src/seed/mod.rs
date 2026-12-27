@@ -16,8 +16,8 @@ use zootr_game::worded::Worded;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
     At, Bombchus, BossEntrances, Bridge, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers,
-    GanonsBossKey, Kind, NewGame, PACKS, Setting, Settings, Sizes, TrickItem, WinCondition, Words,
-    def, tricks, value_word,
+    GanonsBossKey, KeyMode, KeyRings, Kind, NewGame, PACKS, Setting, Settings, Sizes, TrickItem,
+    WinCondition, Words, def, tricks, value_word,
 };
 use zootr_ids::{foes, npcs};
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
@@ -456,7 +456,8 @@ pub(super) fn pool_cases() -> Vec<Settings> {
         Setting::MetZelda,
     ];
     filled.extend(kinds.map(|id| (id, true.into())));
-    filled.set(Setting::Keys, DungeonKeys::Rings);
+    filled.set(Setting::Keys, DungeonKeys::Anywhere);
+    filled.set(Setting::KeyRings, KeyRings::On);
     // Each source's pick is the next in the list from its usual one, past
     // ammo, whose kinds are each side's own roll.
     let mut picked = filled.clone();
@@ -488,12 +489,12 @@ pub(super) fn pool_cases() -> Vec<Settings> {
 /// shortcuts open, which lay the Shadow Temple, and the Hookshot at both
 /// ages, which the world refuses.
 pub(super) fn key_cases() -> Vec<Settings> {
-    let inside = |keys: DungeonKeys| layouts::settings(&base(), keys);
-    let singles = inside(DungeonKeys::Singles);
+    let inside = |mode: KeyMode| layouts::settings(&base(), mode);
+    let singles = inside(KeyMode::Singles);
     let with = |toggle: Setting| singles.clone().with(toggle, true);
     vec![
         singles.clone(),
-        inside(DungeonKeys::Rings),
+        inside(KeyMode::Rings),
         with(Setting::Pots),
         with(Setting::DungeonShortcuts),
         with(Setting::BothAgesHookshot),

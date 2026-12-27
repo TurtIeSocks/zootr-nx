@@ -217,14 +217,12 @@ words! {
         /// A key for each building of the overworld, which the `door-*` logic
         /// words read.
         LockOverworldDoors = "lock-overworld-doors";
+        /// Whether shuffled small keys come as a ring for each dungeon.
+        KeyRings = "key-rings";
         BossKeys = "boss-keys";
-        /// Each small key lands at a check of its own dungeon.
-        KeysOwnDungeon = "keys-own-dungeon";
         /// The Water Temple and the Spirit Temple each get one small key
         /// more than they have locks.
         SpareSmallKeys = "spare-small-keys";
-        /// Each temple's boss key lands at a check of its own dungeon.
-        BossKeysOwnDungeon = "boss-keys-own-dungeon";
         GanonsBossKey = "ganons-boss-key";
         /// The goal that gives Ganon's Boss Key, with Custom.
         GanonsBossKeyGoal = "ganons-boss-key-goal";

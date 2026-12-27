@@ -80,7 +80,7 @@ class TestBarren(ZnxTestBase):
 class TestBarrenWithASpareKey(TestBarren):
     """A key more than locks: two areas can hold what Link needs one of."""
 
-    options = {**TestBarren.options, "keys": ap_value("keys", "singles"), "spare_small_keys": True}
+    options = {**TestBarren.options, "keys": ap_value("keys", "anywhere"), "spare_small_keys": True}
 
 
 def check(name: str, area: str, item: str = "Fake Rupee", owner: int = 1, player: int = 1, **more) -> SimpleNamespace:

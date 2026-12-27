@@ -2,17 +2,15 @@ import { KNOWN } from "@/lib/checks/status-looks";
 
 /** Props for {@link KnownMark}. */
 interface KnownMarkProps {
-  /** The middle and radius of the badge it rides on. */
-  x: number;
-  z: number;
+  /** The radius of the badge it rides on. */
   r: number;
 }
 
 /** The Checks tab's eye on a small disc, over the top left of a badge:
  * Link saw an item there he hasn't got. A pin is too small for an eye to
  * read on, so it wears a ring instead. */
-export function KnownMark({ x, z, r }: KnownMarkProps) {
-  const [cx, cz, cr] = [x - r * 0.78, z - r * 0.78, r * 0.52];
+export function KnownMark({ r }: KnownMarkProps) {
+  const [cx, cz, cr] = [-r * 0.78, -r * 0.78, r * 0.52];
   const size = cr * 1.5;
 
   return (

@@ -105,6 +105,7 @@ evidence = [
 
 [[check]]
 hash = 3139014475176937354
+part = "dg"
 needs = "never"
 why = "in reach from its room; 8.5 m from its room's floor: what breaks it from there"
 guess = true
@@ -281,14 +282,22 @@ guess = true
 
 [[check]]
 hash = 8976284932613239030
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 14.1 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "silver-scale"
+why = "the second Green Rupee lies on the lake's bed at y 125.4, 5.4 m or more under the water: past the Bronze Scale's 3.1 m and within the Silver Scale's 6.2 m"
+evidence = [
+    "playtest 2026-11-24, child: Link dives to the three Deku items on the bed with the Silver Scale, and can't without one",
+    "game data: it lies at y 125.4, and the full lake's surface is at 130.8 (probe actors)",
+]
 guess = true
 
 [[check]]
 hash = 8980892284071798868
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 12.7 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "silver-scale"
+why = "the Deku Stick lies on the lake's bed at y 124.9, 5.4 m or more under the water: past the Bronze Scale's 3.1 m and within the Silver Scale's 6.2 m"
+evidence = [
+    "playtest 2026-11-24, child: Link dives to the three Deku items on the bed with the Silver Scale, and can't without one",
+    "game data: it lies at y 124.9, and the full lake's surface is at 130.8 (probe actors)",
+]
 guess = true
 
 [[check]]
@@ -319,14 +328,22 @@ guess = true
 
 [[check]]
 hash = 9602474208541439570
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 13.9 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "silver-scale"
+why = "the Deku Seeds lies on the lake's bed at y 125.0, 5.4 m or more under the water: past the Bronze Scale's 3.1 m and within the Silver Scale's 6.2 m"
+evidence = [
+    "playtest 2026-11-24, child: Link dives to the three Deku items on the bed with the Silver Scale, and can't without one",
+    "game data: it lies at y 125.0, and the full lake's surface is at 130.8 (probe actors)",
+]
 guess = true
 
 [[check]]
 hash = 9807262312429560898
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 14.0 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "silver-scale"
+why = "the Deku Nut lies on the lake's bed at y 125.0, 5.4 m or more under the water: past the Bronze Scale's 3.1 m and within the Silver Scale's 6.2 m"
+evidence = [
+    "playtest 2026-11-24, child: Link dives to the three Deku items on the bed with the Silver Scale, and can't without one",
+    "game data: it lies at y 125.0, and the full lake's surface is at 130.8 (probe actors)",
+]
 guess = true
 
 # The silo's heart piece. Derive doesn't model the crates past the silo's
@@ -352,8 +369,14 @@ guess = true
 
 [[check]]
 hash = 9924885918140405518
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+part = "dg"
+needs = "iron-boots or item:silver-scale*2"
+why = "on the floor of the lab's pool, 9.1 m down: the Gold Scale's 9.2 m or the Iron Boots reach it, and a lesser scale doesn't"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:36-37): the Golden Scale, then dive to the pool's bottom",
+    "guides (raw/ign/ice-cavern.md:234): the Iron Boots down to the bottom: some Rupees among the things there",
+    "game data: it lies at y 128.4, 9.1 m under the pool's surface (probe actors)",
+]
 guess = true
 
 [[check]]
@@ -362,8 +385,12 @@ guess = true
 
 [[check]]
 hash = 10016653679204206712
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 15.5 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "silver-scale"
+why = "the first Green Rupee lies on the lake's bed at y 125.0, 5.4 m or more under the water: past the Bronze Scale's 3.1 m and within the Silver Scale's 6.2 m"
+evidence = [
+    "playtest 2026-11-24, child: Link dives to the three Deku items on the bed with the Silver Scale, and can't without one",
+    "game data: it lies at y 125.0, and the full lake's surface is at 130.8 (probe actors)",
+]
 guess = true
 
 [[check]]
@@ -456,6 +483,7 @@ guess = true
 
 [[check]]
 hash = 13666673271945493718
+part = "dk"
 guess = true
 
 [[check]]
@@ -577,55 +605,61 @@ guess = true
 
 [[check]]
 hash = 18417667443552316769
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 6.5 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+part = "dg"
+needs = "iron-boots or item:silver-scale*2"
+why = "on the floor of the lab's pool, 9.1 m down: the Gold Scale's 9.2 m or the Iron Boots reach it, and a lesser scale doesn't"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:36-37): the Golden Scale, then dive to the pool's bottom",
+    "guides (raw/ign/ice-cavern.md:234): the Iron Boots down to the bottom: some Rupees among the things there",
+    "game data: it lies at y 128.4, 9.1 m under the pool's surface (probe actors)",
+]
 guess = true
 
 [[check]]
 hash = 944053536421371717
+part = "dm"
 needs = "always"
 why = "in reach from its room"
-part = "k"
 guess = true
 
 [[check]]
 hash = 1388311011907432964
+part = "dm"
 needs = "break-pot-high"
 why = "0.8 m from its room's floor, within a pot's reach (1.04 m); 0.8 m from its room's floor: what breaks it from there"
-part = "k"
 guess = true
 
 [[check]]
 hash = 3738284544038345833
+part = "dm"
 needs = "always"
 why = "in reach from its room"
-part = "k"
 guess = true
 
 [[check]]
 hash = 8498469865312032287
+part = "dm"
 needs = "always"
 why = "in reach from its room"
-part = "k"
 guess = true
 
 [[check]]
 hash = 8977808724731648233
-part = "k"
+part = "dm"
 guess = true
 
 [[check]]
 hash = 15989570051219118585
+part = "dm"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "k"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 16400245230574378269
-part = "k"
+part = "dm"
 guess = true
 
 [[check]]
@@ -645,9 +679,9 @@ guess = true
 
 [[check]]
 hash = 8831570823188831635
+part = "ad"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "ad"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -676,9 +710,9 @@ guess = true
 # has read Fairy Note 07 (the password) and the child says it.
 [[check]]
 hash = 10364468093017215295
+part = "ae"
 needs = "(event:field-note-07) and (stun-scrub)"
 why = "its flow (the business scrub's first talk) asks the field note 7 flag before the password quiz; the note (Hrl Field Note 07, 50.4, 149.4, 18.3) is placed only in the adult's map"
-part = "ae"
 evidence = [
     "flagmap: the field note 7 flag is written by the field notes' common flow and read by the business scrub's first talk (#377, #428)",
     "guide (raw/ign/grottos.md:79): to get the password, examine the Fairy Thought on the tree outside the grotto as Adult Link, then come back as Young Link",
@@ -687,17 +721,12 @@ evidence = [
 
 [[check]]
 hash = 228702476471397970
+part = "ag"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "ag"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
-
-[[check]]
-hash = 13944703896577680014
-part = "am"
-guess = true
 
 [[check]]
 hash = 1003681645323701836
@@ -736,16 +765,16 @@ guess = true
 
 [[check]]
 hash = 5755485285664292988
+part = "at"
 needs = "(flag:#f3f1f35e) and (flag:#016e6bba) and (flag:#bdbf9ba5)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #f3f1f35e; its graph waits on flag #016e6bba; its graph waits on flag #bdbf9ba5"
-part = "at"
 guess = true
 
 [[check]]
 hash = 1228489543454451795
+part = "au"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "au"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -767,9 +796,9 @@ guess = true
 
 [[check]]
 hash = 8655370827943125875
+part = "dn"
 needs = "kill-gold-skulltula"
 why = "0.9 m from its room's floor, within a blade's reach (2 m)"
-part = "bq"
 guess = true
 
 [[check]]
@@ -784,16 +813,16 @@ guess = true
 
 [[check]]
 hash = 9778224113645681398
+part = "dp"
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
-part = "ce"
 guess = true
 
 [[check]]
 hash = 16059709934581007857
+part = "dp"
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
-part = "ce"
 guess = true
 
 [[check]]
@@ -838,63 +867,33 @@ guess = true
 
 [[check]]
 hash = 1804603571840151022
-part = "cg"
+part = "dl"
 guess = true
 
 [[check]]
 hash = 3831915734075818530
+part = "dl"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "cg"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 4947234326749173851
-part = "cg"
+part = "dl"
 guess = true
 
 [[check]]
 hash = 10016740363687289194
-part = "cg"
-guess = true
-
-[[check]]
-hash = 2730878115209290675
-part = "ch"
-guess = true
-
-[[check]]
-hash = 2730878115209290675
-part = "cj"
+part = "dl"
 guess = true
 
 [[check]]
 hash = 6900843020594897860
+part = "cl"
 needs = "flag:#8bb7f3ce"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #8bb7f3ce"
-part = "cl"
-guess = true
-
-[[check]]
-hash = 2730878115209290675
-part = "cq"
-guess = true
-
-[[check]]
-hash = 2730878115209290675
-part = "cx"
-guess = true
-
-[[check]]
-hash = 2730878115209290675
-part = "cy"
-guess = true
-
-[[check]]
-hash = 2730878115209290675
-part = "da"
 guess = true
 
 [[check]]

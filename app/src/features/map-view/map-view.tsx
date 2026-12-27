@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { DoorRow, MapState, Row, Stone } from "@/bindings";
 import { MapControls } from "@/features/map-view/map-controls";
 import { MapFoot } from "@/features/map-view/map-foot";
-import { MapSvg } from "@/features/map-view/map-svg";
+import { MapPicture } from "@/features/map-view/map-picture";
 import { unseenNote } from "@/features/map-view/unseen-note";
 import { useBack } from "@/features/map-view/use-back";
 import { useHistory } from "@/features/map-view/use-history";
@@ -58,9 +58,8 @@ interface MapViewProps {
   clock?: boolean;
 }
 
-/** The level as an SVG over its pictures, its controls over its corners:
- * wheel to zoom about the pointer, drag to pan, double-click to see it
- * whole. Link's mark, where the map around it follows him, draws itself
+/** The level's picture, its controls over its corners: wheel to zoom about
+ * the pointer, drag to pan, double-click to see it whole. Link's mark, where the map around it follows him, draws itself
  * from the map's store. Its pins are memoized, so keep the callbacks
  * handed in stable. */
 export function MapView({
@@ -128,7 +127,7 @@ export function MapView({
       className="relative min-h-0 flex-1 overflow-hidden"
       style={background ? { background } : undefined}
     >
-      <MapSvg
+      <MapPicture
         state={state}
         rows={rows}
         all={all}

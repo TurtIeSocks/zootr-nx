@@ -196,7 +196,7 @@ mod tests {
     fn a_spared_dungeon_s_total_counts_its_spare_key() {
         let water = Dungeon::WaterTemple;
         let none = KeyModes::default();
-        let spared = KeyModes::fixed(DungeonKeys::Singles).with_spare(true);
+        let spared = KeyModes::fixed(DungeonKeys::Anywhere).with_spare(true);
         assert_eq!(u32::from(small_keys(water, &none).0), water.keys());
         assert_eq!(u32::from(small_keys(water, &spared).0), water.keys() + 1);
         assert_eq!(small_keys(water, &spared).1, small_keys(water, &none).1);

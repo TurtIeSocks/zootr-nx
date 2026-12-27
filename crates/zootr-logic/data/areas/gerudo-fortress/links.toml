@@ -1,6 +1,7 @@
 # Gerudo's Fortress. Its gate to the Wasteland opens for the Gerudo Card.
-# Outside it, where the Wasteland's way in lands, is a region, and the
-# gate lets Link back in from there.
+# Outside it, where the Wasteland's way in lands, is a region. The gate is
+# shut from there until its Gerudo, inside, has opened it: the drawn links
+# say so, and hold the live rules.
 
 [[region]]
 name = "gerudo-fortress-outside-gate"
@@ -9,7 +10,7 @@ arrivals = ["gerudo-fortress-from-hounted-wasteland"]
 
 [[region.link]]
 to = "gerudo-fortress"
-needs = "always"
+needs = "never"
 
 [[region]]
 name = "gerudo-fortress"
@@ -20,8 +21,8 @@ to = "gerudo-fortress-outside-gate"
 needs = "item:gerudo-card and soul-gerudo"
 
 # The gate's own rule, for when the fortress's rooms are live: a live
-# area's map files place its exits, and this gate stands in open floor
-# with no part of its own, so the region link above can't hold it.
+# area's map files place its exits. The drawn link out to the gate's far
+# side asks the same.
 [[exit]]
 from = "gerudo-fortress-adult"
 to = "haunted-wasteland-adult"

@@ -16,7 +16,6 @@ setting = "merchants"
 [[check]]
 hash = 17072091790119450948
 name = "Wasteland Near Colossus Child Crate"
-gap = "Logic holding every item never reaches the child's Haunted Wasteland."
 
 [[check]]
 hash = 2769366735314972197

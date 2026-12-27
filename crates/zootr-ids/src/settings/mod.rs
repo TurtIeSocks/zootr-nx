@@ -44,8 +44,8 @@ pub use archipelago::Archipelago;
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, KEYED, KeyMode, LinksPocket, Logic, MapsCompasses, SHOPS, Scrubs,
-    ShopSlots, SilverRupees, StartingAge, StoneHints,
+    IceTrapNames, IceTraps, KEYED, KeyMode, KeyRings, LinksPocket, Logic, MapsCompasses, SHOPS,
+    Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints,
 };
 pub use difficulty::{Difficulty, Percent};
 pub(crate) use drops::{BREAKABLE_WEIGHTS, DROP_AMMO, ENEMY_WEIGHTS};
@@ -58,7 +58,7 @@ pub use hunt::{Hunt, PIECE_WORD};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::{Requires, Subject};
-use needs::{and_requires, and_unless, any_of, in_randomizer, requires, short, unless, waits};
+use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::NewGame;
 pub use number::{BIG_POES, CUCCOS, snap};
 pub(crate) use number::{number_moved, number_of};
@@ -73,7 +73,9 @@ pub use tricks::{TrickAt, TrickItem, TrickScope};
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use upgrade::before_vanilla;
-pub use upgrade::{OLD_PRESETS, dropped, frogs_with_gifts, keep_packs, old_toggles, was_toggle};
+pub use upgrade::{
+    OLD_PRESETS, dropped, frogs_with_gifts, keep_packs, old_keys, old_toggles, was_toggle,
+};
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub use words::Words;
 pub(crate) use words::is_on;
@@ -118,6 +120,9 @@ pub struct SettingDef {
     /// Unfinished: the app shows it only with developer tools on, marked
     /// Experimental. The command line takes it either way.
     pub experimental: bool,
+    /// What its section's All sets it to, unless it's a toggle: see
+    /// `schema::all_picks`. With none, All only brings back the player's own.
+    pub all: Option<Value>,
 }
 
 impl SettingDef {
@@ -396,6 +401,7 @@ fn toggle(id: Setting, place: Place, label: &'static str, description: &'static 
         always: false,
         archipelago: Archipelago::Offered,
         experimental: false,
+        all: None,
     }
 }
 
@@ -517,7 +523,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [Setting; 28] = [
+const ORDER: [Setting; 27] = [
     Setting::OpenForest,
     Setting::OpenForestAdult,
     Setting::KakarikoGate,
@@ -537,10 +543,9 @@ const ORDER: [Setting; 28] = [
     Setting::MapsCompasses,
     Setting::BossHearts,
     Setting::Keys,
-    Setting::KeysOwnDungeon,
+    Setting::KeyRings,
     Setting::SpareSmallKeys,
     Setting::BossKeys,
-    Setting::BossKeysOwnDungeon,
     Setting::GanonsBossKey,
     Setting::GanonsBossKeyGoal,
     Setting::FortressKeys,

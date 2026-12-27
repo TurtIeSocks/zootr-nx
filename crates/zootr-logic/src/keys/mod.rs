@@ -10,7 +10,7 @@ use crate::dungeon::Dungeon;
 use crate::key_rooms;
 use crate::known::ItemName;
 use crate::rules::{Ctx, Need};
-use crate::settings::{BossKeys, DungeonKeys, Id, KeyMode, Setting};
+use crate::settings::{BossKeys, DungeonKeys, Id, KeyMode, KeyRings, Setting};
 
 pub mod copies;
 pub mod doors;
@@ -95,30 +95,44 @@ pub fn word(rest: &str) -> Result<(Dungeon, u32)> {
 /// `count` of `dungeon`'s small keys as its mode deals them: its ring,
 /// or that many copies. Nothing for none. With keys from the start, Link
 /// starts with every copy ([`crate::logic::held::start`]), so the need is met.
-/// With Keys left open, each value's ask behind its word ([`Ctx::each_open`]),
-/// and under Mixed each of the dungeon's modes behind its part's word. In
-/// their chests, less any a door the new game opens saves ([`doors::spent`]).
+/// With Key Rings and Keys left open, each value's ask behind its word
+/// ([`Ctx::each_open`]), and with random rings each of the dungeon's modes
+/// behind its part's word. In their chests, less any a door the new game
+/// opens saves ([`doors::spent`]).
 pub(crate) fn smalls(dungeon: Dungeon, count: u32, ctx: &Ctx) -> Option<Need> {
     if count == 0 {
         return None;
     }
-    let own = || match ctx.keys.setting() {
+    let by_keys = |keys| match keys {
         DungeonKeys::Vanilla => in_chests(dungeon, count, ctx),
-        _ => rings_of(dungeon, ctx.keys.mode(dungeon).count(count)),
-    };
-    let mode = |mode: KeyMode| rings_of(dungeon, mode.count(count));
-    let ask = |keys| match keys {
-        DungeonKeys::Vanilla => in_chests(dungeon, count, ctx),
-        DungeonKeys::Rings => rings_of(dungeon, 1),
-        DungeonKeys::Mixed => ctx.each_open(part(dungeon), mode).unwrap_or_else(own),
         _ => rings_of(dungeon, count),
     };
-    Some(ctx.each_open(Setting::Keys, ask).unwrap_or_else(own))
+    let singles = || {
+        let own = || by_keys(ctx.keys.setting());
+        ctx.each_open(Setting::Keys, by_keys).unwrap_or_else(own)
+    };
+    Some(by_mode(dungeon, ctx, |mode| match mode {
+        KeyMode::Singles => singles(),
+        KeyMode::Rings => rings_of(dungeon, 1),
+    }))
 }
 
-/// The setting of `dungeon`'s own mode under Mixed.
+/// What `ask` says by how `dungeon`'s small keys come: as `ctx` deals
+/// them, or with Key Rings left open, each value's behind its word, and
+/// with random rings each mode's behind its part's.
+fn by_mode(dungeon: Dungeon, ctx: &Ctx, ask: impl Fn(KeyMode) -> Need) -> Need {
+    let own = || ask(ctx.keys.mode(dungeon));
+    let by_rings = |rings| match rings {
+        KeyRings::Off => ask(KeyMode::Singles),
+        KeyRings::On => ask(KeyMode::Rings),
+        KeyRings::Random => ctx.each_open(part(dungeon), &ask).unwrap_or_else(own),
+    };
+    (ctx.each_open(Setting::KeyRings, by_rings)).unwrap_or_else(own)
+}
+
+/// The setting of `dungeon`'s own mode with random rings.
 pub fn part(dungeon: Dungeon) -> Id {
-    Id::Part(Setting::Keys, KeyPlace::from(dungeon).number())
+    Id::Part(Setting::KeyRings, KeyPlace::from(dungeon).number())
 }
 
 /// `count` of `dungeon`'s keys left in their chests, less any a door
@@ -208,8 +222,8 @@ pub fn boss_door(key: Need, small: Option<Need>) -> Need {
 }
 
 /// `dungeon`'s boss key, held: its copy, or the key ring it's on. With
-/// Boss Keys and Keys left open, whichever each pair of values puts it on,
-/// behind their words, and under Mixed by the word of the dungeon's part.
+/// Boss Keys and Key Rings left open, whichever each pair of values puts it
+/// on, behind their words ([`by_mode`]).
 /// Ganon's Castle's key is never on a ring.
 pub fn boss_key(dungeon: Dungeon, ctx: &Ctx) -> Need {
     let on_ring = |on: bool| match on {
@@ -223,14 +237,8 @@ pub fn boss_key(dungeon: Dungeon, ctx: &Ctx) -> Need {
     if dungeon == Dungeon::GanonsCastle {
         return own();
     }
-    let mode = |mode: KeyMode| on_ring(mode == KeyMode::Rings);
-    let by_keys = |keys| match keys {
-        DungeonKeys::Rings => on_ring(true),
-        DungeonKeys::Mixed => ctx.each_open(part(dungeon), mode).unwrap_or_else(own),
-        _ => on_ring(false),
-    };
     let by_boss = |bosses| match bosses {
-        BossKeys::Rings => (ctx.each_open(Setting::Keys, by_keys)).unwrap_or_else(own),
+        BossKeys::Rings => by_mode(dungeon, ctx, |mode| on_ring(mode == KeyMode::Rings)),
         _ => on_ring(false),
     };
     (ctx.each_open(Setting::BossKeys, by_boss)).unwrap_or_else(own)
@@ -259,14 +267,14 @@ mod tests {
     fn each_ring_and_boss_key_takes_a_red_rupee_s_place() {
         needs_names!();
         let red = *INSTEAD;
-        let dealt = KeyModes::fixed(DungeonKeys::Rings).dealt();
+        let dealt = KeyModes::ringed().dealt();
         let mut items = vec![red; dealt.len() + 1];
         items.push(*item::HOOKSHOT);
-        deal_copies(&mut items, &KeyModes::fixed(DungeonKeys::Rings), &[]).unwrap();
+        deal_copies(&mut items, &KeyModes::ringed(), &[]).unwrap();
         assert_eq!(items.iter().filter(|i| **i == red).count(), 1);
         assert!(dealt.iter().all(|k| items.contains(k)));
         assert_eq!(dealt.len(), DUNGEONS.len() + 6);
-        assert!(deal_copies(&mut [red; 3], &KeyModes::fixed(DungeonKeys::Rings), &[]).is_err());
+        assert!(deal_copies(&mut [red; 3], &KeyModes::ringed(), &[]).is_err());
     }
 
     #[test]
@@ -276,7 +284,7 @@ mod tests {
         // The 37 small key chests, the 2 loose keys and the 6 boss key chests.
         assert_eq!(SINGLES.len(), 39 + 6);
         let mut items = vec![red; SINGLES.len()];
-        deal_copies(&mut items, &KeyModes::fixed(DungeonKeys::Singles), &[]).unwrap();
+        deal_copies(&mut items, &KeyModes::fixed(DungeonKeys::Anywhere), &[]).unwrap();
         assert!(!items.contains(&red));
         let ring = ring(Dungeon::ForestTemple);
         let held = items.iter().filter(|i| **i == ring).count() as u32;
@@ -332,7 +340,7 @@ mod tests {
         let placed = [copy];
         deal_copies(&mut [], &fortress(FortressKeys::Singles, 4), &placed).unwrap();
         let modes =
-            KeyModes::fixed(DungeonKeys::Singles).with_fortress(FortressKeys::Singles, 4, 0);
+            KeyModes::fixed(DungeonKeys::Anywhere).with_fortress(FortressKeys::Singles, 4, 0);
         deal_copies(&mut [], &modes, &[]).unwrap();
     }
 
@@ -392,55 +400,48 @@ mod tests {
         };
         let temple = Dungeon::ForestTemple;
         let forest = at(format!("Banc/{}/Fake.bcett.byml.zs", temple.name()));
-        let ctx = |keys, open: &[DungeonKeys]| Ctx {
-            keys: KeyModes::fixed(keys),
+        let ctx = |keys, open: &[KeyRings]| Ctx {
+            keys,
             open: Words::of(open.iter().copied()),
             ..Ctx::for_checks()
         };
-        let rings = ctx(DungeonKeys::Rings, &[]);
+        let [start, singles] = [DungeonKeys::Start, DungeonKeys::Anywhere].map(KeyModes::fixed);
+        let rings = ctx(KeyModes::ringed(), &[]);
         let need = dungeon_need(&forest, &rings).unwrap().to_string();
         assert_eq!(need, ring(temple).get());
         assert!(dungeon_need(&at("Banc/FakeField/Fake.bcett.byml.zs".into()), &rings).is_none());
-        // Keys from the start ask what Singles does: Link starts with them.
+        // Keys from the start ask what single keys do: Link starts with them.
         let need = |keys| dungeon_need(&forest, &ctx(keys, &[])).map(|n| n.to_string());
-        assert_eq!(need(DungeonKeys::Start), need(DungeonKeys::Singles));
+        assert_eq!(need(start), need(singles));
         let door = |keys, open| {
             let ctx = ctx(keys, open);
             let small = smalls(temple, temple.keys(), &ctx);
             boss_door(boss_key(temple, &ctx), small)
         };
-        let ring_door = door(DungeonKeys::Rings, &[]).to_string();
+        let ring_door = door(KeyModes::ringed(), &[]).to_string();
         assert!(ring_door.contains(boss_copy(temple).get()));
         assert!(ring_door.contains(ring(temple).get()));
         assert_eq!(boss_room_of(map::PHANTOM_GANON_STAGE), Some(temple));
         assert!(boss_room_of(map::GOHMA_STAGE).is_none());
         // Key rings left open: the same door and the same check whichever
         // the seed deals, one ring behind its word or every key.
-        let each = [
-            DungeonKeys::Vanilla,
-            DungeonKeys::Rings,
-            DungeonKeys::Singles,
-        ];
-        let left = [DungeonKeys::Rings, DungeonKeys::Singles];
+        let each = [KeyModes::ringed(), KeyModes::mixed(7), singles];
+        let left = [KeyRings::On, KeyRings::Off];
         let open = each.map(|keys| door(keys, &left));
         assert!(open.iter().all(|d| *d == open[0]));
-        assert!(
-            open[0]
-                .to_string()
-                .contains(&*DungeonKeys::Rings.at().word())
-        );
+        assert!(open[0].to_string().contains(&*KeyRings::On.at().word()));
         let check = each.map(|keys| dungeon_need(&forest, &ctx(keys, &left)));
         assert!(check.iter().all(|c| *c == check[0]));
         let ring = Need::All(vec![
-            Need::Setting(DungeonKeys::Rings.at().to_string()),
+            Need::Setting(KeyRings::On.at().to_string()),
             rings_of(temple, 1),
         ]);
         let Some(Need::Any(forms)) = &check[0] else {
             panic!("{:?}", check[0])
         };
-        assert_eq!(forms[0], ring);
-        // Keysanity asks for every copy the dungeon's chests hold.
-        let all = dungeon_need(&forest, &ctx(DungeonKeys::Singles, &[])).unwrap();
+        assert!(forms.contains(&ring), "{forms:?}");
+        // Single keys ask for every copy the dungeon's chests hold.
+        let all = dungeon_need(&forest, &ctx(singles, &[])).unwrap();
         let Need::Items { actors, count } = all else {
             panic!("{all}")
         };
@@ -451,7 +452,7 @@ mod tests {
     #[test]
     fn a_boss_door_asks_the_ring_its_key_is_on() {
         needs_names!();
-        let modes = KeyModes::roll(DungeonKeys::Mixed, 7).with_bosses(BossKeys::Rings);
+        let modes = KeyModes::mixed(7).with_bosses(BossKeys::Rings);
         for d in DUNGEONS.into_iter().filter(|d| d.boss_key()) {
             let key = match modes.boss_on_ring(d) {
                 true => ring(d),
@@ -465,14 +466,14 @@ mod tests {
         }
     }
 
-    /// With Small Keys, Boss Keys and each dungeon's own mode left open, as
+    /// With Key Rings, Boss Keys and each dungeon's own mode left open, as
     /// the Archipelago export has them, a temple's boss door asks its ring
     /// only where the seed puts the key on it. Ganon's Castle's never is.
     #[test]
     fn an_open_boss_door_asks_the_ring_only_where_its_key_is_on_it() {
         needs_names!();
         let temple = Dungeon::ForestTemple;
-        let mut open = Words::of(DungeonKeys::ALL.iter().copied());
+        let mut open = Words::of(KeyRings::ALL.iter().copied());
         BossKeys::ALL.iter().for_each(|&b| open.insert(b));
         open.extend(
             KeyMode::ALL
@@ -486,18 +487,18 @@ mod tests {
         let need = boss_key(temple, &ctx);
         let castle = boss_key(Dungeon::GanonsCastle, &ctx).to_string();
         assert_eq!(castle, boss_copy(Dungeon::GanonsCastle).get());
-        for &keys in DungeonKeys::ALL {
+        for &rings in KeyRings::ALL {
             for &bosses in BossKeys::ALL {
                 for &mode in KeyMode::ALL {
                     let words = [
-                        keys.at().to_string(),
+                        rings.at().to_string(),
                         bosses.at().to_string(),
                         value_word(part(temple), mode.word()),
                     ];
-                    let dealt = match keys {
-                        DungeonKeys::Mixed => mode,
-                        DungeonKeys::Rings => KeyMode::Rings,
-                        _ => KeyMode::Singles,
+                    let dealt = match rings {
+                        KeyRings::Random => mode,
+                        KeyRings::On => KeyMode::Rings,
+                        KeyRings::Off => KeyMode::Singles,
                     };
                     let on_ring = bosses == BossKeys::Rings && dealt == KeyMode::Rings;
                     let asked = |item: ItemName| {
@@ -528,7 +529,7 @@ mod tests {
     fn a_mixed_seed_deals_one_copy_for_a_ring_and_one_for_every_other_key() {
         needs_names!();
         let red = *INSTEAD;
-        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
+        let modes = KeyModes::mixed(7);
         let dealt = modes.dealt();
         let bosses = DUNGEONS.iter().filter(|d| d.boss_key()).count();
         let smalls = DUNGEONS.map(|d| modes.mode(d).count(d.keys()));
@@ -547,7 +548,7 @@ mod tests {
     #[test]
     fn a_mixed_seed_asks_its_ring_dungeons_for_one_copy_and_the_rest_for_their_own_count() {
         needs_names!();
-        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
+        let modes = KeyModes::mixed(7);
         let at = |dungeon: Dungeon| ItemCheck {
             area: dungeon.area(),
             file: format!("Banc/{}/Fake.bcett.byml.zs", dungeon.area()),
@@ -575,11 +576,11 @@ mod tests {
         let cases = [
             (DungeonKeys::Vanilla, true),
             (DungeonKeys::Vanilla, false),
-            (DungeonKeys::Singles, true),
+            (DungeonKeys::Anywhere, true),
         ];
         for (keys, chests) in cases {
             let mut ctx = Ctx {
-                keys: KeyModes::roll(keys, 7),
+                keys: KeyModes::fixed(keys),
                 ..Ctx::for_checks()
             };
             if chests {
@@ -601,7 +602,7 @@ mod tests {
     fn a_need_for_no_key_is_met() {
         needs_names!();
         let mut ctx = Ctx {
-            keys: KeyModes::roll(DungeonKeys::Vanilla, 7),
+            keys: KeyModes::fixed(DungeonKeys::Vanilla),
             ..Ctx::for_checks()
         };
         ctx.on.insert(Setting::Chests);

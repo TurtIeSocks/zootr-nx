@@ -213,7 +213,7 @@ fn a_check_shows_the_keys_its_part_asks() {
     if no_names() {
         return;
     }
-    let lines = key_lines(DungeonKeys::Singles);
+    let lines = key_lines(DungeonKeys::Anywhere);
     let by_hand: Vec<_> = lines.iter().filter(|l| l.2 == BY_HAND).collect();
     assert_eq!(by_hand, Vec::<&(Dungeon, String, &str)>::new());
     assert!(lines.len() > 100, "{} small keys lines", lines.len());

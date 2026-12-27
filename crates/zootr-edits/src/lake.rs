@@ -36,6 +36,16 @@ pub fn refilled() -> Vec<String> {
         .collect()
 }
 
+/// Whether `placed` is there with [`refilled`], none for one it leaves alone.
+pub fn refills(placed: u64) -> Option<bool> {
+    let among = |all: &[Placement]| all.iter().any(|p| p.hash() == placed);
+    match (among(&FULL), among(&DRAINED)) {
+        (true, _) => Some(true),
+        (_, true) => Some(false),
+        _ => None,
+    }
+}
+
 /// The tunnel has no ice over it: for a Domain thawed before Morpha
 /// ([`crate::thaw`]).
 pub fn tunnel_open() -> Vec<String> {

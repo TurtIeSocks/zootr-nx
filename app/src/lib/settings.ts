@@ -13,7 +13,7 @@ export function isOn(
 }
 
 /** A toggle's own value or default, whatever forces it. */
-function ownValue(def: SettingDef, settings: Settings): boolean {
+export function ownValue(def: SettingDef, settings: Settings): boolean {
   if (def.kind.type !== "toggle") return false;
   const value = settings[def.id];
   return typeof value === "boolean" ? value : def.kind.default;
@@ -159,22 +159,6 @@ export function isChanged(def: SettingDef, settings: Settings): boolean {
   return typeof value === "boolean" && value !== def.kind.default;
 }
 
-/** A section's count for its header: how many of its toggles are on, or
- * with none, how many of its settings changed from their defaults. */
-export function tally(
-  defs: SettingDef[],
-  settings: Settings,
-  schema: SettingDef[],
-): string {
-  const toggles = defs.filter((d) => d.kind.type === "toggle");
-  if (toggles.length === 0) {
-    const changed = defs.filter((d) => isChanged(d, settings));
-    return `${changed.length} changed`;
-  }
-  const on = toggles.filter((d) => isOn(d, settings, schema));
-  return `${on.length} of ${toggles.length} on`;
-}
-
 /** New values by setting id. `undefined` puts a setting back to its
  * default. */
 export type Patch = Record<
@@ -195,30 +179,6 @@ export function patched(settings: Settings, patch: Patch): Settings {
 /** A patch putting every one of `defs` back at its default. */
 export const defaults = (defs: SettingDef[]): Patch =>
   Object.fromEntries(defs.map((d) => [d.id, undefined]));
-
-/** A patch turning every toggle of `defs` on (or off), leaving out one
- * already there and one still forced on after it. So on, a parent in `defs`
- * stands in for its children, and off, they go with it. Empty when nothing
- * would change. */
-export function setToggles(
-  defs: SettingDef[],
-  schema: SettingDef[],
-  settings: Settings,
-  on: boolean,
-): Patch {
-  const toggles = defs.filter((d) => d.kind.type === "toggle");
-  const after = patched(
-    settings,
-    Object.fromEntries(toggles.map((d) => [d.id, on])),
-  );
-  return Object.fromEntries(
-    toggles
-      .filter(
-        (d) => ownValue(d, settings) !== on && !forcedOn(d, after, schema),
-      )
-      .map((d) => [d.id, on]),
-  );
-}
 
 /** `settings` with every option a choice's pick forces written in, and
  * each pick that waits put back to its choice's base. */
@@ -335,7 +295,7 @@ const short = (needs: Requires[], settings: Settings, schema: SettingDef[]) =>
 
 /** Whether a choice's option does nothing yet: none of what it needs is
  * so. */
-const waits = (pick: Choice, settings: Settings, schema: SettingDef[]) =>
+export const waits = (pick: Choice, settings: Settings, schema: SettingDef[]) =>
   short(pick.requires, settings, schema);
 
 /** The ids of choice `def`'s options that wait on another setting, spaced

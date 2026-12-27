@@ -6,7 +6,7 @@ import type { PanelState } from "@/features/map-view/panel-store";
 import type { ShownArrow } from "@/features/map-view/rooms";
 import { call } from "@/lib/api";
 import type { Ends } from "@/lib/map/arrows";
-import type { Corner } from "@/lib/map/rings";
+import { type Corner, flat } from "@/lib/map/rings";
 import { nearestIn } from "@/lib/map/snap";
 import { toast } from "@/lib/toast";
 import { useShell } from "@/stores/shell";
@@ -43,7 +43,7 @@ export async function saveEnds(panel: StoreApi<PanelState>, arrow: ShownArrow) {
   const latest = () => now(arrow) === ends;
   try {
     const { version } = await inTurn(() =>
-      call(commands.devPlaceLink(atOf(link), ends)),
+      call(commands.devPlaceLink(atOf(link), [flat(ends[0]), flat(ends[1])])),
     );
     if (latest()) offerUndo(panel, "Arrow moved", version);
     await settled(panel, version);

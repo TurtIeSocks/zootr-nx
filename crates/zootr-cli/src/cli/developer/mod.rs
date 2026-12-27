@@ -37,6 +37,7 @@ mod logic_reviewed;
 mod logic_sets;
 mod logic_show;
 mod logic_why;
+mod logic_zones;
 mod play;
 mod research;
 mod running;

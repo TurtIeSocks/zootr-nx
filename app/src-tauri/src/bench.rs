@@ -29,7 +29,7 @@ use crate::{Res, blocking, text};
 pub(crate) struct Benched {
     pub(crate) version: u32,
     pub(crate) bench: Bench,
-    settings: Settings,
+    pub(crate) settings: Settings,
     extras: generate::Extras,
     millis: u32,
     /// The logic it was shuffled with, whatever the files say since.

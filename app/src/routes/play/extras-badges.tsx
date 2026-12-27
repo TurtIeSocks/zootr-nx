@@ -6,35 +6,35 @@ import {
   Pin,
   TriangleAlert,
 } from "lucide-react";
-import type { Gate, Summary } from "@/bindings";
+import type { Summary } from "@/bindings";
+import { Help } from "@/components/help";
 import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
-
-/** Each gate's goal badge: its label before the goal, and its tip. */
-const GOALS: Record<Gate, [string, string]> = {
-  Bridge: ["Bridge", "What raises the rainbow bridge on this seed"],
-  GanonsBossKey: ["Boss Key", "What gives Ganon's Boss Key on this seed"],
-  Win: ["Win", "How many Triforce pieces win this seed"],
-};
+import { GATE_NAMES } from "@/lib/gates";
 
 /** Props for {@link ExtrasBadges}. */
 interface SeedProps {
   entry: Summary;
 }
 
-/** Marks each gate's goal, an Archipelago slot, a plando, a test setup or
- * a seed for the base game. A goal shows as rolled, for Random. */
+/** Marks a seed's goals, an Archipelago slot, a plando, a test setup or a
+ * seed for the base game. The goals sit behind one flag, since a custom one
+ * can run long, and each shows as rolled, for Random. */
 export function ExtrasBadges({ entry }: SeedProps) {
   return (
     <>
-      {entry.goals.map(({ gate, text }) => (
-        <TipBadge
-          key={gate}
+      {entry.goals.length > 0 && (
+        <Help
           icon={Flag}
-          label={`${GOALS[gate][0]}: ${text}`}
-          tip={GOALS[gate][1]}
+          className="size-5 bg-info-soft text-info-ink hover:text-info-ink focus-visible:text-info-ink"
+          topic={{
+            title: "Goals",
+            body: entry.goals.map(
+              ({ gate, text }) => `${GATE_NAMES[gate]}: ${text}`,
+            ),
+          }}
         />
-      ))}
+      )}
       {entry.ap_slot && (
         <TipBadge
           icon={Globe}

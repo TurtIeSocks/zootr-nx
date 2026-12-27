@@ -7,8 +7,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { step, useMode } from "@/features/map-view/use-follow";
-import { levelOf } from "@/lib/map/follow";
+import { linkLevel, step, useMode } from "@/features/map-view/use-follow";
 
 /** What the button shows in each mode: its look, icon, name and tooltip. */
 const LOOKS = {
@@ -62,10 +61,8 @@ function FollowTrigger(props: ComponentProps<typeof Button>) {
 
   const look = LOOKS[mode];
   const Icon = lost ? LocateOff : look.Icon;
-  const press = () => {
-    const { state, here } = store.getState();
-    step(start, { type: "button", level: here ? levelOf(state, here) : null });
-  };
+  const press = () =>
+    step(start, { type: "button", level: linkLevel(store.getState()) });
 
   return (
     <Button

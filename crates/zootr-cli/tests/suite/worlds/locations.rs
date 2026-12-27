@@ -9,7 +9,8 @@ use zootr_ids::vocab::Beat;
 use zootr_logic::holders::pickups::variants::LINKED;
 use zootr_logic::holders::shops;
 use zootr_logic::holders::silver::{self, PUZZLES};
-use zootr_logic::rules::Have;
+use zootr_logic::rules::rooms::tree::DRAWN;
+use zootr_logic::rules::{Have, data};
 
 use super::*;
 
@@ -89,8 +90,10 @@ fn a_linked_rock_opens_by_either_copy() {
     assert_eq!(taken(boulder, &bombs), BTreeSet::from(Era::BOTH));
 }
 
-/// The Gold Skulltula by the Desert Colossus' sand fall is in reach of the
-/// bean plant's leaf, and of a plateau whose own rule names no bean.
+/// The Gold Skulltula by the Desert Colossus' sand fall stands on a plateau
+/// whose rule names no bean. No map draws a check in two parts under two
+/// rules any more, so a second row is written here: the same Skulltula from
+/// the open sand, off the bean plant's leaf.
 #[test]
 fn a_check_asks_for_the_rule_of_the_part_it_is_got_from() {
     if no_names() {
@@ -100,7 +103,25 @@ fn a_check_asks_for_the_rule_of_the_part_it_is_got_from() {
         on: Words::of([Setting::GoldSkulltulas]),
         ..Default::default()
     };
-    let world = world_of(&new_game);
+    let hash = Check::ColossusGSSandfall.hash();
+    let (own, leaf) = (
+        format!("hash = {hash}\n"),
+        format!(
+            "\n[[check]]\nhash = {hash}\nneeds = \"bean:colossus and kill-gold-skulltula-far\"\n\
+             why = \"off the bean plant's leaf\"\nguess = true\n"
+        ),
+    );
+    let files: Vec<(&str, String)> = (data::tree().iter())
+        .map(
+            |&(path, text)| match path.ends_with(DRAWN) && text.contains(&own) {
+                true => (path, format!("{text}{leaf}")),
+                false => (path, text.to_owned()),
+            },
+        )
+        .collect();
+    let book = Book::from_tree(&data::pairs(&files)).unwrap();
+    let ctx = Ctx::new(&new_game, &Entrances::default());
+    let world = built_by(&book, &ctx, &dealt(&new_game));
     let adult = map::DESERT_COLOSSUS_ADULT.get();
     let needs: BTreeSet<String> = (world.locations.iter())
         .filter(|l| l.hash == Check::ColossusGSSandfall.hash())

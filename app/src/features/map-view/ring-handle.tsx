@@ -1,6 +1,9 @@
 import { memo, useRef } from "react";
+import { Placed } from "@/features/map-view/placed";
 import { snapAt } from "@/features/map-view/snapped";
 import { useDrag } from "@/features/map-view/use-drag";
+import { useSpot } from "@/features/map-view/use-spot";
+import { near, useStood, useView3d } from "@/features/map-view/view-3d";
 import type { Corner, Rings } from "@/lib/map/rings";
 import { cn } from "@/lib/utils";
 
@@ -47,26 +50,46 @@ interface RingHandleProps {
   i: number;
   x: number;
   z: number;
+  /** About how high it is, for the 3D map. */
+  y: number;
   r: number;
   kind: HandleKind;
   /** Kept, so a drag redraws only the handles that move. */
   actions: RingActions;
 }
 
-/** A handle on an outline: a corner drags, snapping to other zones'
+/** A handle on an outline, on the ground its corner is on. */
+export const RingHandle = memo(function RingHandle(handle: RingHandleProps) {
+  const { x, z, y } = handle;
+
+  const high = useStood([x, z], near(y));
+
+  return (
+    <Placed at={[x, high, z]}>
+      <Handle {...handle} high={high} />
+    </Placed>
+  );
+});
+
+/** The handle itself: a corner drags, snapping to other zones'
  * borders, and a right-click deletes it. Zones that share a corner drag it
  * together, unless Alt is held as the drag begins.
  * One between two corners adds one there, on a click or a drag. The map
  * takes none of it for a pan, a click or a double-click. */
-export const RingHandle = memo(function RingHandle({
+function Handle({
   ring,
   i,
   x,
   z,
+  y,
   r,
   kind,
   actions,
-}: RingHandleProps) {
+  high,
+}: RingHandleProps & { high: number }) {
+  const view = useView3d();
+  const spot = useSpot();
+
   // What the drag does, from its first move to its last.
   const held = useRef(actions);
 
@@ -76,11 +99,12 @@ export const RingHandle = memo(function RingHandle({
         const alone = between || e.altKey;
         held.current = (!alone && actions.grab?.(ring, i)) || actions;
       }
-      const at = snapAt(e, p, held.current.borders()) ?? p;
+      const at = snapAt({ e, spot }, p, held.current.borders()) ?? p;
       if (between && first) actions.split(ring, i, at);
       else held.current.move(ring, between ? i + 1 : i, at, first);
     },
     drop: () => held.current.drop?.(between),
+    high,
   });
 
   const between = kind === "between";
@@ -90,8 +114,6 @@ export const RingHandle = memo(function RingHandle({
     // biome-ignore lint/a11y/noStaticElementInteractions: a handle for the pointer; the keys undo a corner
     <circle
       {...{ [between ? "data-between" : "data-corner"]: `${ring}:${i}` }}
-      cx={x}
-      cy={z}
       r={r * look.r}
       fill={look.fill}
       stroke={look.stroke}
@@ -105,7 +127,7 @@ export const RingHandle = memo(function RingHandle({
         if (dragged.current) return;
         if (kind === "first") actions.close?.();
         if (!between) return;
-        actions.split(ring, i, [x, z]);
+        actions.split(ring, i, view ? [x, z, y] : [x, z]);
         actions.drop?.(true);
       }}
       onDoubleClick={(e) => e.stopPropagation()}
@@ -117,4 +139,4 @@ export const RingHandle = memo(function RingHandle({
       {...handlers}
     />
   );
-});
+}

@@ -116,6 +116,7 @@ mod tests {
             global: 0x1000,
             main: crate::live::Main::new(0, zootr_game::game::Release::V111),
             asking: Default::default(),
+            found: Default::default(),
         }
     }
 

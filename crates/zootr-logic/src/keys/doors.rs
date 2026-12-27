@@ -105,6 +105,7 @@ mod tests {
     use super::*;
     use crate::known::actor;
     use crate::placed::Pose;
+    use crate::settings::KeyRings;
 
     fn lock(hash: u64, at: [f32; 3]) -> Placement {
         Placement {
@@ -157,14 +158,17 @@ mod tests {
         assert_eq!(opened(&gd, &vanilla, true).unwrap(), [edit.as_str()]);
         assert!(opened(&gd, &vanilla, false).unwrap().is_empty());
         assert_eq!(unlocked(&vanilla), None);
-        for keys in [DungeonKeys::Start, DungeonKeys::Rings, DungeonKeys::Singles] {
-            let modes = KeyModes::fixed(keys);
-            assert!(opened(&gd, &modes, true).unwrap().is_empty(), "{keys:?}");
+        for keys in [
+            KeyModes::fixed(DungeonKeys::Start),
+            KeyModes::ringed(),
+            KeyModes::fixed(DungeonKeys::Anywhere),
+        ] {
+            assert!(opened(&gd, &keys, true).unwrap().is_empty(), "{keys:?}");
         }
-        let inside = |keys| KeyModes::fixed(keys).with_inside(true, false);
-        let rings = inside(DungeonKeys::Rings);
+        let inside = |rings| KeyModes::roll(DungeonKeys::OwnDungeon, rings, 0);
+        let rings = inside(KeyRings::On);
         assert!(!opens(&rings, true) && unlocked(&rings).is_none());
-        let singles = inside(DungeonKeys::Singles);
+        let singles = inside(KeyRings::Off);
         assert_eq!(opened(&gd, &singles, true).unwrap(), [edit.as_str()]);
         assert_eq!(unlocked(&singles), Some(FIRE_LOOP_LOCK.hash()));
     }

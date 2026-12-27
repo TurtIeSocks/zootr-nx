@@ -4,6 +4,7 @@
 
 use anyhow::Result;
 
+use super::outline::near;
 use super::{Edits, LinkAt, back, drawn, link};
 use crate::rules::Book;
 use crate::rules::rooms::{Ends, Key, Room};
@@ -20,7 +21,6 @@ pub(super) fn turned([from, to]: Ends) -> Ends {
 
 /// The ends as a file writes them.
 pub(super) fn written(ends: Ends) -> String {
-    let near = |n: f32| (n * 100.0).round() / 100.0;
     let [from, to] = ends.map(|[x, z]| format!("[{:?}, {:?}]", near(x), near(z)));
     format!("[{from}, {to}]")
 }
@@ -78,7 +78,7 @@ pub(super) fn follow(
 
 /// How far `to` is moved from `from`, or none where a corner moved by
 /// itself, came or went.
-fn slide(from: &Rings, to: &Rings) -> Option<[f32; 2]> {
+pub(super) fn slide(from: &Rings, to: &Rings) -> Option<[f32; 2]> {
     let ([a, b], first) = ([from, to].map(|r| r.concat()), from.first()?.first()?);
     let start = b.first()?;
     let by = [start[0] - first[0], start[1] - first[1]];
@@ -92,6 +92,7 @@ fn slide(from: &Rings, to: &Rings) -> Option<[f32; 2]> {
 mod tests {
     use oot_api::Area;
 
+    use super::super::outline::tests::Fake;
     use super::super::tests::{deku, relinked};
     use super::super::{Back, LinkChange, LinkEdit, NewLink, Outline, add_zone, outline_zone};
     use super::*;
@@ -151,9 +152,17 @@ mod tests {
                     [x, z + wide],
                 ]],
                 floor: "1F".into(),
-                ground: None,
+                heights: vec![],
+                keeps: false,
             };
-            outline_zone(&self.dir, &self.lobby, self.zone, &outline, |_| None).unwrap();
+            outline_zone(
+                &self.dir,
+                &self.lobby,
+                self.zone,
+                &outline,
+                &Fake::default(),
+            )
+            .unwrap();
         }
 
         /// The ends of the link there and the link back.

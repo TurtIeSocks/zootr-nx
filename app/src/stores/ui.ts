@@ -27,6 +27,7 @@ import type { Follow } from "@/lib/map/follow";
 import { type Level as MapLevel, WORLD } from "@/lib/map/levels";
 import type { Reveal } from "@/lib/map/reveal";
 import { SAVE_UI, type SaveUi } from "@/lib/save/state";
+import type { LastPicks } from "@/lib/section";
 import type { SpoilerTab } from "@/lib/spoiler/rows";
 import { THEMES, type Theme } from "@/lib/theme";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
@@ -214,6 +215,22 @@ export interface Ui {
   /** Debug's Hookshot reach layer: each hookshot target with the floor
    * Link can fire the Hookshot or the Longshot at it from. */
   mapHooks: boolean;
+  /** Debug's map shows an area in 3D. */
+  mapThree: boolean;
+  /** What colors the 3D map's ground: the map's art, how high it is or how
+   * steep. */
+  mapGroundLook: "art" | "height" | "slope";
+  /** The 3D map draws a line at each m of height. */
+  mapGroundLines: boolean;
+  /** It tints water by whether Link wades or swims there. */
+  mapGroundWater: boolean;
+  /** It draws the walls Link bumps into and can't see. */
+  mapGroundUnseen: boolean;
+  /** It draws the hills past where the map's art ends. */
+  mapGroundHills: boolean;
+  /** While the 3D map follows Link, what it takes from the game's camera:
+   * nothing, the way it faces, or its tilt too. */
+  mapTurns: "off" | "turn" | "tilt";
   /** The abilities marked along a measurement on the map, by id. */
   measureTicks: string[];
   /** The spoiler's tab, its Way of the Hero filter, and its checks
@@ -232,9 +249,10 @@ export interface Ui {
   welcome: { done: boolean };
   /** The release the update notice was told to skip. */
   update: { skipped: string | null };
-  /** The sections closed on the settings pages, by `group/section`, and
-   * the reset a page's split button leads with: the one used last. */
-  settings: { closed: string[]; reset: ResetTo };
+  /** The sections closed on the settings pages, by `group/section`, the
+   * reset a page's split button leads with (the one used last), and each
+   * setting's last pick, which its section's All brings back. */
+  settings: { closed: string[]; reset: ResetTo; picks: LastPicks };
   /** The Share button's lead, the way to share a run used last. */
   share: { lead: ShareTo };
   /** The search's last results opened, newest first. */
@@ -335,6 +353,13 @@ const INITIAL: Ui = {
   mapFloorZones: false,
   mapObjects: false,
   mapHooks: false,
+  mapThree: false,
+  mapGroundLook: "art",
+  mapGroundLines: true,
+  mapGroundWater: true,
+  mapGroundUnseen: false,
+  mapGroundHills: false,
+  mapTurns: "off",
   measureTicks: ["level-jump", "hover", "boomerang", "hookshot", "longshot"],
   spoiler: { tab: "spheres", heroOnly: false, query: "" },
   ap: { rooms: {} },
@@ -343,7 +368,7 @@ const INITIAL: Ui = {
   items: { bannerDismissed: false },
   welcome: { done: false },
   update: { skipped: null },
-  settings: { closed: [], reset: "defaults" },
+  settings: { closed: [], reset: "defaults", picks: {} },
   share: { lead: "string" },
   find: { recent: [] },
   save: SAVE_UI,

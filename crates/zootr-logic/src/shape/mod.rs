@@ -18,6 +18,10 @@ use crate::known::{Name, actor, field};
 use crate::placed::Placement;
 use crate::world::Era;
 
+mod corners;
+
+pub use corners::{Corners, Heights, fits, nearest};
+
 const EXTENSION: &Name = field::EXTENSION_PATH;
 /// What an elastic body's controller extension file is named for.
 const ELASTIC: &str = "ElasticBody";

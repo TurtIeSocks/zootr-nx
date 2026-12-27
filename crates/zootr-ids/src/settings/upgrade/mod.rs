@@ -1,5 +1,6 @@
 //! Settings saved by older versions, read as the current ones.
 
+mod keys;
 mod souls;
 mod version;
 
@@ -16,6 +17,7 @@ use crate::settings::Setting;
 use crate::starting::{self, Start};
 use crate::vocab::Item;
 
+pub use keys::old_keys;
 pub use version::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use version::before_vanilla;
@@ -326,6 +328,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
         settings.or_set(Setting::ShuffleMagicMeter, true);
     }
     old_toggles(settings);
+    old_keys(settings);
     souls::groups(settings);
     for (old, new) in SPLIT {
         if settings.take(old) == Some(true.into()) {
@@ -678,22 +681,22 @@ mod tests {
     /// small keys, and a newer Keys leaves them alone.
     #[test]
     fn old_keys_take_the_boss_keys_along() {
-        let saved = |keys: DungeonKeys, from| {
+        let saved = |keys: &str, from| {
             let mut s = Settings::from([(Setting::Keys, keys.into())]);
             upgrade(&mut s, from);
             s.get(Setting::BossKeys).cloned()
         };
         let old = SettingsVersion::BEANS;
         let is = |b: BossKeys| Some(b.into());
-        assert_eq!(saved(DungeonKeys::Rings, old), is(BossKeys::Shuffled));
-        assert_eq!(saved(DungeonKeys::Singles, old), is(BossKeys::Shuffled));
-        assert_eq!(saved(DungeonKeys::Mixed, old), is(BossKeys::Shuffled));
-        assert_eq!(saved(DungeonKeys::Start, old), is(BossKeys::Start));
-        assert_eq!(saved(DungeonKeys::Vanilla, old), None);
-        assert_eq!(saved(DungeonKeys::Rings, SettingsVersion::BOSS_KEYS), None);
+        for shuffled in ["rings", "singles", "mixed"] {
+            assert_eq!(saved(shuffled, old), is(BossKeys::Anywhere), "{shuffled}");
+        }
+        assert_eq!(saved(DungeonKeys::Start.word(), old), is(BossKeys::Start));
+        assert_eq!(saved(DungeonKeys::Vanilla.word(), old), None);
+        assert_eq!(saved("rings", SettingsVersion::BOSS_KEYS), None);
         // A Boss Keys already saved stays.
         let mut kept = Settings::from([
-            (Setting::Keys, DungeonKeys::Rings.into()),
+            (Setting::Keys, "rings".into()),
             (Setting::BossKeys, BossKeys::Vanilla.into()),
         ]);
         upgrade(&mut kept, old);

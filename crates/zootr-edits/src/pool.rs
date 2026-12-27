@@ -194,7 +194,7 @@ mod tests {
         assert_eq!(added(&jump), feathers.map(|f| *f));
         // A spare small key for each temple that gets one.
         let spare = NewGame {
-            keys: DungeonKeys::Singles,
+            keys: DungeonKeys::Anywhere,
             on: Words::of([Setting::SpareSmallKeys]),
             ..game.clone()
         };

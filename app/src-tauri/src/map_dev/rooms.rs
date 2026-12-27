@@ -17,11 +17,11 @@ use zootr_logic::logic::added;
 use zootr_logic::rules::chips::Chip;
 use zootr_logic::rules::rooms::draw::{self, stays};
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
-use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
+use zootr_logic::rules::rooms::{Key, Part, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
 use zootr_logic::rules::{Book, parse, tricks};
-use zootr_logic::shape::{Rings, a_point_in};
+use zootr_logic::shape::{Heights, Rings, a_point_in};
 use zootr_services::config::Config;
 
 use super::DevLogics;
@@ -61,10 +61,16 @@ pub(crate) struct DevRoom {
     /// Its outline drawn by hand, a ring round each stretch and each hole,
     /// by corners, x and z: empty where its floor floods from its spot.
     outline: Rings,
+    /// How high each corner of its outline is, in m, ring by ring: its own
+    /// spot's height for all of a zone drawn before they were kept.
+    heights: Heights,
     /// The dungeon floor its outline is drawn on.
     floor: Option<String>,
     /// Where its name goes, x and z: inside its outline, none without one.
     label: Option<[f32; 2]>,
+    /// How high its own spot is, in m, which says which floor it means:
+    /// none without one.
+    height: Option<f32>,
     /// It stands for a place of its own, which a clear of the map keeps.
     stays: bool,
     /// Whether the other age's map has this zone too, one change for both:
@@ -215,8 +221,10 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                     })
                     .collect(),
                 outline: zone.map(|p| p.outline.clone()).unwrap_or_default(),
+                heights: zone.map(Part::corner_heights).unwrap_or_default(),
                 floor: zone.and_then(|p| p.floor.clone()),
                 label: zone.and_then(|p| a_point_in(&p.outline)),
+                height: zone.map(|p| p.at.0[1]),
                 stays: stays(room, key),
                 both_ages: zone
                     .filter(|p| !p.outline.is_empty())
@@ -257,7 +265,7 @@ pub(crate) async fn dev_map_outlines(app: AppHandle, map: String) -> Res<RoomOut
 }
 
 /// Map `map`'s outlines, worked out once for each version of the logic.
-pub(super) fn outlined(app: &AppHandle, map: &MapName) -> anyhow::Result<Arc<RoomOutlines>> {
+fn outlined(app: &AppHandle, map: &MapName) -> anyhow::Result<Arc<RoomOutlines>> {
     let (logic, version) = app.state::<DevLogics>().logic()?;
     let config = Config::load()?;
     let made = (config.chosen_dump()?.to_owned(), version);

@@ -292,7 +292,7 @@ mod tests {
 
     /// What each key copy sets, with the temples' boss keys on their rings.
     fn sets() -> Vec<(ItemName, Sets)> {
-        let modes = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        let modes = KeyModes::ringed().with_bosses(BossKeys::Rings);
         crate::key_tints::sets(true.into(), &modes, false)
     }
 
@@ -333,7 +333,7 @@ mod tests {
             return;
         };
         let sets =
-            crate::key_tints::sets(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
+            crate::key_tints::sets(true.into(), &KeyModes::fixed(DungeonKeys::Anywhere), false);
         let drops = (1..)
             .zip(&sets)
             .map(|(n, (key, _))| (n, Dropped::from(key)));

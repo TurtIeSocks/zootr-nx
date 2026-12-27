@@ -384,10 +384,10 @@ mod tests {
     #[test]
     fn a_value_must_be_one_the_setting_takes() {
         let error = setting("keys=keysanity").unwrap_err().to_string();
-        assert!(error.contains("singles"), "{error}");
+        assert!(error.contains("anywhere"), "{error}");
         let error = setting("chests=maybe").unwrap_err().to_string();
         assert!(error.contains("true or false"), "{error}");
-        assert!(setting("keys=singles").is_ok());
+        assert!(setting("keys=anywhere").is_ok());
         assert!(setting("chests=false").is_ok());
     }
 

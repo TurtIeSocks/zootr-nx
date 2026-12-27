@@ -335,19 +335,19 @@ mod tests {
         let word = "keys:gerudo-training-ground:2";
         let at = |keys| {
             let ctx = Ctx {
-                keys: KeyModes::roll(keys, 0),
+                keys,
                 ..ctx(true, &[])
             };
             book.resolve(word, &ctx).unwrap()
         };
-        let singles = at(DungeonKeys::Singles);
+        let singles = at(KeyModes::fixed(DungeonKeys::Anywhere));
         assert!(!singles.met(&have(&[]), Era::Adult));
         assert!(!singles.met(&have(&[&ring]), Era::Adult));
         assert!(singles.met(&have(&[&ring, &ring]), Era::Adult));
-        assert!(at(DungeonKeys::Rings).met(&have(&[&ring]), Era::Child));
+        assert!(at(KeyModes::ringed()).met(&have(&[&ring]), Era::Child));
         // Held from the start, every copy is Link's before he sets out.
         let start: Vec<&str> = (crate::keys::SINGLES.iter().map(|k| k.get())).collect();
-        assert!(at(DungeonKeys::Start).met(&have(&start), Era::Adult));
+        assert!(at(KeyModes::fixed(DungeonKeys::Start)).met(&have(&start), Era::Adult));
         let none = book.resolve("keys:gerudo-training-ground:0", &ctx(true, &[]));
         assert_eq!(none.unwrap(), Need::Always);
         for bad in [

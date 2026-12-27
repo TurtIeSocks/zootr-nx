@@ -22,7 +22,7 @@ use crate::paths::{EFFECT_FILES, EFFECT_INDEX};
 /// Every pickup lying in the open that some water covers, at any level the
 /// water is set to and in either age. The derive checks it against the
 /// surfaces the game draws.
-pub const IN_WATER: [Check; 86] = [
+pub const IN_WATER: [Check; 80] = [
     Check::DekuTreeB2BasementRecoveryHeart1,
     Check::DekuTreeB2BasementRecoveryHeart2,
     Check::DekuTreeB2BasementRecoveryHeart3,
@@ -66,12 +66,6 @@ pub const IN_WATER: [Check; 86] = [
     Check::LHWaterTempleEntranceGreenRupee2,
     Check::LHWaterTempleEntranceGreenRupee3,
     Check::LHWaterTempleEntranceGreenRupee4,
-    Check::ZFAdultSilverRock1,
-    Check::ZFAdultSilverRock2,
-    Check::ZFAdultSilverRock3,
-    Check::ZFChildSilverRock1,
-    Check::ZFChildSilverRock2,
-    Check::ZFChildSilverRock3,
     Check::ZFBottomFreestandingPoH,
     Check::ZFBottomGreenRupee1,
     Check::ZFBottomGreenRupee2,

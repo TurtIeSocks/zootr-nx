@@ -16,6 +16,7 @@ import {
   useOutlines,
   useRooms,
 } from "@/features/map-view/rooms-data";
+import { useFloors } from "@/features/map-view/shown-levels";
 import { useEdited } from "@/features/map-view/zone-edit";
 import { type Ends, type Run, runOf, type Stand } from "@/lib/map/arrows";
 import { xz } from "@/lib/map/levels";
@@ -26,6 +27,8 @@ import { useUi } from "@/stores/ui";
 
 /** One end's room or zone. */
 export interface ArrowSide extends Stand, RoomAt {
+  /** How high it is, which says which floor it means. */
+  y: number;
   /** Its place is hand-owned. */
   drawn: boolean;
   name: string;
@@ -38,6 +41,7 @@ export interface ShownArrow extends LinkArrow {
 }
 
 /** The arrows of the links the layers show: of yours, of derive's or both.
+ * One to another floor shown too is on the floor it leaves.
  * Subscribes to the map's rooms and outlines. */
 export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
   const yours = useUi((s) => s.mapLinks);
@@ -45,6 +49,7 @@ export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
 
   const rooms = useRooms(map);
   const outlines = useOutlines(map);
+  const floors = useFloors(floor);
 
   const data = rooms.status === "ok" ? rooms.data : null;
   const shapes = outlines.status === "ok" ? outlines.data.shapes : null;
@@ -52,8 +57,12 @@ export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
   // Kept: an arrow draws again only when its links or its sides change.
   return useMemo(() => {
     if (!data || !shapes) return [];
-    const on = shapesOn(shapes, floor, frame);
-    const side = (room: number, part: string): ArrowSide | null => {
+    const all = floors.flatMap((f) => shapesOn(shapes, f, frame));
+    const side = (
+      on: typeof all,
+      room: number,
+      part: string,
+    ): ArrowSide | null => {
       const at = on.find((s) => s.room === room && s.part === part)?.label;
       if (!at) return null;
       const zone = data.rooms.find((r) => isPart(r, { room, part }));
@@ -62,20 +71,22 @@ export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
         room,
         part,
         at: [...xz({ at })],
+        y: at[1] ?? 0,
         rings: ringsOf(zone?.outline ?? []),
         drawn: zone?.drawn ?? false,
         name: partLabel(data.rooms, room, part),
       };
     };
+    const here = shapesOn(shapes, floor, frame);
     const links = data.links.filter((l) => (isYours(l) ? yours : derived));
     return arrowsOf(links).flatMap((arrow) => {
       const [l] = arrow.ways;
-      const from = l && side(l.from_room, l.from);
-      const to = l && side(l.to, l.to_part);
+      const from = l && side(here, l.from_room, l.from);
+      const to = l && side(all, l.to, l.to_part);
       const apart = l?.from_room !== l?.to || l?.from !== l?.to_part;
       return from && to && apart ? [{ ...arrow, from, to }] : [];
     });
-  }, [map, floor, frame, data, shapes, yours, derived]);
+  }, [map, floor, floors, frame, data, shapes, yours, derived]);
 }
 
 /** Where a side stands while a change to its outline is saved: it, and

@@ -1,10 +1,14 @@
 import type { Area, EntrySpot, MapState } from "@/bindings";
 import type { Lit } from "@/features/map-view/lit";
 import { usePanel } from "@/features/map-view/panel-store";
+import { Patch } from "@/features/map-view/patch";
+import { Placed } from "@/features/map-view/placed";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
-import { ringsPath, useOutlines } from "@/features/map-view/rooms-data";
-import { useSpread } from "@/features/map-view/use-spread";
-import { type Box, type Level, pinsOn, xz } from "@/lib/map/levels";
+import { useOutlines } from "@/features/map-view/rooms-data";
+import { placeIn, useSpread } from "@/features/map-view/use-spread";
+import { near } from "@/features/map-view/view-3d";
+import type { Point } from "@/lib/map/levels";
+import { type Box, type Level, pinsOn, xyz, xz } from "@/lib/map/levels";
 
 /** Props for {@link RowLight}. */
 interface RowLightProps {
@@ -58,9 +62,7 @@ function LitCheck({ state, level, hash, r }: LitCheckProps) {
 
   if (!pin) return null;
 
-  const [x, z] = spread.get(pin.hash) ?? xz(pin);
-
-  return <Ring x={x} z={z} r={r} />;
+  return <Ring at={placeIn(spread, pin.hash, pin)} r={r} />;
 }
 
 /** Props for {@link LitPlace}. */
@@ -85,7 +87,7 @@ function LitPlace({ where, lit, r }: LitPlaceProps) {
       .filter((s) => `${kind}:${s.hash}` === lit)
       .map((s) => {
         const [x, z] = xz(s);
-        return <Ring key={`${kind}:${x}:${z}`} x={x} z={z} r={r} />;
+        return <Ring key={`${kind}:${x}:${z}`} at={xyz(s)} r={r} />;
       });
 
   return (
@@ -93,15 +95,13 @@ function LitPlace({ where, lit, r }: LitPlaceProps) {
       {here(shapes)
         .filter((s) => `part:${s.room}:${s.part}` === lit)
         .map((s) => (
-          <path
+          <Patch
             key={s.part}
-            d={ringsPath(s.rings)}
-            fill="var(--color-focus)"
+            rings={s.rings}
+            on={near(s.label[1])}
+            color="var(--color-focus)"
             fillOpacity={0.35}
-            fillRule="evenodd"
-            stroke="var(--color-focus)"
             strokeWidth={r * 0.25}
-            strokeLinejoin="round"
           />
         ))}
       {rings("switch", switches)}
@@ -112,22 +112,21 @@ function LitPlace({ where, lit, r }: LitPlaceProps) {
 
 /** Props for {@link Ring}. */
 interface RingProps {
-  x: number;
-  z: number;
+  at: Point;
   r: number;
 }
 
 /** The ring round a spot. */
-function Ring({ x, z, r }: RingProps) {
+function Ring({ at, r }: RingProps) {
   return (
-    <circle
-      cx={x}
-      cy={z}
-      r={r * 1.8}
-      fill="var(--color-focus)"
-      fillOpacity={0.35}
-      stroke="var(--color-focus)"
-      strokeWidth={r * 0.3}
-    />
+    <Placed at={at}>
+      <circle
+        r={r * 1.8}
+        fill="var(--color-focus)"
+        fillOpacity={0.35}
+        stroke="var(--color-focus)"
+        strokeWidth={r * 0.3}
+      />
+    </Placed>
   );
 }

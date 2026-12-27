@@ -7,23 +7,13 @@ interface SwitchMarkProps {
   hash: number;
   name: string;
   map: string;
-  x: number;
-  z: number;
   r: number;
   onOpen: () => void;
 }
 
-/** A switch on the map, a plate with its button. Its card opens on hover,
+/** A switch on the map, drawn round 0,0: a plate with its button. Its card opens on hover,
  * and a click does `onOpen`. */
-export function SwitchMark({
-  hash,
-  name,
-  map,
-  x,
-  z,
-  r,
-  onOpen,
-}: SwitchMarkProps) {
+export function SwitchMark({ hash, name, map, r, onOpen }: SwitchMarkProps) {
   const { enter, leave } = usePanelStore().getState();
 
   const pin = markKey({ kind: "switch", map, id: `${hash}` });
@@ -45,7 +35,7 @@ export function SwitchMark({
         onOpen();
       }}
     >
-      <SwitchGlyph x={x} z={z} r={r} />
+      <SwitchGlyph r={r} />
     </g>
   );
 }

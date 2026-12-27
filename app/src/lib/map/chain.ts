@@ -87,11 +87,14 @@ export interface Edge {
 }
 
 /** What `arrows` draw on `level`: those between its pins, and those that
- * cross to another level. An arrow nowhere on it isn't drawn. */
+ * cross to another level. Those to one of `beside`, shown with it, go all
+ * the way, and only the level each leaves has it. An arrow nowhere on it
+ * isn't drawn. */
 export function reachOn(
   state: MapState,
   level: Level,
   arrows: Arrow[],
+  beside: Level[] = [],
 ): { drawn: Drawn[]; edges: Edge[] } {
   const drawn: Drawn[] = [];
   const edges: Edge[] = [];
@@ -106,7 +109,10 @@ export function reachOn(
       !!at && sameLevel(at, level),
       !!on && sameLevel(on, level),
     ];
-    if (here && there) drawn.push({ from: a, to: b, glow });
+    const shown = (l: Level | null) =>
+      !!l && beside.some((other) => sameLevel(other, l));
+    if (here && (there || shown(on))) drawn.push({ from: a, to: b, glow });
+    else if (there && shown(at)) continue;
     else if (here && on) edges.push({ pin: a, out: true, glow, at: on });
     else if (there && at) edges.push({ pin: b, out: false, glow, at });
   }

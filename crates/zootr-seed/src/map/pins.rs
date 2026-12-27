@@ -361,6 +361,9 @@ pub struct Floors {
     placed: HashMap<u64, i32>,
 }
 
+/// How far under a floor's ground still counts as that floor, in m.
+const GIVE: f32 = 1.0;
+
 impl Floors {
     /// A floor plan's floors: `grounds` by height, `placed` by placement.
     pub fn planned(grounds: Vec<(i32, f32)>, placed: HashMap<u64, i32>) -> Self {
@@ -385,15 +388,34 @@ impl Floors {
         super::art::label(self.level(y))
     }
 
-    /// The ground height of the floor labelled `label`, when the map has it.
+    /// How high floor `label`'s ground is, when the map has it.
     pub fn ground(&self, label: &str) -> Option<f32> {
-        (self.grounds.iter())
-            .find(|(level, _)| super::art::label(*level) == label)
-            .map(|g| g.1)
+        let mut grounds = self.grounds.iter();
+        let found = grounds.find(|(l, _)| super::art::label(*l) == label);
+        found.map(|g| g.1)
+    }
+
+    /// Each floor by its label, the lowest first, and how high it goes: no
+    /// height for the highest.
+    pub fn tops(&self) -> Vec<(String, Option<f32>)> {
+        let next = self.grounds.iter().skip(1).map(|g| Some(g.1 - GIVE));
+        (self.grounds.iter().zip(next.chain([None])))
+            .map(|((level, _), top)| (super::art::label(*level), top))
+            .collect()
+    }
+
+    /// From how low to how high floor `label` goes, as [`Self::at`] tells
+    /// them apart, when the map has it.
+    pub fn band(&self, label: &str) -> Option<[f32; 2]> {
+        let at = (self.grounds.iter()).position(|(l, _)| super::art::label(*l) == label)?;
+        let from = |i: usize| self.grounds.get(i).map(|g| g.1 - GIVE);
+        Some([
+            if at == 0 { f32::MIN } else { from(at)? },
+            from(at + 1).unwrap_or(f32::MAX),
+        ])
     }
 
     fn level(&self, y: f32) -> i32 {
-        const GIVE: f32 = 1.0;
         (self.grounds.iter().rev())
             .find(|(_, ground)| *ground <= y + GIVE)
             .or(self.grounds.first())
@@ -573,9 +595,17 @@ mod tests {
         assert_eq!(floors.at(25.0), "2F");
         assert_eq!(floors.shown(3, 25.0), "1F", "kept within its room's floors");
         assert_eq!(floors.shown(9, 25.0), "2F");
-        assert_eq!(floors.ground("B1"), Some(0.0));
-        assert_eq!(floors.ground("2F"), Some(20.0));
-        assert_eq!(floors.ground("B3"), None);
+        assert_eq!(floors.band("B1"), Some([f32::MIN, 9.0]));
+        assert_eq!(floors.band("1F"), Some([9.0, 19.0]));
+        assert_eq!(floors.band("2F"), Some([19.0, f32::MAX]));
+        assert_eq!(floors.band("B3"), None);
+        let tops = floors.tops();
+        let tops: Vec<_> = tops.iter().map(|(l, y)| (l.as_str(), *y)).collect();
+        assert_eq!(tops, [("B1", Some(9.0)), ("1F", Some(19.0)), ("2F", None)]);
+        assert_eq!(
+            (floors.ground("2F"), floors.ground("B3")),
+            (Some(20.0), None)
+        );
     }
 
     #[test]

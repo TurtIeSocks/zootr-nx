@@ -28,6 +28,8 @@ const room = (n: number, part: string, checks: string[]): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  heights: [],
+  height: null,
   stays: false,
   both_ages: null,
 });

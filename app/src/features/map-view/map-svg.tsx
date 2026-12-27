@@ -1,46 +1,24 @@
-import { type RefObject, useImperativeHandle, useMemo } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+} from "react";
 import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
-import { AreaBadges } from "@/features/map-view/area-badges";
-import { AreaWarps } from "@/features/map-view/area-warps";
-import { ChainLayer } from "@/features/map-view/chain-layer";
-import { CheckPins } from "@/features/map-view/check-pins";
-import { DerivedPieces } from "@/features/map-view/derived-pieces";
+import { useBoxPick } from "@/features/map-view/box-select";
 import { deselect } from "@/features/map-view/dev-picks";
-import { DoorBadges } from "@/features/map-view/door-badges";
-import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FloorImages } from "@/features/map-view/floor-images";
-import { FloorZones } from "@/features/map-view/floor-zones";
-import { FollowedLink } from "@/features/map-view/followed-link";
-import { GameRoomMarks } from "@/features/map-view/game-room-marks";
-import { GameRooms } from "@/features/map-view/game-rooms";
-import { MapHooks } from "@/features/map-view/map-hooks";
-import { MapObjects } from "@/features/map-view/map-objects";
+import { MapEdits } from "@/features/map-view/map-edits";
+import { MapMarks } from "@/features/map-view/map-marks";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
 import { Marquee } from "@/features/map-view/marquee";
-import { OutlineLayer } from "@/features/map-view/outline-layer";
-import { OutlinedZones } from "@/features/map-view/outlined-zones";
-import { usePanelStore } from "@/features/map-view/panel-store";
-import { PenLayer } from "@/features/map-view/pen-layer";
-import { rowsAt } from "@/features/map-view/pin-rows";
-import { Rooms } from "@/features/map-view/rooms";
-import { RowLight } from "@/features/map-view/row-light";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
-import { SpreadScope } from "@/features/map-view/spread-scope";
-import { StoneMarks } from "@/features/map-view/stone-marks";
 import { useZoom } from "@/features/map-view/use-zoom";
-import { ZoneCorners } from "@/features/map-view/zone-corners";
-import {
-  type Box,
-  inside,
-  isDungeon,
-  type Level,
-  pinsOn,
-  stonesOn,
-  xz,
-} from "@/lib/map/levels";
+import type { Point } from "@/lib/map/levels";
+import { type Box, inside, type Level, xz } from "@/lib/map/levels";
 
 /** Props for {@link MapSvg}. */
-interface MapSvgProps {
+export interface MapSvgProps {
   state: MapState;
   /** The rows the filter keeps: only theirs get pins. */
   rows: Row[];
@@ -78,40 +56,19 @@ interface MapSvgProps {
 export function MapSvg({
   state,
   rows,
-  all,
-  doors,
   level,
   area,
   frame,
   pictures,
   onMissing,
-  onLevel,
-  picked,
-  onPick,
-  onHover,
-  stones,
-  onPickStone,
-  onHoverStone,
   onMove,
-  hidden,
-  art,
   keep,
   zoomBy,
+  ...marks
 }: MapSvgProps) {
-  const store = usePanelStore();
-
-  // In dev mode a shift drag selects the checks of every pin in its box,
-  // the pins drawn when it ends.
-  const boxed = () =>
-    store.getState().dev.on
-      ? (b: Box) =>
-          store.getState().select(
-            shown
-              .filter((p) => inside(b, ...xz(p)))
-              .flatMap((p) => rowsAt(p, byHash).map((r) => r.spot.hash)),
-            true,
-          )
-      : null;
+  const boxed = useBoxPick({ state, rows, level }, (box, pins) =>
+    pins.filter((p) => inside(box, ...xz(p))),
+  );
 
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
 
@@ -126,27 +83,15 @@ export function MapSvg({
 
   const r = box[2] / 110;
 
-  const byHash = useMemo(
-    () => new Map(rows.map((r) => [r.spot.hash, r])),
-    [rows],
-  );
-  // Kept, because every one of these is work over the whole level and the
-  // map redraws on a poll: `fanOut` sorts and compares every pin against
-  // every other, which is 7 ms at a thousand pins and 18 ms at two thousand.
-  const shown = useMemo(
-    () => pinsOn(state, level).filter((p) => rowsAt(p, byHash).length > 0),
-    [state, level, byHash],
-  );
-  const said = useMemo(
-    () =>
-      stonesOn(state, level).filter((p) =>
-        stones.some((s) => s.name === p.name),
-      ),
-    [state, level, stones],
-  );
-  const allByHash = useMemo(
-    () => new Map(all.map((r) => [r.spot.hash, r])),
-    [all],
+  const bring = useCallback(
+    ([x, , z]: Point) => {
+      // Off the picture there's nothing to see round it.
+      if (!inside(whole, x, z)) return;
+      setBox((b) =>
+        near(b, x, z) ? b : [x - b[2] / 2, z - b[3] / 2, b[2], b[3]],
+      );
+    },
+    [whole, setBox],
   );
 
   if (!frame) return null;
@@ -167,102 +112,25 @@ export function MapSvg({
         pictures={pictures}
         onMissing={onMissing}
       />
-      <DerivedPieces area={area} level={level} frame={frame} r={r} />
-      <GameRooms area={area} level={level} r={r} />
-      <FloorZones area={area} level={level} r={r} />
-      <OutlinedZones area={area} level={level} frame={frame} r={r} />
-      <GameRoomMarks area={area} level={level} r={r} onLevel={onLevel} />
-      <MapHooks area={area} level={level} r={r} />
-      <MapObjects area={area} level={level} r={r} />
-      {!area && (
-        <AreaBadges
-          state={state}
-          level={level}
-          hidden={hidden}
-          allByHash={allByHash}
-          stones={stones}
-          r={r}
-          onLevel={onLevel}
-        />
-      )}
-      {!area && <AreaWarps state={state} age={level.age} r={r} />}
-      {area && !isDungeon(area) && (
-        <DoorBadges
-          state={state}
-          level={level}
-          area={area}
-          frame={frame}
-          doors={doors}
-          allByHash={allByHash}
-          stones={stones}
-          r={r}
-          onLevel={onLevel}
-        />
-      )}
-      <ExitMarks
+      <MapMarks
+        {...marks}
         state={state}
         level={level}
         area={area}
         frame={frame}
+        rows={rows}
         r={r}
-        onLevel={onLevel}
+        bring={bring}
       />
-      <SpreadScope
-        shown={shown}
-        said={said}
-        place={xz}
-        r={r}
-        area={area}
-        level={level}
-        frame={frame}
-      >
-        <Rooms
-          area={area}
-          level={level}
-          frame={frame}
-          r={r}
-          onLevel={onLevel}
-        />
-        <StoneMarks
-          said={said}
-          stones={stones}
-          r={r}
-          picked={picked}
-          onPickStone={onPickStone}
-          onHoverStone={onHoverStone}
-        />
-        <CheckPins
-          shown={shown}
-          byHash={byHash}
-          r={r}
-          picked={picked}
-          onPick={onPick}
-          onHover={onHover}
-          art={art}
-        />
-        <ChainLayer
-          state={state}
-          level={level}
-          frame={frame}
-          place={xz}
-          r={r}
-          onLevel={onLevel}
-        />
-        <RowLight state={state} area={area} level={level} frame={frame} r={r} />
-      </SpreadScope>
-      <FollowedLink
-        state={state}
-        level={level}
-        r={r * (area ? 1.8 : 2.4)}
-        whole={whole}
-        setBox={setBox}
-      />
-      <ZoneCorners area={area} level={level} frame={frame} r={r} />
-      <PenLayer area={area} level={level} frame={frame} r={r} />
-      <OutlineLayer area={area} level={level} frame={frame} r={r} />
+      <MapEdits area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />
       <MapPickLayer area={area} level={level} frame={frame} r={r} />
       {marquee && <Marquee box={marquee} r={r} />}
     </svg>
   );
+}
+
+/** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
+function near([left, top, w, d]: Box, x: number, z: number) {
+  return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
 }

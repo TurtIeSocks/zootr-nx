@@ -1,6 +1,14 @@
 import { createContext, use } from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
-import type { DoorRow, Drawn, Here, MapState, Row, Stone } from "@/bindings";
+import type {
+  DoorRow,
+  Drawn,
+  Here,
+  Looking,
+  MapState,
+  Row,
+  Stone,
+} from "@/bindings";
 import { type DevView, OFF } from "@/features/map-view/dev-view";
 import type { Lit } from "@/features/map-view/lit";
 import { stoneKey } from "@/lib/checks/stones";
@@ -68,9 +76,14 @@ export interface PanelState {
   error?: string;
   /** Where Link is: null with no game, undefined until first asked. */
   here: Here | null | undefined;
+  /** Where he is and how the game's camera looks at him, read quicker, while
+   * the 3D map turns with it. Null while neither. */
+  looking: Looking | null;
   /** The game's {@link Following}: null with no game, undefined until
    * first asked. */
   following: Following | null | undefined;
+  /** The Water Temple is done in the running game: undefined with none. */
+  after: boolean | undefined;
   /** Link's age as the game last said, or undefined until it has. */
   age: 0 | 1 | undefined;
   /** The mark under the pointer, by hash, once the hover has waited. */
@@ -118,6 +131,8 @@ const EMPTY: MapState = {
   links: [],
   pins: [],
   stones: [],
+  refilled: false,
+  thaws: {},
 };
 
 /** A map's store, from `init` over a map with nothing drawn. */
@@ -154,7 +169,9 @@ export function createPanel(init: Partial<PanelState> = {}) {
       lost: false,
       dev: OFF,
       here: undefined,
+      looking: null,
       following: undefined,
+      after: undefined,
       age: undefined,
       hover: null,
       own: null,

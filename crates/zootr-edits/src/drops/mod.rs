@@ -245,17 +245,25 @@ pub fn write(builder: &mut ModBuilder, drops: &Drops, bombchus: bool) -> Result<
             if table == *old {
                 continue;
             }
+            let rows = [old, &table].map(|t| table::rows(t).count());
             doc.root = Byml::Map(table);
-            files.push((path.to_owned(), file.data().len(), doc.to_binary()));
+            let new = doc.to_binary();
+            // Each row costs the game memory, and a row that picks by need
+            // is a few bytes: sized by those, the Mac build crashed.
+            let grew = match rows[1] > rows[0] {
+                true => rows,
+                false => [file.data().len(), new.len()],
+            };
+            files.push((path.to_owned(), grew, new));
         }
         if files.is_empty() {
             continue;
         }
         let mut writer = SarcWriter::from_sarc(&sarc);
-        for (path, old, new) in files {
+        for (path, [old, now], new) in files {
             // One entry serves every pack's copy of a file.
             if sized.insert(path.clone()) {
-                builder.scale(&path, old, new.len())?;
+                builder.scale(&path, old, now)?;
             }
             writer.add_file(path, new);
         }
@@ -269,6 +277,7 @@ mod tests {
     use super::*;
     use crate::game::{dev_dump, read_built};
     use crate::known::actor;
+    use ounce_formats::Restbl;
     use ounce_romfs::Romfs;
 
     /// The drop sub-tables of the pack at `rel`, by path.
@@ -365,6 +374,44 @@ mod tests {
             }
         }
         assert!(joined > 0);
+    }
+
+    /// A row costs the game memory of its own, and one that picks by need
+    /// takes fewer bytes than the row it replaced.
+    #[test]
+    fn a_table_s_memory_grows_with_its_rows() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let rels = [actor::OBJ_POT_A_01, actor::ENEMY_STALCHILD].map(|p| pack_file(p));
+        let restbl = romfs.restbl_rel().unwrap();
+        let own = Restbl::parse(&romfs.read(&restbl).unwrap()).unwrap();
+        for pick in [DropPick::AsNeeded, DropPick::Custom] {
+            let dir = scratch::dir("zootr-drop-memory");
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            write(&mut builder, &drops(pick, pick, Sizes::Vanilla), false).unwrap();
+            builder.finish().unwrap();
+            let sized = Restbl::parse(&read_built(&romfs, &dir, &restbl)).unwrap();
+            let mut grew = 0;
+            for rel in &rels {
+                let old = tables(&romfs.read(rel).unwrap());
+                let new = tables(&pack(&romfs, &dir, rel));
+                for ((path, old), (_, new)) in old.iter().zip(&new) {
+                    let [had, has] = [old, new].map(|t| table::rows(t).count());
+                    if has <= had {
+                        continue;
+                    }
+                    let [was, now] = [&own, &sized].map(|r| r.get(path).unwrap() as usize);
+                    let row = was / had;
+                    assert!(
+                        now - was >= row * (has - had),
+                        "{pick:?} {path}: {was} -> {now} for {had} -> {has} rows"
+                    );
+                    grew += 1;
+                }
+            }
+            assert!(grew > 0, "{pick:?}");
+        }
     }
 
     /// Each pick changes its own family's tables and no other's.

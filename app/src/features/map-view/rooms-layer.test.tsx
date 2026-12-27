@@ -38,6 +38,7 @@ import { row } from "@/routes/checks/fixture";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
+import { standsAt } from "@/test/stands-at";
 
 beforeEach(() =>
   useShell.setPath("pages.cardFolds", { checks: true, links: true }),
@@ -94,6 +95,8 @@ const ROOMS: DevRooms = {
       outline: [],
       floor: null,
       label: null,
+      heights: [],
+      height: null,
       stays: false,
       both_ages: null,
     },
@@ -114,6 +117,8 @@ const ROOMS: DevRooms = {
       outline: [],
       floor: null,
       label: null,
+      heights: [],
+      height: null,
       stays: false,
       both_ages: null,
     },
@@ -666,8 +671,6 @@ test("a shift click selects a pin in dev mode, and a click picks it", () => {
         <title>pin</title>
         <CheckPin
           row={row("2", "Fake Field", "Pot 1")}
-          x={0}
-          z={0}
           r={1}
           picked={false}
           onPick={onPick}
@@ -760,10 +763,10 @@ test("a door and a landmark that cover each other spread apart", async () => {
       </svg>
     </PanelContext>,
   );
-  const crack = () =>
-    container
-      .querySelector("[data-landmark='obstacle'] circle")
-      ?.getAttribute("cx");
+  const crack = () => {
+    const mark = container.querySelector("[data-landmark='obstacle']");
+    return mark && standsAt(mark)?.[0];
+  };
   await waitFor(() => expect(crack()).toBeTruthy());
   await waitFor(() => expect(crack()).not.toBe("55"));
 });

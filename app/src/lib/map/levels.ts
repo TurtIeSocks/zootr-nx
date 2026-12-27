@@ -54,8 +54,29 @@ export type Box = [number, number, number, number];
 export const inside = ([left, top, w, d]: Box, x: number, z: number) =>
   x >= left && x <= left + w && z >= top && z <= top + d;
 
+/** The box with `a` and `b` for its corners. */
+export const between = (
+  [ax, ay]: readonly [number, number],
+  [bx, by]: readonly [number, number],
+): Box => [
+  Math.min(ax, bx),
+  Math.min(ay, by),
+  Math.abs(bx - ax),
+  Math.abs(by - ay),
+];
+
 export const xz = (p: { at: (number | null)[] }) =>
   [p.at[0] ?? 0, p.at[2] ?? 0] as const;
+
+/** A point of the map in m: x (east), y (up), z (south). */
+export type Point = readonly [number, number, number];
+
+/** Where `p` stands. */
+export const xyz = (p: { at: (number | null)[] }): Point => [
+  p.at[0] ?? 0,
+  p.at[1] ?? 0,
+  p.at[2] ?? 0,
+];
 
 /** The area a level shows, if any. */
 export const areaOf = (state: MapState, level: Level) =>
@@ -71,6 +92,16 @@ export const known = (state: MapState, level: Level): Level =>
 /** Whether `a` and `b` show the same map. */
 export const sameLevel = (a: Level, b: Level) =>
   a.area === b.area && a.age === b.age && a.floor === b.floor;
+
+/** The levels the 3D map shows at once for `level`: in a dungeon each floor
+ * with `all`, the lowest first, else its own alone. */
+export function stacked(state: MapState, level: Level, all: boolean): Level[] {
+  const area = areaOf(state, level);
+  const floors =
+    area && isDungeon(area) ? (state.floors[area.pictures[0]] ?? []) : [];
+  if (!all || !floors.some((f) => f.label === level.floor)) return [level];
+  return floors.map((f) => ({ ...level, floor: f.label }));
+}
 
 /** What the level draws over: its area's frame, or the world picture. */
 export function frameOf(state: MapState, level: Level): Box | null {

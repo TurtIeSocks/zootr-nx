@@ -287,8 +287,8 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::holders::{pickups, roster};
     use crate::settings::{
-        Bombchus, BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyMode, SilverMode,
-        SilverRupees, Words,
+        Bombchus, BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyMode, KeyRings,
+        SilverMode, SilverRupees, Words,
     };
     use crate::silver::{self, PER_PUZZLE, PUZZLES};
     use crate::vocab::Item;
@@ -384,7 +384,8 @@ mod tests {
     fn a_placed_key_copy_takes_a_red_rupee_and_no_other_item() {
         needs_names!();
         let new_game = NewGame {
-            keys: DungeonKeys::Rings,
+            keys: DungeonKeys::Anywhere,
+            key_rings: KeyRings::On,
             ..NewGame::default()
         };
         let copies: Vec<_> = keys::dealt(&KeyModes::of(&new_game)).collect();
@@ -406,7 +407,7 @@ mod tests {
     fn a_spare_key_joins_the_pool_past_the_copies_plando_set() {
         needs_names!();
         let new_game = NewGame {
-            keys: DungeonKeys::Singles,
+            keys: DungeonKeys::Anywhere,
             on: Words::of([Setting::SpareSmallKeys]),
             ..NewGame::default()
         };
@@ -439,7 +440,7 @@ mod tests {
     fn a_placed_spare_key_takes_junk_and_leaves_the_check_its_item() {
         needs_names!();
         let new_game = NewGame {
-            keys: DungeonKeys::Singles,
+            keys: DungeonKeys::Anywhere,
             on: Words::of([Setting::SpareSmallKeys]),
             ..NewGame::default()
         };
@@ -504,8 +505,9 @@ mod tests {
     fn added_items_leave_the_red_rupees_the_keys_take() {
         needs_names!();
         let new_game = NewGame {
-            keys: DungeonKeys::Rings,
-            boss_keys: BossKeys::Shuffled,
+            keys: DungeonKeys::Anywhere,
+            key_rings: KeyRings::On,
+            boss_keys: BossKeys::Anywhere,
             on: Words::of([Setting::ShuffleBossSouls]),
             ..NewGame::default()
         };
@@ -582,9 +584,10 @@ mod tests {
     /// The 37 small and 6 boss key chests, and the 2 loose keys.
     #[test]
     fn moved_keys_open_every_key_chest_and_leave_no_key_the_game_counts() {
-        let keys = |keys, boss_keys| {
+        let keys = |keys, key_rings, boss_keys| {
             let new_game = NewGame {
                 keys,
+                key_rings,
                 boss_keys,
                 ..NewGame::default()
             };
@@ -592,21 +595,22 @@ mod tests {
             let held = checks.iter().filter(|c| keys::is_key(&c.item)).count();
             Some((held, items.iter().filter(|i| keys::is_key(i)).count()))
         };
-        let Some(start) = keys(DungeonKeys::Start, BossKeys::Start) else {
+        let Some(start) = keys(DungeonKeys::Start, KeyRings::Off, BossKeys::Start) else {
             return;
         };
         assert_eq!(start, (45, 0));
-        let mixed = keys(DungeonKeys::Mixed, BossKeys::Shuffled);
+        let mixed = keys(DungeonKeys::Anywhere, KeyRings::Random, BossKeys::Anywhere);
         assert_eq!(mixed, Some((45, 0)));
-        let vanilla = keys(DungeonKeys::Vanilla, BossKeys::Vanilla);
+        let vanilla = keys(DungeonKeys::Vanilla, KeyRings::Off, BossKeys::Vanilla);
         assert_eq!(vanilla, Some((0, 0)));
     }
 
     #[test]
     fn a_mixed_seed_deals_one_ring_or_every_key_by_dungeon() {
         let new_game = NewGame {
-            keys: DungeonKeys::Mixed,
-            boss_keys: BossKeys::Shuffled,
+            keys: DungeonKeys::Anywhere,
+            key_rings: KeyRings::Random,
+            boss_keys: BossKeys::Anywhere,
             seed: 7,
             ..NewGame::default()
         };
@@ -631,10 +635,11 @@ mod tests {
     /// a ring deals no boss key of its own.
     #[test]
     fn a_boss_key_on_its_ring_leaves_its_chest_a_check_and_the_pool_a_rupee() {
-        for keys in [DungeonKeys::Rings, DungeonKeys::Mixed] {
+        for key_rings in [KeyRings::On, KeyRings::Random] {
             let deal = |boss_keys| {
                 let new_game = NewGame {
-                    keys,
+                    keys: DungeonKeys::Anywhere,
+                    key_rings,
                     boss_keys,
                     seed: 7,
                     ..NewGame::default()
@@ -643,7 +648,7 @@ mod tests {
                 dealt(&new_game).map(|(checks, items)| (checks.len(), items, modes))
             };
             let (Some((checks, items, modes)), Some((shuffled, all, _))) =
-                (deal(BossKeys::Rings), deal(BossKeys::Shuffled))
+                (deal(BossKeys::Rings), deal(BossKeys::Anywhere))
             else {
                 return;
             };

@@ -19,7 +19,7 @@ import {
 } from "@/features/map-view/rooms-data";
 import { otherRooms } from "@/features/map-view/zone-ages";
 import { call } from "@/lib/api";
-import type { Rings } from "@/lib/map/rings";
+import { partsOf, type Rings } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
 import type { OutlineDraft } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -44,24 +44,39 @@ export const drawnAs = (home: Omit<ZoneHome, "room">, rings: Rings) => ({
   map: home.map,
   leaf: home.leaf,
   floor: home.floor ?? "1F",
-  rings,
+  ...partsOf(rings),
 });
 
 /** `done`, then what `sorted` moved, if anything, on a save of `zones`
- * zones. */
+ * zones, and what of it had no floor to go by. */
 export function said(panel: Panel, done: string, sorted: DevSorted, zones = 1) {
   const moved = movedSaid(sorted, floorOf(panel.getState()), zones);
-  return moved ? `${done}. ${moved}` : done;
+  const { floorless } = sorted;
+  return [
+    done,
+    moved,
+    floorless.length > 0 &&
+      `No floor there, sorted by the outline alone: ${floorless.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /** Adds a zone of `rings` to `home`, named by number, and opens its card,
  * ready to name it. It's of both ages where the last zone set was.
- * Its spot is `at`, or where the room's label stands. */
+ * Its spot is `at`, or where the room's label stands, and a corner with no
+ * height is on the highest floor. */
 export async function drawZone(
   panel: Panel,
   home: ZoneHome,
   rings: Rings,
-  { at, draft }: { at?: [number, number, number]; draft?: OutlineDraft } = {},
+  {
+    at,
+    draft,
+  }: {
+    at?: [number, number, number];
+    draft?: OutlineDraft;
+  } = {},
 ) {
   const { map, room } = home;
   const [{ rooms }, other, spot] = await Promise.all([

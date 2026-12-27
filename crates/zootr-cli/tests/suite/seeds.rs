@@ -17,7 +17,7 @@ use zootr_ids::living::{self, Soul};
 use zootr_ids::npcs;
 use zootr_ids::settings::{
     BossKeys, DoorOfTime, DungeonEntrances, DungeonKeys, DungeonRewards, FortressKeys, IceTraps,
-    LinksPocket, Logic, MapsCompasses, Setting, Settings, favorites,
+    KeyRings, LinksPocket, Logic, MapsCompasses, Setting, Settings, favorites,
 };
 use zootr_ids::vocab::Item;
 use zootr_logic::holders::roster;
@@ -108,14 +108,21 @@ fn each_mix_of_settings_fills_a_seed() {
         ])),
         Settings::from([
             (Setting::DoorOfTime, DoorOfTime::Closed.into()),
-            (Setting::Keys, DungeonKeys::Singles.into()),
+            (Setting::Keys, DungeonKeys::Anywhere.into()),
         ]),
-        Settings::from([(Setting::Keys, DungeonKeys::Mixed.into())]),
         Settings::from([
-            (Setting::Keys, DungeonKeys::Mixed.into()),
+            (Setting::Keys, DungeonKeys::Anywhere.into()),
+            (Setting::KeyRings, KeyRings::Random.into()),
+        ]),
+        Settings::from([
+            (Setting::Keys, DungeonKeys::Anywhere.into()),
+            (Setting::KeyRings, KeyRings::Random.into()),
             (Setting::BossKeys, BossKeys::Rings.into()),
         ]),
-        with_gifts(Settings::from([(Setting::Keys, DungeonKeys::Rings.into())])),
+        with_gifts(Settings::from([
+            (Setting::Keys, DungeonKeys::Anywhere.into()),
+            (Setting::KeyRings, KeyRings::On.into()),
+        ])),
         Settings::from([
             (Setting::Keys, DungeonKeys::Start.into()),
             (Setting::BossKeys, BossKeys::Start.into()),
@@ -284,7 +291,7 @@ fn maps_and_compasses_lie_where_their_setting_says() {
     });
 }
 
-/// With both rows on, every small key, ring and boss key lies at a check
+/// With both on Own Dungeon, every small key, ring and boss key lies at a check
 /// of its own dungeon, by the one list of them, however the keys come and
 /// with logic or without.
 #[test]
@@ -292,14 +299,13 @@ fn keys_kept_in_their_own_dungeon_lie_inside_it() {
     let Some(romfs) = zootr_game::game::dev_dump() else {
         return;
     };
-    let keys = [DungeonKeys::Rings, DungeonKeys::Singles, DungeonKeys::Mixed];
-    let runs = [Logic::Glitchless, Logic::NoLogic].map(|l| keys.map(|k| (l, k)));
-    ounce_formats::par_map(runs.as_flattened(), |&(logic, keys)| {
+    let rings = [KeyRings::On, KeyRings::Off, KeyRings::Random];
+    let runs = [Logic::Glitchless, Logic::NoLogic].map(|l| rings.map(|r| (l, r)));
+    ounce_formats::par_map(runs.as_flattened(), |&(logic, rings)| {
         let settings = Settings::from([
-            (Setting::Keys, keys.into()),
-            (Setting::BossKeys, BossKeys::Shuffled.into()),
-            (Setting::KeysOwnDungeon, true.into()),
-            (Setting::BossKeysOwnDungeon, true.into()),
+            (Setting::Keys, DungeonKeys::OwnDungeon.into()),
+            (Setting::KeyRings, rings.into()),
+            (Setting::BossKeys, BossKeys::OwnDungeon.into()),
             (Setting::Logic, logic.into()),
         ]);
         let dealt = seed(&romfs, settings, &Extras::default());
@@ -315,14 +321,14 @@ fn keys_kept_in_their_own_dungeon_lie_inside_it() {
             assert_eq!(
                 at,
                 Some(home),
-                "{logic:?} {keys:?}: {} in {}",
+                "{logic:?} {rings:?}: {} in {}",
                 s.item,
                 s.area
             );
         }
         // Every key the modes deal is one the rows keep inside.
-        assert_eq!(copies, modes.dealt().len(), "{logic:?} {keys:?}");
-        assert!(copies >= 8 + 6, "{logic:?} {keys:?}: {copies}");
+        assert_eq!(copies, modes.dealt().len(), "{logic:?} {rings:?}");
+        assert!(copies >= 8 + 6, "{logic:?} {rings:?}: {copies}");
     });
 }
 
@@ -337,10 +343,10 @@ fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
         return;
     };
     let water = Dungeon::WaterTemple;
-    ounce_formats::par_map(&[DungeonKeys::Singles, DungeonKeys::Rings], |&keys| {
+    ounce_formats::par_map(&[KeyRings::Off, KeyRings::On], |&rings| {
         let settings = Settings::from([
-            (Setting::Keys, keys.into()),
-            (Setting::KeysOwnDungeon, true.into()),
+            (Setting::Keys, DungeonKeys::OwnDungeon.into()),
+            (Setting::KeyRings, rings.into()),
         ]);
         let dealt = seed(&romfs, settings, &Extras::default());
         let new_game = &dealt.new_game;
@@ -356,7 +362,7 @@ fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
             new_game,
         };
         let laid = pick.laid(&data).unwrap();
-        assert!(laid.contains(&water), "{keys:?}: {laid:?}");
+        assert!(laid.contains(&water), "{rings:?}: {laid:?}");
         let at = layouts::held(&dealt.spots);
         let own = layouts::book(&mut data, &book, &ctx, &checks, new_game, &at).unwrap();
         let own = own.expect("a book of its own");
@@ -366,10 +372,10 @@ fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
                 .map(|(&hash, _)| hash)
                 .collect();
             lying.sort_unstable();
-            assert_eq!(worst::lying(&own, d), lying, "{keys:?} {d}");
+            assert_eq!(worst::lying(&own, d), lying, "{rings:?} {d}");
             let mut trial = layouts::Trial::new(&world, &book, &ctx, d, &lying).unwrap();
             let all: Vec<usize> = (0..lying.len()).collect();
-            assert!(trial.sound(&all), "{keys:?} {d}");
+            assert!(trial.sound(&all), "{rings:?} {d}");
         }
         let world = World::from_data(&mut data, &own, &ctx, &checks).unwrap();
         let (start, inside) = (held::start(new_game), Inside::of(&world, &checks));
@@ -379,7 +385,7 @@ fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
         }
         let [with, without] = [&at, &without].map(|at| world.play(&start, at).reached);
         let shut = |h: &&u64| inside.dungeon(**h) == Some(water);
-        assert!(with.difference(&without).any(|h| shut(&h)), "{keys:?}");
+        assert!(with.difference(&without).any(|h| shut(&h)), "{rings:?}");
     });
 }
 
@@ -394,8 +400,7 @@ fn a_spare_key_lies_behind_every_lock_it_opens() {
         return;
     };
     let settings = Settings::from([
-        (Setting::Keys, DungeonKeys::Singles.into()),
-        (Setting::KeysOwnDungeon, true.into()),
+        (Setting::Keys, DungeonKeys::OwnDungeon.into()),
         (Setting::SpareSmallKeys, true.into()),
     ]);
     let dealt = seed(&romfs, settings, &Extras::default());
@@ -455,10 +460,10 @@ fn a_key_set_inside_its_dungeon_is_part_of_its_layout() {
     };
     let (water, book) = (Dungeon::WaterTemple, Arc::new(Book::load().unwrap()));
     let key = zootr_logic::keys::ring(water);
-    let settings = favorites::randomizer_and(Settings::from([
-        (Setting::Keys, DungeonKeys::Singles.into()),
-        (Setting::KeysOwnDungeon, true.into()),
-    ]));
+    let settings = favorites::randomizer_and(Settings::from([(
+        Setting::Keys,
+        DungeonKeys::OwnDungeon.into(),
+    )]));
     let set = |at: &[u64]| Extras {
         place: at.iter().map(|&hash| (hash, key.to_string())).collect(),
         ..Extras::default()
@@ -519,7 +524,7 @@ fn laid(romfs: &Romfs, over: Settings) -> Vec<Dungeon> {
     pick.laid(&data).unwrap()
 }
 
-/// The rows off, or a fill that reads no logic, lays no dungeon's keys.
+/// Keys anywhere, or a fill that reads no logic, lays no dungeon's keys.
 /// How the seed's doors lead changes no pick: with every dungeon's door
 /// shuffled and leading nowhere, the same dungeons take a layout.
 #[test]
@@ -527,19 +532,19 @@ fn the_settings_alone_pick_the_dungeons_a_seed_lays() {
     let Some(romfs) = zootr_game::game::dev_dump() else {
         return;
     };
-    let on = (Setting::KeysOwnDungeon, true.into());
-    let singles = (Setting::Keys, DungeonKeys::Singles.into());
+    let anywhere = (Setting::Keys, DungeonKeys::Anywhere.into());
+    let inside = (Setting::Keys, DungeonKeys::OwnDungeon.into());
     let no_logic = (Setting::Logic, Logic::NoLogic.into());
     let doors = (
         Setting::ShuffleDungeonEntrances,
         DungeonEntrances::On.into(),
     );
-    assert_eq!(laid(&romfs, Settings::from([singles.clone()])), []);
-    let blind = Settings::from([singles.clone(), on.clone(), no_logic]);
+    assert_eq!(laid(&romfs, Settings::from([anywhere])), []);
+    let blind = Settings::from([inside.clone(), no_logic]);
     assert_eq!(laid(&romfs, blind), []);
-    let own = laid(&romfs, Settings::from([singles.clone(), on.clone()]));
+    let own = laid(&romfs, Settings::from([inside.clone()]));
     assert!(own.contains(&Dungeon::WaterTemple), "{own:?}");
-    assert_eq!(laid(&romfs, Settings::from([singles, on, doors])), own);
+    assert_eq!(laid(&romfs, Settings::from([inside, doors])), own);
 }
 
 /// No fill keeps them there: the random deal trades what logic reads away

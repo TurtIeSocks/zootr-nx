@@ -5,8 +5,6 @@ import { stoneKey, stoneText } from "@/lib/checks/stones";
 /** Props for {@link StoneMark}. */
 interface StoneMarkProps {
   stone: Stone;
-  x: number;
-  z: number;
   r: number;
   picked: boolean;
   onPick: (stone: Stone) => void;
@@ -14,12 +12,10 @@ interface StoneMarkProps {
   onHover?: (stone: Stone | null) => void;
 }
 
-/** A gossip stone: a speech bubble, grey with "?" until read, then in the
+/** A gossip stone, drawn round 0,0: a speech bubble, grey with "?" until read, then in the
  * hint colour. Memoized, as a check's pin is. */
 export const StoneMark = memo(function StoneMark({
   stone,
-  x,
-  z,
   r,
   picked,
   onPick,
@@ -48,7 +44,7 @@ export const StoneMark = memo(function StoneMark({
       onKeyDown={(e) => e.key === "Enter" && onPick(stone)}
     >
       <path
-        d={`M ${x - s} ${z - s * 1.4} H ${x + s} V ${z + s * 0.4} H ${x - s * 0.1} L ${x - s * 0.6} ${z + s} V ${z + s * 0.4} H ${x - s} Z`}
+        d={`M ${-s} ${-s * 1.4} H ${s} V ${s * 0.4} H ${-s * 0.1} L ${-s * 0.6} ${s} V ${s * 0.4} H ${-s} Z`}
         fill={stone.read ? "var(--color-ap-ink)" : "var(--color-ink-faint)"}
         stroke="var(--color-surface)"
         strokeWidth={r * 0.25}
@@ -56,8 +52,7 @@ export const StoneMark = memo(function StoneMark({
       />
       {!stone.read && (
         <text
-          x={x}
-          y={z - s * 0.5}
+          y={-s * 0.5}
           fontSize={s * 1.4}
           textAnchor="middle"
           dominantBaseline="central"

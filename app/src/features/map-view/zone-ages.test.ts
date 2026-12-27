@@ -39,11 +39,16 @@ function child(version: number, name: string) {
 
 const share = (version: number) => {
   const none = { checks: 0, switches: 0, exits: 0 };
-  return vi
-    .spyOn(commands, "devShareZone")
-    .mockImplementation(() =>
-      ok({ joined: none, left: none, unplaced: [], edit: 1, version }),
-    );
+  return vi.spyOn(commands, "devShareZone").mockImplementation(() =>
+    ok({
+      joined: none,
+      left: none,
+      unplaced: [],
+      floorless: [],
+      edit: 1,
+      version,
+    }),
+  );
 };
 
 const ledge = part(2, "c", HALL, { part_name: "Fake Ledge" });

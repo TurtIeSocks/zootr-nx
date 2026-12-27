@@ -105,6 +105,36 @@ fn kept_at<T: Serialize + DeserializeOwned>(
     Ok(data)
 }
 
+/// [`kept`] for bytes, as `<name>.bin`: what JSON would make many times the
+/// size.
+pub fn kept_bytes(
+    romfs: &Romfs,
+    name: &str,
+    read: impl FnOnce() -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
+    let file = crate::game::cached(romfs, "data")?.join(format!("{name}.bin"));
+    kept_bytes_at(&file, build(), read)
+}
+
+/// [`kept_bytes`] at `file`, good while it starts with `stamp`.
+fn kept_bytes_at(
+    file: &Path,
+    stamp: &str,
+    build: impl FnOnce() -> Result<Vec<u8>>,
+) -> Result<Vec<u8>> {
+    let stamp = format!("{stamp}\n");
+    if let Ok(mut had) = std::fs::read(file)
+        && had.starts_with(stamp.as_bytes())
+    {
+        return Ok(had.split_off(stamp.len()));
+    }
+    let data = build()?;
+    if let Err(e) = durable::replace(file, [stamp.as_bytes(), &data].concat()) {
+        log::warn!("Couldn't keep {}: {e:#}", file.display());
+    }
+    Ok(data)
+}
+
 /// Writes `data` to `file`, so a reader never finds half a copy.
 fn write(file: &Path, data: &impl Serialize) -> Result<()> {
     Ok(durable::replace(file, serde_json::to_vec(data)?)?)
@@ -150,5 +180,14 @@ mod tests {
         std::fs::write(&file, "not json").unwrap();
         assert_eq!(kept_at(&file, "b", || build(4)).unwrap(), 4);
         assert_eq!(builds.get(), 3, "a new stamp or a broken copy builds again");
+    }
+
+    #[test]
+    fn kept_bytes_last_until_the_stamp_changes() {
+        let file = scratch::dir("zootr-kept-bytes").join("fake/FakeData.bin");
+        let kept = |stamp, v: u8| kept_bytes_at(&file, stamp, || Ok(vec![v, b'\n', v])).unwrap();
+        assert_eq!(kept("a", 1), [1, b'\n', 1]);
+        assert_eq!(kept("a", 2), [1, b'\n', 1]);
+        assert_eq!(kept("b", 3), [3, b'\n', 3]);
     }
 }

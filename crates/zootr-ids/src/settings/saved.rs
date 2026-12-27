@@ -19,8 +19,8 @@ pub struct Settings(BTreeMap<String, Value>);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Id {
     Setting(Setting),
-    /// Part `n` (from 1) of a choice's roll, saved as `keys@3`: Mixed keys'
-    /// dungeon `n`, Random slots' shop `n`. A seed takes a carried part
+    /// Part `n` (from 1) of a choice's roll, saved as `key-rings@3`: Random
+    /// rings' dungeon `n`, Random slots' shop `n`. A seed takes a carried part
     /// over its own roll, so the Archipelago world can roll them.
     Part(Setting, usize),
 }
@@ -180,7 +180,7 @@ impl specta::Type for Settings {
 
 #[cfg(test)]
 mod tests {
-    use crate::settings::DungeonKeys;
+    use crate::settings::KeyMode;
     use serde_json::json;
 
     use super::*;
@@ -197,14 +197,14 @@ mod tests {
 
     #[test]
     fn a_part_of_a_roll_is_saved_by_its_choice_and_number() {
-        let part = Id::Part(Setting::Keys, 3);
-        let settings = Settings::new().with(part, DungeonKeys::Rings);
+        let part = Id::Part(Setting::KeyRings, 3);
+        let settings = Settings::new().with(part, KeyMode::Rings);
         assert_eq!(
             serde_json::to_value(&settings).unwrap(),
-            json!({ "keys@3": "rings" })
+            json!({ "key-rings@3": "rings" })
         );
-        assert_eq!(settings.get(part), Some(&DungeonKeys::Rings.into()));
-        assert!(!settings.has(Setting::Keys));
+        assert_eq!(settings.get(part), Some(&KeyMode::Rings.into()));
+        assert!(!settings.has(Setting::KeyRings));
         assert!(settings.known().map(|(id, _)| id).eq([part]));
         assert_eq!(Id::from_word("fake@3"), None);
     }

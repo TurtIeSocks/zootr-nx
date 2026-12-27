@@ -1,15 +1,23 @@
 import { memo, useEffect } from "react";
-import type { Here, MapState } from "@/bindings";
+import type { Here, Looking, MapState } from "@/bindings";
 import { LinkMark } from "@/features/map-view/link-mark";
 import { usePanel } from "@/features/map-view/panel-store";
+import { Placed } from "@/features/map-view/placed";
 import { useMode } from "@/features/map-view/use-follow";
 import { linkOn } from "@/lib/map/follow";
-import { type Box, inside, type Level } from "@/lib/map/levels";
+import type { Level, Point } from "@/lib/map/levels";
 
-/** Where `level` draws Link's mark and which way it points, if at all. */
-function markOf(state: MapState, level: Level, here: Here) {
-  const at = linkOn(state, level, here);
-  return at && { x: at[0], z: at[1], yaw: here.yaw ?? 0 };
+/** Where `level` draws Link's mark and which way it points, if at all.
+ * `looking` has him since `here` did. */
+function markOf(
+  state: MapState,
+  level: Level,
+  here: Here,
+  looking: Looking | null,
+) {
+  const now = looking ? { ...here, at: looking.at, yaw: looking.faces } : here;
+  const at = linkOn(state, level, now);
+  return at && { x: at[0], y: now.at[1] ?? 0, z: at[1], yaw: now.yaw ?? 0 };
 }
 
 /** Props for {@link FollowedLink}. */
@@ -18,9 +26,8 @@ interface FollowedLinkProps {
   level: Level;
   /** Half his arrow's length. */
   r: number;
-  /** The level's picture, the most the map pans to keep him in. */
-  whole: Box;
-  setBox: React.Dispatch<React.SetStateAction<Box>>;
+  /** Keeps a point in view, moving the map over to it. */
+  bring: (at: Point) => void;
 }
 
 /** Link's mark where the game has him, while Follow's on (always, on the
@@ -30,34 +37,33 @@ export const FollowedLink = memo(function FollowedLink({
   state,
   level,
   r,
-  whole,
-  setBox,
+  bring,
 }: FollowedLinkProps) {
   const start = usePanel((s) => s.mode);
   const bare = usePanel((s) => s.bare);
   const mode = useMode(start);
   const here = usePanel((s) => s.here);
+  const looking = usePanel((s) => s.looking);
 
   const link =
-    (bare || mode !== "off") && here ? markOf(state, level, here) : null;
-  const following = mode === "following";
-  const { x: lx, z: lz } = link ?? {};
+    (bare || mode !== "off") && here
+      ? markOf(state, level, here, looking)
+      : null;
+  // The game's camera keeps him in the middle itself.
+  const following = mode === "following" && !looking;
+  const { x, y, z } = link ?? {};
 
   useEffect(() => {
-    // Off the picture there's nothing to see round him.
-    if (!following || lx === undefined || lz === undefined) return;
-    if (!inside(whole, lx, lz)) return;
-    setBox((b) =>
-      near(b, lx, lz) ? b : [lx - b[2] / 2, lz - b[3] / 2, b[2], b[3]],
-    );
-  }, [following, lx, lz, whole, setBox]);
+    if (!following || x === undefined || y === undefined || z === undefined)
+      return;
+    bring([x, y, z]);
+  }, [following, x, y, z, bring]);
 
   if (!link) return null;
 
-  return <LinkMark x={link.x} z={link.z} yaw={link.yaw} r={r} />;
+  return (
+    <Placed at={[link.x, link.y, link.z]}>
+      <LinkMark yaw={link.yaw} r={r} />
+    </Placed>
+  );
 });
-
-/** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
-function near([left, top, w, d]: Box, x: number, z: number) {
-  return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
-}

@@ -4,9 +4,9 @@
 use std::fmt::Display;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
@@ -34,7 +34,7 @@ pub(super) fn live(romfs: &Romfs, grep: Option<String>, all: bool, only_named: b
         let (n, secs) = (live::BURST, live::WINDOW.as_secs());
         println!("values that change over {n} times in {secs}s are muted, --all shows them");
     }
-    let start = std::time::Instant::now();
+    let start = Instant::now();
     let mut poll = live::Poll::new(game)?;
     loop {
         std::thread::sleep(live::TICK);
@@ -157,7 +157,7 @@ fn follow(game: &Dev, romfs: &Romfs, within: f32) -> Result<String> {
     let turn = zootr_services::turn::kept(zootr_services::turn::session(), RENEW);
     let stopped = stopped()?;
     println!("slaying within {within} m, Ctrl-C stops");
-    let start = std::time::Instant::now();
+    let start = Instant::now();
     let mut died = 0;
     let stop = || stopped.load(Ordering::Relaxed) || zootr_services::turn::lost(&turn);
     game.follow(romfs, within, stop, |f| {
@@ -214,12 +214,43 @@ fn signal() -> std::io::Result<impl Future<Output = ()>> {
     })
 }
 
+/// Which way the camera looks. Over `secs`, read as often as the map reads
+/// it: each change as it comes, then how long a read took.
+fn camera(game: &Dev, secs: Option<f32>) -> Result<String> {
+    let Some(secs) = secs else {
+        return Ok(game.looking()?.to_string());
+    };
+    let start = Instant::now();
+    let (mut last, mut took) = (String::new(), Vec::new());
+    while start.elapsed().as_secs_f32() < secs {
+        let asked = Instant::now();
+        let look = game.looking();
+        took.push(asked.elapsed());
+        let now = look.map_or_else(|e| format!("{e:#}"), |look| look.to_string());
+        if now != last {
+            println!("{:6.2} s: {now}", start.elapsed().as_secs_f32());
+            last = now;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    took.sort();
+    let at = |share: usize| took.get((took.len() * share / 100).min(took.len().saturating_sub(1)));
+    let [Some(middle), Some(slow), Some(most)] = [at(50), at(95), at(100)] else {
+        bail!("no time to read it in");
+    };
+    Ok(format!(
+        "{} reads: {middle:.2?} in the middle, 95 in 100 within {slow:.2?}, {most:.2?} at most",
+        took.len()
+    ))
+}
+
 /// What `cmd` did or read, as `dev` prints it.
 fn done(game: &Dev, romfs: &Romfs, cmd: DevCommand) -> Result<String> {
     let said = match cmd {
         DevCommand::State => said(&game.stated()?, false)?,
         DevCommand::Shot { out } => shot(out)?.display().to_string(),
         DevCommand::Here { json } => said(&game.here()?, json)?,
+        DevCommand::Camera { secs } => camera(game, secs)?,
         DevCommand::Where { json } => said(&here::read(game, romfs)?, json)?,
         DevCommand::Teleport {
             place,
@@ -736,7 +767,7 @@ pub(super) fn mem(cmd: MemCommand) -> Result<()> {
             let ranges = (ranges.iter())
                 .map(|r| range(r, main.base))
                 .collect::<Result<Vec<_>>>()?;
-            let start = std::time::Instant::now();
+            let start = Instant::now();
             let mut last = String::new();
             while start.elapsed().as_secs_f64() < secs {
                 let line = (game.read_many(&ranges)?.iter())

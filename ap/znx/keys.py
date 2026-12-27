@@ -1,5 +1,5 @@
-"""Keys the rows keep in their own dungeon (`keys-own-dungeon`,
-`boss-keys-own-dungeon`), as the app's `KeyModes::pinned` and
+"""Keys kept in their own dungeon (Small Keys and Boss Keys at
+`own-dungeon`), as the app's `KeyModes::pinned` and
 `layouts::Pick` have them.
 
 A pinned copy lands inside its dungeon. Where the counting rules leave a

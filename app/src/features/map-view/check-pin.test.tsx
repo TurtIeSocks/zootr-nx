@@ -11,7 +11,7 @@ const pin = (r: Row) =>
   render(
     <svg>
       <title>pin</title>
-      <CheckPin row={r} x={0} z={0} r={1} picked={false} onPick={() => {}} />
+      <CheckPin row={r} r={1} picked={false} onPick={() => {}} />
     </svg>,
   ).container;
 
@@ -66,8 +66,6 @@ test("a pin on a spot two checks share names both in its label", () => {
       <CheckPin
         row={open}
         also={[done]}
-        x={0}
-        z={0}
         r={1}
         picked={false}
         onPick={() => {}}

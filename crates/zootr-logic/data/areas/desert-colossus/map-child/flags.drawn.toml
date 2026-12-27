@@ -4,9 +4,10 @@
 [[flag]]
 hash = 0x3ebcaeb2
 name = "Desert Colossus Is Secret Hole Treasure Box Appear"
+defeats = [4553146681015776635, 7244093041908752288, 7474321594910972926, 13278406691113966357, 14500303895353345100, 15220951526505157557]
+part = "k"
 needs = "defeat"
 why = "Enemy Skullwalltula sets it (12): kill-skullwalltula; Enemy Beamos sets it (12): explosives or hammer or mirror-shield"
-defeats = [4553146681015776635, 7244093041908752288, 7474321594910972926, 13278406691113966357, 14500303895353345100, 15220951526505157557]
 guess = true
 
 [[flag]]
@@ -19,9 +20,9 @@ guess = true
 [[flag]]
 hash = 0xcfc0e03b
 name = "Desert Colossus Tbox On"
+part = "h"
 needs = "always"
 why = "Step Switch A 01 sets it (2): always"
-part = "h"
 guess = true
 
 [[bean]]
