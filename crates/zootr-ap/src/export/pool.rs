@@ -213,6 +213,16 @@ impl<'s> Counted<'s> {
         used: &BTreeSet<String>,
         ids: &mut Ids,
     ) -> Result<(Vec<Value>, Vec<Value>)> {
+        let mut idle = Vec::new();
+        for foe in FOES {
+            if !used.contains(cx.names.item(foe.soul.actor)?) {
+                idle.push(foe.soul.item);
+            }
+        }
+        ensure!(
+            idle == IDLE,
+            "no rule asks for these souls, which `foes::IDLE` should list: {idle:?}"
+        );
         let mut items: Vec<Value> = Vec::new();
         let mut pool = Vec::new();
         let rows = (self.counts.iter()).map(|(&key, c)| (key, c, false));
@@ -266,17 +276,12 @@ impl<'s> Counted<'s> {
             }
             if added {
                 row["added"] = true.into();
-                // An enemy's soul no rule asks for, by its turn: Link starts
-                // with it when the pool is short (`shuffle::make_ap_room`).
-                if let Some(foe) = FOES.iter().find(|f| f.soul.actor == actor) {
-                    let turn = IDLE.iter().position(|i| *i == foe.soul.item);
-                    ensure!(
-                        turn.is_none() == used.contains(name),
-                        "{name}: `foes::IDLE` and the rules disagree on whether anything asks for it"
-                    );
-                    if let Some(turn) = turn {
-                        row["idle"] = (turn + 1).into();
-                    }
+                // By its turn: Link starts with it when the pool is short
+                // (`shuffle::make_ap_room`).
+                let soul = FOES.iter().find(|f| f.soul.actor == actor);
+                let turn = soul.and_then(|f| IDLE.iter().position(|i| *i == f.soul.item));
+                if let Some(turn) = turn {
+                    row["idle"] = (turn + 1).into();
                 }
             }
             if key.junk {
