@@ -16,7 +16,6 @@ evidence = [
 hash = 936815762843461724
 needs = "bean:lw-theater and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "b"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
@@ -25,29 +24,24 @@ evidence = [
 hash = 1522525432494363728
 needs = "break-plant"
 why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
-part = "b"
 guess = true
 
 [[check]]
 hash = 2569517939889411425
-part = "b"
 guess = true
 
 [[check]]
 hash = 5207698098030997501
-part = "b"
 guess = true
 
 [[check]]
 hash = 5406759280757349546
-part = "b"
 guess = true
 
 [[check]]
 hash = 5466923490406803604
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "b"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -56,34 +50,28 @@ evidence = [
 hash = 9333354743976439033
 needs = "kill-gold-skulltula"
 why = "0.2 m from its room's floor, within a blade's reach (2 m)"
-part = "b"
 guess = true
 
 [[check]]
 hash = 9751605155924795623
-part = "b"
 guess = true
 
 [[check]]
 hash = 12302030190286938663
-part = "b"
 guess = true
 
 [[check]]
 hash = 12960902182455217518
-part = "b"
 guess = true
 
 [[check]]
 hash = 15048088372638595204
-part = "b"
 guess = true
 
 [[check]]
 hash = 17561907250024722164
 needs = "bean:lw-bridge and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "b"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
@@ -92,14 +80,12 @@ evidence = [
 hash = 17684550240786197397
 needs = "break-plant"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
-part = "b"
 guess = true
 
 [[check]]
 hash = 17796658857969527112
 needs = "kill-gold-skulltula"
 why = "1.7 m from its room's floor, within a blade's reach (2 m)"
-part = "b"
 guess = true
 
 [[check]]
@@ -164,7 +150,9 @@ guess = true
 
 [[check]]
 hash = 4335656213162247230
-needs = "kill-gold-skulltula"
-why = "0.1 m from its room's floor, within a blade's reach (2 m)"
-part = "m"
+needs = "never"
+why = "the ledge above the theater is reached by the grown bean's leaf alone, and the bean isn't grown for a child"
+evidence = [
+    "game data: the plant stands only once its soil is planted and Link is grown (probe beans)",
+]
 guess = true
