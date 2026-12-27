@@ -281,7 +281,7 @@ class TestAKeyNoRollReachesIsNamed(ZnxTestBase):
             patch.object(rewards, "fit", return_value=True),
             patch.object(spawns, "TRIES", 3),
             patch.object(doors, "TRIES", 3),
-            self.assertRaisesRegex(error, f"^Fire Temple: no {lost} left a way to each of its small keys in 3 rolls"),
+            self.assertRaisesRegex(error, f"^Fire Temple: no {lost} left a way to each key kept inside it in 3 rolls"),
         ):
             self.world_setup()
 
@@ -293,6 +293,43 @@ class TestAKeyNoRollReachesIsNamed(ZnxTestBase):
 
     def test_most_rolls_say_why(self) -> None:
         self.assertEqual(unrolled("starts", 3, Counter({None: 2, WATER: 1})), "no starts beat the seed in 3 rolls")
+
+
+DECOUPLED = {
+    "shuffle_dungeon_entrances": "on_ganon",
+    "shuffle_overworld_entrances": True,
+    "shuffle_boss_entrances": "on",
+    "shuffle_interior_entrances": True,
+    "shuffle_grotto_entrances": True,
+    "mixed_entrance_pools": True,
+    "decoupled_entrances": True,
+}
+
+
+class TestKeysInsideDecoupledDoors(KeysInside, ZnxTestBase):
+    """Decoupled doors can leave a dungeon no way in, and its keys stay
+    inside it: the world keeps doors that leave each a check to wait at."""
+
+    options = {**SINGLES, **BOSSES, **DECOUPLED}
+
+    def test_a_roll_with_no_room_inside_rolls_again(self) -> None:
+        with patch.object(ZnxWorld, "housed", side_effect=[False, False, True]) as housed:
+            self.world_setup()
+        self.assertEqual(housed.call_count, 3)
+
+    def test_a_dungeon_with_no_check_in_reach_has_no_room(self) -> None:
+        dungeon = next(iter(self.world.pinned.values()))
+        keys = [item for item in self.world.pre_fill_items if self.world.pinned.get(item.name) == dungeon]
+        held = [location for location in self.multiworld.get_locations(self.player) if location.item in keys]
+        self.assertEqual(len(held), len(keys))
+        # As before `pre_fill`: the keys wait and their checks are empty.
+        for location in held:
+            location.item.location, location.item, location.locked = None, None, False
+        self.assertTrue(self.world.housed())
+        self.assertFalse([item.name for item in keys if item.location])
+        with patch.object(ZnxLocation, "can_reach", lambda location, state: location.dungeon != dungeon):
+            self.assertFalse(self.world.housed())
+        self.assertEqual(self.world.stranded, dungeon)
 
 
 class TestTheChildsHookshotIsRefused(ZnxTestBase):
