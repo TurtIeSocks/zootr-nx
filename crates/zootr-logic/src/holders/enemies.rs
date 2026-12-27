@@ -688,16 +688,12 @@ mod tests {
         let (&skulltula, _) = (dump.placed.iter())
             .find(|(_, p)| p.kind == ***actor::ENEMY_SKULLTULA)
             .unwrap();
-        assert_eq!(ask(skulltula, EnemyMap::new()).unwrap(), Need::Always);
+        // Its soul, since a statue does nothing.
+        let soul = book.resolve(Ability::SoulSkulltula, &Ctx::for_checks());
+        assert_eq!(ask(skulltula, EnemyMap::new()).unwrap(), soul.unwrap());
         let drawn = EnemyMap::from([(skulltula, KNUCKLE.to_string())]);
         assert_eq!(ask(skulltula, drawn).unwrap(), Need::Never);
         assert!(ask(1, EnemyMap::new()).is_err(), "no enemy is placed there");
-        // A statue walks into no trap.
-        let (&anubis, _) = (dump.placed.iter())
-            .find(|(_, p)| p.kind == ***actor::ENEMY_ANUBIS)
-            .unwrap();
-        let soul = book.resolve(Ability::SoulAnubis, &Ctx::for_checks());
-        assert_eq!(ask(anubis, EnemyMap::new()).unwrap(), soul.unwrap());
     }
 
     /// An area's two maps set one flag from their own enemies: each age

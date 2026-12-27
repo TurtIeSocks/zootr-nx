@@ -124,8 +124,8 @@ fn every_soul_stands_on_its_origin_at_its_size() {
 }
 
 /// A statue plays none of its person's effects or sounds (the windmill man's
-/// notes swirled round his). All have a body but those in the air, and the
-/// partner on another's spot.
+/// notes swirled round his). All have a body but those in the air, on a
+/// wall or in water, and the partner on another's spot.
 #[test]
 fn every_statue_is_silent_and_solid() {
     let Some(ways) = written::ways() else {
@@ -149,11 +149,21 @@ fn every_statue_is_silent_and_solid() {
     }
     assert!(statues > 10, "{statues}");
     let none = [
+        actor::ENEMY_BIRI,
+        actor::ENEMY_BUBBLE_BLUE,
+        actor::ENEMY_KEESE_FIRE,
+        actor::ENEMY_KEESE,
+        actor::ENEMY_KEESE_TRUTH,
         actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
         actor::ENEMY_MIDDLE_BOSS_POE_MEG,
         actor::ENEMY_POE_AMY,
         actor::ENEMY_POE_BETH,
         actor::ENEMY_POE_JOELLE,
+        actor::ENEMY_SHABOM_ALWAYS_RESPAWN,
+        actor::ENEMY_SKULLTULA_GOLD,
+        actor::ENEMY_SKULLWALLTULA,
+        actor::ENEMY_STINGER_UNDER_WATER,
+        actor::ENEMY_TEKTITE_BLUE,
         actor::NPC_HYLIA_050_ADULT,
         actor::NPC_HYLIA_050_CHILD,
         actor::NPC_ZORA_RUTO_ADULT_001,

@@ -163,9 +163,22 @@ fn cells(weights: &[f32], cell: Cell) -> Vec<Cell> {
     out
 }
 
+/// The sampler a face is painted through, and the one a Shabom's swirls are:
+/// a bubble has no paint, only its shine.
+const PAINT: &str = "_a0";
+const SHINE: &str = "_ec0";
+
 /// `face`'s parts, its see-through ones (the glass of an eye, its shadow)
 /// left out.
 fn parts(romfs: &Romfs, face: &[u8]) -> Result<Vec<Part>> {
+    let painted = materials(face)?
+        .iter()
+        .any(|m| m.samplers.iter().any(|s| s == PAINT));
+    parts_by(romfs, face, if painted { PAINT } else { SHINE })
+}
+
+/// `face`'s parts that `sampler` colors.
+fn parts_by(romfs: &Romfs, face: &[u8], sampler: &str) -> Result<Vec<Part>> {
     let skel = skeleton(face)?;
     let world = skel.placed(&skel.parts);
     let mats = materials(face)?;
@@ -181,12 +194,12 @@ fn parts(romfs: &Romfs, face: &[u8]) -> Result<Vec<Part>> {
             Some(&mat.textures[i])
         };
         let read = |name: &String| top_level(&romfs.read(&textures::path(name)).ok()?).ok();
-        let Some(cut) = named("_a0").and_then(read) else {
+        let Some(cut) = named(sampler).and_then(read) else {
             continue;
         };
         // Kaepora's feathers are cut by one picture and marked by another,
         // laid over the whole of his face.
-        let over = named("_a1").filter(|n| Some(*n) != named("_a0"));
+        let over = named("_a1").filter(|n| Some(*n) != named(sampler));
         let over = over.zip(attribute(face, &shape.name, "_u1").ok());
         let over = over.and_then(|(n, uvs)| Some((read(n)?, uvs)));
         let at = posed_vertices(face, &skel, &shape.name, &world)?;
@@ -448,5 +461,13 @@ mod tests {
             }
             assert!(black * 20 < all, "{soul}: {black} of {all} are black");
         }
+    }
+
+    /// A Shabom is a bubble: nothing of it is painted.
+    #[test]
+    fn a_bubble_shows_its_shine() {
+        let Some(romfs) = dev_dump() else { return };
+        let face = super::super::face::face(&romfs, soul_of(name::SOUL_SHABOM).unwrap()).unwrap();
+        assert!(!parts(&romfs, &face.data).unwrap().is_empty());
     }
 }
