@@ -237,18 +237,19 @@ name = "GV Running Man Race" # OoTR has no such check, so the name is ours
 place = "gerudo-valley-adult"
 era = "adult"
 needs = "event:carpenters-freed"
+region = "gerudo-valley-fortress-side"
 setting = "running-race"
 
 # Cows, dealt with the `cows` setting. Each gives its check for Epona's
 # Song. A cow's hash is its lowest child-file placement hash, else its
-# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+# lowest, as `cows/mod.rs` picks it. Its need and its zone are its drawn
+# entry's.
 
 [[check]]
 hash = 9796879244811108931
 # Down by the river: the cow, the child's soft soil Skulltula, and the
 # heart piece behind the waterfall.
 name = "GV Cow"
-needs = "eponas-song"
 setting = "cows"
 
 # Bushes, trees and signs, named from the nearest named check in the

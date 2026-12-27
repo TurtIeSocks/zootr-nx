@@ -2,21 +2,24 @@
 # its id in `gifts/mod.rs`.
 
 # Once the fourth carpenter is free: every jailed cell open, which
-# `carpenters::logic` adds per cell, mode and key mode.
+# `carpenters::logic` adds per cell, mode and key mode. The way to a jailed
+# cell passes the patrol guards.
 [[check]]
 hash = 18277160726242923509
 name = "GF Hideout Gerudo Membership Card"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "always"
+needs = "setting:gerudo-fortress=freed or pass-gerudo-guards"
 
-# Gerudos let only members ride the course, on Epona.
+# Gerudos let only members ride the course, on Epona, for 30 rupees a
+# round (guides, raw/zeldadungeon/gerudo-s-fortress.md:102,
+# raw/polygon/quiver-upgrades.md:37).
 [[check]]
 hash = 9443244066451772166
 name = "GF HBA 750 Points"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "bow and epona and item:gerudo-card"
+needs = "bow and epona and wallet and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # The quiver comes with the second win, as the heart does with the first.
@@ -27,17 +30,17 @@ hash = 14512106089570646515
 name = "GF HBA 1400 Points"
 place = "gerudo-fortress-adult"
 era = "adult"
-needs = "bow and epona and item:gerudo-card"
+needs = "bow and epona and wallet and item:gerudo-card"
 quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
 
 # Cows, dealt with the `cows` setting. Each gives its check for Epona's
 # Song. A cow's hash is its lowest child-file placement hash, else its
-# lowest, as `cows/mod.rs` picks it. Its placements say where it is.
+# lowest, as `cows/mod.rs` picks it. Its need and its zone are its drawn
+# entry's.
 
 [[check]]
 hash = 11341244778524449886
 name = "GF Cow" # OoTR has no cow here, so the name is ours
-needs = "eponas-song"
 setting = "cows"
 
 # Gerudo's Fortress, the Thieves' Hideout inside it included. OoTR's name

@@ -1,282 +1,129 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; links.toml overrides it.
 
-# Off the field side's cliff into the river, then a swim to the bank under
-# the waterfall's stairs.
 [[link]]
-to = "c"
+to = "af"
+needs = "swim or (lift and jump)"
+via = "swim"
+why = "off the cliff into the river and a swim to the bank, or a jump with the Cucco by the bridge in hand and a glide down"
+evidence = [
+    "guides (raw/polygon/gold-skulltulas.md:235): as young Link, drop off the edge to the right of the second bridge and swim to shore",
+    "guides (raw/ootguide/markers.md:124): reach the cow's riverside ledge by Cucco or swimming",
+    "guides (raw/game8/gerudo-valley.md:33): grab the Cucco near the bridge, hop over the ledge and glide to the west side of the river, under the bridge",
+    "guides (raw/zeldacentral/gerudo-valley.md:43): pick up a Cucco at the cliff edge beside the waterfall and jump, gliding down to the green ledge by the pool",
+    "guides (raw/ign/gold-skulltulas.md:463): jump off with the Cucco and float down to the alcove along the waterline",
+    "guides (raw/nintendolife/heart-pieces.md:151): use the Cucco to glide down to where a Gerudo is tending to a cow",
+    "the maintainer (2026-12-07): carrying a Cucco is a lift, which the Power Bracelet's word asks once lifting is shuffled",
+]
+guess = true
+
+[[link]]
+from = "af"
+to = "ag"
 needs = "swim"
-via = "drop"
-why = "Link jumps off the field side's edge north of the bridge into the river and swims upstream to the riverbank by the waterfall; derive reads no drop into water"
-guess = true
+via = "swim"
+why = "the current past the bank carries a swimming Link to Lake Hylia"
 evidence = [
-    "guide (raw/game8/gerudo-valley.md:51): as adult Link, you can jump into the north side of the river, swim to the riverbank, and follow the stairway to the hidden alcove",
-    "guide (raw/thewayfinder/gerudo-valley.md:347): as an adult, drop into the river and swim over to the ladder",
-    "both references: Archipelago's Gerudo Valley reaches GV Stream and GV Upper Stream for True",
-    "logic explain: the field side's floor at 13.3,97.67,-14.9 is walk floor 1, and the bank at -8.4,46.25,-67.2 is the river's part, which no derived link enters",
+    "guides (raw/game8/chapter-three-spiritual-stones.md:255): jump into the river and ride the currents all the way to Lake Hylia",
+    "guides (raw/zeldacentral/last-child-errands.md:109): from the ledge by the cow, swim down to Lake Hylia",
+    "game data: the exit stands at 10.0, 27.9, 65.8, down the river from the bank (probe actors)",
 ]
+guess = true
 
-# The Cucco by the bridge, glided across the gorge to the crate ledge's
-# chest.
 [[link]]
-to = "p"
-needs = "lift"
+from = "ah"
+to = "ag"
+needs = "swim"
+via = "swim"
+why = "the river's end beside the landing: the way back to Lake Hylia is the only one on"
+evidence = [
+    "game data: the exit stands at 10.0, 27.9, 65.8, down the river from the bank (probe actors)",
+]
+guess = true
+
+[[link]]
+to = "ai"
+needs = "lift and jump"
 via = "jump"
-why = "the Cucco by the bridge (Animal Cucco Gerudo Valley at 18.9, 97.7, 10.9) glides Link 7.6 m down across the gorge onto the ledge with the chest"
-guess = true
+why = "a jump off the cliff with the Cucco by the bridge in hand, and a glide across the gorge to the ledge"
 evidence = [
-    "maintainer (2026-12-07): carrying a Cucco is a lift, which the Power Bracelet's word asks once lifting is shuffled",
-    "guide (raw/thewayfinder/gerudo-valley.md:355): as a child, glide over with the nearby Cucco",
-    "guide (raw/game8/gerudo-valley.md:50): as child Link, use a Cucco to glide to the ledge with a chest, south of the bridge",
-    "logic explain: the Cucco stands on the bridge side's floor (part b); the ledge (part p, 258 faces) has no arc in or out",
+    "guides (raw/game8/gerudo-valley.md:50): as child Link, use a Cucco to glide to the ledge with a chest, south of the bridge",
+    "guides (raw/zeldacentral/gerudo-valley.md:27): pick up the Cucco, walk to the edge of the drop and jump, then steer to the rock shelf on the far side",
+    "guides (raw/nintendolife/heart-pieces.md:157): use the Cucco to glide over and open the chest",
+    "game data: the Cucco stands at 18.9, 97.7, 10.9 (probe actors)",
+    "the maintainer (2026-12-07): carrying a Cucco is a lift, which the Power Bracelet's word asks once lifting is shuffled",
 ]
-
-[[link]]
-to = "y"
-needs = "break-rock"
-via = "walk"
-why = "walk, 26 edges; Lift Rock A 01 14087790011470090944: break-rock"
 guess = true
 
 [[link]]
-to = "y"
-needs = "break-rock"
-via = "step"
-why = "step up 0.5 to 0.7 m; Lift Rock A 01 14087790011470090944: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "af"
-needs = "break-rock"
-via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 6693656883402690485: break-rock"
-guess = true
-
-[[link]]
-to = "af"
-needs = "always"
-via = "drop"
-why = "drop 4.8 m"
-guess = true
-
-[[link]]
-from = "b"
-to = "u"
+from = "aj"
+to = "g"
 needs = "song-of-storms"
-via = "walk"
-why = "walk, 47 edges; Land Gerudo Hiding Hole Cover A 02 12817575131469044248: song-of-storms"
+via = "fall"
+why = "the Song of Storms behind the tent opens the hole the grotto lies under"
+evidence = [
+    "guides (raw/ign/grottos.md:247): behind the carpenters' tent past the bridge: the Song of Storms opens it",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:35): on the other side of the tent, a grotto entrance opened by playing the Song of Storms",
+    "guides (raw/zeldacentral/gerudo-fortress.md:167): near the tents the Song of Storms uncovers a hole in the ground",
+]
 guess = true
 
 [[link]]
-from = "b"
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 24 edges; Lift Rock A 01 2810966902921961370: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "aa"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 5968807343188866308: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "ab"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 8621559146002641352: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 239101719535991464: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "p"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 15856256242099990922 from 13.1 to 21.4 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "e"
-to = "w"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 47 edges; Lift Rock B 01 8414723300021904225: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "e"
-to = "w"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 8414723300021904225: silver-gauntlets"
+from = "g"
+to = "aj"
+needs = "song-of-storms"
+via = "ride"
+why = "back out of the hole the way in opened"
 guess = true
 
 [[link]]
 from = "g"
 to = "ac"
-needs = "lens"
+needs = "always"
 via = "walk"
-why = "walk, 23 edges; TBox Glass Truth A 01 6205043616869463865: lens"
-guess = true
-
-[[link]]
-from = "q"
-to = "ae"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 6463521162691873710 from 2.9 to 11.1 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-from = "q"
-to = "ae"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 6463521162691873710 from 11.7 to 16.9 m, within its reach (21.4 m)"
-guess = true
-
-# The Octorok grotto's chest lies 3 m under its pool: Link sinks to it in
-# the Iron Boots to open it.
-[[link]]
-from = "q"
-to = "ae"
-needs = "iron-boots"
-via = "sink"
-why = "from the grotto's floor where its hole lands, Link sinks in the Iron Boots to the chest on the pool's bed (31.2, -22.6, 37.0, under water at -19.4)"
-guess = true
-evidence = [
-    "guide (raw/ign/grottos.md:253-257): under the black pillar on the cliff south of the bridge, the Silver Gauntlets' rock; inside, rushing water and three Octoroks, and Iron Boots open the chest under the water",
-    "game data: the chest at 31.2, -22.6, 37.0 and the pool's surface (Land HidingHole WaterPlaneFlowing A 01) at -19.4",
-]
-
-[[link]]
-from = "t"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "u"
-to = "b"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 47 edges; Land Gerudo Hiding Hole Cover A 02 12817575131469044248: song-of-storms"
-guess = true
-
-[[link]]
-from = "u"
-to = "g"
-needs = "song-of-storms"
-via = "fall"
-why = "fall; Land Gerudo Hiding Hole Cover A 02 12817575131469044248: song-of-storms"
-guess = true
-
-[[link]]
-from = "w"
-to = "e"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 47 edges; Lift Rock B 01 8414723300021904225: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "w"
-to = "e"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.8 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 8414723300021904225: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "w"
-to = "q"
-needs = "silver-gauntlets"
-via = "fall"
-why = "fall; Lift Rock B 01 8414723300021904225: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "y"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 26 edges; Lift Rock A 01 14087790011470090944: break-rock"
-guess = true
-
-[[link]]
-from = "z"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 24 edges; Lift Rock A 01 2810966902921961370: break-rock"
-guess = true
-
-[[link]]
-from = "aa"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 5968807343188866308: break-rock"
-guess = true
-
-[[link]]
-from = "aa"
-to = "ab"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 8621559146002641352: break-rock"
-guess = true
-
-[[link]]
-from = "ab"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 8621559146002641352: break-rock; Lift Rock A 01 5968807343188866308 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "ab"
-to = "aa"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 8621559146002641352: break-rock; Lift Rock A 01 5968807343188866308 on the way across the room: break-rock"
+why = "the far end of the same grotto: nothing stands between"
 guess = true
 
 [[link]]
 from = "ac"
 to = "g"
-needs = "lens"
+needs = "always"
 via = "walk"
-why = "walk, 23 edges; TBox Glass Truth A 01 6205043616869463865: lens"
+why = "back through the same grotto"
 guess = true
 
 [[link]]
-from = "ad"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 239101719535991464: break-rock"
+from = "ak"
+to = "q"
+needs = "silver-gauntlets"
+via = "fall"
+why = "the silver rock on the shelf south of the bridge covers the grotto's hole"
+evidence = [
+    "guides (raw/ign/grottos.md:253): found under the black pillar on the cliff south of the bridge: the Silver Gauntlets lift it",
+    "game data: the rock is a Land Lift Rock at 11.5, 90.4, 36.5 (probe actors)",
+]
 guess = true
 
 [[link]]
-from = "af"
-to = "a"
-needs = "break-rock"
+from = "q"
+to = "ak"
+needs = "silver-gauntlets"
+via = "ride"
+why = "back out of the hole the way in opened"
+guess = true
+
+[[link]]
+from = "q"
+to = "ae"
+needs = "always"
 via = "walk"
-why = "walk, 5 edges; Lift Rock A 01 6693656883402690485: break-rock"
+why = "the far end of the same grotto: nothing stands between"
+guess = true
+
+[[link]]
+from = "ae"
+to = "q"
+needs = "always"
+via = "walk"
+why = "back through the same grotto"
 guess = true
