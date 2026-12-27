@@ -122,13 +122,13 @@ test("Paste a share code… generates from the whole code, and the run's draft i
   expect(saveDraft).not.toHaveBeenCalled();
 });
 
-test("a ready run's Generate again has no menu, and makes a random seed", async () => {
+test("a ready run's Regenerate has no menu, and makes a random seed", async () => {
   const generate = spyGenerate();
   showRun(run("ready"));
   expect(
     hero().queryByRole("button", { name: "More ways to generate" }),
   ).toBeNull();
-  fireEvent.click(hero().getByRole("button", { name: "Generate again" }));
+  fireEvent.click(hero().getByRole("button", { name: "Regenerate" }));
   await waitFor(() =>
     expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),
   );

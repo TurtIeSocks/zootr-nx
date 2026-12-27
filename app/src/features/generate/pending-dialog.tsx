@@ -38,7 +38,7 @@ export function PendingDialog({
     >
       <CancelFooter>
         <Button variant="secondary" onClick={then(onGenerate)}>
-          Generate again first
+          Regenerate first
         </Button>
         <Button onClick={then(onPlay)}>Play anyway</Button>
       </CancelFooter>

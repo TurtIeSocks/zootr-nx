@@ -309,7 +309,7 @@ function runActions(s: ActionState, run: RunRow): Hit[] {
             group: "actions",
             key: "generate",
             trail: ["Action"],
-            title: state === "new" ? "Generate" : "Generate Again",
+            title: state === "new" ? "Generate" : "Regenerate",
             icon: Sparkles,
             body: "Builds this playthrough's seed and installs it",
             why: waiting || s.blocked,

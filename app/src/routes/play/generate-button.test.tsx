@@ -60,9 +60,9 @@ test("a share code is no seed number: it has a dialog of its own", () => {
   expect(digits("4 2x")).toBe("42");
 });
 
-test("a run with a seed already says Generate again, with no menu", () => {
+test("a run with a seed already says Regenerate, with no menu", () => {
   render(<GenerateButton row={row} again />);
-  expect(button("Generate again")).toBeTruthy();
+  expect(button("Regenerate")).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: "More ways to generate" }),
   ).toBeNull();

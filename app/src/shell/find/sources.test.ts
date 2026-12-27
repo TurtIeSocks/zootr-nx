@@ -223,20 +223,18 @@ test("a blocked Generate greys out and says why; Stop shows only while generatin
   });
   expect(titled(hits, "Stop Generating")).toBeUndefined();
   const busy = actions({ ...STATE, generating: true });
-  expect(titled(busy, "Generate Again")?.body).toBe("A seed is generating");
+  expect(titled(busy, "Regenerate")?.body).toBe("A seed is generating");
   expect(titled(busy, "Stop Generating")).toBeTruthy();
 });
 
-test("a run's state picks its actions: Generate, Generate Again, Play", () => {
+test("a run's state picks its actions: Generate, Regenerate, Play", () => {
   const of = (state: "new" | "ready" | "started") =>
     actions({ ...STATE, run: runRow({}, { state }) }).map((h) => h.title);
   expect(of("new")).toContain("Generate");
   expect(of("new")).not.toContain("Play");
-  expect(of("ready")).toEqual(
-    expect.arrayContaining(["Generate Again", "Play"]),
-  );
+  expect(of("ready")).toEqual(expect.arrayContaining(["Regenerate", "Play"]));
   expect(of("started")).toContain("Play");
-  expect(of("started")).not.toContain("Generate Again");
+  expect(of("started")).not.toContain("Regenerate");
   // Outside every run there is no seed to make or start.
   const outside = actions({ ...STATE, run: undefined }).map((h) => h.title);
   expect(outside).not.toContain("Play");

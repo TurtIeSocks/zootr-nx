@@ -93,7 +93,7 @@ function Apply({ id }: { id: string }) {
       ) : (
         <Dices />
       )}
-      {started ? "Apply to This Run" : "Generate Again"}
+      {started ? "Apply to This Run" : "Regenerate"}
     </WhyButton>
   );
 }

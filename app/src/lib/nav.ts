@@ -191,7 +191,7 @@ export const SIDEBAR: Record<Mode, Block[]> = {
     { entries: LOGS },
   ],
   // Generated, not played: its seed's tracker from a new file, and its
-  // settings still open to change before Generate again.
+  // settings still open to change before Regenerate.
   ready: [
     { title: "Tracker", entries: RUN_TABS.map(([tab]) => ({ tab })) },
     { title: "Settings", entries: RANDOMIZER },
