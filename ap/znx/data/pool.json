@@ -9805,6 +9805,104 @@
       ],
       "count": 0,
       "item": "Gerudo Thief's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "spare-small-keys"
+              },
+              {
+                "setting": "keys@4=rings"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Water Temple Small Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=singles"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=mixed"
+              },
+              {
+                "setting": "spare-small-keys"
+              },
+              {
+                "setting": "keys@6=rings"
+              }
+            ]
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Spirit Temple Small Key"
     }
   ],
   "shares": {
