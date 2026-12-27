@@ -27,6 +27,7 @@ import type { Follow } from "@/lib/map/follow";
 import { type Level as MapLevel, WORLD } from "@/lib/map/levels";
 import type { Reveal } from "@/lib/map/reveal";
 import { SAVE_UI, type SaveUi } from "@/lib/save/state";
+import type { LastPicks } from "@/lib/section";
 import type { SpoilerTab } from "@/lib/spoiler/rows";
 import { THEMES, type Theme } from "@/lib/theme";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
@@ -248,9 +249,10 @@ export interface Ui {
   welcome: { done: boolean };
   /** The release the update notice was told to skip. */
   update: { skipped: string | null };
-  /** The sections closed on the settings pages, by `group/section`, and
-   * the reset a page's split button leads with: the one used last. */
-  settings: { closed: string[]; reset: ResetTo };
+  /** The sections closed on the settings pages, by `group/section`, the
+   * reset a page's split button leads with (the one used last), and each
+   * setting's last pick, which its section's All brings back. */
+  settings: { closed: string[]; reset: ResetTo; picks: LastPicks };
   /** The Share button's lead, the way to share a run used last. */
   share: { lead: ShareTo };
   /** The search's last results opened, newest first. */
@@ -366,7 +368,7 @@ const INITIAL: Ui = {
   items: { bannerDismissed: false },
   welcome: { done: false },
   update: { skipped: null },
-  settings: { closed: [], reset: "defaults" },
+  settings: { closed: [], reset: "defaults", picks: {} },
   share: { lead: "string" },
   find: { recent: [] },
   save: SAVE_UI,

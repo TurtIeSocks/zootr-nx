@@ -120,6 +120,9 @@ pub struct SettingDef {
     /// Unfinished: the app shows it only with developer tools on, marked
     /// Experimental. The command line takes it either way.
     pub experimental: bool,
+    /// What its section's All sets it to, unless it's a toggle: see
+    /// `schema::all_picks`. With none, All only brings back the player's own.
+    pub all: Option<Value>,
 }
 
 impl SettingDef {
@@ -398,6 +401,7 @@ fn toggle(id: Setting, place: Place, label: &'static str, description: &'static 
         always: false,
         archipelago: Archipelago::Offered,
         experimental: false,
+        all: None,
     }
 }
 

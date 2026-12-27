@@ -10,6 +10,7 @@ import {
 import { afterEach, expect, test, vi } from "vitest";
 import { commands, type SettingDef, type StartInventory } from "@/bindings";
 import type { FullConfig } from "@/lib/config";
+import { changeDraft } from "@/stores/draft";
 import { useRuns } from "@/stores/runs";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
@@ -28,7 +29,7 @@ afterEach(() => {
   cleanup();
   clearMocks();
   vi.restoreAllMocks();
-  useUi.setPath("settings", { closed: [], reset: "defaults" });
+  useUi.setPath("settings", { closed: [], reset: "defaults", picks: {} });
 });
 
 test("an untested description becomes a badge", () => {
@@ -309,11 +310,12 @@ test("a section of rows heads itself with its description and count", () => {
   show({ settings: { "open-forest": true } });
   const head = screen.getByRole("button", { name: /^Fake section/ });
   expect(within(head).getByText("Fake about")).toBeTruthy();
-  // Open forest on, Skip the intro on by default, Menus open off.
-  expect(within(head).getByText("2 of 3 on")).toBeTruthy();
+  // Open forest on, Skip the intro on by default. Off: Menus open, and both
+  // choices at their defaults.
+  expect(within(head).getByText("2 of 5 on")).toBeTruthy();
 });
 
-test("a section with no toggles counts what's off its defaults", () => {
+test("a section with no toggles counts what's off its defaults as on", () => {
   show({
     defs: [
       choice("chest-size", "Chest size", ["Vanilla", "Big"]),
@@ -322,7 +324,7 @@ test("a section with no toggles counts what's off its defaults", () => {
     settings: { age: "adult" },
   });
   const head = screen.getByRole("button", { name: /^Fake section/ });
-  expect(within(head).getByText("1 changed")).toBeTruthy();
+  expect(within(head).getByText("1 of 2 on")).toBeTruthy();
 });
 
 test("a section of rows turns its toggles all on or all off", async () => {
@@ -341,9 +343,36 @@ test("a section of rows turns its toggles all on or all off", async () => {
   );
 });
 
-test("a section with no toggles has no All or None", () => {
-  show({ defs: [choice("chest-size", "Chest size", ["Vanilla", "Big"])] });
-  expect(screen.queryByRole("button", { name: /^All/ })).toBeNull();
+test("All and None swap a section's picks, the last ones kept", async () => {
+  const size = choice("chest-size", "Chest size", ["Vanilla", "Big", "Small"]);
+  const onChange = show({
+    defs: [{ ...size, all: "small" }],
+    settings: { "chest-size": "big" },
+  });
+  const press = async (word: "All" | "None", want: object) => {
+    fireEvent.click(action(`${word} in Fake section`));
+    await waitFor(() => expect(saved(onChange)).toEqual(want));
+  };
+  await press("None", {});
+  await waitFor(() =>
+    expect(useUi.getState().settings.picks).toEqual({ "chest-size": "big" }),
+  );
+  await press("All", { "chest-size": "big" });
+  await press("All", { "chest-size": "small" });
+  await press("All", { "chest-size": "big" });
+});
+
+test("a pick replaced by hand or by a reset is kept for All", async () => {
+  const size = choice("chest-size", "Chest size", ["Vanilla", "Big", "Small"]);
+  const kept = (pick: string) =>
+    waitFor(() =>
+      expect(useUi.getState().settings.picks).toEqual({ "chest-size": pick }),
+    );
+  show({ defs: [size], settings: { "chest-size": "big" } });
+  await act(() => changeDraft({ "chest-size": "small" }));
+  await kept("big");
+  fireEvent.click(action("Reset to Defaults"));
+  await kept("small");
 });
 
 /** Opens the reset's menu and picks `name`. */

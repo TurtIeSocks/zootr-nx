@@ -10,6 +10,7 @@ import { GROUP_HELP } from "@/lib/help-topics";
 import { ROLLED_GROUPS } from "@/lib/randomize";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import { isChecklist, tally } from "@/lib/section";
 import {
   apMark,
   controlId,
@@ -17,15 +18,16 @@ import {
   untested,
   useLockedBy,
 } from "@/lib/setting";
-import { isOn, listLabel, type Patch, setToggles, tally } from "@/lib/settings";
+import { isOn, listLabel } from "@/lib/settings";
 import { cn } from "@/lib/utils";
+import { already, tip, useAllNone } from "@/routes/settings/all-none";
 import { LockedBy } from "@/routes/settings/locked-by";
 import { RandomizeButton } from "@/routes/settings/randomize-button";
 import { ResetButton } from "@/routes/settings/reset-button";
 import { SettingRow } from "@/routes/settings/setting-row";
 import { StartInventory } from "@/routes/settings/start-inventory";
 import { useConfig, useDevTools } from "@/stores/config";
-import { changeDraft, draftNow, useDraft } from "@/stores/draft";
+import { changeDraft, useDraft } from "@/stores/draft";
 import { useDrifted } from "@/stores/scope-drift";
 
 /** Props for {@link GroupPage}. */
@@ -100,7 +102,7 @@ function Sections({ group }: GroupProps) {
   return [...new Set(rest.map((d) => d.section))].map((title) => {
     const inside = rest.filter((d) => d.section === title);
     const props = { id: `${group}/${title}`, defs: inside };
-    return inside.every(listed) ? (
+    return isChecklist(inside) ? (
       <Subgroup key={title} title={title} {...props} />
     ) : (
       <Rows key={title} title={title} {...props} />
@@ -108,16 +110,10 @@ function Sections({ group }: GroupProps) {
   });
 }
 
-/** Whether a setting is listed in its section's checklist, not a row. */
-const listed = (d: SettingDef) => d.list && d.kind.type === "toggle";
-
 /** Props for the sections. */
 interface DefsProps {
   defs: SettingDef[];
 }
-
-/** Whether a patch changes nothing. */
-const empty = (patch: Patch) => Object.keys(patch).length === 0;
 
 /** Props for {@link Rows} and {@link Subgroup}. */
 interface SectionProps extends DefsProps {
@@ -132,36 +128,11 @@ const useHeader = (defs: SettingDef[]) => ({
   meta: useDraft((s) => tally(defs, s.config.settings, s.schema)),
 });
 
-/** What All and None do over a section's toggles: whether each would
- * change any, kept up to date, and the change itself, read at the click. */
-function useAllNone(defs: SettingDef[]) {
-  const run = useRun();
-  const all = useDraft(
-    (s) => !empty(setToggles(defs, s.schema, s.config.settings, true)),
-  );
-  const none = useDraft(
-    (s) => !empty(setToggles(defs, s.schema, s.config.settings, false)),
-  );
-
-  const patch = (on: boolean) => {
-    const { schema } = useConfig.getState();
-    return setToggles(defs, schema, draftNow().settings, on);
-  };
-
-  return {
-    would: (on: boolean) => (on ? all : none),
-    onPick: (on: boolean) => run(() => changeDraft(patch(on))),
-  };
-}
-
-/** A section's settings, one row each, with All and None while it holds
- * toggles. */
+/** A section's settings, one row each, with All and None. */
 function Rows({ id, title, defs }: SectionProps) {
-  const toggles = defs.some((d) => d.kind.type === "toggle");
-
   return (
     <Fold id={id} title={title} {...useHeader(defs)}>
-      {toggles && <SectionAllNone of={title} defs={defs} />}
+      <SectionAllNone of={title} defs={defs} />
       <div className={cn("px-1 pb-1", divided)}>
         {defs.map((d) => (
           <SettingRow key={d.id} def={d} />
@@ -172,9 +143,9 @@ function Rows({ id, title, defs }: SectionProps) {
 }
 
 /** A section's All and None. Subscribes to whether each would change any
- * of its toggles. */
+ * of its settings. */
 function SectionAllNone({ of, defs }: DefsProps & { of: string }) {
-  return <AllNone of={of} {...useAllNone(defs)} />;
+  return <AllNone of={of} already={already} tip={tip} {...useAllNone(defs)} />;
 }
 
 /** A section's toggles as one checklist, whose changes save one at a time.

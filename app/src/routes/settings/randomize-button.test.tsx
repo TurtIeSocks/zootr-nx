@@ -16,13 +16,13 @@ import { dropRoll } from "@/stores/roll-undo";
 import { useRoute } from "@/stores/route";
 import { useSeeds } from "@/stores/seeds";
 import { useUi } from "@/stores/ui";
-import { installed, saved, show, toggle } from "@/test/settings-view";
+import { choice, installed, saved, show, toggle } from "@/test/settings-view";
 
 afterEach(() => {
   cleanup();
   dropRoll();
   vi.restoreAllMocks();
-  useUi.setPath("settings", { closed: [], reset: "defaults" });
+  useUi.setPath("settings", { closed: [], reset: "defaults", picks: {} });
 });
 
 const defs = [
@@ -40,6 +40,21 @@ test("Randomize rolls the page's settings and Undo puts them back", async () => 
   fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
   await waitFor(() => expect(saved(onChange)).toEqual({}));
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+});
+
+test("a pick Randomize rolls over is kept for All", async () => {
+  // Rolls the first option, the default.
+  vi.spyOn(Math, "random").mockReturnValue(0);
+  const fake = choice("fake-c", "Fake C", ["Off", "Some", "Lots"]);
+  show({
+    defs: [{ ...fake, group: "Shuffles" }],
+    section: "Shuffles",
+    settings: { "fake-c": "lots" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Randomize settings" }));
+  await waitFor(() =>
+    expect(useUi.getState().settings.picks).toEqual({ "fake-c": "lots" }),
+  );
 });
 
 test("Randomize waits while a seed is generating", () => {
