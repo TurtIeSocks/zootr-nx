@@ -940,10 +940,10 @@ mod tests {
             .collect();
         assert_eq!(keys.len(), 3);
         let all = [&all[..], &keys].concat();
-        assert!(chain.met(&have(&all), Era::Adult));
+        assert!(chain.met(&filled(&all), Era::Adult));
         for key in &keys {
             let rest: Vec<&str> = all.iter().filter(|i| *i != key).copied().collect();
-            assert!(!chain.met(&have(&rest), Era::Adult), "without {key}");
+            assert!(!chain.met(&filled(&rest), Era::Adult), "without {key}");
         }
     }
 
