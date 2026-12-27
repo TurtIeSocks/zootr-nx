@@ -1,10 +1,14 @@
-# Death Mountain Crater. Both the trail's side and Goron City's end at a gap
-# over the lava, and past it lies the crater floor: Sheik, the Fire Temple
-# door and the Bolero pad. The floor is a region of its own, which the
-# temple's exit and the warp land in. The ways over the gap are the rooms'
-# own (`map-adult`, `map-child`), and so is the floor's heat, by
-# `hot-parts` in `map-adult/spots.toml`. A rule here or in the hand files
-# that names the region asks for the Goron Tunic itself.
+# Death Mountain Crater. Three grounds that don't meet on foot: the rim,
+# where the trail comes in, the ledge by Goron City's door, and past a gap
+# over the lava the crater floor: Sheik, the Fire Temple's door and the
+# Bolero pad. The floor is a region of its own, which the temple's exit and
+# the warp land in. The ways between are the rooms' own (`map-adult`,
+# `map-child`), and so is the heat, by `hot-parts` in `map-adult/spots.toml`.
+# A rule here or in the hand files that names the floor asks for the Goron
+# Tunic itself.
+#
+# The Great Fairy's fountain lies behind the red boulder on Goron City's
+# side: its drawn zone stands for the region her reward names.
 
 [[region]]
 name = "death-mountain-crater-floor"
@@ -13,7 +17,7 @@ arrivals = ["outside-of-fire-temple", "fire-bolero"]
 
 [[region.link]]
 to = "death-mountain-crater"
-needs = "crater-gap"
+needs = "goron-tunic and hookshot"
 
 [[region]]
 name = "death-mountain-crater"
@@ -21,4 +25,16 @@ map = "death-mountain-crater"
 
 [[region.link]]
 to = "death-mountain-crater-floor"
-needs = "crater-gap"
+needs = "goron-tunic and hookshot"
+
+[[region.link]]
+to = "death-mountain-crater-great-fairy"
+needs = "goron-tunic and hammer"
+
+[[region]]
+name = "death-mountain-crater-great-fairy"
+map = "death-mountain-crater"
+
+[[region.link]]
+to = "death-mountain-crater"
+needs = "always"

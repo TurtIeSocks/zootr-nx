@@ -2,357 +2,6 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "e"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 4903461719124624000 from 21.3 m, within its reach (21.4 m); Scarecrow Marker B 00 4903461719124624000: scarecrows-song; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "i"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 4.8 m"
-guess = true
-
-[[link]]
-to = "i"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.8 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-# The crater as a child, until a playtest.
-# Down the rock wall to the heart piece's alcove.
-[[link]]
-to = "j"
-needs = "always"
-via = "climb"
-why = "from the trail's way in, Link climbs down the rock wall under the ledge into the alcove; derive reads no climb on terrain"
-guess = true
-evidence = [
-    "guide (raw/thewayfinder/death-mountain-crater.md:229, heart-pieces.md:205): enter from the top of the trail, walk to the edge ahead, and climb down the rock wall into a small alcove holding the piece; either age",
-    "both references: Archipelago's DMC Upper Local holds DMC Wall Freestanding PoH for True, and Ship asks nothing more of either age",
-    "logic derive: the ledge at 2.5, 126.2, 37.7 stands in the part the trail's way in lands in; the alcove's floor at -0.4, 116.8, 33.1 lies 9.4 m under it with no arc between, and no climb actor stands there",
-]
-
-[[link]]
-to = "l"
-needs = "smash"
-via = "walk"
-why = "walk, 64 edges; Broken Rock A 01 10291266372915035962: smash"
-guess = true
-
-[[link]]
-to = "l"
-needs = "smash"
-via = "jump"
-why = "level gap 1.0 to 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 10291266372915035962; Broken Rock A 01 10291266372915035962: smash"
-guess = true
-
-[[link]]
-to = "r"
-needs = "smash"
-via = "walk"
-why = "walk, 30 edges; Broken Rock A 01 5524931827254348969: smash"
-guess = true
-
-[[link]]
-to = "r"
-needs = "smash"
-via = "drop"
-why = "drop 0.6 m; Broken Rock A 01 5524931827254348969: smash"
-guess = true
-
-[[link]]
-to = "r"
-needs = "smash"
-via = "jump"
-why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 5524931827254348969; Broken Rock A 01 5524931827254348969: smash"
-guess = true
-
-[[link]]
-to = "s"
-needs = "break-rock"
-via = "walk"
-why = "walk, 43 edges; Lift Rock A 01 11298927640547352220: break-rock"
-guess = true
-
-[[link]]
-to = "t"
-needs = "smash"
-via = "walk"
-why = "walk, 19 edges; Wall Crack 18030667990041421780: smash"
-guess = true
-
-[[link]]
-to = "t"
-needs = "smash"
-via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 18030667990041421780; Wall Crack 18030667990041421780: smash; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "v"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 9284120517102697436: break-rock"
-guess = true
-
-[[link]]
-to = "x"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 01 8572656032555563605: break-rock"
-guess = true
-
-[[link]]
-to = "x"
-needs = "break-rock"
-via = "drop"
-why = "drop 0.5 to 0.6 m; Lift Rock A 01 8572656032555563605: break-rock"
-guess = true
-
-[[link]]
-to = "x"
-needs = "break-rock"
-via = "jump"
-why = "gap 0.8 to 1.0 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 01 8572656032555563605; Lift Rock A 01 8572656032555563605: break-rock"
-guess = true
-
-[[link]]
-to = "ab"
-needs = "break-rock"
-via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 4256755263998205765: break-rock"
-guess = true
-
-[[link]]
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 13 edges; Lift Rock A 01 12149948234252356692: break-rock"
-guess = true
-
-[[link]]
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 14936226666394533208: break-rock"
-guess = true
-
-[[link]]
-to = "af"
-needs = "break-rock"
-via = "walk"
-why = "walk, 13 edges; Lift Rock A 01 12189550029126530073: break-rock"
-guess = true
-
-[[link]]
-to = "ag"
-needs = "(break-rock) or (smash)"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 1926142912245196445: break-rock; Broken Rock A 01 5524931827254348969: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "e"
-needs = "(hover-boots) and (bean:dmc)"
-via = "ride"
-why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop near 3.8, 111.1, -0.8; the Hover Boots float 2.8 m; bean plant 1344034613986367661 grows from soil 12044463103654268862"
-guess = true
-
-# The Scarecrow's two platforms over the lava (Pierre at 29.2, 110.7, -5.8
-# and at 20.7, 115.8, 12.7): only the Hookshot to Pierre reaches them.
-# Derive's jump and float onto the first from the crater floor miss.
-[[link]]
-from = "b"
-to = "f"
-needs = "never"
-via = "jump"
-why = "the first Scarecrow's platform is past a running jump from the crater floor"
-evidence = [
-    "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
-]
-
-[[link]]
-from = "b"
-to = "f"
-needs = "never"
-via = "hover"
-why = "the first Scarecrow's platform is past the Hover Boots' float from the crater floor"
-evidence = [
-    "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
-]
-
-[[link]]
-from = "b"
-to = "f"
-needs = "(hookshot) and (scarecrows-song)"
-via = "hookshot"
-why = "hookshot to target 15425945561112497174 from 6.8 to 11.2 m, within its reach (11.4 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song"
-guess = true
-
-[[link]]
-from = "b"
-to = "f"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 15425945561112497174 from 11.5 to 21.1 m, within its reach (21.4 m); Scarecrow Marker B 00 15425945561112497174: scarecrows-song"
-guess = true
-
-[[link]]
-from = "b"
-to = "g"
-needs = "bean:dmc"
-via = "ride"
-why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop near -15.1, 127.4, 5.0; Link steps off; bean plant 1344034613986367661 grows from soil 12044463103654268862"
-guess = true
-
-[[link]]
-from = "b"
-to = "j"
-needs = "bean:dmc"
-via = "ride"
-why = "the leaf (moving floor 1344034613986367661) slows to 0.1 m/s at its stop near 0.7, 116.4, 26.5; Link steps off; bean plant 1344034613986367661 grows from soil 12044463103654268862"
-guess = true
-
-# From the ledge east of the Fire Temple's doorstep, across to the pocket
-# under it, where a Red Rupee and two Green Rupees lie.
-[[link]]
-from = "b"
-to = "p"
-needs = "longshot"
-via = "longshot"
-why = "facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target (Obj HookShotTarget A 03 2768125135360870370 at -0.9, 107.8, -24.1), 15.6 m off: past the Hookshot's 11.4 m; derive's line to it runs under the pocket's lip, so it sees none"
-evidence = [
-    "play (2026-12-11, the maintainer): the pocket's rupees are reached only with the Longshot; from 10.2, 110.7, -8.0 facing northeast Link hookshots to the ledge, then from 13.3, 107.7, -17.1 facing northwest longshots into the pocket; walking off the doorstep doesn't reach them",
-    "logic explain: 10.2, 110.7, -8.0 and 13.3, 107.7, -17.1 both stand in the crater floor's part (b); the pocket's floor at -0.6, 107.9, -20.0 is a part of its own, 4.5 m under the doorstep",
-    "playtest 2026-12-02 (a slot) recorded a walk off the doorstep into the pocket, but took the rupees with dev collect, not by touch: the maintainer's play overrules it",
-]
-
-[[link]]
-from = "b"
-to = "u"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 5461607116687866226: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "u"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 5461607116687866226; Lift Rock A 01 5461607116687866226: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 6987338395680713863: break-rock"
-guess = true
-
-[[link]]
-from = "b"
-to = "ac"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 14216626233574515210: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "b"
-needs = "hookshot"
-via = "hookshot"
-why = "hookshot to target 3979833549528558512 from 7.0 to 11.4 m, within its reach (11.4 m)"
-guess = true
-
-[[link]]
-from = "c"
-to = "b"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 3979833549528558512 from 11.7 to 21.4 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "c"
-to = "h"
-needs = "hammer"
-via = "walk"
-why = "walk, 12 edges; Broken Rock A 02 12575210264974120106: hammer"
-guess = true
-
-[[link]]
-from = "c"
-to = "h"
-needs = "hammer"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 12575210264974120106; Broken Rock A 02 12575210264974120106: hammer; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "h"
-needs = "(hover-boots) and (hammer)"
-via = "hover"
-why = "level gap 4.3 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 02 12575210264974120106: hammer; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "i"
-needs = "jump"
-via = "jump"
-why = "gap 2.2 to 3.0 m, falling up to 1.5 m: within a running jump off the edge (3.4 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "i"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "m"
-needs = "hammer"
-via = "walk"
-why = "walk, 40 edges; Broken Rock A 02 11477097298279134715: hammer"
-guess = true
-
-[[link]]
-from = "c"
-to = "m"
-needs = "hammer"
-via = "jump"
-why = "level gap 1.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 11477097298279134715; Broken Rock A 02 11477097298279134715: hammer"
-guess = true
-
-[[link]]
-from = "c"
-to = "q"
-needs = "hammer"
-via = "walk"
-why = "walk, 21 edges; Broken Rock A 02 8679993994356197333: hammer"
-guess = true
-
-[[link]]
-from = "c"
-to = "q"
-needs = "hammer"
-via = "jump"
-why = "level gap 0.8 to 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 8679993994356197333; Broken Rock A 02 8679993994356197333: hammer"
-guess = true
-
-[[link]]
 from = "d"
 to = "w"
 needs = "break-rock"
@@ -401,275 +50,30 @@ why = "level gap 1.0 to 2.0 m: within a running jump (2.7 m); no jump: over the 
 guess = true
 
 [[link]]
-from = "e"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 3.2 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "f"
-needs = "always"
-via = "drop"
-why = "drop 3.4 to 3.6 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "f"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 2.5 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 1.3 to 3.7 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.8 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "b"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.0 to 4.0 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "e"
-needs = "(hookshot) and (scarecrows-song)"
-via = "hookshot"
-why = "hookshot to target 4903461719124624000 from 9.2 to 11.3 m, within its reach (11.4 m); Scarecrow Marker B 00 4903461719124624000: scarecrows-song"
-guess = true
-
-[[link]]
-from = "f"
-to = "e"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 4903461719124624000 from 11.4 to 13.6 m, within its reach (21.4 m); Scarecrow Marker B 00 4903461719124624000: scarecrows-song"
-guess = true
-
-[[link]]
-from = "g"
-to = "b"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 3979833549528558512 from 11.8 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "g"
-to = "c"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 9018269636571544593 from 13.5 to 19.9 m, within its reach (21.4 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "h"
-to = "c"
-needs = "hammer"
-via = "walk"
-why = "walk, 12 edges; Broken Rock A 02 12575210264974120106: hammer"
-guess = true
-
-[[link]]
-from = "h"
-to = "c"
-needs = "hammer"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 12575210264974120106; Broken Rock A 02 12575210264974120106: hammer; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "h"
-to = "c"
-needs = "(hover-boots) and (hammer)"
-via = "hover"
-why = "level gap 4.3 m: past a running jump, within the Hover Boots' float (4.9 m); Broken Rock A 02 12575210264974120106: hammer; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "i"
-to = "c"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "j"
-to = "e"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 4903461719124624000 from 20.4 m, within its reach (21.4 m); Scarecrow Marker B 00 4903461719124624000: scarecrows-song; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "l"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 64 edges; Broken Rock A 01 10291266372915035962: smash"
-guess = true
-
-[[link]]
-from = "l"
-to = "a"
-needs = "smash"
-via = "jump"
-why = "level gap 1.0 to 1.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 10291266372915035962; Broken Rock A 01 10291266372915035962: smash"
-guess = true
-
-[[link]]
-from = "m"
-to = "c"
-needs = "hammer"
-via = "walk"
-why = "walk, 40 edges; Broken Rock A 02 11477097298279134715: hammer"
-guess = true
-
-[[link]]
-from = "m"
-to = "c"
-needs = "hammer"
-via = "jump"
-why = "level gap 1.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 11477097298279134715; Broken Rock A 02 11477097298279134715: hammer"
-guess = true
-
-[[link]]
-from = "m"
+from = "c"
 to = "o"
-needs = "hammer"
+needs = "hammer and kill-dinolfos"
 via = "fall"
-why = "fall; Broken Rock A 02 11477097298279134715: hammer"
+why = "a red boulder by Goron City's door stands on the grotto's mouth, and two Dinolfos wait inside: the chest comes once they fall"
+evidence = [
+    "guides (raw/ign/grottos.md:203-207): near the shortcut to Darunia's room: the hammer breaks the rock, and two Dinolfos inside guard the chest",
+    "guides (raw/ign/fire-temple.md:374): a large grey rock to the right of Goron City's way out hides the grotto",
+    "guides (raw/zeldadungeon/fire-temple.md:201): a mound of rubble hides a grotto with two Dinolfos to beat",
+    "game data: the two Dinolfos' flag makes the chest appear (probe actors)",
+    "playtest 2026-12-21, a slot: a bomb's blast left a red boulder whole on Death Mountain Trail, and the hammer broke it",
+]
 guess = true
 
 [[link]]
-from = "n"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.8 to 5.0 m"
-guess = true
-
-[[link]]
-from = "q"
-to = "c"
-needs = "hammer"
-via = "walk"
-why = "walk, 21 edges; Broken Rock A 02 8679993994356197333: hammer"
-guess = true
-
-[[link]]
-from = "q"
-to = "c"
-needs = "hammer"
-via = "jump"
-why = "level gap 0.8 to 2.3 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 02 8679993994356197333; Broken Rock A 02 8679993994356197333: hammer"
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "(smash) and (break-rock)"
-via = "walk"
-why = "walk, 30 edges; Broken Rock A 01 5524931827254348969: smash; Lift Rock A 01 4256755263998205765 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "(smash) and (break-rock)"
-via = "step"
-why = "step up 0.6 m; Broken Rock A 01 5524931827254348969: smash; Lift Rock A 01 4256755263998205765 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "(smash) and (break-rock)"
-via = "jump"
-why = "level gap 0.8 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Broken Rock A 01 5524931827254348969; Broken Rock A 01 5524931827254348969: smash; Lift Rock A 01 4256755263998205765 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "r"
-to = "d"
+to = "1d"
 needs = "smash"
 via = "fall"
-why = "fall; Broken Rock A 01 5524931827254348969: smash"
-guess = true
-
-[[link]]
-from = "r"
-to = "ab"
-needs = "(smash) and (break-rock)"
-via = "walk"
-why = "walk, 5 edges; Broken Rock A 01 5524931827254348969: smash; Lift Rock A 01 4256755263998205765 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "s"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 43 edges; Lift Rock A 01 11298927640547352220: break-rock"
-guess = true
-
-[[link]]
-from = "t"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 19 edges; Wall Crack 18030667990041421780: smash"
-guess = true
-
-[[link]]
-from = "t"
-to = "a"
-needs = "smash"
-via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Wall Crack 18030667990041421780; Wall Crack 18030667990041421780: smash; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "u"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 5461607116687866226: break-rock"
-guess = true
-
-[[link]]
-from = "u"
-to = "b"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 5461607116687866226; Lift Rock A 01 5461607116687866226: break-rock"
-guess = true
-
-[[link]]
-from = "v"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 9284120517102697436: break-rock"
+why = "the brown boulder at the rim's west end stands on the upper grotto's mouth"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:324): a large brown rock in the western corner, above the Business Scrub, with a grotto under it",
+    "guides (raw/zeldadungeon/dodongos-cavern.md:197): a boulder on the left side that can be blown up, with a grotto under it",
+    "game data: a brown boulder stands on the grotto's mouth, and only a blast and the hammer hurt it (probe hurts, Broken Rock A 01)",
+]
 guess = true
 
 [[link]]
@@ -713,30 +117,6 @@ why = "longshot to target 1158729434763801603 from 11.6 m, within its reach (21.
 guess = true
 
 [[link]]
-from = "x"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 01 8572656032555563605: break-rock"
-guess = true
-
-[[link]]
-from = "x"
-to = "a"
-needs = "break-rock"
-via = "step"
-why = "step up 0.5 m; Lift Rock A 01 8572656032555563605: break-rock"
-guess = true
-
-[[link]]
-from = "x"
-to = "a"
-needs = "break-rock"
-via = "jump"
-why = "level gap 0.8 to 1.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 8572656032555563605; Lift Rock A 01 8572656032555563605: break-rock"
-guess = true
-
-[[link]]
 from = "y"
 to = "d"
 needs = "break-rock"
@@ -745,107 +125,11 @@ why = "walk, 29 edges; Lift Rock A 01 10254537967204215143: break-rock"
 guess = true
 
 [[link]]
-from = "z"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 17 edges; Lift Rock A 01 6987338395680713863: break-rock; Lift Rock A 01 14216626233574515210 on the way across the room: break-rock"
-guess = true
-
-[[link]]
-from = "z"
-to = "ac"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 6987338395680713863: break-rock; Lift Rock A 01 14216626233574515210 on the way across the room: break-rock"
-guess = true
-
-[[link]]
 from = "aa"
 to = "d"
 needs = "break-rock"
 via = "walk"
 why = "walk, 18 edges; Lift Rock A 01 3943721227043271732: break-rock"
-guess = true
-
-[[link]]
-from = "ab"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 14 edges; Lift Rock A 01 4256755263998205765: break-rock"
-guess = true
-
-[[link]]
-from = "ab"
-to = "r"
-needs = "smash"
-via = "walk"
-why = "walk, 5 edges; Broken Rock A 01 5524931827254348969: smash"
-guess = true
-
-[[link]]
-from = "ac"
-to = "b"
-needs = "break-rock"
-via = "walk"
-why = "walk, 18 edges; Lift Rock A 01 14216626233574515210: break-rock"
-guess = true
-
-[[link]]
-from = "ac"
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 6987338395680713863: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 13 edges; Lift Rock A 01 12149948234252356692: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 12149948234252356692: break-rock; Lift Rock A 01 14936226666394533208: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 15 edges; Lift Rock A 01 14936226666394533208: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 3 edges; Lift Rock A 01 12149948234252356692: break-rock; Lift Rock A 01 14936226666394533208: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 13 edges; Lift Rock A 01 12189550029126530073: break-rock"
-guess = true
-
-[[link]]
-from = "ag"
-to = "a"
-needs = "(break-rock) or (smash)"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 1926142912245196445: break-rock; Broken Rock A 01 5524931827254348969: smash"
 guess = true
 
 [[link]]
@@ -862,4 +146,262 @@ to = "d"
 needs = "break-rock"
 via = "jump"
 why = "level gap 1.0 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 8039316352414536735; Lift Rock A 01 8039316352414536735: break-rock"
+guess = true
+
+[[link]]
+to = "aj"
+needs = "smash"
+via = "walk"
+why = "the cracked wall at the rim's east end stands before the Gossip Stone"
+evidence = [
+    "game data: the cracked wall stands at 42.9, 131.7, 37.0 with the stone 0.8 m behind it, and only a blast and the hammer hurt it (probe hurts WallCrack)",
+]
+guess = true
+
+[[link]]
+from = "aj"
+to = "a"
+needs = "always"
+via = "walk"
+why = "back out through the broken wall"
+guess = true
+
+[[link]]
+to = "ak"
+needs = "climb"
+via = "climb"
+why = "down the net under the rim's edge to the alcove"
+evidence = [
+    "guides (raw/ign/heart-pieces.md:139): mesh along the ground by the edge leads to a wall to climb down, to the alcove below",
+    "guides (raw/zeldadungeon/dodongos-cavern.md:199): two grates to climb on toward the crater's center: the heart piece is below, then climb back up",
+    "guides (raw/zeldacentral/death-mountain-summit-and-crater.md:109): a net hangs down the side of a ledge: climb down to the nook with the heart piece, then back up",
+    "guides (raw/nintendolife/heart-pieces.md:207): grating leads down toward the crater's center: climb down or drop to the platform below",
+]
+guess = true
+
+[[link]]
+from = "ak"
+to = "a"
+needs = "climb"
+via = "climb"
+why = "back up the net to the rim"
+evidence = [
+    "guides (raw/ign/heart-pieces.md:139): mesh along the ground by the edge leads to a wall to climb down, to the alcove below",
+    "guides (raw/zeldadungeon/dodongos-cavern.md:199): two grates to climb on toward the crater's center: the heart piece is below, then climb back up",
+    "guides (raw/zeldacentral/death-mountain-summit-and-crater.md:109): a net hangs down the side of a ledge: climb down to the nook with the heart piece, then back up",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "a"
+needs = "hammer and hover-jump and climb"
+via = "climb"
+why = "the red boulder, the broken bridge's gap and the net past the scrub's ledge, up to the rim"
+evidence = [
+    "guides (raw/ign/disaster-in-goron-city.md:98): the side path back up to the summit is blocked by large grey rocks",
+    "guides (raw/ign/fire-temple.md:376): bashing the grey rocks along the walkway to the south clears the way up to the summit",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:83): from Goron City's door up the south side, across the small gap and up the wall to the summit's exit",
+    "game data: no walk joins the two sides, and the gap is 2.2 to 3.0 m falling about 1.1 m (probe nav)",
+    "game data: a red boulder covers the bridge's landing on this side, x -31.95 to -28.74 and z 24.91 to 28.12 (probe shapes)",
+    "playtest 2026-12-21, a slot: a bomb's blast left a red boulder whole on Death Mountain Trail, and the hammer broke it",
+    "guides (raw/game8/death-mountain-crater.md:50): in the crater's southern part a net by the cliffs leads down to the scrub",
+    "guides (raw/zeldadungeon/dodongos-cavern.md:198): a lower area with a grating, and the scrub below",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "b"
+needs = "hookshot"
+via = "hookshot"
+why = "over the gap at the broken bridge to the target by the Bolero pad's walk"
+evidence = [
+    "guides (raw/game8/chapter-disaster-in-goron-city.md:63): the Hookshot crosses the broken span to Sheik",
+    "guides (raw/ign/disaster-in-goron-city.md:98): use the Hookshot to cross the broken span to the east",
+    "guides (raw/zeldadungeon/fire-temple.md:39): Hookshot to the target across the broken span",
+    "guides (raw/ootguide/death-mountain-crater.md:21): use the Hookshot across the broken span",
+    "game data: the floor's target stands at -23.8, 119.2, -9.4 (probe hooks)",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "b"
+needs = "longshot"
+via = "longshot"
+why = "over the gap at the broken bridge to the target by the Bolero pad's walk"
+evidence = [
+    "guides (raw/game8/chapter-disaster-in-goron-city.md:63): the Hookshot crosses the broken span to Sheik",
+    "guides (raw/ign/disaster-in-goron-city.md:98): use the Hookshot to cross the broken span to the east",
+    "guides (raw/zeldadungeon/fire-temple.md:39): Hookshot to the target across the broken span",
+    "guides (raw/ootguide/death-mountain-crater.md:21): use the Hookshot across the broken span",
+    "game data: the floor's target stands at -23.8, 119.2, -9.4 (probe hooks)",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "c"
+needs = "hookshot"
+via = "hookshot"
+why = "back over the gap to the target under the Goron side's edge"
+evidence = [
+    "guides (raw/zeldacentral/double-magic-and-death-mountain.md:27): from the pedestal over the narrow stone walk, then Hookshot to the chained block to reach the ledge",
+    "guides (raw/zeldacentral/biggoron-sword-route.md:23): from the Bolero of Fire's pad, Hookshot to the chained block on the far wall, then the cave into Goron City",
+    "game data: the ledge's target stands at -33.7, 117.2, -7.8 (probe hooks)",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "c"
+needs = "longshot"
+via = "longshot"
+why = "back over the gap to the target under the Goron side's edge"
+evidence = [
+    "guides (raw/zeldacentral/double-magic-and-death-mountain.md:27): from the pedestal over the narrow stone walk, then Hookshot to the chained block to reach the ledge",
+    "guides (raw/zeldacentral/biggoron-sword-route.md:23): from the Bolero of Fire's pad, Hookshot to the chained block on the far wall, then the cave into Goron City",
+    "game data: the ledge's target stands at -33.7, 117.2, -7.8 (probe hooks)",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "al"
+needs = "hammer"
+via = "walk"
+why = "the red boulder by the broken bridge stands in the fountain's mouth"
+evidence = [
+    "guides (raw/ign/great-fairy-fountains.md:90): south of the shortcut from Goron City a cave is blocked by rocks the Megaton Hammer smashes",
+    "guides (raw/game8/death-mountain-crater.md:62): the Megaton Hammer breaks the rocks before the Great Fairy's fountain",
+    "guides (raw/nintendolife/great-fairy-fountains.md:57-59): over the bridge south of Goron City's way out, hit the rocks before the cave with the hammer",
+    "guides (raw/polygon/great-fairy-fountains.md:72): past the gap, follow the path south and break the black rock with the hammer",
+    "game data: the fountain's floor starts at -36.5, 121.1, 26.5, a metre behind the boulder (probe nav)",
+    "playtest 2026-12-21, a slot: a bomb's blast left a red boulder whole on Death Mountain Trail, and the hammer broke it",
+]
+guess = true
+
+[[link]]
+from = "al"
+to = "c"
+needs = "always"
+via = "walk"
+why = "back out: the boulder is broken, and nothing else leads in"
+guess = true
+
+[[link]]
+from = "b"
+to = "am"
+needs = "never"
+via = "jump"
+why = "the first Scarecrow's platform is past a running jump from the crater floor"
+evidence = [
+    "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "am"
+needs = "never"
+via = "hover"
+why = "the first Scarecrow's platform is past the Hover Boots' float from the crater floor"
+evidence = [
+    "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "am"
+needs = "hookshot and scarecrows-song"
+via = "hookshot"
+why = "Pierre stands on the lower platform, then on the one with the ring: Link hooks to him twice"
+evidence = [
+    "guides (raw/ign/scarecrow-spots.md:64-80): two Scarecrow spots, the lower platform's leading to the next, which gives the high ledge with the ring of rupees",
+    "guides (raw/zeldadungeon/fire-temple.md:40): the Hookshot and the Scarecrow's Song played twice, for the Purple Rupee",
+    "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "am"
+needs = "longshot and scarecrows-song"
+via = "longshot"
+why = "Pierre stands on the lower platform, then on the one with the ring: Link hooks to him twice"
+evidence = [
+    "guides (raw/ign/scarecrow-spots.md:64-80): two Scarecrow spots, the lower platform's leading to the next, which gives the high ledge with the ring of rupees",
+    "guides (raw/zeldadungeon/fire-temple.md:40): the Hookshot and the Scarecrow's Song played twice, for the Purple Rupee",
+    "playtest 2026-12-11, the maintainer: both platforms Pierre stands on are reached only with the Hookshot; the lava platform with the hookshot target takes the Hookshot or the Hover Boots",
+]
+guess = true
+
+[[link]]
+from = "am"
+to = "b"
+needs = "always"
+via = "drop"
+why = "off the platforms to the floor"
+guess = true
+
+[[link]]
+from = "b"
+to = "an"
+needs = "bean:dmc"
+via = "ride"
+why = "the bean plant's leaf goes up to the rock pillar's top"
+evidence = [
+    "guides (raw/ign/disaster-in-goron-city.md:116): with the beans planted as a child, the adult floats round the crater to both heart pieces",
+    "guides (raw/zeldadungeon/fire-temple.md:43): the bean plant goes up to the heart piece and past the one at the crater's south end",
+    "guides (raw/polygon/heart-pieces.md:79): a bean planted as a child carries the adult to the heart piece",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "ak"
+needs = "bean:dmc"
+via = "ride"
+why = "the leaf stops by the alcove under the rim"
+evidence = [
+    "guides (raw/ign/disaster-in-goron-city.md:116): with the beans planted as a child, the adult floats round the crater to both heart pieces",
+    "guides (raw/zeldadungeon/fire-temple.md:43): the bean plant goes up to the heart piece and past the one at the crater's south end",
+    "guides (raw/ign/bean-spots.md:119): the bean gives access to the crater's upper part, with the other heart piece",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "ao"
+needs = "longshot"
+via = "longshot"
+why = "facing northwest from the ledge east of the doorstep, the Longshot hooks the pocket's target, 15.6 m off: past the Hookshot's 11.4 m"
+evidence = [
+    "playtest 2026-12-11, the maintainer: the pocket's rupees are reached only with the Longshot; from 10.2, 110.7, -8.0 facing northeast Link hookshots to the ledge, then from 13.3, 107.7, -17.1 facing northwest longshots into the pocket; walking off the doorstep doesn't reach them",
+    "playtest 2026-12-02 (a slot) recorded a walk off the doorstep into the pocket, but took the rupees with dev collect, not by touch: the maintainer's play overrules it",
+]
+guess = true
+
+[[link]]
+from = "d"
+to = "a"
+needs = "always"
+via = "ride"
+why = "back up and out through the hole, on the leaf platform under it"
+evidence = [
+    "game data: a leaf platform sits under the hole at -17.4, 68.6, 52.6 (probe actors 7402171395023475401)",
+]
+guess = true
+
+[[link]]
+from = "o"
+to = "c"
+needs = "always"
+via = "ride"
+why = "back up and out through the hole, on the leaf platform under it"
+evidence = [
+    "game data: a leaf platform sits under the hole at -50.8, 70.9, -0.2 (probe actors 14888302002767679134)",
+]
 guess = true

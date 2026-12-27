@@ -52,9 +52,9 @@ guess = true
 
 [[check]]
 hash = 6686679322197761182
+part = "b"
 needs = "bean:dmc and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "b"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
@@ -126,46 +126,46 @@ guess = true
 
 [[check]]
 hash = 10978770931857326044
+part = "d"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "d"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 4077912846886775366
-part = "e"
+part = "am"
 guess = true
 
 [[check]]
 hash = 6794008535785537922
-part = "e"
+part = "am"
 guess = true
 
 [[check]]
 hash = 11105674007629451672
-part = "e"
+part = "am"
 guess = true
 
 [[check]]
 hash = 12599391464019187002
-part = "e"
+part = "am"
 guess = true
 
 [[check]]
 hash = 16794923646428529814
-part = "e"
+part = "am"
 guess = true
 
 [[check]]
 hash = 17170677546946622823
-part = "e"
+part = "am"
 guess = true
 
 [[check]]
 hash = 17524442172396680694
-part = "e"
+part = "am"
 guess = true
 
 # Checks a magic bean's ride reaches, with any other way up. A bean
@@ -176,70 +176,75 @@ guess = true
 # Bolero warp, on the crater floor past the gap, in the heat (#622).
 [[check]]
 hash = 744856631664786545
+part = "an"
 needs = "bean:dmc and goron-tunic"
-why = "the hand rule from before the area went live, laid over derive's"
-part = "g"
+why = "the bean's ride from the soil by the Bolero pad, on the hot floor"
+evidence = [
+    "guides (raw/ign/disaster-in-goron-city.md:116): with the beans planted as a child, the adult floats round the crater to both heart pieces",
+    "guides (raw/zeldadungeon/fire-temple.md:43): the bean plant goes up to the heart piece and past the one at the crater's south end",
+    "guides (raw/polygon/heart-pieces.md:79): a bean planted as a child carries the adult to the heart piece",
+]
 guess = true
 
 [[check]]
 hash = 12575210264974120106
-part = "h"
+part = "c"
 guess = true
 
 [[check]]
 hash = 10331043360028932045
-part = "j"
+part = "ak"
 guess = true
 
-# Hidden grottos whose chest a logic graph gates. Each grotto hides under
-# a cover the obstacle table doesn't read: a rock, or a patch of grass
-# the Song of Storms clears. Inside, the chest appears once Link clears
-# the room, so each rule names the cover and what clears the room.
-# Their enemies fall to what their kill- words say (the damage model), and
-# only explosives beat a Beamos (here also its laser off the Mirror
-# Shield, the maintainer, 2026-11-30). Rules on the playtest list.
-# Death Mountain Crater's upper ledge: under a breakable rock, two
-# Dinolfos.
+# The grotto by Goron City's door. Its chest appears once its two Dinolfos
+# fall: the link into the grotto asks for them and for the red boulder on
+# its mouth.
 [[check]]
 hash = 9128916506605227251
-needs = "smash and defeat:#86f8511a"
-why = "the hand rule from before the area went live, laid over derive's"
 part = "o"
+needs = "always"
+why = "the chest stands open to Link once the Dinolfos are beaten: the boulder and the two of them are asked on the way in"
+evidence = [
+    "guides (raw/ign/grottos.md:203-207): near the shortcut to Darunia's room: the hammer breaks the rock, and two Dinolfos inside guard the chest",
+    "guides (raw/ign/fire-temple.md:374): a large grey rock to the right of Goron City's way out hides the grotto",
+    "guides (raw/zeldadungeon/fire-temple.md:201): a mound of rubble hides a grotto with two Dinolfos to beat",
+    "game data: the two Dinolfos' flag makes the chest appear (probe actors)",
+    "playtest 2026-12-21, a slot: a bomb's blast left a red boulder whole on Death Mountain Trail, and the hammer broke it",
+]
 guess = true
 
 [[check]]
 hash = 2137181062354999972
+part = "ao"
 needs = "always"
 why = "in reach from its room"
-part = "p"
 guess = true
 
 [[check]]
 hash = 9089638521355540295
+part = "ao"
 needs = "always"
 why = "in reach from its room"
-part = "p"
 guess = true
 
 [[check]]
 hash = 14962149652005504200
+part = "ao"
 needs = "always"
 why = "in reach from its room"
-part = "p"
 guess = true
 
 # The fairies (fairies setting).
 [[check]]
 hash = 12960547196297036508
-needs = "smash and gossip-stone-song"
-why = "the stone stands behind a wall crack derive reads as smash, and a song played at it calls its fairy"
-part = "t"
+part = "aj"
+needs = "gossip-stone-song"
+why = "a song played at the stone calls its fairy; the cracked wall before it is the link into its corner"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
-    "derive: it stands in a part of its room closed off, a Wall Crack in front: smash",
 ]
+guess = true
 
 [[check]]
 hash = 14936226666394533208
-part = "ad"
 guess = true
