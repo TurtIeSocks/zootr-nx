@@ -12,13 +12,13 @@ use super::scope::Scope;
 use super::{Place, World};
 use crate::dungeon::Dungeon;
 use crate::engine::worst::{self, Form, Graph};
-use crate::keys::{boss_room_of, by_hand, dungeon_in, open_by_hand};
+use crate::keys::{boss_room_of, by_hand, doors, dungeon_in, open_by_hand};
 use crate::lang::setting_id;
 use crate::rules::rooms::key_rules::KeyRule;
 use crate::rules::rooms::tree;
 use crate::rules::rooms::{LOCK, WATER, Water, room_part};
 use crate::rules::{ALWAYS, Book, Ctx, Expr, NEVER, Need};
-use crate::settings::Setting;
+use crate::settings::{KeyMode, Setting};
 use crate::vocab;
 use crate::world::Era;
 
@@ -121,6 +121,10 @@ impl Build<'_> {
         }
         if let Some(id) = w.strip_prefix(LOCK) {
             let id: u64 = id.parse().with_context(|| format!("`{w}`"))?;
+            // A door the new game opens is no lock.
+            if doors::unlocked(&self.ctx.keys) == Some(id) {
+                return Ok(Form::True);
+            }
             let at = self.locks.iter().position(|&l| l == id);
             let at = at.unwrap_or_else(|| {
                 self.locks.push(id);
@@ -181,6 +185,33 @@ impl Build<'_> {
             self.words.len() - 1
         }))
     }
+
+    /// What a check asks past its rule ([`super::Location::more`]), as
+    /// the graph reads it, and what's left of it for the sim. A flag set
+    /// inside is the graph's own: a chest that shows once its room is
+    /// cleared holds a key for whoever clears it. The rest is the gates'
+    /// shared word.
+    fn past(&mut self, more: Option<&Need>) -> (Form, Option<Need>) {
+        let (mut forms, mut rest) = (Vec::new(), Vec::new());
+        for need in more.into_iter().flat_map(Need::asked) {
+            match need {
+                Need::Flag(f) if self.flags.contains_key(f) => {
+                    forms.push(Form::Flag(self.flags[f]));
+                }
+                need => rest.push(need.clone()),
+            }
+        }
+        if !rest.is_empty() {
+            forms.push(self.atom(None));
+        }
+        (all(forms), (!rest.is_empty()).then_some(Need::All(rest)))
+    }
+
+    /// The word for Link standing in the dungeon at `era`: what coming
+    /// in at that age's door asks, and taking a key that lies there.
+    fn stands(&mut self, era: Era) -> Form {
+        self.atom(Some((era.word().to_owned(), Some(era))))
+    }
 }
 
 /// A dungeon's graph, and what each of its numbers stands for.
@@ -198,6 +229,10 @@ pub struct Built {
     /// Each gate's arc, with the need and age of the edge it stands for:
     /// the gates share one word, which no rule credits Link with.
     pub gates: Vec<(usize, Need, Era)>,
+    /// Each source of a key lying inside whose check asks more than its
+    /// rule and the flags set inside ([`super::Location::more`]), with
+    /// that and its age: a gate beside its rule, as an arc's is.
+    pub takes: Vec<(usize, Need, Era)>,
     /// The water's levels by the graph's number for each, a new game's
     /// first: none where the dungeon has no water.
     pub levels: Vec<String>,
@@ -282,13 +317,15 @@ impl<'a> Nodes<'a> {
     }
 }
 
-/// The graph of `dungeon`, which `scope` holds in `world`.
+/// The graph of `dungeon`, which `scope` holds in `world`, with a key
+/// lying at each of the checks `lying`.
 pub fn graph(
     world: &World,
     book: &Book,
     ctx: &Ctx,
     scope: &Scope,
     dungeon: Dungeon,
+    lying: &[u64],
 ) -> Result<Built> {
     let node = dungeon.name().get();
     let water = (book.places.iter())
@@ -393,10 +430,57 @@ pub fn graph(
             }
         }
     }
-    let (starts, doors) = (scope.from.iter().flatten())
+    let (starts, doors): (Vec<usize>, Vec<usize>) = (scope.from.iter().flatten())
         .flat_map(|&p| (0..levels.len().max(1)).map(move |l| (p, l)))
         .filter_map(|(p, l)| Some((nodes.at(p, l)?, p)))
         .unzip();
+    // A key that lies inside is in hand only at an age that takes it,
+    // so each age's door asks that age: a rule credits a part with what
+    // its own age takes, and never with the other's.
+    let mut entry = Vec::new();
+    if !lying.is_empty() {
+        for &p in &doors {
+            let Form::Word(w) = b.stands(world.places[p].1) else {
+                bail!("{node}: no word for an age");
+            };
+            entry.push((1 as worst::Words) << w);
+        }
+    }
+    // A key is taken wherever its check is, by the check's own rule, the
+    // souls it rests on and whatever else the check asks: a flag of its
+    // own says so. A ring is
+    // every key at one flag.
+    let mut keys = Vec::new();
+    let mut takes = Vec::new();
+    for hash in lying {
+        let flag = b.flags.len();
+        b.flags.insert(format!("key {hash:#x}"), flag);
+        keys.extend(std::iter::repeat_n(flag, worth(ctx, dungeon)));
+        for l in world.locations.iter().filter(|l| l.hash == *hash) {
+            let Some(here) = nodes.of.get(&l.place) else {
+                continue;
+            };
+            let era = world.places[l.place].1;
+            let asked = l.words.iter().chain(&l.also);
+            let asked = asked.map(|e| b.form(e, read_at(l.place)));
+            let rule = all(asked.collect::<Result<_>>()?);
+            let (more, rest) = b.past(l.more.as_ref());
+            let need = all(vec![rule, b.stands(era), more]);
+            if need == Form::False {
+                continue;
+            }
+            for &n in here {
+                if let Some(rest) = &rest {
+                    takes.push((sources.len(), rest.clone(), era));
+                }
+                sources.push(worst::Source {
+                    at: vec![n],
+                    need: need.clone(),
+                    flag,
+                });
+            }
+        }
+    }
     ensure!(
         b.words.len() <= worst::MAX_WORDS,
         "{node}: {} words",
@@ -412,6 +496,7 @@ pub fn graph(
     let graph = Graph {
         nodes: nodes.all.len(),
         starts,
+        entry,
         arcs,
         sources,
         words: b.words.len(),
@@ -419,6 +504,7 @@ pub fn graph(
         flags: b.flags.len(),
         level,
         alike,
+        keys,
     };
     Ok(Built {
         graph,
@@ -427,6 +513,7 @@ pub fn graph(
         words: b.words,
         resolved: b.resolved,
         gates,
+        takes,
         levels: levels.into_iter().map(str::to_owned).collect(),
     })
 }
@@ -547,6 +634,21 @@ fn place_of<'b>(book: &'b Book, node: &str) -> Option<&'b tree::Place> {
         .find(|p| p.rooms.as_deref() == Some(node))
 }
 
+/// How many of `dungeon`'s small keys a check that holds them holds: one,
+/// or every one where they come as a ring.
+pub fn worth(ctx: &Ctx, dungeon: Dungeon) -> usize {
+    match ctx.keys.mode(dungeon) {
+        KeyMode::Rings => dungeon.keys() as usize,
+        KeyMode::Singles => 1,
+    }
+}
+
+/// The checks `dungeon`'s small keys lie at in a seed that lays them
+/// ([`Book::lay`]): none where they may come from anywhere.
+pub fn lying(book: &Book, dungeon: Dungeon) -> &[u64] {
+    place_of(book, dungeon.name().get()).map_or(&[], |p| &p.lying)
+}
+
 /// Whether `dungeon`'s keys file rules its parts, so a check there asks
 /// its part's keys ([`rule_at`]) and not every key.
 pub fn ruled(book: &Book, dungeon: Dungeon) -> bool {
@@ -601,6 +703,15 @@ pub(super) fn small_keys(
     }
     let kept = dungeon.is_some_and(|d| by_hand(d, ctx.keys.setting()));
     Ok((!kept).then_some(rule))
+}
+
+/// The small keys `place` asks by its dungeon's keys file in `ctx`'s seed
+/// ([`rule_at`]): nothing where no file's rules reach it. A rule under a
+/// water level is read at the place's own, as a check there reads it.
+pub fn keys_at(book: &Book, rooms: &RoomPlaces, place: &Place, ctx: &Ctx) -> Result<Option<Need>> {
+    let leveled = rooms.level_of(&place.0).map(|l| ctx.at_water(Some(l)));
+    let ctx = leveled.as_ref().unwrap_or(ctx);
+    Ok(small_keys(book, rooms, place, ctx, || None)?.flatten())
 }
 
 /// What the way into `room` at `era` adds where it's a boss room: its

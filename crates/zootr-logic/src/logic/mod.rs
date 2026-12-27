@@ -33,7 +33,10 @@ pub mod regions;
 pub mod reviewed;
 mod rides;
 mod rooms;
-pub use doorways::{joins as boss_door_joins, rooms as rooms_past_boss_door};
+pub use doorways::{
+    joins as boss_door_joins, past as past_boss_door, rooms as rooms_past_boss_door,
+    small_keys as boss_door_keys,
+};
 pub use rooms::LEVEL;
 pub use rooms::RoomPlaces;
 pub(crate) use rooms::{Part, insides};

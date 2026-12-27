@@ -66,13 +66,13 @@ def golden() -> list:
     """golden.json's cases, each with its settings and its rows' items
     whole: the export writes one case a line, its settings as they differ
     from each option's default, and each row's items as ids, a repeated
-    one as `[id, count]`."""
+    one as `[id, count]`. A case the world refuses has no row."""
     defaults = {entry["id"]: entry["default"] for entry in OPTIONS}
     names = {item["id"]: item["name"] for item in ITEMS}
     cases = []
     for case in load("golden"):
         rows = []
-        for row in case["rows"]:
+        for row in case.get("rows", ()):
             counts = (entry if isinstance(entry, list) else [entry, 1] for entry in row["items"])
             rows.append({**row, "items": [names[i] for i, n in counts for _ in range(n)]})
         cases.append({**case, "settings": {**defaults, **case["settings"]}, "rows": rows})

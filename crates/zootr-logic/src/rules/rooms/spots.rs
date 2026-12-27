@@ -151,7 +151,7 @@ impl Part {
 /// A part's name in words (map rooms layer spec): `part`'s, or with
 /// `at`, the part whose spot that is, so the name stays on its floor when
 /// a derive letters the parts afresh. Only yours: derive writes none.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PartName {
     pub part: super::Key,
@@ -174,7 +174,7 @@ pub const UNDER: f32 = 10.0;
 /// in first), and the checks and named gossip stones in it, each stone by
 /// its name's [`crate::known::hash`]. Derive writes it; a wrong one is a
 /// derive fix.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Grotto {
     pub mouth: Point,
@@ -534,6 +534,7 @@ impl std::fmt::Display for Point {
 }
 
 /// A link between two spots, the first in this file's room.
+#[derive(Clone)]
 pub struct SpotLink {
     pub from: Point,
     pub to: Point,
@@ -558,7 +559,7 @@ debug_but_origin!(SpotLink {
 });
 
 /// Floor walk-joined to `at` that no room had joins this file's room.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FloorClaim {
     pub at: Point,
@@ -573,7 +574,7 @@ debug_but_origin!(FloorClaim { at, why, evidence });
 
 /// A wall the collision misses, from `from` to `to` (confirmed walls
 /// spec): no walk or step crosses it.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Wall {
     pub from: Point,
@@ -621,7 +622,7 @@ impl Entry for SpotLink {
 
 /// A room's confirmed entries that name a spot. Derive reads them; logic
 /// sees them only through the baseline derive writes.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Spots {
     pub link: Vec<SpotLink>,
     /// Flags with `at`.

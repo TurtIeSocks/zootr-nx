@@ -9,11 +9,11 @@ from collections import Counter
 from typing import Any
 
 from BaseClasses import CollectionState, Item, ItemClassification, Location, LocationProgressType, Region, Tutorial
-from Fill import fill_restrictive
+from Fill import FillError, fill_restrictive
 from Options import OptionError
 from worlds.AutoWorld import WebWorld, World
 
-from . import doors, goals, hunt, pool, prices, rewards, rules, spawns, split, stones, warps
+from . import doors, goals, hunt, keys, pool, prices, rewards, rules, spawns, split, stones, warps
 from .exported import (
     CLASSES,
     COMPAT,
@@ -150,6 +150,13 @@ FREE = 5
 # A closed forest takes two items to leave, the Kokiri Sword and Deku Shield.
 KEPT = 2
 
+# What the fill finds no room for, by the pick that pins it.
+SHORT = {
+    "own-dungeon": "no room inside for its map and compass",
+    "any-dungeon": "Maps and Compasses: the dungeons have no room for them all",
+    "overworld": "Maps and Compasses: the overworld has no room for them all",
+}
+
 
 class ZnxItem(Item):
     game = GAME
@@ -216,6 +223,15 @@ class ZnxWorld(World):
     landings: dict
     # Where the items it can't win without wait, when the stones read it.
     way: list[Location]
+    # The dungeon of each key copy the options keep inside, by its name.
+    pinned: dict[str, str]
+    # Each dungeon whose small keys lie by a layout, and each by its
+    # places before the boss door.
+    lays: dict[str, keys.Lay]
+    parts: dict[str, keys.Lay]
+    # The dungeon with a key kept inside out of reach, where that's what
+    # turned the last roll of the starts or the doors down.
+    stranded: str | None = None
 
     def generate_early(self) -> None:
         values = {}
@@ -239,6 +255,7 @@ class ZnxWorld(World):
         self.dealt = pool.trapped(deal, share, self.random, self.asked)
         if self.setting_values[PROGRESSIVE]:
             self.dealt = pool.lined(self.dealt)
+        self.pinned = keys.pinned(self)
         # Both inventories take either mode's names: logic reads this one's.
         for option in (self.options.start_inventory, self.options.start_inventory_from_pool):
             spelled_items = spelled(option.value, self.holds, bool(self.setting_values[PROGRESSIVE]))
@@ -289,7 +306,8 @@ class ZnxWorld(World):
         the seed together can't meet, as one past what the pool deals."""
         state = self.holding()
         for location in self.get_locations():
-            if location.address is None:
+            # An event, or a small key where its layout has it.
+            if location.item:
                 state.collect(location.item, True)
         for goal, _, _ in goals.asked(self.setting_values):
             if not rules.closure(self.goal_rules()[goal], self.player)(state):
@@ -326,6 +344,8 @@ class ZnxWorld(World):
         live = self.live_places(exits + list(filter(open_, doors.ways(layout))))
         regions = {name: region for name, region in regions.items() if name in live}
         self.multiworld.regions.extend(regions.values())
+        self.lays = keys.lays(self, regions)
+        self.parts = {place: lay for lay in self.lays.values() for place in lay.places}
         for exit_ in exits:
             if exit_["from"] in regions:
                 regions[exit_["from"]].connect(
@@ -340,7 +360,7 @@ class ZnxWorld(World):
 
         origin = regions[self.origin_region_name]
         for check in filter(self.holds, WORLD["checks"]):
-            at = self.spots(check["at"], regions)
+            at = self.spots(self.laid(check["at"]), regions)
             if check["unprovable"] or (check["at"] and not at):
                 # Our logic shows no way in, or none with these options, so
                 # our fill gives it filler.
@@ -356,13 +376,28 @@ class ZnxWorld(World):
                     item.player != self.player or item.name not in forbid
                 )
         for event in filter(self.holds, WORLD["events"]):
-            at = self.spots(event["at"], regions)
+            at = self.spots(self.laid(event["at"]), regions)
             if event["at"] and not at:
                 # No way in with these options: never reached, not free.
                 continue
             location = self.place(event["name"], None, at, regions, origin)
             location.area = event.get("area")
             location.place_locked_item(ZnxItem(event["name"], ItemClassification.progression, None, self.player))
+        for lay in self.lays.values():
+            for name in lay.layout["checks"]:
+                self.get_location(name).place_locked_item(self.create_item(lay.key))
+
+    def laid(self, at: list) -> list:
+        """`at` as the layout of its dungeon has it, where the world lays
+        one: its rule there for the counting rules' keys."""
+        lay = next((self.parts[spot["place"]] for spot in at if spot["place"] in self.parts), None)
+        return lay.at(self, at) if lay else at
+
+    def through(self, row: dict, age: str | None, tree):
+        """A door's rule from `age`'s side: the boss door of a dungeon the
+        world lays asks its layout's keys."""
+        lay = self.lays.get(row.get("dungeon"))
+        return lay.door(self, age, tree) if lay else tree
 
     def spots(self, at: list, regions: dict) -> list:
         """The spots of `at` these options leave a way into."""
@@ -399,13 +434,17 @@ class ZnxWorld(World):
         return self.dealt
 
     def create_items(self) -> None:
-        # A copy the maps-compasses pick pins to a region waits for
-        # `pre_fill`, off the pool the main fill deals.
+        # A copy a pick pins to a region waits for `pre_fill`, off the pool
+        # the main fill deals: a key kept inside its dungeon, and a map or
+        # compass under the maps-compasses pick. A layout has its keys.
         pinned = self.setting_values.get(MAPS) in LANDS
+        lain = {lay.key for lay in self.lays.values()}
         self.pre_fill_items = []
         for item, count in self.pool().items():
+            if item in lain:
+                continue
             made = [self.create_item(item) for _ in range(count)]
-            if pinned and item in COPIES:
+            if item in self.pinned or (pinned and item in COPIES):
                 self.pre_fill_items += made
             else:
                 self.multiworld.itempool += made
@@ -416,30 +455,64 @@ class ZnxWorld(World):
 
     def pre_fill(self) -> None:
         """The dungeon rewards where their picks put them, then each pinned
-        map and compass copy at a check its pick lets it land at: Own
-        Dungeon a dungeon at a time, the others all at once. `KEPT` starting
-        checks, any of them, stay open for the main fill."""
+        copy at a check its pick lets it land at: a dungeon's keys inside
+        it, then the maps and compasses, Own Dungeon a dungeon at a time
+        and the others all at once. `KEPT` starting checks, any of them,
+        stay open for the main fill."""
+        keys.unplanned(self)
         rewards.place(self)
-        lands = LANDS.get(self.setting_values.get(MAPS))
-        if not lands:
+        groups = self.pins()
+        if not groups:
             return
-        state = self.whole_pool()
-        own = self.setting_values[MAPS] == "own-dungeon"
-        groups: dict[str | None, list[Item]] = {}
-        for item in self.pre_fill_items:
-            groups.setdefault(COPIES[item.name] if own else None, []).append(item)
         starting = self.starting_checks()
         kept = self.random.sample(starting, min(KEPT, len(starting)))
-        for dungeon, items in groups.items():
-            spots = [
-                location
-                for location in self.multiworld.get_unfilled_locations(self.player)
-                if location.address is not None and location not in kept and lands(dungeon, location.dungeon)
-            ]
-            self.random.shuffle(spots)
-            fill_restrictive(
-                self.multiworld, state.copy(), spots, items, single_player_placement=True, lock=True, allow_excluded=True
-            )
+        for (filler, pick, dungeon), items in groups.items():
+            try:
+                self.pin((filler, pick, dungeon), items, kept)
+            except FillError as error:
+                short = SHORT[pick] if filler else "no room inside for the keys these options keep there"
+                raise OptionError(f"{dungeon}: {short}" if dungeon else short) from error
+
+    def pins(self) -> dict[tuple[bool, str, str | None], list[Item]]:
+        """The copies `pre_fill` has yet to place, by what they are (a map
+        or compass, or a key), the pick that pins them and its dungeon."""
+        maps = self.setting_values.get(MAPS)
+        groups: dict[tuple[bool, str, str | None], list[Item]] = {}
+        for item in self.pre_fill_items:
+            if item.location:
+                continue
+            if item.name in self.pinned:
+                group = (False, "own-dungeon", self.pinned[item.name])
+            else:
+                group = (True, maps, COPIES[item.name] if maps == "own-dungeon" else None)
+            groups.setdefault(group, []).append(item)
+        # Keys first, by their dungeon: logic needs them where Link gets in.
+        return dict(sorted(groups.items(), key=lambda group: group[0][0]))
+
+    def pin(self, group: tuple[bool, str, str | None], items: list[Item], kept: list[Location]) -> None:
+        """Places `items` at checks `group`'s pick lets them land at, off
+        `kept`, each where Link reaches it with the rest in hand."""
+        filler, pick, dungeon = group
+        spots = [
+            location
+            for location in self.multiworld.get_unfilled_locations(self.player)
+            if location.address is not None and location not in kept and LANDS[pick](dungeon, location.dungeon)
+        ]
+        self.random.shuffle(spots)
+        fill_restrictive(
+            self.multiworld,
+            self.without(items),
+            spots,
+            items,
+            single_player_placement=True,
+            lock=True,
+            # A key never waits at a check that takes only filler.
+            allow_excluded=filler,
+        )
+        if items:
+            # AP only warns of what it left over where the seed is beaten
+            # without it.
+            raise FillError(f"no check takes {', '.join(sorted({item.name for item in items}))}")
 
     def get_filler_item_name(self) -> str:
         # One our deal has too. An item link's group world has no options
@@ -485,7 +558,43 @@ class ZnxWorld(World):
     def settled(self) -> bool:
         """Whether every fill AP makes from here has somewhere to put its
         items."""
-        return self.roomy() and self.fits() and rewards.fit(self)
+        self.stranded = None
+        return self.roomy() and self.fits() and rewards.fit(self) and self.keyed() and self.housed()
+
+    def keyed(self) -> bool:
+        """Whether the whole pool reaches each small key a layout has. The
+        app lays one only at a check its seed reaches, and rolls new doors
+        where a dungeon has too few: a pool's layout comes as it is."""
+        if not self.lays:
+            return True
+        state = self.whole_pool()
+        for dungeon, lay in self.lays.items():
+            if not all(self.get_location(name).can_reach(state) for name in lay.layout["checks"]):
+                self.stranded = dungeon
+                return False
+        return True
+
+    def housed(self) -> bool:
+        """Whether each key `pre_fill` keeps in its dungeon finds a check
+        there behind the doors as they lead: placed as `pre_fill` will, and
+        taken back. Doors can leave a dungeon no way in, or one age's
+        alone, and the app rolls new ones there too."""
+        for group, items in self.pins().items():
+            if group[0]:
+                continue
+            try:
+                self.pin(group, list(items), [])
+                fits = True
+            except FillError:
+                fits = False
+            for item in items:
+                if item.location:
+                    item.location.item, item.location.locked = None, False
+                    item.location = None
+            if not fits:
+                self.stranded = group[2]
+                return False
+        return True
 
     def roomy(self) -> bool:
         """Whether Link has at least `FREE` starting checks, past those a
@@ -501,6 +610,7 @@ class ZnxWorld(World):
             location
             for location in self.get_locations()
             if location.address is not None
+            and not location.item
             and location.progress_type != LocationProgressType.EXCLUDED
             and location.can_reach(state)
         ]
@@ -508,11 +618,17 @@ class ZnxWorld(World):
         return len(kept_in) + len(self.get_pre_fill_items()) <= len(reached)
 
     def whole_pool(self) -> CollectionState:
-        """What Link reaches with every item the main fill deals him."""
+        """What Link reaches with every item this slot deals."""
+        return self.without([])
+
+    def without(self, items: list[Item]) -> CollectionState:
+        """What Link reaches with every item of his still to place but
+        `items`, and what each check already holds."""
         state = CollectionState(self.multiworld)
-        for item in self.multiworld.itempool:
-            if item.player == self.player:
-                state.collect(item, True)
+        ours = [item for item in self.multiworld.itempool if item.player == self.player]
+        waiting = [item for item in self.get_pre_fill_items() if not item.location and item not in items]
+        for item in ours + waiting:
+            state.collect(item, True)
         state.sweep_for_advancements(locations=self.get_locations())
         return state
 
@@ -533,11 +649,16 @@ class ZnxWorld(World):
         Colossus with the songs vanilla, roll again, as the app's do, and
         so do starts too short of checks for AP's fill. Where the warps
         land rolls with them."""
+        if not self.shuffles_starts():
+            return
+        turned = Counter()
         for _ in range(spawns.TRIES):
-            if not self.shuffles_starts() or (self.beaten() and self.settled()):
+            beaten = self.beaten()
+            if beaten and self.settled():
                 return
+            turned[self.stranded if beaten else None] += 1
             self.roll_starts()
-        raise OptionError(f"no starts beat the seed in {spawns.TRIES} rolls")
+        raise OptionError(keys.unrolled("starts", spawns.TRIES, turned))
 
     def shuffles_starts(self) -> bool:
         """Whether a start or a warp's landing rolls."""
@@ -569,6 +690,9 @@ class ZnxWorld(World):
         for location in ours:
             if location.can_reach(state):
                 continue
+            if location.address is not None and location.item:
+                # Its layout has a small key here, which is no filler.
+                raise OptionError(f"{location.dungeon}: these options leave no way to its small key at {location.name}")
             location.parent_region.locations.remove(location)
             if location.address is None:
                 # An event the doors leave no way to, as one with no way in

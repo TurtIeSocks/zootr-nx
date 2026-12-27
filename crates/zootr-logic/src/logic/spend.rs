@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use anyhow::{Context, Result, ensure};
 
 use super::scope::Scope;
+use super::worst::Atom;
 use super::{Gives, Got, Play, World};
 use crate::engine::Past;
 use crate::engine::worst::{Form, Graph, MAX_WORDS, State, Words};
@@ -68,6 +69,10 @@ struct Dungeon {
     /// The world's edges Link walks in by to stand at each of the
     /// graph's starts: those into its entrance from outside.
     doors: Vec<Vec<usize>>,
+    /// The word Link holds once he comes in at each of the graph's
+    /// starts, where keys lie inside: the age he stands there at, and
+    /// takes a key at. Empty where none do.
+    entry: Vec<Words>,
     /// What the worst player can leave ([`Graph::ends`]), by what's held.
     ends: Found<Held, Vec<State>>,
     /// [`Self::sure`], by what's held and the starts come in at.
@@ -75,6 +80,12 @@ struct Dungeon {
 }
 
 impl Dungeon {
+    /// How many of its keys come in from outside: every one, or none
+    /// where they lie inside.
+    fn brought(&self) -> u32 {
+        self.counts.len() as u32
+    }
+
     /// How many of its keys Link holds with `have`, and which of its words.
     fn held(&self, have: &Have) -> Held {
         let keys = (self.counts.iter())
@@ -96,6 +107,14 @@ impl Dungeon {
             .collect()
     }
 
+    /// The words of the ages Link stands inside at, come in at `starts`
+    /// ([`Self::entry`]).
+    fn ages(&self, starts: &[usize]) -> Words {
+        let entered = self.graph.starts.iter().zip(&self.entry);
+        let entered = entered.filter(|(s, _)| starts.contains(s));
+        entered.fold(0, |ages, (_, age)| ages | age)
+    }
+
     /// Its graph with Link come in at `starts` alone. The worst player
     /// comes in at them all ([`Self::ends`]): he's Link in any play, and
     /// some play may walk up to a door this one hasn't.
@@ -110,13 +129,15 @@ impl Dungeon {
     /// worst player spending his keys with Link's own items: those whose
     /// place he stands at whatever was left, then those whose checks he
     /// reaches. A copy alike one he stands at holds the same checks, and
-    /// not the same ways on or flags to set.
+    /// not the same ways on or flags to set. A key that lies inside is
+    /// the worst player's too only at an age Link stands there at.
     fn sure(&self, held: Held, starts: Vec<usize>) -> [Vec<bool>; 2] {
         if starts.is_empty() {
             return [(); 2].map(|_| vec![false; self.graph.nodes]);
         }
+        let held = (held.0, held.1 | self.ages(&starts));
         found(&self.sure, (held, starts), |(held, starts)| {
-            let ends = |&(keys, words): &Held| self.graph.ends(words, keys, self.of.keys());
+            let ends = |&(keys, words): &Held| self.graph.ends(words, keys, self.brought());
             let (ends, words) = (found(&self.ends, *held, ends), held.1);
             let link = self.link(starts.clone());
             [
@@ -139,8 +160,9 @@ impl Dungeon {
         groups: &[usize],
     ) -> Option<String> {
         let (keys, words) = self.held(have);
-        let all = self.of.keys();
+        let all = self.brought();
         let starts = Some(self.entered(world, at, have)).filter(|s| !s.is_empty())?;
+        let words = words | self.ages(&starts);
         let link = self.link(starts);
         let lost = |end: State| !link.sure_as(words, &[end], groups)[node];
         let lost = self.graph.worst(words, keys, all, lost)?;
@@ -155,10 +177,13 @@ impl Dungeon {
             Some(level) => format!(", the water left {level}"),
             None => String::new(),
         };
-        Some(format!(
-            "{} with {keys} of its {all} keys{first}{water}",
-            self.of.label()
-        ))
+        // Keys that lie inside aren't Link's to count: the worst player
+        // takes them as he goes.
+        let held = match self.graph.keys.len() {
+            0 => format!("{keys} of its {all} keys"),
+            lying => format!("its {lying} keys lying inside"),
+        };
+        Some(format!("{} with {held}{first}{water}", self.of.label()))
     }
 }
 
@@ -201,24 +226,46 @@ impl Sim {
             .filter(|&d| !by_hand(d, ctx.keys.setting()))
         {
             let scope = Scope::of(world, book, ctx, d.word())?;
-            let built = super::worst::graph(world, book, ctx, &scope, d).with_context(|| d)?;
-            let need = |(w, era): &(String, Option<Era>)| {
-                (built.resolved[w].clone(), era.unwrap_or(Era::Adult))
-            };
-            let mut words: Vec<_> = built.words.iter().map(|a| a.as_ref().map(need)).collect();
-            // Link passes a gate as logic does, by its edge's own need.
+            // Keys a seed lays inside lie there for the worst player too,
+            // and none is brought in.
+            let lying = super::worst::lying(book, d);
+            let built =
+                super::worst::graph(world, book, ctx, &scope, d, lying).with_context(|| d)?;
+            // An age's word is Link's by the door he came in at, never
+            // by what he holds.
             let mut graph = built.graph;
-            for (arc, need, era) in built.gates {
+            let entry = std::mem::take(&mut graph.entry);
+            let ages = entry.iter().fold(0, |ages, age| ages | age);
+            let need = |(i, atom): (usize, &Atom)| {
+                let (w, era) = atom.as_ref().filter(|_| ages & (1 << i) == 0)?;
+                Some((built.resolved[w].clone(), era.unwrap_or(Era::Adult)))
+            };
+            let mut words: Vec<_> = built.words.iter().enumerate().map(need).collect();
+            let shared = built.words.iter().position(Option::is_none);
+            let mut word = |need: Need, era: Era| {
                 let gate = Some((need, era));
-                let w = words.iter().position(|x| *x == gate).unwrap_or_else(|| {
+                words.iter().position(|x| *x == gate).unwrap_or_else(|| {
                     words.push(gate);
                     words.len() - 1
-                });
-                graph.arcs[arc].need = Form::Word(w);
+                })
+            };
+            // Link passes a gate as logic does, by its edge's own need,
+            // and takes a key by all its check asks.
+            for (arc, need, era) in built.gates {
+                graph.arcs[arc].need = Form::Word(word(need, era));
+            }
+            for (source, need, era) in built.takes {
+                let shared = shared.context("a take with no gate")?;
+                let take = &mut graph.sources[source].need;
+                *take = take.renamed(shared, word(need, era));
             }
             ensure!(words.len() <= MAX_WORDS, "{d}: {} words", words.len());
             graph.words = words.len();
-            let counts = (1..=d.keys())
+            let brought = match lying.is_empty() {
+                true => d.keys(),
+                false => 0,
+            };
+            let counts = (1..=brought)
                 .map(|k| crate::keys::smalls(d, k, ctx).context("a count of keys"))
                 .collect::<Result<_>>()?;
             // A boss's room another door leads into is past none of this
@@ -244,6 +291,7 @@ impl Sim {
                 counts,
                 levels: built.levels,
                 doors: built.doors.iter().map(ways).collect(),
+                entry,
                 places: built.places,
                 ends: Mutex::default(),
                 sure: Mutex::default(),
@@ -403,7 +451,7 @@ fn listed(mut names: Vec<String>) -> String {
 mod tests {
     use super::*;
     use crate::engine::fixture::{A, B, C, K, at, edge, item, items};
-    use crate::engine::worst::Arc;
+    use crate::engine::worst::{Arc, Source};
 
     /// A hall off a field, past `B`. Two caves off the hall, a lock on
     /// each and an item in each, and a back room off both caves with a
@@ -452,6 +500,7 @@ mod tests {
             counts: vec![item(K), items(K, 2)],
             levels: vec![],
             doors: vec![vec![0]],
+            entry: vec![],
             ends: Mutex::default(),
             sure: Mutex::default(),
         };
@@ -528,6 +577,36 @@ mod tests {
         };
         assert_eq!(stood(1), Some(vec![true, true, false, false, false]));
         assert_eq!(stood(2), Some(vec![true, true, true, false, true]));
+    }
+
+    /// Two keys lie inside, none brought in: one in the hall and one at
+    /// the second cave's own door, each taken at its door's age. A key at
+    /// a door Link hasn't come in by is no one's: the worst player has
+    /// the hall's alone for two locks. Come in by both, both are spent.
+    #[test]
+    fn a_key_lies_untaken_at_a_door_link_hasnt_come_in_by() {
+        let stood = |doors: Vec<Vec<usize>>| {
+            let (world, mut sim) = caves();
+            let dungeon = &mut sim.dungeons[0];
+            let lies = |at, age, flag| Source {
+                at: vec![at],
+                need: Form::Word(age),
+                flag,
+            };
+            (dungeon.counts, dungeon.words) = (vec![], vec![None, None]);
+            (dungeon.doors, dungeon.entry) = (doors, vec![1, 2]);
+            let graph = &mut dungeon.graph;
+            graph.starts = vec![0, 2];
+            graph.sources = vec![lies(0, 0, 0), lies(2, 1, 1)];
+            (graph.words, graph.flags, graph.keys) = (2, 2, vec![0, 1]);
+            let (_, [at, _]) = sim.play(&world, &held(0, true), &HashMap::new()).unwrap();
+            at
+        };
+        assert_eq!(
+            stood(vec![vec![0], vec![5]]),
+            [true, true, false, false, true]
+        );
+        assert_eq!(stood(vec![vec![0], vec![0]]), [true; 5]);
     }
 
     /// The caves hold the same checks. With one key Link is in one of

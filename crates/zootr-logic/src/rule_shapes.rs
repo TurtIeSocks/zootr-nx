@@ -172,7 +172,7 @@ debug_but_origin!(ExitRule {
 /// A way between two maps that no exit in the game's data takes, like an
 /// owl's flight: from a map, or a region of it, to one of another map's
 /// arrival points.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RideRule {
     pub from: String,
@@ -210,7 +210,7 @@ debug_but_origin!(RideRule {
 /// A rule about one place: what makes the game load its `_Alternative`
 /// copy (the game's own gate is a flag logic can't evaluate), or what a
 /// dungeon needs inside.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PlaceRule {
     pub place: String,
@@ -229,6 +229,7 @@ debug_but_origin!(PlaceRule { place, needs, expr });
 /// with the map's name gives it links, and it lands every arrival no other
 /// region claims. The world reads neither arrivals nor links: a room
 /// file's part stands for the region, and the room links join the parts.
+#[derive(Clone)]
 pub struct RegionRule {
     pub name: String,
     /// The map's place word without its era, like `gerudo-valley`: the
@@ -264,7 +265,7 @@ pub struct RawRegion {
 }
 
 /// A way from a region to another of its map's, or to the map's own.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RegionLink {
     pub to: String,
@@ -280,7 +281,7 @@ debug_but_origin!(RegionLink { to, needs, expr });
 /// Where Link gets an item that isn't shuffled yet, so logic knows, in
 /// its place's `flags.toml`. An entry goes the day its source joins the
 /// pool. Rules follow the original game and are on the playtest list.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRule {
     pub name: String,

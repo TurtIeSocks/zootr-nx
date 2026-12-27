@@ -263,17 +263,28 @@ pub fn kind(
     Ok(Some(added!("its kind's word", code, Some(word), need)))
 }
 
-/// What its dungeon's doors and quests ask: small keys, by the rule of
-/// its part at `at` where its dungeon's are derived, the carpenters'
-/// quest, a puzzle's silver rupees. With no place (a check no world
-/// has anywhere), the small keys are [`keys::dungeon_need`]'s: a hand
-/// table's count, or every key.
+/// What its dungeon's doors and quests ask: its small keys
+/// ([`small_keys`]), then what its quests do ([`quests`]).
 pub(super) fn keys(
     book: &Book,
     ctx: &Ctx,
     check: &ItemCheck,
     at: Option<(&super::rooms::RoomPlaces, &super::Place)>,
 ) -> Result<Vec<Added>> {
+    let small = small_keys(book, ctx, check, at)?;
+    Ok(small.into_iter().chain(quests(book, ctx, check)?).collect())
+}
+
+/// The small keys its dungeon's doors ask, by the rule of its part at
+/// `at` where its dungeon's are derived. With no place (a check no world
+/// has anywhere), they are [`keys::dungeon_need`]'s: a hand table's
+/// count, or every key.
+pub(super) fn small_keys(
+    book: &Book,
+    ctx: &Ctx,
+    check: &ItemCheck,
+    at: Option<(&super::rooms::RoomPlaces, &super::Place)>,
+) -> Result<Option<Added>> {
     let hand = || keys::dungeon_need(check, ctx);
     let own = keys::keeps_own_key(check, ctx);
     let by_hand =
@@ -281,12 +292,17 @@ pub(super) fn keys(
     let derived = at.map(|(rooms, place)| super::worst::small_keys(book, rooms, place, ctx, hand));
     // Past a boss door, the door asked them.
     let past = at.is_some_and(|(rooms, (place, _))| super::doorways::past(rooms, place));
-    let small = match derived.transpose()?.flatten() {
+    Ok(match derived.transpose()?.flatten() {
         _ if past => None,
         Some(_) if own && !by_hand => None,
         Some(rule) => rule.map(|n| added!("small keys", "logic::worst::small_keys", None, n)),
         None => hand().map(|n| added!("small keys", "keys::dungeon_need", None, n)),
-    };
+    })
+}
+
+/// What its dungeon's quests ask: the carpenters' quest, a puzzle's
+/// silver rupees.
+pub(super) fn quests(book: &Book, ctx: &Ctx, check: &ItemCheck) -> Result<Vec<Added>> {
     let carpenters = super::carpenters::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
         added!(
             "the carpenters' quest",
@@ -297,7 +313,7 @@ pub(super) fn keys(
     });
     let silver = silver::need_behind(|p| p.behind(check), ctx)
         .map(|n| added!("silver rupees", "rules::silver::need_behind", None, n));
-    Ok([small, carpenters, silver].into_iter().flatten().collect())
+    Ok([carpenters, silver].into_iter().flatten().collect())
 }
 
 #[cfg(test)]

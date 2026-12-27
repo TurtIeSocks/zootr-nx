@@ -135,6 +135,7 @@ impl Tracking {
             &entry.extras,
             &known,
             &self.report.spawns,
+            &self.report.spots,
             gd,
         )
     }

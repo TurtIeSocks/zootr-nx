@@ -2,6 +2,7 @@
 //! it fills, before its spots are named or its mod written.
 
 use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
@@ -9,14 +10,15 @@ use ounce_romfs::Romfs;
 use super::{Report, Rolled};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, SpawnPool, Spawns, Table, Warps, leaves};
-use crate::logic::spend::Sim;
+use crate::logic::scope::Inside;
 use crate::logic::{Data, World, held};
+use crate::narrowing::Let;
 use crate::progress::{Run, Step};
 use crate::rng::Rng;
 use crate::rules::{Book, Ctx};
 use crate::settings::NewGame;
 use crate::shuffle::{self, Fixed, Placement};
-use crate::{fill, ice_traps};
+use crate::{fill, ice_traps, layouts};
 
 /// How many door layouts a seed tries before it gives up.
 pub const DOOR_TRIES: u32 = 200;
@@ -35,6 +37,9 @@ pub(super) struct Dealt<'a> {
     pub(super) placements: Vec<Placement<'a>>,
     /// The world and the fill, for a seed whose fill reads logic.
     pub(super) filled: Option<(World, fill::Filled<'a>)>,
+    /// The seed's own copy of the rule book, where it lays keys
+    /// ([`layouts`]): what that world was built from.
+    pub(super) laid: Option<Arc<Book>>,
     pub(super) started: shuffle::Started,
     pub(super) kept: Vec<u64>,
     pub(super) impossible: HashSet<u64>,
@@ -110,20 +115,20 @@ pub(super) fn deal<'a>(
         ..new_game.clone()
     };
     new_game.seed = seed;
+    let mut laid = None;
     let (placements, filled, started, kept, impossible, excluded) = match (frozen, logic) {
         (Some(report), _) => {
             run.step(Step::Placing)?;
             let (placements, kept, impossible) =
                 super::frozen::placements(checks, report, &new_game)?;
             let filled = match logic {
-                true => Some(super::frozen::played(
-                    romfs,
-                    book,
-                    checks,
-                    &placements,
-                    &new_game,
-                    &held::start(&new_game),
-                )?),
+                true => {
+                    let start = held::start(&new_game);
+                    let (world, book, filled) =
+                        super::frozen::played(romfs, book, checks, &placements, &new_game, &start)?;
+                    laid = book;
+                    Some((world, filled))
+                }
                 false => None,
             };
             let excluded = (report.excluded.iter())
@@ -149,7 +154,7 @@ pub(super) fn deal<'a>(
             let mut tries = 1;
             loop {
                 run.step(Step::Logic)?;
-                let (world, mut deal, gone) = build(data, &new_game, &new_game.entrances)?;
+                let (world, deal, gone) = build(data, &new_game, &new_game.entrances)?;
                 let mut reroll = shuffles && !fill::beatable(&world, checks, &deal, &start);
                 if reroll && vanilla.is_none() {
                     let doors = Entrances::default();
@@ -158,22 +163,49 @@ pub(super) fn deal<'a>(
                 }
                 reroll &= vanilla == Some(true);
                 run.step(Step::Placing)?;
-                let (started, kept) = (deal.started.clone(), deal.kept.clone());
                 let filled = match reroll {
                     true => None,
                     false => {
-                        let needed = world.items();
-                        ice_traps::swap(romfs, &mut deal.items, &needed, new_game.ice_traps, seed)?;
-                        let sim = Sim::new(&world, book, &new_game.ctx())?;
-                        match fill::fill(&world, Some(&sim), checks, deal, seed, &new_game, run) {
+                        let ctx = new_game.ctx();
+                        let fill = layouts::Fill {
+                            data: &mut *data,
+                            book,
+                            ctx: &ctx,
+                            checks,
+                            world: &world,
+                            sim: None,
+                            fixed,
+                            gone: &gone,
+                            new_game: &new_game,
+                            run,
+                        };
+                        let traps = |world: &World, deal: &mut shuffle::Deal| {
+                            let (needed, traps) = (world.items(), new_game.ice_traps);
+                            ice_traps::swap(romfs, &mut deal.items, &needed, traps, seed)
+                        };
+                        match fill.fill(deal, seed, traps) {
                             Ok(filled) => Some(filled),
                             Err(e) if !shuffles || tries == DOOR_TRIES => return Err(e),
                             Err(_) => None,
                         }
                     }
                 };
-                if let Some(filled) = filled {
+                if let Some(layouts::Filled {
+                    filled,
+                    started,
+                    kept,
+                    laid: own,
+                }) = filled
+                {
                     let excluded = filled.excluded.iter().map(|c| c.hash).collect();
+                    // A seed that lays keys plays in a world of its own.
+                    let world = match own {
+                        Some((world, book)) => {
+                            laid = Some(book);
+                            world
+                        }
+                        None => world,
+                    };
                     break (
                         filled.placements.clone(),
                         Some((world, filled)),
@@ -225,12 +257,23 @@ pub(super) fn deal<'a>(
             };
             let listed = new_game.excluded.iter().copied();
             let excluded: BTreeSet<u64> = listed.filter(|h| free.contains(h)).collect();
-            let mut placements = shuffle::scatter(deal, seed, &new_game)?;
-            if !excluded.is_empty() {
-                // Read for this alone: what's filler is what no rule asks for.
-                let ctx = Ctx::new(&new_game, &new_game.entrances);
-                let world = World::from_data(&mut Data::read(romfs, checks)?, book, &ctx, checks)?;
-                shuffle::keep_off(&mut placements, &free, &world.items(), &new_game)?;
+            // Read for these alone: which dungeon a check is inside, where
+            // a pick keeps a copy to a region, and what's filler, which is
+            // what no rule asks for.
+            let pins = !new_game.vanilla && Let::of(&new_game).pins_any();
+            let world = match pins || !excluded.is_empty() {
+                true => {
+                    let ctx = Ctx::new(&new_game, &new_game.entrances);
+                    let data = &mut Data::read(romfs, checks)?;
+                    Some(World::from_data(data, book, &ctx, checks)?)
+                }
+                false => None,
+            };
+            let inside = world.as_ref().map(|w| Inside::of(w, checks));
+            let inside = inside.unwrap_or_default();
+            let mut placements = shuffle::scatter(deal, seed, &new_game, &inside)?;
+            if let Some(world) = world.as_ref().filter(|_| !excluded.is_empty()) {
+                shuffle::keep_off(&mut placements, &free, &world.items(), &new_game, &inside)?;
             }
             (placements, None, started, kept, HashSet::new(), excluded)
         }
@@ -240,6 +283,7 @@ pub(super) fn deal<'a>(
         new_game,
         placements,
         filled,
+        laid,
         started,
         kept,
         impossible,

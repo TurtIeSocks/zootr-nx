@@ -216,6 +216,10 @@ words! {
         /// words read.
         LockOverworldDoors = "lock-overworld-doors";
         BossKeys = "boss-keys";
+        /// Each small key lands at a check of its own dungeon.
+        KeysOwnDungeon = "keys-own-dungeon";
+        /// Each temple's boss key lands at a check of its own dungeon.
+        BossKeysOwnDungeon = "boss-keys-own-dungeon";
         GanonsBossKey = "ganons-boss-key";
         /// The goal that gives Ganon's Boss Key, with Custom.
         GanonsBossKeyGoal = "ganons-boss-key-goal";

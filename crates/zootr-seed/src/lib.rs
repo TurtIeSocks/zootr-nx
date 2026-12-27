@@ -58,6 +58,7 @@ pub mod hearts;
 pub mod hints;
 pub mod icons;
 pub mod key_counts;
+pub mod layouts;
 pub mod ledger;
 pub mod links;
 pub mod map;

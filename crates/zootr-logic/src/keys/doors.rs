@@ -9,6 +9,7 @@ use ounce_formats::vec3::dist;
 
 use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
+use crate::keys::KeyModes;
 use crate::known::flag;
 use crate::placed::Placement;
 use crate::rules::rooms::LOCK;
@@ -16,10 +17,13 @@ use crate::settings::DungeonKeys;
 use crate::tools::{self, Lock};
 
 /// The Fire Temple's loop door, behind the entry hall's statue, by its
-/// placement. The loop holds no key, so with the temple's keys in their
-/// chests a first key spent there strands the rest: a new game opens it
-/// then, as Ship does, and logic counts the key it saves ([`spent`]).
+/// placement. The loop holds no key, so with the temple's keys inside it
+/// a first key spent there strands the rest: a new game opens it then
+/// ([`opens`]), as Ship does with them in their chests.
 const FIRE_LOOP: oot_api::Placement = oot_api::Placement::FireTempleLoopDoor;
+
+/// The loop door's id, as rules name it ([`word`]).
+const FIRE_LOOP_LOCK: oot_api::Placement = oot_api::Placement::FireTempleLoopDoorLock;
 
 /// How near two chain locks stand to be one door's, in m: a door's two
 /// stand 0 to 0.4 m apart, and the nearest two doors (the Water Temple's,
@@ -61,12 +65,18 @@ pub fn open_flag(gd: &GameData, door: u64) -> Result<u32> {
     found.with_context(|| format!("door {door} has no open flag"))
 }
 
-/// The doors a new game under `keys` opens: the Fire Temple's loop door
-/// with its keys in their chests and `chests` shuffled. Behind the entry
-/// hall's Hammer statue, it takes a key the loop doesn't give back, which
-/// strands the rest only when the Megaton Hammer can come from outside.
-pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<String>> {
-    match keys == DungeonKeys::Vanilla && chests {
+/// Whether a new game under `keys` opens the Fire Temple's loop door:
+/// with its keys in their chests and `chests` shuffled, or kept inside it
+/// one at a time. Behind the entry hall's Hammer statue, it takes a key
+/// the loop doesn't give back, which strands the rest only when the
+/// Megaton Hammer can come from outside.
+pub fn opens(keys: &KeyModes, chests: bool) -> bool {
+    (keys.setting() == DungeonKeys::Vanilla && chests) || unlocked(keys).is_some()
+}
+
+/// The doors a new game opens ([`opens`]), as its edits.
+pub fn opened(gd: &GameData, keys: &KeyModes, chests: bool) -> Result<Vec<String>> {
+    match opens(keys, chests) {
         true => Ok(vec![format!(
             "#{:08x}=true",
             open_flag(gd, FIRE_LOOP.hash())?
@@ -75,8 +85,17 @@ pub fn opened(gd: &GameData, keys: DungeonKeys, chests: bool) -> Result<Vec<Stri
     }
 }
 
+/// The door the key calculator finds open, by its id ([`word`]): the
+/// Fire Temple's loop door, where a new game opens it for keys kept
+/// inside one at a time. With keys in their chests the count rules
+/// allow for the door instead ([`spent`]).
+pub fn unlocked(keys: &KeyModes) -> Option<u64> {
+    (keys.singles_inside(Dungeon::FireTemple)).then(|| FIRE_LOOP_LOCK.hash())
+}
+
 /// The keys `dungeon` counts as spent before Link finds one where a new
-/// game opens its door ([`opened`]): the Fire Temple's one.
+/// game opens its door with its keys in their chests ([`opens`]): the
+/// Fire Temple's one.
 pub fn spent(dungeon: Dungeon) -> u32 {
     u32::from(dungeon == Dungeon::FireTemple)
 }
@@ -122,10 +141,11 @@ mod tests {
     }
 
     /// With keys in their chests and chests shuffled a new game opens the
-    /// Fire Temple's loop door by the flag the game sets as it opens, and
-    /// in no other case.
+    /// Fire Temple's loop door by the flag the game sets as it opens. So
+    /// does one that keeps the temple's keys inside it one at a time, and
+    /// the calculator finds that door open. No other case opens it.
     #[test]
-    fn vanilla_keys_open_the_fire_loop_door() {
+    fn keys_inside_the_fire_temple_open_its_loop_door() {
         needs_names!();
         let Some(romfs) = crate::game::dev_dump() else {
             return;
@@ -133,16 +153,42 @@ mod tests {
         let gd = GameData::load(&romfs).unwrap();
         let flag = open_flag(&gd, FIRE_LOOP.hash()).unwrap();
         let edit = format!("#{flag:08x}=true");
-        assert_eq!(opened(&gd, DungeonKeys::Vanilla, true).unwrap(), [edit]);
-        assert!(opened(&gd, DungeonKeys::Vanilla, false).unwrap().is_empty());
-        for keys in [
-            DungeonKeys::Start,
-            DungeonKeys::Rings,
-            DungeonKeys::Singles,
-            DungeonKeys::Mixed,
-        ] {
-            assert!(opened(&gd, keys, true).unwrap().is_empty(), "{keys:?}");
+        let vanilla = KeyModes::fixed(DungeonKeys::Vanilla);
+        assert_eq!(opened(&gd, &vanilla, true).unwrap(), [edit.as_str()]);
+        assert!(opened(&gd, &vanilla, false).unwrap().is_empty());
+        assert_eq!(unlocked(&vanilla), None);
+        for keys in [DungeonKeys::Start, DungeonKeys::Rings, DungeonKeys::Singles] {
+            let modes = KeyModes::fixed(keys);
+            assert!(opened(&gd, &modes, true).unwrap().is_empty(), "{keys:?}");
         }
+        let inside = |keys| KeyModes::fixed(keys).with_inside(true, false);
+        let rings = inside(DungeonKeys::Rings);
+        assert!(!opens(&rings, true) && unlocked(&rings).is_none());
+        let singles = inside(DungeonKeys::Singles);
+        assert_eq!(opened(&gd, &singles, true).unwrap(), [edit.as_str()]);
+        assert_eq!(unlocked(&singles), Some(FIRE_LOOP_LOCK.hash()));
+    }
+
+    /// The loop door's id is that of the chain locks on it: the lock
+    /// nearest the door, among the Fire Temple's.
+    #[test]
+    fn the_loop_doors_id_is_its_locks() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let placed = Map::open(&romfs, Dungeon::FireTemple.name())
+            .unwrap()
+            .placements();
+        let door = (placed.iter())
+            .find(|p| p.hash == Some(FIRE_LOOP.hash()))
+            .unwrap();
+        let ids = doors(&placed);
+        let near = |p: &&Placement| dist(p.pose.at, door.pose.at);
+        let lock = (placed.iter())
+            .filter(|p| p.hash.is_some_and(|h| ids.contains_key(&h)))
+            .min_by(|a, b| near(a).total_cmp(&near(b)))
+            .unwrap();
+        assert_eq!(ids[&lock.hash.unwrap()], FIRE_LOOP_LOCK.hash());
     }
 
     use std::collections::BTreeSet;

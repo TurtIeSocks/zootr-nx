@@ -3,6 +3,7 @@
 //! builds, so a change to fill never moves an item under its save.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
@@ -14,11 +15,11 @@ use crate::fill::Filled;
 use crate::hints::{Hint, Place};
 use crate::known::ItemName;
 use crate::logic::spend::Sim;
-use crate::logic::{World, held};
+use crate::logic::{Data, World, held};
 use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
-use crate::{ice_traps, keys, prices};
+use crate::{ice_traps, keys, layouts, prices};
 
 /// Pin `new_game`'s doors, starts and stone hints to `report`'s. Prices
 /// roll from the seed as they always did: reports don't keep them.
@@ -150,9 +151,10 @@ pub(super) fn placements<'a>(
     Ok((placements, kept, impossible))
 }
 
-/// The logic world `new_game` makes from `book`, and the seed `placements`
-/// hold played through it, Link starting with `have`: what the report's
-/// rounds, Way of the Hero and rules read, with no fill run.
+/// The logic world `new_game` makes from `book`, the seed's own copy of
+/// the book where it lays keys ([`layouts::book`]), and the seed
+/// `placements` hold played through it, Link starting with `have`: what
+/// the report's rounds, Way of the Hero and rules read, with no fill run.
 pub(super) fn played<'a>(
     romfs: &Romfs,
     book: &Book,
@@ -160,10 +162,12 @@ pub(super) fn played<'a>(
     placements: &[Placement<'a>],
     new_game: &Rolled,
     have: &Have,
-) -> Result<(World, Filled<'a>)> {
-    let world = World::build(romfs, book, &new_game.ctx(), checks)?;
+) -> Result<(World, Option<Arc<Book>>, Filled<'a>)> {
     let mut at: HashMap<u64, &str> = checks.iter().map(|c| (c.hash, keys::held(c))).collect();
     at.extend(placements.iter().map(|p| (p.check.hash, p.item.get())));
+    let (data, ctx) = (&mut Data::read(romfs, checks)?, new_game.ctx());
+    let laid = layouts::book(data, book, &ctx, checks, new_game, &at)?;
+    let world = World::from_data(data, laid.as_deref().unwrap_or(book), &ctx, checks)?;
     let play = world.play(have, &at);
     let filled = Filled {
         placements: placements.to_vec(),
@@ -173,7 +177,7 @@ pub(super) fn played<'a>(
         at,
         stuck: vec![],
     };
-    Ok((world, filled))
+    Ok((world, laid, filled))
 }
 
 /// The spend sim's verdict on a seed ([`crate::logic::spend`]), replayed
@@ -195,12 +199,12 @@ pub fn spend_sim(
     let (placements, ..) = placements(&checks, report, &new_game)?;
     let start = held::start(&new_game);
     let book = Book::built_in()?;
-    let (world, filled) = played(romfs, book, &checks, &placements, &new_game, &start)?;
+    let (world, laid, filled) = played(romfs, book, &checks, &placements, &new_game, &start)?;
     ensure!(
         world.beaten(&filled.play.have),
         "logic today doesn't beat this seed, so the sim has nothing to check"
     );
-    let sim = Sim::new(&world, book, &new_game.ctx())?;
+    let sim = Sim::new(&world, laid.as_deref().unwrap_or(book), &new_game.ctx())?;
     Ok(sim.stuck(&world, &start, &filled.at, &filled.play))
 }
 

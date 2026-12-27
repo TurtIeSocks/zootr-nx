@@ -59,7 +59,7 @@ pub fn claims(path: &str) -> bool {
 
 /// A room file. It reads through `spots::RawFile`, which holds the
 /// defaults and refuses unknown fields.
-#[derive(Debug, Default, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(try_from = "spots::RawFile")]
 pub struct RoomFile {
     /// The game's own `DungeonRoom` number.
@@ -272,7 +272,7 @@ debug_but_origin!(Check {
 } but { name, replaced });
 
 /// A GameData flag Link sets once he reaches the room and meets `needs`.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Flag {
     pub hash: u32,
@@ -334,7 +334,7 @@ impl Flag {
 /// a confirmed file records it (blocks and webs spec, revision 1):
 /// `moved` when a route moves it and a rule asks `push` for that, not
 /// when it only stands in the way.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Pushable {
     pub hash: u64,
@@ -356,7 +356,7 @@ debug_but_origin!(Pushable {
 /// A soft soil the child plants a bean in, once he reaches it and meets
 /// `needs`: what `bean:<name>` names, the adult's ride from that soil
 /// (overworld reach spec, decision 5).
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Bean {
     /// The soil's placement, the same in both age maps.
@@ -427,7 +427,7 @@ pub const LOCK: &str = "lock:";
 /// A silver rupee a counter links, taken once Link reaches its part and
 /// meets `needs`: what `rupee:<hash>` names, and with vanilla rupees its
 /// puzzle's `silver:<slug>` is its five (silver rupee counters spec).
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Rupee {
     /// The rupee's placement.
@@ -479,7 +479,7 @@ pub const RUPEE: &str = "rupee:";
 /// its part and meets `needs`, like a tablet the Lullaby is played at
 /// (Water Temple levels spec). Logic reads it as the way from each other
 /// level's copy of its part to this level's: the only way between them.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Level {
     /// The level it sets: one of its place's `[water]` levels.
@@ -520,7 +520,7 @@ pub const WATER: &str = "water:";
 /// A way past the margin, for a later logic tier: a route to a room
 /// (`to` and `via`), or another way to get a check (`check`). Logic
 /// ignores it.
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Knowledge {
     pub to: Option<u32>,
@@ -560,7 +560,7 @@ impl Knowledge {
 }
 
 /// An exit or a spot Link lands on, keyed by [`spot`].
-#[derive(Deserialize, JsonSchema)]
+#[derive(Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Spot {
     pub hash: u32,
@@ -828,7 +828,7 @@ impl Entry for Knowledge {
 
 /// A derived link, check or flag rule one of yours replaced at a leaf:
 /// what the derive benchmark sets against yours.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Overruled {
     /// Its key at the leaf.
     pub key: String,
@@ -842,7 +842,7 @@ pub struct Overruled {
 }
 
 /// One room, your entries laid over its derived ones.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Room {
     /// Its node in the world graph: the dungeon's, or the area map's.
     pub node: String,

@@ -118,6 +118,14 @@ pub(super) fn and_unless(pick: impl Into<Pick>, def: SettingDef) -> SettingDef {
     }
 }
 
+/// `def`, doing nothing unless toggle `id` is on, whatever else it needs.
+pub(super) fn and_requires(id: Setting, def: SettingDef) -> SettingDef {
+    SettingDef {
+        also: vec![Requires::on(id)],
+        ..def
+    }
+}
+
 /// `def`, doing nothing outside a randomizer, whatever else it needs.
 pub(super) fn in_randomizer(def: SettingDef) -> SettingDef {
     SettingDef {
@@ -226,6 +234,44 @@ mod tests {
         }
     }
 
+    /// Keys land in their own dungeon only where they're dealt as copies
+    /// and the chests they'd land in are checks. A toggle that waits keeps
+    /// its word, so the seed reads the row through [`NewGame`], by what
+    /// the schema says it waits on.
+    #[test]
+    fn keys_in_their_own_dungeon_wait_for_copies_and_for_chests() {
+        let schema = schema();
+        let plays = |row: Setting, pick: (Setting, Value), chests: bool| {
+            let settings =
+                Settings::from([(row, true.into()), pick, (Setting::Chests, chests.into())]);
+            let def = schema.iter().find(|d| d.id == row).unwrap();
+            let new_game = NewGame::from_settings(&settings).unwrap();
+            let read = match row {
+                Setting::KeysOwnDungeon => new_game.keys_inside(),
+                _ => new_game.boss_keys_inside(),
+            };
+            assert_eq!(read, !waits(schema, &settings, def), "{row} {settings:?}");
+            read
+        };
+        for chests in [false, true] {
+            for &keys in DungeonKeys::ALL {
+                let on = plays(
+                    Setting::KeysOwnDungeon,
+                    (Setting::Keys, keys.into()),
+                    chests,
+                );
+                assert_eq!(on, chests && keys.copies(), "{keys:?}");
+            }
+            for &keys in BossKeys::ALL {
+                let pick = (Setting::BossKeys, keys.into());
+                let on = plays(Setting::BossKeysOwnDungeon, pick, chests);
+                assert_eq!(on, chests && keys == BossKeys::Shuffled, "{keys:?}");
+            }
+        }
+        let off = NewGame::default();
+        assert!(!off.keys_inside() && !off.boss_keys_inside());
+    }
+
     #[test]
     fn a_setting_that_needs_another_names_a_toggle_or_a_pick() {
         let schema = schema();
@@ -300,6 +346,13 @@ mod tests {
                 (Setting::EarlyGranny, Requires::on(Setting::Merchants)),
                 (Setting::PlantBeans, Requires::not(Beans::Vanilla)),
                 (Setting::PlantBeans, Requires::holds(Item::MagicBeans)),
+                (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Rings)),
+                (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Singles)),
+                (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Mixed)),
+                (
+                    Setting::BossKeysOwnDungeon,
+                    Requires::is(BossKeys::Shuffled)
+                ),
                 (
                     Setting::GanonsBossKeyGoal,
                     Requires::is(GanonsBossKey::Custom)

@@ -28,7 +28,6 @@ use zootr_ids::{
     ammo, areas, bottles, buildings, dungeon, english, foes, grid, living, low, packs, pouch,
     prices, progressive, settings, shows, starting, steps, vocab,
 };
-#[cfg(test)]
 use zootr_logic::logic;
 use zootr_logic::{
     entrances, flagmap, gates, goals, holders, keys, return_start, rules, shape, tools,

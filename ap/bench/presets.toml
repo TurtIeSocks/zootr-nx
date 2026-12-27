@@ -141,8 +141,10 @@ triforce-pieces = 60
 triforce-pieces-needed = 40
 maps-compasses = "anywhere"
 keys = "singles"
+keys-own-dungeon = true
 lock-overworld-doors = true
 boss-keys = "shuffled"
+boss-keys-own-dungeon = true
 ganons-boss-key = "custom"
 ganons-boss-key-goal = "5 of bosses or item:hearts*10"
 fortress-keys = "singles"
@@ -298,10 +300,13 @@ skipped-cutscenes = ["skip-intro", "skip-kokiri"]
 no-lens-of-truth-in = ["trick-no-lens-shadow-temple", "trick-no-lens-bottom-of-the-well"]
 no-goron-tunic-in = ["trick-no-goron-tunic-fire-temple"]
 no-zora-tunic-in = ["trick-no-zora-tunic-lake-hylia"]
+# Both Ages leaves the Hookshot out. With small keys kept inside, a child
+# who holds one spends Water Temple keys no layout counts, so the world
+# turns the two down together.
 both-ages = [
   "both-ages-kokiri-sword", "both-ages-master-sword", "both-ages-giants-knife",
   "both-ages-biggoron-sword", "both-ages-deku-shield", "both-ages-mirror-shield",
-  "both-ages-bow", "both-ages-slingshot", "both-ages-hammer", "both-ages-hookshot",
+  "both-ages-bow", "both-ages-slingshot", "both-ages-hammer",
   "both-ages-longshot", "both-ages-boomerang", "both-ages-deku-sticks",
   "both-ages-iron-boots", "both-ages-hover-boots", "both-ages-zora-tunic",
   "both-ages-goron-tunic", "both-ages-silver-gauntlets",
