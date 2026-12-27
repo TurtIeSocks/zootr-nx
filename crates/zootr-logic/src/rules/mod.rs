@@ -534,8 +534,8 @@ mod tests {
         let tunic = item::ARMOR_ADULT_GORON;
         assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
         assert!(needs.met(&have(&[tunic]), Era::Adult));
-        // The gap is crossed from Goron City's side, as hot as the floor,
-        // to a target by the Bolero pad.
+        // The gap is crossed from Goron City's side, which asks no tunic,
+        // to a target by the Bolero pad: the way onto the floor asks it.
         let node = map::DEATH_MOUNTAIN_CRATER_ADULT.get();
         let way = way_in(book, node, floor, Key(2), Via::Hookshot);
         let gap = book.need(way, &c).unwrap();

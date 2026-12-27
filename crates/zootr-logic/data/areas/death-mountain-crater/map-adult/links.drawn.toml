@@ -212,9 +212,9 @@ guess = true
 [[link]]
 from = "c"
 to = "b"
-needs = "hookshot"
+needs = "goron-tunic and hookshot"
 via = "hookshot"
-why = "over the gap at the broken bridge to the target by the Bolero pad's walk"
+why = "over the gap at the broken bridge to the target by the Bolero pad's walk, onto the floor's heat: the ledge he leaves asks no tunic, so the way in does"
 evidence = [
     "guides (raw/game8/chapter-disaster-in-goron-city.md:63): the Hookshot crosses the broken span to Sheik",
     "guides (raw/ign/disaster-in-goron-city.md:98): use the Hookshot to cross the broken span to the east",
@@ -227,9 +227,9 @@ guess = true
 [[link]]
 from = "c"
 to = "b"
-needs = "longshot"
+needs = "goron-tunic and longshot"
 via = "longshot"
-why = "over the gap at the broken bridge to the target by the Bolero pad's walk"
+why = "over the gap at the broken bridge to the target by the Bolero pad's walk, onto the floor's heat: the ledge he leaves asks no tunic, so the way in does"
 evidence = [
     "guides (raw/game8/chapter-disaster-in-goron-city.md:63): the Hookshot crosses the broken span to Sheik",
     "guides (raw/ign/disaster-in-goron-city.md:98): use the Hookshot to cross the broken span to the east",

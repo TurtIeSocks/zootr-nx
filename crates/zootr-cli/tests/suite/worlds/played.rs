@@ -393,8 +393,9 @@ fn each_dungeon_reward_waits_for_its_boss() {
 
 /// The crater floor burns an adult without the Goron Tunic, over the gap,
 /// off the Bolero pad and out of the Fire Temple alike, and so do the
-/// Scarecrows' platforms over it and Goron City's side of the gap, unless
-/// the trick goes without it. The child can't wear one, so his copy asks none.
+/// Scarecrows' platforms over it, unless the trick goes without it. The
+/// ledge on Goron City's side of the gap asks none, nor does the child's
+/// copy: he can't wear one.
 #[test]
 fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     if no_names() {
@@ -428,12 +429,11 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     let bare = rules::holding(&[Item::Hookshot, Item::BombBag]);
     let song = [Item::Longshot, Item::FairyOcarina, Item::ScarecrowsSong];
     let song = rules::holding(&song);
-    // Goron City's side of the gap, for the floor and for its own pot, the
-    // floor itself, where the pad and a start land him and Pierre lifts him
-    // to his platform, and the temple.
+    // Goron City's side of the gap, for the floor, the floor itself, where
+    // the pad and a start land him and Pierre lifts him to his platform,
+    // and the temple.
     for (from, bare, check) in [
         (format!("{adult}#01c"), &bare, ROCK),
-        (format!("{adult}#01c"), &bare, POT),
         (format!("{adult}#01b"), &bare, ROCK),
         (format!("{adult}#01b"), &song, RUPEE),
         (map::FIRE_TEMPLE.to_string(), &bare, ROCK),
@@ -445,6 +445,9 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
         assert!(gets(&plain, from.clone(), &dressed, check), "{from:?}");
         assert!(gets(&trick, from.clone(), bare, check), "{from:?}, trick");
     }
+    // The ledge's own pot is out of the heat.
+    let ledge = (format!("{adult}#01c"), Era::Adult);
+    assert!(gets(&plain, ledge, &bare, POT), "the ledge asks no tunic");
     let pad = format!("{}#02b", map::DEATH_MOUNTAIN_CRATER_CHILD);
     // Bugs for the soil, and what beats the Skulltula.
     let mut kit = rules::holding(&[Item::BombBag]);

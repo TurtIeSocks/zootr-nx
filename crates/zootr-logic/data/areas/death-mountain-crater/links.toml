@@ -29,7 +29,7 @@ needs = "goron-tunic and hookshot"
 
 [[region.link]]
 to = "death-mountain-crater-great-fairy"
-needs = "goron-tunic and hammer"
+needs = "hammer"
 
 [[region]]
 name = "death-mountain-crater-great-fairy"
