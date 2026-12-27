@@ -68,6 +68,7 @@ fn shows(token: &ActorPack, is_pouch: bool) -> Result<Shows<'_>> {
 }
 
 /// Writes each copy `modes` deal, and the pouch's model when one's a pouch.
+/// Its ammo counter counts to all the rupees its puzzle has.
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -76,7 +77,8 @@ pub fn write(
 ) -> Result<()> {
     let names: Vec<_> = made(modes).into_iter().map(|m| m.copy).collect();
     write_copies(romfs, builder, tables, &names)?;
-    tables.plain_deal(&names)
+    tables.plain_deal(&names)?;
+    (names.iter()).try_for_each(|name| tables.count_to(name, PER_PUZZLE as i32))
 }
 
 /// Writes the copies among `items`, and the pouch's model with a pouch, for
@@ -166,6 +168,7 @@ pub fn sets(modes: &SilverModes) -> Vec<(ItemName, Sets)> {
 mod tests {
     use super::*;
     use crate::holders::silver::{PUZZLES, english_name, pouch, rupee};
+    use crate::known::field;
     use crate::settings::{NewGame, SilverRupees};
 
     fn all(rupees: SilverRupees) -> SilverModes {
@@ -262,6 +265,23 @@ mod tests {
         };
         assert_eq!(says("You got a silver rupee pouch!"), 1);
         assert_eq!(says("You got a silver rupee!"), 16);
+    }
+
+    #[test]
+    fn a_rupee_and_a_pouch_count_to_all_five() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-silver-counts");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        write(&romfs, &mut builder, &mut tables, &one_pouch()).unwrap();
+        for copy in [rupee(2), pouch(3)] {
+            let row = crate::rsdb::row(&tables.pouch, &copy).unwrap();
+            let cap = row.get(field::FIXED_MAX_NUM.get()).unwrap();
+            assert_eq!(cap.as_i32().unwrap(), 5, "{copy}");
+            assert!(row.contains_key(field::SMALL_BAG_ACTOR.get()), "{copy}");
+        }
     }
 
     #[test]
