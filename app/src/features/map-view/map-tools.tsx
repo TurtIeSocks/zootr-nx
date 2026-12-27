@@ -26,8 +26,9 @@ export function MapTools() {
       <PenButton />
       <RulerButton />
       <ClearButton />
-      {/* Placed by the whole right edge, so a tall card fits the map. */}
-      <div className="absolute inset-y-0 right-full mr-2 flex w-80 flex-col justify-center gap-2 *:pointer-events-auto">
+      {/* Placed by the whole right edge, so a tall card fits the map, whose
+       * wheel and drags go through it: `!` over the tools' own auto. */}
+      <div className="pointer-events-none! absolute inset-y-0 right-full mr-2 flex w-80 flex-col justify-center gap-2 *:pointer-events-auto">
         <RulerCard />
         <SelectionCard />
       </div>
