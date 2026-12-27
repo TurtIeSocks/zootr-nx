@@ -3,7 +3,8 @@
 
 use zootr_hook::Build;
 use zootr_hook::entry::{
-    GEAR_CHILD, GEAR_CREATE, GEAR_HANDS, GEAR_HUD, GEAR_MARK, GEAR_MENU, GEAR_WORN,
+    CELL_EQUIP, CELL_WORN, GEAR_CHILD, GEAR_CREATE, GEAR_HANDS, GEAR_HUD, GEAR_MARK, GEAR_MENU,
+    GEAR_WORN,
 };
 
 /// The boot state's `tbz` past its child test's early return, and where it
@@ -46,7 +47,11 @@ pub(super) const fn boots(b: &Build) -> (u32, u32) {
 ///   which makes a child's tunic the seed's armor for him with
 ///   `CHILD_GEAR`, and his gauntlets the pair he lifts as. The pause menu puts a tunic on through these, not the
 ///   equip refresh.
-pub(super) const fn sites(b: &Build) -> [(u32, u32); 12] {
+/// - The Equipment page's A press goes to `cell_equip`, which puts a
+///   feather on Link or takes it off: the game has no slot for one. The
+///   worn tests after it and in the item panel go to `cell_worn`, which
+///   answers for a feather.
+pub(super) const fn sites(b: &Build) -> [(u32, u32); 15] {
     let c = &b.calls;
     [
         (c.gear_request, GEAR_CHILD),
@@ -61,6 +66,9 @@ pub(super) const fn sites(b: &Build) -> [(u32, u32); 12] {
         (c.gear_create3, GEAR_CREATE),
         (c.gear_create4, GEAR_CREATE),
         (c.gear_create5, GEAR_CREATE),
+        (c.cell_equip, CELL_EQUIP),
+        (c.cell_worn, CELL_WORN),
+        (c.panel_worn, CELL_WORN),
     ]
 }
 
@@ -105,6 +113,9 @@ pub(super) fn words_hold_what_we_expect(main: &[u8], b: &Build) {
         (c.gear_create3, f.make_actor),
         (c.gear_create4, f.make_actor),
         (c.gear_create5, f.make_actor),
+        (c.cell_equip, f.equip.at()),
+        (c.cell_worn, f.worn.at()),
+        (c.panel_worn, f.worn.at()),
     ];
     for (at, to) in calls {
         assert_eq!(word(at), call(at, to), "{at:#x}");

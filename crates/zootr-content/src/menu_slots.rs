@@ -3,8 +3,9 @@
 //! sword challenge, the mask slot, the Equipment page's `EquipmentArray`
 //! entry whose `SpecialDeal` is `Mask`, and, with Hookshot Select, the
 //! Hookshot slot, the `ItemArray` entry holding the Longshot and the
-//! Hookshot (`UI/Pouch/PouchTable`). Each slot's items are in the table's
-//! own order, each with the ages that use it. See
+//! Hookshot (`UI/Pouch/PouchTable`). With jumping shuffled the feathers'
+//! slot, a row the seed adds ([`crate::feathers`]), is one more. Each
+//! slot's items are in the table's own order, each with the ages that use it. See
 //! `docs/research/in-game-ui.md`.
 //!
 //! A split slot's row is split into one row per item, in place: the Quick
@@ -113,8 +114,24 @@ const HOOKSHOT: MenuSlot = MenuSlot {
     kind: |i| 6 - i as u8,
 };
 
+/// The feathers' slot, on the row the seed adds after the game's. Both
+/// show the one icon frame, whose picture goes by the item's name.
+const FEATHERS: MenuSlot = MenuSlot {
+    page: Page::Equipment,
+    list: field::EQUIPMENT_ARRAY,
+    deal: None,
+    cell: 15,
+    setting: Setting::ShuffleJump,
+    split: false,
+    items: &[
+        (crate::feathers::ROCS, BOTH),
+        (crate::feathers::KOKIRIS, BOTH),
+    ],
+    kind: |_| 25,
+};
+
 /// Every shared slot, in the table's order.
-pub const ALL: [&MenuSlot; 3] = [&TRADE, &MASKS, &HOOKSHOT];
+pub const ALL: [&MenuSlot; 4] = [&TRADE, &MASKS, &HOOKSHOT, &FEATHERS];
 
 impl MenuSlot {
     /// The slot's name in errors: its `SpecialDeal`, else its first item.
@@ -327,7 +344,8 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let doc = BymlDoc::parse(&romfs.read(crate::game::POUCH_TABLE).unwrap()).unwrap();
+        let mut doc = BymlDoc::parse(&romfs.read(crate::game::POUCH_TABLE).unwrap()).unwrap();
+        crate::feathers::cell::entry(&mut doc.root).unwrap();
         for slot in ALL {
             let entries = list(&doc, slot);
             let names = |row: &Byml| -> Vec<String> {
@@ -458,7 +476,8 @@ mod tests {
     #[test]
     fn a_split_moves_the_cells_after_it_on_its_page() {
         assert_eq!(cells(&Cycled::default()), [(22, 35), (12, 12)]);
-        assert_eq!(cells(&Cycled::every()), [(23, 36), (12, 12), (7, 8)]);
+        let every = [(23, 36), (12, 12), (7, 8), (15, 15)];
+        assert_eq!(cells(&Cycled::every()), every);
     }
 
     #[test]

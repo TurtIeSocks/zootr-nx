@@ -44,7 +44,7 @@ pub struct PageUp {
     /// menu closing).
     pub up: bool,
     /// How many times the page was built: each build draws its cells anew.
-    pub builds: u32,
+    pub builds: u8,
 }
 
 /// One slot's cycle, what the menu showed of it last frame, and Link's
@@ -59,7 +59,7 @@ pub struct SlotState {
     choice: [u8; 2],
     /// The page build ([`PageUp::builds`]) the slot's cells were last drawn
     /// on, and how many frames more they redraw after it.
-    pub drawn: u32,
+    pub drawn: u8,
     pub redraws: u8,
 }
 
@@ -173,7 +173,7 @@ mod tests {
     use crate::ui::slots::tests::FAKE;
 
     /// The table's slots: only the first.
-    const ONE: [Option<MultiSlot>; MAX_SLOTS] = [Some(FAKE), None, None];
+    const ONE: [Option<MultiSlot>; MAX_SLOTS] = [Some(FAKE), None, None, None];
 
     impl Store {
         /// A read with the one-tap songs off: what's kept from the game.
@@ -257,7 +257,7 @@ mod tests {
     #[test]
     fn a_pick_both_ages_use_holds_for_both() {
         const BOTH: MultiSlot = MultiSlot { ages: &[3, 3] };
-        let both = [Some(BOTH), None, None];
+        let both = [Some(BOTH), None, None, None];
         let mut store = fresh(&[0, 1]);
         for press in [
             Buttons::A,
@@ -278,7 +278,7 @@ mod tests {
         let mut store = fresh(&[1, 2]);
         store.slots[1] = store.slots[0];
         store.slots[0].seen.on_slot = false;
-        let both = [Some(FAKE), Some(FAKE), None];
+        let both = [Some(FAKE), Some(FAKE), None, None];
         assert_eq!(store.cycle(Buttons::A, &both), Buttons::A);
         store.cycle(Buttons::NONE, &both);
         assert!(!store.slots[0].cycling());

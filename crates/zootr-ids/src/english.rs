@@ -104,6 +104,7 @@ pub const ITEMS: &[(&ItemName, &str)] = &[
     (item::QUIVER_LARGE, "Biggest Quiver"),
     (item::RANGE_BOW, "Fairy Bow"),
     (item::RANGE_SLING_SHOT, "Fairy Slingshot"),
+    (ours::name::KOKIRIS_FEATHER, "Kokiri's Feather"),
     (ours::name::ROCS_FEATHER, "Roc's Feather"),
     (ours::name::TRIFORCE_PIECE, "Triforce Piece"),
     (ours::name::BRONZE_SCALE, "Bronze Scale"),

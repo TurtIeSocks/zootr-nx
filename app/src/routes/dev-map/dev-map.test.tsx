@@ -443,7 +443,7 @@ test("the picked check's card reads its whole way in from the bench", async () =
   benchDetails.mockImplementation(() =>
     ok({
       steps: [step],
-      ages: [{ age: "Child", items: ["Roc's Feather"] }],
+      ages: [{ age: "Child", items: ["Kokiri's Feather"] }],
       room: "Fake Courtyard",
     }),
   );

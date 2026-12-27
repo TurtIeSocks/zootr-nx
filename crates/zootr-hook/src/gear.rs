@@ -34,19 +34,16 @@ pub static CHILD_ARMOR: [Armor; 3] = [
 /// armor slot holds after an adult turns child in it.
 pub const ADULT_KOKIRI: u32 = 0xedda_5997;
 
-/// A tunic's armor for a child. Its name sits in the table itself, padded,
-/// since a table of pointers would need relocating, which the hook can't.
-pub struct Armor {
-    /// The [`fnv`] of the name the tunic's slot holds.
-    pub worn: u32,
-    name: [u8; NAME],
-}
+/// The name of an actor the seed makes. It sits in its table itself,
+/// padded, since a table of pointers would need relocating, which the hook
+/// can't.
+pub struct MadeName([u8; NAME]);
 
-/// The room for an armor's name and its NUL.
+/// The room for a made actor's name and its NUL.
 const NAME: usize = 24;
 
-impl Armor {
-    const fn new(worn: u32, name: &str) -> Self {
+impl MadeName {
+    pub(crate) const fn new(name: &str) -> Self {
         let (from, mut to) = (name.as_bytes(), [0; NAME]);
         assert!(from.len() < NAME);
         let mut i = 0;
@@ -54,13 +51,31 @@ impl Armor {
             to[i] = from[i];
             i += 1;
         }
-        Self { worn, name: to }
+        Self(to)
+    }
+
+    pub fn get(&self) -> &CStr {
+        // `new` leaves at least one NUL.
+        CStr::from_bytes_until_nul(&self.0).unwrap_or_default()
+    }
+}
+
+/// A tunic's armor for a child.
+pub struct Armor {
+    /// The [`fnv`] of the name the tunic's slot holds.
+    pub worn: u32,
+    name: MadeName,
+}
+
+impl Armor {
+    const fn new(worn: u32, name: &str) -> Self {
+        let name = MadeName::new(name);
+        Self { worn, name }
     }
 
     /// The actor's name.
     pub fn name(&self) -> &CStr {
-        // `new` leaves at least one NUL.
-        CStr::from_bytes_until_nul(&self.name).unwrap_or_default()
+        self.name.get()
     }
 }
 

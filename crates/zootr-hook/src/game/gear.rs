@@ -5,7 +5,7 @@
 use core::sync::atomic::Ordering::Relaxed;
 
 use super::chests::owned;
-use super::{OFFSETS, bracelet, main, name, shared, table};
+use super::{OFFSETS, bracelet, feather, main, name, shared, table};
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::chest::CreateParams;
@@ -157,7 +157,7 @@ pub unsafe extern "C" fn gear_mark(
     worn: *const u8,
 ) -> bool {
     unsafe {
-        if OFFSETS.funcs.worn.of(main())(menu, cell) {
+        if feather::cell_worn(menu, cell) {
             return true;
         }
         let (Some(cell), Some(worn)) = (name(*cell), name(worn)) else {

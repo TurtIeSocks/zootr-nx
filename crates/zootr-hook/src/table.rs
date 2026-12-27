@@ -51,8 +51,9 @@ pub const SHUFFLED_LIFT: u32 = 1024;
 /// The seed shuffles swimming: Link voids out of deep water until he owns
 /// a level of the scale line, the Bronze Scale first.
 pub const SHUFFLED_SWIM: u32 = 2048;
-/// The seed shuffles jumping: the game's jump check says no until Link
-/// owns Roc's Feather.
+/// The seed shuffles jumping: Link jumps, side hops, flips back and
+/// jump attacks only while he wears a feather, and Roc's jumps again in
+/// midair.
 pub const SHUFFLED_JUMP: u32 = 4096;
 /// The header's flag for a seed with Full Wallets: each wallet arrives
 /// full.
@@ -138,9 +139,8 @@ impl Header {
 
 /// The table at `TABLE`. Each line is a level count, `KEYED` or not,
 /// then each level lowest first: the actor it drops, then the pouch name
-/// it's owned as, each a length byte and the name with a NUL. A pouch
-/// name the same as the drop is `SAME` alone, and so is a drop the same
-/// as the level's below.
+/// it's owned as, each with a NUL after it. A pouch name the same as the
+/// drop is an empty one, and so is a drop the same as the level's below.
 ///
 /// The credits follow: each the name's [`fnv`], then the [`Credit`] its
 /// find sets. A chest's flow credits a dungeon item by its exact name, so a
@@ -231,10 +231,6 @@ impl<'a> Table<'a> {
     }
 }
 
-/// A level's pouch name the same as its drop, or its drop the same as the
-/// level's below: a length no name has.
-const SAME: u8 = 0;
-
 /// A line count's bit for a line that acts only on its bottom level's drop,
 /// a name nothing but its own holders carry. A grant reaches it by the
 /// pouch names above that. A prize chest's ammo is one: a Red Rupee copy,
@@ -267,10 +263,10 @@ fn key(name: &[u8]) -> &[u8] {
 /// with this. The bottom drop of the pot's keyed line.
 pub const GORON_POT: &str = "Obj_Rando_Pot";
 
-/// What finding an item sets in GameData, by name hash. In the table: a
-/// kind byte, the hash, then the value, little endian. A value is two
-/// bytes, room enough for the counts credits set: the 1.0.0 table had
-/// none to spare once the boss souls were credited.
+/// What finding an item sets in GameData, by name hash. In the table: the
+/// hash, then two bytes with the kind in the low `KIND` bits and
+/// the value over them, little endian. That's room enough for the counts
+/// credits set, and the 1.0.0 table has none to spare.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Credit {
     /// A Bool, set true.
@@ -292,16 +288,20 @@ pub enum Credit {
 const CREDIT_SIZE: usize = 4 + Credit::SIZE;
 
 impl Credit {
-    const SIZE: usize = 7;
+    const SIZE: usize = 6;
+    /// How many bits say the kind.
+    const KIND: u32 = 3;
 
-    fn read(&[kind, h0, h1, h2, h3, v0, v1]: &[u8; Self::SIZE]) -> Option<Self> {
+    fn read(&[h0, h1, h2, h3, v0, v1]: &[u8; Self::SIZE]) -> Option<Self> {
         let hash = u32::from_le_bytes([h0, h1, h2, h3]);
-        match kind {
+        let packed = i16::from_le_bytes([v0, v1]);
+        let value = packed >> Self::KIND;
+        match packed & ((1 << Self::KIND) - 1) {
             0 => Some(Self::Bool(hash)),
-            1 => Some(Self::Int(hash, i16::from_le_bytes([v0, v1]))),
-            2 => Some(Self::Add(hash, i16::from_le_bytes([v0, v1]))),
+            1 => Some(Self::Int(hash, value)),
+            2 => Some(Self::Add(hash, value)),
             3 => Some(Self::Freeze),
-            4 => Some(Self::Ring(hash, i16::from_le_bytes([v0, v1]))),
+            4 => Some(Self::Ring(hash, value)),
             _ => None,
         }
     }
@@ -315,9 +315,11 @@ impl Credit {
             Self::Freeze => (3, 0, 0),
             Self::Ring(hash, value) => (4, hash, value),
         };
-        let mut out = [kind; Self::SIZE];
-        out[1..5].copy_from_slice(&hash.to_le_bytes());
-        out[5..].copy_from_slice(&value.to_le_bytes());
+        let packed = value << Self::KIND | kind;
+        assert_eq!(packed >> Self::KIND, value, "a credit's value fits");
+        let mut out = [0; Self::SIZE];
+        out[..4].copy_from_slice(&hash.to_le_bytes());
+        out[4..].copy_from_slice(&packed.to_le_bytes());
         out
     }
 }
@@ -367,24 +369,18 @@ impl Level<'_> {
 }
 
 impl<'a> Levels<'a> {
-    /// The next name, or `same` where the table says [`SAME`].
+    /// The next name, or `same` where the table's is empty.
     fn name(&mut self, same: &'a [u8]) -> Option<&'a [u8]> {
-        match self.rest.split_first()? {
-            (&SAME, after) => {
-                self.rest = after;
-                Some(same)
-            }
-            _ => take_name(&mut self.rest),
-        }
+        let name = take_name(&mut self.rest)?;
+        Some(if name.is_empty() { same } else { name })
     }
 }
 
-/// The name at the start of `rest`, a length byte, the name and a NUL,
-/// moving `rest` past it.
+/// The name at the start of `rest`, up to its NUL, moving `rest` past both.
 pub(crate) fn take_name<'a>(rest: &mut &'a [u8]) -> Option<&'a [u8]> {
-    let (&len, after) = rest.split_first()?;
-    let name = after.get(..len as usize)?;
-    *rest = after.get(len as usize + 1..)?;
+    let len = rest.iter().position(|&b| b == 0)?;
+    let (name, after) = rest.split_at_checked(len)?;
+    *rest = after.get(1..)?;
     Some(name)
 }
 
@@ -460,10 +456,10 @@ pub fn after_grant<'a>(
     })
 }
 
-/// A name as the table writes one: its length, its bytes and a 0.
+/// A name as the table writes one: its bytes and a 0, which none has.
 #[cfg(not(target_os = "none"))]
 pub(crate) fn push_name(out: &mut Vec<u8>, name: &str) {
-    out.push(u8::try_from(name.len()).expect("a name is under 256 bytes"));
+    assert!(!name.contains('\0'), "a name has no NUL");
     out.extend(name.bytes().chain([0]));
 }
 
@@ -521,10 +517,7 @@ pub fn encode(spec: &TableSpec) -> Vec<u8> {
         for &(drop, pouch) in line.iter() {
             for (name, same) in [(drop, below), (pouch, drop)] {
                 assert!(!name.is_empty(), "a name isn't empty");
-                match name == same {
-                    true => body.push(SAME),
-                    false => push_name(&mut body, name),
-                }
+                push_name(&mut body, if name == same { "" } else { name });
             }
             below = drop;
         }
@@ -735,11 +728,11 @@ mod tests {
             })
             .len()
         };
-        // Two levels each: the gloves' write both names (a length byte,
-        // the name, a NUL), the hook's its name and a [`SAME`] byte.
-        let named = |n: &str| n.len() + 2;
+        // Two levels each: the gloves' write both names, the hook's its
+        // name and an empty one.
+        let named = |n: &str| n.len() + 1;
         let gloves = 2 * (named("Glove_S") + named("Arm_S"));
-        let hook = 2 * (named("Hook") + 1);
+        let hook = 2 * (named("Hook") + named(""));
         assert_eq!(size(GLOVES) - size(HOOK), gloves - hook);
         with_table(|t| {
             let (_, levels, _) = t.find(b"Long").unwrap();

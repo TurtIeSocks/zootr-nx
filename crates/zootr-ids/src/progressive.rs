@@ -19,7 +19,7 @@ use crate::settings::{Bombchus, NewGame, Setting, Sizes, StandInRupee, UnusableA
 /// name Link owns it as, under the name every surface calls the line by.
 /// Every level any seed has: [`Lines`] says which one seed has. The labels
 /// are the Archipelago names the world released (`ap/names.rs`).
-pub const NAMED: [Line; 12] = [
+pub const NAMED: [Line; 13] = [
     Line {
         label: "Progressive Hookshot",
         levels: &[same(item::HOOKSHOT), same(item::LONGSHOT)],
@@ -105,11 +105,15 @@ pub const NAMED: [Line; 12] = [
         label: "Progressive Magic Meter",
         levels: &[same(ours::MAGIC_METER), same(item::FAIRY_BLESS_MP_DOUBLE)],
     },
+    Line {
+        label: "Progressive Feather",
+        levels: &[same(ours::KOKIRIS_FEATHER), same(ours::ROCS_FEATHER)],
+    },
 ];
 
 /// Each line's levels, as [`NAMED`] lists them.
-pub const LINES: [&[Level]; 12] = {
-    let mut out: [&[Level]; 12] = [&[]; 12];
+pub const LINES: [&[Level]; 13] = {
+    let mut out: [&[Level]; 13] = [&[]; 13];
     let mut i = 0;
     while i < out.len() {
         out[i] = NAMED[i].levels;
@@ -206,9 +210,9 @@ pub type Level = (&'static ItemName, &'static ItemName);
 /// The levels a seed's lines hold: [`LINES`] less the small nut or stick
 /// bag the first nut or stick brings, less the Kokiri Wallet a new game
 /// holds, less the Power Bracelet where Link lifts from the start, less
-/// the Bronze Scale where he swims from the start, less the Bombchu Bags
-/// in a seed
-/// without them, and less the Magic Meter where magic comes with the first
+/// the Bronze Scale where he swims from the start, less the feathers where
+/// he jumps from the start, less the Bombchu Bags in a seed without them,
+/// and less the Magic Meter where magic comes with the first
 /// magic item and progressive items are off. With `progressive` on, a
 /// holder of any level gives the next one Link doesn't have.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -218,6 +222,7 @@ pub struct Lines {
     pub kokiri_wallet: bool,
     pub power_bracelet: bool,
     pub bronze_scale: bool,
+    pub feather: bool,
     /// What caps Bombchus: Bombchu Bags make a line of their own, and
     /// whatever caps them holds Bombchus back (`ammo::caps_bombchus`).
     pub bombchus: Bombchus,
@@ -252,6 +257,7 @@ impl Lines {
             kokiri_wallet: new_game.on.has(Setting::ShuffleKokiriWallet),
             power_bracelet: new_game.on.has(Setting::ShuffleLift),
             bronze_scale: new_game.on.has(Setting::ShuffleSwim),
+            feather: new_game.on.has(Setting::ShuffleJump),
             bombchus: new_game.bombchus,
             magic_meter: new_game.on.has(Setting::ShuffleMagicMeter)
                 || new_game.on.has(Setting::ProgressiveItems),
@@ -272,6 +278,7 @@ impl Lines {
             kokiri_wallet: true,
             power_bracelet: true,
             bronze_scale: true,
+            feather: true,
             bombchus: Bombchus::Bag,
             magic_meter: true,
             // More items turn magic on with the first magic item.
@@ -299,11 +306,13 @@ impl Lines {
     }
 
     /// Whether a new game holds `actor`: the Kokiri Wallet, the Power
-    /// Bracelet (lifting) or the Bronze Scale (swimming), unshuffled.
+    /// Bracelet (lifting), the Bronze Scale (swimming) or Kokiri's Feather
+    /// (jumping), unshuffled.
     pub fn held_from_start(self, actor: &ItemName) -> bool {
         (actor == ours::KOKIRI_WALLET && !self.kokiri_wallet)
             || (actor == ours::POWER_BRACELET && !self.power_bracelet)
             || (actor == ours::BRONZE_SCALE && !self.bronze_scale)
+            || (actor == ours::KOKIRIS_FEATHER && !self.feather)
     }
 
     /// `line` as this seed has it, or none.
@@ -313,7 +322,9 @@ impl Lines {
             || (first == item::NUT_BAG_SMALL && !self.nut_bag)
             || (first == item::STICK_BAG_SMALL && !self.stick_bag)
             || (first == ours::MAGIC_METER && !self.magic_meter);
-        let gone = first == ours::BOMBCHU_BAG_SMALL && self.bombchus != Bombchus::Bag;
+        // Roc's Feather does nothing in a seed that doesn't shuffle jumping.
+        let gone = (first == ours::BOMBCHU_BAG_SMALL && self.bombchus != Bombchus::Bag)
+            || (first == ours::KOKIRIS_FEATHER && !self.feather);
         (!gone).then_some(&line[usize::from(unshuffled)..])
     }
 
@@ -494,6 +505,22 @@ mod tests {
         assert_eq!(on.first(silver), bronze);
         assert!(!on.held_from_start(bronze));
         assert_eq!(on.line(silver).map(<[_]>::len), Some(3));
+    }
+
+    #[test]
+    fn the_feather_line_is_there_only_with_jumping_shuffled() {
+        needs_names!();
+        let (kokiris, rocs) = (ours::KOKIRIS_FEATHER, ours::ROCS_FEATHER);
+        let off = Lines::default();
+        assert!(off.held_from_start(kokiris));
+        assert!(!off.has(rocs));
+        let on = Lines::of(&NewGame {
+            on: Words::of([Setting::ShuffleJump, Setting::ProgressiveItems]),
+            ..Default::default()
+        });
+        assert!(!on.held_from_start(kokiris));
+        assert_eq!(on.first(rocs), kokiris);
+        assert_eq!(on.label(rocs), Some("Progressive Feather"));
     }
 
     #[test]

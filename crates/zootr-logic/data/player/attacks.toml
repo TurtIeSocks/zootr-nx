@@ -39,7 +39,7 @@ move = "jump"
 pack = "link"
 attack = "#b5a2dc0e"
 gear = "0xa3c410aa39bd8c7f"
-word = "kokiri-sword"
+word = "kokiri-sword and jump"
 reach = 2.0
 
 [[attack]]
@@ -75,7 +75,7 @@ move = "jump"
 pack = "link"
 attack = "#b5a2dc0e"
 gear = "0x85806047050c308e"
-word = "master-sword"
+word = "master-sword and jump"
 reach = 2.0
 
 [[attack]]
@@ -147,7 +147,7 @@ move = "jump"
 pack = "link"
 attack = "#febf15f0"
 gear = "0xa905800edbc0626b"
-word = "biggorons-sword"
+word = "biggorons-sword and jump"
 reach = 2.0
 
 [[attack]]
@@ -222,7 +222,7 @@ move = "jump"
 pack = "link"
 attack = "#f73a1970"
 gear = "0x749a344aba405e07"
-word = "sticks"
+word = "sticks and jump"
 reach = 2.0
 
 [[attack]]
@@ -240,7 +240,7 @@ move = "lit jump"
 pack = "link"
 attack = "#66e3b739"
 gear = "0x749a344aba405e07"
-word = "sticks"
+word = "sticks and jump"
 reach = 2.0
 
 [[attack]]
@@ -258,7 +258,7 @@ move = "jump"
 pack = "link"
 attack = "#56923dbf"
 gear = "0x1ad00da41d925af4"
-word = "hammer"
+word = "hammer and jump"
 reach = 2.0
 
 [[attack]]

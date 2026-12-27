@@ -128,6 +128,7 @@ words! {
         ZoraTunic = "zora-tunic": both item::ARMOR_ADULT_ZORA;
         IronBoots = "iron-boots": held item::HEAVY_BOOT, slot item::ARMOR_ADULT_HEAVY_BOOT;
         HoverBoots = "hover-boots": held item::HOVER_BOOT, slot item::ARMOR_ADULT_HOVER_BOOT;
+        KokirisFeather = "kokiris-feather": both ours::KOKIRIS_FEATHER;
         RocsFeather = "rocs-feather": both ours::ROCS_FEATHER;
         PowerBracelet = "power-bracelet": both ours::POWER_BRACELET;
         GoronBracelet = "goron-bracelet": held item::GAUNTLET_GORON, slot item::ARMOR_CHILD_GAUNTLET_GORON;

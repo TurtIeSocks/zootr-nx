@@ -12,9 +12,9 @@
 extern crate zootr_game;
 
 use zootr_content::{
-    ageless, ageless_items, beans, bombchu_bags, bronze_scale, door_keys, foreign, grant, heights,
-    hunt, ice_traps, key_tints, made, magic, map_copies, marks, menu_slots, notes, npc_souls,
-    opening, paint, power_bracelet, rocs_feather, seed_names, silver_items, souls, standins,
+    ageless, ageless_items, beans, bombchu_bags, bronze_scale, door_keys, feathers, foreign, grant,
+    heights, hunt, ice_traps, key_tints, made, magic, map_copies, marks, menu_slots, notes,
+    npc_souls, opening, paint, power_bracelet, seed_names, silver_items, souls, standins,
     starter_bags, text,
 };
 use zootr_game::{

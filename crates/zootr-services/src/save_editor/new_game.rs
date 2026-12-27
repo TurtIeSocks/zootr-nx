@@ -251,12 +251,13 @@ impl<'a> Locks<'a> {
     /// the first barred item it is, counted on past the settings.
     fn at(&self, at: usize, pouch: &Pouch) -> Option<u32> {
         // Every new game holds a held line's first tier, a fresh save too:
-        // it locks to the setting naming it only when it's all the line has,
+        // it locks to the setting naming it only when it's all the seed deals,
         // and otherwise the tiers above it stay free.
         let line = grid::tiers_at(at);
         let names = |i: &Item| i.slot().is_some_and(|a| line.contains(&a));
+        let above = line.iter().skip(1).any(|t| pouch.deals(t));
         let gives = |i: &usize| match pouch.floors(line) {
-            true => line.len() == 1 && self.given[*i].iter().any(names),
+            true => !above && self.given[*i].iter().any(names),
             false => self.giving[*i][at] > self.bare[at],
         };
         let bars = |(with, without): &(Tiers, Tiers)| with[at] > without[at];
@@ -774,7 +775,7 @@ mod tests {
         let pouch = seeded(&pouch, new_game);
         let view = items(&gd, &inv, &pouch, &Start::default(), &[], &[]).unwrap();
         let cell = |label: &str| (view.cells.iter()).position(|c| c.label == label).unwrap();
-        assert!(view.cells[cell("Roc's Feather")].hidden);
+        assert!(view.cells[cell("Feather")].hidden);
         let (strength, scale) = (cell("Strength"), cell("Scale"));
         assert_eq!([strength, scale].map(|c| view.cells[c].tier), [0, 0]);
         let go = |s: &Start, at, intent| click(&gd, &inv, &pouch, s, at, intent).unwrap();
@@ -800,7 +801,7 @@ mod tests {
             assert_eq!(view.cells[cell(label)].tier, 1, "{label}");
             assert_eq!(view.locked[cell(label)], None, "{label}");
         }
-        let feather = cell("Roc's Feather");
+        let feather = cell("Feather");
         assert_eq!(view.cells[feather].tier, 1);
         assert_eq!(view.locked[feather], Some(2));
         let up = click(

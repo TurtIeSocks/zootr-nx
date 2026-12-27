@@ -128,8 +128,8 @@ fn pool_defs() -> Vec<SettingDef> {
         toggle(
             Setting::ShuffleJump,
             place::ITEM_POOL,
-            "Shuffle jumping (Roc's Feather)",
-            "Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake",
+            "Shuffle jumping (Progressive Feather)",
+            "Kokiri's Feather and Roc's Feather are items in the pool, worn on Link's cap from the Equipment page. With none on, he can't jump, backflip, side hop or jump attack, whichever button does it. Either brings those moves, and Roc's Feather lets him jump again in midair. Running off a ledge still drops him. Off, he has the four moves from the start, as in the remake",
         ),
         toggle(
             Setting::ShuffleMasks,

@@ -3,6 +3,9 @@
 use super::chest::{Holder, Params};
 use super::{At, Field};
 
+/// Starts a [`Hop`], with 1 as Link's jump does.
+pub type Launch = unsafe extern "C" fn(hop: At<Hop>, _: u32);
+
 super::layout! {
     /// Any actor: Link, an enemy, a pickup.
     Actor {
@@ -73,6 +76,8 @@ super::layout! {
         /// The name hash of what he nocks, which the nock, the shot and the
         /// releases all read.
         PROJECTILE: u32 = 0x12b4,
+        /// The equipment slots with a piece on, a bit each.
+        ON: u32 = 0x12d0,
     }
 
     Model {
@@ -122,6 +127,8 @@ super::layout! {
 
     /// Link's own component: what he shows, says and comes back to.
     PlayerComponent {
+        /// The buttons he acts on, as the game maps them.
+        ACTIONS: At<Actions> = 0x40,
         /// The mask he shows, which the game sets each frame from the head
         /// slot: 0 for none, or one put away with the D-pad.
         MASK: u32 = 0x7f4,
@@ -135,6 +142,11 @@ super::layout! {
         RESTART_SLOT: u8 = 0x1c34,
     }
 
+    Actions {
+        /// Its low bit is the jump's, for about a frame on each press.
+        PRESSED: u8 = 0x0,
+    }
+
     CameraComponent {
         /// The part it followed last. A new one makes it snap behind Link.
         FOLLOWED: At<CameraTarget> = 0xfe0,
@@ -146,9 +158,21 @@ super::layout! {
     /// What moves an actor through the world.
     Controller {
         VTABLE: usize = 0x0,
+        HOP: At<Hop> = 0x30,
         WATER: At<Water> = 0x38,
         /// How long it has been falling.
         FALLING: f32 = 0x1dc,
+    }
+
+    /// What sends an actor up.
+    Hop {
+        VTABLE: At<HopMoves> = 0x0,
+        /// How high the next one goes, in metres.
+        HEIGHT: f32 = 0x3c,
+    }
+
+    HopMoves {
+        LAUNCH: Launch = 0x60,
     }
 
     /// The water at a controller.

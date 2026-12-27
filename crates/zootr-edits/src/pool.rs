@@ -9,21 +9,23 @@ use crate::known::{ItemName, item};
 use crate::settings::{NewGame, Setting};
 
 /// The items `new_game` adds to the pool, each taking a junk item's place:
-/// the bags, wallet, bracelet, scale and feather it shuffles, the Magic Meter
+/// the bags, wallet, bracelet, scale and feathers it shuffles, the Magic Meter
 /// when magic doesn't come with the first magic item or progressive items
 /// climb the magic line, and what each other feature adds.
 pub fn added(new_game: &NewGame) -> Vec<ItemName> {
     let dealt = |id: Setting, name: &ItemName| new_game.on.has(id).then_some(*name);
     let bracelet = dealt(Setting::ShuffleLift, crate::power_bracelet::BRACELET);
     let scale = dealt(Setting::ShuffleSwim, crate::bronze_scale::SCALE);
-    let feather = dealt(Setting::ShuffleJump, crate::rocs_feather::FEATHER);
+    let feathers = [crate::feathers::KOKIRIS, crate::feathers::ROCS]
+        .into_iter()
+        .filter_map(|f| dealt(Setting::ShuffleJump, f));
     let meter = crate::progressive::Lines::of(new_game)
         .magic_meter
         .then_some(*crate::magic::meter::METER);
     crate::starter_bags::pooled(new_game)
         .chain(bracelet)
         .chain(scale)
-        .chain(feather)
+        .chain(feathers)
         .chain(crate::bombchu_bags::pooled(new_game))
         .chain(meter)
         .chain(crate::masks::pooled(new_game))
@@ -180,6 +182,13 @@ mod tests {
             ..game.clone()
         };
         assert_eq!(added(&swim), [crate::bronze_scale::SCALE]);
+        // Jumping shuffled puts both feathers in it.
+        let jump = NewGame {
+            on: Words::of([Setting::ShuffleJump]),
+            ..game.clone()
+        };
+        let feathers = [crate::feathers::KOKIRIS, crate::feathers::ROCS];
+        assert_eq!(added(&jump), feathers.map(|f| *f));
         let all = NewGame {
             on: Words::of([
                 Setting::ShuffleNutBag,

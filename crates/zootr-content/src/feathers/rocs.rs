@@ -2,21 +2,13 @@
 //! outline, bent like a real one and stood in the Stone of Agony's model,
 //! in Ship's colors, cyan at the tip to violet at the shaft.
 
-use anyhow::{Context, Result, ensure};
-use ounce_formats::{
-    SkinnedLod, SkinnedVertex, Texture, hide_shape, pack, replace_mesh_skinned, skinned_lods,
-};
+use anyhow::{Context, Result};
+use ounce_formats::Texture;
 
-use super::look::{FRAME, STONE};
 use super::outline::trace;
+use super::sheet::{HEIGHT, Point, Sheet, Vec3, unit};
 use crate::paint::{Color, bilinear, luma};
 
-/// The feather's height in the model, in m: the Silver Scale stands about
-/// 0.23. At 0.3 the get window's camera cut its tip off.
-pub(super) const HEIGHT: f32 = 0.2;
-/// How far the feather's base sits below the frame's, in m. On the frame's
-/// base it floated a head above Link's raised hands.
-const SINK: f32 = 0.04;
 /// Ship's Roc's Feather, at its tip and at its shaft.
 const TIP: Color = [44, 187, 200];
 const SHAFT: Color = [101, 34, 255];
@@ -25,87 +17,44 @@ const SHAFT: Color = [101, 34, 255];
 const ARCH: f32 = 0.05;
 const BOW: f32 = 0.12;
 
-/// The Stone of Agony's model `host` with the feather of `feather` (its
-/// texture) in its frame's place, both faces, and its stone hidden. The
-/// frame's material reads the albedo; the stone's is a green crystal its
-/// parameters color, which would show the feather green. The material
-/// draws every texel, so the mesh is the feather's outline.
-pub(super) fn mesh(feather: &Texture, host: &[u8]) -> Result<Vec<u8>> {
-    let own = skinned_lods(host, FRAME)?;
-    let first = own.first().and_then(|l| l.vertices.first());
-    let first = first.context("no frame")?;
-    let normal_w = unpack_w(first.normal);
-    let base = (own[0].vertices.iter())
-        .map(|v| v.position[1])
-        .fold(f32::MAX, f32::min)
-        - SINK;
-
+/// The feather of `feather` (its texture), bent.
+pub(super) fn sheet(feather: &Texture) -> Result<Sheet> {
     // Texels to metres: the feather's length the item's height, centred
-    // across, its base just under the frame's base (the get pose lifts the
-    // item by the stone's hull, which is far smaller).
+    // across.
     let outline = trace(feather);
     let (lo, hi) = extent(feather).context("no feather")?;
     let (w, h) = (feather.width as f32, feather.height as f32);
     let metre = HEIGHT / ((hi[1] - lo[1]) * h);
     let mid = (lo[0] + hi[0]) / 2.0;
     let half = (hi[0] - lo[0]) * w * metre / 2.0;
-    let bent =
-        |uv: [f32; 2]| Bent::at((uv[0] - mid) * w * metre, (hi[1] - uv[1]) * h * metre, half);
-
-    let mut lod = SkinnedLod::default();
-    for side in [1.0f32, -1.0] {
-        for &uv in &outline.uvs {
-            let b = bent(uv);
-            lod.vertices.push(SkinnedVertex {
-                position: [b.position[0], b.position[1] + base, b.position[2]],
+    let points: Vec<Point> = (outline.uvs.iter())
+        .map(|&uv| {
+            let b = Bent::at((uv[0] - mid) * w * metre, (hi[1] - uv[1]) * h * metre, half);
+            let [x, y, z] = b.tangent;
+            Point {
+                position: b.position,
                 uv,
-                normal: pack([
-                    side * b.normal[0],
-                    side * b.normal[1],
-                    side * b.normal[2],
-                    normal_w,
-                ]),
-                tangent: pack([
-                    side * b.tangent[0],
-                    side * b.tangent[1],
-                    side * b.tangent[2],
-                    1.0,
-                ]),
-                skin: first.skin.clone(),
-            });
-        }
-    }
-    let n = outline.uvs.len();
-    ensure!(2 * n <= 1 << 16, "a feather of {n} vertices");
-    for tri in &outline.tris {
-        // Each face wound to face its own way.
-        let [a, b, c] = tri.map(|i| bent(outline.uvs[i]).position);
-        let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        let front = if z >= 0.0 {
-            *tri
-        } else {
-            [tri[0], tri[2], tri[1]]
-        };
-        lod.indices.extend(front.map(|i| i as u16));
-        lod.indices
-            .extend([front[0], front[2], front[1]].map(|i| (n + i) as u16));
-    }
-    let mut data = replace_mesh_skinned(host, FRAME, &vec![lod; own.len()])?;
-    hide_shape(&mut data, STONE)?;
-    Ok(data)
-}
-
-/// The packed normal's fourth component, kept from the host's.
-fn unpack_w(normal: u32) -> f32 {
-    ounce_formats::unpack(normal)[3]
+                normal: b.normal,
+                tangent: [x, y, z, 1.0],
+            }
+        })
+        .collect();
+    let tris = (outline.tris.into_iter())
+        .map(|[i, j, k]| {
+            let [a, b, c] = [i, j, k].map(|i| points[i].position);
+            let z = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+            if z >= 0.0 { [i, j, k] } else { [i, k, j] }
+        })
+        .collect();
+    Ok(Sheet { points, tris })
 }
 
 /// A point of the feather bent: its vane curling back to each side of the
 /// shaft, its tip bowing back, and its front's normal and tangent there.
 struct Bent {
-    position: [f32; 3],
-    normal: [f32; 3],
-    tangent: [f32; 3],
+    position: Vec3,
+    normal: Vec3,
+    tangent: Vec3,
 }
 
 impl Bent {
@@ -124,11 +73,6 @@ impl Bent {
             tangent: unit([1.0, 0.0, dx]),
         }
     }
-}
-
-fn unit(v: [f32; 3]) -> [f32; 3] {
-    let n = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
-    v.map(|c| c / n)
 }
 
 /// The UV box of the feather's covered texels, or `None` for a clear

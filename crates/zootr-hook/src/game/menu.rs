@@ -5,7 +5,7 @@
 //! each slot's cell show what the store says, on the menu's own thread.
 //! See `docs/research/in-game-ui.md`.
 
-use super::{chests, dev, hooked, name, shared, songbook, table};
+use super::{chests, dev, feather, hooked, name, shared, songbook, table};
 use crate::Table;
 use crate::build::Func;
 use crate::layout::actor::Text;
@@ -336,7 +336,7 @@ unsafe fn draw(
                     o.icon.of(main)(picture, &to.cast_const(), 0, 0);
                 }
                 seek(main, o, cell, Cell::EQUIPMENT_ICON, f32::from(kind))?;
-                o.worn.of(main)(dev::single(main, o.pouch_menu)?, &to.cast_const())
+                feather::cell_worn(dev::single(main, o.pouch_menu)?, &to.cast_const())
             }
         };
         seek(

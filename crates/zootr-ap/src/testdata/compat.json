@@ -1,5 +1,5 @@
 {
-  "compat": 13,
+  "compat": 14,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -741,7 +741,9 @@
       "level": 1
     },
     "220": {
-      "name": "Roc's Feather"
+      "name": "Roc's Feather",
+      "line": "Progressive Feather",
+      "level": 2
     },
     "221": {
       "name": "Gohma's Soul"
@@ -1051,6 +1053,16 @@
     },
     "323": {
       "name": "Honey and Darling's Soul"
+    },
+    "324": {
+      "name": "Kokiri's Feather",
+      "line": "Progressive Feather",
+      "level": 1
+    },
+    "325": {
+      "name": "Kokiri's Feather",
+      "line": "Progressive Feather",
+      "level": 1
     }
   },
   "settings": {

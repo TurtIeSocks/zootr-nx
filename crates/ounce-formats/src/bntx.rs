@@ -151,8 +151,13 @@ impl Info {
 }
 
 /// One level's swizzled `raw` bytes, decoded to row-major RGBA8.
-fn decode(info: &Info, raw: &[u8], width: usize, height: usize, gobs: usize) -> Result<Vec<u8>> {
-    let kind = info.kind()?;
+fn decode(
+    info: &Info,
+    kind: Kind,
+    raw: &[u8],
+    (width, height): (usize, usize),
+    gobs: usize,
+) -> Result<Vec<u8>> {
     let (bw, bh, bytes) = kind.block();
     let (cols, rows) = (width.div_ceil(bw), height.div_ceil(bh));
     let linear = deswizzle(raw, cols * bytes, rows, bytes, gobs)?;
@@ -202,6 +207,7 @@ fn decode_bands(
         match kind {
             Kind::Rgba8 | Kind::Rg8 => unreachable!("returned above"),
             Kind::Bc1 => tex::decode_bc1(blocks, width, tall, &mut pixels),
+            Kind::Bc1Cutout => tex::decode_bc1a(blocks, width, tall, &mut pixels),
             Kind::Bc2 => tex::decode_bc2(blocks, width, tall, &mut pixels),
             Kind::Bc3 => tex::decode_bc3(blocks, width, tall, &mut pixels),
             Kind::Bc4 => tex::decode_bc4(blocks, width, tall, &mut pixels),
@@ -235,6 +241,17 @@ pub fn top_level(data: &[u8]) -> Result<Texture> {
     texture(data, first(data)?)
 }
 
+/// [`top_level`], with the texels a BC1 texture leaves out clear, for one
+/// whose material cuts them out. They're black in the rest.
+pub fn cutout(data: &[u8]) -> Result<Texture> {
+    let info = Info::read(data, first(data)?)?;
+    let kind = match info.kind()? {
+        Kind::Bc1 => Kind::Bc1Cutout,
+        kind => kind,
+    };
+    level_as(data, &info, 0, kind)
+}
+
 /// The first mip level of each layer of a file's first texture, decoded: a
 /// far tree's are the same tree from its other sides.
 pub fn layers(data: &[u8]) -> Result<Vec<Texture>> {
@@ -245,6 +262,10 @@ pub fn layers(data: &[u8]) -> Result<Vec<Texture>> {
 }
 
 fn level(data: &[u8], info: &Info, i: usize) -> Result<Texture> {
+    level_as(data, info, i, info.kind()?)
+}
+
+fn level_as(data: &[u8], info: &Info, i: usize, kind: Kind) -> Result<Texture> {
     let (w, h, gobs, bytes) = info.level(i)?;
     let at = info.level_starts[i];
     let raw = data.get(at..at + bytes).context("level past the end")?;
@@ -252,7 +273,7 @@ fn level(data: &[u8], info: &Info, i: usize) -> Result<Texture> {
         name: info.name.clone(),
         width: w,
         height: h,
-        rgba: decode(info, raw, w, h, gobs)?,
+        rgba: decode(info, kind, raw, (w, h), gobs)?,
     })
 }
 
@@ -272,6 +293,8 @@ pub(crate) enum Kind {
     /// Two plain bytes a texel, red and green.
     Rg8,
     Bc1,
+    /// BC1, read by [`cutout`].
+    Bc1Cutout,
     Bc2,
     Bc3,
     Bc4,
@@ -321,7 +344,7 @@ impl Kind {
         match self {
             Kind::Rgba8 => (1, 1, 4),
             Kind::Rg8 => (1, 1, 2),
-            Kind::Bc1 | Kind::Bc4 => (4, 4, 8),
+            Kind::Bc1 | Kind::Bc1Cutout | Kind::Bc4 => (4, 4, 8),
             Kind::Bc2 | Kind::Bc3 | Kind::Bc5 | Kind::Bc7 => (4, 4, 16),
             Kind::Astc(w, h) => (w, h, 16),
         }

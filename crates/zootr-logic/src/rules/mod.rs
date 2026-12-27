@@ -200,6 +200,17 @@ mod tests {
     use crate::settings::{At, Bombchus, NpcSouls, Setting, Words};
     use crate::world::Era;
 
+    /// `ctx` in a seed that shuffles jumping.
+    fn grounded(ctx: Ctx) -> Ctx {
+        Ctx {
+            lines: crate::progressive::Lines {
+                feather: true,
+                ..Default::default()
+            },
+            ..ctx
+        }
+    }
+
     pub(super) fn ctx(progressive: bool, on: &[At]) -> Ctx {
         Ctx {
             progressive,
@@ -454,10 +465,10 @@ mod tests {
     fn the_dodongo_switch_ledge_waits_on_the_torch_rooms_fire() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = ctx(
+        let c = grounded(ctx(
             true,
             &[Setting::ShuffleStickBag, Setting::ShuffleJump].map(At::On),
-        );
+        ));
         let rooms = || (book.rooms.iter()).filter(|r| r.node == map::DODONGO_CAVERN.get());
         let ways: Vec<_> = (rooms().flat_map(|r| &r.file.link))
             .filter(|l| l.to == 9)
@@ -473,7 +484,7 @@ mod tests {
             item::BOOMERANG,
             item::GAUNTLET_GORON,
             item::SWORD_KOKIRI,
-            crate::known::ours::name::ROCS_FEATHER,
+            crate::known::ours::name::KOKIRIS_FEATHER,
         ];
         let mut held = have(&kit.map(|i| i.get()));
         let open = |held: &Have| ways.iter().any(|w| w.met(held, Era::Child));
@@ -723,7 +734,7 @@ mod tests {
     fn the_new_givers_need_their_rules_and_nothing_less() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = ctx(true, &[NpcSouls::Off.at()]);
+        let c = grounded(ctx(true, &[NpcSouls::Off.at()]));
         // Placed pickups have no giver, so these are by hash.
         let pickups = [
             ("Fire Arrows", Check::LHSun.hash()),
@@ -828,7 +839,7 @@ mod tests {
         // Talon sleeps by the courtyard's crates until the cucco wakes him,
         // and only a jump crosses from his crates into the drain (the
         // maintainer's play, 2026-12-14).
-        let feather = crate::known::ours::name::ROCS_FEATHER.get();
+        let feather = crate::known::ours::name::KOKIRIS_FEATHER.get();
         for giver in ["Zelda's letter", "Impa"] {
             assert!(!gift(giver).met(&have(&[]), Era::Child), "{giver}");
             let woken = have(&[item::ALARM_CUCCO]);

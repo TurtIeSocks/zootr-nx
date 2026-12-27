@@ -126,7 +126,7 @@ pub(crate) mod tests {
     #[test]
     fn the_slots_read_back_by_index_and_name() {
         let bytes = [SLOT, MASKS, HOOKS].map(|s| s.bytes()).concat();
-        let [Some(slot), Some(masks), Some(hooks)] = Slot::parse_all(&bytes) else {
+        let [Some(slot), Some(masks), Some(hooks), None] = Slot::parse_all(&bytes) else {
             panic!("three slots");
         };
         assert_eq!((hooks.cell, hooks.last), (7, 8));

@@ -64,13 +64,19 @@ pub const CONFIRMED: &[(&str, u32, &str)] = &[
          first four entries are the − menu's (2)",
     ),
     (
+        "entries.side_hop_check",
+        0x7f_0760,
+        "likeness 0.819; its 15 calls agree and so do its blocks, in order: \
+         only its stack frame and its registers moved",
+    ),
+    (
         "calls.gear_hands",
         0xa1_35b0,
         "likeness 0.972; the child byte's load after the gauntlets' worn name is \
          written, whose two hash words and call agree, with the same `tbz` after it",
     ),
 ];
-/// How many words [`likeness`] compares.
+/// The most words [`likeness`] compares.
 pub const LIKENESS_WORDS: u32 = 600;
 /// The least [`likeness`] a row confirmed by hand may have.
 pub const LIKE: f64 = 0.6;
@@ -156,15 +162,26 @@ pub fn liked(from: &Image, build: &Build, to: &Image, confirmed: &[(&str, u32, &
 
 /// How alike the code at `at` in `from` and `there` in `to` is: the
 /// share of [`LIKENESS_WORDS`] words each, by [`arm::shape`], that
-/// [`ratio`] pairs up. The words are the ones from it on or, past its
-/// function's entry, the ones up to it if those are more alike.
+/// [`ratio`] pairs up. From a function's entry they stop at its end, as
+/// what follows it needn't be the same in both. Past an entry, they're the
+/// ones from it on, or the ones up to it if those are more alike.
 pub fn likeness(from: &Image, at: u32, to: &Image, there: u32) -> f64 {
-    let shapes = |img: &Image, at: u32| -> Vec<u32> {
-        (0..LIKENESS_WORDS)
+    let shapes = |img: &Image, at: u32, words: u32| -> Vec<u32> {
+        (0..words)
             .map(|i| arm::shape(img.word(at + 4 * i)))
             .collect()
     };
-    let alike = |back: u32| ratio(&shapes(from, at - back), &shapes(to, there - back));
+    let whole = |img: &Image, at: u32| {
+        let f = img.function(at).filter(|f| f.start == at)?;
+        Some(shapes(img, at, (f.len() as u32 / 4).min(LIKENESS_WORDS)))
+    };
+    if let (Some(a), Some(b)) = (whole(from, at), whole(to, there)) {
+        return ratio(&a, &b);
+    }
+    let alike = |back: u32| {
+        let near = |img, at: u32| shapes(img, at - back, LIKENESS_WORDS);
+        ratio(&near(from, at), &near(to, there))
+    };
     let inside = from.function(at).is_some_and(|f| f.start != at);
     let before = if inside {
         alike(4 * LIKENESS_WORDS)
@@ -751,6 +768,14 @@ mod tests {
         let image = Image::small(&bytes, funcs);
         assert_eq!(likeness(&image, 0, &image, 0), 1.0);
         assert_eq!(likeness(&image, 0, &image, 4 * words), 0.0);
+    }
+
+    #[test]
+    fn a_function_s_likeness_leaves_out_what_follows_it() {
+        let [(a, a_funcs), (b, b_funcs)] =
+            [70, 900].map(|next| laid(&[body(1, 8), body(next, 700)], &[]));
+        let (a, b) = (Image::small(&a, a_funcs), Image::small(&b, b_funcs));
+        assert_eq!(likeness(&a, 0, &b, 0), 1.0);
     }
 
     #[test]

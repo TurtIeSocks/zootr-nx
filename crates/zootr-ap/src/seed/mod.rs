@@ -79,6 +79,7 @@ fn lines(new_game: &NewGame, open: &Words) -> Lines {
     lines.kokiri_wallet |= open.has(Setting::ShuffleKokiriWallet);
     lines.power_bracelet |= open.has(Setting::ShuffleLift);
     lines.bronze_scale |= open.has(Setting::ShuffleSwim);
+    lines.feather |= open.has(Setting::ShuffleJump);
     if open.has(Bombchus::Bag) {
         lines.bombchus = zootr_ids::settings::Bombchus::Bag;
     }

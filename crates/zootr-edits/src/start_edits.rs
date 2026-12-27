@@ -112,7 +112,7 @@ mod tests {
         [
             crate::power_bracelet::BRACELET,
             crate::bronze_scale::SCALE,
-            crate::rocs_feather::FEATHER,
+            crate::feathers::KOKIRIS,
         ]
         .map(|a| *a)
         .to_vec()

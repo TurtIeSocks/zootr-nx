@@ -72,8 +72,8 @@ pub const SYSTEM_UPDATE: u32 = 148;
 pub const PRESET_MAP: u32 = 152;
 pub const PRESET_SOUND: u32 = 156;
 pub const MINUS_HEADER: u32 = 160;
-/// Link's jump check, which a seed with jumping shuffled refuses until
-/// he owns Roc's Feather.
+/// Link's jump check, which a seed with jumping shuffled refuses while
+/// he wears no feather.
 pub const JUMP_CHECK: u32 = 164;
 /// The songbook's guide strip, which the one-tap songs add Y to.
 pub const SONG_GUIDES: u32 = 168;
@@ -84,13 +84,22 @@ pub const TAKEN_FULL: u32 = 172;
 pub const POT_UPDATED: u32 = 176;
 /// The gauntlets' equip, where it stops for a child.
 pub const GEAR_HANDS: u32 = 180;
+/// Link's side hop, backflip and jump attack checks, refused as the
+/// jump's.
+pub const SIDE_HOP_CHECK: u32 = 184;
+pub const BACKFLIP_CHECK: u32 = 188;
+pub const JUMP_ATTACK_CHECK: u32 = 192;
+/// The Equipment page's A press on a cell, and the worn test after it and
+/// in the item panel.
+pub const CELL_EQUIP: u32 = 196;
+pub const CELL_WORN: u32 = 200;
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
     /// Each entry's branch target in `game/mod.rs`, and its offset here.
-    const ENTRIES: [(&str, u32); 46] = [
+    const ENTRIES: [(&str, u32); 51] = [
         ("content_name_entry", CONTENT_NAME),
         ("drop_actor_entry", DROP_ACTOR),
         ("map_loaded_entry", MAP_LOADED),
@@ -137,6 +146,11 @@ mod tests {
         ("taken_full_entry", TAKEN_FULL),
         ("pot_updated_entry", POT_UPDATED),
         ("gear_hands_entry", GEAR_HANDS),
+        ("side_hop_check_entry", SIDE_HOP_CHECK),
+        ("backflip_check_entry", BACKFLIP_CHECK),
+        ("jump_attack_check_entry", JUMP_ATTACK_CHECK),
+        ("cell_equip", CELL_EQUIP),
+        ("cell_worn", CELL_WORN),
     ];
 
     #[test]

@@ -472,7 +472,11 @@ fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
     for mut m in machines() {
         let b = m.h.build;
         let wrapped = wraps(&b, m.h.release).map(|w| (w.function, w.entry));
-        for (hooked, _) in hooks(&b).into_iter().chain(wrapped) {
+        // A leaf hook that waits for its function's answer runs it all too.
+        let answered = (leaves(&b).into_iter())
+            .filter(|l| l.function != b.funcs.reader)
+            .map(|l| (l.function, l.entry));
+        for (hooked, _) in hooks(&b).into_iter().chain(answered.clone()).chain(wrapped) {
             let (start, on) = m.h.run_bounds(hooked).unwrap();
             // The body is the whole function: every argument register. The
             // lift grade getter returns an int, which its hook passes on.
@@ -481,7 +485,9 @@ fn without_a_table_each_hooked_function_runs_its_own_body_and_nothing_else() {
             } else {
                 64
             };
-            let all = Reads(INTS.len(), FLOATS.len(), result);
+            // A leaf's first word, its slot's to run, loads x8.
+            let ints = INTS.len() - usize::from(answered.clone().any(|l| l.0 == hooked));
+            let all = Reads(ints, FLOATS.len(), result);
             m.passes_through(
                 start,
                 on,
@@ -510,7 +516,9 @@ fn without_a_table_each_body_or_leaf_hook_runs_its_word_and_nothing_else() {
         let b = m.h.build;
         // Where each runs from, its word, and whether a `bl` took its place.
         let bodies = (bodies(&b, m.h.release).into_iter()).map(|body| (body.at, body.word, true));
-        let leaves = leaves(&b).map(|l| (l.function, l.word, false));
+        let leaves = (leaves(&b).into_iter())
+            .filter(|l| l.function == b.funcs.reader)
+            .map(|l| (l.function, l.word, false));
         for (from, w, link) in bodies.chain(leaves) {
             let what = format!("{} hook at {from:#x}", m.h.release.name());
             let mut set = m.set_registers();
@@ -797,6 +805,7 @@ fn without_a_table_the_pause_menu_greys_a_childs_tunics_in_w1_alone() {
 }
 
 mod arrows;
+mod feather;
 mod goron_pot;
 mod low;
 mod minimap;

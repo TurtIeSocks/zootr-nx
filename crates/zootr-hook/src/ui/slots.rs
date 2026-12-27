@@ -1,8 +1,9 @@
 //! A menu slot that holds several things, like the trade slot.
 
-/// The most slots the hook cycles: the trade slot, the mask slot and,
-/// with Hookshot Select, the Hookshot slot.
-pub const MAX_SLOTS: usize = 3;
+/// The most slots the hook cycles: the trade slot, the mask slot, with
+/// Hookshot Select the Hookshot slot, and with jumping shuffled the
+/// feathers' slot.
+pub const MAX_SLOTS: usize = 4;
 
 /// The pause menu pages a slot can be on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

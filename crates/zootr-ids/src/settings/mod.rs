@@ -473,7 +473,7 @@ const GIVES: [(At, &[Item], Option<Setting>); 3] = [
 pub const ABILITIES: [(Setting, Item); 3] = [
     (Setting::ShuffleLift, Item::PowerBracelet),
     (Setting::ShuffleSwim, Item::BronzeScale),
-    (Setting::ShuffleJump, Item::RocsFeather),
+    (Setting::ShuffleJump, Item::KokirisFeather),
 ];
 
 /// The items of the abilities a seed whose setting words are `on`
