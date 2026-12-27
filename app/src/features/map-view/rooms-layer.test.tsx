@@ -384,7 +384,7 @@ test("a zone with an outline isn't a derived piece", async () => {
   expect(map.querySelector('[data-piece="0:t"]')).toBeNull();
 });
 
-test("a zone with an outline draws with every layer off, and its floor and its name each open its card", async () => {
+test("a zone with an outline draws on the Zones layer, and its floor and its name each open its card", async () => {
   const [main, ledge] = ROOMS.rooms;
   if (!main || !ledge) throw new Error("no rooms");
   vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
@@ -411,12 +411,16 @@ test("a zone with an outline draws with every layer off, and its floor and its n
   const name = await screen.findByRole("button", { name: "Zone Fake Ledge" });
   expect(name.textContent).toBe("Fake Ledge · 2");
   expect(map.querySelectorAll("[data-zone]")).toHaveLength(1);
+  act(() => useUi.setState({ mapZones: false }));
+  expect(map.querySelectorAll("[data-zone]")).toHaveLength(0);
+  act(() => useUi.setState({ mapZones: true }));
+  await screen.findByRole("button", { name: "Zone Fake Ledge" });
   const floor = map.querySelector('[data-zone="0:t"]');
   if (!floor) throw new Error("no floor");
   fireEvent.click(floor);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
   act(() => useChecks.setState({ picked: null }));
-  fireEvent.click(name);
+  fireEvent.click(screen.getByRole("button", { name: "Zone Fake Ledge" }));
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
 });
 

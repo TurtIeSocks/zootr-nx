@@ -240,6 +240,18 @@ test("Edit zones turns on and off, and puts the ruler away", async () => {
   expect(pages()?.editZones).toBe(false);
 });
 
+test("Edit zones and Draw a zone bring the Zones layer back", async () => {
+  await shown(field(), null);
+  for (const name of ["Edit zones", "Draw a zone"]) {
+    act(() => useUi.setState({ mapZones: false }));
+    const button = await screen.findByRole("button", { name });
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button);
+    expect(useUi.getState().mapZones).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  }
+});
+
 test("debug going off puts the ruler and the pen away", async () => {
   await shown(field(), null);
   const pages = () => useShell.getState().pages;

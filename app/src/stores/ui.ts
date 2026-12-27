@@ -187,6 +187,8 @@ export interface Ui {
   /** A zone drawn in dev mode is of both ages, as the last zone set by its
    * card. Shared, so it's picked once for every map. */
   mapBothAges: boolean;
+  /** Dev mode's Zones layer: each zone outlined by hand, with its name. */
+  mapZones: boolean;
   /** Dev mode's Links layer: the links of yours between the logic's parts,
    * drawn or reviewed. */
   mapLinks: boolean;
@@ -324,6 +326,7 @@ const INITIAL: Ui = {
   mapDev: false,
   mapClearBoth: false,
   mapBothAges: false,
+  mapZones: true,
   mapLinks: true,
   mapDerived: false,
   mapDoors: true,

@@ -17,6 +17,7 @@ import type { Box, Level } from "@/lib/map/levels";
 import { ringsOf } from "@/lib/map/rings";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
+import { useUi } from "@/stores/ui";
 
 /** Props for {@link ZoneCorners}. */
 interface ZoneCornersProps {
@@ -29,20 +30,22 @@ interface ZoneCornersProps {
 
 /** With debug on, the corners of the zone whose card is open, or of every
  * zone while they're all edited: to drag, add to and right-click away, each
- * change saved (map debug tools spec, 3). An outline being drawn has its
- * own. Subscribes to what's picked, whether they're all edited and whether
- * one is drawn. */
+ * change saved (map debug tools spec, 3).
+ * An outline being drawn has its own. Subscribes to what's picked, whether
+ * they're all edited, whether one is drawn and to the Zones layer. */
 export function ZoneCorners({ area, level, frame, r }: ZoneCornersProps) {
   const picked = useChecks((s) => s.picked);
-  const all = useShell((s) => s.pages?.editZones) ?? false;
+  const edits = useShell((s) => s.pages?.editZones) ?? false;
+  const zones = useUi((s) => s.mapZones);
   const drawing = useShell((s) => s.pages?.outline !== undefined);
 
   const debug = usePanel((s) => s.dev.on && !s.bare);
 
   const where = roomsWhere(area, level, frame);
   const at = roomOf(picked ?? "");
+  const all = edits && zones;
 
-  if (!debug || drawing || !where) return null;
+  if (!debug || drawing || !zones || !where) return null;
 
   if (!all && at?.map !== where.map) return null;
 

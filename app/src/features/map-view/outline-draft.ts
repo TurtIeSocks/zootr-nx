@@ -1,3 +1,4 @@
+import { showZones } from "@/features/map-view/debug-layers";
 import { roomOf } from "@/features/map-view/rooms-data";
 import { closeRuler } from "@/features/map-view/ruler-tool";
 import { type Corner, movedIn, splitIn } from "@/lib/map/rings";
@@ -25,6 +26,7 @@ export function drawing() {
  * (draw the logic spec, 2). What else takes the map's clicks is put away. */
 export function openPen() {
   closeRuler();
+  showZones();
   useShell.setPath("pages", (pages) => ({
     ...pages,
     outline: undefined,
@@ -48,6 +50,7 @@ export function startOutline(
   d: Omit<OutlineDraft, "ring"> & { ring?: Corner[] },
 ) {
   closeRuler();
+  showZones();
   useShell.setPath("pages", (pages) => ({
     ...pages,
     outline: { ring: [], ...d },

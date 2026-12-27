@@ -1,5 +1,6 @@
 import type { StoreApi } from "zustand";
 import { commands, type DevRoom, type DevSorted } from "@/bindings";
+import { showZones } from "@/features/map-view/debug-layers";
 import {
   inTurn,
   keepDrew,
@@ -82,6 +83,7 @@ export async function drawZone(
     sorted.version,
   );
   await settled(panel, sorted.version);
+  showZones();
   useShell.setPath("pages.naming", roomKey(drawn));
   openPart(drawn);
 }

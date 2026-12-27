@@ -15,6 +15,7 @@ const KEY = MAC ? `${MOD}⇧D` : `${MOD}Shift+D`;
 /** Each layer the menu lists, in its order. */
 const LAYERS: { layer: DebugLayer; label: string }[] = [
   { layer: "mapGameRooms", label: "Rooms" },
+  { layer: "mapZones", label: "Zones" },
   { layer: "mapDoors", label: "Doors" },
   { layer: "mapLinks", label: "Links" },
   { layer: "mapFloorZones", label: "Floor types" },

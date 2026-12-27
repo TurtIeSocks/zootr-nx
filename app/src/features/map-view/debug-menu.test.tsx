@@ -68,6 +68,7 @@ test("the menu holds every debug layer and says what each pin colour means, and 
     .map((b) => b.closest("label")?.textContent);
   expect(names).toEqual([
     "Rooms",
+    "Zones",
     "Doors",
     "Links",
     "Floor types",

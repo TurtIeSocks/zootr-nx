@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { Area, DevRoom } from "@/bindings";
+import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { MapText } from "@/features/map-view/map-text";
-import { usePanel } from "@/features/map-view/panel-store";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
 import {
   openPart,
@@ -27,15 +27,14 @@ interface OutlinedZonesProps {
   r: number;
 }
 
-/** In dev mode, each zone outlined by hand (draw the logic spec, 4), over
- * the game's floors whichever layers are on: a click opens its card. Not
- * on the minimap. */
+/** The Zones layer: each zone outlined by hand (draw the logic spec, 4),
+ * over the game's floors. A click opens its card. */
 export function OutlinedZones({ area, level, frame, r }: OutlinedZonesProps) {
-  const dev = usePanel((s) => s.dev.on && !s.bare);
+  const on = useDebugLayer("mapZones");
 
   const where = roomsWhere(area, level, frame);
 
-  if (!dev || !where) return null;
+  if (!on || !where) return null;
 
   return (
     <Zones map={where.map} floor={where.floor} frame={where.frame} r={r} />
