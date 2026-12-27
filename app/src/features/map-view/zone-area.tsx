@@ -1,10 +1,6 @@
 import { memo } from "react";
-import {
-  openPart,
-  ringsPath,
-  roomKey,
-  tint,
-} from "@/features/map-view/rooms-data";
+import { ringsPath, roomKey, tint } from "@/features/map-view/rooms-data";
+import { useZoneGrip } from "@/features/map-view/use-zone-grip";
 import { useEdited } from "@/features/map-view/zone-edit";
 import { useChecks } from "@/stores/checks";
 
@@ -15,10 +11,13 @@ interface ZoneAreaProps {
   part: string;
   /** Its outline's path. */
   d: string;
+  /** Its place is hand-owned. */
+  drawn: boolean;
   r: number;
 }
 
-/** A zone's floor, in its tint, which opens its card. Brighter while its
+/** A zone's floor, in its tint, which opens its card, and moves the zone
+ * on a drag while every zone is edited. Brighter while its
  * card is open. Subscribes to whether it's picked, and to
  * its outline while a change to it is saved. Memoized: a map's rooms
  * read again redraw only the zone that changed. */
@@ -27,18 +26,21 @@ export const ZoneArea = memo(function ZoneArea({
   room,
   part,
   d,
+  drawn,
   r,
 }: ZoneAreaProps) {
-  const key = roomKey({ map, room, part });
+  const at = { map, room, part };
 
-  const lit = useChecks((s) => s.picked === key);
+  const lit = useChecks((s) => s.picked === roomKey(at));
 
-  const edited = useEdited(key);
+  const edited = useEdited(roomKey(at));
+
+  const grip = useZoneGrip(at, drawn);
 
   const colour = tint(room, part);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the zone's name is its button, this the mouse's bigger target
+    // The zone's name is its button, this the mouse's bigger target.
     <path
       data-zone={`${room}:${part}`}
       d={edited ? ringsPath(edited) : d}
@@ -49,7 +51,7 @@ export const ZoneArea = memo(function ZoneArea({
       strokeWidth={r * (lit ? 0.25 : 0.1)}
       strokeLinejoin="round"
       className="pointer-events-auto cursor-pointer hover:[fill-opacity:0.26]"
-      onClick={() => openPart({ map, room, part })}
+      {...grip}
     />
   );
 });

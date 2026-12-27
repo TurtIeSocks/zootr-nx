@@ -1,6 +1,6 @@
 import { memo, useRef } from "react";
 import { snapAt } from "@/features/map-view/snapped";
-import { toWorld } from "@/features/map-view/use-zoom";
+import { useDrag } from "@/features/map-view/use-drag";
 import type { Corner, Rings } from "@/lib/map/rings";
 import { cn } from "@/lib/utils";
 
@@ -39,9 +39,6 @@ const LOOKS = {
   between: { r: 0.36, fill: "var(--color-focus)", stroke: "transparent" },
 };
 
-/** How far a press moves before it's a drag, in pixels. */
-const SLOP = 3;
-
 /** Props for {@link RingHandle}. */
 interface RingHandleProps {
   /** Its ring's place in the outline. */
@@ -70,24 +67,24 @@ export const RingHandle = memo(function RingHandle({
   kind,
   actions,
 }: RingHandleProps) {
-  // Where the press began, and whether it has moved since.
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-  const dragged = useRef(false);
   // What the drag does, from its first move to its last.
   const held = useRef(actions);
 
+  const { dragged, handlers } = useDrag({
+    move: (e, p, _, first) => {
+      if (first) {
+        const alone = between || e.altKey;
+        held.current = (!alone && actions.grab?.(ring, i)) || actions;
+      }
+      const at = snapAt(e, p, held.current.borders()) ?? p;
+      if (between && first) actions.split(ring, i, at);
+      else held.current.move(ring, between ? i + 1 : i, at, first);
+    },
+    drop: () => held.current.drop?.(between),
+  });
+
   const between = kind === "between";
   const look = LOOKS[kind];
-
-  const move = (p: Corner, first: boolean) => {
-    if (between && first) actions.split(ring, i, p);
-    else held.current.move(ring, between ? i + 1 : i, p, first);
-  };
-
-  const release = () => {
-    if (press.current?.moved) held.current.drop?.(between);
-    press.current = null;
-  };
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a handle for the pointer; the keys undo a corner
@@ -117,38 +114,7 @@ export const RingHandle = memo(function RingHandle({
         e.stopPropagation();
         if (!between) actions.cut(ring, i);
       }}
-      onPointerDown={(e) => {
-        dragged.current = false;
-        if (e.button !== 0 || e.ctrlKey) return;
-        e.stopPropagation();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        press.current = { x: e.clientX, y: e.clientY, moved: false };
-      }}
-      onPointerMove={(e) => {
-        const from = press.current;
-        if (!from) return;
-        e.stopPropagation();
-        const far = Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLOP;
-        if (!from.moved && !far) return;
-        const svg = e.currentTarget.ownerSVGElement;
-        const p = toWorld(svg, e.clientX, e.clientY);
-        if (!p) return;
-        const at: Corner = [p[0], p[1]];
-        if (!from.moved) {
-          const alone = between || e.altKey;
-          held.current = (!alone && actions.grab?.(ring, i)) || actions;
-        }
-        move(snapAt(e, at, held.current.borders()) ?? at, !from.moved);
-        from.moved = true;
-        dragged.current = true;
-      }}
-      onPointerUp={(e) => {
-        if (!press.current) return;
-        e.stopPropagation();
-        e.currentTarget.releasePointerCapture(e.pointerId);
-        release();
-      }}
-      onPointerCancel={release}
+      {...handlers}
     />
   );
 });

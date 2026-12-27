@@ -1,4 +1,4 @@
-import type { Corner, Rings } from "@/lib/map/rings";
+import { type Corner, type Rings, slid } from "@/lib/map/rings";
 
 /** How far `p` is from `q`. */
 const far = ([px, pz]: Corner, [qx, qz]: Corner) =>
@@ -30,4 +30,17 @@ export function snapTo(p: Corner, shapes: Rings[], reach: number) {
     ring.map((b, i) => onEdge(p, ring.at(i - 1) ?? b, b)),
   );
   return nearest(p, edges, reach);
+}
+
+/** `rings` moved so that whichever corner is nearest a border of `shapes`
+ * is on it, or as they are where none is within `reach`. */
+export function snapRings(rings: Rings, shapes: Rings[], reach: number) {
+  const [best] = rings
+    .flat()
+    .flatMap((p) => {
+      const to = snapTo(p, shapes, reach);
+      return to ? [{ by: [to[0] - p[0], to[1] - p[1]] as Corner }] : [];
+    })
+    .sort((a, b) => Math.hypot(...a.by) - Math.hypot(...b.by));
+  return best ? slid(rings, best.by) : rings;
 }

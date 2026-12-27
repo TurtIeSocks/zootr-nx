@@ -31,6 +31,23 @@ export const splitIn = (ring: Corner[], i: number, p: Corner) => [
 export const moved = (rings: Rings, ring: number, i: number, p: Corner) =>
   remade(rings, ring, (r) => movedIn(r, i, p));
 
+/** `rings` moved by `by`. */
+export const slid = (rings: Rings, [dx, dz]: Corner): Rings =>
+  rings.map((ring) => ring.map(([x, z]) => [x + dx, z + dz]));
+
+/** How far `to` is moved from `from`, or none where it isn't the same shape
+ * elsewhere: a corner moved, came or went. */
+export function slideOf(from: Rings, to: Rings): Corner | null {
+  const [a, b] = [from.flat(), to.flat()];
+  const [[ax, az] = [0, 0], [bx, bz] = [0, 0]] = [a[0], b[0]];
+  const by: Corner = [bx - ax, bz - az];
+  const same = a.every(([x, z], i) => {
+    const [tx, tz] = b[i] ?? [Number.NaN, Number.NaN];
+    return Math.hypot(tx - x - by[0], tz - z - by[1]) < 0.01;
+  });
+  return same && a.length === b.length ? by : null;
+}
+
 /** `rings` with a corner at `p` after corner `i` of ring `ring`. */
 export const split = (rings: Rings, ring: number, i: number, p: Corner) =>
   remade(rings, ring, (r) => splitIn(r, i, p));

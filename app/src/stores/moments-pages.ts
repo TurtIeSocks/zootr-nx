@@ -136,7 +136,7 @@ export type PagesMoments = {
    * the save runs and until the map reads the zone again. */
   zoneEdits?: Partial<Record<string, Rings>>;
   /** Every zone on the map shows its corners to change, not only the one
-   * whose card is open. */
+   * whose card is open, and moves on a drag. */
   editZones?: boolean;
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */

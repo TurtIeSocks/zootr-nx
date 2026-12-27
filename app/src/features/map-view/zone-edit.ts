@@ -14,6 +14,7 @@ import {
   moved,
   type Rings,
   ringsOf,
+  slid,
   split,
 } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
@@ -180,5 +181,25 @@ export function zoneActions(
       show(map, zone, rings);
       void save(panel, map, [zone], "Corner deleted");
     },
+  };
+}
+
+/** What a drag of `zone`, one of `rooms`, does to it: it moves whole, and
+ * alone, from where it shows now. */
+export function zoneSlide(
+  panel: StoreApi<PanelState>,
+  where: Where,
+  zone: DevRoom,
+  rooms: DevRoom[],
+) {
+  const from = ringsNow(where.map, zone);
+
+  return {
+    /** Moves it by `by` from there, and `snap`s it to the other zones. */
+    move: (by: Corner, snap: (rings: Rings, borders: Rings[]) => Rings) => {
+      const to = snap(slid(from, by), bordersOf(where, rooms, [zone]));
+      show(where.map, zone, to);
+    },
+    drop: () => void save(panel, where.map, [zone], "Zone moved"),
   };
 }
