@@ -9,6 +9,7 @@ import {
   type MeasureEnd,
 } from "@/bindings";
 import { call, keep, message, same } from "@/lib/api";
+import type { Corner } from "@/lib/map/rings";
 import { type Distance, distance, line, type Point } from "@/lib/measure";
 import { once } from "@/stores/once";
 
@@ -27,9 +28,6 @@ export interface Sheet extends Omit<MeasureEnd, "at"> {
   /** It shows the child's map. */
   child: boolean;
 }
-
-/** A place on the ground: x and z in m. */
-export type Ground = readonly [number, number];
 
 /** The measuring tool: the measurement every window shares, and what this
  * window makes of it. */
@@ -124,15 +122,18 @@ export function clear() {
   return send(commands.measureClear);
 }
 
-const placed = ({ map, floor, room }: Sheet, [x, z]: Ground): MeasureEnd => ({
+/** A place on the map as its x, y (up) and z: no y on the flat map. */
+const up = ([x, z, y]: Corner): MeasureEnd["at"] => [x, y ?? null, z];
+
+const placed = ({ map, floor, room }: Sheet, at: Corner): MeasureEnd => ({
   map,
-  at: [x, null, z],
+  at: up(at),
   floor,
   room,
 });
 
-const clicked = ({ at: [x, , z], floor, room }: MeasureEnd): MeasureClick => ({
-  at: [x ?? 0, z ?? 0],
+const clicked = ({ at, floor, room }: MeasureEnd): MeasureClick => ({
+  at,
   floor,
   room,
 });
@@ -147,7 +148,7 @@ function draw({ map, child, from, to }: Measured) {
 
 /** A click of the ruler: its first end, then its second, on the same map.
  * Another starts over. */
-export function place(sheet: Sheet, at: Ground) {
+export function place(sheet: Sheet, at: Corner) {
   const { draft, placing } = useMeasure.getState();
   const end = placed(sheet, at);
   if (placing && draft?.map === sheet.map) return draw({ ...draft, to: end });
@@ -165,21 +166,21 @@ export const unplace = () =>
 
 /** The pointer goes over the map: the ruler waiting on its second end runs
  * there. */
-export function aim(sheet: Sheet, at: Ground) {
+export function aim(sheet: Sheet, at: Corner) {
   const { draft, placing } = useMeasure.getState();
   if (placing && draft?.map === sheet.map)
     useMeasure.setPath("draft", { ...draft, to: placed(sheet, at) });
 }
 
 /** Drags one of the ruler's ends. {@link release} keeps it. */
-export function drag(which: "from" | "to", [x, z]: Ground) {
+export function drag(which: "from" | "to", at: Corner) {
   const s = useMeasure.getState();
   const was = shown(s);
   const end = was?.[which];
   if (was && end)
     useMeasure.setPath("draft", {
       ...was,
-      [which]: { ...end, at: [x, null, z] },
+      [which]: { ...end, at: up(at) },
     });
 }
 

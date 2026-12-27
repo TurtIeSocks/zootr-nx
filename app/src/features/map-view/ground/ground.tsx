@@ -44,7 +44,7 @@ export function Ground(props: GroundProps) {
   /** The ground drawn, by its key: a new one each time it's drawn. */
   const [drawn, setDrawn] = useState<{ key: string } | null>(null);
 
-  const { area, frame, onMove, zoomBy } = props;
+  const { area, frame } = props;
   const { age } = props.level;
   const ground = loaded.status === "ok" ? loaded.data : null;
   // An area's other age stays up while this one loads. Another area doesn't.
@@ -100,7 +100,7 @@ export function Ground(props: GroundProps) {
           <OverGround {...props} stage={stage} />
         )}
       </div>
-      {stage && <Steering stage={stage} onMove={onMove} zoomBy={zoomBy} />}
+      {stage && <Steering {...props} stage={stage} />}
       {stage && <Compass stage={stage} />}
       {stage && at && (
         <GroundTip

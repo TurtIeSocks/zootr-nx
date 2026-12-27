@@ -1,4 +1,5 @@
 import type { DevRoom, GameRoom } from "@/bindings";
+import { GIVE, type View3d, zoneFloor } from "@/features/map-view/view-3d";
 import { type Corner, inRings } from "@/lib/map/rings";
 
 /** The room at `p`, or why none there can be edited. A dungeon
@@ -39,4 +40,23 @@ export function partUnder(
       inRings(r.outline, p),
   );
   return zone ?? room;
+}
+
+/** `rooms` without the zones over or under `p` on the 3D map: those drawn
+ * round it whose floor there is another. */
+export async function onFloorOf(
+  rooms: DevRoom[],
+  p: Corner,
+  view: View3d | null,
+): Promise<DevRoom[]> {
+  const [x, z, y] = p;
+  if (!view || y === undefined) return rooms;
+  const there = await Promise.all(
+    rooms.map(async ({ outline, heights, height }) => {
+      if (!inRings(outline, p)) return true;
+      const on = await view.stand([x, z], zoneFloor(heights, height));
+      return Math.abs(on - y) <= GIVE;
+    }),
+  );
+  return rooms.filter((_, i) => there[i]);
 }

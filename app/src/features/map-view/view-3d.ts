@@ -81,6 +81,10 @@ const TOP = 1e5;
  * or else over it all. */
 export const highOf = (c: Corner, y?: number | null) => c[2] ?? y ?? TOP;
 
+/** How far from a floor a spot on the ground may be to be on it, in m:
+ * what's read back of the ground is a little off. */
+export const GIVE = 0.3;
+
 /** The floor a zone takes at each spot of it, by how high its corners are,
  * or where one's isn't known the floor nearest `y`. */
 export const zoneFloor = (

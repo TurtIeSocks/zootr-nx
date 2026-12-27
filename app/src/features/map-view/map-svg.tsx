@@ -5,18 +5,17 @@ import {
   useMemo,
 } from "react";
 import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
+import { useBoxPick } from "@/features/map-view/box-select";
 import { deselect } from "@/features/map-view/dev-picks";
 import { FloorImages } from "@/features/map-view/floor-images";
 import { MapEdits } from "@/features/map-view/map-edits";
 import { MapMarks } from "@/features/map-view/map-marks";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
 import { Marquee } from "@/features/map-view/marquee";
-import { usePanelStore } from "@/features/map-view/panel-store";
-import { rowsAt } from "@/features/map-view/pin-rows";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { useZoom } from "@/features/map-view/use-zoom";
 import type { Point } from "@/lib/map/levels";
-import { type Box, inside, type Level, pinsOn, xz } from "@/lib/map/levels";
+import { type Box, inside, type Level, xz } from "@/lib/map/levels";
 
 /** Props for {@link MapSvg}. */
 export interface MapSvgProps {
@@ -67,21 +66,9 @@ export function MapSvg({
   zoomBy,
   ...marks
 }: MapSvgProps) {
-  const store = usePanelStore();
-
-  // In dev mode a shift drag selects the checks of every pin in its box,
-  // the pins drawn when it ends.
-  const boxed = () => {
-    if (!store.getState().dev.on) return null;
-    const byHash = new Map(rows.map((r) => [r.spot.hash, r]));
-    return (b: Box) =>
-      store.getState().select(
-        pinsOn(state, level)
-          .filter((p) => inside(b, ...xz(p)))
-          .flatMap((p) => rowsAt(p, byHash).map((r) => r.spot.hash)),
-        true,
-      );
-  };
+  const boxed = useBoxPick({ state, rows, level }, (box, pins) =>
+    pins.filter((p) => inside(box, ...xz(p))),
+  );
 
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
 

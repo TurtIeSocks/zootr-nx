@@ -1,4 +1,5 @@
 import { commands, type MapShape } from "@/bindings";
+import { GIVE } from "@/features/map-view/view-3d";
 import { call } from "@/lib/api";
 import { type Box, inside, type Point } from "@/lib/map/levels";
 import { schemeUrl } from "@/lib/platform";
@@ -47,10 +48,6 @@ function boxOf(points: Float32Array): Box {
   }
   return [left, top, right - left, bottom - top];
 }
-
-/** How far from a shape's floor a spot on the ground may be to lie on it,
- * in m: what's read back of the ground is a little off. */
-const GIVE = 0.3;
 
 /** Whether `at` lies on `draped`. */
 export function covers({ triangles: t, box }: Draped, [x, y, z]: Point) {

@@ -1,25 +1,42 @@
-import { useRef } from "react";
-import { toWorld } from "@/features/map-view/use-zoom";
+import { Placed } from "@/features/map-view/placed";
+import { useDrag } from "@/features/map-view/use-drag";
+import type { Point } from "@/lib/map/levels";
 import { drag, release, shown, useMeasure } from "@/stores/measure";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link RulerEnd}. */
 interface RulerEndProps {
   which: "from" | "to";
-  x: number;
-  z: number;
+  at: Point;
   r: number;
 }
 
-/** An end of the measurement. One drawn on the map drags while the ruler
- * is out, which the map doesn't take for a pan. One from the game is a
- * reading, and stays. */
-export function RulerEnd({ which, x, z, r }: RulerEndProps) {
+/** An end of the measurement, in its place. */
+export function RulerEnd({ at, ...end }: RulerEndProps) {
+  return (
+    <Placed at={at}>
+      <Grip {...end} high={at[1]} />
+    </Placed>
+  );
+}
+
+/** The end itself. One drawn on the map drags while the ruler is out, which
+ * the map doesn't take for a pan. One from the game is a reading, and
+ * stays. */
+function Grip({
+  which,
+  r,
+  high,
+}: Omit<RulerEndProps, "at"> & { high: number }) {
   const drawn = useMeasure((s) => shown(s)?.drawn);
   const placing = useMeasure((s) => s.placing);
   const out = useShell((s) => s.pages?.ruler);
 
-  const held = useRef(false);
+  const { handlers } = useDrag({
+    move: (_, p) => drag(which, p),
+    drop: release,
+    high,
+  });
 
   const loose = drawn && out && !placing;
 
@@ -27,8 +44,6 @@ export function RulerEnd({ which, x, z, r }: RulerEndProps) {
     // biome-ignore lint/a11y/noStaticElementInteractions: a handle for the pointer; a new measurement is two clicks
     <circle
       data-ruler-end={which}
-      cx={x}
-      cy={z}
       r={r * 0.5}
       fill={drawn ? "var(--color-surface)" : "var(--color-focus)"}
       stroke="var(--color-focus)"
@@ -37,29 +52,7 @@ export function RulerEnd({ which, x, z, r }: RulerEndProps) {
         loose ? "pointer-events-auto cursor-move" : "pointer-events-none"
       }
       onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => {
-        if (!loose) return;
-        e.stopPropagation();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = true;
-      }}
-      onPointerMove={(e) => {
-        if (!held.current) return;
-        e.stopPropagation();
-        const p = toWorld(
-          e.currentTarget.ownerSVGElement,
-          e.clientX,
-          e.clientY,
-        );
-        if (p) drag(which, p);
-      }}
-      onPointerUp={(e) => {
-        if (!held.current) return;
-        e.stopPropagation();
-        held.current = false;
-        e.currentTarget.releasePointerCapture(e.pointerId);
-        release();
-      }}
+      {...(loose && handlers)}
     />
   );
 }
