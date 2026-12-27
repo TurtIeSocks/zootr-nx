@@ -30,8 +30,8 @@ const BOSSES: [(Dungeon, Beat); 8] = [
 /// A seed with every key its own copy, shuffled.
 fn keysanity() -> NewGame {
     NewGame {
-        keys: DungeonKeys::Singles,
-        boss_keys: BossKeys::Shuffled,
+        keys: DungeonKeys::Anywhere,
+        boss_keys: BossKeys::Anywhere,
         ..Default::default()
     }
 }
@@ -115,8 +115,8 @@ fn morpha_asks_his_keys_the_longshot_and_what_turns_the_water_back() {
         return;
     }
     let settings = Settings::from([
-        (Setting::Keys, DungeonKeys::Singles.into()),
-        (Setting::BossKeys, BossKeys::Shuffled.into()),
+        (Setting::Keys, DungeonKeys::Anywhere.into()),
+        (Setting::BossKeys, BossKeys::Anywhere.into()),
         (Setting::ShuffleSwim, true.into()),
         // Or the diving game gives Link its scale.
         (Setting::NpcGifts, true.into()),

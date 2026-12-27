@@ -443,10 +443,10 @@ mod tests {
         let (forest, ganon) = (Dungeon::ForestTemple, Dungeon::GanonsCastle);
         let text = |s: &str| vec![Part::Text(s.into())];
         let (rings, singles) = (
-            captions(&KeyModes::fixed(DungeonKeys::Rings), true.into(), false),
-            captions(&KeyModes::fixed(DungeonKeys::Singles), false.into(), false),
+            captions(&KeyModes::ringed(), true.into(), false),
+            captions(&KeyModes::fixed(DungeonKeys::Anywhere), false.into(), false),
         );
-        let both = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        let both = KeyModes::ringed().with_bosses(BossKeys::Rings);
         let both = captions(&both, true.into(), false);
         let rels = crate::text::archives(&romfs).unwrap();
         assert_eq!(rels.len(), 16);
@@ -619,7 +619,7 @@ mod tests {
 
     #[test]
     fn a_mixed_seed_names_each_copy_after_its_own_dungeon_s_mode() {
-        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
+        let modes = KeyModes::mixed(7);
         for d in DUNGEONS {
             let (_, english) = english_name(&ring(d), &modes).unwrap();
             let want = match modes.mode(d) {
@@ -724,10 +724,7 @@ mod tests {
     #[test]
     fn a_copy_s_pack_built_in_memory_is_the_one_the_seed_writes() {
         let Some(romfs) = dev_dump() else { return };
-        for keys in [
-            KeyModes::fixed(DungeonKeys::Rings),
-            KeyModes::fixed(DungeonKeys::Singles),
-        ] {
+        for keys in [KeyModes::ringed(), KeyModes::fixed(DungeonKeys::Anywhere)] {
             let (dir, _) = forest(&romfs, &keys, "copy-pack");
             let temple = Dungeon::ForestTemple;
             for copy in [ring(temple), boss_copy(temple), fortress()] {
@@ -757,9 +754,9 @@ mod tests {
             (fortress(), SMALL_LOOK.host),
             (boss_copy(temple), BOSS_LOOK.host),
         ];
-        let rings = KeyModes::fixed(DungeonKeys::Rings);
+        let rings = KeyModes::ringed();
         let with_boss = rings.with_bosses(BossKeys::Rings);
-        for keys in [KeyModes::fixed(DungeonKeys::Singles), rings, with_boss] {
+        for keys in [KeyModes::fixed(DungeonKeys::Anywhere), rings, with_boss] {
             let (_, tables) = forest(&romfs, &keys, "key-tints-hulls");
             let hull = |pack: &ActorPack| {
                 let shown = heights::shown(&goods, pack, Role::Shelf, Some(&pose)).unwrap();
@@ -780,7 +777,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let romfs = &romfs;
         // Some dungeons show a ring and some a single key.
-        let keys = &KeyModes::roll(DungeonKeys::Mixed, 7);
+        let keys = &KeyModes::mixed(7);
         for mode in [KeyMode::Rings, KeyMode::Singles] {
             assert!(DUNGEONS.iter().any(|&d| keys.mode(d) == mode));
         }

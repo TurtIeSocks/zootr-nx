@@ -13,7 +13,7 @@ use crate::keys::{KeyModes, KeyPlace, copies};
 use crate::known::{AreaName, ItemName, item};
 use crate::packs::{AMMO, KINDS};
 use crate::progressive::{Level, Lines};
-use crate::settings::{DungeonKeys, KeyMode, Sizes};
+use crate::settings::{DungeonKeys, KeyMode, KeyRings, Sizes};
 use crate::{ice_traps, key_tints, silver};
 
 /// The level whose id each upgrade line's name keeps with progressive items
@@ -78,11 +78,11 @@ static RINGS: LazyLock<BTreeMap<ItemName, (KeyPlace, String)>> = LazyLock::new(|
 /// Each key copy with whose it is and its name, with `rings` its
 /// ring copy as a ring, else as a single small key.
 fn key_copies(rings: bool) -> impl Iterator<Item = (ItemName, KeyPlace, String)> {
-    let keys = match rings {
-        true => DungeonKeys::Rings,
-        false => DungeonKeys::Singles,
+    let come = match rings {
+        true => KeyRings::On,
+        false => KeyRings::Off,
     };
-    let modes = KeyModes::roll(keys, 0);
+    let modes = KeyModes::roll(DungeonKeys::Anywhere, come, 0);
     let fortress = match rings {
         true => "Gerudo's Fortress Key Ring",
         false => "Gerudo's Fortress Small Key",
@@ -233,7 +233,7 @@ mod tests {
     #[test]
     fn a_pack_s_name_counts_only_where_the_sizes_are_the_game_s() {
         needs_names!();
-        let modes = KeyModes::fixed(DungeonKeys::Singles);
+        let modes = KeyModes::fixed(DungeonKeys::Anywhere);
         let named = |a, sizes| dealt(a, false, &modes, sizes).unwrap();
         for ammo in &AMMO {
             let counted = named(ammo.pack, Sizes::Vanilla);
@@ -257,17 +257,14 @@ mod tests {
         needs_names!();
         let forest = Dungeon::ForestTemple;
         let (ring, boss) = (crate::keys::ring(forest), crate::keys::boss_copy(forest));
-        let dealt =
-            |a: &ItemName, keys| dealt(a, false, &KeyModes::fixed(keys), Sizes::Vanilla).unwrap();
-        assert_eq!(dealt(&ring, DungeonKeys::Rings), "Forest Temple Key Ring");
-        assert_eq!(
-            dealt(&ring, DungeonKeys::Singles),
-            "Forest Temple Small Key"
-        );
+        let dealt = |a: &ItemName, keys| dealt(a, false, &keys, Sizes::Vanilla).unwrap();
+        let singles = KeyModes::fixed(DungeonKeys::Anywhere);
+        assert_eq!(dealt(&ring, KeyModes::ringed()), "Forest Temple Key Ring");
+        assert_eq!(dealt(&ring, singles), "Forest Temple Small Key");
         assert_eq!(item(&ring, false).unwrap(), "Forest Temple Small Key");
         // A boss key goes by one name either way.
         assert_eq!(ring_name(&boss), None);
-        assert_eq!(dealt(&boss, DungeonKeys::Rings), "Forest Temple Boss Key");
+        assert_eq!(dealt(&boss, KeyModes::ringed()), "Forest Temple Boss Key");
         let fortress = crate::keys::fortress();
         assert_eq!(
             item(&fortress, false).unwrap(),

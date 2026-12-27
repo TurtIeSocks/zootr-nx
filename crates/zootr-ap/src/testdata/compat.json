@@ -1178,10 +1178,10 @@
     "boss-keys": [
       "vanilla",
       "start",
-      "shuffled",
+      "own-dungeon",
+      "anywhere",
       "rings"
     ],
-    "boss-keys-own-dungeon": "toggle",
     "boss-rush-chests": "toggle",
     "bowling-all-prizes": "toggle",
     "breakable-drop-ammo": {
@@ -1532,14 +1532,17 @@
     "kakariko-gate-letter": "toggle",
     "keep-progress": "toggle",
     "key-colors": "toggle",
+    "key-rings": [
+      "off",
+      "on",
+      "random"
+    ],
     "keys": [
       "vanilla",
       "start",
-      "rings",
-      "singles",
-      "mixed"
+      "own-dungeon",
+      "anywhere"
     ],
-    "keys-own-dungeon": "toggle",
     "king-zora-moved": "toggle",
     "lake-refilled": "toggle",
     "links-pocket": [

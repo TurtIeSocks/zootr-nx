@@ -230,7 +230,7 @@ mod tests {
         let copy = keys::boss_copy(crate::dungeon::Dungeon::ForestTemple);
         let drops = HashMap::from([(SCRUBS[0].hash(), Dropped::from(copy))]);
         let lines = lines(&drops, Scrubs::All, Default::default());
-        let modes = KeyModes::fixed(crate::settings::DungeonKeys::Singles);
+        let modes = KeyModes::fixed(crate::settings::DungeonKeys::Anywhere);
         let copies = [crate::key_tints::captions(&modes, true.into(), false)];
         let said = in_english(&romfs, &copies, std::slice::from_ref(&lines), lines.file);
         // The copy's own name, not the line naming no item.

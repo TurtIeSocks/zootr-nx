@@ -26,6 +26,7 @@ impl NewGame {
         };
         let hint_distribution = chosen::<HintDistribution>(settings, Setting::HintDistribution);
         let keys = chosen::<DungeonKeys>(settings, Setting::Keys);
+        let key_rings = chosen::<KeyRings>(settings, Setting::KeyRings);
         let boss_keys = chosen::<BossKeys>(settings, Setting::BossKeys);
         let gerudo_fortress = chosen::<GerudoFortress>(settings, Setting::GerudoFortress);
         // Gerudo Fortress Freed jails no cell, so no thief carries a key.
@@ -122,7 +123,8 @@ impl NewGame {
             shop_slots: on(Setting::Shopsanity)
                 .then(|| chosen::<ShopSlots>(settings, Setting::ShopSlots)),
             slot_parts: carried(settings, Setting::ShopSlots),
-            key_parts: carried(settings, Setting::Keys),
+            key_rings,
+            key_parts: carried(settings, Setting::KeyRings),
             silver_parts: carried(settings, Setting::SilverRupees),
             seed: 0,
             carried_prices: Default::default(),
@@ -231,6 +233,7 @@ mod tests {
                 key_parts: Default::default(),
                 silver_parts: Default::default(),
                 keys: DungeonKeys::Vanilla,
+                key_rings: KeyRings::Off,
                 fortress_keys: FortressKeys::Vanilla,
                 silver_rupees: SilverRupees::Vanilla,
                 gerudo_fortress: GerudoFortress::Normal,

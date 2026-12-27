@@ -178,10 +178,7 @@ impl Pick<'_> {
 pub fn spots(romfs: &Romfs, book: &Book, spare: usize) -> Result<Vec<Spots>> {
     let mut settings = crate::bare::settings();
     settings.lay(crate::settings::every_shuffle());
-    settings.extend([
-        (Setting::Keys, DungeonKeys::Singles.into()),
-        (Setting::KeysOwnDungeon, true.into()),
-    ]);
+    settings.extend([(Setting::Keys, DungeonKeys::OwnDungeon.into())]);
     let new_game = NewGame::from_settings(&settings)?;
     let checks = roster::dealt(romfs, &new_game)?;
     let ctx = Ctx::unrolled(&new_game);
@@ -218,10 +215,7 @@ pub struct Vanilla {
 pub fn vanilla(romfs: &Romfs, book: &Book, more: Settings) -> Result<Vec<Vanilla>> {
     let mut settings = crate::bare::settings();
     settings.lay(more);
-    settings.extend([
-        (Setting::Keys, DungeonKeys::Singles.into()),
-        (Setting::KeysOwnDungeon, true.into()),
-    ]);
+    settings.extend([(Setting::Keys, DungeonKeys::OwnDungeon.into())]);
     let new_game = NewGame::from_settings(&settings)?;
     let checks = roster::dealt(romfs, &new_game)?;
     let ctx = Ctx::unrolled(&new_game);

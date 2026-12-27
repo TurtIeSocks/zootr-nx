@@ -1,4 +1,4 @@
-"""The rows that keep keys in their own dungeon: each pinned copy lands
+"""The picks that keep keys in their own dungeon: each pinned copy lands
 inside, and a dungeon the counting rules leave too little room in lays
 its small keys by one of the export's layouts. And the spare keys, one
 more than locks in two temples."""
@@ -17,9 +17,11 @@ from ..exported import WORLD
 from ..keys import INSIDE, LAYOUTS, PINS, met, room, stripped, unrolled
 from . import ZnxTestBase, ap_value
 
-SINGLES = {"keys_own_dungeon": True, "keys": ap_value("keys", "singles")}
-RINGS = {"keys_own_dungeon": True, "keys": ap_value("keys", "rings")}
-BOSSES = {"boss_keys_own_dungeon": True, "boss_keys": ap_value("boss-keys", "shuffled")}
+SINGLES = {"keys": ap_value("keys", "own-dungeon")}
+RINGS = {**SINGLES, "key_rings": ap_value("key-rings", "on")}
+RANDOM = {"key_rings": ap_value("key-rings", "random")}
+BOSSES = {"boss_keys": ap_value("boss-keys", "own-dungeon")}
+ANYWHERE = {"keys": ap_value("keys", "anywhere")}
 SPARE = {"spare_small_keys": True}
 # Each temple with a spare, and how many keys it then deals one at a time.
 SPARED = {"Water Temple Small Key": 5, "Spirit Temple Small Key": 6}
@@ -136,7 +138,7 @@ class TestASpareKeyInside(KeysInside, ZnxTestBase):
 
 
 class TestASpareKeyAnywhere(ZnxTestBase):
-    options = {"keys": ap_value("keys", "singles"), **SPARE}
+    options = {**ANYWHERE, **SPARE}
 
     def test_the_two_temples_deal_a_key_more_than_locks(self) -> None:
         self.assertEqual({key: self.world.dealt[key] for key in SPARED}, SPARED)
@@ -146,7 +148,7 @@ class TestASpareKeyByTheRoll(ZnxTestBase):
     """Under Rings or Keysanity a temple that rolls its keys one at a time
     deals the spare, and one that rolls a ring deals the ring alone."""
 
-    options = {"keys": ap_value("keys", "mixed"), **SPARE}
+    options = {**ANYWHERE, **RANDOM, **SPARE}
 
     def test_a_temple_deals_its_ring_or_its_keys_and_a_spare(self) -> None:
         for key, copies in SPARED.items():
@@ -157,14 +159,14 @@ class TestASpareKeyByTheRoll(ZnxTestBase):
 
 
 class TestNoSpareOnKeyRings(ZnxTestBase):
-    options = {"keys": ap_value("keys", "rings"), **SPARE}
+    options = {**ANYWHERE, "key_rings": ap_value("key-rings", "on"), **SPARE}
 
     def test_no_temple_deals_a_small_key(self) -> None:
         self.assertEqual({key: self.world.dealt[key] for key in SPARED}, dict.fromkeys(SPARED, 0))
 
 
 class TestMixedKeysInside(KeysInside, ZnxTestBase):
-    options = {**SINGLES, "keys": ap_value("keys", "mixed")}
+    options = {**SINGLES, **RANDOM}
 
 
 class TestBossKeysInside(KeysInside, ZnxTestBase):
@@ -183,7 +185,7 @@ class TestBossKeysOnTheRingsInside(KeysInside, ZnxTestBase):
     """A boss key that goes with its dungeon's small keys stays inside with
     them: on a temple's ring, or a copy of its own beside single keys."""
 
-    options = {**SINGLES, "keys": ap_value("keys", "mixed"), "boss_keys": ap_value("boss-keys", "rings")}
+    options = {**SINGLES, **RANDOM, "boss_keys": ap_value("boss-keys", "rings")}
 
     def world_setup(self, *args, **kwargs) -> None:
         # Mixed rolls each dungeon: the first seed with a temple of each.
@@ -205,7 +207,7 @@ class TestBossKeysOnTheRingsInside(KeysInside, ZnxTestBase):
 
 class TestTheRowsOffPinNothing(ZnxTestBase):
     run_default_tests = False
-    options = {"keys": ap_value("keys", "singles"), "boss_keys": ap_value("boss-keys", "shuffled")}
+    options = {**ANYWHERE, "boss_keys": ap_value("boss-keys", "anywhere")}
 
     def test_no_copy_is_pinned(self) -> None:
         self.assertEqual((self.world.pinned, self.world.lays), ({}, {}))
@@ -277,7 +279,7 @@ class TestAPlannedKeyIsRefused(ZnxTestBase):
     def test_what_no_row_keeps_is_planned(self) -> None:
         for options, item in ((SINGLES, "Hookshot"), (BOSSES, "Water Temple Small Key")):
             with self.subTest(item):
-                self.planned({"keys": ap_value("keys", "singles"), **options}, item, None)
+                self.planned({**ANYWHERE, **options}, item, None)
                 placed = [spot.item.name for spot in self.multiworld.get_filled_locations()]
                 self.assertIn(item, placed)
 

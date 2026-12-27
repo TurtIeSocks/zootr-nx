@@ -220,7 +220,7 @@ mod tests {
     use crate::keys::KeyModes;
     use crate::known::{actor, item};
     use crate::progressive::Lines;
-    use crate::settings::{BossKeys, DungeonKeys, NewGame, Setting, Words};
+    use crate::settings::{BossKeys, NewGame, Setting, Words};
     use crate::trial_doors;
     use ounce_romfs::Romfs;
 
@@ -641,7 +641,7 @@ mod tests {
         }
         // The temples' boss keys on their rings, the castle's on its own: one
         // door of each kind.
-        let keys = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        let keys = KeyModes::ringed().with_bosses(BossKeys::Rings);
         let answered = super::super::dedicated(&spots, &on, None, &[], Lines::default(), &keys);
         let whole = SPECS.iter().filter(|s| s.id != Setting::BossDoorHints);
         assert_eq!(

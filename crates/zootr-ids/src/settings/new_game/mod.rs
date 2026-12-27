@@ -58,7 +58,9 @@ pub struct NewGame {
     /// Where every dungeon's small keys are, and Ganon's Castle's boss
     /// key. Unless vanilla, their chests are checks.
     pub keys: DungeonKeys,
-    /// Each dungeon's mode under Mixed, where the settings carry it
+    /// Whether each dungeon's shuffled small keys come as a ring.
+    pub key_rings: KeyRings,
+    /// Each dungeon's mode under Random rings, where the settings carry it
     /// ([`super::part`]) in place of the seed's roll.
     pub key_parts: [Option<KeyMode>; KEYED],
     /// Where the temples' boss keys are. Unless vanilla, their chests are
@@ -174,32 +176,17 @@ impl NewGame {
         self.on.has(Setting::ReturnToStart)
     }
 
-    /// Whether each small key lands inside its own dungeon
-    /// ([`Setting::KeysOwnDungeon`]): only where they come as copies and
-    /// the chests they'd land in are checks, as the row waits on both.
+    /// Whether each small key lands inside its own dungeon.
     pub fn keys_inside(&self) -> bool {
-        self.inside(Setting::KeysOwnDungeon) && self.keys.copies()
-    }
-
-    /// Whether each temple's boss key lands inside its own dungeon
-    /// ([`Setting::BossKeysOwnDungeon`]): only where they're shuffled on
-    /// their own and chests are checks.
-    pub fn boss_keys_inside(&self) -> bool {
-        self.inside(Setting::BossKeysOwnDungeon) && self.boss_keys == BossKeys::Shuffled
+        self.keys == DungeonKeys::OwnDungeon && !self.vanilla
     }
 
     /// Whether the Water Temple and the Spirit Temple each get a spare
     /// small key ([`Setting::SpareSmallKeys`]): only where small keys can
     /// come one at a time, as the row waits on.
     pub fn spare_keys(&self) -> bool {
-        let singles = matches!(self.keys, DungeonKeys::Singles | DungeonKeys::Mixed);
+        let singles = self.keys.copies() && self.key_rings != KeyRings::On;
         self.on.has(Setting::SpareSmallKeys) && singles && !self.vanilla
-    }
-
-    /// Whether `row`, which keeps keys in their dungeon, is on with the
-    /// chests it needs.
-    fn inside(&self, row: Setting) -> bool {
-        self.on.has(row) && self.on.has(Setting::Chests) && !self.vanilla
     }
 
     /// Whether a seed fills with logic: items shuffle and logic is on.
@@ -213,8 +200,9 @@ impl NewGame {
     #[cfg(any(test, feature = "fixture"))]
     pub fn rings() -> Self {
         Self {
-            keys: DungeonKeys::Rings,
-            boss_keys: BossKeys::Shuffled,
+            keys: DungeonKeys::Anywhere,
+            key_rings: KeyRings::On,
+            boss_keys: BossKeys::Anywhere,
             ..Self::default()
         }
     }

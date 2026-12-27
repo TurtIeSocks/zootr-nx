@@ -9,7 +9,7 @@ use anyhow::Result;
 use serde_json::{Value, json};
 use zootr_ids::areas::area;
 use zootr_ids::keys::{self, DUNGEONS};
-use zootr_ids::settings::{At, BossKeys, DungeonKeys, Logic, Setting};
+use zootr_ids::settings::{At, BossKeys, DungeonKeys, Logic};
 use zootr_logic::logic::{RoomPlaces, past_boss_door};
 
 use super::Ctx;
@@ -27,21 +27,20 @@ fn at(at: impl Into<At>) -> Value {
 /// (`NewGame::keys_inside`). Chests are checks in every world
 /// (`deal::pinned`), so no rule here asks it.
 fn smalls() -> Value {
-    let copies = [DungeonKeys::Singles, DungeonKeys::Rings, DungeonKeys::Mixed];
-    let copies = any(copies.map(|keys| at(keys.at())).to_vec());
-    all(vec![at(Setting::KeysOwnDungeon), copies])
+    at(DungeonKeys::OwnDungeon.at())
 }
 
 /// When the options keep `dungeon`'s boss key inside it, where it has
 /// one (`KeyModes::pinned`): with its small keys where it goes as they
 /// do, or is set on a ring its dungeon doesn't deal, and by its own row
-/// where it's shuffled.
+/// otherwise.
 fn boss(dungeon: zootr_ids::dungeon::Dungeon) -> Value {
-    let shuffled = at(BossKeys::Shuffled.at());
-    let own = all(vec![at(Setting::BossKeysOwnDungeon), shuffled]);
     match keys::boss_chest_with_smalls(&dungeon.area()) {
         true => smalls(),
-        false => any(vec![all(vec![at(BossKeys::Rings.at()), smalls()]), own]),
+        false => any(vec![
+            all(vec![at(BossKeys::Rings.at()), smalls()]),
+            at(BossKeys::OwnDungeon.at()),
+        ]),
     }
 }
 
@@ -122,8 +121,9 @@ pub(super) fn table(
 
 #[cfg(test)]
 mod tests {
+    use zootr_game::worded::Worded;
     use zootr_ids::keys::KeyModes;
-    use zootr_ids::settings::{Settings, Words};
+    use zootr_ids::settings::{KeyRings, Setting, Settings, Words};
 
     use super::*;
 
@@ -140,44 +140,40 @@ mod tests {
 
     /// A copy's `when` holds under the options the app keeps it inside
     /// its dungeon by (`KeyModes::pinned`), and no others: however the
-    /// small keys and the boss keys come, with each row on and off.
+    /// small keys, their rings and the boss keys come.
     #[test]
     fn a_pin_holds_where_the_app_keeps_its_copy_inside() {
-        use {BossKeys as B, DungeonKeys as K};
-        let smalls_come = [K::Vanilla, K::Start, K::Rings, K::Singles, K::Mixed];
-        let bosses_come = [B::Vanilla, B::Start, B::Shuffled, B::Rings];
-        let rows = [(false, false), (true, false), (false, true), (true, true)];
         let mut kept = [0, 0];
-        for (keys, bosses) in smalls_come
-            .iter()
-            .flat_map(|k| bosses_come.map(|b| (*k, b)))
-        {
-            for (small_row, boss_row) in rows {
-                let settings = Settings::from([
-                    (Setting::Chests, true.into()),
-                    (Setting::Keys, keys.into()),
-                    (Setting::BossKeys, bosses.into()),
-                    (Setting::KeysOwnDungeon, small_row.into()),
-                    (Setting::BossKeysOwnDungeon, boss_row.into()),
-                ]);
-                let new_game = zootr_edits::start_edits::new_game(&settings).unwrap();
-                let (modes, on) = (KeyModes::of(&new_game), &new_game.on);
-                let with = format!("{keys:?} {bosses:?} {small_row} {boss_row}");
-                for d in DUNGEONS {
-                    let small = modes.pinned(&keys::ring(d)).is_some();
-                    assert_eq!(held(&smalls(), on), small, "{d} small, {with}");
-                    kept[0] += usize::from(small);
-                    if d.boss_key() {
-                        let boss_key = modes.pinned(&keys::boss_copy(d)).is_some();
-                        assert_eq!(held(&boss(d), on), boss_key, "{d} boss, {with}");
-                        kept[1] += usize::from(boss_key);
+        let mut tried = 0;
+        for &keys in DungeonKeys::ALL {
+            for &rings in KeyRings::ALL {
+                for &bosses in BossKeys::ALL {
+                    tried += 1;
+                    let settings = Settings::from([
+                        (Setting::Chests, true.into()),
+                        (Setting::Keys, keys.into()),
+                        (Setting::KeyRings, rings.into()),
+                        (Setting::BossKeys, bosses.into()),
+                    ]);
+                    let new_game = zootr_edits::start_edits::new_game(&settings).unwrap();
+                    let (modes, on) = (KeyModes::of(&new_game), &new_game.on);
+                    let with = format!("{keys:?} {rings:?} {bosses:?}");
+                    for d in DUNGEONS {
+                        let small = modes.pinned(&keys::ring(d)).is_some();
+                        assert_eq!(held(&smalls(), on), small, "{d} small, {with}");
+                        kept[0] += usize::from(small);
+                        if d.boss_key() {
+                            let boss_key = modes.pinned(&keys::boss_copy(d)).is_some();
+                            assert_eq!(held(&boss(d), on), boss_key, "{d} boss, {with}");
+                            kept[1] += usize::from(boss_key);
+                        }
                     }
                 }
             }
         }
         // Both ways round: some of each are kept inside, and some aren't.
         assert!(
-            kept.iter().all(|&n| n > 0 && n < 80 * DUNGEONS.len()),
+            kept.iter().all(|&n| n > 0 && n < tried * DUNGEONS.len()),
             "{kept:?}"
         );
     }

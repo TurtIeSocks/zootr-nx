@@ -82,21 +82,19 @@ impl MapsCompasses {
 }
 
 picks! {
-    /// Where a dungeon's keys are: in their chests, held from the start, or
-    /// shuffled.
+    /// Where a dungeon's small keys are: in their chests, held from the
+    /// start, or shuffled. Whether a shuffled dungeon's come as a ring is
+    /// [`KeyRings`]'s.
     DungeonKeys for Setting::Keys {
         /// Found in their chests, as in the game
         #[default]
         Vanilla = "vanilla": "Vanilla";
         /// Held from the start, so the chests that held them are checks
         Start = "start": "Start with them";
-        /// Each dungeon's small keys as one ring, and its boss key, in any chest
-        Rings = "rings": "Key rings";
-        /// Each small key and boss key on its own, in any chest
-        Singles = "singles": "Keysanity";
-        /// Each dungeon rolls its own from the seed: a ring, or its keys one
-        /// by one
-        Mixed = "mixed": "Rings or Keysanity";
+        /// Each at a check in its own dungeon
+        OwnDungeon = "own-dungeon": MapsCompasses::OwnDungeon.label();
+        /// Each at any check
+        Anywhere = "anywhere": MapsCompasses::Anywhere.label();
     }
 }
 
@@ -107,9 +105,31 @@ impl DungeonKeys {
     }
 
     /// Whether small keys come as copies the hook credits to their own
-    /// dungeon, dealt to any chest.
+    /// dungeon.
     pub fn copies(self) -> bool {
-        matches!(self, Self::Rings | Self::Singles | Self::Mixed)
+        matches!(self, Self::OwnDungeon | Self::Anywhere)
+    }
+
+    /// This pick with no key held to its own dungeon.
+    pub fn freed(self) -> Self {
+        match self {
+            Self::OwnDungeon => Self::Anywhere,
+            pick => pick,
+        }
+    }
+}
+
+picks! {
+    /// Whether a dungeon's shuffled small keys come as one ring.
+    KeyRings for Setting::KeyRings {
+        /// Each small key on its own
+        #[default]
+        Off = "off": "Off";
+        /// Each dungeon's small keys as one ring
+        On = "on": "On";
+        /// Each dungeon rolls its own from the seed: a ring, or its keys one
+        /// by one
+        Random = "random": "Random";
     }
 }
 
@@ -137,7 +157,7 @@ impl KeyMode {
         }
     }
 
-    /// Mixed's pick, each as likely.
+    /// A roll between the two, each as likely.
     pub fn flip(rng: &mut crate::rng::Rng) -> Self {
         match rng.below(2) {
             0 => Self::Rings,
@@ -147,32 +167,47 @@ impl KeyMode {
 }
 
 picks! {
-    /// Where the temples' boss keys are: as [`DungeonKeys`], each copy at any
-    /// check, or on their dungeons' key rings.
+    /// Where the temples' boss keys are: as [`DungeonKeys`], or on their
+    /// dungeons' key rings.
     BossKeys for Setting::BossKeys {
         /// Found in their chests, as in the game
         #[default]
         Vanilla = "vanilla": DungeonKeys::Vanilla.label();
         /// Held from the start, so the chests that held them are checks
         Start = "start": DungeonKeys::Start.label();
-        /// Each one at any check, and the chests that held them are checks
-        Shuffled = "shuffled": "Shuffled";
+        /// Each at a check in its own dungeon
+        OwnDungeon = "own-dungeon": DungeonKeys::OwnDungeon.label();
+        /// Each at any check
+        Anywhere = "anywhere": DungeonKeys::Anywhere.label();
         /// Each on its dungeon's key ring. A dungeon whose small keys come one
-        /// at a time has no ring, so its boss key is Shuffled
+        /// at a time has no ring, so its boss key lands where they do
         /// ([`crate::keys::KeyModes::boss`])
         Rings = "rings": "On Keyrings";
     }
 }
 
 impl BossKeys {
-    /// Where the boss keys were when `keys` dealt them too: held with
-    /// Start, shuffled with any copies. Settings saved before this one
-    /// read so, as does Ganon's Castle's boss key.
+    /// Where a boss key that goes with the small keys is: Ganon's Castle's,
+    /// and every one in settings saved before this one.
     pub fn following(keys: DungeonKeys) -> Self {
         match keys {
             DungeonKeys::Vanilla => Self::Vanilla,
             DungeonKeys::Start => Self::Start,
-            DungeonKeys::Rings | DungeonKeys::Singles | DungeonKeys::Mixed => Self::Shuffled,
+            DungeonKeys::OwnDungeon => Self::OwnDungeon,
+            DungeonKeys::Anywhere => Self::Anywhere,
+        }
+    }
+
+    /// Whether each comes as a copy of its own, dealt to a check.
+    pub fn copies(self) -> bool {
+        matches!(self, Self::OwnDungeon | Self::Anywhere)
+    }
+
+    /// This pick with no key held to its own dungeon.
+    pub fn freed(self) -> Self {
+        match self {
+            Self::OwnDungeon => Self::Anywhere,
+            pick => pick,
         }
     }
 
@@ -183,8 +218,7 @@ impl BossKeys {
 }
 
 picks! {
-    /// Where the Gerudo thieves' keys are, one for each cell left jailed:
-    /// as [`DungeonKeys`].
+    /// Where the Gerudo thieves' keys are, one for each cell left jailed.
     FortressKeys for Setting::FortressKeys {
         /// Carried by the thieves, as in the game
         #[default]
@@ -193,11 +227,11 @@ picks! {
         Start = "start": DungeonKeys::Start.label();
         /// One ring for every cell, at any check, and the thieves' keys are
         /// checks
-        Rings = "rings": DungeonKeys::Rings.label();
+        Rings = "rings": "Key rings";
         /// Each key on its own, at any check, and the thieves' keys are checks
-        Singles = "singles": DungeonKeys::Singles.label();
+        Singles = "singles": "Keysanity";
         /// The seed rolls a ring or the keys one by one
-        Mixed = "mixed": DungeonKeys::Mixed.label();
+        Mixed = "mixed": "Rings or Keysanity";
     }
 }
 

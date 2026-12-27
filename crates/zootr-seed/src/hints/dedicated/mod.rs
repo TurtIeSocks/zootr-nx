@@ -45,7 +45,7 @@ impl Names {
     fn asked(self, keys: &KeyModes) -> bool {
         match self {
             Self::Where(_) | Self::What(_) => true,
-            Self::BossKey(d) => keys.boss(d) == Some(BossKeys::Shuffled),
+            Self::BossKey(d) => keys.boss(d).is_some_and(BossKeys::copies),
             Self::BossKeyRing(d) => keys.boss_on_ring(d),
         }
     }
@@ -321,15 +321,21 @@ mod tests {
                 .collect()
         };
         let modes = |keys, bosses| KeyModes::fixed(keys).with_bosses(bosses);
+        let ringed = |bosses| KeyModes::ringed().with_bosses(bosses);
         // Ganon's Castle's goes with the small keys, and on no ring.
-        assert_eq!(named(modes(DungeonKeys::Vanilla, BossKeys::Shuffled)), [1]);
+        assert_eq!(named(modes(DungeonKeys::Vanilla, BossKeys::Anywhere)), [1]);
         assert_eq!(
-            named(modes(DungeonKeys::Singles, BossKeys::Shuffled)),
+            named(modes(DungeonKeys::Anywhere, BossKeys::Anywhere)),
+            [1, 3]
+        );
+        // Kept in their dungeons, they're still somewhere to name.
+        assert_eq!(
+            named(modes(DungeonKeys::OwnDungeon, BossKeys::OwnDungeon)),
             [1, 3]
         );
         // A ring with no boss key on it is no answer.
-        assert_eq!(named(modes(DungeonKeys::Rings, BossKeys::Shuffled)), [1, 3]);
-        let rings = || modes(DungeonKeys::Rings, BossKeys::Rings);
+        assert_eq!(named(ringed(BossKeys::Anywhere)), [1, 3]);
+        let rings = || ringed(BossKeys::Rings);
         assert_eq!(named(rings()), [2, 3]);
         // A goal gives the castle's, so it waits nowhere.
         assert_eq!(named(rings().with_ganon_goal(true)), [2]);

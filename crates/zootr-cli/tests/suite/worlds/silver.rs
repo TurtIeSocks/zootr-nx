@@ -34,7 +34,7 @@ fn a_silver_door_short_one_rupee_keeps_everything_behind_it() {
     ] {
         let settings = Settings::from(on.map(|s| (s, true.into())))
             .with(Setting::SilverRupees, mode)
-            .with(Setting::Keys, DungeonKeys::Singles);
+            .with(Setting::Keys, DungeonKeys::Anywhere);
         let settings = favorites::randomizer_and(settings);
         let new_game = start_edits::new_game(&settings).unwrap();
         let modes = SilverModes::of(&new_game);

@@ -118,14 +118,6 @@ pub(super) fn and_unless(pick: impl Into<Pick>, def: SettingDef) -> SettingDef {
     }
 }
 
-/// `def`, doing nothing unless toggle `id` is on, whatever else it needs.
-pub(super) fn and_requires(id: Setting, def: SettingDef) -> SettingDef {
-    SettingDef {
-        also: vec![Requires::on(id)],
-        ..def
-    }
-}
-
 /// `def`, doing nothing outside a randomizer, whatever else it needs.
 pub(super) fn in_randomizer(def: SettingDef) -> SettingDef {
     SettingDef {
@@ -207,84 +199,73 @@ mod tests {
         assert!(on.has(LinksPocket::Anything) && moved);
     }
 
-    /// Boss keys go on the key rings only where small keys come as rings, in
-    /// every dungeon or in some. Until then the pick plays as Vanilla.
+    /// What `settings` play of Small Keys, Key Rings and Boss Keys, read
+    /// off the new game and matched to the words rules read.
+    fn keys_played(
+        keys: DungeonKeys,
+        rings: KeyRings,
+        bosses: BossKeys,
+        chests: bool,
+    ) -> (DungeonKeys, KeyRings, BossKeys) {
+        let settings = Settings::from([
+            (Setting::Keys, keys.into()),
+            (Setting::KeyRings, rings.into()),
+            (Setting::BossKeys, bosses.into()),
+            (Setting::Chests, chests.into()),
+        ]);
+        let new_game = NewGame::from_settings(&settings).unwrap();
+        let plays = (new_game.keys, new_game.key_rings, new_game.boss_keys);
+        let on = words_on(&settings);
+        assert!(on.has(plays.0) && on.has(plays.1) && on.has(plays.2));
+        plays
+    }
+
+    /// Key Rings plays as Off until small keys are shuffled, and boss keys
+    /// go on the rings only where some come, playing as Vanilla till then.
     #[test]
-    fn boss_keys_wait_for_key_rings_to_go_on_them() {
+    fn rings_wait_for_shuffled_keys_and_boss_keys_for_rings() {
         for &keys in DungeonKeys::ALL {
-            let settings = Settings::from([
-                (Setting::Keys, keys.into()),
-                (Setting::BossKeys, BossKeys::Rings.into()),
-            ]);
-            let plays = match keys {
-                DungeonKeys::Rings | DungeonKeys::Mixed => BossKeys::Rings,
-                _ => BossKeys::Vanilla,
-            };
-            assert!(words_on(&settings).has(plays), "{keys:?}");
-            let new_game = NewGame::from_settings(&settings).unwrap();
-            assert_eq!(new_game.boss_keys, plays, "{keys:?}");
-        }
-        let schema = schema();
-        let def = schema.iter().find(|d| d.id == Setting::BossKeys).unwrap();
-        let Kind::Choice { options, .. } = &def.kind else {
-            panic!("Boss Keys is a choice")
-        };
-        for o in options {
-            assert_eq!(o.requires.is_empty(), o.id != BossKeys::Rings.word());
+            for &rings in KeyRings::ALL {
+                let plays = keys_played(keys, rings, BossKeys::Rings, true);
+                let dealt = if keys.copies() { rings } else { KeyRings::Off };
+                let bosses = match dealt {
+                    KeyRings::Off => BossKeys::Vanilla,
+                    _ => BossKeys::Rings,
+                };
+                assert_eq!(plays, (keys, dealt, bosses), "{keys:?} {rings:?}");
+            }
         }
     }
 
-    /// Keys land in their own dungeon only where they're dealt as copies
-    /// and the chests they'd land in are checks. A toggle that waits keeps
-    /// its word, so the seed reads the row through [`NewGame`], by what
-    /// the schema says it waits on.
+    /// Keys land in their own dungeon only where the chests they'd land in
+    /// are checks. With chests kept, the only ones left are their own.
     #[test]
-    fn keys_in_their_own_dungeon_wait_for_copies_and_for_chests() {
-        let schema = schema();
-        let plays = |row: Setting, pick: (Setting, Value), chests: bool| {
-            let settings =
-                Settings::from([(row, true.into()), pick, (Setting::Chests, chests.into())]);
-            let def = schema.iter().find(|d| d.id == row).unwrap();
-            let new_game = NewGame::from_settings(&settings).unwrap();
-            let read = match row {
-                Setting::KeysOwnDungeon => new_game.keys_inside(),
-                _ => new_game.boss_keys_inside(),
-            };
-            assert_eq!(read, !waits(schema, &settings, def), "{row} {settings:?}");
-            read
-        };
-        for chests in [false, true] {
-            for &keys in DungeonKeys::ALL {
-                let on = plays(
-                    Setting::KeysOwnDungeon,
-                    (Setting::Keys, keys.into()),
-                    chests,
-                );
-                assert_eq!(on, chests && keys.copies(), "{keys:?}");
-            }
-            for &keys in BossKeys::ALL {
-                let pick = (Setting::BossKeys, keys.into());
-                let on = plays(Setting::BossKeysOwnDungeon, pick, chests);
-                assert_eq!(on, chests && keys == BossKeys::Shuffled, "{keys:?}");
-            }
-        }
-        let off = NewGame::default();
-        assert!(!off.keys_inside() && !off.boss_keys_inside());
+    fn own_dungeon_plays_as_vanilla_while_chests_are_kept() {
+        let own = (DungeonKeys::OwnDungeon, KeyRings::On, BossKeys::OwnDungeon);
+        assert_eq!(keys_played(own.0, own.1, own.2, true), own);
+        let kept = (DungeonKeys::Vanilla, KeyRings::Off, BossKeys::Vanilla);
+        assert_eq!(keys_played(own.0, own.1, own.2, false), kept);
+        assert!(!NewGame::default().keys_inside());
     }
 
     /// A spare key comes only where small keys can come one at a time,
     /// as the schema says the row waits.
     #[test]
     fn spare_keys_wait_for_keys_one_at_a_time() {
-        let schema = schema();
-        let def = schema.iter().find(|d| d.id == Setting::SpareSmallKeys);
+        let spare = def(Setting::SpareSmallKeys);
         for &keys in DungeonKeys::ALL {
-            let on = (Setting::SpareSmallKeys, true.into());
-            let settings = Settings::from([on, (Setting::Keys, keys.into())]);
-            let read = NewGame::from_settings(&settings).unwrap().spare_keys();
-            assert_eq!(read, !waits(schema, &settings, def.unwrap()), "{keys:?}");
-            let singles = matches!(keys, DungeonKeys::Singles | DungeonKeys::Mixed);
-            assert_eq!(read, singles, "{keys:?}");
+            for &rings in KeyRings::ALL {
+                let settings = Settings::from([
+                    (Setting::Chests, true.into()),
+                    (Setting::SpareSmallKeys, true.into()),
+                    (Setting::Keys, keys.into()),
+                    (Setting::KeyRings, rings.into()),
+                ]);
+                let read = NewGame::from_settings(&settings).unwrap().spare_keys();
+                assert_eq!(read, !waits(schema(), &settings, spare), "{settings:?}");
+                let singles = keys.copies() && rings != KeyRings::On;
+                assert_eq!(read, singles, "{settings:?}");
+            }
         }
         assert!(!NewGame::default().spare_keys());
     }
@@ -363,15 +344,10 @@ mod tests {
                 (Setting::EarlyGranny, Requires::on(Setting::Merchants)),
                 (Setting::PlantBeans, Requires::not(Beans::Vanilla)),
                 (Setting::PlantBeans, Requires::holds(Item::MagicBeans)),
-                (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Rings)),
-                (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Singles)),
-                (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Mixed)),
-                (Setting::SpareSmallKeys, Requires::is(DungeonKeys::Singles)),
-                (Setting::SpareSmallKeys, Requires::is(DungeonKeys::Mixed)),
-                (
-                    Setting::BossKeysOwnDungeon,
-                    Requires::is(BossKeys::Shuffled)
-                ),
+                (Setting::KeyRings, Requires::is(DungeonKeys::OwnDungeon)),
+                (Setting::KeyRings, Requires::is(DungeonKeys::Anywhere)),
+                (Setting::SpareSmallKeys, Requires::is(KeyRings::Off)),
+                (Setting::SpareSmallKeys, Requires::is(KeyRings::Random)),
                 (
                     Setting::GanonsBossKeyGoal,
                     Requires::is(GanonsBossKey::Custom)

@@ -14,7 +14,7 @@ use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::keys::KeyModes;
 use crate::known::AreaName;
-use crate::settings::DungeonKeys;
+use crate::settings::{DungeonKeys, KeyRings};
 use crate::text::{Color, Line};
 use crate::tracker::{self, Tracker};
 
@@ -53,7 +53,7 @@ pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<Line>> {
     lines.extend(numbers.map(Line::from));
     // The panel's small key counts, each after its slash: up to the
     // most any seed deals a dungeon, a spare counted.
-    let spared = KeyModes::roll(DungeonKeys::Singles, 0).with_spare(true);
+    let spared = KeyModes::roll(DungeonKeys::Anywhere, KeyRings::Off, 0).with_spare(true);
     let most_keys = Dungeon::ALL
         .iter()
         .map(|&d| spared.pool(d))

@@ -69,7 +69,7 @@ mod tests {
             bosses
         );
         assert_eq!(
-            credits(false.into(), &KeyModes::fixed(DungeonKeys::Rings), false).len(),
+            credits(false.into(), &KeyModes::ringed(), false).len(),
             DUNGEONS.len()
         );
         assert!(credits(false.into(), &KeyModes::fixed(DungeonKeys::Vanilla), false).is_empty());
@@ -83,7 +83,7 @@ mod tests {
             )]
         );
         let forest = Dungeon::ForestTemple;
-        let credits = credits(true.into(), &KeyModes::fixed(DungeonKeys::Rings), false);
+        let credits = credits(true.into(), &KeyModes::ringed(), false);
         let of = |name: ItemName| credits.iter().find(|(n, _)| *n == name).map(|c| c.1);
         let boss = crate::saved::HAS_FOREST_TEMPLE_BOSS_KEY.id();
         assert_eq!(of(boss_copy(forest)), Some(Credit::Bool(boss)));
@@ -91,7 +91,7 @@ mod tests {
             of(ring(forest)),
             Some(Credit::Int(crate::saved::FOREST_TEMPLE_KEYS.id(), 5))
         );
-        let singles = super::credits(true.into(), &KeyModes::fixed(DungeonKeys::Singles), false);
+        let singles = super::credits(true.into(), &KeyModes::fixed(DungeonKeys::Anywhere), false);
         let one = singles
             .iter()
             .find(|(n, _)| *n == ring(forest))
@@ -125,7 +125,7 @@ mod tests {
         if crate::game::no_names() {
             return;
         }
-        let modes = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        let modes = KeyModes::ringed().with_bosses(BossKeys::Rings);
         let (sets, credits) = (
             sets(true.into(), &modes, false),
             credits(true.into(), &modes, false),
@@ -161,7 +161,7 @@ mod tests {
         if crate::game::no_names() {
             return;
         }
-        let modes = KeyModes::roll(DungeonKeys::Mixed, 7);
+        let modes = KeyModes::mixed(7);
         let sets = sets(true.into(), &modes, false);
         let mixed = modes.rings().len();
         assert!(mixed > 0 && mixed < DUNGEONS.len(), "seed 7 rolls one way");

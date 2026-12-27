@@ -838,7 +838,7 @@ mod tests {
     /// with the keys dealt.
     #[test]
     fn the_water_temple_reads_no_rule_with_its_keys_in_their_chests() {
-        for keys in [DungeonKeys::Vanilla, DungeonKeys::Singles] {
+        for keys in [DungeonKeys::Vanilla, DungeonKeys::Anywhere] {
             let mut settings = crate::settings::favorites::randomizer();
             settings.extend([(Setting::Keys, keys.into())]);
             let ctx = Ctx::unrolled(&NewGame::from_settings(&settings).unwrap());
@@ -855,7 +855,7 @@ mod tests {
     /// under the rest.
     #[test]
     fn the_water_temple_asks_by_each_open_value_of_keys() {
-        let [vanilla, singles] = [DungeonKeys::Vanilla, DungeonKeys::Singles];
+        let [vanilla, singles] = [DungeonKeys::Vanilla, DungeonKeys::Anywhere];
         let ctx = Ctx {
             open: Words::of([vanilla, singles]),
             ..Ctx::for_checks()

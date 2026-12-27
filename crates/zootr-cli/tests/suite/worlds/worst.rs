@@ -22,7 +22,7 @@ fn maze_right_opens_by_the_west_door_or_every_key() {
     }
     // The Door of Time open, so adult Link goes without the Song of Time.
     let new_game = NewGame {
-        keys: DungeonKeys::Singles,
+        keys: DungeonKeys::Anywhere,
         on: Words::of([DoorOfTime::Open]),
         ..Default::default()
     };

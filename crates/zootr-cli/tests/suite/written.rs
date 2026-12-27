@@ -24,8 +24,9 @@ use zootr_hook::Spot;
 use zootr_ids::living;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, DropPick, DungeonEntrances, DungeonKeys,
-    GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame,
-    OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
+    GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, KeyRings,
+    MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle,
+    favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
@@ -376,7 +377,8 @@ pub fn first_build() -> Option<&'static Mod> {
             settings.set(off, false);
         }
         settings.set(Setting::Bombchus, Bombchus::Bag);
-        settings.set(Setting::Keys, DungeonKeys::Rings);
+        settings.set(Setting::Keys, DungeonKeys::Anywhere);
+        settings.set(Setting::KeyRings, KeyRings::On);
         settings.set(Setting::BossKeys, BossKeys::Rings);
         settings.set(Setting::MapsCompasses, MapsCompasses::Start);
         settings.set(Setting::GerudoFortress, GerudoFortress::Freed);
