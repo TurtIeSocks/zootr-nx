@@ -20,7 +20,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlDoc, BymlMap, Flowchart};
+use ounce_formats::{Byml, BymlDoc, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::Cursor;
 
@@ -223,6 +223,7 @@ mod tests {
     use crate::settings::NewGame;
     use crate::settings::{DungeonKeys, KeyRings};
     use crate::standins::*;
+    use ounce_formats::BymlMap;
     use ounce_romfs::pack_path;
     use roead::sarc::Sarc;
     use std::collections::BTreeSet;
@@ -555,5 +556,37 @@ mod tests {
             .filter(|f| f.starts_with(&prefix))
             .collect();
         assert_eq!(named, [format!("{prefix}{}20", signs::COUNTED).as_str()]);
+    }
+
+    #[test]
+    fn a_stand_in_drops_the_effect_of_the_goods_it_replaces() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let burns = |tables: &Tables, actor: &str| {
+            let row = row(&tables.actor, actor).unwrap();
+            row.contains_key(field::E_LINK_USER_NAME.get())
+        };
+        let slot = slots.iter().find(|s| burns(&tables, &s.goods)).unwrap();
+        let dir = scratch::dir("zootr-shelf-effects");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let sale = StandIn {
+            name: "Shop_Rando_00",
+            template: ActorPack::load(&romfs, &slot.goods).unwrap(),
+            item: ActorPack::load(&romfs, item::HOOKSHOT).unwrap(),
+            glint: None,
+            price: Some(1),
+            stand: Stand::Body,
+            display: false,
+        };
+        assert!(component(&sale.template.param().unwrap(), field::E_LINK_REF).is_some());
+        sale.build(&mut builder, &mut tables).unwrap();
+        builder.finish().unwrap();
+        assert!(!burns(&tables, sale.name));
+        let rel = ounce_romfs::pack_file(sale.name);
+        let sarc = Sarc::new(crate::game::read_built(&romfs, &dir, &rel)).unwrap();
+        let actor = sarc.get_data(&actor_path(sale.name)).unwrap();
+        let actor = Byml::from_binary(actor).unwrap();
+        assert!(component(actor.as_map().unwrap(), field::E_LINK_REF).is_none());
     }
 }
