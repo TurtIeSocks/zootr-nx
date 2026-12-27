@@ -82,7 +82,7 @@ guess = true
 [[check]]
 hash = 9537398183107003742
 part = "d"
-needs = "kill-skulltula and kill-gold-skulltula-far"
+needs = "defeat:338690849286780169 and kill-gold-skulltula-far"
 why = "the Gold Skulltula is high on the wall behind the overlook, out of a blade's reach, with a giant Skulltula hanging in the way: one is beaten and the other taken from afar"
 evidence = [
     "guides (raw/zeldacentral/final-collectibles.md:35-39): a giant skull spider waits at the cave's mouth, beat it; the token hangs high on the dark wall",
