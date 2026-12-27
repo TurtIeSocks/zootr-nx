@@ -3711,6 +3711,19 @@
   },
   {
     "default": [],
+    "description": "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
+    "id": "enemy-souls",
+    "kind": "set",
+    "label": "Enemy Souls",
+    "options": [
+      {
+        "id": "enemy-souls-mini-bosses",
+        "label": "Mini-Bosses"
+      }
+    ]
+  },
+  {
+    "default": [],
     "description": "Each place logic expects Link through without the Lens of Truth, with No Lens of Truth off. On, it's every place",
     "id": "no-lens-of-truth-in",
     "kind": "set",

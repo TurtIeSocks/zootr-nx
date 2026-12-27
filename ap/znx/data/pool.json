@@ -9727,6 +9727,84 @@
       ],
       "count": 0,
       "item": "Honey and Darling's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dark Link's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Big Octo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Flare Dancer's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dead Hand's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Poe Sisters' Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-mini-bosses"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gerudo Thief's Soul"
     }
   ],
   "shares": {

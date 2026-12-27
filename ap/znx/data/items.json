@@ -1215,7 +1215,7 @@
     "name": "Ruto's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 256,
     "name": "Nabooru's Soul"
   },
@@ -1518,6 +1518,36 @@
     "class": "filler",
     "id": 323,
     "name": "Honey and Darling's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 326,
+    "name": "Dark Link's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 327,
+    "name": "Big Octo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 328,
+    "name": "Flare Dancer's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 329,
+    "name": "Dead Hand's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 330,
+    "name": "Poe Sisters' Soul"
+  },
+  {
+    "class": "progression",
+    "id": 331,
+    "name": "Gerudo Thief's Soul"
   },
   {
     "class": "progression",
