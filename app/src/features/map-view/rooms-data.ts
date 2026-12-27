@@ -166,8 +166,15 @@ export const useLevelMap = () => usePanel(mapOf);
 
 /** The rooms of the map panel `s` shows, as its layer and cards read them:
  * for a handler, which reads them when it runs. */
-export const roomsNow = (s: PanelState) =>
-  loadRooms(`${mapOf(s) ?? ""}@${versionOf(s)}`);
+export const roomsNow = (s: PanelState) => roomsOf(s, mapOf(s) ?? "");
+
+/** Map `map`'s rooms, by the logic panel `s` reads. */
+export const roomsOf = (s: PanelState, map: string) =>
+  loadRooms(`${map}@${versionOf(s)}`);
+
+/** The outlines of the map panel `s` shows, for a handler too. */
+export const outlinesNow = (s: PanelState) =>
+  loadOutlines(`${mapOf(s) ?? ""}@${versionOf(s)}`);
 
 /** Each check of `selected` in the room files of `rooms`, by leaf. */
 export const checksIn = (rooms: DevRoom[], selected: Set<string>) => [

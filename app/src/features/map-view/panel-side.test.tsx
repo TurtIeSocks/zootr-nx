@@ -127,7 +127,16 @@ async function shown(area: Area, floor: string | null) {
     level: { area: area.name, age: 0, floor },
   });
   useChecks.setState({ loaded: true, id: 7, rows: [], stones: [] });
-  render(<MapPanel state={state()} filter="map.filter" follow="off" list />);
+  const base = state();
+  const areas = base.areas.map((a) => (a.name === area.name ? area : a));
+  render(
+    <MapPanel
+      state={{ ...base, areas }}
+      filter="map.filter"
+      follow="off"
+      list
+    />,
+  );
   await screen.findByRole("region", { name: "Checks on the map" });
 }
 
@@ -152,15 +161,6 @@ test("an area's own card opens from its button with no logic layer on", async ()
   expect((await card()).textContent).toContain("Fake Field");
 });
 
-test("the card says why a map's logic can't be read", async () => {
-  answers.rooms.mockImplementation(async () => ({
-    status: "error",
-    error: "a rule names no word",
-  }));
-  await shown(keep(), "1F");
-  await screen.findByText("3 Fake Hall");
-  act(() => useChecks.setPath("picked", "room:FakeKeep#3:a"));
-  await card();
 test("an area's card has no name to give: the area is its one room", async () => {
   await shown(field(), null);
   fireEvent.click(await screen.findByRole("button", { name: "Area" }));
@@ -201,6 +201,15 @@ test("another age keeps the card open, on its namesake there or else the area", 
   await age("Adult", "room:FakeField_Adult#0:a");
 });
 
+test("the card says why a map's logic can't be read", async () => {
+  answers.rooms.mockImplementation(async () => ({
+    status: "error",
+    error: "a rule names no word",
+  }));
+  await shown(keep(), "1F");
+  await screen.findByText("3 Fake Hall");
+  act(() => useChecks.setPath("picked", "room:FakeKeep#3:a"));
+  await card();
   expect(await screen.findByText("a rule names no word")).toBeTruthy();
 });
 
