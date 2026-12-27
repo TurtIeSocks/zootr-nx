@@ -60,6 +60,7 @@ pub mod saved;
 mod shared;
 mod slots;
 pub mod small_keys;
+pub mod souls;
 mod spots;
 pub mod start_card;
 pub mod starts;

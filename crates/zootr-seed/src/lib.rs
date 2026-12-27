@@ -15,7 +15,7 @@ use zootr_content::{
     ageless, beans, boss_doors, bronze_scale, check_point, counter, door_keys, feathers, filler,
     foreign, goal_key, held, hook_event, hunt, ice_traps, key_tints, made, magic, map_copies,
     marks, menu_slots, notes, notice, opening, overlay, pack_rows, seed_names, silver_items,
-    songbook, souls, starter_bags, text, trial_doors, twins, znx_menu,
+    songbook, soul_counts, souls, starter_bags, text, trial_doors, twins, znx_menu,
 };
 use zootr_cosmetics::{audio, colors, lights, season};
 use zootr_edits::{

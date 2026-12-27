@@ -3,15 +3,18 @@
 use super::{dev, gamedata, main, name, returned, table};
 use crate::build::Fixed;
 use crate::layout::At;
+use crate::layout::data::GameData;
 use crate::layout::pouch::Pouch;
 use crate::saved::Saved;
+use crate::souls::{Soul, held};
 use crate::{Credit, OFFSETS, Table};
 
 /// Called in place of the pouch counts the pickup window and the shop
 /// shelf show, with their arguments. A key copy (a ring, or a key outside
 /// its own dungeon) has no pouch count of its own, so it shows its
-/// dungeon's key counter. A shelf counts its goods by their own name, so
-/// they show their item's. Otherwise the game's own count.
+/// dungeon's key counter, and a soul how many of its kind Link holds. A
+/// shelf counts its goods by their own name, so they show their item's.
+/// Otherwise the game's own count.
 ///
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
@@ -24,9 +27,8 @@ pub unsafe extern "C" fn pickup_count(
 ) -> i32 {
     unsafe {
         if let Some((main, table)) = table()
-            && let Some(counter) = counter(main, &table, got)
             && let Some(gd) = dev::single(main, table.offsets.gamedata)
-            && let Some(count) = gamedata::get_int(gd, Saved::at(counter))
+            && let Some(count) = count(main, &table, gd, got)
         {
             return count;
         }
@@ -34,20 +36,42 @@ pub unsafe extern "C" fn pickup_count(
     }
 }
 
-/// The Int the table credits `got` in, or the item that taking `got`
-/// gives.
+/// The count of ours for `got`, or for the item that taking `got` gives.
 ///
 /// # Safety
-/// `got` is a live name, and the table's offsets are this build's.
-unsafe fn counter(main: usize, table: &Table, got: *const *const u8) -> Option<u32> {
-    let credited = |text| match table.credit(unsafe { name(text) }?)? {
-        Credit::Int(counter, _) | Credit::Add(counter, _) | Credit::Ring(counter, _) => {
-            Some(counter)
+/// `got` is a live name, `gd` is GameData, and the table's offsets are this
+/// build's.
+unsafe fn count(
+    main: usize,
+    table: &Table,
+    gd: At<GameData>,
+    got: *const *const u8,
+) -> Option<i32> {
+    let ours = |text| {
+        let name = unsafe { name(text) }?;
+        match table.credit(name) {
+            Some(Credit::Int(counter, _) | Credit::Add(counter, _) | Credit::Ring(counter, _)) => unsafe {
+                gamedata::get_int(gd, Saved::at(counter))
+            },
+            Some(Credit::Bool(_) | Credit::Freeze) => None,
+            None => unsafe { souls(main, table, gd, name) },
         }
-        Credit::Bool(_) | Credit::Freeze => None,
     };
-    credited(unsafe { *got }).or_else(|| {
+    ours(unsafe { *got }).or_else(|| {
         let mut item = Fixed::new();
-        credited(item.fill(|to| unsafe { OFFSETS.funcs.item_of.of(main)(to, got, 0) }))
+        ours(item.fill(|to| unsafe { OFFSETS.funcs.item_of.of(main)(to, got, 0) }))
+    })
+}
+
+/// How many souls of the kind `name` is Link holds, if it's a soul the seed
+/// shuffles.
+unsafe fn souls(main: usize, table: &Table, gd: At<GameData>, name: &[u8]) -> Option<i32> {
+    let o = table.offsets;
+    let listed = (0..).map_while(|i| {
+        let word = unsafe { dev::get_u64(main, o, gd, Soul::key(i)) }?;
+        Some(Soul::from_word(word))
+    });
+    held(listed, name, |has| {
+        (unsafe { dev::get_bool(main, o, gd, has) }) == Some(true)
     })
 }

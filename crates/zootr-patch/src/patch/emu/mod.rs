@@ -390,6 +390,15 @@ impl Machine {
         left.map(|pc| (pc - BASE) as u32)
     }
 
+    /// Runs from `start` to the hook's question for the seed's first soul,
+    /// and answers that it shuffles none. Returns where the hook goes on.
+    fn no_soul(&mut self, start: u64, what: &str) -> u64 {
+        let asked = self.next_call(start);
+        assert_eq!(asked, Some(self.h.build.funcs.get_u64.at()), "{what}");
+        self.uc.reg_write(R::X0, 0).unwrap();
+        self.uc.reg_read(R::X30).unwrap()
+    }
+
     /// The game's function at `pc` returns `MARK` at once.
     fn stub_return(&mut self) {
         let lr = self.uc.reg_read(R::X30).unwrap();
@@ -684,6 +693,7 @@ fn the_pickup_window_and_the_shelf_show_a_key_copy_s_dungeon_counter() {
             m.uc.reg_write(R::X1, got).unwrap();
             let mut from = at(site);
             if let Some(item) = item {
+                from = m.no_soul(from, &what);
                 assert_eq!(m.next_call(from), Some(b.funcs.item_of.at()), "{what}");
                 assert_eq!(m.uc.reg_read(R::X1).unwrap(), got, "{what}: who it asks of");
                 let text = m.read64(m.uc.reg_read(R::X0).unwrap());
@@ -701,6 +711,7 @@ fn the_pickup_window_and_the_shelf_show_a_key_copy_s_dungeon_counter() {
                 // Any other name: the game's own pouch count, asked as the
                 // site asks it.
                 None => {
+                    let from = m.no_soul(from, &what);
                     m.run(from, at(m.callee(site)), &what);
                     assert_eq!(m.uc.reg_read(R::X1).unwrap(), got, "{what}: the name");
                     let rest = [R::X0, R::X2, R::X3];
@@ -856,6 +867,7 @@ mod goron_pot;
 mod low;
 mod minimap;
 mod progressive_pickups;
+mod soul_counts;
 mod swap;
 mod weapon_bags;
 

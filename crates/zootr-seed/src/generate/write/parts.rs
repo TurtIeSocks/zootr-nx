@@ -505,6 +505,7 @@ impl<'a> Parts<'a> {
         }
         Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
         crate::hunt::piece::count_to_goal(tables, new_game.hunt)?;
+        crate::soul_counts::write(tables, new_game)?;
         if new_game.on.has(Setting::ShuffleJump) {
             crate::feathers::worn::write(romfs, builder, tables)?;
         }
