@@ -1,0 +1,116 @@
+import { dragged, type Point, turned, under, zoomed } from "./sight";
+import type { Stage } from "./stage";
+
+/** How far a press moves before it's a drag, in pixels. */
+const SLACK = 3;
+
+/** How far a drag turns, in radians a pixel. */
+const TURN = 0.006;
+
+/** How long after a wheel's step the next still zooms to the same ground,
+ * in ms. */
+const SPIN = 250;
+
+/** A press on the picture. */
+interface Press {
+  x: number;
+  y: number;
+  moved: boolean;
+  /** The ground a drag holds, none for one that turns. */
+  held: Point | null;
+  turns: boolean;
+}
+
+/** Where `e` is on `stage`'s picture. */
+export function spotOf(stage: Stage, e: { clientX: number; clientY: number }) {
+  const r = stage.canvas.getBoundingClientRect();
+  return [
+    ((e.clientX - r.left) / r.width) * 2 - 1,
+    1 - ((e.clientY - r.top) / r.height) * 2,
+  ] as const;
+}
+
+/** Drag to move over the ground, right-drag or ⌘/Ctrl-drag to turn, wheel
+ * to zoom to the pointer, double-click for the whole map: each tells
+ * `onMove`. A click tells `onClick`. Returns what stops it. */
+export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
+  const { canvas } = stage;
+  let press: Press | null = null;
+  let spin: { x: number; y: number; at: Point; when: number } | null = null;
+
+  /** The ground under `e`, or where it would be. */
+  const ground = (e: MouseEvent) => {
+    const spot = spotOf(stage, e);
+    const s = stage.sight();
+    return stage.hit(spot)?.at ?? under(s, spot, stage.aspect(), s.at[1]);
+  };
+
+  const down = (e: PointerEvent) => {
+    if (e.button !== 0 && e.button !== 2) return;
+    const turns = e.button === 2 || e.metaKey || e.ctrlKey;
+    press = { x: e.clientX, y: e.clientY, moved: false, held: null, turns };
+  };
+  const move = (e: PointerEvent) => {
+    if (!press) return;
+    // A release the map never saw ends the drag.
+    if (e.buttons === 0) {
+      press = null;
+      return;
+    }
+    const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
+    if (!press.moved) {
+      if (Math.hypot(dx, dy) <= SLACK) return;
+      press.moved = true;
+      canvas.setPointerCapture(e.pointerId);
+      if (press.turns) stage.center();
+      else
+        press.held = ground(
+          new MouseEvent("press", { clientX: press.x, clientY: press.y }),
+        );
+      onMove();
+    }
+    const s = stage.sight();
+    if (press.turns) stage.turn(turned(s, -dx * TURN, -dy * TURN));
+    else if (press.held)
+      stage.turn(dragged(s, press.held, spotOf(stage, e), stage.aspect()));
+    Object.assign(press, { x: e.clientX, y: e.clientY });
+  };
+  const up = (e: PointerEvent) => {
+    const clicked = press && !press.moved && !press.turns;
+    press = null;
+    if (clicked && e.button === 0) onClick();
+  };
+  const wheel = (e: WheelEvent) => {
+    e.preventDefault();
+    const same =
+      spin &&
+      e.timeStamp - spin.when < SPIN &&
+      Math.hypot(e.clientX - spin.x, e.clientY - spin.y) <= SLACK;
+    const at = same ? spin?.at : ground(e);
+    if (!at) return;
+    spin = { x: e.clientX, y: e.clientY, at, when: e.timeStamp };
+    onMove();
+    const k = Math.exp(e.deltaY * 0.0015);
+    stage.turn(zoomed(stage.sight(), at, k, stage.home()));
+  };
+  const double = () => {
+    onMove();
+    stage.turn(stage.home());
+  };
+  const menu = (e: Event) => e.preventDefault();
+
+  canvas.addEventListener("pointerdown", down);
+  canvas.addEventListener("pointermove", move);
+  canvas.addEventListener("pointerup", up);
+  canvas.addEventListener("wheel", wheel, { passive: false });
+  canvas.addEventListener("dblclick", double);
+  canvas.addEventListener("contextmenu", menu);
+  return () => {
+    canvas.removeEventListener("pointerdown", down);
+    canvas.removeEventListener("pointermove", move);
+    canvas.removeEventListener("pointerup", up);
+    canvas.removeEventListener("wheel", wheel);
+    canvas.removeEventListener("dblclick", double);
+    canvas.removeEventListener("contextmenu", menu);
+  };
+}

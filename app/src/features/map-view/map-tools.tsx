@@ -9,27 +9,35 @@ import { RulerCard } from "@/features/map-view/ruler-card";
 import { closeRuler } from "@/features/map-view/ruler-tool";
 import { SelectionCard } from "@/features/map-view/selection-card";
 import { useEditKeys } from "@/features/map-view/use-edit-keys";
+import { useThree } from "@/features/map-view/use-three";
 
 /** The editing tools at the map's right edge while debug is on (map debug
  * tools spec, 2), their cards to the left of them. The ruler goes away with
- * them, as the pen does by itself. */
+ * them, as the pen does by itself. In 3D there's nothing drawn yet for
+ * those that work on zones and distances. */
 export function MapTools() {
   const debug = usePanel((s) => s.dev.on);
+
+  const three = useThree();
 
   useEditKeys(debug);
 
   useEffect(() => {
-    if (!debug) closeRuler();
-  }, [debug]);
+    if (!debug || three) closeRuler();
+  }, [debug, three]);
 
   if (!debug) return null;
 
   return (
     <>
       <AreaButton />
-      <PenButton />
-      <EditZonesButton />
-      <RulerButton />
+      {!three && (
+        <>
+          <PenButton />
+          <EditZonesButton />
+          <RulerButton />
+        </>
+      )}
       <ClearButton />
       {/* Placed by the whole right edge, so a tall card fits the map, whose
        * wheel and drags go through it: `!` over the tools' own auto. */}

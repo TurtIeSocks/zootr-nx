@@ -1,0 +1,170 @@
+import * as THREE from "three";
+
+/** How the ground is colored, in the order the shader counts them. */
+export const LOOKS = ["art", "height", "slope"] as const;
+export type GroundLook = (typeof LOOKS)[number];
+
+const PLACE = `
+varying vec3 w;
+void main() {
+  w = position;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+}`;
+
+/** What's hidden: past the cut, or a hill outside the map. */
+const HIDE = `
+varying vec3 w;
+uniform sampler2D mask;
+uniform vec4 frame;
+uniform float cut, masked;
+vec2 on() { return (w.xz - frame.xy) / frame.zw; }
+bool outside(vec2 uv) { return any(greaterThan(abs(uv - .5), vec2(.5))); }
+void hide() {
+  if (w.y > cut) discard;
+  if (masked < .5) return;
+  if (outside(on()) || texture2D(mask, on()).a < .5) discard;
+}
+float steep() {
+  vec3 n = normalize(cross(dFdx(w), dFdy(w)));
+  return degrees(acos(clamp(abs(n.y), 0., 1.)));
+}`;
+
+const GROUND = `${HIDE}
+uniform sampler2D art, top, wet;
+uniform float hasArt, look, lines, depths, swims, steepest;
+uniform vec2 range;
+vec3 ramp(float t) {
+  t = clamp(t, 0., 1.) * 4.;
+  vec3 a = vec3(.10, .30, .36), b = vec3(.24, .52, .36), c = vec3(.80, .74, .42);
+  vec3 d = vec3(.70, .42, .26), e = vec3(.95, .93, .90);
+  return t < 1. ? mix(a, b, t) : t < 2. ? mix(b, c, t - 1.) : t < 3. ? mix(c, d, t - 2.) : mix(d, e, t - 3.);
+}
+float line(float every, float wide) {
+  float v = w.y / every;
+  float f = abs(fract(v - .5) - .5) / max(fwidth(v), 1e-5);
+  return 1. - smoothstep(wide - .5, wide + .5, f);
+}
+void main() {
+  hide();
+  vec3 n = normalize(cross(dFdx(w), dFdy(w)));
+  float up = abs(n.y), slope = steep();
+  vec2 uv = on(), down = vec2(uv.x, 1. - uv.y);
+  bool off = outside(uv);
+  vec3 rock = vec3(.36, .33, .30), c;
+  if (look < .5) {
+    vec4 t = texture2D(art, uv);
+    vec3 floor_ = mix(vec3(.30, .33, .28), t.rgb, t.a);
+    bool covered = off || texture2D(top, down).r - w.y > 1.;
+    c = hasArt < .5 ? mix(rock, vec3(.42, .42, .38), smoothstep(.45, .75, up))
+      : covered ? rock : mix(rock, floor_, smoothstep(.45, .75, up));
+  } else if (look < 1.5) {
+    c = ramp((w.y - range.x) / max(range.y - range.x, 1.));
+  } else {
+    c = slope < 15. ? vec3(.33, .55, .42) : slope < 30. ? vec3(.72, .70, .38)
+      : slope < steepest ? vec3(.85, .50, .24) : vec3(.55, .20, .22);
+  }
+  vec2 water = off ? vec2(0.) : texture2D(wet, down).rg;
+  float d = water.r - w.y;
+  if (depths > .5 && d > .03 && d < water.g) {
+    vec3 deep = mix(vec3(.035, .13, .50), vec3(.012, .02, .14), clamp((d - swims) / 6., 0., 1.));
+    c = mix(c, d < swims ? vec3(.30, .78, .74) : deep, .8);
+  }
+  if (lines > .5 && up > .2) {
+    float far = fwidth(w.y);
+    c = mix(c, vec3(.05, .04, .03), line(1., .6) * .38 * (1. - smoothstep(.25, .6, far)));
+    c = mix(c, vec3(.03, .02, .01), line(5., 1.) * .7 * (1. - smoothstep(1.2, 3., far)));
+  }
+  float light = .42 + .30 * (n.y * .5 + .5) + .62 * max(dot(n, normalize(vec3(-.45, .8, -.4))), 0.);
+  gl_FragColor = vec4(c * light, 1.);
+  #include <colorspace_fragment>
+}`;
+
+const WATER = `${HIDE}
+void main() {
+  hide();
+  gl_FragColor = vec4(.35, .70, .90, .12);
+  #include <colorspace_fragment>
+}`;
+
+const UNSEEN = `${HIDE}
+void main() {
+  if (w.y > cut) discard;
+  vec3 g = abs(fract(w / 2.) - .5);
+  gl_FragColor = vec4(1., .30, .45, min(min(g.x, g.y), g.z) < .04 ? .45 : .12);
+  #include <colorspace_fragment>
+}`;
+
+/** Where each part of the picture is and how steep. */
+const WHERE = `${HIDE}
+void main() { hide(); gl_FragColor = vec4(w, steep()); }`;
+
+/** How high it is, seen from above. */
+const HIGH = `${HIDE}
+void main() { hide(); gl_FragColor = vec4(w.y, 0., 0., 1.); }`;
+
+/** How high the water is seen from above, and how deep under that. */
+const WET_PLACE = `
+attribute float deep;
+varying vec2 water;
+void main() {
+  water = vec2(position.y, deep);
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+}`;
+const WET = `
+varying vec2 water;
+void main() { gl_FragColor = vec4(water, 0., 1.); }`;
+
+/** What the 3D map draws with, and what its shaders are told. */
+export function materials() {
+  const uniforms = {
+    /** The map's art, and where it reaches, a few m grown. */
+    art: { value: null as THREE.Texture | null },
+    mask: { value: null as THREE.Texture | null },
+    hasArt: { value: 0 },
+    /** Hills outside the map are hidden. */
+    masked: { value: 0 },
+    /** The ground's and the water's heights, seen from above. */
+    top: { value: null as THREE.Texture | null },
+    wet: { value: null as THREE.Texture | null },
+    frame: { value: new THREE.Vector4(0, 0, 1, 1) },
+    range: { value: new THREE.Vector2(0, 1) },
+    look: { value: 0 },
+    lines: { value: 1 },
+    depths: { value: 1 },
+    swims: { value: 0 },
+    steepest: { value: 0 },
+    cut: { value: Number.MAX_VALUE },
+  };
+  const made = (
+    fragmentShader: string,
+    more: THREE.ShaderMaterialParameters = {},
+  ) =>
+    new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: PLACE,
+      fragmentShader,
+      ...more,
+    });
+  const clear = {
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  };
+  // What's read back or read from isn't a color to blend.
+  const read = { blending: THREE.NoBlending };
+  return {
+    uniforms,
+    ground: made(GROUND),
+    water: made(WATER, clear),
+    unseen: made(UNSEEN, clear),
+    where: made(WHERE, read),
+    high: made(HIGH, read),
+    wet: made(WET, {
+      ...read,
+      vertexShader: WET_PLACE,
+      side: THREE.DoubleSide,
+    }),
+  };
+}
+
+export type Materials = ReturnType<typeof materials>;

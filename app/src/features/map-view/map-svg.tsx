@@ -40,7 +40,7 @@ import {
 } from "@/lib/map/levels";
 
 /** Props for {@link MapSvg}. */
-interface MapSvgProps {
+export interface MapSvgProps {
   state: MapState;
   /** The rows the filter keeps: only theirs get pins. */
   rows: Row[];

@@ -12,6 +12,7 @@ import { AreaSearch } from "@/features/map-view/area-search";
 import { BackButton } from "@/features/map-view/back-button";
 import { FloorPicker } from "@/features/map-view/floor-picker";
 import { RoomWarps } from "@/features/map-view/room-warps";
+import { ThreeButton } from "@/features/map-view/three-button";
 import { VariantPicker } from "@/features/map-view/variant-picker";
 import { type Box, isDungeon, type Level, WORLD } from "@/lib/map/levels";
 import { cn } from "@/lib/utils";
@@ -98,6 +99,7 @@ export const MapControls = memo(function MapControls({
           {follow}
           {frame && (
             <>
+              <ThreeButton />
               <Tip tip="Zoom in" side="left">
                 <Button
                   size="icon-sm"
