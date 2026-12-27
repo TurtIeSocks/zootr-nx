@@ -740,9 +740,9 @@ WaterTempleBossDoorLock = 8150285017328247978
 # Waters no flag shows, which the game raises with the level: the main pool
 # and those that rise with it. The Stinger Block Room's goes by its switch.
 WaterTempleMainPool = 12541865752730803128
-WaterTempleNorthPool = 13625809509103869341
+WaterTempleNorthPool = 5499798764312883193
 WaterTempleWestPool = 14679753326160977220
-WaterTempleSouthPool = 5499798764312883193
+WaterTempleSouthPool = 13625809509103869341
 WaterTempleHallPool = 13937421458905101070
 WaterTempleFarWestPool = 17461611639194146650
 WaterTempleEastPool = 10233558322579278048
