@@ -516,13 +516,14 @@ mod tests {
         let tunic = item::ARMOR_ADULT_GORON;
         assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
         assert!(needs.met(&have(&[tunic]), Era::Adult));
-        // The gap is crossed from Goron City's side, to a target by the
-        // Bolero pad.
+        // The gap is crossed from Goron City's side, as hot as the floor,
+        // to a target by the Bolero pad.
         let node = map::DEATH_MOUNTAIN_CRATER_ADULT.get();
         let way = way_in(book, node, floor, Key(2), Via::Hookshot);
         let gap = book.need(way, &c).unwrap();
         assert!(!gap.met(&have(&[tunic]), Era::Adult));
-        assert!(gap.met(&have(&[item::HOOKSHOT]), Era::Adult));
+        assert!(!gap.met(&have(&[item::HOOKSHOT]), Era::Adult), "it burns");
+        assert!(gap.met(&have(&[tunic, item::HOOKSHOT]), Era::Adult));
     }
 
     // #622: the bean ride boards at the soil by the Bolero warp, on the
