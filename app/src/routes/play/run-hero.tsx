@@ -1,4 +1,4 @@
-import { Copy, Globe, Info, TriangleAlert } from "lucide-react";
+import { Globe, Info, TriangleAlert } from "lucide-react";
 import type { RunRow } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { Callout, ErrorWords } from "@/components/callout";
@@ -6,14 +6,12 @@ import { DriftReview } from "@/components/drift-review";
 import { InlineEdit } from "@/components/inline-edit";
 import { Meter } from "@/components/meter";
 import { SeedIcons } from "@/components/seed-icons";
-import { Tip } from "@/components/tip";
 import { Badge } from "@/components/ui/badge";
 import { GenerateSteps, PlayButton } from "@/features/generate";
 import { RunMenu } from "@/features/runs";
 import { count, dayOf, shuffled } from "@/lib/format";
 import { RequestProvider } from "@/lib/request-provider";
 import { playedAgo, STATE_LABELS } from "@/lib/runs";
-import { useCopied } from "@/lib/use-copied";
 import { BuiltBy } from "@/routes/play/built-by";
 import { ExtrasBadges } from "@/routes/play/extras-badges";
 import { GenerateButton } from "@/routes/play/generate-button";
@@ -38,9 +36,11 @@ export function RunHero({ row }: { row: RunRow }) {
       <section className="flex shrink-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 shadow-sm">
         <div className="flex flex-wrap items-start gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex h-5 items-center gap-2">
+            <div className="flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
               <p className="type-overline">
-                {[STATE_LABELS[row.state], played].filter(Boolean).join(" · ")}
+                {[STATE_LABELS[row.state], run.target, played]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               {run.kind.type === "ap" && !seed && (
                 <Badge variant="ap">
@@ -69,22 +69,19 @@ export function RunHero({ row }: { row: RunRow }) {
               className="mt-1 max-w-[60ch] text-[14px] text-ink-muted leading-5"
               onSave={(note) => updateRun(run.id, run.name, note, run.target)}
             />
-            {/* The line under the description: the target and when it was made,
-                or once there's a seed, its glyphs and share code, then the
-                target. The target's name already carries its version. */}
+            {/* The line under the description: the ways to share the run,
+                after its seed's glyphs once it has one. */}
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-ink-muted">
               {seed ? (
                 <>
                   <SeedIcons icons={seed.icons} />
-                  <ShareChip code={seed.share} />
-                  <span>{run.target}</span>
+                  <ShareSplit row={row} />
                   <BuiltBy row={row} />
                   {row.state === "started" && <SlotPicker row={row} />}
                 </>
               ) : (
                 <>
-                  <span>{run.target}</span>
-                  <span aria-hidden>·</span>
+                  <ShareSplit row={row} />
                   <span>{created(row)}</span>
                 </>
               )}
@@ -102,7 +99,6 @@ export function RunHero({ row }: { row: RunRow }) {
                 {row.state === "ready" && <PlayButton row={row} />}
               </>
             )}
-            <ShareSplit row={row} />
             <RunMenu row={row} moves />
           </div>
         </div>
@@ -147,25 +143,6 @@ function created({ run }: RunRow) {
     timeStyle: "short",
   });
   return `Created ${dayOf(run.created)} at ${time}`;
-}
-
-/** The seed's share code as a chip that copies it on a click. */
-function ShareChip({ code }: { code: string }) {
-  const { copied, copy } = useCopied();
-
-  return (
-    <Tip tip={copied ? "Copied" : "Copy the share code"}>
-      <button
-        type="button"
-        aria-label="Copy the share code"
-        className="inline-flex h-6 max-w-[160px] cursor-pointer items-center gap-1.5 rounded-sm bg-surface-sunken px-2 font-mono text-[12px] text-ink-muted hover:text-ink"
-        onClick={() => void copy("share", code)}
-      >
-        <span className="truncate">{code}</span>
-        <Copy className="size-3 shrink-0 text-ink-faint" />
-      </button>
-    </Tip>
-  );
 }
 
 /** A ready run's settings changed since its seed: Play uses the seed as it
