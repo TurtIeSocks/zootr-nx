@@ -1101,6 +1101,7 @@
       "free",
       "bag"
     ],
+    "boss-door-hints": "toggle",
     "boss-hearts": "toggle",
     "boss-keys": [
       "vanilla",

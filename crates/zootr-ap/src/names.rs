@@ -25,10 +25,14 @@ pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
     for spec in zootr_seed::hints::SPECS {
         let mut lines = Vec::new();
         for line in spec.lines {
-            let zootr_seed::hints::Names::Where(wanted) = line.names else {
+            let Some(wanted) = line.names.item() else {
                 continue;
             };
-            let names = BTreeSet::from([item(wanted, false)?, item(wanted, true)?]);
+            let names = match ring_name(&wanted) {
+                // Only a door whose boss key is on a ring asks for one.
+                Some(ring) => BTreeSet::from([ring]),
+                None => BTreeSet::from([item(&wanted, false)?, item(&wanted, true)?]),
+            };
             if !lines.contains(&names) {
                 lines.push(names);
             }
@@ -292,7 +296,7 @@ mod tests {
     fn each_dedicated_hint_asks_for_its_item_by_every_name_a_pool_gives_it() {
         let asked = super::asked().unwrap();
         // All but the token rewards, which name what their own check holds.
-        assert_eq!(asked.len(), 9);
+        assert_eq!(asked.len(), 10);
         let names = |hint: Setting| match &asked[hint.word()][..] {
             [names] => names.clone(),
             more => panic!("{hint:?} asks for {more:?}"),
@@ -308,5 +312,10 @@ mod tests {
         assert_eq!(asked[Setting::AltarHint.word()].len(), 5);
         // The stone bird's eight hours all ask for the Sun's Song: one ask.
         assert_eq!(asked[Setting::StoneBirdHint.word()].len(), 1);
+        // A boss key and the ring it may be on, apart: a ring may not hold it.
+        let doors = &asked[Setting::BossDoorHints.word()];
+        assert_eq!(doors.len(), 12);
+        assert_eq!(doors[0], ["Forest Temple Boss Key"].into());
+        assert_eq!(doors[1], ["Forest Temple Key Ring"].into());
     }
 }

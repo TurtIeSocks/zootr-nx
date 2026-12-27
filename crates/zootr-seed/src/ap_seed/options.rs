@@ -235,6 +235,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::BiggoronHint,
     Setting::MaskShopHint,
     Setting::StoneBirdHint,
+    Setting::BossDoorHints,
     Setting::TrickNoLens,
     Setting::TrickNoGoronTunic,
     Setting::TrickNoZoraTunic,

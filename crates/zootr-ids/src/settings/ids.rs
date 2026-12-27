@@ -184,6 +184,8 @@ words! {
         BiggoronHint = "biggoron-hint";
         MaskShopHint = "mask-shop-hint";
         StoneBirdHint = "stone-bird-hint";
+        /// What a chained boss door says of its boss key.
+        BossDoorHints = "boss-door-hints";
         MapsCompasses = "maps-compasses";
         Shopsanity = "shopsanity";
         ShopSlots = "shop-slots";

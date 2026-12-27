@@ -71,6 +71,7 @@ fn shuffle(
         given,
         &new_game.foreign,
         crate::progressive::Lines::of(new_game),
+        &KeyModes::of(new_game),
     );
     let doors = || {
         let area_name = |a: &str| names.area(a);

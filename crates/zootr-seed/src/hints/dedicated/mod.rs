@@ -5,11 +5,13 @@
 use std::collections::BTreeSet;
 
 use super::{Hint, Place};
+use crate::dungeon::Dungeon;
 use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
+use crate::keys::{KeyModes, boss_copy, ring};
 use crate::known::{FlowName, ItemName, Name, actor};
 use crate::progressive::Lines;
-use crate::settings::{Setting, Words};
+use crate::settings::{BossKeys, Setting, Words};
 
 /// The diary whose page describes the gravekeeper's keepsake.
 const DIARY: &FlowName = actor::DIARY_HYLIA_DAMPE_ADULT.flow();
@@ -22,6 +24,31 @@ pub enum Names {
     /// What this seed put at a gift's check, named by the giver the gifts
     /// table hands it over as.
     What(&'static str),
+    /// Where the dungeon's boss key waits, when it's dealt on its own.
+    BossKey(Dungeon),
+    /// Where the dungeon's key ring waits, when its boss key is on it.
+    BossKeyRing(Dungeon),
+}
+
+impl Names {
+    /// The item whose place it asks for.
+    pub fn item(self) -> Option<ItemName> {
+        match self {
+            Self::Where(item) => Some(*item),
+            Self::What(_) => None,
+            Self::BossKey(d) => Some(boss_copy(d)),
+            Self::BossKeyRing(d) => Some(ring(d)),
+        }
+    }
+
+    /// Whether a seed whose keys come as `keys` says has an answer for it.
+    fn asked(self, keys: &KeyModes) -> bool {
+        match self {
+            Self::Where(_) | Self::What(_) => true,
+            Self::BossKey(d) => keys.boss(d) == Some(BossKeys::Shuffled),
+            Self::BossKeyRing(d) => keys.boss_on_ring(d),
+        }
+    }
 }
 
 /// How the message file names a line.
@@ -85,15 +112,17 @@ pub struct Dedicated {
 /// Archipelago seed answers the lines naming where an item waits from
 /// `given` instead, which may name another world. `foreign` names the
 /// copies a gift may hold, and `progressive` the lines named by their
-/// label. A hint whose answer isn't in this seed says nothing.
+/// label. `keys` says how each dungeon's boss key comes. A hint whose answer
+/// isn't in this seed says nothing.
 pub fn dedicated(
     spots: &[Spot],
     on: &Words,
     given: Option<&[Hint]>,
     foreign: &[Foreign],
     progressive: Lines,
+    keys: &KeyModes,
 ) -> Vec<Dedicated> {
-    let answer = |spec, line| answer(spots, given, foreign, progressive, spec, line);
+    let answer = |spec, line| answer(spots, given, foreign, progressive, keys, (spec, line));
     SPECS
         .iter()
         .filter(|s| on.has(s.id))
@@ -117,8 +146,8 @@ fn answer(
     given: Option<&[Hint]>,
     foreign: &[Foreign],
     progressive: Lines,
-    spec: &'static Spec,
-    line: &'static Line,
+    keys: &KeyModes,
+    (spec, line): (&'static Spec, &'static Line),
 ) -> Option<Dedicated> {
     let at = |s: &Spot| {
         (
@@ -129,19 +158,26 @@ fn answer(
     };
     // A copy the opening gives is in Link's hands, not waiting anywhere. One
     // Link can reach is the better answer.
-    let waiting = |item| {
+    let waiting = |item: &ItemName| {
         (spots.iter())
             .filter(|s| !s.given && answers(item, &ItemName::of(&s.item), progressive))
             .min_by_key(|s| s.impossible)
     };
+    if !line.names.asked(keys) {
+        return None;
+    }
     let (item, place, hash) = match (line.names, given) {
-        (Names::Where(item), Some(given)) => {
-            let answer = |h: &&Hint| h.item.is_some_and(|held| answers(item, &held, progressive));
+        (Names::What(giver), _) => at((spots.iter()).find(|s| s.holder == giver)?),
+        (names, Some(given)) => {
+            let item = names.item()?;
+            let answer = |h: &&Hint| {
+                h.item
+                    .is_some_and(|held| answers(&item, &held, progressive))
+            };
             let hint = given.iter().find(answer)?;
             (hint.item?, hint.place.clone(), hint.hash)
         }
-        (Names::Where(item), None) => at(waiting(item)?),
-        (Names::What(giver), _) => at((spots.iter()).find(|s| s.holder == giver)?),
+        (names, None) => at(waiting(&names.item()?)?),
     };
     let holder = |hash| {
         (spots.iter())
@@ -183,7 +219,7 @@ fn shown(foreign: &[Foreign], item: ItemName) -> (ItemName, Option<String>) {
 /// holds says no place, so it leaves its check for the stones.
 pub fn named(hints: &[Dedicated]) -> BTreeSet<u64> {
     (hints.iter())
-        .filter(|h| matches!(h.line.names, Names::Where(_)))
+        .filter(|h| !matches!(h.line.names, Names::What(_)))
         .filter_map(|h| h.hash)
         .collect()
 }
@@ -205,12 +241,18 @@ mod tests {
         }
     }
 
+    /// Every key where the game has it.
+    fn plain() -> KeyModes {
+        KeyModes::fixed(DungeonKeys::Vanilla)
+    }
+
     /// [`super::dedicated`] for a seed of our own, with no copies.
     pub(super) fn dedicated(spots: &[Spot], on: &Words) -> Vec<Dedicated> {
-        super::dedicated(spots, on, None, &[], Lines::default())
+        super::dedicated(spots, on, None, &[], Lines::default(), &plain())
     }
     use crate::gifts;
     use crate::known::{area, item};
+    use crate::settings::DungeonKeys;
 
     /// A seed with the Hookshot in Kokiri Forest, and its diary hint.
     pub(super) fn diary() -> (Vec<Spot>, Vec<Dedicated>) {
@@ -244,11 +286,56 @@ mod tests {
         needs_names!();
         let (spots, _) = diary();
         let on = Words::of([Setting::DampesDiary]);
-        let climbing = super::dedicated(&spots, &on, None, &[], Lines::climbing());
+        let climbing = super::dedicated(&spots, &on, None, &[], Lines::climbing(), &plain());
         let named = climbing[0].named.as_deref();
         assert_eq!(named, Some("Progressive Hookshot"));
         // Without progressive items, the Hookshot is the Hookshot.
         assert_eq!(dedicated(&spots, &on)[0].named, None);
+    }
+
+    /// A temple's boss key and Ganon's Castle's, and a ring of each.
+    pub(super) fn boss_keys() -> Vec<Spot> {
+        use Dungeon::{FireTemple, GanonsCastle};
+        let held = [
+            (1, boss_copy(FireTemple)),
+            (2, ring(FireTemple)),
+            (3, boss_copy(GanonsCastle)),
+            (4, ring(GanonsCastle)),
+        ];
+        let spot = |(hash, item): (u64, ItemName)| Spot {
+            hash,
+            area: area::KOKIRI_FOREST.to_string(),
+            item: item.to_string(),
+            ..Default::default()
+        };
+        held.map(spot).into()
+    }
+
+    #[test]
+    fn a_boss_door_names_its_key_or_the_ring_that_s_on() {
+        let on = Words::of([Setting::BossDoorHints]);
+        let named = |keys: KeyModes| -> Vec<_> {
+            super::dedicated(&boss_keys(), &on, None, &[], Lines::default(), &keys)
+                .iter()
+                .map(|h| h.hash.unwrap())
+                .collect()
+        };
+        let modes = |keys, bosses| KeyModes::fixed(keys).with_bosses(bosses);
+        // Ganon's Castle's goes with the small keys, and on no ring.
+        assert_eq!(named(modes(DungeonKeys::Vanilla, BossKeys::Shuffled)), [1]);
+        assert_eq!(
+            named(modes(DungeonKeys::Singles, BossKeys::Shuffled)),
+            [1, 3]
+        );
+        // A ring with no boss key on it is no answer.
+        assert_eq!(named(modes(DungeonKeys::Rings, BossKeys::Shuffled)), [1, 3]);
+        let rings = || modes(DungeonKeys::Rings, BossKeys::Rings);
+        assert_eq!(named(rings()), [2, 3]);
+        // A goal gives the castle's, so it waits nowhere.
+        assert_eq!(named(rings().with_ganon_goal(true)), [2]);
+        // In its own chest, or in Link's hands.
+        assert!(named(modes(DungeonKeys::Vanilla, BossKeys::Vanilla)).is_empty());
+        assert!(named(modes(DungeonKeys::Start, BossKeys::Start)).is_empty());
     }
 
     /// The token counts, each reward holding its own item.
@@ -472,7 +559,7 @@ mod tests {
             for line in spec.lines {
                 let giver = match line.names {
                     Names::What(giver) => Some(giver),
-                    Names::Where(_) => None,
+                    _ => None,
                 };
                 for name in giver.into_iter().chain(line.home) {
                     assert!(givers.iter().any(|g| g.as_str() == name), "{name}");
@@ -561,7 +648,8 @@ mod tests {
         let fairy = held(202, item::OCARINA_FAIRY, area::WATER_TEMPLE);
         let time = held(203, item::OCARINA_TIME, area::FIRE_TEMPLE);
         let on = Words::of([Setting::OcarinaOfTimeHint]);
-        let climbing = |spots: &[Spot]| super::dedicated(spots, &on, None, &[], Lines::climbing());
+        let climbing =
+            |spots: &[Spot]| super::dedicated(spots, &on, None, &[], Lines::climbing(), &plain());
         let answered = climbing(std::slice::from_ref(&fairy));
         assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
@@ -705,6 +793,7 @@ mod tests {
             Some(&given(words.clone(), None)),
             &[],
             Lines::default(),
+            &plain(),
         );
         assert_eq!((theirs[0].place.clone(), theirs[0].hash), (words, None));
         assert!(named(&theirs).is_empty(), "no check of ours");
@@ -717,10 +806,13 @@ mod tests {
             Some(&given(fire.clone(), Some(7))),
             &[],
             Lines::default(),
+            &plain(),
         );
         assert_eq!((ours[0].place.clone(), ours[0].hash), (fire, Some(7)));
         // Given nothing for it, the line says nothing.
-        assert!(super::dedicated(&spots, &on, Some(&[]), &[], Lines::default()).is_empty());
+        assert!(
+            super::dedicated(&spots, &on, Some(&[]), &[], Lines::default(), &plain()).is_empty()
+        );
     }
 
     #[test]
@@ -746,14 +838,15 @@ mod tests {
                 &on,
                 Some(&given),
                 &[],
-                Lines::default()
+                Lines::default(),
+                &plain()
             )
             .is_empty()
         );
         // In another world, it's never his own.
         let away = at(None);
         assert_eq!(
-            super::dedicated(&[home], &on, Some(&away), &[], Lines::default()).len(),
+            super::dedicated(&[home], &on, Some(&away), &[], Lines::default(), &plain()).len(),
             1
         );
     }
@@ -787,7 +880,14 @@ mod tests {
                 },
             ),
         ];
-        let answered = super::dedicated(&held, &token_settings(), None, &foreign, Lines::default());
+        let answered = super::dedicated(
+            &held,
+            &token_settings(),
+            None,
+            &foreign,
+            Lines::default(),
+            &plain(),
+        );
         let at = |n: usize| (answered[n].item.get(), answered[n].named.as_deref());
         assert_eq!(at(0), ("Obj_RandoAp_0", Some("Fake Gem for Zelda")));
         assert_eq!(at(1), (item::HOOKSHOT.get(), None));

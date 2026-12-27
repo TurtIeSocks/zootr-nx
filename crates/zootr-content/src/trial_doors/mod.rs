@@ -12,7 +12,7 @@ use oot_api::Placement;
 
 pub use self::logic::write as write_logic;
 pub use self::map::place;
-use crate::check_point::{self, CheckPoint};
+use crate::check_point::{self, CheckPoint, Opener};
 use crate::english;
 use crate::flows::{self, Rewrites};
 use crate::known::{ItemName, ModuleName, Name, field, item, module, scene};
@@ -68,6 +68,7 @@ struct Trial {
     /// The graph that runs it, and what that calls the door's set.
     graph: &'static ModuleName,
     set: &'static Name,
+    item: &'static ItemName,
     point: CheckPoint,
 }
 
@@ -86,7 +87,12 @@ const fn trial(
         lobby,
         graph,
         set,
-        point: CheckPoint { name, item },
+        item,
+        point: CheckPoint {
+            name,
+            opener: Opener::Item(item),
+            shut: None,
+        },
     }
 }
 
@@ -167,10 +173,10 @@ pub fn events(events: &mut rsdb::Events) -> Result<()> {
 
 /// Each event's line, with no hint.
 pub fn captions() -> Copies<'static> {
-    check_point::captions(points(), |p| {
-        let name = english::item(p.item).unwrap_or_else(|| p.item.get());
-        format!("Only the {name} opens this door.")
-    })
+    check_point::captions(TRIALS.iter().map(|t| {
+        let name = english::item(t.item).unwrap_or_else(|| t.item.get());
+        (&t.point, format!("Only the {name} opens this door."))
+    }))
 }
 
 #[cfg(test)]

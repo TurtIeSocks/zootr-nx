@@ -29,8 +29,14 @@ impl Asks {
 
     /// The question in `f` whether Link holds `item`. It answers [`BOOL`].
     pub fn held(&self, f: &mut File, item: &ItemName) -> Result<usize> {
+        self.on(f, &got_flag(item))
+    }
+
+    /// The question in `f` whether the save's `flag` is on. It answers
+    /// [`BOOL`].
+    pub fn on(&self, f: &mut File, flag: &str) -> Result<usize> {
         let asked = self.copy(f, field::HOLD_GAME_DATA_GET_BOOL_SIMPLE)?;
-        let flag = Value::String(got_flag(item));
+        let flag = Value::String(flag.to_owned());
         f.set_input(asked, field::GAME_DATA_NAME_BOOL, &flag)?;
         Ok(asked)
     }

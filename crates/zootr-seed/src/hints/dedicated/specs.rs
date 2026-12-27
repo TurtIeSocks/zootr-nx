@@ -3,7 +3,9 @@
 //! `docs/superpowers/specs/2026-12-03-dedicated-hints-design.md`.
 
 use super::{At, DIARY, Line, Names, Spec};
+use crate::boss_doors;
 use crate::check_point;
+use crate::dungeon::Dungeon;
 use crate::known::{actor, field, flow, item, scene};
 use crate::settings::Setting;
 use crate::trial_doors;
@@ -32,6 +34,27 @@ macro_rules! barred {
             home: None,
             frame: "Only the {item} opens this door.\n\nIt waits {where}.",
         }
+    };
+}
+
+/// What A at a chained boss door says of a key: which opens it (`$says`, as
+/// `boss_doors` has it), then where this seed's waits, or the ring it's on.
+macro_rules! chained {
+    ($label:expr, $dungeon:ident, $says:literal) => {
+        [
+            Line {
+                at: At::Label($label),
+                names: Names::BossKey(Dungeon::$dungeon),
+                home: None,
+                frame: concat!($says, "\n\nIt waits {where}."),
+            },
+            Line {
+                at: At::Label($label),
+                names: Names::BossKeyRing(Dungeon::$dungeon),
+                home: None,
+                frame: concat!($says, "\n\nIt's on the {item}, which waits {where}."),
+            },
+        ]
     };
 }
 
@@ -252,4 +275,43 @@ pub const SPECS: &[Spec] = &[
             barred!(trial_doors::LIGHT, item::MEDAL_LIGHT),
         ],
     },
+    Spec {
+        id: Setting::BossDoorHints,
+        file: check_point::FILE.name(),
+        lines: CHAINED.as_flattened(),
+    },
+];
+
+/// The chained boss doors' lines, each door's two together.
+const CHAINED: &[[Line; 2]] = &[
+    chained!(
+        boss_doors::FOREST,
+        ForestTemple,
+        "Only the Forest Temple's Boss Key opens this door."
+    ),
+    chained!(
+        boss_doors::FIRE,
+        FireTemple,
+        "Only the Fire Temple's Boss Key opens this door."
+    ),
+    chained!(
+        boss_doors::WATER,
+        WaterTemple,
+        "Only the Water Temple's Boss Key opens this door."
+    ),
+    chained!(
+        boss_doors::SHADOW,
+        ShadowTemple,
+        "Only the Shadow Temple's Boss Key opens this door."
+    ),
+    chained!(
+        boss_doors::SPIRIT,
+        SpiritTemple,
+        "Only the Spirit Temple's Boss Key opens this door."
+    ),
+    chained!(
+        boss_doors::CASTLE,
+        GanonsCastle,
+        "Only Ganon's Castle's Boss Key opens this door."
+    ),
 ];

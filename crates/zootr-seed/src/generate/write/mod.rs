@@ -189,6 +189,9 @@ pub(super) fn opening<'a>(
     if crate::trial_doors::on(new_game) {
         crate::trial_doors::ask(&mut rewrites)?;
     }
+    if crate::boss_doors::on(new_game) {
+        crate::boss_doors::ask(&mut rewrites)?;
+    }
     if skips.ganon() {
         crate::ganon_refill::write(&mut rewrites)?;
     }
@@ -672,6 +675,9 @@ fn write_text(
     }
     if crate::trial_doors::on(new_game) {
         copies.push(crate::trial_doors::captions());
+    }
+    if crate::boss_doors::on(new_game) {
+        copies.push(crate::boss_doors::captions(new_game));
     }
     copies.extend(crate::return_prompt::captions(
         &new_game.entrances.spawns,
