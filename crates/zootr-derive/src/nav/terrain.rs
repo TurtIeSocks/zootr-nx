@@ -13,7 +13,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, Romfs};
 
 use ounce_formats::BymlDoc;
-use ounce_formats::terrain::{SAMPLES, Tile, header, heights, morton, tile_key};
+use ounce_formats::terrain::{SAMPLES, Tile, header, heights, holes, mate_key, morton, tile_key};
 
 use super::mesh::Wall;
 use super::shape::place;
@@ -117,35 +117,61 @@ pub fn scene_of(romfs: &Romfs, map: &MapName) -> Result<Option<String>> {
     Ok(None)
 }
 
+/// Makes a hole of each point of `tile` that `holes` marks, those of the
+/// tile `up` levels over it.
+fn pierce(tile: &mut Tile, up: u32, holes: &[bool]) {
+    let cells = SAMPLES - 1;
+    let over = |t: u32, i: usize| {
+        let from = (t as usize % (1 << up)) * cells;
+        (from + i + (1 << up) / 2) >> up
+    };
+    for (i, height) in tile.heights.iter_mut().enumerate() {
+        let (col, row) = (over(tile.x, i % SAMPLES), over(tile.z, i / SAMPLES));
+        if holes[row * SAMPLES + col] {
+            *height = 0.0;
+        }
+    }
+}
+
 /// The terrain in `map`, as walls, from one walk of the dump: its placed
 /// terrain actors, posed by their placements, and the scene its
 /// GameBancParam names, where the scene's own coordinates are the map's.
-pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<Wall>> {
+/// `cut` leaves out what the game marks a hole: derive reads the ground
+/// with them filled.
+pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement], cut: bool) -> Result<Vec<Wall>> {
     let scene = scene_of(romfs, map)?;
     let mut names: HashSet<&str> = placed.iter().map(|p| p.name.as_str()).collect();
     names.extend(scene.as_deref());
-    fn owner<'a>(names: &HashSet<&str>, path: &'a str) -> Option<(&'a str, &'a str)> {
+    let owner = |path: &str| {
         let (name, file) = path.strip_prefix(DIR)?.split_once('/')?;
-        (names.contains(name) && tile_key(file).is_some()).then_some((name, file))
-    }
+        let read = tile_key(file).or(mate_key(file).filter(|_| cut)).is_some();
+        (names.contains(name) && read).then(|| (name.to_owned(), file.to_owned()))
+    };
     let bare_tscb = scene.as_ref().map(|s| format!("{DIR}{s}.tscb"));
     let mut scene_tscb = None;
     let mut tiles: BTreeMap<String, Vec<Tile>> = BTreeMap::new();
+    let mut gone: HashMap<(String, u32, u32, u32), Vec<bool>> = HashMap::new();
     let mut scales: HashMap<String, u32> = HashMap::new();
     romfs.each_where(
-        |p| owner(&names, p).is_some() || bare_tscb.as_deref() == Some(p),
+        |p| owner(p).is_some() || bare_tscb.as_deref() == Some(p),
         |path, data| {
             if bare_tscb.as_deref() == Some(path.as_str()) {
                 scene_tscb = Some(data);
                 return Ok(());
             }
-            let (name, file) = owner(&names, &path).context("a kept path has an owner")?;
-            let (scale, level, index) = tile_key(file).context("a kept path is a tile")?;
-            let wide = scales.entry(name.to_owned()).or_insert(scale);
+            let (name, file) = owner(&path).context("a kept path has an owner")?;
+            if let Some((_, level, index)) = mate_key(&file) {
+                let (x, z) = morton(index);
+                let holes = holes(&data).with_context(|| path.clone())?;
+                gone.insert((name, level, x, z), holes);
+                return Ok(());
+            }
+            let (scale, level, index) = tile_key(&file).context("a kept path is a tile")?;
+            let wide = scales.entry(name.clone()).or_insert(scale);
             *wide = (*wide).max(scale);
             let (x, z) = morton(index);
             let heights = heights(&data).with_context(|| path.clone())?;
-            tiles.entry(name.to_owned()).or_default().push(Tile {
+            tiles.entry(name).or_default().push(Tile {
                 level,
                 x,
                 z,
@@ -154,6 +180,18 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<W
             Ok(())
         },
     )?;
+    for (name, tiles) in &mut tiles {
+        for tile in tiles {
+            // The finest tiles have no `.mate`: the one over them says.
+            let over = (0..=tile.level).find_map(|up| {
+                let at = (tile.level - up, tile.x >> up, tile.z >> up);
+                Some((up, gone.get(&(name.clone(), at.0, at.1, at.2))?))
+            });
+            if let Some((up, holes)) = over {
+                pierce(tile, up, holes);
+            }
+        }
+    }
     let mut shapes: HashMap<&str, Vec<Vec<[[f32; 3]; 3]>>> = HashMap::new();
     for (name, tiles) in &tiles {
         let (size, top) = if scene.as_deref() == Some(name.as_str()) {
@@ -198,6 +236,26 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<W
 mod tests {
     use super::*;
     use zootr_game::placed::Map;
+
+    /// The lower right quarter of the tile over it, whose hole is at its own
+    /// column 10 and row 3 from there.
+    #[test]
+    fn a_tile_with_no_holes_of_its_own_takes_those_over_it() {
+        let mut holes = vec![false; SAMPLES * SAMPLES];
+        holes[(128 + 3) * SAMPLES + 128 + 10] = true;
+        let mut tile = Tile {
+            level: 1,
+            x: 1,
+            z: 1,
+            heights: vec![0.5; SAMPLES * SAMPLES],
+        };
+        pierce(&mut tile, 1, &holes);
+        let gone: Vec<_> = (0..tile.heights.len())
+            .filter(|i| tile.heights[*i] == 0.0)
+            .map(|i| (i % SAMPLES, i / SAMPLES))
+            .collect();
+        assert_eq!(gone, [(19, 5), (20, 5), (19, 6), (20, 6)]);
+    }
 
     #[test]
     fn a_finer_tile_replaces_the_coarse_one_under_it() {
@@ -244,7 +302,7 @@ mod tests {
             .collect();
         assert_eq!(moved.len(), 3);
         let map = zootr_game::known::map::HYRULE_FIELD_ADULT;
-        let walls = walls(&romfs, map, &[]).unwrap();
+        let walls = walls(&romfs, map, &[], false).unwrap();
         for ([x, sunk, z], [_, y, _]) in moved {
             let floors = walls.iter().flat_map(|w| w.floors_at(*x, *z));
             let ground = floors.fold(f32::MIN, f32::max);
@@ -259,7 +317,7 @@ mod tests {
     fn on_terrain(map: &MapName) -> Option<(usize, usize, HashSet<String>)> {
         let romfs = zootr_game::game::dev_dump()?;
         let placed = Map::open(&romfs, map).unwrap().placements();
-        let walls = walls(&romfs, map, &placed).unwrap();
+        let walls = walls(&romfs, map, &placed, false).unwrap();
         let names = walls.iter().map(|w| w.name.clone()).collect();
         let mesh = super::super::load(&romfs, map).unwrap();
         let (mut over, mut on) = (0, 0);

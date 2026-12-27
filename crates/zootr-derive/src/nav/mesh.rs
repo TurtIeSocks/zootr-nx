@@ -334,8 +334,14 @@ impl Walls {
     }
 }
 
-/// The collision meshes placed in a level, from one walk of the dump.
+/// The collision meshes placed in a level, from one walk of the dump, its
+/// terrain's holes filled.
 pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls> {
+    walls_with(romfs, map, placed, false)
+}
+
+/// [`walls`], with the terrain's holes `cut` or not.
+pub fn walls_with(romfs: &Romfs, map: &MapName, placed: &[Placement], cut: bool) -> Result<Walls> {
     let filter = Filter::get(romfs)?;
     let names = uses(romfs, filter, placed)?;
     let mut walls = Walls::default();
@@ -386,7 +392,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
     }
     walls
         .solid
-        .extend(super::terrain::walls(romfs, map, placed)?);
+        .extend(super::terrain::walls(romfs, map, placed, cut)?);
     Ok(walls)
 }
 
