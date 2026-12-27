@@ -65,7 +65,6 @@ evidence = [
     "the maintainer (2026-12-07, a screenshot): no fence beside the pad for either age, open grass down into the graveyard; Link can't walk back up, so only the Nocturne reaches the Shadow Temple",
     "logic explain: the raised ground (part 9302) ends west at 57.8 to 58.5, y 108.5 to 108.7; the graveyard's floor (part 3675, walk floor 12921) climbs to 57.0, 104.76, -0.2 on a 24 degree slope, with no arc from it but the jump",
 ]
-guess = true
 
 [[link]]
 to = "bd"
