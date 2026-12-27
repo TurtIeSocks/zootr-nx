@@ -3,6 +3,211 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.43.0] - 2026-12-27
+
+### Added
+
+- Pop outs sit on the game on Linux
+- The Deku Tree's rules, rewritten from the guides' route
+- Dodongo's Cavern from the guides' route (baseline logic)
+- The Cavern's play-through, as evidence on its rules
+- Bottom of the Well from the guides' route (baseline logic)
+- The well's play-through, as evidence on its rules
+- Forest Temple from the guides' route (baseline logic)
+- The drained well's passage asks a swim, with the play-through's evidence
+- Five tricks the baseline places leave strict
+- Jabu-Jabu's Belly's baseline rules, from the guides' route
+- Jabu-Jabu's play-through, as evidence on its rules
+- The Ice Cavern's baseline rules, from the guides' route
+- The Spirit Temple's baseline rules, from the guides' route
+- The Gerudo Training Ground's baseline rules, from the guides' route
+- The Shadow Temple's baseline rules, from the guides' route
+- The Water Temple's baseline rules, from the guides' route
+- Ganon's Castle's baseline rules, from the guides' route
+- The Fire Temple's baseline rules, from the guides' route
+- A place's page and item sets cover its own entries
+- A check's card names its room to enter and its own rule
+- Find the game in the Steam Deck's game mode
+- Show overlays in the Steam Deck's game mode
+- The game's window and the overlays on Windows
+- The map and minimap show only during play
+- Cut a piece out of a model, and paint one from a file
+- Shuffle the souls of the people in the story
+- A toggle for each place that asks the Lens or a tunic
+- A parent stands in for its section under All and None
+- The Lens and the tunics are spared place by place
+- A word's place stays out of what a player reads
+- Each item trick's places are a set of their own
+- An NPC's soul is their face as a Poe's ghost
+- Offer the settings only the app reads
+- An item's sources that share a name are taken once
+- Offer the stone hint settings in Archipelago
+- Offer Pack Sizes, Rupees for Ammo and the filler picks
+- Offer Shuffle Warp Songs and Shuffle Owl Drops
+- Offer Triforce Hunt
+- The spend sim says where logic and the worst player part
+- Boss keys can go on key rings
+- Take the player's own goal at the bridge and Ganon's Boss Key
+- Silver rupees can roll rupees or a pouch, puzzle by puzzle
+- The Water Temple goes through the worst-order calculator
+- The five gold rocks are checks
+- Offer Shuffle Interiors and Shuffle Grottos
+- The Quests people have souls to find
+- A key ring shows the boss key it holds
+- The people with games to play have souls to find
+- The people who sell have souls to find
+- The rematch rooms' pots, crates and grass are checks
+- Boss keys on key rings are an option in the world
+- Everyone else has a soul to find
+- The last group's souls are white
+- The calculator holds the Water Temple's water level
+- Show the Skulltulas and heart pieces a seed doesn't shuffle
+- Debug is a menu, and its tools stand center right
+- Drawing a zone has a real undo, and a right-click deletes a corner
+- The room card folds into sections, and only a drawn zone is a zone
+- Clear names what stays and why, and can take both ages
+- A check lying in water sparkles
+- Roc's Feather becomes the Progressive Feather
+- Cut an animation archive to one clip, and turn a clip around
+- The second jump is a front flip
+- Trials Need Medallions bars Ganon's trial doors
+- How far the double jump reaches
+- A switch for each group of NPC souls
+- A chained boss door says where its boss key waits
+- An area's own card offers no name for its one room
+- Zones save as they're drawn, and every edit undoes and redoes
+- Edit every zone at once, and corners snap to other zones
+- Zones that share a corner move it together
+- Delete takes the zone whose card is open
+- With Edit zones on, a drag on a zone moves it whole
+- A zone just drawn is ready to be named
+- A plus where two zones meet links them
+- Zones and links can be of both ages
+- Links of yours have a layer of their own
+- The plus between two zones stays once they're linked
+- Zones and rooms go by their names alone
+- A link's way comes from its rule
+- The zones have a layer of their own
+- A link's arrow goes where it's put, one for both ways
+- A click on nothing closes the open card
+- Add `cucco-hover` as an ability
+
+### Fixed
+
+- Overlays come back, stay click-through and find a launched game
+- Hiding the minimap writes its flag once, from Link alone
+- An adult climbs onto the Deku Tree's basement ledge from the pool
+- The Deku Tree's pools ask dive, and two of its open entries are settled
+- The Deku Tree's basement ledge asks the pool with Dungeon Shortcuts on too
+- Three of Dodongo's Cavern's open entries are settled by the maintainer
+- Two of the Well's pots are walked up to, and its walkway asks no jump
+- The Well's four pots past Dead Hand are named for where they stand
+- The Forest Temple's barred eyes ask a shot, and fire opens its frozen eye
+- Jabu-Jabu's pillar room evidence no longer claims a wade
+- Jabu-Jabu's pillar room is a wade, so its door asks no swim
+- Goron City's fourth maze chest asks for the Silver Gauntlets
+- Saria's Song waits on the Wolfos at the maze's gate
+- The watch reads the game through a connection of its own
+- Hiding the game's minimap no longer crashes big loads
+- The map's polls stop holding up the dev panel
+- An overlay stays down on a launch with no game
+- An overlay waits for the app to show it
+- The merge keeps this branch's shape of a pop out
+- The watch reads the game through a connection of its own
+- Added items leave the red rupees the keys need
+- What Link is low on is written once a frame, not by every actor
+- The Ice Cavern's rules after its play-through
+- The Spirit Temple's rules after its play-through
+- The Shadow Temple's rules after its play-through
+- The Water Temple's rules after its play-through
+- The Training Ground's rules after its play-through
+- The Water Temple's north eye takes the Longshot on the maintainer's word
+- The Fire Temple's rules after its play-through
+- The Deku Tree's rules after its review
+- The Bottom of the Well's rules after its review
+- The Forest Temple's rules after its review
+- Jabu-Jabu's rules after its review
+- The Ice Cavern's rules after its review
+- The Shadow Temple's rules after its review
+- The Fire Temple's rules after its review
+- Ganon's Castle's rules after its play-through
+- A door layout turned down drops the stuck doors' order
+- A dealt bottle never holds a Big Poe
+- An arrow through the lit torch raises the Wasteland's chest
+- An adult climbs to Zora's River's raised land with no bean
+- An arrow through the basement candle burns the Deku Tree's web to B2
+- The adult wades to Zora's River's vines, and the grotto gap takes a jump or the Hover Boots
+- The child's way to Zora's River's vines takes the Cucco and a swim
+- An item's rule that asks it in a place uses itself
+- Starts no door layout can beat roll again
+- A Gold Skulltula's token counts as the save has it
+- The House of Skulltula's wallets pay a dear Great Fairy
+- Build another player's key ring in a slot that deals none
+- An update reopens under its pinned Dock icon
+- A check marked in one window shows in the others
+- Death Mountain erupts before Link gets there
+- Either age can claim the Gold Skulltula rewards
+- Count the red rupees that stand in for keys and bottles exactly
+- A scrub the seed leaves alone asks for the first bag
+- A bagless Link hears why a scrub won't sell
+- Adult Link throws Princess Ruto
+- Shuffled doors lend adult Link Ruto's clips too
+- Build every place a warp or a start might roll
+- Queen Gohma's gate opens again after Link leaves her alive
+- The game saves again after Link leaves a boss alive
+- Put each traded rupee back in the slot it left
+- Skip the guard's talk after the last carpenter
+- Bring the music back when a cut scene was to do it
+- Vanilla rerolls a seed a bad key spender strands
+- Cut the Poes taking the Forest Temple's flames
+- Count both scenes the last two merges added
+- Keep the golden custom goal under the expression's limit
+- A moved house in burning Kakariko is entered inside
+- Roll new starts when the doors take turns blocking
+- The dev card and logic why show the keys logic asks
+- List the Gold Skulltula rewards in both ages' maps
+- Ask the Water Temple's keys by the Keys setting
+- A shuffled ocarina song lights every note of its slot
+- Clippy passes on the Quests people
+- The souls' ids come after main's
+- The game saves in Meg's fight and on the Shadow Temple's ship
+- No light shines through a stone Zora
+- A grotto whose way out leads home lets Link out again
+- A tree's twin stands as soon as its item is taken
+- Trees dealt rupees or ammo drop them
+- Dark Link and Big Octo start over for a Link who left them
+- Big Octo wakes from the floor around the lift
+- Big Octo wakes only once Link is by the lift
+- The Gerudo Thief's rematch is shut with every carpenter freed
+- The ranch's late signpost waits for Talon to go home
+- A sign holding a check is violet, quest signs included
+- HF North Sign 4 stands on the ground when it's dealt
+- A hint calls Ruto's Letter by its own name
+- Anju gives Link the Pocket Egg with the trade chain vanilla
+- A soul's face shows its markings and its cut edges
+- Both sides give up spare ammo in one order
+- The Dev map listens for debug's shortcut
+- The table matches the models again
+- The locked doors' message file goes by its flow
+- The wheel and drags reach the map beside the debug tools
+- Picking an age keeps the card open
+- The Links layer shows the links drawn by hand
+- Pick on the map finds an area's zones
+- The last boss door calls its key what the game does
+- Initial zora river hand drawn logic
+- Wire Zora's River's drawn zones to each other and the water
+- Outline Zora's River's water zones and link Raised Platform
+- More accurate water
+- Draw Upper River's pools by the Domain and put its rupees back
+- An outline's save leaves what was put in a zone by hand
+- Line Zora's River's pools up with the zones round them
+- Land in Upper River when the Domain's waterfall is closed
+
+### Faster
+
+- Roll the doors through a hub per pool
+- A world reads each rule once
+
 ## [0.42.0] - 2026-12-25
 
 ### Added
