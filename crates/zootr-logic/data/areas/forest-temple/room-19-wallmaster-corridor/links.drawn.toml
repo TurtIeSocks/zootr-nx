@@ -3,9 +3,12 @@
 
 [[link]]
 to = 18
-needs = "always"
+needs = "bow and defeat:#a2befb49"
 via = "walk"
-why = "walk, 3 edges"
+why = "back into Beth's room: what calls her out of her painting and beats her is asked on the way in from this side too; walk, 3 edges"
+evidence = [
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked before that room, not in it, where a flag that unlocks something waits on them",
+]
 guess = true
 
 [[link]]
