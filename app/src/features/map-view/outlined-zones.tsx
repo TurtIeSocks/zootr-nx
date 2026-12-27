@@ -2,17 +2,18 @@ import { memo } from "react";
 import type { Area, DevRoom } from "@/bindings";
 import { useDebugLayer } from "@/features/map-view/debug-layers";
 import { MapText } from "@/features/map-view/map-text";
+import { OnFloor } from "@/features/map-view/on-floor";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
 import {
   openPart,
   partName,
-  ringsPath,
   roomKey,
   tint,
   useRooms,
   zoneSpot,
 } from "@/features/map-view/rooms-data";
 import { useZoneGrip } from "@/features/map-view/use-zone-grip";
+import { near } from "@/features/map-view/view-3d";
 import { ZoneArea } from "@/features/map-view/zone-area";
 import { useEdited } from "@/features/map-view/zone-edit";
 import type { Box, Level } from "@/lib/map/levels";
@@ -69,7 +70,8 @@ const Zones = memo(function Zones({
           map={map}
           room={zone.room}
           part={zone.part}
-          d={ringsPath(zone.outline)}
+          rings={zone.outline}
+          y={zone.height ?? 0}
           drawn={zone.drawn}
           r={r}
         />
@@ -105,6 +107,7 @@ function ZoneName({ map, zone, x, z, r }: ZoneNameProps) {
 
   const by = edited && slideOf(ringsOf(zone.outline), edited);
   const [dx, dz] = by ?? [0, 0];
+  const spot = [x + dx, z + dz] as const;
   const name = zone.part_name ?? keyOf(zone);
   const count = zone.checks.length;
 
@@ -118,9 +121,11 @@ function ZoneName({ map, zone, x, z, r }: ZoneNameProps) {
       {...grip}
       onKeyDown={(e) => e.key === "Enter" && openPart(at)}
     >
-      <MapText x={x + dx} z={z + dz} r={r} fill={tint(zone.room, zone.part)}>
-        {count > 0 ? `${name} · ${count}` : name}
-      </MapText>
+      <OnFloor at={spot} on={near(zone.height)}>
+        <MapText r={r} fill={tint(zone.room, zone.part)}>
+          {count > 0 ? `${name} · ${count}` : name}
+        </MapText>
+      </OnFloor>
     </g>
   );
 }

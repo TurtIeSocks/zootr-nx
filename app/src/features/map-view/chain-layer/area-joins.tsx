@@ -3,6 +3,7 @@ import type { Area, MapState } from "@/bindings";
 import { ArrowLine } from "@/features/map-view/chain-layer/arrow-line";
 import { useArrows } from "@/features/map-view/chain-layer/use-arrows";
 import { joinAreas } from "@/lib/map/chain";
+import type { Point } from "@/lib/map/levels";
 import { type Level, WORLD_SIZE } from "@/lib/map/levels";
 
 /** Props for {@link AreaJoins}. */
@@ -14,11 +15,11 @@ interface AreaJoinsProps {
 }
 
 /** An area's badge on the world map. */
-const badgeAt = (a: Area) =>
-  [
-    (a.world?.[0] ?? 0) * WORLD_SIZE[0],
-    (a.world?.[1] ?? 0) * WORLD_SIZE[1],
-  ] as const;
+const badgeAt = (a: Area): Point => [
+  (a.world?.[0] ?? 0) * WORLD_SIZE[0],
+  0,
+  (a.world?.[1] ?? 0) * WORLD_SIZE[1],
+];
 
 /** The chain's arrows on the world map, from one area's badge to the
  * next's. */

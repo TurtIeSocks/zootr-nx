@@ -13,6 +13,9 @@ use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
 use zootr_game::world::on_new_file;
+use zootr_seed::map::art::Area;
+
+pub(crate) mod drape;
 
 use crate::map::Maps;
 use crate::{Res, blocking, held};
@@ -87,17 +90,24 @@ pub(crate) struct MapFloor {
 /// the dump or the app changes.
 fn ground(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Arc<Ground>> {
     let (game, romfs, drawn) = app.state::<Maps>().drawn(app)?;
-    let area = (drawn.areas.iter())
-        .find(|a| a.name == area || plain(&a.name) == area)
-        .with_context(|| format!("no area is called {area}"))?;
-    let map = (area.maps[usize::from(!child)].as_ref())
-        .with_context(|| format!("{} has no map at that age", area.name))?;
+    let (area, map) = named(&drawn.areas, area, child)?;
     let key = format!("{map}.{}", plain(&area.name));
     held(&app.state::<Grounds>().0, (game, key.clone()), || {
         let clip = Clip::of(area, &drawn.rooms).context("it has no picture")?;
         let name = format!("ground/{key}");
         Ground::kept(&romfs, &MapName::of(map), Some(&clip), &name)
     })
+}
+
+/// The area called `name` among `areas`, by its name or its path's, and its
+/// map for a child or an adult.
+fn named<'a>(areas: &'a [Area], name: &str, child: bool) -> anyhow::Result<(&'a Area, &'a str)> {
+    let area = (areas.iter())
+        .find(|a| a.name == name || plain(&a.name) == name)
+        .with_context(|| format!("no area is called {name}"))?;
+    let map = (area.maps[usize::from(!child)].as_deref())
+        .with_context(|| format!("{} has no map at that age", area.name))?;
+    Ok((area, map))
 }
 
 /// An area's name as a path and a file have it: a room plan's `#` starts a
@@ -107,8 +117,12 @@ fn plain(area: &str) -> String {
 }
 
 /// The triangles of the ground at `path`, as [`Ground::body`] writes them:
-/// an area's name and an age, as [`path`] puts them.
+/// an area's name and an age, as [`path`] puts them. Or those of shapes laid
+/// over one ([`drape`]).
 pub(crate) fn serve(app: &AppHandle, path: &str) -> anyhow::Result<Vec<u8>> {
+    if let Some(id) = path.strip_prefix(drape::PATH) {
+        return app.state::<drape::Drapes>().take(id);
+    }
     let (area, age) = path.split_once('/').context("no age")?;
     Ok(ground(app, area, age == CHILD)?.body())
 }

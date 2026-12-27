@@ -1,6 +1,7 @@
 import type { Area, MapState, Row, Stone } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
+import { Placed } from "@/features/map-view/placed";
 import { isCounted, isDone } from "@/lib/checks/rows";
 import {
   type Box,
@@ -11,6 +12,7 @@ import {
   pinsAt,
   roomsOf,
   unreadAt,
+  xyz,
   xz,
 } from "@/lib/map/levels";
 
@@ -51,21 +53,19 @@ export function RoomBadges({
       const rows = rowsOf(pinsAt(state, room, level.age), allByHash);
       const hints = unreadAt(state, room, level.age, stones).length;
       const checks = rows.filter((r) => isCounted(r) && !isDone(r)).length;
-      const [x, z] = xz({ at: room.door ?? [] });
       return (
-        <LockedBadge
-          key={room.name}
-          map={room.maps[level.age]}
-          age={level.age}
-          rows={rows}
-          hints={hints}
-          x={x}
-          z={z}
-          r={r * 1.2}
-          text={String(checks + hints)}
-          label={counted(room.label, checks, hints)}
-          onOpen={() => onLevel(levelFor(state, room, level.age, area))}
-        />
+        <Placed key={room.name} at={xyz({ at: room.door ?? [] })}>
+          <LockedBadge
+            map={room.maps[level.age]}
+            age={level.age}
+            rows={rows}
+            hints={hints}
+            r={r * 1.2}
+            text={String(checks + hints)}
+            label={counted(room.label, checks, hints)}
+            onOpen={() => onLevel(levelFor(state, room, level.age, area))}
+          />
+        </Placed>
       );
     });
 }

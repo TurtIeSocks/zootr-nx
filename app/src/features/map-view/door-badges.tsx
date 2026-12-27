@@ -1,6 +1,7 @@
 import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
+import { Placed } from "@/features/map-view/placed";
 import { RoomBadges } from "@/features/map-view/room-badges";
 import { isDone } from "@/lib/checks/rows";
 import {
@@ -10,6 +11,7 @@ import {
   type Level,
   levelFor,
   unread,
+  xyz,
   xz,
 } from "@/lib/map/levels";
 
@@ -65,29 +67,27 @@ export function DoorBadges({
           ).length
         : 0;
       const checks = shown.filter((r) => !isDone(r)).length;
-      const [x, z] = xz(d);
       return (
-        <LockedBadge
-          key={`${d.id}-${d.map}`}
-          map={dungeon?.dungeon}
-          age={level.age}
-          rows={shown}
-          hints={hints}
-          x={x}
-          z={z}
-          r={r * 1.4}
-          text={dungeon ? String(checks + hints) : "?"}
-          label={
-            dungeon
-              ? counted(dungeon.label, checks, hints)
-              : `${d.label} door, not yet seen`
-          }
-          onOpen={
-            target
-              ? () => onLevel(levelFor(state, target, level.age, area))
-              : undefined
-          }
-        />
+        <Placed key={`${d.id}-${d.map}`} at={xyz(d)}>
+          <LockedBadge
+            map={dungeon?.dungeon}
+            age={level.age}
+            rows={shown}
+            hints={hints}
+            r={r * 1.4}
+            text={dungeon ? String(checks + hints) : "?"}
+            label={
+              dungeon
+                ? counted(dungeon.label, checks, hints)
+                : `${d.label} door, not yet seen`
+            }
+            onOpen={
+              target
+                ? () => onLevel(levelFor(state, target, level.age, area))
+                : undefined
+            }
+          />
+        </Placed>
       );
     });
 

@@ -1,6 +1,7 @@
 import type { MapState, Row, Stone } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
+import { Placed } from "@/features/map-view/placed";
 import { unseenNote } from "@/features/map-view/unseen-note";
 import { isCounted, isDone } from "@/lib/checks/rows";
 import {
@@ -50,23 +51,25 @@ export function AreaBadges({
     const checks = shown.filter((r) => isCounted(r) && !isDone(r)).length;
     const [u, v] = a.world;
     return (
-      <LockedBadge
+      <Placed
         key={a.name}
-        map={a.maps[level.age]}
-        age={level.age}
-        rows={shown}
-        hints={hints}
-        x={(u ?? 0) * WORLD_SIZE[0]}
-        z={(v ?? 0) * WORLD_SIZE[1]}
-        r={r * 1.6}
-        text={unseen ? "?" : String(checks + hints)}
-        label={
-          unseen
-            ? `${a.label}, ${unseenNote(a)}`
-            : counted(a.label, checks, hints)
-        }
-        onOpen={() => onLevel(levelFor(state, a, level.age))}
-      />
+        at={[(u ?? 0) * WORLD_SIZE[0], 0, (v ?? 0) * WORLD_SIZE[1]]}
+      >
+        <LockedBadge
+          map={a.maps[level.age]}
+          age={level.age}
+          rows={shown}
+          hints={hints}
+          r={r * 1.6}
+          text={unseen ? "?" : String(checks + hints)}
+          label={
+            unseen
+              ? `${a.label}, ${unseenNote(a)}`
+              : counted(a.label, checks, hints)
+          }
+          onOpen={() => onLevel(levelFor(state, a, level.age))}
+        />
+      </Placed>
     );
   });
 }

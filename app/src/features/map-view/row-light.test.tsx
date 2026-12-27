@@ -6,6 +6,7 @@ import { keep, pin, state } from "@/features/map-view/fixture";
 import { dim, light } from "@/features/map-view/lit";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { RowLight } from "@/features/map-view/row-light";
+import { standsAt } from "@/test/stands-at";
 
 afterEach(() => {
   cleanup();
@@ -69,11 +70,7 @@ test("what a row names lights on the floor shown: a part's floor, a check, a swi
       </svg>
     </PanelContext>,
   );
-  const spots = () =>
-    [...container.querySelectorAll("circle")].map((c) => [
-      c.getAttribute("cx"),
-      c.getAttribute("cy"),
-    ]);
+  const spots = () => [...container.querySelectorAll("circle")].map(standsAt);
   expect(container.querySelector("[data-lit]")).toBeNull();
   act(() => light(store, "part:2:b"));
   await waitFor(() =>

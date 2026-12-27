@@ -361,6 +361,9 @@ pub struct Floors {
     placed: HashMap<u64, i32>,
 }
 
+/// How far under a floor's ground still counts as that floor, in m.
+const GIVE: f32 = 1.0;
+
 impl Floors {
     /// A floor plan's floors: `grounds` by height, `placed` by placement.
     pub fn planned(grounds: Vec<(i32, f32)>, placed: HashMap<u64, i32>) -> Self {
@@ -392,8 +395,18 @@ impl Floors {
             .map(|g| g.1)
     }
 
+    /// From how low to how high floor `label` goes, as [`Self::at`] tells
+    /// them apart, when the map has it.
+    pub fn band(&self, label: &str) -> Option<[f32; 2]> {
+        let at = (self.grounds.iter()).position(|(l, _)| super::art::label(*l) == label)?;
+        let from = |i: usize| self.grounds.get(i).map(|g| g.1 - GIVE);
+        Some([
+            if at == 0 { f32::MIN } else { from(at)? },
+            from(at + 1).unwrap_or(f32::MAX),
+        ])
+    }
+
     fn level(&self, y: f32) -> i32 {
-        const GIVE: f32 = 1.0;
         (self.grounds.iter().rev())
             .find(|(_, ground)| *ground <= y + GIVE)
             .or(self.grounds.first())
@@ -576,6 +589,10 @@ mod tests {
         assert_eq!(floors.ground("B1"), Some(0.0));
         assert_eq!(floors.ground("2F"), Some(20.0));
         assert_eq!(floors.ground("B3"), None);
+        assert_eq!(floors.band("B1"), Some([f32::MIN, 9.0]));
+        assert_eq!(floors.band("1F"), Some([9.0, 19.0]));
+        assert_eq!(floors.band("2F"), Some([19.0, f32::MAX]));
+        assert_eq!(floors.band("B3"), None);
     }
 
     #[test]

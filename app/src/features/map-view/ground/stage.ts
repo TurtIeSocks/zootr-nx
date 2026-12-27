@@ -1,20 +1,11 @@
 import * as THREE from "three";
-import type { Box } from "@/lib/map/levels";
+import type { Box, Point } from "@/lib/map/levels";
 import { type Art, dropArt } from "./art";
 import { fromAbove, numbers } from "./from-above";
 import { dropMeshes, type Meshes, meshes, SEEN } from "./geometry";
 import type { GroundData } from "./load";
 import { type GroundLook, LOOKS, materials } from "./materials";
-import {
-  about,
-  axes,
-  eye,
-  FOV,
-  type Point,
-  type Sight,
-  type Spot,
-  whole,
-} from "./sight";
+import { about, axes, eye, FOV, type Sight, type Spot, whole } from "./sight";
 
 /** What the Debug menu says to draw. */
 export interface Shown {
@@ -33,6 +24,14 @@ export interface Hit {
   /** How steep it is, in degrees. */
   slope: number;
 }
+
+/** How many pixels wide each spot is that tells what's behind ground. */
+const SMALL = 4;
+
+/** How far over its spot a mark is looked for, and how much nearer the
+ * ground in front has to be, in m. */
+const ABOVE = 0.5;
+const BEFORE = 1.5;
 
 /** What's drawn, over which frame. */
 interface Scene {
@@ -60,17 +59,27 @@ export function openStage(el: HTMLElement) {
   const camera = new THREE.PerspectiveCamera(FOV);
   camera.matrixAutoUpdate = false;
   const scene = new THREE.Scene();
+  /** Hides what's over the cut, for what isn't the ground. */
+  const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), Number.MAX_VALUE);
+  renderer.localClippingEnabled = true;
   const watching = new Set<() => void>();
+  const placing = new Set<() => void>();
+  const clicking = new Set<(e: PointerEvent) => boolean>();
   // Where every pixel's ground is, drawn again only once asked for after
   // the view changed.
   const where = numbers(1, 1);
   const read = new Float32Array(4);
+  // The same, small, to tell what ground is in front of a mark.
+  const front = numbers(1, 1);
   let fresh = false;
 
   let shown: Scene | null = null;
   let area = "";
   let sight: Sight = { at: [0, 0, 0], far: 1, yaw: 0, tilt: 0 };
   let frame = 0;
+  let moved = true;
+  /** From the map to the picture. */
+  const onto = new THREE.Matrix4();
 
   /** Puts the camera where `sight` has it, taking in all of the map. */
   const aim = () => {
@@ -95,6 +104,21 @@ export function openStage(el: HTMLElement) {
     camera.near = Math.max(0.2, box.distanceToPoint(at) * 0.95);
     camera.far = at.distanceTo(ball.center) + ball.radius;
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    onto.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  };
+
+  /** Where each pixel's ground is, drawn into `target`. */
+  const locate = (target: THREE.WebGLRenderTarget) => {
+    aim();
+    camera.layers.set(SEEN);
+    scene.overrideMaterial = m.where;
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0, 0);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    scene.overrideMaterial = null;
   };
 
   const draw = () => {
@@ -106,10 +130,17 @@ export function openStage(el: HTMLElement) {
     if (!shown) return;
     camera.layers.enableAll();
     renderer.render(scene, camera);
+    if (!moved) return;
+    moved = false;
+    for (const tell of placing) tell();
+  };
+  const repaint = () => {
+    frame ||= requestAnimationFrame(draw);
   };
   const again = () => {
     fresh = false;
-    frame ||= requestAnimationFrame(draw);
+    moved = true;
+    repaint();
     for (const tell of watching) tell();
   };
 
@@ -124,6 +155,7 @@ export function openStage(el: HTMLElement) {
     const { clientWidth: w, clientHeight: h } = el;
     renderer.setSize(w, h);
     where.setSize(Math.max(w, 1), Math.max(h, 1));
+    front.setSize(Math.ceil(w / SMALL) || 1, Math.ceil(h / SMALL) || 1);
     camera.aspect = w / h || 1;
     again();
     // Sizing it cleared it.
@@ -140,14 +172,30 @@ export function openStage(el: HTMLElement) {
 
   const clear = () => {
     if (!shown) return;
-    scene.clear();
+    scene.remove(...Object.values(shown.made));
     dropMeshes(shown.made);
     dropArt(shown.art);
     shown = null;
   };
 
+  /** `p` on the picture, in pixels from its top left, and how far in: none
+   * for one behind the eye. */
+  const point = new THREE.Vector4();
+  const onPicture = ([x, y, z]: Point) => {
+    point.set(x, y, z, 1).applyMatrix4(onto);
+    // Nor for one whose height isn't known.
+    if (!(point.w > 0)) return null;
+    return [
+      ((point.x / point.w + 1) / 2) * el.clientWidth,
+      ((1 - point.y / point.w) / 2) * el.clientHeight,
+    ] as [number, number];
+  };
+
   const s = {
+    el,
     canvas,
+    scene,
+    cut,
     /** How many times as wide as high it is. */
     aspect: () => camera.aspect,
     sight: () => sight,
@@ -165,6 +213,57 @@ export function openStage(el: HTMLElement) {
       return () => {
         watching.delete(tell);
       };
+    },
+    /** Calls `tell` as the picture is drawn from a new view. Returns what
+     * stops it. */
+    placed(tell: () => void) {
+      placing.add(tell);
+      return () => {
+        placing.delete(tell);
+      };
+    },
+    /** Offers each click on the ground to `take`, which says if it took it.
+     * Returns what stops it. */
+    clicks(take: (e: PointerEvent) => boolean) {
+      clicking.add(take);
+      return () => {
+        clicking.delete(take);
+      };
+    },
+    /** Whether anything on the ground took the click `e`. */
+    clicked: (e: PointerEvent) => [...clicking].some((take) => take(e)),
+    /** Draws the same view again, for a change to what's on the ground. */
+    repaint,
+    /** Where `p` shows: none for one behind the eye or cut away. */
+    project: (p: Point) => (p[1] > cut.constant ? null : onPicture(p)),
+    /** Which of `points` have ground in front of them. */
+    hidden(points: Point[]): boolean[] {
+      if (!shown) return points.map(() => false);
+      locate(front);
+      const [w, h] = [front.width, front.height];
+      const seen = new Float32Array(w * h * 4);
+      renderer.readRenderTargetPixels(front, 0, 0, w, h, seen);
+      const from = eye(sight);
+      const off = (x: number, y: number, z: number) =>
+        Math.hypot(x - from[0], y - from[1], z - from[2]);
+      return points.map(([x, y, z]) => {
+        const p = onPicture([x, y + ABOVE, z]);
+        if (!p) return false;
+        const far = off(x, y, z) * 0.99 - BEFORE;
+        const [px, py] = [
+          Math.floor(p[0] / SMALL),
+          h - 1 - Math.floor(p[1] / SMALL),
+        ];
+        // Beside it too: ground seen edge on is far off a pixel away.
+        for (const i of [px - 1, px, px + 1])
+          for (const j of [py - 1, py, py + 1]) {
+            if (i < 0 || j < 0 || i >= w || j >= h) return false;
+            const k = (j * w + i) * 4;
+            const [a = 0, b = 0, c = 0] = seen.subarray(k, k + 3);
+            if (!(a || b || c) || off(a, b, c) >= far) return false;
+          }
+        return true;
+      });
     },
     /** Draws `ground`, area `name`'s, over `over`, in place of the last. */
     show(name: string, ground: GroundData, over: Box, art: Art | null) {
@@ -192,13 +291,14 @@ export function openStage(el: HTMLElement) {
       again();
     },
     /** Draws it as `to` says. */
-    set({ look, lines, water, unseen, hills, cut }: Shown) {
+    set({ look, lines, water, unseen, hills, cut: above }: Shown) {
       const u = m.uniforms;
       u.look.value = LOOKS.indexOf(look);
       u.lines.value = lines ? 1 : 0;
       u.depths.value = water ? 1 : 0;
       u.masked.value = !hills && shown?.art ? 1 : 0;
-      u.cut.value = cut ?? Number.MAX_VALUE;
+      u.cut.value = above ?? Number.MAX_VALUE;
+      cut.constant = above ?? Number.MAX_VALUE;
       if (shown) {
         shown.made.water.visible = water;
         shown.made.unseen.visible = unseen;
@@ -210,16 +310,7 @@ export function openStage(el: HTMLElement) {
     hit([x, y]: Spot): Hit | null {
       if (!shown) return null;
       if (!fresh) {
-        aim();
-        camera.layers.set(SEEN);
-        scene.overrideMaterial = m.where;
-        renderer.setRenderTarget(where);
-        renderer.setClearColor(0, 0);
-        renderer.clear();
-        renderer.render(scene, camera);
-        renderer.setRenderTarget(null);
-        scene.overrideMaterial = null;
-        // The picture and what's read share one depth: it's drawn again.
+        locate(where);
         fresh = true;
       }
       const [w, h] = [where.width, where.height];
@@ -244,6 +335,7 @@ export function openStage(el: HTMLElement) {
       clear();
       above.dispose();
       where.dispose();
+      front.dispose();
       renderer.dispose();
       canvas.remove();
     },

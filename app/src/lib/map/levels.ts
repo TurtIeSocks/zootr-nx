@@ -57,6 +57,16 @@ export const inside = ([left, top, w, d]: Box, x: number, z: number) =>
 export const xz = (p: { at: (number | null)[] }) =>
   [p.at[0] ?? 0, p.at[2] ?? 0] as const;
 
+/** A point of the map in m: x (east), y (up), z (south). */
+export type Point = readonly [number, number, number];
+
+/** Where `p` stands. */
+export const xyz = (p: { at: (number | null)[] }): Point => [
+  p.at[0] ?? 0,
+  p.at[1] ?? 0,
+  p.at[2] ?? 0,
+];
+
 /** The area a level shows, if any. */
 export const areaOf = (state: MapState, level: Level) =>
   state.areas.find((a) => a.name === level.area);

@@ -1,17 +1,21 @@
 import { memo, useId, useMemo } from "react";
-import type { Area } from "@/bindings";
+import type { Area, FloorZone, MapShape } from "@/bindings";
 import { useDebugLayer } from "@/features/map-view/debug-layers";
-import { useFloorZones } from "@/features/map-view/floor-zones-data";
+import { useFloorZones, zoneLevel } from "@/features/map-view/floor-zones-data";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { Patch } from "@/features/map-view/patch";
 import { PickedZones } from "@/features/map-view/picked-zones";
-import { ringsPath } from "@/features/map-view/rooms-data";
-import { stepped, strayAt, thin } from "@/features/map-view/thin";
+import { stepped, strayAt } from "@/features/map-view/thin";
+import { useView3d } from "@/features/map-view/view-3d";
 import { pickZone } from "@/features/map-view/zone-picks";
 import { SURFACE_COLOR } from "@/features/map-view/zone-surface";
 import { type Level, layerMap } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
 import { useShell } from "@/stores/shell";
+
+/** How solid the layer is. */
+const LAYER = 0.4;
 
 /** Props for {@link FloorZones}. */
 interface FloorZonesProps {
@@ -72,11 +76,10 @@ const ZonesDrawn = memo(function ZonesDrawn({
         ? zones.data
             .map((z, id) => ({ ...z, id }))
             .filter((z) => floor === null || z.floor === floor)
-            .map((z) => ({ ...z, d: ringsPath(thin(z.rings, stray)) }))
             // Lowest first, so a ledge's zone covers the pool under it.
             .sort((a, b) => (a.heights[1] ?? 0) - (b.heights[1] ?? 0))
         : [],
-    [zones, floor, stray],
+    [zones, floor],
   );
 
   return (
@@ -84,7 +87,7 @@ const ZonesDrawn = memo(function ZonesDrawn({
     // The outlines' width is the group's, so a zoom redraws no zone.
     <g
       data-floor-zones
-      opacity={0.4}
+      opacity={LAYER}
       strokeWidth={wide * 0.06}
       strokeLinejoin="round"
     >
@@ -113,7 +116,9 @@ const ZonesDrawn = memo(function ZonesDrawn({
           id={s.id}
           room={s.room}
           floor={s.floor}
-          d={s.d}
+          rings={s.rings}
+          heights={s.heights}
+          stray={stray}
           surface={s.surface}
           hatch={s.small ? hatchId(hatch, s.surface) : null}
         />
@@ -126,6 +131,10 @@ const ZonesDrawn = memo(function ZonesDrawn({
 const hatchId = (layer: string, surface: string) =>
   `${layer}${surface.replaceAll(" ", "-")}`;
 
+/** Its outline's width on the 3D map, in pixels. The 2D layer's group sets
+ * its own. */
+const LINE = 0.7;
+
 /** Props for {@link ZonePath}. */
 interface ZonePathProps {
   map: string;
@@ -134,7 +143,9 @@ interface ZonePathProps {
   /** The game's room number, and the dungeon floor it draws on. */
   room: number | null;
   floor: string | null;
-  d: string;
+  rings: MapShape["rings"];
+  heights: FloorZone["heights"];
+  stray: number;
   surface: string;
   /** Its surface's hatch's id, for a small zone. */
   hatch: string | null;
@@ -148,7 +159,9 @@ const ZonePath = memo(function ZonePath({
   id,
   room,
   floor,
-  d,
+  rings,
+  heights,
+  stray,
   surface,
   hatch,
 }: ZonePathProps) {
@@ -156,6 +169,7 @@ const ZonePath = memo(function ZonePath({
     (s) => s.pages?.picks?.map === map && s.pages.picks.ids.includes(id),
   );
 
+  const view = useView3d();
   const store = usePanelStore();
 
   const { enter, leave } = store.getState();
@@ -168,7 +182,7 @@ const ZonePath = memo(function ZonePath({
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
-    <path
+    <Patch
       data-pin={pin}
       data-surface={surface}
       role="button"
@@ -180,10 +194,14 @@ const ZonePath = memo(function ZonePath({
       // Not while a drag pans the map.
       onPointerEnter={(e) => !e.buttons && enter(pin)}
       onPointerLeave={leave}
-      d={d}
+      rings={rings}
+      on={zoneLevel(heights)}
+      stray={stray}
+      color={color}
       fill={hatch ? `url(#${hatch}) ${color}` : color}
-      fillRule="evenodd"
-      stroke={color}
+      fillOpacity={1}
+      strokeWidth={view ? LINE : undefined}
+      layer={LAYER}
     />
   );
 });

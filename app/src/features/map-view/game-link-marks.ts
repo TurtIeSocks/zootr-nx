@@ -1,10 +1,13 @@
 import type { GameLink } from "@/bindings";
+import type { Point } from "@/lib/map/levels";
+import { xyz } from "@/lib/map/levels";
+import { middle } from "@/lib/map/lines";
 
 /** One dot on a floor, where its links cross. */
 export interface LinkMark {
   /** Its floor and point, which name it in its hover key. */
   id: string;
-  at: [number, number];
+  at: Point;
   /** Its card's title, then one line a way. */
   title: string;
   lines: string[];
@@ -43,43 +46,32 @@ const ICON: Record<string, string> = {
 interface Group {
   key: string;
   floor: string;
-  at: [number, number][];
+  at: Point[];
   ways: GameLink[];
   /** Its way between floors' gate: such a group joins by key alone, not
    * by distance as well. */
   gate?: number;
 }
 
-const close = (a: [number, number], b: [number, number]) =>
-  Math.hypot(a[0] - b[0], a[1] - b[1]) <= NEAR;
-
-const xy = (p: [number | null, number | null]): [number, number] => [
-  p[0] ?? 0,
-  p[1] ?? 0,
-];
-
-const mean = (ps: [number, number][], i: 0 | 1) =>
-  ps.reduce((s, p) => s + p[i], 0) / ps.length;
+const close = (a: Point, b: Point) =>
+  Math.hypot(a[0] - b[0], a[2] - b[2]) <= NEAR;
 
 /** Gate `n`'s letter: A to Z, then A2 and on. */
 export const letterOf = (n: number) =>
   String.fromCharCode(65 + (n % 26)) +
   (n >= 26 ? `${Math.floor(n / 26) + 1}` : "");
 
-const idOf = (g: Group) =>
-  `${g.floor}@${mean(g.at, 0).toFixed(1)},${mean(g.at, 1).toFixed(1)}`;
+const idOf = (g: Group) => {
+  const [x, , z] = middle(g.at);
+  return `${g.floor}@${x.toFixed(1)},${z.toFixed(1)}`;
+};
 
 /** Every floor's groups: one where each pair of rooms on a floor meets,
  * both ways in one, and one on each floor a way between floors (a pit, a
  * ladder) leaves or lands on, by its gate. */
 function groupsOf(links: GameLink[]): Group[] {
   const groups: Group[] = [];
-  const add = (
-    floor: string,
-    key: string,
-    at: [number, number],
-    l: GameLink,
-  ) => {
+  const add = (floor: string, key: string, at: Point, l: GameLink) => {
     const gate = l.floor === l.lands ? undefined : (l.gate ?? undefined);
     const had = groups.find(
       (h) =>
@@ -95,11 +87,11 @@ function groupsOf(links: GameLink[]): Group[] {
   for (const l of links) {
     if (l.floor === l.lands) {
       const [a, b] = [Math.min(l.from, l.to), Math.max(l.from, l.to)];
-      add(l.floor, `${a}-${b}`, xy(l.at), l);
+      add(l.floor, `${a}-${b}`, xyz(l), l);
     } else {
       const key = `gate-${l.gate ?? `${l.from}-${l.to}`}`;
-      add(l.floor, key, xy(l.at), l);
-      add(l.lands, key, xy(l.land), l);
+      add(l.floor, key, xyz(l), l);
+      add(l.lands, key, xyz({ at: l.land }), l);
     }
   }
   return groups;
@@ -134,7 +126,7 @@ export function linkMarks(links: GameLink[], floor: string): LinkMark[] {
       );
       const base = {
         id: idOf(g),
-        at: [mean(g.at, 0), mean(g.at, 1)] as [number, number],
+        at: middle(g.at),
         lines,
         via,
       };

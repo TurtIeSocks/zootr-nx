@@ -15,8 +15,10 @@ use crate::nav::floors::{self, Tri};
 use crate::nav::mesh::{Wall, facing_up, floor_normal, walls};
 use crate::nav::sheets::{self, Sheet};
 
+pub use self::drape::{Drape, Level};
 pub use self::mesh::{Kind, Mesh, Piece};
 
+mod drape;
 mod file;
 mod mesh;
 
@@ -150,27 +152,44 @@ impl Ground {
         there: impl Fn(Option<&Presence>) -> bool,
         opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
     ) -> Vec<Floor> {
-        let mut found = self.mesh.column(x, z);
-        found.retain(|(_, _, p)| p.kind != Kind::Unseen && there(p.presence.as_ref()));
-        found.sort_by(|a, b| b.0.total_cmp(&a.0));
-        (found.iter().enumerate())
-            .filter(|(_, (_, t, piece))| piece.ridable && floor_normal(t) && facing_up(t))
-            .filter(|&(i, (y, _, piece))| {
-                !(found[..i].iter()).any(|(over, _, by)| {
-                    over - y < self.room && !opens(&by.presence, &piece.presence)
-                })
-            })
-            .map(|(_, (y, t, piece))| {
-                let mut waters = self.over([x, *y, z]);
+        (self.stood([x, z], &there, opens).into_iter())
+            .map(|(y, i, piece)| {
+                let mut waters = self.over([x, y, z]);
                 waters.retain(|w| there(w.presence.as_ref()));
                 Floor {
-                    y: *y,
-                    slope: slope(t),
+                    y,
+                    slope: slope(&self.mesh.triangle(i)),
                     mesh: piece.name.clone(),
                     presence: piece.presence.clone(),
                     waters,
                 }
             })
+            .collect()
+    }
+
+    /// [`Self::standing`]'s floors as the mesh has them: each one's height,
+    /// its triangle and its piece.
+    fn stood(
+        &self,
+        [x, z]: [f32; 2],
+        there: impl Fn(Option<&Presence>) -> bool,
+        opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
+    ) -> Vec<(f32, usize, &Piece)> {
+        let mut found = self.mesh.column(x, z);
+        found.retain(|(_, _, p)| p.kind != Kind::Unseen && there(p.presence.as_ref()));
+        found.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let floor = |i: usize| {
+            let t = self.mesh.triangle(i);
+            floor_normal(&t) && facing_up(&t)
+        };
+        (found.iter().enumerate())
+            .filter(|(_, (_, t, piece))| piece.ridable && floor(*t))
+            .filter(|&(i, (y, _, piece))| {
+                !(found[..i].iter()).any(|(over, _, by)| {
+                    over - y < self.room && !opens(&by.presence, &piece.presence)
+                })
+            })
+            .map(|(_, found)| *found)
             .collect()
     }
 

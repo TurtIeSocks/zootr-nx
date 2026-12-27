@@ -1,6 +1,9 @@
 import { memo } from "react";
-import { ringsPath, roomKey, tint } from "@/features/map-view/rooms-data";
+import type { MapShape } from "@/bindings";
+import { Patch } from "@/features/map-view/patch";
+import { roomKey, tint } from "@/features/map-view/rooms-data";
 import { useZoneGrip } from "@/features/map-view/use-zone-grip";
+import { near } from "@/features/map-view/view-3d";
 import { useEdited } from "@/features/map-view/zone-edit";
 import { useChecks } from "@/stores/checks";
 
@@ -9,8 +12,10 @@ interface ZoneAreaProps {
   map: string;
   room: number;
   part: string;
-  /** Its outline's path. */
-  d: string;
+  /** Its outline. */
+  rings: MapShape["rings"];
+  /** How high its own spot is, which says which floor it means. */
+  y: number;
   /** Its place is hand-owned. */
   drawn: boolean;
   r: number;
@@ -25,7 +30,8 @@ export const ZoneArea = memo(function ZoneArea({
   map,
   room,
   part,
-  d,
+  rings,
+  y,
   drawn,
   r,
 }: ZoneAreaProps) {
@@ -41,16 +47,15 @@ export const ZoneArea = memo(function ZoneArea({
 
   return (
     // The zone's name is its button, this the mouse's bigger target.
-    <path
+    <Patch
       data-zone={`${room}:${part}`}
-      d={edited ? ringsPath(edited) : d}
-      fill={colour}
+      rings={edited ?? rings}
+      on={near(y)}
+      color={colour}
       fillOpacity={lit ? 0.32 : 0.14}
-      fillRule="evenodd"
-      stroke={colour}
+      lift={0.26}
       strokeWidth={r * (lit ? 0.25 : 0.1)}
-      strokeLinejoin="round"
-      className="pointer-events-auto cursor-pointer hover:[fill-opacity:0.26]"
+      className="pointer-events-auto cursor-pointer"
       {...grip}
     />
   );

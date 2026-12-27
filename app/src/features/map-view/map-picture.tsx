@@ -7,17 +7,9 @@ import { useThree } from "@/features/map-view/use-three";
 export function MapPicture(props: MapSvgProps) {
   const three = useThree();
 
-  const { area, frame, level, onMove, zoomBy } = props;
+  const { area, frame } = props;
 
   if (!three || !area || !frame) return <MapSvg {...props} />;
 
-  return (
-    <Ground
-      area={area}
-      frame={frame}
-      age={level.age}
-      onMove={onMove}
-      zoomBy={zoomBy}
-    />
-  );
+  return <Ground {...props} area={area} frame={frame} />;
 }

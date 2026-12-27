@@ -31,7 +31,7 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
   const [said, setSaid] = useState<Said | null>(null);
 
   useEffect(() => {
-    const { canvas } = stage;
+    const { el, canvas } = stage;
     let at: PointerEvent | null = null;
     let busy = false;
     let live = true;
@@ -49,7 +49,7 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
             ).catch(() => [])
           : [];
         if (!live) return;
-        const r = canvas.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
         setSaid(
           hit && {
             x: e.clientX - r.left,
@@ -63,6 +63,8 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
     };
     const move = (e: PointerEvent) => {
       if (e.buttons) return;
+      // A mark says what it is itself.
+      if (e.target !== canvas) return gone();
       at = e;
       void ask();
     };
@@ -70,13 +72,13 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
       at = null;
       setSaid(null);
     };
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerleave", gone);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerleave", gone);
     const stop = stage.watch(gone);
     return () => {
       live = false;
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerleave", gone);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerleave", gone);
       stop();
       setSaid(null);
     };

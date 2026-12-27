@@ -2,9 +2,9 @@ import { memo, useRef } from "react";
 import type { Pin, Row } from "@/bindings";
 import { CheckPin } from "@/features/map-view/check-pin";
 import { rowsAt } from "@/features/map-view/pin-rows";
-import { useSpread } from "@/features/map-view/use-spread";
+import { Placed } from "@/features/map-view/placed";
+import { usePlace } from "@/features/map-view/use-spread";
 import { isDone } from "@/lib/checks/rows";
-import { xz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link CheckPins}. */
@@ -32,7 +32,6 @@ export function CheckPins({
   onHover,
   art,
 }: CheckPinsProps) {
-  const spread = useSpread();
   /** Each pin's twins as last drawn, so a pin whose twins didn't change gets
    * the same array and its memo holds. */
   const kept = useRef(new Map<string, Row[]>());
@@ -42,7 +41,6 @@ export function CheckPins({
     const at = rowsAt(p, byHash);
     const row = at.find((r) => !isDone(r)) ?? at[0];
     if (!row) return null;
-    const [x, z] = spread.get(p.hash) ?? xz(p);
     const twins = at.filter((r) => r !== row);
     const was = kept.current.get(p.hash);
     const also =
@@ -55,8 +53,7 @@ export function CheckPins({
         key={`${p.map}-${p.hash}`}
         row={row}
         also={also}
-        x={x}
-        z={z}
+        pin={p}
         r={r}
         picked={picked === p.hash}
         onPick={onPick}
@@ -71,10 +68,17 @@ export function CheckPins({
  * setting itself, so a new size redraws each pin once. Otherwise a pin
  * redraws only when its own props change. */
 const SizedPin = memo(function SizedPin({
+  pin,
   r,
-  ...pin
-}: React.ComponentProps<typeof CheckPin>) {
+  ...mark
+}: React.ComponentProps<typeof CheckPin> & { pin: Pin }) {
   const size = useUi((s) => s.mapPinSize);
 
-  return <CheckPin {...pin} r={r * size} />;
+  const at = usePlace(pin.hash, pin);
+
+  return (
+    <Placed at={at}>
+      <CheckPin {...mark} r={r * size} />
+    </Placed>
+  );
 });

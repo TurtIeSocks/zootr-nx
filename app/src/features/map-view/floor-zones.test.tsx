@@ -68,6 +68,7 @@ const part = (room: number, key: string): DevRoom => ({
   outline: [],
   floor: null,
   label: null,
+  height: null,
   stays: false,
   both_ages: null,
 });
