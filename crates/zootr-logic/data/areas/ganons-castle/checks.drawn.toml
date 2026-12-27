@@ -3,9 +3,22 @@
 
 [[check]]
 hash = 5626064870824758772
+needs = "kill-gold-skulltula-far"
+why = "the Gold Skulltula is on the ruined arch, 8.7 m over the trail, and nothing climbs to it: what kills it from afar has to bring its token back too"
+evidence = [
+    "guides (raw/ign/gold-skulltulas.md:492): with the Hookshot, the spider on the other side of the old archway",
+    "guides (raw/game8/ganons-castle.md:516): go past the large stone arch and turn around: the spider is on its side",
+    "game data: the spider is at 94.1 and the trail under it at 85.4; the rocks come no nearer than 8.1 m, the ledge behind the arch is 3.0 m up with no route to it, and the map has no climb wall (probe nav, probe climbs, probe arsenal)",
+]
 guess = true
 
+# OGC Gold Rock: the pillar before the fountain is the check itself.
 [[check]]
-hash = 5626064870824758772
-part = "b"
+hash = 13713923972504494620
+needs = "gold-gauntlets"
+why = "the pillar is lifted from the trail with the Golden Gauntlets, and its item lies where it stood"
+evidence = [
+    "game data: the pillar is a Lift Rock C 01, the gold gauntlets' rock (probe tools), at 92.4, 84.6, 319.5 on the trail",
+    "playtest 2026-12-22, a slot, adult with the Golden Gauntlets: lifted from the trail",
+]
 guess = true

@@ -8,11 +8,6 @@ use zootr_logic::rules::{Book, Ctx, Have};
 
 use super::*;
 
-/// Whether `place` stands in `map`: the map itself, or one of its rooms.
-fn in_map(place: &str, map: &str) -> bool {
-    place == map || place.strip_prefix(map).is_some_and(|r| r.starts_with('#'))
-}
-
 #[test]
 fn every_place_reaches_its_ages_start_with_nothing() {
     if no_names() {

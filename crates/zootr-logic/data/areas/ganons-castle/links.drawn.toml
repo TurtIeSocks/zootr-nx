@@ -2,24 +2,49 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "c"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+to = "b"
+needs = "rainbow-bridge and (soul-zelda or setting:rainbow-bridge=open)"
+via = "walk"
+why = "the pit before the castle is crossed by the rainbow bridge alone. With the Vanilla bridge Zelda's Light Arrows scene raises it, and with the Story souls shuffled that scene waits on her soul"
+evidence = [
+    "guides (raw/ign/ganons-castle.md:35): at the edge of the ruins the Sages make a rainbow bridge to the castle's entrance",
+    "guides (raw/game8/ganons-castle.md:48-50): walk to the prism floor for the bridge's scene, then cross the rainbow bridge and enter",
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:118): \"There's no way across right now\" before the bridge",
+    "game data: the bridge is the only floor over the pit for 32 m or more (probe collision), and the map has no hook target and no climb (probe hooks, probe climbs)",
+    "game data: the bridge's module makes it once its scene has played, and both areas that play the scene are at the grounds' lip (probe ainb on the map's Field_00 module, probe actors 5937778967091928257 and 5723635821876891284)",
+    "code: with the Story souls shuffled the Light Arrows scene waits on Zelda's soul (zootr-edits statues/scenes.rs, STARTS at MarketLightArrowsBox). Asked of every bridge but Open's here, which is strict for a goal's bridge: a goal's text can't name the scene yet",
+]
 guess = true
 
 [[link]]
 from = "b"
 to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 3.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
+needs = "setting:rainbow-bridge=open"
+via = "walk"
+why = "the bridge is raised from the grounds' side, so only Open's bridge is sure to be up for a Link who came out of the castle's door"
+evidence = [
+    "game data: the bridge is the only floor over the pit for 32 m or more (probe collision), and the map has no hook target and no climb (probe hooks, probe climbs)",
+    "game data: the bridge's module makes it once its scene has played, and both areas that play the scene are at the grounds' lip (probe ainb on the map's Field_00 module, probe actors 5937778967091928257 and 5723635821876891284)",
+]
+guess = true
+
+[[link]]
+to = "c"
+needs = "gold-gauntlets"
+via = "walk"
+why = "the black and gold pillar at the trail's east end stands in the fountain's mouth: the Golden Gauntlets lift it, and it is gone for good"
+evidence = [
+    "guides (raw/ign/great-fairy-fountains.md:121-127): the fountain is hidden behind the black pillar with gold symbols, which can't be moved until Link has the Golden Gauntlets",
+    "guides (raw/game8/great-fairy-fountains.md:53): the large pillar on the eastern path is removed with the Golden Gauntlets to reveal the fountain",
+    "game data: the pillar is a Lift Rock C 01, the gold gauntlets' rock (probe tools)",
+    "playtest 2026-12-22, a slot, adult with the Golden Gauntlets: lifted, the pillar is gone for good and Link walks through its spot",
+]
 guess = true
 
 [[link]]
 from = "c"
 to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 m: past a running jump, within the Hover Boots' float (4.9 m)"
+needs = "always"
+via = "walk"
+why = "the way back: the pillar is gone once it has been lifted, and nothing else leads in"
 guess = true

@@ -1,7 +1,23 @@
-# The rainbow bridge, by the Rainbow Bridge setting: the word reads it.
-# Vanilla arms it with Zelda's Light Arrows scene, so it needs what the
-# Light Arrows check does. A goal needs the goal. Open stands from the start.
-[[exit]]
-from = "market-adult"
+# The rainbow bridge stands between the grounds and the castle's side, so
+# its rule is the drawn link there (`rainbow-bridge`, by the Rainbow Bridge
+# setting: Vanilla's two bosses, a goal's goal, Open from the start). The
+# Market's door asks nothing: Link walks up to the pit with the bridge down.
+#
+# The Great Fairy's fountain lies behind the black and gold pillar: its
+# drawn zone stands for the region her reward names.
+
+[[region]]
+name = "ganons-castle"
+map = "ganons-castle"
+
+[[region.link]]
+to = "ganons-castle-great-fairy"
+needs = "gold-gauntlets"
+
+[[region]]
+name = "ganons-castle-great-fairy"
+map = "ganons-castle"
+
+[[region.link]]
 to = "ganons-castle"
-needs = "rainbow-bridge"
+needs = "always"

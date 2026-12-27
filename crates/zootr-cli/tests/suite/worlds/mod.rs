@@ -105,6 +105,11 @@ fn world(on: &[At]) -> World {
     })
 }
 
+/// Whether `place` stands in `map`: the map itself, or one of its rooms.
+fn in_map(place: &str, map: &str) -> bool {
+    place == map || place.strip_prefix(map).is_some_and(|r| r.starts_with('#'))
+}
+
 /// The edges from `from` to `to`, both as adult Link.
 fn adult_edges<'a>(world: &'a World, from: &impl ToString, to: &impl ToString) -> Vec<&'a Edge> {
     let at = |node: String| (world.places.iter()).position(|p| p.0 == node && p.1 == Era::Adult);

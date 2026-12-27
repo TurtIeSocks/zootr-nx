@@ -4,13 +4,17 @@
 
 [[link]]
 to = "c"
-needs = "always"
-via = "walk"
-why = "room 1 to room 3: over the bridge and through its gate"
+needs = "climb"
+via = "climb"
+why = "the front gate is shut, with a guard before it: the vines past Malon go up to the gatehouse, and its ladder comes down past the gate"
 evidence = [
     "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map: room 3 takes in the bridge (its red outline) and the garden",
     "game data: derive's drop from the path onto the bridge (part n, 20.4, 110.4, -62.6) and its walk on into the garden",
+    "guides (raw/game8/hyrule-castle.md:84): climb the vines behind Malon, or pay the guard at the gate 10 rupees",
+    "guides (raw/zeldadungeon/hyrule-castle.md:44): a guard blocks the path: the vines behind Malon's wagon lead to a ladder down past the locked gate",
+    "guides (raw/ign/princess-of-hyrule.md:100-102): vines past the milk cart go up to a ledge, and a second set onto the gatehouse",
 ]
+guess = true
 
 [[link]]
 from = "c"
@@ -35,7 +39,7 @@ evidence = [
 [[link]]
 from = "b"
 to = "c"
-needs = "always"
+needs = "climb"
 via = "climb"
 why = "room 2 to room 3: the vines on the bridge's tower"
 evidence = [
@@ -43,63 +47,74 @@ evidence = [
     "playtest 2026-12-14, the maintainer: shot 02, room 2 under the bridge, vines on the bridge's tower",
     "game data: FldObj AirWall ClimbPlayer 17453165178103978412 at 28.5, 113.9, -45.5 and 15670917268778742072 at 34.6, 113.9, -48.2",
 ]
+guess = true
 
 [[link]]
 to = "b"
-needs = "swim"
-via = "swim"
-why = "room 1 to room 2: across the river"
-guess = true
+needs = "climb"
+via = "climb"
+why = "room 1 to room 2: Link wades the shallow river below the bridge and climbs the east bank's ivy"
 evidence = [
-    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map: rooms 1 and 2 face each other across the river",
-    "game data: derive's swim into the river (part c, 56.7, 98.2, -63.8)",
+    "game data: the east bank's ivy rises 6.1 m from the river at 29.9, 106.0, -21.9 (probe climbs)",
+    "playtest 2026-12-14, child: down the ivy, across the shallow river on his feet, onto the town path and back up",
 ]
+guess = true
 
 [[link]]
 from = "b"
 to = "a"
-needs = "swim"
-via = "swim"
-why = "back across the river"
-guess = true
+needs = "climb"
+via = "climb"
+why = "back down the ivy and across the shallow river"
 evidence = [
-    "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "game data: the east bank's ivy rises 6.1 m from the river at 29.9, 106.0, -21.9 (probe climbs)",
+    "playtest 2026-12-14, child: down the ivy, across the shallow river on his feet, onto the town path and back up",
 ]
+guess = true
 
 [[link]]
 from = "c"
-to = "d"
-needs = "always"
+to = "h"
+needs = "climb"
 via = "climb"
-why = "room 3 to room 4: the vines on the garden's west wall"
+why = "the vines on the garden's west wall, up to the strip before the moat"
 evidence = [
     "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
     "playtest 2026-12-14, the maintainer: shot 04, the west side of the garden, vines on the garden wall up to room 4",
     "game data: FldObj AirWall ClimbPlayer 13498203450448290264 at -18.9, 114.0, -88.5 and 13601952925443288480 at -25.5, 114.0, -88.5, Land HrlCastle ProceduralIvy D 17099715170254215271 at -23.1, 115.1, -77.2",
+    "game data: two climb walls rise 8.4 m from the garden's west end at -18.9 and -25.5, 114.0, -88.5 (probe climbs)",
+    "guides (raw/ign/princess-of-hyrule.md:113): climb the vines and pass another stone to reach the castle's main moat",
+    "guides (raw/zeldadungeon/hyrule-castle.md:46-47): vines at the far west end of the map, climbed before the moat",
 ]
+guess = true
 
 [[link]]
-from = "d"
+from = "h"
 to = "c"
 needs = "always"
 via = "drop"
-why = "room 4 down to the garden"
+why = "back down to the garden"
 evidence = [
     "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
 ]
+guess = true
 
 [[link]]
 from = "d"
 to = "e"
-needs = "courtyard and hover-jump"
+needs = "courtyard and push and hover-jump"
 via = "jump"
-why = "room 4 to room 5: across the moat to Talon's crates (a swim, a jump or the Hover Boots), then from the crates into the drain (a jump or the Hover Boots, no way round it), and up through it to the terrace before the steel doors; it keeps the courtyard word (Met Zelda or the cucco) the hand link asked before"
+why = "past Talon to his two crates, pushed into the recess below the drain: from the top one a jump or the Hover Boots reach the drain, and up through it to the terrace"
 evidence = [
     "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
     "playtest 2026-12-14, the maintainer: past the moat towards Talon and his crates, swimming is the intended way (shots 15, 16), a jump or the Hover Boots the other way; from Talon's crates into the castle (the drain's hole), a jump or the Hover Boots, no way round it",
     "game data: Talon sleeps at 31.3, 117.0, -140.8, beside his crates (Obj LonLonRanch MovableBox A 01 11300427473732780976 and 16605064529628782428 at 31.6, 117.0, -145.1 and -146.6) and the drain's crawl holes (22.0 and 19.1, 119.0, -140.6)",
     "the hand link it replaces (Talon's ledge to the terrace) asked courtyard, a guess",
+    "guides (raw/ign/princess-of-hyrule.md:124-126): the leap to the drain is a bit too high: push the two milk crates into the recess, one on the other, for the height",
+    "guides (raw/zeldadungeon/hyrule-castle.md:49): push one box into the water and the second on top of it, climb them and jump to the small hole",
+    "guides (raw/game8/hyrule-castle.md:134-136): stack the two crates in the waterway's mouth, climb up and jump to the canal's mouth",
 ]
+guess = true
 
 [[link]]
 from = "e"
@@ -149,8 +164,41 @@ evidence = [
 from = "g"
 to = "d"
 needs = "always"
-via = "climb"
-why = "out of the grotto"
+via = "ride"
+why = "out of the grotto on the leaf platform under its hole"
 evidence = [
     "drawing (2026-12-14, the maintainer): her rooms over the castle grounds on the app's map",
+    "game data: a leaf platform sits under the hole at 35.9, 96.9, -106.2 (probe actors 16449880113677496376)",
+    "guides (raw/zeldacentral/grottos.md:77): a flower platform at the end carries Link out beside the tree",
 ]
+guess = true
+
+[[link]]
+from = "h"
+to = "d"
+needs = "swim or hover-jump"
+via = "swim"
+why = "the moat, with two guards on the path beside it: Link swims under them to the tree on the far side, or takes the dry way, which asks a jump or the Hover Boots"
+evidence = [
+    "guides (raw/ign/princess-of-hyrule.md:113): two guards stand outside: jump into the moat and swim to the tree on the far side",
+    "guides (raw/zeldadungeon/hyrule-castle.md:47): jump into the moat and swim, avoiding the guards",
+    "guides (raw/game8/hyrule-castle.md:116): jump into the water to pass the last two guards and swim to the other end",
+    "playtest 2026-12-14, child: the two guards caught a Link who walked the path, and the dry way past them took a jump",
+    "the maintainer (2026-12-14): the Hover Boots cross where a jump does",
+]
+guess = true
+
+[[link]]
+from = "d"
+to = "h"
+needs = "swim or hover-jump"
+via = "swim"
+why = "back over the moat, the same two ways"
+evidence = [
+    "guides (raw/ign/princess-of-hyrule.md:113): two guards stand outside: jump into the moat and swim to the tree on the far side",
+    "guides (raw/zeldadungeon/hyrule-castle.md:47): jump into the moat and swim, avoiding the guards",
+    "guides (raw/game8/hyrule-castle.md:116): jump into the water to pass the last two guards and swim to the other end",
+    "playtest 2026-12-14, child: the two guards caught a Link who walked the path, and the dry way past them took a jump",
+    "the maintainer (2026-12-14): the Hover Boots cross where a jump does",
+]
+guess = true
