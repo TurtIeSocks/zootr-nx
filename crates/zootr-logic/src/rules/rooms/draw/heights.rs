@@ -5,9 +5,23 @@ use super::outline::OnMap;
 use super::place::slide;
 use crate::shape::{Heights, Rings, encloses, nearest};
 
+/// About how high each corner of an outline is, none for one nobody knows.
+pub type Known = Vec<Vec<Option<f32>>>;
+
+/// `first`, with what it doesn't know of a corner taken from `second`.
+/// Either may know none, and be empty.
+pub(super) fn either(first: &Known, second: &Known) -> Known {
+    if first.is_empty() || second.is_empty() {
+        return [first, second][usize::from(first.is_empty())].clone();
+    }
+    (first.iter().zip(second))
+        .map(|(a, b)| a.iter().zip(b).map(|(a, b)| a.or(*b)).collect())
+        .collect()
+}
+
 /// Each of `to`'s corners' height in `had`, the heights of `from`'s: a
 /// corner moved keeps its own, and a new one has none.
-pub(super) fn carried(from: &Rings, had: &Heights, to: &Rings) -> Vec<Vec<Option<f32>>> {
+pub(super) fn carried(from: &Rings, had: &Heights, to: &Rings) -> Known {
     let own = |i: usize| had[i].iter().copied().map(Some).collect();
     if slide(from, to).is_some() {
         return (0..to.len()).map(own).collect();

@@ -96,13 +96,17 @@ function OnGround({
 
   useLayoutEffect(() => {
     if (!view || !el.current) return;
-    const shape = { rings, on: JSON.parse(level) as MapLevel };
-    const made = view.lay(el.current, shape, takes);
+    const made = view.lay(el.current);
     laid.current = made;
     return () => {
       made.drop();
       laid.current = null;
     };
+  }, [view]);
+
+  useLayoutEffect(() => {
+    if (view)
+      laid.current?.shape({ rings, on: JSON.parse(level) as MapLevel }, takes);
   }, [view, rings, level, takes]);
 
   // After every draw: a new look costs no more than telling the same.

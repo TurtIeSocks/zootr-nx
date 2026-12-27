@@ -152,7 +152,8 @@ mod tests {
                     [x, z + wide],
                 ]],
                 floor: "1F".into(),
-                heights: None,
+                heights: vec![],
+                keeps: false,
             };
             outline_zone(
                 &self.dir,

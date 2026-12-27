@@ -60,6 +60,14 @@ const apart = (a: Rings, b: Rings) =>
     return a0 > b1 + NEAR || b0 > a1 + NEAR;
   });
 
+/** Whether the boxes round two edges are: as {@link apart}, for the
+ * thousands of pairs a drag asks about. */
+const beyond = ([[ax, az], [bx, bz]]: Edge, [[cx, cz], [dx, dz]]: Edge) =>
+  Math.min(ax, bx) > Math.max(cx, dx) + NEAR ||
+  Math.min(cx, dx) > Math.max(ax, bx) + NEAR ||
+  Math.min(az, bz) > Math.max(cz, dz) + NEAR ||
+  Math.min(cz, dz) > Math.max(az, bz) + NEAR;
+
 /** Where along a border a mark may go, its middle first. */
 const PLACES = [1 / 2, 3 / 8, 5 / 8, 1 / 4, 3 / 4];
 
@@ -72,7 +80,7 @@ export function meeting(a: Rings, b: Rings): Meeting | null {
   const [border] = mine
     .flatMap((e) =>
       theirs.flatMap((o) => {
-        const stretch = shared(e, o);
+        const stretch = beyond(e, o) ? null : shared(e, o);
         return stretch ? [stretch] : [];
       }),
     )
@@ -86,7 +94,9 @@ export function meeting(a: Rings, b: Rings): Meeting | null {
     return { at, border };
   }
   const on = (rings: Rings, edges: Edge[]) =>
-    rings.flat().find((p) => edges.some((e) => isOn(p, e)));
+    rings
+      .flat()
+      .find((p) => edges.some((e) => !beyond([p, p], e) && isOn(p, e)));
   const at = on(a, theirs) ?? on(b, mine);
   return at ? { at, border: null } : null;
 }

@@ -60,12 +60,12 @@ test("only an area with a picture shows in 3D, and only while debug is on", () =
   expect(three()).not.toBeNull();
 });
 
-test("3D puts away the tools that draw on the flat map, and flat brings them back", () => {
+test("3D puts away the ruler, which measures the flat map, and flat brings it back", () => {
   show();
   const flat = names();
   fireEvent.click(three() as HTMLElement);
   expect(useUi.getState().mapThree).toBe(true);
-  expect(names().length).toBe(flat.length - 3);
+  expect(names().length).toBe(flat.length - 1);
   fireEvent.click(three() as HTMLElement);
   expect(names()).toEqual(flat);
 });

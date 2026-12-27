@@ -6,7 +6,7 @@ import { useStood } from "@/features/map-view/view-3d";
 /** Props for {@link OnFloor}. */
 interface OnFloorProps {
   /** Its x and z, in m. */
-  at: readonly [number, number];
+  at: readonly [x: number, z: number, y?: number];
   /** Which floor it stands on. */
   on: MapLevel;
   /** Drawn round 0,0. */

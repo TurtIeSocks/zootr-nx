@@ -14,7 +14,7 @@ import { useThree } from "@/features/map-view/use-three";
 /** The editing tools at the map's right edge while debug is on (map debug
  * tools spec, 2), their cards to the left of them. The ruler goes away with
  * them, as the pen does by itself. In 3D there's nothing drawn yet for
- * those that work on zones and distances. */
+ * it. */
 export function MapTools() {
   const debug = usePanel((s) => s.dev.on);
 
@@ -31,13 +31,9 @@ export function MapTools() {
   return (
     <>
       <AreaButton />
-      {!three && (
-        <>
-          <PenButton />
-          <EditZonesButton />
-          <RulerButton />
-        </>
-      )}
+      <PenButton />
+      <EditZonesButton />
+      {!three && <RulerButton />}
       <ClearButton />
       {/* Placed by the whole right edge, so a tall card fits the map, whose
        * wheel and drags go through it: `!` over the tools' own auto. */}

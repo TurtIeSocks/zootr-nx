@@ -16,6 +16,7 @@ import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
 import { SwitchMark } from "@/features/map-view/switch-mark";
 import { placeIn } from "@/features/map-view/use-spread";
 import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
+import type { Corner } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
 import type { MapPick } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -154,7 +155,7 @@ function Parts({ ask, where, dungeon, frame }: PartsProps) {
   const rooms = useRooms(ask.map);
   const drawn = useGameRooms(dungeon);
 
-  const pick = (p: [number, number]) => {
+  const pick = (p: Corner) => {
     if (rooms.status === "error") return toast.error(rooms.error);
     if (drawn.status === "error") return toast.error(drawn.error);
     if (rooms.status !== "ok" || drawn.status !== "ok") return;

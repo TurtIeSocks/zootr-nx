@@ -1,10 +1,11 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
 import type { DevRoom, MapShape } from "@/bindings";
 import { Patch } from "@/features/map-view/patch";
 import { roomKey, tint } from "@/features/map-view/rooms-data";
 import { useZoneGrip } from "@/features/map-view/use-zone-grip";
 import { zoneFloor } from "@/features/map-view/view-3d";
 import { useEdited } from "@/features/map-view/zone-edit";
+import { partsOf } from "@/lib/map/rings";
 import { useChecks } from "@/stores/checks";
 
 /** Props for {@link ZoneArea}. */
@@ -48,12 +49,17 @@ export const ZoneArea = memo(function ZoneArea({
 
   const colour = tint(room, part);
 
+  // Kept: the 3D map lays each new one out again.
+  const shape = useMemo(() => {
+    const now = edited ? partsOf(edited) : { rings, heights };
+    return { rings: now.rings, on: zoneFloor(now.heights, y) };
+  }, [edited, rings, heights, y]);
+
   return (
     // The zone's name is its button, this the mouse's bigger target.
     <Patch
       data-zone={`${room}:${part}`}
-      rings={edited ?? rings}
-      on={zoneFloor(edited ?? rings, heights, y)}
+      {...shape}
       color={colour}
       fillOpacity={lit ? 0.32 : 0.14}
       lift={0.26}

@@ -20,6 +20,10 @@ interface Press {
   /** The ground a drag holds, none for one that turns. */
   held: Point | null;
   turns: boolean;
+  /** It's on the ground, not on a mark. */
+  ground: boolean;
+  /** What a right-click's menu was asked of. */
+  menu: EventTarget | null;
 }
 
 /** Where `e` is on `stage`'s picture. */
@@ -33,7 +37,9 @@ export function spotOf(stage: Stage, e: { clientX: number; clientY: number }) {
 
 /** Drag to move over the ground, right-drag or ⌘/Ctrl-drag to turn, wheel
  * to zoom to the pointer, double-click for the whole map: each tells
- * `onMove`. A click tells `onClick`. Returns what stops it. */
+ * `onMove`. A drag of a mark that keeps the pointer is the mark's. A click
+ * tells `onClick`, and a right-click its mark, once it's no drag. Returns
+ * what stops it. */
 export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
   const { el, canvas } = stage;
   let press: Press | null = null;
@@ -48,10 +54,20 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
   };
 
   const down = (e: PointerEvent) => {
+    const ground = e.target === canvas;
+    // The ground's own, passed on to what lies on it.
+    if (press && !ground) return;
     slid = false;
     if (e.button !== 0 && e.button !== 2) return;
-    const turns = e.button === 2 || e.metaKey || e.ctrlKey;
-    press = { x: e.clientX, y: e.clientY, moved: false, held: null, turns };
+    press = {
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      held: null,
+      turns: e.button === 2 || e.metaKey || e.ctrlKey,
+      ground,
+      menu: null,
+    };
   };
   const move = (e: PointerEvent) => {
     if (!press) return;
@@ -63,6 +79,11 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
     if (!press.moved) {
       if (Math.hypot(dx, dy) <= SLACK) return;
+      const on = e.target as Element;
+      if (on !== el && on.hasPointerCapture?.(e.pointerId)) {
+        press = null;
+        return;
+      }
       press.moved = true;
       el.setPointerCapture(e.pointerId);
       if (press.turns) stage.center();
@@ -79,12 +100,20 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     Object.assign(press, { x: e.clientX, y: e.clientY });
   };
   const up = (e: PointerEvent) => {
-    const clicked = press && !press.moved && !press.turns;
-    slid = !!press?.moved;
+    const was = press;
+    slid = !!was?.moved;
     press = null;
+    if (!was || was.moved) return;
     // A mark takes its own.
-    if (clicked && e.button === 0 && e.target === canvas && !stage.clicked(e))
-      onClick();
+    if (!was.turns && was.ground && !stage.clicked(e)) onClick();
+    was.menu?.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      }),
+    );
   };
   // A drag that started on a mark isn't a click on it.
   const click = (e: MouseEvent) => {
@@ -109,7 +138,13 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     onMove();
     stage.turn(stage.home());
   };
-  const menu = (e: Event) => e.preventDefault();
+  // It comes with the press on a Mac, and once that's let go elsewhere.
+  const menu = (e: Event) => {
+    e.preventDefault();
+    if (!press && !slid) return;
+    if (press) press.menu = e.target;
+    e.stopPropagation();
+  };
 
   el.addEventListener("pointerdown", down);
   el.addEventListener("pointermove", move);
@@ -117,7 +152,7 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
   el.addEventListener("click", click, true);
   el.addEventListener("wheel", wheel, { passive: false });
   el.addEventListener("dblclick", double);
-  el.addEventListener("contextmenu", menu);
+  el.addEventListener("contextmenu", menu, true);
   return () => {
     el.removeEventListener("pointerdown", down);
     el.removeEventListener("pointermove", move);
@@ -125,6 +160,6 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     el.removeEventListener("click", click, true);
     el.removeEventListener("wheel", wheel);
     el.removeEventListener("dblclick", double);
-    el.removeEventListener("contextmenu", menu);
+    el.removeEventListener("contextmenu", menu, true);
   };
 }

@@ -1,9 +1,13 @@
 import { type PointerEvent, useRef } from "react";
-import { toWorld } from "@/features/map-view/use-zoom";
+import { useSpot } from "@/features/map-view/use-spot";
 import type { Corner } from "@/lib/map/rings";
 
 /** How far a press moves before it's a drag, in pixels. */
 const SLOP = 3;
+
+/** How far the ground under the pointer may be from what it's on, in m,
+ * before it's other ground in front of that. */
+const BESIDE = 2;
 
 /** What a drag of something on the map does. */
 interface Drag {
@@ -17,17 +21,43 @@ interface Drag {
   ) => void;
   /** It's let go. */
   drop: () => void;
+  /** How high it is in 3D. Behind other ground it keeps to that, or it
+   * would jump to what's in front of it. */
+  high?: number;
+  /** In 3D it always keeps to the height the press was at, not to the
+   * ground. */
+  level?: boolean;
+}
+
+/** A press on something. */
+interface Press {
+  x: number;
+  y: number;
+  /** Where on the map that was, once it's a drag. */
+  from: Corner | null;
+  /** The height the drag keeps to, none along the ground. */
+  high?: number;
 }
 
 /** A press on something on the map and its drag, kept from the map, which
  * would pan: the handlers, and whether the click that ends it was one. */
-export function useDrag({ move, drop }: Drag) {
-  // Where the press began, and whether it has moved since.
-  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+export function useDrag({ move, drop, high, level }: Drag) {
+  const spot = useSpot();
+
+  const press = useRef<Press | null>(null);
   const dragged = useRef(false);
 
+  /** Where on the map press `on` was, and the height it keeps to. */
+  const begin = (el: SVGElement, on: Press) => {
+    const ground = spot(el, on.x, on.y);
+    const own = high ?? ground?.[2];
+    if (level || Math.abs((ground?.[2] ?? NaN) - (own ?? NaN)) > BESIDE)
+      on.high = own;
+    return on.high === undefined ? ground : spot(el, on.x, on.y, on.high);
+  };
+
   const release = () => {
-    if (press.current?.moved) drop();
+    if (press.current?.from) drop();
     press.current = null;
   };
 
@@ -36,23 +66,24 @@ export function useDrag({ move, drop }: Drag) {
     handlers: {
       onPointerDown: (e: PointerEvent<SVGElement>) => {
         dragged.current = false;
-        if (e.button !== 0 || e.ctrlKey) return;
+        // Those turn the map in 3D.
+        if (e.button !== 0 || e.ctrlKey || e.metaKey) return;
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
-        press.current = { x: e.clientX, y: e.clientY, moved: false };
+        press.current = { x: e.clientX, y: e.clientY, from: null };
       },
       onPointerMove: (e: PointerEvent<SVGElement>) => {
-        const from = press.current;
-        if (!from) return;
+        const on = press.current;
+        if (!on) return;
         e.stopPropagation();
-        const far = Math.hypot(e.clientX - from.x, e.clientY - from.y) > SLOP;
-        if (!from.moved && !far) return;
-        const svg = e.currentTarget.ownerSVGElement;
-        const p = toWorld(svg, e.clientX, e.clientY);
-        const start = toWorld(svg, from.x, from.y);
-        if (!p || !start) return;
-        move(e, [...p], [...start], !from.moved);
-        from.moved = true;
+        const first = !on.from;
+        const far = Math.hypot(e.clientX - on.x, e.clientY - on.y) > SLOP;
+        if (first && !far) return;
+        const from = on.from ?? begin(e.currentTarget, on);
+        const p = spot(e.currentTarget, e.clientX, e.clientY, on.high);
+        if (!p || !from) return;
+        move(e, p, from, first);
+        on.from = from;
         dragged.current = true;
       },
       onPointerUp: (e: PointerEvent<SVGElement>) => {

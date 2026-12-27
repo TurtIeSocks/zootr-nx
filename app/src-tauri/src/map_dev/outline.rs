@@ -15,7 +15,7 @@ use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
 use zootr_game::world::placed_exits;
-use zootr_logic::rules::rooms::draw::{self, OnMap, Outline, Sorted, Stands, Thing};
+use zootr_logic::rules::rooms::draw::{self, Known, OnMap, Outline, Sorted, Stands, Thing};
 use zootr_logic::rules::rooms::{Key, Point, spot};
 use zootr_logic::shape::{Heights, Rings, a_point_in, encloses, nearest_in};
 use zootr_seed::generate::plando::PlandoPins;
@@ -171,9 +171,10 @@ pub(crate) struct DevOutline {
     leaf: String,
     rings: Rings,
     floor: String,
-    /// About how high each corner is, where what drew it knows: each goes
-    /// on the floor nearest. Without, each keeps to the floor it was on.
-    heights: Option<Heights>,
+    /// About how high each corner is, where what drew it knows, or empty:
+    /// each goes on the floor nearest. One it doesn't know keeps to the
+    /// floor it was on.
+    heights: Known,
 }
 
 /// A map as an outline's save asks it: its ground, and where its room's
@@ -252,7 +253,7 @@ impl DevOutline {
     /// Saves it in `dir` on zone `zone`, and on its match on the other
     /// age's map. Returns what moved on this one's.
     fn save(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
-        let sorted = self.save_here(app, dir, zone)?;
+        let sorted = self.save_here(app, dir, zone, false)?;
         for z in draw::zones_of(dir, &self.leaf, zone)?.into_iter().skip(1) {
             let there = Self {
                 map: z.map,
@@ -261,18 +262,26 @@ impl DevOutline {
                 floor: self.floor.clone(),
                 heights: self.heights.clone(),
             };
-            there.save_here(app, dir, z.key)?;
+            there.save_here(app, dir, z.key, true)?;
         }
         Ok(sorted)
     }
 
     /// Saves it on zone `zone` of its own map alone, then sorts the room's
-    /// entries by where they stand.
-    fn save_here(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
+    /// entries by where they stand. With `keeps`, a corner the zone has
+    /// keeps to its floor.
+    fn save_here(
+        &self,
+        app: &AppHandle,
+        dir: &Path,
+        zone: Key,
+        keeps: bool,
+    ) -> anyhow::Result<Sorted> {
         let outline = Outline {
             rings: self.rings.clone(),
             floor: self.floor.clone(),
             heights: self.heights.clone(),
+            keeps,
         };
         let map = Sorter::of(app, &self.map, &self.rings)?;
         draw::outline_zone(dir, &self.leaf, zone, &outline, &map)

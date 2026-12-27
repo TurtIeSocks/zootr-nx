@@ -30,6 +30,9 @@ export interface Look {
 
 /** A shape on the ground. */
 export interface Laid {
+  /** Lays `shape` out in place of the last, which shows until it's in. One
+   * that `takes` them gets the pointer's events. */
+  shape: (shape: MapShape, takes: boolean) => void;
   look: (look: Look) => void;
   drop: () => void;
 }
@@ -38,12 +41,14 @@ export interface Laid {
 export interface View3d {
   /** Draws `f` now, and whenever the view moves. Returns what stops it. */
   follow: (f: Follower) => () => void;
-  /** Lays `shape` over the ground. `el` stands for it: it's put where the
-   * pointer came onto the shape, and one that `takes` them gets the
-   * pointer's events. */
-  lay: (el: SVGGElement, shape: MapShape, takes: boolean) => Laid;
+  /** Lays a shape over the ground, once it has one. `el` stands for it: it's
+   * put where the pointer came onto the shape. */
+  lay: (el: SVGGElement) => Laid;
   /** How high `at` (x, z) is on the floors `on` means. */
-  stand: (at: Corner, on: MapLevel) => Promise<number>;
+  stand: (at: [number, number], on: MapLevel) => Promise<number>;
+  /** The ground under `(cx, cy)` of the page, or with `y` where it would be
+   * at that height. None where there's none. */
+  spot: (cx: number, cy: number, y?: number) => Corner | null;
   /** What a pin's radius stands for where a mark is laid out in m. */
   metres: number;
 }
@@ -69,44 +74,62 @@ export const near = (y: number | null | undefined): MapLevel => ({
   near: y ?? 0,
 });
 
-/** The floor a zone of `rings` takes at each spot of it, by how high its
- * corners are. While a change to them brings a corner or drops one, it's
- * the floor nearest `y`. */
+/** A height over any floor: the nearest one is the highest. */
+const TOP = 1e5;
+
+/** About how high corner `c` of an outline is: `y` where that isn't known,
+ * or else over it all. */
+export const highOf = (c: Corner, y?: number | null) => c[2] ?? y ?? TOP;
+
+/** The floor a zone takes at each spot of it, by how high its corners are,
+ * or where one's isn't known the floor nearest `y`. */
 export const zoneFloor = (
-  rings: MapShape["rings"],
   heights: DevRoom["heights"],
   y: number | null,
 ): MapLevel =>
-  rings.length === heights.length &&
-  rings.every((ring, i) => ring.length === heights[i]?.length)
+  heights.length > 0 && heights.flat().every((h) => h !== null)
     ? { corners: heights }
     : near(y);
 
-/** How high `(x, z)` is on the floors `on` means: the height `on`
- * names until that's known, and no height for one it doesn't, which shows
- * nowhere. The 2D map has no use for it, and asks nothing. */
-export function useStood([x, z]: readonly [number, number], on: MapLevel) {
+/** A spot of the map known from above, and the floors it may stand on. */
+interface Standing {
+  at: readonly [x: number, z: number, y?: number];
+  on: MapLevel;
+}
+
+/** How high each of `spots` is. Until that's known it's as high as it was,
+ * where only its place changed, or else as its floor's name says, and
+ * nowhere if that says no height. The 2D map has no use for it, and asks
+ * nothing. */
+export function useStoodAll(spots: Standing[]): number[] {
   const view = useView3d();
 
-  const [found, setFound] = useState<{ key: string; y: number } | null>(null);
+  const [found, setFound] = useState<{ on: string; ys: number[] } | null>(null);
 
-  const level = JSON.stringify(on);
-  const key = `${x},${z},${level}`;
+  const key = view && JSON.stringify(spots);
+  const had = view && found?.on === floorsOf(spots) ? found.ys : [];
 
   useEffect(() => {
-    if (!view) return;
+    if (!view || !key) return;
+    const asked = JSON.parse(key) as Standing[];
     let live = true;
-    view
-      .stand([x, z], JSON.parse(level) as MapLevel)
-      .then((y) => live && setFound({ key, y }))
+    Promise.all(asked.map((s) => view.stand([s.at[0], s.at[1]], s.on)))
+      .then((ys) => live && setFound({ on: floorsOf(asked), ys }))
       // The ground's own load says what's wrong.
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [view, x, z, level, key]);
+  }, [view, key]);
 
-  return found?.key === key
-    ? found.y
-    : (on.near ?? on.between?.[1] ?? Number.NaN);
+  return spots.map(
+    ({ on }, i) => had[i] ?? on.near ?? on.between?.[1] ?? Number.NaN,
+  );
 }
+
+const floorsOf = (spots: Standing[]) => JSON.stringify(spots.map((s) => s.on));
+
+/** How high `at` (x, z) is on the floors `on` means, as {@link useStoodAll}
+ * says. */
+export const useStood = (at: Standing["at"], on: MapLevel) =>
+  useStoodAll([{ at, on }])[0] ?? Number.NaN;

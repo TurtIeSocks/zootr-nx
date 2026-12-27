@@ -10,7 +10,7 @@ import {
 import { usePanelStore } from "@/features/map-view/panel-store";
 import type { RingActions } from "@/features/map-view/ring-handle";
 import { RingHandles } from "@/features/map-view/ring-handles";
-import { ringsPath } from "@/features/map-view/rooms-data";
+import { RingLine } from "@/features/map-view/ring-line";
 import { SnapSurface } from "@/features/map-view/snap-surface";
 import { useBorders } from "@/features/map-view/zone-edit";
 import { closeRing } from "@/features/map-view/zone-save";
@@ -60,20 +60,7 @@ function Ring({ r }: { r: number }) {
 
   if (!ring?.length) return null;
 
-  // The path closes the ring, so one being drawn loses its "Z".
-  const d = ringsPath([ring]);
-
-  return (
-    <path
-      d={saving ? d : d.slice(0, -1)}
-      fill="var(--color-focus)"
-      fillOpacity={saving ? 0.18 : 0}
-      stroke="var(--color-focus)"
-      strokeWidth={r * 0.15}
-      strokeLinejoin="round"
-      className="pointer-events-none"
-    />
-  );
+  return <RingLine ring={ring} open={!saving} fill={saving ? 0.18 : 0} r={r} />;
 }
 
 /** The outlines the draft's corners snap to, for a handler. It subscribes

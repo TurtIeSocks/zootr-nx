@@ -35,6 +35,7 @@ pub use ages::{
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
+pub use heights::Known;
 pub use outline::{OnMap, Outline, Sorted, Stands, Thing, outline_zone};
 pub use save::{Undo, recorded, save};
 pub(super) use zones::name_part;

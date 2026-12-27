@@ -8,6 +8,7 @@ import { openPart, useRooms } from "@/features/map-view/rooms-data";
 import { SnapSurface } from "@/features/map-view/snap-surface";
 import { useBorders } from "@/features/map-view/zone-edit";
 import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
+import type { Corner } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
 import { useShell } from "@/stores/shell";
 
@@ -62,7 +63,7 @@ function Pen({ map, floor, dungeon, frame, r }: PenProps) {
   const borders = useBorders(map, floor);
   const drawn = useGameRooms(dungeon);
 
-  const start = (p: [number, number]) => {
+  const start = (p: Corner) => {
     if (rooms.status === "error") return toast.error(rooms.error);
     if (drawn.status === "error") return toast.error(drawn.error);
     if (rooms.status !== "ok" || drawn.status !== "ok") return;

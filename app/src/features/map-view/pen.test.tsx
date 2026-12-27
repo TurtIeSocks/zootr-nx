@@ -29,6 +29,8 @@ import { type Level, WORLD } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
+import { onBothMaps, spot } from "@/test/both-maps";
+import { OnMap } from "@/test/on-map";
 
 const part = (n: number, leaf: string, drawn = true): DevRoom => ({
   room: n,
@@ -105,21 +107,6 @@ beforeEach(() => {
       links: [],
     },
   }));
-  // jsdom lays nothing out: screen and world points are one.
-  const same = { inverse: () => same } as unknown as DOMMatrix;
-  (SVGSVGElement.prototype as SVGSVGElement).getScreenCTM = () => same;
-  vi.stubGlobal(
-    "DOMPoint",
-    class {
-      constructor(
-        readonly x: number,
-        readonly y: number,
-      ) {}
-      matrixTransform() {
-        return this;
-      }
-    },
-  );
 });
 
 afterEach(() => {
@@ -153,7 +140,7 @@ function map(area: Area | undefined, level: Level, dev = true) {
       <TooltipProvider>
         <PenButton />
         <PenHint />
-        <svg aria-label="Map">
+        <OnMap>
           <PenLayer r={1} area={area} level={level} frame={[0, 0, 200, 200]} />
           <OutlineLayer
             area={area}
@@ -161,7 +148,7 @@ function map(area: Area | undefined, level: Level, dev = true) {
             frame={[0, 0, 200, 200]}
             r={1}
           />
-        </svg>
+        </OnMap>
       </TooltipProvider>
     </PanelContext>,
   );
@@ -184,103 +171,108 @@ async function first(x: number, z: number) {
   fireEvent.click(await surface(), { clientX: x, clientY: z, detail: 1 });
 }
 
-test("a dungeon's first corner says which room the zone is in, opens its card, and the next clicks add corners", async () => {
-  map(keep(), KEEP);
-  await first(5, 5);
-  expect(pages()?.outline).toMatchObject({
-    map: "FakeKeep",
-    leaf: HALL,
-    room: 3,
-    zone: null,
-    floor: "1F",
-    ring: [[5, 5]],
+onBothMaps(() => {
+  test("a dungeon's first corner says which room the zone is in, opens its card, and the next clicks add corners", async () => {
+    map(keep(), KEEP);
+    await first(5, 5);
+    expect(pages()?.outline).toMatchObject({
+      map: "FakeKeep",
+      leaf: HALL,
+      room: 3,
+      zone: null,
+      floor: "1F",
+      ring: [spot(5, 5)],
+    });
+    expect(pages()?.pen).toBeUndefined();
+    expect(useChecks.getState().picked).toBe(
+      roomKey({ map: "FakeKeep", room: 3, part: "a" }),
+    );
+    const next = document.querySelector("[data-outline-surface]");
+    if (!next) throw new Error("no outline surface");
+    fireEvent.click(next, { clientX: 8, clientY: 5, detail: 1 });
+    expect(pages()?.outline?.ring).toEqual([spot(5, 5), spot(8, 5)]);
   });
-  expect(pages()?.pen).toBeUndefined();
-  expect(useChecks.getState().picked).toBe(
-    roomKey({ map: "FakeKeep", room: 3, part: "a" }),
-  );
-  const next = document.querySelector("[data-outline-surface]");
-  if (!next) throw new Error("no outline surface");
-  fireEvent.click(next, { clientX: 8, clientY: 5, detail: 1 });
-  expect(pages()?.outline?.ring).toEqual([
-    [5, 5],
-    [8, 5],
-  ]);
-});
 
-test("an area's zone is in its map's one room, wherever its first corner", async () => {
-  map(field(), FIELD);
-  await first(40, 60);
-  expect(pages()?.outline).toMatchObject({
-    map: "FakeField_Child",
-    leaf: FAKE,
-    room: 1,
-    floor: null,
-    ring: [[40, 60]],
+  test("an area's zone is in its map's one room, wherever its first corner", async () => {
+    map(field(), FIELD);
+    await first(40, 60);
+    expect(pages()?.outline).toMatchObject({
+      map: "FakeField_Child",
+      leaf: FAKE,
+      room: 1,
+      floor: null,
+      ring: [spot(40, 60)],
+    });
   });
-});
 
-test("a grotto's zone is in its area's map", async () => {
-  const grotto = room();
-  map(grotto, { area: grotto.name, age: 0, floor: "1F" });
-  await first(150, 90);
-  expect(pages()?.outline).toMatchObject({
-    map: "FakeField_Child",
-    leaf: FAKE,
+  test("a grotto's zone is in its area's map", async () => {
+    const grotto = room();
+    map(grotto, { area: grotto.name, age: 0, floor: "1F" });
+    await first(150, 90);
+    expect(pages()?.outline).toMatchObject({
+      map: "FakeField_Child",
+      leaf: FAKE,
+    });
   });
-});
 
-test("a first corner in no room, in one logic lacks or in a place not moved says why, and the pen stays out", async () => {
-  const said = vi.spyOn(toast, "info");
-  map(keep(), KEEP);
-  await first(50, 50);
-  expect(said).toHaveBeenLastCalledWith("No room there: click in one");
-  fireEvent.click(await surface(), { clientX: 25, clientY: 25, detail: 1 });
-  expect(said).toHaveBeenLastCalledWith("Logic doesn't have room 9");
-  fireEvent.click(await surface(), { clientX: 15, clientY: 15, detail: 1 });
-  expect(said).toHaveBeenLastCalledWith("Move this place first");
-  expect(pages()?.outline).toBeUndefined();
-  expect(pages()?.pen).toBe(true);
-});
-
-test("the button and Escape put the pen away, and the ruler and the pen each other", () => {
-  map(keep(), KEEP);
-  fireEvent.click(button());
-  expect(button().getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByRole("status")).toBeTruthy();
-  fireEvent.click(button());
-  expect(pages()?.pen).toBeUndefined();
-  fireEvent.click(button());
-  fireEvent.keyDown(document.body, { key: "Escape" });
-  expect(pages()?.pen).toBeUndefined();
-  fireEvent.click(button());
-  act(openRuler);
-  expect(pages()?.pen).toBeUndefined();
-  fireEvent.click(button());
-  expect(pages()?.ruler).toBeUndefined();
-});
-
-test("the world map's Draw button is off", () => {
-  map(undefined, WORLD);
-  expect(button().getAttribute("aria-disabled")).toBe("true");
-});
-
-test("the outline a click starts outlives its card's first mount in strict mode, and goes with the card", async () => {
-  const at = { map: "FakeKeep", room: 3, part: "a" };
-  const store = map(keep(), KEEP);
-  act(() => {
-    startOutline({ map: at.map, leaf: HALL, room: 3, zone: null, floor: "1F" });
-    useChecks.setState({ picked: roomKey(at) });
+  test("a first corner in no room, in one logic lacks or in a place not moved says why, and the pen stays out", async () => {
+    const said = vi.spyOn(toast, "info");
+    map(keep(), KEEP);
+    await first(50, 50);
+    expect(said).toHaveBeenLastCalledWith("No room there: click in one");
+    fireEvent.click(await surface(), { clientX: 25, clientY: 25, detail: 1 });
+    expect(said).toHaveBeenLastCalledWith("Logic doesn't have room 9");
+    fireEvent.click(await surface(), { clientX: 15, clientY: 15, detail: 1 });
+    expect(said).toHaveBeenLastCalledWith("Move this place first");
+    expect(pages()?.outline).toBeUndefined();
+    expect(pages()?.pen).toBe(true);
   });
-  const card = render(
-    <StrictMode>
-      <PanelContext value={store}>
-        <RoomCard pick={partPick(at)} onClose={() => {}} />
-      </PanelContext>
-    </StrictMode>,
-  );
-  expect(pages()?.outline).toBeDefined();
-  act(() => useChecks.setState({ picked: null }));
-  card.unmount();
-  expect(pages()?.outline).toBeUndefined();
+
+  test("the button and Escape put the pen away, and the ruler and the pen each other", () => {
+    map(keep(), KEEP);
+    fireEvent.click(button());
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("status")).toBeTruthy();
+    fireEvent.click(button());
+    expect(pages()?.pen).toBeUndefined();
+    fireEvent.click(button());
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(pages()?.pen).toBeUndefined();
+    fireEvent.click(button());
+    act(openRuler);
+    expect(pages()?.pen).toBeUndefined();
+    fireEvent.click(button());
+    expect(pages()?.ruler).toBeUndefined();
+  });
+
+  test("the world map's Draw button is off", () => {
+    map(undefined, WORLD);
+    expect(button().getAttribute("aria-disabled")).toBe("true");
+  });
+
+  test("the outline a click starts outlives its card's first mount in strict mode, and goes with the card", async () => {
+    const at = { map: "FakeKeep", room: 3, part: "a" };
+    const store = map(keep(), KEEP);
+    act(() => {
+      startOutline({
+        map: at.map,
+        leaf: HALL,
+        room: 3,
+        zone: null,
+        floor: "1F",
+      });
+      useChecks.setState({ picked: roomKey(at) });
+    });
+    const card = render(
+      <StrictMode>
+        <PanelContext value={store}>
+          <RoomCard pick={partPick(at)} onClose={() => {}} />
+        </PanelContext>
+      </StrictMode>,
+    );
+    expect(pages()?.outline).toBeDefined();
+    act(() => useChecks.setState({ picked: null }));
+    card.unmount();
+    expect(pages()?.outline).toBeUndefined();
+  });
 });
