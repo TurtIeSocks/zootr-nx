@@ -177,7 +177,7 @@ guess = true
 
 [[link]]
 to = "y"
-needs = "song-of-storms and kill-wolfos"
+needs = "song-of-storms and defeat:2984701310024756335 and defeat:9279649981051854896"
 via = "fall"
 why = "the Song of Storms opens the hole by the entrance, and two Wolfos wait below"
 evidence = [

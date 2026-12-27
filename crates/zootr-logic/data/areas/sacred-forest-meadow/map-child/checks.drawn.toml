@@ -55,7 +55,7 @@ evidence = [
 
 [[check]]
 hash = 2669182838975155515
-needs = "break-grass and kill-wolfos"
+needs = "break-grass and defeat:9431087319283981716"
 why = "grass round the first hole, in the courtyard where the Wolfos attacks: what beats him is asked as his gate asks it"
 evidence = [
     "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
@@ -66,7 +66,7 @@ guess = true
 
 [[check]]
 hash = 3952888275772445673
-needs = "break-grass and kill-wolfos"
+needs = "break-grass and defeat:9431087319283981716"
 why = "grass round the first hole, in the courtyard where the Wolfos attacks: what beats him is asked as his gate asks it"
 evidence = [
     "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
@@ -77,7 +77,7 @@ guess = true
 
 [[check]]
 hash = 18255407930372306012
-needs = "break-grass and kill-wolfos"
+needs = "break-grass and defeat:9431087319283981716"
 why = "grass round the first hole, in the courtyard where the Wolfos attacks: what beats him is asked as his gate asks it"
 evidence = [
     "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
