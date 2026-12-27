@@ -54,7 +54,9 @@ pub(crate) async fn map_skins(
             romfs, map, clip, ..
         } = on(&app, &area, &state)?;
         let skins = Skins::of(&romfs, &map, Some(&clip), &ground)?;
-        let sizes: Vec<usize> = pieces(&ground).map(|(_, some)| some.len()).collect();
+        let sizes: Vec<(usize, bool)> = pieces(&ground)
+            .map(|(piece, some)| (some.len(), piece.unseen))
+            .collect();
         let own = (ground.mesh.pieces.iter()).map(|p| p.triangles.len());
         let all: Vec<_> = own.zip(skins.pieces.iter().copied()).collect();
         let [skinned, bare] = runs(&sizes, &all);
@@ -73,8 +75,9 @@ pub(crate) async fn map_skins(
 
 /// The runs of the looks' triangles, and those of the ground's that have
 /// none: `all` has how many triangles each piece has and its look's, and
-/// `sizes` how many of them each piece the app knows is.
-fn runs(sizes: &[usize], all: &[(usize, Option<usize>)]) -> [Vec<SkinRun>; 2] {
+/// `sizes` how many of them each piece the app knows is, and whether Link
+/// doesn't see it. Those are drawn on their own, when asked for.
+fn runs(sizes: &[(usize, bool)], all: &[(usize, Option<usize>)]) -> [Vec<SkinRun>; 2] {
     let mut out = [vec![], vec![]];
     let mut from = [0; 2];
     let mut add = |to: usize, piece: usize, at: &mut u32, triangles: usize| {
@@ -91,7 +94,7 @@ fn runs(sizes: &[usize], all: &[(usize, Option<usize>)]) -> [Vec<SkinRun>; 2] {
         }
         *at += triangles;
     };
-    let whose = (sizes.iter().enumerate()).flat_map(|(i, n)| std::iter::repeat_n(i, *n));
+    let whose = (sizes.iter().enumerate()).flat_map(|(i, (n, _))| std::iter::repeat_n(i, *n));
     let [skins, bare] = &mut from;
     for (piece, &(own, look)) in whose.zip(all) {
         match look {
@@ -99,6 +102,7 @@ fn runs(sizes: &[usize], all: &[(usize, Option<usize>)]) -> [Vec<SkinRun>; 2] {
                 add(0, piece, skins, look);
                 *bare += own as u32;
             }
+            None if sizes[piece].1 => *bare += own as u32,
             None => add(1, piece, bare, own),
         }
     }
@@ -124,8 +128,12 @@ mod tests {
             (4, Some(3)),
             (6, None),
         ];
-        let [skins, bare] = runs(&[3, 2], &all);
+        let [skins, bare] = runs(&[(3, false), (2, false)], &all);
         assert_eq!(skins, [run(0, 0, 7), run(1, 7, 3)]);
         assert_eq!(bare, [run(0, 0, 10), run(1, 21, 6)]);
+        // One Link doesn't see has no look, and isn't bare ground either.
+        let [skins, bare] = runs(&[(1, false), (1, true), (1, false)], &[(4, None); 3]);
+        assert_eq!(skins, []);
+        assert_eq!(bare, [run(0, 0, 4), run(2, 8, 4)]);
     }
 }
