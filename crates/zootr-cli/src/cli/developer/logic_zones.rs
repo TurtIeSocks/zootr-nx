@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 use serde::Deserialize;
 
 use zootr_logic::rules::rooms::Point;
-use zootr_logic::rules::rooms::draw::{self, Outline, Stands, Thing};
+use zootr_logic::rules::rooms::draw::{self, OnMap, Outline, Stands, Thing};
 use zootr_logic::shape::Rings;
 
 /// Clears `maps` in the logic folder `dir`, all or none, and says what
@@ -34,28 +34,46 @@ struct Drawn {
     rings: Rings,
 }
 
+/// A map nobody read: it knows no floor and nothing that stands on one.
+struct Unread;
+
+impl OnMap for Unread {
+    fn stands(&self, _: Thing) -> Option<Stands> {
+        None
+    }
+
+    fn floors(&self, _: [f32; 2]) -> Vec<f32> {
+        vec![]
+    }
+
+    fn label(&self, _: f32) -> Option<String> {
+        None
+    }
+}
+
 /// Draws a zone named `name` on the room at `leaf` in `dir`, outlined as
 /// the file `outline` says, and with `both` on the other age's map too, as
 /// one zone of both ages. Every step lands or none does. Nothing is sorted
-/// into it. Prints each zone's room and key.
+/// into it, and each corner is as high as the zone's spot. Prints each
+/// zone's room and key.
 pub(super) fn zone(leaf: &str, name: &str, outline: &Path, both: bool, dir: &Path) -> Result<()> {
     let text = std::fs::read_to_string(outline)
         .with_context(|| format!("reading {}", outline.display()))?;
     let Drawn { at, floor, rings } = serde_json::from_str(&text)
         .with_context(|| format!("{} isn't an outline", outline.display()))?;
-    let outline = |rings, floor| Outline {
+    let outline = Outline {
         rings,
         floor,
-        ground: None,
+        heights: vec![],
+        keeps: false,
     };
-    let nowhere = |_: Thing| None::<Stands>;
     let (zones, _) = draw::recorded(dir, |dir| {
         let key = draw::add_zone(dir, leaf, name, Point(at))?;
-        draw::outline_zone(dir, leaf, key, &outline(rings, floor), nowhere)?;
+        draw::outline_zone(dir, leaf, key, &outline, &Unread)?;
         let mut zones = vec![(leaf.to_string(), key)];
         if both {
-            let (there, rings, floor) = draw::share_zone(dir, leaf, key)?;
-            draw::outline_zone(dir, &there.leaf, there.key, &outline(rings, floor), nowhere)?;
+            let (there, outline) = draw::share_zone(dir, leaf, key)?;
+            draw::outline_zone(dir, &there.leaf, there.key, &outline, &Unread)?;
             zones.push((there.leaf, there.key));
         }
         Ok(zones)
