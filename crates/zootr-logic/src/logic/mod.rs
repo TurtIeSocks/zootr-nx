@@ -236,7 +236,7 @@ impl World {
             index: (places.iter().enumerate())
                 .map(|(i, p)| (p.clone(), i))
                 .collect(),
-            boss_rooms: boss_rooms(ctx),
+            boss_rooms: boss_rooms(ctx.entrances.is_some()),
             gates,
             creation_ages,
             shop_slots,
@@ -326,14 +326,20 @@ impl World {
     }
 }
 
-/// A boss room counts for either era once doors move, since its
-/// dungeon may stand behind the other era's door. Gohma's always does:
-/// adult Link reaches her only through a door that asks for the adult
-/// Deku Tree, and both eras' rules inside are audited. The blue warp
-/// keeps Link's age (`entrances.md`, "Blue warps keep Link's age").
-fn boss_rooms(ctx: &Ctx) -> HashSet<&'static str> {
+/// The dungeons whose boss room counts for either era with no door moved.
+/// Gohma's: adult Link reaches her only through a door that asks for the
+/// adult Deku Tree, and both eras' rules inside are audited. King
+/// Dodongo's: an adult walks into the cavern as the game stands, and beats
+/// him as a child does (the maintainer, 2026-12-27).
+const EITHER_ERA: [Dungeon; 2] = [Dungeon::DekuTree, Dungeon::DodongosCavern];
+
+/// The boss rooms that count for either era: every one once doors move,
+/// since its dungeon may stand behind the other era's door, and
+/// [`EITHER_ERA`]'s always. The blue warp keeps Link's age
+/// (`entrances.md`, "Blue warps keep Link's age").
+fn boss_rooms(doors_move: bool) -> HashSet<&'static str> {
     (Dungeon::ALL.iter())
-        .filter(|d| ctx.entrances.is_some() || **d == Dungeon::DekuTree)
+        .filter(|d| doors_move || EITHER_ERA.contains(d))
         .filter_map(|d| d.boss())
         .map(|b| b.get())
         .collect()
@@ -496,5 +502,20 @@ impl Build<'_> {
             }
         }
         Ok((edges, made))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_boss_rooms_count_for_either_era_with_no_door_moved() {
+        let rooms = |of: &[Dungeon]| -> HashSet<&'static str> {
+            (of.iter().filter_map(|d| d.boss()).map(|b| b.get())).collect()
+        };
+        assert_eq!(boss_rooms(false), rooms(&EITHER_ERA));
+        assert_eq!(boss_rooms(true), rooms(Dungeon::ALL));
+        assert!(boss_rooms(false).len() == 2 && boss_rooms(true).len() > 2);
     }
 }

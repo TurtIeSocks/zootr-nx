@@ -10,7 +10,9 @@ use zootr_game::gamedata::GameData;
 use zootr_game::known::{ItemName, item, map};
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
-use zootr_ids::settings::{DoorOfTime, DungeonEntrances, OpenForest, Setting, Settings, favorites};
+use zootr_ids::settings::{
+    DoorOfTime, DungeonEntrances, DungeonRewards, OpenForest, Setting, Settings, favorites,
+};
 use zootr_logic::entrances::{SpawnPool, Spawns, Table};
 use zootr_logic::holders::roster;
 use zootr_logic::impossible::{every_kind, listed};
@@ -18,7 +20,7 @@ use zootr_logic::logic::World;
 use zootr_logic::rules::rooms::BEAN;
 use zootr_logic::rules::{Book, Have, Need};
 use zootr_seed::generate::{Extras, Held, known_game};
-use zootr_seed::standing::{CheckStatus, Details, Standing};
+use zootr_seed::standing::{Age, CheckStatus, Details, Standing};
 
 use crate::written::Shared;
 
@@ -289,6 +291,20 @@ fn the_trail_s_soil_skulltula_asks_the_bracelet_and_a_bug() {
     let card = standing.details(soil);
     assert!(card.steps.iter().all(|s| s.met), "{card:?}");
     assert_eq!(standing.status(soil, false), CheckStatus::InLogic);
+}
+
+/// An adult walks into Dodongo's Cavern with no door moved, so King
+/// Dodongo's gift, a check once rewards are dealt, is his as it is a
+/// child's.
+#[test]
+fn king_dodongo_s_gift_is_an_adult_s_too_with_no_door_moved() {
+    let Some(romfs) = dev_dump() else { return };
+    let dealt = Settings::from([(Setting::DungeonRewards, DungeonRewards::Anywhere.into())]);
+    let standing = known(&romfs, dealt, &[], &Spawns::default());
+    let card = standing.details(Check::DodongosCavern1FKingDodongo.hash());
+    for age in [Age::Child, Age::Adult] {
+        assert!(card.ages.iter().any(|a| a.age == age), "{age:?}: {card:?}");
+    }
 }
 
 #[test]
