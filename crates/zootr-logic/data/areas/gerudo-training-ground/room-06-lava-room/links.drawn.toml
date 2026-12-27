@@ -3,7 +3,7 @@
 
 [[link]]
 to = 7
-needs = "kill-dinolfos and (explosives or hammer or mirror-shield)"
+needs = "defeat:#1c7725f8"
 via = "walk"
 why = "back by the south door into the Dinolfos room. The two Dinolfos and the Beamos inside hold the chest and both doors out, so what beats them is asked here"
 evidence = [
@@ -71,7 +71,7 @@ evidence = [
 [[link]]
 from = "b"
 to = 5
-needs = "kill-torch-slug and kill-keese"
+needs = "defeat:#88cc699c"
 via = "walk"
 why = "through the north ledge's door into the hammer room. The Torch Slugs and Fire Keese inside hold the Clear Chest and the door to the lava room, so what beats them is asked here"
 evidence = [

@@ -31,7 +31,7 @@ evidence = [
 
 [[check]]
 hash = 13027331340815880287
-needs = "climb and kill-skullwalltula-far"
+needs = "climb and kill-skullwalltula-far and defeat:2895704475975517535"
 why = "up the short vine wall beside the Slingshot chest, past the Skullwalltula on it, shot from the floor"
 evidence = [
     "game data: the chest at -42.9, 116.2, 19.3 stands over Land Ivy Climbable A 01 1802724829852988164 and 4115999802750318783 (-47.9, 113.2 to 116.2, 17.0), where Enemy Skullwalltula 2895704475975517535 hangs at -47.6, 114.5, 16.8",

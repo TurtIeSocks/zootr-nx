@@ -9,7 +9,7 @@ use anyhow::Result;
 use oot_api::Ability;
 
 use super::rooms::{BEAN, RUPEE, WATER};
-use super::{Book, Ctx, Expr, NEVER, Need, flag_hash, item, tricks};
+use super::{Book, Ctx, Expr, NEVER, Need, defeat, flag_hash, item, tricks};
 use crate::dungeon::Dungeon;
 use crate::known::ItemName;
 use crate::lang::{FLAG, SETTING};
@@ -64,6 +64,8 @@ pub struct Words {
 
 impl Words {
     pub fn new(romfs: &Romfs, book: Arc<Book>, ctx: Ctx) -> Result<Self> {
+        // A `defeat` word reads as what beats the enemies this seed drew.
+        let ctx = ctx.with_defeats(romfs)?.unwrap_or(ctx);
         let mut actors = BTreeSet::new();
         let words = Item::all_held().map(|(item, _)| Expr::Word(format!("item:{item}")));
         let abilities = (book.abilities.keys()).map(|word| Expr::Word(word.clone()));
@@ -150,6 +152,11 @@ impl Words {
         (!self.book.roots.contains(word) && !rule.words().any(item::names)).then_some(rule)
     }
 
+    /// The rule a `defeat` word stands for on this seed.
+    fn beats(&self, word: &str) -> Option<Expr> {
+        self.book.beats(defeat::scope_of(word)?, &self.ctx).ok()?
+    }
+
     /// `expr` with each word that [`Words::opens`] opened, and each room
     /// flag it names opened into the rule that sets it, so a player reads
     /// the items. A flag inside its own rule stays a word, `open` holding
@@ -157,6 +164,7 @@ impl Words {
     fn open(&self, expr: &Expr, open: &mut Vec<u32>) -> Expr {
         match expr {
             Expr::Word(w) if let Some(rule) = self.opens(w) => self.open(rule, open),
+            Expr::Word(w) if let Some(rule) = self.beats(w) => self.open(&rule, open),
             Expr::Word(w) => match self.flag(w) {
                 Some((hash, (_, rule))) if !open.contains(&hash) => {
                     open.push(hash);
@@ -857,6 +865,24 @@ bow = \"adult and item:bow\"
             }
             assert!(asked > 0, "no check says {label}");
         }
+    }
+
+    /// A `defeat` reads as beating the kind there, never as a placement.
+    #[test]
+    fn a_defeat_word_reads_as_the_enemy_s_own() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        needs_names!();
+        let dump = crate::holders::enemies::Dump::of(&romfs).unwrap();
+        let dinolfos = crate::known::actor::ENEMY_DINOLFOS;
+        let (&foe, _) = (dump.placed.iter())
+            .find(|(_, p)| p.kind == ***dinolfos)
+            .unwrap();
+        let book = Book::built_in().unwrap();
+        let words = Words::new(&romfs, book.clone(), Ctx::for_checks()).unwrap();
+        let named = reads(&words, "kill-dinolfos");
+        assert_eq!(reads(&words, &format!("defeat:{foe}")), named);
     }
 
     #[test]

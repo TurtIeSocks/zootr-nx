@@ -9,8 +9,9 @@
 [[flag]]
 hash = 0x64edd2f3
 name = "Inside The Deku Tree Room B Cleared"
-needs = "beat-deku-scrub"
+needs = "defeat"
 why = "out of the ground to a ranged hit, the hammer, Din's Fire, a bomb or its nut sent back; then any weapon while it runs; then a talk"
+defeats = [12281072600114391121]
 evidence = [
     "playtest 2026-11-22, the maintainer: ranged weapons and the hammer lift it out of the ground, swords and Deku Sticks don't",
     "playtest 2026-11-22, the maintainer: Din's Fire lifts it out of the ground",

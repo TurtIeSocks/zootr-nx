@@ -14,7 +14,7 @@ evidence = [
 
 [[link]]
 to = 7
-needs = "pass-redeads and kill-gibdo"
+needs = "pass-redeads and defeat:#2ad60a3f"
 via = "walk"
 why = "through the fake brick wall in the south (Glass Truth A 11 14929963231794302159), which Link walks through Lens or not. The two Gibdos past it hold the chest and the door back, so what beats them is asked here"
 evidence = [

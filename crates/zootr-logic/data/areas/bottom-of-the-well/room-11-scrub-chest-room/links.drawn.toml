@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 8
-needs = "kill-dead-hand"
+needs = "defeat:#f2a863c4"
 via = "drop"
 why = "off the balcony's end, 9.8 m down onto the Dead Hand room's floor. Thorns hold Link there until Dead Hand falls, so what beats him is asked on the way in"
 evidence = [

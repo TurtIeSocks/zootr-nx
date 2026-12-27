@@ -7,8 +7,9 @@
 [[flag]]
 hash = 0x09efdbb8
 name = "Gimmick Defeat Enemy Open Fire Temple 03"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "the Flare Dancer's death opens the room: its fire comes off to a hammer blow, the Hookshot or a bomb, then its core is hit"
+defeats = [16988850121550021009]
 evidence = [
     "guides (raw/zeldadungeon/fire-temple.md:166): with the Megaton Hammer Link hits the Flare Dancer directly, with no bomb",
     "guides (raw/ign/fire-temple.md:250): the Hookshot yanks the metal core out of the fire, then Link hacks at it with the sword",
@@ -21,8 +22,9 @@ guess = true
 [[flag]]
 hash = 0x521c2158
 name = "Enemy Counter A 01 12146329663906216726"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "the Flare Dancer's death sets it"
+defeats = [16988850121550021009]
 evidence = [
     "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
 ]
@@ -31,8 +33,9 @@ guess = true
 [[flag]]
 hash = 0xbded4a86
 name = "Fire Temple Room03 Event Has Played"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "as the room's open flag: the Flare Dancer's death plays the event its chest waits on"
+defeats = [16988850121550021009]
 evidence = [
     "as the room's open flag: derive found the Flare Dancer setting both",
     "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
@@ -42,8 +45,9 @@ guess = true
 [[flag]]
 hash = 0xe3e07ecf
 name = "Enemy Counter A 01 12985018616069240812"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "the Flare Dancer's death sets it"
+defeats = [16988850121550021009]
 evidence = [
     "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
 ]

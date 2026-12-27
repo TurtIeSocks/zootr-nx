@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 2
-needs = "kill-skulltula"
+needs = "defeat:13046508257388254562"
 via = "walk"
 why = "past the Skulltula that drops from the ceiling and blocks the hall before the main hall"
 evidence = [

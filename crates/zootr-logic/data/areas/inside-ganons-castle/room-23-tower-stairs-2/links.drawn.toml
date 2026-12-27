@@ -3,7 +3,7 @@
 
 [[link]]
 to = 22
-needs = "kill-stalfos"
+needs = "defeat:#e9cbbba2"
 via = "walk"
 why = "back down into the Stalfos' room, asking what the way up into it asks"
 evidence = [
@@ -14,7 +14,7 @@ guess = true
 
 [[link]]
 to = 24
-needs = "kill-iron-knuckle-black"
+needs = "defeat:#a03ca29b"
 via = "walk"
 why = "up the stairs to the Iron Knuckles' room. The two hold both its doors and the Boss Key's chest, so what beats them is asked here"
 evidence = [

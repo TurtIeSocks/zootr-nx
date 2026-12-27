@@ -11,7 +11,7 @@ guess = true
 
 [[check]]
 hash = 17501688996789643983
-needs = "(explosives or fire or sticks) and kill-skulltula and (kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb))"
+needs = "(explosives or fire or sticks) and defeat:36363846294697601 and (kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb))"
 why = "in a nook past Spider Web A 02 (8310019880332275040) and the Skulltula hanging in it, up a wall of ivy out of a blade's reach: the Boomerang or a hook brings its token back, or a ranged kill and a climb to it"
 evidence = [
     "the maintainer, 2026-12-25: kill-skulltula and (fetch or (a ranged Gold Skulltula kill and climb))",

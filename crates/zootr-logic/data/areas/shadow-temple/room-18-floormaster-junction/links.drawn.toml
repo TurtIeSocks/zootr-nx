@@ -29,7 +29,7 @@ guess = true
 
 [[link]]
 to = 21
-needs = "lens and kill-floormaster"
+needs = "lens and defeat:#a4f02c90"
 via = "walk"
 why = "through the maze to the south door. The invisible Floormaster past it holds the chest and the door back, so what beats it is asked here"
 evidence = [

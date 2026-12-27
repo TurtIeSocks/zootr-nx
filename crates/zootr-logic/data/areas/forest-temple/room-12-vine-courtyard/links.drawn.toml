@@ -13,7 +13,7 @@ guess = true
 
 [[link]]
 to = "c"
-needs = "hookshot and kill-skullwalltula-far"
+needs = "hookshot and kill-skullwalltula-far and defeat:13085723624410297286 and defeat:7213973973656394252 and defeat:7512309955690522761"
 via = "hookshot"
 why = "up the east vines, their Skullwalltulas shot down with the Hookshot, to the first balcony, then the Hookshot to the target on the drain ledge to the north"
 evidence = [
@@ -105,7 +105,7 @@ guess = true
 [[link]]
 from = "d"
 to = 22
-needs = "kill-floormaster"
+needs = "defeat:#0ad068f9"
 via = "walk"
 why = "into the Floormaster room, which seals behind Link until the Floormaster falls: what beats it is asked on the way in"
 evidence = [

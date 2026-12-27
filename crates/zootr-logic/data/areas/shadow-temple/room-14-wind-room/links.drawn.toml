@@ -3,7 +3,7 @@
 
 [[link]]
 to = 15
-needs = "pass-redeads and kill-gibdo"
+needs = "pass-redeads and defeat:#66180d0c"
 via = "walk"
 why = "along the lower hall to the door at its end, into the alcove whose two ReDeads hold the door back"
 evidence = [
@@ -15,7 +15,7 @@ guess = true
 
 [[link]]
 to = 16
-needs = "hover-boots and lens and pass-redeads and kill-gibdo"
+needs = "hover-boots and lens and pass-redeads and defeat:#56d16068"
 via = "hover"
 why = "in the Hover Boots, ride the lower hall's fan gust across the gap along the hidden path the Lens shows, to the Gibdo room's door"
 evidence = [

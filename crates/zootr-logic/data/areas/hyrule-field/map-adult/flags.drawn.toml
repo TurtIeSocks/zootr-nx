@@ -21,23 +21,35 @@ evidence = [
 [[flag]]
 hash = 0x016e6bba
 name = "Hiding Hole 05 Is Enemy Dead 01"
-needs = "kill-gibdo"
+needs = "defeat"
 why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
+defeats = [
+    7238734606362909652,
+    8165138679036622068,
+]
 part = "ar"
 guess = true
 
 [[flag]]
 hash = 0xbdbf9ba5
 name = "Kakariko Village Gimmick Is Re Dead Destroyed"
-needs = "kill-gibdo"
+needs = "defeat"
 why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
+defeats = [
+    7238734606362909652,
+    8165138679036622068,
+]
 part = "ar"
 guess = true
 
 [[flag]]
 hash = 0xf3f1f35e
 name = "Hiding Hole 05 Is Enemy Dead 00"
-needs = "kill-gibdo"
+needs = "defeat"
 why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
+defeats = [
+    7238734606362909652,
+    8165138679036622068,
+]
 part = "ar"
 guess = true

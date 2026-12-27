@@ -75,7 +75,7 @@
         },
         "defeats": {
           "default": [],
-          "description": "The enemies among its setters whose kind the seed may draw anew,\nby placement: what its rule's `defeat` asks to beat.",
+          "description": "The enemies its rule's `defeat` asks to beat, by placement: its\nsetters, whether or not the seed may draw their kind anew.",
           "items": {
             "format": "uint64",
             "minimum": 0,

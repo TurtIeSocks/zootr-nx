@@ -34,7 +34,7 @@ guess = true
 
 [[link]]
 to = 18
-needs = "flag:#4b9c4e36 and kill-spike"
+needs = "flag:#4b9c4e36 and defeat:#a1194afb"
 via = "walk"
 why = "walk, 2 edges; Water Temple Switch Shutter A 01 4624951682117061604 shut until flag #4b9c4e36"
 evidence = [

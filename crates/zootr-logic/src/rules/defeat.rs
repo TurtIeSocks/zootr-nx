@@ -4,10 +4,17 @@
 //! room flag's are its `defeats`, a check's are the ones its chest's gate
 //! reads. At load the word takes its entry's scope, `defeat:#1a2b3c4d`
 //! for a flag and `defeat:<hash>` for a check, so no entry names a hash in
-//! its rule. A keys file's rule sits in no entry: it writes the scope out.
+//! its rule. A link has no enemies of its own, and a keys file's rule sits
+//! in no entry: they write the scope out. A link into a room that locks
+//! names the flag its enemies set, one past an enemy in the way names that
+//! enemy's placement, as `defeat:<hash>` too.
 //!
 //! `beaten:<enemy>` is the other way round: having beaten one of a kind,
 //! wherever the seed drew it. The Dream World's rematches wait on it.
+//!
+//! `own:<placement>` is met while the game's own kind stands there, for a
+//! way that works on that kind alone: an Anubis lured into its room's fire
+//! trap, a Baby Dodongo's blast at a cracked wall.
 
 use std::collections::BTreeSet;
 
@@ -15,13 +22,18 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::murmur3;
 
 use super::{Book, Ctx, Expr, Need};
+use crate::holders::enemies::Defeats;
 use crate::names::slug;
+use crate::world::{Era, eras_of};
 
 /// The word, as rules write it.
 pub const DEFEAT: &str = "defeat";
 
 /// The word for a kind beaten anywhere: `beaten:wolfos`.
 pub const BEATEN: &str = "beaten";
+
+/// The word for a placement whose enemy is the game's own.
+pub const OWN: &str = "own";
 
 /// `expr` with each bare `defeat` scoped to `scope`. Whether it had one.
 pub(super) fn scope(expr: &mut Expr, scope: &str) -> bool {
@@ -35,8 +47,16 @@ pub(super) fn scope(expr: &mut Expr, scope: &str) -> bool {
 
 /// Whether `expr` asks to `defeat`, scoped or not.
 pub(super) fn asks(expr: &Expr) -> bool {
-    let scoped = |w: &str| (w.strip_prefix(DEFEAT)).is_some_and(|s| s.starts_with(':'));
-    expr.words().any(|w| w == DEFEAT || scoped(w))
+    expr.words().any(|w| w == DEFEAT || scope_of(w).is_some())
+}
+
+/// What `word` scopes `defeat` to, when it's one.
+pub(super) fn scope_of(word: &str) -> Option<&str> {
+    word.strip_prefix(DEFEAT)?.strip_prefix(':')
+}
+
+fn no_enemy(hash: u64) -> String {
+    format!("no enemy is placed at {hash}")
 }
 
 /// A room flag's scope.
@@ -46,41 +66,86 @@ pub(super) fn flag_scope(hash: u32) -> String {
 
 impl Book {
     /// What `defeat` scoped to `scope` needs: what beats each kind standing
-    /// at its placements, all of them.
+    /// at its placements, all of them. Always met with no seed's enemies
+    /// read.
     pub(super) fn defeat(&self, scope: &str, ctx: &Ctx) -> Result<Need> {
-        // Looked up with no seed's enemies too, so a wrong scope fails at load.
-        let foes: Vec<u64> = match scope.strip_prefix('#') {
-            Some(hex) => {
-                let hash = u32::from_str_radix(hex, 16)?;
-                let flags = self.rooms.iter().flat_map(|r| &r.file.flag);
-                let flag = (flags.into_iter().find(|f| f.hash == hash))
-                    .with_context(|| format!("no room flag {scope} to defeat for"))?;
-                flag.defeats.clone()
-            }
-            None => {
-                let hash: u64 = scope.parse()?;
-                let Some(read) = &ctx.defeats else {
-                    return Ok(Need::Always);
-                };
-                let foes = read.chest(hash);
-                foes.with_context(|| format!("check {hash}'s gate waits on no enemy"))?
-                    .to_vec()
-            }
+        match self.beats(scope, ctx)? {
+            Some(rule) => self.need(&rule, ctx),
+            None => Ok(Need::Always),
+        }
+    }
+
+    /// The rule `defeat` scoped to `scope` stands for: each kind's own, as
+    /// this seed drew them. `None` with no seed's enemies read.
+    pub(super) fn beats(&self, scope: &str, ctx: &Ctx) -> Result<Option<Expr>> {
+        let read = ctx.defeats.as_deref();
+        let Some(hex) = scope.strip_prefix('#') else {
+            let hash: u64 = scope.parse()?;
+            let beat = |read: &Defeats| self.beat(read, read.chest(hash).unwrap_or(&[hash]));
+            return read.map(beat).transpose();
         };
-        ensure!(!foes.is_empty(), "`defeat` for {scope} names no enemy");
+        // Looked up with no seed's enemies too, so a wrong flag fails at load.
+        let setters = self.setters(u32::from_str_radix(hex, 16)?);
+        ensure!(!setters.is_empty(), "no enemy sets room flag {scope}");
+        let Some(read) = read else {
+            return Ok(None);
+        };
+        if let [(_, foes)] = setters[..] {
+            return self.beat(read, foes).map(Some);
+        }
+        let ages = setters.into_iter().map(|(eras, foes)| {
+            let eras = eras.iter().map(|e| Expr::Word(e.word().to_owned()));
+            Ok(Expr::All(vec![
+                Expr::Any(eras.collect()),
+                self.beat(read, foes)?,
+            ]))
+        });
+        Ok(Some(Expr::Any(ages.collect::<Result<_>>()?)))
+    }
+
+    /// The enemies that set room flag `hash`, by the ages they're there
+    /// for: an area's two maps each place their own.
+    fn setters(&self, hash: u32) -> Vec<(Vec<Era>, &[u64])> {
+        let mut found: Vec<(Vec<Era>, &[u64])> = Vec::new();
+        for room in &self.rooms {
+            let flags = room.file.flag.iter().filter(|f| f.hash == hash);
+            for flag in flags.filter(|f| !f.defeats.is_empty()) {
+                let setters = (eras_of(&room.node), flag.defeats.as_slice());
+                if !found.contains(&setters) {
+                    found.push(setters);
+                }
+            }
+        }
+        found
+    }
+
+    /// What beats every one of the enemies placed at `foes`, each kind's
+    /// rule once.
+    fn beat(&self, read: &Defeats, foes: &[u64]) -> Result<Expr> {
+        let mut rules: Vec<Expr> = Vec::new();
+        for foe in foes {
+            let kind = (read.kind(*foe)).with_context(|| no_enemy(*foe))?;
+            let hash = murmur3(kind);
+            let row = (self.kinds.iter().find(|k| k.hash == hash))
+                .with_context(|| format!("no kind row for {kind}"))?;
+            if !rules.contains(&row.expr) {
+                rules.push(row.expr.clone());
+            }
+        }
+        Ok(Expr::All(rules))
+    }
+
+    /// Whether the enemy placed at `hash` is still the game's own kind.
+    /// Always met with no seed's enemies read.
+    pub(super) fn own(&self, hash: &str, ctx: &Ctx) -> Result<Need> {
+        let hash: u64 = hash.parse()?;
         let Some(read) = &ctx.defeats else {
             return Ok(Need::Always);
         };
-        let needs = foes.iter().map(|foe| {
-            let kind = read
-                .kind(*foe)
-                .with_context(|| format!("{foe} isn't drawn"))?;
-            let hash = murmur3(kind);
-            let kind = (self.kinds.iter().find(|k| k.hash == hash))
-                .with_context(|| format!("no kind row for {kind}"))?;
-            self.need(&kind.expr, ctx)
-        });
-        Ok(Need::All(needs.collect::<Result<_>>()?))
+        Ok(match read.own(hash).with_context(|| no_enemy(hash))? {
+            true => Need::Always,
+            false => Need::Never,
+        })
     }
 
     /// What having beaten one `enemy` needs, named as its kind row is

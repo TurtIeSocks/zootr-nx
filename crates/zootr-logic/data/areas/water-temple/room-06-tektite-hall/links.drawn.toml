@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 22
-needs = "kill-middle-boss-dark-link and adult-sword"
+needs = "defeat:#21ca72a6 and adult-sword"
 via = "walk"
 why = "through the door on the ledge to Dark Link, whose room holds Link until he is beaten"
 evidence = [

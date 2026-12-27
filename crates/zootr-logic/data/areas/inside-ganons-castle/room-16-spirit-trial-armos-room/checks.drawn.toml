@@ -22,7 +22,7 @@ guess = true
 
 [[check]]
 hash = 3413662398468222766
-needs = "kill-amos"
+needs = "defeat:7214668742136349898"
 why = "the rupee lies in the corner beside the room's one live Armos, which keeps Link off it until it is broken. The spike trap there is passed on foot"
 evidence = [
     "game data: probe silver pairs this check (Silver Rupee 5) with Rupee Token Silver 1147072597743544245 at -21.3, 104.5, 28.6, 2.4 m from Enemy Amos 7214668742136349898 (-22.0, 103.9, 26.3), with a Move Spike at -21.3, 103.9, 28.5",
@@ -42,7 +42,7 @@ guess = true
 
 [[check]]
 hash = 11205014499152212935
-needs = "explosives or hammer or mirror-shield"
+needs = "defeat:10314802415333902283"
 why = "the rupee lies at the foot of the room's centre Beamos, and the guides take the Beamos out before they take it"
 evidence = [
     "game data: probe silver pairs this check (Silver Rupee 3) with Rupee Token Silver 17115775210154037982 at -23.1, 104.0, 20.1, 1.8 m from Enemy Beamos 10314802415333902283 (-22.3, 103.9, 18.5)",

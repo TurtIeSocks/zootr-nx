@@ -12,7 +12,7 @@ evidence = [
 
 [[link]]
 to = 9
-needs = "kill-stinger"
+needs = "defeat:#ed5247fb"
 via = "walk"
 why = "through the door a pad holds open, into the Boomerang room. Its four Stingers hold the chest and the door back, so what beats them is asked on the way in"
 evidence = [
@@ -47,7 +47,7 @@ evidence = [
 
 [[link]]
 to = 12
-needs = "flag:#f13c8337 and boomerang and kill-shabom and kill-shabom-far"
+needs = "flag:#f13c8337 and boomerang and defeat:#76f26ef4 and kill-shabom-far"
 via = "walk"
 why = "past the blue parasite's vein into the Shabom room. Its nine Shaboms hold the chest and the door back, so what pops them, near and far, is asked on the way in"
 evidence = [

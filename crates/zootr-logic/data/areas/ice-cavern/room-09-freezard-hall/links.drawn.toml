@@ -13,7 +13,7 @@ guess = true
 
 [[link]]
 to = 10
-needs = "blue-fire and kill-wolfos-white"
+needs = "blue-fire and defeat:#3e9fae66"
 via = "walk"
 why = "through the red ice on the Iron Boots room's door. The White Wolfos inside holds the chest and both ways out, so what beats it is asked here"
 evidence = [

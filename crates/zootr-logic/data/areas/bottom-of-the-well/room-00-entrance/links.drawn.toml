@@ -3,7 +3,7 @@
 
 [[link]]
 to = 1
-needs = "kill-skulltula"
+needs = "defeat:5185217564453369603"
 via = "walk"
 why = "past the Skulltula that hangs in the entry corridor, then through the fake wall before the main hall, which lets Link through without the Lens"
 evidence = [

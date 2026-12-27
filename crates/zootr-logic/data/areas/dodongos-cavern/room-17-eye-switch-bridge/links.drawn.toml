@@ -3,7 +3,7 @@
 
 [[link]]
 to = 16
-needs = "kill-dinolfos"
+needs = "defeat:#ccf631b5"
 via = "walk"
 why = "back into the upper Lizalfos room, which starts the fight again from this side"
 evidence = [

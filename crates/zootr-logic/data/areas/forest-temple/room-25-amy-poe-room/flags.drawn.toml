@@ -28,8 +28,9 @@ guess = true
 [[flag]]
 hash = 0x93ac8a38
 name = "Forest Temple Defeat Amy"
-needs = "flag:#3b1c719b and flag:#40cc8f08 and kill-poe-amy"
+needs = "flag:#3b1c719b and flag:#40cc8f08 and defeat"
 why = "Amy fights once her painting is shot and its blocks are pushed back together, then any weapon beats her"
+defeats = [689245914236499490]
 evidence = [
     "guides (raw/ign/forest-temple.md:274-280): shoot her painting, slide the block puzzle into place to force her out, then beat her to open the door back to the foyer",
     "game data: Enemy Poe Amy sets it",

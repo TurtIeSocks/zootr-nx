@@ -15,8 +15,13 @@ guess = true
 [[flag]]
 hash = 0x79c4cccf
 name = "Inside The Deku Tree Room Kokiridown"
-needs = "beat-deku-scrub"
+needs = "defeat"
 why = "the brothers, beaten in order, as the Deku Tree's: out of the ground to a ranged hit or their nut sent back, then any weapon"
+defeats = [
+    2219448075374411954,
+    10012060099588200540,
+    11848146308442013121,
+]
 part = "h"
 evidence = [
     "playtest 2026-12-09, the maintainer: child Link with the Deku Shield and the Kokiri Sword alone sends the three brothers' nuts back (2-3-1), beats them and the chest rises; the Hylian Shield reflects their nuts for a child too",

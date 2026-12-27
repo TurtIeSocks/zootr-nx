@@ -6,7 +6,7 @@
 [[flag]]
 hash = 0x1bd2eb53
 name = "Enemy Counter A 09 3818704965131892585"
-needs = "defeat or explosives or mirror-shield"
+needs = "defeat or ((explosives or mirror-shield) and defeat:15096857207894283138 and own:3934085018433798238 and own:6926961655943428000 and own:12676063368091859931)"
 why = "counts the same Anubis and Beamos as the room's unlock flag, so the fire trap's kills clear it too"
 defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]
 evidence = [
@@ -17,7 +17,7 @@ evidence = [
 [[flag]]
 hash = 0xb01e10bd
 name = "Enemy Counter A 09 13547558550158380706"
-needs = "defeat or explosives or mirror-shield"
+needs = "defeat or ((explosives or mirror-shield) and defeat:15096857207894283138 and own:3934085018433798238 and own:6926961655943428000 and own:12676063368091859931)"
 why = "counts the same Anubis and Beamos as the room's unlock flag, so the fire trap's kills clear it too"
 defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]
 evidence = [
@@ -37,7 +37,7 @@ evidence = [
 [[flag]]
 hash = 0xe0103d5e
 name = "Spirit Temple Room22 Unlocked 01"
-needs = "defeat or explosives or mirror-shield"
+needs = "defeat or ((explosives or mirror-shield) and defeat:15096857207894283138 and own:3934085018433798238 and own:6926961655943428000 and own:12676063368091859931)"
 why = "walking off the ledge, at a heart's cost, lures all three Anubis onto the floor plate's fire trap; the Beamos takes explosives or the Mirror Shield; drawn enemies are defeat's"
 defeats = [3934085018433798238, 6926961655943428000, 12676063368091859931, 15096857207894283138]
 evidence = [

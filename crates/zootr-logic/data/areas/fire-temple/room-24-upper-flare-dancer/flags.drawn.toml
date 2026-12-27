@@ -4,8 +4,9 @@
 [[flag]]
 hash = 0x24e3031b
 name = "Enemy Counter A 01 14309107894148445869"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "the Flare Dancer's death sets it"
+defeats = [17630461387392231276]
 evidence = [
     "game data: the Flare Dancer has Life 42, and its table rates the Hookshot and fire 0. The Megaton Hammer deals it 3 a swing, the Master Sword 2, an arrow 2, a seed or the Boomerang 1 (probe hurts). So the Hookshot strips its fire and something else has to hurt the core",
 ]
@@ -20,8 +21,9 @@ guess = true
 [[flag]]
 hash = 0xcbcbc9b8
 name = "Fire Temple Room24 Event Has Played"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "a Hookshot or a bomb strips the Flare Dancer's fire while it spins, then its core is chased down and hit; the hammer does both"
+defeats = [17630461387392231276]
 evidence = [
     "guides (raw/ign/fire-temple.md:250): the Hookshot yanks the metal core out of the fire, then Link hacks at it with the sword",
     "guides (raw/game8/fire-temple.md:129-133): it is immune to swords and arrows while on fire: the Hookshot puts the flames out, then a sword or arrows hurt the small form",
@@ -35,8 +37,9 @@ guess = true
 [[flag]]
 hash = 0xf764d7da
 name = "Gimmick Defeat Enemy Open Fire Temple 01"
-needs = "(hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "defeat"
 why = "the room's graph sets it as the Flare Dancer dies, beside Fire Temple Room24 Event Has Played, and the rising floor waits on it"
+defeats = [17630461387392231276]
 evidence = [
     "guides (raw/ign/fire-temple.md:250): the Hookshot yanks the metal core out of the fire, then Link hacks at it with the sword",
     "guides (raw/game8/fire-temple.md:129-133): it is immune to swords and arrows while on fire: the Hookshot puts the flames out, then a sword or arrows hurt the small form",

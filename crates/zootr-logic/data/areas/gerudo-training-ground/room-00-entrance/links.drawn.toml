@@ -3,7 +3,7 @@
 
 [[link]]
 to = 7
-needs = "kill-dinolfos and (explosives or hammer or mirror-shield)"
+needs = "defeat:#1c7725f8"
 via = "walk"
 why = "through the lobby's right door into the Dinolfos room. The two Dinolfos and the Beamos inside hold the chest and both doors out, so what beats them is asked here"
 evidence = [
@@ -17,7 +17,7 @@ evidence = [
 
 [[link]]
 to = 1
-needs = "kill-stalfos"
+needs = "defeat:#d8bd9906"
 via = "walk"
 why = "through the lobby's left door into the Stalfos room. The Stalfos inside hold the chest and both doors out, so what beats them is asked here"
 evidence = [

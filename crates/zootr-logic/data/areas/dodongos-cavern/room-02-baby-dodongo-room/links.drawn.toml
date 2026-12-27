@@ -12,7 +12,7 @@ guess = true
 # Cavern Side Room by Baby Dodongo.
 [[link]]
 to = 3
-needs = "smash or (setting:trick-dc-baby-dodongo-wall and kill-baby-dodongo)"
+needs = "smash or (setting:trick-dc-baby-dodongo-wall and own:15254556208814479600 and defeat:15254556208814479600)"
 via = "walk"
 why = "through the cracked wall into the side room with the Gold Skulltula. The trick expects a Baby Dodongo beaten beside the wall to blow it open"
 evidence = [

@@ -3,7 +3,7 @@
 
 [[check]]
 hash = 6171818293064306720
-needs = "(explosives or mirror-shield) and climb"
+needs = "defeat:18065328882698720278 and defeat:4298461367195869157 and defeat:12137354496183160761 and climb"
 why = "2.8 m up on the ledges in the middle of the room"
 evidence = [
     "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
@@ -16,7 +16,7 @@ guess = true
 
 [[check]]
 hash = 10425635781460589600
-needs = "(explosives or mirror-shield) and climb and jump"
+needs = "defeat:18065328882698720278 and defeat:4298461367195869157 and defeat:12137354496183160761 and climb and jump"
 why = "2.6 m up on the south-east ledge, jumped to from the stand its Beamos leaves empty"
 evidence = [
     "guides (raw/ign/spirit-temple.md:110): the silver rupee on the south-east ledge is taken with a jump up from where the Beamos was",
@@ -30,7 +30,7 @@ guess = true
 
 [[check]]
 hash = 12149551915485378824
-needs = "(explosives or mirror-shield) and climb"
+needs = "defeat:18065328882698720278 and defeat:4298461367195869157 and defeat:12137354496183160761 and climb"
 why = "2.6 m up on the ledges on the room's north side"
 evidence = [
     "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",
@@ -43,7 +43,7 @@ guess = true
 
 [[check]]
 hash = 13321870740146192974
-needs = "(explosives or mirror-shield) and push and jump"
+needs = "defeat:18065328882698720278 and defeat:4298461367195869157 and defeat:12137354496183160761 and push and jump"
 why = "2.9 m up near the middle of the room, over the open floor: a block pulled under it, climbed and jumped from"
 evidence = [
     "guides (raw/ign/spirit-temple.md:112): for the last silver rupee, high up near the center, a stone block is pulled out under it, climbed, and jumped from",
@@ -64,7 +64,7 @@ guess = true
 
 [[check]]
 hash = 18062621671245957275
-needs = "(explosives or mirror-shield) and climb"
+needs = "defeat:18065328882698720278 and defeat:4298461367195869157 and defeat:12137354496183160761 and climb"
 why = "2.6 m up on the ledge by the north-west Beamos's stand"
 evidence = [
     "guides (raw/ign/spirit-temple.md:108-110): the room's Beamos are blown up from cover, and only then does Link look for the silver rupees, on the ledges where they stood and in the middle",

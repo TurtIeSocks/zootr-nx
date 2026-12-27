@@ -161,6 +161,7 @@ impl Book {
                     ctx.word(id)
                 }
                 Some((super::defeat::DEFEAT, scope)) => self.defeat(scope, ctx)?,
+                Some((super::defeat::OWN, enemy)) => self.own(enemy, ctx)?,
                 Some((super::defeat::BEATEN, enemy)) => self.beaten(enemy, ctx)?,
                 Some(("silver", slug)) => {
                     let (nn, _) = (crate::holders::silver::by_slug(slug))

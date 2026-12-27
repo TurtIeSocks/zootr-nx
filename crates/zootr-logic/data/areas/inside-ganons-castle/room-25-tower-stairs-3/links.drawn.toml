@@ -3,7 +3,7 @@
 
 [[link]]
 to = 24
-needs = "kill-iron-knuckle-black"
+needs = "defeat:#a03ca29b"
 via = "walk"
 why = "back down into the Iron Knuckles' room, asking what the way up into it asks"
 evidence = [

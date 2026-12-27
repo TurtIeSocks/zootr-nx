@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 24
-needs = "kokiri-sword or adult-sword or smash"
+needs = "defeat:#42773288"
 via = "walk"
 why = "on into the second Iron Knuckle's room. It holds both doors, so what beats it is asked here"
 evidence = [

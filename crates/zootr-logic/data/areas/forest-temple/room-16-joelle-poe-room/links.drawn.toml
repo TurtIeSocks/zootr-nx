@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 17
-needs = "kill-stalfos"
+needs = "defeat:#936fce7b"
 via = "walk"
 why = "into the Bow room, whose door shuts until its Stalfos fall: what beats them is asked on the way in"
 evidence = [

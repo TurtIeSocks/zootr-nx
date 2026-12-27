@@ -301,7 +301,7 @@ guess = true
 # Dinolfos.
 [[check]]
 hash = 9128916506605227251
-needs = "smash and kill-dinolfos"
+needs = "smash and defeat:#86f8511a"
 why = "the hand rule from before the area went live, laid over derive's"
 part = "o"
 guess = true

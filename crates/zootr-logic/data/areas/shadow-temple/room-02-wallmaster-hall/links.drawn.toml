@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 3
-needs = "lens and pass-redeads and kill-gibdo and kill-keese"
+needs = "lens and pass-redeads and defeat:#022fae3d"
 via = "walk"
 why = "through the hidden door in the north into the map room, which shuts behind Link until its ReDead and two Keese are beaten"
 evidence = [

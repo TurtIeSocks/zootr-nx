@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 17
-needs = "flag:#cf4f16d6 and kill-torch-slug"
+needs = "flag:#cf4f16d6 and defeat:#6b6e7182"
 via = "walk"
 why = "through the door the room's five silver rupees open. The two Torch Slugs past it hold a chest, so what beats them is asked here; Switch Shutter A 02 15753719666647890570 shut until flag #cf4f16d6; Inside Ganon Castle Switch Shutter A 01 16623306469348177484 shut until flag #cf4f16d6"
 evidence = [
