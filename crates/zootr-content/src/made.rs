@@ -18,8 +18,8 @@ use crate::rsdb;
 use crate::settings::NewGame;
 use crate::text::{Copies, CopyLine, Says};
 use crate::{
-    beans, bombchu_bags, bronze_scale, door_keys, feathers, foreign, hunt, key_tints, magic,
-    map_copies, npc_souls, power_bracelet, silver_items, souls, starter_bags,
+    beans, bombchu_bags, bronze_scale, door_keys, feathers, foreign, ghosts, hunt, key_tints,
+    magic, map_copies, power_bracelet, silver_items, souls, starter_bags,
 };
 
 /// What a seed's items are built from: its new game, and the items standing
@@ -107,7 +107,7 @@ pub static OURS: [&Made; 11] = [
     &souls::OURS,
     &hunt::piece::OURS,
     &door_keys::OURS,
-    &npc_souls::OURS,
+    &ghosts::OURS,
 ];
 
 /// Some of our items, each family with the ones wanted of it.

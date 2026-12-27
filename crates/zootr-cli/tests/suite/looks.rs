@@ -16,7 +16,7 @@ use zootr_game::copies::chest_drop;
 use zootr_game::game::dev_dump;
 use zootr_game::known::{ItemName, actor, field, item};
 use zootr_game::paths::{icon_path, model_path};
-use zootr_ids::npcs::NPCS;
+use zootr_ids::living;
 use zootr_logic::holders::roster;
 
 use crate::written;
@@ -93,7 +93,7 @@ fn every_item_a_check_holds_is_held_up_and_turns_in_its_get() {
     assert!(still.is_empty(), "held up still: {still:?}");
 }
 
-/// Each soul shows its boss, or its person's face, at a pickup's size,
+/// Each soul shows its boss, or its owner's face, at a pickup's size,
 /// standing on its origin and centered over it, so its spin turns it about
 /// its middle.
 #[test]
@@ -102,7 +102,7 @@ fn every_soul_stands_on_its_origin_at_its_size() {
         return;
     };
     let bosses = SOULS.iter().map(|s| *s.name);
-    for soul in bosses.chain(NPCS.iter().map(|n| *n.actor)) {
+    for soul in bosses.chain(living::ACTORS.map(|a| *a)) {
         let pack = ways.pack(&soul);
         let info = resolved(&pack, &path_of(&pack, MODEL).unwrap()).unwrap();
         let data = ways.read(&model_path(info.text(field::FMDB_NAME).unwrap()));

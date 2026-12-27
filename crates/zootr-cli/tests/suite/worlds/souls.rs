@@ -70,7 +70,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
     // The souls are among what the shuffles add.
     let added = pool::added(&new_game);
     let got = |without: Option<&Npc>| -> HashSet<u64> {
-        let held = |i: &&ItemName| without.is_none_or(|w| w.actor != *i);
+        let held = |i: &&ItemName| without.is_none_or(|w| w.soul.actor != *i);
         let mut have = all_of(&new_game, &checks);
         added.iter().filter(held).for_each(|i| have.add(i));
         // A seed deals it for Malon's egg.
@@ -85,18 +85,18 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
             What::Check(check) => Some(check),
             _ => None,
         });
-        let past = BEHIND.iter().filter(|(item, _)| *item == npc.item);
+        let past = BEHIND.iter().filter(|(item, _)| *item == npc.soul.item);
         for check in rests.chain(past.map(|&(_, check)| check)) {
             let hash = check.hash();
             if !all.contains(&hash) {
                 wrong.push(format!("{check:?} is never reached"));
             } else if without.contains(&hash) {
-                wrong.push(format!("{check:?} doesn't wait for {}", npc.english));
+                wrong.push(format!("{check:?} doesn't wait for {}", npc.soul.english));
             }
         }
         let free = all.iter().all(|h| without.contains(h));
-        if free != IDLE.contains(&npc.item) {
-            wrong.push(format!("{} keeps back all or nothing", npc.english));
+        if free != IDLE.contains(&npc.soul.item) {
+            wrong.push(format!("{} keeps back all or nothing", npc.soul.english));
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");

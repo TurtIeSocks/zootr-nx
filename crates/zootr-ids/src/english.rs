@@ -2,7 +2,7 @@
 //! classic words where the remake's differ.
 
 use crate::known::{ItemName, item, ours};
-use crate::{buildings, npcs};
+use crate::{buildings, living};
 
 /// Each item by its actor. An upgrade line's levels are named one by one.
 pub const ITEMS: &[(&ItemName, &str)] = &[
@@ -196,5 +196,5 @@ pub fn item(actor: &ItemName) -> Option<&'static str> {
     named
         .map(|(_, english)| *english)
         .or_else(|| buildings::english(actor))
-        .or_else(|| npcs::english(actor))
+        .or_else(|| living::english(actor))
 }

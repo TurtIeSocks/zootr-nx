@@ -1,8 +1,8 @@
-//! NPC souls (NPC souls spec): with them shuffled, a person waits for
-//! their soul, an item of our own in the pool. Who has one is a table
-//! ([`crate::npcs`]). Each is made as a boss's soul is ([`crate::souls`]),
-//! and shows its person's face ([`face`]) as a Poe's ghost ([`ghost`]). The
-//! ghost and its icon are in its group's color.
+//! The souls of people and enemies (NPC souls spec, enemy souls spec): with
+//! them shuffled, whoever one wakes waits for it, an item of our own in the
+//! pool. Who has one is a table ([`crate::living`]). Each is made as a boss's
+//! soul is ([`crate::souls`]), and shows a face ([`face`]) as a Poe's ghost
+//! ([`ghost`]). The ghost and its icon are in its setting's color.
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, Texture};
@@ -13,66 +13,69 @@ use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ItemName;
+use crate::living::{self, ACTORS, SOULS, Soul};
 use crate::made::Made;
-use crate::npcs::{self, ACTORS, Group, Npc};
 use crate::paint::Color;
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Setting};
 use crate::souls;
 use crate::text::{Copies, CopyLine, Says};
 
 mod face;
 mod ghost;
 
-/// The color of `group`'s souls.
-fn color(group: Group) -> Color {
-    match group {
-        Group::Story => [177, 61, 205],
-        Group::Quests => [43, 194, 202],
-        Group::Games => [255, 168, 52],
-        Group::Merchants => [43, 194, 97],
-        Group::Others => [225, 232, 245],
-    }
+/// The color of the souls `setting` shuffles.
+fn color(setting: Setting) -> Color {
+    let of = |(id, _): &&(Setting, Color)| *id == setting;
+    COLORS.iter().find(of).expect("a color for each setting").1
 }
+
+const COLORS: [(Setting, Color); 5] = [
+    (Setting::NpcSoulsStory, [177, 61, 205]),
+    (Setting::NpcSoulsQuests, [43, 194, 202]),
+    (Setting::NpcSoulsGames, [255, 168, 52]),
+    (Setting::NpcSoulsMerchants, [43, 194, 97]),
+    (Setting::NpcSoulsOthers, [225, 232, 245]),
+];
 
 /// The souls `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<'_> {
-    npcs::waiting(new_game).map(|n| n.actor)
+    living::waiting(new_game).map(|s| s.actor)
 }
 
-/// The souls `new_game` doesn't shuffle: each person is there without one.
+/// The souls `new_game` doesn't shuffle: whoever it wakes is there without it.
 pub fn unshuffled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<'_> {
-    let off = npcs::NPCS.iter().filter(|n| !n.shuffled(new_game));
-    off.map(|n| n.actor)
+    let off = SOULS.iter().filter(|s| !s.shuffled(new_game));
+    off.map(|s| s.actor)
 }
 
 /// The souls a seed writes: those it shuffles, and any among `items`, what
 /// its checks give or show.
 fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
-    (npcs::NPCS.iter())
-        .filter(|n| n.shuffled(new_game) || items.contains(n.actor))
-        .map(|n| *n.actor)
+    (SOULS.iter())
+        .filter(|s| s.shuffled(new_game) || items.contains(s.actor))
+        .map(|s| *s.actor)
         .collect()
 }
 
-/// `npc`'s soul's model, made from the dump.
-fn model(romfs: &Romfs, npc: &Npc) -> Result<ghost::Ghost> {
-    let face = face::face(romfs, npc)?;
-    ghost::ghost(romfs, face::number(npc), &face, color(npc.group))
+/// `soul`'s model, made from the dump.
+fn model(romfs: &Romfs, soul: &Soul) -> Result<ghost::Ghost> {
+    let face = face::face(romfs, soul)?;
+    ghost::ghost(romfs, face::number(soul), &face, color(soul.setting))
 }
 
-/// `npc`'s soul's copy, showing `model`.
-fn copied<'a>(npc: &'a Npc, model: &'a str) -> Copied<'a> {
+/// `soul`'s copy, showing `model`.
+fn copied<'a>(soul: &'a Soul, model: &'a str) -> Copied<'a> {
     Copied {
-        name: npc.actor,
+        name: soul.actor,
         shows: STAND_IN,
         model: Some(model),
     }
 }
 
-/// `item`'s pack, if it's a person's soul, built as [`write()`] writes it.
+/// `item`'s pack, if it's one of these souls, built as [`write()`] writes it.
 fn copy_pack(romfs: &Romfs, item: &ItemName, modes: &KeyModes) -> Result<Option<ActorPack>> {
-    let npc = npcs::woken_by(item);
-    npc.map(|n| copied(n, &ghost::name(face::number(n))).pack(romfs, modes))
+    let soul = living::soul_of(item);
+    soul.map(|s| copied(s, &ghost::name(face::number(s))).pack(romfs, modes))
         .transpose()
 }
 
@@ -84,24 +87,24 @@ fn write(
     items: &[ItemName],
 ) -> Result<()> {
     let key = ActorPack::load(romfs, SMALL)?;
-    if items.iter().any(|i| npcs::woken_by(i).is_some()) {
+    if items.iter().any(|i| living::is_soul(i)) {
         ghost::write_shared(romfs, builder)?;
     }
-    for npc in items.iter().filter_map(npcs::woken_by) {
-        let model = model(romfs, npc)?.write(builder)?;
-        copied(npc, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
-        // Heaps as big as the person's for the model.
-        tables.take(npc.actor, npc.shown, &[] as &[&str])?;
-        souls::write_icon(romfs, builder, npc.actor, color(npc.group))?;
+    for soul in items.iter().filter_map(living::soul_of) {
+        let model = model(romfs, soul)?.write(builder)?;
+        copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
+        // Heaps as big as its owner's for the model.
+        tables.take(soul.actor, soul.shown, &[] as &[&str])?;
+        souls::write_icon(romfs, builder, soul.actor, color(soul.setting))?;
     }
     tables.plain_deal(items)
 }
 
 /// Every soul's model, as the seed writes it: its name and bytes.
 fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
-    (npcs::NPCS.iter())
-        .map(|n| {
-            let ghost = model(romfs, n)?;
+    (SOULS.iter())
+        .map(|s| {
+            let ghost = model(romfs, s)?;
             let (_, model, _) = ghost.files.into_iter().next().context("no model")?;
             Ok((ghost.name, model))
         })
@@ -115,24 +118,24 @@ fn game_data(root: &mut Byml, items: &[ItemName]) -> Result<()> {
 
 /// The text each of `items` shows, in the small key's lines' places.
 fn captions(items: &[ItemName]) -> Copies<'static> {
-    let new = items.iter().filter_map(npcs::woken_by).flat_map(|n| {
+    let new = items.iter().filter_map(living::soul_of).flat_map(|s| {
         let lines = [
-            n.english.to_owned(),
-            format!("You got {}!", n.english),
-            format!("It wakes {}.", n.wakes),
+            s.english.to_owned(),
+            format!("You got {}!", s.english),
+            format!("It wakes {}.", s.wakes),
         ];
-        CopyLine::get_text(n.actor, SMALL, lines.map(Says::Text))
+        CopyLine::get_text(s.actor, SMALL, lines.map(Says::Text))
     });
     Copies::of_items(new)
 }
 
 /// The soul `item`'s icon, decoded.
 fn icon(romfs: &Romfs, item: &ItemName) -> Result<Texture> {
-    let npc = npcs::woken_by(item).with_context(|| format!("{item} is no soul"))?;
-    souls::spirit_icon(romfs, color(npc.group))
+    let soul = living::soul_of(item).with_context(|| format!("{item} is no soul"))?;
+    souls::spirit_icon(romfs, color(soul.setting))
 }
 
-/// The people's souls.
+/// Every one of these souls.
 pub static OURS: Made = Made {
     items: || ACTORS.map(|soul| *soul).to_vec(),
     in_seed: made,
@@ -157,9 +160,10 @@ mod tests {
     use crate::made::made_pack;
     use crate::settings::Settings;
     use crate::vocab::Item;
+    use zootr_ids::npcs;
 
-    fn game(groups: &[Group]) -> NewGame {
-        let settings: Settings = groups.iter().map(|g| (g.setting(), true.into())).collect();
+    fn game(on: &[Setting]) -> NewGame {
+        let settings: Settings = on.iter().map(|id| (*id, true.into())).collect();
         NewGame::from_settings(&settings).unwrap()
     }
 
@@ -170,18 +174,18 @@ mod tests {
         needs_names!();
         let off = game(&[]);
         assert!((OURS.in_seed)(&off, &[]).is_empty());
-        let saria = *npcs::NPCS[0].actor;
+        let saria = *SOULS[0].actor;
         let placed = (OURS.in_seed)(&off, &[saria, ItemName::of("Item_Fake")]);
         assert_eq!(placed, [saria]);
-        for (groups, souls) in [
-            (&[Group::Story][..], 13),
-            (&[Group::Story, Group::Merchants], 25),
-            (&Group::ALL, 64),
+        for (on, souls) in [
+            (&[Setting::NpcSoulsStory][..], 13),
+            (&[Setting::NpcSoulsStory, Setting::NpcSoulsMerchants], 25),
+            (&npcs::SETTINGS, npcs::NPCS.len()),
         ] {
-            let new_game = game(groups);
+            let new_game = game(on);
             assert_eq!((OURS.in_seed)(&new_game, &[saria]).len(), souls);
             assert_eq!(pooled(&new_game).count(), souls);
-            assert_eq!(unshuffled(&new_game).count(), npcs::COUNT - souls);
+            assert_eq!(unshuffled(&new_game).count(), living::COUNT - souls);
         }
     }
 
@@ -189,12 +193,15 @@ mod tests {
     fn a_new_game_starts_with_a_soul_only_while_its_shuffled() {
         let Some(romfs) = dev_dump() else { return };
         let base = crate::pouch::Pouch::load(&romfs).unwrap();
-        for (groups, held) in [(&[Group::Merchants], false), (&[Group::Story], true)] {
+        for (on, held) in [
+            (Setting::NpcSoulsMerchants, false),
+            (Setting::NpcSoulsStory, true),
+        ] {
             let mut pouch = base.clone();
-            crate::starter_bags::seed(&mut pouch, &game(groups));
+            crate::starter_bags::seed(&mut pouch, &game(&[on]));
             let mut start = crate::starting::Start::of(&[Item::SariaSoul]);
             start.settle(&pouch);
-            assert_eq!(start.holds(Item::SariaSoul), held, "{groups:?}");
+            assert_eq!(start.holds(Item::SariaSoul), held, "{on}");
         }
     }
 
@@ -207,26 +214,26 @@ mod tests {
     }
 
     /// A soul writes a pack the seed's own stand-ins read back, showing its
-    /// person's face, and an icon. Every soul's is asked of a whole seed (the
+    /// owner's face, and an icon. Every soul's is asked of a whole seed (the
     /// suite's `looks`).
     #[test]
     fn a_soul_writes_its_pack_model_and_icon() {
         let Some(romfs) = dev_dump() else { return };
-        let dir = scratch::dir("zootr-npc-souls");
+        let dir = scratch::dir("zootr-ghosts");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        let npc = &npcs::NPCS[0];
-        write(&romfs, &mut builder, &mut tables, &[*npc.actor]).unwrap();
+        let soul = &SOULS[0];
+        write(&romfs, &mut builder, &mut tables, &[*soul.actor]).unwrap();
         builder.finish().unwrap();
-        let pack = made_pack(&romfs, npc.actor, &KeyModes::default()).unwrap();
-        let pack = pack.unwrap_or_else(|| panic!("no pack for {}", npc.actor));
+        let pack = made_pack(&romfs, soul.actor, &KeyModes::default()).unwrap();
+        let pack = pack.unwrap_or_else(|| panic!("no pack for {}", soul.actor));
         let path = crate::actors::path_of(&pack, MODEL).unwrap();
         let info = crate::actors::resolved(&pack, &path).unwrap();
         let shown = info.text(field::FMDB_NAME).unwrap();
-        assert_eq!(*shown, ghost::name(face::number(npc)));
+        assert_eq!(*shown, ghost::name(face::number(soul)));
         for file in [
             crate::paths::model_path(shown),
-            crate::paths::icon_path(npc.actor),
+            crate::paths::icon_path(soul.actor),
         ] {
             assert!(!crate::game::read_built(&romfs, &dir, &file).is_empty());
         }

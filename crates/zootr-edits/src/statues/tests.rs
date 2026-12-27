@@ -9,7 +9,7 @@ use crate::settings::Words;
 
 fn shuffled() -> NewGame {
     NewGame {
-        on: Words::of(npcs::SETTINGS),
+        on: Words::of(zootr_ids::npcs::SETTINGS),
         ..Default::default()
     }
 }
@@ -42,8 +42,8 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
     let new_game = shuffled();
     let scenes = scenes::fields(&new_game);
     let fairies = Placement::HCGreatFairyMark.hash().to_string();
-    for npc in npcs::waiting(&new_game) {
-        let gone = match npc.actor {
+    for soul in living::waiting(&new_game) {
+        let gone = match soul.actor {
             // The Great Fairies are only ever called up.
             a if a == SOUL_GREAT_FAIRIES => scenes.iter().any(|f| f.starts_with(&fairies)),
             // The scrubs fight on, and refuse a sale.
@@ -51,9 +51,9 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
             _ => standing()
                 .map(|s| s.soul)
                 .chain(people::muted().map(|m| m.1))
-                .any(|soul| soul == npc.actor),
+                .any(|s| s == soul.actor),
         };
-        assert!(gone, "{}", npc.english);
+        assert!(gone, "{}", soul.english);
     }
     for soul in standing()
         .map(|s| s.soul)

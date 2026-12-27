@@ -1,0 +1,119 @@
+//! The souls of those who live in the game (NPC souls spec, enemy souls
+//! spec): who each one wakes, the setting that shuffles it, and the rule word
+//! that asks for it. What rests on each is its own table's: [`crate::npcs`].
+
+use oot_api::Ability;
+
+use crate::joined::alone;
+use crate::known::{ActorName, ItemName};
+use crate::npcs::NPCS;
+use crate::settings::{NewGame, Setting};
+use crate::vocab::Item;
+
+/// The soul of one person or kind, or of several who share it.
+#[derive(Clone, Copy)]
+pub struct Soul {
+    /// It, as the rules and a starting inventory call it.
+    pub item: Item,
+    /// Its actor.
+    pub actor: &'static ItemName,
+    /// Whoever it wakes, as it shows them.
+    pub shown: &'static ActorName,
+    /// It, as the item list calls it.
+    pub english: &'static str,
+    /// Who its get says it wakes.
+    pub wakes: &'static str,
+    /// The toggle that puts it in the pool.
+    pub setting: Setting,
+    /// The rule word that asks for it.
+    pub word: Ability,
+}
+
+impl Soul {
+    /// Whether `new_game` shuffles it.
+    pub fn shuffled(&self, new_game: &NewGame) -> bool {
+        new_game.on.has(self.setting)
+    }
+}
+
+/// How many there are.
+pub const COUNT: usize = NPCS.len();
+
+/// Every one, in the order the tracker lists them.
+pub const SOULS: [Soul; COUNT] = {
+    let mut souls = [NPCS[0].soul; COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        souls[i] = NPCS[i].soul;
+        i += 1;
+    }
+    souls
+};
+
+/// Each one's actor, in [`SOULS`]' order.
+pub const ACTORS: [&ItemName; COUNT] = {
+    let mut actors = [SOULS[0].actor; COUNT];
+    let mut i = 0;
+    while i < COUNT {
+        actors[i] = SOULS[i].actor;
+        i += 1;
+    }
+    actors
+};
+
+/// [`ACTORS`] as each soul's only tier.
+pub static TIERS: [[&ItemName; 1]; COUNT] = alone(ACTORS);
+
+static ALL: [Soul; COUNT] = SOULS;
+
+/// The souls `new_game` shuffles.
+pub fn waiting(new_game: &NewGame) -> impl Iterator<Item = &'static Soul> + use<'_> {
+    ALL.iter().filter(|s| s.shuffled(new_game))
+}
+
+/// The soul `item` is.
+pub fn soul_of(item: &ItemName) -> Option<&'static Soul> {
+    ALL.iter().find(|s| s.actor == item)
+}
+
+/// What the item list calls the soul `item`.
+pub fn english(item: &ItemName) -> Option<&'static str> {
+    soul_of(item).map(|s| s.english)
+}
+
+/// Whether `item` is one of [`SOULS`].
+pub fn is_soul(item: &ItemName) -> bool {
+    soul_of(item).is_some()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::*;
+
+    #[test]
+    fn no_two_souls_share_a_name() {
+        let names: BTreeSet<&str> = (ALL.iter())
+            .flat_map(|s| {
+                [
+                    s.item.word(),
+                    s.actor.get(),
+                    s.english,
+                    s.wakes,
+                    s.word.word(),
+                ]
+            })
+            .collect();
+        assert_eq!(names.len(), 5 * COUNT);
+    }
+
+    #[test]
+    fn the_rules_ask_for_each_soul_by_its_own_name() {
+        for s in &ALL {
+            assert_eq!(s.item.held(), Some(s.actor), "{}", s.item);
+            let slug = s.item.word().trim_end_matches("-soul");
+            assert_eq!(s.word.word(), format!("soul-{slug}"));
+        }
+    }
+}

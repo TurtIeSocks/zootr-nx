@@ -26,7 +26,7 @@ use crate::known::ours::name;
 use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
 use crate::settings::skip::{AREAS, WHOLE};
 use crate::settings::{NewGame, Skip, Skips};
-use crate::{arrivals, checks, cut, fountain, gifts, npcs};
+use crate::{arrivals, checks, cut, fountain, gifts, living};
 
 /// Area intros whose one change is a warp that walks Link in from the door,
 /// where he stands anyway. Skipped with their area.
@@ -214,8 +214,8 @@ fn played<'a>(strings: impl IntoIterator<Item = &'a str>) -> Vec<String> {
 /// itself: with the Saria skip, or while Link can walk by her bridge before
 /// her soul is found. Her farewell would have booted it.
 fn past_the_bridge(new_game: &NewGame) -> bool {
-    let mut waiting = npcs::waiting(new_game);
-    new_game.skips.saria || waiting.any(|n| n.actor == name::SOUL_SARIA)
+    let mut waiting = living::waiting(new_game);
+    new_game.skips.saria || waiting.any(|s| s.actor == name::SOUL_SARIA)
 }
 
 /// The placement fields the skips change beside their flows: the forest's

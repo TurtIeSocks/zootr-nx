@@ -7,7 +7,7 @@ use crate::bottles::FIELDS;
 use crate::buildings::{self, BUILDINGS};
 use crate::joined::joined;
 use crate::known::{ItemName, item, ours};
-use crate::npcs::{self, NPCS};
+use crate::living::{self, SOULS};
 
 use Section::*;
 
@@ -170,13 +170,13 @@ pub const SCALES: &[&ItemName] = &[
 pub const GRID: &[Slot] =
     &joined::<_, { WITH_SOULS.len() + buildings::COUNT }>(WITH_SOULS, &DOOR_KEYS);
 
-const WITH_SOULS: &[Slot] = &joined::<_, { PAUSE.len() + npcs::COUNT }>(PAUSE, &NPC_SOULS);
+const WITH_SOULS: &[Slot] = &joined::<_, { PAUSE.len() + living::COUNT }>(PAUSE, &LIVING);
 
-const NPC_SOULS: [Slot; npcs::COUNT] = {
-    let mut slots = [PAUSE[0]; npcs::COUNT];
+const LIVING: [Slot; living::COUNT] = {
+    let mut slots = [PAUSE[0]; living::COUNT];
     let mut i = 0;
-    while i < npcs::COUNT {
-        slots[i] = slot(NpcSouls, NPCS[i].english, &npcs::TIERS[i]);
+    while i < living::COUNT {
+        slots[i] = slot(NpcSouls, SOULS[i].english, &living::TIERS[i]);
         i += 1;
     }
     slots

@@ -112,8 +112,8 @@ pub(super) fn souls(
     rests: impl Iterator<Item = (&'static Npc, &'static Rests)>,
 ) -> Result<Vec<Added>> {
     let asked = rests.map(|(npc, rests)| {
-        let need = book.resolve(rests.needs(npc.word), ctx)?;
-        let word = Some(npc.word.to_string());
+        let need = book.resolve(rests.needs(npc.soul.word), ctx)?;
+        let word = Some(npc.soul.word.to_string());
         Ok(added!("a person's soul", "npcs::NPCS", word, need))
     });
     asked.collect()

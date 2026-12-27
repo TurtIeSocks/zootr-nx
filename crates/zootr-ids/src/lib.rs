@@ -22,6 +22,7 @@ pub mod dungeon;
 pub mod english;
 pub mod grid;
 pub mod keys;
+pub mod living;
 pub mod low;
 pub mod npcs;
 pub mod packs;

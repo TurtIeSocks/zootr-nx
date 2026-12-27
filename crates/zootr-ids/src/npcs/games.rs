@@ -2,33 +2,39 @@
 
 use oot_api::{Ability, Check};
 
-use super::{Group, Npc, check, item};
+use super::{Npc, check, item};
 use crate::known::actor;
 use crate::known::ours::name;
+use crate::living::Soul;
+use crate::settings::Setting;
 use crate::vocab::Item;
 
 pub(super) const PEOPLE: [Npc; 7] = [
     Npc {
-        item: Item::ShootingGalleryManSoul,
-        actor: name::SOUL_SHOOTING_GALLERY_MAN,
-        shown: actor::NPC_HYLIA_019_SHOP_CHILD,
-        english: "Shooting Gallery Man's Soul",
-        wakes: "the man at the shooting galleries",
-        group: Group::Games,
-        word: Ability::SoulShootingGalleryMan,
+        soul: Soul {
+            item: Item::ShootingGalleryManSoul,
+            actor: name::SOUL_SHOOTING_GALLERY_MAN,
+            shown: actor::NPC_HYLIA_019_SHOP_CHILD,
+            english: "Shooting Gallery Man's Soul",
+            wakes: "the man at the shooting galleries",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulShootingGalleryMan,
+        },
         rests: &[
             check(Check::MarketShootingGalleryReward),
             check(Check::KakShootingGalleryReward),
         ],
     },
     Npc {
-        item: Item::BowlingLadySoul,
-        actor: name::SOUL_BOWLING_LADY,
-        shown: actor::NPC_HYLIA_067_SHOP_CHILD,
-        english: "Bowling Lady's Soul",
-        wakes: "the Bombchu Bowling lady",
-        group: Group::Games,
-        word: Ability::SoulBowlingLady,
+        soul: Soul {
+            item: Item::BowlingLadySoul,
+            actor: name::SOUL_BOWLING_LADY,
+            shown: actor::NPC_HYLIA_067_SHOP_CHILD,
+            english: "Bowling Lady's Soul",
+            wakes: "the Bombchu Bowling lady",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulBowlingLady,
+        },
         rests: &[
             check(Check::MarketBombchuBowlingBombchus),
             check(Check::MarketBombchuBowlingFirstPrize),
@@ -36,34 +42,40 @@ pub(super) const PEOPLE: [Npc; 7] = [
         ],
     },
     Npc {
-        item: Item::ChestGameManSoul,
-        actor: name::SOUL_CHEST_GAME_MAN,
-        shown: actor::NPC_HYLIA_022_SHOP_CHILD,
-        english: "Chest Game Man's Soul",
-        wakes: "the man at the Treasure Chest Shop",
-        group: Group::Games,
-        word: Ability::SoulChestGameMan,
+        soul: Soul {
+            item: Item::ChestGameManSoul,
+            actor: name::SOUL_CHEST_GAME_MAN,
+            shown: actor::NPC_HYLIA_022_SHOP_CHILD,
+            english: "Chest Game Man's Soul",
+            wakes: "the man at the Treasure Chest Shop",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulChestGameMan,
+        },
         rests: &[check(Check::MarketTreasureChestGameReward)],
     },
     Npc {
-        item: Item::DivingZoraSoul,
-        actor: name::SOUL_DIVING_ZORA,
-        shown: actor::NPC_ZORA_001,
-        english: "Diving Zora's Soul",
-        wakes: "the Zora with the diving game",
-        group: Group::Games,
-        word: Ability::SoulDivingZora,
+        soul: Soul {
+            item: Item::DivingZoraSoul,
+            actor: name::SOUL_DIVING_ZORA,
+            shown: actor::NPC_ZORA_001,
+            english: "Diving Zora's Soul",
+            wakes: "the Zora with the diving game",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulDivingZora,
+        },
         rests: &[check(Check::ZDDivingMinigame), item(Item::SilverScale)],
     },
     // The way through his race's course asks it too.
     Npc {
-        item: Item::DampeSoul,
-        actor: name::SOUL_DAMPE,
-        shown: actor::NPC_HYLIA_DAMPE_001,
-        english: "Dampé's Soul",
-        wakes: "Dampé, alive and dead",
-        group: Group::Games,
-        word: Ability::SoulDampe,
+        soul: Soul {
+            item: Item::DampeSoul,
+            actor: name::SOUL_DAMPE,
+            shown: actor::NPC_HYLIA_DAMPE_001,
+            english: "Dampé's Soul",
+            wakes: "Dampé, alive and dead",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulDampe,
+        },
         rests: &[
             check(Check::GraveyardDampeGravediggingTour),
             check(Check::GraveyardDampeRaceHookshotChest),
@@ -79,23 +91,27 @@ pub(super) const PEOPLE: [Npc; 7] = [
         ],
     },
     Npc {
-        item: Item::ArcheryGerudoSoul,
-        actor: name::SOUL_ARCHERY_GERUDO,
-        shown: actor::NPC_GERUDO_008,
-        english: "Archery Gerudo's Soul",
-        wakes: "the Gerudo with the horseback archery",
-        group: Group::Games,
-        word: Ability::SoulArcheryGerudo,
+        soul: Soul {
+            item: Item::ArcheryGerudoSoul,
+            actor: name::SOUL_ARCHERY_GERUDO,
+            shown: actor::NPC_GERUDO_008,
+            english: "Archery Gerudo's Soul",
+            wakes: "the Gerudo with the horseback archery",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulArcheryGerudo,
+        },
         rests: &[check(Check::GFHBA750Points), check(Check::GFHBA1400Points)],
     },
     Npc {
-        item: Item::FishingManSoul,
-        actor: name::SOUL_FISHING_MAN,
-        shown: actor::NPC_HYLIA_FISHMAN_001_CHILD,
-        english: "Fishing Man's Soul",
-        wakes: "the man at the fishing pond",
-        group: Group::Games,
-        word: Ability::SoulFishingMan,
+        soul: Soul {
+            item: Item::FishingManSoul,
+            actor: name::SOUL_FISHING_MAN,
+            shown: actor::NPC_HYLIA_FISHMAN_001_CHILD,
+            english: "Fishing Man's Soul",
+            wakes: "the man at the fishing pond",
+            setting: Setting::NpcSoulsGames,
+            word: Ability::SoulFishingMan,
+        },
         rests: &[
             check(Check::LHChildFishing),
             check(Check::LHAdultFishing),

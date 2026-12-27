@@ -1,4 +1,4 @@
-//! Each soul's look: its person's face, small ([`crate::small`]).
+//! Each soul's look: its owner's face, small ([`crate::small`]).
 
 use std::f32::consts::FRAC_PI_2;
 
@@ -6,7 +6,7 @@ use anyhow::Result;
 use ounce_romfs::{ActorPack, Romfs};
 
 use crate::known::{ActorName, Name, actor, field};
-use crate::npcs::{NPCS, Npc};
+use crate::living::{SOULS, Soul};
 use crate::shown::Shown;
 use crate::small::{Small, small};
 
@@ -43,22 +43,22 @@ const LOOSE: [(&ActorName, &[&Name]); 10] = [
 /// its eyes on top.
 const TURNED: [(&ActorName, [f32; 4]); 1] = [(actor::ANIMAL_FROG_BLUE, [FRAC_PI_2, 0.0, 0.0, 0.0])];
 
-/// What `npc` shows where they stand.
-fn shown(romfs: &Romfs, npc: &Npc) -> Result<Shown> {
-    Shown::of(&ActorPack::load(romfs, npc.shown)?)
+/// What the owner of `soul` shows where they stand.
+fn shown(romfs: &Romfs, soul: &Soul) -> Result<Shown> {
+    Shown::of(&ActorPack::load(romfs, soul.shown)?)
 }
 
-/// Which of the people `npc` is, counting from 1.
-pub(super) fn number(npc: &Npc) -> usize {
-    1 + NPCS.iter().take_while(|n| n.actor != npc.actor).count()
+/// Which of the souls `soul` is, counting from 1.
+pub(super) fn number(soul: &Soul) -> usize {
+    1 + SOULS.iter().take_while(|s| s.actor != soul.actor).count()
 }
 
-/// `npc`'s face, made from the dump, under its model's own name.
-pub(super) fn face(romfs: &Romfs, npc: &Npc) -> Result<Small> {
-    let shown = shown(romfs, npc)?;
-    let loose = LOOSE.iter().find(|(who, _)| *who == npc.shown);
+/// Its owner's face, made from the dump, under its model's own name.
+pub(super) fn face(romfs: &Romfs, soul: &Soul) -> Result<Small> {
+    let shown = shown(romfs, soul)?;
+    let loose = LOOSE.iter().find(|(who, _)| *who == soul.shown);
     let name = shown.project.clone();
-    let turned = TURNED.iter().find(|(who, _)| *who == npc.shown);
+    let turned = TURNED.iter().find(|(who, _)| *who == soul.shown);
     let loose: &[&Name] = loose.map_or(&[], |l| l.1);
     small(romfs, &shown, name, Some(loose), turned.map(|t| t.1))
 }
@@ -70,7 +70,7 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::known::ours::name;
-    use crate::npcs::woken_by;
+    use crate::living::soul_of;
     use crate::small::tests::assert_stands;
 
     /// The Great Fairy's braids are most of her: without them her face
@@ -79,7 +79,7 @@ mod tests {
     #[test]
     fn a_face_is_a_small_part_of_its_person() {
         let Some(romfs) = dev_dump() else { return };
-        let fairy = woken_by(name::SOUL_GREAT_FAIRIES).unwrap();
+        let fairy = soul_of(name::SOUL_GREAT_FAIRIES).unwrap();
         let face = face(&romfs, fairy).unwrap();
         assert_stands(&face.data);
         assert!(face.data.len() * 5 < romfs.read(&face.like).unwrap().len());

@@ -17,8 +17,8 @@ use zootr_game::{
     ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures, world,
 };
 use zootr_ids::{
-    ammo, areas, buildings, dungeon, english, npcs, packs, pouch, progressive, settings, starting,
-    steps, vocab,
+    ammo, areas, buildings, dungeon, english, living, packs, pouch, progressive, settings,
+    starting, steps, vocab,
 };
 use zootr_logic::{gates, holders, keys, shape};
 
@@ -34,6 +34,7 @@ pub mod door_keys;
 pub mod feathers;
 pub mod filler;
 pub mod foreign;
+pub mod ghosts;
 pub mod goal_key;
 pub mod grant;
 pub mod heights;
@@ -50,7 +51,6 @@ pub mod marks;
 pub mod menu_slots;
 pub mod notes;
 pub mod notice;
-pub mod npc_souls;
 pub mod opening;
 pub mod overlay;
 mod own_graph;

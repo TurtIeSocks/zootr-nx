@@ -24,7 +24,7 @@ use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
 use crate::settings::{NewGame, Setting};
 use crate::shows;
 use crate::world::{Presence, presence_of};
-use crate::{known, npcs, thaw};
+use crate::{known, living, thaw};
 
 pub mod cells;
 mod crowds;
@@ -146,7 +146,7 @@ fn one_of(terms: &[Term], gd: &GameData, new_game: &NewGame) -> Result<Option<Ve
 
 /// Whether `new_game` shuffles `soul`.
 fn waits(new_game: &NewGame, soul: &ItemName) -> bool {
-    npcs::waiting(new_game).any(|n| n.actor == soul)
+    living::waiting(new_game).any(|s| s.actor == soul)
 }
 
 /// The schedule of what `actor` does and says through the day.
