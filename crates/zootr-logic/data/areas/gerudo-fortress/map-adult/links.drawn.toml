@@ -66,14 +66,6 @@ evidence = [
 guess = true
 
 [[link]]
-from = "ax"
-to = "az"
-needs = "always"
-via = "ride"
-why = "back up out of the hole"
-guess = true
-
-[[link]]
 to = "bb"
 needs = "item:gerudo-card"
 via = "walk"

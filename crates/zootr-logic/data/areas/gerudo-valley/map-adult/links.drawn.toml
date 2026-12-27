@@ -97,14 +97,6 @@ guess = true
 
 [[link]]
 from = "g"
-to = "b"
-needs = "song-of-storms"
-via = "ride"
-why = "back out of the hole the way in opened"
-guess = true
-
-[[link]]
-from = "g"
 to = "af"
 needs = "always"
 via = "walk"
@@ -128,14 +120,6 @@ evidence = [
     "guides (raw/ign/grottos.md:253): found under the black pillar on the cliff south of the bridge: the Silver Gauntlets lift it",
     "game data: the rock is a Land Lift Rock at 11.5, 90.4, 36.5 (probe actors)",
 ]
-guess = true
-
-[[link]]
-from = "u"
-to = "a"
-needs = "silver-gauntlets"
-via = "ride"
-why = "back out of the hole the way in opened"
 guess = true
 
 [[link]]
