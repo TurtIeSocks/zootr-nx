@@ -3,6 +3,14 @@
 
 [[check]]
 hash = 1608689548758434535
+needs = "domain-thawed"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
@@ -52,6 +60,14 @@ evidence = [
 
 [[check]]
 hash = 9176923586745152655
+needs = "domain-thawed"
+why = "the shop's door is solid ice until the domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
@@ -134,9 +150,10 @@ guess = true
 # The fairies (fairies setting).
 [[check]]
 hash = 7143371877276131438
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
-part = "c"
+needs = "gossip-stone-song and beat:morpha"
+why = "a song played at the stone calls its fairy, which isn't there until Morpha falls"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "game data: its fairy waits on the Sage of Water's quest past Step08 (probe actors 7143371877276131438 --fields, flagmap node). Asked with the Domain thawed from the start too, which is strict",
 ]
+guess = true

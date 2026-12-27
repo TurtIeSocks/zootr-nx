@@ -2,80 +2,10 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "f"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 5.0 m"
-guess = true
-
-[[link]]
-to = "f"
-needs = "swim"
-via = "swim"
-why = "swim 6118227286502756697"
-guess = true
-
-[[link]]
 to = "m"
 needs = "door-guard-house"
 via = "door"
 why = "door 1882832869998369268"
-guess = true
-
-[[link]]
-from = "c"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.9 to 4.1 m"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 2.4 to 4.1 m"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "f"
-to = "a"
-needs = "swim"
-via = "swim"
-why = "swim 6118227286502756697"
-guess = true
-
-[[link]]
-from = "g"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.0 m"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.8 to 4.9 m"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall)"
 guess = true
 
 [[link]]

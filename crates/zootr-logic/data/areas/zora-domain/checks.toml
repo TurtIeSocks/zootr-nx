@@ -4,12 +4,19 @@
 # King Zora, thawed with blue fire. Once Morpha falls the domain thaws on
 # its own, the King sends Link to the shop, and the shopkeeper hands over
 # the gift instead.
+#
+# Every guide brings the Blue Fire from the Ice Cavern (guides
+# (raw/ign/ice-cavern.md:200), (raw/zeldacentral/ice-cavern.md:165),
+# (raw/game8/chapter-from-a-pocket-egg-comes.md:193-195)), where it burns
+# under a lid: so a bottle asks for that lid's flag too (#db47af35), as the
+# Cavern's own rules do. An ice arrow needs neither, with Blue Fire Arrows
+# on. guess, and strict: a shop's bottled Blue Fire would do as well.
 [[check]]
 hash = 1482054428421877865
 name = "ZD King Zora Thawed"
 place = "zora-domain-adult"
 era = "adult"
-needs = "blue-fire or domain-thawed"
+needs = "(bottle and flag:#db47af35) or (setting:blue-fire-arrows and ice-arrows) or domain-thawed"
 
 # The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
 # that open them are only in logic with Gold Skulltulas shuffled.
@@ -21,14 +28,16 @@ place = "zora-domain-child"
 era = "child"
 needs = "wallet and swim"
 
-# King Zora, thawed, shown the Prescription. Frozen, he can't be shown
-# anything.
+# King Zora, thawed, shown the Prescription (guides
+# (raw/game8/chapter-from-a-pocket-egg-comes.md:197-201),
+# (raw/polygon/biggoron-sword.md:99)). Frozen, he can't be shown anything,
+# so it asks what thaws him, as the check above does (guess).
 [[check]]
 hash = 1822814056923789762
 name = "ZD Trade Prescription" # guess: OoTR's list here has no trade checks, named as Ship of Harkinian names this one
 place = "zora-domain-adult"
 era = "adult"
-needs = "item:prescription and (blue-fire or domain-thawed)"
+needs = "item:prescription and ((bottle and flag:#db47af35) or (setting:blue-fire-arrows and ice-arrows) or domain-thawed)"
 
 # Zora's Domain. OoTR's name wherever the remake keeps the spot: matched
 # by position, the arrival points nearby, the rule comments and the
@@ -174,10 +183,12 @@ name = "ZD Near Diving Game Child Sign 2"
 [[check]]
 hash = 5960747006494997598
 name = "ZD Near Diving Game Frozen Sign 1"
+impossible = "The frozen map's copy of ZD Near Diving Game Adult Sign 1: the thawed map's sign on the same spot is the check, since this one is gone for good once the Domain thaws."
 
 [[check]]
 hash = 9326622770992329232
 name = "ZD Near Diving Game Frozen Sign 2"
+impossible = "The frozen map's copy of ZD Near Diving Game Adult Sign 2: the thawed map's sign on the same spot is the check, since this one is gone for good once the Domain thaws."
 
 [[check]]
 hash = 2857216360414218383
@@ -190,6 +201,7 @@ name = "ZD Gossip Stone Thawed Fairy"
 [[check]]
 hash = 433991140611556461
 name = "ZD Gossip Stone Adult Fairy"
+impossible = "The frozen map's fairy waits for the end of the Sage of Water's quest, which also swaps that map for the thawed one, so it never appears. The thawed map's copy stays a check."
 
 [[check]]
 hash = 4743383590080148676

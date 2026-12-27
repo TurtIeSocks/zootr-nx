@@ -1,16 +1,21 @@
-//! What each giver, frog song and minigame asks for its prize.
+//! The shipped rules for what people give: the tunics and bags, the masks,
+//! the frogs' songs, the minigames' prizes, the wallets and the trade chain.
 
 use oot_api::{Ability, Check};
 
 use super::rooms::Via;
 use super::tests::{NO_SOULS, ctx, gift_of, grounded, have, way_in};
-use super::*;
+use super::{Book, Ctx};
 use crate::buildings::BUILDINGS;
 use crate::holders::gifts;
 use crate::known::{item, map};
 use crate::settings::{At, Bombchus, Setting};
 use crate::vocab::{Beat, Event};
 use crate::world::Era;
+
+/// The flag for the broken lid over the Ice Cavern's font, where the
+/// bottle that thaws King Zora is filled.
+const FONT_LID: &str = "#db47af35";
 
 #[test]
 fn the_tunic_and_bag_givers_need_what_stops_or_thaws_them() {
@@ -30,7 +35,12 @@ fn the_tunic_and_bag_givers_need_what_stops_or_thaws_them() {
     for (giver, era, items) in cases {
         let needs = gift(giver);
         assert!(!needs.met(&have(&[]), era), "{giver} with nothing");
-        assert!(needs.met(&have(items), era), "{giver} with {items:?}");
+        let mut held = have(items);
+        if giver == "King Zora" {
+            assert!(!needs.met(&held, era), "a bottle and no fire to fill it");
+            held.set(FONT_LID);
+        }
+        assert!(needs.met(&held, era), "{giver} with {items:?}");
     }
     let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
     let sheik = book.need(&sheik.needs, &c).unwrap();
@@ -366,11 +376,17 @@ fn the_sword_wants_the_claim_check_which_the_chain_gives() {
         item::BOTTLE,
         item::LONGSHOT,
     ];
-    assert!(chain.met(&have(&all), Era::Adult));
+    let filled = |items: &[&str]| {
+        let mut held = have(items);
+        held.set(FONT_LID);
+        held
+    };
+    assert!(chain.met(&filled(&all), Era::Adult));
+    assert!(!chain.met(&have(&all), Era::Adult), "the font's lid is on");
     for (i, left) in all.iter().enumerate() {
         let mut rest = all.to_vec();
         rest.remove(i);
-        assert!(!chain.met(&have(&rest), Era::Adult), "without {left}");
+        assert!(!chain.met(&filled(&rest), Era::Adult), "without {left}");
     }
     // The lake's tunnel into the domain, and Morpha thawing the King.
     let morpha = Beat::Morpha.id();
@@ -389,10 +405,10 @@ fn the_sword_wants_the_claim_check_which_the_chain_gives() {
         .collect();
     assert_eq!(keys.len(), 3);
     let all = [&all[..], &keys].concat();
-    assert!(chain.met(&have(&all), Era::Adult));
+    assert!(chain.met(&filled(&all), Era::Adult));
     for key in &keys {
         let rest: Vec<&str> = all.iter().filter(|i| *i != key).copied().collect();
-        assert!(!chain.met(&have(&rest), Era::Adult), "without {key}");
+        assert!(!chain.met(&filled(&rest), Era::Adult), "without {key}");
     }
 }
 

@@ -234,9 +234,9 @@ fn a_moved_dungeon_exit_is_a_way_in() {
         let world = shuffled(doors, &[]);
         let fountain = Scope::of(&world, book, &ctx, Area::ZoraFountain.word()).unwrap();
         (fountain.from[Era::Adult as usize].iter())
-            .any(|&i| part(&world.places[i].0, map::ZORA_FOUNTAIN_ADULT) == Some("h"))
+            .any(|&i| part(&world.places[i].0, map::ZORA_FOUNTAIN_ADULT) == Some("e"))
     };
-    assert!(lands(doors), "the Spirit Temple's exit lands in part h");
+    assert!(lands(doors), "the Spirit Temple's exit lands in part e");
     assert!(
         !lands(Entrances::default()),
         "the Ice Cavern's exit doesn't count"

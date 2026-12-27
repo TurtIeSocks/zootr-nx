@@ -2,40 +2,36 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "d"
-needs = "smash"
-via = "walk"
-why = "walk, 107 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.5 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 2.2 to 4.2 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 107 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
-guess = true
-
-[[link]]
-from = "d"
-to = "c"
+to = "3c"
 needs = "smash"
 via = "fall"
-why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
+why = "down the hole on the platform at the pool's north side, once the stone over it is broken"
+evidence = [
+    "guides (raw/ign/grottos.md:231): on the small platform on the north side of the pool: bombs are required to blow open the entrance",
+    "game data: a blast or the hammer breaks the stone at 17.0, 100.2, -18.3 and nothing else of Link's does (probe hurts --by-link, the Land Zora Hiding Hole Cover A 01)",
+]
+guess = true
+
+[[link]]
+to = "d"
+needs = "setting:king-zora-moved or (item:rutos-letter and soul-king-zora)"
+via = "walk"
+why = "King Zora sits across the passage until he is shown Ruto's Letter, or the setting moves him"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:178-182): show King Zora the letter in the bottle, and he moves aside to open the path to Lord Jabu-Jabu",
+    "guides (raw/zeldadungeon/jabu-jabu.md:59-60): show King Zora the letter: he moves out of the way, and Link passes to Zora's Fountain",
+    "guides (raw/game8/chapter-spiritual-stone-of-water.md:126-130): present the bottle to King Zora, and he opens the entrance that leads to Lord Jabu-Jabu",
+    "game data: an unseen wall 4 m deep stands at 68.0, 119.5, 15.7 until his scene has played (probe actors 14853753789178157158 --fields), and the gaps beside it (about 0.45 and 0.35 m) stop a child 0.46 m wide (probe shapes and probe mesh, the Land Zora Gate Fence A 01)",
+]
+guess = true
+
+[[link]]
+from = "d"
+to = "a"
+needs = "setting:king-zora-moved"
+via = "walk"
+why = "King Zora blocks a Link who comes from the Fountain too. Whether he can be shown the letter from behind isn't known, so only the setting clears this side"
+evidence = [
+    "game data: an unseen wall 4 m deep stands at 68.0, 119.5, 15.7 until his scene has played (probe actors 14853753789178157158 --fields), and the gaps beside it (about 0.45 and 0.35 m) stop a child 0.46 m wide (probe shapes and probe mesh, the Land Zora Gate Fence A 01)",
+]
 guess = true
