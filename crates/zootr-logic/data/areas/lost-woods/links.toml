@@ -1,3 +1,18 @@
+# The Forest Stage, down the open hole in its grove: its drawn zones
+# stand for the region the theater's two prizes name.
+
+[[region]]
+name = "lost-woods"
+map = "lost-woods"
+
+[[region.link]]
+to = "lost-woods-forest-stage"
+needs = "always"
+
+[[region]]
+name = "lost-woods-forest-stage"
+map = "lost-woods"
+
 [[exit]]
 from = "zora-river-child"
 to = "lost-woods-child"

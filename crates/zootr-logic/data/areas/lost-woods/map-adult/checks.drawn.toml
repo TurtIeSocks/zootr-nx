@@ -5,35 +5,30 @@
 hash = 5970533362585379007
 needs = "break-plant"
 why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
-part = "b"
 guess = true
 
 [[check]]
 hash = 6499487144714479198
 needs = "bean:lw-bridge and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "b"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
 
 [[check]]
 hash = 12960902182455217518
-part = "b"
 guess = true
 
 [[check]]
 hash = 14467088215184572686
 needs = "break-plant"
 why = "in reach from its room; 0.5 m from its room's floor: what breaks it from there"
-part = "b"
 guess = true
 
 [[check]]
 hash = 15741166174361400910
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "b"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -45,7 +40,6 @@ evidence = [
 hash = 17479747339356189279
 needs = "bean:lw-bridge"
 why = "the adult rides the leaf of the bean planted in Small Farm A 01 5234955674857122897 to the ledge and opens the chest from it"
-part = "b"
 evidence = [
     "playtest 2026-12-01, Lost Woods round 2, adult map: with the soil planted the leaf stands at the soil (-33.2, 100.1, 31.4); stepping on starts the ride, which rises past the bridge's west edge and stops at the ledge (-46.5, 105.1, 72.9) for about 7 s before going back; from the leaf Link stepped onto the ledge at (-48.8, 104.5, 71.8), 0.6 m from the chest, and opened it",
     "playtest 2026-12-01, Lost Woods round 2: the bridge deck (y 95.2 to 95.4) is 18 m from the soil and 4.6 m under it, with an air wall at its west edge; the leaf can't be boarded from the bridge",
@@ -54,32 +48,35 @@ evidence = [
 
 [[check]]
 hash = 1963976802001360381
-part = "c"
+part = "k"
 guess = true
 
 [[check]]
 hash = 4335656213162247230
-needs = "bean:lw-theater and kill-gold-skulltula-far"
-why = "4.4 m from bean plant 13782027303849793342's leaf where it slows, which grows from soil 176409868210268833: its token stays there, in each one's range"
-part = "c"
+part = "l"
+needs = "kill-gold-skulltula"
+why = "on the ledge's own ground, within a blade's reach: the leaf that carries Link there is the link's need"
+evidence = [
+    "guides (raw/zeldacentral/sacred-grove-adult.md:117): the Gold Skulltula waits on the ground of the ledge, beaten with the sword",
+]
 guess = true
 
 [[check]]
 hash = 5207698098030997501
-part = "c"
+part = "k"
 guess = true
 
 [[check]]
 hash = 9751605155924795623
-part = "c"
+part = "k"
 guess = true
 
 # The fairies (fairies setting).
 [[check]]
 hash = 16206524054809825970
+part = "k"
 needs = "bean:lw-theater and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "c"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
@@ -134,9 +131,25 @@ hash = 3728673768612622977
 part = "j"
 guess = true
 
+# The Business Scrub under the bridge, at -45.2, 95.2, 72.6.
+# It sells to an adult too: the adult's map places it with no presence
+# flag (probe actors 11192313919554167152).
 [[check]]
-hash = 4335656213162247230
-needs = "kill-gold-skulltula"
-why = "0.1 m from its room's floor, within a blade's reach (2 m)"
-part = "n"
+hash = 5406759280757349546
+guess = true
+
+# The Business Scrub in the grotto by the Meadow's tunnel, at 7.3, 82.9, -85.6.
+# It sells to an adult too: the adult's map places it with no presence
+# flag (probe actors 5764461665617243979).
+[[check]]
+hash = 4328741615941752705
+part = "h"
+guess = true
+
+# The Business Scrub in the grotto by the Meadow's tunnel, at 8.8, 82.9, -89.4.
+# It sells to an adult too: the adult's map places it with no presence
+# flag (probe actors 14619830301496284497).
+[[check]]
+hash = 2214083465643671502
+part = "h"
 guess = true
