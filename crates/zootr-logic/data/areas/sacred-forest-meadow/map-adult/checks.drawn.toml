@@ -15,6 +15,7 @@ guess = true
 
 [[check]]
 hash = 9129764610893735958
+part = "aa"
 guess = true
 
 [[check]]
@@ -23,6 +24,14 @@ guess = true
 
 [[check]]
 hash = 14473218207379268379
+needs = "kill-gold-skulltula-far"
+why = "the Gold Skulltula is on the wall 7.4 m over the maze's floor: what kills it from afar has to bring its token back too"
+evidence = [
+    "guides (raw/polygon/gold-skulltulas.md:66): the wall on the path's east side, with the Hookshot",
+    "guides (raw/zeldacentral/gold-skulltulas.md:182): high on the rock wall at the maze's dead end: hookshot it",
+    "guides (raw/zeldadungeon/forest-temple.md:79): in the maze, on the wall: the Hookshot beats it and brings the token",
+    "game data: it is at 7.8, 107.4, 13.2, and the maze's floor below it at 100.0 (probe actors)",
+]
 guess = true
 
 [[check]]
@@ -32,6 +41,7 @@ guess = true
 # The fairies (fairies setting).
 [[check]]
 hash = 15675234467850971301
+part = "aa"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
 evidence = [
@@ -44,53 +54,43 @@ guess = true
 
 [[check]]
 hash = 4153678475246149981
+part = "ab"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "b"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
-hash = 14473218207379268379
-part = "b"
-guess = true
-
-[[check]]
 hash = 1764383515296652106
+part = "j"
 needs = "always"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m)"
-part = "j"
 guess = true
 
 [[check]]
 hash = 15333343948066881025
+part = "j"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "j"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 8315278179082353321
+part = "ac"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "m"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
-hash = 14473218207379268379
-part = "n"
-guess = true
-
-[[check]]
 hash = 7995233962349162969
+part = "u"
 needs = "flag:#e93c9183"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e93c9183"
-part = "u"
 guess = true
 
 [[check]]

@@ -89,8 +89,8 @@ fn a_linked_rock_opens_by_either_copy() {
     assert_eq!(taken(boulder, &bombs), BTreeSet::from(Era::BOTH));
 }
 
-/// The Gold Skulltula above the Deku Theater is in reach of the bean
-/// plant's leaf, and of a ledge that needs no bean.
+/// The Gold Skulltula by the Desert Colossus' sand fall is in reach of the
+/// bean plant's leaf, and of a plateau whose own rule names no bean.
 #[test]
 fn a_check_asks_for_the_rule_of_the_part_it_is_got_from() {
     if no_names() {
@@ -101,9 +101,9 @@ fn a_check_asks_for_the_rule_of_the_part_it_is_got_from() {
         ..Default::default()
     };
     let world = world_of(&new_game);
-    let adult = map::LOST_WOOD_ADULT.get();
+    let adult = map::DESERT_COLOSSUS_ADULT.get();
     let needs: BTreeSet<String> = (world.locations.iter())
-        .filter(|l| l.hash == Check::LWGSAboveTheater.hash())
+        .filter(|l| l.hash == Check::ColossusGSSandfall.hash())
         .filter(|l| world.places[l.place].0.starts_with(adult))
         .map(|l| l.need.to_string())
         .collect();

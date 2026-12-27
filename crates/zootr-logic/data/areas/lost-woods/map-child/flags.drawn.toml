@@ -6,7 +6,6 @@ hash = 0xfeadcc3e
 name = "Gimmick Magic Bean Soil Lost Wood01"
 needs = "bottle"
 why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
-part = "b"
 guess = true
 
 [[flag]]
@@ -14,7 +13,6 @@ hash = 0x8b226009
 name = "Gimmick Magic Bean Soil Lost Wood02"
 needs = "bottle"
 why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
-part = "b"
 guess = true
 
 [[bean]]
@@ -22,7 +20,6 @@ soil = 176409868210268833
 name = "lw-theater"
 needs = "magic-beans"
 why = "the child plants a bean in soil 176409868210268833: its plant carries the adult"
-part = "b"
 guess = true
 
 [[bean]]
@@ -30,5 +27,4 @@ soil = 5234955674857122897
 name = "lw-bridge"
 needs = "magic-beans"
 why = "the child plants a bean in soil 5234955674857122897: its plant carries the adult"
-part = "b"
 guess = true

@@ -3,129 +3,9 @@
 room = 1
 
 [[part]]
-key = "c"
-at = "93.703125,118.96875,-43.257813"
-why = "derived: a walk of 23985 faces"
-
-[[part]]
-key = "e"
-at = "-113.53711,119.27734,-55.566406"
-why = "derived: a walk of 1758 faces"
-
-[[part]]
-key = "g"
-at = "7.434896,108.42969,-26.373697"
-why = "derived: a walk of 424 faces"
-
-[[part]]
 key = "h"
 at = "-47.552082,104.18229,-60.04948"
 why = "derived: a walk of 382 faces"
-
-[[part]]
-key = "i"
-at = "-41.601563,138.1302,-90.8724"
-why = "derived: a walk of 370 faces"
-
-[[part]]
-key = "j"
-at = "23.236979,117.82031,-12.817708"
-why = "derived: a walk of 328 faces"
-
-[[part]]
-key = "k"
-at = "-80.21289,125.9668,47.01758"
-why = "derived: a walk of 308 faces"
-
-[[part]]
-key = "q"
-at = "-32.73633,115.97461,-37.816406"
-why = "derived: a walk of 214 faces"
-
-[[part]]
-key = "t"
-at = "-50.832684,121.555336,-63.640625"
-why = "derived: a walk of 163 faces"
-
-[[part]]
-key = "u"
-at = "-81.88672,121.83008,33.910156"
-why = "derived: a walk of 56 faces"
-
-[[part]]
-key = "v"
-at = "-63.19417,112.68115,-38.34212"
-why = "derived: a walk of 41 faces"
-
-[[part]]
-key = "w"
-at = "-61.792805,112.58903,-39.402996"
-why = "derived: a walk of 34 faces"
-
-[[part]]
-key = "x"
-at = "-42.791748,111.68807,-28.085855"
-why = "derived: a walk of 32 faces"
-
-[[part]]
-key = "y"
-at = "-1.4311523,113.189125,29.4292"
-why = "derived: a walk of 32 faces"
-
-[[part]]
-key = "z"
-at = "-63.43791,116.70361,-18.514242"
-why = "derived: a walk of 31 faces"
-
-[[part]]
-key = "aa"
-at = "-62.263428,116.67887,-18.996012"
-why = "derived: a walk of 30 faces"
-
-[[part]]
-key = "ab"
-at = "-46.230793,111.867516,-30.794271"
-why = "derived: a walk of 29 faces"
-
-[[part]]
-key = "ac"
-at = "-44.188232,111.68221,-26.48234"
-why = "derived: a walk of 28 faces"
-
-[[part]]
-key = "ad"
-at = "-44.952312,111.603676,-25.918945"
-why = "derived: a walk of 24 faces"
-
-[[part]]
-key = "ae"
-at = "-46.07121,111.559,-26.165934"
-why = "derived: a walk of 24 faces"
-
-[[part]]
-key = "af"
-at = "-48.449543,111.8597,-28.442709"
-why = "derived: a walk of 21 faces"
-
-[[part]]
-key = "ag"
-at = "-2.329427,113.1722,30.702963"
-why = "derived: a walk of 19 faces"
-
-[[part]]
-key = "ah"
-at = "-43.928955,111.778725,-30.384848"
-why = "derived: a walk of 17 faces"
-
-[[part]]
-key = "ai"
-at = "-47.6451,111.698975,-26.823486"
-why = "derived: a walk of 16 faces"
-
-[[part]]
-key = "aj"
-at = "-47.48405,111.913734,-29.990885"
-why = "derived: a walk of 13 faces"
 
 [[part]]
 key = "ak"
@@ -166,32 +46,22 @@ region = "inside-twins-house"
 [[arrival]]
 hash = 0x03650c6d
 name = "Kokiri Forest Adult Entrance Pos"
-part = "c"
 
 [[arrival]]
 hash = 0x3389f998
 name = "Kokiri Forest Adult Lost Wood Bridge Front Of Hyrule Field"
-part = "c"
 
 [[arrival]]
 hash = 0x505d75d7
 name = "Kokiri Forest Adult Warp From Forest Temple"
-part = "c"
 
 [[arrival]]
 hash = 0xb5731c2c
 name = "Kokiri Forest Adult Front Deku Tree"
-part = "c"
-
-[[arrival]]
-hash = 0x03650c6d
-name = "Kokiri Forest Adult Entrance Pos"
-part = "c"
 
 [[arrival]]
 hash = 0xbc5fc5da
 name = "Kokiri Forest Adult Kokiri Forest Front Of Lost Wood"
-part = "c"
 
 [[arrival]]
 hash = 0x91c57013
@@ -206,19 +76,38 @@ part = "ak"
 [[exit]]
 hash = 0x92be92ae
 name = "Hyrule Field Adult Hyrule Field Front Of Lost Wood Bridge"
-part = "c"
 
 [[exit]]
 hash = 0xec7e9c19
 name = "Inside The Deku Tree Entrance"
-part = "c"
 
 [[exit]]
 hash = 0xdd6ab1d5
 name = "Lost Wood Adult Lost Wood Entrance"
-part = "c"
 
 [[grotto]]
 mouth = "-51.93417,121.575,-62.82253"
 parts = ["h"]
 checks = [14818888396401495482]
+
+[[part]]
+key = "aq"
+at = "20.772135,117.46094,-13.621094"
+outline = [[[16.15, -13.6], [20.15, -10.35], [21.15, -12.1], [23.4, -12.85], [23.65, -14.6], [20.9, -16.1], [18.9, -14.35]]]
+floor = "1F"
+why = "the ledge over the shop where the bean's ride stops"
+
+[[part-name]]
+part = "aq"
+name = "The bean platform"
+
+[[part]]
+key = "ar"
+at = "-119.4,114.5,-18"
+outline = [[[-123.58, -36.0], [-124.8, -33.7], [-123.05, -27.45], [-123.8, -26.2], [-121.55, -30.45], [-117.8, -31.7], [-118.05, -33.2], [-117.05, -35.95], [-117.09, -36.0]], [[-131.3, -17.95], [-130.8, -16.2], [-129.55, -15.2], [-130.8, -13.2], [-127.8, -13.95], [-121.8, -12.45], [-118.8, -13.45], [-117.55, -14.45], [-117.55, -25.7], [-116.8, -27.45], [-120.05, -26.45], [-122.55, -23.95], [-123.8, -24.45], [-124.05, -25.7], [-125.3, -24.7], [-126.8, -25.95], [-126.8, -24.45], [-128.05, -22.95], [-128.05, -19.7]]]
+floor = "1F"
+why = "the scenery twin of the Lost Woods' first clearing, behind an invisible wall off the bridge: no way in"
+
+[[part-name]]
+part = "ar"
+name = "The corner past the west bridge"
