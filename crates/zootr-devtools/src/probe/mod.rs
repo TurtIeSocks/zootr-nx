@@ -26,6 +26,7 @@ mod exefs;
 mod filter;
 mod formats;
 mod gamedata;
+mod ground;
 mod guard;
 mod heights;
 mod hooks;
@@ -147,6 +148,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
         Probe::Climbs { map } => climbs::climbs(romfs, &map),
         Probe::Depths { map } => depths::depths(romfs, &map),
+        Probe::Ground { map, at } => ground::ground(romfs, &map, &at),
         Probe::Water {
             map,
             from: Some(from),
