@@ -634,6 +634,10 @@ pub enum Probe {
         /// A map, by its Banc param name.
         #[arg(value_parser = map_name)]
         map: MapName,
+        /// Print only the outline round the zones under these points
+        /// (`x,y,z`), as JSON for `zootr logic zone`.
+        #[arg(long, value_parser = point, allow_hyphen_values = true)]
+        rings: Vec<[f32; 3]>,
     },
     /// A map's objects (derive from rooms, step 4): what Link interacts
     /// with and every enemy spawn, counted by kind and room, then each
@@ -657,6 +661,10 @@ pub enum Probe {
         /// A map, by its Banc param name.
         #[arg(value_parser = map_name)]
         map: MapName,
+        /// Print only the outline round these parts, as JSON for
+        /// `zootr logic zone` (`2b,2d`).
+        #[arg(long, value_delimiter = ',')]
+        rings: Vec<String>,
     },
     /// What on a map asks a skill of Link: obstacles and switches from the
     /// kind tables, small-key doors, climbs, crawlspaces, water, Hookshot
