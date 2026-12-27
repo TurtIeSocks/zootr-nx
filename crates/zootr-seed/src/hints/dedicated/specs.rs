@@ -3,8 +3,10 @@
 //! `docs/superpowers/specs/2026-12-03-dedicated-hints-design.md`.
 
 use super::{At, DIARY, Line, Names, Spec};
+use crate::check_point;
 use crate::known::{actor, field, flow, item, scene};
 use crate::settings::Setting;
+use crate::trial_doors;
 
 /// One of the stone bird's lines: the hour it tells at `label`, as the
 /// game's English says it, then where this seed's Sun's Song is. The hour
@@ -16,6 +18,19 @@ macro_rules! hour {
             names: Names::Where(item::MELODY_SUN_SONG),
             home: None,
             frame: concat!($said, "\n\nThe {item} waits {where}."),
+        }
+    };
+}
+
+/// What A at a trial's bars says: the medallion that opens them, then where
+/// this seed's is.
+macro_rules! barred {
+    ($label:expr, $medallion:expr) => {
+        Line {
+            at: At::Label($label),
+            names: Names::Where($medallion),
+            home: None,
+            frame: "Only the {item} opens this door.\n\nIt waits {where}.",
         }
     };
 }
@@ -223,6 +238,18 @@ pub const SPECS: &[Spec] = &[
             hour!("Talk_06", "It is now evening."),
             hour!("Talk_07", "Soon it will be night."),
             hour!("Talk_08", "It is now night."),
+        ],
+    },
+    Spec {
+        id: Setting::TrialsNeedMedallions,
+        file: check_point::FILE,
+        lines: &[
+            barred!(trial_doors::FOREST, item::MEDAL_FOREST),
+            barred!(trial_doors::FIRE, item::MEDAL_FIRE),
+            barred!(trial_doors::WATER, item::MEDAL_WATER),
+            barred!(trial_doors::SPIRIT, item::MEDAL_SPIRIT),
+            barred!(trial_doors::SHADOW, item::MEDAL_SHADOW),
+            barred!(trial_doors::LIGHT, item::MEDAL_LIGHT),
         ],
     },
 ];

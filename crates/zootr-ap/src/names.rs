@@ -292,7 +292,7 @@ mod tests {
     fn each_dedicated_hint_asks_for_its_item_by_every_name_a_pool_gives_it() {
         let asked = super::asked().unwrap();
         // All but the token rewards, which name what their own check holds.
-        assert_eq!(asked.len(), 8);
+        assert_eq!(asked.len(), 9);
         let names = |hint: Setting| match &asked[hint.word()][..] {
             [names] => names.clone(),
             more => panic!("{hint:?} asks for {more:?}"),

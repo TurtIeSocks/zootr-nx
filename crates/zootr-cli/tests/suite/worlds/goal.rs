@@ -3,12 +3,12 @@ use std::slice;
 use zootr_game::known::{ItemName, map, ours};
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{
-    Bombchus, Bridge, NewGame, Setting, Settings, SilverRupees, Trials, Words,
+    At, Bombchus, Bridge, NewGame, Setting, Settings, SilverRupees, Trials, Words,
 };
 use zootr_ids::vocab::{Beat, Item};
 use zootr_logic::holders::silver;
 use zootr_logic::keys;
-use zootr_logic::rules::{Have, holding};
+use zootr_logic::rules::{Have, MEDALLIONS, holding};
 
 use super::*;
 
@@ -76,6 +76,16 @@ fn the_bridge_needs_what_its_setting_says() {
     assert!(up(Bridge::Open, &none));
 }
 
+/// The trials' silver rupees, each taken: vanilla rupees are flags logic
+/// sets once Link reaches them, never items held.
+fn taken_rupees() -> Vec<String> {
+    let book = Book::built_in().unwrap();
+    (silver::numbered())
+        .filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get())
+        .flat_map(|(_, p)| book.rupees_of(&p.slug))
+        .collect()
+}
+
 #[test]
 fn all_six_trials_need_each_trials_items_and_done_only_the_climb() {
     if no_names() {
@@ -86,13 +96,7 @@ fn all_six_trials_need_each_trials_items_and_done_only_the_climb() {
     let chus = Bombchus::Free.at();
     // Holding every dungeon key, as keys from the start give: the tower's
     // boss door asks for Ganon's Castle's.
-    // The trials' silver rupees, each taken: vanilla rupees are flags
-    // logic sets once Link reaches them, never items held.
-    let book = Book::built_in().unwrap();
-    let taken: Vec<String> = (silver::numbered())
-        .filter(|(_, p)| p.map == map::INSIDE_GANON_CASTLE.get())
-        .flat_map(|(_, p)| book.rupees_of(&p.slug))
-        .collect();
+    let taken = taken_rupees();
     let tower = |trials: Trials, have: &Have| {
         let mut have = have.clone();
         keys::SINGLES.iter().for_each(|k| have.add(k));
@@ -171,6 +175,32 @@ fn all_six_trials_need_the_four_trials_silver_rupees_when_they_move() {
         (0..silver::PER_PUZZLE).for_each(|_| have.add(&silver::rupee(nn)));
     }
     assert!(beaten(&have));
+}
+
+/// With the trials' doors barred, the tower waits on every medallion, unless
+/// its barrier is down from the start.
+#[test]
+fn barred_trials_ask_for_every_medallion() {
+    if no_names() {
+        return;
+    }
+    let taken = taken_rupees();
+    let on = At::On(Setting::TrialsNeedMedallions);
+    let world = |trials: Trials| world(&[trials.at(), Bombchus::Free.at(), on]);
+    let beaten = |world: &World, medallions: &[&ItemName]| {
+        let mut have = holding(&[&CLIMB[..], &TRIALS[..]].concat());
+        keys::SINGLES.iter().for_each(|k| have.add(k));
+        taken.iter().for_each(|w| have.set(w));
+        medallions.iter().for_each(|m| have.add(m));
+        world.goal.iter().any(|(_, n)| n.met(&have, Era::Adult))
+    };
+    let barred = world(Trials::AllSix);
+    assert!(beaten(&barred, &MEDALLIONS));
+    for lacked in MEDALLIONS {
+        let rest: Vec<_> = (MEDALLIONS.into_iter()).filter(|m| *m != lacked).collect();
+        assert!(!beaten(&barred, &rest), "without {lacked}");
+    }
+    assert!(beaten(&world(Trials::Done), &[]), "the barrier is down");
 }
 
 /// With Ganon's soul shuffled, the same climb is no win without it.

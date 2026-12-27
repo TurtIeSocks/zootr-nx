@@ -11,7 +11,6 @@ use ounce_formats::{Byml, BymlMap, ShapeMesh, hide_shape};
 use ounce_romfs::ModBuilder;
 
 use super::files::{BAKED, MODEL, WALLS};
-use super::locks::{link, list};
 use crate::buildings::HOUSES;
 use crate::checks::copy_hash;
 use crate::checks::{self, GYAML, ROTATE, SCALE, TRANSLATE, hash_of};
@@ -85,12 +84,13 @@ pub(super) fn hang(root: &mut Byml) -> Result<()> {
         return Ok(());
     };
     let doors = hung(hash, &house);
-    let actors = list(root, "Actors")?;
+    let actors = checks::list_mut(root, "Actors")?;
     for villager in actors.iter_mut() {
         let Some(who) = hash_of(villager).filter(|h| RESIDENTS.holds(*h)) else {
             continue;
         };
-        list(villager, "Links")?.extend(doors.iter().map(|(_, door, _)| link(who, *door)));
+        checks::list_mut(villager, "Links")?
+            .extend(doors.iter().map(|(_, door, _)| checks::linking(who, *door)));
     }
     actors.extend(doors.map(|(kind, own, pose)| {
         let id = Byml::Map(BymlMap::from_iter([("ID".into(), Byml::U64(own))]));

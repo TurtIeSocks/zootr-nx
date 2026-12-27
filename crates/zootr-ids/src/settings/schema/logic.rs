@@ -102,6 +102,12 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             Trials::AllSix,
         ),
         toggle(
+            Setting::TrialsNeedMedallions,
+            place::WIN_CONDITION,
+            "Trials Need Medallions",
+            "Each trial's door in Ganon's Castle is barred until Link holds that trial's medallion. A at the bars says which medallion opens them and where it waits. With the Rainbow Bridge on six medallions this adds nothing, since Link has them all by then. Off, the trials are open from the lobby, as in the game",
+        ),
+        toggle(
             Setting::ShuffleBossSouls,
             place::WIN_CONDITION,
             "Shuffle Boss Souls",

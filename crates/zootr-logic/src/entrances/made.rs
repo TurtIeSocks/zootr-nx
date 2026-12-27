@@ -12,7 +12,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
 
 use super::{BLOCK, Block, DOOR_ACTOR};
-use crate::checks::{DYNAMIC, GYAML, SCALE, placement, referring, triple};
+use crate::checks::{DYNAMIC, SCALE, linking, placement, referring, triple};
 use crate::known::{MapName, actor, field, scene};
 use crate::start_pos;
 
@@ -225,15 +225,7 @@ impl Way<'_> {
             .filter_map(|(k, v)| Some((k, v?)))
             .collect();
         dynamic.push((field::FIRST_EVENT_NAME.get(), self.event.into()));
-        let link = |to| {
-            let reference = field::REFERENCE.get();
-            Byml::from_iter([
-                ("Dst", Byml::U64(self.hash(to))),
-                (GYAML, reference.into()),
-                ("Name", reference.into()),
-                ("Src", Byml::U64(self.hash(Piece::Door))),
-            ])
-        };
+        let link = |to| linking(self.hash(Piece::Door), self.hash(to));
         let mut door = named(self.name);
         door.push((DYNAMIC, Byml::from_iter(dynamic)));
         door.push((

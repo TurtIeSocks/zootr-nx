@@ -17,16 +17,18 @@ use zootr_game::{
     ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures, world,
 };
 use zootr_ids::{
-    ammo, areas, buildings, dungeon, npcs, packs, pouch, progressive, settings, starting, steps,
-    vocab,
+    ammo, areas, buildings, dungeon, english, npcs, packs, pouch, progressive, settings, starting,
+    steps, vocab,
 };
 use zootr_logic::{gates, holders, keys, shape};
 
 pub mod ageless;
 pub mod ageless_items;
+mod asks;
 pub mod beans;
 pub mod bombchu_bags;
 pub mod bronze_scale;
+pub mod check_point;
 pub mod door_keys;
 pub mod feathers;
 pub mod filler;
@@ -50,6 +52,7 @@ pub mod notice;
 pub mod npc_souls;
 pub mod opening;
 pub mod overlay;
+mod own_graph;
 pub mod pack_rows;
 pub mod paint;
 pub mod power_bracelet;
@@ -61,5 +64,6 @@ pub mod souls;
 pub mod standins;
 pub mod starter_bags;
 pub mod text;
+pub mod trial_doors;
 pub mod twins;
 pub mod znx_menu;

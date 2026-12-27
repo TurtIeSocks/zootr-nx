@@ -737,6 +737,12 @@ SpiritTemplePierreSpot3 = 15412213752181343448
 # Ganon's Castle
 OGCGreatFairyMark = 7991928718338188220
 GanonsCastleSpiritTrialSilverRupeeCounter = 1049310672076278794
+GanonsCastleForestTrialDoor = 2419854912261814384
+GanonsCastleFireTrialDoor = 399054663657392680
+GanonsCastleWaterTrialDoor = 7124800717538768497
+GanonsCastleSpiritTrialDoor = 609021425778003787
+GanonsCastleShadowTrialDoor = 8495610940054253979
+GanonsCastleLightTrialDoor = 936558425084482814
 # Reached only in the escape.
 GanonsCastleEscapePot1 = 13784984248963672668
 GanonsCastleEscapePot2 = 7806434487081634021

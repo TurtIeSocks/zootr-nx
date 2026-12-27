@@ -22,8 +22,8 @@ use super::table::{folder, shared_area};
 use super::{Block, DOOR_ACTOR, Entrances, Kind, Role, Table};
 use super::{made, reveal};
 use crate::checks::{
-    DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, actors, actors_mut, hash_of, linked, load_banc,
-    placement, str_field, triple, vec3,
+    DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, actors, actors_mut, hash_of, linked, linking,
+    load_banc, placement, str_field, triple, vec3,
 };
 use crate::known::{AreaName, MapName, actor, field, flow};
 use crate::placed::{is_dynamic, is_static, static_file, twin};
@@ -470,18 +470,6 @@ fn land(root: &mut Byml, grotto: &Grotto, end: End, name: &str, hash: u64) -> Re
     Ok(())
 }
 
-/// A link from the event actor `own` to the placement `dst`. An event finds
-/// an anchor by name only among those its actor links.
-fn refer(own: u64, dst: u64) -> Byml {
-    let reference = field::REFERENCE.get();
-    Byml::from_iter([
-        ("Dst", Byml::U64(dst)),
-        (GYAML, reference.into()),
-        ("Name", reference.into()),
-        ("Src", Byml::U64(own)),
-    ])
-}
-
 /// The links of `actor`, an event actor.
 fn links_mut(actor: &mut Byml) -> Result<&mut Vec<Byml>> {
     let links = (actor.as_mut_map()?.get_mut("Links")).context("an event actor with no links")?;
@@ -492,7 +480,7 @@ fn links_mut(actor: &mut Byml) -> Result<&mut Vec<Byml>> {
 /// warps Link with no map change, for the event actor `own` that does.
 fn mark(root: &mut Byml, own: u64, grotto: &Grotto, to: Role<usize>, name: &str) -> Result<()> {
     let hash = hash(to) + Piece::Mark as u64;
-    links_mut(actor_mut(root, own)?)?.push(refer(own, hash));
+    links_mut(actor_mut(root, own)?)?.push(linking(own, hash));
     let spot = match end(to) {
         End::Hole => grotto.into,
         End::Leaf => grotto.out,
@@ -521,7 +509,7 @@ fn make_door(
 ) -> Result<()> {
     let (_, turn) = grotto.landing(end);
     let own = grotto.event(end);
-    let pieces = [Piece::Go, Piece::Horse].map(|p| refer(own, hash + p as u64));
+    let pieces = [Piece::Go, Piece::Horse].map(|p| linking(own, hash + p as u64));
     links_mut(actor_mut(root, own)?)?.extend(pieces);
     let door = actor_mut(root, own)?.as_mut_map()?;
     door.insert(GYAML.into(), DOOR_ACTOR.get().into());

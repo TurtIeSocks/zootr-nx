@@ -283,6 +283,7 @@ mod tests {
             (item::MEDAL_WATER, area::SHADOW_TEMPLE),
             (item::MEDAL_SHADOW, area::FIRE_TEMPLE),
             (item::MEDAL_SPIRIT, area::FOREST_TEMPLE),
+            (item::MEDAL_LIGHT, area::ICE_CAVERN),
         ];
         held.iter()
             .enumerate()

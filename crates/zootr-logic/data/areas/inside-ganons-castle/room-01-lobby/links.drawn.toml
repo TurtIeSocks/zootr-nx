@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 2
-needs = "kill-wolfos"
+needs = "forest-trial-open and kill-wolfos"
 via = "walk"
 why = "through the Forest Trial's door. The Wolfos inside holds the chest, so what beats it is asked here"
 evidence = [
@@ -22,21 +22,21 @@ guess = true
 
 [[link]]
 to = 5
-needs = "always"
+needs = "water-trial-open"
 via = "walk"
 why = "through the Water Trial's door"
 guess = true
 
 [[link]]
 to = 8
-needs = "always"
+needs = "shadow-trial-open"
 via = "walk"
 why = "through the Shadow Trial's door"
 guess = true
 
 [[link]]
 to = 10
-needs = "gold-gauntlets and jump and goron-tunic"
+needs = "fire-trial-open and gold-gauntlets and jump and goron-tunic"
 via = "jump"
 why = "past the gold-marked rock before the Fire Trial's door, and with a jump onto the sinking path over the lava"
 evidence = [
@@ -48,7 +48,7 @@ guess = true
 
 [[link]]
 to = 12
-needs = "gold-gauntlets and lens and kill-skulltula and kill-keese"
+needs = "light-trial-open and gold-gauntlets and lens and kill-skulltula and kill-keese"
 via = "walk"
 why = "past the gold-marked rock in the Light Trial's doorway. The unseen Skulltula and the three Keese inside hold both doors and a chest, so the Lens and what beats them are asked here"
 evidence = [
@@ -65,7 +65,7 @@ guess = true
 
 [[link]]
 to = 16
-needs = "always"
+needs = "spirit-trial-open"
 via = "walk"
 why = "through the Spirit Trial's door"
 guess = true
