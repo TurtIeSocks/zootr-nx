@@ -90,6 +90,18 @@
             "null"
           ]
         },
+        "heights": {
+          "default": [],
+          "description": "How high each of its outline's corners is, in m, ring by ring: at\nany spot in it the zone's floor is the one nearest what they give\nthere. None for a zone drawn before it was kept (map in 3D spec, 5).",
+          "items": {
+            "items": {
+              "format": "float",
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
         "key": {
           "pattern": "^[a-z]+$",
           "type": "string"

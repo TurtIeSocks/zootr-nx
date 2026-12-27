@@ -79,9 +79,10 @@ export async function joinPicks(
   const picks = useShell.getState().pages?.picks;
   if (!picks) return;
   const { map, floor, ids } = picks;
-  const { rings, at } = await call(commands.devJoinZones(map, ids));
+  const { rings, heights, at } = await call(commands.devJoinZones(map, ids));
   await drawZone(panel, { map, leaf, room, floor }, ringsOf(rings), {
     at: [at[0] ?? 0, at[1] ?? 0, at[2] ?? 0],
+    heights,
   });
   dropPicks();
 }

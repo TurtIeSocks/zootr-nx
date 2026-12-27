@@ -119,6 +119,7 @@ const part = (
   outline: [],
   floor: null,
   label: null,
+  heights: [],
   height: null,
   stays: false,
   both_ages: null,

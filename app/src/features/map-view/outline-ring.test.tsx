@@ -63,6 +63,7 @@ const sorted = (edit: number) => ({
   joined: { ...none, checks: 1 },
   left: none,
   unplaced: [],
+  floorless: [],
   edit,
   version,
 });
@@ -251,7 +252,13 @@ test("the first corner closes a new zone, saved by the next number, and an undo 
   await waitFor(() => expect(outline()).toBeUndefined());
   expect(calls.draw).toHaveBeenCalledTimes(1);
   expect(calls.draw).toHaveBeenCalledWith(
-    { map: "FakeKeep", leaf: LEAF, floor: "1F", rings: [TRIANGLE] },
+    {
+      map: "FakeKeep",
+      leaf: LEAF,
+      floor: "1F",
+      rings: [TRIANGLE],
+      heights: null,
+    },
     "New Zone 5",
     [1, 2, 3],
     false,
@@ -278,7 +285,7 @@ test("the first corner closes a new zone, saved by the next number, and an undo 
   expect(picked()).toBe(roomKey({ ...HALL, part: "c" }));
 });
 
-test("a zone's first outline saves on it, naming what had no position, and one that fails stays open", async () => {
+test("a zone's first outline saves on it, naming what had no floor and what no position, and one that fails stays open", async () => {
   calls.save.mockResolvedValueOnce({ status: "error", error: "no such zone" });
   show();
   triangle();
@@ -287,7 +294,11 @@ test("a zone's first outline saves on it, naming what had no position, and one t
   expect(outline()).toMatchObject({ ring: TRIANGLE });
   expect(outline()?.saving).toBeUndefined();
   calls.save.mockImplementation(async () =>
-    ok({ ...sorted(8), unplaced: ["Fake gate"] }),
+    ok({
+      ...sorted(8),
+      unplaced: ["Fake gate"],
+      floorless: ["Fake Pot"],
+    }),
   );
   fireEvent.click(corner(0));
   await waitFor(() => expect(outline()).toBeUndefined());
@@ -299,11 +310,12 @@ test("a zone's first outline saves on it, naming what had no position, and one t
         leaf: LEAF,
         floor: "1F",
         rings: [TRIANGLE],
+        heights: null,
       },
     },
   ]);
   expect(toasts()[0]?.text).toBe(
-    "Outline saved. 1 check joined the zone. No position, left where they were: Fake gate",
+    "Outline saved. 1 check joined the zone. No floor there, sorted by the outline alone: Fake Pot. No position, left where they were: Fake gate",
   );
 });
 

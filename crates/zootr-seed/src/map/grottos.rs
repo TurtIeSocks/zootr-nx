@@ -206,6 +206,7 @@ mod tests {
             region: None,
             evidence: Vec::new(),
             outline: Vec::new(),
+            heights: vec![],
             floor: None,
             other_age: None,
             origin: Default::default(),

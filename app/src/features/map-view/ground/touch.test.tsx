@@ -39,7 +39,6 @@ test("what lies on the ground gets the pointer's events, the last laid first", a
     <svg aria-label="map">
       {["big", "small", "still"].map((name) => (
         // biome-ignore lint/a11y/noStaticElementInteractions: as the map's own
-        // biome-ignore lint/a11y/useKeyWithClickEvents: as the map's own
         <g
           key={name}
           id={name}

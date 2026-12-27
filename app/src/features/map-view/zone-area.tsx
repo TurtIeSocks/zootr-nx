@@ -1,9 +1,9 @@
 import { memo } from "react";
-import type { MapShape } from "@/bindings";
+import type { DevRoom, MapShape } from "@/bindings";
 import { Patch } from "@/features/map-view/patch";
 import { roomKey, tint } from "@/features/map-view/rooms-data";
 import { useZoneGrip } from "@/features/map-view/use-zone-grip";
-import { near } from "@/features/map-view/view-3d";
+import { zoneFloor } from "@/features/map-view/view-3d";
 import { useEdited } from "@/features/map-view/zone-edit";
 import { useChecks } from "@/stores/checks";
 
@@ -14,8 +14,10 @@ interface ZoneAreaProps {
   part: string;
   /** Its outline. */
   rings: MapShape["rings"];
-  /** How high its own spot is, which says which floor it means. */
-  y: number;
+  /** How high each of its corners is, which says which floor it takes. */
+  heights: DevRoom["heights"];
+  /** How high its own spot is. */
+  y: number | null;
   /** Its place is hand-owned. */
   drawn: boolean;
   r: number;
@@ -31,6 +33,7 @@ export const ZoneArea = memo(function ZoneArea({
   room,
   part,
   rings,
+  heights,
   y,
   drawn,
   r,
@@ -50,7 +53,7 @@ export const ZoneArea = memo(function ZoneArea({
     <Patch
       data-zone={`${room}:${part}`}
       rings={edited ?? rings}
-      on={near(y)}
+      on={zoneFloor(edited ?? rings, heights, y)}
       color={colour}
       fillOpacity={lit ? 0.32 : 0.14}
       lift={0.26}

@@ -30,6 +30,7 @@ const SORTED = {
   joined: { checks: 0, switches: 0, exits: 0 },
   left: { checks: 0, switches: 0, exits: 0 },
   unplaced: [],
+  floorless: [],
   edit: 1,
   version: 1,
 };

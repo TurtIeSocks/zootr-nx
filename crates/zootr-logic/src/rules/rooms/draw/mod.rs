@@ -22,6 +22,7 @@ use crate::rules::switches::Switches;
 mod ages;
 mod checks;
 mod clear;
+mod heights;
 mod outline;
 mod place;
 mod save;
@@ -34,7 +35,7 @@ pub use ages::{
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
-pub use outline::{Outline, Sorted, Stands, Thing, outline_zone};
+pub use outline::{OnMap, Outline, Sorted, Stands, Thing, outline_zone};
 pub use save::{Undo, recorded, save};
 pub(super) use zones::name_part;
 pub use zones::{add_zone, delete_zone, set_exit_zone};

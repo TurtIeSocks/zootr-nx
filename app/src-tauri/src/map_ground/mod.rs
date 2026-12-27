@@ -12,7 +12,8 @@ use zootr_derive::map::ground::{Clip, Ground, Kind};
 use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
-use zootr_game::world::on_new_file;
+use zootr_game::world::{Presence, on_new_file};
+use zootr_logic::shape::Rings;
 use zootr_seed::map::art::Area;
 
 pub(crate) mod drape;
@@ -97,6 +98,54 @@ fn ground(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Arc<Ground
         let name = format!("ground/{key}");
         Ground::kept(&romfs, &MapName::of(map), Some(&clip), &name)
     })
+}
+
+/// The ground under an outline, as its map's age finds it on a new file.
+pub(crate) struct Under {
+    ground: Arc<Ground>,
+    child: bool,
+}
+
+impl Under {
+    /// The ground of map `map` under `rings`: none where no area draws it.
+    pub(crate) fn of(app: &AppHandle, map: &str, rings: &Rings) -> anyhow::Result<Option<Self>> {
+        let drawn = app.state::<Maps>().drawn(app)?.2;
+        let Some((area, child)) = drawing(&drawn.areas, map, rings) else {
+            return Ok(None);
+        };
+        let ground = ground(app, &area.name, child)?;
+        Ok(Some(Self { ground, child }))
+    }
+
+    /// How high each floor at (x, z) is, the highest first.
+    pub(crate) fn floors(&self, [x, z]: [f32; 2]) -> Vec<f32> {
+        let there = |p: Option<&Presence>| on_new_file(p, self.child);
+        let floors = self.ground.floors_when(x, z, there);
+        floors.into_iter().map(|f| f.y).collect()
+    }
+}
+
+/// The area of `areas` that draws most of `rings`' corners on `map`, a room
+/// plan only where no other does, and whether it's a child's map.
+fn drawing<'a>(areas: &'a [Area], map: &str, rings: &Rings) -> Option<(&'a Area, bool)> {
+    let drawn = |a: &Area| {
+        let Some([left, top, width, depth]) = a.frame else {
+            return 0;
+        };
+        let inside = |[x, z]: &&[f32; 2]| {
+            (left..=left + width).contains(x) && (top..=top + depth).contains(z)
+        };
+        rings.iter().flatten().filter(inside).count()
+    };
+    (areas.iter())
+        .filter_map(|a| {
+            Some((
+                a,
+                a.maps.iter().position(|m| m.as_deref() == Some(map))? == 0,
+            ))
+        })
+        .filter(|(a, _)| drawn(a) > 0)
+        .max_by_key(|(a, _)| (drawn(a), a.host.is_none()))
 }
 
 /// The area called `name` among `areas`, by its name or its path's, and its
@@ -219,5 +268,38 @@ mod tests {
             "ground/FakeField_Child.c/child"
         );
         assert_eq!(path("FakeField", false), "ground/FakeField/adult");
+    }
+    /// A map two areas and a room plan draw: an outline is on the ground of
+    /// the one that shows most of it, the plan's only past the two's.
+    #[test]
+    fn an_outline_is_on_the_area_that_draws_it() {
+        let area = |name: &str, left: f32, maps: [Option<&str>; 2], host: Option<&str>| Area {
+            name: name.into(),
+            label: name.into(),
+            maps: maps.map(|m| m.map(String::from)),
+            pictures: Default::default(),
+            frame: Some([left, 0.0, 10.0, 10.0]),
+            world: None,
+            plan: false,
+            dungeon: false,
+            host: host.map(String::from),
+            door: None,
+        };
+        let both = [Some("FakeChild"), Some("FakeAdult")];
+        let areas = [
+            area("FakeRoom", 15.0, both, Some("FakeEast")),
+            area("FakeWest", 0.0, both, None),
+            area("FakeEast", 8.0, both, None),
+        ];
+        let on = |map: &str, left: f32| {
+            let ring = vec![[left, 1.0], [left + 3.0, 1.0], [left, 4.0]];
+            drawing(&areas, map, &vec![ring]).map(|(a, child)| (a.name.as_str(), child))
+        };
+        assert_eq!(on("FakeChild", 6.0), Some(("FakeWest", true)));
+        assert_eq!(on("FakeAdult", 9.0), Some(("FakeEast", false)));
+        assert_eq!(on("FakeChild", 15.0), Some(("FakeEast", true)));
+        assert_eq!(on("FakeChild", 21.0), Some(("FakeRoom", true)));
+        assert_eq!(on("FakeChild", 90.0), None);
+        assert_eq!(on("FakeOther", 6.0), None);
     }
 }
