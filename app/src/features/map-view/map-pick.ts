@@ -14,6 +14,7 @@ export function askMap(pick: MapPick) {
     outline: undefined,
     picks: undefined,
     pen: undefined,
+    paint: undefined,
     mapPick: pick,
   }));
 }

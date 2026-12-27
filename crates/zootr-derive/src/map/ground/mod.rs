@@ -23,6 +23,7 @@ use crate::nav::sheets::{self, Sheet};
 pub use self::drape::{Drape, Level};
 pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
+pub use self::paint::{Dab, Edge, Paint};
 pub use self::skins::{SIDE, Skins};
 pub use self::walked::Plans;
 use self::walked::Walked;
@@ -32,6 +33,7 @@ mod file;
 mod indoors;
 mod mesh;
 mod moved;
+mod paint;
 mod skins;
 mod walked;
 

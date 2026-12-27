@@ -155,7 +155,7 @@ pub(super) fn moller(o: [f32; 3], d: [f32; 3], [p, q, r]: &[[f32; 3]; 3]) -> Opt
 }
 
 /// Whether the segment from `a` to `b` passes through triangle `t`.
-pub(super) fn through(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> bool {
+pub(crate) fn through(a: [f32; 3], b: [f32; 3], tri: &[[f32; 3]; 3]) -> bool {
     moller(a, sub(b, a), tri).is_some_and(|[u, v, t]| {
         (0.0..=1.0).contains(&u) && v >= 0.0 && u + v <= 1.0 && (0.0..=1.0).contains(&t)
     })

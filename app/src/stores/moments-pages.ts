@@ -44,6 +44,26 @@ export interface MapViewMoments {
   back?: Level[];
 }
 
+/** Squares of ground painted on the 3D map, by where each is: x, y and z of
+ * its middle, then how high its corners are. */
+export type Painted = ReadonlyMap<string, Float32Array>;
+
+/** The 3D map's paint, while its tool is out. */
+export interface PaintMoments {
+  tool: "bucket" | "brush";
+  /** How far the brush reaches, in m. */
+  size: number;
+  /** The highest ledge paint crosses, in m. */
+  step: number;
+  /** The bucket stops at a water's edge. */
+  shore: boolean;
+  /** It stays out of the zones drawn. */
+  apart: boolean;
+  painted: Painted;
+  /** How it stood before each fill and stroke, the last one undone first. */
+  past: Painted[];
+}
+
 /** A zone's outline being drawn on the map (hand-owned places spec, C4). */
 export interface OutlineDraft {
   map: string;
@@ -172,6 +192,8 @@ export type PagesMoments = {
   clearing?: Clearing;
   /** The map's ruler is out, taking its clicks. */
   ruler?: boolean;
+  /** The 3D map's paint is out, taking its clicks. */
+  paint?: PaintMoments;
   /** The Summed up step of a check's card. */
   summedUp?: {
     /** Every set shows, not the cheapest few. */

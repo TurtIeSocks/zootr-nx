@@ -19,6 +19,7 @@ use zootr_seed::map::pins::Floors;
 use zootr_seed::map::shown::{self, Shown, State};
 
 pub(crate) mod drape;
+pub(crate) mod paint;
 pub(crate) mod skins;
 
 use crate::map::Maps;

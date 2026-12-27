@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { turnEdit } from "@/features/map-view/logic-edits";
 import { redoDraw, undoDraw } from "@/features/map-view/outline-draft";
+import { undoPaint } from "@/features/map-view/paint-tool";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { deleteOpenZone } from "@/features/map-view/zone-delete";
 import { typing } from "@/lib/typing";
@@ -51,6 +52,10 @@ export function useEditKeys(on: boolean) {
       if (text && !untouched(e)) return;
       e.preventDefault();
       if (e.repeat) return;
+      if (useShell.getState().pages?.paint) {
+        if (ask === "undo") undoPaint();
+        return;
+      }
       if (ask === "undo") drawn ? undoDraw() : void turnEdit(panel);
       else if (!drawn || redoDraw()) void turnEdit(panel, true);
     };

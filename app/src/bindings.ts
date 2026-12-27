@@ -414,6 +414,11 @@ export const commands = {
 	 */
 	mapHeights: (area: string, state: MapShown, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, state, spots })),
 	/**
+	 *  Where the map's scheme serves the squares `paint` covers on area `area` in
+	 *  `state`, once: x, y and z of each one's middle, then its corners' heights.
+	 */
+	mapPaint: (area: string, state: MapShown, paint: MapPaint) => typedError<string, string>(__TAURI_INVOKE("map_paint", { area, state, paint })),
+	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
 	 */
@@ -2739,6 +2744,23 @@ export type MapObject = {
 	ring: ([(number | null), (number | null)])[] | null,
 	/**  What a wall stops: foot, climbing, unridable. */
 	stops: string | null,
+};
+
+/**  One go of paint. */
+export type MapPaint = {
+	/**  Where it starts, in m. */
+	from: [(number | null), (number | null), (number | null)],
+	/**
+	 *  How far a brush was drawn (x, z), and how wide it is, in m: none for
+	 *  the bucket.
+	 */
+	to: [[(number | null), (number | null)], number | null] | null,
+	/**  The highest ledge it crosses, in m. */
+	step: number | null,
+	/**  It stops at a water's edge. */
+	shore: boolean,
+	/**  The zones it stays out of. */
+	zones: MapShape[],
 };
 
 /**  A part of the map dev mode warps to. */

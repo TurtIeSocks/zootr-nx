@@ -454,6 +454,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_ground::map_floors,
             map_ground::drape::map_drape,
             map_ground::drape::map_heights,
+            map_ground::paint::map_paint,
             map::map_hooks,
             map::map_here,
             map::map_camera,

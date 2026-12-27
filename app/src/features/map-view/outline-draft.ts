@@ -32,6 +32,7 @@ export function openPen() {
     outline: undefined,
     picks: undefined,
     mapPick: undefined,
+    paint: undefined,
     pen: true,
   }));
 }
@@ -57,6 +58,7 @@ export function startOutline(
     picks: undefined,
     pen: undefined,
     mapPick: undefined,
+    paint: undefined,
   }));
 }
 

@@ -98,7 +98,7 @@ impl Ground {
     }
 
     /// [`Self::level`]'s floors, each with its triangle.
-    fn meant(&self, spot: Spot, level: &Level, state: &impl State) -> Vec<(f32, usize)> {
+    pub(super) fn meant(&self, spot: Spot, level: &Level, state: &impl State) -> Vec<(f32, usize)> {
         let floors: Vec<(f32, usize)> = (self.stood(spot, state, |_, _| false).into_iter())
             .map(|(y, i, _)| (y, i))
             .collect();
@@ -212,7 +212,7 @@ impl Ground {
 }
 
 /// How high `t`'s plane is at `p`.
-fn height([a, b, c]: &Tri, p: Spot) -> f32 {
+pub(super) fn height([a, b, c]: &Tri, p: Spot) -> f32 {
     let n = cross(sub(*b, *a), sub(*c, *a));
     a[1] - (n[0] * (p[0] - a[0]) + n[2] * (p[1] - a[2])) / n[1]
 }

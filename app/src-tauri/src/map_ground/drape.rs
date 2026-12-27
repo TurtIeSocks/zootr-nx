@@ -73,8 +73,8 @@ pub(crate) enum MapLevel {
 #[derive(Deserialize, Type)]
 pub(crate) struct MapShape {
     /// A ring round each stretch of it and each hole, by corners, x and z.
-    rings: Rings,
-    on: MapLevel,
+    pub(super) rings: Rings,
+    pub(super) on: MapLevel,
 }
 
 /// A spot on the map.
@@ -104,7 +104,7 @@ pub(crate) struct MapDrape {
 }
 
 /// What a level means on area `area`'s map, for a shape of those rings.
-fn meant(
+pub(super) fn meant(
     app: &AppHandle,
     area: &str,
     child: bool,
