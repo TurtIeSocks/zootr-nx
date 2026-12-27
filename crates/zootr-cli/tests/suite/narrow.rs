@@ -16,7 +16,7 @@ use zootr_logic::holders::enemies::Dump;
 fn narrow_in(romfs: &Romfs, dump: &Dump, dungeon: Dungeon) -> Vec<u64> {
     let plan = plan(romfs, dungeon.name()).unwrap();
     let mut floors: HashMap<u32, Floor> = HashMap::new();
-    let mut narrow = |spot: &Spot| {
+    let narrow = |spot: &Spot| {
         let hash = spot.hash.as_ref()?.parse().unwrap();
         let room = spot.dungeon_room?;
         let foe = dump.placed.contains_key(&hash) || soul_of(&spot.name).is_some();
