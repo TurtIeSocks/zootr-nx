@@ -211,7 +211,6 @@ evidence = [
     "playtest 2026-12-07, a slot, adult in the Goron Tunic with the Hover Boots and no Hookshot: two floats from the Hookshot pillar crossed the lava and stopped at -39.1, 109.2, 31.9, against sheer rock 3.5 m under the platform's edge, with no lower way up along the wall",
     "Ship RR_GC_GROTTO_PLATFORM: the Hookshot or the Song of Time, no Hover Boots; IGN grottos.md:187-191: the Hookshot crosses the gap",
 ]
-guess = true
 
 [[link]]
 from = "s"
