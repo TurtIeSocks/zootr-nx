@@ -820,7 +820,6 @@ pub const PH_SKIRT: &Name = &n!(0x904d8eff2e9e1ed1);
 pub const PLANT: &Name = &n!(0x13a2e8afa077a3d2);
 pub const PLAYER: &Name = &n!(0x333dc56ddffd8ea0);
 pub const PLAYER_ACTION_GRAB_PUSH_PULL_MODULE: &Name = &n!(0xf1cbf79153bd61fb);
-pub const PLAYER_ADULT: &Name = &n!(0xbb99778f6c7d0697);
 pub const PLAYER_ADULT_DARK: &Name = &n!(0x73c6dd251ffc0224);
 pub const PLAYER_HEIGHT: &Name = &n!(0xba7bce82516222db);
 pub const PLAYER_POS: &Name = &n!(0x11aef3a9ec90449a);

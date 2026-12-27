@@ -58,7 +58,7 @@ const METAL: &str = "_mt0";
 /// The model that draws black whatever its textures and colors are, and the
 /// one its statue wears instead: the same body in plain light (live,
 /// 2026-12-27).
-const DARK: (&Name, &Name) = (field::PLAYER_ADULT_DARK, field::PLAYER_ADULT);
+const DARK: (&Name, &ActorName) = (field::PLAYER_ADULT_DARK, actor::PLAYER_ADULT);
 
 /// Who waits on a chair. Standing, their statue is inside it, so it holds
 /// the first frame of getting up.
