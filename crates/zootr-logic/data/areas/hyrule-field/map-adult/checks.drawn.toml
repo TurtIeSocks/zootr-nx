@@ -860,9 +860,14 @@ guess = true
 
 [[check]]
 hash = 9924885918140405518
-part = "dj"
-needs = "swim or iron-boots"
-why = "in reach from its room; no floor of its room within 30 m; under deep water"
+part = "cy"
+needs = "iron-boots or item:silver-scale*2"
+why = "on the floor of the lab's pool, 9.1 m down: the Gold Scale's 9.2 m or the Iron Boots reach it, and a lesser scale doesn't"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:36-37): the Golden Scale, then dive to the pool's bottom",
+    "guides (raw/ign/ice-cavern.md:234): the Iron Boots down to the bottom: some Rupees among the things there",
+    "game data: it lies at y 128.4, 9.1 m under the pool's surface (probe actors)",
+]
 guess = true
 
 [[check]]
@@ -872,9 +877,14 @@ guess = true
 
 [[check]]
 hash = 18417667443552316769
-part = "dj"
-needs = "swim or iron-boots"
-why = "in reach from its room; no floor of its room within 30 m; under deep water"
+part = "cy"
+needs = "iron-boots or item:silver-scale*2"
+why = "on the floor of the lab's pool, 9.1 m down: the Gold Scale's 9.2 m or the Iron Boots reach it, and a lesser scale doesn't"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:36-37): the Golden Scale, then dive to the pool's bottom",
+    "guides (raw/ign/ice-cavern.md:234): the Iron Boots down to the bottom: some Rupees among the things there",
+    "game data: it lies at y 128.4, 9.1 m under the pool's surface (probe actors)",
+]
 guess = true
 
 [[check]]
