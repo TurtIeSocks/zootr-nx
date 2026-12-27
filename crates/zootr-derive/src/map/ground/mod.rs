@@ -4,12 +4,14 @@
 //! the game's code moves.
 
 use anyhow::Result;
+use ounce_formats::par_map;
 use ounce_formats::vec3::{bounds, cross, sub};
 use ounce_romfs::Romfs;
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
 use zootr_game::world::Presence;
 use zootr_seed::map::art::Area;
+use zootr_seed::map::rooms::Lookup;
 use zootr_seed::map::shown::State;
 
 use self::moved::Moves;
@@ -22,6 +24,8 @@ pub use self::drape::{Drape, Level};
 pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
 pub use self::skins::{SIDE, Skins};
+pub use self::walked::Plans;
+use self::walked::Walked;
 
 mod drape;
 mod file;
@@ -29,6 +33,7 @@ mod indoors;
 mod mesh;
 mod moved;
 mod skins;
+mod walked;
 
 /// What an invisible wall's mesh has in its name, one among the solid ones
 /// too.
@@ -41,6 +46,8 @@ const UNDER: f32 = 1.0;
 pub struct Ground {
     pub mesh: Mesh,
     pub waters: Vec<Sheet>,
+    /// Where each of a dungeon's floors is.
+    pub plans: Option<Plans>,
     /// How much room a floor needs over it, in m: the child's height, so
     /// each floor either age stands on counts.
     room: f32,
@@ -114,8 +121,8 @@ pub struct Over {
     pub presence: Option<Presence>,
 }
 
-/// Which triangles on `map` stay: those `clip` leaves, in a dungeon only
-/// what's in its rooms.
+/// Which triangles on `map` stay: those `clip` leaves, or in a dungeon what's
+/// in its rooms. A boss's room can lie past the edge of the picture.
 fn keeping<'a>(
     romfs: &Romfs,
     map: &Map,
@@ -125,9 +132,25 @@ fn keeping<'a>(
         Some(_) => Indoors::of(romfs, map)?,
         None => None,
     };
-    Ok(move |t: &Tri| {
-        clip.is_none_or(|c| c.keeps(t)) && indoors.as_ref().is_none_or(|i| i.keeps(t))
+    Ok(move |t: &Tri| match &indoors {
+        Some(rooms) => rooms.keeps(t),
+        None => clip.is_none_or(|c| c.keeps(t)),
     })
+}
+
+/// `w` without what of it `keeps` leaves that only hangs over a room. What a
+/// flag shows or takes away stays.
+fn still(w: &Wall, keeps: impl Fn(&Tri) -> bool, walked: &Walked) -> Wall {
+    if w.presence.is_some() || w.placed.is_none() {
+        return w.clone();
+    }
+    let kept: Vec<Tri> = w.triangles.iter().copied().filter(keeps).collect();
+    let hanging = walked.hanging(&kept);
+    let triangles = (kept.into_iter().zip(hanging)).filter(|(_, hangs)| !hangs);
+    Wall {
+        triangles: triangles.map(|(t, _)| t).collect(),
+        ..w.clone()
+    }
 }
 
 impl Ground {
@@ -140,16 +163,27 @@ impl Ground {
         let walls = walls_with(romfs, map, &placed, true)?;
         let mut solid = moves.drums(romfs, &placed)?;
         solid.extend_from_slice(&walls.solid);
-        let solid = moves.walls(solid);
+        let mut solid = moves.walls(solid);
+        let keeps = keeping(romfs, &opened, clip)?;
+        let indoors = match clip {
+            Some(_) => Lookup::of(romfs, map)?,
+            None => None,
+        };
+        let walked = (indoors.as_ref())
+            .map(|drawn| Walked::of(romfs, &opened, drawn))
+            .transpose()?;
+        if let Some(walked) = &walked {
+            solid = par_map(&solid, |w| still(w, &keeps, walked));
+        }
         let (air, seen): (Vec<&Wall>, Vec<&Wall>) =
             (solid.iter()).partition(|w| w.name.contains(UNSEEN));
         let unseen: Vec<&Wall> = walls.air.iter().chain(air).collect();
-        let keeps = keeping(romfs, &opened, clip)?;
         let mut waters = moves.waters(sheets::sheets(romfs, &placed)?);
         waters.retain(|w| w.triangles.iter().any(&keeps));
         Ok(Self {
             mesh: Mesh::of(&seen, &unseen, &keeps),
             waters,
+            plans: (walked.zip(indoors)).and_then(|(walked, drawn)| walked.plans(&drawn)),
             room: floors::height(romfs, true)?,
         })
     }
@@ -293,6 +327,7 @@ pub(super) mod tests {
         Ground {
             mesh: Mesh::of(&solid, &[], |_| true),
             waters,
+            plans: None,
             room: 1.5,
         }
     }

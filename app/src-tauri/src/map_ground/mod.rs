@@ -62,6 +62,18 @@ pub(crate) struct MapGround {
     steepest: f32,
     /// A dungeon's floors, the lowest first.
     floors: Vec<GroundFloor>,
+    /// Where each of them is.
+    plans: Option<GroundPlans>,
+}
+
+/// Where each of a dungeon's floors is, a byte a cell after its triangles,
+/// one floor under the other.
+#[derive(Serialize, Type)]
+pub(crate) struct GroundPlans {
+    /// The part of the map each is over: `[left, top, width, depth]`, in m.
+    frame: [f32; 4],
+    /// How many cells across one, and down all of them.
+    size: [u32; 2],
 }
 
 /// One of a dungeon's floors.
@@ -293,6 +305,10 @@ pub(crate) async fn map_ground(
             spread: ground.spread(),
             float: float(child),
             steepest: steepest(),
+            plans: (ground.plans.as_ref()).map(|p| GroundPlans {
+                frame: p.frame,
+                size: p.size.map(|n| n as u32),
+            }),
             floors: (floors(&app, &area, child)?.iter().flat_map(Floors::tops))
                 .map(|(label, top)| GroundFloor {
                     still: still(&label),

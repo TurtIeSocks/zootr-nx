@@ -10,6 +10,7 @@ import {
   dropMeshes,
   type Meshes,
   meshes,
+  plans,
   SEEN,
   undress,
 } from "./geometry";
@@ -218,6 +219,8 @@ export function openStage(el: HTMLElement) {
     wear(shown, null, false);
     scene.remove(...Object.values(shown.made));
     dropMeshes(shown.made);
+    m.uniforms.plans.value?.dispose();
+    m.uniforms.plans.value = null;
     shown = null;
   };
 
@@ -340,6 +343,10 @@ export function openStage(el: HTMLElement) {
         home,
       };
       const u = m.uniforms;
+      u.plans.value = plans(ground.head, ground.body);
+      u.planned.value = u.plans.value ? 1 : 0;
+      const planned = ground.head.plans?.frame ?? over;
+      u.planFrame.value.fromArray(planned.map((v) => v ?? 0));
       u.frame.value.set(...over);
       u.range.value.set(low, high);
       u.swims.value = float ?? 0;

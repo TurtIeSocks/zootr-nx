@@ -83,7 +83,7 @@ test("a floor picked goes from the one under it to its own top", () => {
     low: 9,
     high: undefined,
   });
-  const whole = { at: 0, low: undefined, high: undefined };
+  const whole = { at: -1, low: undefined, high: undefined };
   expect(bandOf(floors, null)).toEqual(whole);
   expect(bandOf([], "1F")).toEqual(whole);
 });

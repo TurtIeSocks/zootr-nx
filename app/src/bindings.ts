@@ -2273,6 +2273,17 @@ export type GroundPiece = {
 	triangles: number,
 };
 
+/**
+ *  Where each of a dungeon's floors is, a byte a cell after its triangles,
+ *  one floor under the other.
+ */
+export type GroundPlans = {
+	/**  The part of the map each is over: `[left, top, width, depth]`, in m. */
+	frame: [(number | null), (number | null), (number | null), (number | null)],
+	/**  How many cells across one, and down all of them. */
+	size: [number, number],
+};
+
 /**  What of a ground is there in one state. */
 export type GroundShown = {
 	/**  Whether each of its pieces is. */
@@ -2661,6 +2672,8 @@ export type MapGround = {
 	steepest: number | null,
 	/**  A dungeon's floors, the lowest first. */
 	floors: GroundFloor[],
+	/**  Where each of them is. */
+	plans: GroundPlans | null,
 };
 
 /**

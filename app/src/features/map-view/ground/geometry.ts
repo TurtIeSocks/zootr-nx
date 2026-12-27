@@ -40,6 +40,20 @@ export function meshes(body: Body, m: Materials): Meshes {
   return made;
 }
 
+/** Where each of a dungeon's floors is: none for what's no dungeon. */
+export function plans(head: MapGround, body: Body) {
+  if (!head.plans) return null;
+  const made = new THREE.DataTexture(
+    body.plans,
+    ...head.plans.size,
+    THREE.RedFormat,
+  );
+  made.unpackAlignment = 1;
+  made.minFilter = made.magFilter = THREE.LinearFilter;
+  made.needsUpdate = true;
+  return made;
+}
+
 /** Leaves only what's `there` of `made`, the meshes of `head` and `body`. */
 export function change(
   made: Meshes,

@@ -11,8 +11,10 @@ use zootr_game::actors::shown_model;
 use zootr_game::known::MapName;
 use zootr_game::paths::model_file;
 use zootr_game::placed::{Map, Pose};
+use zootr_seed::map::rooms::Lookup;
 
 use super::moved::Moves;
+use super::walked::Walked;
 use super::{Clip, Ground, Kind, keeping};
 use crate::nav::floors::Tri;
 use crate::nav::shape::place;
@@ -80,6 +82,13 @@ impl Skins {
     pub fn of(romfs: &Romfs, map: &MapName, clip: Option<&Clip>, ground: &Ground) -> Result<Self> {
         let opened = Map::open(romfs, map)?;
         let keeps = keeping(romfs, &opened, clip)?;
+        let indoors = match clip {
+            Some(_) => Lookup::of(romfs, map)?,
+            None => None,
+        };
+        let walked = (indoors.as_ref())
+            .map(|drawn| Walked::of(romfs, &opened, drawn))
+            .transpose()?;
         let placed = opened.placements();
         let moves = Moves::of(map, &placed);
         let stands: HashMap<u64, (&str, &Pose)> = (placed.iter())
@@ -113,8 +122,12 @@ impl Skins {
                 Look::wrapped(paint.clone(), triangles.map(|t| ground.mesh.triangle(t)))
             });
             let looks = if first[i] { &model.looks[..] } else { &[] };
-            let looks = looks.iter().map(|l| l.stood(pose, &keeps));
-            Some(looks.chain(own).collect())
+            let mut looks: Vec<Look> = looks.iter().map(|l| l.stood(pose, &keeps)).collect();
+            let fixed = ground.mesh.pieces[i].presence.is_none();
+            if let Some(walked) = walked.as_ref().filter(|_| fixed) {
+                drop_hanging(&mut looks, walked);
+            }
+            Some(looks.into_iter().chain(own).collect())
         });
         Self::joined(romfs, stood)
     }
@@ -231,6 +244,17 @@ impl Look {
             out.corners.push(t);
         }
         out
+    }
+}
+
+/// Leaves out of `looks`, one placement's, what only hangs over a room.
+fn drop_hanging(looks: &mut [Look], walked: &Walked) {
+    let triangles: Vec<Tri> = (looks.iter())
+        .flat_map(|l| (l.corners.iter()).map(|t| t.map(|i| l.points[i as usize])))
+        .collect();
+    let mut hanging = walked.hanging(&triangles).into_iter();
+    for look in looks {
+        look.corners.retain(|_| hanging.next() != Some(true));
     }
 }
 

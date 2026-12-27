@@ -14,6 +14,8 @@ export interface Body {
   corners: Uint32Array<ArrayBuffer>;
   /** x, y, z of each water triangle's corners. */
   waters: Float32Array<ArrayBuffer>;
+  /** Where each of a dungeon's floors is, a byte a cell. */
+  plans: Uint8Array<ArrayBuffer>;
 }
 
 /** What a ground's pieces look like, as their path serves it. */
@@ -36,12 +38,15 @@ export function split(head: MapGround, body: ArrayBuffer): Body {
   const points = head.points * 3;
   const corners = sum(head.pieces) * 3;
   const waters = sum(head.waters) * 9;
-  if (body.byteLength !== (points + corners + waters) * 4)
+  const [across, down] = head.plans?.size ?? [0, 0];
+  const plans = across * down;
+  if (body.byteLength !== (points + corners + waters) * 4 + plans)
     throw new Error("The ground came cut short");
   return {
     points: new Float32Array(body, 0, points),
     corners: new Uint32Array(body, points * 4, corners),
     waters: new Float32Array(body, (points + corners) * 4, waters),
+    plans: new Uint8Array(body, (points + corners + waters) * 4, plans),
   };
 }
 
@@ -109,7 +114,7 @@ export function shownWaters(
 /** From how low to how high a floor goes, in m: no end where nothing is
  * under or over it. */
 export interface Band {
-  /** Which floor it is, the lowest 0. */
+  /** Which floor it is, the lowest 0: -1 for all of them. */
   at: number;
   low: number | undefined;
   high: number | undefined;
@@ -120,7 +125,7 @@ export interface Band {
 export function bandOf(floors: GroundFloor[], label: string | null): Band {
   const at = floors.findIndex((f) => f.label === label);
   return {
-    at: Math.max(at, 0),
+    at,
     low: floors[at - 1]?.top ?? undefined,
     high: floors[at]?.top ?? undefined,
   };
