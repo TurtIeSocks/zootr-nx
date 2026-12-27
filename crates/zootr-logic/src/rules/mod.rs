@@ -819,7 +819,16 @@ mod tests {
                 assert!(reward.places.iter().any(|p| p.1 == era), "{n} as {era}");
             }
         }
-        let knife = gift("Medigoron");
+        // The cracked walls before Medigoron are on the room link into his
+        // room, so his sale doesn't ask for a blast.
+        let room = "goron-city-medigoron";
+        let sale = book.check(gift_of("Medigoron").hash()).unwrap();
+        assert_eq!(sale.region.as_deref(), Some(room));
+        assert!(gift("Medigoron").met(&have(&[]), Era::Adult));
+        let node = map::GORON_CITY_ADULT.get();
+        let city = "a".parse().unwrap();
+        let knife = way_in(book, node, room, city, Via::Walk);
+        let knife = book.need(knife, &c).unwrap();
         for blast in [item::BOMB_BAG_SMALL, item::HAMMER] {
             assert!(knife.met(&have(&[blast]), Era::Adult), "{blast}");
         }
