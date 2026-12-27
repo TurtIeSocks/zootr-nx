@@ -505,7 +505,7 @@ mod tests {
     use crate::flags::PLAYED;
     use ounce_romfs::Romfs;
 
-    use crate::settings::{NewGame, NpcSouls, Setting, Skip, Skips};
+    use crate::settings::{NewGame, Setting, Skip, Skips, Words};
     use oot_api::{GetStoneOfForest, MeetDekuTree};
     use ounce_formats::Flowchart;
     use std::collections::BTreeSet;
@@ -822,7 +822,7 @@ mod tests {
             ..Default::default()
         };
         let away = NewGame {
-            npc_souls: NpcSouls::Story,
+            on: Words::of([Setting::NpcSoulsStory]),
             ..Default::default()
         };
         let (door, arrival) = (BRIDGE_DOOR.0.hash(), FIELD_ARRIVE.1);

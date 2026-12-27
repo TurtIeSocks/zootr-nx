@@ -19,14 +19,20 @@ function ownValue(def: SettingDef, settings: Settings): boolean {
   return typeof value === "boolean" ? value : def.kind.default;
 }
 
+/** `label` without `said`, when it opens with it: "Said: Place" reads
+ * "Place". */
+const after = (label: string, said: string) =>
+  label.startsWith(`${said}: `) ? label.slice(said.length + 2) : label;
+
+/** A setting's label in its section's checklist, without what the section's
+ * title already says. */
+export const listLabel = (def: SettingDef) => after(def.label, def.section);
+
 /** A setting's label on its row, without what its parent's row already
- * says: "Parent: Place" reads "Place". */
+ * says. */
 export function rowLabel(def: SettingDef, schema: SettingDef[]): string {
   const parent = schema.find((d) => d.id === def.parent);
-  const said = `${parent?.label}: `;
-  return parent && def.label.startsWith(said)
-    ? def.label.slice(said.length)
-    : def.label;
+  return parent ? after(def.label, parent.label) : def.label;
 }
 
 /** A choice's picked option, or its default when unset or unknown. */

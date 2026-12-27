@@ -11,7 +11,7 @@ use crate::buildings::{ACTORS, BUILDINGS};
 use crate::known::ours::name;
 use crate::known::{ItemName, item};
 use crate::npcs::{self, NPCS};
-use crate::settings::{At, NewGame, NpcSouls, Setting, Settings, schema};
+use crate::settings::{At, NewGame, Setting, Settings, schema};
 use crate::vocab::{Beat, Item};
 use crate::world::Era;
 
@@ -133,8 +133,8 @@ fn each_person_asks_their_own_soul() {
     needs_names!();
     let book = Book::built_in().unwrap();
     for n in &NPCS {
-        let met = |pick: NpcSouls, have: &Have| {
-            let settings = Settings::from([(Setting::NpcSouls, pick.into())]);
+        let met = |on: bool, have: &Have| {
+            let settings = Settings::from([(n.group.setting(), on.into())]);
             let game = NewGame::from_settings(&settings).unwrap();
             let need = book.resolve(n.word, &Ctx::unrolled(&game)).unwrap();
             need.met(have, Era::Child) && need.met(have, Era::Adult)
@@ -144,9 +144,9 @@ fn each_person_asks_their_own_soul() {
         (npcs::ACTORS.iter())
             .filter(|a| **a != n.actor)
             .for_each(|a| others.add(a));
-        assert!(met(NpcSouls::Off, &Have::default()), "{}", n.item);
-        assert!(!met(n.since, &others), "{}", n.item);
-        assert!(met(n.since, &own), "{}", n.item);
+        assert!(met(false, &Have::default()), "{}", n.item);
+        assert!(!met(true, &others), "{}", n.item);
+        assert!(met(true, &own), "{}", n.item);
     }
 }
 

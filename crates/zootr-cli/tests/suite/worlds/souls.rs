@@ -6,10 +6,8 @@ use std::collections::HashSet;
 use oot_api::Check;
 use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
-use zootr_ids::npcs::{NPCS, Npc, What};
-use zootr_ids::settings::{
-    Beans, Frogs, NewGame, NpcSouls, Setting, Settings, ShopSlots, favorites,
-};
+use zootr_ids::npcs::{NPCS, Npc, SETTINGS, What};
+use zootr_ids::settings::{Beans, Frogs, NewGame, Setting, Settings, ShopSlots, favorites};
 use zootr_ids::vocab::Item;
 
 use super::*;
@@ -47,8 +45,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
     if no_names() {
         return;
     }
-    let settings = Settings::from([
-        (Setting::NpcSouls, NpcSouls::All.into()),
+    let mut settings = Settings::from([
         (Setting::NpcGifts, true.into()),
         (Setting::Songs, true.into()),
         (Setting::TradeChain, true.into()),
@@ -66,6 +63,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_its_person() {
         (Setting::Beggar, true.into()),
         (Setting::MetZelda, false.into()),
     ]);
+    settings.extend(SETTINGS.map(|id| (id, true.into())));
     let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();
     let checks = dealt(&new_game);
     let world = world_of(&new_game);

@@ -21,10 +21,11 @@ use zootr_game::known::{FlowName, field, item, ours};
 use zootr_game::progress::{Run, Step, StepEvent};
 use zootr_game::{checks, flows};
 use zootr_hook::Spot;
+use zootr_ids::npcs;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, DropPick, DungeonEntrances, DungeonKeys,
     GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, MapsCompasses, NewGame,
-    NpcSouls, OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
+    OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle, favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
@@ -314,7 +315,7 @@ pub fn ways() -> Option<&'static Mod> {
         settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         settings.set(Setting::OpenForest, OpenForest::Open);
-        settings.set(Setting::NpcSouls, NpcSouls::All);
+        settings.extend(npcs::SETTINGS.map(|id| (id, true.into())));
         settings.set(Setting::IceTraps, IceTraps::Lots);
         settings.set(Setting::Hints, StoneHints::Always);
         settings.set(Setting::HintClarity, HintClarity::Place);

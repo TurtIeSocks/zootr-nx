@@ -171,7 +171,6 @@ pub const OPTIONS: &[Setting] = &[
     Setting::TrialsNeedMedallions,
     Setting::ShuffleBossSouls,
     Setting::ShuffleGanonsSoul,
-    Setting::NpcSouls,
     Setting::KingZoraMoved,
     Setting::MaskQuestDone,
     Setting::AdultJabuJabu,
@@ -278,6 +277,12 @@ pub const SETS: &[Set] = &[
         of: Of::Section(place::BOTH_AGES),
         description: "Each item either Link can use: child Link the adult's, adult Link the child's",
     },
+    Set {
+        id: "npc-souls",
+        label: "NPC Souls",
+        of: Of::Section(place::NPC_SOULS),
+        description: "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
+    },
     // The members of the next three come from the settings table. An item
     // with no set fails `each_trick_item_has_a_set_of_its_places`.
     Set {
@@ -309,24 +314,19 @@ impl Set {
         }
     }
 
-    /// The parent setting that turns every member on, if any.
-    fn parent(&self) -> Option<Setting> {
-        match self.of {
-            Of::Parent(parent) => Some(parent),
-            Of::Section(_) => None,
-        }
-    }
-
     /// The settings this set lists.
     pub fn members(&self) -> Vec<&'static SettingDef> {
         schema().iter().filter(|d| self.holds(d)).collect()
     }
 
     /// Member `member`'s name in the set's list: its label, less what the
-    /// parent's already says ("Parent: Place" reads "Place").
+    /// parent's or section's already says ("Parent: Place" reads "Place").
     pub fn label_of(&self, member: &SettingDef) -> &'static str {
-        let parent = self.parent().map(|p| def(p).label);
-        let rest = parent.and_then(|p| member.label.strip_prefix(p)?.strip_prefix(": "));
+        let said = match self.of {
+            Of::Parent(parent) => def(parent).label,
+            Of::Section(place) => place.section,
+        };
+        let rest = (member.label.strip_prefix(said)).and_then(|l| l.strip_prefix(": "));
         rest.unwrap_or(member.label)
     }
 }
@@ -849,7 +849,9 @@ mod tests {
     #[test]
     fn each_trick_item_has_a_set_of_its_places() {
         for item in tricks::ITEMS {
-            let mut sets = SETS.iter().filter(|s| s.parent() == Some(item.everywhere));
+            let mut sets = SETS
+                .iter()
+                .filter(|s| matches!(s.of, Of::Parent(p) if p == item.everywhere));
             let set = sets
                 .next()
                 .unwrap_or_else(|| panic!("{} has no set", item.word));

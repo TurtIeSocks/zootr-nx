@@ -11,6 +11,7 @@ import {
   goalOf,
   isChanged,
   isOn,
+  listLabel,
   markedChips,
   numberOf,
   patched,
@@ -191,6 +192,13 @@ test("a row's label drops what its parent already says", () => {
   expect(settingsChanges(schema, {}, { c: true })[0]?.def.label).toBe(
     "No Lens: Fake Well",
   );
+});
+
+test("a checklist's label drops what its section's title says", () => {
+  const story = { label: "NPC Souls: Story", section: "NPC Souls" };
+  const bow = { label: "Bow", section: "Both Ages" };
+  const labels = [story, bow].map((over) => listLabel(def("d", over)));
+  expect(labels).toEqual(["Story", "Bow"]);
 });
 
 /** A toggle `door`, and the choice `age` whose Adult forces it on and starts

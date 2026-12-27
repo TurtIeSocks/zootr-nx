@@ -2,10 +2,9 @@
 
 use oot_api::{Ability, Check};
 
-use super::{Npc, check, event, item};
+use super::{Group, Npc, check, event, item};
 use crate::known::actor;
 use crate::known::ours::name;
-use crate::settings::NpcSouls;
 use crate::vocab::{Event, Item};
 
 pub(super) const PEOPLE: [Npc; 19] = [
@@ -16,7 +15,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_023_SHOP_CHILD,
         english: "Mask Salesman's Soul",
         wakes: "the Happy Mask Salesman",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulMaskSalesman,
         rests: &[],
     },
@@ -26,7 +25,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_048_BOTTLE_SHOP,
         english: "Poe Collector's Soul",
         wakes: "the Poe collector",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulPoeCollector,
         rests: &[
             check(Check::Market5BigPoes),
@@ -39,7 +38,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_017_CHILD,
         english: "Grog's Soul",
         wakes: "Grog",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulGrog,
         rests: &[check(Check::LWTradeCojiro), item(Item::ClaimCheck)],
     },
@@ -49,7 +48,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_KOKIRI_FADO_CHILD,
         english: "Fado's Soul",
         wakes: "Fado",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulFado,
         rests: &[check(Check::LWTradeOddPotion), item(Item::ClaimCheck)],
     },
@@ -59,7 +58,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_012_CHILD,
         english: "Carpenter Boss's Soul",
         wakes: "the carpenters' boss",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulCarpenterBoss,
         rests: &[check(Check::GVTradeSaw), item(Item::ClaimCheck)],
     },
@@ -69,7 +68,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_GORON_BIGGORON_ADULT,
         english: "Biggoron's Soul",
         wakes: "Biggoron",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulBiggoron,
         rests: &[
             check(Check::DMTBiggoron),
@@ -84,7 +83,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_045_CHILD,
         english: "Lake Scientist's Soul",
         wakes: "the scientist at Lake Hylia",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulLakeScientist,
         rests: &[
             check(Check::LHLabDive),
@@ -98,7 +97,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_GORON_006_CHILD,
         english: "Rolling Goron's Soul",
         wakes: "the Goron rolling through Goron City",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulRollingGoron,
         rests: &[check(Check::GCRollingGoronAsChild)],
     },
@@ -109,7 +108,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_SKULL_KID_CHILD,
         english: "Skull Kids' Soul",
         wakes: "the Skull Kids",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulSkullKids,
         rests: &[check(Check::LWSkullKid), check(Check::LWOcarinaMemoryGame)],
     },
@@ -119,7 +118,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::ANIMAL_FROG_BLUE,
         english: "Frogs' Soul",
         wakes: "the Fabulous Five Froggish Tenors",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulFrogs,
         rests: &[
             check(Check::ZRFrogsZeldasLullaby),
@@ -137,7 +136,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_049_CHILD,
         english: "Anju's Soul",
         wakes: "Anju",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulAnju,
         rests: &[
             check(Check::KakAnjuAsChild),
@@ -154,7 +153,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_INGO_001_CHILD,
         english: "Ingo's Soul",
         wakes: "Ingo",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulIngo,
         rests: &[],
     },
@@ -164,7 +163,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_001_CHILD,
         english: "Man on the Roof's Soul",
         wakes: "the man on the roof in Kakariko Village",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulManOnTheRoof,
         rests: &[check(Check::KakManOnRoof)],
     },
@@ -174,7 +173,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_052_CHILD,
         english: "Dog Lady's Soul",
         wakes: "the lady who lost her dog",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulDogLady,
         rests: &[check(Check::MarketLostDog)],
     },
@@ -184,7 +183,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_024,
         english: "Skulltula Family's Soul",
         wakes: "the family in the House of Skulltula",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulSkulltulaFamily,
         rests: &[
             check(Check::Kak10GoldSkulltulaReward),
@@ -202,7 +201,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_HYLIA_RUNNING_MAN_CHILD,
         english: "Running Man's Soul",
         wakes: "the running man",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulRunningMan,
         rests: &[check(Check::GVRunningManRace)],
     },
@@ -213,7 +212,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_GORON_DARUNIA_JR_ADULT,
         english: "Link the Goron's Soul",
         wakes: "Link the Goron",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulLinkTheGoron,
         rests: &[
             check(Check::GCRollingGoronAsAdult),
@@ -227,7 +226,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_PIERRE,
         english: "Pierre's Soul",
         wakes: "Pierre the scarecrow",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulPierre,
         rests: &[],
     },
@@ -237,7 +236,7 @@ pub(super) const PEOPLE: [Npc; 19] = [
         shown: actor::NPC_BONOORU,
         english: "Bonooru's Soul",
         wakes: "Bonooru the scarecrow",
-        since: NpcSouls::Quests,
+        group: Group::Quests,
         word: Ability::SoulBonooru,
         rests: &[
             check(Check::LHSongFromBonooru),

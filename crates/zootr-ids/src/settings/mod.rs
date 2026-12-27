@@ -44,8 +44,8 @@ pub use archipelago::Archipelago;
 pub use choices::{
     Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
-    IceTrapNames, IceTraps, KEYED, KeyMode, LinksPocket, Logic, MapsCompasses, NpcSouls, SHOPS,
-    Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints,
+    IceTrapNames, IceTraps, KEYED, KeyMode, LinksPocket, Logic, MapsCompasses, SHOPS, Scrubs,
+    ShopSlots, SilverRupees, StartingAge, StoneHints,
 };
 pub use difficulty::{Difficulty, Percent};
 pub(crate) use drops::{BREAKABLE_WEIGHTS, DROP_AMMO, ENEMY_WEIGHTS};
@@ -623,8 +623,8 @@ mod tests {
                 .map(|d| d.id)
                 .collect::<Vec<_>>()
         };
-        // Both Ages: every toggle off.
-        let toggles = rows(place::BOTH_AGES);
+        // Both Ages and NPC Souls: every toggle off.
+        let toggles = [place::BOTH_AGES, place::NPC_SOULS].map(rows).concat();
         for d in schema().iter().filter(|d| toggles.contains(&d.id)) {
             assert!(
                 matches!(d.kind, Kind::Toggle { default: false }),
@@ -652,10 +652,10 @@ mod tests {
                 Setting::GanonsTrials,
                 Setting::TrialsNeedMedallions,
                 Setting::ShuffleBossSouls,
-                Setting::ShuffleGanonsSoul,
-                Setting::NpcSouls
+                Setting::ShuffleGanonsSoul
             ]
         );
+        assert_eq!(rows(place::NPC_SOULS), crate::npcs::SETTINGS);
         // Shops & Merchants: shops, scrubs, merchants, each with its prices,
         // the Great Fairies' prices, then the wallet.
         let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));

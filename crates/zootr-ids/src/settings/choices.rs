@@ -25,26 +25,6 @@ picks! {
 }
 
 picks! {
-    /// Whose souls are in the pool (`npcs`). Each pick adds its people to
-    /// the last one's.
-    NpcSouls for Setting::NpcSouls {
-        /// Nobody's: everyone is where the game has them
-        #[default]
-        Off = "off": "Off";
-        /// The people the story meets
-        Story = "story": "Story";
-        /// And those with a quest or a trade of their own
-        Quests = "quests": "Quests";
-        /// And those with a game to play
-        Games = "games": "Games";
-        /// And those who sell
-        Merchants = "merchants": "Merchants";
-        /// And everyone else
-        All = "all": "All";
-    }
-}
-
-picks! {
     /// How items are placed.
     Logic for Setting::Logic {
         /// Every check Link can be shown to reach is reachable, without tricks

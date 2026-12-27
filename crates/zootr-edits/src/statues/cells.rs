@@ -71,7 +71,7 @@ pub fn doors(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::settings::NpcSouls;
+    use crate::settings::Words;
     use ounce_formats::EventKind;
 
     #[test]
@@ -80,7 +80,7 @@ mod tests {
             return;
         };
         let new_game = NewGame {
-            npc_souls: NpcSouls::All,
+            on: Words::of(npcs::SETTINGS),
             ..Default::default()
         };
         let mut rewrites = Rewrites::new(&romfs);

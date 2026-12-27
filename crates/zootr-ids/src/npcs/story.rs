@@ -2,10 +2,10 @@
 
 use oot_api::{Ability, Check};
 
-use super::{Npc, check, event, item};
+use super::{Group, Npc, check, event, item};
 use crate::known::actor;
 use crate::known::ours::name;
-use crate::settings::{NpcSouls, Setting};
+use crate::settings::Setting;
 use crate::vocab::{Event, Item};
 
 pub(super) const PEOPLE: [Npc; 13] = [
@@ -15,7 +15,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_KOKIRI_SARIA_CHILD,
         english: "Saria's Soul",
         wakes: "Saria",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulSaria,
         rests: &[
             check(Check::LWGiftFromSaria),
@@ -29,7 +29,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_GORON_DARUNIA_CHILD,
         english: "Darunia's Soul",
         wakes: "Darunia",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulDarunia,
         rests: &[check(Check::GCDaruniasJoy), item(Item::GoronBracelet)],
     },
@@ -40,7 +40,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_ZORA_RUTO_CHILD_001,
         english: "Ruto's Soul",
         wakes: "Ruto",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulRuto,
         rests: &[],
     },
@@ -50,7 +50,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_GERUDO_NABOORU_ADULT,
         english: "Nabooru's Soul",
         wakes: "Nabooru",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulNabooru,
         rests: &[],
     },
@@ -60,7 +60,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_ZELDA_CHILD,
         english: "Zelda's Soul",
         wakes: "Zelda",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulZelda,
         rests: &[
             check(Check::HCZeldasLetter),
@@ -83,7 +83,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_SHEIK_ADULT,
         english: "Sheik's Soul",
         wakes: "Sheik",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulSheik,
         rests: &[
             check(Check::SFMSheikInForest),
@@ -107,7 +107,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_IMPA_CHILD,
         english: "Impa's Soul",
         wakes: "Impa",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulImpa,
         rests: &[
             check(Check::HCSongFromImpa),
@@ -121,7 +121,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::DEMO_NPC_GREAT_FAIRY_001,
         english: "Great Fairies' Soul",
         wakes: "the Great Fairies",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulGreatFairies,
         rests: &[
             check(Check::DMCGreatFairyReward),
@@ -141,7 +141,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_KOKIRI_MIDO_CHILD,
         english: "Mido's Soul",
         wakes: "Mido",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulMido,
         rests: &[],
     },
@@ -152,7 +152,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_ZORA_KING_ZORA_ADULT,
         english: "King Zora's Soul",
         wakes: "King Zora",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulKingZora,
         rests: &[
             check(Check::ZDKingZoraThawed),
@@ -168,7 +168,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_TALON_CHILD,
         english: "Talon's Soul",
         wakes: "Talon",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulTalon,
         rests: &[
             check(Check::LLRTalonsChickens),
@@ -183,7 +183,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_MALON_CHILD,
         english: "Malon's Soul",
         wakes: "Malon",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulMalon,
         rests: &[
             check(Check::HCMalonEgg),
@@ -198,7 +198,7 @@ pub(super) const PEOPLE: [Npc; 13] = [
         shown: actor::NPC_HYLIA_009_CHILD,
         english: "Windmill Man's Soul",
         wakes: "the man in Kakariko Village's windmill",
-        since: NpcSouls::Story,
+        group: Group::Story,
         word: Ability::SoulWindmillMan,
         rests: &[check(Check::KakSongFromWindmill), item(Item::SongOfStorms)],
     },

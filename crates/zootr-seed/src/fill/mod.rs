@@ -263,7 +263,7 @@ mod tests {
     use crate::pouch::Pouch;
     use crate::progress::{self, StepEvent};
     use crate::rules::{Book, Ctx, Need};
-    use crate::settings::{Bombchus, NpcSouls, Setting, Settings};
+    use crate::settings::{Bombchus, Setting, Settings};
     use crate::starting::{self, Start};
     use crate::vocab::Item;
     use crate::world::Era;
@@ -323,17 +323,17 @@ mod tests {
                 let Some(rule) = rule_item(item).filter(|_| !barred && !capped) else {
                     continue;
                 };
-                let settings = Settings::from([
+                let mut settings = Settings::from([
                     (Setting::ProgressiveItems, progressive.into()),
                     // So a starting Bombchu Bag stays in the seed.
                     (Setting::Bombchus, Bombchus::Bag.into()),
                     // And a starting soul.
                     (Setting::ShuffleBossSouls, true.into()),
                     (Setting::ShuffleGanonsSoul, true.into()),
-                    (Setting::NpcSouls, NpcSouls::All.into()),
                     // So does a building's key.
                     (Setting::LockOverworldDoors, true.into()),
                 ]);
+                settings.extend(crate::npcs::SETTINGS.map(|id| (id, true.into())));
                 let new_game = starting_with(&pouch, &[item], settings);
                 let id = rule.held().unwrap().get();
                 if !starts_meeting(book, &new_game, id) {

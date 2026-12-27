@@ -2,10 +2,9 @@
 
 use oot_api::{Ability, Check};
 
-use super::{Npc, check, item};
+use super::{Group, Npc, check, item};
 use crate::known::actor;
 use crate::known::ours::name;
-use crate::settings::NpcSouls;
 use crate::vocab::Item;
 
 pub(super) const PEOPLE: [Npc; 7] = [
@@ -15,7 +14,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_HYLIA_019_SHOP_CHILD,
         english: "Shooting Gallery Man's Soul",
         wakes: "the man at the shooting galleries",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulShootingGalleryMan,
         rests: &[
             check(Check::MarketShootingGalleryReward),
@@ -28,7 +27,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_HYLIA_067_SHOP_CHILD,
         english: "Bowling Lady's Soul",
         wakes: "the Bombchu Bowling lady",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulBowlingLady,
         rests: &[
             check(Check::MarketBombchuBowlingBombchus),
@@ -42,7 +41,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_HYLIA_022_SHOP_CHILD,
         english: "Chest Game Man's Soul",
         wakes: "the man at the Treasure Chest Shop",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulChestGameMan,
         rests: &[check(Check::MarketTreasureChestGameReward)],
     },
@@ -52,7 +51,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_ZORA_001,
         english: "Diving Zora's Soul",
         wakes: "the Zora with the diving game",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulDivingZora,
         rests: &[check(Check::ZDDivingMinigame), item(Item::SilverScale)],
     },
@@ -63,7 +62,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_HYLIA_DAMPE_001,
         english: "Dampé's Soul",
         wakes: "Dampé, alive and dead",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulDampe,
         rests: &[
             check(Check::GraveyardDampeGravediggingTour),
@@ -85,7 +84,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_GERUDO_008,
         english: "Archery Gerudo's Soul",
         wakes: "the Gerudo with the horseback archery",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulArcheryGerudo,
         rests: &[check(Check::GFHBA750Points), check(Check::GFHBA1400Points)],
     },
@@ -95,7 +94,7 @@ pub(super) const PEOPLE: [Npc; 7] = [
         shown: actor::NPC_HYLIA_FISHMAN_001_CHILD,
         english: "Fishing Man's Soul",
         wakes: "the man at the fishing pond",
-        since: NpcSouls::Games,
+        group: Group::Games,
         word: Ability::SoulFishingMan,
         rests: &[
             check(Check::LHChildFishing),
