@@ -7,7 +7,7 @@ use anyhow::Result;
 use clap::Subcommand;
 use ounce_romfs::Romfs;
 
-use super::args::{map_name, point};
+use super::values::{map_name, point};
 use zootr_derive::nav::bounds::Reader;
 use zootr_derive::nav::kept;
 use zootr_game::known::MapName;

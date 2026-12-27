@@ -57,19 +57,21 @@ mod strikes;
 mod text;
 mod unmapped;
 mod uvs;
+mod values;
 mod warp_spots;
 mod water;
 mod xlink;
 mod zones;
 
 use actors::print_actors;
-pub use args::{Probe, dungeon};
+pub use args::Probe;
 pub use filter::Filter;
 use formats::{
     ainb, ainbs, byml, files, grep, icons, names, pack, restbl, rsdb, tags, unpack, unpacked,
 };
 use logic::{checks, entrances, exits, gates, groups, pouch, settings, shops, spheres, tools};
 use navmesh::nav;
+pub use values::dungeon;
 
 /// `game` is the dump, for the probes that read its packages.
 pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {

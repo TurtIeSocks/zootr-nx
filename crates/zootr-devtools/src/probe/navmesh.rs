@@ -7,8 +7,8 @@ use ounce_formats::NavMesh;
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
-use super::args::point;
 use super::formats::print_types;
+use super::values::point;
 use zootr_derive::nav::graph::Graph;
 use zootr_derive::nav::{Level, navmesh_file, route};
 use zootr_game::checks::xyz;
