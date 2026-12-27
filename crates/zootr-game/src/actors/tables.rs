@@ -7,6 +7,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::{
     ACTOR_INFO, ANIMATIONS, BUYING, GAME_ACTOR_INFO, HEAPS, MODEL_FIELDS, POUCH_ACTOR_INFO,
+    pouch_actor,
 };
 use crate::known::{ItemName, Name, field};
 use crate::rsdb::{self, insert, number, row, row_mut};
@@ -279,6 +280,18 @@ impl Tables {
             "{changed} pouch rows for {} items: {names:?}",
             names.len()
         );
+        Ok(())
+    }
+
+    /// `name`'s ammo counter shows `cap` beside the count. The game shows a
+    /// cap only where the row names a bag, so it names itself: a row the
+    /// game can look up, and no bag comes with it.
+    pub fn count_to(&mut self, name: &ItemName, cap: i32) -> Result<()> {
+        let row =
+            row_mut(&mut self.pouch, name).with_context(|| format!("{name} has no pouch row"))?;
+        row.insert(field::FIXED_MAX_NUM.get().into(), Byml::I32(cap));
+        row.insert(field::SMALL_BAG_ACTOR.get().into(), pouch_actor(name));
+        self.dirty = true;
         Ok(())
     }
 

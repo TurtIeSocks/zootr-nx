@@ -75,6 +75,12 @@ fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result
     tables.plain_deal(&[*PIECE])
 }
 
+/// The piece's ammo counter counts to the pieces `hunt` needs, where the
+/// seed hunts. For after [`write()`], and before a stand-in copies the row.
+pub fn count_to_goal(tables: &mut Tables, hunt: Option<Hunt>) -> Result<()> {
+    hunt.map_or(Ok(()), |h| tables.count_to(PIECE, h.needed as i32))
+}
+
 /// The piece's pack, the same as [`write()`] writes it, for a holder that
 /// stands in for it. `None` for any other item.
 fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
@@ -159,6 +165,7 @@ mod tests {
     use super::*;
     use crate::copies::TEXT_PARTS;
     use crate::known::field;
+    use ounce_formats::Byml;
 
     fn hunt() -> Option<Hunt> {
         Some(Hunt::new(12, 9).unwrap())
@@ -190,6 +197,24 @@ mod tests {
         assert_eq!(text.new.len(), TEXT_PARTS.len());
         assert!(matches!(&text.new[2].says, Says::Text(t) if t == "Hold 9 to win."));
         assert!(captions(None).new.is_empty());
+    }
+
+    #[test]
+    fn the_counter_counts_to_the_pieces_needed() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let mut tables = Tables::load(&romfs).unwrap();
+        tables.copy_pouch(PIECE, SMALL).unwrap();
+        let row = |t: &Tables| crate::rsdb::row(&t.pouch, PIECE).unwrap();
+        let bare = row(&tables);
+        count_to_goal(&mut tables, None).unwrap();
+        assert_eq!(row(&tables), bare);
+        count_to_goal(&mut tables, hunt()).unwrap();
+        let counted = row(&tables);
+        assert_eq!(counted.get(field::FIXED_MAX_NUM.get()), Some(&Byml::I32(9)));
+        assert!(counted.contains_key(field::SMALL_BAG_ACTOR.get()));
+        assert!(!counted.contains_key(field::IS_ABLE_TO_GET_BAG_IF_GET.get()));
     }
 
     /// The get's medallion plays no archives, so a piece posed as it held
