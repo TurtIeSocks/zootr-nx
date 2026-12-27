@@ -7,6 +7,7 @@ to = "2ac"
 needs = "always"
 via = "walk"
 why = "the river's mouth, where both ways in from Hyrule Field land"
+guess = true
 
 [[link]]
 from = "ae"
@@ -206,7 +207,7 @@ from = "ap"
 to = "2ag"
 needs = "dive or setting:open-waterfall"
 via = "dive"
-why = ""
+why = "the closed waterfall drops Link into the water below, which he swims out of or walks out of in the Iron Boots. Zelda's Lullaby opens it from the river's side, where he then already stands"
 ends = [[137.29, -42.36], [131.65, -42.16]]
 
 [[link]]
@@ -431,3 +432,11 @@ guess = true
 evidence = [
     "game data: ground beside the water there lies level with its surface",
 ]
+
+[[link]]
+from = "ai"
+to = "2al"
+needs = "hover-jump or cucco-hover"
+via = "jump"
+why = ""
+ends = [[10.81, -33.81], [6.59, -35.0]]

@@ -7,6 +7,7 @@ to = "1af"
 needs = "always"
 via = "walk"
 why = "the river's mouth, where both ways in from Hyrule Field land"
+guess = true
 
 [[link]]
 from = "ah"
@@ -203,7 +204,7 @@ from = "as"
 to = "1aj"
 needs = "dive or setting:open-waterfall"
 via = "dive"
-why = ""
+why = "the closed waterfall drops Link into the water below, which he swims out of or walks out of in the Iron Boots. Zelda's Lullaby opens it from the river's side, where he then already stands"
 ends = [[137.29, -42.36], [131.65, -42.16]]
 
 [[link]]
@@ -493,3 +494,11 @@ needs = "bean:zr and jump"
 via = "ride"
 why = "the leaf slows to 0.1 m/s at its stop near 15.0, 115.2, -24.3, a level jump of 0.7 m from the raised land"
 guess = true
+
+[[link]]
+from = "ak"
+to = "1ao"
+needs = "hover-jump or cucco-hover"
+via = "jump"
+why = ""
+ends = [[10.81, -33.81], [6.59, -35.0]]
