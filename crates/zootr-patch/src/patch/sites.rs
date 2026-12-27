@@ -40,14 +40,28 @@ const _: () = assert!(crate::gamedata::heap::BREAKABLES_MB != GAME_BREAKABLES_MB
 pub(super) const fn breakables(mb: u32) -> u32 {
     0xf2e0_0009 | (mb << 4) << 5
 }
+/// The shop shelf's test of whether its count box shows a total: three
+/// words, each `(at, word)`. The game shows none for an item with a fixed
+/// cap. The patch asks what the pickup window asks, whether the item's
+/// pouch row names a bag. Keys and souls name none, so they show their
+/// count alone.
+pub(super) const fn shelf_total(b: &Build) -> [(u32, u32); 3] {
+    let (at, to) = (b.branches.shelf_total, b.branches.shelf_total_to);
+    let words = (to - at - 8) / 4;
+    [
+        (at, 0xf940_5008),                    // ldr x8, [x0, #0xa0]
+        (at + 4, 0x3940_0108),                // ldrb w8, [x8]
+        (at + 8, 0x3500_0008 | (words << 5)), // cbnz w8, shelf_total_to
+    ]
+}
 /// Each call site and the hook entry its `bl` goes to, as an offset into
 /// the hook. The event request's string argument calls, where an opening
 /// chest sets its `ContentName`, go to `content_name`. The bow draw's child test, which picks its guide, goes
 /// to `seed_guide`, so a child Bow says "Shoot Arrow". The pickup
 /// window's pouch count of the item Link got goes to `pickup_count`, so a
-/// key copy shows its dungeon's key counter, not 0. The shop shelf's
-/// placing of its cursor goes to `shop_select`, so it sits on a stand-in's
-/// middle. The catch's size read, which hands over the landed fish, goes
+/// key copy shows its dungeon's key counter, not 0. The shop shelf's six
+/// go there too, its count box's two and its own four. The shop shelf's placing of its cursor goes to
+/// `shop_select`, so it sits on a stand-in's middle. The catch's size read, which hands over the landed fish, goes
 /// to `fish_size`, so fishsanity knows which fish it was. The pouch add's
 /// first picks for an empty ZR go to `zr_first`, so it takes an item
 /// Link's age can use. The two can-lift checks' reads of the target's
@@ -55,12 +69,18 @@ pub(super) const fn breakables(mb: u32) -> u32 {
 /// Bracelet. The equip request's read of whether Link has the Goron
 /// Bracelet goes to `bracelet_worn`, so a child keeps the Power Bracelet on
 /// his wrist. The gear sites are [`super::gear::sites`].
-pub(super) const fn calls(b: &Build) -> [(u32, u32); 11] {
+pub(super) const fn calls(b: &Build) -> [(u32, u32); 17] {
     [
         (b.calls.content1, entry::CONTENT_NAME),
         (b.calls.content2, entry::CONTENT_NAME),
         (b.calls.seed_guide, entry::SEED_GUIDE),
         (b.calls.pickup_count, entry::PICKUP_COUNT),
+        (b.calls.shelf_count1, entry::PICKUP_COUNT),
+        (b.calls.shelf_count2, entry::PICKUP_COUNT),
+        (b.calls.shelf_open1, entry::PICKUP_COUNT),
+        (b.calls.shelf_open2, entry::PICKUP_COUNT),
+        (b.calls.shelf_boxless, entry::PICKUP_COUNT),
+        (b.calls.shelf_recount, entry::PICKUP_COUNT),
         (b.calls.shop_select, entry::SHOP_SELECT),
         (b.calls.fish_size, entry::FISH_SIZE),
         (b.calls.zr_first1, entry::ZR_FIRST),

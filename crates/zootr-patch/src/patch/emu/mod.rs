@@ -624,7 +624,7 @@ fn baba_drops_wait_for_only_their_own_shuffled_bag() {
 }
 
 #[test]
-fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
+fn the_pickup_window_and_the_shelf_show_a_key_copy_s_dungeon_counter() {
     use zootr_hook::Credit;
     use zootr_hook::layout::data::INT;
 
@@ -658,28 +658,74 @@ fn the_pickup_window_shows_a_key_copy_s_dungeon_counter() {
             credits: &credits,
             ..Default::default()
         });
-        let site = b.calls.pickup_count;
-        let what = format!("{} pickup window count", m.h.release.name());
-        let names = [
-            (RING, Some(5)),
-            (KEY, Some(5)),
-            (BOTH, Some(5)),
-            ("Item_FakeOther", None),
+        let sites = [
+            b.calls.pickup_count,
+            b.calls.shelf_count1,
+            b.calls.shelf_count2,
+            b.calls.shelf_open1,
+            b.calls.shelf_open2,
+            b.calls.shelf_boxless,
+            b.calls.shelf_recount,
         ];
-        for (name, shows) in names {
+        // Each name, the item the game says it gives where it's asked, and
+        // the count shown. A shelf's goods have a name of their own.
+        let names = [
+            (RING, None, Some(5)),
+            (KEY, None, Some(5)),
+            (BOTH, None, Some(5)),
+            ("Item_FakeGoods", Some(KEY), Some(5)),
+            ("Item_FakeOther", Some("Item_FakeOther"), None),
+        ];
+        for (site, (name, item, shows)) in sites.into_iter().flat_map(|s| names.map(|n| (s, n))) {
+            let what = format!("{} {name}'s count at {site:#x}", m.h.release.name());
             m.uc.mem_write(got + 0x10, &[name.as_bytes(), &[0]].concat())
                 .unwrap();
             let set = m.set_registers();
             m.uc.reg_write(R::X1, got).unwrap();
+            let mut from = at(site);
+            if let Some(item) = item {
+                assert_eq!(m.next_call(from), Some(b.funcs.item_of.at()), "{what}");
+                assert_eq!(m.uc.reg_read(R::X1).unwrap(), got, "{what}: who it asks of");
+                let text = m.read64(m.uc.reg_read(R::X0).unwrap());
+                m.uc.mem_write(text, &[item.as_bytes(), &[0]].concat())
+                    .unwrap();
+                from = m.uc.reg_read(R::X30).unwrap();
+            }
             match shows {
                 // A key copy: its dungeon's counter, no pouch count run.
                 Some(keys) => {
-                    m.run(at(site), at(site + 4), &what);
+                    m.run(from, at(site + 4), &what);
                     assert_eq!(m.uc.reg_read(R::X0).unwrap() as u32, keys, "{what}");
                     assert_eq!(m.changed(&set, &KEPT), [""; 0], "{what}");
                 }
-                // Any other name: the game's own pouch count.
-                None => m.run(at(site), at(m.callee(site)), &what),
+                // Any other name: the game's own pouch count, asked as the
+                // site asks it.
+                None => {
+                    m.run(from, at(m.callee(site)), &what);
+                    assert_eq!(m.uc.reg_read(R::X1).unwrap(), got, "{what}: the name");
+                    let rest = [R::X0, R::X2, R::X3];
+                    assert_eq!(m.changed(&set, &rest), [""; 0], "{what}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_shelf_shows_a_total_only_for_an_item_with_a_bag() {
+    for mut m in machines() {
+        let [(first, _), (second, _), (third, _)] = shelf_total(&m.h.build);
+        let to = m.h.build.branches.shelf_total_to;
+        let (row, name) = (SCRATCH + 0x1000, SCRATCH + 0x2000);
+        m.write_words([(row + 0xa0, name)]);
+        for (bag, goes) in [("b", to), ("", third + 4)] {
+            m.uc.mem_write(name, &[bag.as_bytes(), &[0]].concat())
+                .unwrap();
+            m.set_registers();
+            m.uc.reg_write(R::X0, row).unwrap();
+            let what = format!("{} shelf total, bag {bag:?}", m.h.release.name());
+            for (from, until) in [(first, second), (second, third), (third, goes)] {
+                m.run(at(from), at(until), &what);
             }
         }
     }
