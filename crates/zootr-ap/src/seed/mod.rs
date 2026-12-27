@@ -481,12 +481,7 @@ pub(super) fn pool_cases() -> Vec<Settings> {
 /// shortcuts open, which lay the Shadow Temple, and the Hookshot at both
 /// ages, which the world refuses.
 pub(super) fn key_cases() -> Vec<Settings> {
-    let inside = |keys: DungeonKeys| {
-        base()
-            .with(Setting::Chests, true)
-            .with(Setting::Keys, keys)
-            .with(Setting::KeysOwnDungeon, true)
-    };
+    let inside = |keys: DungeonKeys| layouts::settings(&base(), keys);
     let singles = inside(DungeonKeys::Singles);
     let with = |toggle: Setting| singles.clone().with(toggle, true);
     vec![

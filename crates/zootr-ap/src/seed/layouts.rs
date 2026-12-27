@@ -319,9 +319,10 @@ fn keyed(open: &Words) -> Words {
 }
 
 /// `base` with chests as checks and its keys dealt as `keys`, kept in
-/// their own dungeon: the seed a pool is drawn from. Chests alone hold
-/// its keys, and the rows need those, so every world has a layout's checks.
-fn settings(base: &Settings, keys: DungeonKeys) -> Settings {
+/// their own dungeon: the seed a pool is drawn from, and the golden's
+/// cases of one. Chests alone hold its keys, and the rows need those, so
+/// every world has a layout's checks.
+pub(super) fn settings(base: &Settings, keys: DungeonKeys) -> Settings {
     let mut s = base.clone();
     s.set(Setting::Chests, true);
     s.set(Setting::Keys, keys);
