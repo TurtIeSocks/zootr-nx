@@ -129,6 +129,7 @@ export const mapShown = (patch: Partial<MapShown> = {}): MapShown => ({
   child: true,
   water: null,
   states: {},
+  at: null,
   after: false,
   refilled: false,
   ...patch,

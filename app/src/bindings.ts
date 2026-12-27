@@ -2761,6 +2761,8 @@ export type MapShown = {
 	water: number | null,
 	/**  The state of each of a dungeon's floors, by its label. */
 	states: { [key in string]: number },
+	/**  The floor looked at: a piece on several goes by its state. */
+	at: string | null,
 	/**  The Water Temple is done. */
 	after: boolean,
 	/**  The seed fills Lake Hylia from the start. */

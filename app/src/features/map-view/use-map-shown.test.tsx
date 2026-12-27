@@ -66,6 +66,12 @@ test("it follows the game as the pictures do", () => {
   expect(shown.current).toMatchObject({ water: 1, states: { "1F": 0 } });
 });
 
+test("the floor looked at counts where it has a state", () => {
+  const on = (floor: string) => at({ area: "FakeKeep", age: 0, floor });
+  expect(on("1F").current.at).toBe("1F");
+  expect(on("B1").current.at).toBeNull();
+});
+
 test("after the Water Temple an area with another map has other ground", () => {
   const field: Level = { area: "FakeField", age: 1, floor: null };
   const shown = at(field);

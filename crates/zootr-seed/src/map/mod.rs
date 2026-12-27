@@ -7,6 +7,7 @@ pub mod givers;
 pub mod grottos;
 pub mod join;
 pub mod links;
+pub mod moved;
 pub mod nearby;
 pub mod paint;
 pub mod past;

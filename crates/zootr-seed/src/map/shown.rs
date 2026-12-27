@@ -1,6 +1,7 @@
 //! What each switch of the 3D map sets in the game (map in 3D spec, 4): the
-//! flags of its pieces, and how high the Water Temple's main pool stands. The
-//! art's way of drawing the same states is [`super::states`]'.
+//! flags of its pieces, how high the Water Temple's pools stand, and which
+//! pieces the game's code has moved ([`super::moved`]). The art's way of
+//! drawing the same states is [`super::states`]'.
 
 use std::collections::BTreeMap;
 
@@ -8,24 +9,29 @@ use oot_api::Placement;
 use serde::{Deserialize, Serialize};
 
 use super::art::{Area, Floor, LAKE_HYLIA};
+use super::moved::Moved;
 use crate::dungeon::Dungeon;
 use crate::known::{FlagName, MapName, flag, map};
 use crate::world::{Presence, alternative_map, on_new_file};
 
 /// The Water Temple's levels, the lowest first: the flag each sets, and how
-/// high its main pool stands then, in m, as Link floated in it (2026-12-12
-/// and 13).
+/// high its pools stand then, in m, as Link floated in them (2026-12-12, 13
+/// and 27): the lowest is the main pool's alone.
 const LEVELS: [(&FlagName, f32); 3] = [
     (flag::WATER_TEMPLE_WATER_LEVEL_CHANGE01, 96.6),
     (flag::WATER_TEMPLE_WATER_LEVEL_CHANGE02, 111.0),
     (flag::WATER_TEMPLE_WATER_LEVEL_CHANGE03, 118.9),
 ];
 
-/// Waters of the temple no flag shows, and the levels the game shows each at.
-const POOLS: [(Placement, &[u32]); 3] = [
-    (Placement::WaterTempleWestPool1, &[1]),
-    (Placement::WaterTempleWestPool2, &[1]),
-    (Placement::WaterTempleCompassPool, &[1, 3]),
+/// The waters that rise with the main pool. At the lowest level each is as
+/// high as it's placed.
+const RISING: [Placement; 6] = [
+    Placement::WaterTempleNorthPool,
+    Placement::WaterTempleWestPool,
+    Placement::WaterTempleSouthPool,
+    Placement::WaterTempleHallPool,
+    Placement::WaterTempleFarWestPool,
+    Placement::WaterTempleEastPool,
 ];
 
 /// The floors whose second state sets flags of their dungeon's pieces: the
@@ -84,6 +90,8 @@ pub struct Shown {
     pub water: Option<u32>,
     /// The state of each of a dungeon's floors, by its label.
     pub states: BTreeMap<String, u32>,
+    /// The floor looked at: a piece on several goes by its state.
+    pub at: Option<String>,
     /// The Water Temple is done.
     pub after: bool,
     /// The seed fills Lake Hylia from the start.
@@ -113,23 +121,27 @@ impl Shown {
         self.states.get(*floor).map(|state| *state == 1)
     }
 
-    /// Whether the piece `placed` is there whatever its flag says, none where
-    /// its flag is what says.
-    fn always(&self, placed: u64) -> Option<bool> {
-        if self.refilled
-            && !self.after
-            && let Some(there) = zootr_edits::lake::refills(placed)
-        {
-            return Some(there);
+    /// Whether `piece` is moved, none where no switch says.
+    fn moved(&self, piece: &Moved) -> Option<bool> {
+        let at = (self.at.as_deref()).filter(|at| piece.floors.contains(at));
+        let state = (at.iter().chain(piece.floors)).find_map(|f| self.states.get(*f))?;
+        Some(piece.states.contains(state))
+    }
+
+    /// Whether the piece `placed` that `presence` shows is there whatever its
+    /// flag says, none where its flag is what says.
+    fn always(&self, placed: u64, presence: Option<&Presence>) -> Option<bool> {
+        if let Some(piece) = Moved::of(placed) {
+            return Some(presence? == &piece.shown(self.moved(piece)?));
         }
-        let (_, levels) = POOLS.iter().find(|(p, _)| p.hash() == placed)?;
-        self.water.map(|w| levels.contains(&w))
+        let fills = self.refilled && !self.after;
+        fills.then(|| zootr_edits::lake::refills(placed)).flatten()
     }
 }
 
 impl State for Shown {
     fn there(&self, placed: Option<u64>, presence: Option<&Presence>) -> bool {
-        if let Some(there) = placed.and_then(|p| self.always(p)) {
+        if let Some(there) = placed.and_then(|p| self.always(p, presence)) {
             return there;
         }
         let set = presence.and_then(|p| Some(self.sets(&p.flag)? != p.negated));
@@ -137,11 +149,12 @@ impl State for Shown {
     }
 
     fn height(&self, placed: Option<u64>) -> Option<f32> {
-        if placed != Some(Placement::WaterTempleMainPool.hash()) {
-            return None;
-        }
-        let at = self.water?.checked_sub(1)?;
-        LEVELS.get(at as usize).map(|(_, y)| *y)
+        let is = |p: &Placement| placed == Some(p.hash());
+        let main = is(&Placement::WaterTempleMainPool);
+        let at = self.water?.checked_sub(1)? as usize;
+        let rises = main || (at > 0 && RISING.iter().any(is));
+        let (_, y) = LEVELS.get(at).filter(|_| rises)?;
+        Some(*y)
     }
 }
 
@@ -151,7 +164,9 @@ pub fn together(
     (a, by): (Option<u64>, Option<&Presence>),
     (b, on): (Option<u64>, Option<&Presence>),
 ) -> bool {
-    let own = |placed: Option<u64>| placed.filter(|p| zootr_edits::lake::refills(*p).is_some());
+    let own = |placed: Option<u64>| {
+        placed.filter(|p| Moved::of(*p).is_some() || zootr_edits::lake::refills(*p).is_some())
+    };
     by == on && own(a) == own(b)
 }
 
@@ -184,14 +199,15 @@ pub fn second_map(area: &Area) -> bool {
 
 /// Whether the states of `floor`, in the dungeon whose pictures are named
 /// `dungeon`, only change its art here: no flag of its pieces says them, and
-/// the game's own code moves what they move.
+/// what the game moves for them isn't known.
 pub fn still(dungeon: &str, floor: &Floor) -> bool {
     let mut states: Vec<_> = floor.variants.iter().filter_map(|v| v.state).collect();
     states.sort_unstable();
     states.dedup();
     let tagged =
         |(d, label, _): &(Dungeon, &str, _)| d.name().get() == dungeon && *label == floor.label;
-    states.len() > 1 && !STATES.iter().any(tagged)
+    let moves = Moved::on(dungeon).any(|m| m.floors.contains(&floor.label.as_str()));
+    states.len() > 1 && !moves && !STATES.iter().any(tagged)
 }
 
 #[cfg(test)]
@@ -211,7 +227,7 @@ mod tests {
     }
 
     #[test]
-    fn a_water_level_sets_its_own_flag_and_the_main_pool() {
+    fn a_water_level_sets_its_own_flag_and_its_pools() {
         let pool = Some(Placement::WaterTempleMainPool.hash());
         for (level, (_, height)) in (1..).zip(LEVELS) {
             let shown = Shown {
@@ -226,10 +242,10 @@ mod tests {
             assert_eq!(set, [level]);
             assert_eq!(shown.height(pool), Some(height));
             assert_eq!(shown.height(Some(1)), None);
-            let west = Some(Placement::WaterTempleWestPool1.hash());
-            assert_eq!(shown.there(west, None), level == 1);
-            let compass = Some(Placement::WaterTempleCompassPool.hash());
-            assert_eq!(shown.there(compass, None), level != 2);
+            for pool in RISING {
+                let up = (level > 1).then_some(height);
+                assert_eq!(shown.height(Some(pool.hash())), up, "{pool:?}");
+            }
         }
         assert_eq!(Shown::default().height(pool), None);
     }
@@ -248,6 +264,30 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The floor looked at says, and another of the piece's where that one
+    /// has no state. With none, it's as on a new file.
+    #[test]
+    fn a_moved_piece_goes_by_the_floor_looked_at() {
+        let raised = Moved::of(Placement::FireTemplePillarRaised.hash()).unwrap();
+        let up = |states: &[(&str, u32)], at: Option<&str>| {
+            let shown = Shown {
+                states: states.iter().map(|(f, s)| (f.to_string(), *s)).collect(),
+                at: at.map(str::to_owned),
+                ..Shown::default()
+            };
+            let there = [false, true]
+                .map(|moved| shown.there(Some(raised.piece.hash()), Some(&raised.shown(moved))));
+            assert_ne!(there[0], there[1]);
+            there[0]
+        };
+        assert!(up(&[], None));
+        assert!(!up(&[("1F", 1), ("2F", 1)], None));
+        assert!(!up(&[("1F", 0), ("2F", 1)], Some("2F")));
+        assert!(up(&[("1F", 0), ("2F", 1)], Some("1F")));
+        assert!(up(&[("1F", 0), ("2F", 1)], Some("4F")));
+        assert!(!up(&[("2F", 1)], Some("1F")));
     }
 
     /// The lake starts drained, unless the seed fills it. The ice over its
@@ -303,10 +343,10 @@ mod tests {
         assert_eq!(after(river), *river);
     }
 
-    /// In the dump: the four areas that thaw, and the floors whose states
+    /// In the dump: the four areas that thaw, and the one floor whose states
     /// only the art has here.
     #[test]
-    fn the_areas_that_thaw_and_the_floors_that_stand_still() {
+    fn the_areas_that_thaw_and_the_floor_that_stands_still() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -325,13 +365,7 @@ mod tests {
                 still.map(move |f| format!("{name} {}", f.label))
             })
             .collect();
-        let kept = [map::BOTTOM_OF_THE_WELL, map::SHADOW_TEMPLE];
-        assert!(!still.is_empty());
-        assert!(
-            !still
-                .iter()
-                .any(|s| kept.iter().any(|k| s.starts_with(k.get()))),
-            "{still:?}"
-        );
+        // Its states go by a call not read yet.
+        assert_eq!(still, [format!("{} 5F", map::FIRE_TEMPLE.get())]);
     }
 }

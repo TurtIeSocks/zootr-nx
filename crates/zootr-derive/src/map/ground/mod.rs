@@ -1,6 +1,7 @@
 //! A map's ground as Link meets it (map in 3D spec): every floor at a spot,
 //! the highest first, with the water over each. It holds every state of the
-//! map at once: a floor or a water a flag shows says which.
+//! map at once: a floor or a water a flag shows says which, and so does one
+//! the game's code moves.
 
 use anyhow::Result;
 use ounce_formats::vec3::{bounds, cross, sub};
@@ -11,9 +12,10 @@ use zootr_game::world::Presence;
 use zootr_seed::map::art::Area;
 use zootr_seed::map::shown::State;
 
+use self::moved::Moves;
 use super::sketch::RoomFloor;
 use crate::nav::floors::{self, Tri};
-use crate::nav::mesh::{Wall, facing_up, floor_normal, walls};
+use crate::nav::mesh::{Wall, facing_up, floor_normal, walls_with};
 use crate::nav::sheets::{self, Sheet};
 
 pub use self::drape::{Drape, Level};
@@ -24,6 +26,7 @@ mod drape;
 mod file;
 mod indoors;
 mod mesh;
+mod moved;
 
 /// What an invisible wall's mesh has in its name, one among the solid ones
 /// too.
@@ -115,9 +118,13 @@ impl Ground {
     pub fn of(romfs: &Romfs, map: &MapName, clip: Option<&Clip>) -> Result<Self> {
         let opened = Map::open(romfs, map)?;
         let placed = opened.placements();
-        let walls = walls(romfs, map, &placed)?;
+        let moves = Moves::of(map, &placed);
+        let walls = walls_with(romfs, map, &placed, true)?;
+        let mut solid = moves.drums(romfs, &placed)?;
+        solid.extend_from_slice(&walls.solid);
+        let solid = moves.walls(solid);
         let (air, seen): (Vec<&Wall>, Vec<&Wall>) =
-            (walls.solid.iter()).partition(|w| w.name.contains(UNSEEN));
+            (solid.iter()).partition(|w| w.name.contains(UNSEEN));
         let unseen: Vec<&Wall> = walls.air.iter().chain(air).collect();
         let indoors = match clip {
             Some(_) => Indoors::of(romfs, &opened)?,
@@ -126,7 +133,7 @@ impl Ground {
         let keeps = |t: &Tri| {
             clip.is_none_or(|c| c.keeps(t)) && indoors.as_ref().is_none_or(|i| i.keeps(t))
         };
-        let mut waters = sheets::sheets(romfs, &placed)?;
+        let mut waters = moves.waters(sheets::sheets(romfs, &placed)?);
         waters.retain(|w| w.triangles.iter().any(keeps));
         Ok(Self {
             mesh: Mesh::of(&seen, &unseen, keeps),

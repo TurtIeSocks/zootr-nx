@@ -14,7 +14,7 @@ export function useMapShown(state: MapState, level: Level): MapShown {
 
   const after = useAfter(state, level);
 
-  const { age } = level;
+  const { age, floor } = level;
   const dungeon = dungeonOf(state, level) ?? "";
 
   const told = usePanel((s) => s.following?.[dungeon]);
@@ -25,14 +25,16 @@ export function useMapShown(state: MapState, level: Level): MapShown {
       const as = variantOf(state, dungeon, floor, told?.[label], kept);
       return as ? [{ label, ...as }] : [];
     });
+    const states = Object.fromEntries(
+      drawn.flatMap((f) => (f.state === null ? [] : [[f.label, f.state]])),
+    );
     return {
       child: age === 0,
       water: drawn.find((f) => f.water !== null)?.water ?? null,
-      states: Object.fromEntries(
-        drawn.flatMap((f) => (f.state === null ? [] : [[f.label, f.state]])),
-      ),
+      states,
+      at: floor !== null && floor in states ? floor : null,
       after,
       refilled: state.refilled,
     };
-  }, [state, dungeon, age, told, kept, after]);
+  }, [state, dungeon, age, floor, told, kept, after]);
 }
