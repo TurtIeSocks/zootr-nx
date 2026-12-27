@@ -1081,6 +1081,60 @@
     },
     "331": {
       "name": "Gerudo Thief's Soul"
+    },
+    "332": {
+      "name": "Stalfos's Soul"
+    },
+    "333": {
+      "name": "Wolfos's Soul"
+    },
+    "334": {
+      "name": "Lizalfos's Soul"
+    },
+    "335": {
+      "name": "Dinolfos's Soul"
+    },
+    "336": {
+      "name": "ReDead's Soul"
+    },
+    "337": {
+      "name": "Gibdo's Soul"
+    },
+    "338": {
+      "name": "Like Like's Soul"
+    },
+    "339": {
+      "name": "Iron Knuckle's Soul"
+    },
+    "340": {
+      "name": "Freezard's Soul"
+    },
+    "341": {
+      "name": "Torch Slug's Soul"
+    },
+    "342": {
+      "name": "Dodongo's Soul"
+    },
+    "343": {
+      "name": "Peahat's Soul"
+    },
+    "344": {
+      "name": "Moblin's Soul"
+    },
+    "345": {
+      "name": "Wallmaster's Soul"
+    },
+    "346": {
+      "name": "Floormaster's Soul"
+    },
+    "347": {
+      "name": "Armos's Soul"
+    },
+    "348": {
+      "name": "Anubis's Soul"
+    },
+    "349": {
+      "name": "Beamos's Soul"
     }
   },
   "settings": {

@@ -314,6 +314,8 @@ pub fn ways() -> Option<&'static Mod> {
             Setting::ShuffleBossSouls,
             Setting::ShuffleGanonsSoul,
             Setting::KakarikoGate,
+            // Room for the souls: the favorite's own checks haven't enough.
+            Setting::LooseItems,
         ] {
             settings.set(on, true);
         }

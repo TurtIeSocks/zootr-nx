@@ -26,7 +26,7 @@ fn narrow_in(romfs: &Romfs, dump: &Dump, dungeon: Dungeon) -> Vec<u64> {
             .narrow_at(spot.at))
         .then_some(hash)
     };
-    plan.placed.iter().filter_map(|s| narrow(s)).collect()
+    plan.placed.iter().filter_map(narrow).collect()
 }
 
 #[test]
