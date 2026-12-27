@@ -12,6 +12,7 @@ import {
   zoneSpot,
 } from "@/features/map-view/rooms-data";
 import { useEdited, zoneActions } from "@/features/map-view/zone-edit";
+import { ZoneLinks } from "@/features/map-view/zone-links";
 import type { Box, Level } from "@/lib/map/levels";
 import { ringsOf } from "@/lib/map/rings";
 import { useChecks } from "@/stores/checks";
@@ -59,7 +60,8 @@ interface CornersProps {
 }
 
 /** The corners of each zone on the floor shown whose place is hand-owned,
- * the open one's on top: zones that snapped share corners.
+ * the open one's on top: zones that snapped share corners. Under them, the
+ * marks that link two that meet.
  * Subscribes to the map's rooms. */
 function Corners({ where, at, all, r }: CornersProps) {
   const rooms = useRooms(where.map);
@@ -70,16 +72,27 @@ function Corners({ where, at, all, r }: CornersProps) {
   const open = shown.filter((z) => at?.map === where.map && isPart(z, at));
   const rest = all ? shown.filter((z) => !open.includes(z)) : [];
 
-  return [...rest, ...open].map((zone) => (
-    <Handles
-      key={roomKey({ map: where.map, ...zone })}
-      map={where.map}
-      floor={where.floor}
-      zone={zone}
-      rooms={rooms.data.rooms}
-      r={r}
-    />
-  ));
+  return (
+    <>
+      <ZoneLinks
+        map={where.map}
+        zones={[...open, ...rest]}
+        all={shown}
+        links={rooms.data.links}
+        r={r}
+      />
+      {[...rest, ...open].map((zone) => (
+        <Handles
+          key={roomKey({ map: where.map, ...zone })}
+          map={where.map}
+          floor={where.floor}
+          zone={zone}
+          rooms={rooms.data.rooms}
+          r={r}
+        />
+      ))}
+    </>
+  );
 }
 
 /** Props for {@link Handles}. */

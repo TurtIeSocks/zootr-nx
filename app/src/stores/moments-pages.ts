@@ -140,6 +140,9 @@ export type PagesMoments = {
   editZones?: boolean;
   /** The zone just drawn, by its pick: its card opens ready to name it. */
   naming?: string;
+  /** The link just added on the map, by where it goes and its way: the card
+   * that opens shows it. */
+  linked?: string;
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */
   pen?: boolean;

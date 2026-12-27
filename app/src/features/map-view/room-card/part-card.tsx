@@ -1,13 +1,9 @@
 import { commands, type DevRoom, type DevRooms } from "@/bindings";
 import { usePanel } from "@/features/map-view/panel-store";
+import { kindOf, numberOf, titleOf } from "@/features/map-view/part-title";
 import { CardError } from "@/features/map-view/room-card/card-error";
 import { CardHead } from "@/features/map-view/room-card/card-head";
 import { Editor } from "@/features/map-view/room-card/editor";
-import {
-  kindOf,
-  numberOf,
-  titleOf,
-} from "@/features/map-view/room-card/part-title";
 import { SaveField } from "@/features/map-view/room-card/save-field";
 import { Today } from "@/features/map-view/room-card/today";
 import {

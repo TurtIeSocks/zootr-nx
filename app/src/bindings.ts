@@ -474,7 +474,7 @@ export const commands = {
 	 *  Adds the link `at` with its rule and note, and the link back when
 	 *  `both`.
 	 */
-	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
+	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
 	/**  Changes link `at`, and the link back as `back` says. */
 	devChangeLink: (at: DevLinkAt, change: DevLinkChange, back: DevBack) => typedError<null, string>(__TAURI_INVOKE("dev_change_link", { at, change, back })),
 	/**  Deletes link `at`, and the link back while the two are a pair. */

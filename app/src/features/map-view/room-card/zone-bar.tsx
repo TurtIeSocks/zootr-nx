@@ -1,8 +1,8 @@
 import type { DevRoom } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { usePanel } from "@/features/map-view/panel-store";
+import { titleOf } from "@/features/map-view/part-title";
 import { OutlineButton } from "@/features/map-view/room-card/outline-button";
-import { titleOf } from "@/features/map-view/room-card/part-title";
 import {
   type ZoneOption,
   zonesOf,

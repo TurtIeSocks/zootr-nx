@@ -1,5 +1,5 @@
 import type { DevRoom } from "@/bindings";
-import { nameOf } from "@/features/map-view/room-card/part-title";
+import { nameOf } from "@/features/map-view/part-title";
 import { type Rings, ringsOf } from "@/lib/map/rings";
 
 /** A zone of a room, or the room itself, as a select offers it. */

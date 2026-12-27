@@ -6,6 +6,7 @@ import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
 import { openPart, partLabel } from "@/features/map-view/rooms-data";
 import { cn } from "@/lib/utils";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link LinkRow}. */
 interface LinkRowProps {
@@ -19,6 +20,9 @@ interface LinkRowProps {
   between?: boolean;
 }
 
+/** The link just added is in view. */
+const seen = () => useShell.setPath("pages.linked", undefined);
+
 /** A link out of a part in a moved place: its rule and note, its way,
  * whether it's on or goes both ways, and its delete. */
 export function LinkRow({
@@ -29,6 +33,10 @@ export function LinkRow({
   both,
   between = false,
 }: LinkRowProps) {
+  const key = `${link.to}:${link.to_part}:${link.via}`;
+
+  const added = useShell((s) => s.pages?.linked === key);
+
   const at = atOf(link);
   const to = partLabel(rooms, link.to, link.to_part);
   const from = between ? partLabel(rooms, link.from_room, link.from) : "";
@@ -37,6 +45,8 @@ export function LinkRow({
   return (
     <LitRow
       lit={`part:${link.to}:${link.to_part}`}
+      show={added}
+      onShown={seen}
       className={cn("mt-1.5", link.off && "opacity-60")}
     >
       <div className="flex flex-wrap items-center gap-x-1.5 text-xs">

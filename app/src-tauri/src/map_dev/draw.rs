@@ -104,12 +104,13 @@ pub(crate) struct DevLinkChange {
     off: Option<bool>,
 }
 
-/// Saves `edit` in the checkout.
-fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<()> {
-    saved(app, "link change", |dir| {
+/// Saves `edit` in the checkout, kept to undo.
+fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<DevTurn> {
+    let what = "link change";
+    let (_, id) = saved(app, what, |dir| {
         links::save(dir, edit, || Config::load()?.romfs())
-    })
-    .map(drop)
+    })?;
+    DevTurn::of(app, id, what)
 }
 
 /// Adds the link `at` with its rule and note, and the link back when
@@ -122,7 +123,7 @@ pub(crate) async fn dev_add_link(
     needs: Needs,
     why: String,
     both: bool,
-) -> Res<()> {
+) -> Res<DevTurn> {
     blocking(move || {
         relink(
             &app,
@@ -154,7 +155,7 @@ pub(crate) async fn dev_change_link(
             off: change.off,
             back: back.into(),
         };
-        relink(&app, &LinkEdit::Change(at.at()?, change))
+        relink(&app, &LinkEdit::Change(at.at()?, change)).map(drop)
     })
     .await
 }
@@ -163,14 +164,14 @@ pub(crate) async fn dev_change_link(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_both(app: AppHandle, at: DevLinkAt, both: bool) -> Res<()> {
-    blocking(move || relink(&app, &LinkEdit::Both(at.at()?, both))).await
+    blocking(move || relink(&app, &LinkEdit::Both(at.at()?, both)).map(drop)).await
 }
 
 /// Deletes link `at`, and the link back while the two are a pair.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_delete_link(app: AppHandle, at: DevLinkAt) -> Res<()> {
-    blocking(move || relink(&app, &LinkEdit::Delete(at.at()?))).await
+    blocking(move || relink(&app, &LinkEdit::Delete(at.at()?)).map(drop)).await
 }
 
 /// Deletes zone `zone` of the room at `leaf`, refused while a link names
