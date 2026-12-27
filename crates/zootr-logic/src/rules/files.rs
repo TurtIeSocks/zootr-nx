@@ -143,6 +143,19 @@ impl Book {
         Ok(BOOK.get_or_init(|| read))
     }
 
+    /// Lay the small keys of the dungeon at `node` at the checks `lying`,
+    /// in a seed's own copy of the book: `keys`, a keys file's text, are
+    /// that layout's rules, read as its derived file is and in its place.
+    pub fn lay(&mut self, node: &str, keys: &str, lying: Vec<u64>) -> Result<()> {
+        let place = (self.places.iter_mut()).find(|p| p.rooms.as_deref() == Some(node));
+        let place = place.with_context(|| format!("{node}: no dungeon"))?;
+        let path = format!("{}: a seed's layout", place.folder);
+        place.keys = rooms::key_rules::rules(Some((&path, keys)), None)?;
+        (place.keys.iter_mut()).for_each(|k| tricks::scope(&mut k.expr, &place.folder));
+        place.lying = lying;
+        Ok(())
+    }
+
     /// The book from the data under `dir` as it is on disk now (a
     /// worktree's edits), not the one built in.
     pub fn load_from(dir: &Path) -> Result<Self> {

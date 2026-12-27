@@ -75,6 +75,12 @@ struct Dungeon {
 }
 
 impl Dungeon {
+    /// How many of its keys come in from outside: every one, or none
+    /// where they lie inside.
+    fn brought(&self) -> u32 {
+        self.counts.len() as u32
+    }
+
     /// How many of its keys Link holds with `have`, and which of its words.
     fn held(&self, have: &Have) -> Held {
         let keys = (self.counts.iter())
@@ -116,7 +122,7 @@ impl Dungeon {
             return [(); 2].map(|_| vec![false; self.graph.nodes]);
         }
         found(&self.sure, (held, starts), |(held, starts)| {
-            let ends = |&(keys, words): &Held| self.graph.ends(words, keys, self.of.keys());
+            let ends = |&(keys, words): &Held| self.graph.ends(words, keys, self.brought());
             let (ends, words) = (found(&self.ends, *held, ends), held.1);
             let link = self.link(starts.clone());
             [
@@ -139,7 +145,7 @@ impl Dungeon {
         groups: &[usize],
     ) -> Option<String> {
         let (keys, words) = self.held(have);
-        let all = self.of.keys();
+        let all = self.brought();
         let starts = Some(self.entered(world, at, have)).filter(|s| !s.is_empty())?;
         let link = self.link(starts);
         let lost = |end: State| !link.sure_as(words, &[end], groups)[node];
@@ -201,7 +207,11 @@ impl Sim {
             .filter(|&d| !by_hand(d, ctx.keys.setting()))
         {
             let scope = Scope::of(world, book, ctx, d.word())?;
-            let built = super::worst::graph(world, book, ctx, &scope, d, &[]).with_context(|| d)?;
+            // Keys a seed lays inside lie there for the worst player too,
+            // and none is brought in.
+            let lying = super::worst::lying(book, d);
+            let built =
+                super::worst::graph(world, book, ctx, &scope, d, lying).with_context(|| d)?;
             let need = |(w, era): &(String, Option<Era>)| {
                 (built.resolved[w].clone(), era.unwrap_or(Era::Adult))
             };
@@ -218,7 +228,11 @@ impl Sim {
             }
             ensure!(words.len() <= MAX_WORDS, "{d}: {} words", words.len());
             graph.words = words.len();
-            let counts = (1..=d.keys())
+            let brought = match lying.is_empty() {
+                true => d.keys(),
+                false => 0,
+            };
+            let counts = (1..=brought)
                 .map(|k| crate::keys::smalls(d, k, ctx).context("a count of keys"))
                 .collect::<Result<_>>()?;
             // A boss's room another door leads into is past none of this

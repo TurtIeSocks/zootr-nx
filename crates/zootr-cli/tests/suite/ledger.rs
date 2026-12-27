@@ -113,7 +113,9 @@ fn with_no_logic_small_keys_land_anywhere() {
             break;
         }
         let deal = shuffle::deal(&dealt, &fixed, &new_game).unwrap();
-        for p in shuffle::scatter(deal, seed, &new_game).unwrap() {
+        // No pick keeps a copy to a region here, so no check's dungeon is read.
+        let inside = zootr_logic::logic::scope::Inside::default();
+        for p in shuffle::scatter(deal, seed, &new_game, &inside).unwrap() {
             let Some((d, _)) = rings.iter().find(|(_, r)| *r == p.item) else {
                 continue;
             };

@@ -214,6 +214,20 @@ pub enum LogicCommand {
         /// worst key spends keep Link from Ganondorf.
         #[arg(long, value_name = "N", conflicts_with_all = ["dungeon", "write"])]
         sim: Option<u32>,
+        /// The dungeon's rules with its keys lying at these checks, by
+        /// name, instead: the keys file a seed that lays them there
+        /// plays by.
+        #[arg(
+            long,
+            value_name = "CHECK",
+            value_delimiter = ',',
+            requires = "dungeon"
+        )]
+        lying: Vec<String>,
+        /// With `--lying`, this check's trail by that layout's rules
+        /// instead (`zootr logic why`).
+        #[arg(long, value_name = "CHECK", requires = "lying")]
+        why: Option<String>,
     },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.

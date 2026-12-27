@@ -501,6 +501,7 @@ pub fn kept_out(c: &ItemCheck) -> bool {
         keys: true,
         ganon: true,
         bosses: true,
+        modes: crate::keys::KeyModes::default(),
     };
     crate::pickups::variants::excluded(c.hash)
         || matches!(narrowing::left_out(c, open), Some(LeftOut::Maintainer))

@@ -1,5 +1,6 @@
 //! Each dungeon's `keys.derived.toml`, as `zootr logic keys` makes it: the
-//! worst-order calculator's answer at each part and age, in words.
+//! worst-order calculator's answer at each part and age, in words. And the
+//! same for a seed that lays a dungeon's keys inside it ([`layout`]).
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -9,9 +10,9 @@ use zootr_ids::settings::{At, NewGame};
 use zootr_ids::vocab;
 use zootr_logic::engine::worst::{Pair, Words};
 use zootr_logic::keys::DUNGEONS;
-use zootr_logic::logic::Place;
 use zootr_logic::logic::scope::Scope;
 use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, door, graph, label, named};
+use zootr_logic::logic::{Place, RoomPlaces, World};
 use zootr_logic::rules::data;
 use zootr_logic::rules::rooms::WATER;
 use zootr_logic::rules::rooms::draw::Files;
@@ -122,26 +123,43 @@ fn joined(off: Rule, on: Rule) -> Rule {
     }
 }
 
-/// Each node's rule in `dungeon`, which `scope` holds, with the settings
-/// `ctx` has.
+/// `needs` and `keys`, a count of the dungeon's keys by its word: what a
+/// part asks under a layout, where its rule alone names no key.
+fn with_keys(needs: Option<Expr>, keys: Expr) -> Expr {
+    match needs {
+        None => keys,
+        Some(never) if never == Expr::Word(NEVER.into()) => never,
+        Some(Expr::All(terms)) => Expr::All([vec![keys], terms].concat()),
+        Some(needs) => Expr::All(vec![keys, needs]),
+    }
+}
+
+/// Each node's rule in `dungeon`, which `scope` holds, in `world` with the
+/// settings `ctx` has: with its keys brought in, or lying at the checks
+/// `lying`. A layout's part asks its words and as many of the dungeon's
+/// keys as the fewest locks on a way to it, so logic counts the keys of
+/// a layout as it counts any.
 fn rules(
-    bare: &Bare,
+    (world, rooms): (&World, &RoomPlaces),
     book: &Book,
     ctx: &Ctx,
     scope: &Scope,
     dungeon: Dungeon,
+    lying: &[u64],
 ) -> Result<Vec<Rule>> {
-    let world = &bare.world;
     let node = dungeon.name().get();
-    let name = |p: usize| named(Some(&bare.rooms), node, &world.places[p].0);
+    let name = |p: usize| named(Some(rooms), node, &world.places[p].0);
     let Built {
         graph,
         places,
         words,
         levels,
         ..
-    } = graph(world, book, ctx, scope, dungeon, &[])?;
-    let keys = dungeon.keys();
+    } = graph(world, book, ctx, scope, dungeon, lying)?;
+    let keys = match lying.is_empty() {
+        true => dungeon.keys(),
+        false => 0,
+    };
     let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
     let lock = |l: usize| door(&graph, l, |n| name(places[n]));
@@ -153,7 +171,11 @@ fn rules(
             let needs = r
                 .reached
                 .then(|| rule_of(&r.pairs, &words, &keys_word, place.1));
-            let needs = needs.flatten();
+            let locks = best.filter(|&b| b > 0 && r.reached && !lying.is_empty());
+            let needs = match locks {
+                Some(locks) => Some(with_keys(needs.flatten(), Expr::Word(keys_word(locks)))),
+                None => needs.flatten(),
+            };
             let why = r.worst.map(|lost| {
                 let order: Vec<String> = lost.locks.into_iter().map(lock).collect();
                 let water = (levels.get(lost.level).filter(|_| lost.level > 0))
@@ -168,13 +190,13 @@ fn rules(
                 }
             });
             // A part that asks no key may have no name a keys file takes.
-            let part = label(&bare.rooms, node, &place.0);
+            let part = label(rooms, node, &place.0);
             let part = match needs {
                 Some(_) => part?,
                 None => part.unwrap_or_else(|_| place.0.clone()),
             };
             Ok(Rule {
-                level: bare.rooms.level_of(&place.0).map(str::to_owned),
+                level: rooms.level_of(&place.0).map(str::to_owned),
                 place,
                 part,
                 reached: r.reached,
@@ -281,6 +303,33 @@ fn entries(rules: &[Rule]) -> Vec<KeyRule> {
     out
 }
 
+/// The rules of `dungeon` in `world` with its small keys lying at the
+/// checks `lying`, as a keys file's text: what a seed that lays them
+/// there plays by ([`Book::lay`]).
+pub fn layout(
+    world: &World,
+    rooms: &RoomPlaces,
+    book: &Book,
+    ctx: &Ctx,
+    dungeon: Dungeon,
+    lying: &[u64],
+) -> Result<String> {
+    let scope = Scope::of(world, book, ctx, dungeon.word())?;
+    let rules =
+        rules((world, rooms), book, ctx, &scope, dungeon, lying).with_context(|| dungeon)?;
+    Ok(key_rules::text(&entries(&rules)))
+}
+
+/// How many keys have a spot to wait at, where `asking[k]` spots ask `k`
+/// keys: the spots that ask `k` keys or fewer hold the first `k + 1`.
+pub fn room_in(asking: &[usize]) -> u32 {
+    let upto = asking.iter().scan(0, |spots, n| {
+        *spots += n;
+        Some(*spots)
+    });
+    upto.enumerate().take_while(|(k, spots)| spots > k).count() as u32
+}
+
 /// Each dungeon's `keys.derived.toml` ([`every`]), by its path under the
 /// logic folder.
 pub fn files(romfs: &Romfs, book: &Book) -> Result<Vec<(String, String)>> {
@@ -358,8 +407,9 @@ pub fn every(
             continue;
         }
         let scope = Scope::of(&bare.world, book, &bare.ctx, d.word())?;
+        let at = (&bare.world, &bare.rooms);
         let [off, on] =
-            [&bare.ctx, &open].map(|ctx| rules(&bare, book, ctx, &scope, d).with_context(|| d));
+            [&bare.ctx, &open].map(|ctx| rules(at, book, ctx, &scope, d, &[]).with_context(|| d));
         out.push((
             d,
             off?.into_iter()
@@ -376,6 +426,18 @@ mod tests {
     use zootr_logic::rules::parse;
 
     use super::*;
+
+    /// A key waits at a spot that asks fewer keys than it's the nth of:
+    /// two spots that ask none hold the first two, and a third key needs
+    /// a spot that asks two or fewer.
+    #[test]
+    fn a_key_has_room_where_the_keys_before_it_reach_a_spot() {
+        assert_eq!(room_in(&[2, 0, 0, 5]), 2);
+        assert_eq!(room_in(&[2, 0, 1, 5]), 4);
+        assert_eq!(room_in(&[0, 9, 9]), 0);
+        assert_eq!(room_in(&[9, 0, 0]), 3);
+        assert_eq!(room_in(&[]), 0);
+    }
 
     /// A rule of part `5b` at `era` in the copy `place` names, asking
     /// `needs`: a place with a `#` is a part's copy, at the high water

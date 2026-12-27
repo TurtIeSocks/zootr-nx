@@ -54,13 +54,14 @@ pub use words::{Words, water_word};
 pub const HIT: Ability = Ability::Damage;
 
 /// Where the entries kept in plain maps came from, by their keys.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Origins {
     abilities: BTreeMap<String, Origin>,
     keepers: BTreeMap<u32, Origin>,
 }
 
 /// Every rule file, parsed and checked.
+#[derive(Clone)]
 pub struct Book {
     abilities: BTreeMap<String, Expr>,
     /// The ability words a player reads as they are ([`Words`]).

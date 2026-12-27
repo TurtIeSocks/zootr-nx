@@ -343,6 +343,31 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
                 ),
             }
         }
+        LogicCommand::Keys {
+            dungeon: Some(dungeon),
+            lying,
+            why,
+            ..
+        } if !lying.is_empty() => {
+            let book = zootr_logic::rules::Book::load()?;
+            let bare = zootr_seed::bare::Bare::build(romfs, &book)?;
+            let named = |name: &String| {
+                let hash = zootr_logic::check_names::named(name.trim());
+                hash.with_context(|| format!("no check is named {name}"))
+            };
+            let lying: Vec<u64> = lying.iter().map(named).collect::<Result<_>>()?;
+            let at = (&bare.world, &bare.rooms);
+            let rules =
+                zootr_seed::key_counts::layout(at.0, at.1, &book, &bare.ctx, dungeon, &lying)?;
+            let Some(check) = why else {
+                print!("{rules}");
+                return Ok(());
+            };
+            let mut laid = book.clone();
+            laid.lay(dungeon.name().get(), &rules, lying)?;
+            let hash = audits::why::find(&laid, &check)?;
+            print!("{}", audits::why::why(romfs, &laid, hash)?);
+        }
         LogicCommand::Keys { dungeon, write, .. } => {
             let book = zootr_logic::rules::Book::load()?;
             let files = write

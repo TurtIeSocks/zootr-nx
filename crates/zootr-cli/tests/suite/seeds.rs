@@ -10,19 +10,22 @@ use std::sync::Arc;
 
 use oot_api::Check;
 use ounce_romfs::Romfs;
-use zootr_edits::{carpenters, narrowing};
-use zootr_game::known::{AreaName, ItemName, item};
+use zootr_edits::carpenters;
+use zootr_game::known::{ItemName, item};
+use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{
-    BossKeys, DoorOfTime, DungeonKeys, DungeonRewards, FortressKeys, IceTraps, LinksPocket, Logic,
-    MapsCompasses, Setting, Settings, favorites,
+    BossKeys, DoorOfTime, DungeonEntrances, DungeonKeys, DungeonRewards, FortressKeys, IceTraps,
+    LinksPocket, Logic, MapsCompasses, Setting, Settings, favorites,
 };
 use zootr_logic::holders::roster;
 use zootr_logic::keys::maps;
-use zootr_logic::logic::World;
+use zootr_logic::logic::scope::Inside;
+use zootr_logic::logic::{Data, World, held, worst};
 use zootr_logic::rules::{Book, Ctx};
 use zootr_logic::{check_names, keys};
 use zootr_seed::boss_rewards;
 use zootr_seed::generate::{Bench, Extras, Spot, bench};
+use zootr_seed::layouts;
 
 use crate::written::{Shared, every};
 
@@ -30,6 +33,13 @@ use crate::written::{Shared, every};
 fn seed(romfs: &Romfs, over: Settings, extras: &Extras) -> Bench {
     let book = Arc::new(Book::load().unwrap());
     bench(romfs, 7, &favorites::randomizer_and(over), extras, &book).unwrap()
+}
+
+/// Which dungeon each check of `seed` is inside, on its own doors.
+fn inside(romfs: &Romfs, seed: &Bench) -> Inside {
+    let checks = roster::dealt(romfs, &seed.new_game).unwrap();
+    let (book, ctx) = (Book::load().unwrap(), seed.new_game.ctx());
+    Inside::of(&World::build(romfs, &book, &ctx, &checks).unwrap(), &checks)
 }
 
 /// What `seed` put at the check `hash`.
@@ -216,25 +226,26 @@ fn maps_and_compasses_lie_where_their_setting_says() {
             (Setting::Logic, logic.into()),
         ]);
         let dealt = seed(&romfs, settings, &Extras::default());
+        let inside = inside(&romfs, &dealt);
         let mut copies = 0;
         let mut away = false;
         for s in &dealt.spots {
-            let item = ItemName::of(&s.item);
-            let Some(home) = maps::copy_name(&item, |a| a.to_string()) else {
+            let Some(home) = maps::dungeon(&ItemName::of(&s.item)) else {
                 continue;
             };
             copies += 1;
-            let area = AreaName::of(&s.area);
-            let own = home.starts_with(area.get());
+            let at = inside.dungeon(s.hash);
+            let own = at == Some(home);
             away |= !own;
             assert!(
                 match pick {
                     MapsCompasses::OwnDungeon => own,
-                    MapsCompasses::AnyDungeon => narrowing::is_dungeon(&area),
-                    MapsCompasses::Overworld => !narrowing::is_dungeon(&area),
+                    MapsCompasses::AnyDungeon => at.is_some(),
+                    MapsCompasses::Overworld => at.is_none(),
                     _ => true,
                 },
-                "{logic:?} {pick:?}: {home} in {area}"
+                "{logic:?} {pick:?}: {home}'s in {}",
+                s.area
             );
         }
         assert_eq!(copies, 20, "{logic:?} {pick:?}");
@@ -244,6 +255,147 @@ fn maps_and_compasses_lie_where_their_setting_says() {
             "{logic:?} {pick:?}"
         );
     });
+}
+
+/// With both rows on, every small key, ring and boss key lies at a check
+/// of its own dungeon, by the one list of them, however the keys come and
+/// with logic or without.
+#[test]
+fn keys_kept_in_their_own_dungeon_lie_inside_it() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let keys = [DungeonKeys::Rings, DungeonKeys::Singles, DungeonKeys::Mixed];
+    let runs = [Logic::Glitchless, Logic::NoLogic].map(|l| keys.map(|k| (l, k)));
+    ounce_formats::par_map(runs.as_flattened(), |&(logic, keys)| {
+        let settings = Settings::from([
+            (Setting::Keys, keys.into()),
+            (Setting::BossKeys, BossKeys::Shuffled.into()),
+            (Setting::KeysOwnDungeon, true.into()),
+            (Setting::BossKeysOwnDungeon, true.into()),
+            (Setting::Logic, logic.into()),
+        ]);
+        let dealt = seed(&romfs, settings, &Extras::default());
+        let inside = inside(&romfs, &dealt);
+        let modes = zootr_logic::keys::KeyModes::of(&dealt.new_game);
+        let mut copies = 0;
+        for s in &dealt.spots {
+            let Some(home) = modes.pinned(&ItemName::of(&s.item)) else {
+                continue;
+            };
+            copies += 1;
+            let at = inside.dungeon(s.hash);
+            assert_eq!(
+                at,
+                Some(home),
+                "{logic:?} {keys:?}: {} in {}",
+                s.item,
+                s.area
+            );
+        }
+        // Every key the modes deal is one the rows keep inside.
+        assert_eq!(copies, modes.dealt().len(), "{logic:?} {keys:?}");
+        assert!(copies >= 8 + 6, "{logic:?} {keys:?}: {copies}");
+    });
+}
+
+/// A seed that lays a dungeon's small keys plays by that layout. With
+/// chests the only spots, the Water Temple's keys and its ring take one.
+/// Read back off what the seed's checks hold, the layout is where its
+/// keys lie, the worst player can't break it, and with those keys held
+/// back its rules shut what's past the temple's doors.
+#[test]
+fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let water = Dungeon::WaterTemple;
+    ounce_formats::par_map(&[DungeonKeys::Singles, DungeonKeys::Rings], |&keys| {
+        let settings = Settings::from([
+            (Setting::Keys, keys.into()),
+            (Setting::KeysOwnDungeon, true.into()),
+        ]);
+        let dealt = seed(&romfs, settings, &Extras::default());
+        let new_game = &dealt.new_game;
+        let checks = roster::dealt(&romfs, new_game).unwrap();
+        let (book, ctx) = (Book::load().unwrap(), new_game.ctx());
+        let mut data = Data::read(&romfs, &checks).unwrap();
+        let world = World::from_data(&mut data, &book, &ctx, &checks).unwrap();
+        let pick = layouts::Pick {
+            book: &book,
+            ctx: &ctx,
+            world: &world,
+            checks: &checks,
+            new_game,
+        };
+        let laid = pick.laid(&data).unwrap();
+        assert!(laid.contains(&water), "{keys:?}: {laid:?}");
+        let at = layouts::held(&dealt.spots);
+        let own = layouts::book(&mut data, &book, &ctx, &checks, new_game, &at).unwrap();
+        let own = own.expect("a book of its own");
+        for &d in &laid {
+            let key = zootr_logic::keys::ring(d);
+            let mut lying: Vec<u64> = (at.iter().filter(|(_, i)| **i == key.get()))
+                .map(|(&hash, _)| hash)
+                .collect();
+            lying.sort_unstable();
+            assert_eq!(worst::lying(&own, d), lying, "{keys:?} {d}");
+            let mut trial = layouts::Trial::new(&world, &book, &ctx, d, &lying).unwrap();
+            let all: Vec<usize> = (0..lying.len()).collect();
+            assert!(trial.sound(&all), "{keys:?} {d}");
+        }
+        let world = World::from_data(&mut data, &own, &ctx, &checks).unwrap();
+        let (start, inside) = (held::start(new_game), Inside::of(&world, &checks));
+        let mut without = at.clone();
+        for hash in worst::lying(&own, water) {
+            without.insert(*hash, item::T_BOX_RUPEE_RED.get());
+        }
+        let [with, without] = [&at, &without].map(|at| world.play(&start, at).reached);
+        let shut = |h: &&u64| inside.dungeon(**h) == Some(water);
+        assert!(with.difference(&without).any(|h| shut(&h)), "{keys:?}");
+    });
+}
+
+/// The dungeons whose keys the Randomizer favorite with `over` lays,
+/// before its doors are rolled: each shuffled door leads nowhere.
+fn laid(romfs: &Romfs, over: Settings) -> Vec<Dungeon> {
+    let new_game = zootr_edits::start_edits::new_game(&favorites::randomizer_and(over));
+    let new_game = new_game.unwrap();
+    let checks = roster::dealt(romfs, &new_game).unwrap();
+    let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(&new_game));
+    let data = Data::read(romfs, &checks).unwrap();
+    let world = World::build(romfs, &book, &ctx, &checks).unwrap();
+    let pick = layouts::Pick {
+        book: &book,
+        ctx: &ctx,
+        world: &world,
+        checks: &checks,
+        new_game: &new_game,
+    };
+    pick.laid(&data).unwrap()
+}
+
+/// The rows off, or a fill that reads no logic, lays no dungeon's keys.
+/// How the seed's doors lead changes no pick: with every dungeon's door
+/// shuffled and leading nowhere, the same dungeons take a layout.
+#[test]
+fn the_settings_alone_pick_the_dungeons_a_seed_lays() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let on = (Setting::KeysOwnDungeon, true.into());
+    let singles = (Setting::Keys, DungeonKeys::Singles.into());
+    let no_logic = (Setting::Logic, Logic::NoLogic.into());
+    let doors = (
+        Setting::ShuffleDungeonEntrances,
+        DungeonEntrances::On.into(),
+    );
+    assert_eq!(laid(&romfs, Settings::from([singles.clone()])), []);
+    let blind = Settings::from([singles.clone(), on.clone(), no_logic]);
+    assert_eq!(laid(&romfs, blind), []);
+    let own = laid(&romfs, Settings::from([singles.clone(), on.clone()]));
+    assert!(own.contains(&Dungeon::WaterTemple), "{own:?}");
+    assert_eq!(laid(&romfs, Settings::from([singles, on, doors])), own);
 }
 
 /// No fill keeps them there: the random deal trades what logic reads away

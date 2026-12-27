@@ -6,6 +6,7 @@ use super::{Expr, Origin};
 use crate::world::Era;
 
 /// What a check needs beyond reaching its place.
+#[derive(Clone)]
 pub struct CheckEntry {
     pub name: String,
     /// Its rule wherever it's got, one of [`Self::parts`]' where they
@@ -36,6 +37,7 @@ pub struct CheckEntry {
 }
 
 /// A check's rule in one part of a live map.
+#[derive(Clone)]
 pub struct PartRule {
     /// The map's node.
     pub node: String,

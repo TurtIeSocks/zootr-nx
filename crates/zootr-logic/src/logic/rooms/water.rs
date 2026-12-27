@@ -169,6 +169,7 @@ mod tests {
                 start: "high".into(),
             }),
             keys: vec![],
+            lying: vec![],
             origin: Default::default(),
         };
         (rooms, vec![place])

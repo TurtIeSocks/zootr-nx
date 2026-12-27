@@ -587,6 +587,12 @@ pub fn worth(ctx: &Ctx, dungeon: Dungeon) -> usize {
     }
 }
 
+/// The checks `dungeon`'s small keys lie at in a seed that lays them
+/// ([`Book::lay`]): none where they may come from anywhere.
+pub fn lying(book: &Book, dungeon: Dungeon) -> &[u64] {
+    place_of(book, dungeon.name().get()).map_or(&[], |p| &p.lying)
+}
+
 /// Whether `dungeon`'s keys file rules its parts, so a check there asks
 /// its part's keys ([`rule_at`]) and not every key.
 pub fn ruled(book: &Book, dungeon: Dungeon) -> bool {
@@ -641,6 +647,12 @@ pub(super) fn small_keys(
     }
     let kept = dungeon.is_some_and(|d| by_hand(d, ctx.keys.setting()));
     Ok((!kept).then_some(rule))
+}
+
+/// The small keys `place` asks by its dungeon's keys file in `ctx`'s seed
+/// ([`rule_at`]): nothing where no file's rules reach it.
+pub fn keys_at(book: &Book, rooms: &RoomPlaces, place: &Place, ctx: &Ctx) -> Result<Option<Need>> {
+    Ok(small_keys(book, rooms, place, ctx, || None)?.flatten())
 }
 
 /// What the way into `room` at `era` adds where it's a boss room: its

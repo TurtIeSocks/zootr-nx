@@ -16,9 +16,9 @@ use crate::generate::{Extras, Report, Rolled, known_game};
 use crate::holders::{roster, shops};
 use crate::keys::KeyModes;
 use crate::known::ItemName;
-use crate::logic::World;
 use crate::logic::added::Added;
 use crate::logic::sets::{KEEP, Sets};
+use crate::logic::{Data, World};
 use crate::rules::{Book, Ctx};
 use crate::seed_names::SeedNames;
 use crate::settings::{Settings, every_shuffle};
@@ -145,7 +145,6 @@ impl Summed {
     /// vanilla game.
     pub fn new(romfs: &Romfs, book: &Book, seed: &Seed) -> Result<Self> {
         let dealt = roster::dealt(romfs, &seed.new_game)?;
-        let world = World::build(romfs, book, &seed.new_game.ctx(), &dealt)?;
         let held: HashMap<u64, &str> = match seed.label {
             Some(_) => (seed.placed.iter())
                 .map(|(h, i)| (*h, i.as_str()))
@@ -154,6 +153,10 @@ impl Summed {
                 .map(|c| (c.hash, crate::keys::held(c)))
                 .collect(),
         };
+        // A seed that lays keys is searched by its own copy of the book.
+        let (data, ctx) = (&mut Data::read(romfs, &dealt)?, seed.new_game.ctx());
+        let laid = crate::layouts::book(data, book, &ctx, &dealt, &seed.new_game, &held)?;
+        let world = World::from_data(data, laid.as_deref().unwrap_or(book), &ctx, &dealt)?;
         let mut pool: HashMap<&str, u32> = HashMap::new();
         for item in held.values() {
             *pool.entry(item).or_default() += 1;

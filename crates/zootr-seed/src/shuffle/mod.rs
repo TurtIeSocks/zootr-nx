@@ -20,7 +20,7 @@ mod plando;
 mod scatter;
 use dealer::Dealer;
 pub use drops::{drops, moved};
-pub use scatter::{keep_off, scatter};
+pub use scatter::{keep_off, kept_inside, scatter};
 
 pub use crate::spots::Placement;
 
@@ -115,7 +115,7 @@ pub struct Deal<'a> {
 }
 
 /// `fixed` placements, and the free checks with the items to deal them.
-pub fn deal<'a>(checks: &'a [ItemCheck], fixed: &'a Fixed, new_game: &NewGame) -> Result<Deal<'a>> {
+pub fn deal<'a>(checks: &'a [ItemCheck], fixed: &Fixed, new_game: &NewGame) -> Result<Deal<'a>> {
     deal_keeping(checks, fixed, new_game, &HashSet::new())
 }
 
@@ -125,7 +125,7 @@ pub fn deal<'a>(checks: &'a [ItemCheck], fixed: &'a Fixed, new_game: &NewGame) -
 /// (`fill::impossible`).
 pub fn deal_keeping<'a>(
     checks: &'a [ItemCheck],
-    fixed: &'a Fixed,
+    fixed: &Fixed,
     new_game: &NewGame,
     left: &HashSet<u64>,
 ) -> Result<Deal<'a>> {
@@ -199,7 +199,8 @@ pub fn shuffle<'a>(
     fixed: &'a Fixed,
     new_game: &NewGame,
 ) -> Result<Vec<Placement<'a>>> {
-    scatter(deal(checks, fixed, new_game)?, seed, new_game)
+    let inside = crate::logic::scope::Inside::default();
+    scatter(deal(checks, fixed, new_game)?, seed, new_game, &inside)
 }
 
 #[cfg(test)]

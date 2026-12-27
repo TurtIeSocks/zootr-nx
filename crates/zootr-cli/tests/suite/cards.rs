@@ -38,7 +38,7 @@ fn held(item: &ItemName) -> Held {
 fn known(romfs: &Romfs, settings: Settings, doors: &[(&str, &str)], spawns: &Spawns) -> Standing {
     let (settings, extras) = (favorites::randomizer_and(settings), Extras::default());
     let gd = GameData::load(romfs).unwrap();
-    Standing::known(romfs, 1, &settings, &extras, doors, spawns, &gd).unwrap()
+    Standing::known(romfs, 1, &settings, &extras, doors, spawns, &[], &gd).unwrap()
 }
 
 /// A game with every kind of check dealt, and the card of each.

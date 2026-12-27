@@ -114,6 +114,8 @@ fn shuffle(
     let mut unprovable = Vec::new();
     let mut excluded = super::exclude::names(&dealt.excluded);
     if let Some((world, filled)) = filled {
+        // A seed that lays keys words its needs by its own copy of the book.
+        let book = dealt.laid.as_ref().unwrap_or(book);
         super::need::worded(romfs, world, new_game, &mut spots, book)?;
         let spot = |h: &u64| spots.iter().find(|s| s.hash == *h);
         let names = filled.unprovable.iter().filter_map(|c| spot(&c.hash));
@@ -728,15 +730,23 @@ pub fn known_game(
     Ok(new_game)
 }
 
-/// The logic world of `new_game` and the words its rules read as. With
-/// [`known_game`]'s it's the Checks tab's logic: each door the player
-/// doesn't know leads nowhere. It places what the seed leaves
-/// [`unshuffled`] too, which gives nothing.
-pub(crate) fn world_of(romfs: &Romfs, new_game: &Rolled) -> Result<(World, crate::rules::Words)> {
+/// The logic world of `new_game` and the words its rules read as, for a
+/// seed whose checks hold `held`: a seed that lays keys plays by its own
+/// copy of the book ([`crate::layouts::book`]). With [`known_game`]'s
+/// it's the Checks tab's logic: each door the player doesn't know leads
+/// nowhere. It places what the seed leaves [`unshuffled`] too, which
+/// gives nothing.
+pub(crate) fn world_of(
+    romfs: &Romfs,
+    new_game: &Rolled,
+    held: &HashMap<u64, &str>,
+) -> Result<(World, crate::rules::Words)> {
     let checks = crate::holders::roster::dealt(romfs, new_game)?;
     let left = unshuffled::checks(romfs, checks.iter().map(|c| c.hash))?;
-    let (book, ctx) = (Book::built_in()?.clone(), new_game.ctx());
+    let (book, ctx) = (Book::built_in()?, new_game.ctx());
     let mut data = Data::read(romfs, &checks)?;
+    let laid = crate::layouts::book(&mut data, book, &ctx, &checks, new_game, held)?;
+    let book = laid.unwrap_or_else(|| book.clone());
     let (mut world, left) = World::and_undealt(&mut data, &book, &ctx, &checks, &left)?;
     world.graph.locations.extend(left);
     Ok((world, crate::rules::Words::new(romfs, book, ctx)?))

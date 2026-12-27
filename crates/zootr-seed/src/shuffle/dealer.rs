@@ -21,7 +21,7 @@ type Checks<'a> = Vec<&'a ItemCheck>;
 /// What a deal reads: the checks, plando's placements and the settings.
 pub(super) struct Dealer<'a, 'n> {
     pub(super) checks: &'a [ItemCheck],
-    pub(super) fixed: &'a Fixed,
+    pub(super) fixed: &'n Fixed,
     pub(super) new_game: &'n NewGame,
     /// Checks left out of the shuffle, holding their own item.
     pub(super) left: &'n HashSet<u64>,

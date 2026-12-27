@@ -108,7 +108,9 @@ pub struct Standing {
 impl Standing {
     /// The standing of seed `seed`'s logic, its dungeon doors as the player
     /// knows them and its starts `spawns` (`generate::known_world`), Link
-    /// holding nothing yet.
+    /// holding nothing yet. `spots` are the seed's, for the keys it lays
+    /// ([`crate::layouts::book`]): none for a game with no seed.
+    #[allow(clippy::too_many_arguments)]
     pub fn known(
         romfs: &Romfs,
         seed: u64,
@@ -116,10 +118,12 @@ impl Standing {
         extras: &Extras,
         known: &[(&str, &str)],
         spawns: &Spawns,
+        spots: &[Spot],
         gd: &GameData,
     ) -> Result<Self> {
         let new_game = crate::generate::known_game(romfs, seed, settings, extras, known, spawns)?;
-        let (world, words) = crate::generate::world_of(romfs, &new_game)?;
+        let held = crate::layouts::held(spots);
+        let (world, words) = crate::generate::world_of(romfs, &new_game, &held)?;
         Self::new(world, words, new_game.plant_beans, gd)
     }
 
@@ -135,7 +139,11 @@ impl Standing {
     ) -> Result<Self> {
         let checks = crate::holders::roster::dealt(romfs, new_game)?;
         let ctx = crate::rules::Ctx::unrolled(new_game);
-        let world = World::build(romfs, book, &ctx, &checks)?;
+        let data = &mut crate::logic::Data::read(romfs, &checks)?;
+        let held = crate::layouts::held(spots);
+        let laid = crate::layouts::book(data, book, &ctx, &checks, new_game, &held)?;
+        let book = laid.as_ref().unwrap_or(book);
+        let world = World::from_data(data, book, &ctx, &checks)?;
         let words = Words::new(romfs, book.clone(), ctx)?;
         let mut standing = Self::new(world, words, new_game.plant_beans, gd)?;
         standing.update(&[], spots, &BTreeSet::new());
