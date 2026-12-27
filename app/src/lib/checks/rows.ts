@@ -30,6 +30,9 @@ export const placeOf = (r: Row) =>
   r.spot.custom || r.spot.place || r.spot.chest_name || r.spot.vanilla;
 /** The row's area by name. */
 export const areaOf = (r: Row) => r.spot.area_name || r.spot.area;
+/** Whether the check is in the Dream World, by its folder: a seed from
+ * before the area had our name calls it another. */
+export const inDreamWorld = (r: Row) => r.spot.area === "DreamWorld";
 
 /** Whether the row counts toward the totals: a check on the player's
  * exclusion list holds filler only, and still ticks, but is left out. */

@@ -11,7 +11,7 @@ import { shownLevel, useFollowPoll } from "@/features/map-view/use-follow";
 import { useFollowingPoll } from "@/features/map-view/use-following";
 import { useReveal } from "@/features/map-view/use-reveal";
 import { useUnshuffled } from "@/features/map-view/use-unshuffled";
-import { keepsBoth } from "@/lib/checks/rows";
+import { inDreamWorld, keepsBoth } from "@/lib/checks/rows";
 import { forAge } from "@/lib/map/levels";
 import { useRunning } from "@/stores/measure";
 import { useShell } from "@/stores/shell";
@@ -23,6 +23,7 @@ import { useUi } from "@/stores/ui";
  * it makes re-renders only the parts that read what changed. */
 export function PanelSync({ state: seeded }: { state: MapState }) {
   const hiddenKinds = useUi((s) => s.mapHiddenKinds);
+  const dreamWorld = useUi((s) => s.mapDreamWorld);
   const query = useUi((s) => s.map.query);
   const keptMode = useUi((s) => s.map.follow?.mode);
   const keptLevel = useUi((s) => s.map.follow?.level) ?? null;
@@ -75,19 +76,20 @@ export function PanelSync({ state: seeded }: { state: MapState }) {
   );
   // The age picked leaves out the checks only the other age can get.
   const aged = useMemo(() => all.filter(forAge(level.age)), [all, level.age]);
-  // A kind's layer is off, or the list's search leaves a check out: it
-  // gets no pin, no list row, and no share of an area's badge. A check
-  // from a seed that kept no kind has no layer to lose, and one it leaves
-  // unshuffled has a layer of its own. Without the list
-  // there's no search to see, so none applies.
+  // A kind's layer or the Dream World's is off, or the list's search
+  // leaves a check out: it gets no pin, no list row, and no share of an
+  // area's badge. A check from a seed that kept no kind has no kind's
+  // layer to lose, and one it leaves unshuffled has a layer of its own.
+  // Without the list there's no search to see, so none applies.
   const layered = useMemo(() => {
     const searched = matcher(list ? query : "", view);
     return aged.filter(
       (r) =>
         (r.unshuffled || !r.spot.kind || !hiddenKinds.includes(r.spot.kind)) &&
+        (dreamWorld || !inDreamWorld(r)) &&
         searched(r),
     );
-  }, [aged, hiddenKinds, list, query, view]);
+  }, [aged, hiddenKinds, dreamWorld, list, query, view]);
   const rows = useMemo(
     () =>
       view.on || bench ? layered : layered.filter(keepsBoth(filter, known)),

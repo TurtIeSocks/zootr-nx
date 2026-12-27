@@ -124,6 +124,7 @@ afterEach(() => {
   useUi.setPath("mapBackground", null);
   useUi.setPath("mapPinSize", 1);
   useUi.setPath("mapHiddenKinds", []);
+  useUi.setPath("mapDreamWorld", true);
   useUi.setPath("mapSkulltulas", false);
   useUi.setPath("mapHeartPieces", false);
   useChecks.setPath("unshuffled", []);
@@ -335,6 +336,34 @@ test("a hidden kind comes off its area's badge", async () => {
   layers();
   fireEvent.click(await screen.findByRole("checkbox", { name: "Pot" }));
   await waitFor(() => expect(badge()).toBe("1"));
+});
+
+test("the Dream World's layer turned off takes only its checks", async () => {
+  const near = ofKind("1", "Near", "pot");
+  // A seed from before the area had our name: its folder still tells.
+  const spot = { ...near.spot, area: "DreamWorld", area_name: "Fake Hall" };
+  useChecks.setState({
+    loaded: true,
+    id: 7,
+    rows: [{ ...near, spot }, ofKind("2", "Far", "pot")],
+  });
+  render(<MapTab />);
+  fireEvent.click(await screen.findByRole("button", { name: /^Fake Field:/ }));
+  await screen.findByRole("img", { name: "Map of Fake Field" });
+  expect(screen.getByRole("button", { name: /^Near,/ })).toBeTruthy();
+  layers();
+  fireEvent.click(await box("Dream World checks"));
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Near,/ })).toBeNull(),
+  );
+  expect(screen.getByRole("button", { name: /^Far,/ })).toBeTruthy();
+  expect(mapList().queryByRole("button", { name: "Near" })).toBeNull();
+  expect(mapList().getByRole("button", { name: "Far" })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Check layers, 1 hidden" }),
+  ).toBeTruthy();
+  fireEvent.click(await box("Dream World checks"));
+  await screen.findByRole("button", { name: /^Near,/ });
 });
 
 test("an area the layers empty keeps its badge at 0, and it still opens", async () => {
