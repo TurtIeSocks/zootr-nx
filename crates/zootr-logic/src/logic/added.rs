@@ -10,6 +10,7 @@ use ounce_formats::murmur3;
 
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
+use crate::foes;
 use crate::holders::gifts::{self, offering, offerings};
 use crate::holders::{pickups, scrubs, shops};
 use crate::keys;
@@ -61,7 +62,7 @@ pub fn of(
     let slot = shops::slot(slots, check.hash);
     let mut out: Vec<Added> = presence(check).into_iter().collect();
     out.extend(keeper(book, ctx, slot)?);
-    out.extend(souls(book, ctx, npcs::behind_check(check.placement()))?);
+    out.extend(souls(book, ctx, &resting(check))?);
     out.extend(cost(ctx, check, slot)?);
     out.extend(kind(book, ctx, check, book.check(check.placement()))?);
     let ats: Vec<_> = match places {
@@ -104,17 +105,47 @@ pub(super) fn keeper(book: &Book, ctx: &Ctx, slot: Option<&shops::Slot>) -> Resu
     )))
 }
 
-/// The soul of each person it rests on: `rests` is what the check or the
-/// vanilla source has behind it.
-pub(super) fn souls(
-    book: &Book,
-    ctx: &Ctx,
-    rests: impl Iterator<Item = (&'static Npc, &'static Rests)>,
-) -> Result<Vec<Added>> {
-    let asked = rests.map(|(npc, rests)| {
-        let need = book.resolve(rests.needs(npc.soul.word), ctx)?;
-        let word = Some(npc.soul.word.to_string());
-        Ok(added!("a person's soul", "npcs::NPCS", word, need))
+/// A soul a check or a vanilla source rests on.
+pub(super) struct Rest {
+    what: &'static str,
+    code: &'static str,
+    word: Ability,
+    /// The rule that asks for it.
+    pub needs: String,
+}
+
+impl Rest {
+    pub fn person((npc, rests): (&Npc, &Rests)) -> Self {
+        Self {
+            what: "a person's soul",
+            code: "npcs::NPCS",
+            word: npc.soul.word,
+            needs: rests.needs(npc.soul.word),
+        }
+    }
+}
+
+/// Each soul `check` rests on: the people's behind it, and a Gold
+/// Skulltula's, whose rule says how Link kills and takes it. Any other
+/// enemy's check asks to `defeat` it, whichever the seed drew.
+pub(super) fn resting(check: &ItemCheck) -> Vec<Rest> {
+    let people = npcs::behind_check(check.placement()).map(Rest::person);
+    let gold = pickups::SKULLTULAS.holds(check);
+    let gold = gold.then(|| foes::soul_of(&check.holder)).flatten();
+    let gold = gold.map(|soul| Rest {
+        what: "its own soul",
+        code: "foes::FOES",
+        word: soul.word,
+        needs: soul.word.to_string(),
+    });
+    people.chain(gold).collect()
+}
+
+/// What asking for each of `rests` adds.
+pub(super) fn souls(book: &Book, ctx: &Ctx, rests: &[Rest]) -> Result<Vec<Added>> {
+    let asked = rests.iter().map(|r| {
+        let need = book.resolve(&r.needs, ctx)?;
+        Ok(added!(r.what, r.code, Some(r.word.to_string()), need))
     });
     asked.collect()
 }

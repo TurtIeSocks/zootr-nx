@@ -20,8 +20,10 @@ use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
 use crate::{ice_traps, keys, layouts, prices};
+use zootr_ids::foes::FOES;
+use zootr_ids::living::Soul;
 
-/// Pin `new_game`'s doors, starts and stone hints to `report`'s. Prices
+/// Pin `new_game`'s doors, starts, stone hints and started souls to `report`'s. Prices
 /// roll from the seed as they always did: reports don't keep them.
 pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Result<()> {
     let shuffle = Shuffle::of(new_game);
@@ -60,6 +62,7 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Resu
             false => new_game.given_hints = Some(hints(&report.stones)),
         }
     }
+    start_souls(new_game, report);
     let rolled = (prices::Seller::ALL.iter()).any(|s| new_game.prices.of(*s).mode.rolls());
     if rolled {
         log::info!(
@@ -68,6 +71,15 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Resu
         );
     }
     Ok(())
+}
+
+/// Start Link with the souls a short pool started him with when `report`'s
+/// seed was made (`shuffle::make_room`).
+fn start_souls(new_game: &mut NewGame, report: &Report) {
+    let held = |s: &Soul| (report.start.items.iter()).any(|h| s.actor == h.item.as_str());
+    let souls = FOES.iter().map(|f| &f.soul);
+    let started: Vec<_> = (souls.filter(|s| s.shuffled(new_game) && held(s))).collect();
+    (started.iter()).for_each(|s| new_game.start.at_least(s.item, 1));
 }
 
 /// The hint each of `stones` reads, in their order.
@@ -212,8 +224,11 @@ pub fn spend_sim(
 mod tests {
     use super::*;
     use crate::checks::chest;
-    use crate::generate::Spot;
+    use crate::generate::{Held, Spot};
     use crate::hints::Kind;
+    use crate::settings::{Setting, Words};
+    use crate::starting::Start;
+    use crate::vocab::Item;
 
     /// A report of `spots`, each `(hash, item)` in area `FakeArea`.
     fn report(spots: &[(u64, &str)]) -> Report {
@@ -292,6 +307,29 @@ mod tests {
         let report = report(&[(1, &disguised)]);
         let (placed, ..) = placements(&checks, &report, &NewGame::default()).unwrap();
         assert_eq!(placed[0].item, ice_traps::POOLED);
+    }
+
+    #[test]
+    fn a_frozen_seed_starts_with_the_souls_its_report_did() {
+        needs_names!();
+        let mut report = report(&[]);
+        report.start.items = [Item::GuaySoul, Item::MoblinSoul]
+            .map(|i| Held {
+                item: i.held().unwrap().to_string(),
+                name: String::new(),
+                count: 1,
+                from: vec![],
+                via: None,
+            })
+            .to_vec();
+        let small = NewGame {
+            on: Words::of([Setting::EnemySoulsSmall]),
+            ..NewGame::default()
+        };
+        let mut game = small.clone();
+        start_souls(&mut game, &report);
+        // The Moblin's is a Tough one, which this seed doesn't shuffle.
+        assert_eq!(game.start, Start::of(&[Item::GuaySoul]));
     }
 
     #[test]

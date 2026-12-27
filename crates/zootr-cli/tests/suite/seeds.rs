@@ -13,10 +13,13 @@ use ounce_romfs::Romfs;
 use zootr_edits::carpenters;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::dungeon::Dungeon;
+use zootr_ids::living::{self, Soul};
+use zootr_ids::npcs;
 use zootr_ids::settings::{
     BossKeys, DoorOfTime, DungeonEntrances, DungeonKeys, DungeonRewards, FortressKeys, IceTraps,
     KeyRings, LinksPocket, Logic, MapsCompasses, Setting, Settings, favorites,
 };
+use zootr_ids::vocab::Item;
 use zootr_logic::holders::roster;
 use zootr_logic::keys::maps;
 use zootr_logic::logic::scope::Inside;
@@ -66,6 +69,30 @@ fn with_gifts(settings: Settings) -> Settings {
     let mut all = every_gift();
     all.lay(settings);
     all
+}
+
+/// Every soul but the people of the quests': more than the favorite's pool
+/// has rupees for, by fewer than the enemies nothing waits on.
+#[test]
+fn a_pool_short_of_room_starts_link_with_the_idle_souls() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let on = living::settings().filter(|&id| id != Setting::NpcSoulsQuests);
+    let over: Settings = on.map(|id| (id, true.into())).collect();
+    let seed = seed(&romfs, over, &Extras::default());
+    let (started, dealt): (Vec<&Soul>, Vec<&Soul>) =
+        living::waiting(&seed.new_game).partition(|s| seed.new_game.start.holds(s.item));
+    assert!(!started.is_empty());
+    let asked = |s: &&Soul| [Item::KeeseSoul, Item::StalfosSoul].contains(&s.item);
+    assert!(
+        !started
+            .iter()
+            .any(|s| asked(s) || npcs::SETTINGS.contains(&s.setting))
+    );
+    let copies = |s: &Soul| (seed.spots.iter().filter(|p| *s.actor == *p.item)).count();
+    assert!(started.iter().all(|s| copies(s) == 0));
+    assert!(dealt.iter().all(|s| copies(s) == 1));
 }
 
 #[test]

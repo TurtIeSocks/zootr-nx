@@ -10,7 +10,7 @@ use ounce_formats::asb::{self, Asb};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, materials, paint};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
 
-use super::foes::FLYING;
+use super::foes::{FLYING, HANGING};
 use super::{PARTNERS, Person, schedule};
 use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
@@ -20,6 +20,7 @@ use crate::foes::soul_of;
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, Name, actor, field, texture};
 use crate::paths::{anim_file, model_file};
+use crate::settings::Setting;
 
 /// Poses to hold when a person's schedule names none their graph has. The
 /// first is Dark Link's, whose `Wait` is Link's: it reads what Link holds and
@@ -44,11 +45,12 @@ const HOPS_UP: ([&Name; 2], f32) = (
 /// 2026-12-26).
 const AFLOAT: &ActorName = actor::NPC_ZORA_RUTO_ADULT_001;
 
-/// Whether `actor`'s statue has no body: one in the air would fall, and a
-/// second on its holder's spot would push both apart.
+/// Whether `actor`'s statue has no body: one in the air, on a wall or in
+/// water would fall, and a second on its holder's spot would push both apart.
 fn bodiless(actor: &str) -> bool {
     let held = PARTNERS.iter().map(|(_, p)| p);
-    actor == AFLOAT.get() || FLYING.iter().chain(held).any(|a| a.get() == actor)
+    let mut aloft = FLYING.iter().chain(&HANGING).chain(held);
+    actor == AFLOAT.get() || aloft.any(|a| a.get() == actor)
 }
 
 /// The sampler of the map that says how thin a skin is.
@@ -119,6 +121,13 @@ pub fn write(
     Ok(())
 }
 
+/// What a statue holds: a state of its graph, and a frame of it if not the
+/// first.
+struct Pose {
+    state: String,
+    frame: Option<f32>,
+}
+
 struct Statue<'a> {
     romfs: &'a Romfs,
     frozen: &'a ActorPack,
@@ -166,8 +175,9 @@ impl<'a> Statue<'a> {
         look.carry(&mut animation)?;
         let graph = self.at(field::AS_REF)?;
         let pose = self.pose(&graph)?;
-        let held = self.hold(builder, &graph)?;
-        let play = BymlMap::from_iter([(field::AUTO_PLAY_AS_NAME.get().into(), text(pose))]);
+        let held = self.hold(builder, &graph, pose.frame)?;
+        let play = [(field::AUTO_PLAY_AS_NAME.get().into(), text(pose.state))];
+        let play = BymlMap::from_iter(play);
         let play_at = actors::path_of(self.frozen, field::AS_INFO_REF)?;
 
         let mut writer = self.frozen.writer();
@@ -247,10 +257,16 @@ impl<'a> Statue<'a> {
         Ok(look)
     }
 
-    /// The state their schedule has them take where they stand, if their
-    /// graph has it, else a plain idle.
-    fn pose(&self, graph: &str) -> Result<String> {
+    /// The state their schedule has them take where they stand, or a small
+    /// enemy's from the Hall of Fallen Foes, if their graph has it. Else a
+    /// plain idle.
+    fn pose(&self, graph: &str) -> Result<Pose> {
         let graph = self.romfs.read(&format!("{graph}.zs"))?;
+        let graph = Asb::parse(&graph)?;
+        let states = graph.states()?;
+        if let Some(figure) = self.figure()?.filter(|f| states.contains(&&*f.state)) {
+            return Ok(figure);
+        }
         let mut names = Vec::new();
         let at = schedule(self.of);
         if self.romfs.has(&at) {
@@ -266,16 +282,47 @@ impl<'a> Statue<'a> {
             names.push(field::STAND_UP.get().to_owned());
         }
         names.extend(IDLE.map(|n| n.get().to_owned()));
-        let states = Asb::parse(&graph)?.states()?;
         let found = names.iter().find(|n| states.contains(&n.as_str()));
-        let found = found.with_context(|| format!("none of {names:?} in the graph"))?;
-        Ok(found.clone())
+        let state = found.with_context(|| format!("none of {names:?} in the graph"))?;
+        Ok(Pose {
+            state: state.clone(),
+            frame: None,
+        })
     }
 
-    /// Their animation `graph` with every clip held on its first frame, or on
-    /// the one [`HOPS_UP`] gives.
-    fn hold(&self, builder: &mut ModBuilder, graph: &str) -> Result<String> {
-        let held = graph.replace("AS/", "AS/Rando_Held_");
+    /// How the game's own Hall of Fallen Foes poses a small enemy: its kind's
+    /// figure, or the one its soul shows. A wait of theirs is no pose: a
+    /// Leever's is underground, and an Octorok's under water.
+    fn figure(&self) -> Result<Option<Pose>> {
+        let soul = soul_of(self.of).filter(|s| s.setting == Setting::EnemySoulsSmall);
+        let Some(soul) = soul else {
+            return Ok(None);
+        };
+        for kind in [self.of, soul.shown.get()] {
+            let name = format!("{kind}_Dictionary");
+            if !self.romfs.has(&pack_file(&name)) {
+                continue;
+            }
+            let pack = ActorPack::load(self.romfs, &name)?;
+            let says = actors::in_table(&pack, field::ENEMY_DICTIONARY_PARAM)?;
+            let state = says.text(field::AS_NAME).unwrap_or(field::WAIT.get());
+            let frame = says.get(field::FRAME_VALUE.get());
+            return Ok(Some(Pose {
+                state: state.to_string(),
+                frame: Some(frame.map_or(Ok(0.0), Byml::as_float)?),
+            }));
+        }
+        Ok(None)
+    }
+
+    /// Their animation `graph` with every clip held on `frame`. With none,
+    /// on its first, or on the one [`HOPS_UP`] gives.
+    fn hold(&self, builder: &mut ModBuilder, graph: &str, frame: Option<f32>) -> Result<String> {
+        // Several kinds share a graph, each posed on a frame of its own.
+        let held = match frame {
+            Some(_) => format!("AS/Rando_Held_{}.asb", self.of),
+            None => graph.replace("AS/", "AS/Rando_Held_"),
+        };
         let [from, to] = [graph, &held].map(|g| format!("{g}.zs"));
         if builder.has(&to) {
             return Ok(held);
@@ -283,7 +330,8 @@ impl<'a> Statue<'a> {
         let mut bytes = self.romfs.read(&from)?;
         let size = bytes.len();
         let (hops, up) = HOPS_UP;
-        let on = |clip: &str| hops.iter().any(|h| clip.contains(h.get())).then_some(up);
+        let hop = |clip: &str| hops.iter().any(|h| clip.contains(h.get())).then_some(up);
+        let on = |clip: &str| frame.or_else(|| hop(clip));
         let added = asb::hold(&mut bytes, on)?;
         builder.add_sized(&to, &bytes, &from, size)?;
         let room = builder.entry(&to).context("no size entry")?;

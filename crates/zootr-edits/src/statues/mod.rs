@@ -41,6 +41,7 @@ mod people;
 pub mod sales;
 pub mod scenes;
 pub mod serenade;
+pub mod spawns;
 #[cfg(test)]
 mod tests;
 pub mod thieves;
@@ -239,6 +240,8 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
     let lost: Vec<_> = wanted.values().map(|s| s.placement).collect();
     ensure!(lost.is_empty(), "no map places {lost:?}");
     out.sort_by_key(|p| p.hash);
+    // Both ages' maps place some Gold Skulltulas, each on one spot.
+    out.dedup_by_key(|p| p.hash);
     Ok(out)
 }
 

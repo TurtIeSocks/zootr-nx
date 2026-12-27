@@ -25,7 +25,7 @@ guess = true
 
 [[link]]
 to = 10
-needs = "flag:#f13c8337 and boomerang"
+needs = "flag:#f13c8337 and boomerang and defeat:1577986366063525219"
 via = "walk"
 why = "through the door Ruto's weight on the red pad holds open, into the red parasite's room. The Boomerang is what cuts a parasite down"
 evidence = [
@@ -36,7 +36,7 @@ guess = true
 
 [[link]]
 to = 11
-needs = "flag:#f13c8337 and boomerang"
+needs = "flag:#f13c8337 and boomerang and defeat:1577986366063525219 and defeat:16419709370073321592"
 via = "walk"
 why = "the red doorway tentacle (9254455711115470712) blocks the corridor to the Blue Tentacle Room until the red tentacle dies, in the Red Tentacle Room behind its switch shutter"
 evidence = [
@@ -47,7 +47,7 @@ evidence = [
 
 [[link]]
 to = 12
-needs = "flag:#f13c8337 and boomerang and defeat:#76f26ef4 and kill-shabom-far"
+needs = "flag:#f13c8337 and boomerang and defeat:1577986366063525219 and defeat:16419709370073321592 and defeat:#76f26ef4 and kill-shabom-far"
 via = "walk"
 why = "past the blue parasite's vein into the Shabom room. Its nine Shaboms hold the chest and the door back, so what pops them, near and far, is asked on the way in"
 evidence = [
@@ -62,7 +62,7 @@ guess = true
 
 [[link]]
 to = 8
-needs = "flag:#f13c8337 and boomerang"
+needs = "flag:#f13c8337 and boomerang and defeat:1577986366063525219 and defeat:16419709370073321592 and defeat:13944968928138401"
 via = "walk"
 why = "the blue doorway tentacle (4445359316275877207) blocks the corridor to the Green Tentacle and Shabom Rooms until the blue tentacle dies, past the red doorway tentacle"
 evidence = [

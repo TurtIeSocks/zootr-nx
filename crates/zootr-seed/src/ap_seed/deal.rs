@@ -92,11 +92,12 @@ impl Dealt {
     pub fn of(romfs: &Romfs, all: Vec<ItemCheck>, settings: &Settings) -> Result<Self> {
         // Every world has Saria's and Zelda's ocarinas as locations,
         // whatever NPC Gifts says.
-        let new_game = NewGame {
+        let mut new_game = NewGame {
             keep_gifts: false,
             ..crate::start_edits::new_game(settings)?
         };
         let checks = crate::holders::roster::dealt_of(romfs, all, &new_game)?;
+        shuffle::make_ap_room(&checks, &mut new_game)?;
         let fixed = Fixed::new();
         let deal = shuffle::deal(&checks, &fixed, &new_game)?;
         let pool = deal.items;

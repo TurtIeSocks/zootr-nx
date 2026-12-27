@@ -2,11 +2,11 @@
 //! goes by place, whatever enemy the seed puts there: a statue doesn't step
 //! aside as an enemy does, so here Link walks through it.
 
-use oot_api::Placement;
+use oot_api::{Check, Placement};
 
 /// In the dungeons, as the floors measure (the suite's `narrow`): one as wide
 /// as a Peahat would cut its room in two.
-pub const MEASURED: [u64; 30] = [
+pub const MEASURED: [u64; 33] = [
     Placement::WellRoom0Skulltula.hash(),
     Placement::WellRoom2Skulltula.hash(),
     Placement::WellRoom1Skulltula.hash(),
@@ -20,9 +20,11 @@ pub const MEASURED: [u64; 30] = [
     Placement::ForestTempleRoom20BubbleGreen2.hash(),
     Placement::JabuJabuRoom7Tailpasaran.hash(),
     Placement::JabuJabuRoom14Bari.hash(),
+    Placement::JabuJabuRoom14Stinger.hash(),
     Placement::DekuTreeRoom0Skulltula1.hash(),
     Placement::DekuTreeRoom8Skulltula.hash(),
     Placement::DekuTreeRoom0Skulltula2.hash(),
+    Check::DekuTreeB1GSBasementGate.hash(),
     Placement::ShadowTempleRoom8Skulltula1.hash(),
     Placement::ShadowTempleRoom8Skulltula2.hash(),
     Placement::ShadowTempleRoom8Skulltula3.hash(),
@@ -37,6 +39,7 @@ pub const MEASURED: [u64; 30] = [
     Placement::WaterTempleRoom3TektiteBlue2.hash(),
     Placement::WaterTempleRoom3ShellBlade.hash(),
     Placement::WaterTempleRoom24ShellBlade.hash(),
+    Check::WaterTemple1FGSNearBossKeyChest.hash(),
 ];
 
 /// Outside, by hand: the lanes and the steps of the Sacred Forest Meadow.

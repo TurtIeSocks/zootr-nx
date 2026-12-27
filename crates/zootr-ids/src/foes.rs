@@ -10,7 +10,31 @@ use crate::settings::Setting;
 use crate::vocab::Item;
 
 /// The toggle for each group of enemies' souls, in [`FOES`]' order.
-pub const SETTINGS: [Setting; 2] = [Setting::EnemySoulsTough, Setting::EnemySoulsMiniBosses];
+pub const SETTINGS: [Setting; 3] = [
+    Setting::EnemySoulsSmall,
+    Setting::EnemySoulsTough,
+    Setting::EnemySoulsMiniBosses,
+];
+
+/// The souls no rule asks for under any Archipelago option, in [`FOES`]'
+/// order: Link starts with the first of them when a world's pool is short.
+/// The export checks it against its rules.
+pub const IDLE: [Item; 14] = [
+    Item::GuaySoul,
+    Item::TektiteSoul,
+    Item::DekuBabaSoul,
+    Item::LeeverSoul,
+    Item::OctorokSoul,
+    Item::StalchildSoul,
+    Item::ShellBladeSoul,
+    Item::BiriSoul,
+    Item::BariSoul,
+    Item::TailpasaranSoul,
+    Item::DodongoSoul,
+    Item::PeahatSoul,
+    Item::MoblinSoul,
+    Item::WallmasterSoul,
+];
 
 /// The enemies that share a soul.
 #[derive(Clone, Copy)]
@@ -21,7 +45,297 @@ pub struct Foe {
 }
 
 /// Every enemy with a soul, in the order the tracker lists them.
-pub const FOES: [Foe; 24] = [
+pub const FOES: [Foe; 46] = [
+    Foe {
+        soul: Soul {
+            item: Item::KeeseSoul,
+            actor: name::SOUL_KEESE,
+            shown: actor::ENEMY_KEESE,
+            english: "Keese's Soul",
+            wakes: "the Keese",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulKeese,
+        },
+        kinds: &[
+            actor::ENEMY_KEESE,
+            actor::ENEMY_KEESE_FIRE,
+            actor::ENEMY_KEESE_ICE,
+            actor::ENEMY_KEESE_TRUTH,
+        ],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::GuaySoul,
+            actor: name::SOUL_GUAY,
+            shown: actor::ENEMY_GUAY,
+            english: "Guay's Soul",
+            wakes: "the Guays",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulGuay,
+        },
+        kinds: &[actor::ENEMY_GUAY_FIXED],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::SkulltulaSoul,
+            actor: name::SOUL_SKULLTULA,
+            shown: actor::ENEMY_SKULLTULA,
+            english: "Skulltula's Soul",
+            wakes: "the Skulltulas",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulSkulltula,
+        },
+        kinds: &[actor::ENEMY_SKULLTULA, actor::ENEMY_SKULLTULA_TRUTH],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::SkullwalltulaSoul,
+            actor: name::SOUL_SKULLWALLTULA,
+            shown: actor::ENEMY_SKULLWALLTULA,
+            english: "Skullwalltula's Soul",
+            wakes: "the Skullwalltulas",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulSkullwalltula,
+        },
+        kinds: &[actor::ENEMY_SKULLWALLTULA],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::GoldSkulltulaSoul,
+            actor: name::SOUL_GOLD_SKULLTULA,
+            shown: actor::ENEMY_SKULLTULA_GOLD,
+            english: "Gold Skulltula's Soul",
+            wakes: "the Gold Skulltulas",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulGoldSkulltula,
+        },
+        kinds: &[actor::ENEMY_SKULLTULA_GOLD],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::TektiteSoul,
+            actor: name::SOUL_TEKTITE,
+            shown: actor::ENEMY_TEKTITE_RED,
+            english: "Tektite's Soul",
+            wakes: "the Tektites",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulTektite,
+        },
+        kinds: &[actor::ENEMY_TEKTITE_RED, actor::ENEMY_TEKTITE_BLUE],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::DekuBabaSoul,
+            actor: name::SOUL_DEKU_BABA,
+            shown: actor::ENEMY_DEKUBABA,
+            english: "Deku Baba's Soul",
+            wakes: "the Deku Babas",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulDekuBaba,
+        },
+        kinds: &[actor::ENEMY_DEKUBABA, actor::ENEMY_DEKUBABA_WITHERED],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::DekuScrubSoul,
+            actor: name::SOUL_DEKU_SCRUB,
+            shown: actor::ENEMY_SCRUB_DEKU,
+            english: "Deku Scrub's Soul",
+            wakes: "the Deku Scrubs that fight",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulDekuScrub,
+        },
+        kinds: &[
+            actor::ENEMY_SCRUB_DEKU,
+            actor::ENEMY_SCRUB_DEKU_BROTHERS,
+            actor::ENEMY_SCRUB_MAD,
+            actor::ENEMY_SCRUB_DEKU_LEAF,
+            actor::ENEMY_SCRUB_MAD_LEAF,
+        ],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::LeeverSoul,
+            actor: name::SOUL_LEEVER,
+            shown: actor::ENEMY_LEEVER,
+            english: "Leever's Soul",
+            wakes: "the Leevers",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulLeever,
+        },
+        kinds: &[actor::ENEMY_LEEVER_FIXED],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::OctorokSoul,
+            actor: name::SOUL_OCTOROK,
+            shown: actor::ENEMY_OCTOROK,
+            english: "Octorok's Soul",
+            wakes: "the Octoroks",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulOctorok,
+        },
+        kinds: &[actor::ENEMY_OCTOROK],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::ShabomSoul,
+            actor: name::SOUL_SHABOM,
+            shown: actor::ENEMY_SHABOM,
+            english: "Shabom's Soul",
+            wakes: "the Shaboms",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulShabom,
+        },
+        kinds: &[actor::ENEMY_SHABOM, actor::ENEMY_SHABOM_ALWAYS_RESPAWN],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::BubbleSoul,
+            actor: name::SOUL_BUBBLE,
+            shown: actor::ENEMY_BUBBLE_BLUE,
+            english: "Bubble's Soul",
+            wakes: "the Bubbles",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulBubble,
+        },
+        kinds: &[
+            actor::ENEMY_BUBBLE_BLUE,
+            actor::ENEMY_BUBBLE_RED,
+            actor::ENEMY_BUBBLE_GREEN,
+            actor::ENEMY_BUBBLE_GREEN_BIG,
+            actor::ENEMY_BUBBLE_WHITE,
+        ],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::StalchildSoul,
+            actor: name::SOUL_STALCHILD,
+            shown: actor::ENEMY_STALCHILD,
+            english: "Stalchild's Soul",
+            wakes: "the Stalchildren",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulStalchild,
+        },
+        // The game makes them as Link walks, and no map places one.
+        kinds: &[],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::PoeSoul,
+            actor: name::SOUL_POE,
+            shown: actor::ENEMY_POE,
+            english: "Poe's Soul",
+            wakes: "the Poes and Big Poes",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulPoe,
+        },
+        kinds: &[
+            actor::ENEMY_POE,
+            actor::ENEMY_POE_HYRULE,
+            actor::ENEMY_POE_BIG,
+        ],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::SpikeSoul,
+            actor: name::SOUL_SPIKE,
+            shown: actor::ENEMY_SPIKE,
+            english: "Spike's Soul",
+            wakes: "the Spikes",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulSpike,
+        },
+        kinds: &[actor::ENEMY_SPIKE],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::ShellBladeSoul,
+            actor: name::SOUL_SHELL_BLADE,
+            shown: actor::ENEMY_SHELL_BLADE,
+            english: "Shell Blade's Soul",
+            wakes: "the Shell Blades",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulShellBlade,
+        },
+        kinds: &[actor::ENEMY_SHELL_BLADE],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::StingerSoul,
+            actor: name::SOUL_STINGER,
+            shown: actor::ENEMY_STINGER,
+            english: "Stinger's Soul",
+            wakes: "the Stingers",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulStinger,
+        },
+        kinds: &[actor::ENEMY_STINGER, actor::ENEMY_STINGER_UNDER_WATER],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::BiriSoul,
+            actor: name::SOUL_BIRI,
+            shown: actor::ENEMY_BIRI,
+            english: "Biri's Soul",
+            wakes: "the Biri",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulBiri,
+        },
+        kinds: &[actor::ENEMY_BIRI],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::BariSoul,
+            actor: name::SOUL_BARI,
+            shown: actor::ENEMY_BARI,
+            english: "Bari's Soul",
+            wakes: "the Bari",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulBari,
+        },
+        kinds: &[actor::ENEMY_BARI],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::TailpasaranSoul,
+            actor: name::SOUL_TAILPASARAN,
+            shown: actor::ENEMY_TAILPASARAN,
+            english: "Tailpasaran's Soul",
+            wakes: "the Tailpasarans",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulTailpasaran,
+        },
+        kinds: &[actor::ENEMY_TAILPASARAN],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::BabyDodongoSoul,
+            actor: name::SOUL_BABY_DODONGO,
+            shown: actor::ENEMY_BABY_DODONGO,
+            english: "Baby Dodongo's Soul",
+            wakes: "the Baby Dodongos",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulBabyDodongo,
+        },
+        kinds: &[actor::ENEMY_BABY_DODONGO],
+    },
+    Foe {
+        soul: Soul {
+            item: Item::ParasiticTentacleSoul,
+            actor: name::SOUL_PARASITIC_TENTACLE,
+            shown: actor::ENEMY_TENTACLE_RED,
+            english: "Parasitic Tentacle's Soul",
+            wakes: "the Parasitic Tentacles",
+            setting: Setting::EnemySoulsSmall,
+            word: Ability::SoulParasiticTentacle,
+        },
+        kinds: &[
+            actor::ENEMY_TENTACLE_RED,
+            actor::ENEMY_TENTACLE_GREEN,
+            actor::ENEMY_TENTACLE_BLUE,
+        ],
+    },
     Foe {
         soul: Soul {
             item: Item::StalfosSoul,

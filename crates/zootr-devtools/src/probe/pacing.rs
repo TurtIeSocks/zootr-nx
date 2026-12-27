@@ -30,10 +30,12 @@ const COUNTS: [&str; 8] = [
 /// Fills seeds 1 to `seeds` with `base` and prints how each count of their
 /// shapes spreads.
 pub(super) fn pacing(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
-    let new_game = zootr_edits::start_edits::new_game(&base)?;
+    let mut new_game = zootr_edits::start_edits::new_game(&base)?;
     ensure!(new_game.fills(), "logic is off, so no fill runs");
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
-    let (book, ctx) = (Book::load()?, Ctx::unrolled(&new_game));
+    let book = Book::load()?;
+    super::logic::roomy(romfs, &book, &checks, &mut new_game)?;
+    let ctx = Ctx::unrolled(&new_game);
     let data = Data::read(romfs, &checks)?;
     let world = World::from_data(&mut data.clone(), &book, &ctx, &checks)?;
     let sim = Sim::new(&world, &book, &ctx)?;

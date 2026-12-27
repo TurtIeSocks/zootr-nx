@@ -14,7 +14,7 @@ use zootr_ids::vocab::Item;
 use super::*;
 
 /// A check behind each person who stands in a way, and each enemy.
-const BEHIND: [(Item, Check); 33] = [
+const BEHIND: [(Item, Check); 44] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
@@ -63,11 +63,22 @@ const BEHIND: [(Item, Check); 33] = [
     (Item::DeadHandSoul, Check::ShadowTempleB1HoverBootsChest),
     (Item::PoeSistersSoul, Check::ForestTempleB2PhantomGanonHeart),
     (Item::GerudoThiefSoul, Check::GFHideoutGerudoMembershipCard),
+    (Item::KeeseSoul, Check::GanonsCastleTowerBossKeyChest),
+    (Item::SkulltulaSoul, Check::BotWB1CompassChest),
+    (Item::SkullwalltulaSoul, Check::DekuTree3FCompassChest),
+    (Item::GoldSkulltulaSoul, Check::DekuTree3FGSCompassRoom),
+    (Item::DekuScrubSoul, Check::KFStormsGrottoChest),
+    (Item::ShabomSoul, Check::Jabu1FCompassChest),
+    (Item::BubbleSoul, Check::ForestTemple1FFloormasterChest),
+    (Item::PoeSoul, Check::Market5BigPoes),
+    (Item::SpikeSoul, Check::WaterTemple1FTorchesChest),
+    (Item::StingerSoul, Check::Jabu1FBoomerangChest),
+    (Item::ParasiticTentacleSoul, Check::Jabu2FBarinadeHeart),
 ];
 
 /// Who gives nothing and stands in no way, with the enemies where the game
 /// has them.
-const IDLE: [Item; 8] = [
+const IDLE: [Item; 19] = [
     Item::ZorasSoul,
     Item::KaeporaSoul,
     Item::KnowItAllBrothersSoul,
@@ -76,6 +87,17 @@ const IDLE: [Item; 8] = [
     Item::PeahatSoul,
     Item::MoblinSoul,
     Item::WallmasterSoul,
+    Item::GuaySoul,
+    Item::TektiteSoul,
+    Item::DekuBabaSoul,
+    Item::LeeverSoul,
+    Item::OctorokSoul,
+    Item::StalchildSoul,
+    Item::ShellBladeSoul,
+    Item::BiriSoul,
+    Item::BariSoul,
+    Item::TailpasaranSoul,
+    Item::BabyDodongoSoul,
 ];
 
 #[test]

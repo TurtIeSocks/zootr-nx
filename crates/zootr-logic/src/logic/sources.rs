@@ -60,7 +60,8 @@ impl Build<'_> {
             // whether her gift is a check or her own, and a person's soul.
             let keys = super::carpenters::source_need(book, ctx, &s.item)?;
             let pay = added::fairy_pay(book, ctx, s)?;
-            let souls = added::souls(book, ctx, npcs::behind_source(&s.item))?;
+            let rests = npcs::behind_source(&s.item).map(added::Rest::person);
+            let souls = added::souls(book, ctx, &rests.collect::<Vec<_>>())?;
             // One that asks nothing on this seed leaves the rule as written.
             let empty = Have::default();
             let asks = |n: &Need| !(n.met(&empty, Era::Child) && n.met(&empty, Era::Adult));

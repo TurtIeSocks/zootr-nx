@@ -101,6 +101,24 @@ def traded(rows, size: str = "vanilla") -> Counter:
     return +slots
 
 
+def roomy(rows, size: str = "vanilla") -> tuple[list, list[str]]:
+    """`rows` with room for what they add, then the souls Link starts with
+    for it: with too little to trade, the rows no rule asks for leave the
+    pool, each in its turn (`idle`), as the app's `shuffle::make_ap_room`
+    has it.
+    Rows even those can't fit come back whole, for `traded` to refuse."""
+    idle = [row["item"] for row in sorted(rows, key=lambda row: row.get("idle", 0)) if row.get("idle")]
+    for n in range(len(idle) + 1):
+        started = idle[:n]
+        kept = [row for row in rows if not (row.get("idle") and row["item"] in started)]
+        try:
+            traded(kept, size)
+        except OptionError:
+            continue
+        return kept, started
+    return rows, []
+
+
 def settled(slots: Counter, values: dict, random) -> Counter:
     """The items of `slots`, each its source filled turned into the
     source's pick in `values`, then the share of the Green, Blue and Red

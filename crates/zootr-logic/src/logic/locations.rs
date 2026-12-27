@@ -10,7 +10,6 @@ use super::{Build, Location, Place, added, eras_of, places_of, start_of};
 use crate::checks::ItemCheck;
 use crate::holders::{dream, gifts, scrubs, shops};
 use crate::known::map;
-use crate::npcs;
 use crate::rules::rooms::place_of;
 use crate::rules::{CheckEntry, Expr, Have, Need, PartRule, parse, tricks};
 use crate::tools::Tools;
@@ -68,12 +67,10 @@ impl Build<'_> {
                 None => presence,
             };
             // Each soul it rests on, as a need and as its rule is written.
-            let rests: Vec<_> = npcs::behind_check(check.placement()).collect();
-            let souls = added::souls(self.book, ctx, rests.iter().copied())?;
+            let rests = added::resting(check);
+            let souls = added::souls(self.book, ctx, &rests)?;
             let souls = souls.into_iter().map(|a| a.need);
-            let also = rests
-                .iter()
-                .map(|(npc, rests)| parse(&rests.needs(npc.soul.word)));
+            let also = rests.iter().map(|r| parse(&r.needs));
             let also: Vec<Expr> = also.collect::<Result<_>>()?;
             let shown = presence;
             let presence = Need::All([shown.clone()].into_iter().chain(souls).collect());

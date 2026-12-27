@@ -30,7 +30,7 @@ evidence = [
 
 [[link]]
 to = "3b"
-needs = "flag:#f13c8337 and boomerang"
+needs = "flag:#f13c8337 and boomerang and defeat:1577986366063525219 and defeat:16419709370073321592 and defeat:13944968928138401"
 via = "drop"
 why = "through the west hole, onto the ledge on the far side of Ruto's room. The green parasite's body fills that hole until the parasite dies, and the way to it runs past the red and the blue ones: Ruto on the red pad, and the Boomerang for all three"
 evidence = [

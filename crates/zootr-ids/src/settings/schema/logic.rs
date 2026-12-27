@@ -150,6 +150,12 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
         ),
         toggle(
+            Setting::EnemySoulsSmall,
+            place::ENEMY_SOULS,
+            "Enemy Souls: Small Enemies",
+            "The Keese, Guays, Skulltulas, Skullwalltulas, Gold Skulltulas, Tektites, Deku Babas, Deku Scrubs that fight, Leevers, Octoroks, Shaboms, Bubbles, Stalchildren, Poes, Spikes, Shell Blades, Stingers, Biri, Bari, Tailpasarans, Baby Dodongos and Parasitic Tentacles. They're small in a fight, not in the seed: Skulltulas and Keese hold back the most checks of any enemy",
+        ),
+        toggle(
             Setting::EnemySoulsTough,
             place::ENEMY_SOULS,
             "Enemy Souls: Tough Enemies",

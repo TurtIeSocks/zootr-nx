@@ -24,15 +24,15 @@ export function ownValue(def: SettingDef, settings: Settings): boolean {
 const after = (label: string, said: string) =>
   label.startsWith(`${said}: `) ? label.slice(said.length + 2) : label;
 
-/** A setting's label in its section's checklist, without what the section's
- * title already says. */
+/** A setting's label under its section's title, without what the title
+ * already says. */
 export const listLabel = (def: SettingDef) => after(def.label, def.section);
 
-/** A setting's label on its row, without what its parent's row already
- * says. */
+/** A setting's label on its row, without what its parent's row or its
+ * section's title already says. */
 export function rowLabel(def: SettingDef, schema: SettingDef[]): string {
   const parent = schema.find((d) => d.id === def.parent);
-  return parent ? after(def.label, parent.label) : def.label;
+  return parent ? after(def.label, parent.label) : listLabel(def);
 }
 
 /** A choice's picked option, or its default when unset or unknown. */

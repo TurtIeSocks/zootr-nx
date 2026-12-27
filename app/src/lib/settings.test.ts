@@ -161,11 +161,12 @@ test("a row's label drops what its parent already says", () => {
   );
 });
 
-test("a checklist's label drops what its section's title says", () => {
-  const story = { label: "NPC Souls: Story", section: "NPC Souls" };
-  const bow = { label: "Bow", section: "Both Ages" };
-  const labels = [story, bow].map((over) => listLabel(def("d", over)));
-  expect(labels).toEqual(["Story", "Bow"]);
+test("a label drops what its section's title says, listed or on a row", () => {
+  const story = def("s", { label: "NPC Souls: Story", section: "NPC Souls" });
+  const bow = def("b", { label: "Bow", section: "Both Ages" });
+  const schema = [story, bow];
+  expect(schema.map(listLabel)).toEqual(["Story", "Bow"]);
+  expect(schema.map((d) => rowLabel(d, schema))).toEqual(["Story", "Bow"]);
 });
 
 /** A toggle `door`, and the choice `age` whose Adult forces it on and starts
