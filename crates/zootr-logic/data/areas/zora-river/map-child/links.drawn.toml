@@ -1,102 +1,12 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; links.toml overrides it.
 
+# Nothing stands in the room itself. What names no zone lands at the mouth.
 [[link]]
-to = "2d"
+to = "2ac"
 needs = "always"
 via = "walk"
-why = "back down the river path through the Zora gateway"
-guess = true
-evidence = ["game data: the same gateway's stairs, both floors at y 106.5"]
-
-[[link]]
-from = "d"
-to = 2
-needs = "always"
-via = "walk"
-why = "up the river path through the Zora gateway: its stairs (StairStep and StairSlope in the gate's pack) join two floors level within 0.01 m, 1 m apart"
-guess = true
-evidence = ["Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same", "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes; logic explain finds the floor below at 11.8, 106.50, -27.9 and the bank path at 12.7, 106.51, -27.4"]
-
-[[link]]
-from = "d"
-to = 2
-needs = "jump or break-rock"
-via = "jump"
-why = "gap 0.8 m, falling up to 1.8 m: within a running jump off the edge (3.5 m for that fall); on terrain floor no live run has walked; gap 0.7 to 3.8 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); no jump: over the seam the navmesh leaves under Lift Rock A 03 9080915605353397341; Lift Rock A 03 9080915605353397341: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = 2
-needs = "break-rock"
-via = "drop"
-why = "drop 2.1 to 3.9 m; Lift Rock A 03 9080915605353397341: break-rock"
-guess = true
-
-[[link]]
-from = "d"
-to = "v"
-needs = "song-of-storms"
-via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-from = "d"
-to = 2
-needs = "(hover-boots) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
-
-[[link]]
-to = "2d"
-needs = "always"
-via = "drop"
-why = "drop 1.3 to 5.0 m"
-guess = true
-
-[[link]]
-to = "2d"
-needs = "jump or break-rock"
-via = "jump"
-why = "gap 0.7 to 3.5 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); level gap 0.7 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock A 01 14826555421246983691; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
-guess = true
-
-# The same gap as the adult's, from the raised land to the open grotto's
-# cliff.
-[[link]]
-to = "2w"
-needs = "jump or hover-boots"
-via = "fall"
-why = "the open grotto's cliff stands across a gap from the raised land, which a jump or the Hover Boots cross"
-guess = true
-evidence = [
-    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
-    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
-]
-
-[[link]]
-to = "2ab"
-needs = "smash"
-via = "fall"
-why = "fall; Broken Rock A 01 16547116969322393756: smash"
-guess = true
-
-[[link]]
-to = "2d"
-needs = "break-rock"
-via = "step"
-why = "step up 0.7 to 0.8 m; Lift Rock A 01 14826555421246983691: break-rock; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "2d"
-needs = "(hover-boots) and (song-of-storms)"
-via = "hover"
-why = "level gap 3.5 m: past a running jump, within the Hover Boots' float (4.9 m); Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms"
-guess = true
+why = "the river's mouth, where both ways in from Hyrule Field land"
 
 [[link]]
 from = "ae"
@@ -155,26 +65,37 @@ why = ""
 [[link]]
 from = "aj"
 to = "2ai"
-needs = "always"
-via = "walk"
-why = ""
+needs = "hover-jump"
+via = "jump"
+why = "a gap of 1 to 1.5 m parts the raised land from the open grotto's cliff"
 ends = [[-17.21, 7.02], [-16.48, 3.02]]
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 [[link]]
 from = "ai"
 to = "2aj"
-needs = "always"
-via = "walk"
-why = ""
+needs = "hover-jump"
+via = "jump"
+why = "a gap of 1 to 1.5 m parts the raised land from the open grotto's cliff"
 ends = [[-16.48, 3.02], [-17.21, 7.02]]
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 [[link]]
 from = "ag"
 to = "2ah"
-needs = "hover-boots or cucco-hover"
+needs = "(hover-boots or cucco-hover) and swim"
 via = "hover"
-why = ""
+why = "a Cucco glides Link over the river, and he swims the last of the water to the foot of the vines"
 ends = [[25.42, -16.72], [14.93, -13.81]]
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): a child can't swim to the vines with no Cucco; his way takes the Cucco and a swim",
+]
 
 [[link]]
 from = "af"
@@ -303,3 +224,210 @@ needs = "swim"
 via = "swim"
 why = ""
 ends = [[126.16, -20.04], [126.05, -23.41]]
+
+[[link]]
+from = "ad"
+to = "2v"
+needs = "song-of-storms"
+via = "fall"
+why = "the grotto's cover opens to the Song of Storms"
+guess = true
+
+[[link]]
+from = "aj"
+to = "2w"
+needs = "always"
+via = "fall"
+why = "the open grotto's mouth lies bare on its cliff"
+guess = true
+
+[[link]]
+from = "ai"
+to = "2ab"
+needs = "smash"
+via = "fall"
+why = "the fountain lies under a boulder"
+guess = true
+
+[[link]]
+from = "ad"
+to = "2af"
+needs = "always"
+via = "walk"
+why = "the path along the river joins the bean seller's corner to the lower bridge"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+]
+
+[[link]]
+from = "af"
+to = "2ad"
+needs = "always"
+via = "walk"
+why = "the path along the river joins the bean seller's corner to the lower bridge"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+]
+
+[[link]]
+from = "af"
+to = "2ag"
+needs = "always"
+via = "walk"
+why = "up the river path through the Zora gateway"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+    "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes",
+    "Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same",
+]
+
+[[link]]
+from = "ad"
+to = "2aq"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "af"
+to = "2aq"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ae"
+to = "2aq"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "af"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ag"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ai"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "aj"
+to = "2ar"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ag"
+to = "2as"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "as"
+to = "2ar"
+needs = "always"
+via = "drop"
+why = "down the falls with the current"
+guess = true
+
+[[link]]
+from = "ar"
+to = "2aq"
+needs = "always"
+via = "drop"
+why = "down the falls with the current"
+guess = true
+
+[[link]]
+from = "aq"
+to = "2ac"
+needs = "always"
+via = "drop"
+why = "the current carries Link down to the river's mouth"
+guess = true
+evidence = [
+    "playtest 2026-12-07: stepping off the path near the boulder dropped a child into the current, which swept him to the map's mouth",
+]
+
+[[link]]
+from = "aq"
+to = "2ad"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "aq"
+to = "2ae"
+needs = "always"
+via = "walk"
+why = "out of the water onto the isle"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "as"
+to = "2ag"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]

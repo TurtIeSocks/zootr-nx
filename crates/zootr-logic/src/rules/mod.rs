@@ -823,7 +823,8 @@ mod tests {
         let seller = book.check(seller.hash()).unwrap();
         assert_eq!(seller.region.as_deref(), Some(upriver));
         let node = map::ZORA_RIVER_CHILD.get();
-        let way = way_in(book, node, upriver, rooms::MAIN, Via::Walk);
+        let mouth = "ac".parse().unwrap();
+        let way = way_in(book, node, upriver, mouth, Via::Walk);
         let past = book.need(way, &c).unwrap();
         assert!(!past.met(&have(&[]), Era::Child));
         assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));

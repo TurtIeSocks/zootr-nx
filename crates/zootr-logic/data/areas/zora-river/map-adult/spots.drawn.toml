@@ -20,30 +20,37 @@ why = "derived: a walk of 203 faces"
 [[arrival]]
 hash = 0x20f18f7c
 name = "Zora River Adult Zora River Entrance Under Water"
+part = "af"
 
 [[arrival]]
 hash = 0x7dbb7eb9
 name = "Zora River Adult Entrance Pos"
+part = "af"
 
 [[arrival]]
 hash = 0xe3b3b6b5
 name = "Zora River Adult Zora River Entrance"
+part = "af"
 
 [[arrival]]
 hash = 0x8440e4d1
 name = "Zora River Adult Zora River From Zora Domain"
+part = "as"
 
 [[arrival]]
 hash = 0x25471422
 name = "Zora River Adult Zora River Lost Wood Side"
+part = "ar"
 
 [[arrival]]
 hash = 0xedc17757
 name = "Zora River Adult Zora River Lost Wood Side Air"
+part = "ar"
 
 [[exit]]
 hash = 0xdbd56575
 name = "Hyrule Field Adult Hyrule Field Front Of Zora River Under Water"
+part = "af"
 
 [[exit]]
 hash = 0xf9714140
@@ -244,3 +251,30 @@ other-age = "ap"
 [[part-name]]
 part = "as"
 name = "Zora Domain Bridge"
+
+[[part]]
+key = "at"
+at = "-30.4,96.46,-12.1"
+why = "the river's water, under the zones drawn on its banks and bridges"
+
+[[part-name]]
+part = "at"
+name = "Lower River"
+
+[[part]]
+key = "au"
+at = "-2.1,100.3,3.7"
+why = "the river's water, under the zones drawn on its banks and bridges"
+
+[[part-name]]
+part = "au"
+name = "Middle River"
+
+[[part]]
+key = "av"
+at = "77.4,107.4,-29.6"
+why = "the river's water, under the zones drawn on its banks and bridges"
+
+[[part-name]]
+part = "av"
+name = "Upper River"

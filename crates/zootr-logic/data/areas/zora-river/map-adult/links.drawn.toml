@@ -1,32 +1,12 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; links.toml overrides it.
 
+# Nothing stands in the room itself. What names no zone lands at the mouth.
 [[link]]
-to = "1w"
-needs = "song-of-storms"
-via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 5489068764052953067: song-of-storms; on terrain floor no live run has walked"
-guess = true
-
-# The bean ride into the raised land asks a jump, so until the climb above
-# every adult here had one. The gap takes a jump or the Hover Boots.
-[[link]]
-to = "1y"
-needs = "jump or hover-boots"
-via = "fall"
-why = "the open grotto's cliff stands across a gap from the raised land, which a jump or the Hover Boots cross"
-guess = true
-evidence = [
-    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
-    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
-]
-
-[[link]]
-to = "1ae"
-needs = "smash"
-via = "fall"
-why = "fall; Broken Rock A 01 16547116969322393756: smash"
-guess = true
+to = "1af"
+needs = "always"
+via = "walk"
+why = "the river's mouth, where both ways in from Hyrule Field land"
 
 [[link]]
 from = "ah"
@@ -93,18 +73,26 @@ ends = [[-30.14, 10.92], [-34.76, 5.18]]
 [[link]]
 from = "am"
 to = "1ak"
-needs = "always"
-via = "walk"
-why = ""
+needs = "hover-jump"
+via = "jump"
+why = "a gap of 1 to 1.5 m parts the raised land from the open grotto's cliff"
 ends = [[-17.21, 7.02], [-16.48, 3.02]]
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 [[link]]
 from = "ak"
 to = "1am"
-needs = "always"
-via = "walk"
-why = ""
+needs = "hover-jump"
+via = "jump"
+why = "a gap of 1 to 1.5 m parts the raised land from the open grotto's cliff"
 ends = [[-16.48, 3.02], [-17.21, 7.02]]
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the gap to the open grotto takes the Hover Boots or a jump",
+    "guide (raw/ign/grottos.md:223): found on a cliff just south of the previous grotto. Jump the gap",
+]
 
 [[link]]
 from = "aj"
@@ -233,3 +221,275 @@ needs = "swim"
 via = "swim"
 why = ""
 ends = [[126.16, -20.04], [126.05, -23.41]]
+
+[[link]]
+from = "ag"
+to = "1w"
+needs = "song-of-storms"
+via = "fall"
+why = "the grotto's cover opens to the Song of Storms"
+guess = true
+
+[[link]]
+from = "am"
+to = "1y"
+needs = "always"
+via = "fall"
+why = "the open grotto's mouth lies bare on its cliff"
+guess = true
+
+[[link]]
+from = "ak"
+to = "1ae"
+needs = "smash"
+via = "fall"
+why = "the fountain lies under a boulder"
+guess = true
+
+[[link]]
+from = "ag"
+to = "1ai"
+needs = "always"
+via = "walk"
+why = "the path along the river joins the bean seller's corner to the lower bridge"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+]
+
+[[link]]
+from = "ai"
+to = "1ag"
+needs = "always"
+via = "walk"
+why = "the path along the river joins the bean seller's corner to the lower bridge"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+]
+
+[[link]]
+from = "ai"
+to = "1aj"
+needs = "always"
+via = "walk"
+why = "up the river path through the Zora gateway"
+guess = true
+evidence = [
+    "game data: the ground from the bean seller to the gateway is one dry floor, with no step over 0.55 m",
+    "game data: Land ZoraRiver Gate A 02 (placed in both age maps at 12.2, 106.1, -25.9) carries StairStep and StairSlope shapes",
+    "Archipelago: Zora River is one region from past the boulders up to the waterfall (ZR Behind Waterfall); Ship the same",
+]
+
+[[link]]
+from = "ag"
+to = "1at"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ai"
+to = "1at"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ah"
+to = "1at"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ai"
+to = "1au"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "aj"
+to = "1au"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "ak"
+to = "1au"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "am"
+to = "1au"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "aj"
+to = "1av"
+needs = "adult or swim"
+via = "drop"
+why = "down into the river, which an adult wades and a child swims"
+guess = true
+evidence = [
+    "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
+]
+
+[[link]]
+from = "av"
+to = "1au"
+needs = "always"
+via = "drop"
+why = "down the falls with the current"
+guess = true
+
+[[link]]
+from = "au"
+to = "1at"
+needs = "always"
+via = "drop"
+why = "down the falls with the current"
+guess = true
+
+[[link]]
+from = "at"
+to = "1af"
+needs = "always"
+via = "drop"
+why = "the current carries Link down to the river's mouth"
+guess = true
+evidence = [
+    "playtest 2026-12-07: stepping off the path near the boulder dropped a child into the current, which swept him to the map's mouth",
+]
+
+[[link]]
+from = "at"
+to = "1ag"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "at"
+to = "1ah"
+needs = "always"
+via = "walk"
+why = "out of the water onto the isle"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "av"
+to = "1aj"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "au"
+to = "1al"
+needs = "always"
+via = "walk"
+why = "the adult wades to the foot of the riverside vines"
+guess = true
+evidence = [
+    "the maintainer, 2026-12-26 (#1758): the child swims the water at the vines' foot, the adult wades it",
+]
+
+[[link]]
+from = "au"
+to = "1ai"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "au"
+to = "1aj"
+needs = "always"
+via = "walk"
+why = "out of the water onto the bank"
+guess = true
+evidence = [
+    "game data: ground beside the water there lies level with its surface",
+]
+
+[[link]]
+from = "af"
+to = "1ag"
+needs = "climb"
+via = "climb"
+why = "the adult climbs past the boulders at the river's mouth"
+guess = true
+
+[[link]]
+from = "ag"
+to = "1af"
+needs = "climb"
+via = "climb"
+why = "the adult climbs past the boulders at the river's mouth"
+guess = true
+
+[[link]]
+from = "ag"
+to = "1ap"
+needs = "bean:zr"
+via = "ride"
+why = "the leaf slows to 0.1 m/s at its stop near 0.2, 111.7, -31.7, and Link steps off"
+guess = true
+
+[[link]]
+from = "ag"
+to = "1ak"
+needs = "bean:zr and jump"
+via = "ride"
+why = "the leaf slows to 0.1 m/s at its stop near 15.0, 115.2, -24.3, a level jump of 0.7 m from the raised land"
+guess = true
