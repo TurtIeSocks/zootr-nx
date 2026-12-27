@@ -54,13 +54,14 @@ pub use words::{Words, water_word};
 pub const HIT: Ability = Ability::Damage;
 
 /// Where the entries kept in plain maps came from, by their keys.
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Origins {
     abilities: BTreeMap<String, Origin>,
     keepers: BTreeMap<u32, Origin>,
 }
 
 /// Every rule file, parsed and checked.
+#[derive(Clone)]
 pub struct Book {
     abilities: BTreeMap<String, Expr>,
     /// The ability words a player reads as they are ([`Words`]).
@@ -823,7 +824,8 @@ mod tests {
         let seller = book.check(seller.hash()).unwrap();
         assert_eq!(seller.region.as_deref(), Some(upriver));
         let node = map::ZORA_RIVER_CHILD.get();
-        let way = way_in(book, node, upriver, rooms::MAIN, Via::Walk);
+        let mouth = "ac".parse().unwrap();
+        let way = way_in(book, node, upriver, mouth, Via::Walk);
         let past = book.need(way, &c).unwrap();
         assert!(!past.met(&have(&[]), Era::Child));
         assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));

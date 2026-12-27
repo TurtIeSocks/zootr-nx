@@ -58,7 +58,7 @@ pub use hunt::{Hunt, PIECE_WORD};
 pub use ids::*;
 pub use layout::{GROUPS, Place, group, place};
 pub use needs::{Requires, Subject};
-use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
+use needs::{and_requires, and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::NewGame;
 pub use number::{BIG_POES, CUCCOS, snap};
 pub(crate) use number::{number_moved, number_of};
@@ -517,7 +517,7 @@ fn gives(def: &SettingDef) -> Vec<Given> {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`schema`], in the order they show.
-const ORDER: [Setting; 25] = [
+const ORDER: [Setting; 27] = [
     Setting::OpenForest,
     Setting::OpenForestAdult,
     Setting::KakarikoGate,
@@ -537,7 +537,9 @@ const ORDER: [Setting; 25] = [
     Setting::MapsCompasses,
     Setting::BossHearts,
     Setting::Keys,
+    Setting::KeysOwnDungeon,
     Setting::BossKeys,
+    Setting::BossKeysOwnDungeon,
     Setting::GanonsBossKey,
     Setting::GanonsBossKeyGoal,
     Setting::FortressKeys,

@@ -33,6 +33,15 @@ pub struct Location {
     /// The rule its rule file gives it there, as written: the check panel
     /// reads it. `need` can ask more: keys, a price, what breaks a rock.
     pub words: Option<Expr>,
+    /// The rules `need` asks beside `words`, as written: the soul of
+    /// each person it rests on.
+    pub also: Vec<Expr>,
+    /// What `need` asks past `words`, `also` and its part's small keys,
+    /// each in one `All`: its holder's presence flag, a price, its kind's
+    /// word, a puzzle's silver rupees, and all of it where no rule file
+    /// gives it one. What's met with nothing in hand is left out, and
+    /// `None` is where that leaves nothing.
+    pub more: Option<Need>,
 }
 
 /// An item Link gets outside the shuffle, or a flag he sets in a room.

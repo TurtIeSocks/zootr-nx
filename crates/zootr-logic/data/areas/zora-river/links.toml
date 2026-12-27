@@ -3,7 +3,8 @@
 # water). A child bombs them, and adult climbs past them. The Lost Woods
 # shortcut and Zora's Domain land upriver, and Link drops back down to
 # the mouth freely. The child's map gives upriver its own part
-# (map-child/spots.toml), where the gifts there stand.
+# (map-child/spots.toml), where the bean seller stands, and the river past
+# the gateway another, where the frogs sit.
 
 [[region]]
 name = "zora-river-upriver"
@@ -12,6 +13,18 @@ arrivals = ["zora-river-lost-wood-side", "zora-river-from-zora-domain"]
 
 [[region.link]]
 to = "zora-river"
+needs = "always"
+
+[[region.link]]
+to = "zora-river-frogs"
+needs = "always"
+
+[[region]]
+name = "zora-river-frogs"
+map = "zora-river"
+
+[[region.link]]
+to = "zora-river-upriver"
 needs = "always"
 
 [[region]]

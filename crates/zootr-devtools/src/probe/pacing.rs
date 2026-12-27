@@ -9,9 +9,10 @@ use ounce_romfs::Romfs;
 use zootr_game::progress::Run;
 use zootr_ids::settings::Settings;
 use zootr_logic::logic::spend::Sim;
-use zootr_logic::logic::{Got, World, held};
+use zootr_logic::logic::{Data, Got, World, held};
 use zootr_logic::rules::{Book, Ctx};
 use zootr_seed::fill::{self, Filled};
+use zootr_seed::layouts;
 use zootr_seed::shuffle::{self, Fixed};
 
 /// What each number of a [`shape`] counts, in its order.
@@ -33,7 +34,8 @@ pub(super) fn pacing(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     ensure!(new_game.fills(), "logic is off, so no fill runs");
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let (book, ctx) = (Book::load()?, Ctx::unrolled(&new_game));
-    let world = World::build(romfs, &book, &ctx, &checks)?;
+    let data = Data::read(romfs, &checks)?;
+    let world = World::from_data(&mut data.clone(), &book, &ctx, &checks)?;
     let sim = Sim::new(&world, &book, &ctx)?;
     let (start, fixed) = (held::start(&new_game), Fixed::new());
     let deal = shuffle::deal(&checks, &fixed, &new_game)?;
@@ -42,9 +44,24 @@ pub(super) fn pacing(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let numbers: Vec<u64> = (1..=seeds).collect();
     let shapes = par_map(&numbers, |&seed| -> Result<_> {
         let deal = shuffle::deal_keeping(&checks, &fixed, &new_game, &gone)?;
-        let filled = fill::fill(&world, Some(&sim), &checks, deal, seed, &new_game, &run)?;
-        let way = fill::way(&world, &start, &filled);
-        Ok(shape(&world, &filled, &way))
+        // As a seed is made: its keys laid first where a dungeon takes a
+        // layout, and played in the world that makes.
+        let fill = layouts::Fill {
+            data: &mut data.clone(),
+            book: &book,
+            ctx: &ctx,
+            checks: &checks,
+            world: &world,
+            sim: Some(&sim),
+            fixed: &fixed,
+            gone: &gone,
+            new_game: &new_game,
+            run: &run,
+        };
+        let layouts::Filled { filled, laid, .. } = fill.fill(deal, seed, |_, _| Ok(()))?;
+        let world = laid.as_ref().map_or(&world, |(world, _)| world);
+        let way = fill::way(world, &start, &filled);
+        Ok(shape(world, &filled, &way))
     });
     let shapes: Vec<[usize; 8]> = shapes.into_iter().filter_map(Result::ok).collect();
     ensure!(!shapes.is_empty(), "logic filled none of the {seeds} seeds");

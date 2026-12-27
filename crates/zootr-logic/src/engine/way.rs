@@ -197,6 +197,8 @@ mod tests {
                 place: 3,
                 need: Need::Always,
                 words: None,
+                more: None,
+                also: vec![],
             }],
             ..Default::default()
         }

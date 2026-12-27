@@ -21,7 +21,7 @@ type Checks<'a> = Vec<&'a ItemCheck>;
 /// What a deal reads: the checks, plando's placements and the settings.
 pub(super) struct Dealer<'a, 'n> {
     pub(super) checks: &'a [ItemCheck],
-    pub(super) fixed: &'a Fixed,
+    pub(super) fixed: &'n Fixed,
     pub(super) new_game: &'n NewGame,
     /// Checks left out of the shuffle, holding their own item.
     pub(super) left: &'n HashSet<u64>,
@@ -95,8 +95,16 @@ impl<'a> Dealer<'a, '_> {
         // first level, and the pool's own may be a later one.
         let level = |c: &ItemCheck| self.level(&self.pooled(c));
         let mut pool = Pool::of(&chests, level);
+        // A copy dealt later is in the pool as its stand-in: placed, it
+        // takes one, and leaves every other item to the deal.
+        let mut copies = self.dealt();
         for p in placed.iter().filter(|p| shuffleable(p.check, open)) {
-            pool.take(&self.level(&p.item), &level(p.check));
+            let copy = copies.iter().position(|c| *c == p.item);
+            let item = match copy.map(|at| copies.swap_remove(at)) {
+                Some(_) => *keys::INSTEAD,
+                None => self.level(&p.item),
+            };
+            pool.take(&item, &level(p.check));
         }
         let free: Vec<_> = chests
             .into_iter()
@@ -139,9 +147,13 @@ impl<'a> Dealer<'a, '_> {
     /// a Red Rupee's place, past those `placed` already holds.
     pub(super) fn copies(&self, placed: &[Placement<'a>]) -> usize {
         let fixed: Vec<_> = placed.iter().map(|p| p.item).collect();
+        keys::unplaced(self.dealt(), &fixed).count()
+    }
+
+    /// Each key and silver rupee copy the seed deals.
+    fn dealt(&self) -> Vec<ItemName> {
         let modes = KeyModes::of(self.new_game);
-        let copies = keys::dealt(&modes).chain(self.silver());
-        keys::unplaced(copies, &fixed).count()
+        keys::dealt(&modes).chain(self.silver()).collect()
     }
 
     /// The silver rupee or pouch copies the seed deals.
@@ -336,6 +348,28 @@ mod tests {
         assert_eq!(dealt.items[0], dealt.added[0]);
         let want = [Some(Filler::Fish), None, Some(Filler::Keys)];
         assert_eq!(dealt.filled.by, want);
+    }
+
+    /// A copy plando sets at a key chest takes that chest's Red Rupee,
+    /// its own place in the pool, and no other item's.
+    #[test]
+    fn a_placed_key_copy_takes_a_red_rupee_and_no_other_item() {
+        needs_names!();
+        let new_game = NewGame {
+            keys: DungeonKeys::Rings,
+            ..NewGame::default()
+        };
+        let copies: Vec<_> = keys::dealt(&KeyModes::of(&new_game)).collect();
+        let other = ItemName::of("Item_A");
+        let key = copies.iter().map(|_| *keys::SMALL);
+        let checks: Vec<_> = (key.chain([other]).enumerate())
+            .map(|(n, i)| chest(n as u64, &i))
+            .collect();
+        let fixed: Fixed = (copies.iter().enumerate())
+            .map(|(n, copy)| (n as u64, copy.to_string()))
+            .collect();
+        let dealt = deal(&checks, &fixed, &new_game).unwrap();
+        assert_eq!(dealt.items, [other]);
     }
 
     #[test]

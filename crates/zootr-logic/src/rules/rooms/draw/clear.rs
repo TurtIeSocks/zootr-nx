@@ -652,7 +652,11 @@ mod tests {
         let of = format!("/{}/map-child", Area::ZoraRiver);
         let room = book.rooms.iter().find(|r| r.leaf.contains(&of)).unwrap();
         let kept = clears(&book, &room.node).unwrap().kept;
-        assert_eq!((kept.grottos, kept.regions), (3, vec!["Upriver".into()]));
+        let named = ["Bean Seller", "Zora Loop"].map(String::from).to_vec();
+        assert_eq!((kept.grottos, kept.regions), (3, named));
+        // With no name of yours, its region's.
+        let folder = Some(Area::ZoraRiver.to_string());
+        assert_eq!(words("zora-river-upriver", folder.as_deref()), "Upriver");
         let upriver = room.file.part.iter().find(|p| p.region.is_some()).unwrap();
         let name = format!(
             "\n[[part-name]]\npart = \"{}\"\nname = \"Fake Bank\"\n",
@@ -664,6 +668,6 @@ mod tests {
             None => files.push((path, format!("# Fake note.\n{name}"))),
         }
         let kept = clears(&read(&files), &room.node).unwrap().kept;
-        assert_eq!(kept.regions, ["Fake Bank"]);
+        assert_eq!(kept.regions, ["Fake Bank", "Zora Loop"]);
     }
 }

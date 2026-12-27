@@ -1109,6 +1109,7 @@
       "shuffled",
       "rings"
     ],
+    "boss-keys-own-dungeon": "toggle",
     "boss-rush-chests": "toggle",
     "bowling-all-prizes": "toggle",
     "breakable-drop-ammo": {
@@ -1466,6 +1467,7 @@
       "singles",
       "mixed"
     ],
+    "keys-own-dungeon": "toggle",
     "king-zora-moved": "toggle",
     "lake-refilled": "toggle",
     "links-pocket": [

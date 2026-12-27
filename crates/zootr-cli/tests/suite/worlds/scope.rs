@@ -6,7 +6,7 @@ use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::NewGame;
 use zootr_ids::vocab::Item;
 use zootr_logic::entrances::Entrances;
-use zootr_logic::logic::scope::Scope;
+use zootr_logic::logic::scope::{Inside, Scope};
 use zootr_logic::logic::{Graph, held};
 use zootr_logic::rules::{Have, rooms};
 
@@ -167,6 +167,30 @@ fn a_dungeon_keeps_the_ledges_only_it_reaches() {
         .map(|i| world.places[i].0.as_str())
         .collect();
     assert!(other.is_empty(), "no other Colossus check: {other:?}");
+}
+
+/// One list says which dungeon a check is inside, for every pick that
+/// keeps an item in its own: the dungeon of its area, and the Spirit
+/// Temple for the two chests on the Colossus's hands. No other check
+/// joins a dungeon.
+#[test]
+fn a_check_is_inside_its_areas_dungeon_and_the_hands_inside_the_spirit_temple() {
+    if no_names() {
+        return;
+    }
+    let ctx = Ctx::unrolled(&NewGame::default());
+    let world = built(&ctx, every_check());
+    let inside = Inside::of(&world, every_check());
+    let mut dungeons = std::collections::BTreeSet::new();
+    for c in every_check() {
+        let hand = HANDS.iter().any(|h| h.hash() == c.hash);
+        let by_area = Dungeon::from_name(&c.area);
+        assert!(!hand || by_area.is_none(), "a hand is out on the Colossus");
+        let want = by_area.or(hand.then_some(Dungeon::SpiritTemple));
+        assert_eq!(inside.dungeon(c.hash), want, "{}", Book::named(c.hash));
+        dungeons.extend(want);
+    }
+    assert_eq!(dungeons.len(), Dungeon::ALL.len());
 }
 
 #[test]

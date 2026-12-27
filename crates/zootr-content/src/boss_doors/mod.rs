@@ -103,7 +103,8 @@ const DOORS: [Door; 6] = [
         Placement::GanonsCastleBossDoorLock,
         CASTLE,
         None,
-        "Only Ganon's Castle's Boss Key opens this door.",
+        // The key's own name in the game (`key_tints`).
+        "Only Ganondorf's Castle's Boss Key opens this door.",
     ),
 ];
 

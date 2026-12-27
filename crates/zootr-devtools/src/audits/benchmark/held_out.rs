@@ -191,6 +191,8 @@ mod tests {
                 place: 1,
                 need: chest,
                 words: None,
+                more: None,
+                also: vec![],
             }],
             ..Default::default()
         }

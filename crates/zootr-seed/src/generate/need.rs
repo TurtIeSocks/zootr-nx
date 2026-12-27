@@ -138,7 +138,7 @@ mod tests {
         let extras = Extras::default();
         let spawns = Spawns::default();
         let new_game = known_game(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
-        let (world, words) = world_of(&romfs, &new_game).unwrap();
+        let (world, words) = world_of(&romfs, &new_game, &Default::default()).unwrap();
         // The Dragon Chest at the low water alone.
         let (text, items, said) = need(&world, &words, Check::WaterTemple1FDragonChest.hash());
         assert!(text.ends_with(" and water:low"), "{text}");

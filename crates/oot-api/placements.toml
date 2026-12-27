@@ -692,6 +692,7 @@ ForestTempleBossDoorLock = 1742952115574306870
 
 # Fire Temple
 FireTempleLoopDoor = 4189300454150217955
+FireTempleLoopDoorLock = 8669400158877863529
 FireTempleFireJetBlock = 18125602028486116866
 FireTempleLavaRoomUpperTimeBlock = 7992322371304483848
 FireTempleLavaRoomLowerTimeBlock = 4334693472860839622

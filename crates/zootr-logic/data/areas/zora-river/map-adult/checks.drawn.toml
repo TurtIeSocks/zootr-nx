@@ -4,126 +4,127 @@
 [[check]]
 hash = 15114269249738800955
 guess = true
+part = "af"
 
 [[check]]
 hash = 10917372215719266172
-part = "b"
+part = "am"
 guess = true
 
 [[check]]
 hash = 1308828964686406569
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 1391937830947703725
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 2371172516158343997
-part = "d"
 guess = true
+part = "ag"
 
 [[check]]
 hash = 3661284024861567877
-part = "d"
+part = "at"
 guess = true
 
 [[check]]
 hash = 3922348358728399997
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 4690834361593581821
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 5230435736251084516
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 6669732312980766026
-part = "d"
 guess = true
+part = "ag"
 
 [[check]]
 hash = 9119591811446675392
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 9871945473853767030
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 10668932235745218610
 needs = "bean:zr and song-of-storms"
 why = "Song of Storms at the grown bean sprout calls its fairy"
-part = "d"
 evidence = [
     "game data: the bean sprout's fairy spirit appears through an event on Song of Storms (fairy checks spec, step 0)",
 ]
+part = "ag"
 
 [[check]]
 hash = 11633715633323756970
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 12357333631332004666
-part = "d"
 guess = true
+part = "ag"
 
 [[check]]
 hash = 12818104578529512147
-part = "d"
+part = "at"
 guess = true
 
 [[check]]
 hash = 13410543774724933525
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 13737853645147528759
-part = "d"
 guess = true
+part = "ag"
 
 [[check]]
 hash = 15818815631206221451
-part = "d"
 guess = true
+part = "ag"
 
 [[check]]
 hash = 17019758987192094710
-part = "d"
 guess = true
+part = "ai"
 
 [[check]]
 hash = 17324353931517538893
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 18049114647202169539
-part = "d"
+part = "au"
 guess = true
 
 [[check]]
 hash = 1482691670641189285
-part = "d"
+part = "av"
 guess = true
 
 # The Gold Skulltula up the western wall past the bridge. The guides
 # stand on a ledge under it, which the derive puts in no room.
 [[check]]
 hash = 9450239379321634455
-part = "d"
+part = "aj"
 guess = true
 evidence = [
     "guide (raw/game8/zora-s-river.md:35): after crossing the bridge, just before the pathway to Zora's Domain, the Gold Skulltula is up the western wall; step on the ledge and use your Hookshot",
@@ -133,81 +134,76 @@ evidence = [
 
 [[check]]
 hash = 9631182645511745726
-part = "d"
+part = "av"
 guess = true
 
 [[check]]
 hash = 2027803741890732419
-part = "f"
 guess = true
+part = "ak"
 
 [[check]]
 hash = 4826518667068841696
-part = "f"
 guess = true
-
-[[check]]
-hash = 10917372215719266172
-part = "f"
-guess = true
+part = "ak"
 
 # The fairies (fairies setting).
 [[check]]
 hash = 12720837946073056677
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "f"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
+part = "ak"
 
 [[check]]
 hash = 16547116969322393756
-part = "f"
+part = "ak"
 guess = true
 
 [[check]]
 hash = 17344143844704392683
-part = "f"
 guess = true
+part = "ak"
 
 [[check]]
 hash = 17845102228874376901
-part = "f"
 guess = true
+part = "ak"
 
 [[check]]
 hash = 126054872102348487
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "g"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
+part = "aj"
 
 [[check]]
 hash = 2298283628328435720
-part = "p"
+part = "av"
 guess = true
 
 [[check]]
 hash = 3328888660444152381
-part = "p"
+part = "av"
 guess = true
 
 [[check]]
 hash = 4582064739131737845
-part = "p"
+part = "av"
 guess = true
 
 [[check]]
 hash = 6048109687318133293
-part = "p"
+part = "av"
 guess = true
 
 [[check]]
 hash = 15482102146451554097
-part = "p"
+part = "av"
 guess = true
 
 [[check]]
@@ -265,17 +261,17 @@ guess = true
 
 [[check]]
 hash = 554336807288771355
-part = "aa"
 guess = true
+part = "aq"
 
 [[check]]
 hash = 8253690719061067088
-part = "aa"
 guess = true
+part = "aq"
 
 [[check]]
 hash = 11455676800795329345
-part = "aa"
+part = "ap"
 guess = true
 
 [[check]]
@@ -320,5 +316,5 @@ guess = true
 
 [[check]]
 hash = 4189391771527808272
-part = "af"
 guess = true
+part = "an"

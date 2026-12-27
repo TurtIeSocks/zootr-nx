@@ -12,6 +12,7 @@ use anyhow::{Context, Result};
 use serde_json::{Value, json};
 
 use super::ids::Ids;
+use super::seed::layouts::Refused;
 use super::seed::{Dump, Rolled, Seed};
 use super::{OPTIONS, SETS};
 use zootr_edits::shops::Slot;
@@ -52,7 +53,7 @@ fn values(
 
 /// Each AP option in `settings` off its default in the world, which reads
 /// one left out as that.
-fn changed(settings: &Settings) -> serde_json::Map<String, Value> {
+pub fn changed(settings: &Settings) -> serde_json::Map<String, Value> {
     let defaults = values(&Settings::new(), super::default_of);
     let mut out = values(settings, |d| d.kind.default_value());
     out.retain(|id, v| defaults.get(id) != Some(v));
@@ -71,6 +72,13 @@ fn counted(items: &[&str], item_ids: &HashMap<&str, u64>) -> Result<Vec<Value>> 
     }
     let one = |(id, n): (u64, u32)| if n == 1 { json!(id) } else { json!([id, n]) };
     Ok(counts.into_iter().map(one).collect())
+}
+
+/// The golden case of `settings` the world refuses, as `refused` says:
+/// its options, and the dungeon its error names.
+pub fn refused(settings: &Settings, refused: &Refused) -> Result<Value> {
+    let dungeon = zootr_ids::areas::area(&refused.dungeon.area())?;
+    Ok(json!({ "settings": changed(settings), "refused": dungeon }))
 }
 
 /// What every case is written from, beside its own seed.
@@ -130,6 +138,14 @@ impl Sheet<'_> {
             })
             .collect();
         let mut case = json!({ "settings": changed(settings), "prices": prices, "parts": parts, "rows": rows });
+        // The world picks a layout for each dungeon it lays small keys in:
+        // a case takes the seed's, by its place in the dungeon's pool.
+        if !seed.laid.is_empty() {
+            let laid = (seed.laid.iter())
+                .map(|(d, n)| Ok((zootr_ids::areas::area(&d.area())?, *n)))
+                .collect::<Result<BTreeMap<_, _>>>()?;
+            case["laid"] = json!(laid);
+        }
         // The world rolls its own doors, starts and warps too: a case that moves any
         // takes the seed's, each door as `EXIT=TARGET`.
         if !rolled.doors.is_empty() {

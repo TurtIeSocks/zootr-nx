@@ -27,7 +27,7 @@ fn stands(settings: &Settings, beside: &[Spot]) -> Option<BTreeMap<u64, CheckSta
             ..Spot::default()
         })
         .collect();
-    let mut s = Standing::known(&romfs, 1, settings, &extras, &[], &spawns, &gd).unwrap();
+    let mut s = Standing::known(&romfs, 1, settings, &extras, &[], &spawns, &[], &gd).unwrap();
     s.beside(beside);
     Some(
         s.update(&[], &dealt, &BTreeSet::new())

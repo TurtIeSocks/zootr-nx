@@ -363,7 +363,7 @@ mod tests {
                 panic!("{} is no line of ours", own.label)
             };
             let (first, _) = line.frame.split_once("\n\n").unwrap();
-            assert_eq!(first, says);
+            assert_eq!(first.replace('\n', " "), *says);
         }
     }
 

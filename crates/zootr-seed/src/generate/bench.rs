@@ -62,10 +62,12 @@ pub fn bench(
         None => {
             let (placed, new_game) = (&dealt.placements, &dealt.new_game);
             unfilled = super::frozen::played(romfs, book, &checks, placed, new_game, &have)?;
-            (&unfilled.0, &unfilled.1)
+            (&unfilled.0, &unfilled.2)
         }
     };
     let events = walked(world, &have, filled, &mut spots);
+    // A seed that lays keys words its needs by its own copy of the book.
+    let book = dealt.laid.as_ref().unwrap_or(book);
     super::need::worded(romfs, world, &new_game, &mut spots, book)?;
     let rounds = (spots.iter().filter_map(|s| s.round))
         .chain(events.iter().map(|e| e.round))

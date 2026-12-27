@@ -65,6 +65,9 @@ crater-gap = { needs = "goron-tunic:death-mountain-crater and (hookshot or hover
 # `lift` is, and nothing else changes.
 climb = "always"
 
+# Hovering with a cucco requires being able to lift it 
+# and is only available as child
+cucco-hover = "lift and child"
 # Every weapon and magic attack that does damage: blades and sticks,
 # blasts, the hammer, seeds, arrows, the Boomerang, the Hookshot and fire.
 # What a hit switch takes, and an enemy whose damage table zeroes none of

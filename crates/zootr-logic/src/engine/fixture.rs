@@ -31,6 +31,8 @@ pub fn at(hash: u64, place: usize, need: Need) -> Location {
         place,
         need,
         words: None,
+        more: None,
+        also: vec![],
     }
 }
 

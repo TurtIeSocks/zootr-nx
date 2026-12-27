@@ -65,6 +65,7 @@ pub fn why(romfs: &Romfs, book: &Book, hash: u64) -> Result<String> {
         &Default::default(),
         &[],
         &Spawns::default(),
+        &[],
         &gd,
     )?;
     standing.update(&[], &[], &BTreeSet::new());

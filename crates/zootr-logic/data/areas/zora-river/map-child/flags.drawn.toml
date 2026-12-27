@@ -6,7 +6,7 @@ hash = 0x04c4a067
 name = "Gimmick Magic Bean Soil Zora River02"
 needs = "bottle"
 why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
-part = "d"
+part = "ad"
 guess = true
 
 [[bean]]
@@ -14,5 +14,5 @@ soil = 17092212646454540992
 name = "zr"
 needs = "magic-beans"
 why = "the child plants a bean in soil 17092212646454540992: its plant carries the adult"
-part = "d"
+part = "ad"
 guess = true

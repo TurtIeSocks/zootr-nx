@@ -12,7 +12,7 @@ use crate::holders::{dream, gifts, scrubs, shops};
 use crate::known::map;
 use crate::npcs;
 use crate::rules::rooms::place_of;
-use crate::rules::{CheckEntry, Expr, Need, PartRule, parse, tricks};
+use crate::rules::{CheckEntry, Expr, Have, Need, PartRule, parse, tricks};
 use crate::tools::Tools;
 use crate::world::node_of;
 
@@ -67,25 +67,42 @@ impl Build<'_> {
                 Some(keeper) => Need::All(vec![presence, keeper.need]),
                 None => presence,
             };
-            let souls = added::souls(self.book, ctx, npcs::behind_check(check.placement()))?;
+            // Each soul it rests on, as a need and as its rule is written.
+            let rests: Vec<_> = npcs::behind_check(check.placement()).collect();
+            let souls = added::souls(self.book, ctx, rests.iter().copied())?;
             let souls = souls.into_iter().map(|a| a.need);
-            let presence = Need::All([presence].into_iter().chain(souls).collect());
+            let also = rests
+                .iter()
+                .map(|(npc, rests)| parse(&rests.needs(npc.word)));
+            let also: Vec<Expr> = also.collect::<Result<_>>()?;
+            let shown = presence;
+            let presence = Need::All([shown.clone()].into_iter().chain(souls).collect());
             let cost = added::cost(ctx, check, slot)?.map_or(Need::Always, |a| a.need);
             for place in self.places_of_check(check, rule, pocketed)? {
-                let need = self.need_at(check, rule, &place, tools, &mut by_tool)?;
+                let (need, past) = self.need_at(check, rule, &place, tools, &mut by_tool)?;
                 // The opening gives a pocketed check, whatever its scene needs.
-                let need = match pocketed {
-                    true => Need::Always,
-                    false => Need::All(vec![presence.clone(), cost.clone(), need]),
+                let (need, more) = match pocketed {
+                    true => (Need::Always, vec![]),
+                    false => (
+                        Need::All(vec![presence.clone(), cost.clone(), need]),
+                        [vec![shown.clone(), cost.clone()], past].concat(),
+                    ),
                 };
                 if self.dropped(&place.0, &need, place.1) {
                     continue;
                 }
+                // What's met with nothing in hand asks nothing: a soul
+                // that isn't shuffled, the place's own age.
+                let asks = |n: &&Need| !n.met(&Have::default(), place.1);
+                let more = more.iter().flat_map(Need::asked).filter(asks);
+                let more: Vec<Need> = more.cloned().collect();
                 locations.push(Location {
                     hash: check.hash,
                     place: self.at(&place.0, place.1)?,
                     need,
                     words: (rule.filter(|_| !pocketed)).map(|r| self.rule_at(r, &place.0).clone()),
+                    also: also.iter().filter(|_| !pocketed).cloned().collect(),
+                    more: (!more.is_empty()).then_some(Need::All(more)),
                 });
             }
         }
@@ -169,8 +186,10 @@ impl Build<'_> {
         place: &Place,
         tools: &mut Tools,
         by_tool: &mut ByTool<'s>,
-    ) -> Result<Need> {
+    ) -> Result<(Need, Vec<Need>)> {
         let ctx = self.ctx;
+        // What it asks past its rule and its part's small keys.
+        let mut past = Vec::new();
         let need = match rule {
             // At its part's copy's water level, where it has one.
             Some(r) => self
@@ -178,30 +197,38 @@ impl Build<'_> {
                 .need(self.rule_at(r, &place.0), self.ctx_of(&place.0))?,
             None => {
                 let obstacles = self.obstacles_at(place, by_tool)?;
-                match self.gates.get(&check.placement()) {
+                let need = match self.gates.get(&check.placement()) {
                     Some(gate) => {
                         let gate = switches(gate, tools)?;
                         let gate = self.resolve_in(self.folder_of(&place.0), &gate)?;
                         Need::All(vec![gate, obstacles])
                     }
                     None => obstacles,
-                }
+                };
+                past.push(need.clone());
+                need
             }
         };
         let need = match added::kind(self.book, ctx, check, rule)? {
-            Some(kind) => Need::All(vec![need, kind.need]),
+            Some(kind) => {
+                past.push(kind.need.clone());
+                Need::All(vec![need, kind.need])
+            }
             None => need,
         };
         // Its part's key rule, at its copy's water level as its own is.
-        let at = Some((&self.rooms, place));
-        let keys: Vec<Need> = (added::keys(self.book, self.ctx_of(&place.0), check, at)?
-            .into_iter())
-        .map(|a| a.need)
-        .collect();
-        Ok(match keys.is_empty() {
+        let (at, ctx) = (Some((&self.rooms, place)), self.ctx_of(&place.0));
+        let small = added::small_keys(self.book, ctx, check, at)?;
+        let quests: Vec<Need> = (added::quests(self.book, ctx, check)?.into_iter())
+            .map(|a| a.need)
+            .collect();
+        past.extend(quests.iter().cloned());
+        let keys: Vec<Need> = small.map(|a| a.need).into_iter().chain(quests).collect();
+        let need = match keys.is_empty() {
             true => need,
             false => Need::All([vec![need], keys].concat()),
-        })
+        };
+        Ok((need, past))
     }
 
     /// `rule` as the part `place` is a copy of has it.
