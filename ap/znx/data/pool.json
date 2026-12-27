@@ -8887,33 +8887,22 @@
       "added": true,
       "adds": [
         {
-          "count": 1,
+          "count": "triforce-pieces",
           "when": {
-            "setting": "npc-souls=story"
+            "setting": "win-condition=triforce-hunt"
           }
-        },
+        }
+      ],
+      "count": 0,
+      "item": "Triforce Piece"
+    },
+    {
+      "added": true,
+      "adds": [
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -8926,31 +8915,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -8963,31 +8928,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9000,31 +8941,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9037,31 +8954,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9074,31 +8967,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9111,31 +8980,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9148,31 +8993,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9185,31 +9006,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9222,31 +9019,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9259,31 +9032,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9296,31 +9045,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9333,31 +9058,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=story"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-story"
           }
         }
       ],
@@ -9370,25 +9071,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9401,25 +9084,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9432,25 +9097,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9463,25 +9110,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9494,25 +9123,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9525,25 +9136,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9556,25 +9149,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9587,25 +9162,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9618,25 +9175,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9649,25 +9188,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9680,25 +9201,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9711,25 +9214,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9742,25 +9227,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9773,25 +9240,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9804,25 +9253,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9835,25 +9266,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9866,25 +9279,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9897,25 +9292,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9928,25 +9305,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=quests"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-quests"
           }
         }
       ],
@@ -9959,19 +9318,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -9984,19 +9331,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -10009,19 +9344,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -10034,19 +9357,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -10059,19 +9370,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -10084,19 +9383,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -10109,19 +9396,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=games"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-games"
           }
         }
       ],
@@ -10134,13 +9409,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10153,13 +9422,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10172,13 +9435,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10191,13 +9448,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10210,13 +9461,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10229,13 +9474,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10248,13 +9487,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10267,13 +9500,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10286,13 +9513,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10305,13 +9526,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10324,13 +9539,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10343,13 +9552,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=merchants"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-merchants"
           }
         }
       ],
@@ -10362,7 +9565,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10375,7 +9578,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10388,7 +9591,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10401,7 +9604,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10414,7 +9617,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10427,7 +9630,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10440,7 +9643,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10453,7 +9656,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10466,7 +9669,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10479,7 +9682,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10492,7 +9695,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10505,7 +9708,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
@@ -10518,25 +9721,12 @@
         {
           "count": 1,
           "when": {
-            "setting": "npc-souls=all"
+            "setting": "npc-souls-others"
           }
         }
       ],
       "count": 0,
       "item": "Honey and Darling's Soul"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": "triforce-pieces",
-          "when": {
-            "setting": "win-condition=triforce-hunt"
-          }
-        }
-      ],
-      "count": 0,
-      "item": "Triforce Piece"
     }
   ],
   "shares": {

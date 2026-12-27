@@ -2541,51 +2541,6 @@
     "label": "Shuffle Ganon's Soul"
   },
   {
-    "default": "off",
-    "description": "A person is a grey stone statue until Link holds their soul: no talk, no trade, no gift. Their souls are in the pool. Off, everyone is as in the game. Story: Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man. Quests adds the Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru. Games adds the shooting gallery man, the Bombchu Bowling lady, the Treasure Chest Shop's man, the diving game Zora, Dampé, the horseback archery Gerudo and the fishing pond's owner. Merchants adds the Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs, who fight but won't sell. All adds the Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
-    "id": "npc-souls",
-    "kind": "choice",
-    "label": "Shuffle NPC Souls",
-    "options": [
-      {
-        "forces": [],
-        "id": "off",
-        "label": "Off",
-        "name": "off"
-      },
-      {
-        "forces": [],
-        "id": "story",
-        "label": "Story",
-        "name": "story"
-      },
-      {
-        "forces": [],
-        "id": "quests",
-        "label": "Quests",
-        "name": "quests"
-      },
-      {
-        "forces": [],
-        "id": "games",
-        "label": "Games",
-        "name": "games"
-      },
-      {
-        "forces": [],
-        "id": "merchants",
-        "label": "Merchants",
-        "name": "merchants"
-      },
-      {
-        "forces": [],
-        "id": "all",
-        "label": "All",
-        "name": "all"
-      }
-    ]
-  },
-  {
     "default": false,
     "description": "King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake",
     "id": "king-zora-moved",
@@ -3715,6 +3670,35 @@
       {
         "id": "both-ages-golden-gauntlets",
         "label": "Golden Gauntlets"
+      }
+    ]
+  },
+  {
+    "default": [],
+    "description": "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
+    "id": "npc-souls",
+    "kind": "set",
+    "label": "NPC Souls",
+    "options": [
+      {
+        "id": "npc-souls-story",
+        "label": "Story"
+      },
+      {
+        "id": "npc-souls-quests",
+        "label": "Quests"
+      },
+      {
+        "id": "npc-souls-games",
+        "label": "Games"
+      },
+      {
+        "id": "npc-souls-merchants",
+        "label": "Merchants"
+      },
+      {
+        "id": "npc-souls-others",
+        "label": "Everyone Else"
       }
     ]
   },
