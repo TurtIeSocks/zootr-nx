@@ -189,17 +189,6 @@ evidence = [
 guess = true
 
 [[link]]
-from = "y"
-to = "a"
-needs = "always"
-via = "walk"
-why = "back out beside the hole's mouth"
-evidence = [
-    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
-]
-guess = true
-
-[[link]]
 from = "aa"
 to = "x"
 needs = "always"
@@ -208,17 +197,6 @@ why = "the fairy fountain's hole, open from the start"
 evidence = [
     "guides (raw/game8/sacred-forest-meadow.md:45): drop down the hole, no conditions, child or adult",
     "guides (raw/ign/grottos.md:51): at the end of the maze, seen from the bottom of the stairs",
-]
-guess = true
-
-[[link]]
-from = "x"
-to = "aa"
-needs = "always"
-via = "walk"
-why = "back out beside the hole's mouth"
-evidence = [
-    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
 ]
 guess = true
 
@@ -234,17 +212,6 @@ evidence = [
     "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
     "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
     "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
-]
-guess = true
-
-[[link]]
-from = "d"
-to = "aa"
-needs = "always"
-via = "walk"
-why = "back out beside the hole's mouth"
-evidence = [
-    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
 ]
 guess = true
 

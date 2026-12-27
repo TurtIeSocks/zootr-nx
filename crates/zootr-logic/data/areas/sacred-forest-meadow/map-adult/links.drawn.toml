@@ -162,17 +162,6 @@ evidence = [
 guess = true
 
 [[link]]
-from = "u"
-to = "a"
-needs = "always"
-via = "walk"
-why = "back out beside the hole's mouth"
-evidence = [
-    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
-]
-guess = true
-
-[[link]]
 from = "aa"
 to = "v"
 needs = "always"
@@ -185,17 +174,6 @@ evidence = [
 guess = true
 
 [[link]]
-from = "v"
-to = "aa"
-needs = "always"
-via = "walk"
-why = "back out beside the hole's mouth"
-evidence = [
-    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
-]
-guess = true
-
-[[link]]
 from = "aa"
 to = "c"
 needs = "smash"
@@ -204,17 +182,6 @@ why = "the boulder on the clearing's hole"
 evidence = [
     "guides (raw/ign/grottos.md:57): near Saria: a bomb clears the boulder on the hole",
     "game data: a bomb, a Bombchu or the hammer breaks it (probe hurts)",
-]
-guess = true
-
-[[link]]
-from = "c"
-to = "aa"
-needs = "always"
-via = "walk"
-why = "back out beside the hole's mouth"
-evidence = [
-    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
 ]
 guess = true
 
