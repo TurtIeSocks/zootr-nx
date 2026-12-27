@@ -17,7 +17,7 @@ export const FLOORS = 12;
 /** What's hidden: over the cut, not on the floor shown alone, or a hill
  * outside the map. A floor goes from its base up, and further down where its
  * picture draws ground that none under it does: a room's pits are on its
- * own floor's map. */
+ * own floor's map. The walls of a tall room under it aren't on it. */
 const HIDE = `
 varying vec3 w;
 uniform sampler2D mask, art;
@@ -46,14 +46,22 @@ bool pit() {
   for (float at = level(w.y); at < alone; at += 1.) if (near(at)) return false;
   return true;
 }
-void hide() {
-  if (w.y > cut || w.y < base && !pit()) discard;
-  if (masked < .5) return;
-  if (outside(on()) || texture2D(mask, on()).a < .5) discard;
-}
 float steep() {
   vec3 n = normalize(cross(dFdx(w), dFdy(w)));
   return degrees(acos(clamp(abs(n.y), 0., 1.)));
+}
+/** Whether it's a wall that reaches up here from a floor below. What can be
+ * stood on stays, or no floor would show it. */
+bool tall() {
+  if (hasArt < .5 || alone < 1. || w.y < base || steep() < 45. || near(alone)) return false;
+  for (float at = 0.; at < alone; at += 1.) if (near(at)) return true;
+  return false;
+}
+bool elsewhere() { return w.y > cut || w.y < base && !pit() || tall(); }
+void hide() {
+  if (elsewhere()) discard;
+  if (masked < .5) return;
+  if (outside(on()) || texture2D(mask, on()).a < .5) discard;
 }`.replaceAll("FLOORS", `${FLOORS}`);
 
 /** Ground in front of Link, seen through: what's within SHOWS of him on the
@@ -150,7 +158,7 @@ void main() {
 
 const UNSEEN = `${HIDE}
 void main() {
-  if (w.y > cut || w.y < base && !pit()) discard;
+  if (elsewhere()) discard;
   vec3 g = abs(fract(w / 2.) - .5);
   gl_FragColor = vec4(1., .30, .45, min(min(g.x, g.y), g.z) < .04 ? .45 : .12);
   #include <colorspace_fragment>
