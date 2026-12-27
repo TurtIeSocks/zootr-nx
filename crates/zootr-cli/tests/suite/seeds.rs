@@ -356,6 +356,62 @@ fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
     });
 }
 
+/// A small key set inside its dungeon by plando is part of the seed's
+/// layout, and the rest are laid around it. With every key set where the
+/// worst player gets stuck there's no layout left to draw, and the seed
+/// fails by the dungeon's name.
+#[test]
+fn a_key_set_inside_its_dungeon_is_part_of_its_layout() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let (water, book) = (Dungeon::WaterTemple, Arc::new(Book::load().unwrap()));
+    let key = zootr_logic::keys::ring(water);
+    let settings = favorites::randomizer_and(Settings::from([
+        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::KeysOwnDungeon, true.into()),
+    ]));
+    let set = |at: &[u64]| Extras {
+        place: at.iter().map(|&hash| (hash, key.to_string())).collect(),
+        ..Extras::default()
+    };
+    let dealt = |extras: &Extras| bench(&romfs, 7, &settings, extras, &book);
+    let lying = |seed: &Bench| -> Vec<u64> {
+        let keys = seed.spots.iter().filter(|s| s.item == key.get());
+        keys.map(|s| s.hash).collect()
+    };
+    let own = dealt(&Extras::default()).unwrap();
+    let first = lying(&own);
+    assert_eq!(first.len(), 4, "{first:?}");
+    let around = lying(&dealt(&set(&first[..1])).unwrap());
+    assert!(
+        around.contains(&first[0]) && around.len() == 4,
+        "{around:?}"
+    );
+    // Four of the temple's checks the worst player can't get all of.
+    let new_game = &own.new_game;
+    let checks = roster::dealt(&romfs, new_game).unwrap();
+    let ctx = new_game.ctx();
+    let world = World::build(&romfs, &book, &ctx, &checks).unwrap();
+    let inside = Inside::of(&world, &checks);
+    let within = own
+        .spots
+        .iter()
+        .filter(|s| inside.dungeon(s.hash) == Some(water));
+    let spots: Vec<u64> = within.map(|s| s.hash).collect();
+    let mut trial = layouts::Trial::new(&world, &book, &ctx, water, &spots).unwrap();
+    let stuck = (spots.windows(4).enumerate())
+        .find(|(i, _)| !trial.sound(&[*i, i + 1, i + 2, i + 3]))
+        .map(|(_, four)| four);
+    let stuck = stuck.expect("four checks that strand a key");
+    let lost = dealt(&set(stuck)).err().expect("no layout to draw");
+    let lost = format!("{lost:#}");
+    assert!(
+        lost.contains("water-temple: no layout of its small keys"),
+        "{lost}"
+    );
+}
+
 /// The dungeons whose keys the Randomizer favorite with `over` lays,
 /// before its doors are rolled: each shuffled door leads nowhere.
 fn laid(romfs: &Romfs, over: Settings) -> Vec<Dungeon> {

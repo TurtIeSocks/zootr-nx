@@ -28,8 +28,38 @@ use crate::settings::NewGame;
 use crate::shuffle::{self, Deal, Fixed, Started};
 use crate::spots::Spot;
 
-/// How many layouts a dungeon's draw tries before the seed gives up.
+/// How many layouts a dungeon's draw tries before the seed gives up,
+/// where it has more than [`EVERY`] to pick from.
 const DRAWS: u32 = 500;
+
+/// The most layouts a dungeon's draw tries each of, so a seed fails only
+/// where none is sound. With the shortcuts open and chests alone, 3 of
+/// the Shadow Temple's 792 are, and [`DRAWS`] picks miss all three in
+/// about one seed of seven.
+const EVERY: usize = 5_000;
+
+/// Every way to pick `k` of `from`, in order, or nothing where there are
+/// more than `most`.
+fn picks(from: &[usize], k: usize, most: usize) -> Option<Vec<Vec<usize>>> {
+    let mut ways = 1usize;
+    for i in 0..k.min(from.len()) {
+        ways = ways.checked_mul(from.len() - i)? / (i + 1);
+        if ways > most {
+            return None;
+        }
+    }
+    let mut out = vec![vec![]];
+    for (n, &spot) in from.iter().enumerate() {
+        // Each pick so far, with and without this spot, where the spots
+        // left can still fill it.
+        let left = from.len() - n - 1;
+        let with = out.iter().filter(|p: &&Vec<usize>| p.len() < k).cloned();
+        let with: Vec<Vec<usize>> = with.map(|mut p| (p.push(spot), p).1).collect();
+        out.extend(with);
+        out.retain(|p| p.len() + left >= k);
+    }
+    Some(out)
+}
 
 /// A dungeon and the checks its small keys lie at, in order.
 pub type Layout = (Dungeon, Vec<u64>);
@@ -196,6 +226,9 @@ struct Draw {
     trial: Trial,
     rng: Rng,
     tries: u32,
+    /// The layouts it has yet to try, shuffled, where it tries each one
+    /// ([`EVERY`]).
+    left: Option<Vec<Vec<usize>>>,
     /// What the last layout the worst player couldn't break lost by its
     /// rules, for the error.
     lost: Option<String>,
@@ -213,12 +246,22 @@ impl Draw {
                 self.spots.len()
             );
         }
-        while self.tries < DRAWS {
+        if self.tries == 0 {
+            self.left = picks(&open, self.drawn, EVERY);
+            self.left.iter_mut().for_each(|all| self.rng.shuffle(all));
+        }
+        loop {
+            let drawn = match &mut self.left {
+                Some(left) => left.pop(),
+                None if self.tries < DRAWS => {
+                    self.rng.shuffle(&mut open);
+                    Some(open[..self.drawn].to_vec())
+                }
+                None => None,
+            };
+            let Some(drawn) = drawn else { break };
             self.tries += 1;
-            self.rng.shuffle(&mut open);
-            let picks: Vec<usize> = (0..self.given)
-                .chain(open[..self.drawn].iter().copied())
-                .collect();
+            let picks: Vec<usize> = (0..self.given).chain(drawn).collect();
             if self.trial.sound(&picks) {
                 let mut lying: Vec<u64> = picks.iter().map(|&i| self.spots[i]).collect();
                 lying.sort_unstable();
@@ -230,7 +273,8 @@ impl Draw {
             .as_deref()
             .unwrap_or("the worst player breaks each");
         bail!(
-            "{d}: no layout of its small keys inside it leaves every check in reach, in {DRAWS} draws ({lost})"
+            "{d}: no layout of its small keys inside it leaves every check in reach, in {} draws ({lost})",
+            self.tries
         );
     }
 }
@@ -341,6 +385,7 @@ impl<'a> Fill<'_, 'a, '_> {
                 spots,
                 given,
                 tries: 0,
+                left: None,
                 lost: None,
             });
         }
@@ -469,4 +514,28 @@ pub fn book(
         return Ok(None);
     }
     lay(data, book, ctx, &world, &layouts).map(Some)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_small_draw_has_each_pick_once() {
+        let all = picks(&[4, 5, 6, 7], 2, 6).unwrap();
+        let mut sorted = all.clone();
+        sorted.sort();
+        sorted.dedup();
+        assert_eq!((all.len(), sorted.len()), (6, 6));
+        assert!(all.iter().all(|p| p.len() == 2 && p[0] < p[1]));
+        assert_eq!(picks(&[4, 5, 6, 7], 0, 6), Some(vec![vec![]]));
+        assert_eq!(picks(&[4, 5], 3, 6), Some(vec![]));
+    }
+
+    #[test]
+    fn a_large_draw_has_none_listed() {
+        assert_eq!(picks(&[4, 5, 6, 7], 2, 5), None);
+        let spots: Vec<usize> = (0..200).collect();
+        assert_eq!(picks(&spots, 100, EVERY), None);
+    }
 }
