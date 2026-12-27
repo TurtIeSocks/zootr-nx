@@ -27,7 +27,7 @@ use crate::narrowing::{self, Let};
 use crate::progress::Run;
 use crate::rng::Rng;
 use crate::rules::{Book, Ctx, Have};
-use crate::settings::{DungeonKeys, NewGame, Setting};
+use crate::settings::{DungeonKeys, NewGame, Setting, Settings};
 use crate::shuffle::{self, Deal, Fixed, Started};
 use crate::spots::Spot;
 
@@ -195,6 +195,58 @@ pub fn spots(romfs: &Romfs, book: &Book, spare: usize) -> Result<Vec<Spots>> {
         new_game: &new_game,
     };
     pick.spots(&data, spare)
+}
+
+/// How a dungeon's small keys fare lying where the vanilla game has
+/// them ([`vanilla`]).
+pub struct Vanilla {
+    pub dungeon: Dungeon,
+    /// The checks its small keys lie at in the vanilla game.
+    pub lying: Vec<u64>,
+    /// Those no rule credits a key at: each take asks more than its rule.
+    pub gated: Vec<u64>,
+    /// How many of its checks Link reaches with every door open.
+    pub checks: usize,
+    /// The checks the worst player's key spends can keep Link from.
+    pub lost: Vec<u64>,
+}
+
+/// Each dungeon's vanilla small keys as a layout, tried against the
+/// worst player ([`Trial`]) in the bare world ([`crate::bare::settings`])
+/// with `more` laid over it. Its keys are kept inside one at a time, the
+/// settings that give a laid dungeon its doors.
+pub fn vanilla(romfs: &Romfs, book: &Book, more: Settings) -> Result<Vec<Vanilla>> {
+    let mut settings = crate::bare::settings();
+    settings.lay(more);
+    settings.extend([
+        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::KeysOwnDungeon, true.into()),
+    ]);
+    let new_game = NewGame::from_settings(&settings)?;
+    let checks = roster::dealt(romfs, &new_game)?;
+    let ctx = Ctx::unrolled(&new_game);
+    let mut data = Data::read(romfs, &checks)?;
+    let world = World::from_data(&mut data, book, &ctx, &checks)?;
+    let tried = |dungeon: Dungeon| {
+        let own =
+            |c: &&ItemCheck| c.item == *keys::SMALL && keys::dungeon_of(&c.file) == Some(dungeon);
+        let mut lying: Vec<u64> = checks.iter().filter(own).map(|c| c.hash).collect();
+        lying.sort_unstable();
+        lying.dedup();
+        let mut trial = Trial::new(&world, book, &ctx, dungeon, &lying)?;
+        let all: Vec<usize> = (0..lying.len()).collect();
+        let sure = trial.sure(&all);
+        let lost = trial.checks.iter().filter(|c| !sure.contains(c));
+        let gated = lying.iter().zip(&trial.gated).filter(|(_, g)| **g);
+        Ok(Vanilla {
+            dungeon,
+            gated: gated.map(|(hash, _)| *hash).collect(),
+            checks: trial.checks(),
+            lost: lost.copied().collect(),
+            lying,
+        })
+    };
+    DUNGEONS.into_iter().map(tried).collect()
 }
 
 /// What a dungeon's spots ask of its own small keys ([`Pick::spots`]).
