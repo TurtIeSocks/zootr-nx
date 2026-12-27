@@ -2,490 +2,322 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "e"
+to = "ac"
+needs = "scarecrows-song and hookshot and (roll or jump)"
+via = "hookshot"
+why = "the Scarecrow's Song calls Pierre onto the wall by the entrance, the Hookshot reaches him, and a gap parts that wall from the front one"
+evidence = [
+    "guides (raw/game8/sacred-forest-meadow.md:33): before the corridor, play the Scarecrow's Song for Pierre, hook to him and hop over the ledges",
+    "guides (raw/game8/sacred-forest-meadow.md:72): a quick way to the upper part of the maze, with the Hookshot from below",
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:255): Pierre at the start of the labyrinth gets Link on top of the walls, for the fountain and the Gossip Stones",
+    "game data: his marker stands at -11.1, 104.6, 48.1, in the adult's map alone (probe actors)",
+    "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
+    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+]
+guess = true
+
+[[link]]
+from = "a"
+to = "aa"
+needs = "swim"
+via = "swim"
+why = "the flooded channel: no floor crosses it or goes round it, so Link swims"
+evidence = [
+    "guides (raw/zeldacentral/sacred-grove-adult.md:69): the maze has water channels: dive through and surface on the other side",
+    "game data: the walk mesh joins no floor across the channel, and there is no floor under its water at 4.4, 99.1, -5.4 (probe nav, probe collision)",
+    "the maintainer, 2026-12-09, for the child: what lies on toward the Forest Temple asks the swim, or the Minuet",
+]
+guess = true
+
+[[link]]
+from = "aa"
+to = "a"
+needs = "swim"
+via = "swim"
+why = "back over the flooded channel"
+evidence = [
+    "guides (raw/zeldacentral/sacred-grove-adult.md:69): the maze has water channels: dive through and surface on the other side",
+    "game data: the walk mesh joins no floor across the channel, and there is no floor under its water at 4.4, 99.1, -5.4 (probe nav, probe collision)",
+    "the maintainer, 2026-12-09, for the child: what lies on toward the Forest Temple asks the swim, or the Minuet",
+]
+guess = true
+
+[[link]]
+from = "aa"
+to = "ab"
+needs = "climb and (roll or jump)"
+via = "climb"
+why = "up the stone ladder by the fountain's hole, and over the gap from its wall to the middle one"
+evidence = [
+    "guides (raw/game8/sacred-forest-meadow.md:59-60): climb the stone ladder at the end of the maze to the top of its walls, child or adult",
+    "guides (raw/ign/gold-skulltulas.md:521): a ladder by the fairy fountain leads to the top of the ruins, which Link can jump over to head back",
+    "game data: the ladder's piece stands at -5.5, 97.0, 5.5 in both maps (probe actors)",
+    "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
+    "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
+    "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
+    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+]
+guess = true
+
+[[link]]
+from = "ab"
+to = "aa"
+needs = "roll or jump"
+via = "drop"
+why = "over the gap to the ladder's wall, and off it to the ground"
+evidence = [
+    "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
+    "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
+    "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
+    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+    "game data: a free drop of about 4.5 m (probe nav)",
+]
+guess = true
+
+[[link]]
+from = "ab"
+to = "ac"
+needs = "roll or jump"
+via = "jump"
+why = "over the gap from the middle wall to the front one"
+evidence = [
+    "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
+    "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
+    "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
+    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+]
+guess = true
+
+[[link]]
+from = "ac"
+to = "ab"
+needs = "roll or jump"
+via = "jump"
+why = "back over the gap from the front wall to the middle one"
+evidence = [
+    "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
+    "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
+    "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
+    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+]
+guess = true
+
+[[link]]
+from = "ab"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the middle walls to the maze's floor"
+evidence = [
+    "game data: a free drop of about 4.5 m (probe nav)",
+]
+guess = true
+
+[[link]]
+from = "ac"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the front wall to the maze's floor"
+evidence = [
+    "game data: a free drop of about 4.5 m (probe nav)",
+]
+guess = true
+
+[[link]]
+from = "aa"
+to = "ad"
 needs = "hookshot"
 via = "hookshot"
-why = "hookshot to target 13524664132418240791 from 7.8 to 11.4 m, within its reach (11.4 m)"
+why = "the stairs to the temple are broken: the target above the gateway pulls Link up"
+evidence = [
+    "guides (raw/zeldacentral/sacred-grove-adult.md:111): climb the stairs and hook the target above the stone gateway",
+    "guides (raw/ootguide/sacred-forest-meadow.md:33): the broken stairs can't be climbed: aim the Hookshot at the branch above the entrance",
+    "guides (raw/game8/chapter-forest-temple-mysteries.md:124): fire the Hookshot at the white target above the ledge",
+]
 guess = true
 
 [[link]]
-to = "e"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 13524664132418240791 from 11.4 to 21.3 m, within its reach (21.4 m)"
+from = "ad"
+to = "aa"
+needs = "always"
+via = "drop"
+why = "off the temple's ledge to the clearing"
+evidence = [
+    "game data: a free drop of about 4.5 m (probe nav)",
+]
 guess = true
 
 [[link]]
-to = "h"
-needs = "(hookshot) and (scarecrows-song)"
-via = "hookshot"
-why = "hookshot to target 10439607860043865459 from 10.5 to 11.3 m, within its reach (11.4 m); Scarecrow Marker B 00 10439607860043865459: scarecrows-song"
+to = "u"
+needs = "song-of-storms and kill-wolfos"
+via = "fall"
+why = "the Song of Storms opens the hole by the entrance, and two Wolfos wait below"
+evidence = [
+    "guides (raw/ign/grottos.md:45): the hole by the front entrance takes the Song of Storms to open",
+    "guides (raw/ign/grottos.md:49): two Wolfos inside: beating them brings the chest",
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:259): play the Song of Storms by the entrance, and beat the two Wolfos below",
+    "playtest 2026-12-01, child and adult: the Song of Storms opens the hole, bombs and the hammer don't, and the chest rose once both Wolfos were beaten",
+]
 guess = true
 
 [[link]]
-to = "h"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 10439607860043865459 from 12.4 to 21.3 m, within its reach (21.4 m); Scarecrow Marker B 00 10439607860043865459: scarecrows-song"
-guess = true
-
-[[link]]
-to = "k"
-needs = "smash"
+from = "u"
+to = "a"
+needs = "always"
 via = "walk"
-why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
+why = "back out beside the hole's mouth"
+evidence = [
+    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
+]
 guess = true
 
 [[link]]
+from = "aa"
 to = "v"
 needs = "always"
 via = "fall"
-why = "fall; on terrain floor no live run has walked"
+why = "the fairy fountain's hole, open from the start"
+evidence = [
+    "guides (raw/game8/sacred-forest-meadow.md:45): drop down the hole, no conditions, child or adult",
+    "guides (raw/ign/grottos.md:51): at the end of the maze, seen from the bottom of the stairs",
+]
 guess = true
 
 [[link]]
-to = "w"
-needs = "song-of-storms"
-via = "walk"
-why = "walk, 49 edges; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: song-of-storms"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
+from = "v"
+to = "aa"
 needs = "always"
-via = "drop"
-why = "drop 4.2 to 4.9 m"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "b"
-to = "h"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 10439607860043865459 from 15.2 to 21.3 m, within its reach (21.4 m); Scarecrow Marker B 00 10439607860043865459: scarecrows-song"
-guess = true
-
-[[link]]
-from = "b"
-to = "m"
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-from = "b"
-to = "m"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "b"
-to = "n"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "c"
-to = "j"
-needs = "(hookshot) and (song-of-time)"
-via = "hookshot"
-why = "hookshot to target 1764383515296652106 from 10.7 to 11.4 m, within its reach (11.4 m); Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "c"
-to = "j"
-needs = "(longshot) and (song-of-time)"
-via = "longshot"
-why = "longshot to target 1764383515296652106 from 11.6 to 19.5 m, within its reach (21.4 m); Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "c"
-to = "y"
-needs = "song-of-time"
 via = "walk"
-why = "walk, 10 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
+why = "back out beside the hole's mouth"
+evidence = [
+    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
+]
 guess = true
 
 [[link]]
-from = "c"
-to = "z"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 15 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "c"
-to = "z"
-needs = "song-of-time"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 5650233072793913693; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.7 to 4.8 m"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.8 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "h"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.0 to 4.6 m"
-guess = true
-
-[[link]]
-from = "h"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 3.5 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "h"
-to = "m"
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-from = "h"
-to = "m"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "h"
-to = "w"
-needs = "always"
-via = "drop"
-why = "drop 4.6 to 4.6 m"
-guess = true
-
-[[link]]
-from = "j"
-to = "y"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 6 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "j"
-to = "y"
-needs = "song-of-time"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 8666848489074016263; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "j"
-to = "z"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 10 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "j"
-to = "z"
-needs = "(jump) and (song-of-time)"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "k"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 54 edges; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
-guess = true
-
-[[link]]
-from = "k"
+from = "aa"
 to = "c"
 needs = "smash"
 via = "fall"
-why = "fall; Land Sacred Forest Hiding Hole Cover A 02 15024208487326008169: smash"
+why = "the boulder on the clearing's hole"
+evidence = [
+    "guides (raw/ign/grottos.md:57): near Saria: a bomb clears the boulder on the hole",
+    "game data: a bomb, a Bombchu or the hammer breaks it (probe hurts)",
+]
 guess = true
 
 [[link]]
-from = "m"
-to = "a"
+from = "c"
+to = "aa"
 needs = "always"
-via = "drop"
-why = "drop 4.3 to 4.8 m"
-guess = true
-
-[[link]]
-from = "m"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 2.3 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "m"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-from = "m"
-to = "b"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "m"
-to = "h"
-needs = "jump"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-from = "m"
-to = "h"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.7 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "m"
-to = "h"
-needs = "(hookshot) and (scarecrows-song)"
-via = "hookshot"
-why = "hookshot to target 10439607860043865459 from 5.9 to 11.4 m, within its reach (11.4 m); Scarecrow Marker B 00 10439607860043865459: scarecrows-song"
-guess = true
-
-[[link]]
-from = "m"
-to = "h"
-needs = "(longshot) and (scarecrows-song)"
-via = "longshot"
-why = "longshot to target 10439607860043865459 from 11.6 to 21.1 m, within its reach (21.4 m); Scarecrow Marker B 00 10439607860043865459: scarecrows-song"
-guess = true
-
-[[link]]
-from = "n"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.9 to 4.7 m"
-guess = true
-
-[[link]]
-from = "n"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.0 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "n"
-to = "b"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "p"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.9 m"
-guess = true
-
-[[link]]
-from = "p"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 4.0 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "p"
-to = "e"
-needs = "longshot"
-via = "longshot"
-why = "longshot to target 13524664132418240791 from 12.7 m, within its reach (21.4 m)"
-guess = true
-
-[[link]]
-from = "t"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.3 to 5.0 m"
-guess = true
-
-[[link]]
-from = "t"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 2.0 m, falling up to 2.6 m: within a running jump off the edge (3.8 m for that fall)"
-guess = true
-
-[[link]]
-from = "t"
-to = "p"
-needs = "always"
-via = "drop"
-why = "drop 4.2 to 4.8 m"
-guess = true
-
-[[link]]
-from = "t"
-to = "p"
-needs = "jump"
-via = "jump"
-why = "gap 3.2 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "w"
-to = "a"
-needs = "song-of-storms"
 via = "walk"
-why = "walk, 49 edges; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: song-of-storms"
+why = "back out beside the hole's mouth"
+evidence = [
+    "game data: each hole has its own way out, a landing beside its mouth (probe actors, the hole's exit anchors)",
+]
 guess = true
 
 [[link]]
-from = "w"
-to = "u"
-needs = "song-of-storms"
-via = "fall"
-why = "fall; Land Kokiri Hiding Hole Cover A 01 8456945034417122929: song-of-storms"
-guess = true
-
-[[link]]
-from = "y"
-to = "c"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 10 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "y"
-to = "j"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 6 edges; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "y"
-to = "j"
-needs = "song-of-time"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 8666848489074016263; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "y"
-to = "j"
-needs = "(hookshot) and (song-of-time)"
-via = "hookshot"
-why = "hookshot to target 1764383515296652106 from 11.0 m, within its reach (11.4 m); Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "y"
-to = "z"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 13 edges; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "z"
-to = "c"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 15 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "z"
-to = "c"
-needs = "song-of-time"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 5650233072793913693; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "z"
-to = "j"
-needs = "song-of-time"
-via = "walk"
-why = "walk, 10 edges; Song Of Time Block A 01 5650233072793913693: song-of-time; Song Of Time Block A 01 8666848489074016263: song-of-time"
-guess = true
-
-[[link]]
-from = "z"
-to = "j"
-needs = "song-of-time"
-via = "jump"
-why = "level gap 2.2 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Song Of Time Block A 01 5650233072793913693; Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "z"
-to = "j"
-needs = "(hookshot) and (song-of-time)"
-via = "hookshot"
-why = "hookshot to target 1764383515296652106 from 10.4 to 10.6 m, within its reach (11.4 m); Song Of Time Block A 01 5650233072793913693: song-of-time"
-guess = true
-
-[[link]]
-from = "z"
+from = "c"
 to = "y"
 needs = "song-of-time"
 via = "walk"
-why = "walk, 13 edges; Song Of Time Block A 01 5650233072793913693: song-of-time"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "y"
+to = "c"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "y"
+to = "j"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "j"
+to = "y"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "z"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "z"
+to = "c"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "z"
+to = "j"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
+guess = true
+
+[[link]]
+from = "j"
+to = "z"
+needs = "song-of-time"
+via = "walk"
+why = "the Song of Time blocks between the hole's floor and the chest"
+evidence = [
+    "guides (raw/ign/grottos.md:61): Song of Time blocks inside, with the chest and a Gossip Stone on the other side",
+    "guides (raw/zeldacentral/sacred-grove-adult.md:103): play the Song of Time in front of it, and the way on is clear",
+    "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
+]
 guess = true

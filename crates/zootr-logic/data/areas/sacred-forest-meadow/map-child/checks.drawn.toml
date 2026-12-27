@@ -3,85 +3,103 @@
 
 [[check]]
 hash = 6943274243219023180
-part = "c"
+part = "z"
 guess = true
 
 [[check]]
 hash = 8932753446385548243
+part = "aa"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "c"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 9983734507820448325
-part = "c"
+part = "z"
 guess = true
 
 [[check]]
 hash = 11169424749066888813
-part = "c"
+part = "z"
 guess = true
 
 [[check]]
 hash = 11584460719857891610
-needs = "break-grass and (swim or minuet-of-forest)"
-why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
-part = "c"
+part = "aa"
 guess = true
 
 # Settled by playtest.
-# Song of Time blocks stand between the hole's floor and the chest.
+# Song of Time blocks stand between the hole's floor and the chest: the
+# link into the grotto asks for the song.
 [[check]]
 hash = 1764383515296652106
-needs = "song-of-time and (swim or minuet-of-forest)"
-why = "two stacks of Song of Time blocks wall the hole's floor off from the chest; the child's navmesh slips past the wall's west end, which the game doesn't let him do"
 part = "d"
+needs = "always"
+why = "on the floor past the Song of Time blocks: the way into the grotto asks the song"
 evidence = [
-    "logic explain: four Song Of Time Block A 01 in two stacks (5.0,96.7,-79.9 and 6.8,96.7,-81.7), turned 45 degrees, close the waist between the hole's floor and the chest; the adult's arcs through them split his floor from the chest's (parts g and q), but the child's navmesh runs round the wall's west end (faces 39984, 39987, 6685, 1802, x 2.2 to 3.0) and keeps both in part f",
+    "game data: the chest stands at 12.1, 96.0, -73.8 and the blocks at 5.0, 96.7, -79.9 and 6.8, 96.7, -81.7 (probe actors)",
     "playtest 2026-11-30, a slot, child: a bomb broke the cover on the hole, and inside the Song of Time blocks filled the way to the chest",
 ]
+guess = true
 
 [[check]]
 hash = 10323972300708376147
+part = "d"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "d"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 2669182838975155515
-part = "e"
+needs = "break-grass and kill-wolfos"
+why = "grass round the first hole, in the courtyard where the Wolfos attacks: what beats him is asked as his gate asks it"
+evidence = [
+    "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
+    "game data: he stands at -7.1, 100.0, 52.4, within 6 m of the three tufts (probe actors)",
+    "strict: whether a seed may hide the only weapon in this grass isn't settled",
+]
 guess = true
 
 [[check]]
 hash = 3952888275772445673
-part = "e"
+needs = "break-grass and kill-wolfos"
+why = "grass round the first hole, in the courtyard where the Wolfos attacks: what beats him is asked as his gate asks it"
+evidence = [
+    "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
+    "game data: he stands at -7.1, 100.0, 52.4, within 6 m of the three tufts (probe actors)",
+    "strict: whether a seed may hide the only weapon in this grass isn't settled",
+]
 guess = true
 
 [[check]]
 hash = 18255407930372306012
-part = "e"
+needs = "break-grass and kill-wolfos"
+why = "grass round the first hole, in the courtyard where the Wolfos attacks: what beats him is asked as his gate asks it"
+evidence = [
+    "guides (raw/zeldacentral/lost-woods-and-sacred-grove.md:33): a Wolfos attacks as Link crosses the courtyard",
+    "game data: he stands at -7.1, 100.0, 52.4, within 6 m of the three tufts (probe actors)",
+    "strict: whether a seed may hide the only weapon in this grass isn't settled",
+]
 guess = true
 
 [[check]]
 hash = 14696302493181620463
+part = "ab"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "g"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 1076336974579543803
+part = "ac"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "o"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -128,7 +146,7 @@ guess = true
 
 [[check]]
 hash = 7995233962349162969
+part = "y"
 needs = "flag:#e93c9183"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e93c9183"
-part = "y"
 guess = true

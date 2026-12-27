@@ -11,13 +11,16 @@ name = "SFM Song from Saria"
 place = "sacred-forest-meadow-child"
 era = "child"
 region = "sacred-forest-meadow-past-gate"
-needs = "(setting:met-zelda or event:met-zelda) and (swim or minuet-of-forest)"
+# The channel before her is the drawn link into her zone (`swim`), which the
+# Minuet lands past.
+needs = "setting:met-zelda or event:met-zelda"
 
 [[check]]
 hash = 4233716466148257051
 name = "SFM Sheik in Forest"
 place = "sacred-forest-meadow-adult"
 era = "adult"
+region = "sacred-forest-meadow-past-gate"
 needs = "always"
 
 # Sacred Forest Meadow. OoTR's name wherever the remake keeps the spot:
@@ -118,20 +121,12 @@ hash = 14696302493181620463
 name = "SFM Gossip Stone 2 Child Fairy"
 
 [[check]]
-hash = 14696302493181620463
-gap = "The child map's maze stones stand 4 m over the meadow floor, on parts only a jump or the Hover Boots enter, from parts logic doesn't reach either: derive finds no way up the child's maze yet. The adult's copies are reached."
-
-[[check]]
 hash = 8315278179082353321
 name = "SFM Gossip Stone 3 Adult Fairy"
 
 [[check]]
 hash = 1076336974579543803
 name = "SFM Gossip Stone 3 Child Fairy"
-
-[[check]]
-hash = 1076336974579543803
-gap = "The child map's maze stones stand 4 m over the meadow floor, on parts only a jump or the Hover Boots enter, from parts logic doesn't reach either: derive finds no way up the child's maze yet. The adult's copies are reached."
 
 [[check]]
 hash = 15333343948066881025
