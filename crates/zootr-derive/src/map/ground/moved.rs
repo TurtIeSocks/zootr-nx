@@ -227,7 +227,7 @@ mod tests {
     }
 
     #[test]
-    fn the_lift_comes_down_and_the_stingers_room_floods() {
+    fn the_lift_comes_down() {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
@@ -235,15 +235,40 @@ mod tests {
         let over = [0.0, 154.0, -54.7];
         agree(&spirit, &shown(&[("3F", 1)], None), &[(over, 153.1)]);
         agree(&spirit, &shown(&[("3F", 2)], None), &[(over, 133.9)]);
-        let water = Ground::of(&romfs, map::WATER_TEMPLE, None).unwrap();
-        let top = |state: &Shown| {
-            let tops = water.floors_when(-6.0, -114.2, state);
-            let wet = tops.iter().find_map(|f| Some(f.y + f.waters.first()?.deep));
-            wet.unwrap_or_default()
+    }
+
+    /// Where the water stood at each level (2026-12-12 and 27): in the pit
+    /// east of the tower, on the sand west of it, dry at the lowest, and in
+    /// the Stinger's room before and after its switch.
+    #[test]
+    fn the_water_temples_waters_stand_as_seen() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
         };
-        for (state, y) in [(0, 96.0), (1, 99.9)] {
-            let top = top(&shown(&[("1F", state)], Some(1)));
-            assert!((top - y).abs() < 0.05, "{top}, not {y}");
+        let water = Ground::of(&romfs, map::WATER_TEMPLE, None).unwrap();
+        let top = |[x, z]: [f32; 2], level: u32, stinger: u32| {
+            let floors = water.floors_when(x, z, &shown(&[("1F", stinger)], Some(level)));
+            floors
+                .iter()
+                .find_map(|f| Some(f.y + f.waters.first()?.deep))
+        };
+        let (pit, sand, room) = ([8.0, -8.0], [-10.0, 8.0], [-6.0, -114.2]);
+        for (at, level, stinger, seen) in [
+            (pit, 1, 0, Some(96.6)),
+            (pit, 2, 0, Some(111.0)),
+            (pit, 3, 0, Some(118.9)),
+            (sand, 1, 0, None),
+            (sand, 2, 0, Some(111.0)),
+            (sand, 3, 0, Some(118.9)),
+            (room, 1, 0, Some(96.0)),
+            (room, 1, 1, Some(99.9)),
+        ] {
+            let top = top(at, level, stinger);
+            let near = match (top, seen) {
+                (Some(top), Some(seen)) => (top - seen).abs() < 0.05,
+                (top, seen) => top == seen,
+            };
+            assert!(near, "{at:?}, L{level}, S{stinger}: {top:?}, not {seen:?}");
         }
     }
 }
