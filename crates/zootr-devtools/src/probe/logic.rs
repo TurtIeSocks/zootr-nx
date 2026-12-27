@@ -288,17 +288,26 @@ pub(super) fn entrances(
     let mut beaten = 0;
     let mut explained = false;
     let mut times = Vec::new();
+    // Each layout's world is read from the last one's, as a seed's are.
+    let mut was = None;
+    let mut read = |entrances: &Entrances, was: Option<zootr_logic::logic::World>| {
+        let ctx = zootr_logic::rules::Ctx::new(&new_game, entrances);
+        match was {
+            Some(was) => was.led(&mut data, &book, &ctx, &checks),
+            None => zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks),
+        }
+    };
     for _ in 0..rolls {
         let at = std::time::Instant::now();
         let entrances = match placed {
             false => Entrances::roll(&table, shuffle, &[], &mut rng)?,
             true => {
                 let beatable = |entrances: &Entrances| {
-                    let ctx = zootr_logic::rules::Ctx::new(&new_game, entrances);
-                    let world =
-                        zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+                    let world = read(entrances, was.take())?;
                     let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
-                    Ok(zootr_seed::fill::beatable(&world, &checks, &deal, &start))
+                    let won = zootr_seed::fill::beatable(&world, &checks, &deal, &start);
+                    was = Some(world);
+                    Ok(won)
                 };
                 match Entrances::place(&table, shuffle, &[], &mut rng, beatable)? {
                     Some(placed) => placed,
@@ -310,8 +319,7 @@ pub(super) fn entrances(
                 }
             }
         };
-        let ctx = zootr_logic::rules::Ctx::new(&new_game, &entrances);
-        let world = zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
+        let world = read(&entrances, was.take())?;
         let deal = zootr_seed::shuffle::deal(&checks, &fixed, &new_game)?;
         let won = zootr_seed::fill::beatable(&world, &checks, &deal, &start);
         beaten += u32::from(won);
@@ -321,6 +329,7 @@ pub(super) fn entrances(
             unreached(&world, &checks, &deal, &start);
         }
         times.push(at.elapsed());
+        was = Some(world);
     }
     times.sort();
     let odds = f64::from(beaten) / f64::from(rolls);

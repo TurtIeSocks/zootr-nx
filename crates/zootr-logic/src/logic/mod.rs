@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
+use crate::entrances::Spawns;
 use crate::holders::enemies::Defeats;
 use crate::holders::{cows, shops};
 use crate::known::{Name, field, item};
@@ -110,6 +111,8 @@ pub struct World {
     scan: Arc<Scan>,
     /// The enemies its rules were read with, as `Ctx::defeats` has them.
     defeats: Option<Arc<Defeats>>,
+    /// Where each age started as it was read.
+    spawns: Spawns,
 }
 
 impl Deref for World {
@@ -139,6 +142,7 @@ impl World {
             made: Vec::new(),
             scan: Arc::default(),
             defeats: None,
+            spawns: Spawns::default(),
         }
     }
 
@@ -154,6 +158,21 @@ impl World {
         checks: &[ItemCheck],
     ) -> Result<Self> {
         Self::and_undealt(data, book, ctx, checks, &[]).map(|(world, _)| world)
+    }
+
+    /// This world with its doors leading where `ctx` says, for a seed that
+    /// tries many layouts. `book`, `checks` and all else in `ctx` are what it
+    /// was read with. Most of a read goes to where the checks are and what
+    /// the sources give, which no door changes: those are kept. A start that
+    /// moved takes the checks Link gets there with it, so it reads them again.
+    pub fn led(
+        self,
+        data: &mut Data,
+        book: &Book,
+        ctx: &Ctx,
+        checks: &[ItemCheck],
+    ) -> Result<Self> {
+        Self::read(data, book, ctx, checks, &[], Some(self)).map(|(world, _)| world)
     }
 
     /// `ctx` with the enemies this world was read with, so a rule read
@@ -173,6 +192,18 @@ impl World {
         ctx: &Ctx,
         checks: &[ItemCheck],
         undealt: &[ItemCheck],
+    ) -> Result<(Self, Vec<Location>)> {
+        Self::read(data, book, ctx, checks, undealt, None)
+    }
+
+    /// [`World::and_undealt`], or [`World::led`] from the world `was`.
+    fn read(
+        data: &mut Data,
+        book: &Book,
+        ctx: &Ctx,
+        checks: &[ItemCheck],
+        undealt: &[ItemCheck],
+        was: Option<Self>,
     ) -> Result<(Self, Vec<Location>)> {
         let read = ctx.with_defeats(data.tools.romfs())?;
         let ctx = read.as_ref().unwrap_or(ctx);
@@ -240,12 +271,18 @@ impl World {
         let (starts, mut returns) = b.start_edges(&maps)?;
         returns.iter_mut().for_each(|(_, e)| *e += edges.len());
         edges.extend(starts);
-        b.rules_have_checks(checks)?;
-        let locations = b.locations(checks, tools)?;
+        let (locations, sources) = match was.filter(|w| w.spawns == ctx.spawns) {
+            Some(was) => (was.graph.locations, was.graph.sources),
+            None => {
+                b.rules_have_checks(checks)?;
+                let locations = b.locations(checks, tools)?;
+                let mut sources = b.sources(checks)?;
+                sources.extend(b.room_flags()?);
+                sources.extend(b.tokens(tools)?);
+                (locations, sources)
+            }
+        };
         let undealt = b.locations(undealt, tools)?;
-        let mut sources = b.sources(checks)?;
-        sources.extend(b.room_flags()?);
-        sources.extend(b.tokens(tools)?);
         let moved = (vias.iter())
             .filter(|v| v.target != v.door)
             .filter_map(|v| Some((edges[v.edge].from?, edges[v.edge].to)))
@@ -270,6 +307,7 @@ impl World {
             made,
             scan: shared,
             defeats: ctx.defeats.clone(),
+            spawns: ctx.spawns.clone(),
         };
         Ok((world, undealt))
     }
