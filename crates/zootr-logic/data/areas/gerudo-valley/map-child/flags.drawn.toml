@@ -4,15 +4,15 @@
 [[flag]]
 hash = 0xbbeb76d9
 name = "Gimmick Magic Bean Soil Gerudo Valley"
+part = "af"
 needs = "bottle"
 why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
-part = "c"
 guess = true
 
 [[bean]]
 soil = 10857724324414230743
 name = "gv"
+part = "af"
 needs = "magic-beans"
 why = "the child plants a bean in soil 10857724324414230743: its plant carries the adult"
-part = "c"
 guess = true
