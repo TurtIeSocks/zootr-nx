@@ -27,7 +27,7 @@ interface OverGroundProps extends Omit<MapSvgProps, "area" | "frame"> {
 
 /** The map's marks over its ground in 3D (map in 3D spec, 3): the flat
  * map's own, each at its real height and as large however far off. In a
- * dungeon each floor up to the one picked has its own. */
+ * dungeon each floor shown has its own. */
 export function OverGround({
   stage,
   area,

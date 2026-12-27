@@ -65,6 +65,37 @@ export function shownWaters(
   return { points, deep };
 }
 
+/** From how low to how high a floor goes, in m: no end where nothing is
+ * under or over it. */
+export interface Band {
+  /** Which floor it is, the lowest 0. */
+  at: number;
+  low: number | undefined;
+  high: number | undefined;
+}
+
+/** How high floor `label` of `floors` goes, the lowest first: everywhere,
+ * for none. */
+export function bandOf(floors: GroundFloor[], label: string | null): Band {
+  const at = floors.findIndex((f) => f.label === label);
+  return {
+    at: Math.max(at, 0),
+    low: floors[at - 1]?.top ?? undefined,
+    high: floors[at]?.top ?? undefined,
+  };
+}
+
+/** Height `y` where it's within `band`, none past its ends. */
+export const within = (
+  { low, high }: Pick<Band, "low" | "high">,
+  y: number | undefined,
+) =>
+  y !== undefined &&
+  y > (low ?? Number.NEGATIVE_INFINITY) &&
+  y < (high ?? Number.POSITIVE_INFINITY)
+    ? y
+    : undefined;
+
 /** The floor of `floors`, the lowest first, that `y` is on. */
 export const floorAt = (floors: GroundFloor[], y: number) =>
   floors.find((f) => f.top === null || y < f.top) ?? null;

@@ -1,20 +1,22 @@
+import type { MapGround } from "@/bindings";
 import { Slider } from "@/components/ui/slider";
-import { groundKey, useHead } from "@/features/map-view/ground";
+import { bandOf, groundKey, useHead, within } from "@/features/map-view/ground";
 import { usePanel } from "@/features/map-view/panel-store";
+import { useAllFloors } from "@/features/map-view/shown-levels";
 import { useMapShown } from "@/features/map-view/use-map-shown";
+import type { Level } from "@/lib/map/levels";
 import { useShell } from "@/stores/shell";
 
 /** Hides the ground above a height, on the area shown until it's put back
- * to the top. */
+ * to the top. On a dungeon floor shown alone it goes no further than the
+ * floor. */
 export function CutSlider() {
   const state = usePanel((s) => s.state);
   const level = usePanel((s) => s.level);
 
   const shown = useMapShown(state, level);
 
-  const area = level.area ?? "";
-
-  const head = useHead(groundKey(state, area, shown));
+  const head = useHead(groundKey(state, level.area ?? "", shown));
 
   if (head.status !== "ok") return null;
 
@@ -23,30 +25,44 @@ export function CutSlider() {
       <span id="map-cut" className="shrink-0">
         Cut away
       </span>
-      <Track
-        area={area}
-        low={Math.floor(head.data.spread[0] ?? 0)}
-        high={Math.ceil(head.data.heights[1] ?? 0)}
-      />
-      <Height area={area} />
+      <Track level={level} head={head.data} />
+      <Height level={level} head={head.data} />
     </div>
   );
 }
 
-/** The height `area`'s ground is cut above, none where it isn't. */
-const useCut = (area: string) => useShell((s) => s.pages?.mapCut?.[area]);
+/** Props for {@link Track} and {@link Height}. */
+interface CutProps {
+  level: Level;
+  head: MapGround;
+}
 
-/** Props for {@link Track}. */
-interface TrackProps {
-  area: string;
-  /** The heights it goes between, in m. */
-  low: number;
-  high: number;
+/** The heights the cut goes between, in m: the floor's, shown alone. */
+function useRange({ level, head }: CutProps) {
+  const all = useAllFloors();
+
+  const { low, high } = bandOf(head.floors, all ? null : level.floor);
+
+  return {
+    low: Math.floor(low ?? head.spread[0] ?? 0),
+    high: Math.ceil(high ?? head.heights[1] ?? 0),
+  };
+}
+
+/** The height the ground is cut above, none where it isn't. */
+function useCut(area: string, range: ReturnType<typeof useRange>) {
+  const picked = useShell((s) => s.pages?.mapCut?.[area]);
+
+  return within(range, picked);
 }
 
 /** Picks the height, the top for no cut. */
-function Track({ area, low, high }: TrackProps) {
-  const cut = useCut(area);
+function Track(props: CutProps) {
+  const range = useRange(props);
+  const cut = useCut(props.level.area ?? "", range);
+
+  const area = props.level.area ?? "";
+  const { low, high } = range;
 
   return (
     <Slider
@@ -63,8 +79,9 @@ function Track({ area, low, high }: TrackProps) {
 }
 
 /** Says the height picked. */
-function Height({ area }: { area: string }) {
-  const cut = useCut(area);
+function Height(props: CutProps) {
+  const range = useRange(props);
+  const cut = useCut(props.level.area ?? "", range);
 
   return (
     <span className="w-24 shrink-0 text-right text-ink-muted tabular-nums">

@@ -1,10 +1,11 @@
 import * as THREE from "three";
 import type { Box, Point } from "@/lib/map/levels";
-import { type Art, dropArt } from "./art";
+import type { Art } from "./art";
 import { fromAbove, numbers } from "./from-above";
 import { change, dropMeshes, type Meshes, meshes, SEEN } from "./geometry";
 import type { GroundData, There } from "./load";
 import { type GroundLook, LOOKS, materials } from "./materials";
+import type { Band } from "./mesh";
 import { about, axes, eye, FOV, type Sight, type Spot, whole } from "./sight";
 
 /** What to draw of the ground: its state, and what the Debug menu says. */
@@ -15,8 +16,11 @@ export interface Shown {
   water: boolean;
   unseen: boolean;
   hills: boolean;
-  /** Hides everything above this height, in m. */
+  art: Art | null;
+  /** Hides everything above this height, in m, marks included. */
   cut: number | undefined;
+  /** The floor shown alone: its ground's, whatever marks stand on it. */
+  band: Band;
 }
 
 /** The ground under a pixel. */
@@ -41,7 +45,6 @@ interface Scene {
   made: Meshes;
   /** What of it is there: none until told. */
   there: There | null;
-  art: Art | null;
   /** The whole map. */
   home: Sight;
 }
@@ -64,6 +67,8 @@ export function openStage(el: HTMLElement) {
   const scene = new THREE.Scene();
   /** Hides what's over the cut, for what isn't the ground. */
   const cut = new THREE.Plane(new THREE.Vector3(0, -1, 0), Number.MAX_VALUE);
+  /** The height above which marks hide too. */
+  let marks = Number.MAX_VALUE;
   renderer.localClippingEnabled = true;
   const watching = new Set<() => void>();
   const placing = new Set<() => void>();
@@ -177,7 +182,6 @@ export function openStage(el: HTMLElement) {
     if (!shown) return;
     scene.remove(...Object.values(shown.made));
     dropMeshes(shown.made);
-    dropArt(shown.art);
     shown = null;
   };
 
@@ -238,7 +242,7 @@ export function openStage(el: HTMLElement) {
     /** Draws the same view again, for a change to what's on the ground. */
     repaint,
     /** Where `p` shows: none for one behind the eye or cut away. */
-    project: (p: Point) => (p[1] > cut.constant ? null : onPicture(p)),
+    project: (p: Point) => (p[1] > marks ? null : onPicture(p)),
     /** Which of `points` have ground in front of them. */
     hidden(points: Point[]): boolean[] {
       if (!shown) return points.map(() => false);
@@ -270,22 +274,21 @@ export function openStage(el: HTMLElement) {
     },
     /** Takes `ground`, area `name`'s, over `over`, in place of the last:
      * {@link set} draws it. */
-    show(name: string, ground: GroundData, over: Box, art: Art | null) {
+    show(name: string, ground: GroundData, over: Box) {
       clear();
       const { spread, float, steepest } = ground.head;
       const [low, high] = [spread[0] ?? 0, spread[1] ?? 0];
       const made = meshes(ground.body, m);
       scene.add(made.ground, made.water, made.unseen);
       const home = whole(over, (low + high) / 2, camera.aspect);
-      shown = { ground, frame: over, made, there: null, art, home };
+      shown = { ground, frame: over, made, there: null, home };
       const u = m.uniforms;
       u.frame.value.set(...over);
       u.range.value.set(low, high);
       u.swims.value = float ?? 0;
       u.steepest.value = steepest ?? 0;
-      u.art.value = art?.art ?? null;
-      u.mask.value = art?.mask ?? null;
-      u.hasArt.value = art ? 1 : 0;
+      const tops = ground.head.floors.map((f) => f.top ?? Number.MAX_VALUE);
+      u.tops.value = u.tops.value.map((_, i) => tops[i] ?? Number.MAX_VALUE);
       area = name;
       sight = kept.get(name) ?? home;
     },
@@ -295,14 +298,22 @@ export function openStage(el: HTMLElement) {
       again();
     },
     /** Draws it as `to` says. */
-    set({ there, look, lines, water, unseen, hills, cut: above }: Shown) {
+    set(to: Shown) {
+      const { there, look, lines, water, unseen, hills, art, band } = to;
       const u = m.uniforms;
       u.look.value = LOOKS.indexOf(look);
       u.lines.value = lines ? 1 : 0;
       u.depths.value = water ? 1 : 0;
-      u.masked.value = !hills && shown?.art ? 1 : 0;
-      u.cut.value = above ?? Number.MAX_VALUE;
-      cut.constant = above ?? Number.MAX_VALUE;
+      u.art.value = art?.art ?? null;
+      u.mask.value = art?.mask ?? null;
+      u.hasArt.value = art ? 1 : 0;
+      u.floors.value = art?.floors ?? 1;
+      u.masked.value = !hills && art?.mask ? 1 : 0;
+      marks = to.cut ?? Number.MAX_VALUE;
+      const top = Math.min(marks, band.high ?? Number.MAX_VALUE);
+      u.cut.value = cut.constant = top;
+      u.base.value = band.low ?? -Number.MAX_VALUE;
+      u.alone.value = band.at;
       if (shown) {
         if (shown.there !== there)
           change(shown.made, shown.ground.head, shown.ground.body, there);

@@ -94,16 +94,13 @@ export const sameLevel = (a: Level, b: Level) =>
   a.area === b.area && a.age === b.age && a.floor === b.floor;
 
 /** The levels the 3D map shows at once for `level`: in a dungeon each floor
- * up to its own, or with `all` every one, the lowest first. */
+ * with `all`, the lowest first, else its own alone. */
 export function stacked(state: MapState, level: Level, all: boolean): Level[] {
   const area = areaOf(state, level);
   const floors =
     area && isDungeon(area) ? (state.floors[area.pictures[0]] ?? []) : [];
-  const at = floors.findIndex((f) => f.label === level.floor);
-  if (at < 0) return [level];
-  return floors
-    .slice(0, all ? undefined : at + 1)
-    .map((f) => ({ ...level, floor: f.label }));
+  if (!all || !floors.some((f) => f.label === level.floor)) return [level];
+  return floors.map((f) => ({ ...level, floor: f.label }));
 }
 
 /** What the level draws over: its area's frame, or the world picture. */

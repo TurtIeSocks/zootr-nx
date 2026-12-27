@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { MapGround } from "@/bindings";
-import { runs, shownWaters, split } from "./mesh";
+import { bandOf, runs, shownWaters, split, within } from "./mesh";
 
 const piece = (triangles: number, unseen = false) => ({ triangles, unseen });
 
@@ -56,4 +56,37 @@ test("a raised water is as much deeper, and stays where it was in the file", () 
   expect([...points]).toEqual([7, 10, 7, 7, 10, 7, 7, 10, 7]);
   expect([...deep]).toEqual([5, 5, 5]);
   expect([...waters.slice(9)]).toEqual(Array(9).fill(7));
+});
+
+test("a floor picked goes from the one under it to its own top", () => {
+  const floors = [
+    { label: "B1", top: 4, still: false },
+    { label: "1F", top: 9, still: false },
+    { label: "2F", top: null, still: false },
+  ];
+  expect(bandOf(floors, "B1")).toEqual({
+    at: 0,
+    low: undefined,
+    high: 4,
+  });
+  expect(bandOf(floors, "1F")).toEqual({ at: 1, low: 4, high: 9 });
+  expect(bandOf(floors, "2F")).toEqual({
+    at: 2,
+    low: 9,
+    high: undefined,
+  });
+  const whole = { at: 0, low: undefined, high: undefined };
+  expect(bandOf(floors, null)).toEqual(whole);
+  expect(bandOf([], "1F")).toEqual(whole);
+});
+
+test("a cut picked on another floor hides nothing of this one", () => {
+  const band = { low: 4, high: 9 };
+  expect([3, 6, 12].map((y) => within(band, y))).toEqual([
+    undefined,
+    6,
+    undefined,
+  ]);
+  expect(within({ low: undefined, high: undefined }, 12)).toBe(12);
+  expect(within(band, undefined)).toBeUndefined();
 });

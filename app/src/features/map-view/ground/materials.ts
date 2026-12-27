@@ -11,28 +11,68 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
 }`;
 
-/** What's hidden: past the cut, or a hill outside the map. */
+/** The most floors a dungeon has. */
+export const FLOORS = 12;
+
+/** What's hidden: over the cut, not on the floor shown alone, or a hill
+ * outside the map. A floor goes from its base up, and further down where its
+ * picture draws ground that none under it does: a room's pits are on its
+ * own floor's map. */
 const HIDE = `
 varying vec3 w;
-uniform sampler2D mask;
+uniform sampler2D mask, art;
 uniform vec4 frame;
-uniform float cut, masked;
+uniform float cut, base, alone, masked, hasArt, floors;
+uniform float tops[FLOORS];
 vec2 on() { return (w.xz - frame.xy) / frame.zw; }
 bool outside(vec2 uv) { return any(greaterThan(abs(uv - .5), vec2(.5))); }
+/** Which of the dungeon's floors height y is on, from 0. */
+float level(float y) {
+  float at = 0.;
+  for (int i = 0; i < FLOORS; i++) if (y >= tops[i]) at += 1.;
+  return min(at, floors - 1.);
+}
+/** Where uv is on floor at's picture, of those one under the other. */
+vec2 spot(vec2 uv, float at) {
+  return vec2(uv.x, (at + clamp(uv.y, .001, .999)) / floors);
+}
+/** Whether floor at's picture draws ground here, a little blurred: rooms
+ * have a thin gap between them. */
+bool drawn(float at) { return textureLod(art, spot(on(), at), 3.).a > .3; }
+/** Whether it draws any within a few m. */
+bool near(float at) { return textureLod(art, spot(on(), at), 6.).a > .02; }
+bool pit() {
+  if (hasArt < .5 || alone < 1. || !drawn(alone)) return false;
+  for (float at = level(w.y); at < alone; at += 1.) if (near(at)) return false;
+  return true;
+}
 void hide() {
-  if (w.y > cut) discard;
+  if (w.y > cut || w.y < base && !pit()) discard;
   if (masked < .5) return;
   if (outside(on()) || texture2D(mask, on()).a < .5) discard;
 }
 float steep() {
   vec3 n = normalize(cross(dFdx(w), dFdy(w)));
   return degrees(acos(clamp(abs(n.y), 0., 1.)));
-}`;
+}`.replaceAll("FLOORS", `${FLOORS}`);
 
 const GROUND = `${HIDE}
-uniform sampler2D art, top, wet, under;
-uniform float hasArt, look, lines, depths, swims, steepest;
+uniform sampler2D top, wet, under;
+uniform float look, lines, depths, swims, steepest;
 uniform vec2 range;
+/** The floor whose picture draws this ground: its height's, or else the next
+ * over it. One only under it draws what this is the ceiling of. */
+float painter() {
+  float own = level(w.y);
+  if (floors < 2. || drawn(own)) return own;
+  for (float at = own + 1.; at < floors; at += 1.) if (drawn(at)) return at;
+  return own;
+}
+/** The art here. */
+vec4 painted(vec2 uv) {
+  vec2 one = vec2(1., 1. / floors);
+  return textureGrad(art, spot(uv, painter()), dFdx(uv) * one, dFdy(uv) * one);
+}
 vec3 ramp(float t) {
   t = clamp(t, 0., 1.) * 4.;
   vec3 a = vec3(.10, .30, .36), b = vec3(.24, .52, .36), c = vec3(.80, .74, .42);
@@ -57,9 +97,10 @@ void main() {
   bool off = outside(uv);
   vec3 rock = vec3(.36, .33, .30), c;
   if (look < .5) {
-    vec4 t = texture2D(art, uv);
+    vec4 t = painted(uv);
     vec3 floor_ = mix(vec3(.30, .33, .28), t.rgb, t.a);
-    bool covered = off || texture2D(top, down).r - w.y > 1.;
+    // What covers a dungeon's floor is its ceiling, which has no picture.
+    bool covered = off || floors < 2. && texture2D(top, down).r - w.y > 1.;
     c = hasArt < .5 ? mix(rock, vec3(.42, .42, .38), smoothstep(.45, .75, up))
       : covered ? rock : mix(rock, floor_, smoothstep(.45, .75, up));
   } else if (look < 1.5) {
@@ -93,7 +134,7 @@ void main() {
 
 const UNSEEN = `${HIDE}
 void main() {
-  if (w.y > cut) discard;
+  if (w.y > cut || w.y < base && !pit()) discard;
   vec3 g = abs(fract(w / 2.) - .5);
   gl_FragColor = vec4(1., .30, .45, min(min(g.x, g.y), g.z) < .04 ? .45 : .12);
   #include <colorspace_fragment>
@@ -136,6 +177,9 @@ export function materials() {
     art: { value: null as THREE.Texture | null },
     mask: { value: null as THREE.Texture | null },
     hasArt: { value: 0 },
+    /** How many floors it holds, and how high each goes. */
+    floors: { value: 1 },
+    tops: { value: new Array<number>(FLOORS).fill(Number.MAX_VALUE) },
     /** Hills outside the map are hidden. */
     masked: { value: 0 },
     /** The ground's and the water's heights, seen from above. */
@@ -150,6 +194,9 @@ export function materials() {
     swims: { value: 0 },
     steepest: { value: 0 },
     cut: { value: Number.MAX_VALUE },
+    /** Where the floor shown alone starts, and which it is, from 0. */
+    base: { value: -Number.MAX_VALUE },
+    alone: { value: 0 },
   };
   const made = (
     fragmentShader: string,

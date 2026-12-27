@@ -11,8 +11,8 @@ import { useShell } from "@/stores/shell";
 const ALL = "All";
 
 /** A dungeon's floors, the highest on top, as the game stacks them down
- * its map's left side. In 3D the one picked hides those over it, and All
- * hides none. Nothing for one floor, or outside a dungeon. */
+ * its map's left side. In 3D the one picked shows alone, and All shows
+ * every one. Nothing for one floor, or outside a dungeon. */
 export function FloorPicker({ state, level, onLevel }: PickerProps) {
   const all = useAllFloors();
   const three = useThree();

@@ -421,12 +421,12 @@ test("a room both ages hold is found once: the one holding checks, else the age'
   ]);
 });
 
-test("in 3D a dungeon shows its floors up to the one picked, or all", () => {
+test("in 3D a dungeon shows the floor picked alone, or all", () => {
   const s = state();
   const floors = (floor: string, all = false) =>
     stacked(s, { area: "FakeKeep", age: 0, floor }, all).map((l) => l.floor);
   expect(floors("B1")).toEqual(["B1"]);
-  expect(floors("1F")).toEqual(["B1", "1F"]);
+  expect(floors("1F")).toEqual(["1F"]);
   expect(floors("B1", true)).toEqual(["B1", "1F"]);
   const field = { area: "FakeField", age: 0, floor: null } as const;
   expect(stacked(s, field, true)).toEqual([field]);

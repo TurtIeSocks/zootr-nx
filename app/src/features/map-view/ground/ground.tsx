@@ -2,17 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Area } from "@/bindings";
 import { GLASS } from "@/features/map-view/glass";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
-import { useAllFloors } from "@/features/map-view/shown-levels";
 import { useMapShown } from "@/features/map-view/use-map-shown";
 import type { Box } from "@/lib/map/levels";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
-import { useShell } from "@/stores/shell";
-import { useUi } from "@/stores/ui";
-import { dropArt, loadArt } from "./art";
 import { Compass } from "./compass";
 import { GroundTip } from "./ground-tip";
-import { groundKey, loadGround, loadThere, thereKey } from "./load";
+import { groundKey, loadGround } from "./load";
+import { Look } from "./look";
 import { OverGround } from "./over-ground";
 import { openStage, type Stage } from "./stage";
 import { Steering } from "./steering";
@@ -28,15 +25,6 @@ interface GroundProps extends Omit<MapSvgProps, "area" | "frame"> {
  * pointer, double-click to see it whole. A click on nothing closes dev
  * mode's card. */
 export function Ground(props: GroundProps) {
-  const look = useUi((s) => s.mapGroundLook);
-  const lines = useUi((s) => s.mapGroundLines);
-  const water = useUi((s) => s.mapGroundWater);
-  const unseen = useUi((s) => s.mapGroundUnseen);
-  const hills = useUi((s) => s.mapGroundHills);
-  const picked = useShell((s) => s.pages?.mapCut?.[props.area.name]);
-
-  const all = useAllFloors();
-
   const box = useRef<HTMLDivElement>(null);
   const shown = useMapShown(props.state, props.level);
 
@@ -47,24 +35,12 @@ export function Ground(props: GroundProps) {
   const key = groundKey(props.state, props.area.name, shown);
 
   const loaded = useLoad(loadGround, key, true);
-  const told = useLoad(loadThere, thereKey(key, shown), true);
 
   const { area, frame } = props;
-  const { age, floor } = props.level;
   const ground = loaded.status === "ok" ? loaded.data : null;
   // An area's other age stays up while this one loads. Another area doesn't.
   const mine = ground?.key.slice(1) === area.name ? ground : null;
-  const picture = area.dungeon ? null : area.pictures[age];
   const at = drawn?.key.slice(1) === area.name ? mine : null;
-  const top = all
-    ? undefined
-    : at?.head.floors.find((f) => f.label === floor)?.top;
-  // What's there of another ground says nothing of this one.
-  const there =
-    told.status === "ok" && told.data.ground === drawn?.key ? told.data : null;
-  // The slider's height or the floor's, the lower.
-  const cut =
-    top == null ? picked : Math.min(top, picked ?? Number.POSITIVE_INFINITY);
 
   useEffect(() => {
     if (!box.current) return;
@@ -83,23 +59,9 @@ export function Ground(props: GroundProps) {
 
   useEffect(() => {
     if (!stage || mine?.key !== key) return;
-    let live = true;
-    // With no picture to be had, its ground draws plain.
-    const art = picture ? loadArt(picture, frame).catch(() => null) : null;
-    void Promise.resolve(art).then((art) => {
-      if (!live) return dropArt(art);
-      stage.show(area.name, mine, frame, art);
-      setDrawn({ key: mine.key });
-    });
-    return () => {
-      live = false;
-    };
-  }, [stage, mine, key, area.name, picture, frame]);
-
-  useEffect(() => {
-    if (drawn && there)
-      stage?.set({ there, look, lines, water, unseen, hills, cut });
-  }, [stage, drawn, there, look, lines, water, unseen, hills, cut]);
+    stage.show(area.name, mine, frame);
+    setDrawn({ key: mine.key });
+  }, [stage, mine, key, area.name, frame]);
 
   return (
     <div
@@ -120,6 +82,18 @@ export function Ground(props: GroundProps) {
           />
         )}
       </div>
+      {stage && at && drawn && (
+        <Look
+          state={props.state}
+          level={props.level}
+          area={area}
+          frame={frame}
+          stage={stage}
+          drawn={drawn}
+          ground={key}
+          floors={at.head.floors}
+        />
+      )}
       {stage && <Steering {...props} stage={stage} />}
       {stage && <Compass stage={stage} />}
       {stage && at && (
