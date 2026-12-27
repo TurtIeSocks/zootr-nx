@@ -1,600 +1,116 @@
 # Moved from derive by `zootr logic move` (hand-owned places spec).
 # Edit it here; links.toml overrides it.
 
-# The adult's Colossus, settled by playtest.
-# The bean plant's leaf, from the soil left of the Spirit Temple: it stops
-# at the rock ledge, beside the sand fall Skulltula's cliff, then flies
-# back west and rises to the arch. Link steps off at each stop, no jump.
 [[link]]
-to = "e"
-needs = "bean:colossus"
-via = "ride"
-why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops at the rock ledge, and Link steps off"
+to = "1k"
+needs = "silver-gauntlets and (smash or mirror-shield) and kill-skullwalltula-far and defeat:#3ebcaeb2"
+via = "fall"
+why = "the hole is under the black rock in the northwest, which the Silver Gauntlets lift. Its chest waits on a Beamos and five Skullwalltulas high on the walls, so what beats them is asked on the way in"
 evidence = [
-    "play (2026-12-07, the maintainer, position logged each second): Link rose from the soil at -157.6, 96.1, 17.3 on the leaf and stepped off onto the ledge at -101.2, 105.9, 45.9, where he broke a rock",
+    "guides (raw/ign/spirit-temple.md:166): a large black rock on the north side, lifted aside, reveals a grotto full of enemies",
+    "guides (raw/ign/grottos.md:269-273): under the black pillar, which takes the Silver Gauntlets. Kill all the enemies inside for the chest",
+    "guides (raw/zeldadungeon/spirit-temple.md:134): northeast of the temple's entrance a giant rock, lifted with the Silver Gauntlets, covers the grotto",
+    "guides (raw/game8/spirit-temple.md:175): a Beamos and five Skullwalltulas inside: defeat them for the chest",
+    "game data: one flag, #3ebcaeb2, brings the chest once all six are beaten, and the hole's own graph sets it (flagmap writers)",
+    "game data: the five Skullwalltulas hang at 80.2 to 81.0 over the Beamos's floor at 77.0 (probe actors), out of a blade's reach. Whether a thrown bomb reaches them is not known, so it isn't counted",
+    "playtest 2026-12-08, the maintainer: a Beamos can be killed with the Hammer (the Gerudo Training Ground's Dinolfos room)",
+    "the maintainer, 2026-11-30: a Beamos also dies to its own laser reflected off the Mirror Shield",
+    "playtest 2026-12-11, the maintainer: the Hammer's shockwave kills Skullwalltulas where they hang, up to 10 m away (#1421)",
 ]
+guess = true
 
 [[link]]
-to = "i"
-needs = "(hover-boots) and (smash)"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
+to = "l"
+needs = "smash"
+via = "walk"
+why = "the cracked wall in the north cliff stands in the fountain's mouth: a blast or the Megaton Hammer breaks it"
+evidence = [
+    "guides (raw/game8/desert-colossus.md:101): the cracked wall to the north breaks to Bombs or the Megaton Hammer, with the fountain inside",
+    "guides (raw/zeldacentral/mirage-desert-and-desert-colossus.md:51): a cracked red rock wall beside the palms: blow it open with a Bomb or hit it with the Megaton Hammer",
+    "guides (raw/zeldadungeon/spirit-temple.md:37): a crack in the wall on the north side: the Megaton Hammer smashes it",
+    "game data: the wall (8191645511991490894) stands in both ages' maps at -48.9, 100.3, -32.9, and of the weapons only a blast and the hammer hurt it (probe actors, probe hurts)",
+]
+guess = true
+
+[[link]]
+from = "l"
+to = "a"
+needs = "always"
+via = "walk"
+why = "the way back: the wall is gone once it has been broken, and nothing else leads in"
 guess = true
 
 [[link]]
 to = "m"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-to = "o"
-needs = "always"
-via = "drop"
-why = "drop 1.9 to 2.0 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "o"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 2.5 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "o"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "u"
 needs = "bean:colossus"
 via = "ride"
-why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) stops beside the sand fall Skulltula's cliff, and Link steps off"
+why = "the bean plant's leaf stops at the raised rock ledge, and Link steps off"
+evidence = [
+    "play (2026-12-07, the maintainer, position logged each second): Link rose from the soil at -157.6, 96.1, 17.3 on the leaf and stepped off onto the ledge at -101.2, 105.9, 45.9, where he broke a rock",
+    "game data: the leaf's rail, grown from soil 14429198438059673734, stops at -99.1, 105.1, 45.0 (probe beans)",
+]
+
+[[link]]
+to = "p"
+needs = "bean:colossus"
+via = "ride"
+why = "the bean plant's leaf stops beside the plateau by the sand fall, and Link steps off"
 evidence = [
     "play (2026-12-07, the maintainer, position logged each second): the leaf carried Link on from the rock ledge to -70.4, 106.1, -4.3, and he stood at -72.9, 105.4, -7.4 and took the sand fall Skulltula's token",
+    "game data: the leaf's rail, grown from soil 14429198438059673734, stops at -74.6, 105.1, -8.3 (probe beans)",
+    "guides (raw/ign/spirit-temple.md:168): the plant's leaf passes the second of two small plateaus: jump off there for the Gold Skulltula",
 ]
 
 [[link]]
-to = "v"
+to = "q"
 needs = "bean:colossus"
 via = "ride"
-why = "the bean plant's leaf (moving floor 18132210633493190314, grown from soil 14429198438059673734) flies back west and rises to the arch, and Link steps off"
+why = "the bean plant's leaf flies back west and rises to the arch, and Link steps off"
 evidence = [
     "play (2026-12-07, the maintainer, position logged each second): on its way back west the leaf rose to the arch (-141.1, 101.6, 10.4), and Link stepped off to -138.3, 103.5, 10.0 and took the heart piece; a second ride did the same",
+    "game data: the leaf's rail, grown from soil 14429198438059673734, stops at -141.2, 103.6, 10.5 (probe beans)",
+    "guides (raw/game8/desert-colossus.md:49): at the very end the plant goes above the large arch: jump onto it for the Piece of Heart",
 ]
 
 [[link]]
-to = "w"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 8801611424590464863: break-rock"
-guess = true
-
-[[link]]
-to = "x"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 11645809275165132302: break-rock"
-guess = true
-
-[[link]]
-to = "y"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 2257375462346864447: break-rock"
-guess = true
-
-[[link]]
-to = "z"
-needs = "break-rock"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 3891886645242384925: break-rock"
-guess = true
-
-[[link]]
-to = "aa"
-needs = "break-rock"
-via = "walk"
-why = "walk, 26 edges; Lift Rock A 01 3996706393667627088: break-rock"
-guess = true
-
-[[link]]
-to = "ab"
-needs = "break-rock"
-via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 7189120978405291373: break-rock"
-guess = true
-
-[[link]]
-to = "ac"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 3421274023671655352: break-rock"
-guess = true
-
-[[link]]
-to = "ak"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 19 edges; Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-to = "ak"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 10395622039634609957; Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-to = "ak"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-to = "al"
-needs = "smash"
-via = "walk"
-why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-to = "al"
-needs = "smash"
-via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 3.0 to 4.2 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
+from = "m"
 to = "a"
 needs = "always"
 via = "drop"
-why = "drop 3.2 to 5.0 m"
+why = "off the raised ledge, down to the sand"
+evidence = [
+    "game data: the ledge's edge stands 3.7 to 4.9 m over the sand (derive's measure of the navmesh)",
+]
 guess = true
 
 [[link]]
-from = "c"
+from = "p"
 to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 to 1.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
+needs = "always"
+via = "drop"
+why = "off the plateau, down to the sand"
+evidence = [
+    "game data: the plateau's edge stands 4.4 to 5.0 m over the sand (derive's measure of the navmesh)",
+]
 guess = true
+
+[[link]]
+from = "h"
+to = "d"
+needs = "always"
+via = "drop"
+why = "Link walks off the left hand's ledge and across to the right hand, with no jump on the right line"
+evidence = [
+    "play (2026-12-08, the maintainer): from the Mirror Shield hand to the Silver Gauntlets hand needs nothing",
+]
 
 [[link]]
 from = "d"
 to = "h"
 needs = "hookshot and flag:#cfc0e03b"
 via = "hookshot"
-why = "the Hookshot hooks the Mirror Shield chest up the ledge; the chest is there only once the floor switch in front of it (Step Switch A 01, flag #cfc0e03b) has dropped it"
+why = "the Hookshot hooks the Mirror Shield chest up on the left hand; the chest is there only once the plate in front of it (flag #cfc0e03b) has dropped it"
 evidence = [
-    "play (2026-12-08, the maintainer, Switch 2): from the Silver Gauntlets hand the Hookshot, aimed at the dropped Mirror Shield chest, gets Link up to the Mirror Shield hand; the Longshot isn't needed",
-    "game data: flags.derived.toml, Step Switch A 01 sets flag #cfc0e03b in part h, and the chest's graph waits on it",
+    "play (2026-12-08, the maintainer): from the Silver Gauntlets hand the Hookshot, aimed at the dropped Mirror Shield chest, gets Link up to the Mirror Shield hand; the Longshot isn't needed",
+    "game data: the plate on the left hand sets flag #cfc0e03b, and the chest's graph waits on it",
 ]
-
-[[link]]
-from = "e"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.7 to 4.9 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.0 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "e"
-to = "ad"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 6141646481426607938: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "ae"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 4108432179731449070: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "af"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 2046759311695128505: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "ag"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 3068749159060442969: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "ah"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 14514022023330510682: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "ai"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 9203224707045543681: break-rock"
-guess = true
-
-[[link]]
-from = "e"
-to = "aj"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 17813319975073074839: break-rock"
-guess = true
-
-[[link]]
-from = "f"
-to = "c"
-needs = "always"
-via = "drop"
-why = "drop 2.3 to 4.0 m"
-guess = true
-
-# The statue's two outside hands, settled by play (2026-12-08, the
-# maintainer): the Mirror Shield hand is part h, the Silver Gauntlets hand
-# part d.
-[[link]]
-from = "h"
-to = "d"
-needs = "always"
-via = "drop"
-why = "Link walks off the Mirror Shield hand's ledge and across to the Silver Gauntlets hand, with no jump on the right line"
-evidence = [
-    "play (2026-12-08, the maintainer, Switch 2): from the Mirror Shield hand to the Silver Gauntlets hand needs nothing",
-]
-
-[[link]]
-from = "h"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 4.2 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "i"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.4 m"
-guess = true
-
-[[link]]
-from = "i"
-to = "a"
-needs = "(hover-boots) and (smash)"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "i"
-to = "m"
-needs = "always"
-via = "drop"
-why = "drop 2.3 m"
-guess = true
-
-[[link]]
-from = "i"
-to = "m"
-needs = "jump"
-via = "jump"
-why = "gap 1.7 m, falling up to 1.8 m: within a running jump off the edge (3.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "i"
-to = "al"
-needs = "smash"
-via = "walk"
-why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "i"
-to = "al"
-needs = "smash"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "i"
-to = "al"
-needs = "(hover-boots) and (smash)"
-via = "hover"
-why = "level gap 3.2 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "m"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 1.8 to 4.0 m"
-guess = true
-
-[[link]]
-from = "m"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.8 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "n"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 2.0 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "o"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.2 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.1 m"
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 2.0 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "t"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 4.8 m"
-guess = true
-
-[[link]]
-from = "u"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 4.4 to 5.0 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "u"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "w"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 28 edges; Lift Rock A 03 8801611424590464863: break-rock"
-guess = true
-
-[[link]]
-from = "x"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 11645809275165132302: break-rock"
-guess = true
-
-[[link]]
-from = "y"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 2257375462346864447: break-rock"
-guess = true
-
-[[link]]
-from = "z"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 27 edges; Lift Rock A 01 3891886645242384925: break-rock"
-guess = true
-
-[[link]]
-from = "aa"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 26 edges; Lift Rock A 01 3996706393667627088: break-rock"
-guess = true
-
-[[link]]
-from = "ab"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 25 edges; Lift Rock A 01 7189120978405291373: break-rock"
-guess = true
-
-[[link]]
-from = "ac"
-to = "a"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 3421274023671655352: break-rock"
-guess = true
-
-[[link]]
-from = "ad"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 6141646481426607938: break-rock"
-guess = true
-
-[[link]]
-from = "ae"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 22 edges; Lift Rock A 01 4108432179731449070: break-rock"
-guess = true
-
-[[link]]
-from = "af"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 23 edges; Lift Rock A 01 2046759311695128505: break-rock"
-guess = true
-
-[[link]]
-from = "ag"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 3068749159060442969: break-rock"
-guess = true
-
-[[link]]
-from = "ah"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 20 edges; Lift Rock A 01 14514022023330510682: break-rock"
-guess = true
-
-[[link]]
-from = "ai"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 9203224707045543681: break-rock"
-guess = true
-
-[[link]]
-from = "aj"
-to = "e"
-needs = "break-rock"
-via = "walk"
-why = "walk, 21 edges; Lift Rock A 01 17813319975073074839: break-rock"
-guess = true
-
-[[link]]
-from = "ak"
-to = "a"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 19 edges; Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "ak"
-to = "a"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 10395622039634609957; Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "ak"
-to = "a"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.7 to 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "ak"
-to = "k"
-needs = "silver-gauntlets"
-via = "fall"
-why = "fall; Lift Rock B 01 10395622039634609957: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "al"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "al"
-to = "a"
-needs = "smash"
-via = "jump"
-why = "level gap 1.2 to 1.8 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "al"
-to = "i"
-needs = "smash"
-via = "walk"
-why = "walk, 17 edges; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "al"
-to = "i"
-needs = "smash"
-via = "jump"
-why = "level gap 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Desert Colossus Crack Wall A 01 8191645511991490894; Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true
-
-[[link]]
-from = "al"
-to = "i"
-needs = "(hover-boots) and (smash)"
-via = "hover"
-why = "level gap 3.2 to 3.8 m: past a running jump, within the Hover Boots' float (4.9 m); Desert Colossus Crack Wall A 01 8191645511991490894: smash"
-guess = true

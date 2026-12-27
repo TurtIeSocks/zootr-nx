@@ -1,0 +1,19 @@
+# The Desert Colossus. The Great Fairy's fountain lies behind the cracked
+# wall in the north cliff, in both ages' maps: its drawn zone stands for the
+# region her reward names.
+
+[[region]]
+name = "desert-colossus"
+map = "desert-colossus"
+
+[[region.link]]
+to = "desert-colossus-great-fairy"
+needs = "smash"
+
+[[region]]
+name = "desert-colossus-great-fairy"
+map = "desert-colossus"
+
+[[region.link]]
+to = "desert-colossus"
+needs = "always"
