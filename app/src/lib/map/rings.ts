@@ -2,23 +2,43 @@
  * hole, by corners, x and z. A point an odd number of them hold is in it. */
 export type Rings = Corner[][];
 
-/** A corner of an outline, x and z. */
-export type Corner = [number, number];
+/** A corner of an outline: x and z, then about how high it is, where that's
+ * known. */
+export type Corner = [x: number, z: number, y?: number];
 
 /** Rings as the bindings give them, a NaN there read as `null`. */
-type Raw = (number | null)[][][];
+type Raw = (number | null | undefined)[][][];
 
-/** The bindings' rings as a shape's. */
-export const ringsOf = (rings: Raw): Rings =>
-  rings.map((ring) => ring.map(([x, z]) => [x ?? 0, z ?? 0]));
+/** `p` at height `y`, or at none known. */
+export const raised = ([x, z]: Corner, y: number | null | undefined): Corner =>
+  y === null || y === undefined ? [x, z] : [x, z, y];
+
+/** The bindings' rings as a shape's, each corner as high as `heights` says,
+ * where it does. */
+export const ringsOf = (
+  rings: Raw,
+  heights?: (number | null)[][] | null,
+): Rings =>
+  rings.map((ring, k) =>
+    ring.map(([x, z], i) => raised([x ?? 0, z ?? 0], heights?.[k]?.[i])),
+  );
+
+/** `p` seen from above. */
+export const flat = ([x, z]: Corner): [number, number] => [x, z];
+
+/** `rings` as the bindings take them: x and z, and the heights apart. */
+export const partsOf = (rings: Rings) => ({
+  rings: rings.map((ring) => ring.map(flat)),
+  heights: rings.map((ring) => ring.map(([, , y]) => y ?? null)),
+});
 
 /** `rings` with ring `ring` as `to` makes it. */
 const remade = (rings: Rings, ring: number, to: (r: Corner[]) => Corner[]) =>
   rings.map((r, k) => (k === ring ? to(r) : r));
 
-/** `ring` with corner `i` at `p`. */
+/** `ring` with corner `i` at `p`, as high as it was where `p` doesn't say. */
 export const movedIn = (ring: Corner[], i: number, p: Corner) =>
-  ring.map((q, j) => (j === i ? p : q));
+  ring.map((q, j) => (j === i ? raised(p, p[2] ?? q[2]) : q));
 
 /** `ring` with a corner at `p` after corner `i`. */
 export const splitIn = (ring: Corner[], i: number, p: Corner) => [
@@ -31,9 +51,9 @@ export const splitIn = (ring: Corner[], i: number, p: Corner) => [
 export const moved = (rings: Rings, ring: number, i: number, p: Corner) =>
   remade(rings, ring, (r) => movedIn(r, i, p));
 
-/** `rings` moved by `by`. */
+/** `rings` moved by `by`, each corner as high as it was. */
 export const slid = (rings: Rings, [dx, dz]: Corner): Rings =>
-  rings.map((ring) => ring.map(([x, z]) => [x + dx, z + dz]));
+  rings.map((ring) => ring.map(([x, z, y]) => raised([x + dx, z + dz], y)));
 
 /** How far `to` is moved from `from`, or none where it isn't the same shape
  * elsewhere: a corner moved, came or went. */
@@ -60,7 +80,7 @@ export const cut = (rings: Rings, ring: number, i: number): Rings | null =>
     : null;
 
 /** Whether `p` is in the shape `rings` draw. */
-export const inRings = (rings: Raw, [px, pz]: readonly [number, number]) =>
+export const inRings = (rings: Raw, [px, pz]: Readonly<Corner>) =>
   ringsOf(rings)
     .flatMap((ring) => ring.map((b, i) => [ring.at(i - 1) ?? b, b] as const))
     .filter(

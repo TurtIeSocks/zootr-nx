@@ -1,5 +1,5 @@
 import type { DevRoom, GameRoom } from "@/bindings";
-import { inRings } from "@/lib/map/rings";
+import { type Corner, inRings } from "@/lib/map/rings";
 
 /** The room at `p`, or why none there can be edited. A dungeon
  * floor's rooms are `drawn`, as the game's map outlines them. Elsewhere,
@@ -7,7 +7,7 @@ import { inRings } from "@/lib/map/rings";
 export function roomUnder(
   rooms: DevRoom[],
   drawn: GameRoom[] | null,
-  p: [number, number],
+  p: Corner,
 ): DevRoom | string {
   const game = drawn?.find((g) => inRings(g.outline, p));
   if (drawn && !game) return "No room there: click in one";
@@ -28,7 +28,7 @@ export function partUnder(
   rooms: DevRoom[],
   drawn: GameRoom[] | null,
   floor: string | null,
-  p: [number, number],
+  p: Corner,
 ): DevRoom | string {
   const room = roomUnder(rooms, drawn, p);
   if (typeof room === "string") return room;

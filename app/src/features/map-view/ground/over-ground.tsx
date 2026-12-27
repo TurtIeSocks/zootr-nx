@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MapEdits } from "@/features/map-view/map-edits";
 import { MapMarks } from "@/features/map-view/map-marks";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
 import { View3dContext } from "@/features/map-view/view-3d";
@@ -47,6 +48,7 @@ export function OverGround({ stage, area, frame, ...props }: OverGroundProps) {
               r={PIN}
               bring={view.bring}
             />
+            <MapEdits area={area} level={props.level} frame={frame} r={PIN} />
           </g>
         </View3dContext>
       )}

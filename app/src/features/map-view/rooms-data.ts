@@ -94,7 +94,7 @@ export function tint(room: number, part: string) {
 }
 
 /** Rings as one SVG path, each closed. */
-export const ringsPath = (rings: (number | null)[][][]) =>
+export const ringsPath = (rings: (number | null | undefined)[][][]) =>
   rings
     .map((ring) => `M${ring.map(([x, z]) => `${x ?? 0} ${z ?? 0}`).join("L")}Z`)
     .join("");

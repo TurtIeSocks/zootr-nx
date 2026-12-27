@@ -3,7 +3,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { MapShape } from "@/bindings";
-import type { Look } from "@/features/map-view/view-3d";
+import type { Laid, Look } from "@/features/map-view/view-3d";
 import type { Point } from "@/lib/map/levels";
 import { covers, type Draped } from "./drapes";
 import { CLEAR } from "./geometry";
@@ -17,13 +17,16 @@ const LIFT = 0.05;
 export interface Tint {
   /** What stands for it on the page. */
   el: SVGGElement;
-  shape: MapShape;
+  shape: MapShape | null;
   /** Whether it takes the pointer. */
   takes: boolean;
   look: Look | null;
   /** The pointer's on it. */
   over: boolean;
   draped: Draped | null;
+  /** Its shape is being laid out, and whether it has another since. */
+  busy: boolean;
+  stale: boolean;
 }
 
 /** Tints laid at once, drawn as one. */
@@ -60,6 +63,9 @@ export function openTints(
   const redraw = new Set<Batch>();
   let soon = false;
   let live = true;
+  /** A button is down, and the tints with another shape since. */
+  let held = false;
+  const waiting = new Set<Tint>();
 
   const batchOf = (t: Tint) => [...batches].find((b) => b.tints.has(t));
 
@@ -76,11 +82,16 @@ export function openTints(
   const settle = () => {
     const fresh = queue;
     queue = [];
+    for (const t of fresh) t.busy = true;
     if (fresh.length > 0)
-      lay(fresh.map((t) => t.shape))
+      lay(fresh.flatMap((t) => t.shape ?? []))
         .then((made) => live && add(fresh, made))
         // The ground's own load says what's wrong.
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          for (const t of fresh) t.busy = false;
+          for (const t of fresh.filter((t) => t.stale)) ask(t);
+        });
     for (const t of changed) paint(t);
     for (const b of redraw) outline(b);
     if (changed.size + redraw.size > 0) stage.repaint();
@@ -88,11 +99,27 @@ export function openTints(
     redraw.clear();
   };
 
+  /** Has `t`'s shape laid out, one at a time. A drag gives a shape a new
+   * one each frame, and a river's takes a third of a second: the tint shown
+   * stays till it's let go. */
+  const ask = (t: Tint) => {
+    t.stale = t.busy;
+    if (t.busy || gone.has(t)) return;
+    if (held && t.draped) {
+      waiting.add(t);
+      return;
+    }
+    if (!queue.includes(t)) queue.push(t);
+    later();
+  };
+
   const add = (tints: Tint[], made: Draped[]) => {
     const kept = tints.flatMap((t, i) => {
-      t.draped = made[i] ?? null;
       // One dropped while it was laid out never draws.
-      return t.draped && !gone.has(t) ? [t] : [];
+      if (gone.has(t)) return [];
+      leave(t);
+      t.draped = made[i] ?? null;
+      return t.draped ? [t] : [];
     });
     if (kept.length === 0) return;
     const starts = new Map<Tint, number>();
@@ -126,14 +153,13 @@ export function openTints(
   let last = 0;
   const gone = new WeakSet<Tint>();
 
-  /** Colours `t`'s floor as it looks now. */
-  const paint = (t: Tint) => {
+  /** Colours `t`'s floor as it looks now, or as solid as told. */
+  const paint = (t: Tint, solid = solidOf(t)) => {
     const b = batchOf(t);
     const start = b?.starts.get(t);
     if (!b || !t.look || !t.draped || start === undefined) return;
     const colors = b.mesh.geometry.getAttribute("color");
     const { r, g, b: blue } = colorOf(t);
-    const solid = t.over ? (t.look.lift ?? t.look.fill) : t.look.fill;
     for (let i = 0; i < t.draped.triangles.length / 3; i++)
       colors.setXYZW(start + i, r, g, blue, solid);
     colors.needsUpdate = true;
@@ -206,16 +232,12 @@ export function openTints(
     b.lines.clear();
   };
 
-  /** Lets go of `t`. Its floor goes with its batch, clear until then. */
-  const drop = (t: Tint) => {
-    gone.add(t);
-    queue = queue.filter((q) => q !== t);
+  /** Takes `t` off the ground. Its floor goes with its batch, clear until
+   * then. */
+  const leave = (t: Tint) => {
     const b = batchOf(t);
     if (!b) return;
-    if (t.look) {
-      t.look = { ...t.look, fill: 0, lift: 0 };
-      paint(t);
-    }
+    paint(t, 0);
     b.tints.delete(t);
     if (b.tints.size > 0) redraw.add(b);
     else {
@@ -229,21 +251,34 @@ export function openTints(
     later();
   };
 
+  const drop = (t: Tint) => {
+    gone.add(t);
+    waiting.delete(t);
+    queue = queue.filter((q) => q !== t);
+    leave(t);
+  };
+
   return {
-    /** Lays `shape` over the ground, `el` standing for it. */
-    lay(el: SVGGElement, shape: MapShape, takes: boolean) {
+    /** Lays a shape over the ground, once it has one, `el` standing for
+     * it. */
+    lay(el: SVGGElement): Laid {
       const t: Tint = {
         el,
-        shape,
-        takes,
+        shape: null,
+        takes: false,
         look: null,
         over: false,
         draped: null,
+        busy: false,
+        stale: false,
       };
-      queue.push(t);
-      later();
       return {
-        look(look: Look) {
+        shape(shape, takes) {
+          t.shape = shape;
+          t.takes = takes;
+          ask(t);
+        },
+        look(look) {
           const was = t.look;
           if (was && same(was, look)) return;
           t.look = look;
@@ -268,6 +303,14 @@ export function openTints(
       changed.add(t);
       later();
     },
+    /** A button went down on the map, or up. */
+    hold(down: boolean) {
+      held = down;
+      if (held) return;
+      const all = [...waiting];
+      waiting.clear();
+      for (const t of all) ask(t);
+    },
     close() {
       live = false;
       for (const b of batches) {
@@ -284,6 +327,10 @@ export function openTints(
 }
 
 export type Tints = ReturnType<typeof openTints>;
+
+/** How solid `t`'s floor is, brighter with the pointer on it. */
+const solidOf = ({ look, over }: Tint) =>
+  (over ? look?.lift : undefined) ?? look?.fill ?? 0;
 
 const same = (a: Look, b: Look) =>
   a.color === b.color &&

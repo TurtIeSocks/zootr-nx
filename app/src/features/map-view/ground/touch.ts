@@ -26,6 +26,7 @@ export function touch(
     if (on === (to?.tint ?? null)) return;
     const from = on;
     on = to?.tint ?? null;
+    stage.canvas.style.cursor = on ? getComputedStyle(on.el).cursor : "";
     if (from) tints.touch(from, false);
     if (to) {
       tints.touch(to.tint, true);
@@ -57,6 +58,15 @@ export function touch(
     next = null;
     go(e, null);
   };
+  // What drags takes the pointer from there on.
+  const down = (e: PointerEvent) => {
+    const to = e.target === stage.canvas ? under(e) : null;
+    if (!to) return;
+    put(to.tint, to.at);
+    to.tint.el.dispatchEvent(new PointerEvent("pointerdown", e));
+  };
+  const press = () => tints.hold(true);
+  const release = () => tints.hold(false);
   const stop = stage.clicks((e) => {
     const to = under(e);
     if (!to) return false;
@@ -72,12 +82,21 @@ export function touch(
     return true;
   });
 
+  el.addEventListener("pointerdown", press);
+  el.addEventListener("pointerdown", down);
   el.addEventListener("pointermove", move);
   el.addEventListener("pointerleave", gone);
+  // Wherever it's let go.
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
   return () => {
     cancelAnimationFrame(frame);
     stop();
+    el.removeEventListener("pointerdown", press);
+    el.removeEventListener("pointerdown", down);
     el.removeEventListener("pointermove", move);
     el.removeEventListener("pointerleave", gone);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
   };
 }

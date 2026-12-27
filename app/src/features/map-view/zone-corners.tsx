@@ -3,6 +3,7 @@ import type { Area, DevRoom } from "@/bindings";
 import { LinkEnds } from "@/features/map-view/link-ends";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { RingHandles } from "@/features/map-view/ring-handles";
+import { RingLine } from "@/features/map-view/ring-line";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
 import {
   isPart,
@@ -12,6 +13,7 @@ import {
   useRooms,
   zoneSpot,
 } from "@/features/map-view/rooms-data";
+import { useView3d } from "@/features/map-view/view-3d";
 import { useEdited, zoneActions } from "@/features/map-view/zone-edit";
 import { ZoneLinks } from "@/features/map-view/zone-links";
 import type { Box, Level } from "@/lib/map/levels";
@@ -83,6 +85,14 @@ function Corners({ where, at, all, r }: CornersProps) {
 
   return (
     <>
+      {shown.map((zone) => (
+        <EditedLine
+          key={roomKey({ map: where.map, ...zone })}
+          map={where.map}
+          zone={zone}
+          r={r}
+        />
+      ))}
       <ZoneLinks
         map={where.map}
         zones={[...open, ...rest]}
@@ -102,6 +112,25 @@ function Corners({ where, at, all, r }: CornersProps) {
       ))}
     </>
   );
+}
+
+/** On the 3D map, `zone`'s border while a change to it is saved: its tint
+ * follows only once it's let go. Subscribes to the change. */
+function EditedLine({
+  map,
+  zone,
+  r,
+}: Pick<HandlesProps, "map" | "zone" | "r">) {
+  const edited = useEdited(roomKey({ map, ...zone }));
+
+  const view = useView3d();
+
+  if (!view) return null;
+
+  return edited?.map((ring, k) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: a ring is its place in its outline
+    <RingLine key={k} ring={ring} y={zone.height} r={r} />
+  ));
 }
 
 /** Props for {@link Handles}. */
@@ -129,7 +158,8 @@ function Handles({ map, floor, zone, rooms, r }: HandlesProps) {
   return (
     <g data-zone-corners={zone.part}>
       <RingHandles
-        rings={edited ?? ringsOf(zone.outline)}
+        rings={edited ?? ringsOf(zone.outline, zone.heights)}
+        y={zone.height}
         r={r}
         actions={actions}
       />

@@ -4,7 +4,9 @@ import { call } from "@/lib/api";
 import { type Box, inside, type Point } from "@/lib/map/levels";
 import { drape } from "./drapes";
 import { openFollowers } from "./followers";
+import { under } from "./sight";
 import type { Stage } from "./stage";
+import { spotOf } from "./steer";
 import { openTints, type Tint } from "./tints";
 import { touch } from "./touch";
 
@@ -48,10 +50,10 @@ export function openView(
 
   return {
     follow: followers.follow,
-    lay(el, shape, takes) {
-      const laid = tints.lay(el, shape, takes);
+    lay(el) {
+      const laid = tints.lay(el);
       return {
-        look: laid.look,
+        ...laid,
         drop() {
           laid.drop();
           stops.get(el)?.();
@@ -60,6 +62,14 @@ export function openView(
       };
     },
     stand,
+    spot(cx, cy, y) {
+      const on = spotOf(stage, { clientX: cx, clientY: cy });
+      const at =
+        y === undefined
+          ? stage.hit(on)?.at
+          : under(stage.sight(), on, stage.aspect(), y);
+      return at ? [at[0], at[2], at[1]] : null;
+    },
     // About a pin's size on a map 250 m wide.
     metres: Math.max(frame[2] / 250, 1),
     bring(at) {

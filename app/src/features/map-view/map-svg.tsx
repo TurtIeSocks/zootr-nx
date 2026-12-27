@@ -7,16 +7,14 @@ import {
 import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
 import { deselect } from "@/features/map-view/dev-picks";
 import { FloorImages } from "@/features/map-view/floor-images";
+import { MapEdits } from "@/features/map-view/map-edits";
 import { MapMarks } from "@/features/map-view/map-marks";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
 import { Marquee } from "@/features/map-view/marquee";
-import { OutlineLayer } from "@/features/map-view/outline-layer";
 import { usePanelStore } from "@/features/map-view/panel-store";
-import { PenLayer } from "@/features/map-view/pen-layer";
 import { rowsAt } from "@/features/map-view/pin-rows";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { useZoom } from "@/features/map-view/use-zoom";
-import { ZoneCorners } from "@/features/map-view/zone-corners";
 import type { Point } from "@/lib/map/levels";
 import { type Box, inside, type Level, pinsOn, xz } from "@/lib/map/levels";
 
@@ -137,9 +135,7 @@ export function MapSvg({
         r={r}
         bring={bring}
       />
-      <ZoneCorners area={area} level={level} frame={frame} r={r} />
-      <PenLayer area={area} level={level} frame={frame} r={r} />
-      <OutlineLayer area={area} level={level} frame={frame} r={r} />
+      <MapEdits area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />
       <MapPickLayer area={area} level={level} frame={frame} r={r} />
       {marquee && <Marquee box={marquee} r={r} />}

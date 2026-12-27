@@ -138,7 +138,10 @@ pub fn share_zone(dir: &Path, leaf: &str, key: Key) -> Result<(AgeZone, Outline)
     let outline = Outline {
         rings: part.outline.clone(),
         floor,
-        heights: Some(part.corner_heights()),
+        heights: (part.corner_heights().into_iter())
+            .map(|r| r.into_iter().map(Some).collect())
+            .collect(),
+        keeps: false,
     };
     Ok((AgeZone::of(other, there), outline))
 }
@@ -343,7 +346,8 @@ mod tests {
             let outline = Outline {
                 rings: vec![vec![[0.0, 0.0], [4.0, 0.0], [4.0, 5.0]]],
                 floor: "1F".into(),
-                heights: None,
+                heights: vec![],
+                keeps: false,
             };
             outline_zone(dir, leaf, key, &outline, &Fake::default()).unwrap();
             key
@@ -428,7 +432,7 @@ mod tests {
             (f.adult.as_str(), "1F")
         );
         assert_eq!(outline.rings[0].len(), 3);
-        assert_eq!(outline.heights, Some(vec![vec![2.0; 3]]), "its spot's");
+        assert_eq!(outline.heights, [[Some(2.0); 3]], "its spot's");
         let book = f.book();
         let adult = room_at(&book, &f.adult).unwrap();
         assert_eq!(adult.file.part_names()[&there.key], "Fake Ledge");

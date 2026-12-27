@@ -1496,10 +1496,11 @@ export type DevOutline = {
 	rings: (([(number | null), (number | null)])[])[],
 	floor: string,
 	/**
-	 *  About how high each corner is, where what drew it knows: each goes
-	 *  on the floor nearest. Without, each keeps to the floor it was on.
+	 *  About how high each corner is, where what drew it knows, or empty:
+	 *  each goes on the floor nearest. One it doesn't know keeps to the
+	 *  floor it was on.
 	 */
-	heights: ((number | null)[])[] | null,
+	heights: ((number | null)[])[],
 };
 
 /**  One part of a room on a map, as the layer's card shows it. */

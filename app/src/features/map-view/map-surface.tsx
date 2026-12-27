@@ -1,4 +1,5 @@
-import { toWorld } from "@/features/map-view/use-zoom";
+import { useSpot } from "@/features/map-view/use-spot";
+import { useView3d } from "@/features/map-view/view-3d";
 import type { Box } from "@/lib/map/levels";
 import type { Corner } from "@/lib/map/rings";
 import { cn } from "@/lib/utils";
@@ -31,26 +32,33 @@ export function MapSurface({
   onAim,
   waiting,
 }: MapSurfaceProps) {
+  const view = useView3d();
+  const spot = useSpot();
+
   const at = (e: React.MouseEvent<SVGRectElement>, then: OnMap) => {
-    const p = toWorld(e.currentTarget.ownerSVGElement, e.clientX, e.clientY);
-    if (p) then([p[0], p[1]], e);
+    const p = spot(e.currentTarget, e.clientX, e.clientY);
+    if (p) then(p, e);
   };
+
+  // In 3D it's over the whole picture, however the map lies.
+  const [x, y, width, height] = view ? [0, 0, "100%", "100%"] : frame;
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the map's surface, where a click puts a point
     <rect
       {...{ [`data-${tool}-surface`]: "" }}
-      x={frame[0]}
-      y={frame[1]}
-      width={frame[2]}
-      height={frame[3]}
+      x={x}
+      y={y}
+      width={width}
+      height={height}
       fill="transparent"
       className={cn(
         "pointer-events-auto",
         waiting ? "cursor-wait" : "cursor-crosshair",
       )}
       onClick={(e) => (e.detail > 1 && onTwice ? onTwice() : at(e, onPoint))}
-      onPointerMove={onAim && ((e) => at(e, onAim))}
+      // Not while a drag moves the map.
+      onPointerMove={onAim && ((e) => e.buttons === 0 && at(e, onAim))}
     />
   );
 }

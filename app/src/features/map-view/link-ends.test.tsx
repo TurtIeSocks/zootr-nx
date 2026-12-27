@@ -18,12 +18,14 @@ import { toast, toasts } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
-import { drag, flatMap, found } from "@/test/map-points";
+import { onBothMaps, placed } from "@/test/both-maps";
+import { drag, found } from "@/test/map-points";
+import { OnMap } from "@/test/on-map";
 import { HALL, link, ok, part } from "@/test/room-card";
 
 const MAP = "FakeKeep";
 
-const box = (x: number): Rings => [
+const box = (x: number): [number, number][][] => [
   [
     [x, 0],
     [x + 40, 0],
@@ -92,10 +94,10 @@ async function show(links = WALKS, more: Partial<DevRoom> = {}) {
   const props = { area: keep(), level, frame: [0, 0, 100, 100], r: 1 } as const;
   render(
     <PanelContext value={panel}>
-      <svg role="img" aria-label="map">
+      <OnMap>
         <Rooms {...props} frame={[0, 0, 100, 100]} onLevel={() => {}} />
         <ZoneCorners {...props} frame={[0, 0, 100, 100]} />
-      </svg>
+      </OnMap>
     </PanelContext>,
   );
   await waitFor(() => found("[data-room-links] [data-pin]"));
@@ -103,10 +105,7 @@ async function show(links = WALKS, more: Partial<DevRoom> = {}) {
 }
 
 const ends = () =>
-  [...document.querySelectorAll("[data-link-end]")].map((e) => [
-    Number(e.getAttribute("cx")),
-    Number(e.getAttribute("cy")),
-  ]);
+  [...document.querySelectorAll("[data-link-end]")].map(placed);
 
 const place = () =>
   vi
@@ -116,7 +115,6 @@ const place = () =>
     );
 
 beforeEach(() => {
-  flatMap();
   useUi.setState({ mapLinks: true, mapZones: true });
 });
 
@@ -130,83 +128,85 @@ afterEach(() => {
   useUi.setState(useUi.getInitialState());
 });
 
-test("an end drags within its zone, saved as it's let go, and shows there until the map has it", async () => {
-  const save = place();
-  const panel = await show();
-  expect(document.querySelectorAll("[data-pin]")).toHaveLength(1);
-  const [start, end] = ends();
-  drag(found('[data-link-end$=" 1"]'), [
-    [end?.[0] ?? 0, end?.[1] ?? 0],
-    [60, 25],
-    [95, 30],
-  ]);
-  expect(ends()).toEqual([start, [80, 30]]);
-  await waitFor(() => expect(toasts()[0]?.text).toBe("Arrow moved"));
-  expect(save).toHaveBeenCalledExactlyOnceWith(
-    { leaf: HALL, from: "b", to: 2, to_part: "c", via: "walk" },
-    [start, [80, 30]],
-  );
-  mock(
-    [zone("b", 0), zone("c", 40)],
-    WALKS.map((l) => ({
-      ...l,
-      ends:
-        l.from === "b"
-          ? PLACED
-          : [
-              [50, 30],
-              [30, 30],
-            ],
-    })),
-  );
-  act(() => panel.setState({ dev: { ...OFF, on: true, logic: logic() } }));
-  await waitFor(() => expect(ends()).toEqual(PLACED));
-});
+onBothMaps(() => {
+  test("an end drags within its zone, saved as it's let go, and shows there until the map has it", async () => {
+    const save = place();
+    const panel = await show();
+    expect(document.querySelectorAll("[data-pin]")).toHaveLength(1);
+    const [start, end] = ends();
+    drag(found('[data-link-end$=" 1"]'), [
+      [end?.[0] ?? 0, end?.[1] ?? 0],
+      [60, 25],
+      [95, 30],
+    ]);
+    expect(ends()).toEqual([start, [80, 30]]);
+    await waitFor(() => expect(toasts()[0]?.text).toBe("Arrow moved"));
+    expect(save).toHaveBeenCalledExactlyOnceWith(
+      { leaf: HALL, from: "b", to: 2, to_part: "c", via: "walk" },
+      [start, [80, 30]],
+    );
+    mock(
+      [zone("b", 0), zone("c", 40)],
+      WALKS.map((l) => ({
+        ...l,
+        ends:
+          l.from === "b"
+            ? PLACED
+            : [
+                [50, 30],
+                [30, 30],
+              ],
+      })),
+    );
+    act(() => panel.setState({ dev: { ...OFF, on: true, logic: logic() } }));
+    await waitFor(() => expect(ends()).toEqual(PLACED));
+  });
 
-test("a placed end goes with its zone while that moves, and stays in it", async () => {
-  await show(WALKS.slice(0, 1).map((l) => ({ ...l, ends: PLACED })));
-  expect(ends()).toEqual(PLACED);
-  const key = roomKey({ map: MAP, room: 2, part: "c" });
-  const edit = (rings: Rings) =>
-    act(() => useShell.setPath("pages.zoneEdits", { [key]: rings }));
-  edit(box(45));
-  expect(ends()).toEqual([
-    [30, 30],
-    [55, 30],
-  ]);
-  const [ring = []] = box(40);
-  edit([ring.map(([x, z]) => [x === 40 ? 60 : x, z])]);
-  expect(ends()).toEqual([
-    [30, 30],
-    [60, 30],
-  ]);
-});
+  test("a placed end goes with its zone while that moves, and stays in it", async () => {
+    await show(WALKS.slice(0, 1).map((l) => ({ ...l, ends: PLACED })));
+    expect(ends()).toEqual(PLACED);
+    const key = roomKey({ map: MAP, room: 2, part: "c" });
+    const edit = (rings: Rings) =>
+      act(() => useShell.setPath("pages.zoneEdits", { [key]: rings }));
+    edit(box(45));
+    expect(ends()).toEqual([
+      [30, 30],
+      [55, 30],
+    ]);
+    const [ring = []] = box(40);
+    edit([ring.map(([x, z]) => [x === 40 ? 60 : x, z])]);
+    expect(ends()).toEqual([
+      [30, 30],
+      [60, 30],
+    ]);
+  });
 
-test("the ends show for the links of the part open, or of every one while zones are edited", async () => {
-  await show();
-  expect(ends()).toHaveLength(2);
-  act(() => useChecks.setState({ picked: null }));
-  expect(ends()).toHaveLength(0);
-  act(() => useShell.setPath("pages.editZones", true));
-  await waitFor(() => expect(ends()).toHaveLength(2));
-  act(() => useUi.setState({ mapLinks: false }));
-  expect(ends()).toHaveLength(0);
-});
+  test("the ends show for the links of the part open, or of every one while zones are edited", async () => {
+    await show();
+    expect(ends()).toHaveLength(2);
+    act(() => useChecks.setState({ picked: null }));
+    expect(ends()).toHaveLength(0);
+    act(() => useShell.setPath("pages.editZones", true));
+    await waitFor(() => expect(ends()).toHaveLength(2));
+    act(() => useUi.setState({ mapLinks: false }));
+    expect(ends()).toHaveLength(0);
+  });
 
-test.each([
-  [
-    "derive's guess",
-    {
-      links: WALKS.map((l) => ({ ...l, line: { ...l.line, guess: true } })),
-      more: {},
-    },
-  ],
-  [
-    "one out of a place not hand-owned",
-    { links: WALKS, more: { drawn: false } },
-  ],
-])("%s has no ends to drag", async (_, { links, more }) => {
-  useUi.setState({ mapDerived: true });
-  await show(links, more);
-  expect(ends()).toHaveLength(0);
+  test.each([
+    [
+      "derive's guess",
+      {
+        links: WALKS.map((l) => ({ ...l, line: { ...l.line, guess: true } })),
+        more: {},
+      },
+    ],
+    [
+      "one out of a place not hand-owned",
+      { links: WALKS, more: { drawn: false } },
+    ],
+  ])("%s has no ends to drag", async (_, { links, more }) => {
+    useUi.setState({ mapDerived: true });
+    await show(links, more);
+    expect(ends()).toHaveLength(0);
+  });
 });

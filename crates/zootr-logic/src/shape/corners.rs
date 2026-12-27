@@ -11,7 +11,7 @@ pub type Heights = Vec<Vec<f32>>;
 const ON: f32 = 1e-3;
 
 /// Whether `heights` has one for each corner of `rings`.
-pub fn fits(rings: &Rings, heights: &Heights) -> bool {
+pub fn fits<T>(rings: &Rings, heights: &[Vec<T>]) -> bool {
     let corners = rings.iter().map(Vec::len);
     corners.eq(heights.iter().map(Vec::len))
 }

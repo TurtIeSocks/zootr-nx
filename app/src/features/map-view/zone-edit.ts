@@ -11,6 +11,7 @@ import { call } from "@/lib/api";
 import {
   type Corner,
   cut,
+  flat,
   moved,
   type Rings,
   ringsOf,
@@ -38,7 +39,7 @@ const put = (key: string, rings?: Rings) =>
 /** `zone`'s outline on `map` as it shows now. */
 const ringsNow = (map: string, zone: DevRoom) =>
   useShell.getState().pages?.zoneEdits?.[roomKey({ map, ...zone })] ??
-  ringsOf(zone.outline);
+  ringsOf(zone.outline, zone.heights);
 
 /** The map and floor zones are on, no floor on an area's map. */
 type Where = Pick<RoomsWhere, "map" | "floor">;
@@ -76,7 +77,13 @@ interface ZoneCorner {
   /** Its ring's place in the outline, and its place in the ring. */
   ring: number;
   i: number;
+  /** It's on another floor than the one it's dragged with, and stays
+   * there. */
+  apart?: boolean;
 }
+
+/** How far apart two heights are to be two floors, in m. */
+const STEP = 1;
 
 /** How near two corners are to be one, in the map's units: a save rounds
  * them to a hundredth. */
@@ -87,15 +94,17 @@ const sharedAt = (
   where: Where,
   rooms: DevRoom[],
   zone: DevRoom,
-  [px, pz]: Corner,
+  [px, pz, py]: Corner,
 ): ZoneCorner[] =>
   onFloor(where, rooms)
     .filter((z) => z !== zone && z.drawn)
     .flatMap((z) =>
       ringsNow(where.map, z).flatMap((corners, ring) =>
-        corners.flatMap(([x, y], i) =>
-          Math.hypot(x - px, y - pz) < SAME ? [{ zone: z, ring, i }] : [],
-        ),
+        corners.flatMap(([x, y, high], i) => {
+          if (Math.hypot(x - px, y - pz) >= SAME) return [];
+          const level = Math.abs((high ?? NaN) - (py ?? NaN)) < STEP;
+          return [{ zone: z, ring, i, apart: !level }];
+        }),
       ),
     );
 
@@ -159,8 +168,11 @@ export function zoneActions(
     },
     borders: () => bordersOf(where, rooms, zones),
     move: (ring, i, p) => {
-      for (const c of [{ zone, ring, i }, ...along])
-        show(map, c.zone, moved(ringsNow(map, c.zone), c.ring, c.i, p));
+      const corners: ZoneCorner[] = [{ zone, ring, i }, ...along];
+      for (const { zone: z, ring: k, i: j, apart } of corners) {
+        const to = apart ? flat(p) : p;
+        show(map, z, moved(ringsNow(map, z), k, j, to));
+      }
     },
     split: (ring, i, p) => show(map, zone, split(now(), ring, i, p)),
     drop: (added) => {

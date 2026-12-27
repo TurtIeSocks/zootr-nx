@@ -9,6 +9,7 @@ import {
 } from "@/features/map-view/rooms-data";
 import { snapAll } from "@/features/map-view/snapped";
 import { useDrag } from "@/features/map-view/use-drag";
+import { useSpot } from "@/features/map-view/use-spot";
 import { zoneSlide } from "@/features/map-view/zone-edit";
 import { useShell } from "@/stores/shell";
 
@@ -19,16 +20,18 @@ export function useZoneGrip(at: RoomAt, drawn: boolean) {
   const edits = useShell((s) => s.pages?.editZones) ?? false;
 
   const panel = usePanelStore();
+  const spot = useSpot();
 
   // The zone dragged, once the map's rooms, which are read by now, are here.
   const held = useRef<ReturnType<typeof zoneSlide> | null>(null);
 
   const { dragged, handlers } = useDrag({
-    move: (e, [x, z], [fx, fz]) =>
+    move: (e, [x, z, y], [fx, fz]) =>
       held.current?.move([x - fx, z - fz], (rings, borders) =>
-        snapAll(e, rings, borders),
+        snapAll({ e, spot }, rings, borders, y),
       ),
     drop: () => held.current?.drop(),
+    level: true,
   });
 
   if (!edits || !drawn) return { onClick: () => openPart(at) };

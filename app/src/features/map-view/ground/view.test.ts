@@ -25,3 +25,19 @@ test("the view comes along only as what it follows nears its edge", () => {
   expect(turn).not.toHaveBeenCalled();
   view.close();
 });
+
+test("the pointer finds the ground, or where a height would be under it", () => {
+  let at: Point | null = [3, 7, 4];
+  const { stage } = fakeStage(() => at);
+  stage.el.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+  const down = { at: [3, 0, 4] as Point, far: 9, yaw: 0, tilt: 0 };
+  Object.assign(stage, { sight: () => down, aspect: () => 1 });
+  const view = openView(stage, "FakeKeep", true, [0, 0, 500, 500]);
+  expect(view.spot(50, 50)).toEqual([3, 4, 7]);
+  const [x = 0, z = 0, y] = view.spot(50, 50, 2) ?? [];
+  expect([x, z]).toEqual([expect.closeTo(3), expect.closeTo(4)]);
+  expect(y).toBeCloseTo(2);
+  at = null;
+  expect(view.spot(50, 50)).toBeNull();
+  view.close();
+});

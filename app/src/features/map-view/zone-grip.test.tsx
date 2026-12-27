@@ -10,7 +10,9 @@ import type { Corner } from "@/lib/map/rings";
 import { toast, toasts } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
-import { flatMap, found } from "@/test/map-points";
+import { onBothMaps } from "@/test/both-maps";
+import { found } from "@/test/map-points";
+import { OnMap } from "@/test/on-map";
 
 const calls = vi.hoisted(() => ({ rooms: vi.fn(), save: vi.fn() }));
 
@@ -61,14 +63,14 @@ async function show({ edits = true, drawn = true } = {}) {
   const panel = createPanel({ state: state(), level, dev });
   render(
     <PanelContext value={panel}>
-      <svg role="img" aria-label="map">
+      <OnMap>
         <OutlinedZones
           area={keep()}
           level={level}
           frame={[0, 0, 200, 200]}
           r={1}
         />
-      </svg>
+      </OnMap>
     </PanelContext>,
   );
   await settle();
@@ -88,10 +90,10 @@ async function pull(el: Element, [clientX, clientY]: Corner, more = {}) {
 const floor = () => found('[data-zone="3:b"]');
 const name = () => found('[aria-label="Zone Fake b"]');
 const picked = () => useChecks.getState().picked;
-const rings = () => calls.save.mock.lastCall?.[0]?.[0]?.outline.rings;
+const saved = () => calls.save.mock.lastCall?.[0]?.[0]?.outline;
+const rings = () => saved()?.rings;
 
 beforeEach(() => {
-  flatMap();
   calls.save.mockImplementation(async () =>
     ok({
       joined: none,
@@ -113,42 +115,45 @@ afterEach(() => {
   useShell.setPath("pages", undefined);
 });
 
-test.each([
-  ["floor", floor],
-  ["name", name],
-])(
-  "while every zone is edited, a drag on a zone's %s moves it whole, and a click opens it",
-  async (_, el) => {
+onBothMaps(() => {
+  test.each([
+    ["floor", floor],
+    ["name", name],
+  ])(
+    "while every zone is edited, a drag on a zone's %s moves it whole, and a click opens it",
+    async (_, el) => {
+      await show();
+      await pull(el(), [25, 90]);
+      expect(calls.save).toHaveBeenCalledTimes(1);
+      expect(rings()).toEqual([square(5).map(([x, z]) => [x, z + 70])]);
+      expect(saved()?.heights).toEqual([[1, 1, 1, 1]]);
+      expect(toasts()[0]?.text).toBe("Zone moved");
+      expect(picked()).toBeNull();
+      await pull(el(), [21, 20]);
+      expect(calls.save).toHaveBeenCalledTimes(1);
+      expect(picked()).toBe(roomKey({ map: "FakeKeep", room: 3, part: "b" }));
+    },
+  );
+
+  test("it snaps to another zone by its nearest corner", async () => {
     await show();
-    await pull(el(), [25, 90]);
-    expect(calls.save).toHaveBeenCalledTimes(1);
-    expect(rings()).toEqual([square(5).map(([x, z]) => [x, z + 70])]);
-    expect(toasts()[0]?.text).toBe("Zone moved");
-    expect(picked()).toBeNull();
-    await pull(el(), [21, 20]);
-    expect(calls.save).toHaveBeenCalledTimes(1);
-    expect(picked()).toBe(roomKey({ map: "FakeKeep", room: 3, part: "b" }));
-  },
-);
+    await pull(floor(), [75, 23]);
+    expect(rings()).toEqual([square(60)]);
+  });
 
-test("it snaps to another zone by its nearest corner", async () => {
-  await show();
-  await pull(floor(), [75, 23]);
-  expect(rings()).toEqual([square(60)]);
-});
+  test("Alt held as it moves leaves it where it's put", async () => {
+    await show();
+    await pull(floor(), [75, 23], { altKey: true });
+    expect(rings()).toEqual([square(55).map(([x, z]) => [x, z + 3])]);
+  });
 
-test("Alt held as it moves leaves it where it's put", async () => {
-  await show();
-  await pull(floor(), [75, 23], { altKey: true });
-  expect(rings()).toEqual([square(55).map(([x, z]) => [x, z + 3])]);
-});
-
-test.each([
-  ["with Edit zones off", { edits: false }, {}],
-  ["in a place not hand-owned", { drawn: false }, {}],
-  ["with shift held, which picks checks", {}, { shiftKey: true }],
-])("a drag %s leaves the zone alone", async (_, shown, more) => {
-  await show(shown);
-  await pull(floor(), [60, 90], more);
-  expect(calls.save).not.toHaveBeenCalled();
+  test.each([
+    ["with Edit zones off", { edits: false }, {}],
+    ["in a place not hand-owned", { drawn: false }, {}],
+    ["with shift held, which picks checks", {}, { shiftKey: true }],
+  ])("a drag %s leaves the zone alone", async (_, shown, more) => {
+    await show(shown);
+    await pull(floor(), [60, 90], more);
+    expect(calls.save).not.toHaveBeenCalled();
+  });
 });

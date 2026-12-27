@@ -6,7 +6,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
-use super::heights::{by_height, carried, settled};
+use super::heights::{Known, by_height, carried, either, settled};
 use super::{Edits, Origin, drawn, load, place, save, zone_at};
 use crate::rules::rooms::{Key, MAIN, Part, Point, RoomFile, part_of};
 use crate::rules::set::quote;
@@ -44,9 +44,13 @@ pub struct Outline {
     pub rings: Rings,
     /// The label of the floor it's drawn on (`B1`).
     pub floor: String,
-    /// How high each corner is about, where what drew it knows. Without,
-    /// each is as high as it was, and a new one is on the highest floor.
-    pub heights: Option<Heights>,
+    /// About how high each corner is, where what drew it knows, or empty.
+    /// One it doesn't know is as high as it was, and a new one is on the
+    /// highest floor.
+    pub heights: Known,
+    /// A corner the zone has keeps to its floor, whatever `heights` says:
+    /// the other age's map has floors of its own.
+    pub keeps: bool,
 }
 
 /// What a save of an outline moved.
@@ -148,18 +152,19 @@ pub fn outline_zone(
     ensure!(closed, "an outline has three corners at least");
     let [x, y, z] = part.at.0;
     let first = part.heights.is_empty();
-    let had = match &outline.heights {
-        Some(h) => {
-            ensure!(fits(&rings, h), "an outline has a height for each corner");
-            h.iter()
-                .map(|r| r.iter().copied().map(Some).collect())
-                .collect()
-        }
-        // Its spot says its floor only where it stands on one.
-        None if first && !on_a_floor(map, part.at) => {
-            rings.iter().map(|r| vec![None; r.len()]).collect()
-        }
-        None => carried(&part.outline, &part.corner_heights(), &rings),
+    let said = &outline.heights;
+    ensure!(
+        said.is_empty() || fits(&rings, said),
+        "an outline has a height for each corner"
+    );
+    // Its spot says its floor only where it stands on one.
+    let own = match first && !on_a_floor(map, part.at) {
+        true => rings.iter().map(|r| vec![None; r.len()]).collect(),
+        false => carried(&part.outline, &part.corner_heights(), &rings),
+    };
+    let had = match outline.keeps {
+        true => either(&own, said),
+        false => either(said, &own),
     };
     let heights = settled(map, &rings, &had, &outline.floor, y);
     let zone = Taker {
@@ -343,7 +348,8 @@ pub(in crate::rules::rooms::draw) mod tests {
         Outline {
             rings: vec![vec![[far, far], [end, far], [end, end], [far, end]]],
             floor: "1F".into(),
-            heights: heights.map(|y| vec![vec![y; 4]]),
+            heights: heights.map_or(vec![], |y| vec![vec![Some(y); 4]]),
+            keeps: false,
         }
     }
 
@@ -502,6 +508,28 @@ pub(in crate::rules::rooms::draw) mod tests {
         let sorted = l.outline(0.0, None, &map);
         assert_eq!((sorted.joined, sorted.floorless.len()), (vec![a], 1));
         assert_eq!(l.part().at.0, [1.0, 3.0, 1.0], "as high as it was");
+    }
+
+    /// A corner put on the bridge goes up alone. On the other age's map it
+    /// keeps to the floor it has there.
+    #[test]
+    fn a_corner_told_its_height_goes_up_alone() {
+        needs_names!();
+        let l = Lobby::new("draw-outline-corner");
+        let map = Fake::bridge();
+        l.outline(0.0, Some(100.0), &map);
+        let mut up = square(0.0, None);
+        up.heights = vec![vec![None, Some(109.0), None, None]];
+        up.keeps = true;
+        let saved = |up: &Outline| {
+            outline_zone(&l.dir, &l.leaf, l.key, up, &map).unwrap();
+            l.part().heights
+        };
+        assert_eq!(saved(&up), [[100.0; 4]]);
+        up.keeps = false;
+        assert_eq!(saved(&up), [[100.0, 110.0, 100.0, 100.0]]);
+        up.heights = vec![vec![None; 3]];
+        assert!(outline_zone(&l.dir, &l.leaf, l.key, &up, &map).is_err());
     }
 
     /// A zone drawn before corners had heights, whose spot is on no floor,
