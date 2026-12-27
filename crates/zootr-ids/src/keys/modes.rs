@@ -23,6 +23,10 @@ pub struct KeyModes {
     fortress: FortressKeys,
     fortress_mode: KeyMode,
     jailed: u32,
+    /// Small keys land inside their own dungeon, and the temples'
+    /// shuffled boss keys inside theirs ([`NewGame::keys_inside`]).
+    smalls_inside: bool,
+    bosses_inside: bool,
 }
 
 impl KeyModes {
@@ -35,6 +39,7 @@ impl KeyModes {
             .with_parts(&new_game.key_parts)
             .with_bosses(new_game.boss_keys)
             .with_ganon_goal(new_game.ganons_boss_key.preset().is_some())
+            .with_inside(new_game.keys_inside(), new_game.boss_keys_inside())
             .with_fortress(
                 new_game.fortress_keys,
                 new_game.gerudo_fortress.jailed(),
@@ -68,6 +73,8 @@ impl KeyModes {
             fortress: FortressKeys::Vanilla,
             fortress_mode: KeyMode::Singles,
             jailed: KeyPlace::Fortress.keys(),
+            smalls_inside: false,
+            bosses_inside: false,
         }
     }
 
@@ -90,6 +97,45 @@ impl KeyModes {
     /// These modes with Ganon's Castle's boss key given by a goal.
     pub fn with_ganon_goal(self, ganon_goal: bool) -> Self {
         Self { ganon_goal, ..self }
+    }
+
+    /// These modes with small keys kept inside their own dungeon
+    /// (`smalls`), and the temples' shuffled boss keys inside theirs
+    /// (`bosses`).
+    pub fn with_inside(self, smalls: bool, bosses: bool) -> Self {
+        Self {
+            smalls_inside: smalls,
+            bosses_inside: bosses,
+            ..self
+        }
+    }
+
+    /// Whether the seed keeps any key inside its own dungeon.
+    pub fn keeps_inside(&self) -> bool {
+        self.smalls_inside || self.bosses_inside
+    }
+
+    /// The dungeon the copy `item` has to land inside, where the seed
+    /// keeps it there: a small key or a ring with small keys kept inside,
+    /// a boss key that goes where they do (Ganon's Castle's, and one set
+    /// on a ring its dungeon doesn't deal), and a temple's shuffled boss
+    /// key with boss keys kept inside.
+    pub fn pinned(&self, item: &ItemName) -> Option<Dungeon> {
+        let with_smalls = |d| boss_with_smalls(d) || self.bosses == BossKeys::Rings;
+        DUNGEONS.into_iter().find(|&d| {
+            let small = copy_in(&*RINGS, d) == item && self.smalls_inside;
+            let inside = match with_smalls(d) {
+                true => self.smalls_inside,
+                false => self.bosses_inside,
+            };
+            small || (copy_in(&*BOSSES, d) == item && inside)
+        })
+    }
+
+    /// Whether `dungeon`'s small keys come one at a time and stay inside
+    /// it.
+    pub fn singles_inside(&self, dungeon: Dungeon) -> bool {
+        self.smalls_inside && self.mode(dungeon) == KeyMode::Singles
     }
 
     /// Where `dungeon`'s boss key is, `None` when a goal gives it. With no
@@ -258,6 +304,45 @@ mod tests {
         let start = modes(DungeonKeys::Start, BossKeys::Shuffled);
         assert_eq!(start.dealt(), temples);
         assert_eq!(start.started().len(), 39 + 1);
+    }
+
+    /// Each row pins its own keys, and Ganon's Castle's boss key goes
+    /// where the small keys do, as does a boss key set on a ring its
+    /// dungeon doesn't deal.
+    #[test]
+    fn a_key_kept_inside_names_its_dungeon() {
+        needs_names!();
+        let (water, castle) = (Dungeon::WaterTemple, Dungeon::GanonsCastle);
+        let [ring, boss] = [&*RINGS, &*BOSSES].map(|c| copy_in(c, water));
+        let castle_boss = copy_in(&*BOSSES, castle);
+        let modes = |b, smalls, bosses| {
+            (KeyModes::fixed(DungeonKeys::Singles).with_bosses(b)).with_inside(smalls, bosses)
+        };
+        let off = modes(BossKeys::Shuffled, false, false);
+        assert!(
+            [ring, boss, castle_boss]
+                .iter()
+                .all(|i| off.pinned(i).is_none())
+        );
+        assert!(!off.singles_inside(water));
+        let smalls = modes(BossKeys::Shuffled, true, false);
+        assert!(smalls.singles_inside(water));
+        assert_eq!(smalls.pinned(ring), Some(water));
+        assert_eq!(smalls.pinned(boss), None);
+        assert_eq!(smalls.pinned(castle_boss), Some(castle));
+        let bosses = modes(BossKeys::Shuffled, false, true);
+        assert_eq!(bosses.pinned(ring), None);
+        assert_eq!(bosses.pinned(boss), Some(water));
+        assert_eq!(bosses.pinned(castle_boss), None);
+        // On Keyrings with no ring dealt: the boss key follows the small.
+        assert_eq!(
+            modes(BossKeys::Rings, true, false).pinned(boss),
+            Some(water)
+        );
+        assert_eq!(modes(BossKeys::Rings, false, false).pinned(boss), None);
+        let rings = KeyModes::fixed(DungeonKeys::Rings).with_inside(true, false);
+        assert_eq!(rings.pinned(ring), Some(water));
+        assert!(!rings.singles_inside(water));
     }
 
     /// On Keyrings: a dungeon that deals a ring deals no boss key copy, and
