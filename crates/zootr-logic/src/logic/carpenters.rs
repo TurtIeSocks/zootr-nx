@@ -2,7 +2,7 @@
 //!
 //! | Check | Needs |
 //! |---|---|
-//! | a jailed cell's thief | the cell's reach, `melee` and its carpenter's soul: she comes only once Link has met him |
+//! | a jailed cell's thief | the cell's reach, `melee`, her soul and its carpenter's: she comes only once Link has met him |
 //! | a jailed cell's pot | that cell open: its thief beaten (the door opens only then) and its key by key mode |
 //! | a freed cell's pot | the cell's reach |
 //! | the card, `event:carpenters-freed` | every jailed cell open, and the Gerudo's soul for the last door |
@@ -103,11 +103,13 @@ fn all_open(book: &Book, ctx: &Ctx, mode: GerudoFortress) -> Result<Need> {
 }
 
 /// `cell`'s thief beaten: the cell reached, its carpenter met, and a weapon.
+/// She comes only once her own soul is found.
 fn beaten(book: &Book, ctx: &Ctx, cell: &Cell) -> Result<Need> {
     Ok(Need::All(vec![
         reach(book, ctx, cell)?,
         book.resolve(Ability::Melee, ctx)?,
         book.resolve(cell.soul, ctx)?,
+        book.resolve(Ability::SoulGerudoThief, ctx)?,
     ]))
 }
 

@@ -92,4 +92,13 @@ mod tests {
         };
         assert!(faces(&face.data) > 1_000);
     }
+
+    /// An enemy's actor may draw no head: a Flare Dancer's is its core.
+    #[test]
+    fn every_enemy_has_a_head_to_show() {
+        let Some(romfs) = dev_dump() else { return };
+        for foe in zootr_ids::foes::FOES {
+            assert_stands(&face(&romfs, &foe.soul).unwrap().data);
+        }
+    }
 }

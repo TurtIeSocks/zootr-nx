@@ -5,13 +5,12 @@
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, EventKind, Link};
 
+use super::event_box::EventBox;
 use super::waits;
-use crate::checks::{self, SCALE, placement, referring, triple};
-use crate::entrances::set_module;
 use crate::flows::{self, Bools, Rewrites};
 use crate::gamedata::{GameData, Op, got_flag};
 use crate::known::ours::name;
-use crate::known::{self, actor, area, entry, field, flag, flow, map, module, scene};
+use crate::known::{area, entry, field, flag, flow, map, scene};
 use crate::placed::static_file;
 use crate::rsdb;
 use crate::settings::NewGame;
@@ -24,10 +23,10 @@ const OPENED: &str = "Rando_SoulSerenadeOpened";
 /// What the spot stands on.
 const WAITS: &str = "Rando_SoulSerenadeWaits";
 
-/// The point between the chest and where the scene has Link stand, and how
-/// far the spot reaches from it: any nearer the door, he'd stand behind Sheik.
+/// The point between the chest and where the scene has Link stand, and the
+/// spot's size: any nearer the door, he'd stand behind Sheik.
 const AT: [f32; 3] = [-46.2, 109.2, 38.0];
-const REACH: [f32; 3] = [8.0, 3.0, 4.5];
+const SIZE: [f32; 3] = [8.0, 3.0, 4.5];
 
 fn on(new_game: &NewGame) -> bool {
     waits(new_game, name::SOUL_SHEIK)
@@ -90,37 +89,13 @@ pub fn place(rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<bool> {
     if !on(new_game) || rel != static_file(area::ICE_CAVERN, map::ICE_CAVERN) {
         return Ok(false);
     }
-    let [spot, starts, group] =
-        ["Spot", "Starts", "Group"].map(|part| known::hash(&format!("{LATE}_{part}")));
-    let flat = || triple([0.0; 3]);
-    let zone = vec![(SCALE, triple(REACH))];
-    let zone = placement(actor::AREA.get(), spot, triple(AT), flat(), zone);
-    let event = Byml::from_iter([(field::REQUEST_EVENT_NAME.get(), Byml::from(LATE))]);
-    let request = actor::EVENT_REQUEST_ACTOR.get();
-    let event = vec![(checks::DYNAMIC, event)];
-    let mut request = placement(request, starts, triple(AT), flat(), event);
-    // Logic runs it, so its gate is read as the map loads.
-    checks::gate_eager(&mut request, WAITS, false)?;
-    checks::actor_list(root)?
-        .context("no actors")?
-        .extend([zone, request]);
-
-    let slot = |id: &known::Name, hash| referring(id.get(), id.get(), hash);
-    let references = vec![
-        slot(field::AREA_6674, spot),
-        slot(
-            field::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR_57CF,
-            starts,
-        ),
-    ];
-    let module = set_module(module::COMMON_FIELD_DUNGEON_ENTRANCE_SET_BAD1.get())?;
-    let group = Byml::from_iter([
-        (field::HASH.get(), Byml::U64(group)),
-        ("Logic", module.into()),
-        ("References", Byml::Array(references)),
-    ]);
-    let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
-    let groups = groups.context("no logic groups")?;
-    groups.as_mut_array()?.push(group);
+    let spot = EventBox {
+        name: LATE,
+        at: AT,
+        size: SIZE,
+        event: LATE,
+        gate: WAITS,
+    };
+    spot.place(root)?;
     Ok(true)
 }

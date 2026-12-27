@@ -3,7 +3,7 @@
 
 [[link]]
 to = 26
-needs = "always"
+needs = "defeat:#dcb291f6"
 via = "walk"
 why = "the way back"
 guess = true

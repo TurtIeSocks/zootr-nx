@@ -406,6 +406,7 @@ impl Defeats {
 
 #[cfg(test)]
 mod tests {
+    use oot_api::Ability;
     use std::collections::BTreeSet;
 
     use super::*;
@@ -664,8 +665,10 @@ mod tests {
         let (&hand, _) = (dump.fixed.iter())
             .find(|(_, k)| **k == ***actor::ENEMY_DEAD_HAND)
             .unwrap();
+        let soul = book.resolve(Ability::SoulDeadHand, &Ctx::for_checks());
+        let beaten = vec![need_of(book, actor::ENEMY_DEAD_HAND), soul.unwrap()];
         let hand = ask(hand, EnemyMap::new()).unwrap();
-        assert_eq!(hand, one(actor::ENEMY_DEAD_HAND));
+        assert_eq!(hand, Need::All(beaten));
         assert!(ask(1, EnemyMap::new()).is_err(), "no enemy is placed there");
     }
 

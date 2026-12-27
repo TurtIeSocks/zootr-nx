@@ -11,6 +11,8 @@ use crate::known::{entry, field, scene};
 use crate::ocarina::{Models, TEXT};
 use crate::return_start::{PROMPTS, says};
 use crate::rsdb;
+use crate::settings::NewGame;
+use crate::start_card;
 use crate::steps::{BANC, IS_BOOL, arg, when};
 use crate::text::{Copies, CopyLine, GUIDE, HEADER_TEXT, Says};
 use crate::world::Era;
@@ -25,9 +27,9 @@ const LABEL: &str = "Warp (N64)";
 /// Add [`RETURN_EVENT`] to the map change flow: the prompt, then on Yes a
 /// warp-song map change when the hook passes `ZootrWarp`, else the flow's
 /// own map change, both to the start the hook passes as the map change's
-/// arguments. No ends the event. With the warp not `on`, only what the
+/// arguments. No ends the event. With no warp in `new_game`, only what the
 /// rescue and the autosave run there, which every seed has.
-pub fn branch(rewrites: &mut Rewrites, on: bool) -> Result<()> {
+pub fn branch(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     let romfs = rewrites.romfs();
     let ocarina = flows::timeline(romfs, scene::SY_OCARINA)?;
     let models = Models::of(&ocarina)?;
@@ -35,29 +37,29 @@ pub fn branch(rewrites: &mut Rewrites, on: bool) -> Result<()> {
         let go = land(flow, &models)?;
         crate::rescue::entries(flow, go, &models)?;
         crate::autosave::entry(flow)?;
-        if on {
+        if new_game.returns() {
             ask(flow, &models, go)?;
-            crate::start_card::entry(romfs, flow)?;
+            start_card::entries(romfs, flow, &start_card::cards(new_game))?;
         }
         Ok(())
     })
 }
 
 /// [`branch`]'s event rows: the map change's own.
-pub fn event(events: &mut rsdb::Events, on: bool) -> Result<()> {
-    if on {
+pub fn event(events: &mut rsdb::Events, new_game: &NewGame) -> Result<()> {
+    if new_game.returns() {
         events.copy(&arg(RETURN_EVENT), BANC)?;
-        crate::start_card::event(events)?;
+        start_card::events(events, &start_card::cards(new_game))?;
     }
     crate::rescue::events(events)?;
     crate::autosave::events(events)
 }
 
-/// The prompt's lines, each age's naming `spawns`' start, the System page's
-/// guide and the card's words, in every language. With the warp not `on`,
-/// the rescue's line alone.
-pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
-    if !on {
+/// The prompt's lines, each age's naming `spawns`' start, the System page's guide
+/// and the cards' words, in every language. With no warp in `new_game`, the
+/// rescue's line alone.
+pub fn captions(spawns: &Spawns, new_game: &NewGame) -> Vec<Copies<'static>> {
+    if !new_game.returns() {
         let new = vec![crate::rescue::caption()];
         return vec![Copies { file: &TEXT, new }];
     }
@@ -85,7 +87,7 @@ pub fn captions(spawns: &Spawns, on: bool) -> Vec<Copies<'static>> {
             file: HEADER_TEXT,
             new: vec![line(format!("{GUIDE}Warp"), &format!("{GUIDE}Back"), LABEL)],
         },
-        crate::start_card::captions(),
+        start_card::captions(&start_card::cards(new_game)),
     ]
 }
 
@@ -131,12 +133,20 @@ mod tests {
     use crate::entrances::fixture::rolled;
     use crate::game::dev_dump;
     use crate::known::Name;
+    use crate::settings::{Setting, Words};
     use ounce_romfs::Romfs;
+
+    fn warps() -> NewGame {
+        NewGame {
+            on: Words::of([Setting::ReturnToStart]),
+            ..Default::default()
+        }
+    }
 
     /// The map change flow with the warp's entry.
     fn branched(romfs: &Romfs) -> Flowchart {
         let mut rewrites = Rewrites::new(romfs);
-        branch(&mut rewrites, true).unwrap();
+        branch(&mut rewrites, &warps()).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();
@@ -238,7 +248,7 @@ mod tests {
 
     #[test]
     fn each_age_prompt_names_the_seed_start() {
-        let copies = &captions(&rolled(), true)[0];
+        let copies = &captions(&rolled(), &warps())[0];
         let says = |i: usize| {
             let line = (copies.new.iter())
                 .find(|l| l.label == PROMPTS[i].label)
@@ -251,7 +261,7 @@ mod tests {
         assert_eq!(says(0), "Return to Fake Lake?");
         assert_eq!(says(1), "Return to Fake Hill?");
         assert_eq!(says(2), "Return to the entrance of the Deku Tree?");
-        let vanilla = &captions(&Spawns::default(), true)[0];
+        let vanilla = &captions(&Spawns::default(), &warps())[0];
         let first = vanilla
             .new
             .iter()

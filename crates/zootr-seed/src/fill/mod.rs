@@ -333,7 +333,7 @@ mod tests {
                     // So does a building's key.
                     (Setting::LockOverworldDoors, true.into()),
                 ]);
-                settings.extend(zootr_ids::npcs::SETTINGS.map(|id| (id, true.into())));
+                settings.extend(zootr_ids::living::settings().map(|id| (id, true.into())));
                 let new_game = starting_with(&pouch, &[item], settings);
                 let id = rule.held().unwrap().get();
                 if !starts_meeting(book, &new_game, id) {

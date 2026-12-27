@@ -9,6 +9,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, asb, materials, paint};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
 
+use super::foes::FLYING;
 use super::{PARTNERS, Person, schedule};
 use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
@@ -33,10 +34,11 @@ const HOPS_UP: ([&Name; 2], f32) = (
 /// 2026-12-26).
 const AFLOAT: &ActorName = actor::NPC_ZORA_RUTO_ADULT_001;
 
-/// Whether `actor`'s statue has no body: a second one on its holder's spot
-/// would push both apart.
+/// Whether `actor`'s statue has no body: one in the air would fall, and a
+/// second on its holder's spot would push both apart.
 fn bodiless(actor: &str) -> bool {
-    actor == AFLOAT.get() || PARTNERS.iter().any(|(_, p)| p.get() == actor)
+    let held = PARTNERS.iter().map(|(_, p)| p);
+    actor == AFLOAT.get() || FLYING.iter().chain(held).any(|a| a.get() == actor)
 }
 
 /// The sampler of the map that says how thin a skin is.
@@ -380,6 +382,27 @@ mod tests {
                     m.name
                 );
             }
+        }
+    }
+
+    /// Each has the parts and the pose a statue copies.
+    #[test]
+    fn every_enemy_turns_to_stone() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
+        let kinds = crate::foes::FOES.iter().flat_map(|f| f.kinds).copied();
+        let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
+        let held = PARTNERS.iter().map(|(_, p)| *p);
+        for kind in kinds.chain([nabooru]).chain(held) {
+            let dir = scratch::dir("zootr-stone");
+            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+            let mut tables = Tables::load(&romfs).unwrap();
+            let pack = ActorPack::load(&romfs, kind.get()).unwrap();
+            Statue::new(&romfs, &frozen, &pack, kind.get())
+                .and_then(|s| s.write(&mut builder, &mut tables))
+                .unwrap_or_else(|e| panic!("{kind}: {e:#}"));
         }
     }
 }

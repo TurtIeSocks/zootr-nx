@@ -9,7 +9,7 @@ use crate::settings::Words;
 
 fn shuffled() -> NewGame {
     NewGame {
-        on: Words::of(zootr_ids::npcs::SETTINGS),
+        on: Words::of(living::settings()),
         ..Default::default()
     }
 }
@@ -26,10 +26,12 @@ fn a_setting_off_moves_and_mutes_nobody() {
     assert!(scenes::fields(&off).is_empty());
     assert!(scenes::exps(&off, &gd).unwrap().is_empty());
     assert!(serenade::exps(&off, &gd).unwrap().is_empty());
+    assert!(!locked::on(&off));
     let mut rewrites = crate::flows::Rewrites::new(&romfs);
     mute::talk(&mut rewrites, &off).unwrap();
     scenes::flows(&mut rewrites, &off).unwrap();
     serenade::split(&mut rewrites, &off).unwrap();
+    thieves::stay_away(&mut rewrites, &off).unwrap();
     assert!(rewrites.is_empty());
 }
 
@@ -42,7 +44,8 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
     let new_game = shuffled();
     let scenes = scenes::fields(&new_game);
     let fairies = Placement::HCGreatFairyMark.hash().to_string();
-    for soul in living::waiting(&new_game) {
+    let people = |s: &&living::Soul| !crate::foes::FOES.iter().any(|f| f.soul.item == s.item);
+    for soul in living::waiting(&new_game).filter(people) {
         let gone = match soul.actor {
             // The Great Fairies are only ever called up.
             a if a == SOUL_GREAT_FAIRIES => scenes.iter().any(|f| f.starts_with(&fairies)),
@@ -71,12 +74,16 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
     };
     let gd = GameData::load(&romfs).unwrap();
     let people = find(&romfs, &shuffled()).unwrap();
-    assert_eq!(people.len(), standing().count());
+    let foes = |p: &&Person| crate::foes::soul_of(&p.actor).is_some();
+    assert_eq!(
+        people.len(),
+        standing().count() + people.iter().filter(foes).count()
+    );
     let programs: HashMap<_, _> = exps(&people, &gd, &shuffled())
         .unwrap()
         .into_iter()
         .collect();
-    let mut left: HashSet<u64> = people.iter().map(Person::hash).collect();
+    let mut left: HashSet<u64> = people.iter().map(|p| p.hash).collect();
     for (rel, doc) in checks::bancs(&romfs).unwrap() {
         let mut doc = BymlDoc::clone(&doc.unwrap());
         let before = checks::actors(&doc.root).unwrap().len();
@@ -87,10 +94,10 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
         let on = |a: &Byml| presence_of(a).map(|p| (p.flag, p.negated));
         let (mut stones, mut partners) = (0, 0);
         for p in &people {
-            let Some(real) = actors.iter().find(|a| hash_of(a) == Some(p.hash())) else {
+            let Some(real) = actors.iter().find(|a| hash_of(a) == Some(p.hash)) else {
                 continue;
             };
-            left.remove(&p.hash());
+            left.remove(&p.hash);
             assert_eq!(on(real), Some((p.gate(), false)), "{rel}");
             assert_eq!(str_field(real, checks::GYAML), Some(&*p.actor));
             for (n, (at, turn)) in p.spots.iter().enumerate() {
@@ -122,7 +129,7 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
     }
     assert!(left.is_empty(), "{left:?}");
     for p in &people {
-        let soul = shows::owned(p.standing.soul.get());
+        let soul = shows::owned(p.soul.get());
         let real = &programs[&p.gate()];
         assert!(real.windows(soul.len()).any(|w| w == soul), "{}", p.actor);
         for n in 0..p.spots.len() {
@@ -157,7 +164,7 @@ fn a_sleeper_is_a_statue_where_he_sleeps() {
         bed = linked
             .filter(|a| str_field(a, checks::GYAML) == Some(actor::ANCHOR_SLEEP.get()))
             .find_map(|a| a.look(checks::TRANSLATE).cloned());
-        talon = people.iter().find(|p| p.hash() == hash);
+        talon = people.iter().find(|p| p.hash == hash);
     }
     let [(at, _)] = &talon.unwrap().spots[..] else {
         panic!("one spot");

@@ -149,6 +149,12 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "NPC Souls: Everyone Else",
             "The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
         ),
+        toggle(
+            Setting::EnemySoulsMiniBosses,
+            place::ENEMY_SOULS,
+            "Enemy Souls: Mini-Bosses",
+            "Dark Link, Big Octo, the Flare Dancers, Dead Hand, the Poe Sisters and the Gerudo thieves. No thief comes to a carpenter's cell without theirs, so the cell stays locked",
+        ),
         base(
             choice(
                 Setting::AdultJabuJabu,

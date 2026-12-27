@@ -32,13 +32,16 @@ words! {
         ShuffleBossSouls = "shuffle-boss-souls";
         /// Ganon's soul in the pool, which the `soul-ganon` logic word reads.
         ShuffleGanonsSoul = "shuffle-ganons-soul";
-        /// Each group of people's souls in the pool (`npcs::Group`), which the
+        /// Each group of people's souls in the pool (`npcs`), which the
         /// `soul-*` logic words read.
         NpcSoulsStory = "npc-souls-story";
         NpcSoulsQuests = "npc-souls-quests";
         NpcSoulsGames = "npc-souls-games";
         NpcSoulsMerchants = "npc-souls-merchants";
         NpcSoulsOthers = "npc-souls-others";
+        /// Each group of enemies' souls in the pool (`foes`), which the same
+        /// words read.
+        EnemySoulsMiniBosses = "enemy-souls-mini-bosses";
         DaySkulltulas = "day-skulltulas";
         BreakablesRespawn = "breakables-respawn";
         /// Bombchus among the drops (`drops::bombchus`).

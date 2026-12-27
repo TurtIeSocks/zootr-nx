@@ -3,7 +3,7 @@
 
 [[link]]
 to = 33
-needs = "flag:#c363cce0 and kill-nabooru and kill-koume-kotake and kill-twinrova and (jump or hover-boots)"
+needs = "flag:#c363cce0 and defeat:13896477304897230149 and kill-koume-kotake and kill-twinrova and (jump or hover-boots)"
 via = "walk"
 why = "on to Twinrova, once Nabooru is beaten: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too. What beats Koume, Kotake and Twinrova is asked before their room, with the jump or the Hover Boots that reach her where she falls"
 evidence = [
@@ -18,7 +18,7 @@ guess = true
 
 [[link]]
 to = "7d"
-needs = "always"
+needs = "defeat:13896477304897230149"
 via = "walk"
-why = "back out to the platform under the statue's face"
+why = "back out to the platform under the statue's face: its bars stay shut until Nabooru is beaten"
 guess = true

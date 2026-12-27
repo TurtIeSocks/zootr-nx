@@ -25,8 +25,8 @@ use zootr_game::{
 #[cfg(test)]
 use zootr_game::{items, rng};
 use zootr_ids::{
-    ammo, areas, bottles, buildings, dungeon, english, grid, living, low, packs, pouch, prices,
-    progressive, settings, shows, starting, steps, vocab,
+    ammo, areas, bottles, buildings, dungeon, english, foes, grid, living, low, packs, pouch,
+    prices, progressive, settings, shows, starting, steps, vocab,
 };
 #[cfg(test)]
 use zootr_logic::logic;

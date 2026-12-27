@@ -3,7 +3,7 @@
 
 [[check]]
 hash = 266071935563370357
-needs = "kill-nabooru"
+needs = "defeat:13896477304897230149"
 why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
 evidence = [
     "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
@@ -13,7 +13,7 @@ guess = true
 
 [[check]]
 hash = 916921998451178398
-needs = "kill-nabooru"
+needs = "defeat:13896477304897230149"
 why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
 evidence = [
     "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
@@ -23,7 +23,7 @@ guess = true
 
 [[check]]
 hash = 1378244670182613468
-needs = "kill-nabooru"
+needs = "defeat:13896477304897230149"
 why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
 evidence = [
     "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
@@ -33,7 +33,7 @@ guess = true
 
 [[check]]
 hash = 9886224756534347279
-needs = "kill-nabooru"
+needs = "defeat:13896477304897230149"
 why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
 evidence = [
     "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",
@@ -43,7 +43,7 @@ guess = true
 
 [[check]]
 hash = 14285172824082073479
-needs = "kill-nabooru"
+needs = "defeat:13896477304897230149"
 why = "broken in Nabooru's fight: a boss door shuffled to open here lands Link in this room and starts her fight, so what beats her is asked here too"
 evidence = [
     "guides (raw/ign/spirit-temple.md:318-322): the Iron Knuckle in this room is Nabooru, beaten with a sword or Bombchus",

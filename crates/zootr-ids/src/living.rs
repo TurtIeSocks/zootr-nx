@@ -1,12 +1,14 @@
 //! The souls of those who live in the game (NPC souls spec, enemy souls
 //! spec): who each one wakes, the setting that shuffles it, and the rule word
-//! that asks for it. What rests on each is its own table's: [`crate::npcs`].
+//! that asks for it. What rests on each is its own table's: [`crate::npcs`]
+//! and [`crate::foes`].
 
 use oot_api::Ability;
 
+use crate::foes::{self, FOES};
 use crate::joined::alone;
 use crate::known::{ActorName, ItemName};
-use crate::npcs::NPCS;
+use crate::npcs::{self, NPCS};
 use crate::settings::{NewGame, Setting};
 use crate::vocab::Item;
 
@@ -37,14 +39,18 @@ impl Soul {
 }
 
 /// How many there are.
-pub const COUNT: usize = NPCS.len();
+pub const COUNT: usize = NPCS.len() + FOES.len();
 
-/// Every one, in the order the tracker lists them.
+/// Every one, in the order the tracker lists them: the people's, then the
+/// enemies'.
 pub const SOULS: [Soul; COUNT] = {
     let mut souls = [NPCS[0].soul; COUNT];
     let mut i = 0;
     while i < COUNT {
-        souls[i] = NPCS[i].soul;
+        souls[i] = match i < NPCS.len() {
+            true => NPCS[i].soul,
+            false => FOES[i - NPCS.len()].soul,
+        };
         i += 1;
     }
     souls
@@ -65,6 +71,11 @@ pub const ACTORS: [&ItemName; COUNT] = {
 pub static TIERS: [[&ItemName; 1]; COUNT] = alone(ACTORS);
 
 static ALL: [Soul; COUNT] = SOULS;
+
+/// Every toggle that shuffles some of these souls.
+pub fn settings() -> impl Iterator<Item = Setting> {
+    npcs::SETTINGS.into_iter().chain(foes::SETTINGS)
+}
 
 /// The souls `new_game` shuffles.
 pub fn waiting(new_game: &NewGame) -> impl Iterator<Item = &'static Soul> + use<'_> {

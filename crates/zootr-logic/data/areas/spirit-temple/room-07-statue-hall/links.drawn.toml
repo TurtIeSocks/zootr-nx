@@ -79,7 +79,7 @@ guess = true
 [[link]]
 from = "d"
 to = 32
-needs = "kill-nabooru"
+needs = "defeat:13896477304897230149"
 via = "walk"
 why = "through the chained door behind the statue's face, into Nabooru's fight. The Boss Key and the small keys are asked at every boss's door by the code"
 evidence = [

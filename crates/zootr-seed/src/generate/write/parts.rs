@@ -187,6 +187,10 @@ impl<'a> Parts<'a> {
         exps.extend(crate::statues::scenes::exps(self.new_game, gd)?);
         exps.extend(crate::statues::cells::exps(self.new_game)?);
         exps.extend(crate::statues::serenade::exps(self.new_game, gd)?);
+        exps.extend(crate::statues::locked::exps(
+            self.new_game,
+            &self.reads.people,
+        ));
         exps.extend(crate::signs::exps(&self.reads.signs, gd)?);
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());
@@ -330,7 +334,7 @@ impl<'a> Parts<'a> {
         let mut fields = new_game.fields.clone();
         let mut events = rsdb::Events::load(romfs)?;
         crate::hook_event::dev_event(&mut events)?;
-        crate::return_prompt::event(&mut events, new_game.returns())?;
+        crate::return_prompt::event(&mut events, new_game)?;
         if Gate::GanonsBossKey.goal(new_game).is_some() {
             crate::goal_key::event(romfs, &mut events)?;
         }
@@ -437,7 +441,7 @@ impl<'a> Parts<'a> {
             crate::boss_doors::write_logic(romfs, builder)?;
         }
         if new_game.returns() {
-            crate::start_card::write(romfs, builder)?;
+            crate::start_card::write(romfs, builder, new_game)?;
         }
         if new_game.on.has(Setting::KeepProgress) {
             retry::write(romfs, builder)?;

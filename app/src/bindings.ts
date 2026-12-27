@@ -3485,7 +3485,7 @@ export type SeasonPick = "vanilla" | "winter" |
 /**  Drawn when the seed is built. Never the storm. */
 "random";
 
-export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "NpcSouls" | "DoorKeys" | "Dungeons" | 
+export type Section = "Inventory" | "Trade" | "Masks" | "Equipment" | "Upgrades" | "Quest" | "Songs" | "Stones" | "Medallions" | "Souls" | "NpcSouls" | "EnemySouls" | "DoorKeys" | "Dungeons" | 
 /**
  *  The bosses a goal can ask beaten: the goal builder's alone, never
  *  in the tracker's layout ([`Section::ALL`]).

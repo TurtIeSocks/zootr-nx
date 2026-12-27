@@ -29,12 +29,13 @@ fn color(setting: Setting) -> Color {
     COLORS.iter().find(of).expect("a color for each setting").1
 }
 
-const COLORS: [(Setting, Color); 5] = [
+const COLORS: [(Setting, Color); 6] = [
     (Setting::NpcSoulsStory, [177, 61, 205]),
     (Setting::NpcSoulsQuests, [43, 194, 202]),
     (Setting::NpcSoulsGames, [255, 168, 52]),
     (Setting::NpcSoulsMerchants, [43, 194, 97]),
     (Setting::NpcSoulsOthers, [225, 232, 245]),
+    (Setting::EnemySoulsMiniBosses, [214, 40, 40]),
 ];
 
 /// The souls `new_game` adds to the pool.
@@ -87,7 +88,7 @@ fn write(
     items: &[ItemName],
 ) -> Result<()> {
     let key = ActorPack::load(romfs, SMALL)?;
-    if items.iter().any(|i| living::is_soul(i)) {
+    if items.iter().any(living::is_soul) {
         ghost::write_shared(romfs, builder)?;
     }
     for soul in items.iter().filter_map(living::soul_of) {

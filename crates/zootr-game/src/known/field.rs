@@ -915,6 +915,7 @@ pub const SHADOW_NOCTURNE: &Name = &n!(0x11c3c5471c5efaab);
 pub const SHAPE_NAME: &Name = &n!(0xceabfe5ed06582a5);
 pub const SHAPE_NAME_PATH_ARY: &Name = &n!(0x2705cc13aa099f34);
 pub const SHARE_PRE_LOAD_ACTOR_LIST: &Name = &n!(0xeb63a6e07b0972ee);
+pub const SHEIKAH_WARP: &Name = &n!(0x5b07e285b3efbd3e);
 pub const SHOCK_WAVE_GROUND: &Name = &n!(0x03f32e437e5c8f9e);
 pub const SHOOTABLE_ACTOR_SETTINGS: &Name = &n!(0x21001e124b70c754);
 pub const SHOOTER_REF: &Name = &n!(0xda3a2d2c692a4de8);
