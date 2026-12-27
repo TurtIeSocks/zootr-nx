@@ -62,12 +62,12 @@ place = "hyrule-field-child"
 era = "child"
 needs = "event:moat-scene and swim"
 
-# The lab's dive is the original's Gold Scale depth.
+# The lab's dive is the original's Gold Scale depth. The scientist stands
+# in each age's lab and gives the one gift to whichever dives first.
 [[check]]
 hash = 10888561858771484232
 name = "LH Lab Dive"
-place = "hyrule-field-child"
-era = "child"
+place = "hyrule-field"
 needs = "item:silver-scale*2"
 region = "inside-hylia-lab"
 
