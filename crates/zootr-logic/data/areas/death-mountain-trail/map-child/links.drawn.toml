@@ -176,9 +176,11 @@ evidence = [
 [[link]]
 from = "c"
 to = "b"
-needs = "goron-bracelet"
+needs = "always"
 via = "walk"
-why = "back past the boulder, as derive had it"
+why = "back to the trail: the boulder is gone once Link stands where it was"
 evidence = [
     "drawing (2026-12-14, the maintainer): her rooms over the trail on the app's map",
+    "game data: the bean soil and its Gold Skulltula, at -45.5, 109.2, -20.2, lie under the boulder's shape (probe shapes), so a Link who stands there has broken it",
 ]
+guess = true
