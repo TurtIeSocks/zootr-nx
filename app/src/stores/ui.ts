@@ -187,8 +187,11 @@ export interface Ui {
   /** A zone drawn in dev mode is of both ages, as the last zone set by its
    * card. Shared, so it's picked once for every map. */
   mapBothAges: boolean;
-  /** Dev mode's Derived pieces layer: the logic's parts with no outline of
-   * their own, faint under the map, and the links between parts. */
+  /** Dev mode's Links layer: the links of yours between the logic's parts,
+   * drawn or reviewed. */
+  mapLinks: boolean;
+  /** Dev mode's Derived pieces layer: the logic's parts with no outline of their
+   * own, faint under the map, and the links nobody has reviewed. */
   mapDerived: boolean;
   /** Dev mode's Doors layer: each door between two of a dungeon's rooms, by
    * what holds it shut, with the keys the key calculator asks behind a
@@ -321,6 +324,7 @@ const INITIAL: Ui = {
   mapDev: false,
   mapClearBoth: false,
   mapBothAges: false,
+  mapLinks: true,
   mapDerived: false,
   mapDoors: true,
   mapLandmarks: false,

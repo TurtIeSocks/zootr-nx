@@ -46,19 +46,19 @@ export function Rooms({ area, level, frame, r, onLevel }: RoomsProps) {
   );
 }
 
-/** The layers whose boxes are on: the links between the logic's parts,
- * with the Derived pieces they run between; the Landmarks layer, what asks
+/** The layers whose boxes are on: the links between the logic's parts, of
+ * yours, derive's or both; the Landmarks layer, what asks
  * a skill of Link; and the Doors layer, each door by what holds it shut. */
 function Layers(props: RoomsWhere & { r: number }) {
-  const rooms = useUi((s) => s.mapDerived);
+  const links = useUi((s) => s.mapLinks || s.mapDerived);
   const doors = useUi((s) => s.mapDoors);
   const landmarks = useUi((s) => s.mapLandmarks);
 
-  if (!(rooms || doors || landmarks)) return null;
+  if (!(links || doors || landmarks)) return null;
 
   return (
     <>
-      {rooms && <RoomLinks {...props} />}
+      {links && <RoomLinks {...props} />}
       {landmarks && <Landmarks {...props} />}
       {/* Over the landmarks: a door takes clicks, which they don't. */}
       {doors && <Doors {...props} />}

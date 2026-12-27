@@ -93,6 +93,7 @@ import { field, keep, state } from "@/features/map-view/fixture";
 
 const layers = {
   mapGameRooms: true,
+  mapLinks: false,
   mapDerived: false,
   mapDoors: false,
   mapLandmarks: false,

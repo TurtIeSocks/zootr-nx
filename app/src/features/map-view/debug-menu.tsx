@@ -16,6 +16,7 @@ const KEY = MAC ? `${MOD}⇧D` : `${MOD}Shift+D`;
 const LAYERS: { layer: DebugLayer; label: string }[] = [
   { layer: "mapGameRooms", label: "Rooms" },
   { layer: "mapDoors", label: "Doors" },
+  { layer: "mapLinks", label: "Links" },
   { layer: "mapFloorZones", label: "Floor types" },
   { layer: "mapLandmarks", label: "Landmarks" },
   { layer: "mapObjects", label: "Objects" },

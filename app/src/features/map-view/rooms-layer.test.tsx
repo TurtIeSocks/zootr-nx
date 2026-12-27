@@ -48,6 +48,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   useShell.setPath("pages.cardFolds", undefined);
   useUi.setState({
+    mapLinks: false,
     mapDerived: false,
     mapDoors: false,
     mapLandmarks: false,
@@ -319,6 +320,33 @@ test("a click on a link opens the card of the part it leads to, and an open part
   expect(up.getAttribute("opacity")).toBe("1");
   fireEvent.click(up);
   expect(useChecks.getState().picked).toBe(`room:${MAP}#0:t`);
+});
+
+test("a link of yours draws on the Links layer, a derived one on the Derived", async () => {
+  const [up, down] = ROOMS.links;
+  if (!up || !down) throw new Error("no links");
+  const at = { path: `${LEAF}/links.drawn.toml`, line: 1 };
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
+    ok({
+      ...ROOMS,
+      links: [
+        { ...up, line: { ...up.line, yours: true, at } },
+        { ...down, line: { ...down.line, yours: true, guess: true, at } },
+      ],
+    }),
+  );
+  vi.spyOn(commands, "devMapOutlines").mockImplementation(() => ok(OUTLINES));
+  useUi.setState({ mapLinks: true });
+  const map = drawn(43, <Rooms {...FIELD} />);
+  const vias = () =>
+    [...map.querySelectorAll("[data-room-links] [data-via]")].map((p) =>
+      p.getAttribute("data-via"),
+    );
+  await waitFor(() => expect(vias()).toEqual(["walk"]));
+  act(() => useUi.setState({ mapDerived: true }));
+  expect(vias()).toEqual(["walk", "drop"]);
+  act(() => useUi.setState({ mapLinks: false }));
+  expect(vias()).toEqual(["drop"]);
 });
 
 test("derived pieces draw only while their box is on, and take no clicks", async () => {

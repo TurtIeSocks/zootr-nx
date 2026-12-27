@@ -247,6 +247,7 @@ function answer(links = LINKS, doors = DOORS) {
 const layers = {
   mapGameRooms: false,
   mapDevGameRooms: false,
+  mapLinks: false,
   mapDerived: false,
   mapDoors: true,
   mapLandmarks: false,

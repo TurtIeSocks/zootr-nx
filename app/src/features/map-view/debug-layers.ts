@@ -9,6 +9,7 @@ export type DebugLayer = Extract<
   | "mapFloorZones"
   | "mapLandmarks"
   | "mapObjects"
+  | "mapLinks"
   | "mapDerived"
   | "mapHooks"
 >;

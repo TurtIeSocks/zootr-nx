@@ -16,10 +16,15 @@ import {
 } from "@/features/map-view/rooms-data";
 import { xz } from "@/lib/map/levels";
 import { useChecks } from "@/stores/checks";
+import { useUi } from "@/stores/ui";
 
 /** The way a pair's arrow draws: a free one if any, else its first. */
 const lead = (ways: LinkLine[]) =>
   ways.find((w) => w.line.needs === "always") ?? (ways[0] as LinkLine);
+
+/** Whether link `l` is of yours: drawn, or reviewed since derive guessed
+ * it. */
+const isYours = ({ line }: LinkLine) => line.yours && !line.guess;
 
 /** How far a link's ends stop short of its labels, in pin radii. */
 const GAP = 1.6;
@@ -29,7 +34,8 @@ const GAP = 1.6;
  * colour is its way (walk, drop, climb…), a free one's where it has one,
  * dashed where every way needs something, its ways in its hover card. While a
  * part's card is open its own links stand out and the rest fade. A click
- * opens the card of the part it leads into, where its need is edited.
+ * opens the card of the part it leads into, where its need is edited. The
+ * Links layer draws those of yours, the Derived pieces layer the rest.
  * Memoized: the map redraws on every pan, which changes none of this. */
 export const RoomLinks = memo(function RoomLinks({
   map,
@@ -38,6 +44,8 @@ export const RoomLinks = memo(function RoomLinks({
   r,
 }: RoomsWhere & { r: number }) {
   const picked = useChecks((s) => s.picked);
+  const yours = useUi((s) => s.mapLinks);
+  const derived = useUi((s) => s.mapDerived);
 
   const rooms = useRooms(map);
   const outlines = useOutlines(map);
@@ -45,7 +53,9 @@ export const RoomLinks = memo(function RoomLinks({
   const marker = useId();
   const { enter, leave } = usePanelStore().getState();
 
-  const links = rooms.status === "ok" ? rooms.data.links : [];
+  const links = (rooms.status === "ok" ? rooms.data.links : []).filter((l) =>
+    isYours(l) ? yours : derived,
+  );
   const shapes =
     outlines.status === "ok"
       ? shapesOn(outlines.data.shapes, floor, frame)
