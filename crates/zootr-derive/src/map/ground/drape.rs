@@ -4,7 +4,7 @@
 use ounce_formats::par_map;
 use ounce_formats::vec3::{bounds, cross, sub};
 use zootr_game::world::Presence;
-use zootr_logic::shape::{Rings, encloses};
+use zootr_logic::shape::Rings;
 
 use super::{Ground, Kind};
 use crate::nav::floors::Tri;
@@ -13,6 +13,10 @@ use crate::nav::mesh::{facing_up, floor_normal};
 /// How finely a border follows the ground, in m, and how finely a floor is
 /// cut where another takes over.
 const FINE: f32 = 0.5;
+/// How wide each strip of [`Edges`] is, in m.
+const STRIP: f32 = 1.0;
+/// How many triangles one thread takes at a time.
+const HANDFUL: usize = 2048;
 /// Less than this, in m, is no width at all.
 const THIN: f32 = 1e-4;
 /// Two floors no farther apart than this, in m, are one: a mesh laid over
@@ -45,11 +49,25 @@ impl Level {
         }
     }
 
-    /// The height nearest which it lies.
+    /// None of `t` is on a floor it means, by its height alone.
+    fn misses(self, t: &Tri) -> bool {
+        match self {
+            Self::Near(_) => false,
+            Self::Between([lo, hi]) => t.iter().all(|p| p[1] < lo) || t.iter().all(|p| p[1] > hi),
+        }
+    }
+
+    /// The height nearest which it lies: a band open at one end's is its
+    /// other end.
     fn middle(self) -> f32 {
         match self {
             Self::Near(y) => y,
-            Self::Between([lo, hi]) => (lo + hi) / 2.0,
+            Self::Between([lo, hi]) => match (lo > f32::MIN, hi < f32::MAX) {
+                (true, true) => (lo + hi) / 2.0,
+                (true, false) => lo,
+                (false, true) => hi,
+                (false, false) => 0.0,
+            },
         }
     }
 }
@@ -75,6 +93,19 @@ impl Ground {
         floors.into_iter().map(|f| f.0).collect()
     }
 
+    /// Where a mark stands at `spot`: on the highest floor `level` means
+    /// there, or where it has none on whatever faces up nearest to it.
+    pub fn stand(
+        &self,
+        spot: Spot,
+        level: Level,
+        there: impl Fn(Option<&Presence>) -> bool,
+    ) -> f32 {
+        let floor = self.level(spot, level, &there).first().copied();
+        let y = level.middle();
+        floor.unwrap_or_else(|| self.face(spot, y, &there).unwrap_or(y))
+    }
+
     /// [`Self::level`]'s floors, each with its triangle.
     fn meant(
         &self,
@@ -88,32 +119,69 @@ impl Ground {
         level.of(&floors)
     }
 
-    /// Each of `shapes` laid out by [`Self::drape`].
-    pub fn drapes(
-        &self,
-        shapes: &[(Rings, Level)],
-        there: impl Fn(Option<&Presence>) -> bool + Sync,
-    ) -> Vec<Drape> {
-        par_map(shapes, |(rings, level)| self.drape(rings, *level, &there))
-    }
-
     /// The shape `rings` draw, on the floors `level` means among what's
     /// `there`.
     pub fn drape(
         &self,
         rings: &Rings,
         level: Level,
-        there: impl Fn(Option<&Presence>) -> bool,
+        there: impl Fn(Option<&Presence>) -> bool + Sync,
     ) -> Drape {
-        let corners = || rings.iter().flatten().map(|c| [c[0], 0.0, c[1]]);
-        if corners().next().is_none() {
-            return Drape::default();
+        self.drapes(&[(rings.clone(), level)], there).remove(0)
+    }
+
+    /// Each of `shapes`, as [`Self::drape`] lays one out.
+    pub fn drapes(
+        &self,
+        shapes: &[(Rings, Level)],
+        there: impl Fn(Option<&Presence>) -> bool + Sync,
+    ) -> Vec<Drape> {
+        let under = par_map(shapes, |(rings, _)| {
+            let corners = || rings.iter().flatten().map(|c| [c[0], 0.0, c[1]]);
+            corners().next()?;
+            let (lo, hi) = bounds(corners());
+            let found = self.mesh.around([lo[0], lo[2]], [hi[0], hi[2]]);
+            Some((Edges::of(rings, lo[0], hi[0]), found))
+        });
+        // By handfuls of ground and not by shape: one shape can be most of
+        // a map.
+        let parts: Vec<_> = (under.iter().enumerate())
+            .filter_map(|(s, u)| Some((s, u.as_ref()?)))
+            .flat_map(|(s, (edges, found))| found.chunks(HANDFUL).map(move |some| (s, edges, some)))
+            .collect();
+        let tints = par_map(&parts, |(s, edges, some)| {
+            self.tint(some, edges, shapes[*s].1, &there)
+        });
+        let rings: Vec<_> = (shapes.iter().enumerate())
+            .flat_map(|(s, (rings, level))| rings.iter().map(move |r| (s, r, *level)))
+            .collect();
+        let borders = par_map(&rings, |(_, r, level)| self.border(r, *level, &there));
+        let mut out = vec![Drape::default(); shapes.len()];
+        for ((s, ..), tint) in parts.iter().zip(tints) {
+            out[*s].triangles.extend(tint);
         }
-        let (lo, hi) = bounds(corners());
-        let mut triangles = vec![];
-        for i in self.mesh.around([lo[0], lo[2]], [hi[0], hi[2]]) {
-            let piece = self.mesh.piece(i);
+        for ((s, ..), border) in rings.iter().zip(borders) {
+            out[*s].borders.push(border);
+        }
+        out
+    }
+
+    /// What of triangles `some` lies in the shape of `edges`, on the floors
+    /// `level` means.
+    fn tint(
+        &self,
+        some: &[usize],
+        edges: &Edges,
+        level: Level,
+        there: &impl Fn(Option<&Presence>) -> bool,
+    ) -> Vec<Tri> {
+        let mut out = vec![];
+        for &i in some {
             let t = self.mesh.triangle(i);
+            if level.misses(&t) {
+                continue;
+            }
+            let piece = self.mesh.piece(i);
             let floor = piece.ridable
                 && piece.kind != Kind::Unseen
                 && there(piece.presence.as_ref())
@@ -124,20 +192,16 @@ impl Ground {
             }
             let lies = |p: Spot| {
                 let y = height(&t, p);
-                (self.meant(p, level, &there).iter())
+                (self.meant(p, level, there).iter())
                     .any(|(at, by)| *by == i || (at - y).abs() < SAME)
             };
-            for part in within(&t.map(|[x, _, z]| [x, z]), rings) {
+            for part in within(&t.map(|[x, _, z]| [x, z]), edges) {
                 settle(part, &lies, &mut |[a, b, c]| {
-                    triangles.push([a, b, c].map(|p| [p[0], height(&t, p), p[1]]));
+                    out.push([a, b, c].map(|p| [p[0], height(&t, p), p[1]]));
                 });
             }
         }
-        let borders = rings.iter().map(|r| self.border(r, level, &there));
-        Drape {
-            triangles,
-            borders: borders.collect(),
-        }
+        out
     }
 
     /// The line round `ring` along the ground: on its floor, and where it
@@ -221,11 +285,58 @@ fn settle(t: [Spot; 3], lies: &impl Fn(Spot) -> bool, take: &mut impl FnMut([Spo
     settle([half, q, r], lies, take);
 }
 
-/// What of triangle `t` lies in `rings`, as triangles that wind as it does.
+/// The edges of a shape's rings, by the strips of the map from north to
+/// south they pass over: a field's are tens of thousands, and a triangle
+/// lies over few of them.
+struct Edges {
+    left: f32,
+    strips: Vec<Vec<[Spot; 2]>>,
+}
+
+impl Edges {
+    /// Those of `rings`, which lie from `left` to `right`.
+    fn of(rings: &Rings, left: f32, right: f32) -> Self {
+        let count = ((right - left) / STRIP) as usize + 1;
+        let mut found = Self {
+            left,
+            strips: vec![vec![]; count],
+        };
+        for (a, b) in rings
+            .iter()
+            .flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)))
+        {
+            for k in found.strip(a[0].min(b[0]))..=found.strip(a[0].max(b[0])) {
+                found.strips[k].push([*a, *b]);
+            }
+        }
+        found
+    }
+
+    fn strip(&self, x: f32) -> usize {
+        (((x - self.left) / STRIP).max(0.0) as usize).min(self.strips.len() - 1)
+    }
+
+    /// Each that may pass between `from` and `to`, once.
+    fn between(&self, from: f32, to: f32) -> Vec<[Spot; 2]> {
+        let first = self.strip(from);
+        (first..=self.strip(to))
+            .flat_map(|k| self.strips[k].iter().map(move |e| (k, e)))
+            // One over many strips counts in the first of them it's in.
+            .filter(|(k, [a, b])| {
+                a[0].max(b[0]) >= from
+                    && a[0].min(b[0]) <= to
+                    && *k == self.strip(a[0].min(b[0])).max(first)
+            })
+            .map(|(_, e)| *e)
+            .collect()
+    }
+}
+
+/// What of triangle `t` lies in the rings of `edges`, as triangles that wind as it does.
 ///
 /// It's cut into slabs at every corner and crossing. No two lines cross
 /// inside one, so what lies in the rings there is between two of them.
-fn within(t: &[Spot; 3], rings: &Rings) -> Vec<[Spot; 3]> {
+fn within(t: &[Spot; 3], edges: &Edges) -> Vec<[Spot; 3]> {
     let span = |k: usize| {
         let of = t.map(|p| p[k]);
         (
@@ -234,23 +345,19 @@ fn within(t: &[Spot; 3], rings: &Rings) -> Vec<[Spot; 3]> {
         )
     };
     let ((left, right), (top, bottom)) = (span(0), span(1));
-    let edges: Vec<[Spot; 2]> = (rings.iter())
-        .flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)))
-        .map(|(a, b)| [*a, *b])
-        .collect();
+    let edges = edges.between(left, right);
     let near: Vec<&[Spot; 2]> = (edges.iter())
-        .filter(|[a, b]| {
-            a[0].max(b[0]) >= left
-                && a[0].min(b[0]) <= right
-                && a[1].max(b[1]) >= top
-                && a[1].min(b[1]) <= bottom
-        })
+        .filter(|[a, b]| a[1].max(b[1]) >= top && a[1].min(b[1]) <= bottom)
         .collect();
     if near.is_empty() {
-        let middle = [0, 1].map(|k| (t[0][k] + t[1][k] + t[2][k]) / 3.0);
-        return match encloses(rings, middle) {
-            true => vec![*t],
-            false => vec![],
+        // It's all in or all out, by how many edges are over it.
+        let [x, z] = [0, 1].map(|k| (t[0][k] + t[1][k] + t[2][k]) / 3.0);
+        let over = (edges.iter())
+            .filter(|[a, b]| (a[0] > x) != (b[0] > x))
+            .filter(|e| z_at(e, x) < z);
+        return match over.count() % 2 {
+            1 => vec![*t],
+            _ => vec![],
         };
     }
     let sides = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]];
@@ -388,6 +495,12 @@ mod tests {
         assert_eq!(ys(Level::Between([99.0, 101.0])), (vec![100.0], 100.0));
         assert_eq!(g.level([4.0, 4.0], Level::Near(103.0), all), [104.0]);
         assert!(g.level([40.0, 4.0], Level::Near(103.0), all).is_empty());
+        // Its floor, the nearest where it has none, and its own height off
+        // the ground.
+        let stand = |x, level| g.stand([x, 4.0], level, all);
+        assert_eq!(stand(4.0, Level::Between([99.0, 105.0])), 104.0);
+        assert_eq!(stand(4.0, Level::Between([f32::MIN, 90.0])), 100.0);
+        assert_eq!(stand(40.0, Level::Between([110.0, f32::MAX])), 110.0);
     }
 
     /// The bridge covers half the bed, in one big triangle of it.

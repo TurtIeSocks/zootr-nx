@@ -403,7 +403,7 @@ export const commands = {
 	mapDrape: (area: string, child: boolean, shapes: MapShape[]) => typedError<MapDrapes, string>(__TAURI_INVOKE("map_drape", { area, child, shapes })),
 	/**
 	 *  How high each of `spots` is on area `area`, on the highest floor it
-	 *  means: none where there's no such floor.
+	 *  means, or the nearest ground where there's no such floor.
 	 */
 	mapHeights: (area: string, child: boolean, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, child, spots })),
 	/**

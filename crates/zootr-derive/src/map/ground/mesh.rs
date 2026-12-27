@@ -16,7 +16,7 @@ use crate::nav::mesh::{Wall, height_in};
 use crate::nav::terrain;
 
 /// How wide a cell of the look-up is, in m.
-const CELL: f32 = 2.0;
+const CELL: f32 = 0.5;
 
 /// What a piece of ground is.
 #[derive(

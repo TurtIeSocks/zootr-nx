@@ -157,7 +157,7 @@ fn body(made: &[Drape]) -> Vec<u8> {
 }
 
 /// How high each of `spots` is on area `area`, on the highest floor it
-/// means: none where there's no such floor.
+/// means, or the nearest ground where there's no such floor.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_heights(
@@ -165,15 +165,12 @@ pub(crate) async fn map_heights(
     area: String,
     child: bool,
     spots: Vec<MapSpot>,
-) -> Res<Vec<Option<f32>>> {
+) -> Res<Vec<f32>> {
     blocking(move || {
         let level = meant(&app, &area, child)?;
         let ground = ground(&app, &area, child)?;
         Ok((spots.iter())
-            .map(|s| {
-                let floors = ground.level(s.at, level(&s.on), |p| on_new_file(p, child));
-                floors.first().copied()
-            })
+            .map(|s| ground.stand(s.at, level(&s.on), |p| on_new_file(p, child)))
             .collect())
     })
     .await
