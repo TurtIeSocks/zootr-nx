@@ -2,39 +2,6 @@
 # Edit it here; spots.toml overrides it.
 room = 1
 
-# The Haunted Wasteland's three stretches. The navmesh runs round both
-# tips of the river of sand and across the open desert, so the derive
-# walks the whole map as one floor. Hand walls cut it where the hand
-# regions (../links.toml) put their rules: the river (the Longshot or the
-# Hover Boots) and the Lens of Truth stretch before the Colossus.
-# The fortress's bank, east of the river, where the fortress's way in
-# lands.
-[[part]]
-key = "b"
-at = "93.6,91.48,43.8"
-why = "the fortress's bank of the river of sand: the fortress's way in lands here"
-region = "haunted-wasteland-fortress-side"
-evidence = [
-    "game data: Start Pos Hounted Wasteland From Gerudo Fortress stands at 115.8, 95.4, 53.6; the quicksand (Obj Gerudo QuickSand A 01) at 86.2, 100.0, 34.2",
-    "guide (raw/game8/haunted-wasteland.md:41-47): once in the desert, cross to the other side, then follow the flagpoles",
-]
-
-# The Colossus's end, where its way in lands.
-[[part]]
-key = "c"
-at = "-111.7,98.94,-51.1"
-why = "the Colossus's end of the desert: the Colossus's way in lands here"
-region = "haunted-wasteland-colossus-side"
-evidence = [
-    "game data: Start Pos Hounted Wasteland From Desert Colossus stands at -103.2, 99.2, -55.8, and its exit trigger at -117.4, 111.5, -55.8",
-    "guide (raw/game8/haunted-wasteland.md:63-71): past the stone monument, the Lens of Truth shows the Phantom Guide, who leads to the two flagpoles before the Colossus",
-]
-
-[[part]]
-key = "d"
-at = "-129.75313,115.109375,-12.525"
-why = "derived: a walk of 548 faces"
-
 [[arrival]]
 hash = 0xa6bd3cf0
 name = "Hounted Wasteland Adult Hounted Wasteland From Gerudo Fortress"
@@ -64,3 +31,37 @@ part = "b"
 hash = 0x035473a7
 name = "Desert Colossus Adult Desert Colossus From Hounted Wasteland"
 part = "c"
+
+[[part]]
+key = "b"
+at = "93.6,91.48,43.8"
+outline = [[[84.0, 32.0], [84.0, 58.0], [106.0, 58.0], [106.0, 32.0]], [[84.0, 32.8], [84.6, 32.15], [84.68, 32.0], [99.14, 32.0], [98.1, 33.15], [97.35, 37.65], [94.35, 39.65], [91.85, 39.65], [90.1, 42.65], [89.35, 46.4], [84.0, 55.88]], [[95.85, 55.4], [96.6, 54.15], [97.85, 53.9], [99.85, 55.65], [97.1, 57.15]], [[106.0, 32.0], [106.0, 68.0], [132.0, 68.0], [132.0, 32.0]], [[122.35, 41.4], [123.6, 40.4], [124.6, 41.4], [124.6, 43.4], [123.6, 44.4], [124.6, 45.4], [123.6, 46.4], [122.35, 45.4], [123.35, 44.15], [122.35, 43.4]], [[118.35, 38.4], [119.6, 37.4], [121.85, 37.9], [122.35, 38.9], [119.6, 40.65]], [[109.85, 34.9], [111.1, 33.9], [112.1, 35.15], [110.85, 36.15]], [[130.6, 38.65], [132.0, 37.85], [132.0, 41.4], [131.1, 40.65]], [[108.02, 68.0], [114.85, 61.9], [116.6, 60.9], [117.6, 61.4], [117.1, 63.15], [111.15, 68.0]], [[117.35, 60.4], [118.6, 59.4], [119.6, 60.65], [118.35, 61.65]], [[130.85, 66.15], [132.0, 64.69], [132.0, 67.37], [131.85, 67.4]]]
+floor = "1F"
+region = "haunted-wasteland-fortress-side"
+why = "the near bank of the river of sand: the way in from the fortress"
+evidence = [
+    "game data: the arrival from the fortress stands at 115.8, 95.4, 53.6 (probe actors 8901175944468739964), and the quicksand starts past 93.6, 91.5, 43.8 (probe nav)",
+    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:265): a ravine of shifting sands blocks the way forward, and stepping into it sinks Link",
+]
+
+[[part-name]]
+part = "b"
+name = "The fortress's bank"
+
+[[part]]
+key = "c"
+at = "-103,99.2,-55.8"
+outline = [[[-119.3, -63.0], [-24.0, -63.0], [-24.0, -49.0], [-119.3, -49.0]]]
+floor = "1F"
+other-age = "c"
+region = "haunted-wasteland-colossus-side"
+why = "the way in from the Colossus, and the strip of sand past its crate"
+evidence = [
+    "playtest 2026-12-07, adult with the Lens of Truth: walked the strip east from the arrival at -103 along z -56 to x -24.5, past the crate; every step off it sank him",
+    "game data: the crate stands at -56.0, 98.9, -55.2, one straight 47.0 m walk from the arrival (probe nav to 12727181966767362695)",
+    "game data: none of the volumes that send Link back touches the walk to the crate (probe actors, probe ainb), so it asks no Lens",
+]
+
+[[part-name]]
+part = "c"
+name = "The Colossus's end"
