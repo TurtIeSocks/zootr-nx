@@ -9,6 +9,7 @@ publish.workspace = true
 [dependencies]
 anyhow.workspace = true
 clap.workspace = true
+i_overlay.workspace = true
 jiff.workspace = true
 log.workspace = true
 oot-api.workspace = true

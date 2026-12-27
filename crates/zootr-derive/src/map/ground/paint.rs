@@ -12,13 +12,13 @@ use crate::nav::floors::Tri;
 use crate::nav::mesh::{floor_normal, through};
 
 /// How wide a square of paint is, in m.
-const CELL: f32 = 0.5;
+pub(super) const CELL: f32 = 0.5;
 /// How many squares one go may paint.
 const MOST: usize = 200_000;
 /// Water shallower than this, in m, is only wet ground.
 const WET: f32 = 0.05;
 /// Two floors no farther apart than this, in m, are one.
-const SAME: f32 = 0.05;
+pub(super) const SAME: f32 = 0.05;
 /// How far over what may be stepped over a wall is looked for, and how high
 /// at least, in m.
 const OVER: f32 = 0.1;
@@ -60,9 +60,9 @@ struct Spot {
 }
 
 /// A square's place on the grid.
-type Place = [i32; 2];
+pub(super) type Place = [i32; 2];
 
-fn middle(at: Place) -> [f32; 2] {
+pub(super) fn middle(at: Place) -> [f32; 2] {
     at.map(|k| (k as f32 + 0.5) * CELL)
 }
 
@@ -123,7 +123,7 @@ impl Ground {
         let mut next = VecDeque::from([first]);
         let mut out = vec![];
         while let Some((at, spot)) = next.pop_front() {
-            out.push(self.square(at, &spot));
+            out.push(self.square(at, spot.y, spot.triangle));
             if out.len() >= MOST {
                 break;
             }
@@ -199,14 +199,14 @@ impl Ground {
         })
     }
 
-    /// The square at `at` on `spot`'s floor.
-    fn square(&self, at: Place, spot: &Spot) -> Paint {
+    /// The square at `at` on the floor `y` high there, a part of `triangle`.
+    pub(super) fn square(&self, at: Place, y: f32, triangle: usize) -> Paint {
         let [x, z] = middle(at);
-        let t = self.mesh.triangle(spot.triangle);
+        let t = self.mesh.triangle(triangle);
         let half = CELL / 2.0;
         let corner = |dx: f32, dz: f32| height(&t, [x + dx, z + dz]);
         Paint {
-            at: [x, spot.y, z],
+            at: [x, y, z],
             corners: [
                 corner(-half, -half),
                 corner(half, -half),

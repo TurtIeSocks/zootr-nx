@@ -35,6 +35,8 @@ yaxpeax-arch = { version = "0.3", default-features = false }
 yaxpeax-arm = { version = "0.5", default-features = false, features = ["std", "fmt"] }
 texture2ddecoder = "0.1.2"
 png = "0.18"
+# Polygons joined and cut: `geo`'s own engine for it.
+i_overlay = "9.5"
 percent-encoding = "2"
 nup-format = { path = "crates/nup-format" }
 n64-audio = { path = "crates/n64-audio" }
