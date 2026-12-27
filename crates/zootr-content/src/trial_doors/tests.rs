@@ -39,7 +39,7 @@ fn each_door_asks_its_own_medallion() {
             g.nodes.iter().position(is).unwrap()
         };
         let set = named(t.set);
-        let flag = got_flag(t.point.item);
+        let flag = got_flag(t.item);
         assert_eq!(
             reads(&g, set, t.lobby.lock()),
             Some((&*flag, true)),

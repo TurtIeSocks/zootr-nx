@@ -446,6 +446,7 @@ What gossip stones tell Link.
 | Biggoron Hint | Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game |
 | Mask Shop Hint | The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game |
 | Stone Bird Hint | The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game |
+| Boss Door Hints | A chained boss door Link has no key for can be checked. It names the boss key that opens it, then where this seed's waits, or the key ring it's on. Off, the doors say nothing, as in the game |
 
 ### Enhancements
 

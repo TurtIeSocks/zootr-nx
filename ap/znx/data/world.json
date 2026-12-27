@@ -5986,7 +5986,7 @@
       "hash": "1963976802001360381",
       "id": 1829,
       "name": "LW Above Theater Adult Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -10136,7 +10136,7 @@
       "hash": "3406073179390051517",
       "id": 1831,
       "name": "Kak Near Potion Shop Adult Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -25011,7 +25011,7 @@
       "hash": "8361460281600414437",
       "id": 1835,
       "name": "Kak Near Gossip Stone Burned Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -35604,7 +35604,7 @@
       "hash": "11700671173400259687",
       "id": 1839,
       "name": "Kak Near Gossip Stone Adult Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -41450,7 +41450,7 @@
       "hash": "13585572662480868243",
       "id": 1844,
       "name": "HF Near Zora River Adult Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -51483,7 +51483,7 @@
       "hash": "17138605373855951899",
       "id": 1848,
       "name": "ZR Storms Grotto Adult Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -53927,7 +53927,7 @@
       "hash": "18011054624649605792",
       "id": 1849,
       "name": "Kak Near Potion Shop Burned Butterfly",
-      "unprovable": false,
+      "unprovable": true,
       "when": {
         "ref": 33
       }
@@ -55229,6 +55229,44 @@
     "biggoron-hint": [
       [
         "Biggoron's Sword"
+      ]
+    ],
+    "boss-door-hints": [
+      [
+        "Forest Temple Boss Key"
+      ],
+      [
+        "Forest Temple Key Ring"
+      ],
+      [
+        "Fire Temple Boss Key"
+      ],
+      [
+        "Fire Temple Key Ring"
+      ],
+      [
+        "Water Temple Boss Key"
+      ],
+      [
+        "Water Temple Key Ring"
+      ],
+      [
+        "Shadow Temple Boss Key"
+      ],
+      [
+        "Shadow Temple Key Ring"
+      ],
+      [
+        "Spirit Temple Boss Key"
+      ],
+      [
+        "Spirit Temple Key Ring"
+      ],
+      [
+        "Ganon's Castle Boss Key"
+      ],
+      [
+        "Ganon's Castle Key Ring"
       ]
     ],
     "dampes-diary": [

@@ -337,6 +337,9 @@ impl<'a> Parts<'a> {
         if crate::trial_doors::on(new_game) {
             crate::trial_doors::events(&mut events)?;
         }
+        if crate::boss_doors::on(new_game) {
+            crate::boss_doors::events(&mut events)?;
+        }
         if new_game.hunt.is_some() {
             crate::hunt::ending::event(&mut events)?;
         }
@@ -429,6 +432,9 @@ impl<'a> Parts<'a> {
         crate::door_keys::write_logic(romfs, builder, new_game)?;
         if crate::trial_doors::on(new_game) {
             crate::trial_doors::write_logic(romfs, builder)?;
+        }
+        if crate::boss_doors::on(new_game) {
+            crate::boss_doors::write_logic(romfs, builder)?;
         }
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;

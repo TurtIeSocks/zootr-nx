@@ -3353,6 +3353,13 @@
   },
   {
     "default": false,
+    "description": "A chained boss door Link has no key for can be checked. It names the boss key that opens it, then where this seed's waits, or the key ring it's on. A key in its own chest has no place named. Ganon's Castle's says so when a goal gives its key. Off, the doors say nothing, as in the game",
+    "id": "boss-door-hints",
+    "kind": "toggle",
+    "label": "Boss Door Hints"
+  },
+  {
+    "default": false,
     "description": "Turns on every place below. Logic expects Link to find what the Lens of Truth shows without it, wherever it is asked",
     "forces": [
       "trick-no-lens-shadow-temple",

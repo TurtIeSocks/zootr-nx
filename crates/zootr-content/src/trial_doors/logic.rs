@@ -59,7 +59,7 @@ impl Parts {
         if trial.door != BARRED {
             set = self.swapped(f, set)?;
         }
-        let held = self.asks.held(f, trial.point.item)?;
+        let held = self.asks.held(f, trial.item)?;
         let lacked = self.asks.not(f, held, BOOL)?;
         f.link(set, trial.lobby.lock(), lacked, BOOL)?;
         f.set_input(set, trial.lobby.no_bars(), &Value::Bool(false))

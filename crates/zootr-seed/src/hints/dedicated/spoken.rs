@@ -194,8 +194,8 @@ fn reads(
 fn voiced(line: &Line, item: &str, place: &str, english: bool) -> String {
     match (english, line.names) {
         (true, _) => line.frame.replace("{item}", item).replace("{where}", place),
-        (false, Names::Where(_)) => format!("{item}:\n{place}"),
         (false, Names::What(_)) => item.to_owned(),
+        (false, _) => format!("{item}:\n{place}"),
     }
 }
 
@@ -214,10 +214,13 @@ mod tests {
     use super::super::tests::*;
     use super::super::{DIARY, SPECS};
     use super::*;
+    use crate::boss_doors;
     use crate::game::dev_dump;
     use crate::generate::Spot;
+    use crate::keys::KeyModes;
     use crate::known::{actor, item};
-    use crate::settings::{Setting, Words};
+    use crate::progressive::Lines;
+    use crate::settings::{BossKeys, DungeonKeys, NewGame, Setting, Words};
     use crate::trial_doors;
     use ounce_romfs::Romfs;
 
@@ -339,7 +342,29 @@ mod tests {
     /// The archive at `rel` with the lines we add for a hint to take over.
     fn with_ours(romfs: &Romfs, rel: &str) -> Vec<u8> {
         let data = romfs.read(rel).unwrap();
-        text::copied(&data, rel, &trial_doors::captions()).unwrap()
+        let game = NewGame::default();
+        [trial_doors::captions(), boss_doors::captions(&game)]
+            .iter()
+            .fold(data, |data, ours| text::copied(&data, rel, ours).unwrap())
+    }
+
+    /// A door's hint opens with the line it has without one.
+    #[test]
+    fn a_boss_door_s_hint_adds_to_its_own_line() {
+        let ours = boss_doors::captions(&NewGame::default());
+        let hint = spec(Setting::BossDoorHints);
+        assert_eq!(hint.lines.len(), 2 * ours.new.len());
+        for line in hint.lines {
+            let At::Label(label) = line.at else {
+                panic!("{:?} is no label", line.at)
+            };
+            let own = ours.new.iter().find(|l| l.label == label).unwrap();
+            let text::Says::Text(says) = &own.says else {
+                panic!("{} is no line of ours", own.label)
+            };
+            let (first, _) = line.frame.split_once("\n\n").unwrap();
+            assert_eq!(first, says);
+        }
     }
 
     #[test]
@@ -596,6 +621,7 @@ mod tests {
             .chain(swords())
             .chain(theater())
             .chain(sun())
+            .chain(boss_keys())
             .collect::<Vec<_>>();
         let mut on = token_settings();
         for id in [
@@ -609,13 +635,18 @@ mod tests {
             Setting::MaskShopHint,
             Setting::StoneBirdHint,
             Setting::TrialsNeedMedallions,
+            Setting::BossDoorHints,
         ] {
             on.insert(id);
         }
-        let answered = dedicated(&spots, &on);
+        // The temples' boss keys on their rings, the castle's on its own: one
+        // door of each kind.
+        let keys = KeyModes::fixed(DungeonKeys::Rings).with_bosses(BossKeys::Rings);
+        let answered = super::super::dedicated(&spots, &on, None, &[], Lines::default(), &keys);
+        let whole = SPECS.iter().filter(|s| s.id != Setting::BossDoorHints);
         assert_eq!(
             answered.len(),
-            SPECS.iter().map(|s| s.lines.len()).sum::<usize>()
+            whole.map(|s| s.lines.len()).sum::<usize>() + 2
         );
         let labels = HashMap::new();
         let after = spoken(&data, &rel, &answered, &labels).unwrap();

@@ -1,15 +1,14 @@
 //! The doors' placements: bars on both sides of each, where the game hangs
 //! the Light Trial's, and a point to ask on the lobby's.
 
-use std::f32::consts::PI;
-
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
 
 use super::{BARRED, Side, TRIALS, Trial};
+use crate::check_point::{facing, pose_of};
 use crate::checks::{
-    self, DYNAMIC, LABEL, ROTATE, TRANSLATE, actor_list, copy_hash, hash_of, linking, placement,
-    reference, referring, triple,
+    self, DYNAMIC, LABEL, actor_list, copy_hash, hash_of, linking, placement, reference, referring,
+    triple,
 };
 use crate::known::{Name, actor, area, field, map};
 use crate::placed::{Pose, static_file};
@@ -18,8 +17,6 @@ use crate::shape;
 
 /// How far from a door each of its bars hangs, along the door's Z.
 const BARS: f32 = 0.44;
-/// How far out the point to ask is.
-const POINT: f32 = 0.6;
 
 /// Each of the bars: its side, what the game calls it, and its node in the
 /// door set.
@@ -54,11 +51,7 @@ fn bar(root: &mut Byml, trial: &Trial, like: &str) -> Result<()> {
     let hash = trial.door.hash();
     let actors = actor_list(root)?.context("no actors")?;
     let door = (actors.iter_mut().find(|a| hash_of(a) == Some(hash))).context("no door")?;
-    let pose = Pose {
-        at: checks::vec3(door, TRANSLATE).context("a door that stands nowhere")?,
-        rotate: checks::vec3(door, ROTATE).unwrap_or_default(),
-        scale: [1.0; 3],
-    };
+    let pose = pose_of(door)?;
     let mut made = Vec::new();
     let mut named = Vec::new();
     if trial.door != BARRED {
@@ -71,18 +64,11 @@ fn bar(root: &mut Byml, trial: &Trial, like: &str) -> Result<()> {
             named.push((node, own));
         }
     }
-    let out = trial.lobby.sign();
-    let at = shape::place([0.0, 0.0, out * POINT], &pose);
-    let (stands, runs) = trial.point.placed(hash, 3, at, facing(&pose, trial.lobby));
-    let new: Vec<_> = made.into_iter().chain(stands).collect();
-    let hashes: Vec<_> = new.iter().filter_map(hash_of).collect();
-    actors.extend(new);
-    for own in hashes {
-        checks::stand_together(root, hash, own)?;
+    actors.extend(made);
+    for (_, own) in &named {
+        checks::stand_together(root, hash, *own)?;
     }
-
-    checks::list_mut(root, field::AI_GROUPS.get())?.push(runs);
-
+    trial.point.stand(root, hash, 3, trial.lobby.sign())?;
     if named.is_empty() {
         return Ok(());
     }
@@ -99,7 +85,7 @@ fn hung(name: &Name, hash: u64, pose: &Pose, side: Side, room: u32) -> Byml {
         (LABEL, name.get().into()),
     ];
     let at = shape::place([0.0, 0.0, side.sign() * BARS], pose);
-    let turn = triple([0.0, facing(pose, side), 0.0]);
+    let turn = triple([0.0, facing(pose, side.sign()), 0.0]);
     placement(
         actor::OBJ_SWITCH_SHUTTER_A_02.get(),
         hash,
@@ -107,15 +93,6 @@ fn hung(name: &Name, hash: u64, pose: &Pose, side: Side, room: u32) -> Byml {
         turn,
         more,
     )
-}
-
-/// The turn of one who stands on `side` of the door at `pose` with his back
-/// to it.
-fn facing(pose: &Pose, side: Side) -> f32 {
-    let yaw = shape::rotation(pose.rotate).map(|row| row[2] * side.sign());
-    let turned = yaw[0].atan2(yaw[2]);
-    debug_assert!(turned.abs() <= PI);
-    turned
 }
 
 /// Has the door's references in `group` name the parts of the set with bars,

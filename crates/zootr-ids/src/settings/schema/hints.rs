@@ -161,5 +161,11 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
                 "The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game",
             ),
         ),
+        toggle(
+            Setting::BossDoorHints,
+            place::HINTS,
+            "Boss Door Hints",
+            "A chained boss door Link has no key for can be checked. It names the boss key that opens it, then where this seed's waits, or the key ring it's on. A key in its own chest has no place named. Ganon's Castle's says so when a goal gives its key. Off, the doors say nothing, as in the game",
+        ),
     ]
 }

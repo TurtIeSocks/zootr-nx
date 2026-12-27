@@ -27,6 +27,7 @@ pub mod ageless_items;
 mod asks;
 pub mod beans;
 pub mod bombchu_bags;
+pub mod boss_doors;
 pub mod bronze_scale;
 pub mod check_point;
 pub mod door_keys;

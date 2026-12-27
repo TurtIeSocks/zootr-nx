@@ -688,6 +688,7 @@ ForestTempleRedPoeEyeSwitch = 7569020732507755909
 ForestTempleBasementEyeSwitch = 18179844149316132602
 ForestTempleUpperStalfosRefillPot = 18069611988256927347
 ForestTemplePierreSpot = 1558830693953906297
+ForestTempleBossDoorLock = 1742952115574306870
 
 # Fire Temple
 FireTempleLoopDoor = 4189300454150217955
@@ -708,6 +709,7 @@ FireTempleGoron7 = 4764260411133247706
 FireTempleGoron8 = 6795605425605323186
 FireTempleGoron9 = 18183220964241281790
 FireTempleGoron10 = 53371340867292587
+FireTempleBossDoorLock = 16745846041661854430
 
 # Water Temple
 WaterTempleLowerChainLock = 2038425833565516354
@@ -715,12 +717,14 @@ WaterTempleUpperChainLock = 2619204632418175456
 WaterTempleRuto = 4740222418023755064
 WaterTempleRutoBox = 15166523380776475897
 WaterTemplePierreSpot = 4485035964373563144
+WaterTempleBossDoorLock = 8150285017328247978
 
 # Shadow Temple
 ShadowTempleHugePitLift = 13764789644293427132
 ShadowTemplePierreSpot1 = 836634018368184472
 ShadowTemplePierreSpot2 = 6699859070997340360
 ShadowTemplePierreSpot3 = 7021801905510420924
+ShadowTempleBossDoorLock = 2886468236376982865
 
 # Bottom of the Well
 BotWBasementSilverRupeeCounter = 16625183292448018016
@@ -733,6 +737,7 @@ SpiritTempleNabooruBox = 11838464434529423847
 SpiritTemplePierreSpot1 = 11120217987475931611
 SpiritTemplePierreSpot2 = 4336735045254120438
 SpiritTemplePierreSpot3 = 15412213752181343448
+SpiritTempleBossDoorLock = 6566600257230341574
 
 # Ganon's Castle
 OGCGreatFairyMark = 7991928718338188220
@@ -743,6 +748,7 @@ GanonsCastleWaterTrialDoor = 7124800717538768497
 GanonsCastleSpiritTrialDoor = 609021425778003787
 GanonsCastleShadowTrialDoor = 8495610940054253979
 GanonsCastleLightTrialDoor = 936558425084482814
+GanonsCastleBossDoorLock = 13270606936311844433
 # Reached only in the escape.
 GanonsCastleEscapePot1 = 13784984248963672668
 GanonsCastleEscapePot2 = 7806434487081634021

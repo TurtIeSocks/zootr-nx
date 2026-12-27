@@ -288,7 +288,8 @@ pub(super) mod tests {
         let spots = [spot(1, "Area1", hook), spot(2, "Area2", hook), near];
         let on = crate::settings::Words::of([Setting::DampesDiary]);
         let lines = crate::progressive::Lines::default();
-        let answered = crate::hints::dedicated(&spots, &on, None, &[], lines);
+        let keys = crate::keys::KeyModes::fixed(crate::settings::DungeonKeys::Vanilla);
+        let answered = crate::hints::dedicated(&spots, &on, None, &[], lines, &keys);
         let (wanted, said) = (BTreeSet::from([hook]), crate::hints::named(&answered));
         let hints = items(&pick(&spots, &wanted, &said));
         assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(2)]);
