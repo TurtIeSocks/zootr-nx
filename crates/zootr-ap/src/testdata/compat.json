@@ -1,5 +1,5 @@
 {
-  "compat": 14,
+  "compat": 15,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1777,6 +1777,7 @@
     "skip-cutscenes": "toggle",
     "skip-epona-race": "toggle",
     "songs": "toggle",
+    "spare-small-keys": "toggle",
     "stand-in-rupee": [
       "green",
       "blue",

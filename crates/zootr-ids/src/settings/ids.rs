@@ -218,6 +218,9 @@ words! {
         BossKeys = "boss-keys";
         /// Each small key lands at a check of its own dungeon.
         KeysOwnDungeon = "keys-own-dungeon";
+        /// The Water Temple and the Spirit Temple each get one small key
+        /// more than they have locks.
+        SpareSmallKeys = "spare-small-keys";
         /// Each temple's boss key lands at a check of its own dungeon.
         BossKeysOwnDungeon = "boss-keys-own-dungeon";
         GanonsBossKey = "ganons-boss-key";

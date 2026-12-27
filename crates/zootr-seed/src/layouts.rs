@@ -11,10 +11,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use anyhow::{Result, bail, ensure};
+use ounce_romfs::Romfs;
 use zootr_logic::engine::worst::{Graph, State, Words};
 
 use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
+use crate::holders::roster;
 use crate::key_counts;
 use crate::keys::{self, DUNGEONS};
 use crate::known::ItemName;
@@ -25,7 +27,7 @@ use crate::narrowing::{self, Let};
 use crate::progress::Run;
 use crate::rng::Rng;
 use crate::rules::{Book, Ctx, Have};
-use crate::settings::NewGame;
+use crate::settings::{DungeonKeys, NewGame, Setting};
 use crate::shuffle::{self, Deal, Fixed, Started};
 use crate::spots::Spot;
 
@@ -112,17 +114,25 @@ impl Pick<'_> {
     /// Each dungeon [`Self::laid`] lays, with how many copies of its keys
     /// the seed deals: the most that lie inside it.
     fn counted(&self, data: &Data) -> Result<Vec<(Dungeon, usize)>> {
-        let (world, checks, new_game) = (self.world, self.checks, self.new_game);
-        if !lays(new_game) {
+        if !lays(self.new_game) {
             return Ok(vec![]);
         }
+        let short = |s: &Spots| s.room() < s.copies;
+        let laid = self.spots(data, 0)?.into_iter().filter(short);
+        Ok(laid.map(|s| (s.dungeon, s.copies)).collect())
+    }
+
+    /// What each dungeon's spots ([`Self::laid`]) ask of its own small
+    /// keys, the seed dealing `spare` more copies of each than it does.
+    pub fn spots(&self, data: &Data, spare: usize) -> Result<Vec<Spots>> {
+        let (world, checks, new_game) = (self.world, self.checks, self.new_game);
         let rooms = data.rooms(self.book)?;
         let deal = shuffle::deal(checks, &Fixed::new(), new_game)?;
         let inside = Inside::of(world, checks);
-        let mut laid = Vec::new();
+        let mut out = Vec::new();
         for d in DUNGEONS {
             let key = keys::ring(d);
-            let copies = deal.items.iter().filter(|i| **i == key).count();
+            let copies = deal.items.iter().filter(|i| **i == key).count() + spare;
             // What Link holds with each count of its copies short of all.
             let rest = deal.items.iter().filter(|i| **i != key);
             let mut have = held::everything(&held::start(new_game), rest.map(|i| i.get()));
@@ -132,27 +142,89 @@ impl Pick<'_> {
                 have.add(key.get());
             }
             let spot = |c: &&&ItemCheck| self.spot(&rooms, c, &key, &inside);
-            let mut asking = vec![0; copies];
+            let (mut asking, mut shut) = (vec![0; copies], Vec::new());
             for c in deal.free.iter().filter(spot) {
-                let mut fewest = None;
+                let (mut fewest, mut before) = (None, false);
                 for l in world.locations.iter().filter(|l| l.hash == c.hash) {
                     let place = &world.places[l.place];
                     if past_boss_door(&rooms, &place.0) {
                         continue;
                     }
+                    before = true;
                     let need = worst::keys_at(self.book, &rooms, place, self.ctx)?;
                     let met = |have: &Have| need.as_ref().is_none_or(|n| n.met(have, place.1));
                     fewest = fewest.into_iter().chain(holding.iter().position(met)).min();
                 }
-                if let Some(k) = fewest {
-                    asking[k] += 1;
+                match fewest {
+                    Some(k) => asking[k] += 1,
+                    None if before => shut.push(c.hash),
+                    None => {}
                 }
             }
-            if (key_counts::room_in(&asking) as usize) < copies {
-                laid.push((d, copies));
-            }
+            out.push(Spots {
+                dungeon: d,
+                copies,
+                asking,
+                shut,
+            });
         }
-        Ok(laid)
+        Ok(out)
+    }
+}
+
+/// Each dungeon's spots in the bare world ([`crate::bare::settings`])
+/// with every shuffle on, its small keys dealt one at a time and kept
+/// inside it, and `spare` more of each.
+pub fn spots(romfs: &Romfs, book: &Book, spare: usize) -> Result<Vec<Spots>> {
+    let mut settings = crate::bare::settings();
+    settings.lay(crate::settings::every_shuffle());
+    settings.extend([
+        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::KeysOwnDungeon, true.into()),
+    ]);
+    let new_game = NewGame::from_settings(&settings)?;
+    let checks = roster::dealt(romfs, &new_game)?;
+    let ctx = Ctx::unrolled(&new_game);
+    let mut data = Data::read(romfs, &checks)?;
+    let world = World::from_data(&mut data, book, &ctx, &checks)?;
+    let pick = Pick {
+        book,
+        ctx: &ctx,
+        world: &world,
+        checks: &checks,
+        new_game: &new_game,
+    };
+    pick.spots(&data, spare)
+}
+
+/// What a dungeon's spots ask of its own small keys ([`Pick::spots`]).
+pub struct Spots {
+    pub dungeon: Dungeon,
+    /// The copies of its keys in the pool: each key, or its ring.
+    pub copies: usize,
+    /// How many spots ask each count of copies short of them all, from
+    /// none: where a copy may lie with the rest in hand.
+    pub asking: Vec<usize>,
+    /// The spots before the boss's door that ask every copy: none of the
+    /// dungeon's own may lie there.
+    pub shut: Vec<u64>,
+}
+
+impl Spots {
+    /// How many copies find a spot, each with only those before it in
+    /// hand ([`key_counts::room_in`]).
+    pub fn room(&self) -> usize {
+        key_counts::room_in(&self.asking) as usize
+    }
+
+    /// The spots a copy may lie at.
+    pub fn open(&self) -> usize {
+        self.asking.iter().sum()
+    }
+
+    /// Every spot before the boss's door.
+    pub fn all(&self) -> usize {
+        self.open() + self.shut.len()
     }
 }
 

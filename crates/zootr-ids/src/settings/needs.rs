@@ -272,6 +272,23 @@ mod tests {
         assert!(!off.keys_inside() && !off.boss_keys_inside());
     }
 
+    /// A spare key comes only where small keys can come one at a time,
+    /// as the schema says the row waits.
+    #[test]
+    fn spare_keys_wait_for_keys_one_at_a_time() {
+        let schema = schema();
+        let def = schema.iter().find(|d| d.id == Setting::SpareSmallKeys);
+        for &keys in DungeonKeys::ALL {
+            let on = (Setting::SpareSmallKeys, true.into());
+            let settings = Settings::from([on, (Setting::Keys, keys.into())]);
+            let read = NewGame::from_settings(&settings).unwrap().spare_keys();
+            assert_eq!(read, !waits(schema, &settings, def.unwrap()), "{keys:?}");
+            let singles = matches!(keys, DungeonKeys::Singles | DungeonKeys::Mixed);
+            assert_eq!(read, singles, "{keys:?}");
+        }
+        assert!(!NewGame::default().spare_keys());
+    }
+
     #[test]
     fn a_setting_that_needs_another_names_a_toggle_or_a_pick() {
         let schema = schema();
@@ -349,6 +366,8 @@ mod tests {
                 (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Rings)),
                 (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Singles)),
                 (Setting::KeysOwnDungeon, Requires::is(DungeonKeys::Mixed)),
+                (Setting::SpareSmallKeys, Requires::is(DungeonKeys::Singles)),
+                (Setting::SpareSmallKeys, Requires::is(DungeonKeys::Mixed)),
                 (
                     Setting::BossKeysOwnDungeon,
                     Requires::is(BossKeys::Shuffled)

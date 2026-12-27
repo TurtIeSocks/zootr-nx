@@ -142,6 +142,7 @@ triforce-pieces-needed = 40
 maps-compasses = "anywhere"
 keys = "singles"
 keys-own-dungeon = true
+spare-small-keys = true
 lock-overworld-doors = true
 boss-keys = "shuffled"
 boss-keys-own-dungeon = true

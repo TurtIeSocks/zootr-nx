@@ -27,7 +27,15 @@ pub struct KeyModes {
     /// shuffled boss keys inside theirs ([`NewGame::keys_inside`]).
     smalls_inside: bool,
     bosses_inside: bool,
+    /// Each of [`SPARED`] gets one small key more than it has locks,
+    /// where its keys come one at a time ([`NewGame::spare_keys`]).
+    spare: bool,
 }
+
+/// The dungeons Spare Small Keys gives a key over. With a key for each
+/// lock and no more, a key of the Water Temple's can lie at under a
+/// quarter of its checks (`zootr logic keys --spots`).
+pub const SPARED: [Dungeon; 2] = [Dungeon::WaterTemple, Dungeon::SpiritTemple];
 
 impl KeyModes {
     /// How each dungeon's small keys come in `new_game`, its keys setting
@@ -40,6 +48,7 @@ impl KeyModes {
             .with_bosses(new_game.boss_keys)
             .with_ganon_goal(new_game.ganons_boss_key.preset().is_some())
             .with_inside(new_game.keys_inside(), new_game.boss_keys_inside())
+            .with_spare(new_game.spare_keys())
             .with_fortress(
                 new_game.fortress_keys,
                 new_game.gerudo_fortress.jailed(),
@@ -75,6 +84,7 @@ impl KeyModes {
             jailed: KeyPlace::Fortress.keys(),
             smalls_inside: false,
             bosses_inside: false,
+            spare: false,
         }
     }
 
@@ -108,6 +118,32 @@ impl KeyModes {
             bosses_inside: bosses,
             ..self
         }
+    }
+
+    /// These modes with a spare small key for each of [`SPARED`].
+    pub fn with_spare(self, spare: bool) -> Self {
+        Self { spare, ..self }
+    }
+
+    /// Whether `dungeon` gets a spare small key: one of [`SPARED`] whose
+    /// keys the seed deals one at a time. A ring opens every lock alone.
+    pub fn spared(&self, dungeon: Dungeon) -> bool {
+        let singles = || self.copies() && self.mode(dungeon) == KeyMode::Singles;
+        self.spare && SPARED.contains(&dungeon) && singles()
+    }
+
+    /// How many small keys of `dungeon` there are for Link to find: one
+    /// for each lock ([`Dungeon::keys`]), and its spare.
+    pub fn pool(&self, dungeon: Dungeon) -> u32 {
+        dungeon.keys() + u32::from(self.spared(dungeon))
+    }
+
+    /// The spare small key copies the seed adds to its pool. Each takes a
+    /// junk item's place, as what other settings add does: no key chest
+    /// brought a rupee for it.
+    pub fn spares(&self) -> Vec<ItemName> {
+        let spared = SPARED.into_iter().filter(|&d| self.spared(d));
+        spared.map(|d| *copy_in(&*RINGS, d)).collect()
     }
 
     /// Whether the seed keeps any key inside its own dungeon.
@@ -304,6 +340,36 @@ mod tests {
         let start = modes(DungeonKeys::Start, BossKeys::Shuffled);
         assert_eq!(start.dealt(), temples);
         assert_eq!(start.started().len(), 39 + 1);
+    }
+
+    /// The row gives the Water and Spirit Temples a key over their locks
+    /// where their keys come one at a time, and no other dungeon one.
+    #[test]
+    fn a_spare_joins_the_two_temples_keys_dealt_one_at_a_time() {
+        needs_names!();
+        let (water, forest) = (Dungeon::WaterTemple, Dungeon::ForestTemple);
+        let spared = KeyModes::fixed(DungeonKeys::Singles).with_spare(true);
+        assert_eq!(spared.pool(water), water.keys() + 1);
+        assert_eq!(spared.pool(forest), forest.keys());
+        assert_eq!(spared.spares(), SPARED.map(|d| *copy_in(&*RINGS, d)));
+        // A key chest's place is dealt a copy for each lock, as without it.
+        assert_eq!(spared.dealt(), spared.with_spare(false).dealt());
+        // A ring opens every lock alone, and the other settings deal none.
+        for keys in [DungeonKeys::Rings, DungeonKeys::Vanilla, DungeonKeys::Start] {
+            let modes = KeyModes::fixed(keys).with_spare(true);
+            assert!(modes.spares().is_empty(), "{keys:?}");
+            assert_eq!(modes.pool(water), water.keys(), "{keys:?}");
+        }
+        assert!(KeyModes::fixed(DungeonKeys::Singles).spares().is_empty());
+        // Mixed spares the temples it rolled single keys for.
+        let mixed = (0..8).map(|seed| KeyModes::roll(DungeonKeys::Mixed, seed).with_spare(true));
+        for modes in mixed {
+            let single = |d: &Dungeon| modes.mode(*d) == KeyMode::Singles;
+            assert_eq!(
+                modes.spares().len(),
+                SPARED.iter().filter(|d| single(d)).count()
+            );
+        }
     }
 
     /// Each row pins its own keys, and Ganon's Castle's boss key goes

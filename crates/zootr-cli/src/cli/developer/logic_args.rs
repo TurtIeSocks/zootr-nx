@@ -228,6 +228,18 @@ pub enum LogicCommand {
         /// instead (`zootr logic why`).
         #[arg(long, value_name = "CHECK", requires = "lying")]
         why: Option<String>,
+        /// Each dungeon's checks one of its own small keys may lie at
+        /// instead, its keys dealt one at a time: how many ask no key,
+        /// how many of its keys find one in turn, and how many fewer
+        /// than all its keys reach.
+        #[arg(long, conflicts_with_all = ["dungeon", "write", "sim", "lying"])]
+        spots: bool,
+        /// With `--spots`, each dungeon's pool holding N keys more.
+        #[arg(long, value_name = "N", requires = "spots", default_value_t = 0)]
+        spare: usize,
+        /// With `--spots`, name each check no key of its dungeon may lie at.
+        #[arg(long, requires = "spots")]
+        shut: bool,
     },
     /// Every check and hand exit whose giver waits on a quest step that its
     /// rule names no word for, and has no `quest-gate-ok` reason.

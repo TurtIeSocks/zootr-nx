@@ -1,6 +1,7 @@
 """The rows that keep keys in their own dungeon: each pinned copy lands
 inside, and a dungeon the counting rules leave too little room in lays
-its small keys by one of the export's layouts."""
+its small keys by one of the export's layouts. And the spare keys, one
+more than locks in two temples."""
 
 import unittest
 from collections import Counter
@@ -19,6 +20,9 @@ from . import ZnxTestBase, ap_value
 SINGLES = {"keys_own_dungeon": True, "keys": ap_value("keys", "singles")}
 RINGS = {"keys_own_dungeon": True, "keys": ap_value("keys", "rings")}
 BOSSES = {"boss_keys_own_dungeon": True, "boss_keys": ap_value("boss-keys", "shuffled")}
+SPARE = {"spare_small_keys": True}
+# Each temple with a spare, and how many keys it then deals one at a time.
+SPARED = {"Water Temple Small Key": 5, "Spirit Temple Small Key": 6}
 WATER = "Water Temple"
 # The Water Temple's layouts with each key apart, and every check any has.
 POOL = LAYOUTS["dungeons"][WATER]["singles"]
@@ -79,6 +83,9 @@ class KeysInside:
     fill, and off its pool. Each class of options takes these tests with
     the base's."""
 
+    # The copies a dungeon deals past its layout's.
+    spare: Counter = Counter()
+
     def test_each_copy_inside_its_dungeon(self) -> None:
         pinned = self.world.pinned
         self.assertTrue(pinned)
@@ -96,7 +103,7 @@ class KeysInside:
         for dungeon, lay in self.world.lays.items():
             with self.subTest(dungeon):
                 at = [self.world.get_location(name).item.name for name in lay.layout["checks"]]
-                self.assertEqual(at, [lay.key] * self.world.dealt[lay.key])
+                self.assertEqual(at, [lay.key] * (self.world.dealt[lay.key] - self.spare[lay.key]))
 
 
 class TestSmallKeysInside(KeysInside, ZnxTestBase):
@@ -111,6 +118,49 @@ class TestKeyRingsInside(KeysInside, ZnxTestBase):
 
     def test_the_water_temple_lays_its_ring(self) -> None:
         self.assertEqual(self.world.lays[WATER].key, "Water Temple Key Ring")
+
+
+class TestASpareKeyInside(KeysInside, ZnxTestBase):
+    """A spare is a key past the layout's: it waits with the pinned copies
+    and lands at any check of its dungeon."""
+
+    options = {**SINGLES, **SPARE}
+    spare = Counter(dict.fromkeys(SPARED, 1))
+
+    def test_the_two_temples_deal_a_key_more_than_locks(self) -> None:
+        self.assertEqual({key: self.world.dealt[key] for key in SPARED}, SPARED)
+        self.assertEqual(self.world.dealt["Forest Temple Small Key"], 5)
+
+    def test_the_water_temple_still_lays_four(self) -> None:
+        self.assertEqual(len(self.world.lays[WATER].layout["checks"]), 4)
+
+
+class TestASpareKeyAnywhere(ZnxTestBase):
+    options = {"keys": ap_value("keys", "singles"), **SPARE}
+
+    def test_the_two_temples_deal_a_key_more_than_locks(self) -> None:
+        self.assertEqual({key: self.world.dealt[key] for key in SPARED}, SPARED)
+
+
+class TestASpareKeyByTheRoll(ZnxTestBase):
+    """Under Rings or Keysanity a temple that rolls its keys one at a time
+    deals the spare, and one that rolls a ring deals the ring alone."""
+
+    options = {"keys": ap_value("keys", "mixed"), **SPARE}
+
+    def test_a_temple_deals_its_ring_or_its_keys_and_a_spare(self) -> None:
+        for key, copies in SPARED.items():
+            with self.subTest(key):
+                ring = key.replace("Small Key", "Key Ring")
+                dealt = (self.world.dealt[key], self.world.dealt[ring])
+                self.assertIn(dealt, {(copies, 0), (0, 1)})
+
+
+class TestNoSpareOnKeyRings(ZnxTestBase):
+    options = {"keys": ap_value("keys", "rings"), **SPARE}
+
+    def test_no_temple_deals_a_small_key(self) -> None:
+        self.assertEqual({key: self.world.dealt[key] for key in SPARED}, dict.fromkeys(SPARED, 0))
 
 
 class TestMixedKeysInside(KeysInside, ZnxTestBase):

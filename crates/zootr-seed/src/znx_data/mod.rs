@@ -31,7 +31,7 @@ pub fn page_text(
     hints: &[Hint],
 ) -> Result<NewFile> {
     let mut lines = data::lines(gd, spots)?;
-    let panel = panel::lines(romfs, gd, spots, hints, &new_game.packs)?;
+    let panel = panel::lines(romfs, gd, spots, hints, new_game)?;
     lines.extend(panel.into_iter().map(Line::from));
     let (folders, areas) = data::folders(spots);
     let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;

@@ -234,6 +234,16 @@ fn once<'a>(
     Ok((dealt, at, play))
 }
 
+/// Whether Link reaches Ganondorf with none of what `checks` hold, by
+/// hash. True where logic shows no way to him with them either: leaving
+/// them costs him nothing then.
+pub fn skips(world: &World, start: &Have, filled: &Filled, checks: &HashSet<u64>) -> bool {
+    let beaten = |at: &HashMap<u64, &str>| world.beaten(&world.play(start, at).have);
+    let mut without = filled.at.clone();
+    without.retain(|hash, _| !checks.contains(hash));
+    beaten(&without) || !beaten(&filled.at)
+}
+
 /// Way of the Hero: each placed check whose item Link can't reach Ganondorf
 /// without, by hash. Empty when logic shows no way to him at all.
 pub fn way(world: &World, start: &Have, filled: &Filled) -> Vec<u64> {

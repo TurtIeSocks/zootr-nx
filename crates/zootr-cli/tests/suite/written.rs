@@ -232,6 +232,10 @@ fn everything(romfs: &Romfs) -> (Settings, Extras) {
         settings.set(on, true);
     }
     settings.set(Setting::Hints, StoneHints::Always);
+    // A key more than locks in two temples: every count of keys meets it,
+    // and the stones name barren areas over a pool with copies to spare.
+    settings.set(Setting::SpareSmallKeys, true);
+    settings.set(Setting::BarrenHints, 10);
     settings.set(Setting::AdultJabuJabu, AdultJabu::AfterMorpha);
     settings.set(Setting::RainbowBridge, Bridge::Custom);
     settings.set(Setting::BridgeGoal, "1 of medallions");
@@ -291,7 +295,8 @@ pub fn merged() -> Option<&'static Mod> {
     })
 }
 
-/// How many of [`ways`]' stones tell of a way, and how many of a barren area.
+/// How many of [`ways`]' stones tell of a way, and how many barren areas
+/// they are asked to tell of: a seed with fewer tells of them all.
 pub const TOLD: (usize, usize) = (6, 10);
 
 /// A seed whose dungeons, bosses, ways between areas and starts all move,
