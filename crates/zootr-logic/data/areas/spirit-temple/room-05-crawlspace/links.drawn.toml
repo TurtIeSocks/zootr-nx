@@ -29,7 +29,7 @@ guess = true
 [[link]]
 from = "b"
 to = 6
-needs = "kill-skullwalltula-far and climb"
+needs = "kill-skullwalltula-far and defeat:13262865295435100603 and defeat:4862660305339281406 and climb"
 via = "climb"
 why = "up the mesh wall, once the Skullwalltulas on it are knocked down from below"
 evidence = [

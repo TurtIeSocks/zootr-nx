@@ -3,7 +3,7 @@
 
 [[link]]
 to = 13
-needs = "flag:#f2b38f41 and kill-keese"
+needs = "flag:#f2b38f41 and defeat:#6da58703"
 via = "walk"
 why = "through the west door the room's five silver rupees open. The Keese past it hold the door back, so what beats them is asked here"
 evidence = [

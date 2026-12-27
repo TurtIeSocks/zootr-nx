@@ -3,7 +3,7 @@
 
 [[link]]
 to = 10
-needs = "kill-wolfos-white"
+needs = "defeat:#3e9fae66"
 via = "walk"
 why = "in from the back door to the Iron Boots room. The White Wolfos inside holds the chest and both ways out, so what beats it is asked here"
 evidence = [

@@ -4,8 +4,14 @@
 [[flag]]
 hash = 0x0a75e11a
 name = "Enemy Counter A 01 3899478571611088721"
-needs = "kill-skulltula and kill-keese"
+needs = "defeat"
 why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese. The Skulltula hangs 4.3 m from its room's floor and comes down to a blade's reach when Link is near"
+defeats = [
+    2728970570046451540,
+    7784311683591261554,
+    8295711502225959716,
+    13278425263127022303,
+]
 evidence = [
     "playtest 2026-12-25, a slot: seen through the Lens, the Skulltula hung 4.2 m up and came down to about 1.4 m once Link stood within about 2.5 m. The Master Sword alone killed it, with jump slashes at its back. In a second fight the sword killed it and all three Keese",
 ]
@@ -13,8 +19,14 @@ evidence = [
 [[flag]]
 hash = 0xce8159c9
 name = "Enemy Counter A 01 290374327542697828"
-needs = "kill-skulltula and kill-keese"
+needs = "defeat"
 why = "Enemy Skulltula Truth sets it (4): kill-skulltula; Enemy Keese Truth sets it (4): kill-keese. The Skulltula hangs 4.3 m from its room's floor and comes down to a blade's reach when Link is near"
+defeats = [
+    2728970570046451540,
+    7784311683591261554,
+    8295711502225959716,
+    13278425263127022303,
+]
 evidence = [
     "playtest 2026-12-25, a slot: seen through the Lens, the Skulltula hung 4.2 m up and came down to about 1.4 m once Link stood within about 2.5 m. The Master Sword alone killed it, with jump slashes at its back. In a second fight the sword killed it and all three Keese",
 ]
@@ -23,8 +35,14 @@ evidence = [
 [[flag]]
 hash = 0xce91ac58
 name = "Inside Ganon Castle Dungeon Room12 Defeat Enemy"
-needs = "lens and kill-skulltula and kill-keese"
+needs = "lens and defeat"
 why = "the room's enemies are invisible: the Lens shows the Skulltula and the three Keese whose deaths set it"
+defeats = [
+    2728970570046451540,
+    7784311683591261554,
+    8295711502225959716,
+    13278425263127022303,
+]
 evidence = [
     "game data: Enemy Skulltula Truth 2728970570046451540 (-40.6, 104.0, -21.0) and Enemy Keese Truth 13278425263127022303, 7784311683591261554, 8295711502225959716 in room 12: the Truth variants, seen through the Lens",
     "playtest 2026-11-30 (Ganon round 1): once Link was in, the shutter he came through was shut behind him and the far door shut too, with #ce91ac58 false throughout; no enemy showed in frames without the Lens, and five of the six side chests opened while he was shut in",

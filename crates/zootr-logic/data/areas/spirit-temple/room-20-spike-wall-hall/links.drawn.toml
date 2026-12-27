@@ -3,7 +3,7 @@
 
 [[link]]
 to = 21
-needs = "explosives or mirror-shield"
+needs = "(explosives or mirror-shield) and defeat:15096857207894283138 and (defeat:#e0103d5e or (own:3934085018433798238 and own:6926961655943428000 and own:12676063368091859931))"
 via = "walk"
 why = "into the upper Anubis room, whose Beamos and three Anubis hold both doors. The Beamos takes explosives or its own beam sent back, and the floor plate's fire takes the Anubis"
 evidence = [

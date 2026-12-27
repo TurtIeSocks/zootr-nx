@@ -54,7 +54,7 @@ evidence = [
 [[link]]
 from = "b"
 to = 10
-needs = "lens and kill-keese and kill-like-like"
+needs = "lens and defeat:#8ad23465"
 via = "walk"
 why = "into the room of the invisible scythe, whose far door waits on its Fire Keese and Like Like"
 evidence = [

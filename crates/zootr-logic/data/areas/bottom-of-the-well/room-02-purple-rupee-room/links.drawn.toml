@@ -12,7 +12,7 @@ evidence = [
 
 [[link]]
 to = 11
-needs = "kill-skulltula"
+needs = "defeat:10331153090289038153"
 via = "walk"
 why = "along the walkway past the Skulltula that hangs over it, then through the shutter onto the balcony, which falls shut behind Link"
 evidence = [

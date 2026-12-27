@@ -23,7 +23,7 @@ guess = true
 [[link]]
 from = "c"
 to = 1
-needs = "beat-deku-scrub"
+needs = "defeat:#64edd2f3"
 via = "walk"
 why = "the door on 2F's far side into the scrub's room, which shuts behind Link until the scrub is beaten, so what beats it is asked on the way in"
 evidence = [
@@ -36,7 +36,7 @@ evidence = [
 [[link]]
 from = "c"
 to = "b"
-needs = "deku-tree-3f"
+needs = "deku-tree-3f and (setting:trick-deku-3f-no-range or (defeat:3995458350586152163 and defeat:2729587378952040865 and defeat:16183956171357380613))"
 via = "climb"
 why = "up the ivy by the Map chest to the 3F walkway, past the three Skullwalltulas on it, killed from the ivy's foot"
 evidence = [
@@ -60,7 +60,7 @@ evidence = [
 [[link]]
 from = "b"
 to = "d"
-needs = "kill-skulltula"
+needs = "defeat:185722044654914961"
 via = "walk"
 why = "round the walkway to the hearts' alcove, past the Skulltula hanging in front of it"
 evidence = [
@@ -80,7 +80,7 @@ guess = true
 [[link]]
 from = "b"
 to = 3
-needs = "kill-skulltula"
+needs = "defeat:3073984135822923686"
 via = "walk"
 why = "round the walkway to the compass room's door, past the Skulltula hanging in front of it"
 evidence = [
@@ -95,7 +95,7 @@ evidence = [
 # first try, is Pro's Deku Basement by Din's Fire.
 [[link]]
 to = 4
-needs = "((setting:dungeon-shortcuts or fire or (deku-tree-3f and kill-skulltula)) and (dive or jump)) or (setting:trick-deku-basement-dins-fire and dins-fire)"
+needs = "((setting:dungeon-shortcuts or fire or (deku-tree-3f and (setting:trick-deku-3f-no-range or (defeat:3995458350586152163 and defeat:2729587378952040865 and defeat:16183956171357380613)) and defeat:10969725418142349412)) and (dive or jump)) or (setting:trick-deku-basement-dins-fire and dins-fire)"
 via = "drop"
 why = "through the web in the lobby floor, once fire or a fall from 3F past its Skulltula breaks it, into the basement's water or, with a jump, onto its dry floor. Dungeon Shortcuts takes the web out. The trick expects Din's Fire cast on the web to land Link dry with neither"
 evidence = [

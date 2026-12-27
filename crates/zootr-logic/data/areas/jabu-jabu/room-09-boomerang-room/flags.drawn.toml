@@ -4,20 +4,38 @@
 [[flag]]
 hash = 0x25963fe2
 name = "Enemy Counter A 05 7088926762940876198"
-needs = "kill-stinger"
+needs = "defeat"
 why = "Enemy Stinger sets it (4): kill-stinger"
+defeats = [
+    4039994172559959745,
+    5129059413688710441,
+    14165743011612163902,
+    16597078800886776025,
+]
 guess = true
 
 [[flag]]
 hash = 0xed5247fb
 name = "Insidejabujabu Room9 Cleared"
-needs = "kill-stinger"
+needs = "defeat"
 why = "Enemy Stinger sets it (4): kill-stinger"
+defeats = [
+    4039994172559959745,
+    5129059413688710441,
+    14165743011612163902,
+    16597078800886776025,
+]
 guess = true
 
 [[flag]]
 hash = 0xfdec26af
 name = "Inside Jabu Jabu Belly Room09 Door"
-needs = "kill-stinger"
+needs = "defeat"
 why = "Enemy Stinger sets it (4): kill-stinger"
+defeats = [
+    4039994172559959745,
+    5129059413688710441,
+    14165743011612163902,
+    16597078800886776025,
+]
 guess = true

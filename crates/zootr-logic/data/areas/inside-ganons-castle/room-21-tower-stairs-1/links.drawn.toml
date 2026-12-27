@@ -3,7 +3,7 @@
 
 [[link]]
 to = 20
-needs = "kill-dinolfos"
+needs = "defeat:#5d840f9e"
 via = "walk"
 why = "back down into the Dinolfos' room, asking what the way up into it asks"
 evidence = [
@@ -14,7 +14,7 @@ guess = true
 
 [[link]]
 to = 22
-needs = "kill-stalfos"
+needs = "defeat:#e9cbbba2"
 via = "walk"
 why = "up the stairs to the Stalfos' room. The two hold both its doors, so what beats them is asked here"
 evidence = [

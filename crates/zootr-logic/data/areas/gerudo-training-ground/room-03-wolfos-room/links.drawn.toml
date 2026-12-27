@@ -13,7 +13,7 @@ evidence = [
 
 [[link]]
 to = 10
-needs = "flag:#9961be86 and silver-gauntlets and kill-like-like"
+needs = "flag:#9961be86 and silver-gauntlets and defeat:#db00f008"
 via = "walk"
 why = "the door opens on the eye switch, and the huge silver block stands in the way. The Like Likes inside hold the Second Chest, so what beats them is asked here"
 evidence = [
@@ -39,7 +39,7 @@ evidence = [
 [[link]]
 from = "b"
 to = "a"
-needs = "lens and kill-wolfos and kill-wolfos-white"
+needs = "lens and defeat:#85ec522f"
 via = "drop"
 why = "in from the statue room's side: through the false wall only the Lens shows, down to the octagon floor. The Wolfos and White Wolfos inside hold the Before Heavy Block Chest, so what beats them is asked here"
 evidence = [

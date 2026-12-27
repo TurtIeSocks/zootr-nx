@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 20
-needs = "kill-dinolfos"
+needs = "defeat:#5d840f9e"
 via = "walk"
 why = "up past the Fire Keese to the Dinolfos' room. The two hold both its doors, so what beats them is asked here"
 evidence = [

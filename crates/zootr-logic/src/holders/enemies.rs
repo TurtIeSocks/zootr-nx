@@ -9,6 +9,7 @@ use anyhow::Result;
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
+use crate::actors::ENEMY;
 use crate::checks::{GYAML, actors, area_of, bancs, hash_of, room_of, str_field};
 use crate::known::{ActorName, AreaName, actor};
 use crate::per_dump::PerDump;
@@ -226,6 +227,9 @@ pub struct Dump {
     /// Every placement of a kind in [`FAMILIES`], by Hash. A placement both
     /// age maps hold is one entry.
     pub placed: BTreeMap<u64, Placed>,
+    /// The kind of every enemy the draw leaves alone, by Hash: logic asks
+    /// to defeat those too.
+    pub fixed: HashMap<u64, String>,
     /// Each chest whose gate reads the deaths of some of them, with those.
     pub chests: HashMap<u64, Vec<u64>>,
 }
@@ -238,6 +242,7 @@ impl Dump {
 
     fn read(romfs: &Romfs) -> Result<Self> {
         let mut placed = BTreeMap::new();
+        let mut fixed = HashMap::new();
         for (rel, doc) in bancs(romfs)? {
             let area = AreaName::of(area_of(&rel));
             for a in actors(&doc?.root)? {
@@ -245,6 +250,9 @@ impl Dump {
                     continue;
                 };
                 if !shuffles(kind) {
+                    if kind.starts_with(ENEMY) {
+                        fixed.insert(hash, kind.to_owned());
+                    }
                     continue;
                 }
                 let room = room_of(a);
@@ -262,7 +270,17 @@ impl Dump {
             chests.entry(g.hash).or_default().extend(foes);
         }
         chests.retain(|_, foes| !foes.is_empty());
-        Ok(Self { placed, chests })
+        Ok(Self {
+            placed,
+            fixed,
+            chests,
+        })
+    }
+
+    /// The kind the game places at `hash`, if it's an enemy.
+    pub fn kind(&self, hash: u64) -> Option<&str> {
+        let placed = self.placed.get(&hash).map(|p| &p.kind);
+        placed.or_else(|| self.fixed.get(&hash)).map(String::as_str)
     }
 }
 
@@ -367,11 +385,17 @@ impl Defeats {
         Self { dump, drawn }
     }
 
-    /// The kind at placement `hash` on this seed, if it takes part.
+    /// The kind at placement `hash` on this seed, if it's an enemy.
     pub fn kind(&self, hash: u64) -> Option<&str> {
-        (self.drawn.get(&hash))
-            .or_else(|| Some(&self.dump.placed.get(&hash)?.kind))
-            .map(String::as_str)
+        let drawn = self.drawn.get(&hash).map(String::as_str);
+        drawn.or_else(|| self.dump.kind(hash))
+    }
+
+    /// Whether placement `hash` holds the kind the game puts there, if it's
+    /// an enemy.
+    pub fn own(&self, hash: u64) -> Option<bool> {
+        let own = self.dump.kind(hash)?;
+        Some(self.kind(hash) == Some(own))
     }
 
     /// The placements chest `hash`'s gate waits on to die.
@@ -382,10 +406,15 @@ impl Defeats {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::*;
+    use crate::known::{MapName, map};
     use crate::rules::kinds::Sets;
-    use crate::rules::{Book, Ctx, Expr, Need, flag_named};
+    use crate::rules::rooms::Entry;
+    use crate::rules::{Book, Ctx, Expr, NEVER, Need, flag_named};
     use crate::settings::ENEMY_KINDS;
+    use crate::world::{Era, eras_of};
 
     fn every_family() -> Vec<Setting> {
         FAMILIES.iter().map(|f| f.id).collect()
@@ -419,6 +448,38 @@ mod tests {
                 .unwrap_or_else(|| panic!("{} has no kinds row", kind.get()));
             assert_eq!(row.sets, Sets::Defeat, "{}", kind.get());
         }
+    }
+
+    /// The word for beating a kind the draw may move is its row's alone: a
+    /// rule asks to `defeat` the enemy by its placement, so it reads
+    /// whichever kind the seed put there.
+    #[test]
+    fn no_rule_names_a_kind_the_draw_may_move() {
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        let kinds: Vec<u32> = (FAMILIES.iter().flat_map(|f| f.kinds))
+            .map(murmur3)
+            .collect();
+        let rows = book.kinds.iter().filter(|r| kinds.contains(&r.hash));
+        let beats = |w: &&str| w.starts_with("kill-") || w.starts_with("beat-");
+        let words: BTreeSet<&str> = rows.flat_map(|r| r.expr.words().filter(beats)).collect();
+        assert!(!words.is_empty());
+        let mut found: Vec<String> = Vec::new();
+        let mut look = |at: String, e: &Expr| {
+            let named = e.words().find(|w| words.contains(w));
+            if let Some(word) = named.filter(|_| !e.words().any(|w| w == NEVER)) {
+                found.push(format!("{at}: {word}"));
+            }
+        };
+        for room in &book.rooms {
+            let at = |key: String| format!("{} {key}", room.leaf);
+            let file = &room.file;
+            (file.link.iter()).for_each(|l| look(at(l.key()), &l.expr));
+            (file.check.iter()).for_each(|c| look(at(c.key()), &c.expr));
+            (file.flag.iter()).for_each(|f| look(at(f.key()), &f.expr));
+            (file.rupee.iter()).for_each(|r| look(at(r.key()), &r.expr));
+        }
+        assert!(found.is_empty(), "these name a kind: {found:#?}");
     }
 
     #[test]
@@ -530,41 +591,128 @@ mod tests {
         );
     }
 
+    /// What `word` needs where the seed drew `drawn`.
+    fn resolved(book: &Book, word: &str, dump: &Arc<Dump>, drawn: EnemyMap) -> Result<Need> {
+        let dump = dump.clone();
+        let ctx = Ctx {
+            defeats: Some(Arc::new(Defeats { dump, drawn })),
+            ..Ctx::for_checks()
+        };
+        book.need(&Expr::Word(word.to_owned()), &ctx)
+    }
+
+    /// What beats a `kind`, by its row.
+    fn need_of(book: &Book, kind: &str) -> Need {
+        let hash = murmur3(kind);
+        let row = book.kinds.iter().find(|k| k.hash == hash).unwrap();
+        book.need(&row.expr, &Ctx::for_checks()).unwrap()
+    }
+
+    const KNUCKLE: &ActorName = actor::ENEMY_IRON_KNUCKLE_SILVER;
+
     #[test]
     fn defeat_asks_for_what_beats_the_kind_drawn() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let book = Book::built_in().unwrap();
-        let flag = (book.rooms.iter().flat_map(|r| &r.file.flag))
-            .find(|f| f.defeats.len() >= 2)
-            .expect("a room flag two enemies set");
-        let word = Expr::Word(format!("defeat:#{:08x}", flag.hash));
         let dump = Dump::of(&romfs).unwrap();
-        let resolve = |drawn: EnemyMap| {
-            let defeats = Defeats {
-                dump: dump.clone(),
-                drawn,
-            };
-            let ctx = Ctx {
-                defeats: Some(Arc::new(defeats)),
-                ..Ctx::for_checks()
-            };
-            book.need(&word, &ctx).unwrap()
+        // Each kind's need once, as `defeat` asks it.
+        let needs = |foes: &[u64]| -> Vec<Need> {
+            let mut needs: Vec<Need> = Vec::new();
+            for foe in foes {
+                let need = need_of(book, dump.kind(*foe).unwrap());
+                if !needs.contains(&need) {
+                    needs.push(need);
+                }
+            }
+            needs
         };
-        let need_of = |kind: &str| {
-            let hash = murmur3(kind);
-            let row = book.kinds.iter().find(|k| k.hash == hash).unwrap();
-            book.need(&row.expr, &Ctx::for_checks()).unwrap()
-        };
-        let vanilla = (flag.defeats.iter()).map(|h| need_of(&dump.placed[h].kind));
-        assert_eq!(resolve(EnemyMap::new()), Need::All(vanilla.collect()));
-        let knuckle = String::from(actor::ENEMY_IRON_KNUCKLE_SILVER.get());
-        let drawn = (flag.defeats.iter()).map(|h| (*h, knuckle.clone()));
-        let all_knuckles = vec![need_of(&knuckle); flag.defeats.len()];
-        assert_eq!(resolve(drawn.collect()), Need::All(all_knuckles));
+        let rooms = (book.rooms.iter()).filter(|r| eras_of(&r.node) == Era::BOTH);
+        let flag = (rooms.flat_map(|r| &r.file.flag))
+            .find(|f| needs(&f.defeats).len() == 2)
+            .expect("a room flag two kinds set");
+        let word = format!("defeat:#{:08x}", flag.hash);
+        let resolve = |drawn| resolved(book, &word, &dump, drawn).unwrap();
+        assert_eq!(resolve(EnemyMap::new()), Need::All(needs(&flag.defeats)));
+        let drawn = (flag.defeats.iter()).map(|h| (*h, KNUCKLE.to_string()));
+        let knuckle = Need::All(vec![need_of(book, KNUCKLE)]);
+        assert_eq!(resolve(drawn.collect()), knuckle);
         // Unread, as tools and the load check have it, it's always met.
+        let word = Expr::Word(word);
         assert_eq!(book.need(&word, &Ctx::for_checks()).unwrap(), Need::Always);
+    }
+
+    /// An enemy in the way, by its placement: the kind drawn there, or its
+    /// own where it stays as the game has it.
+    #[test]
+    fn defeat_names_an_enemy_by_its_placement() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap();
+        let dump = Dump::of(&romfs).unwrap();
+        let ask = |hash: u64, drawn| resolved(book, &format!("defeat:{hash}"), &dump, drawn);
+        let one = |kind: &str| Need::All(vec![need_of(book, kind)]);
+        let (&skulltula, _) = (dump.placed.iter())
+            .find(|(_, p)| p.kind == ***actor::ENEMY_SKULLTULA)
+            .unwrap();
+        let vanilla = ask(skulltula, EnemyMap::new()).unwrap();
+        assert_eq!(vanilla, one(actor::ENEMY_SKULLTULA));
+        let drawn = EnemyMap::from([(skulltula, KNUCKLE.to_string())]);
+        assert_eq!(ask(skulltula, drawn).unwrap(), one(KNUCKLE));
+        let (&hand, _) = (dump.fixed.iter())
+            .find(|(_, k)| **k == ***actor::ENEMY_DEAD_HAND)
+            .unwrap();
+        let hand = ask(hand, EnemyMap::new()).unwrap();
+        assert_eq!(hand, one(actor::ENEMY_DEAD_HAND));
+        assert!(ask(1, EnemyMap::new()).is_err(), "no enemy is placed there");
+    }
+
+    /// A way that works on one kind alone closes once another is drawn.
+    #[test]
+    fn own_is_met_while_the_game_s_kind_stands_there() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap();
+        let dump = Dump::of(&romfs).unwrap();
+        let ask = |hash: u64, drawn| resolved(book, &format!("own:{hash}"), &dump, drawn);
+        let (&skulltula, _) = (dump.placed.iter())
+            .find(|(_, p)| p.kind == ***actor::ENEMY_SKULLTULA)
+            .unwrap();
+        assert_eq!(ask(skulltula, EnemyMap::new()).unwrap(), Need::Always);
+        let drawn = EnemyMap::from([(skulltula, KNUCKLE.to_string())]);
+        assert_eq!(ask(skulltula, drawn).unwrap(), Need::Never);
+        assert!(ask(1, EnemyMap::new()).is_err(), "no enemy is placed there");
+    }
+
+    /// An area's two maps set one flag from their own enemies: each age
+    /// asks to beat the ones it meets.
+    #[test]
+    fn each_age_defeats_its_own_map_s_enemies() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let book = Book::built_in().unwrap();
+        let dump = Dump::of(&romfs).unwrap();
+        let set = |map: &MapName| {
+            let room = book.rooms.iter().find(|r| r.node == ***map).unwrap();
+            room.file.flag.iter().filter(|f| !f.defeats.is_empty())
+        };
+        let child = (set(map::GRAVEYARD_CHILD))
+            .find(|f| set(map::GRAVEYARD_ADULT).any(|a| a.hash == f.hash))
+            .expect("a flag both maps' enemies set");
+        let drawn = (child.defeats.iter()).map(|h| (*h, KNUCKLE.to_string()));
+        let word = format!("defeat:#{:08x}", child.hash);
+        let need = resolved(book, &word, &dump, drawn.collect()).unwrap();
+        let keese = need_of(book, actor::ENEMY_KEESE);
+        let settled = |n: &Need, era| n.in_era(era);
+        assert_eq!(
+            settled(&need, Era::Child),
+            settled(&need_of(book, KNUCKLE), Era::Child)
+        );
+        assert_eq!(settled(&need, Era::Adult), settled(&keese, Era::Adult));
     }
 
     /// The Dream World's Wolfos wait for one beaten: any room flag a Wolfos
@@ -600,7 +748,7 @@ mod tests {
                     .collect(),
             )
         };
-        let vanilla = set(&|foe| dump.placed[foe].kind == wolfos);
+        let vanilla = set(&|foe| dump.kind(*foe) == Some(wolfos));
         assert_ne!(vanilla, Need::Any(Vec::new()), "no room flag asks a Wolfos");
         assert_eq!(resolve(EnemyMap::new()), vanilla);
 

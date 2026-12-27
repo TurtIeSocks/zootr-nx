@@ -3,7 +3,7 @@
 
 [[link]]
 to = 3
-needs = "hammer and (hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "hammer and defeat:#521c2158"
 via = "walk"
 why = "smash the statue before the next door apart, into the second Flare Dancer's room, whose doors and chest wait on it; Fire Temple Hammer Slip Pillar A 02 4010543461087900505: hammer; Fire Temple Hammer Slip Pillar A 02 8684087693452416221: hammer; Fire Temple Hammer Slip Pillar A 01 14163206495245714986: hammer"
 evidence = [

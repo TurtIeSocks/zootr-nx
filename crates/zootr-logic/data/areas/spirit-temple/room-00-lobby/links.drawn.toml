@@ -3,7 +3,7 @@
 
 [[link]]
 to = 1
-needs = "child and kill-amos and kill-keese"
+needs = "child and defeat:#6f951499"
 via = "crawl"
 why = "through the crawl hole by Nabooru, a crawl hole only child Link fits through. The Armos and the Keese past it hold both gates"
 evidence = [

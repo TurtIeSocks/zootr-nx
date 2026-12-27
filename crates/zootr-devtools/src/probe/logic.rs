@@ -13,7 +13,7 @@ use super::show;
 use zootr_game::checks::{banc_files, load_banc, str_field};
 use zootr_game::gamedata::{GameData, got_key};
 use zootr_game::known::field;
-use zootr_ids::settings::{DungeonEntrances, Setting, Settings};
+use zootr_ids::settings::{DungeonEntrances, Enemies, NewGame, Setting, Settings};
 use zootr_logic::rules::ALWAYS;
 use zootr_logic::tools::Tools;
 
@@ -431,19 +431,23 @@ pub(super) fn plando(romfs: &Romfs, base: Settings) -> Result<()> {
 /// keys could strand, and the last failure's reason. `base` is the
 /// settings they take.
 pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
-    let new_game = zootr_edits::start_edits::new_game(&base)?;
+    let mut new_game = zootr_edits::start_edits::new_game(&base)?;
     if !new_game.fills() {
         println!("no fill runs: logic is off, so a seed places items without one");
         return Ok(());
     }
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let book = zootr_logic::rules::Book::load()?;
-    let ctx = zootr_logic::rules::Ctx::unrolled(&new_game);
     let mut data = zootr_logic::logic::Data::read(romfs, &checks)?;
-    let world = zootr_logic::logic::World::from_data(&mut data, &book, &ctx, &checks)?;
-    let sim = zootr_logic::logic::spend::Sim::new(&world, &book, &ctx)?;
+    let built = |data: &mut zootr_logic::logic::Data, new_game: &NewGame| {
+        let ctx = zootr_logic::rules::Ctx::unrolled(new_game);
+        let world = zootr_logic::logic::World::from_data(data, &book, &ctx, &checks)?;
+        let sim = zootr_logic::logic::spend::Sim::new(&world, &book, &ctx)?;
+        anyhow::Ok((ctx, world, sim))
+    };
+    let (mut ctx, mut world, mut sim) = built(&mut data, &new_game)?;
     let fixed = zootr_seed::shuffle::Fixed::new();
-    let gone = pool(&world, &checks, &fixed, &new_game)?;
+    let mut gone = pool(&world, &checks, &fixed, &new_game)?;
     let pick = zootr_seed::layouts::Pick {
         book: &book,
         ctx: &ctx,
@@ -459,6 +463,12 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     let run = zootr_game::progress::Run::silent();
     let (mut beaten, mut stuck, mut last) = (0, 0, None);
     for seed in 1..=seeds {
+        // Each seed draws its own enemies, which its rules read.
+        if new_game.enemies == Enemies::Shuffled {
+            new_game.seed = seed;
+            (ctx, world, sim) = built(&mut data, &new_game)?;
+            gone = impossible(&world, &checks, &fixed, &new_game)?;
+        }
         let deal = zootr_seed::shuffle::deal_keeping(&checks, &fixed, &new_game, &gone)?;
         // As a seed is made: its keys laid first where a dungeon takes a
         // layout.
@@ -489,6 +499,18 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     Ok(())
 }
 
+/// The checks nothing `new_game` deals can reach.
+fn impossible(
+    world: &zootr_logic::logic::World,
+    checks: &[zootr_game::checks::ItemCheck],
+    fixed: &zootr_seed::shuffle::Fixed,
+    new_game: &NewGame,
+) -> Result<std::collections::HashSet<u64>> {
+    let start = zootr_logic::logic::held::start(new_game);
+    let deal = zootr_seed::shuffle::deal(checks, fixed, new_game)?;
+    Ok(zootr_seed::fill::impossible(world, checks, &deal, &start))
+}
+
 /// The pool as a seed deals it, impossible checks left out: its items
 /// logic mentions, its filler, and the provable checks to spare. Returns
 /// the checks left out.
@@ -499,8 +521,7 @@ fn pool(
     new_game: &zootr_ids::settings::NewGame,
 ) -> Result<std::collections::HashSet<u64>> {
     let start = zootr_logic::logic::held::start(new_game);
-    let deal = zootr_seed::shuffle::deal(checks, fixed, new_game)?;
-    let gone = zootr_seed::fill::impossible(world, checks, &deal, &start);
+    let gone = impossible(world, checks, fixed, new_game)?;
     let deal = zootr_seed::shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
     let proved = zootr_seed::fill::provable(world, checks, &deal, &start);
     let provable = proved.len();

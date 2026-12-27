@@ -24,7 +24,7 @@ guess = true
 [[link]]
 from = "b"
 to = "a"
-needs = "lock:7408990602599767861 and pass-redeads and kill-gibdo"
+needs = "lock:7408990602599767861 and pass-redeads and defeat:#56d16068"
 via = "door"
 why = "in from the lift's landing through the fourth locked door, to the two Gibdos"
 evidence = [

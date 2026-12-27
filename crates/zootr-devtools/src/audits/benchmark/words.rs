@@ -155,7 +155,7 @@ fn word(word: &str) -> Option<Cause> {
             w if w.starts_with("kill-") => Cause::Enemies,
             // The water's level, set by the Lullaby at a marker.
             "water" => Cause::Songs,
-            "defeat" => Cause::Enemies,
+            "defeat" | "own" => Cause::Enemies,
             "flag" => Cause::Flags,
             "event" | "beat" => Cause::Events,
             "child" | "adult" => Cause::Geometry,

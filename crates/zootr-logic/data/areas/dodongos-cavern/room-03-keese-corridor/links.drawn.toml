@@ -3,7 +3,7 @@
 
 [[link]]
 to = 2
-needs = "smash or (setting:trick-dc-baby-dodongo-wall and kill-baby-dodongo)"
+needs = "smash or (setting:trick-dc-baby-dodongo-wall and own:15254556208814479600 and defeat:15254556208814479600)"
 via = "walk"
 why = "back through the cracked wall, opened the way Link came in"
 guess = true

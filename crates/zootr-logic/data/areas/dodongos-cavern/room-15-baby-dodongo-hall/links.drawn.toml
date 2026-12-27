@@ -14,7 +14,7 @@ evidence = [
 
 [[link]]
 to = 16
-needs = "kill-dinolfos"
+needs = "defeat:#ccf631b5"
 via = "walk"
 why = "into the upper Lizalfos room, whose doors bar until both Lizalfos are beaten, so what beats them is asked on the way in"
 evidence = [

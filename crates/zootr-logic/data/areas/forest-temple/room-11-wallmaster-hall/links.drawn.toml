@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 21
-needs = "shoot and swim and kill-bubble-blue"
+needs = "shoot and swim and defeat:12469143828813107893 and defeat:9073674777833929243"
 via = "drop"
 why = "with the corridor straightened a hole opens in this hall's floor by the Boss Key chest: Link drops through it into the pool of the Blue Bubble corridor. The eye that straightens it hangs outside the corridor's far door, and the Bubbles below hold the door out to the courtyard's ledge"
 evidence = [

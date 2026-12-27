@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 4
-needs = "climb and kill-dead-hand"
+needs = "climb and defeat:#dcb291f6"
 via = "walk"
 why = "up the mesh wall at the far end once the floor falls, into Dead Hand's room. He holds the chest, so what beats him is asked here"
 evidence = [

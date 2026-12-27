@@ -4,20 +4,32 @@
 [[flag]]
 hash = 0x5e4093f0
 name = "Enemy Counter A 09 1073088669770260182"
-needs = "kill-dinolfos"
+needs = "defeat"
 why = "Enemy Middle Boss Lizalfos sets it (2): kill-dinolfos"
+defeats = [
+    1539353330400110799,
+    2541558834648863509,
+]
 guess = true
 
 [[flag]]
 hash = 0xccf631b5
 name = "Gimmick Defeat Enemy Open Dodongo Cave 02"
-needs = "kill-dinolfos"
+needs = "defeat"
 why = "Enemy Middle Boss Lizalfos sets it (2): kill-dinolfos"
+defeats = [
+    1539353330400110799,
+    2541558834648863509,
+]
 guess = true
 
 [[flag]]
 hash = 0xe72c2a48
 name = "Enemy Counter A 09 7338028618604136907"
-needs = "kill-dinolfos"
+needs = "defeat"
 why = "Enemy Middle Boss Lizalfos sets it (2): kill-dinolfos"
+defeats = [
+    1539353330400110799,
+    2541558834648863509,
+]
 guess = true

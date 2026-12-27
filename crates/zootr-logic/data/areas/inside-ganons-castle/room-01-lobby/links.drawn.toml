@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 2
-needs = "forest-trial-open and kill-wolfos"
+needs = "forest-trial-open and defeat:#c3cee101"
 via = "walk"
 why = "through the Forest Trial's door. The Wolfos inside holds the chest, so what beats it is asked here"
 evidence = [
@@ -48,7 +48,7 @@ guess = true
 
 [[link]]
 to = 12
-needs = "light-trial-open and gold-gauntlets and lens and kill-skulltula and kill-keese"
+needs = "light-trial-open and gold-gauntlets and lens and defeat:#ce91ac58"
 via = "walk"
 why = "past the gold-marked rock in the Light Trial's doorway. The unseen Skulltula and the three Keese inside hold both doors and a chest, so the Lens and what beats them are asked here"
 evidence = [

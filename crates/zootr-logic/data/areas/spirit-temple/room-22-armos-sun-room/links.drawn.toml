@@ -3,7 +3,7 @@
 
 [[link]]
 to = 21
-needs = "explosives or mirror-shield"
+needs = "(explosives or mirror-shield) and defeat:15096857207894283138 and (defeat:#e0103d5e or (own:3934085018433798238 and own:6926961655943428000 and own:12676063368091859931))"
 via = "walk"
 why = "back into the upper Anubis room, whose Beamos and three Anubis hold both doors, for a Link who came in by the statue's left hand"
 evidence = [

@@ -71,7 +71,7 @@ evidence = [
 [[link]]
 from = "b"
 to = 9
-needs = "dive and beat-deku-scrub and (setting:dungeon-shortcuts or fire or bow or (sticks and push))"
+needs = "dive and defeat:#d2f46f66 and (setting:dungeon-shortcuts or fire or bow or (sticks and push))"
 via = "drop"
 why = "through the web in the ledge's floor into B2's pit of water, where the three scrubs wait, so what beats them is asked on the way down. The web burns to magic fire, to an arrow shot through the switch candle below, or to a Deku Stick lit at that candle and carried back up the block Link pushed off the ledge. Dungeon Shortcuts takes the web out"
 evidence = [

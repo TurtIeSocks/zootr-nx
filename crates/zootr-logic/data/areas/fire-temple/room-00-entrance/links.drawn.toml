@@ -24,7 +24,7 @@ guess = true
 
 [[link]]
 to = 15
-needs = "hammer and lock:8669400158877863529 and kill-torch-slug"
+needs = "hammer and lock:8669400158877863529 and defeat:#950d163c"
 via = "walk"
 why = "smash the statue in the entry hall apart, then unlock the door behind it into the Torch Slugs' room, whose far door waits on all six; Fire Temple Hammer Slip Pillar A 02 2966013654519463067: hammer; Fire Temple Hammer Slip Pillar A 02 8631015018825373343: hammer; Fire Temple Hammer Slip Pillar A 01 16092149592750100840: hammer; Door Chain Lock A 04 8669400158877863529: lock:8669400158877863529; Door Chain Lock A 04 14517330329424907466: lock:8669400158877863529"
 evidence = [

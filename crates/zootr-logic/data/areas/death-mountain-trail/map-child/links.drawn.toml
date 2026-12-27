@@ -154,7 +154,7 @@ evidence = [
 [[link]]
 from = "d"
 to = "e"
-needs = "kill-skullwalltula-far"
+needs = "kill-skullwalltula-far and defeat:10949788048539484232 and defeat:3427571805306283891 and defeat:4741170651222480215"
 via = "climb"
 why = "room 4 to room 5: the climbing wall rises 19.8 m from the falling-rocks path to the summit, with three Skullwalltulas on it, 2.7 to 15.3 m over its foot, killed from below"
 evidence = [

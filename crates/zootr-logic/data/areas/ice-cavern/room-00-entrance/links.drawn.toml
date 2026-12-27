@@ -3,7 +3,7 @@
 
 [[link]]
 to = 1
-needs = "kill-freezard"
+needs = "defeat:#80b64019"
 via = "walk"
 why = "down the corridor and round the ice pillars that stand in it, into the Freezards' room, whose gate waits on all three"
 evidence = [

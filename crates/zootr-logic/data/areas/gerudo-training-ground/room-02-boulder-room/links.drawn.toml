@@ -3,7 +3,7 @@
 
 [[link]]
 to = 3
-needs = "hookshot and silver:gerudo-training-ground-boulder-room-wolfos-door and kill-wolfos and kill-wolfos-white"
+needs = "hookshot and silver:gerudo-training-ground-boulder-room-wolfos-door and defeat:#85ec522f"
 via = "walk"
 why = "the north door opens once this side's five silver rupees are taken, and fire walls it in, which the Hookshot takes Link over. The Wolfos and White Wolfos inside hold the Before Heavy Block Chest, so what beats them is asked here"
 evidence = [
@@ -20,7 +20,7 @@ evidence = [
 [[link]]
 from = "b"
 to = 1
-needs = "hookshot and silver:gerudo-training-ground-boulder-room-stalfos-door and kill-stalfos"
+needs = "hookshot and silver:gerudo-training-ground-boulder-room-stalfos-door and defeat:#d8bd9906"
 via = "walk"
 why = "from the north door over the fire to the south door, which opens once this side's five silver rupees are taken. The Stalfos inside hold the chest and both doors out, so what beats them is asked here"
 evidence = [

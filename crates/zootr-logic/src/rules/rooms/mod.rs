@@ -292,8 +292,8 @@ pub struct Flag {
     /// the letter, which a rederive may give another part.
     #[serde(rename = "part-at")]
     pub part_at: Option<Point>,
-    /// The enemies among its setters whose kind the seed may draw anew,
-    /// by placement: what its rule's `defeat` asks to beat.
+    /// The enemies its rule's `defeat` asks to beat, by placement: its
+    /// setters, whether or not the seed may draw their kind anew.
     #[serde(default)]
     pub defeats: Vec<u64>,
     #[serde(skip, default = "always")]

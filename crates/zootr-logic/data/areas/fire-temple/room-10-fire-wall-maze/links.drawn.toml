@@ -75,7 +75,7 @@ guess = true
 [[link]]
 from = "c"
 to = 24
-needs = "smash and (hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "smash and defeat:#cbcbc9b8"
 via = "walk"
 why = "past the False Door, which a bomb or the hammer destroys to uncover the real door to the upper Flare Dancer. What beats the Flare Dancer is asked on the way in"
 evidence = [
@@ -96,7 +96,7 @@ guess = true
 [[link]]
 from = "d"
 to = 24
-needs = "lock:14513911094637899073 and (hammer or ((hookshot or explosives) and (melee or shoot or boomerang)))"
+needs = "lock:14513911094637899073 and defeat:#cbcbc9b8"
 via = "door"
 why = "the chained door in the west alcove, to the upper Flare Dancer, who has to be beaten to go on; Door Chain Lock A 01 14513911094637899073: lock:14513911094637899073"
 evidence = [

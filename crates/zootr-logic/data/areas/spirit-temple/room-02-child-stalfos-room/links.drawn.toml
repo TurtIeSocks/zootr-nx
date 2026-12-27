@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 3
-needs = "child and boomerang and (kill-anubis or (shoot and jump))"
+needs = "child and boomerang and (defeat:#abd74cf1 or (own:9819711844107050154 and shoot and jump))"
 via = "crawl"
 why = "over the mesh bridge, lowered by the switch behind it, then through a crawl hole only child Link fits through. The Anubis past it holds the way on: fire beats it, or the trap its room's eye switch lights, which Link lures it into from the small platform"
 evidence = [

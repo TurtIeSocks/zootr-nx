@@ -3,7 +3,7 @@
 
 [[link]]
 to = 5
-needs = "kill-torch-slug and kill-keese"
+needs = "defeat:#88cc699c"
 via = "walk"
 why = "through the ring floor's door into the hammer room: this side has no lock. The Torch Slugs and Fire Keese inside hold the Clear Chest and the door to the lava room, so what beats them is asked here"
 evidence = [

@@ -246,7 +246,7 @@ guess = true
 # and five Skullwalltulas.
 [[check]]
 hash = 1186167733408299582
-needs = "silver-gauntlets and (explosives or mirror-shield) and kill-skullwalltula"
+needs = "silver-gauntlets and (explosives or mirror-shield) and defeat:#3ebcaeb2"
 why = "the hand rule from before the area went live, laid over derive's"
 part = "k"
 guess = true

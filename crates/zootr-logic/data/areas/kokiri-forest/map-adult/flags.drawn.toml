@@ -7,8 +7,13 @@
 [[flag]]
 hash = 0x79c4cccf
 name = "Inside The Deku Tree Room Kokiridown"
-needs = "beat-deku-scrub"
+needs = "defeat"
 why = "the brothers, beaten in order, as the Deku Tree's: out of the ground to a ranged hit or their nut sent back, then any weapon"
+defeats = [
+    8663669571795864579,
+    9098168071222924162,
+    17723656119657542687,
+]
 part = "h"
 guess = true
 evidence = [

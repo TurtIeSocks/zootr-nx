@@ -15,8 +15,9 @@ evidence = [
 [[flag]]
 hash = 0xa2befb49
 name = "Forest Temple Room 13 Appear Treasure Chest"
-needs = "flag:#71ac9d84 and kill-poe-amy"
+needs = "flag:#71ac9d84 and defeat"
 why = "Beth sleeps in her painting until an arrow calls her out, then any weapon beats her"
+defeats = [1402453324411801014]
 evidence = [
     "playtest 2026-11-29 (Forest round 1): Beth never woke and her room's flags stayed 0 until the painting was shot",
     "derive gave the defeat flag the poe's damage table alone, so the elevator's three poe flags needed no Bow (logic sample: Bracelet, Hookshot and Longshot with no Bow reached every basement check)",
@@ -26,6 +27,7 @@ evidence = [
 [[flag]]
 hash = 0xa73ee4b5
 name = "Enemy Counter A 01 628670994905503632"
-needs = "kill-poe-amy"
+needs = "defeat"
 why = "Enemy Poe Beth sets it (1): kill-poe-amy"
+defeats = [1402453324411801014]
 guess = true

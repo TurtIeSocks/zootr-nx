@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 5
-needs = "kill-dinolfos"
+needs = "defeat:#dba3c3ef"
 via = "walk"
 why = "into the lower Lizalfos room, whose doors bar until both Lizalfos are beaten, so what beats them is asked on the way in"
 evidence = [

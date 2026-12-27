@@ -10,7 +10,7 @@ guess = true
 
 [[link]]
 to = 11
-needs = "lock:1089148012550653889 and (kokiri-sword or adult-sword or smash)"
+needs = "lock:1089148012550653889 and defeat:#920429ac"
 via = "door"
 why = "through the locked door, for a small key, into the Iron Knuckle's room. It holds both doors, so what beats it is asked here"
 evidence = [
