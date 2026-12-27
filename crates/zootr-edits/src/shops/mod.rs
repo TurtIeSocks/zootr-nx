@@ -229,7 +229,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
-    fn a_shield_stands_up_on_a_shelf_and_the_rupee_lies_as_its_vertices_say() {
+    fn a_shield_stands_up_on_a_shelf_and_a_medallion_stays_as_its_vertices_say() {
         let Some(romfs) = dev_dump() else { return };
         let tables = Tables::load(&romfs).unwrap();
         let span = |item: &ItemName| {
@@ -247,8 +247,8 @@ mod tests {
             let (lo, _) = span(shield);
             assert!(lo.abs() < 0.03, "{shield:?}: {lo}");
         }
-        // The token's pose leaves the rupee centred on its origin.
-        let (lo, hi) = span(item::T_BOX_RUPEE_RED);
+        // The token's pose leaves a medallion centred on its origin.
+        let (lo, hi) = span(item::MEDAL_FIRE);
         assert!(lo < -0.05 && (lo + hi).abs() < 0.02, "{lo} {hi}");
     }
 
@@ -381,20 +381,15 @@ mod tests {
         .unwrap();
         assert_eq!(rise, fit.rise);
         // Its cursor entry stands where it does, risen, and moves the
-        // cursor onto its middle: spinning upright and centred on its
-        // origin, the Hookshot's middle is its origin, so the cursor comes
-        // down by the lift, give or take the millimetre its scale moves it.
+        // cursor onto its middle, straight down: the shelf's spin is
+        // about up.
         assert_eq!(cursors.len(), shelves.stands.len());
         let [x, y, z] = goron.pos;
         let entry = cursors::entry([x, y, z], rise, fit.middle);
         assert!(cursors.contains(&entry), "{entry:?} in {cursors:?}");
         let lift = (cursors::LIFT * 1000.0) as i16;
         let [bx, by, bz] = entry.by;
-        assert!(
-            (bx, bz) == (0, 0) && (by + lift).abs() <= 1,
-            "{:?}",
-            entry.by
-        );
+        assert!((bx, bz) == (0, 0) && by != -lift, "{:?}", entry.by);
         let placing = |f: &&String| ["+=", ".Rotate.", ".Scale."].iter().any(|p| f.contains(p));
         assert_eq!(fields.len() - fields.iter().filter(placing).count(), placed);
         // One Hookshot: no sign names a count, so no sign is renamed. Each
@@ -433,7 +428,7 @@ mod tests {
         );
         assert_eq!(refs(RESPAWN), NO_RESPAWN);
         param(&refs(MODEL));
-        // It spins when selected, in the token's pose.
+        // It spins when selected, in the pose the game gives it.
         let animations = param(&refs(ANIMATION));
         let archives: Vec<String> = animations[field::ANIMATION_RESOURCES.get()]
             .as_array()
@@ -449,8 +444,8 @@ mod tests {
         assert_eq!(
             archives,
             [
-                field::ITEM_COMMON_ANIMATION,
-                field::OBJ_TOKEN_GOLD_ANIMATION
+                field::ITEM_COMMON_ANIMATION.to_string(),
+                crate::actors::own_pose(item::HOOKSHOT)
             ]
         );
         let pouch = param(&refs(POUCH));

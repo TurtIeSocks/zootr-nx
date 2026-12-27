@@ -31,17 +31,12 @@ pub use fit::{placed_rise, seat};
 const PART_COST: usize = 256;
 const NAME: &Name = field::ACTOR_NAME_REF;
 /// A shelf stand-in's animations: the spin the goods play when selected,
-/// then a pose on the root bones every item model has. The medallions have
-/// no animations and the songs none of their own, so on a shelf they stood
-/// still, and the bombs' shop pose lifted Bolero well above its spot. The
-/// maintainer picked the gold token's pose over each item's own (Mac,
-/// 2026-11-15), save for an item a vanilla shop sells in a pose of its
-/// own, which keeps it (2026-11-16): the token's laid the Deku Shield
-/// flat. A third archive crashed the game as the shop loaded.
+/// then a pose on the root bones every item model has ([`vanilla_pose`]).
+/// The token's turns nothing, for an item with no pose of its own: the
+/// medallions and the songs, which the bombs' shop pose lifted well above
+/// their spot. A third archive crashed the game as the shop loaded.
 pub(crate) const SPIN: &Name = field::ITEM_COMMON_ANIMATION;
 pub const TOKEN_POSE: &Name = field::OBJ_TOKEN_GOLD_ANIMATION;
-/// Shop goods' `ActorInfo` rows start with this.
-const GOODS: &str = "Shop_";
 const CATEGORY: &str = "Category";
 const CONTROLLER_SET: &Name = field::CONTROLLER_SET_PATH;
 const SHAPES: &Name = field::SHAPE_NAME_PATH_ARY;

@@ -328,9 +328,19 @@ impl Hull {
         (hi - lo, 2.0 * out)
     }
 
+    /// The farthest any point lies from their mean, the same however the
+    /// whole is turned.
+    pub(crate) fn radius(&self) -> f32 {
+        let n = self.points.len() as f32;
+        let mean = [0, 1, 2].map(|i| self.points.iter().map(|p| p[i]).sum::<f32>() / n);
+        (self.points.iter())
+            .map(|p| (0..3).map(|i| (p[i] - mean[i]).powi(2)).sum::<f32>().sqrt())
+            .fold(0.0, f32::max)
+    }
+
     /// Whether it lies flat: thinner upright than half its narrower side
     /// across.
-    pub(crate) fn flat(&self) -> bool {
+    pub fn flat(&self) -> bool {
         self.reach(1) < 0.5 * self.reach(0).min(self.reach(2))
     }
 

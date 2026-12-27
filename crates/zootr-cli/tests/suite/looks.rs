@@ -9,7 +9,7 @@ use ounce_romfs::ActorPack;
 use zootr_content::heights::{self, Role};
 use zootr_content::held::fixture::{held_up, turns};
 use zootr_content::souls::SOULS;
-use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, fit, long};
+use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, TILTED_HEIGHT, fit, long};
 use zootr_edits::{inventory, masks, shops, sprites};
 use zootr_game::actors::{ACTOR_INFO, COMPONENTS, MODEL, PHYSICS, Tables, path_of, resolved};
 use zootr_game::copies::chest_drop;
@@ -22,7 +22,7 @@ use zootr_logic::holders::roster;
 use crate::written;
 
 /// Every pool item spins on every shelf slot inside the box (a [`long`] one
-/// inside its width), under the shelf above, and never below the floor. A key
+/// inside its width, a tilted one up to [`TILTED_HEIGHT`]), under the shelf above, and never below the floor. A key
 /// copy measures as its key (`key_tints`' tests).
 #[test]
 fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
@@ -49,7 +49,7 @@ fn every_shelf_item_spins_in_the_box_under_the_shelf_above() {
             let hull = shown.hull(&tables.actor, &pack.name).unwrap();
             let hull = hull.scaled(fit.scale);
             let (h, w) = hull.size();
-            let tall = long(&tables.actor, item).unwrap() || h <= SHELF_BOX[0] + 0.01;
+            let tall = long(&tables.actor, item).unwrap() || h <= TILTED_HEIGHT + 0.01;
             let boxed = tall && w <= SHELF_BOX[1] + 0.01;
             let under = gap.is_none_or(|g| heights::fits(&hull, &heights::euler(turn), g));
             if !(under && boxed && fit.scale >= MIN_SCALE) {
