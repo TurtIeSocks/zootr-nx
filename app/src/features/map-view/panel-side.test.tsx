@@ -161,6 +161,46 @@ test("the card says why a map's logic can't be read", async () => {
   await screen.findByText("3 Fake Hall");
   act(() => useChecks.setPath("picked", "room:FakeKeep#3:a"));
   await card();
+test("an area's card has no name to give: the area is its one room", async () => {
+  await shown(field(), null);
+  fireEvent.click(await screen.findByRole("button", { name: "Area" }));
+  await screen.findByRole("button", { name: "Close room detail" });
+  await screen.findByText("Draw a zone", { selector: "section *" });
+  expect(screen.queryByRole("textbox", { name: /^Name of this/ })).toBeNull();
+});
+
+test("another age keeps the card open, on its namesake there or else the area", async () => {
+  const zone = (key: string, name: string): DevRoom => ({
+    ...part(0, "areas/fake-field", "Fake Field"),
+    part: key,
+    part_name: name,
+  });
+  answers.rooms.mockImplementation(async (map: string) => ({
+    status: "ok",
+    data: {
+      rooms: [
+        part(0, "areas/fake-field", "Fake Field"),
+        ...(map === "FakeField_Child"
+          ? [zone("b", "Fake Bank"), zone("c", "Fake Bridge")]
+          : [zone("d", "Fake Bank")]),
+      ],
+      links: [],
+    },
+  }));
+  await shown(field({ maps: ["FakeField_Child", "FakeField_Adult"] }), null);
+  const age = async (name: string, to: string) => {
+    fireEvent.click(screen.getByRole("button", { name }));
+    await waitFor(() => expect(useChecks.getState().picked).toBe(to));
+    expect(await card()).toBeTruthy();
+  };
+  act(() => useChecks.setPath("picked", "room:FakeField_Child#0:b"));
+  await card();
+  await age("Adult", "room:FakeField_Adult#0:d");
+  await age("Child", "room:FakeField_Child#0:b");
+  act(() => useChecks.setPath("picked", "room:FakeField_Child#0:c"));
+  await age("Adult", "room:FakeField_Adult#0:a");
+});
+
   expect(await screen.findByText("a rule names no word")).toBeTruthy();
 });
 

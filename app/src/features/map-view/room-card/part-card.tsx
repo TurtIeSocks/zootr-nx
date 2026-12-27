@@ -11,6 +11,7 @@ import {
 import { SaveField } from "@/features/map-view/room-card/save-field";
 import { Today } from "@/features/map-view/room-card/today";
 import {
+  floorOf,
   isPart,
   linksOutOf,
   type RoomAt,
@@ -37,7 +38,6 @@ export function PartCard({ at, data, onClose }: PartCardProps) {
 
   if (!room) return <CardHead heading={numberOf(at)} onClose={onClose} />;
 
-  const kind = kindOf(room);
   const unreviewed = [
     ...linksOutOf(links, at).map((l) => l.line),
     ...room.rules,
@@ -53,15 +53,7 @@ export function PartCard({ at, data, onClose }: PartCardProps) {
           Its derived files don't drive logic
         </p>
       )}
-      <SaveField
-        key={`name:${roomKey(at)}`}
-        value={room.part_name ?? ""}
-        label={`Name of this ${kind}`}
-        placeholder={`Name this ${kind}`}
-        save={(name) =>
-          call(commands.devSetPartName(room.leaf, room.part, name))
-        }
-      />
+      <PartName key={`name:${roomKey(at)}`} room={room} />
       {room.drawn ? (
         <Editor
           key={roomKey(at)}
@@ -74,6 +66,25 @@ export function PartCard({ at, data, onClose }: PartCardProps) {
         <Today key={roomKey(at)} at={at} room={room} links={links} />
       )}
     </>
+  );
+}
+
+/** The part's name, to change. An area's own part is the area, which has
+ * its name. Subscribes to whether the map shown is an area's. */
+function PartName({ room }: { room: DevRoom }) {
+  const itself = usePanel((s) => room.part === "a" && floorOf(s) === null);
+
+  if (itself) return null;
+
+  const kind = kindOf(room);
+
+  return (
+    <SaveField
+      value={room.part_name ?? ""}
+      label={`Name of this ${kind}`}
+      placeholder={`Name this ${kind}`}
+      save={(name) => call(commands.devSetPartName(room.leaf, room.part, name))}
+    />
   );
 }
 
