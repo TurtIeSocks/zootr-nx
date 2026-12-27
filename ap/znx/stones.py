@@ -62,10 +62,11 @@ def skips(multiworld: MultiWorld, player: int, areas: list[str]) -> bool:
 
 def together(areas: list[str], skips) -> list[str]:
     """The barren areas of `areas` Link can skip together, in their order:
-    one he can't skip with those before it is dropped, as in the app. Each
-    is skipped alone. Two may still hold every copy of an item between
-    them, where a seed deals more copies than its rules ask."""
-    if len(areas) < 2 or skips(areas):
+    one he can't skip with those before it is dropped, as in the app.
+    Nothing in one is on the Way, but one or two may still hold every copy
+    of an item between them, where a seed deals more copies than its rules
+    ask."""
+    if not areas or skips(areas):
         return areas
     kept: list[str] = []
     for area in areas:

@@ -119,6 +119,13 @@ class TestPicks(unittest.TestCase):
         later = max(drawn.index("fake-hill"), drawn.index("fake-lake"))
         self.assertEqual(stones.barren(pots, 1, [], 5, random.Random(7), one), drawn[:later] + drawn[later + 1 :])
 
+    def test_a_barren_area_link_can_t_skip_alone_is_dropped(self) -> None:
+        # One area holds both copies of a key, and Link needs one.
+        pots = [check("Pot 1", "fake-hill"), check("Pot 2", "fake-hill")]
+        drawn = lambda skips: stones.barren(pots, 1, [], 5, random.Random(7), skips)
+        self.assertEqual(drawn(lambda _: True), ["fake-hill"])
+        self.assertEqual(drawn(lambda areas: not areas), [])
+
     def test_a_trap_is_never_named(self) -> None:
         trap = check("Pot 1", "fake-hill", "Ice Trap", kind=ItemClassification.trap)
         self.assertEqual(self.said([trap, check("Pot 2", "fake-hill")]), [{"item": 5, "own": 1}])

@@ -64,17 +64,19 @@ impl Pick<'_> {
     }
 
     /// The barren areas of `drawn` Link can skip together, in their
-    /// order: one he can't skip with those before it is dropped. Each is
-    /// skippable alone, since nothing in it is on the Way of the Hero. Two
-    /// may still hold every copy of an item between them, where a seed
-    /// deals more copies than its rules ask.
+    /// order: one he can't skip with those before it is dropped. Nothing
+    /// in one is on the Way of the Hero, but one or two may still hold
+    /// every copy of an item between them, where a seed deals more copies
+    /// than its rules ask. What Link has from the start is his whatever
+    /// he skips.
     fn together(&self, drawn: Vec<Hint>, areas: &HashMap<u64, String>) -> Vec<Hint> {
         let held = |drawn: &[Hint]| -> HashSet<u64> {
             let named: BTreeSet<&str> = drawn.iter().filter_map(|h| h.place.area()).collect();
             let inside = |s: &&Spot| named.contains(&**areas.get(&s.hash).unwrap_or(&s.area));
-            self.spots.iter().filter(inside).map(|s| s.hash).collect()
+            let found = self.spots.iter().filter(|s| !s.given);
+            found.filter(inside).map(|s| s.hash).collect()
         };
-        if drawn.len() < 2 || (self.skips)(&held(&drawn)) {
+        if drawn.is_empty() || (self.skips)(&held(&drawn)) {
             return drawn;
         }
         let mut kept: Vec<Hint> = Vec::new();
@@ -324,6 +326,39 @@ pub(super) mod tests {
         assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(2)]);
     }
 
+    fn barren(area: &str) -> Hint {
+        Hint {
+            kind: Kind::Barren,
+            place: Place::Area(area.into()),
+            item: None,
+            hash: None,
+        }
+    }
+
+    /// One barren area holds both copies of a key, and Link needs one:
+    /// neither is on the Way of the Hero, and the stones still don't name
+    /// it. A copy he has from the start is his whatever they name.
+    #[test]
+    fn a_barren_area_link_can_t_skip_alone_is_dropped() {
+        let mut spots = [
+            spot(1, "FakeHill", "Item_FakeKey"),
+            spot(2, "FakeHill", "Item_FakeKey"),
+        ];
+        let (wanted, none) = (BTreeSet::new(), BTreeSet::new());
+        let drawn = vec![barren("FakeHill")];
+        let skips = |checks: &HashSet<u64>| !(checks.contains(&1) && checks.contains(&2));
+        let kept = |spots: &[Spot]| {
+            let asked = Pick {
+                skips: &skips,
+                ..pick(spots, &wanted, &none)
+            };
+            asked.together(drawn.clone(), &HashMap::new())
+        };
+        assert_eq!(kept(&spots), []);
+        spots[1].given = true;
+        assert_eq!(kept(&spots), drawn);
+    }
+
     /// Two barren areas hold both copies of a key between them, and Link
     /// needs one: the stones name the first drawn and not the other.
     #[test]
@@ -334,12 +369,6 @@ pub(super) mod tests {
             spot(3, "FakeCave", "Item_FakeJunk"),
         ];
         let (wanted, none) = (BTreeSet::new(), BTreeSet::new());
-        let barren = |area: &str| Hint {
-            kind: Kind::Barren,
-            place: Place::Area(area.into()),
-            item: None,
-            hash: None,
-        };
         let drawn = ["FakeHill", "FakeLake", "FakeCave"].map(barren).to_vec();
         let skips = |checks: &HashSet<u64>| !(checks.contains(&1) && checks.contains(&2));
         let asked = Pick {
