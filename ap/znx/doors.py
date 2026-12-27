@@ -120,7 +120,8 @@ class Doors:
                 for i, spot in enumerate(spots):
                     if spot["from"] in regions:
                         name = f"{spot['from']} -> {copy.name} {i}"
-                        regions[spot["from"]].connect(copy, name, world.rule(spot["rule"]))
+                        rule = world.rule(world.through(row, age, spot["rule"]))
+                        regions[spot["from"]].connect(copy, name, rule)
                 self.ways[door, age] = copy.create_exit(f"through {copy.name}")
             for age, spots in row["lands"].items():
                 copy = self.lands[door, age] = self.region(f"to {door} ({age})")
@@ -270,10 +271,13 @@ def vanilla(world, regions: dict) -> None:
 def connect(world, regions: dict, table: dict) -> None:
     """The own edges of each door of `table`."""
     for door, row in table.items():
+        # The age that leaves a door from each place.
+        ages = {spot["from"]: age for age, spots in row["leaves"].items() for spot in spots}
         for i, edge in enumerate(row["vanilla"]):
             if edge["from"] in regions and edge["to"] in regions:
                 name = f"{door} {i}"
-                regions[edge["from"]].connect(regions[edge["to"]], name, world.rule(edge["rule"]))
+                rule = world.rule(world.through(row, ages.get(edge["from"]), edge["rule"]))
+                regions[edge["from"]].connect(regions[edge["to"]], name, rule)
 
 
 def ways(layout: Layout) -> list[dict]:

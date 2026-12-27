@@ -22,10 +22,14 @@ use zootr_ids::settings::{
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
 use zootr_logic::goals::Goal;
 use zootr_logic::holders::gifts;
-use zootr_logic::logic::{Data, Got, Location, Play, World, held};
+use zootr_logic::logic::{Data, Got, Location, Play, RoomPlaces, World, held};
 use zootr_logic::rules::{Book, Ctx, Have, Need};
 
+mod implied;
+pub(crate) mod layouts;
 mod variants;
+
+use layouts::{Lay, Unlaid};
 
 pub(super) use variants::{domains, paired, values, variants};
 
@@ -59,6 +63,9 @@ impl Everything {
 /// One seed's settings as the export sees them: what's dealt, what Link
 /// starts with, and the graph.
 pub(super) struct Seed {
+    /// Each dungeon whose small keys it lays, and which of its pool's
+    /// layouts by.
+    pub laid: Vec<(zootr_ids::dungeon::Dungeon, usize)>,
     pub dealt: Dealt,
     pub start: Have,
     pub world: World,
@@ -138,6 +145,11 @@ impl<'a> Dump<'a> {
         self.romfs
     }
 
+    /// Each room's places, as the rules have them.
+    pub(super) fn rooms(&self) -> Result<RoomPlaces> {
+        self.data.rooms(&self.book)
+    }
+
     /// What a seed's rules resolve against, with `open` left open.
     fn ctx(&self, new_game: &NewGame, open: &Words, doors: &Entrances) -> Ctx {
         Ctx {
@@ -168,15 +180,21 @@ impl Seed {
     pub fn build_in(dump: &Dump, settings: &Settings, open: &Words) -> Result<Self> {
         // Archipelago rolls the doors, so each shuffled one might lead to
         // any target its pool has.
-        Self::build_with(dump, settings, open, Entrances::opened)
+        Self::build_with(dump, settings, open, None, Entrances::opened)
     }
 
     /// [`Seed::build_in`] with its shuffled doors, starts and warps rolled
     /// from `seed`, and where each door leads as `EXIT=TARGET`, each start,
     /// and where each warp lands.
-    pub fn rolled_in(dump: &Dump, settings: &Settings, seed: u64) -> Result<(Self, Rolled)> {
+    pub fn rolled_in(
+        dump: &Dump,
+        settings: &Settings,
+        seed: u64,
+        lay: Lay,
+    ) -> Result<(Self, Rolled)> {
         let mut rolled = Rolled::default();
-        let built = Self::build_with(dump, settings, &Words::default(), |table, shuffle| {
+        let closed = Words::default();
+        let built = Self::build_with(dump, settings, &closed, Some(lay), |table, shuffle| {
             let rng = &mut zootr_game::rng::Rng::new(seed);
             let mut doors = Entrances::roll(table, shuffle, &[], rng)?;
             rolled.doors = doors.pins(table, shuffle)?;
@@ -191,18 +209,31 @@ impl Seed {
             }
             Ok(doors)
         })?;
+        // The app's draw lays a key only at a check its seed reaches. A
+        // pool's layout comes as it is: its keys are in reach by the
+        // options alone, or the dungeon needs a bound (`layouts::BOUNDS`).
+        // Only a roll may leave one out, of doors or of starts, and that
+        // rolls again.
+        let rolls = !rolled.doors.is_empty() || rolled.may_dead_end();
+        if let (Some((dungeon, check)), false) = (built.stranded(), rolls) {
+            let check = Book::named(check);
+            anyhow::bail!("{dungeon}: these options leave no way to its small key at {check}");
+        }
         Ok((built, rolled))
     }
 
-    /// The seed with `doors` (when any shuffle) leading where they do.
+    /// The seed with `doors` (when any shuffle) leading where they do, and
+    /// its small keys laid as `lay` picks, where it lays any: each lies at
+    /// its check, kept there and out of the pool.
     fn build_with(
         dump: &Dump,
         settings: &Settings,
         open: &Words,
+        lay: Option<Lay>,
         doors: impl FnOnce(&Table, Shuffle) -> Result<Entrances>,
     ) -> Result<Self> {
         let romfs = dump.romfs;
-        let dealt = dump.deal(settings)?;
+        let mut dealt = dump.deal(settings)?;
         let (new_game, checks) = (&dealt.new_game, &dealt.checks);
         let shuffle = Shuffle::of(new_game);
         let rolled = match shuffle.rolls() {
@@ -217,7 +248,22 @@ impl Seed {
             .cloned()
             .collect();
         let mut data = dump.data.only(checks);
-        let (world, undealt) = World::and_undealt(&mut data, &dump.book, &ctx, checks, &undealt)?;
+        let mut built = World::and_undealt(&mut data, &dump.book, &ctx, checks, &undealt)?;
+        let unlaid = Unlaid {
+            book: &dump.book,
+            ctx: &ctx,
+            world: &built.0,
+            checks,
+            new_game,
+        };
+        let laid = match lay.map(|lay| lay.book(&unlaid, &data)).transpose()? {
+            Some(Some((book, laid))) => {
+                built = World::and_undealt(&mut data, &book, &ctx, checks, &undealt)?;
+                laid
+            }
+            _ => Vec::new(),
+        };
+        let (world, undealt) = built;
         let start = held::start(new_game);
         let needed = world.items();
         // Before the trade too: the export labels the untraded pool, and a
@@ -225,13 +271,36 @@ impl Seed {
         let pool = (dealt.before.iter()).chain(&dealt.pool);
         let trappable = ice_traps::junk(romfs, pool, &needed)?;
         let trappable = trappable.into_iter().copied().collect();
+        for (dungeon, _, lying) in &laid {
+            let key = zootr_ids::keys::ring(*dungeon);
+            dealt.pool.retain(|item| *item != key);
+            dealt.kept.extend(lying.iter().map(|&hash| (hash, key)));
+        }
         Ok(Self {
+            laid: laid.into_iter().map(|(d, n, _)| (d, n)).collect(),
             dealt,
             start,
             world,
             undealt,
             trappable,
         })
+    }
+
+    /// The first small key a layout has at a check Link doesn't reach
+    /// holding everything, by its dungeon. The app rolls new doors where
+    /// a dungeon's keys have too few checks in reach, as a world does.
+    pub fn stranded(&self) -> Option<(zootr_ids::dungeon::Dungeon, u64)> {
+        if self.laid.is_empty() {
+            return None;
+        }
+        let reached = self.everything().checks;
+        let lost = self.laid.iter().filter_map(|&(dungeon, _)| {
+            let key = zootr_ids::keys::ring(dungeon);
+            let lain = self.dealt.kept.iter().filter(|(_, item)| **item == key);
+            let lost = lain.filter(|(hash, _)| !reached.contains(*hash));
+            lost.map(|(&hash, _)| (dungeon, hash)).min()
+        });
+        lost.min()
     }
 
     /// How many traps the app's seed puts in the pool, as its own swap
@@ -402,6 +471,31 @@ pub(super) fn pool_cases() -> Vec<Settings> {
     ammo.set(Setting::RupeesForAmmo, 50);
     let sizes = [Sizes::Sparse, Sizes::Normal, Sizes::Plentiful].map(sized);
     sizes.into_iter().chain([custom, picked, ammo]).collect()
+}
+
+/// The golden's cases for small keys kept in their own dungeon, which
+/// takes the row, chests as checks and keys that come as copies together:
+/// singles and rings with chests alone, where a seed lays the most
+/// dungeons, singles with pots too, where it lays fewer, and singles at
+/// each toggle a dungeon's pools are bound by (`layouts::BOUNDS`): the
+/// shortcuts open, which lay the Shadow Temple, and the Hookshot at both
+/// ages, which the world refuses.
+pub(super) fn key_cases() -> Vec<Settings> {
+    let inside = |keys: DungeonKeys| {
+        base()
+            .with(Setting::Chests, true)
+            .with(Setting::Keys, keys)
+            .with(Setting::KeysOwnDungeon, true)
+    };
+    let singles = inside(DungeonKeys::Singles);
+    let with = |toggle: Setting| singles.clone().with(toggle, true);
+    vec![
+        singles.clone(),
+        inside(DungeonKeys::Rings),
+        with(Setting::Pots),
+        with(Setting::DungeonShortcuts),
+        with(Setting::BothAgesHookshot),
+    ]
 }
 
 /// The golden's cases for a hunt's numbers, which no option's seed varies:

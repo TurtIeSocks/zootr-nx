@@ -8,8 +8,9 @@ from random import Random
 from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
+from Options import OptionError
 
-from .. import PROGRESSIVE, VICTORY, ZnxWorld, doors, prices, spawns, split, warps
+from .. import PROGRESSIVE, VICTORY, ZnxWorld, doors, keys, prices, spawns, split, warps
 from ..exported import OPTIONS, TRAP, TURNS, WORLD, golden
 from ..options import attr
 from ..pool import TRADED, USUAL, dealt, lined
@@ -39,19 +40,31 @@ class Golden:
         for n, case in list(enumerate(golden()))[self.part :: PARTS]:
             # A case's rows share its settings, so they share its world.
             self.options = {attr(k): ap_value(k, v) for k, v in case["settings"].items()}
-            # The world takes the prices, parts, doors, starts and warps the
-            # app's seed had, not its own, and places nothing: a row says
-            # all Link holds.
-            pins = case.get("doors", [])
+            # The world takes the prices, parts, doors, starts, warps and
+            # key layouts the app's seed had, not its own, and places
+            # nothing more: a row says all Link holds.
+            pins, laid = case.get("doors", []), case.get("laid", {})
+            if "refused" in case:
+                # The options lay a dungeon no pool holds for.
+                with (
+                    self.subTest(case=n, settings=case["settings"], refused=True),
+                    self.assertRaisesRegex(OptionError, case["refused"]),
+                ):
+                    self.world_setup()
+                continue
             with (
                 patch.object(prices, "roll", lambda *_: case["prices"]),
                 patch.object(split, "parts", lambda *_: case["parts"]),
                 patch.object(doors.Doors, "roll", lambda self, *_, **__: self.apply(pins)),
                 patch.object(spawns, "roll", lambda table, _: spawns.pinned(table, case["spawns"])),
                 patch.object(warps, "roll", lambda _, table, *__: warps.pinned(table, case.get("warps", {}))),
+                patch.object(keys, "draw", lambda _, dungeon, __: laid[dungeon]),
                 patch.object(ZnxWorld, "pre_fill"),
             ):
                 self.world_setup()
+            with self.subTest(case=n, settings=case["settings"], laid=True):
+                # The options alone say which dungeons lay their keys.
+                self.assertEqual(sorted(self.world.lays), sorted(laid))
             with self.subTest(case=n, settings=case["settings"], pool=True):
                 self.pool_matches(case)
             for row in case["rows"]:
@@ -81,6 +94,9 @@ class Golden:
         pool = dealt(rows, values, Random(0))
         if values[PROGRESSIVE]:
             pool = lined(pool)
+        # A layout's keys lie at its checks: no row holds them.
+        total = pool.total()
+        pool -= Counter({lay.key: self.world.dealt[lay.key] for lay in self.world.lays.values()})
         want = Counter(case["rows"][-1]["items"])
         rolled = values[TRADED] or any(values[id_] == "ammo" for id_ in USUAL if id_.startswith("filler-"))
         # With no rupee left an added item takes a second piece of some ammo.
@@ -96,7 +112,7 @@ class Golden:
         self.assertEqual(filled, Counter(case.get("sources", {})))
         self.assertEqual(self.world.dealt[TRAP], case.get("traps", 0))
         checks = [location for location in self.multiworld.get_locations(self.player) if location.address is not None]
-        self.assertEqual(len(checks), pool.total())
+        self.assertEqual(len(checks), total)
 
 
 for part in range(PARTS):
