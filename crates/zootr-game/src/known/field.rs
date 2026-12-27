@@ -880,7 +880,6 @@ pub const REPLACE_GAME_SAFETY_SETTING: &Name = &n!(0x0a7214c229434671);
 pub const REQUEST_DEATH_IF_BURNED: &Name = &n!(0x893124ea51729f6f);
 pub const REQUEST_EVENT_NAME: &Name = &n!(0x907ecc3e588bbdcd);
 pub const RESET_TYPE_VALUE: &Name = &n!(0x62d9852f4d0e8039);
-pub const RESTRICTED_DOOR: &Name = &n!(0x0284c312508254f4);
 pub const RESTRICTED_DOOR_COMMON_76: &Name = &n!(0x872a41bc9832b5d0);
 /// The sequence graph Game Over's Try Again runs.
 pub const RETRY: &Name = &n!(0x2c8189544e3ea679);

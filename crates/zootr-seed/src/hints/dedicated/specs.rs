@@ -242,7 +242,7 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::TrialsNeedMedallions,
-        file: check_point::FILE,
+        file: check_point::FILE.name(),
         lines: &[
             barred!(trial_doors::FOREST, item::MEDAL_FOREST),
             barred!(trial_doors::FIRE, item::MEDAL_FIRE),
