@@ -194,14 +194,25 @@ pub fn triangles(data: &[u8], shape: &str) -> Result<Vec<usize>> {
 /// Refused for a shape in several submeshes: derive outlines such a lava or
 /// water by its box, and reading them here moves what it derives.
 pub fn level_triangles(data: &[u8], shape: &str, level: usize) -> Result<Vec<usize>> {
-    let pool = Pool::read(data)?;
     let meshes = Mesh::all(data, shape_at(data, shape)?)?;
     ensure!(
         meshes.iter().all(|m| m.submeshes == 1),
         "{shape}: a mesh in several submeshes"
     );
+    corners(data, shape, &meshes, level)
+}
+
+/// [`triangles`], of a shape in several submeshes too: what's drawn, for a
+/// caller derive takes nothing from.
+pub fn drawn_triangles(data: &[u8], shape: &str) -> Result<Vec<usize>> {
+    corners(data, shape, &Mesh::all(data, shape_at(data, shape)?)?, 0)
+}
+
+/// The triangles of `shape`'s mesh at `level` among `meshes`, or its
+/// coarsest's.
+fn corners(data: &[u8], shape: &str, meshes: &[Mesh], level: usize) -> Result<Vec<usize>> {
     let m = (meshes.get(level).or(meshes.last())).with_context(|| format!("{shape}: no mesh"))?;
-    let indices = m.indices(data, &pool)?;
+    let indices = m.indices(data, &Pool::read(data)?)?;
     Ok(indices.iter().map(|&i| m.first + i as usize).collect())
 }
 
