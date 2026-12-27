@@ -3,54 +3,44 @@
 
 [[check]]
 hash = 697465442349235192
-part = "d"
 guess = true
 
 [[check]]
 hash = 4117475603241592218
-part = "d"
 guess = true
 
 [[check]]
 hash = 7152962033963346563
-part = "d"
 guess = true
 
 [[check]]
 hash = 7692213673625838330
-part = "d"
 guess = true
 
 [[check]]
 hash = 7870652284690645781
-part = "d"
 guess = true
 
 [[check]]
 hash = 8934070999893489886
-part = "d"
 guess = true
 
 [[check]]
 hash = 10835121848480419248
-part = "d"
 guess = true
 
 [[check]]
 hash = 11382955502959013110
-part = "d"
 guess = true
 
 [[check]]
 hash = 13900228636579078839
-part = "d"
 guess = true
 
 [[check]]
 hash = 14550468904672764621
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "d"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -59,49 +49,46 @@ evidence = [
 hash = 16104987164384252147
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "d"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 17232595302518493540
-part = "d"
 guess = true
 
 [[check]]
 hash = 17355397719442343054
-needs = "kill-gold-skulltula"
-why = "it pops out and drops 7.6 m to its room's floor, within a blade's reach"
-part = "d"
+needs = "roll and kill-gold-skulltula"
+why = "it hides in the tree in the southeast: a roll into the trunk drops it to the ground, within a blade's reach"
+evidence = [
+    "guides (raw/game8/zora-s-fountain.md:33): roll into the lone tree by the silver boulders to make the Gold Skulltula come out",
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:186): roll into the narrow tall trees to dislodge a Gold Skulltula",
+    "guides (raw/zeldadungeon/jabu-jabu.md:72): roll into the tree and a Gold Skulltula falls out: defeat it",
+    "guides (raw/zeldacentral/gold-skulltulas.md:388): roll into the trunk of the big tree in the southeast corner",
+]
 guess = true
 
 [[check]]
 hash = 14131098108744088630
-part = "e"
+part = "c"
 guess = true
 
 [[check]]
 hash = 18012345028628492631
-part = "e"
+part = "c"
 guess = true
 
 [[check]]
 hash = 9537398183107003742
-part = "e"
-guess = true
-
-[[check]]
-hash = 9537398183107003742
-part = "o"
-guess = true
-
-[[check]]
-hash = 9537398183107003742
-part = "s"
-guess = true
-
-[[check]]
-hash = 7152962033963346563
-part = "v"
+part = "d"
+needs = "kill-skulltula and kill-gold-skulltula-far"
+why = "the Gold Skulltula is high on the wall behind the overlook, out of a blade's reach, with a giant Skulltula hanging in the way: one is beaten and the other taken from afar"
+evidence = [
+    "guides (raw/zeldacentral/final-collectibles.md:35-39): a giant skull spider waits at the cave's mouth, beat it; the token hangs high on the dark wall",
+    "guides (raw/ootguide/markers.md:46): Hookshot the Skulltula on the outer ledge",
+    "guides (raw/polygon/gold-skulltulas.md:197): turn around at the edge to see it on the wall, and use the Longshot to bring its token in",
+    "playtest 2026-12-08, the maintainer, adult: it falls to the Hookshot",
+    "game data: the giant Skulltula hangs at 79.0, 134.4, 10.7 in both maps, 2.4 m from the Gold one at 80.0, 133.4, 12.9 (probe actors)",
+]
 guess = true

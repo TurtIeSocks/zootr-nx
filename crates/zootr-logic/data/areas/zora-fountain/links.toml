@@ -1,0 +1,18 @@
+# The Great Fairy's fountain, behind the cracked wall in the southeast of
+# both maps: its drawn zone stands for the region her reward names.
+
+[[region]]
+name = "zora-fountain"
+map = "zora-fountain"
+
+[[region.link]]
+to = "zora-fountain-great-fairy"
+needs = "smash"
+
+[[region]]
+name = "zora-fountain-great-fairy"
+map = "zora-fountain"
+
+[[region.link]]
+to = "zora-fountain"
+needs = "always"
