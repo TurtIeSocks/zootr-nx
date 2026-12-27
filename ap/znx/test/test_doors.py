@@ -94,7 +94,7 @@ class TestStuckDoors(unittest.TestCase):
             tried.append(sources)
             return "a" if len(tried) == 1 else None
 
-        table.world = SimpleNamespace(random=random.Random(0), settled=lambda: tried[-1][0] != "a")
+        table.world = SimpleNamespace(random=random.Random(0), settled=lambda: tried[-1][0] != "a", stranded=None)
         with patch.multiple(table, place=place, open=lambda _: None, close=lambda: None):
             table.roll()
         self.assertEqual(tried[1][0], "a")

@@ -6,12 +6,13 @@ import unittest
 from collections import Counter
 from unittest.mock import patch
 
-from Fill import distribute_planned_blocks, parse_planned_blocks, resolve_early_locations_for_planned
+from BaseClasses import CollectionState
+from Fill import FillError, distribute_planned_blocks, parse_planned_blocks, resolve_early_locations_for_planned
 from Options import OptionError
 
-from .. import ZnxLocation, ZnxWorld
+from .. import ZnxLocation, ZnxWorld, doors, rewards, spawns
 from ..exported import WORLD
-from ..keys import INSIDE, LAYOUTS, PINS, met, room, stripped
+from ..keys import INSIDE, LAYOUTS, PINS, met, room, stripped, unrolled
 from . import ZnxTestBase, ap_value
 
 SINGLES = {"keys_own_dungeon": True, "keys": ap_value("keys", "singles")}
@@ -223,6 +224,56 @@ class TestNoLayoutFits(ZnxTestBase):
     def test_the_error_names_the_dungeon(self) -> None:
         with self.assertRaisesRegex(OptionError, WATER):
             self.world_setup()
+
+
+class TestAFailedFillSaysWhatHadNoRoom(ZnxTestBase):
+    auto_construct = False
+    run_default_tests = False
+
+    def test_the_error_names_what_was_filled(self) -> None:
+        for options, error in (
+            (BOSSES, "Temple: no room inside for the keys"),
+            ({"maps_compasses": "own_dungeon"}, ": no room inside for its map and compass"),
+            ({"maps_compasses": "any_dungeon"}, "^Maps and Compasses: the dungeons have no room"),
+            ({"maps_compasses": "overworld"}, "^Maps and Compasses: the overworld has no room"),
+        ):
+            full = patch(f"{ZnxWorld.__module__}.fill_restrictive", side_effect=FillError("full"))
+            with self.subTest(**options), full:
+                self.options = options
+                with self.assertRaisesRegex(OptionError, error) as raised:
+                    self.world_setup()
+                self.assertNotIn("None", str(raised.exception))
+
+
+class TestAKeyNoRollReachesIsNamed(ZnxTestBase):
+    """Where what turns each roll down is a laid key out of reach, the
+    error says so, and names its dungeon."""
+
+    auto_construct = False
+    run_default_tests = False
+
+    def rolls(self, options: dict, error: type[Exception], lost: str) -> None:
+        """Each roll of `options` beats the seed, with every key out of
+        reach: the first dungeon laid is named."""
+        self.options = {**SINGLES, **options}
+        yes, nothing = lambda _: True, lambda world: CollectionState(world.multiworld)
+        with (
+            patch.multiple(ZnxWorld, beaten=yes, roomy=yes, fits=yes, whole_pool=nothing),
+            patch.object(rewards, "fit", return_value=True),
+            patch.object(spawns, "TRIES", 3),
+            patch.object(doors, "TRIES", 3),
+            self.assertRaisesRegex(error, f"^Fire Temple: no {lost} left a way to each of its small keys in 3 rolls"),
+        ):
+            self.world_setup()
+
+    def test_by_the_starts(self) -> None:
+        self.rolls({"shuffle_spawns": True}, OptionError, "starts")
+
+    def test_by_the_doors(self) -> None:
+        self.rolls({"shuffle_dungeon_entrances": "on"}, doors.RollError, "door layout")
+
+    def test_most_rolls_say_why(self) -> None:
+        self.assertEqual(unrolled("starts", 3, Counter({None: 2, WATER: 1})), "no starts beat the seed in 3 rolls")
 
 
 class TestTheChildsHookshotIsRefused(ZnxTestBase):

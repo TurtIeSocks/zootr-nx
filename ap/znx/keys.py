@@ -9,6 +9,7 @@ counting rules' key needs there. The app reads the layout back off where
 the keys lie, so the seed carries nothing more.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 
 from Options import OptionError
@@ -193,6 +194,15 @@ class Lay:
             and world.spots(self.at(world, row["at"]), regions)
             for row in rows
         )
+
+
+def unrolled(what: str, tries: int, turned: Counter) -> str:
+    """Why no roll of `what` was kept in `tries`, by what `turned` most of
+    them down: a dungeon with a small key out of reach, or None."""
+    dungeon = turned.most_common(1)[0][0]
+    if dungeon:
+        return f"{dungeon}: no {what} left a way to each of its small keys in {tries} rolls"
+    return f"no {what} beat the seed in {tries} rolls"
 
 
 def named(word: str) -> str:

@@ -150,6 +150,13 @@ FREE = 5
 # A closed forest takes two items to leave, the Kokiri Sword and Deku Shield.
 KEPT = 2
 
+# What the fill finds no room for, by the pick that pins it.
+SHORT = {
+    "own-dungeon": "no room inside for its map and compass",
+    "any-dungeon": "Maps and Compasses: the dungeons have no room for them all",
+    "overworld": "Maps and Compasses: the overworld has no room for them all",
+}
+
 
 class ZnxItem(Item):
     game = GAME
@@ -222,6 +229,9 @@ class ZnxWorld(World):
     # places before the boss door.
     lays: dict[str, keys.Lay]
     parts: dict[str, keys.Lay]
+    # The dungeon with a small key out of reach, where that's what turned
+    # the last roll of the starts or the doors down.
+    stranded: str | None = None
 
     def generate_early(self) -> None:
         values = {}
@@ -483,7 +493,8 @@ class ZnxWorld(World):
                     allow_excluded=filler,
                 )
             except FillError as error:
-                raise OptionError(f"{dungeon}: no room inside for the keys these options keep there") from error
+                short = SHORT[pick] if filler else "no room inside for the keys these options keep there"
+                raise OptionError(f"{dungeon}: {short}" if dungeon else short) from error
 
     def get_filler_item_name(self) -> str:
         # One our deal has too. An item link's group world has no options
@@ -529,6 +540,7 @@ class ZnxWorld(World):
     def settled(self) -> bool:
         """Whether every fill AP makes from here has somewhere to put its
         items."""
+        self.stranded = None
         return self.roomy() and self.fits() and rewards.fit(self) and self.keyed()
 
     def keyed(self) -> bool:
@@ -538,8 +550,11 @@ class ZnxWorld(World):
         if not self.lays:
             return True
         state = self.whole_pool()
-        lain = (name for lay in self.lays.values() for name in lay.layout["checks"])
-        return all(self.get_location(name).can_reach(state) for name in lain)
+        for dungeon, lay in self.lays.items():
+            if not all(self.get_location(name).can_reach(state) for name in lay.layout["checks"]):
+                self.stranded = dungeon
+                return False
+        return True
 
     def roomy(self) -> bool:
         """Whether Link has at least `FREE` starting checks, past those a
@@ -594,11 +609,16 @@ class ZnxWorld(World):
         Colossus with the songs vanilla, roll again, as the app's do, and
         so do starts too short of checks for AP's fill. Where the warps
         land rolls with them."""
+        if not self.shuffles_starts():
+            return
+        turned = Counter()
         for _ in range(spawns.TRIES):
-            if not self.shuffles_starts() or (self.beaten() and self.settled()):
+            beaten = self.beaten()
+            if beaten and self.settled():
                 return
+            turned[self.stranded if beaten else None] += 1
             self.roll_starts()
-        raise OptionError(f"no starts beat the seed in {spawns.TRIES} rolls")
+        raise OptionError(keys.unrolled("starts", spawns.TRIES, turned))
 
     def shuffles_starts(self) -> bool:
         """Whether a start or a warp's landing rolls."""
