@@ -393,23 +393,23 @@ zora-fountain	ZF Near Jabu Pot 1	child	2d
 zora-fountain	ZF Near Jabu Pot 2	child	2d
 zora-fountain	ZF Near Jabu Pot 3	child	2d
 zora-fountain	ZF Near Jabu Pot 4	child	2d
-zora-river	ZR Below Raised Grottos Blue Rupee 1	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Blue Rupee 2	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Blue Rupee 3	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Green Rupee 1	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Green Rupee 2	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Green Rupee 3	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Green Rupee 4	child,adult	1d,2d
-zora-river	ZR Below Raised Grottos Green Rupee 5	child,adult	1d,2d
-zora-river	ZR Middle Waterfall Green Rupee 1	child,adult	1d,2e
-zora-river	ZR Middle Waterfall Green Rupee 2	child,adult	1d,2e
-zora-river	ZR Pillar Green Rupee 1	child,adult	1d,2d
-zora-river	ZR Pillar Green Rupee 2	child,adult	1d,2d
-zora-river	ZR Pillar Green Rupee 3	child,adult	1d,2d
-zora-river	ZR Under Lower Bridge Green Rupee 1	child,adult	1d,2d
-zora-river	ZR Under Lower Bridge Green Rupee 2	child,adult	1d,2d
-zora-river	ZR Under Upper Bridge Green Rupee 1	child,adult	1p,2n
-zora-river	ZR Under Upper Bridge Green Rupee 2	child,adult	1p,2n
-zora-river	ZR Under Upper Bridge Green Rupee 3	child,adult	1p,2n
-zora-river	ZR Under Upper Bridge Green Rupee 4	child,adult	1p,2n
-zora-river	ZR Under Upper Bridge Green Rupee 5	child,adult	1p,2n
+zora-river	ZR Below Raised Grottos Blue Rupee 1	adult	1au
+zora-river	ZR Below Raised Grottos Blue Rupee 2	adult	1au
+zora-river	ZR Below Raised Grottos Blue Rupee 3	adult	1au
+zora-river	ZR Below Raised Grottos Green Rupee 1	adult	1au
+zora-river	ZR Below Raised Grottos Green Rupee 2	adult	1au
+zora-river	ZR Below Raised Grottos Green Rupee 3	adult	1au
+zora-river	ZR Below Raised Grottos Green Rupee 4	adult	1au
+zora-river	ZR Below Raised Grottos Green Rupee 5	adult	1au
+zora-river	ZR Middle Waterfall Green Rupee 1	adult	1av
+zora-river	ZR Middle Waterfall Green Rupee 2	adult	1av
+zora-river	ZR Pillar Green Rupee 1	adult	1au
+zora-river	ZR Pillar Green Rupee 2	adult	1au
+zora-river	ZR Pillar Green Rupee 3	adult	1au
+zora-river	ZR Under Lower Bridge Green Rupee 1	adult	1at
+zora-river	ZR Under Lower Bridge Green Rupee 2	adult	1at
+zora-river	ZR Under Upper Bridge Green Rupee 1	adult	1av
+zora-river	ZR Under Upper Bridge Green Rupee 2	adult	1av
+zora-river	ZR Under Upper Bridge Green Rupee 3	adult	1av
+zora-river	ZR Under Upper Bridge Green Rupee 4	adult	1av
+zora-river	ZR Under Upper Bridge Green Rupee 5	adult	1av
