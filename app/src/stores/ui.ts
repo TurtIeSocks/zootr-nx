@@ -171,6 +171,9 @@ export interface Ui {
   /** Shared: which check kinds get no pin, and no row in the list beside
    * the map. */
   mapHiddenKinds: CheckKind[];
+  /** Shared: the Dream World's checks get pins, and rows in the list beside
+   * the map. */
+  mapDreamWorld: boolean;
   /** Shared: pins for the Gold Skulltulas the seed leaves unshuffled,
    * whatever `mapHiddenKinds` hides. */
   mapSkulltulas: boolean;
@@ -340,6 +343,7 @@ const INITIAL: Ui = {
   mapHintSize: 1,
   mapRoomSize: 1,
   mapHiddenKinds: [],
+  mapDreamWorld: true,
   mapSkulltulas: false,
   mapHeartPieces: false,
   warpSpot: "auto",
@@ -410,6 +414,7 @@ const SHARED = [
   "mapHintSize",
   "mapRoomSize",
   "mapHiddenKinds",
+  "mapDreamWorld",
   "mapDev",
   "mapClearBoth",
   "mapBothAges",
@@ -427,6 +432,7 @@ const ANY_WINDOW = [
   "mapHintSize",
   "mapRoomSize",
   "mapHiddenKinds",
+  "mapDreamWorld",
   "mapDev",
   "mapClearBoth",
   "mapBothAges",

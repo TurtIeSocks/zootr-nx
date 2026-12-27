@@ -19,9 +19,13 @@ const mark = (kind: CheckKind): ReactNode => (
 );
 
 /** The map's check kinds, each one a layer: the icons the legend used, now
- * with a box per kind, so a kind you don't want stops getting pins. */
+ * with a box per kind, so a kind you don't want stops getting pins. Under
+ * them, the Dream World's checks of every kind, and the unshuffled pins. */
 export function MapLayers() {
-  const hiddenCount = useUi((s) => s.mapHiddenKinds.length);
+  const hiddenKinds = useUi((s) => s.mapHiddenKinds.length);
+  const dreamWorld = useUi((s) => s.mapDreamWorld);
+
+  const hiddenCount = hiddenKinds + (dreamWorld ? 0 : 1);
 
   return (
     <CornerPopover
@@ -34,7 +38,7 @@ export function MapLayers() {
           of="Layers"
           className="p-0"
           would={(on) =>
-            on ? hiddenCount > 0 : hiddenCount < KIND_ORDER.length
+            on ? hiddenKinds > 0 : hiddenKinds < KIND_ORDER.length
           }
           onPick={(on) => setHiddenKinds(on)}
         />
@@ -49,18 +53,19 @@ export function MapLayers() {
           </li>
         ))}
       </ul>
+      <LayerBox layer="mapDreamWorld" label="Dream World checks" />
       <LayerBox layer="mapSkulltulas" label="Gold Skulltula locations" />
       <LayerBox layer="mapHeartPieces" label="Piece of Heart locations" />
     </CornerPopover>
   );
 }
 
-/** The box of a layer of unshuffled pins. It subscribes to that layer. */
+/** The box of a layer that's no one kind's. It subscribes to that layer. */
 function LayerBox({
   layer,
   label,
 }: {
-  layer: "mapSkulltulas" | "mapHeartPieces";
+  layer: "mapDreamWorld" | "mapSkulltulas" | "mapHeartPieces";
   label: string;
 }) {
   const shown = useUi((s) => s[layer]);
