@@ -1521,6 +1521,96 @@
   },
   {
     "class": "progression",
+    "id": 332,
+    "name": "Stalfos's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 333,
+    "name": "Wolfos's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 334,
+    "name": "Lizalfos's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 335,
+    "name": "Dinolfos's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 336,
+    "name": "ReDead's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 337,
+    "name": "Gibdo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 338,
+    "name": "Like Like's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 339,
+    "name": "Iron Knuckle's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 340,
+    "name": "Freezard's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 341,
+    "name": "Torch Slug's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 342,
+    "name": "Dodongo's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 343,
+    "name": "Peahat's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 344,
+    "name": "Moblin's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 345,
+    "name": "Wallmaster's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 346,
+    "name": "Floormaster's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 347,
+    "name": "Armos's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 348,
+    "name": "Anubis's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 349,
+    "name": "Beamos's Soul"
+  },
+  {
+    "class": "progression",
     "id": 326,
     "name": "Dark Link's Soul"
   },

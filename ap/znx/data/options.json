@@ -3738,6 +3738,10 @@
     "label": "Enemy Souls",
     "options": [
       {
+        "id": "enemy-souls-tough",
+        "label": "Tough Enemies"
+      },
+      {
         "id": "enemy-souls-mini-bosses",
         "label": "Mini-Bosses"
       }
