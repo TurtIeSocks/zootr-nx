@@ -8,7 +8,7 @@ const SIGHT = { at: [0, 0, 0] as Point, far: 9, yaw: 0, tilt: 1 };
 let stop = () => {};
 
 /** A picture with a mark on it, and what steering it tells. */
-function open() {
+function open(pinned = false) {
   const { stage } = fakeStage();
   const turn = vi.fn();
   Object.assign(stage, {
@@ -23,7 +23,12 @@ function open() {
   const [menu, clicked, show] = [vi.fn(), vi.fn(), vi.fn()];
   const pick = vi.fn((): ((box: Box) => void) | null => null);
   mark.addEventListener("contextmenu", menu);
-  stop = steer(stage, () => {}, clicked, { pick, show });
+  const moved = vi.fn();
+  stop = steer(stage, moved, clicked, {
+    pick,
+    show,
+    pinned: () => pinned,
+  });
   const send = (type: string, x: number, more: PointerEventInit = {}) =>
     (more.relatedTarget ?? mark).dispatchEvent(
       new PointerEvent(type, {
@@ -34,7 +39,7 @@ function open() {
         ...more,
       }),
     );
-  return { stage, mark, menu, clicked, turn, send, pick, show };
+  return { stage, moved, mark, menu, clicked, turn, send, pick, show };
 }
 
 afterEach(() => stop());
@@ -118,4 +123,17 @@ test("a shift-click draws no box, a box let go off the map is dropped, and with 
   send("pointerdown", 10, shift);
   send("pointermove", 40, shift);
   expect(turn).toHaveBeenCalled();
+});
+
+test("a wheel zooms about Link while the game turns the map, and a turn by hand lets go", () => {
+  const { stage, moved, turn, send } = open(true);
+  Object.assign(stage, { home: () => ({ ...SIGHT, far: 90 }) });
+  stage.el.dispatchEvent(new WheelEvent("wheel", { deltaY: 100 }));
+  expect(turn).toHaveBeenCalledWith(
+    expect.objectContaining({ at: SIGHT.at, yaw: SIGHT.yaw }),
+  );
+  expect(moved).not.toHaveBeenCalled();
+  send("pointerdown", 10, right);
+  send("pointermove", 40, right);
+  expect(moved).toHaveBeenCalled();
 });

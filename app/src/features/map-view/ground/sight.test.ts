@@ -4,6 +4,8 @@ import {
   about,
   dragged,
   eye,
+  facing,
+  glided,
   northUp,
   turned,
   under,
@@ -74,4 +76,42 @@ test("a turn is about the ground in the middle, with no jump", () => {
   const s = about(home, at);
   near(eye(s), eye(home));
   near(under(turned(s, 1, 0), [0, 0], 1.5, 4), at);
+});
+
+test("the top of the picture is the way the game's camera looks", () => {
+  // Its yaw looks toward (sin, cos) in (x, z).
+  for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    const s = facing(home, home.at, yaw, -0.4);
+    const ahead = under(s, [0, 0.3], 1.5, home.at[1]) as Point;
+    const off = Math.hypot(ahead[0] - home.at[0], ahead[2] - home.at[2]);
+    expect((ahead[0] - home.at[0]) / off).toBeCloseTo(Math.sin(yaw), 4);
+    expect((ahead[2] - home.at[2]) / off).toBeCloseTo(Math.cos(yaw), 4);
+    expect(s.tilt).toBeCloseTo(Math.PI / 2 - 0.4);
+  }
+  expect(facing(home, home.at, 1).tilt).toBe(home.tilt);
+  expect(facing(home, home.at, 1, 0.5).tilt).toBeLessThan(Math.PI / 2);
+});
+
+test("a glide turns the short way round, keeps the zoom and gets there", () => {
+  const deg = Math.PI / 180;
+  const from = { ...home, yaw: 170 * deg };
+  const to = { ...home, far: 5, yaw: -170 * deg };
+  const half = glided(from, to, 0.5);
+  expect(half.yaw / deg).toBeCloseTo(180, 4);
+  expect(half.far).toBe(home.far);
+  expect(glided(to, from, 0.5).yaw / deg).toBeCloseTo(-180, 4);
+  // However many times round either has gone.
+  expect(glided({ ...from, yaw: 890 * deg }, to, 0.5).yaw / deg).toBeCloseTo(
+    900,
+    4,
+  );
+  let s = from;
+  for (let i = 0; i < 40; i++) s = glided(s, to, 0.5);
+  expect(s).toEqual({ ...to, far: home.far });
+});
+
+test("a glide goes straight to what's out of the picture", () => {
+  const [x, y, z] = home.at;
+  const to = { ...home, at: [x + home.far * 2, y, z] as Point };
+  expect(glided(home, to, 0.1).at).toEqual(to.at);
 });

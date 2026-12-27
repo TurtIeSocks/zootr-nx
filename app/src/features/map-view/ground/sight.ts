@@ -113,11 +113,14 @@ export function zoomed(s: Sight, about: Point, k: number, home: Sight): Sight {
   return by > 1 && away > home.far * AWAY ? s : next;
 }
 
+/** `tilt` as far as the picture leans. */
+const leant = (tilt: number) => Math.min(Math.max(tilt, 0), LEAN);
+
 /** `s` turned by `yaw` and leant by `tilt`. */
 export const turned = (s: Sight, yaw: number, tilt: number): Sight => ({
   ...s,
   yaw: s.yaw + yaw,
-  tilt: Math.min(Math.max(s.tilt + tilt, 0), LEAN),
+  tilt: leant(s.tilt + tilt),
 });
 
 /** `s`, the same picture, about the point `at` in its middle. */
@@ -126,6 +129,42 @@ export const about = (s: Sight, at: Point): Sight => ({
   at,
   far: between(eye(s), at),
 });
+
+/** `s` as the game's camera looks at `at`: facing its `yaw`, and leant by
+ * its `pitch`, both in radians. With no pitch, `s` leans as it did. */
+export const facing = (
+  s: Sight,
+  at: Point,
+  yaw: number,
+  pitch?: number,
+): Sight => ({
+  ...s,
+  at,
+  // The game's yaw is from south, growing to the east.
+  yaw: yaw + Math.PI,
+  tilt: pitch === undefined ? s.tilt : leant(Math.PI / 2 + pitch),
+});
+
+/** How near a glide comes before it's there: in radians, and in pictures. */
+const THERE = 0.0005;
+
+/** `s` moved `k` of the way to where `to` looks from, turning the short way
+ * round and no nearer or farther: `to` itself once there, and what it looks
+ * at when that's out of the picture. */
+export function glided(s: Sight, to: Sight, k: number): Sight {
+  const turn = Math.PI * 2;
+  const way = (((to.yaw - s.yaw) % turn) + turn * 1.5) % turn;
+  const yaw = way - Math.PI;
+  const [tilt, off] = [to.tilt - s.tilt, between(s.at, to.at)];
+  const end = { ...to, far: s.far };
+  if (Math.max(Math.abs(yaw), Math.abs(tilt), off / s.far) < THERE) return end;
+  return {
+    far: s.far,
+    at: off > s.far ? to.at : add(s.at, add(to.at, s.at, -1), k),
+    yaw: s.yaw + yaw * k,
+    tilt: s.tilt + tilt * k,
+  };
+}
 
 /** `s` straight down, north up. */
 export const northUp = (s: Sight): Sight => ({ ...s, yaw: 0, tilt: 0 });

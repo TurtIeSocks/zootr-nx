@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { commands, type MapState } from "@/bindings";
-import { usePanelStore } from "@/features/map-view/panel-store";
+import {
+  type PanelState,
+  usePanelStore,
+} from "@/features/map-view/panel-store";
 import { same } from "@/lib/api";
 import {
   ageOf,
@@ -40,6 +43,10 @@ export function shownLevel(
   const shown = known(state, kept ?? WORLD);
   return auto && age !== undefined ? atAge(state, shown, age) : shown;
 }
+
+/** The level Link is on, none while it isn't known. */
+export const linkLevel = ({ state, here }: PanelState) =>
+  here ? levelOf(state, here) : null;
 
 /** The window's Follow mode, or `mode` before it has kept one. */
 export const useMode = (mode: Mode): Mode =>

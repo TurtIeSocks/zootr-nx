@@ -7,12 +7,14 @@ import type { Box } from "@/lib/map/levels";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { Compass } from "./compass";
+import { GameTurns } from "./game-turns";
 import { GroundTip } from "./ground-tip";
 import { groundKey, loadGround } from "./load";
 import { Look } from "./look";
 import { OverGround } from "./over-ground";
 import { openStage, type Stage } from "./stage";
 import { Steering } from "./steering";
+import { TurnButton } from "./turn-button";
 
 /** Props for {@link Ground}. */
 interface GroundProps extends Omit<MapSvgProps, "area" | "frame"> {
@@ -95,7 +97,9 @@ export function Ground(props: GroundProps) {
         />
       )}
       {stage && <Steering {...props} stage={stage} />}
-      {stage && <Compass stage={stage} />}
+      {stage && <GameTurns stage={stage} />}
+      {stage && <Compass stage={stage} onMove={props.onMove} />}
+      <TurnButton />
       {stage && at && (
         <GroundTip
           stage={stage}
