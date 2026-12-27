@@ -5,7 +5,7 @@
 //! while there's something else to say, and no stone names the area it
 //! stands in while another can ([`apart`]).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -31,6 +31,9 @@ pub struct Pick<'a> {
     pub named: &'a BTreeSet<u64>,
     /// How many stones name a barren area.
     pub barren: usize,
+    /// Whether Link still wins with none of what these checks hold
+    /// ([`crate::fill::skips`]).
+    pub skips: &'a dyn Fn(&HashSet<u64>) -> bool,
     /// The entrance hints the stones tell too ([`super::door::drawn`]).
     pub doors: Vec<Hint>,
     pub from: HintDistribution,
@@ -50,6 +53,7 @@ impl Pick<'_> {
             self.barren,
             self.seed,
         );
+        let drawn = self.together(drawn, &areas);
         let said: BTreeSet<String> = (drawn.iter())
             .filter_map(|h| h.place.area())
             .map(&area_name)
@@ -57,6 +61,30 @@ impl Pick<'_> {
         let drawn = [drawn, self.doors.clone()].concat();
         let items = self.items(&areas, area_name, &said, STONES - drawn.len());
         laid_out(romfs, drawn, &items, self.seed)
+    }
+
+    /// The barren areas of `drawn` Link can skip together, in their
+    /// order: one he can't skip with those before it is dropped. Each is
+    /// skippable alone, since nothing in it is on the Way of the Hero. Two
+    /// may still hold every copy of an item between them, where a seed
+    /// deals more copies than its rules ask.
+    fn together(&self, drawn: Vec<Hint>, areas: &HashMap<u64, String>) -> Vec<Hint> {
+        let held = |drawn: &[Hint]| -> HashSet<u64> {
+            let named: BTreeSet<&str> = drawn.iter().filter_map(|h| h.place.area()).collect();
+            let inside = |s: &&Spot| named.contains(&**areas.get(&s.hash).unwrap_or(&s.area));
+            self.spots.iter().filter(inside).map(|s| s.hash).collect()
+        };
+        if drawn.len() < 2 || (self.skips)(&held(&drawn)) {
+            return drawn;
+        }
+        let mut kept: Vec<Hint> = Vec::new();
+        for hint in drawn {
+            kept.push(hint);
+            if !(self.skips)(&held(&kept)) {
+                kept.pop();
+            }
+        }
+        kept
     }
 
     /// Up to `most` item hints, no two saying the same thing, none saying
@@ -271,6 +299,7 @@ pub(super) mod tests {
             wanted,
             named,
             barren: 0,
+            skips: &|_| true,
             doors: vec![],
             from: HintDistribution::Needed,
             clarity: HintClarity::Area,
@@ -293,6 +322,37 @@ pub(super) mod tests {
         let (wanted, said) = (BTreeSet::from([hook]), crate::hints::named(&answered));
         let hints = items(&pick(&spots, &wanted, &said));
         assert_eq!(hints.iter().map(|h| h.hash).collect::<Vec<_>>(), [Some(2)]);
+    }
+
+    /// Two barren areas hold both copies of a key between them, and Link
+    /// needs one: the stones name the first drawn and not the other.
+    #[test]
+    fn barren_areas_link_can_t_skip_together_lose_the_later_one() {
+        let spots = [
+            spot(1, "FakeHill", "Item_FakeKey"),
+            spot(2, "FakeLake", "Item_FakeKey"),
+            spot(3, "FakeCave", "Item_FakeJunk"),
+        ];
+        let (wanted, none) = (BTreeSet::new(), BTreeSet::new());
+        let barren = |area: &str| Hint {
+            kind: Kind::Barren,
+            place: Place::Area(area.into()),
+            item: None,
+            hash: None,
+        };
+        let drawn = ["FakeHill", "FakeLake", "FakeCave"].map(barren).to_vec();
+        let skips = |checks: &HashSet<u64>| !(checks.contains(&1) && checks.contains(&2));
+        let asked = Pick {
+            skips: &skips,
+            ..pick(&spots, &wanted, &none)
+        };
+        let kept = asked.together(drawn.clone(), &HashMap::new());
+        assert_eq!(kept, [drawn[0].clone(), drawn[2].clone()]);
+        // Areas he can skip together all stay, as does one alone.
+        let all = pick(&spots, &wanted, &none);
+        assert_eq!(all.together(drawn.clone(), &HashMap::new()), drawn);
+        let alone = asked.together(drawn[..1].to_vec(), &HashMap::new());
+        assert_eq!(alone, drawn[..1]);
     }
 
     /// One stone stands in the Lost Woods' maps and in Kokiri Forest's, so

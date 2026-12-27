@@ -98,11 +98,12 @@ fn shuffle(
                 seed,
             },
         )?,
-        (true, None, Some((world, _))) => hints::Pick {
+        (true, None, Some((world, filled))) => hints::Pick {
             spots: &spots,
             wanted: &world.items(),
             named: &hints::named(&dedicated),
             barren: new_game.barren_hints,
+            skips: &|checks| fill::skips(world, &have, filled, checks),
             doors: doors()?,
             from: new_game.hint_distribution,
             clarity: new_game.hint_clarity,
