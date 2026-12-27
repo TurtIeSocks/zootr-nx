@@ -34,11 +34,20 @@ class ZnxTestBase(WorldTestBase):
             WorldTestBase.test_empty_state_can_reach_something(self)
         state = self.multiworld.state
         with self.subTest("all state"):
-            WorldTestBase.test_all_state_can_reach_everything(self)
+            self.all_state_reaches_everything()
         self.multiworld.state = state
         # Last: the fill takes the pool.
         with self.subTest("fill"):
             WorldTestBase.test_fill(self)
+
+    def all_state_reaches_everything(self) -> None:
+        """AP's own test, but one report a world, naming what it misses:
+        AP's reports each location, some 430,000 over these classes."""
+        state = self.multiworld.get_all_state()
+        missed = [location.name for location in self.multiworld.get_locations() if not location.can_reach(state)]
+        self.assertEqual(missed, [])
+        self.multiworld.state = state
+        self.assertBeatable(True)
 
     def pool_fills_the_checks(self) -> None:
         """Every option's checks and pool grow together, one item for each
