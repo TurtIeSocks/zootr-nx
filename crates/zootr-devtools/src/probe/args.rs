@@ -698,7 +698,8 @@ pub enum Probe {
     },
     /// The floors at a spot of a map, the highest first: each one's height,
     /// slope and collision mesh, the water over it, and the flag that shows
-    /// either. With no spot, what the map's ground is made of.
+    /// either. With no spot, what the map's ground is made of, what each
+    /// flag shows of it, and how much of a dungeon's is in its rooms.
     Ground {
         /// A map, by its Banc param name.
         #[arg(value_parser = map_name)]

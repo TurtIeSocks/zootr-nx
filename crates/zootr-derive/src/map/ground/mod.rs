@@ -16,10 +16,12 @@ use crate::nav::mesh::{Wall, facing_up, floor_normal, walls};
 use crate::nav::sheets::{self, Sheet};
 
 pub use self::drape::{Drape, Level};
+pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
 
 mod drape;
 mod file;
+mod indoors;
 mod mesh;
 
 /// What an invisible wall's mesh has in its name, one among the solid ones
@@ -107,19 +109,26 @@ pub struct Over {
 }
 
 impl Ground {
-    /// Map `map`'s ground, what `clip` leaves of it.
+    /// Map `map`'s ground: all of it, or what `clip` leaves, in a dungeon only
+    /// what's in its rooms.
     pub fn of(romfs: &Romfs, map: &MapName, clip: Option<&Clip>) -> Result<Self> {
-        let placed = Map::open(romfs, map)?.placements();
+        let opened = Map::open(romfs, map)?;
+        let placed = opened.placements();
         let walls = walls(romfs, map, &placed)?;
         let (air, seen): (Vec<&Wall>, Vec<&Wall>) =
             (walls.solid.iter()).partition(|w| w.name.contains(UNSEEN));
         let unseen: Vec<&Wall> = walls.air.iter().chain(air).collect();
+        let indoors = match clip {
+            Some(_) => Indoors::of(romfs, &opened)?,
+            None => None,
+        };
+        let keeps = |t: &Tri| {
+            clip.is_none_or(|c| c.keeps(t)) && indoors.as_ref().is_none_or(|i| i.keeps(t))
+        };
         let mut waters = sheets::sheets(romfs, &placed)?;
-        if let Some(clip) = clip {
-            waters.retain(|w| w.triangles.iter().any(|t| clip.keeps(t)));
-        }
+        waters.retain(|w| w.triangles.iter().any(keeps));
         Ok(Self {
-            mesh: Mesh::of(&seen, &unseen, clip),
+            mesh: Mesh::of(&seen, &unseen, keeps),
             waters,
             room: floors::height(romfs, true)?,
         })
@@ -267,7 +276,7 @@ pub(super) mod tests {
     pub fn ground(solid: Vec<Wall>, waters: Vec<Sheet>) -> Ground {
         let solid: Vec<&Wall> = solid.iter().collect();
         Ground {
-            mesh: Mesh::of(&solid, &[], None),
+            mesh: Mesh::of(&solid, &[], |_| true),
             waters,
             room: 1.5,
         }
@@ -408,7 +417,9 @@ pub(super) mod tests {
             slab("roof", 104.0, None),
             far.clone(),
         ];
-        let mesh = Mesh::of(&walls.iter().collect::<Vec<_>>(), &[&far], Some(&clip));
+        let mesh = Mesh::of(&walls.iter().collect::<Vec<_>>(), &[&far], |t| {
+            clip.keeps(t)
+        });
         let names: Vec<&str> = mesh.pieces.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names, ["bed"]);
         assert_eq!((mesh.points.len(), mesh.corners.len()), (4, 2));
@@ -437,7 +448,7 @@ pub(super) mod tests {
         let mesh = Mesh::of(
             &[&slab("bed", 100.0, None)],
             &[&slab("air", 103.0, None)],
-            None,
+            |_| true,
         );
         for at in [0.0, 2.0, 3.9, 10.0] {
             let mut names: Vec<&str> = (mesh.column(at, 1.0).iter())

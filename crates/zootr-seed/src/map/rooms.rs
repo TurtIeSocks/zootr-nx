@@ -116,6 +116,27 @@ impl Mask {
         self.room(px as usize, py as usize)
     }
 
+    /// Its room `room` alone.
+    pub fn only(&self, room: u32) -> Self {
+        let inside: Vec<bool> = self.cells.iter().map(|&c| u32::from(c) == room).collect();
+        Self::of_one(self.width, &inside)
+    }
+
+    /// Its rooms and all within `past` m of one along each side, over
+    /// `frame`, as one room.
+    pub fn grown(&self, frame: [f32; 4], past: f32) -> Self {
+        let reach = |size: usize, over: f32| (past / over * size as f32).ceil() as usize;
+        let (w, h) = (self.width, self.height);
+        let mut cells: Vec<bool> = self.cells.iter().map(|&c| c != NONE).collect();
+        for y in 0..h {
+            spread(&mut cells, y * w, 1, w, reach(w, frame[2]));
+        }
+        for x in 0..w {
+            spread(&mut cells, x, w, h, reach(h, frame[3]));
+        }
+        Self::of_one(w, &cells)
+    }
+
     /// The texels each room holds, by room.
     pub fn sizes(&self) -> BTreeMap<u32, usize> {
         let mut out = BTreeMap::new();
@@ -271,6 +292,17 @@ impl Mask {
         (best.into_iter())
             .map(|(room, (_, i))| (room, [(i % w) as f32 + 0.5, (i / w) as f32 + 0.5]))
             .collect()
+    }
+}
+
+/// Sets every cell within `reach` of a set one, along the line of `n` cells
+/// that starts at `from` and goes by `step`.
+fn spread(cells: &mut [bool], from: usize, step: usize, n: usize, reach: usize) {
+    let set: Vec<usize> = (0..n).filter(|i| cells[from + i * step]).collect();
+    for i in set {
+        for near in i.saturating_sub(reach)..=(i + reach).min(n - 1) {
+            cells[from + near * step] = true;
+        }
     }
 }
 
@@ -669,6 +701,21 @@ mod tests {
         assert!((2.0..4.0).contains(&room.label[0]) && (2.0..4.0).contains(&room.label[1]));
         assert_eq!(mask.room_at([0.0, 0.0, 6.0, 6.0], 2.5, 3.5), Some(1));
         assert_eq!(mask.room_at([0.0, 0.0, 6.0, 6.0], 0.5, 3.5), None);
+    }
+
+    /// One room, grown by so many m, whatever a texel measures each way.
+    #[test]
+    fn a_room_alone_grows_by_its_walls() {
+        let row = format!("{}{}{}", ".".repeat(6), "1".repeat(8), "2".repeat(10));
+        let mask = mask_of(&[&row, &row, &row, &row]);
+        let two = mask.only(2);
+        assert_eq!(two.sizes(), BTreeMap::from([(0, 40)]));
+        // A texel is half a m wide and 2 m deep.
+        let frame = [0.0, 0.0, 12.0, 8.0];
+        let wide = two.grown(frame, 1.0);
+        assert_eq!((wide.room(12, 0), wide.room(11, 0)), (Some(0), None));
+        let one = Mask::of_one(4, &[false; 12]);
+        assert!(one.grown(frame, 1.0).sizes().is_empty());
     }
 
     #[test]
