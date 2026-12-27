@@ -194,6 +194,7 @@ mod tests {
     use super::files::ABILITIES;
     use super::rooms::{Key, Via};
     use super::*;
+    use crate::buildings::BUILDINGS;
     use crate::holders::gifts;
     use crate::known::{item, map};
     use crate::vocab::{Beat, Event};
@@ -865,7 +866,7 @@ mod tests {
     fn the_sword_wants_the_claim_check_which_the_chain_gives() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = ctx(false, &[]);
+        let c = ctx(false, &[At::Off(Setting::LockOverworldDoors)]);
         let biggoron = gift_of("Biggoron");
         let sword = &book.check(biggoron.hash()).unwrap().needs;
         let sword = book.need(sword, &c).unwrap();
@@ -883,7 +884,8 @@ mod tests {
             .find(|s| s.name == "Claim Check")
             .unwrap();
         assert_eq!(chain.region.as_deref(), summit);
-        let chain = book.need(&chain.expr, &c).unwrap();
+        let expr = &chain.expr;
+        let chain = book.need(expr, &c).unwrap();
         let all: [&str; 4] = [
             item::OCARINA_FAIRY,
             item::MELODY_ZELDA_LULLABY,
@@ -900,6 +902,24 @@ mod tests {
         let morpha = Beat::Morpha.id();
         let other: [&str; 3] = [item::SCALE_SILVER, &morpha, item::LONGSHOT];
         assert!(chain.met(&have(&other), Era::Adult));
+        // Talon, Granny and the scientist trade indoors: with the doors
+        // locked, each one's own key.
+        let locked = ctx(false, &[At::On(Setting::LockOverworldDoors)]);
+        let chain = book.need(expr, &locked).unwrap();
+        let keys: Vec<&str> = (BUILDINGS.iter())
+            .filter(|b| {
+                let doors = ["boss-house", "grannys-potion-shop", "hylia-lab"];
+                doors.iter().any(|d| b.word() == format!("door-{d}"))
+            })
+            .map(|b| b.actor.get())
+            .collect();
+        assert_eq!(keys.len(), 3);
+        let all = [&all[..], &keys].concat();
+        assert!(chain.met(&have(&all), Era::Adult));
+        for key in &keys {
+            let rest: Vec<&str> = all.iter().filter(|i| *i != key).copied().collect();
+            assert!(!chain.met(&have(&rest), Era::Adult), "without {key}");
+        }
     }
 
     #[test]
