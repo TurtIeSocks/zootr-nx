@@ -3,16 +3,16 @@
 
 use super::{
     Beans, BossKeys, DungeonKeys, DungeonRewards, FortressKeys, Frogs, Kind, LinksPocket,
-    MapsCompasses, Scrubs, Setting, Settings, ShopSlots, SilverRupees, group,
+    MapsCompasses, Scrubs, Setting, Settings, ShopSlots, SilverRupees,
 };
 
-/// Every shuffle on: each toggle the Shuffles panel shows, each choice
+/// Every shuffle on: each toggle that shuffles, each choice
 /// that deals checks at its widest, and every shop slot on sale. The one
 /// that merges checks stays off, as it deals none and takes some away, and
 /// so do the spare keys.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (super::schema().iter())
-        .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
+        .filter(|d| d.shuffles && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
     out.set(Setting::MergeAges, false);
@@ -53,7 +53,7 @@ mod tests {
         assert_eq!(new_game.shop_slots, Some(ShopSlots::Eight));
     }
 
-    /// A choice of the Shuffles panel left at the game's own is a check no
+    /// A choice that shuffles left at the game's own is a check no
     /// one is shown, unless it deals none: these say what a check asks, what
     /// passes for its item, what a hint tells and who fights.
     #[test]
@@ -76,7 +76,7 @@ mod tests {
         };
         let on = every_shuffle();
         let left: Vec<Setting> = (crate::settings::schema().iter())
-            .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Choice { .. }))
+            .filter(|d| d.shuffles && matches!(d.kind, Kind::Choice { .. }))
             .filter(|d| on.get(d.id).is_none_or(|v| *v == d.kind.default_value()))
             .map(|d| d.id)
             .filter(|&s| !deals_none(s))

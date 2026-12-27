@@ -6,11 +6,8 @@ import { isOn, patched, unmet } from "@/lib/settings";
 import { sameSettings, undoable } from "@/stores/roll-undo";
 import { toggleDef } from "@/test/fixtures";
 
-const LOGIC = "Logic & Access";
-const SHUFFLES = "Shuffles";
-
 const def = (id: string, over: Partial<SettingDef> = {}) =>
-  toggleDef(id, { group: SHUFFLES, ...over });
+  toggleDef(id, { rolled: true, ...over });
 
 const opt = (id: string, over: Partial<Choice> = {}): Choice => ({
   id,
@@ -64,18 +61,17 @@ const roll = (
   });
 
 const grid = def("grid", {
-  group: "Inventory",
+  rolled: false,
   kind: { type: "inventory", default: {} },
 });
 
-test("scope: only logic and shuffles roll", () => {
+test("scope: only the settings the schema says roll", () => {
   const schema = [
     def("shuffle"),
-    def("logic", { group: LOGIC }),
-    def("comfort", { group: "Enhancements" }),
-    def("trick", { group: "Pro" }),
-    def("trick-place", { group: "Pro", parent: "trick" }),
-    def("trick-other", { group: "Pro", parent: "trick" }),
+    def("comfort", { rolled: false }),
+    def("trick", { rolled: false }),
+    def("trick-place", { rolled: false, parent: "trick" }),
+    def("trick-other", { rolled: false, parent: "trick" }),
     grid,
   ];
   const settings: Settings = {

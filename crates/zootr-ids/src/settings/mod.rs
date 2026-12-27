@@ -56,7 +56,7 @@ pub use fit::{barred, fit_bottles, fit_start};
 pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
 pub use hunt::{Hunt, PIECE_WORD};
 pub use ids::*;
-pub use layout::{GROUPS, Place, group, place};
+pub use layout::{GROUPS, Place, Role, group, place};
 pub use needs::{Requires, Subject};
 use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
 pub use new_game::NewGame;
@@ -113,6 +113,12 @@ pub struct SettingDef {
     /// Changing it makes the game a randomizer, not a Vanilla+ one, unless
     /// it waits on another: see [`randomized`].
     pub randomizes: bool,
+    /// Randomize rolls it.
+    pub rolled: bool,
+    /// Every shuffle on turns it on, a toggle: see `every_shuffle`.
+    #[serde(skip)]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub shuffles: bool,
     /// On in every randomizer, whatever its own value.
     pub always: bool,
     /// Whether the Archipelago world offers it: the app marks the rest.
@@ -396,8 +402,9 @@ fn toggle(id: Setting, place: Place, label: &'static str, description: &'static 
         section_about: place.about,
         list: place.list,
         gives: Vec::new(),
-        randomizes: [group::LOGIC, group::SHUFFLES].contains(&place.group)
-            && place.section != place::BOTH_AGES.section,
+        randomizes: place.role.randomizes(),
+        rolled: place.role.rolled(),
+        shuffles: place.role == Role::Shuffles,
         always: false,
         archipelago: Archipelago::Offered,
         experimental: false,
@@ -439,8 +446,8 @@ fn experimental(def: SettingDef) -> SettingDef {
 }
 
 /// Whether `settings` make a randomizer, not a Vanilla+ game: any setting
-/// of the Logic & Access or Shuffles panels off its default, the Both Ages
-/// items aside, and one the app greys out ([`waits`]). What every
+/// that says so ([`SettingDef::randomizes`]) off its default, but for one the
+/// app greys out ([`waits`]). What every
 /// randomizer wants hangs on it instead of a setting of its own: the world
 /// clock (`presets::clock`).
 pub fn randomized(settings: &Settings) -> bool {
@@ -761,13 +768,9 @@ mod tests {
     fn every_section_is_on_a_panel_and_each_setting_in_a_section() {
         assert!(place::ALL.iter().all(|p| GROUPS.contains(&p.group)));
         for d in schema() {
-            let p = Place {
-                group: d.group,
-                section: d.section,
-                about: d.section_about,
-                list: d.list,
-            };
-            assert!(place::ALL.contains(&p), "{}", d.id);
+            let shown = (d.group, d.section, d.section_about, d.list);
+            let is = |p: &Place| (p.group, p.section, p.about, p.list) == shown;
+            assert!(place::ALL.iter().any(is), "{}", d.id);
             // A checklist holds only toggles.
             assert!(!d.list || matches!(d.kind, Kind::Toggle { .. }), "{}", d.id);
         }

@@ -26,8 +26,8 @@ afterEach(() => {
 });
 
 const defs = [
-  toggle("fake-a", "Fake A", { group: "Shuffles" }),
-  toggle("fake-b", "Fake B", { group: "Shuffles" }),
+  toggle("fake-a", "Fake A", { group: "Shuffles", rolled: true }),
+  toggle("fake-b", "Fake B", { group: "Shuffles", rolled: true }),
 ];
 
 test("Randomize rolls the page's settings and Undo puts them back", async () => {
@@ -47,7 +47,7 @@ test("a pick Randomize rolls over is kept for All", async () => {
   vi.spyOn(Math, "random").mockReturnValue(0);
   const fake = choice("fake-c", "Fake C", ["Off", "Some", "Lots"]);
   show({
-    defs: [{ ...fake, group: "Shuffles" }],
+    defs: [{ ...fake, group: "Shuffles", rolled: true }],
     section: "Shuffles",
     settings: { "fake-c": "lots" },
   });
@@ -65,7 +65,7 @@ test("Randomize waits while a seed is generating", () => {
   useSeeds.setPath("generating", false);
 });
 
-test("a page outside logic and shuffles has no Randomize", () => {
+test("a page with nothing it rolls has no Randomize", () => {
   show({
     defs: [toggle("fake-a", "Fake A", { group: "Enhancements" })],
     section: "Enhancements",
@@ -79,9 +79,10 @@ test("in an Archipelago run, a setting the world leaves out stays put", async ()
   vi.spyOn(Math, "random").mockReturnValue(0.1);
   const onChange = show({
     defs: [
-      toggle("fake-a", "Fake A", { group: "Shuffles" }),
+      toggle("fake-a", "Fake A", { group: "Shuffles", rolled: true }),
       toggle("fake-b", "Fake B", {
         group: "Shuffles",
+        rolled: true,
         archipelago: { ap: "later", why: "the item pool" },
       }),
     ],
@@ -98,7 +99,7 @@ test("Randomize alone in a run loads the run's draft and rolls from it", async (
   forgetDraft("r1");
   useRoute.setPath("run", "r1");
   useConfig.setPath("schema", [
-    toggle("fake-a", "Fake A", { group: "Shuffles" }),
+    toggle("fake-a", "Fake A", { group: "Shuffles", rolled: true }),
   ]);
   const read = vi.spyOn(commands, "runDraft").mockResolvedValue({
     status: "ok",
