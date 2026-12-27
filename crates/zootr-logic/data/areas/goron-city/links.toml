@@ -26,15 +26,28 @@ arrivals = ["goron-city-crater-side"]
 to = "goron-city"
 needs = "always"
 
-# The city's own floors (map-child/spots.toml): the child's gifts and
-# the spinning pot there stand in it, not past Darunia's statue.
+# The city's own floors: the rolling Gorons and the spinning pot stand in
+# it, not past Darunia's statue.
 [[region]]
 name = "goron-city-floor"
 map = "goron-city"
 
+# Medigoron's room, behind the cracked walls.
+[[region]]
+name = "goron-city-medigoron"
+map = "goron-city"
+
+[[region.link]]
+to = "goron-city"
+needs = "always"
+
 [[region]]
 name = "goron-city"
 map = "goron-city"
+
+[[region.link]]
+to = "goron-city-medigoron"
+needs = "smash"
 
 [[region.link]]
 to = "goron-city-woods-tunnel"

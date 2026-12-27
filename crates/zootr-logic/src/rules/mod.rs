@@ -195,6 +195,7 @@ mod tests {
     use super::files::ABILITIES;
     use super::rooms::{Key, Via};
     use super::*;
+    use crate::buildings::BUILDINGS;
     use crate::holders::gifts;
     use crate::known::{item, map};
     use crate::vocab::{Beat, Event};
@@ -516,13 +517,14 @@ mod tests {
         let tunic = item::ARMOR_ADULT_GORON;
         assert!(!needs.met(&have(&[]), Era::Adult), "she stands in the heat");
         assert!(needs.met(&have(&[tunic]), Era::Adult));
-        // The gap is crossed from Goron City's side, to a target by the
-        // Bolero pad.
+        // The gap is crossed from Goron City's side, as hot as the floor,
+        // to a target by the Bolero pad.
         let node = map::DEATH_MOUNTAIN_CRATER_ADULT.get();
         let way = way_in(book, node, floor, Key(2), Via::Hookshot);
         let gap = book.need(way, &c).unwrap();
         assert!(!gap.met(&have(&[tunic]), Era::Adult));
-        assert!(gap.met(&have(&[item::HOOKSHOT]), Era::Adult));
+        assert!(!gap.met(&have(&[item::HOOKSHOT]), Era::Adult), "it burns");
+        assert!(gap.met(&have(&[tunic, item::HOOKSHOT]), Era::Adult));
     }
 
     // #622: the bean ride boards at the soil by the Bolero warp, on the
@@ -719,8 +721,9 @@ mod tests {
         }
     }
 
+    /// The races' chests ask for Dampe, who opens the way, and for no tool.
     #[test]
-    fn the_minigame_chests_need_the_lens_and_the_races_nothing() {
+    fn the_minigame_chests_need_the_lens_and_the_races_only_dampe() {
         needs_names!();
         let book = Book::built_in().unwrap();
         let c = ctx(true, &[]);
@@ -731,7 +734,13 @@ mod tests {
         assert!(!treasure.met(&have(&lens[..1]), Era::Child));
         assert!(!treasure.met(&have(&[]), Era::Child));
         for race in [hookshot, heart] {
-            assert!(race.met(&have(&[]), Era::Adult));
+            assert!(!race.met(&have(&[]), Era::Adult));
+            assert!(race.met(&have(&[crate::known::ours::SOUL_DAMPE]), Era::Adult));
+        }
+        let kept = ctx(true, &NO_SOULS);
+        for hash in &gifts::PRIZE_CHESTS[1..] {
+            let race = book.need(&book.check(*hash).unwrap().needs, &kept);
+            assert!(race.unwrap().met(&have(&[]), Era::Adult));
         }
     }
 
@@ -812,7 +821,16 @@ mod tests {
                 assert!(reward.places.iter().any(|p| p.1 == era), "{n} as {era}");
             }
         }
-        let knife = gift("Medigoron");
+        // The cracked walls before Medigoron are on the room link into his
+        // room, so his sale doesn't ask for a blast.
+        let room = "goron-city-medigoron";
+        let sale = book.check(gift_of("Medigoron").hash()).unwrap();
+        assert_eq!(sale.region.as_deref(), Some(room));
+        assert!(gift("Medigoron").met(&have(&[]), Era::Adult));
+        let node = map::GORON_CITY_ADULT.get();
+        let city = "a".parse().unwrap();
+        let knife = way_in(book, node, room, city, Via::Walk);
+        let knife = book.need(knife, &c).unwrap();
         for blast in [item::BOMB_BAG_SMALL, item::HAMMER] {
             assert!(knife.met(&have(&[blast]), Era::Adult), "{blast}");
         }
@@ -859,7 +877,7 @@ mod tests {
     fn the_sword_wants_the_claim_check_which_the_chain_gives() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        let c = ctx(false, &[]);
+        let c = ctx(false, &[At::Off(Setting::LockOverworldDoors)]);
         let biggoron = gift_of("Biggoron");
         let sword = &book.check(biggoron.hash()).unwrap().needs;
         let sword = book.need(sword, &c).unwrap();
@@ -877,7 +895,8 @@ mod tests {
             .find(|s| s.name == "Claim Check")
             .unwrap();
         assert_eq!(chain.region.as_deref(), summit);
-        let chain = book.need(&chain.expr, &c).unwrap();
+        let expr = &chain.expr;
+        let chain = book.need(expr, &c).unwrap();
         let all: [&str; 4] = [
             item::OCARINA_FAIRY,
             item::MELODY_ZELDA_LULLABY,
@@ -894,6 +913,24 @@ mod tests {
         let morpha = Beat::Morpha.id();
         let other: [&str; 3] = [item::SCALE_SILVER, &morpha, item::LONGSHOT];
         assert!(chain.met(&have(&other), Era::Adult));
+        // Talon, Granny and the scientist trade indoors: with the doors
+        // locked, each one's own key.
+        let locked = ctx(false, &[At::On(Setting::LockOverworldDoors)]);
+        let chain = book.need(expr, &locked).unwrap();
+        let keys: Vec<&str> = (BUILDINGS.iter())
+            .filter(|b| {
+                let doors = ["boss-house", "grannys-potion-shop", "hylia-lab"];
+                doors.iter().any(|d| b.word() == format!("door-{d}"))
+            })
+            .map(|b| b.actor.get())
+            .collect();
+        assert_eq!(keys.len(), 3);
+        let all = [&all[..], &keys].concat();
+        assert!(chain.met(&have(&all), Era::Adult));
+        for key in &keys {
+            let rest: Vec<&str> = all.iter().filter(|i| *i != key).copied().collect();
+            assert!(!chain.met(&have(&rest), Era::Adult), "without {key}");
+        }
     }
 
     #[test]

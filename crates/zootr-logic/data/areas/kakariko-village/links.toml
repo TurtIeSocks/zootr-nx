@@ -19,3 +19,14 @@ map = "kakariko-village"
 [[region]]
 name = "inside-grannys-potion-shop"
 map = "kakariko-village"
+
+# Behind the Potion Shop, inside its fence, on all three maps. A child
+# glides in with a Cucco, an adult walks through the shop.
+[[region]]
+name = "kakariko-back-yard"
+map = "kakariko-village"
+
+# Impa's roof and the walled pen behind her house, on all three maps.
+[[region]]
+name = "kakariko-impas-pen"
+map = "kakariko-village"

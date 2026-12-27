@@ -10,12 +10,17 @@ needs = "explosives and zeldas-lullaby"
 # The adult trade chain, which ends with the Claim Check at the summit. A
 # rule can't say "reach each stop", so it asks for what the stops need: a
 # way into Zora's Domain, King Zora thawed (frozen, he takes nothing), a
-# way across Gerudo Valley's bridge for the carpenter. It stands at the
-# summit, Biggoron's.
+# way across Gerudo Valley's bridge for the carpenter, and the three houses
+# a key can lock. It stands at the summit, Biggoron's.
+#
+# The houses: Talon sleeps in the boss's house, Granny brews in her potion
+# shop and the scientist works in the lab by the lake (guides
+# (raw/game8/chapter-from-a-pocket-egg-comes.md:65, 109 and 225)). guess:
+# what else those three ask past their doors isn't checked.
 [[source]]
 name = "Claim Check"
 place = "death-mountain-trail-adult"
 era = "adult"
 region = "death-mountain-trail-summit"
 item = "item:claim-check"
-needs = "(zeldas-lullaby or silver-scale) and (blue-fire or domain-thawed) and fortress-side"
+needs = "(zeldas-lullaby or silver-scale) and (blue-fire or domain-thawed) and fortress-side and door-boss-house and door-grannys-potion-shop and door-hylia-lab"

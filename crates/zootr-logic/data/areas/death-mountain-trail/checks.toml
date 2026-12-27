@@ -7,8 +7,11 @@
 [[check]]
 hash = 10198943489153675532
 name = "DMT Great Fairy Reward" # guess: this fairy gives Dins Fire in the remake
-place = "death-mountain-trail-child"
-era = "child"
+# Either age: the flow that starts her scene asks none, and the scene's own
+# age tests only pick a camera (game data: the Triforce mark's flow,
+# #37 and #34, and her scene's, #308). A guide lists her for both
+# (guides (raw/ootguide/markers.md:100)). guess: not played as an adult.
+place = "death-mountain-trail"
 # The wall before her is the drawn link into her fountain (`smash`).
 needs = "zeldas-lullaby"
 region = "death-mountain-trail-great-fairy"
@@ -288,40 +291,34 @@ name = "DMT Summit Adult Sign"
 hash = 16960070018301249213
 name = "DMT Summit Child Sign"
 
-# The fairies (fairies setting).
+# The fairies (fairies setting). Each one's need is its drawn entry's.
 
 [[check]]
 hash = 3659972394505899282
 name = "DMT Gossip Stone 1 Adult Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"
 
 [[check]]
 hash = 3757442303961399399
 name = "DMT Gossip Stone 1 Child Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"
 
 [[check]]
 hash = 16731437031572268791
 name = "DMT Gossip Stone 2 Adult Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"
 
 [[check]]
 hash = 8823310265824293194
 name = "DMT Gossip Stone 2 Child Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"
 
 [[check]]
 hash = 11832380105004662555
 name = "DMT Bean Sprout Adult Fairy"
-needs = "bean:dmt and song-of-storms"
 setting = "fairies"
 
 [[check]]
 hash = 4545918888952337662
 name = "DMT Bean Sprout Child Fairy"
-needs = "bean:dmt and song-of-storms"
 setting = "fairies"

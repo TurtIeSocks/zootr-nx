@@ -284,10 +284,6 @@ gerudo-training-ground	room-10-like-like-room: check 7881496104962067240	looser	
 gerudo-training-ground	room-10-like-like-room: flag #108dfa5a	match	-
 gerudo-training-ground	room-10-like-like-room: flag #db00f008	match	-
 gerudo-valley	map-adult: check 13612880783193811229	looser	blocks
-goron-city	map-adult: check 3870071239709713434	looser	blocks
-goron-city	map-adult: check 4402942101476009858	looser	blocks
-goron-city	map-adult: link to 1c by Hover	looser	geometry
-goron-city	map-child: check 4402942101476009858	looser	blocks
 graveyard	map-adult: link from au to 1c by Walk	looser	geometry
 hyrule-field	map-adult: check 13942975907881711341	stricter	geometry
 hyrule-field	map-adult: check 17445672702269453589	looser	reach

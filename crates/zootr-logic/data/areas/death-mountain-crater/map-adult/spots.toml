@@ -1,7 +1,9 @@
-# The crater floor is too hot to stand on without the Goron Tunic (the
-# maintainer, 2026-12-24): `b`, round the Bolero pad and up to the Fire
-# Temple's door, and `e`, the Scarecrow's platform over it, which the rim
-# reaches too. The floor's other parts are entered from these two alone.
-# The rim is as hot in the game's data, and asks nothing. Nor does the
-# child's map: without its setting he can't wear the tunic.
-hot-parts = ["b", "e"]
+# The crater is too hot to stand in without the Goron Tunic. The floor
+# round the Bolero pad and up to the Fire Temple's door (`b`) is the
+# maintainer's word (2026-12-24), with the Scarecrows' platforms over it
+# (`am`). The ledge outside Goron City's door (`c`) is the strict
+# reading until she says: the guides have him wear the tunic from the door.
+# The floor's other parts are entered from these alone. The rim is as hot in
+# the game's data, and asks nothing. Nor does the child's map: without its
+# setting he can't wear the tunic.
+hot-parts = ["b", "c", "am"]

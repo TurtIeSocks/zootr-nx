@@ -2,480 +2,115 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 2.5 to 4.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "m"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 3.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-to = "r"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 3.0 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "x"
-needs = "always"
-via = "drop"
-why = "drop 1.8 to 2.6 m"
-guess = true
-
-[[link]]
-to = "x"
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "x"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
+from = "ap"
 to = "l"
 needs = "always"
 via = "fall"
-why = "fall; on terrain floor no live run has walked"
-guess = true
-
-# Down the drained well. Until the windmill's storm drains it, the well is
-# full, so its floor is swum water that no walk reaches from the village.
-[[link]]
-from = "b"
-to = "ab"
-needs = "song-of-storms and door-windmill"
-via = "climb"
-why = "once the Song of Storms in the windmill drains the well, Link climbs down its ladder (Land Kakariko Ladder A 07 at -25.0, 100.1, 44.2) to the dry floor and the crawl to the dungeon's door"
-guess = true
+why = "the hole in the back yard is open: a fall"
 evidence = [
-    "guide (raw/thewayfinder/bottom-of-the-well.md:19): Drop into the dry well and crawl through the narrow tunnel at its base",
-    "guide (raw/game8/bottom-of-the-well.md:70-76): play the Song of Storms in the windmill to drain the well, then climb down the well in front of the windmill house",
-    "logic explain: the village floor (part 3772) steps onto the well's rim at 100.1, where the climb starts; the well's floor at 84.3 to 85.3 is swum water (part 7578), with no arc from the rim",
+    "guides (raw/ign/grottos.md:137): the grotto in the Potion Shop's gated back yard",
+    "guides (raw/zeldacentral/kakariko-village.md:61): a round hole opens in the ground beside the steps past the closed shop: drop in",
 ]
-
-[[link]]
-from = "b"
-to = "ae"
-needs = "smash"
-via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
 guess = true
 
 [[link]]
-from = "b"
-to = "ah"
+to = "3ah"
 needs = "door-impas-house"
 via = "door"
 why = "door 1267348482165088569, 4694277890769290727"
 guess = true
 
 [[link]]
-from = "b"
+from = "ap"
 to = "ai"
 needs = "never"
 via = "door"
-why = "door 10510631310269180717"
+why = "Granny's shop is shut in the child's days"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-fire-kakariko-village.md:98): the back yard's Cucco is below the closed Potion House",
+]
 guess = true
 
 [[link]]
-from = "b"
-to = "aj"
+to = "3aj"
 needs = "door-skulltula-house"
 via = "door"
 why = "door 15600124998750444789"
 guess = true
 
 [[link]]
-from = "b"
-to = "ak"
+to = "3ak"
 needs = "door-windmill"
 via = "door"
 why = "door 3511672705705312320"
 guess = true
 
 [[link]]
-from = "b"
-to = "al"
+to = "3al"
 needs = "door-boss-house"
 via = "door"
 why = "door 4876542645989162643"
 guess = true
 
 [[link]]
-from = "b"
+from = "ap"
 to = "am"
 needs = "never"
 via = "door"
-why = "door 9389460458534039023"
+why = "the shop's back door never opens for a child"
+evidence = [
+    "guides (raw/polygon/cucco-locations.md:57): a Cucco is the only way behind the fence",
+    "game data: the door at -31.6, 107.4, 5.3 is a restricted door (probe actors 9389460458534039023)",
+]
 guess = true
 
 [[link]]
-from = "b"
-to = "an"
+to = "3an"
 needs = "never"
 via = "door"
 why = "door 17873035802777356499"
 guess = true
 
 [[link]]
-from = "b"
-to = "ao"
+to = "3ao"
 needs = "door-kakariko-potion-shop"
 via = "door"
 why = "door 16589676505038764208"
 guess = true
 
 [[link]]
-from = "c"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "c"
-to = "m"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "f"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 3.2 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "z"
-needs = "jump"
-via = "jump"
-why = "gap 3.0 to 3.5 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "h"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.8 to 5.0 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "i"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.8 to 5.0 m"
-guess = true
-
-[[link]]
-from = "i"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 4.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "j"
-to = "ah"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 3.3 m"
-guess = true
-
-[[link]]
-from = "j"
-to = "ah"
-needs = "always"
-via = "climb"
-why = "climb 8317653659948598468"
-guess = true
-
-[[link]]
-from = "j"
-to = "ah"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-from = "k"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.1 to 4.7 m"
-guess = true
-
-[[link]]
-from = "k"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "k"
-to = "i"
-needs = "jump"
-via = "jump"
-why = "gap 3.2 to 4.0 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-[[link]]
-from = "m"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 3.3 m, falling up to 2.3 m: within a running jump off the edge (3.7 m for that fall)"
-guess = true
-
-[[link]]
-from = "m"
-to = "c"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "n"
-to = "d"
-needs = "always"
-via = "drop"
-why = "drop 2.3 to 3.4 m"
-guess = true
-
-[[link]]
-from = "n"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.2 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-[[link]]
-from = "p"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 3.6 m"
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-# The child's village, until a playtest.
-# Off Impa's roof, where the summit owl lands, down into the pen behind
-# her house.
-[[link]]
-from = "v"
-to = "n"
-needs = "always"
-via = "drop"
-why = "from Impa's roof Link walks off its north edge and drops into the pen behind her house, where her ledge's heart piece sits; the navmesh has no arc from the roof"
-evidence = [
-    "play (playtest 2026-12-02, a slot): from the owl's landing on Impa's roof (-48.8, 115.4, 92.1) a child walked 4.9 m toward 12:00, dropped 0.9 m, then walked off the roof's north edge into the pen, and the heart piece's collected flag went from 0 to 1; the play measured that last drop at 10.8 m",
-    "logic explain: the roof's floor reaches its north edge at -47.6, 113.4, 110.8; the pen's floor, which holds the heart piece (-44.1, 108.0, 112.0), lies at 107.4 to 108.0 from z 110.8 north, with no arc from the roof",
-    "both references: Archipelago's Kak Impas House Back holds Kak Impas House Freestanding PoH for True, and Ship reaches it with no item (area-confidence)",
-]
-
-[[link]]
-from = "d"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 3.2 to 4.1 m"
-guess = true
-
-[[link]]
-from = "d"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 m, falling up to 3.3 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-[[link]]
-from = "x"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 2.2 to 2.8 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "x"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "z"
-to = "c"
-needs = "always"
-via = "drop"
-why = "drop 3.4 m"
-guess = true
-
-[[link]]
-from = "z"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 3.8 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "aa"
-to = "ab"
-needs = "child"
-via = "crawl"
-why = "crawl 17164360422410109540; Air Wall Crawl Hole 1871531774158015678: child; Air Wall Crawl Hole 14243377413309599618: child"
-guess = true
-
-[[link]]
-from = "aa"
-to = "ad"
-needs = "child"
-via = "walk"
-why = "walk, 4 edges; Air Wall Crawl Hole 1871531774158015678: child"
-guess = true
-
-[[link]]
-from = "aa"
-to = "ad"
-needs = "child"
-via = "jump"
-why = "level gap 1.2 to 2.0 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
-guess = true
-
-[[link]]
-from = "ab"
-to = "aa"
-needs = "child"
-via = "crawl"
-why = "crawl 17164360422410109540; Air Wall Crawl Hole 1871531774158015678: child; Air Wall Crawl Hole 14243377413309599618: child"
-guess = true
-
-[[link]]
-from = "ac"
-to = "ak"
-needs = "always"
-via = "drop"
-why = "drop 4.0 to 4.2 m"
-guess = true
-
-[[link]]
-from = "ac"
-to = "ak"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.8 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
-guess = true
-
-[[link]]
-from = "ad"
-to = "aa"
-needs = "child"
-via = "walk"
-why = "walk, 4 edges; Air Wall Crawl Hole 1871531774158015678: child"
-guess = true
-
-[[link]]
-from = "ad"
-to = "aa"
-needs = "child"
-via = "jump"
-why = "gap 1.2 to 2.0 m, falling up to 0.9 m: within a running jump off the edge (3.2 m for that fall); no jump: over the seam the navmesh leaves under Air Wall Crawl Hole 1871531774158015678; Air Wall Crawl Hole 1871531774158015678: child"
-guess = true
-
-[[link]]
-from = "ae"
-to = "b"
-needs = "smash"
-via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
-guess = true
-
-[[link]]
-from = "ae"
-to = "o"
+to = "3o"
 needs = "smash"
 via = "fall"
-why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
-guess = true
-
-[[link]]
-from = "ag"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 0.6 m"
+why = "a boulder covers the hole beside the House of Skulltula"
+evidence = [
+    "guides (raw/ign/grottos.md:131): beside the Cursed Spider House, a Bomb blows the entrance open",
+    "game data: the Hiding Hole Cover over the hole breaks to a blast or the hammer (probe hurts)",
+]
 guess = true
 
 [[link]]
 from = "ah"
-to = "b"
+to = 3
 needs = "always"
 via = "door"
 why = "door 1267348482165088569, 4694277890769290727"
 guess = true
 
 [[link]]
-from = "ah"
-to = "j"
-needs = "always"
-via = "climb"
-why = "climb 8317653659948598468"
-guess = true
-
-[[link]]
-from = "ah"
-to = "j"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
 from = "ai"
-to = "b"
+to = "ap"
 needs = "always"
 via = "door"
-why = "door 10510631310269180717"
+why = "back out into the back yard"
+evidence = [
+    "game data: her door at -21.9, 103.6, 30.2 opens onto the back yard (probe actors)",
+]
 guess = true
 
 [[link]]
 from = "aj"
-to = "b"
+to = 3
 needs = "always"
 via = "door"
 why = "door 15600124998750444789"
@@ -483,7 +118,7 @@ guess = true
 
 [[link]]
 from = "ak"
-to = "b"
+to = 3
 needs = "always"
 via = "door"
 why = "door 3511672705705312320"
@@ -491,7 +126,7 @@ guess = true
 
 [[link]]
 from = "al"
-to = "b"
+to = 3
 needs = "always"
 via = "door"
 why = "door 4876542645989162643"
@@ -499,15 +134,18 @@ guess = true
 
 [[link]]
 from = "am"
-to = "b"
+to = "ap"
 needs = "always"
 via = "door"
-why = "door 9389460458534039023"
+why = "out of the shop's back door into the back yard"
+evidence = [
+    "game data: the door is at -31.6, 107.4, 5.3, on the yard's side of the shop (probe actors 9389460458534039023)",
+]
 guess = true
 
 [[link]]
 from = "an"
-to = "b"
+to = 3
 needs = "always"
 via = "door"
 why = "door 17873035802777356499"
@@ -515,8 +153,69 @@ guess = true
 
 [[link]]
 from = "ao"
-to = "b"
+to = 3
 needs = "always"
 via = "door"
 why = "door 16589676505038764208"
+guess = true
+
+[[link]]
+from = "ap"
+to = "a"
+needs = "always"
+via = "drop"
+why = "out of the back yard: from the ledge with the pots Link drops to the lane by the well"
+evidence = [
+    "game data: from the pots' ledge at -19.5, 104.3, 31.4 the floor drops 3.6 m to the lane at -19.0, 99.7, 32.3, and nothing leads back up (probe nav)",
+]
+guess = true
+
+[[link]]
+from = "aq"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the pen's low roof, down to the village"
+evidence = [
+    "game data: the low roof drops 2.3 to 3.4 m to the ledge beside the house, and that one 3.2 to 4.1 m to the village (the walk mesh)",
+]
+guess = true
+
+[[link]]
+to = "ap"
+needs = "lift and jump"
+via = "jump"
+why = "a fence closes the back yard off: Link lifts a Cucco on the steps before the windmill, jumps, and glides over"
+evidence = [
+    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
+    "guides (raw/ign/spiritual-stone-of-fire-kakariko-village.md:98): holding a Cucco, Link glides over the gap in the fence by the windmill to reach the other side",
+    "guides (raw/polygon/cucco-locations.md:57): the only way behind the tall fence is to climb the steps before the windmill, hold a Cucco and jump",
+    "guides (raw/game8/kakariko-village.md:98-100): take a Cucco up the stairs to the fenced area and glide over",
+    "guides (raw/ign/grottos.md:137): as Young Link, a Cucco takes him over the fence into the Potion Shop's gated back yard",
+]
+guess = true
+
+[[link]]
+to = "ar"
+needs = "song-of-storms and door-windmill and soul-windmill-man"
+via = "climb"
+why = "the well is full until the Song of Storms is played for the man in the windmill, behind its door. Then Link climbs down the ladder"
+evidence = [
+    "guides (raw/ign/bottom-of-the-well.md:37-39): for a child the well is full: he plays the Song of Storms for the Music Man in the windmill and the water drains",
+    "guides (raw/zeldadungeon/bottom-of-the-well.md:31-32): in the windmill, the Song of Storms speeds the blades and drains the well",
+    "playtest 2026-12-25, adult: beside the windmill man's statue the song did nothing, so his soul is asked where people's souls are shuffled",
+]
+guess = true
+
+[[link]]
+from = "ar"
+to = "a"
+needs = "song-of-storms and door-windmill and soul-windmill-man"
+via = "climb"
+why = "back up the well's ladder, which the water covers until the song has drained it"
+evidence = [
+    "guides (raw/ign/bottom-of-the-well.md:37-39): for a child the well is full: he plays the Song of Storms for the Music Man in the windmill and the water drains",
+    "guides (raw/zeldadungeon/bottom-of-the-well.md:31-32): in the windmill, the Song of Storms speeds the blades and drains the well",
+    "playtest 2026-12-25, adult: beside the windmill man's statue the song did nothing, so his soul is asked where people's souls are shuffled",
+]
 guess = true
