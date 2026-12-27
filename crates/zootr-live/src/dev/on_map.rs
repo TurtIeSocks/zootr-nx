@@ -2,11 +2,13 @@
 //! drawings the running game shows.
 
 use anyhow::Result;
+use ounce_formats::murmur3;
 use serde::Serialize;
 
 use super::Dev;
 use crate::live;
 use zootr_derive::map::drawn::Drawn;
+use zootr_game::known::flag;
 use zootr_game::saved::{Saved, WATER_TEMPLE_LEVEL};
 use zootr_seed::map::art::DungeonFloors;
 use zootr_seed::map::pins;
@@ -78,5 +80,11 @@ impl Dev {
                 None => 0,
             }
         }))
+    }
+
+    /// Whether the Water Temple is done in the running game.
+    pub fn thawed(&self) -> Result<bool> {
+        let sage = murmur3(flag::SAGE_OF_WATER_IS_COMPLETED_EXP.get().as_bytes());
+        Ok(live::flags(self.game(), self.global(), &[sage])?[0])
     }
 }

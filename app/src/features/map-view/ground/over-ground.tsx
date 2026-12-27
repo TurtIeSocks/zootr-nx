@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { GroundFloor } from "@/bindings";
+import type { GroundFloor, MapShown } from "@/bindings";
 import { MapEdits } from "@/features/map-view/map-edits";
 import { MapMarks } from "@/features/map-view/map-marks";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
@@ -19,6 +19,8 @@ interface OverGroundProps extends Omit<MapSvgProps, "area" | "frame"> {
   stage: Stage;
   area: NonNullable<MapSvgProps["area"]>;
   frame: Box;
+  /** The state it's in. */
+  shown: MapShown;
   /** Its floors, in a dungeon. */
   floors: GroundFloor[];
 }
@@ -30,21 +32,20 @@ export function OverGround({
   stage,
   area,
   frame,
+  shown,
   floors,
   ...props
 }: OverGroundProps) {
   const [view, setView] = useState<OpenView | null>(null);
 
-  const child = props.level.age === 0;
-
   useEffect(() => {
-    const opened = openView(stage, area.name, child, frame, floors);
+    const opened = openView(stage, area.name, shown, frame, floors);
     setView(opened);
     return () => {
       opened.close();
       setView(null);
     };
-  }, [stage, area.name, child, frame, floors]);
+  }, [stage, area.name, shown, frame, floors]);
 
   return (
     <svg
@@ -63,7 +64,8 @@ export function OverGround({
 }
 
 /** Props for {@link Marks}. */
-interface MarksProps extends Omit<OverGroundProps, "stage" | "floors"> {
+interface MarksProps
+  extends Omit<OverGroundProps, "stage" | "shown" | "floors"> {
   bring: OpenView["bring"];
 }
 

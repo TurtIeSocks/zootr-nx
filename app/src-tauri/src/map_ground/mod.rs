@@ -1,5 +1,5 @@
-//! The ground the 3D map draws (map in 3D spec): an area's, with what's on
-//! it on a new file, and the floors at a spot of it.
+//! The ground the 3D map draws (map in 3D spec): an area's, what of it is
+//! there in the state shown, and the floors at a spot of it.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -8,14 +8,14 @@ use anyhow::Context;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Clip, Ground, Kind};
+use zootr_derive::map::ground::{Clip, Ground, Kind, Piece};
 use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
-use zootr_game::world::{Presence, on_new_file};
 use zootr_logic::shape::Rings;
 use zootr_seed::map::art::Area;
 use zootr_seed::map::pins::Floors;
+use zootr_seed::map::shown::{self, Shown, State};
 
 pub(crate) mod drape;
 
@@ -25,8 +25,11 @@ use crate::{Res, blocking, held};
 /// What a ground's path on the map's scheme starts with.
 pub(crate) const PATH: &str = "ground/";
 
-/// The age in a child's ground's path.
+/// Whose ground a path means, in it: the child's, the adult's, and the
+/// adult's once the Water Temple is done.
 const CHILD: &str = "child";
+const ADULT: &str = "adult";
+const AFTER: &str = "after";
 
 /// The dump a ground is from, and its map and area.
 type Named = (PathBuf, String);
@@ -65,15 +68,17 @@ pub(crate) struct GroundFloor {
     label: String,
     /// How high it goes, in m: none for the highest.
     top: Option<f32>,
+    /// Its states only change its picture: what the game moves for them is
+    /// drawn as placed.
+    still: bool,
 }
 
-/// Pieces of ground of one kind.
+/// Pieces of ground of one kind, which every state shows or hides
+/// together.
 #[derive(Debug, PartialEq, Serialize, Type)]
 pub(crate) struct GroundPiece {
     /// Link bumps into it and doesn't see it.
     unseen: bool,
-    /// It's there on a new file, at the age shown.
-    shown: bool,
     triangles: u32,
 }
 
@@ -82,9 +87,17 @@ pub(crate) struct GroundPiece {
 pub(crate) struct GroundWater {
     /// How far under its surface it reaches, in m.
     deep: f32,
-    /// It's there on a new file, at the age shown.
-    shown: bool,
     triangles: u32,
+}
+
+/// What of a ground is there in one state.
+#[derive(Serialize, Type)]
+pub(crate) struct GroundShown {
+    /// Whether each of its pieces is.
+    pieces: Vec<bool>,
+    /// How much higher than placed each of its waters stands, in m: none for
+    /// one that isn't there.
+    waters: Vec<Option<f32>>,
 }
 
 /// A floor at a spot of the map.
@@ -98,16 +111,20 @@ pub(crate) struct MapFloor {
     water: Option<f32>,
 }
 
-/// `area`'s ground on its child map or its adult map, kept on disk until
-/// the dump or the app changes.
-fn ground(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Arc<Ground>> {
+/// `area`'s ground on the map `state` has it on, kept on disk until the dump
+/// or the app changes.
+fn ground(app: &AppHandle, area: &str, state: &Shown) -> anyhow::Result<Arc<Ground>> {
     let (game, romfs, drawn) = app.state::<Maps>().drawn(app)?;
-    let (area, map) = named(&drawn.areas, area, child)?;
+    let (area, map) = named(&drawn.areas, area, state.child)?;
+    let mut map = MapName::of(map);
+    if state.after {
+        map = shown::after(&map);
+    }
     let key = format!("{map}.{}", plain(&area.name));
     held(&app.state::<Grounds>().0, (game, key.clone()), || {
         let clip = Clip::of(area, &drawn.rooms).context("it has no picture")?;
         let name = format!("ground/{key}");
-        Ground::kept(&romfs, &MapName::of(map), Some(&clip), &name)
+        Ground::kept(&romfs, &map, Some(&clip), &name)
     })
 }
 
@@ -125,7 +142,7 @@ fn floors(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Option<Flo
 /// The ground under an outline, as its map's age finds it on a new file.
 pub(crate) struct Under {
     ground: Arc<Ground>,
-    child: bool,
+    state: Shown,
 }
 
 impl Under {
@@ -135,14 +152,14 @@ impl Under {
         let Some((area, child)) = drawing(&drawn.areas, map, rings) else {
             return Ok(None);
         };
-        let ground = ground(app, &area.name, child)?;
-        Ok(Some(Self { ground, child }))
+        let state = Shown::new_file(child);
+        let ground = ground(app, &area.name, &state)?;
+        Ok(Some(Self { ground, state }))
     }
 
     /// How high each floor at (x, z) is, the highest first.
     pub(crate) fn floors(&self, [x, z]: [f32; 2]) -> Vec<f32> {
-        let there = |p: Option<&Presence>| on_new_file(p, self.child);
-        let floors = self.ground.floors_when(x, z, there);
+        let floors = self.ground.floors_when(x, z, &self.state);
         floors.into_iter().map(|f| f.y).collect()
     }
 }
@@ -195,30 +212,54 @@ pub(crate) fn serve(app: &AppHandle, path: &str) -> anyhow::Result<Vec<u8>> {
         return app.state::<drape::Drapes>().take(id);
     }
     let (area, age) = path.split_once('/').context("no age")?;
-    Ok(ground(app, area, age == CHILD)?.body())
+    let state = Shown {
+        after: age == AFTER,
+        ..Shown::new_file(age == CHILD)
+    };
+    Ok(ground(app, area, &state)?.body())
 }
 
-/// Where area `area`'s triangles are served for a child or an adult.
-fn path(area: &str, child: bool) -> String {
-    let age = if child { CHILD } else { "adult" };
+/// Where area `area`'s triangles are served, on the map `state` has it on.
+fn path(area: &str, state: &Shown) -> String {
+    let age = match (state.child, state.after) {
+        (true, _) => CHILD,
+        (_, false) => ADULT,
+        (_, true) => AFTER,
+    };
     format!("{PATH}{}/{age}", plain(area))
 }
 
-/// Area `area`'s ground as the 3D map draws it, for a child or an adult.
+/// Area `area`'s ground as the 3D map draws it, for a child or an adult,
+/// `after` the Water Temple or before.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn map_ground(app: AppHandle, area: String, child: bool) -> Res<MapGround> {
+pub(crate) async fn map_ground(
+    app: AppHandle,
+    area: String,
+    child: bool,
+    after: bool,
+) -> Res<MapGround> {
     blocking(move || {
-        let ground = ground(&app, &area, child)?;
+        let state = Shown {
+            after,
+            ..Shown::new_file(child)
+        };
+        let ground = ground(&app, &area, &state)?;
+        let drawn = app.state::<Maps>().drawn(&app)?.2;
+        let dungeon = &named(&drawn.areas, &area, child)?.0.pictures[0];
+        let pictures = drawn.floors.get(dungeon);
+        let still = |label: &str| {
+            let mut floors = pictures.into_iter().flatten();
+            floors.any(|f| f.label == label && shown::still(dungeon, f))
+        };
         let ys = || ground.mesh.points.iter().map(|p| p[1]);
         Ok(MapGround {
-            path: path(&area, child),
+            path: path(&area, &state),
             points: ground.mesh.points.len() as u32,
-            pieces: pieces(&ground, child),
+            pieces: pieces(&ground).map(|(piece, _)| piece).collect(),
             waters: (ground.waters.iter())
                 .map(|w| GroundWater {
                     deep: w.deep,
-                    shown: on_new_file(w.presence.as_ref(), child),
                     triangles: w.triangles.len() as u32,
                 })
                 .collect(),
@@ -230,47 +271,62 @@ pub(crate) async fn map_ground(app: AppHandle, area: String, child: bool) -> Res
             float: float(child),
             steepest: steepest(),
             floors: (floors(&app, &area, child)?.iter().flat_map(Floors::tops))
-                .map(|(label, top)| GroundFloor { label, top })
+                .map(|(label, top)| GroundFloor {
+                    still: still(&label),
+                    label,
+                    top,
+                })
                 .collect(),
         })
     })
     .await
 }
 
-/// `ground`'s pieces, those next to each other that draw alike as one.
-fn pieces(ground: &Ground, child: bool) -> Vec<GroundPiece> {
-    let mut out: Vec<GroundPiece> = vec![];
-    for p in &ground.mesh.pieces {
-        let unseen = p.kind == Kind::Unseen;
-        let shown = on_new_file(p.presence.as_ref(), child);
-        let triangles = p.triangles.len() as u32;
-        match out.last_mut() {
-            Some(last) if (last.unseen, last.shown) == (unseen, shown) => {
-                last.triangles += triangles;
-            }
-            _ => out.push(GroundPiece {
-                unseen,
-                shown,
-                triangles,
-            }),
-        }
-    }
-    out
+/// `ground`'s pieces, those next to each other that every state shows or
+/// hides together as one, each with its first.
+fn pieces(ground: &Ground) -> impl Iterator<Item = (GroundPiece, &Piece)> {
+    let unseen = |p: &Piece| p.kind == Kind::Unseen;
+    let alike = move |a: &Piece, b: &Piece| {
+        let [first, next] = [a, b].map(|p| (p.placed, p.presence.as_ref()));
+        unseen(a) == unseen(b) && shown::together(first, next)
+    };
+    ground.mesh.pieces.chunk_by(alike).map(move |some| {
+        let piece = GroundPiece {
+            unseen: unseen(&some[0]),
+            triangles: some.iter().map(|p| p.triangles.len() as u32).sum(),
+        };
+        (piece, &some[0])
+    })
 }
 
-/// The floors at `at` (x, z) on area `area`, the highest first, as a child
-/// or an adult finds them on a new file.
+/// What of area `area`'s ground is there in `state`.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_shown(app: AppHandle, area: String, state: Shown) -> Res<GroundShown> {
+    blocking(move || {
+        let ground = ground(&app, &area, &state)?;
+        Ok(GroundShown {
+            pieces: pieces(&ground)
+                .map(|(_, p)| state.there(p.placed, p.presence.as_ref()))
+                .collect(),
+            waters: ground.waters.iter().map(|w| w.shown(&state)).collect(),
+        })
+    })
+    .await
+}
+
+/// The floors at `at` (x, z) on area `area` in `state`, the highest first.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_floors(
     app: AppHandle,
     area: String,
-    child: bool,
+    state: Shown,
     at: [f32; 2],
 ) -> Res<Vec<MapFloor>> {
     blocking(move || {
-        let ground = ground(&app, &area, child)?;
-        let floors = ground.floors_when(at[0], at[1], |p| on_new_file(p, child));
+        let ground = ground(&app, &area, &state)?;
+        let floors = ground.floors_when(at[0], at[1], &state);
         Ok((floors.into_iter())
             .map(|f| MapFloor {
                 y: f.y,
@@ -288,12 +344,17 @@ mod tests {
 
     #[test]
     fn a_room_plans_path_has_nothing_a_url_would_cut() {
+        let mut state = Shown::new_file(true);
         assert_eq!(
-            path("FakeField_Child#c", true),
+            path("FakeField_Child#c", &state),
             "ground/FakeField_Child.c/child"
         );
-        assert_eq!(path("FakeField", false), "ground/FakeField/adult");
+        state.child = false;
+        assert_eq!(path("FakeField", &state), "ground/FakeField/adult");
+        state.after = true;
+        assert_eq!(path("FakeField", &state), "ground/FakeField/after");
     }
+
     /// A map two areas and a room plan draw: an outline is on the ground of
     /// the one that shows most of it, the plan's only past the two's.
     #[test]

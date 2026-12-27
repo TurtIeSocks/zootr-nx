@@ -389,23 +389,25 @@ export const commands = {
 	mapFloorZones: (map: string) => typedError<FloorZone[], string>(__TAURI_INVOKE("map_floor_zones", { map })),
 	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
-	/**  Area `area`'s ground as the 3D map draws it, for a child or an adult. */
-	mapGround: (area: string, child: boolean) => typedError<MapGround, string>(__TAURI_INVOKE("map_ground", { area, child })),
 	/**
-	 *  The floors at `at` (x, z) on area `area`, the highest first, as a child
-	 *  or an adult finds them on a new file.
+	 *  Area `area`'s ground as the 3D map draws it, for a child or an adult,
+	 *  `after` the Water Temple or before.
 	 */
-	mapFloors: (area: string, child: boolean, at: [(number | null), (number | null)]) => typedError<MapFloor[], string>(__TAURI_INVOKE("map_floors", { area, child, at })),
+	mapGround: (area: string, child: boolean, after: boolean) => typedError<MapGround, string>(__TAURI_INVOKE("map_ground", { area, child, after })),
+	/**  What of area `area`'s ground is there in `state`. */
+	mapShown: (area: string, state: MapShown) => typedError<GroundShown, string>(__TAURI_INVOKE("map_shown", { area, state })),
+	/**  The floors at `at` (x, z) on area `area` in `state`, the highest first. */
+	mapFloors: (area: string, state: MapShown, at: [(number | null), (number | null)]) => typedError<MapFloor[], string>(__TAURI_INVOKE("map_floors", { area, state, at })),
 	/**
-	 *  `shapes` laid over area `area`'s ground, each on the floors it means, as
-	 *  a child or an adult finds them on a new file.
+	 *  `shapes` laid over area `area`'s ground in `state`, each on the floors it
+	 *  means.
 	 */
-	mapDrape: (area: string, child: boolean, shapes: MapShape[]) => typedError<MapDrapes, string>(__TAURI_INVOKE("map_drape", { area, child, shapes })),
+	mapDrape: (area: string, state: MapShown, shapes: MapShape[]) => typedError<MapDrapes, string>(__TAURI_INVOKE("map_drape", { area, state, shapes })),
 	/**
-	 *  How high each of `spots` is on area `area`, on the highest floor it
-	 *  means, or the nearest ground where there's no such floor.
+	 *  How high each of `spots` is on area `area` in `state`, on the highest
+	 *  floor it means, or the nearest ground where there's no such floor.
 	 */
-	mapHeights: (area: string, child: boolean, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, child, spots })),
+	mapHeights: (area: string, state: MapShown, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, state, spots })),
 	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
@@ -414,10 +416,10 @@ export const commands = {
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
-	 *  The way the running game draws each dungeon floor it draws several
-	 *  ways, for the map to follow. Fails with no game.
+	 *  The states the map shows that the running game is in. Fails with no
+	 *  game.
 	 */
-	mapStates: () => typedError<{ [key in string]: { [key in string]: Drawn } }, string>(__TAURI_INVOKE("map_states")),
+	mapStates: () => typedError<GameStates, string>(__TAURI_INVOKE("map_states")),
 	/**
 	 *  How near each check is to Link in the running game, for the Checks
 	 *  page's Nearest. `doors` are the seed's shuffled doors as the page has
@@ -2118,6 +2120,14 @@ export type GameRoom = {
 	label: [(number | null), (number | null)],
 };
 
+/**  The states the running game is in, for the map to follow. */
+export type GameStates = {
+	/**  The way it draws each dungeon floor it draws several ways. */
+	floors: { [key in string]: { [key in string]: Drawn } },
+	/**  The Water Temple is done. */
+	after: boolean,
+};
+
 /**  What a seed's goal opens. */
 export type Gate = "Bridge" | "GanonsBossKey" | "Win";
 
@@ -2236,23 +2246,38 @@ export type GroundFloor = {
 	label: string,
 	/**  How high it goes, in m: none for the highest. */
 	top: number | null,
+	/**
+	 *  Its states only change its picture: what the game moves for them is
+	 *  drawn as placed.
+	 */
+	still: boolean,
 };
 
-/**  Pieces of ground of one kind. */
+/**
+ *  Pieces of ground of one kind, which every state shows or hides
+ *  together.
+ */
 export type GroundPiece = {
 	/**  Link bumps into it and doesn't see it. */
 	unseen: boolean,
-	/**  It's there on a new file, at the age shown. */
-	shown: boolean,
 	triangles: number,
+};
+
+/**  What of a ground is there in one state. */
+export type GroundShown = {
+	/**  Whether each of its pieces is. */
+	pieces: boolean[],
+	/**
+	 *  How much higher than placed each of its waters stands, in m: none for
+	 *  one that isn't there.
+	 */
+	waters: (number | null)[],
 };
 
 /**  A water's surface. */
 export type GroundWater = {
 	/**  How far under its surface it reaches, in m. */
 	deep: number | null,
-	/**  It's there on a new file, at the age shown. */
-	shown: boolean,
 	triangles: number,
 };
 
@@ -2728,6 +2753,20 @@ export type MapShortcut = {
 	label: string,
 };
 
+/**  What the 3D map's switches say: with none, a new file. */
+export type MapShown = {
+	/**  For a child. */
+	child: boolean,
+	/**  The Water Temple's level, 1 the lowest: none elsewhere. */
+	water: number | null,
+	/**  The state of each of a dungeon's floors, by its label. */
+	states: { [key in string]: number },
+	/**  The Water Temple is done. */
+	after: boolean,
+	/**  The seed fills Lake Hylia from the start. */
+	refilled: boolean,
+};
+
 /**  A spot on the map. */
 export type MapSpot = {
 	/**  Its x and z, in m. */
@@ -2748,6 +2787,13 @@ export type MapState = {
 	pins: Pin[],
 	/**  Each gossip stone, in a seed with stone hints. */
 	stones: StonePin[],
+	/**  Its seed fills Lake Hylia from the start. */
+	refilled: boolean,
+	/**
+	 *  The areas the Water Temple's end changes for an adult, by name, and
+	 *  whether each has another map from then on.
+	 */
+	thaws: { [key in string]: boolean },
 };
 
 /**  A check the player set aside, got by hand, or a note on it. */

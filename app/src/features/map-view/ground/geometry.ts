@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { MapGround } from "@/bindings";
+import type { GroundShown, MapGround } from "@/bindings";
 import type { Materials } from "./materials";
 import { type Body, runs, shownWaters } from "./mesh";
 
@@ -14,26 +14,21 @@ export interface Meshes {
   water: THREE.Mesh;
 }
 
-/** `head`'s shown ground. The seen and the unseen share their points. */
-export function meshes(head: MapGround, body: Body, m: Materials): Meshes {
+/** A ground's meshes, with nothing there until {@link change} says what is.
+ * The seen and the unseen share their points. */
+export function meshes(body: Body, m: Materials): Meshes {
   const points = new THREE.BufferAttribute(body.points, 3);
   const corners = new THREE.BufferAttribute(body.corners, 1);
-  const solid = (unseen: boolean) => {
+  const solid = (material: THREE.Material) => {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", points);
     g.setIndex(corners);
-    for (const { start, count } of runs(head.pieces, unseen))
-      g.addGroup(start, count, 0);
-    return new THREE.Mesh(g, [unseen ? m.unseen : m.ground]);
+    return new THREE.Mesh(g, [material]);
   };
-  const shown = shownWaters(head, body.waters);
-  const wet = new THREE.BufferGeometry();
-  wet.setAttribute("position", new THREE.BufferAttribute(shown.points, 3));
-  wet.setAttribute("deep", new THREE.BufferAttribute(shown.deep, 1));
   const made = {
-    ground: solid(false),
-    unseen: solid(true),
-    water: new THREE.Mesh(wet, m.water),
+    ground: solid(m.ground),
+    unseen: solid(m.unseen),
+    water: new THREE.Mesh(new THREE.BufferGeometry(), m.water),
   };
   made.unseen.layers.set(CLEAR);
   made.water.layers.set(CLEAR);
@@ -42,6 +37,27 @@ export function meshes(head: MapGround, body: Body, m: Materials): Meshes {
     mesh.matrixAutoUpdate = false;
   }
   return made;
+}
+
+/** Leaves only what's `there` of `made`, the meshes of `head` and `body`. */
+export function change(
+  made: Meshes,
+  head: MapGround,
+  body: Body,
+  there: GroundShown,
+) {
+  for (const unseen of [false, true]) {
+    const { geometry } = unseen ? made.unseen : made.ground;
+    geometry.clearGroups();
+    for (const { start, count } of runs(head.pieces, there.pieces, unseen))
+      geometry.addGroup(start, count, 0);
+  }
+  const { points, deep } = shownWaters(head, body.waters, there.waters);
+  const wet = new THREE.BufferGeometry();
+  wet.setAttribute("position", new THREE.BufferAttribute(points, 3));
+  wet.setAttribute("deep", new THREE.BufferAttribute(deep, 1));
+  made.water.geometry.dispose();
+  made.water.geometry = wet;
 }
 
 /** Lets go of `made`. */

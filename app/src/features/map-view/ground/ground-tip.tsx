@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { commands } from "@/bindings";
+import { commands, type GroundFloor, type MapShown } from "@/bindings";
 import { GLASS } from "@/features/map-view/glass";
 import { call } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { floorAt } from "./mesh";
 import type { Stage } from "./stage";
 import { spotOf } from "./steer";
 import { tipLines } from "./tip-lines";
@@ -14,7 +15,10 @@ const BEAT = 50;
 interface GroundTipProps {
   stage: Stage;
   area: string;
-  child: boolean;
+  /** The state it's in. */
+  shown: MapShown;
+  /** Its floors, in a dungeon. */
+  floors: GroundFloor[];
   /** How deep Link floats, in m. */
   floats: number;
 }
@@ -27,7 +31,13 @@ interface Said {
 }
 
 /** Says what ground is under the pointer, and under that. */
-export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
+export function GroundTip({
+  stage,
+  area,
+  shown,
+  floors,
+  floats,
+}: GroundTipProps) {
   const [said, setSaid] = useState<Said | null>(null);
 
   useEffect(() => {
@@ -43,9 +53,9 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
         const e: PointerEvent = at;
         at = null;
         const hit = stage.hit(spotOf(stage, e));
-        const floors = hit
+        const under = hit
           ? await call(
-              commands.mapFloors(area, child, [hit.at[0], hit.at[2]]),
+              commands.mapFloors(area, shown, [hit.at[0], hit.at[2]]),
             ).catch(() => [])
           : [];
         if (!live) return;
@@ -54,7 +64,13 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
           hit && {
             x: e.clientX - r.left,
             y: e.clientY - r.top,
-            lines: tipLines(hit, floors, child, floats),
+            lines: tipLines(
+              hit,
+              under,
+              shown.child,
+              floats,
+              floorAt(floors, hit.at[1]),
+            ),
           },
         );
         await new Promise((next) => setTimeout(next, BEAT));
@@ -82,7 +98,7 @@ export function GroundTip({ stage, area, child, floats }: GroundTipProps) {
       stop();
       setSaid(null);
     };
-  }, [stage, area, child, floats]);
+  }, [stage, area, shown, floors, floats]);
 
   if (!said) return null;
 

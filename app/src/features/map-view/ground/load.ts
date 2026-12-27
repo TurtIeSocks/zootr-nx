@@ -1,17 +1,28 @@
-import { commands, type MapGround } from "@/bindings";
+import {
+  commands,
+  type GroundShown,
+  type MapGround,
+  type MapShown,
+  type MapState,
+} from "@/bindings";
 import { call } from "@/lib/api";
-import type { Level } from "@/lib/map/levels";
 import { onceEach } from "@/lib/once-each";
 import { schemeUrl } from "@/lib/platform";
 import { type Loaded, useLoad } from "@/lib/use-load";
 import { type Body, split } from "./mesh";
 
-/** Area `area`'s ground at `age`, as one key. */
-export const groundKey = (area: string, age: Level["age"]) => `${age}${area}`;
+/** The ground area `area` has while `shown`, as one key: the child's, the
+ * adult's, or the adult's other one once the Water Temple is done. */
+export function groundKey(state: MapState, area: string, shown: MapShown) {
+  const other = shown.after && state.thaws[area] ? 2 : 1;
+  return `${shown.child ? 0 : other}${area}`;
+}
 
 /** All of a ground but its triangles. */
 export const loadHead = onceEach((key) =>
-  call(commands.mapGround(key.slice(1), key.startsWith("0"))),
+  call(
+    commands.mapGround(key.slice(1), key.startsWith("0"), key.startsWith("2")),
+  ),
 );
 
 /** What the 3D map draws. */
@@ -30,6 +41,22 @@ export async function loadGround(key: string): Promise<GroundData> {
   return { key, head, body: split(head, await got.arrayBuffer()) };
 }
 
-/** All of `area`'s ground at `age` but its triangles. */
-export const useHead = (area: string, age: Level["age"]): Loaded<MapGround> =>
-  useLoad(loadHead, groundKey(area, age), true);
+/** All of a ground but its triangles. */
+export const useHead = (key: string): Loaded<MapGround> =>
+  useLoad(loadHead, key, true);
+
+/** What of a ground is there in one state. */
+export interface There extends GroundShown {
+  /** The ground's key. */
+  ground: string;
+}
+
+/** The state `shown` of ground `ground`, as one key. */
+export const thereKey = (ground: string, shown: MapShown) =>
+  JSON.stringify([ground, shown]);
+
+/** What of a ground is there in a state. */
+export const loadThere = onceEach(async (key): Promise<There> => {
+  const [ground, shown]: [string, MapShown] = JSON.parse(key);
+  return { ground, ...(await call(commands.mapShown(ground.slice(1), shown))) };
+});

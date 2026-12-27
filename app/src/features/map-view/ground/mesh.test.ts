@@ -2,20 +2,19 @@ import { expect, test } from "vitest";
 import type { MapGround } from "@/bindings";
 import { runs, shownWaters, split } from "./mesh";
 
-const piece = (triangles: number, shown = true, unseen = false) => ({
-  triangles,
-  shown,
-  unseen,
-});
+const piece = (triangles: number, unseen = false) => ({ triangles, unseen });
 
 const HEAD = {
   points: 3,
-  pieces: [piece(1), piece(2, false), piece(1, true, true), piece(1)],
+  pieces: [piece(1), piece(2), piece(1, true), piece(1)],
   waters: [
-    { triangles: 1, shown: false, deep: 9 },
-    { triangles: 1, shown: true, deep: 2 },
+    { triangles: 1, deep: 9 },
+    { triangles: 1, deep: 2 },
   ],
 } as MapGround;
+
+/** Its second piece isn't there. */
+const THERE = [true, false, true, true];
 
 const body = () => {
   const bytes = new ArrayBuffer((9 + 15 + 18) * 4);
@@ -37,15 +36,24 @@ test("a file cut short is refused", () => {
 });
 
 test("a hidden piece leaves its corners out, and invisible walls are their own", () => {
-  expect(runs(HEAD.pieces, false)).toEqual([
+  expect(runs(HEAD.pieces, THERE, false)).toEqual([
     { start: 0, count: 3 },
     { start: 12, count: 3 },
   ]);
-  expect(runs(HEAD.pieces, true)).toEqual([{ start: 9, count: 3 }]);
+  expect(runs(HEAD.pieces, THERE, true)).toEqual([{ start: 9, count: 3 }]);
 });
 
 test("only shown water is drawn, with its own depth", () => {
-  const { points, deep } = shownWaters(HEAD, split(HEAD, body()).waters);
+  const { waters } = split(HEAD, body());
+  const { points, deep } = shownWaters(HEAD, waters, [null, 0]);
   expect([...points]).toEqual(Array(9).fill(7));
   expect([...deep]).toEqual([2, 2, 2]);
+});
+
+test("a raised water is as much deeper, and stays where it was in the file", () => {
+  const { waters } = split(HEAD, body());
+  const { points, deep } = shownWaters(HEAD, waters, [null, 3]);
+  expect([...points]).toEqual([7, 10, 7, 7, 10, 7, 7, 10, 7]);
+  expect([...deep]).toEqual([5, 5, 5]);
+  expect([...waters.slice(9)]).toEqual(Array(9).fill(7));
 });

@@ -1,15 +1,20 @@
 import { Slider } from "@/components/ui/slider";
-import { useHead } from "@/features/map-view/ground";
+import { groundKey, useHead } from "@/features/map-view/ground";
 import { usePanel } from "@/features/map-view/panel-store";
+import { useMapShown } from "@/features/map-view/use-map-shown";
 import { useShell } from "@/stores/shell";
 
 /** Hides the ground above a height, on the area shown until it's put back
  * to the top. */
 export function CutSlider() {
-  const area = usePanel((s) => s.level.area) ?? "";
-  const age = usePanel((s) => s.level.age);
+  const state = usePanel((s) => s.state);
+  const level = usePanel((s) => s.level);
 
-  const head = useHead(area, age);
+  const shown = useMapShown(state, level);
+
+  const area = level.area ?? "";
+
+  const head = useHead(groundKey(state, area, shown));
 
   if (head.status !== "ok") return null;
 

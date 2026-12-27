@@ -39,6 +39,8 @@ pub struct Piece {
     pub ridable: bool,
     /// `None` when it's always there.
     pub presence: Option<Presence>,
+    /// The placement it's of, by its hash.
+    pub placed: Option<u64>,
     /// Its triangles, in the mesh's.
     pub triangles: Range<usize>,
 }
@@ -80,6 +82,7 @@ impl Mesh {
                 kind,
                 ridable: w.ridable,
                 presence: w.presence.clone(),
+                placed: w.placed,
                 triangles: from..out.corners.len(),
             });
         }

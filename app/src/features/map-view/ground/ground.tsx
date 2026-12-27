@@ -3,6 +3,7 @@ import type { Area } from "@/bindings";
 import { GLASS } from "@/features/map-view/glass";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
 import { useAllFloors } from "@/features/map-view/shown-levels";
+import { useMapShown } from "@/features/map-view/use-map-shown";
 import type { Box } from "@/lib/map/levels";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ import { useUi } from "@/stores/ui";
 import { dropArt, loadArt } from "./art";
 import { Compass } from "./compass";
 import { GroundTip } from "./ground-tip";
-import { groundKey, loadGround } from "./load";
+import { groundKey, loadGround, loadThere, thereKey } from "./load";
 import { OverGround } from "./over-ground";
 import { openStage, type Stage } from "./stage";
 import { Steering } from "./steering";
@@ -37,15 +38,16 @@ export function Ground(props: GroundProps) {
   const all = useAllFloors();
 
   const box = useRef<HTMLDivElement>(null);
-  const loaded = useLoad(
-    loadGround,
-    groundKey(props.area.name, props.level.age),
-    true,
-  );
+  const shown = useMapShown(props.state, props.level);
 
   const [stage, setStage] = useState<Stage | null>(null);
   /** The ground drawn, by its key: a new one each time it's drawn. */
   const [drawn, setDrawn] = useState<{ key: string } | null>(null);
+
+  const key = groundKey(props.state, props.area.name, shown);
+
+  const loaded = useLoad(loadGround, key, true);
+  const told = useLoad(loadThere, thereKey(key, shown), true);
 
   const { area, frame } = props;
   const { age, floor } = props.level;
@@ -57,6 +59,9 @@ export function Ground(props: GroundProps) {
   const top = all
     ? undefined
     : at?.head.floors.find((f) => f.label === floor)?.top;
+  // What's there of another ground says nothing of this one.
+  const there =
+    told.status === "ok" && told.data.ground === drawn?.key ? told.data : null;
   // The slider's height or the floor's, the lower.
   const cut =
     top == null ? picked : Math.min(top, picked ?? Number.POSITIVE_INFINITY);
@@ -77,7 +82,7 @@ export function Ground(props: GroundProps) {
   }, [stage, mine]);
 
   useEffect(() => {
-    if (!stage || mine?.key !== groundKey(area.name, age)) return;
+    if (!stage || mine?.key !== key) return;
     let live = true;
     // With no picture to be had, its ground draws plain.
     const art = picture ? loadArt(picture, frame).catch(() => null) : null;
@@ -89,11 +94,12 @@ export function Ground(props: GroundProps) {
     return () => {
       live = false;
     };
-  }, [stage, mine, area.name, age, picture, frame]);
+  }, [stage, mine, key, area.name, picture, frame]);
 
   useEffect(() => {
-    if (drawn) stage?.set({ look, lines, water, unseen, hills, cut });
-  }, [stage, drawn, look, lines, water, unseen, hills, cut]);
+    if (drawn && there)
+      stage?.set({ there, look, lines, water, unseen, hills, cut });
+  }, [stage, drawn, there, look, lines, water, unseen, hills, cut]);
 
   return (
     <div
@@ -105,8 +111,13 @@ export function Ground(props: GroundProps) {
         ref={box}
         className="absolute inset-0 cursor-grab touch-none select-none active:cursor-grabbing"
       >
-        {stage && at && drawn?.key === groundKey(area.name, age) && (
-          <OverGround {...props} stage={stage} floors={at.head.floors} />
+        {stage && at && drawn?.key === key && (
+          <OverGround
+            {...props}
+            stage={stage}
+            shown={shown}
+            floors={at.head.floors}
+          />
         )}
       </div>
       {stage && <Steering {...props} stage={stage} />}
@@ -115,7 +126,8 @@ export function Ground(props: GroundProps) {
         <GroundTip
           stage={stage}
           area={area.name}
-          child={age === 0}
+          shown={shown}
+          floors={at.head.floors}
           floats={at.head.float ?? 0}
         />
       )}

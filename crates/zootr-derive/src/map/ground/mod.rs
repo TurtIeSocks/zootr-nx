@@ -9,6 +9,7 @@ use zootr_game::known::MapName;
 use zootr_game::placed::Map;
 use zootr_game::world::Presence;
 use zootr_seed::map::art::Area;
+use zootr_seed::map::shown::State;
 
 use super::sketch::RoomFloor;
 use crate::nav::floors::{self, Tri};
@@ -140,38 +141,29 @@ impl Ground {
     pub fn floors(&self, x: f32, z: f32) -> Vec<Floor> {
         let opens =
             |over: &Option<Presence>, floor: &Option<Presence>| over.is_some() && over != floor;
-        self.standing([x, z], |_| true, opens)
+        self.standing([x, z], &|_: Option<&Presence>| true, opens)
     }
 
-    /// [`Self::floors`] in the one state `there` says what's there in.
-    pub fn floors_when(
-        &self,
-        x: f32,
-        z: f32,
-        there: impl Fn(Option<&Presence>) -> bool,
-    ) -> Vec<Floor> {
-        self.standing([x, z], there, |_, _| false)
+    /// [`Self::floors`] in `state` alone.
+    pub fn floors_when(&self, x: f32, z: f32, state: &impl State) -> Vec<Floor> {
+        self.standing([x, z], state, |_, _| false)
     }
 
-    /// The floors at `at` among what's `there`, the highest first. What
+    /// The floors at `at` in `state`, the highest first. What
     /// `opens` over a floor (its presence, then the floor's) never blocks it.
     fn standing(
         &self,
         [x, z]: [f32; 2],
-        there: impl Fn(Option<&Presence>) -> bool,
+        state: &impl State,
         opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
     ) -> Vec<Floor> {
-        (self.stood([x, z], &there, opens).into_iter())
-            .map(|(y, i, piece)| {
-                let mut waters = self.over([x, y, z]);
-                waters.retain(|w| there(w.presence.as_ref()));
-                Floor {
-                    y,
-                    slope: slope(&self.mesh.triangle(i)),
-                    mesh: piece.name.clone(),
-                    presence: piece.presence.clone(),
-                    waters,
-                }
+        (self.stood([x, z], state, opens).into_iter())
+            .map(|(y, i, piece)| Floor {
+                y,
+                slope: slope(&self.mesh.triangle(i)),
+                mesh: piece.name.clone(),
+                presence: piece.presence.clone(),
+                waters: self.over([x, y, z], state),
             })
             .collect()
     }
@@ -181,11 +173,13 @@ impl Ground {
     fn stood(
         &self,
         [x, z]: [f32; 2],
-        there: impl Fn(Option<&Presence>) -> bool,
+        state: &impl State,
         opens: impl Fn(&Option<Presence>, &Option<Presence>) -> bool,
     ) -> Vec<(f32, usize, &Piece)> {
         let mut found = self.mesh.column(x, z);
-        found.retain(|(_, _, p)| p.kind != Kind::Unseen && there(p.presence.as_ref()));
+        found.retain(|(_, _, p)| {
+            p.kind != Kind::Unseen && state.there(p.placed, p.presence.as_ref())
+        });
         found.sort_by(|a, b| b.0.total_cmp(&a.0));
         let floor = |i: usize| {
             let t = self.mesh.triangle(i);
@@ -230,12 +224,14 @@ impl Ground {
         [at(0.01), at(0.99)]
     }
 
-    /// The waters floor at `p` lies in, the highest first.
-    fn over(&self, p: [f32; 3]) -> Vec<Over> {
+    /// The waters floor at `p` lies in, in `state`, the highest first.
+    fn over(&self, p: [f32; 3], state: &impl State) -> Vec<Over> {
         let mut over: Vec<Over> = (self.waters.iter())
             .filter_map(|w| {
-                let deep = w.surface(p[0], p[2])? - p[1];
-                (0.0 < deep && deep <= w.deep + UNDER).then(|| Over {
+                // One raised keeps its bottom.
+                let up = w.shown(state)?;
+                let deep = w.surface(p[0], p[2])? + up - p[1];
+                (0.0 < deep && deep <= w.deep + up + UNDER).then(|| Over {
                     deep,
                     presence: w.presence.clone(),
                 })
@@ -289,6 +285,7 @@ pub(super) mod tests {
             triangles: sheets::top(([0.0; 3], [10.0, top, 10.0])),
             deep: 8.0,
             presence,
+            placed: None,
         }
     }
 
@@ -327,7 +324,7 @@ pub(super) mod tests {
         assert_eq!(heights(&g), [100.5, 100.0]);
         assert_eq!(g.floors(4.0, 3.0)[0].presence, flag("FakeFrozen"));
         let when = |frozen: bool| {
-            let floors = g.floors_when(4.0, 3.0, |p| p.is_none() || frozen);
+            let floors = g.floors_when(4.0, 3.0, &|p: Option<&Presence>| p.is_none() || frozen);
             floors.iter().map(|f| f.y).collect::<Vec<_>>()
         };
         assert_eq!((when(true), when(false)), (vec![100.5], vec![100.0]));
@@ -377,6 +374,37 @@ pub(super) mod tests {
             floors[1].waters,
             [over(2.5, flag("FakeHigh")), over(1.0, None)]
         );
+    }
+
+    /// A state raises a pool, and it lies as deep as before: its bottom stays.
+    #[test]
+    fn a_pool_stands_as_high_as_the_state_says() {
+        struct Raised(f32);
+        impl State for Raised {
+            fn there(&self, _: Option<u64>, _: Option<&Presence>) -> bool {
+                true
+            }
+            fn height(&self, placed: Option<u64>) -> Option<f32> {
+                (placed == Some(7)).then_some(self.0)
+            }
+        }
+        let pool = Sheet {
+            placed: Some(7),
+            ..water(101.0, None)
+        };
+        let g = ground(
+            vec![slab("bed", 90.0, None), slab("shelf", 100.0, None)],
+            vec![pool],
+        );
+        let deep = |top| {
+            let floors = g.floors_when(4.0, 3.0, &Raised(top));
+            let deep = |f: &Floor| f.waters.first().map(|w| w.deep);
+            [deep(&floors[0]), deep(&floors[1])]
+        };
+        // Its bottom is at 93, which the bed lies too far under.
+        assert_eq!(deep(103.0), [Some(3.0), None]);
+        assert_eq!(deep(99.0), [None, None]);
+        assert_eq!(g.floors(4.0, 3.0)[0].waters[0].deep, 1.0);
     }
 
     /// Zora's River where Link stood (Mac, 2026-11-18): on a bank by the

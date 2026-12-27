@@ -728,6 +728,13 @@ WaterTempleRuto = 4740222418023755064
 WaterTempleRutoBox = 15166523380776475897
 WaterTemplePierreSpot = 4485035964373563144
 WaterTempleBossDoorLock = 8150285017328247978
+# Waters no flag shows, which the game raises or hides with the level: the
+# main pool, two that show only at the low level, and the compass's passage,
+# dry at the middle one.
+WaterTempleMainPool = 12541865752730803128
+WaterTempleWestPool1 = 5830091420571747668
+WaterTempleWestPool2 = 17461611639194146650
+WaterTempleCompassPool = 12145817428333806707
 
 # Shadow Temple
 ShadowTempleHugePitLift = 13764789644293427132

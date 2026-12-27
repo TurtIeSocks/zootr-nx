@@ -37,6 +37,8 @@ pub struct Wall {
     pub ridable: bool,
     /// `None` when it's always there.
     pub presence: Option<Presence>,
+    /// The placement it's of, by its hash: none for a map's own terrain.
+    pub placed: Option<u64>,
 }
 
 impl Wall {
@@ -80,6 +82,7 @@ impl Wall {
             hi,
             ridable: true,
             presence: None,
+            placed: None,
         }
     }
 
@@ -370,6 +373,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
                 let wall = Wall {
                     ridable,
                     presence: p.presence.clone(),
+                    placed: p.hash,
                     ..Wall::posed_where(&u.name, mesh, &p.pose, keep)
                 };
                 match (wall.triangles.is_empty(), u.air) {

@@ -181,6 +181,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<W
         for chunk in shapes.get(p.name.as_str()).into_iter().flatten() {
             walls.push(Wall {
                 presence: p.presence.clone(),
+                placed: p.hash,
                 ..wall(&p.name, chunk, Some(&p.pose))
             });
         }

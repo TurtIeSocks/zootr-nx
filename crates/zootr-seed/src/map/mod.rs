@@ -12,4 +12,5 @@ pub mod paint;
 pub mod past;
 pub mod pins;
 pub mod rooms;
+pub mod shown;
 pub mod states;

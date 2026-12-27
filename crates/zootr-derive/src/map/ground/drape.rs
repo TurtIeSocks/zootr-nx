@@ -3,8 +3,8 @@
 
 use ounce_formats::par_map;
 use ounce_formats::vec3::{bounds, cross, sub};
-use zootr_game::world::Presence;
 use zootr_logic::shape::{Corners, Rings, nearest};
+use zootr_seed::map::shown::State;
 
 use super::{Ground, Kind};
 use crate::nav::floors::Tri;
@@ -83,61 +83,36 @@ pub struct Drape {
 
 impl Ground {
     /// The heights of the floors `level` means at `spot`, the highest first,
-    /// among what's `there`.
-    pub fn level(
-        &self,
-        spot: Spot,
-        level: &Level,
-        there: impl Fn(Option<&Presence>) -> bool,
-    ) -> Vec<f32> {
-        let floors = self.meant(spot, level, &there);
+    /// in `state`.
+    pub fn level(&self, spot: Spot, level: &Level, state: &impl State) -> Vec<f32> {
+        let floors = self.meant(spot, level, state);
         floors.into_iter().map(|f| f.0).collect()
     }
 
     /// Where a mark stands at `spot`: on the highest floor `level` means
     /// there, or where it has none on whatever faces up nearest to it.
-    pub fn stand(
-        &self,
-        spot: Spot,
-        level: &Level,
-        there: impl Fn(Option<&Presence>) -> bool,
-    ) -> f32 {
-        let floor = self.level(spot, level, &there).first().copied();
+    pub fn stand(&self, spot: Spot, level: &Level, state: &impl State) -> f32 {
+        let floor = self.level(spot, level, state).first().copied();
         let y = level.middle(spot);
-        floor.unwrap_or_else(|| self.face(spot, y, &there).unwrap_or(y))
+        floor.unwrap_or_else(|| self.face(spot, y, state).unwrap_or(y))
     }
 
     /// [`Self::level`]'s floors, each with its triangle.
-    fn meant(
-        &self,
-        spot: Spot,
-        level: &Level,
-        there: &impl Fn(Option<&Presence>) -> bool,
-    ) -> Vec<(f32, usize)> {
-        let floors: Vec<(f32, usize)> = (self.stood(spot, there, |_, _| false).into_iter())
+    fn meant(&self, spot: Spot, level: &Level, state: &impl State) -> Vec<(f32, usize)> {
+        let floors: Vec<(f32, usize)> = (self.stood(spot, state, |_, _| false).into_iter())
             .map(|(y, i, _)| (y, i))
             .collect();
         level.of(spot, &floors)
     }
 
-    /// The shape `rings` draw, on the floors `level` means among what's
-    /// `there`.
-    pub fn drape(
-        &self,
-        rings: &Rings,
-        level: &Level,
-        there: impl Fn(Option<&Presence>) -> bool + Sync,
-    ) -> Drape {
-        self.drapes(&[(rings.clone(), level.clone())], there)
+    /// The shape `rings` draw, on the floors `level` means in `state`.
+    pub fn drape(&self, rings: &Rings, level: &Level, state: &(impl State + Sync)) -> Drape {
+        self.drapes(&[(rings.clone(), level.clone())], state)
             .remove(0)
     }
 
     /// Each of `shapes`, as [`Self::drape`] lays one out.
-    pub fn drapes(
-        &self,
-        shapes: &[(Rings, Level)],
-        there: impl Fn(Option<&Presence>) -> bool + Sync,
-    ) -> Vec<Drape> {
+    pub fn drapes(&self, shapes: &[(Rings, Level)], state: &(impl State + Sync)) -> Vec<Drape> {
         let under = par_map(shapes, |(rings, _)| {
             let corners = || rings.iter().flatten().map(|c| [c[0], 0.0, c[1]]);
             corners().next()?;
@@ -152,12 +127,12 @@ impl Ground {
             .flat_map(|(s, (edges, found))| found.chunks(HANDFUL).map(move |some| (s, edges, some)))
             .collect();
         let tints = par_map(&parts, |(s, edges, some)| {
-            self.tint(some, edges, &shapes[*s].1, &there)
+            self.tint(some, edges, &shapes[*s].1, state)
         });
         let rings: Vec<_> = (shapes.iter().enumerate())
             .flat_map(|(s, (rings, level))| rings.iter().map(move |r| (s, r, level)))
             .collect();
-        let borders = par_map(&rings, |(_, r, level)| self.border(r, level, &there));
+        let borders = par_map(&rings, |(_, r, level)| self.border(r, level, state));
         let mut out = vec![Drape::default(); shapes.len()];
         for ((s, ..), tint) in parts.iter().zip(tints) {
             out[*s].triangles.extend(tint);
@@ -170,13 +145,7 @@ impl Ground {
 
     /// What of triangles `some` lies in the shape of `edges`, on the floors
     /// `level` means.
-    fn tint(
-        &self,
-        some: &[usize],
-        edges: &Edges,
-        level: &Level,
-        there: &impl Fn(Option<&Presence>) -> bool,
-    ) -> Vec<Tri> {
+    fn tint(&self, some: &[usize], edges: &Edges, level: &Level, state: &impl State) -> Vec<Tri> {
         let mut out = vec![];
         for &i in some {
             let t = self.mesh.triangle(i);
@@ -186,7 +155,7 @@ impl Ground {
             let piece = self.mesh.piece(i);
             let floor = piece.ridable
                 && piece.kind != Kind::Unseen
-                && there(piece.presence.as_ref())
+                && state.there(piece.placed, piece.presence.as_ref())
                 && floor_normal(&t)
                 && facing_up(&t);
             if !floor {
@@ -194,7 +163,7 @@ impl Ground {
             }
             let lies = |p: Spot| {
                 let y = height(&t, p);
-                (self.meant(p, level, there).iter())
+                (self.meant(p, level, state).iter())
                     .any(|(at, by)| *by == i || (at - y).abs() < SAME)
             };
             for part in within(&t.map(|[x, _, z]| [x, z]), edges) {
@@ -208,12 +177,7 @@ impl Ground {
 
     /// The line round `ring` along the ground: on its floor, and where it
     /// has none on whatever faces up nearest to it.
-    fn border(
-        &self,
-        ring: &[Spot],
-        level: &Level,
-        there: &impl Fn(Option<&Presence>) -> bool,
-    ) -> Vec<[f32; 3]> {
+    fn border(&self, ring: &[Spot], level: &Level, state: &impl State) -> Vec<[f32; 3]> {
         let ends = ring.iter().zip(ring.iter().cycle().skip(1));
         let spots = ends.flat_map(|(a, b)| {
             let steps = ((b[0] - a[0]).hypot(b[1] - a[1]) / FINE).ceil().max(1.0) as usize;
@@ -225,8 +189,8 @@ impl Ground {
         let mut last = ring.first().map_or(0.0, |c| level.middle(*c));
         let mut line: Vec<[f32; 3]> = spots
             .map(|spot| {
-                let floor = self.level(spot, level, there).first().copied();
-                last = floor.unwrap_or_else(|| self.face(spot, last, there).unwrap_or(last));
+                let floor = self.level(spot, level, state).first().copied();
+                last = floor.unwrap_or_else(|| self.face(spot, last, state).unwrap_or(last));
                 [spot[0], last, spot[1]]
             })
             .collect();
@@ -235,16 +199,11 @@ impl Ground {
     }
 
     /// The ground at `spot` nearest to `y` that faces up, however steep.
-    fn face(
-        &self,
-        [x, z]: Spot,
-        y: f32,
-        there: &impl Fn(Option<&Presence>) -> bool,
-    ) -> Option<f32> {
+    fn face(&self, [x, z]: Spot, y: f32, state: &impl State) -> Option<f32> {
         (self.mesh.column(x, z).into_iter())
             .filter(|(_, i, piece)| {
                 piece.kind != Kind::Unseen
-                    && there(piece.presence.as_ref())
+                    && state.there(piece.placed, piece.presence.as_ref())
                     && facing_up(&self.mesh.triangle(*i))
             })
             .map(|f| f.0)
@@ -435,6 +394,7 @@ mod tests {
     use super::super::tests::{flag, ground, slab};
     use super::*;
     use crate::nav::mesh::Wall;
+    use zootr_game::world::Presence;
 
     fn area(t: &[Tri]) -> f32 {
         t.iter()
@@ -455,7 +415,7 @@ mod tests {
     fn a_shape_is_cut_from_the_floor_its_hole_left_out() {
         let g = ground(vec![slab("bed", 100.0, None)], vec![]);
         let rings = vec![square([1.0, 1.0], 6.0), square([2.5, 2.0], 2.0)];
-        let made = g.drape(&rings, &Level::Near(100.0), all);
+        let made = g.drape(&rings, &Level::Near(100.0), &all);
         assert!((area(&made.triangles) - 32.0).abs() < 0.01);
         assert!(made.triangles.iter().all(facing_up));
         assert!(made.triangles.iter().flatten().all(|p| p[1] == 100.0));
@@ -466,10 +426,10 @@ mod tests {
     #[test]
     fn a_shape_past_the_floors_edge_or_slanted_is_cut_right() {
         let g = ground(vec![slab("bed", 100.0, None)], vec![]);
-        let past = g.drape(&vec![square([6.0, -3.0], 8.0)], &Level::Near(0.0), all);
+        let past = g.drape(&vec![square([6.0, -3.0], 8.0)], &Level::Near(0.0), &all);
         assert!((area(&past.triangles) - 20.0).abs() < 0.01);
         let arrow = vec![vec![[1.0, 1.0], [9.0, 5.0], [1.0, 9.0], [4.0, 5.0]]];
-        let made = g.drape(&arrow, &Level::Near(100.0), all);
+        let made = g.drape(&arrow, &Level::Near(100.0), &all);
         assert!((area(&made.triangles) - 20.0).abs() < 0.01);
     }
 
@@ -481,7 +441,7 @@ mod tests {
         );
         let rings = vec![square([2.0, 2.0], 4.0)];
         let ys = |level: Level| {
-            let made = g.drape(&rings, &level, all);
+            let made = g.drape(&rings, &level, &all);
             let mut ys: Vec<f32> = made.triangles.iter().flatten().map(|p| p[1]).collect();
             ys.sort_by(f32::total_cmp);
             ys.dedup();
@@ -495,11 +455,11 @@ mod tests {
             (vec![100.0, 104.0], 104.0)
         );
         assert_eq!(ys(Level::Between([99.0, 101.0])), (vec![100.0], 100.0));
-        assert_eq!(g.level([4.0, 4.0], &Level::Near(103.0), all), [104.0]);
-        assert!(g.level([40.0, 4.0], &Level::Near(103.0), all).is_empty());
+        assert_eq!(g.level([4.0, 4.0], &Level::Near(103.0), &all), [104.0]);
+        assert!(g.level([40.0, 4.0], &Level::Near(103.0), &all).is_empty());
         // Its floor, the nearest where it has none, and its own height off
         // the ground.
-        let stand = |x, level| g.stand([x, 4.0], &level, all);
+        let stand = |x, level| g.stand([x, 4.0], &level, &all);
         assert_eq!(stand(4.0, Level::Between([99.0, 105.0])), 104.0);
         assert_eq!(stand(4.0, Level::Between([f32::MIN, 90.0])), 100.0);
         assert_eq!(stand(40.0, Level::Between([110.0, f32::MAX])), 110.0);
@@ -515,7 +475,7 @@ mod tests {
         );
         let ring = vec![square([0.0, 0.0], 10.0)];
         let corners = Corners::of(&ring, &vec![vec![100.0, 104.0, 104.0, 100.0]]).unwrap();
-        let made = g.drape(&ring, &Level::Corners(corners), all);
+        let made = g.drape(&ring, &Level::Corners(corners), &all);
         let on = |y: f32| {
             let of = made.triangles.iter().filter(|t| t[0][1] == y).copied();
             area(&of.collect::<Vec<_>>())
@@ -537,7 +497,7 @@ mod tests {
             ],
         );
         let g = ground(vec![slab("bed", 100.0, None), half], vec![]);
-        let made = g.drape(&vec![square([0.0, 0.0], 10.0)], &Level::Near(102.0), all);
+        let made = g.drape(&vec![square([0.0, 0.0], 10.0)], &Level::Near(102.0), &all);
         let on = |y: f32| {
             let of = made.triangles.iter().filter(|t| t[0][1] == y).copied();
             area(&of.collect::<Vec<_>>())
@@ -557,7 +517,7 @@ mod tests {
             ],
         );
         let g = ground(vec![cliff], vec![]);
-        let made = g.drape(&vec![square([0.0, 2.0], 4.0)], &Level::Near(100.0), all);
+        let made = g.drape(&vec![square([0.0, 2.0], 4.0)], &Level::Near(100.0), &all);
         assert!(made.triangles.is_empty());
         let at = |x: f32| made.borders[0].iter().find(|p| p[0] == x).unwrap()[1];
         assert!((at(2.0) - 105.0).abs() < 0.01 && (at(4.0) - 110.0).abs() < 0.01);
@@ -570,7 +530,7 @@ mod tests {
         let rings = vec![square([2.0, 2.0], 4.0)];
         let y = |frozen: bool| {
             let there = |p: Option<&Presence>| p.is_none() || frozen;
-            let made = g.drape(&rings, &Level::Near(100.0), there);
+            let made = g.drape(&rings, &Level::Near(100.0), &there);
             assert!((area(&made.triangles) - 16.0).abs() < 0.01);
             made.triangles[0][0][1]
         };
@@ -580,6 +540,9 @@ mod tests {
     #[test]
     fn no_shape_tints_nothing() {
         let g = ground(vec![slab("bed", 100.0, None)], vec![]);
-        assert_eq!(g.drape(&vec![], &Level::Near(100.0), all), Drape::default());
+        assert_eq!(
+            g.drape(&vec![], &Level::Near(100.0), &all),
+            Drape::default()
+        );
     }
 }

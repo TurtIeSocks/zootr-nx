@@ -1,4 +1,11 @@
-import type { Area, Floor, MapState, Pin, StonePin } from "@/bindings";
+import type {
+  Area,
+  Floor,
+  MapShown,
+  MapState,
+  Pin,
+  StonePin,
+} from "@/bindings";
 
 /** A floor for tests, drawn one way. */
 export const floor = (label: string, layers: string[]): Floor => ({
@@ -112,5 +119,17 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     pin("4", "FakeKeep", 5, 5, "B1"),
   ],
   stones: [],
+  refilled: false,
+  thaws: {},
+  ...patch,
+});
+
+/** A new file's state for a child, as the 3D map shows it. */
+export const mapShown = (patch: Partial<MapShown> = {}): MapShown => ({
+  child: true,
+  water: null,
+  states: {},
+  after: false,
+  refilled: false,
   ...patch,
 });

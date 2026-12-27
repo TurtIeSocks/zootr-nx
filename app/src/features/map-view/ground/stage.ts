@@ -2,13 +2,14 @@ import * as THREE from "three";
 import type { Box, Point } from "@/lib/map/levels";
 import { type Art, dropArt } from "./art";
 import { fromAbove, numbers } from "./from-above";
-import { dropMeshes, type Meshes, meshes, SEEN } from "./geometry";
-import type { GroundData } from "./load";
+import { change, dropMeshes, type Meshes, meshes, SEEN } from "./geometry";
+import type { GroundData, There } from "./load";
 import { type GroundLook, LOOKS, materials } from "./materials";
 import { about, axes, eye, FOV, type Sight, type Spot, whole } from "./sight";
 
-/** What the Debug menu says to draw. */
+/** What to draw of the ground: its state, and what the Debug menu says. */
 export interface Shown {
+  there: There;
   look: GroundLook;
   lines: boolean;
   water: boolean;
@@ -38,6 +39,8 @@ interface Scene {
   ground: GroundData;
   frame: Box;
   made: Meshes;
+  /** What of it is there: none until told. */
+  there: There | null;
   art: Art | null;
   /** The whole map. */
   home: Sight;
@@ -265,15 +268,16 @@ export function openStage(el: HTMLElement) {
         return true;
       });
     },
-    /** Draws `ground`, area `name`'s, over `over`, in place of the last. */
+    /** Takes `ground`, area `name`'s, over `over`, in place of the last:
+     * {@link set} draws it. */
     show(name: string, ground: GroundData, over: Box, art: Art | null) {
       clear();
       const { spread, float, steepest } = ground.head;
       const [low, high] = [spread[0] ?? 0, spread[1] ?? 0];
-      const made = meshes(ground.head, ground.body, m);
+      const made = meshes(ground.body, m);
       scene.add(made.ground, made.water, made.unseen);
       const home = whole(over, (low + high) / 2, camera.aspect);
-      shown = { ground, frame: over, made, art, home };
+      shown = { ground, frame: over, made, there: null, art, home };
       const u = m.uniforms;
       u.frame.value.set(...over);
       u.range.value.set(low, high);
@@ -291,7 +295,7 @@ export function openStage(el: HTMLElement) {
       again();
     },
     /** Draws it as `to` says. */
-    set({ look, lines, water, unseen, hills, cut: above }: Shown) {
+    set({ there, look, lines, water, unseen, hills, cut: above }: Shown) {
       const u = m.uniforms;
       u.look.value = LOOKS.indexOf(look);
       u.lines.value = lines ? 1 : 0;
@@ -300,6 +304,9 @@ export function openStage(el: HTMLElement) {
       u.cut.value = above ?? Number.MAX_VALUE;
       cut.constant = above ?? Number.MAX_VALUE;
       if (shown) {
+        if (shown.there !== there)
+          change(shown.made, shown.ground.head, shown.ground.body, there);
+        shown.there = there;
         shown.made.water.visible = water;
         shown.made.unseen.visible = unseen;
       }
