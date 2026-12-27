@@ -8,14 +8,20 @@ use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{ModBuilder, Romfs};
 use roead::sarc::{Sarc, SarcWriter};
 
-use super::{first_bag, stale, taken};
+use super::{fairy_drop, first_bag, stale, taken};
 use crate::known::GLOBAL_AI;
 use crate::known::{Name, field};
 
 /// Writes the pack with the take tick in the pickup event graph, no Small
-/// Bomb Bag put in the chest bag module, and the stale-drop branch in the
-/// drop graph when `need` names one, each size table entry resized.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder, need: stale::Branches) -> Result<()> {
+/// Bomb Bag put in the chest bag module, the stale-drop branch in the drop
+/// graph when `need` names one, and a Fairy coming down from `high`
+/// holders ([`fairy_drop`]), each size table entry resized.
+pub fn write(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    need: stale::Branches,
+    high: bool,
+) -> Result<()> {
     let data = romfs.read(GLOBAL_AI)?;
     let pack = Sarc::new(&data)?;
     let bags = first_bag::graph(&pack)?;
@@ -23,6 +29,9 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, need: stale::Branches) -> 
     let mut edits = vec![(taken::graph(), taken::ticked(&pack)?), (bags, unbagged)];
     if need.steps || need.hovering {
         edits.push((stale::graph(), stale::branched(&pack, need)?));
+    }
+    if high {
+        edits.push((fairy_drop::graph(), fairy_drop::grounded(&pack)?));
     }
     let mut writer = SarcWriter::from_sarc(&pack);
     let mut sizes = Vec::new();

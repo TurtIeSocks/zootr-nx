@@ -23,8 +23,8 @@ pub mod silver;
 pub mod vanilla;
 
 /// The hook's spot for a check known by its placement `hash`, drawn as
-/// `name` at `pos`, which sets `flag`.
-fn placed_spot(flag: u32, name: &str, pos: [f32; 3], hash: u64) -> Spot {
+/// `name` at `pos` in the banc file `file`, which sets `flag`.
+fn placed_spot(flag: u32, name: &str, file: &str, pos: [f32; 3], hash: u64) -> Spot {
     Spot {
         flag,
         name: Spot::name_hash(name.as_bytes()),
@@ -33,8 +33,9 @@ fn placed_spot(flag: u32, name: &str, pos: [f32; 3], hash: u64) -> Spot {
         twin: 0,
         held: 0,
         far: 0,
+        open: false,
         follows: false,
         known: 0,
-        map: 0,
+        map: Spot::map_hash(crate::placed::map_of(file).as_bytes()),
     }
 }

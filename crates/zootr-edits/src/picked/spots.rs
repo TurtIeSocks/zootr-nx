@@ -76,10 +76,8 @@ pub fn spots(
                 After::Twin(_) | After::Gone | After::Taken(_) => murmur3(known_flag(*check)),
                 After::Seated | After::Deleted | After::Killed(_) => 0,
             },
-            map: match after {
-                After::Taken(_) => Spot::map_hash(map.as_bytes()),
-                _ => 0,
-            },
+            open: matches!(after, After::Taken(_)),
+            map: Spot::map_hash(map.as_bytes()),
         });
     }
     Ok(side_by_side(out))
@@ -123,6 +121,7 @@ pub fn walkups(
             far: 0,
             follows: false,
             known: murmur3(known_flag(placed)),
+            open: true,
             map: Spot::map_hash(map.as_bytes()),
         });
     }
@@ -237,6 +236,9 @@ mod tests {
         let rock_holder = holders.iter().find(|h| h.hash == rock.hash).unwrap();
         assert_eq!(After::Twin(mine.twin), rock_holder.after);
         assert_eq!(mine.placed, rock.hash);
+        // Only a take on its own map is its.
+        assert_eq!(mine.map, Spot::map_hash(b"FakeHill_Child"));
+        assert!(!mine.open);
         // Twins aren't listed: one spot per holder in the file. A boulder's
         // is its seat's, placed with the seats.
         let here = holders
@@ -268,8 +270,15 @@ mod tests {
         let mine = *spots.iter().find(|s| s.placed == fly.hash).unwrap();
         let at = mine.at.map(f32::from);
         let whole = |_| true;
-        let (_, ticked) =
-            zootr_hook::nearest(spots.into_iter(), drop.as_bytes(), at, |_| false, whole).unwrap();
+        let (_, ticked) = zootr_hook::nearest(
+            spots.into_iter(),
+            drop.as_bytes(),
+            at,
+            mine.map,
+            |_| false,
+            whole,
+        )
+        .unwrap();
         assert_eq!(ticked, mine);
         // Its plain twin still waits for the next map load.
         assert_eq!(mine.held, murmur3(super::super::held(fly.hash)));
@@ -302,6 +311,7 @@ mod tests {
             twin: 0,
             held: 0,
             far,
+            open: false,
             follows: false,
             known: 0,
             map: 0,
@@ -330,6 +340,7 @@ mod tests {
             twin,
             held: 0,
             far: 0,
+            open: false,
             follows: false,
             known: 0,
             map: 0,
@@ -372,6 +383,7 @@ mod tests {
             twin: u64::from(flag) << 40,
             held: flag * 3,
             far: flag as u16 * 5,
+            open: flag == 1,
             follows: flag == 2,
             known: flag * 0x0100_0000,
             map: flag as u16 * 0x3fff,
@@ -427,6 +439,7 @@ mod tests {
                 (0, 0, 0, 0, 0, false)
             );
             assert_eq!(s.map, Spot::map_hash(b"FakeHill_Child"));
+            assert!(s.open);
             assert_eq!(s.known, murmur3(known_flag(s.placed)));
         }
         let mine = spots.iter().find(|s| s.placed == key.hash).unwrap();

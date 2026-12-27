@@ -101,7 +101,7 @@ impl Fairy {
         );
         Spot {
             known: if kept { 0 } else { flag },
-            ..super::placed_spot(flag, drawn, self.pos, self.hash)
+            ..super::placed_spot(flag, drawn, &self.file, self.pos, self.hash)
         }
     }
 

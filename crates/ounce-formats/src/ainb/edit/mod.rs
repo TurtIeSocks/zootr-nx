@@ -53,12 +53,19 @@ fn unlink_entry(e: &mut [u8], ty: ParamType) {
 
 /// Has a type `ty` input entry hold `raw`. One that changes no longer holds
 /// its class's default, which the game would read in its place.
-fn set_input_word(e: &mut [u8], ty: ParamType, raw: u32) {
+fn set_input_words(e: &mut [u8], ty: ParamType, raw: &[u32]) {
     let (_, flags, at) = ty.input_fields();
-    if word(e, at) != raw {
+    if raw.iter().zip(0..).any(|(w, i)| word(e, at + 4 * i) != *w) {
         set_word(e, flags, word(e, flags) & !DEFAULTED);
     }
-    set_word(e, at, raw);
+    set_words(e, at, raw);
+}
+
+/// Sets the words of `e` from `at` to `raw`.
+fn set_words(e: &mut [u8], at: usize, raw: &[u32]) {
+    for (w, i) in raw.iter().zip(0..) {
+        set_word(e, at + 4 * i, *w);
+    }
 }
 
 /// Checks the writer against one of the game's graphs, and gives how many
@@ -314,7 +321,7 @@ impl File {
         ensure!(records.len() < held, "{input} carries no plug");
         let e = self.entry_mut(Table::Input, t, i)?;
         unlink_entry(e, ty);
-        set_input_word(e, ty, raw);
+        set_input_words(e, ty, &raw);
         Ok(())
     }
 
@@ -403,16 +410,15 @@ impl File {
         Ok(())
     }
 
-    /// `value` as a type `ty` param's word.
-    fn raw(&mut self, ty: ParamType, name: &str, value: &Value) -> Result<u32> {
+    /// `value` as a type `ty` param's words: three for a Vec3, else one.
+    fn raw(&mut self, ty: ParamType, name: &str, value: &Value) -> Result<Vec<u32>> {
         Ok(match (ty, value) {
-            (ParamType::Int, Value::Int(v)) => *v as u32,
-            (ParamType::Bool, Value::Bool(v)) => *v as u32,
-            (ParamType::Float, Value::Float(v)) => v.to_bits(),
-            (ParamType::String, Value::String(s)) => self.intern(s),
-            (ParamType::Vec3, Value::Vec3(_)) | (ParamType::Pointer, Value::Pointer) => {
-                bail!("{name}: a {ty:?} value isn't written")
-            }
+            (ParamType::Int, Value::Int(v)) => vec![*v as u32],
+            (ParamType::Bool, Value::Bool(v)) => vec![*v as u32],
+            (ParamType::Float, Value::Float(v)) => vec![v.to_bits()],
+            (ParamType::Vec3, Value::Vec3(v)) => v.map(f32::to_bits).to_vec(),
+            (ParamType::String, Value::String(s)) => vec![self.intern(s)],
+            (ParamType::Pointer, Value::Pointer) => bail!("{name}: a {ty:?} value isn't written"),
             _ => bail!("{name} is {ty:?}, not {value:?}"),
         })
     }
@@ -424,7 +430,7 @@ impl File {
         let ty = TYPES[t];
         let raw = self.raw(ty, name, value)?;
         let e = self.entry_mut(Table::Property, t, i)?;
-        set_word(e, ty.property_value(), raw);
+        set_words(e, ty.property_value(), &raw);
         Ok(())
     }
 
@@ -446,7 +452,7 @@ impl File {
         let (_, flags, _) = ty.input_fields();
         let e = self.entry_mut(Table::Input, t, i)?;
         ensure!(word(e, flags) & USES_DEFAULT != 0, "{input} reads a link");
-        set_input_word(e, ty, raw);
+        set_input_words(e, ty, &raw);
         Ok(())
     }
 }
@@ -755,16 +761,35 @@ mod tests {
     #[test]
     fn a_value_of_a_type_thats_never_written_says_so() {
         let mut f = fake(vec![Fake {
-            props: vec![(ParamType::Vec3, "FakePlace")],
             inputs: vec![(Pointer, "Actor", None)],
             ..Default::default()
         }]);
-        let place = f.set_value(0, "FakePlace", Value::Vec3([0.0; 3]));
-        let actor = f.set_value(0, "Actor", Value::Pointer);
-        for (name, set) in [("FakePlace", place), ("Actor", actor)] {
-            let err = set.unwrap_err().to_string();
-            assert!(err.contains(name) && err.contains("isn't written"), "{err}");
-        }
+        let err = f.set_value(0, "Actor", Value::Pointer).unwrap_err();
+        let err = err.to_string();
+        assert!(
+            err.contains("Actor") && err.contains("isn't written"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn a_place_is_written_whole_beside_its_neighbours() {
+        let vec3 = ParamType::Vec3;
+        let mut f = fake(vec![Fake {
+            props: vec![(vec3, "FakePlace"), (vec3, "FakeOther")],
+            inputs: vec![(vec3, "FakeBy", None), (vec3, "FakeTo", None)],
+            ..Default::default()
+        }]);
+        let at = |v: f32| Value::Vec3([v, -v, 0.5]);
+        f.set_value(0, "FakePlace", at(1.0)).unwrap();
+        f.set_value(0, "FakeBy", at(2.0)).unwrap();
+        let f = File::parse(&f.to_bytes().unwrap()).unwrap();
+        let node = &f.graph().unwrap().nodes[0];
+        let zero = Value::Vec3([0.0; 3]);
+        assert_eq!(node.value("FakePlace"), Some(&at(1.0)));
+        assert_eq!(node.value("FakeOther"), Some(&zero));
+        assert_eq!(node.value("FakeBy"), Some(&at(2.0)));
+        assert_eq!(node.value("FakeTo"), Some(&zero));
     }
 
     #[test]

@@ -1,5 +1,6 @@
 //! A pickup Link takes: the flag of the twinned holder it dropped from.
 
+use super::start::current_banc;
 use super::{break_together, dev, dream, hooked, key_entries, pickup, pot, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
@@ -71,8 +72,9 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         // A key missing from GameData counts as broken, as before keys
         // were asked.
         let whole = |placed| key_entries(gd).and_then(|e| keys::value(e, placed)) == Some(0);
+        let here = current_banc(gd).map_or(0, Spot::map_hash);
         let spots = (0..table.spots).map_while(|i| dev::spot(main, table.offsets, gd, i));
-        let Some((i, spot)) = nearest(spots, name, lies, picked, whole) else {
+        let Some((i, spot)) = nearest(spots, name, lies, here, picked, whole) else {
             return;
         };
         hold_twin(main, table, gd, &spot);

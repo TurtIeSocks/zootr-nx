@@ -335,6 +335,7 @@ mod tests {
         twin: 7,
         held: 8,
         far: 9,
+        open: false,
         follows: false,
         known: 10,
         map: 0,
