@@ -48,7 +48,7 @@ pub(super) fn grant_before_save(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gifts::tests::{given_all, written};
+    use crate::gifts::tests::{given_all, grants, written};
     use crate::grant;
     use crate::holders::gifts::givers::{IMPA, MALON, RAURU, ZELDA};
     use crate::known::{FlowName, ItemName, item};
@@ -88,7 +88,7 @@ mod tests {
                 .contains_key(&rel)
                 .then(|| written(&rewrites, crate::opening::OPENING))
         };
-        // The grant's window, then the autosave.
+        // The grant's window and its counter, then the autosave.
         let granted_before_save = |flow: &Flowchart, item: &ItemName| {
             let save = only(flow, crate::opening::AUTOSAVE).unwrap();
             let render = flows::render(flow);
@@ -98,7 +98,7 @@ mod tests {
                 && flow.links_to(save).iter().any(|l| match *l {
                     Link::Next(at) => match &flow.events[at as usize].kind {
                         EventKind::Action { params, .. } => {
-                            param(params, field::MESSAGE_ID) == Some(window.as_str())
+                            param(params, field::ACTOR_NAME) == Some(item.get())
                         }
                         _ => false,
                     },
@@ -208,8 +208,9 @@ mod tests {
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&on),
         );
-        let render = flows::render(&written(&rewrites, crate::opening::OPENING));
-        assert_eq!(render.matches(item::LONGSHOT.get()).count(), 1);
+        let flow = written(&rewrites, crate::opening::OPENING);
+        let render = flows::render(&flow);
+        assert_eq!(grants(&flow, item::LONGSHOT), 1);
         assert!(!render.contains("EventQueryIsExistInPouch"));
     }
 

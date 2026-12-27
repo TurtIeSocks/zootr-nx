@@ -37,6 +37,11 @@ impl Moves {
         Self(placed.iter().filter_map(on).collect())
     }
 
+    /// Whether the piece `placed` does.
+    pub fn moves(&self, placed: u64) -> bool {
+        self.0.contains_key(&placed)
+    }
+
     /// `triangles` of the piece `placed`, where it's placed and where it
     /// ends up: none where it doesn't move.
     fn places(&self, placed: Option<u64>, triangles: &[Tri]) -> Option<Vec<Place>> {

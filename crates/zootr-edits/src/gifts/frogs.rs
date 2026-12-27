@@ -147,7 +147,7 @@ mod tests {
             }
             let names = |at: &u16| {
                 matches!(&after.events[*at as usize].kind, EventKind::Action { params, .. }
-                    if params.iter().any(|(_, v)| *v == string(item.get())))
+                    if param(params, flows::ACTOR) == Some(item.get()))
             };
             assert_eq!(held.iter().filter(|at| names(at)).count(), 1, "{song:?}");
             assert_eq!(grants(&after, item), 1, "{song:?}");

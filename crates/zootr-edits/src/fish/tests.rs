@@ -55,7 +55,7 @@ fn named(params: &Params, key: &str) -> String {
 }
 
 /// Before the size talk, each fish in turn: landed and not got, set got,
-/// grant its item, show the get window, then let it go with no size talk.
+/// grant its item, show the get window and the counter, then let it go with no size talk.
 /// A fish not landed, or got, asks of the next fish. Past the last, the
 /// size talk as before.
 #[test]
@@ -127,6 +127,9 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
             assert_eq!(param(params, field::MESSAGE_ID), Some(id.as_str()));
             line = next;
         }
+        let (line, params) = action(&flow, line.unwrap());
+        let counted = param(params, field::ACTOR_NAME);
+        assert_eq!(counted, Some(drops[&f.hash].item.get()));
         let Some(EventKind::SubFlow {
             entry_point,
             params,
@@ -134,7 +137,7 @@ fn the_catch_gives_each_fish_landed_and_not_got_then_lets_it_go() {
             ..
         }) = line.map(|l| &flow.events[l as usize].kind)
         else {
-            panic!("after the get window, {line:?} isn't the let-go")
+            panic!("after the counter, {line:?} isn't the let-go")
         };
         assert_eq!(entry_point, entry::RELEASE.get());
         assert_eq!(

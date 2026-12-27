@@ -17,8 +17,8 @@ use zootr_game::{
     ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures, world,
 };
 use zootr_ids::{
-    ammo, areas, buildings, dungeon, english, living, packs, pouch, progressive, settings,
-    starting, steps, vocab,
+    ammo, buildings, dungeon, english, living, npcs, packs, pouch, progressive, settings, starting,
+    steps, vocab,
 };
 use zootr_logic::{gates, holders, keys, shape};
 
@@ -30,6 +30,7 @@ pub mod bombchu_bags;
 pub mod boss_doors;
 pub mod bronze_scale;
 pub mod check_point;
+pub mod counter;
 pub mod door_keys;
 pub mod feathers;
 pub mod filler;
@@ -61,6 +62,7 @@ pub mod seed_names;
 pub mod silver_items;
 mod small;
 pub mod songbook;
+pub mod soul_counts;
 pub mod souls;
 pub mod standins;
 pub mod starter_bags;

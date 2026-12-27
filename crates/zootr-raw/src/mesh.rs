@@ -71,9 +71,10 @@ pub fn mesh_names(romfs: &Romfs, filter: &Filter, actor: &str) -> Result<Vec<Mes
         let (air, body) = bodies.get(name).copied().unwrap_or((false, [u64::MAX; 2]));
         for mesh in maps(&param, MESHES) {
             if let Some(path) = MESH_PATH.text(mesh) {
-                let file = paths::file_name(path);
                 out.push(MeshUse {
-                    name: file.trim_end_matches(".phsh").to_owned(),
+                    // `<piece>__Physical.phsh`, or `<piece>__eb.gen.phsh.usd`
+                    // where it wobbles, as Jabu-Jabu's walls do.
+                    name: paths::stem(path).to_owned(),
                     air,
                     body,
                 });

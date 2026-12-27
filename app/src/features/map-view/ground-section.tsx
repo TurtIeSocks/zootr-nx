@@ -16,6 +16,7 @@ const PARTS = [
   { part: "mapGroundWater", label: "Water depth" },
   { part: "mapGroundUnseen", label: "Invisible walls" },
   { part: "mapGroundHills", label: "Hills outside" },
+  { part: "mapGroundSkins", label: "Wall textures" },
 ] as const;
 
 /** The Debug menu's part on the 3D map's ground (map in 3D spec, 2). */

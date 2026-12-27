@@ -182,6 +182,7 @@ pub(super) fn opening<'a>(
     if new_game.randomized {
         flags.extend(goron_door::flags(all));
         goron_door::talk(&mut rewrites)?;
+        crate::counter::show(&mut rewrites)?;
     }
     if crate::door_keys::locked(new_game) {
         crate::door_keys::lines::ask(&mut rewrites)?;
@@ -505,6 +506,7 @@ pub fn write_mod(
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
+    gamedata::add_u64s(&mut data.root, &crate::soul_counts::entries(new_game))?;
     let (texts, flags) = parts.dream.entries(&spots)?;
     gamedata::add_unsaved_string64s(&mut data.root, &texts)?;
     gamedata::add_u64s(&mut data.root, &flags)?;

@@ -6,7 +6,7 @@ use anyhow::Result;
 use ounce_formats::par_map;
 use ounce_formats::vec3::bounds;
 use ounce_romfs::Romfs;
-use zootr_derive::map::ground::{Floor, Ground, Indoors, Kind, Mesh};
+use zootr_derive::map::ground::{Floor, Ground, Indoors, Kind, Mesh, Skins};
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
@@ -28,6 +28,7 @@ pub fn ground(romfs: &Romfs, map: &MapName, at: &[[f32; 2]]) -> Result<()> {
         println!("waters: {}", ground.waters.len());
         flagged(&ground);
         indoors(romfs, map, &ground)?;
+        skins(romfs, map, &ground)?;
     }
     for &[x, z] in at {
         println!("{x}, {z}:");
@@ -39,6 +40,27 @@ pub fn ground(romfs: &Romfs, map: &MapName, at: &[[f32; 2]]) -> Result<()> {
             println!("  {}", said(f));
         }
     }
+    Ok(())
+}
+
+/// Prints how much of the ground has a model to look like, and what those
+/// hold.
+fn skins(romfs: &Romfs, map: &MapName, ground: &Ground) -> Result<()> {
+    let skins = Skins::of(romfs, map, None, ground)?;
+    let mut bare: BTreeMap<&str, usize> = BTreeMap::new();
+    for (p, skin) in ground.mesh.pieces.iter().zip(&skins.pieces) {
+        if p.kind != Kind::Unseen && skin.is_none() {
+            *bare.entry(&p.name).or_default() += p.triangles.len();
+        }
+    }
+    println!(
+        "models: {} triangles, {} pictures, and none for {} names Link sees",
+        skins.corners.len(),
+        skins.paints.iter().max().map_or(0, |last| last + 1),
+        bare.len(),
+    );
+    bare.iter()
+        .for_each(|(name, triangles)| println!("  {name}: {triangles} triangles"));
     Ok(())
 }
 

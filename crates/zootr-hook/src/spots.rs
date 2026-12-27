@@ -10,30 +10,33 @@ use crate::table::fnv;
 pub const REACH: f32 = 8.0;
 
 /// A [`Spot::far`] that reaches any distance: its drop's name is its own,
-/// so the name alone finds it.
-pub const ANYWHERE: u16 = u16::MAX;
+/// so the name alone finds it, on any map.
+pub const ANYWHERE: u16 = u16::MAX >> 1;
 
-/// The holder whose drop Link just took: `name`, lying `at`. The nearest
-/// of `spots` within its reach that drops that name, of those not yet
-/// `picked`. A twinned holder takes the tick only once it broke: its
-/// key is set at the break, so one still `whole` (by its placement) can't
-/// have dropped anything. Its mark would go while it stands, and one take
-/// that runs this twice would tick it too. A holder without a twin (a
-/// Gold Skulltula) keeps no key at the break, so `whole` isn't asked. A
-/// spot with no flag of its own (a walk-up: the game takes it, the hook
-/// only marks it known) never ticks. Gives its index among `spots` with
-/// it.
+/// The holder whose drop Link just took: `name`, lying `at` on the map
+/// hashed `here` ([`Spot::map_hash`], 0 when it isn't known). The nearest
+/// of `spots` on that map within its reach that drops that name, of those
+/// not yet `picked`. A field's two ages share their coordinates, so without
+/// the map a take could tick the other age's holder. A twinned holder takes
+/// the tick only once it broke: its key is set at the break, so one still
+/// `whole` (by its placement) can't have dropped anything. Its mark would
+/// go while it stands, and one take that runs this twice would tick it too.
+/// A holder without a twin (a Gold Skulltula) keeps no key at the break, so
+/// `whole` isn't asked. A spot with no flag of its own (a walk-up: the game
+/// takes it, the hook only marks it known) never ticks. Gives its index
+/// among `spots` with it.
 pub fn nearest(
     spots: impl Iterator<Item = Spot>,
     name: &[u8],
     at: [f32; 3],
+    here: u16,
     picked: impl Fn(u32) -> bool,
     whole: impl Fn(u64) -> bool,
 ) -> Option<(u32, Spot)> {
     let name = Spot::name_hash(name);
     let standing = |s: &Spot| s.twin != 0 && whole(s.placed);
     let mut best: Option<(f32, u32, Spot)> = None;
-    let named = |s: &Spot| s.flag != 0 && s.name == name;
+    let named = |s: &Spot| s.flag != 0 && s.name == name && s.on(here);
     for (i, s) in (0..).zip(spots).filter(|(_, s)| named(s)) {
         let d = s.distance2(at);
         let nearer = best.is_none_or(|(b, _, _)| d < b);
@@ -65,14 +68,15 @@ pub struct Spot {
     /// A flying pot breaks where it hits Link, often further off than a
     /// thrown pot lands.
     pub far: u16,
+    /// Whether it's a pickup lying in the open, which Link coming near marks
+    /// known. A holder's break marks it instead.
+    pub open: bool,
     /// A step copy of the same holder as the spot before it.
     pub follows: bool,
     /// The Bool the seed marks known once Link reveals this drop: a
     /// breakable's break or a walk-up's reach (0 for none).
     pub known: u32,
-    /// The map a pickup lying in the open lies in, by
-    /// [`Spot::map_hash`]: Link coming near it there marks it known. 0
-    /// for a holder, which its break marks.
+    /// The map it stands in, by [`Spot::map_hash`].
     pub map: u16,
 }
 
@@ -81,8 +85,8 @@ impl Spot {
     pub const WORDS: u32 = 5;
 
     /// Spot `i`'s `word` in GameData: 0 its flag, name and
-    /// map, 1 where it stands and how far it
-    /// reaches, 2 its placement, 3 its twin's, 4 its twin's hold and its
+    /// map, 1 where it stands, how far it reaches and whether it lies in
+    /// the open, 2 its placement, 3 its twin's, 4 its twin's hold and its
     /// known Bool.
     pub fn key(i: u32, word: u32) -> Saved<UInt64> {
         saved::SPOTS.nth(i.wrapping_mul(Self::WORDS)).nth(word)
@@ -110,12 +114,14 @@ impl Spot {
             twin,
             held: held as u32,
             known: (held >> 32) as u32,
-            far: (at >> 48) as u16,
+            far: (at >> FAR) as u16 & ANYWHERE,
+            open: at >> OPEN != 0,
         }
     }
 
     /// Its GameData words: the flag, name, whether it follows and its
-    /// map, where it stands, its placement, its twin's, then
+    /// map, where it stands, how far it reaches and whether it lies in the
+    /// open, its placement, its twin's, then
     /// its twin's hold and its known Bool.
     #[cfg(not(target_os = "none"))]
     pub fn words(self) -> [u64; Self::WORDS as usize] {
@@ -123,9 +129,15 @@ impl Spot {
             | u64::from(self.name) << 32
             | u64::from(self.follows) << FOLLOWS
             | u64::from(self.map) << MAP;
-        let at = pack(self.at) | u64::from(self.far) << 48;
+        let at = pack(self.at) | u64::from(self.far) << FAR | u64::from(self.open) << OPEN;
         let held = u64::from(self.held) | u64::from(self.known) << 32;
         [who, at, self.placed, self.twin, held]
+    }
+
+    /// Whether what it drops can be taken on the map hashed `here`, 0 when
+    /// that isn't known.
+    fn on(&self, here: u16) -> bool {
+        here == 0 || self.far == ANYWHERE || self.map == here
     }
 
     /// How far its drop may lie from it, in metres.
@@ -155,13 +167,17 @@ impl Spot {
         reach: f32,
         broken: impl Fn(u64) -> bool,
     ) -> bool {
-        match self.map {
-            0 => broken(self.placed),
-            lies => lies == map && self.distance2(at) <= reach * reach,
+        match self.open {
+            false => broken(self.placed),
+            true => self.map == map && self.distance2(at) <= reach * reach,
         }
     }
 }
 
+/// Where a spot's second word keeps its [`Spot::far`], in 15 bits.
+const FAR: u32 = 48;
+/// The top bit of a spot's second word, which says it lies [`Spot::open`].
+const OPEN: u32 = 63;
 /// The bit of a spot's first word that says it [`Spot::follows`].
 const FOLLOWS: u32 = 48;
 /// Where a spot's first word keeps its [`Spot::map`], to its top.
@@ -240,6 +256,7 @@ pub(crate) mod tests {
             twin: flag as u64 + 200,
             held: 0,
             far: 0,
+            open: false,
             follows: false,
             known: 0,
             map: 0,
@@ -254,7 +271,7 @@ pub(crate) mod tests {
     fn take_whole(name: &str, at: [f32; 3], picked: &[u32], whole: &[u64]) -> Option<u32> {
         let spots = SPOTS.iter().map(|s| Spot::from_words(s.words()));
         let (picked, whole) = (|f| picked.contains(&f), |p| whole.contains(&p));
-        nearest(spots, name.as_bytes(), at, picked, whole).map(|(_, s)| s.flag)
+        nearest(spots, name.as_bytes(), at, 0, picked, whole).map(|(_, s)| s.flag)
     }
 
     #[test]
@@ -262,6 +279,34 @@ pub(crate) mod tests {
         assert_eq!(take("Obj_FakeGreen", [10.4, 0.2, 9.0], &[]), Some(1));
         assert_eq!(take("Obj_FakeGreen", [12.0, 0.0, 10.0], &[]), Some(2));
         assert_eq!(take("Obj_FakeStandIn_001", [10.0, 0.0, 10.0], &[]), Some(3));
+    }
+
+    #[test]
+    fn a_take_ticks_the_holder_of_links_map_not_its_other_ages_on_one_spot() {
+        // A field's child and adult trees stand on one spot and keep no key
+        // at a bonk, so only the map tells whose heart Link took.
+        let [child, adult] = [&b"FakeHill_Child"[..], b"FakeHill_Adult"].map(Spot::map_hash);
+        let tree = |flag, map| Spot {
+            map,
+            ..spot(flag, "Obj_FakeHeart", [10, 0, 10])
+        };
+        let trees = [tree(1, adult), tree(2, child)];
+        let take = |here, trees: &[Spot]| {
+            let spots = trees.iter().map(|s| Spot::from_words(s.words()));
+            let at = [10.0, 0.0, 10.0];
+            nearest(spots, b"Obj_FakeHeart", at, here, |_| false, |_| false).map(|(_, s)| s.flag)
+        };
+        assert_eq!(take(child, &trees), Some(2));
+        assert_eq!(take(adult, &trees), Some(1));
+        assert_eq!(take(child, &trees[..1]), None);
+        // A drop whose name is its own ticks from any map, and with Link's
+        // map unknown none is ruled out.
+        let own = Spot {
+            far: ANYWHERE,
+            ..trees[0]
+        };
+        assert_eq!(take(child, &[own]), Some(1));
+        assert_eq!(take(0, &trees), Some(1));
     }
 
     #[test]
@@ -284,6 +329,7 @@ pub(crate) mod tests {
                 .map(|s| Spot::from_words(s.words())),
             b"Obj_FakeGreen",
             [10.0, 0.0, 10.0],
+            0,
             |_| false,
             |_| false,
         );
@@ -293,6 +339,7 @@ pub(crate) mod tests {
             [walk_up].into_iter(),
             b"Obj_FakeGreen",
             [10.0, 0.0, 10.0],
+            0,
             |_| false,
             |_| false,
         );
@@ -322,6 +369,7 @@ pub(crate) mod tests {
             [skulltula].into_iter(),
             b"Obj_FakeGreen",
             [10.0, 0.0, 10.0],
+            0,
             picked,
             whole,
         );
@@ -347,6 +395,7 @@ pub(crate) mod tests {
                 [flying].into_iter(),
                 b"Obj_FakeGreen",
                 at,
+                0,
                 |_| false,
                 |_| false,
             )
@@ -362,6 +411,7 @@ pub(crate) mod tests {
                 [own].into_iter(),
                 b"Obj_FakeGreen",
                 at,
+                0,
                 |_| false,
                 |_| false,
             )
@@ -373,6 +423,7 @@ pub(crate) mod tests {
             spots,
             b"Obj_FakeGreen",
             [14.0, 0.0, 10.0],
+            0,
             |_| false,
             |_| false,
         );
@@ -383,7 +434,8 @@ pub(crate) mod tests {
     fn a_spot_round_trips_through_its_words_and_far_off_spots_keep_their_sign() {
         let mut far = spot(u32::MAX, "Obj_FakeGreen", [-32768, -1, 32767]);
         far.held = u32::MAX;
-        far.far = u16::MAX;
+        far.far = ANYWHERE;
+        far.open = true;
         far.follows = true;
         far.known = u32::MAX;
         far.map = u16::MAX >> 1;
@@ -447,6 +499,7 @@ pub(crate) mod tests {
         let [here, there] = [&b"FakeHill_Child"[..], b"FakeHill_Adult"].map(Spot::map_hash);
         let pickup = Spot {
             map: here,
+            open: true,
             ..spot(0, "", [10, 0, 10])
         };
         let near = |map, at| pickup.revealed(map, at, 8.0, |_| true);

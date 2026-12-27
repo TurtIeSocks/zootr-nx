@@ -13,6 +13,7 @@
 
 mod boss_ring;
 mod bosses;
+mod counts;
 mod credits;
 mod rings;
 
@@ -229,7 +230,8 @@ pub fn write(
     fortress: bool,
 ) -> Result<()> {
     write_for(&DUNGEONS, romfs, builder, tables, bosses, modes, fortress)?;
-    uncounted(tables, bosses, modes.copies(), fortress)
+    uncounted(tables, bosses, modes.copies(), fortress)?;
+    counts::write(tables, modes, fortress)
 }
 
 /// [`write()`]'s models and copies for `dungeons` alone, and the Fortress.

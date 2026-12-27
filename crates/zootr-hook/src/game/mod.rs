@@ -7,7 +7,6 @@ use crate::layout::actor::{Actor, Component, EquipmentUser, Node};
 use crate::layout::chest::{PouchContent, WindowNode};
 use crate::layout::data::{GameData, Key};
 use crate::layout::menu::Status;
-use crate::layout::pouch::Pouch;
 use crate::layout::{At, InRows, step as at};
 use crate::saved::Saved;
 use crate::{
@@ -21,6 +20,7 @@ mod baba_drops;
 mod bracelet;
 mod bunny;
 mod chests;
+mod counts;
 mod cursor;
 mod dev;
 mod dream;
@@ -680,34 +680,6 @@ pub unsafe extern "C" fn seed_guide(link: At<Actor>) -> bool {
             return seeds;
         }
         returned(OFFSETS.funcs.childhood.of(main())(link))
-    }
-}
-
-/// Called in place of the pickup window's pouch count of the item Link
-/// got, with its arguments: the number the window shows. A key copy (a
-/// ring, or a key outside its own dungeon) has no pouch count of its own,
-/// so it shows its dungeon's key counter. Otherwise the game's own count.
-///
-/// # Safety
-/// Only the game calls this, from the rewritten call site.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn pickup_count(
-    pouch: At<Pouch>,
-    got: *const *const u8,
-    a: u32,
-    b: u32,
-) -> i32 {
-    unsafe {
-        if let Some((main, table)) = table()
-            && let Some(
-                Credit::Int(counter, _) | Credit::Add(counter, _) | Credit::Ring(counter, _),
-            ) = name(*got).and_then(|got| table.credit(got))
-            && let Some(gd) = dev::single(main, table.offsets.gamedata)
-            && let Some(keys) = gamedata::get_int(gd, Saved::at(counter))
-        {
-            return keys;
-        }
-        returned(OFFSETS.funcs.count.of(main())(pouch, got, a, b))
     }
 }
 

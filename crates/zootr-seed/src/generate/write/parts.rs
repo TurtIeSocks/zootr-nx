@@ -470,7 +470,10 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        pickups::shared::write(romfs, builder, self.steps.need)?;
+        let high = [Setting::Trees, Setting::Hives]
+            .iter()
+            .any(|s| new_game.on.has(*s));
+        pickups::shared::write(romfs, builder, self.steps.need, high)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);
@@ -503,6 +506,8 @@ impl<'a> Parts<'a> {
             crate::magic::strip(tables)?;
         }
         Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
+        crate::hunt::piece::count_to_goal(tables, new_game.hunt)?;
+        crate::soul_counts::write(tables, new_game)?;
         if new_game.on.has(Setting::ShuffleJump) {
             crate::feathers::worn::write(romfs, builder, tables)?;
         }

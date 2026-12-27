@@ -100,7 +100,7 @@ impl Model {
             let corners = |t: &[usize; 3]| {
                 Some([points.get(t[0])?, points.get(t[1])?, points.get(t[2])?].map(|p| *p))
             };
-            let triangles = (ounce_formats::drawn_triangles(&data, &name).ok())
+            let triangles = (ounce_formats::drawn_triangles(&data, &name, 0).ok())
                 .and_then(|t| t.as_chunks::<3>().0.iter().map(corners).collect());
             Some((name, points, triangles.unwrap_or_default()))
         };

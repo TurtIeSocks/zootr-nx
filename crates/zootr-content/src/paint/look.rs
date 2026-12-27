@@ -35,11 +35,18 @@ pub(crate) struct Look {
     /// copy's shapes carry another mesh, whose UVs the host's maps don't
     /// fit (Roc's Feather's quill on the Stone of Agony).
     pub(crate) flat: bool,
-    /// With [`Self::flat`], the flat metal and roughness maps' red, 0 to
-    /// 255, in place of no metal and the host's roughness. A flat face
-    /// mirrors one view of the room, so full metal there showed a dark
-    /// room's black (the Triforce piece, live).
-    pub(crate) shine: Option<[u8; 2]>,
+    /// With [`Self::flat`], what the flat metal, roughness and glow maps
+    /// hold, in place of no metal and the host's roughness and glow.
+    pub(crate) shine: Option<Shine>,
+}
+
+/// How a [`Look::flat`] copy takes the light. A metal shows only what's
+/// around it, so full metal showed a dark room's black (the Triforce piece,
+/// live): some `glow` keeps its color there.
+pub(crate) struct Shine {
+    pub(crate) metal: u8,
+    pub(crate) rough: u8,
+    pub(crate) glow: Color,
 }
 
 impl Look {
@@ -194,9 +201,13 @@ impl Host {
             let painted = *kind == ALBEDO || (look.glows && kind.ends_with(GLOW));
             let renamed = rename(data, host, name)?;
             let data = if look.flat && *kind != ALBEDO {
-                let texel = match (look.shine, *kind) {
-                    (Some([metal, _]), METAL) => [metal, 0, 0, 255],
-                    (Some([_, rough]), ROUGH) => [rough, 0, 0, 255],
+                let texel = match (&look.shine, *kind) {
+                    (Some(s), METAL) => [s.metal, 0, 0, 255],
+                    (Some(s), ROUGH) => [s.rough, 0, 0, 255],
+                    (Some(s), GLOW) => {
+                        let [r, g, b] = s.glow;
+                        [r, g, b, 255]
+                    }
                     _ => flat(kind, &top.rgba),
                 };
                 redraw(&renamed, &texel.repeat(top.width * top.height), |_, _| {

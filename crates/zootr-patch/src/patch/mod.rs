@@ -162,6 +162,10 @@ impl Hook {
                 bytes: branch(at, cave + entry, link).to_vec(),
             })
             .chain(guides(b))
+            .chain(shelf_total(b).map(|(at, word)| Patch {
+                at,
+                bytes: word.to_le_bytes().to_vec(),
+            }))
             .chain([Patch {
                 at: b.sizes.breakables,
                 bytes: breakables(BREAKABLES_MB).to_le_bytes().to_vec(),
@@ -331,6 +335,7 @@ mod tests {
         twin: 7,
         held: 8,
         far: 9,
+        open: false,
         follows: false,
         known: 10,
         map: 0,
@@ -592,6 +597,10 @@ mod tests {
             breakables(GAME_BREAKABLES_MB),
             "movk x9, #0x90, lsl #48"
         );
+        // ldr w8, [x0, #0xd4]; cmp w8, #0; b.le shelf_total_to
+        let total = shelf_total(b).map(|(at, _)| at);
+        let le = 0x5400_000d | imm(total[2], b.branches.shelf_total_to, 5);
+        assert_eq!(total.map(word), [0xb940_d408, 0x7100_011f, le]);
         gear::words_hold_what_we_expect(main, b);
         znx::words_hold_what_we_expect(main, b);
         let f = &b.funcs;
@@ -599,6 +608,12 @@ mod tests {
             f.setter.at(),
             f.setter.at(),
             f.childhood.at(),
+            f.count.at(),
+            f.count.at(),
+            f.count.at(),
+            f.count.at(),
+            f.count.at(),
+            f.count.at(),
             f.count.at(),
             f.place_effect.at(),
             f.fish_size.at(),
@@ -713,6 +728,7 @@ mod tests {
             .chain(hood_calls(b).map(|(at, _)| at))
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))
+            .chain(shelf_total(b).map(|(at, _)| at))
             .chain([r.table, r.table + 4, b.sizes.breakables])
             .collect();
         for p in h.plain(0, &[]).unwrap() {

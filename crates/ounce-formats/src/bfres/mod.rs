@@ -202,10 +202,15 @@ pub fn level_triangles(data: &[u8], shape: &str, level: usize) -> Result<Vec<usi
     corners(data, shape, &meshes, level)
 }
 
-/// [`triangles`], of a shape in several submeshes too: what's drawn, for a
-/// caller derive takes nothing from.
-pub fn drawn_triangles(data: &[u8], shape: &str) -> Result<Vec<usize>> {
-    corners(data, shape, &Mesh::all(data, shape_at(data, shape)?)?, 0)
+/// [`level_triangles`], of a shape in several submeshes too: what's drawn,
+/// for a caller derive takes nothing from.
+pub fn drawn_triangles(data: &[u8], shape: &str, level: usize) -> Result<Vec<usize>> {
+    corners(
+        data,
+        shape,
+        &Mesh::all(data, shape_at(data, shape)?)?,
+        level,
+    )
 }
 
 /// The triangles of `shape`'s mesh at `level` among `meshes`, or its

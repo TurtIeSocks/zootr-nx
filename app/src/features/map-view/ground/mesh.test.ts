@@ -1,6 +1,14 @@
 import { expect, test } from "vitest";
-import type { MapGround } from "@/bindings";
-import { bandOf, runs, shownWaters, split, within } from "./mesh";
+import type { MapGround, MapSkins } from "@/bindings";
+import {
+  bandOf,
+  runs,
+  runsThere,
+  shownWaters,
+  split,
+  splitSkins,
+  within,
+} from "./mesh";
 
 const piece = (triangles: number, unseen = false) => ({ triangles, unseen });
 
@@ -75,7 +83,7 @@ test("a floor picked goes from the one under it to its own top", () => {
     low: 9,
     high: undefined,
   });
-  const whole = { at: 0, low: undefined, high: undefined };
+  const whole = { at: -1, low: undefined, high: undefined };
   expect(bandOf(floors, null)).toEqual(whole);
   expect(bandOf([], "1F")).toEqual(whole);
 });
@@ -89,4 +97,38 @@ test("a cut picked on another floor hides nothing of this one", () => {
   ]);
   expect(within({ low: undefined, high: undefined }, 12)).toBe(12);
   expect(within(band, undefined)).toBeUndefined();
+});
+
+const SKINS = {
+  points: 3,
+  pictures: 2,
+  side: 1,
+  skins: [{ piece: 1, from: 0, triangles: 1 }],
+} as MapSkins;
+
+test("the walls' file is points, places, corners, paints and pictures", () => {
+  const bytes = new ArrayBuffer(3 * 22 + 12 + 8);
+  new Float32Array(bytes, 0, 15).set([1, 2, 3, 4, 5, 6, 7, 8, 9, 0.5, 0.25]);
+  new Uint32Array(bytes, 60, 3).set([2, 1, 0]);
+  new Uint16Array(bytes, 72, 3).set([0, 0, 1]);
+  new Uint8Array(bytes, 78).fill(9);
+  const got = splitSkins(SKINS, bytes);
+  expect([...got.points.slice(6)]).toEqual([7, 8, 9]);
+  expect([...got.uvs.slice(0, 2)]).toEqual([0.5, 0.25]);
+  expect([...got.corners]).toEqual([2, 1, 0]);
+  expect([...got.paints]).toEqual([0, 0, 1]);
+  expect([...got.pictures]).toEqual(Array(8).fill(9));
+  expect(() => splitSkins(SKINS, bytes.slice(4))).toThrow("cut short");
+});
+
+test("what a hidden piece looks like is hidden with it", () => {
+  const parts = [
+    { piece: 0, from: 0, triangles: 2 },
+    { piece: 1, from: 2, triangles: 1 },
+    { piece: 2, from: 3, triangles: 4 },
+  ];
+  expect(runsThere(parts, THERE)).toEqual([
+    { start: 0, count: 6 },
+    { start: 9, count: 12 },
+  ]);
 });

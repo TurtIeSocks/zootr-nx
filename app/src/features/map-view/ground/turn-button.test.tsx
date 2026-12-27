@@ -31,8 +31,8 @@ test("each click goes on to the next of the three", () => {
     return [now(), button.getAttribute("aria-pressed")];
   });
   expect(seen).toEqual([
-    ["turn", "true"],
     ["tilt", "true"],
+    ["turn", "true"],
     ["off", "false"],
   ]);
 });

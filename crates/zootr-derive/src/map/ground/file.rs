@@ -7,7 +7,7 @@ use zootr_game::known::MapName;
 use zootr_game::per_dump::kept_bytes;
 use zootr_game::world::Presence;
 
-use super::{Clip, Ground, Kind, Mesh, Piece};
+use super::{Clip, Ground, Kind, Mesh, Piece, Plans};
 use crate::nav::sheets::Sheet;
 
 /// What a kept ground's file starts with: all but its points and corners.
@@ -19,6 +19,9 @@ struct Head {
     pieces: Vec<(String, Kind, bool, Gate, Option<u64>, usize)>,
     /// Each water's name, depth, gate, placement and triangles.
     waters: Vec<(String, f32, Gate, Option<u64>, usize)>,
+    /// The part of the map its floors' plans are over, how wide they are, and
+    /// how high all of them.
+    plans: Option<([f32; 4], [usize; 2])>,
 }
 
 /// A presence: its flag, and whether it's read the other way round.
@@ -44,7 +47,7 @@ impl Ground {
 
     /// Its points (x, y, z), then each triangle's three corners in them,
     /// then each water's triangles, point by point: 32-bit, little end
-    /// first.
+    /// first. Then its floors' plans.
     pub fn body(&self) -> Vec<u8> {
         let waters = self.waters.iter().flat_map(|w| w.triangles.as_flattened());
         let floats = |p: &[f32; 3]| p.map(f32::to_le_bytes);
@@ -61,6 +64,7 @@ impl Ground {
         for p in waters {
             out.extend_from_slice(floats(p).as_flattened());
         }
+        out.extend(self.plans.iter().flat_map(|p| &p.cells));
         out
     }
 
@@ -85,6 +89,7 @@ impl Ground {
                     (w.name.clone(), w.deep, gate, w.placed, w.triangles.len())
                 })
                 .collect(),
+            plans: self.plans.as_ref().map(|p| (p.frame, p.size)),
         })?;
         let mut out = (head.len() as u32).to_le_bytes().to_vec();
         out.extend(head);
@@ -100,12 +105,14 @@ impl Ground {
         let head: Head = serde_json::from_slice(head)?;
         let wet: usize = head.waters.iter().map(|w| w.4).sum();
         let sizes = [head.points * 3, head.triangles * 3, wet * 9].map(number);
+        let planned = head.plans.map_or(0, |(_, [w, h])| w * h);
         ensure!(
-            body.len() == sizes.iter().sum::<usize>(),
+            body.len() == sizes.iter().sum::<usize>() + planned,
             "a ground cut short"
         );
         let (points, body) = body.split_at(sizes[0]);
-        let (corners, waters) = body.split_at(sizes[1]);
+        let (corners, body) = body.split_at(sizes[1]);
+        let (waters, plans) = body.split_at(sizes[2]);
         let gate = |g: Gate| g.map(|(flag, negated)| Presence { flag, negated });
         let mut from = 0;
         let pieces = (head.pieces.into_iter())
@@ -141,6 +148,11 @@ impl Ground {
                 pieces,
             ),
             waters,
+            plans: head.plans.map(|(frame, size)| Plans {
+                frame,
+                size,
+                cells: plans.to_vec(),
+            }),
             room: head.room,
         })
     }
@@ -160,17 +172,23 @@ mod tests {
 
     #[test]
     fn a_ground_read_back_from_its_file_is_the_same() {
-        let g = ground(
+        let mut g = ground(
             vec![
                 slab("bed", 100.0, None),
                 slab("ice", 102.0, flag("FakeIce")),
             ],
             vec![water(101.0, None), water(103.0, flag("FakeHigh"))],
         );
+        g.plans = Some(Plans {
+            frame: [-1.5, 2.0, 1.0, 0.5],
+            size: [2, 3],
+            cells: vec![0, 255, 0, 0, 255, 0],
+        });
         let file = g.file().unwrap();
         let back = Ground::read(&file).unwrap();
         assert_eq!(back.mesh.pieces, g.mesh.pieces);
         assert_eq!(back.waters, g.waters);
+        assert_eq!(back.plans, g.plans);
         assert_eq!(back.floors(4.0, 3.0), g.floors(4.0, 3.0));
         assert_eq!(back.body(), g.body());
         assert!(Ground::read(&file[..file.len() - 4]).is_err(), "cut short");

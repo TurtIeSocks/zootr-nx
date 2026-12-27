@@ -134,6 +134,16 @@ impl KeyModes {
         dungeon.keys() + u32::from(self.spared(dungeon))
     }
 
+    /// How many small keys `place` has once Link has found them all. The
+    /// Fortress has one for each jailed cell, or its ring's whole count.
+    pub fn total(&self, place: KeyPlace) -> u32 {
+        match (place, self.mode(place)) {
+            (KeyPlace::Dungeon(d), _) => self.pool(d),
+            (KeyPlace::Fortress, KeyMode::Rings) => place.keys(),
+            (KeyPlace::Fortress, KeyMode::Singles) => self.jailed,
+        }
+    }
+
     /// The spare small key copies the seed adds to its pool. Each takes a
     /// junk item's place, as what other settings add does: no key chest
     /// brought a rupee for it.

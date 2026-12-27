@@ -234,13 +234,15 @@ mod tests {
             gyaml(copy_hash(spirit.hash, 1)),
             gyaml(copy_hash(spirit.hash, 2))
         );
-        // Each copy keyed like the spirit, its take setting `Touched`.
+        // Each copy keyed like the spirit, its take setting `Touched` on the
+        // spirit's own map.
         let touched = murmur3(spirit.touched());
+        let map = Spot::map_hash(crate::placed::map_of(&spirit.file).as_bytes());
         for k in [1, 2] {
             let h = copy_hash(spirit.hash, k);
             assert!(d.copies().contains(&(spirit.hash, h)));
             let spot = d.spots.iter().find(|s| s.placed == h).unwrap();
-            assert_eq!((spot.known, spot.map), (touched, 0));
+            assert_eq!((spot.known, spot.open, spot.map), (touched, false, map));
         }
         // Its stone, a clone running the call.
         let c = &call::calls(&fairies, &drops)[0];

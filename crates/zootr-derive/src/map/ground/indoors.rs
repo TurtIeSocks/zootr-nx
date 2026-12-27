@@ -95,6 +95,30 @@ impl Indoors {
         }))
     }
 
+    /// The part of the map its rooms are in, `[left, top, width, depth]` in
+    /// m: its picture's frame, and what of a room with no outline is past it.
+    pub(super) fn frame(&self) -> [f32; 4] {
+        let [x, z, w, d] = self.frame;
+        let (mut lo, mut hi) = ([x, z], [x + w, z + d]);
+        for part in self.rooms.iter().flat_map(|r| &r.parts) {
+            if let Part::Round(from, to) = part {
+                for k in 0..2 {
+                    lo[k] = lo[k].min(from[k]);
+                    hi[k] = hi[k].max(to[k]);
+                }
+            }
+        }
+        [lo[0], lo[1], hi[0] - lo[0], hi[1] - lo[1]]
+    }
+
+    /// Whether `p` is in a room with no outline.
+    pub(super) fn undrawn(&self, [x, y, z]: [f32; 3]) -> bool {
+        let mut round = (self.rooms.iter()).filter(|r| matches!(r.parts[..], [Part::Round(..)]));
+        round.any(|r| {
+            (r.heights[0]..=r.heights[1]).contains(&y) && r.parts[0].holds(self.frame, [x, z])
+        })
+    }
+
     /// Whether some of `t` is in a room.
     pub fn keeps(&self, t: &Tri) -> bool {
         let (lo, hi) = bounds(*t);
@@ -125,7 +149,7 @@ impl Part {
 }
 
 /// Spots of `t` seen from above, none of it further than [`STEP`] from one.
-fn spots([a, b, c]: &Tri) -> impl Iterator<Item = [f32; 2]> {
+pub(super) fn spots([a, b, c]: &Tri) -> impl Iterator<Item = [f32; 2]> {
     let longest = dist(*a, *b).max(dist(*b, *c)).max(dist(*c, *a));
     let n = (longest / STEP).ceil().max(1.0) as usize;
     (0..=n).flat_map(move |i| {
