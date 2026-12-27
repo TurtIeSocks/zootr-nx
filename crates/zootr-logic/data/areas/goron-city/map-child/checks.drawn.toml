@@ -137,8 +137,12 @@ evidence = [
 [[check]]
 hash = 569390966671955163
 part = "p"
-needs = "kill-gold-skulltula"
-why = "0.1 m from its room's floor, within a blade's reach (2 m)"
+needs = "break-box and kill-gold-skulltula"
+why = "the spider is inside the crate in the maze's back corner: the crate is broken first, then the spider is beaten within a blade's reach"
+evidence = [
+    "guides (raw/game8/goron-city.md:31): roll into the crate in the back corner of the boulder room to reveal the Gold Skulltula",
+    "game data: one graph makes the spider once the crate hiding it breaks (probe gates --creators)",
+]
 guess = true
 
 [[check]]

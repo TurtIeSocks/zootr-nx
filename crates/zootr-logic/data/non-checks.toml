@@ -260,3 +260,22 @@ label = "Zora's River Green Rupee (1)"
 [[holder]]
 hash = 16552914287092300474
 label = "Hyrule Field Sign"
+
+# The plain crate the game stands where a Gold Skulltula's crate was, once
+# the spider is dead: breaking the first crate and killing the spider is
+# the Skulltula's check alone (the maintainer, 2026-12-27).
+[[holder]]
+hash = 12627030076101040890
+label = "Death Mountain Crater Crate After Its Gold Skulltula"
+
+[[holder]]
+hash = 8694345348366441423
+label = "Goron City Crate After Its Gold Skulltula"
+
+[[holder]]
+hash = 16274291912323313727
+label = "Lake Hylia Lab Crate After Its Gold Skulltula"
+
+[[holder]]
+hash = 14951295602089760727
+label = "Market Guard House Crate After Its Gold Skulltula"

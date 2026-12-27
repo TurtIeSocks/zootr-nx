@@ -196,6 +196,9 @@ LHLabScientistAdult = 4654696001836528482
 # Where he offers his dive.
 LHLabDiveChildBox = 559154630792087239
 LHLabDiveAdultBox = 8535654249361687283
+# The plain crate that stands where a Gold Skulltula's crate did, once the
+# spider is dead.
+LHGSLabLateCrate = 16274291912323313727
 LHPierre = 8913377100760149895
 LHBonooruChild = 1125074059967473719
 LHBonooruAdult = 15273450397922498627
@@ -230,6 +233,9 @@ LHKaepora = 8515476870752834170
 # Market
 MarketGuardHouseChildDoor = 15490452738403473217
 MarketGuardHouseAdultDoor = 1882832869998369268
+# The plain crate that stands where a Gold Skulltula's crate did, once the
+# spider is dead.
+MarketGSGuardHouseLateCrate = 14951295602089760727
 MarketBazaarDoor = 13166399988045242212
 MarketPotionShopDoor = 14795834082491597634
 MarketPotionShopBottle = 6177505292770218128
@@ -492,9 +498,15 @@ DMCGreatFairyAdultMark = 10790201113834074371
 DMCPierreSpot1 = 1366471025640248883
 DMCPierreSpot2 = 13590302152587147367
 DMCSheikInCraterBox = 13416397632384752550
+# The plain crate that stands where a Gold Skulltula's crate did, once the
+# spider is dead.
+DMCGSLateCrate = 12627030076101040890
 
 # Goron City
 GCMiddleFloorAdultBoulder = 8668774813841012997
+# The plain crate that stands where a Gold Skulltula's crate did, once the
+# spider is dead.
+GCGSBoulderMazeLateCrate = 8694345348366441423
 GCDarunia = 16898224563281343739
 GCDaruniaBox = 17408815024645916134
 GCRollingGoronChild = 8605079872767834211

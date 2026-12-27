@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 use super::{Bare, folders};
 use crate::logic::Graph;
 use crate::logic::scope::Scope;
+use crate::pickups::variants;
 use crate::rules::{Book, Have};
 use crate::world::Era;
 
@@ -63,7 +64,8 @@ pub fn rows(romfs: &Romfs, book: &Book) -> Result<Vec<Row>> {
             let inside = |i| scope.inside(i, era);
             for i in reached(world, &scope.from[era as usize], &inside, &have) {
                 let l = &world.locations[i];
-                if !scope.kept[l.place] {
+                // A placement that's no check of its own still has a rule.
+                if !scope.kept[l.place] || variants::excluded(l.hash) {
                     continue;
                 }
                 let row = by_hash.entry(l.hash).or_insert_with(|| Row {

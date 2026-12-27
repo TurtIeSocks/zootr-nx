@@ -5891,7 +5891,7 @@
           }
         },
         {
-          "count": 21,
+          "count": 17,
           "when": {
             "setting": "crates"
           }

@@ -277,6 +277,10 @@ kill-twinrova = { needs = "mirror-shield and adult-sword", root = true }
 # Volvagia: the Megaton Hammer on its head as it surfaces.
 kill-volvagia = { needs = "hammer", root = true }
 
+# An enemy under water, where Link stands in the Iron Boots: a hook is all
+# that fires down there, and it brings back what the enemy leaves.
+kill-underwater-enemy = { needs = "hookshot", root = true }
+
 # Kakariko's beehives hang 4.6 m up under an overhang. Their damage table
 # gives the slingshot seed 0, and a bomb's blast falls short of them.
 knock-down = { needs = "bow or fetch", root = true }
