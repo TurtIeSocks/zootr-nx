@@ -71,8 +71,11 @@ guess = true
 [[flag]]
 hash = 0x24465762
 name = "Have Read Hrl Field Note 12 Enemy"
+defeats = [
+    8266046215447170481,
+]
 part = "ag"
-needs = "kill-skullwalltula"
+needs = "defeat"
 why = "the child kills the Skulltula on the marsh grotto's wall, and the adult's crate with the Gold Skulltula stands there from then on"
 evidence = [
     "guides (raw/ign/gold-skulltulas.md:584-586): as a child, kill the Skullwalltula in the grotto: back as an adult, a Gold Skulltula is in a shaking crate",
