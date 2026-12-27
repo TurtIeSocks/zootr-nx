@@ -5,22 +5,22 @@ room = 2
 [[arrival]]
 hash = 0x06cbc700
 name = "Hounted Wasteland Child Hounted Wasteland From Desert Colossus"
-part = "d"
+part = "c"
 
 [[arrival]]
 hash = 0xe04dab1f
 name = "Hounted Wasteland Child Entrance Pos"
-part = "d"
+part = "c"
 
 [[exit]]
 hash = 0x5ebf45e5
 name = "Desert Colossus Child Desert Colossus From Hounted Wasteland"
-part = "d"
+part = "c"
 
 [[part]]
-key = "d"
+key = "c"
 at = "-103,99.2,-55.8"
-other-age = "e"
+other-age = "c"
 outline = [[[-119.3, -63.0], [-24.0, -63.0], [-24.0, -49.0], [-119.3, -49.0]]]
 floor = "1F"
 region = "haunted-wasteland-colossus-side"
@@ -31,5 +31,5 @@ evidence = [
 ]
 
 [[part-name]]
-part = "d"
+part = "c"
 name = "The Colossus's end"

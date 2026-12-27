@@ -2,27 +2,22 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "d"
+to = "c"
 needs = "lens"
 via = "walk"
-why = "from the ruin's monument across the desert to the Colossus, behind the Phantom Guide the Lens shows"
+why = "across the desert to the Colossus, following the Phantom Guide the Lens shows"
 evidence = [
-    "guides (raw/ign/missing-in-the-desert-gerudo-fortress.md:280): before the plaque, the Lens of Truth shows the Phantom Guide, who leads across the desert",
-    "guides (raw/game8/haunted-wasteland.md:63-67): the Lens of Truth shows the Phantom Guide, and stays on to follow it",
-    "guides (raw/nintendolife/mirage-desert.md:49): the Lens of Truth reveals the Poe that guides Link the rest of the way",
-    "guides (raw/ootguide/haunted-wasteland.md:29-30): keep the Lens active and follow the ghost closely to the Colossus",
-    "game data: a volume that sends Link back stands across the straight way, at -9.0, 91.4, -57.2 (probe actors 17367403188958265277)",
+    "guide (raw/game8/haunted-wasteland.md:61-71): the Lens of Truth shows the Phantom Guide, which leads to the Colossus",
+    "hand rules: haunted-wasteland/links.toml's middle",
 ]
-guess = true
 
+# The Lens of Truth's way between the middle and the Colossus's end.
 [[link]]
-from = "d"
+from = "c"
 to = "a"
 needs = "setting:trick-reverse-mirage-desert and adult and lens"
 via = "walk"
-why = "from the Colossus's end back into the desert, with no guide to follow: a trick, Reverse Mirage Desert, and an adult's alone"
+why = "from the Colossus's end back into the desert, following the Phantom Guide the Lens shows, with Reverse Mirage Desert on; walking it back is too hard to ask of child Link (maintainer, 2026-11-28)"
 evidence = [
-    "the maintainer (2026-11-28): walking the desert back from the Colossus is too hard to ask of child Link, and an adult walks it only with Reverse Mirage Desert on",
-    "guides (raw/zeldacentral/mirage-desert-and-desert-colossus.md:45): the ghost warns that the path there is easy enough but getting back is not",
+    "hand rules: haunted-wasteland/links.toml's Colossus side",
 ]
-guess = true
