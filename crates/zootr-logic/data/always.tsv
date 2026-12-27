@@ -164,82 +164,83 @@ kakariko-village	Kak Near Potion Shop Burned Pot 2	adult	2b
 kakariko-village	Kak Near Potion Shop Child Pot 1	child	3b
 kakariko-village	Kak Near Potion Shop Child Pot 2	child	3b
 kakariko-village	Kak Near Windmill Crate	child	3b
-kokiri-forest	KF Behind Shop Adult Grass 1	adult	1c
-kokiri-forest	KF Behind Shop Adult Grass 2	adult	1c
-kokiri-forest	KF Behind Shop Adult Grass 3	adult	1c
-kokiri-forest	KF Boulder Maze Blue Rupee 1	child	2g
-kokiri-forest	KF Boulder Maze Blue Rupee 2	child	2g
-kokiri-forest	KF End of Bridge Adult Bush 1	adult	1c
-kokiri-forest	KF End of Bridge Adult Bush 2	adult	1c
-kokiri-forest	KF End of Bridge Adult Bush 3	adult	1c
-kokiri-forest	KF End of Bridge Adult Bush 4	adult	1c
-kokiri-forest	KF End of Bridge Adult Bush 5	adult	1c
-kokiri-forest	KF End of Bridge Adult Bush 6	adult	1c
-kokiri-forest	KF End of Bridge Adult Bush 7	adult	1c
-kokiri-forest	KF End of Bridge Blue Rupee	child	2c
+kokiri-forest	KF Behind Shop Adult Grass 1	adult	1
+kokiri-forest	KF Behind Shop Adult Grass 2	adult	1
+kokiri-forest	KF Behind Shop Adult Grass 3	adult	1
+kokiri-forest	KF Boulder Maze Blue Rupee 1	child	2ar
+kokiri-forest	KF Boulder Maze Blue Rupee 2	child	2ar
+kokiri-forest	KF End of Bridge Adult Bush 1	adult	1
+kokiri-forest	KF End of Bridge Adult Bush 2	adult	1
+kokiri-forest	KF End of Bridge Adult Bush 3	adult	1
+kokiri-forest	KF End of Bridge Adult Bush 4	adult	1
+kokiri-forest	KF End of Bridge Adult Bush 5	adult	1
+kokiri-forest	KF End of Bridge Adult Bush 6	adult	1
+kokiri-forest	KF End of Bridge Adult Bush 7	adult	1
+kokiri-forest	KF End of Bridge Blue Rupee	child	2
+kokiri-forest	KF Kokiri Sword Chest	child	2at
 kokiri-forest	KF Midos Bottom Left Chest	child,adult	1al,2ak
 kokiri-forest	KF Midos Bottom Right Chest	child,adult	1al,2ak
 kokiri-forest	KF Midos Top Left Chest	child,adult	1al,2ak
 kokiri-forest	KF Midos Top Right Chest	child,adult	1al,2ak
-kokiri-forest	KF Near House of Twins Adult Bush 1	adult	1c
-kokiri-forest	KF Near House of Twins Adult Bush 2	adult	1c
-kokiri-forest	KF Near House of Twins Adult Bush 3	adult	1c
-kokiri-forest	KF Near House of Twins Adult Pot 1	adult	1c
-kokiri-forest	KF Near House of Twins Adult Pot 2	adult	1c
-kokiri-forest	KF Near House of Twins Child Pot 1	child	2c
-kokiri-forest	KF Near House of Twins Child Pot 2	child	2c
-kokiri-forest	KF Near Know It All House Adult Bush 1	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 10	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 11	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 12	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 13	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 14	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 15	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 2	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 3	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 4	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 5	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 6	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 7	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 8	adult	1c
-kokiri-forest	KF Near Know It All House Adult Bush 9	adult	1c
-kokiri-forest	KF Near Know It All House Adult Pot 1	adult	1c
-kokiri-forest	KF Near Know It All House Adult Pot 2	adult	1c
-kokiri-forest	KF Near Know It All House Adult Tree	adult	1c
-kokiri-forest	KF Near Know It All House Child Pot 1	child	2c
-kokiri-forest	KF Near Know It All House Child Pot 2	child	2c
-kokiri-forest	KF Near Know It All House Child Tree	child	2c
-kokiri-forest	KF Near Midos House Adult Bush 1	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 10	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 11	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 12	adult	1q
-kokiri-forest	KF Near Midos House Adult Bush 2	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 3	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 4	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 5	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 6	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 7	adult	1q
-kokiri-forest	KF Near Midos House Adult Bush 8	adult	1c
-kokiri-forest	KF Near Midos House Adult Bush 9	adult	1c
-kokiri-forest	KF Near Midos House Adult Grass 1	adult	1q
-kokiri-forest	KF Near Midos House Adult Grass 2	adult	1q
-kokiri-forest	KF Near Midos House Adult Grass 3	adult	1q
-kokiri-forest	KF Near Midos House Adult Tree 1	adult	1c
-kokiri-forest	KF Near Midos House Adult Tree 2	adult	1c
-kokiri-forest	KF Near Midos House Adult Tree 3	adult	1c
-kokiri-forest	KF Near Midos House Child Tree 1	child	2c
-kokiri-forest	KF Near Midos House Child Tree 2	child	2c
-kokiri-forest	KF Near Midos House Child Tree 3	child	2c
-kokiri-forest	KF Rock Circle Adult Bush 1	adult	1c
-kokiri-forest	KF Rock Circle Adult Bush 2	adult	1c
-kokiri-forest	KF Rock Circle Adult Bush 3	adult	1c
-kokiri-forest	KF Rock Circle Adult Bush 4	adult	1c
-kokiri-forest	KF Sarias House Adult Bush 1	adult	1c
-kokiri-forest	KF Sarias House Adult Bush 2	adult	1c
-kokiri-forest	KF Sarias House Adult Bush 3	adult	1c
-kokiri-forest	KF Sarias House Adult Bush 4	adult	1c
-kokiri-forest	KF Sarias House Adult Bush 5	adult	1c
-kokiri-forest	KF Sarias House Adult Bush 6	adult	1c
+kokiri-forest	KF Near House of Twins Adult Bush 1	adult	1
+kokiri-forest	KF Near House of Twins Adult Bush 2	adult	1
+kokiri-forest	KF Near House of Twins Adult Bush 3	adult	1
+kokiri-forest	KF Near House of Twins Adult Pot 1	adult	1
+kokiri-forest	KF Near House of Twins Adult Pot 2	adult	1
+kokiri-forest	KF Near House of Twins Child Pot 1	child	2
+kokiri-forest	KF Near House of Twins Child Pot 2	child	2
+kokiri-forest	KF Near Know It All House Adult Bush 1	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 10	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 11	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 12	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 13	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 14	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 15	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 2	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 3	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 4	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 5	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 6	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 7	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 8	adult	1
+kokiri-forest	KF Near Know It All House Adult Bush 9	adult	1
+kokiri-forest	KF Near Know It All House Adult Pot 1	adult	1
+kokiri-forest	KF Near Know It All House Adult Pot 2	adult	1
+kokiri-forest	KF Near Know It All House Adult Tree	adult	1
+kokiri-forest	KF Near Know It All House Child Pot 1	child	2
+kokiri-forest	KF Near Know It All House Child Pot 2	child	2
+kokiri-forest	KF Near Know It All House Child Tree	child	2
+kokiri-forest	KF Near Midos House Adult Bush 1	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 10	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 11	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 12	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 2	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 3	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 4	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 5	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 6	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 7	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 8	adult	1
+kokiri-forest	KF Near Midos House Adult Bush 9	adult	1
+kokiri-forest	KF Near Midos House Adult Grass 1	adult	1
+kokiri-forest	KF Near Midos House Adult Grass 2	adult	1
+kokiri-forest	KF Near Midos House Adult Grass 3	adult	1
+kokiri-forest	KF Near Midos House Adult Tree 1	adult	1
+kokiri-forest	KF Near Midos House Adult Tree 2	adult	1
+kokiri-forest	KF Near Midos House Adult Tree 3	adult	1
+kokiri-forest	KF Near Midos House Child Tree 1	child	2
+kokiri-forest	KF Near Midos House Child Tree 2	child	2
+kokiri-forest	KF Near Midos House Child Tree 3	child	2
+kokiri-forest	KF Rock Circle Adult Bush 1	adult	1
+kokiri-forest	KF Rock Circle Adult Bush 2	adult	1
+kokiri-forest	KF Rock Circle Adult Bush 3	adult	1
+kokiri-forest	KF Rock Circle Adult Bush 4	adult	1
+kokiri-forest	KF Sarias House Adult Bush 1	adult	1
+kokiri-forest	KF Sarias House Adult Bush 2	adult	1
+kokiri-forest	KF Sarias House Adult Bush 3	adult	1
+kokiri-forest	KF Sarias House Adult Bush 4	adult	1
+kokiri-forest	KF Sarias House Adult Bush 5	adult	1
+kokiri-forest	KF Sarias House Adult Bush 6	adult	1
 kokiri-forest	KF Sarias House Adult Recovery Heart 1	adult	1an
 kokiri-forest	KF Sarias House Adult Recovery Heart 2	adult	1an
 kokiri-forest	KF Sarias House Adult Recovery Heart 3	adult	1an
@@ -250,31 +251,31 @@ kokiri-forest	KF Sarias House Child Recovery Heart 3	child	2am
 kokiri-forest	KF Sarias House Child Recovery Heart 4	child	2am
 kokiri-forest	KF Shop Blue Rupee	child	2al
 kokiri-forest	KF Shopkeeper Gift	child	02al
-kokiri-forest	KF Stream Adult Bush 1	adult	1c
-kokiri-forest	KF Stream Adult Bush 10	adult	1c
-kokiri-forest	KF Stream Adult Bush 2	adult	1c
-kokiri-forest	KF Stream Adult Bush 3	adult	1c
-kokiri-forest	KF Stream Adult Bush 4	adult	1c
-kokiri-forest	KF Stream Adult Bush 5	adult	1c
-kokiri-forest	KF Stream Adult Bush 6	adult	1c
-kokiri-forest	KF Stream Adult Bush 7	adult	1c
-kokiri-forest	KF Stream Adult Bush 8	adult	1c
-kokiri-forest	KF Stream Adult Bush 9	adult	1c
-kokiri-forest	KF Top of Sarias Adult Recovery Heart 1	adult	1c
-kokiri-forest	KF Top of Sarias Adult Recovery Heart 2	adult	1c
-kokiri-forest	KF Top of Sarias Adult Recovery Heart 3	adult	1c
-kokiri-forest	KF Top of Sarias Child Recovery Heart 1	child	2c
-kokiri-forest	KF Top of Sarias Child Recovery Heart 2	child	2c
-kokiri-forest	KF Top of Sarias Child Recovery Heart 3	child	2c
-kokiri-forest	KF Weeding Yard Adult Bush 1	adult	1c
-kokiri-forest	KF Weeding Yard Adult Bush 2	adult	1c
-kokiri-forest	KF Weeding Yard Adult Bush 3	adult	1c
-kokiri-forest	KF Weeding Yard Adult Bush 4	adult	1c
-kokiri-forest	KF Weeding Yard Adult Bush 5	adult	1c
-kokiri-forest	KF Weeding Yard Adult Bush 6	adult	1c
-kokiri-forest	KF Weeding Yard Adult Grass 1	adult	1c
-kokiri-forest	KF Weeding Yard Adult Grass 2	adult	1c
-kokiri-forest	KF Weeding Yard Adult Grass 3	adult	1c
+kokiri-forest	KF Stream Adult Bush 1	adult	1
+kokiri-forest	KF Stream Adult Bush 10	adult	1
+kokiri-forest	KF Stream Adult Bush 2	adult	1
+kokiri-forest	KF Stream Adult Bush 3	adult	1
+kokiri-forest	KF Stream Adult Bush 4	adult	1
+kokiri-forest	KF Stream Adult Bush 5	adult	1
+kokiri-forest	KF Stream Adult Bush 6	adult	1
+kokiri-forest	KF Stream Adult Bush 7	adult	1
+kokiri-forest	KF Stream Adult Bush 8	adult	1
+kokiri-forest	KF Stream Adult Bush 9	adult	1
+kokiri-forest	KF Top of Sarias Adult Recovery Heart 1	adult	1
+kokiri-forest	KF Top of Sarias Adult Recovery Heart 2	adult	1
+kokiri-forest	KF Top of Sarias Adult Recovery Heart 3	adult	1
+kokiri-forest	KF Top of Sarias Child Recovery Heart 1	child	2
+kokiri-forest	KF Top of Sarias Child Recovery Heart 2	child	2
+kokiri-forest	KF Top of Sarias Child Recovery Heart 3	child	2
+kokiri-forest	KF Weeding Yard Adult Bush 1	adult	1
+kokiri-forest	KF Weeding Yard Adult Bush 2	adult	1
+kokiri-forest	KF Weeding Yard Adult Bush 3	adult	1
+kokiri-forest	KF Weeding Yard Adult Bush 4	adult	1
+kokiri-forest	KF Weeding Yard Adult Bush 5	adult	1
+kokiri-forest	KF Weeding Yard Adult Bush 6	adult	1
+kokiri-forest	KF Weeding Yard Adult Grass 1	adult	1
+kokiri-forest	KF Weeding Yard Adult Grass 2	adult	1
+kokiri-forest	KF Weeding Yard Adult Grass 3	adult	1
 kokiri-forest	Links Pocket	child	-
 kokiri-forest	Market Gift from Rauru	child	-
 lost-woods	LW Near Shortcuts Grotto Adult Bush 1	adult	1b

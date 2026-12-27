@@ -202,8 +202,9 @@ fn got_with_jump_shuffled<const N: usize>(
     let world = built(&ctx, &checks);
     Some(cases.map(|without| {
         let mut all = all_of(&new_game, &checks);
-        // No vanilla check holds Kokiri's Feather.
+        // No vanilla check holds Kokiri's Feather or the Bronze Scale.
         all.add(KOKIRIS_FEATHER.get());
+        all.add(BRONZE_SCALE.get());
         for item in without {
             all.items.remove(*item);
         }
@@ -217,18 +218,39 @@ fn got_with_jump_shuffled<const N: usize>(
     }))
 }
 
-/// The Kokiri Sword chest stands on a block in the boulder maze, which
-/// only a jump from the maze's rim reaches (#908): with jumping
-/// shuffled, the child gets it only with Kokiri's Feather.
+/// The Kokiri Sword chest stands on a block in the boulder maze, over a
+/// gap a roll crosses as well as a jump (the maintainer, 2026-12-25): with
+/// jumping shuffled, the child gets it without Kokiri's Feather too.
 #[test]
-fn the_kokiri_sword_chest_waits_on_a_jump() {
+fn the_kokiri_sword_chest_takes_a_roll_or_a_jump() {
     let feather = KOKIRIS_FEATHER.get();
     let got = got_with_jump_shuffled(
         Default::default(),
         Check::KFKokiriSwordChest.hash(),
         [&[], &[feather]],
     );
-    assert!(got.is_none_or(|got| got == [true, false]));
+    assert!(got.is_none_or(|got| got == [true, true]), "{got:?}");
+}
+
+/// The Green Rupee on the forest stream lies past stepping stones and deep
+/// water (playtest 2026-12-07): with jumping and swimming shuffled, the
+/// child gets it with Kokiri's Feather or a scale, and not without both.
+#[test]
+fn the_forest_streams_green_rupee_waits_on_a_jump_or_a_swim() {
+    let new_game = NewGame {
+        on: Words::of([Setting::LooseItems, Setting::ShuffleSwim]),
+        ..Default::default()
+    };
+    let feather = KOKIRIS_FEATHER.get();
+    let [bronze, silver, gold] =
+        [BRONZE_SCALE, item::SCALE_SILVER, item::SCALE_GOLD].map(|s| s.get());
+    let cases: [&[&str]; 3] = [
+        &[feather],
+        &[bronze, silver, gold],
+        &[feather, bronze, silver, gold],
+    ];
+    let got = got_with_jump_shuffled(new_game, Check::KFStreamGreenRupee.hash(), cases);
+    assert!(got.is_none_or(|got| got == [true, true, false]), "{got:?}");
 }
 
 /// The Ice Cavern's ledge lies across the fountain's floes, which only

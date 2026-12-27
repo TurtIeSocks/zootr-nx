@@ -59,15 +59,21 @@ fn accounting() {
         "the EIE debt moved: update BASELINE"
     );
     // `always` reads the always list's reach: Mido's chests take nothing at
-    // either age, the Kokiri Sword chest a jump.
+    // either age, the Kokiri Sword chest only a child's crawl and a roll,
+    // and the forest stream's Green Rupee a jump or a swim.
     let always = |hash: u64| (ledger.rows.iter().find(|r| r.hash == hash)).map(|r| r.always);
     let both = Always {
         child: true,
         adult: true,
     };
     assert_eq!(always(Check::KFMidosTopLeftChest.hash()), Some(both));
+    let child = Always {
+        child: true,
+        adult: false,
+    };
+    assert_eq!(always(Check::KFKokiriSwordChest.hash()), Some(child));
     assert_eq!(
-        always(Check::KFKokiriSwordChest.hash()),
+        always(Check::KFStreamGreenRupee.hash()),
         Some(Always::default())
     );
 }
