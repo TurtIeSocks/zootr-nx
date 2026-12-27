@@ -73,11 +73,12 @@ pub(super) const HANGING: [&ActorName; 5] = [
 
 /// Who comes out of hiding as Link nears: out of the ground, the water or
 /// their leaves, or off the ceiling.
-const HIDING: [&ActorName; 9] = [
+const HIDING: [&ActorName; 10] = [
     actor::ENEMY_WOLFOS,
     actor::ENEMY_WOLFOS_WHITE,
     actor::ENEMY_WALLMASTER,
     actor::ENEMY_BABY_DODONGO,
+    actor::ENEMY_TAILPASARAN,
     actor::ENEMY_LEEVER_FIXED,
     actor::ENEMY_OCTOROK,
     actor::ENEMY_SCRUB_DEKU,
