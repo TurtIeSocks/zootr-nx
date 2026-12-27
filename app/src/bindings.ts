@@ -759,7 +759,7 @@ export const FLOAT_BAR = 28.0 as const;
 
 export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
-export const TRACKER_COLUMNS = 13 as const;
+export const TRACKER_COLUMNS = 14 as const;
 
 export const TRACKER_MAX_GAP = 24 as const;
 
