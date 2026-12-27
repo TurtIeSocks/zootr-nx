@@ -1,7 +1,15 @@
 import { memo } from "react";
 import type { Area, MapState } from "@/bindings";
 import { ExitMark } from "@/features/map-view/exit-mark";
-import { type Box, exitsOn, type Level, levelFor, xz } from "@/lib/map/levels";
+import { Placed } from "@/features/map-view/placed";
+import {
+  type Box,
+  exitsOn,
+  type Level,
+  levelFor,
+  xyz,
+  xz,
+} from "@/lib/map/levels";
 
 /** Props for {@link ExitMarks}. */
 interface ExitMarksProps {
@@ -33,15 +41,14 @@ export const ExitMarks = memo(function ExitMarks({
       x - (frame[0] + frame[2] / 2),
     );
     return (
-      <ExitMark
-        key={`${link.to}-${x}-${z}`}
-        x={x}
-        z={z}
-        r={r * 0.9}
-        out={out}
-        label={to.label}
-        onOpen={() => onLevel(levelFor(state, to, level.age, area))}
-      />
+      <Placed key={`${link.to}-${x}-${z}`} at={xyz(link)}>
+        <ExitMark
+          r={r * 0.9}
+          out={out}
+          label={to.label}
+          onOpen={() => onLevel(levelFor(state, to, level.age, area))}
+        />
+      </Placed>
     );
   });
 });

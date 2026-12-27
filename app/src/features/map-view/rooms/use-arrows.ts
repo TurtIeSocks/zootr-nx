@@ -26,6 +26,8 @@ import { useUi } from "@/stores/ui";
 
 /** One end's room or zone. */
 export interface ArrowSide extends Stand, RoomAt {
+  /** How high it is, which says which floor it means. */
+  y: number;
   /** Its place is hand-owned. */
   drawn: boolean;
   name: string;
@@ -62,6 +64,7 @@ export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
         room,
         part,
         at: [...xz({ at })],
+        y: at[1] ?? 0,
         rings: ringsOf(zone?.outline ?? []),
         drawn: zone?.drawn ?? false,
         name: partLabel(data.rooms, room, part),

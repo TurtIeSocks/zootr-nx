@@ -1,15 +1,11 @@
 import { memo } from "react";
-import type { Area } from "@/bindings";
+import type { Area, MapShape } from "@/bindings";
 import {
   useFloorRooms,
   useGameRoomsShown,
 } from "@/features/map-view/game-rooms-data";
-import {
-  openPart,
-  ringsPath,
-  roomKey,
-  tint,
-} from "@/features/map-view/rooms-data";
+import { Patch } from "@/features/map-view/patch";
+import { openPart, roomKey, tint } from "@/features/map-view/rooms-data";
 import type { Level } from "@/lib/map/levels";
 import { useChecks } from "@/stores/checks";
 
@@ -61,7 +57,8 @@ const Floors = memo(function Floors({ dungeon, map, floor, r }: FloorsProps) {
           key={g.room}
           map={map}
           room={g.room}
-          d={ringsPath(g.outline)}
+          floor={floor}
+          rings={g.outline}
           r={r}
         />
       ))}
@@ -73,14 +70,15 @@ const Floors = memo(function Floors({ dungeon, map, floor, r }: FloorsProps) {
 interface GameRoomPathProps {
   map: string | null;
   room: number;
-  d: string;
+  floor: string;
+  rings: MapShape["rings"];
   r: number;
 }
 
 /** A room's floor as the game draws it, which opens the room itself
  * (hand-owned places spec, C3), and is brighter while its card is open.
  * Subscribes to whether it's picked. */
-function GameRoomPath({ map, room, d, r }: GameRoomPathProps) {
+function GameRoomPath({ map, room, floor, rings, r }: GameRoomPathProps) {
   const at = map ? { map, room, part: "a" } : null;
   const key = at && roomKey(at);
 
@@ -90,21 +88,15 @@ function GameRoomPath({ map, room, d, r }: GameRoomPathProps) {
   const colour = tint(room, "a");
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: a floor has no box to focus; this is the mouse's target
-    <path
+    <Patch
       data-game-room={room}
-      d={d}
-      fill={colour}
+      rings={rings}
+      on={{ floor }}
+      color={colour}
       fillOpacity={lit ? 0.4 : 0.22}
-      fillRule="evenodd"
-      stroke={colour}
+      lift={open && 0.32}
       strokeWidth={r * (lit ? 0.3 : 0.12)}
-      strokeLinejoin="round"
-      className={
-        open
-          ? "pointer-events-auto cursor-pointer hover:[fill-opacity:0.32]"
-          : undefined
-      }
+      className={open && "pointer-events-auto cursor-pointer"}
       onClick={open}
     />
   );

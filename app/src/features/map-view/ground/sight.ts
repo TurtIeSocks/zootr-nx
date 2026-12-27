@@ -1,7 +1,4 @@
-import type { Box } from "@/lib/map/levels";
-
-/** A point of the map in m: x (east), y (up), z (south). */
-export type Point = readonly [number, number, number];
+import type { Box, Point } from "@/lib/map/levels";
 
 /** Where on the picture, from -1 to 1 each way: right, then up. */
 export type Spot = readonly [number, number];

@@ -35,8 +35,6 @@ const pin = (hash: string, on: boolean) =>
         <title>pin</title>
         <CheckPin
           row={row(hash, "Fake Hill", `Chest ${hash}`)}
-          x={0}
-          z={0}
           r={1}
           picked={false}
           onPick={() => {}}

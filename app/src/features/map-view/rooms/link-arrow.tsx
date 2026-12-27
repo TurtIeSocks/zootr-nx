@@ -5,7 +5,9 @@ import { usePanelStore } from "@/features/map-view/panel-store";
 import { type ShownArrow, useRun } from "@/features/map-view/rooms/use-arrows";
 import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
 import { openPart, roomKey, roomOf } from "@/features/map-view/rooms-data";
-import { pathsOf } from "@/lib/map/arrows";
+import { Track } from "@/features/map-view/track";
+import { near, useMetres, useStood } from "@/features/map-view/view-3d";
+import { pathsOf, throughOf } from "@/lib/map/arrows";
 import { useChecks } from "@/stores/checks";
 
 /** The way an arrow draws: a free one if any, else its first. */
@@ -66,14 +68,14 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
     >
       <RunPath
         arrow={arrow}
-        r={r}
+        size={r}
         stroke="transparent"
         strokeWidth={r * 0.9}
         draw={(p) => p.line}
       />
       <RunPath
         arrow={arrow}
-        r={r}
+        size={r}
         stroke="var(--color-surface)"
         strokeWidth={width + r * 0.25}
         strokeLinejoin="round"
@@ -81,7 +83,7 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
       />
       <RunPath
         arrow={arrow}
-        r={r}
+        size={r}
         data-via={l.via}
         stroke={colour}
         strokeWidth={width}
@@ -90,25 +92,42 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
         }
         draw={(p) => p.line}
       />
-      <RunPath arrow={arrow} r={r} fill={colour} draw={(p) => p.heads} />
+      <RunPath arrow={arrow} size={r} fill={colour} draw={(p) => p.heads} />
     </g>
   );
 });
 
 /** Props for {@link RunPath}. */
-interface RunPathProps extends Omit<React.SVGProps<SVGPathElement>, "r" | "d"> {
+interface RunPathProps
+  extends Omit<React.ComponentProps<typeof Track>, "through" | "draw"> {
   arrow: ShownArrow;
-  r: number;
+  size: number;
   /** Which of the arrow's paths it is. */
   draw: (paths: ReturnType<typeof pathsOf>) => string;
 }
 
-/** One of an arrow's paths, where it runs, which a drag moves: it
- * subscribes to that. */
-function RunPath({ arrow, r, draw, ...look }: RunPathProps) {
-  const run = useRun(arrow, r);
+/** One of an arrow's paths, where it runs, floor to floor, which a drag
+ * moves: it subscribes to that. */
+function RunPath({ arrow, size, draw, ...look }: RunPathProps) {
+  const [a, b, by] = throughOf(useRun(arrow, useMetres(size)));
 
-  const paths = pathsOf(run, { size: r, both: arrow.back !== null });
+  const from = useStood(a, near(arrow.from.y));
+  const to = useStood(b, near(arrow.to.y));
 
-  return <path fill="none" d={draw(paths)} {...look} />;
+  const heads = { size, both: arrow.back !== null };
+
+  return (
+    <Track
+      fill="none"
+      through={[
+        [a[0], from, a[1]],
+        [b[0], to, b[1]],
+        [by[0], (from + to) / 2, by[1]],
+      ]}
+      draw={([a, b, by]) =>
+        a && b && by ? draw(pathsOf([a, b, by], heads)) : ""
+      }
+      {...look}
+    />
+  );
 }

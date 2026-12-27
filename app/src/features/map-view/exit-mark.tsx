@@ -1,7 +1,7 @@
+import { Facing } from "@/features/map-view/facing";
+
 /** Props for {@link ExitMark}. */
 interface ExitMarkProps {
-  x: number;
-  z: number;
   r: number;
   /** Which way is out, in radians from +x toward +z. */
   out: number;
@@ -10,8 +10,8 @@ interface ExitMarkProps {
   onOpen: () => void;
 }
 
-/** A way into a neighbouring area: an arrow pointing out, named. */
-export function ExitMark({ x, z, r, out, label, onOpen }: ExitMarkProps) {
+/** A way into a neighbouring area, drawn round 0,0: an arrow pointing out, named. */
+export function ExitMark({ r, out, label, onOpen }: ExitMarkProps) {
   // The name sits on the map's side of the arrow, where it isn't cut off.
   const right = Math.cos(out) < 0;
 
@@ -26,25 +26,23 @@ export function ExitMark({ x, z, r, out, label, onOpen }: ExitMarkProps) {
       onKeyDown={(e) => e.key === "Enter" && onOpen()}
     >
       <circle
-        cx={x}
-        cy={z}
         r={r}
         fill="var(--color-surface)"
         stroke="var(--color-line-strong)"
         strokeWidth={r * 0.12}
       />
-      <path
-        d={`M ${x - r * 0.25} ${z - r * 0.45} L ${x + r * 0.35} ${z} L ${x - r * 0.25} ${z + r * 0.45}`}
-        transform={`rotate(${(out * 180) / Math.PI} ${x} ${z})`}
-        fill="none"
-        stroke="var(--color-ink)"
-        strokeWidth={r * 0.18}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <Facing way={out}>
+        <path
+          d={`M ${-r * 0.25} ${-r * 0.45} L ${r * 0.35} 0 L ${-r * 0.25} ${r * 0.45}`}
+          fill="none"
+          stroke="var(--color-ink)"
+          strokeWidth={r * 0.18}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Facing>
       <text
-        x={right ? x + r * 1.4 : x - r * 1.4}
-        y={z}
+        x={right ? r * 1.4 : -r * 1.4}
         fontSize={r * 0.95}
         textAnchor={right ? "start" : "end"}
         dominantBaseline="central"

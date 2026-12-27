@@ -73,7 +73,7 @@ test("the layer draws the floor's objects, an enemy as a diamond", async () => {
   expect(enemy.querySelector("rect")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "torch object" })).toBeNull();
   const wall = screen.getByRole("button", { name: "wall object" });
-  expect(wall.querySelector("polygon")?.getAttribute("stroke-dasharray")).toBe(
+  expect(wall.querySelector("path")?.getAttribute("stroke-dasharray")).toBe(
     "0.3 0.2",
   );
 });

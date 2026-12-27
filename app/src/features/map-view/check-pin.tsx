@@ -21,8 +21,6 @@ interface CheckPinProps {
   row: Row;
   /** The other checks on the same spot: the label names them too. */
   also?: Row[];
-  x: number;
-  z: number;
   r: number;
   picked: boolean;
   onPick: (row: Row) => void;
@@ -45,7 +43,7 @@ const ICON_COLOURS: Partial<Record<LookKind | "undealt", string>> = {
 const saidOf = (r: Row) =>
   `${standingLabel(r) ?? "unknown"}${isKnown(r) ? ", known" : ""}${r.unshuffled ? ", not shuffled" : ""}`;
 
-/** One check: its kind's icon on a disc in its status's colour, or once
+/** One check, drawn round 0,0: its kind's icon on a disc in its status's colour, or once
  * done what Link found there. A teal ring says Link knows its item, or a
  * twin's. In dev mode the disc takes the colour of
  * where its rule comes from, and a check the seed didn't deal is a
@@ -55,8 +53,6 @@ const saidOf = (r: Row) =>
 export const CheckPin = memo(function CheckPin({
   row,
   also = NONE_ROWS,
-  x,
-  z,
   r,
   picked,
   onPick,
@@ -114,13 +110,11 @@ export const CheckPin = memo(function CheckPin({
       onBlur={() => onHover?.(null)}
       onKeyDown={(e) => e.key === "Enter" && onPick(row)}
     >
-      <SelectedRing hash={hash} x={x} z={z} r={r} size={size} />
+      <SelectedRing hash={hash} r={r} size={size} />
       {row.hint && (
         // A ring round the rim, in the hint line's purple: the room hints at it.
         <circle
           data-hint
-          cx={x}
-          cy={z}
           r={size + r * 0.3}
           fill="none"
           stroke="var(--color-ap-ink)"
@@ -130,8 +124,6 @@ export const CheckPin = memo(function CheckPin({
       {row.unshuffled && (
         <circle
           data-unshuffled
-          cx={x}
-          cy={z}
           r={size + r * 0.4}
           fill="none"
           stroke="currentColor"
@@ -144,8 +136,6 @@ export const CheckPin = memo(function CheckPin({
         <circle
           data-known
           className={KNOWN.className}
-          cx={x}
-          cy={z}
           r={size + r * (row.hint ? 0.65 : 0.3)}
           fill="none"
           stroke="currentColor"
@@ -153,8 +143,6 @@ export const CheckPin = memo(function CheckPin({
         />
       )}
       <circle
-        cx={x}
-        cy={z}
         r={size}
         fill={undealt ? "var(--color-surface)" : "currentColor"}
         stroke={undealt ? "currentColor" : "var(--color-surface)"}
@@ -162,11 +150,11 @@ export const CheckPin = memo(function CheckPin({
         strokeDasharray={undealt ? `${r * 0.5} ${r * 0.3}` : undefined}
       />
       {got ? (
-        <Found got={got} x={x} z={z} size={size} />
+        <Found got={got} size={size} />
       ) : (
         kind && (
           <g color={ICON_COLOURS[undealt ? "undealt" : look] ?? "white"}>
-            <KindIcon kind={kind} x={x} y={z} size={size * ICON} />
+            <KindIcon kind={kind} x={0} y={0} size={size * ICON} />
           </g>
         )
       )}
@@ -177,8 +165,6 @@ export const CheckPin = memo(function CheckPin({
 /** Props for {@link SelectedRing}. */
 interface SelectedRingProps {
   hash: string;
-  x: number;
-  z: number;
   r: number;
   /** The pin's disc's radius. */
   size: number;
@@ -186,7 +172,7 @@ interface SelectedRingProps {
 
 /** A dashed ring round a pin dev mode's Selection card holds. It
  * subscribes to whether its check is selected. */
-function SelectedRing({ hash, x, z, r, size }: SelectedRingProps) {
+function SelectedRing({ hash, r, size }: SelectedRingProps) {
   const selected = usePanel((s) => s.selected.has(hash));
 
   if (!selected) return null;
@@ -194,8 +180,6 @@ function SelectedRing({ hash, x, z, r, size }: SelectedRingProps) {
   return (
     <circle
       data-selected
-      cx={x}
-      cy={z}
       r={size + r * 0.65}
       fill="none"
       stroke="var(--color-focus)"

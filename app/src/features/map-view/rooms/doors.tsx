@@ -8,12 +8,13 @@ import {
   markKey,
 } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { Placed } from "@/features/map-view/placed";
 import { Padlock } from "@/features/map-view/rooms/padlock";
 import { doorsOn } from "@/features/map-view/rooms/room-spots";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
 import { SwitchGlyph } from "@/features/map-view/switch-glyph";
-import { useSpread } from "@/features/map-view/use-spread";
-import { type Box, xz } from "@/lib/map/levels";
+import { usePlace } from "@/features/map-view/use-spread";
+import type { Box } from "@/lib/map/levels";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
@@ -68,14 +69,11 @@ interface DoorMarkProps {
   name: string;
   map: string;
   r: number;
-  /** Where it draws, the spread having moved it off any mark it covers. */
-  x: number;
-  z: number;
 }
 
 /** One door's mark at radius `r`, a check pin's, ringed while its card is
  * open. What it says shows on hover, and a click opens its card. */
-function DoorMark({ door, hold, name, map, r, x, z }: DoorMarkProps) {
+function DoorMark({ door, hold, name, map, r }: DoorMarkProps) {
   const { enter, leave, unhover } = usePanelStore().getState();
 
   const pin = markKey({ kind: "door", map, id: door.id });
@@ -100,20 +98,13 @@ function DoorMark({ door, hold, name, map, r, x, z }: DoorMarkProps) {
         openPick({ kind: "door", map, id: door.id });
       }}
     >
-      <DoorRing
-        pick={pickKey({ kind: "door", map, id: door.id })}
-        x={x}
-        z={z}
-        r={r}
-      />
+      <DoorRing pick={pickKey({ kind: "door", map, id: door.id })} r={r} />
       {(hold === "key" || hold === "boss") && (
-        <Padlock x={x} z={z} r={hold === "boss" ? r * 1.25 : r} />
+        <Padlock r={hold === "boss" ? r * 1.25 : r} />
       )}
-      {hold === "switch" && <SwitchGlyph x={x} z={z} r={r * 0.9} />}
+      {hold === "switch" && <SwitchGlyph r={r * 0.9} />}
       {hold === "free" && (
         <circle
-          cx={x}
-          cy={z}
           r={r * 0.5}
           fill="currentColor"
           stroke="var(--color-surface)"
@@ -123,8 +114,8 @@ function DoorMark({ door, hold, name, map, r, x, z }: DoorMarkProps) {
       {past && (
         <text
           data-keys
-          x={x + r}
-          y={z + r * 0.4}
+          x={r}
+          y={r * 0.4}
           fontSize={r * 1.1}
           dominantBaseline="central"
           stroke="var(--color-surface)"
@@ -143,36 +134,35 @@ function DoorMark({ door, hold, name, map, r, x, z }: DoorMarkProps) {
 /** {@link DoorMark} at its size setting's radius, as a check's pin is, and
  * where the spread puts it: it reads both itself, so a change redraws each
  * mark once. */
-function SizedDoor({ r, ...mark }: Omit<DoorMarkProps, "x" | "z">) {
+function SizedDoor({ r, ...mark }: DoorMarkProps) {
   const size = useUi((s) => s.mapRoomSize);
 
-  const spread = useSpread();
+  const at = usePlace(
+    markKey({ kind: "door", map: mark.map, id: mark.door.id }),
+    mark.door,
+  );
 
-  const [x, z] =
-    spread.get(markKey({ kind: "door", map: mark.map, id: mark.door.id })) ??
-    xz(mark.door);
-
-  return <DoorMark {...mark} r={r * size} x={x} z={z} />;
+  return (
+    <Placed at={at}>
+      <DoorMark {...mark} r={r * size} />
+    </Placed>
+  );
 }
 
 /** Props for {@link DoorRing}. */
 interface DoorRingProps {
   /** The pick that opens the door's card. */
   pick: string;
-  x: number;
-  z: number;
   r: number;
 }
 
 /** The ring round a door whose card is open, and otherwise only where its
  * mark takes the pointer. */
-function DoorRing({ pick, x, z, r }: DoorRingProps) {
+function DoorRing({ pick, r }: DoorRingProps) {
   const lit = useChecks((s) => s.picked === pick);
 
   return (
     <circle
-      cx={x}
-      cy={z}
       r={r * 1.35}
       fill="transparent"
       stroke={lit ? "var(--color-focus)" : "none"}

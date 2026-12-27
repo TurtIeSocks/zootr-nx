@@ -4,6 +4,7 @@ import { Glyph } from "@/features/map-view/glyph";
 import { LetterBadge } from "@/features/map-view/letter-badge";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { Placed } from "@/features/map-view/placed";
 import { VIA_COLOR } from "@/features/map-view/rooms";
 import type { Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
@@ -91,25 +92,25 @@ function LinkDot({ mark, map, r, level, onLevel }: LinkDotProps) {
       onPointerLeave={leave}
       onClick={open}
     >
-      <circle
-        cx={mark.at[0]}
-        cy={mark.at[1]}
-        r={r}
-        fill="var(--color-surface)"
-        fillOpacity={0.9}
-        stroke={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
-        strokeWidth={r * 0.3}
-      />
-      <Glyph glyph={mark.glyph} x={mark.at[0]} y={mark.at[1]} size={r * 1.1} />
-      {mark.letter && (
-        <LetterBadge
-          letter={mark.letter}
-          x={mark.at[0] + r * 0.85}
-          y={mark.at[1] - r * 0.85}
-          r={r * 0.6}
-          color={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+      <Placed at={mark.at}>
+        <circle
+          r={r}
+          fill="var(--color-surface)"
+          fillOpacity={0.9}
+          stroke={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+          strokeWidth={r * 0.3}
         />
-      )}
+        <Glyph glyph={mark.glyph} size={r * 1.1} />
+        {mark.letter && (
+          <LetterBadge
+            letter={mark.letter}
+            x={r * 0.85}
+            y={-r * 0.85}
+            r={r * 0.6}
+            color={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+          />
+        )}
+      </Placed>
     </g>
   );
 }

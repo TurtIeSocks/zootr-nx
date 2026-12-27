@@ -2,9 +2,6 @@
 interface GlyphProps {
   /** An emoji. */
   glyph: string;
-  /** Its middle. */
-  x: number;
-  y: number;
   /** Its font size. */
   size: number;
 }
@@ -19,13 +16,13 @@ const picture = (glyph: string) =>
 /** An emoji on the map, as a picture and not as text: WebKit lays every
  * text on an SVG out again each time its view moves, and looks an emoji's
  * font up each time, which with a hundred marks halved the frame rate. */
-export function Glyph({ glyph, x, y, size }: GlyphProps) {
+export function Glyph({ glyph, size }: GlyphProps) {
   return (
     <image
       data-glyph={glyph}
       href={picture(glyph)}
-      x={x - size}
-      y={y - size}
+      x={-size}
+      y={-size}
       width={size * 2}
       height={size * 2}
       // Wider than its emoji: the mark under it takes the pointer.

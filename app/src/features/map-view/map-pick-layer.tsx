@@ -1,9 +1,10 @@
-import type { Area } from "@/bindings";
+import type { Area, DevRoom, EntrySpot } from "@/bindings";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
 import { dropMapPick } from "@/features/map-view/map-pick";
 import { MapSurface } from "@/features/map-view/map-surface";
 import { switchAt } from "@/features/map-view/marks";
 import { usePanel } from "@/features/map-view/panel-store";
+import { Placed } from "@/features/map-view/placed";
 import { partUnder } from "@/features/map-view/room-under";
 import {
   type RoomsWhere,
@@ -13,7 +14,8 @@ import {
 } from "@/features/map-view/rooms";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
 import { SwitchMark } from "@/features/map-view/switch-mark";
-import { type Box, isDungeon, isRoom, type Level, xz } from "@/lib/map/levels";
+import { placeIn } from "@/features/map-view/use-spread";
+import { type Box, isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import { toast } from "@/lib/toast";
 import type { MapPick } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -72,16 +74,10 @@ interface SwitchesProps {
 /** Each switch of the logic on the floor shown, to click. A click beside
  * them says what can be picked. */
 function Switches({ ask, where, frame, r }: SwitchesProps) {
-  const setting = useUi((s) => s.mapRoomSize);
-
   const outlines = useOutlines(ask.map);
   const rooms = useRooms(ask.map);
 
   if (outlines.status !== "ok" || rooms.status !== "ok") return null;
-
-  // A little over a door's.
-  const size = r * setting * 1.2;
-  const spread = switchSpread(outlines.data.switches, where.floor, size);
 
   return (
     <>
@@ -92,22 +88,55 @@ function Switches({ ask, where, frame, r }: SwitchesProps) {
           toast.info("No switch there: logic has an entry only for those shown")
         }
       />
-      {switchesOn(outlines.data.switches, where.floor, where.frame).map((s) => {
-        const [x, z] = spread.get(`${s.hash}`) ?? xz(s);
-        return (
-          <SwitchMark
-            key={s.hash}
-            hash={s.hash}
-            name={switchAt(rooms.data.rooms, s.hash)?.sw.name ?? ""}
-            map={ask.map}
-            x={x}
-            z={z}
-            r={size}
-            onOpen={() => give(ask.take(s.hash))}
-          />
-        );
-      })}
+      <Spots
+        ask={ask}
+        where={where}
+        switches={outlines.data.switches}
+        rooms={rooms.data.rooms}
+        r={r}
+      />
     </>
+  );
+}
+
+/** Props for {@link Spots}. */
+interface SpotsProps extends Omit<SwitchesProps, "frame"> {
+  switches: EntrySpot[];
+  rooms: DevRoom[];
+}
+
+/** Each switch's mark. */
+function Spots({ switches, ...on }: SpotsProps) {
+  const { floor, frame } = on.where;
+
+  return switchesOn(switches, floor, frame).map((s) => (
+    <Spot key={s.hash} sw={s} switches={switches} {...on} />
+  ));
+}
+
+/** Props for {@link Spot}. */
+interface SpotProps extends SpotsProps {
+  sw: EntrySpot;
+}
+
+/** One switch's mark, a little over a door's: it reads the room marks' size
+ * setting itself. */
+function Spot({ sw, ask, where, switches, rooms, r }: SpotProps) {
+  const setting = useUi((s) => s.mapRoomSize);
+
+  const size = r * setting * 1.2;
+  const spread = switchSpread(switches, where.floor, size);
+
+  return (
+    <Placed at={placeIn(spread, `${sw.hash}`, sw)}>
+      <SwitchMark
+        hash={sw.hash}
+        name={switchAt(rooms, sw.hash)?.sw.name ?? ""}
+        map={ask.map}
+        r={size}
+        onOpen={() => give(ask.take(sw.hash))}
+      />
+    </Placed>
   );
 }
 

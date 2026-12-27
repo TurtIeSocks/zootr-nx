@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { type Ends, pathsOf, runOf, type Stand } from "@/lib/map/arrows";
+import {
+  type Ends,
+  pathsOf,
+  runOf,
+  type Stand,
+  throughOf,
+} from "@/lib/map/arrows";
 import { type Corner, inRings } from "@/lib/map/rings";
 
 /** A zone `w` wide and 40 high from (`x`, 0), its label in its middle. */
@@ -63,9 +69,9 @@ test("one that goes both ways has a head on each end, pointing out", () => {
     [0, 0],
     [10, 0],
   ];
-  const one = pathsOf({ ends, bow: 0 }, { size: 1, both: false });
+  const one = pathsOf(throughOf({ ends, bow: 0 }), { size: 1, both: false });
   expect(one.heads).toMatch(/^M10 0L9 [^M]*Z$/);
-  const two = pathsOf({ ends, bow: 0 }, { size: 1, both: true });
+  const two = pathsOf(throughOf({ ends, bow: 0 }), { size: 1, both: true });
   expect(two.heads).toMatch(/^M0 0L1 .*ZM10 0L9 .*Z$/);
   expect(two.line.startsWith("M0.8 0Q")).toBe(true);
 });
@@ -75,6 +81,9 @@ test("one dragged to nothing still draws", () => {
     [5, 5],
     [5, 5],
   ];
-  const { line, heads } = pathsOf({ ends, bow: 0 }, { size: 1, both: true });
+  const { line, heads } = pathsOf(throughOf({ ends, bow: 0 }), {
+    size: 1,
+    both: true,
+  });
   expect(line + heads).not.toContain("NaN");
 });

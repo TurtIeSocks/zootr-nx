@@ -1,10 +1,10 @@
 import { memo } from "react";
 import type { Stone, StonePin } from "@/bindings";
 import { STONE_R } from "@/features/map-view/pin-size";
+import { Placed } from "@/features/map-view/placed";
 import { StoneMark } from "@/features/map-view/stone-mark";
-import { useSpread } from "@/features/map-view/use-spread";
+import { usePlace } from "@/features/map-view/use-spread";
 import { stoneKey } from "@/lib/checks/stones";
-import { xz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** A stone's pick where the map offers none. */
@@ -30,18 +30,14 @@ export const StoneMarks = memo(function StoneMarks({
   onPickStone,
   onHoverStone,
 }: StoneMarksProps) {
-  const spread = useSpread();
-
   return said.map((p) => {
     const stone = stones.find((s) => s.name === p.name);
     if (!stone) return null;
-    const [x, z] = spread.get(stoneKey(p.name)) ?? xz(p);
     return (
       <SizedStone
         key={`${p.map}-${p.name}`}
         stone={stone}
-        x={x}
-        z={z}
+        pin={p}
         r={r * STONE_R}
         picked={picked === stoneKey(stone.name)}
         onPick={onPickStone ?? NONE}
@@ -55,10 +51,17 @@ export const StoneMarks = memo(function StoneMarks({
  * is. Memoized, and it reads the setting itself, so a new size redraws
  * each mark once. */
 const SizedStone = memo(function SizedStone({
+  pin,
   r,
   ...mark
-}: React.ComponentProps<typeof StoneMark>) {
+}: React.ComponentProps<typeof StoneMark> & { pin: StonePin }) {
   const size = useUi((s) => s.mapHintSize);
 
-  return <StoneMark {...mark} r={r * size} />;
+  const at = usePlace(stoneKey(pin.name), pin);
+
+  return (
+    <Placed at={at}>
+      <StoneMark {...mark} r={r * size} />
+    </Placed>
+  );
 });

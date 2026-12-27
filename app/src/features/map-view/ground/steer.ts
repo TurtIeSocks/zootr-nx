@@ -1,4 +1,5 @@
-import { dragged, type Point, turned, under, zoomed } from "./sight";
+import type { Point } from "@/lib/map/levels";
+import { dragged, turned, under, zoomed } from "./sight";
 import type { Stage } from "./stage";
 
 /** How far a press moves before it's a drag, in pixels. */
@@ -23,7 +24,7 @@ interface Press {
 
 /** Where `e` is on `stage`'s picture. */
 export function spotOf(stage: Stage, e: { clientX: number; clientY: number }) {
-  const r = stage.canvas.getBoundingClientRect();
+  const r = stage.el.getBoundingClientRect();
   return [
     ((e.clientX - r.left) / r.width) * 2 - 1,
     1 - ((e.clientY - r.top) / r.height) * 2,
@@ -34,8 +35,9 @@ export function spotOf(stage: Stage, e: { clientX: number; clientY: number }) {
  * to zoom to the pointer, double-click for the whole map: each tells
  * `onMove`. A click tells `onClick`. Returns what stops it. */
 export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
-  const { canvas } = stage;
+  const { el, canvas } = stage;
   let press: Press | null = null;
+  let slid = false;
   let spin: { x: number; y: number; at: Point; when: number } | null = null;
 
   /** The ground under `e`, or where it would be. */
@@ -46,6 +48,7 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
   };
 
   const down = (e: PointerEvent) => {
+    slid = false;
     if (e.button !== 0 && e.button !== 2) return;
     const turns = e.button === 2 || e.metaKey || e.ctrlKey;
     press = { x: e.clientX, y: e.clientY, moved: false, held: null, turns };
@@ -61,7 +64,7 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     if (!press.moved) {
       if (Math.hypot(dx, dy) <= SLACK) return;
       press.moved = true;
-      canvas.setPointerCapture(e.pointerId);
+      el.setPointerCapture(e.pointerId);
       if (press.turns) stage.center();
       else
         press.held = ground(
@@ -77,8 +80,16 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
   };
   const up = (e: PointerEvent) => {
     const clicked = press && !press.moved && !press.turns;
+    slid = !!press?.moved;
     press = null;
-    if (clicked && e.button === 0) onClick();
+    // A mark takes its own.
+    if (clicked && e.button === 0 && e.target === canvas && !stage.clicked(e))
+      onClick();
+  };
+  // A drag that started on a mark isn't a click on it.
+  const click = (e: MouseEvent) => {
+    if (slid) e.stopPropagation();
+    slid = false;
   };
   const wheel = (e: WheelEvent) => {
     e.preventDefault();
@@ -93,24 +104,27 @@ export function steer(stage: Stage, onMove: () => void, onClick: () => void) {
     const k = Math.exp(e.deltaY * 0.0015);
     stage.turn(zoomed(stage.sight(), at, k, stage.home()));
   };
-  const double = () => {
+  const double = (e: MouseEvent) => {
+    if (e.target !== canvas) return;
     onMove();
     stage.turn(stage.home());
   };
   const menu = (e: Event) => e.preventDefault();
 
-  canvas.addEventListener("pointerdown", down);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("pointerup", up);
-  canvas.addEventListener("wheel", wheel, { passive: false });
-  canvas.addEventListener("dblclick", double);
-  canvas.addEventListener("contextmenu", menu);
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerup", up);
+  el.addEventListener("click", click, true);
+  el.addEventListener("wheel", wheel, { passive: false });
+  el.addEventListener("dblclick", double);
+  el.addEventListener("contextmenu", menu);
   return () => {
-    canvas.removeEventListener("pointerdown", down);
-    canvas.removeEventListener("pointermove", move);
-    canvas.removeEventListener("pointerup", up);
-    canvas.removeEventListener("wheel", wheel);
-    canvas.removeEventListener("dblclick", double);
-    canvas.removeEventListener("contextmenu", menu);
+    el.removeEventListener("pointerdown", down);
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerup", up);
+    el.removeEventListener("click", click, true);
+    el.removeEventListener("wheel", wheel);
+    el.removeEventListener("dblclick", double);
+    el.removeEventListener("contextmenu", menu);
   };
 }

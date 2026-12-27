@@ -86,14 +86,26 @@ interface Heads {
   both: boolean;
 }
 
-/** An arrow's line and its heads, as SVG paths. The line stops inside the
- * heads, whose points are at the arrow's ends. */
-export function pathsOf({ ends: [a, b], bow }: Run, { size, both }: Heads) {
+/** What a run goes from and to, and the point it bends toward. */
+export function throughOf({
+  ends: [a, b],
+  bow,
+}: Run): [Corner, Corner, Corner] {
   const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
   const by: Corner = [
     (a[0] + b[0]) / 2 - dz * bow,
     (a[1] + b[1]) / 2 + dx * bow,
   ];
+  return [a, b, by];
+}
+
+/** The line and the heads of the arrow from `a` to `b` by way of `by`, as
+ * SVG paths. The line stops inside the heads, whose points are at the
+ * arrow's ends. */
+export function pathsOf(
+  [a, b, by]: [Corner, Corner, Corner],
+  { size, both }: Heads,
+) {
   const long = Math.min(size, far(a, b) / 3);
   const inside = (tip: Corner) => {
     const all = far(tip, by);

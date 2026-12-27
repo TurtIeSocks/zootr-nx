@@ -1,11 +1,10 @@
 import { expect, test } from "vitest";
-import type { Box } from "@/lib/map/levels";
+import type { Box, Point } from "@/lib/map/levels";
 import {
   about,
   dragged,
   eye,
   northUp,
-  type Point,
   turned,
   under,
   whole,

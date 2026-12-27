@@ -2,10 +2,11 @@ import type { Landmark } from "@/bindings";
 import { Glyph } from "@/features/map-view/glyph";
 import { landmarkId, markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { Placed } from "@/features/map-view/placed";
 import { landmarksOn } from "@/features/map-view/rooms/room-spots";
 import { useOutlines } from "@/features/map-view/rooms-data";
-import { useSpread } from "@/features/map-view/use-spread";
-import { type Box, xz } from "@/lib/map/levels";
+import { usePlace } from "@/features/map-view/use-spread";
+import type { Box } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link Landmarks}. */
@@ -74,14 +75,11 @@ interface LandmarkMarkProps {
   landmark: Landmark;
   map: string;
   r: number;
-  /** Where it draws, the spread having moved it off any mark it covers. */
-  x: number;
-  z: number;
 }
 
 /** One landmark's mark at radius `r`, a check pin's. Its card opens on
  * hover. */
-function LandmarkMark({ landmark, map, r: p, x, z }: LandmarkMarkProps) {
+function LandmarkMark({ landmark, map, r: p }: LandmarkMarkProps) {
   const { enter, leave } = usePanelStore().getState();
 
   const pin = markKey({ kind: "landmark", map, id: landmarkId(landmark) });
@@ -96,15 +94,13 @@ function LandmarkMark({ landmark, map, r: p, x, z }: LandmarkMarkProps) {
       onPointerLeave={leave}
     >
       <circle
-        cx={x}
-        cy={z}
         r={p}
         fill="var(--color-surface)"
         fillOpacity={0.9}
         stroke="var(--color-ink)"
         strokeWidth={p * 0.12}
       />
-      <Glyph glyph={glyph(landmark)} x={x} y={z} size={p * 1.15} />
+      <Glyph glyph={glyph(landmark)} size={p * 1.15} />
     </g>
   );
 }
@@ -112,15 +108,19 @@ function LandmarkMark({ landmark, map, r: p, x, z }: LandmarkMarkProps) {
 /** {@link LandmarkMark} at its size setting's radius, as a check's pin is,
  * and where the spread puts it: it reads both itself, so a change redraws
  * each mark once. */
-function SizedLandmark({ r, ...mark }: Omit<LandmarkMarkProps, "x" | "z">) {
+function SizedLandmark({ r, ...mark }: LandmarkMarkProps) {
   const size = useUi((s) => s.mapRoomSize);
 
-  const spread = useSpread();
-
   const id = landmarkId(mark.landmark);
-  const [x, z] =
-    spread.get(markKey({ kind: "landmark", map: mark.map, id })) ??
-    xz(mark.landmark);
 
-  return <LandmarkMark {...mark} r={r * size} x={x} z={z} />;
+  const at = usePlace(
+    markKey({ kind: "landmark", map: mark.map, id }),
+    mark.landmark,
+  );
+
+  return (
+    <Placed at={at}>
+      <LandmarkMark {...mark} r={r * size} />
+    </Placed>
+  );
 }
