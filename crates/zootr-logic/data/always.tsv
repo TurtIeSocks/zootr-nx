@@ -295,7 +295,6 @@ market	Market Guard House Child Pot 10	child	2y
 market	Market Guard House Child Pot 11	child	2y
 market	Market Guard House Child Pot 12	child	2y
 market	Market Guard House Child Pot 13	child	2y
-market	Market Guard House Child Pot 14	child	2
 market	Market Guard House Child Pot 15	child	2y
 market	Market Guard House Child Pot 16	child	2y
 market	Market Guard House Child Pot 17	child	2y
@@ -320,7 +319,6 @@ market	Market Guard House Child Pot 33	child	2y
 market	Market Guard House Child Pot 34	child	2y
 market	Market Guard House Child Pot 35	child	2y
 market	Market Guard House Child Pot 36	child	2y
-market	Market Guard House Child Pot 37	child	2
 market	Market Guard House Child Pot 38	child	2y
 market	Market Guard House Child Pot 39	child	2y
 market	Market Guard House Child Pot 4	child	2y
@@ -341,16 +339,6 @@ market	Market Guard House Crate 4	child	2y
 market	Market Guard House Crate 5	child	2y
 market	Market Potion Shop Bottle	child	02aa
 market	Market ToT Master Sword	adult	-
-market	Mini Game Small Key Chest	child	2e
-market	Mini Game Small Key Chest	child	2e
-market	Mini Game Small Key Chest	child	2e
-market	Mini Game Small Key Chest	child	2e
-market	Mini Game Small Key Chest	child	2e
-market	TBox Rupee Blue Chest	child	2e
-market	TBox Rupee Blue Chest	child	2e
-market	TBox Rupee Green Chest	child	2e
-market	TBox Rupee Green Chest	child	2e
-market	TBox Rupee Green Chest	child	2e
 sacred-forest-meadow	SFM Lower Maze Adult Grass 1	adult	1
 sacred-forest-meadow	SFM Lower Maze Adult Grass 2	adult	1
 sacred-forest-meadow	SFM Near Fairy Grotto Adult Grass 2	adult	1
@@ -386,10 +374,10 @@ zora-domain	ZD Near Shop Adult Pot 1	adult	2
 zora-domain	ZD Near Shop Adult Pot 2	adult	2
 zora-domain	ZD Near Shop Child Pot 1	child	3
 zora-domain	ZD Near Shop Child Pot 2	child	3
-zora-fountain	ZF Near Jabu Pot 1	child	2d
-zora-fountain	ZF Near Jabu Pot 2	child	2d
-zora-fountain	ZF Near Jabu Pot 3	child	2d
-zora-fountain	ZF Near Jabu Pot 4	child	2d
+zora-fountain	ZF Near Jabu Pot 1	child	2
+zora-fountain	ZF Near Jabu Pot 2	child	2
+zora-fountain	ZF Near Jabu Pot 3	child	2
+zora-fountain	ZF Near Jabu Pot 4	child	2
 zora-river	ZR Below Raised Grottos Blue Rupee 1	adult	1au
 zora-river	ZR Below Raised Grottos Blue Rupee 2	adult	1au
 zora-river	ZR Below Raised Grottos Blue Rupee 3	adult	1au

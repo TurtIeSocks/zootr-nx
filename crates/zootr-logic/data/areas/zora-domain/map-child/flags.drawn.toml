@@ -4,6 +4,12 @@
 [[flag]]
 hash = 0x2239acb8
 name = "Unlocked Zora Domain 00"
-needs = "sticks or fire"
-why = "Candle Stick Time Extinguish A 01 sets it (8): sticks or fire"
+needs = "sticks"
+why = "the eight torches from the throne room down to the waterfall, all burning at once: a Deku Stick lit at the throne room's torch carries the fire. Whether Din's Fire can light all eight in time isn't known, so it isn't asked for"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:115-117): light a Deku Stick at the audience chamber's torches, run down the steps and light the torches on the way, with two last ones behind the waterfall",
+    "guides (raw/game8/zora-s-domain.md:47): light the eight unlit torches with a Deku Stick, within a time limit",
+    "guides (raw/polygon/heart-pieces.md:67): Deku stick: light every torch along the way until the ones behind the waterfall",
+    "game data: the chest's graph waits for eight torches burning at once (probe ainb on the Domain's candlestick module, #2), and each burns 45 s (probe actors --fields)",
+]
 guess = true

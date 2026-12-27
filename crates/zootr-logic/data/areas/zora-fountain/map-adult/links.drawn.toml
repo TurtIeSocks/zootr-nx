@@ -2,284 +2,163 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-from = "d"
+to = "b"
+needs = "smash"
+via = "walk"
+why = "the cracked wall in the southeast stands in the fountain's mouth: a blast or the hammer breaks it"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:191): bomb open the large cracked wall to reveal the way into a Great Fairy Fountain",
+    "guides (raw/game8/zora-s-fountain.md:62): a bomb by the boulder in the southeast corner reveals the entrance, for a child or an adult",
+    "guides (raw/ootguide/markers.md:49): child and adult: blast the cracked southeastern wall",
+    "game data: a bomb or the hammer breaks the wall, 100 of its 6 life each, and nothing else does (probe hurts WallCrack)",
+    "game data: the walk runs through the wall to the fountain in the adult's map too (probe nav, the adult map, 60,103,44 to 62.5,104.3,95)",
+]
+guess = true
+
+[[link]]
+from = "b"
+to = "a"
+needs = "always"
+via = "walk"
+why = "the way back: the wall is down once Link is inside, and nothing else leads in"
+evidence = [
+    "game data: a bomb or the hammer breaks the wall, 100 of its 6 life each, and nothing else does (probe hurts WallCrack)",
+    "game data: the walk runs through the wall to the fountain in the adult's map too (probe nav, the adult map, 60,103,44 to 62.5,104.3,95)",
+]
+guess = true
+
+[[link]]
+to = "c"
+needs = "silver-gauntlets"
+via = "walk"
+why = "three silver rocks fill the cave's mouth: the Silver Gauntlets lift them"
+evidence = [
+    "guides (raw/ign/gold-skulltulas.md:991): a stack of obsidian rocks near the Great Fairy's Fountain: the Silver Gauntlets lift them out of the way of a cave tunnel",
+    "guides (raw/game8/zora-s-fountain.md:35): lift the stone pillars to reach a hidden cave, with the Silver Gauntlets",
+    "guides (raw/zeldacentral/gold-skulltulas.md:396): the cave behind the Fairy Fountain's area is blocked by a heavy rock only the Silver Gauntlets lift",
+    "game data: three Lift Rock B 01, the silver gauntlets' rock, stand in the cave's mouth (probe tools)",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "a"
+needs = "silver-gauntlets"
+via = "walk"
+why = "back out past the same three rocks"
+evidence = [
+    "game data: three Lift Rock B 01, the silver gauntlets' rock, stand in the cave's mouth (probe tools)",
+]
+guess = true
+
+[[link]]
+from = "c"
+to = "d"
+needs = "climb"
+via = "climb"
+why = "the vine wall at the end of the cave, 21.4 m up to the overlook"
+evidence = [
+    "game data: two ivy walls rise 21.4 m side by side from the cave's floor, at 85.5 and 88.1, 104.4, 24.2 (probe climbs)",
+    "guides (raw/game8/zora-s-fountain.md:35): climb the vine ladders at the end of the pathway, then run to the exit overlooking the fountain",
+    "guides (raw/zeldacentral/final-collectibles.md:35): climb the vine wall inside the cave",
+    "guides (raw/polygon/gold-skulltulas.md:197): climb up the vines and walk to the edge",
+]
+guess = true
+
+[[link]]
 to = "e"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 8128099944573471538: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-# The Ice Cavern's ledge, across the floes from Jabu-Jabu's old altar.
-# The floes drift and spin, so the navmesh bakes no way across.
-[[link]]
-from = "d"
-to = "h"
 needs = "jump or hover-boots"
 via = "jump"
-why = "hop from floe to floe off Jabu-Jabu's old altar to the ledge before the Ice Cavern's mouth"
-guess = true
+why = "the gap at the end of the ice path, up to the ledge before the Ice Cavern"
 evidence = [
     "the maintainer (2026-12-09): the Ice Cavern is inaccessible without jumping",
-    "play (the maintainer, 2026-12-09): the Hover Boots reach the Ice Cavern and the freestanding heart piece",
-    "guide (raw/thewayfinder/ice-cavern.md:49): step off Jabu-Jabu's old altar and hop from floe to floe; some spin, so jump again as soon as you land",
-    "Archipelago and Ship: the Ice Cavern's way in from the fountain asks only an adult",
-    "logic explain: the ledge (part h, 817 faces) holds the Ice Cavern's door and its way back, with no arc from the rest of the fountain",
+    "playtest 2026-12-09, the maintainer, adult: the Hover Boots reach the Ice Cavern and the freestanding heart piece",
+    "guides (raw/game8/ice-cavern.md:46): go up the ice path and jump over the end of it to cross the gap",
+    "guides (raw/game8/chapter-disaster-in-zora-domain.md:65): jump over the end of the ice path to cross the gap to the Ice Cavern",
+    "guides (raw/ootguide/ice-cavern.md:15): jump across the floating ice to the northern cave",
+    "game data: the gap is 3.3 m across and the ledge 2.2 m up (probe nav)",
 ]
+guess = true
 
-# The iceberg heart piece's floe, 2.2 m over the ice by Jabu-Jabu's old
-# altar. The floes drift and spin, and the navmesh bakes no jump onto it.
 [[link]]
-from = "d"
-to = "l"
+from = "e"
+to = "a"
 needs = "jump or hover-boots"
 via = "jump"
-why = "hop from floe to floe off Jabu-Jabu's old altar onto the heart piece's floe"
+why = "back over the same gap, 2.2 m down to the ice path"
+evidence = [
+    "playtest 2026-12-09, the maintainer, adult: the Hover Boots reach the Ice Cavern and the freestanding heart piece",
+    "game data: the same 3.3 m gap, with the ice path 2.2 m under the ledge (probe nav)",
+]
 guess = true
+
+[[link]]
+to = "f"
+needs = "jump or hover-boots"
+via = "jump"
+why = "the gaps between the floes east of the ice path, to the one with the piece of heart"
 evidence = [
     "the maintainer (2026-12-09): the Ice Cavern is inaccessible without jumping",
-    "play (the maintainer, 2026-12-09): the Hover Boots reach the Ice Cavern and the freestanding heart piece",
-    "guide (raw/game8/zora-s-fountain.md:49): climb the icy cliff where Jabu-Jabu used to be, then jump across the icy platforms toward the east wall to the platform with the heart piece",
-    "guide (raw/thewayfinder/ice-cavern.md:49): step off Jabu-Jabu's old altar and hop from floe to floe; some spin, so jump again as soon as you land",
-    "Archipelago: ZF Iceberg Freestanding PoH asks is_adult in the fountain; Ship the same",
-    "play (2026-12-06, a slot, player-1206-193918 f003 and f058): the floe the player reached had a 2.7 m wall; the floes moved, so no run timed a hop",
+    "playtest 2026-12-09, the maintainer, adult: the Hover Boots reach the Ice Cavern and the freestanding heart piece",
+    "guides (raw/game8/zora-s-fountain.md:49): jump along the icy platforms toward the east wall to the one with the Heart Piece",
+    "guides (raw/ign/ice-cavern.md:42): move across the icy platforms by jumping, to the Piece of Heart on the last big one",
+    "guides (raw/ign/heart-pieces.md:387): hop across the icebergs to the Piece of Heart in the lake's northeast corner",
+    "guides (raw/zeldadungeon/ice-cavern.md:32): jump on the floating ice cubes to the right of the path",
+    "guides (raw/ootguide/markers.md:47): jump across the ice floes to the one farthest from the Ice Cavern's route",
 ]
-
-[[link]]
-from = "d"
-to = "p"
-needs = "swim"
-via = "drop"
-why = "drop 24.8 to 32.5 m into water"
 guess = true
 
 [[link]]
-from = "d"
-to = "q"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 31 edges; Lift Rock B 01 8128099944573471538: silver-gauntlets; Lift Rock B 01 11141853402576759431: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "d"
-to = "r"
-needs = "smash"
-via = "walk"
-why = "walk, 32 edges; Wall Crack 15706960959866666216: smash"
-guess = true
-
-[[link]]
-from = "d"
-to = "t"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 5 edges; Lift Rock B 01 15546380048732510520: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "d"
-to = "t"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 15546380048732510520; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "t"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "u"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 13 edges; Lift Rock B 01 8128099944573471538: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "e"
-to = "d"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 8128099944573471538: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "m"
-needs = "swim"
-via = "swim"
-why = "swim 12261388307401605927; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "q"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 8128099944573471538, Lift Rock B 01 11141853402576759431, Lift Rock B 01 15546380048732510520; Lift Rock B 01 8128099944573471538: silver-gauntlets; Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "q"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 8128099944573471538: silver-gauntlets; Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "t"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 11141853402576759431, Lift Rock B 01 15546380048732510520; Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "t"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "h"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 2.5 to 2.7 m, falling up to 2.2 m: within a running jump off the edge (3.7 m for that fall)"
-guess = true
-
-[[link]]
-from = "j"
-to = "r"
-needs = "smash"
-via = "walk"
-why = "walk, 16 edges; Wall Crack 15706960959866666216: smash"
-guess = true
-
-[[link]]
-from = "l"
-to = "d"
+from = "f"
+to = "a"
 needs = "always"
 via = "drop"
-why = "drop 2.1 m"
+why = "off the floe, 2.1 m down to the ice"
+evidence = [
+    "game data: the floe's top stands 2.1 m over the ice beside it (main's derived drop)",
+]
 guess = true
 
 [[link]]
-from = "m"
-to = "e"
+to = "g"
+needs = "iron-boots and zora-tunic"
+via = "sink"
+why = "the lakebed is 15 to 31 m down: the Iron Boots sink Link to it from the ice's edge and the Zora Tunic lets him breathe there"
+evidence = [
+    "playtest 2026-12-07, adult, a slot: in the Zora Tunic and the Iron Boots Link walked off the ice ledge at 32, 103.8, -26.6 with no swim, sank to a terrace and took the piece of heart and Green Rupees 2, 4 to 11, 14 and 15 on foot, and came within 0.9 m of Rupee 3",
+    "playtest 2026-12-07, adult, a slot: sinking from the surface, Link landed 3 m from Green Rupee 3 and walked to it",
+    "guides (raw/game8/zora-s-fountain.md:50): put on the Iron Boots to sink straight to the bottom",
+    "guides (raw/ign/heart-pieces.md:397): equip the boots and go down to the bottom; damage starts as the air runs out, so the Zora Tunic is recommended",
+    "guides (raw/zeldadungeon/ice-cavern.md:100): the Iron Boots sink Link to the bottom, and his health runs down without the tunic",
+    "guides (raw/ootguide/markers.md:48): wear the Zora Tunic and the Iron Boots to sink to the lakebed",
+    "game data: the ledge he walked off is a walk from the Domain's arrival, 45 m (probe nav, the adult map, -11.0,101.6,-24.5 to 32,103.8,-26.6)",
+]
+guess = true
+
+[[link]]
+from = "g"
+to = "a"
 needs = "swim"
 via = "swim"
-why = "swim 12261388307401605927; on terrain floor no live run has walked"
+why = "the boots off, Link floats up to the surface and swims to the ice"
+evidence = [
+    "guides (raw/ign/ice-cavern.md:200): unequip the boots to float back to the surface",
+]
 guess = true
 
+# No link leads in: the back door can't be entered until the front way
+# is cleared (the maintainer, 2026-12-08).
 [[link]]
-from = "q"
-to = "d"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 31 edges; Lift Rock B 01 8128099944573471538: silver-gauntlets; Lift Rock B 01 11141853402576759431: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "q"
-to = "e"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 8128099944573471538, Lift Rock B 01 11141853402576759431, Lift Rock B 01 15546380048732510520; Lift Rock B 01 8128099944573471538: silver-gauntlets; Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "q"
-to = "e"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 8128099944573471538: silver-gauntlets; Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "q"
-to = "t"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 11 edges; Lift Rock B 01 15546380048732510520: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "r"
-to = "d"
-needs = "smash"
-via = "walk"
-why = "walk, 32 edges; Wall Crack 15706960959866666216: smash"
-guess = true
-
-[[link]]
-from = "r"
-to = "j"
-needs = "smash"
-via = "walk"
-why = "walk, 16 edges; Wall Crack 15706960959866666216: smash"
-guess = true
-
-[[link]]
-from = "t"
-to = "d"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 5 edges; Lift Rock B 01 15546380048732510520: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "t"
-to = "d"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 1.0 to 1.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 15546380048732510520; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "t"
-to = "d"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.8 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "t"
-to = "e"
-needs = "silver-gauntlets"
-via = "jump"
-why = "level gap 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Lift Rock B 01 11141853402576759431, Lift Rock B 01 15546380048732510520; Lift Rock B 01 11141853402576759431: silver-gauntlets; Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "t"
-to = "e"
-needs = "(hover-boots) and (silver-gauntlets)"
-via = "hover"
-why = "level gap 2.8 to 3.2 m: past a running jump, within the Hover Boots' float (4.9 m); Lift Rock B 01 15546380048732510520: silver-gauntlets; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "t"
-to = "q"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 11 edges; Lift Rock B 01 15546380048732510520: silver-gauntlets"
-guess = true
-
-[[link]]
-from = "u"
-to = "d"
-needs = "silver-gauntlets"
-via = "walk"
-why = "walk, 13 edges; Lift Rock B 01 8128099944573471538: silver-gauntlets"
+from = "h"
+to = "a"
+needs = "swim"
+via = "swim"
+why = "out of the flooded tunnel and up into the lake"
+evidence = [
+    "guides (raw/zeldadungeon/ice-cavern.md:92): dive in the water and swim out of the Ice Cavern",
+    "guides (raw/ign/ice-cavern.md:196-200): sink in the Iron Boots, walk out of the tunnel to the fountain, then take them off to float up",
+    "guides (raw/game8/chapter-disaster-in-zora-domain.md:177): sink in the Iron Boots, then swim forward through the underwater tunnel to the fountain",
+    "guides (raw/nintendolife/ice-cavern.md:122): the small opening is a shortcut back to the fountain",
+    "guides (raw/polygon/ice-cavern.md:85): walk out along the bottom to the fountain, then take off the boots to surface",
+]
 guess = true
