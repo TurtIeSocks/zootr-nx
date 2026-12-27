@@ -120,6 +120,7 @@ const part = (
   floor: null,
   label: null,
   heights: [],
+  measured: false,
   height: null,
   stays: false,
   both_ages: null,

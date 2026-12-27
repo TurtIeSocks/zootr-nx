@@ -421,6 +421,11 @@ export const commands = {
 	/**  The outline of `paint` on area `area` in `state`. */
 	mapPaintOutline: (area: string, state: MapShown, paint: MapPaintDone) => typedError<MapPaintOutline, string>(__TAURI_INVOKE("map_paint_outline", { area, state, paint })),
 	/**
+	 *  Where another floor lies over `shape` on map `map` on a new file, on the
+	 *  picture of its own floor in a dungeon.
+	 */
+	mapCovered: (map: string, shape: MapShape) => typedError<(([(number | null), (number | null)])[])[], string>(__TAURI_INVOKE("map_covered", { map, shape })),
+	/**
 	 *  Where the map's scheme serves the ground of `shape` on area `area` in
 	 *  `state` as [`map_paint`]'s squares, once.
 	 */
@@ -1565,6 +1570,8 @@ export type DevRoom = {
 	 *  spot's height for all of a zone drawn before they were kept.
 	 */
 	heights: ((number | null)[])[],
+	/**  They were kept with it. A zone drawn on the 2D map has its spot's. */
+	measured: boolean,
 	/**  The dungeon floor its outline is drawn on. */
 	floor: string | null,
 	/**  Where its name goes, x and z: inside its outline, none without one. */
@@ -2283,6 +2290,8 @@ export type GroundFloor = {
 export type GroundPiece = {
 	/**  Link bumps into it and doesn't see it. */
 	unseen: boolean,
+	/**  It's trees, which the pointer goes through. */
+	trees: boolean,
 	triangles: number,
 };
 
@@ -2290,8 +2299,6 @@ export type GroundPiece = {
  *  Where each of a dungeon's floors is, a byte a cell after its triangles,
  *  one floor under the other.
  */
-	/**  It's trees, which the pointer goes through. */
-	trees: boolean,
 export type GroundPlans = {
 	/**  The part of the map each is over: `[left, top, width, depth]`, in m. */
 	frame: [(number | null), (number | null), (number | null), (number | null)],

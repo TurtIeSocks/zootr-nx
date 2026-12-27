@@ -50,6 +50,7 @@ const part = (n: number, leaf: string, drawn = true): DevRoom => ({
   floor: null,
   label: null,
   heights: [],
+  measured: false,
   height: null,
   stays: false,
   both_ages: null,

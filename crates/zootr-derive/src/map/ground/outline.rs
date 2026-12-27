@@ -21,7 +21,7 @@ const STRAY: f32 = 0.5;
 /// straightening its edge opens no gap between them.
 const UNDER: i32 = 2;
 /// A stretch or a hole under this, in m², is left out.
-const SPECK: f32 = 1.0;
+pub(super) const SPECK: f32 = 1.0;
 /// Nearer than this, in m, a corner is on another or on a line: polygons
 /// come back a little off.
 const ON: f32 = 0.01;
@@ -48,7 +48,7 @@ pub struct Outline {
     pub off: usize,
 }
 
-type Cells = HashSet<Place>;
+pub(super) type Cells = HashSet<Place>;
 
 /// The four ways from a square to the next.
 const WAYS: [Place; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -59,7 +59,7 @@ fn step(at: Place, by: Place, times: i32) -> Place {
 
 /// The squares up to [`UNDER`] straight on from `cells`, as far as they're
 /// `on`.
-fn under(cells: &Cells, on: impl Fn(&Place) -> bool) -> Cells {
+pub(super) fn under(cells: &Cells, on: impl Fn(&Place) -> bool) -> Cells {
     let on = &on;
     (cells.iter())
         .flat_map(|at| WAYS.map(|by| (*at, by)))
@@ -69,7 +69,7 @@ fn under(cells: &Cells, on: impl Fn(&Place) -> bool) -> Cells {
 }
 
 /// The squares whose middle lies in `rings`.
-fn cells_in(rings: &Rings) -> Cells {
+pub(super) fn cells_in(rings: &Rings) -> Cells {
     let zs = || rings.iter().flatten().map(|p| p[1]);
     let row = |z: f32| (z / CELL).floor() as i32;
     let (first, last) = (zs().fold(f32::MAX, f32::min), zs().fold(f32::MIN, f32::max));
@@ -87,7 +87,7 @@ fn cells_in(rings: &Rings) -> Cells {
 }
 
 /// `cells`' edge, straightened.
-fn traced(cells: &Cells) -> Rings {
+pub(super) fn traced(cells: &Cells) -> Rings {
     drawn(cells).map_or(vec![], |r| r.outline)
 }
 

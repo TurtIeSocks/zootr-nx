@@ -29,6 +29,7 @@ pub use self::skins::{SIDE, Skins};
 pub use self::walked::Plans;
 use self::walked::Walked;
 
+mod cover;
 mod drape;
 mod file;
 mod indoors;
