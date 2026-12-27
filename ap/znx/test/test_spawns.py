@@ -4,7 +4,7 @@ import random
 import unittest
 from unittest.mock import patch
 
-from BaseClasses import LocationProgressType
+from BaseClasses import CollectionState, LocationProgressType
 
 from .. import VICTORY, doors, spawns
 from ..exported import WORLD
@@ -131,6 +131,14 @@ class TestRoomy(ZnxTestBase):
         for check in self.world.starting_checks():
             check.progress_type = LocationProgressType.EXCLUDED
         self.assertFalse(self.world.roomy())
+
+    def test_an_event_in_reach_opens_its_checks(self) -> None:
+        # The first event Link reaches, now asked for by a check he starts with.
+        opened = self.world.starting_checks()
+        state = CollectionState(self.multiworld)
+        event = next(e for e in self.world.get_locations() if e.address is None and e.can_reach(state))
+        opened[0].access_rule = lambda state: state.has(event.item.name, self.player)
+        self.assertEqual(self.world.starting_checks(), opened)
 
     def test_the_pool_needs_checks_that_take_more_than_filler(self) -> None:
         self.assertTrue(self.world.fits())
