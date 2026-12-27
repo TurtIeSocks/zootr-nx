@@ -249,7 +249,8 @@ class ZnxWorld(World):
         self.starts, self.landings = self.drawn_starts()
         self.levels = kept(self.holds)
         share = SHARES[self.setting_values.get(ICE_TRAPS, "off")]
-        deal = pool.dealt(self.rows(), self.setting_values, self.random)
+        rows, started = pool.roomy(self.rows(), self.setting_values[pool.SIZES])
+        deal = pool.dealt(rows, self.setting_values, self.random)
         # By a level's own name and by its line's: traps come before the line.
         wants = [*self.goal_rules().values(), *(self.fold(goal) for goal in self.goals.values())]
         self.asked = frozenset().union(*map(rules.names, wants))
@@ -262,6 +263,8 @@ class ZnxWorld(World):
             spelled_items = spelled(option.value, self.holds, bool(self.setting_values[PROGRESSIVE]))
             option.value.clear()
             option.value.update(spelled_items)
+        for item in started:
+            self.multiworld.push_precollected(self.create_item(item))
 
     def drawn_starts(self) -> tuple[dict, dict]:
         """Each age's start, then where the warps land, each rolled where

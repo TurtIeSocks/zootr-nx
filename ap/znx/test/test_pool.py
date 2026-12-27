@@ -8,7 +8,7 @@ from random import Random
 from Options import OptionError
 
 from ..exported import ITEM_NAME_TO_ID, JUNK, SHARES, TRAP, TRAPPABLE, TURNS
-from ..pool import USUAL, counted, dealt, settled, traded, trapped
+from ..pool import USUAL, counted, dealt, roomy, settled, traded, trapped
 from . import ZnxTestBase
 
 HEART = TURNS["brings"]["recovery-heart"]
@@ -117,6 +117,36 @@ class TestTradeOrder(unittest.TestCase):
             {"item": "Fake Meter", "count": 1, "added": True},
         ]
         with self.assertRaisesRegex(OptionError, "for Fake Meter:"):
+            traded(rows)
+
+
+class TestRoomForSouls(unittest.TestCase):
+    """With too little to trade, Link starts with the souls no rule asks
+    for, as few as make the room."""
+
+    @staticmethod
+    def rows(rupees: int) -> list:
+        soul = lambda name, **idle: {"item": f"Fake {name}'s Soul", "count": 1, "added": True, **idle}
+        return [
+            {"item": JUNK[0], "count": rupees, "junk": True},
+            soul("Bat"),
+            soul("Crow", idle=True),
+            soul("Bug", idle=True),
+        ]
+
+    def test_a_pool_with_room_starts_none(self) -> None:
+        rows = self.rows(3)
+        self.assertEqual(roomy(rows), (rows, []))
+
+    def test_the_first_idle_one_makes_room(self) -> None:
+        rows, started = roomy(self.rows(2))
+        self.assertEqual(started, ["Fake Crow's Soul"])
+        self.assertEqual(named(rows), Counter({"Fake Bat's Soul": 1, "Fake Bug's Soul": 1}))
+
+    def test_a_pool_they_cant_fit_is_refused_whole(self) -> None:
+        rows, started = roomy([*self.rows(1), {"item": "Fake Bag", "count": 1, "added": True}])
+        self.assertEqual(started, [])
+        with self.assertRaisesRegex(OptionError, "Fake Bug's Soul"):
             traded(rows)
 
 

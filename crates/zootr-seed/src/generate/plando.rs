@@ -14,6 +14,7 @@ use crate::grid::Section;
 use crate::known::ItemName;
 use crate::map::pins::{self, Floors, Pin};
 use crate::progressive::{self, Line, Lines};
+use crate::rules::Book;
 use crate::seed_names::SeedNames;
 use crate::settings::{self, NewGame, Setting, Settings, group};
 use crate::shuffle::{self, Fixed, Placement};
@@ -137,7 +138,7 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         .chain(skipped.values().map(|(id, c)| (c, Some(id.clone()))))
         .filter(|(c, _)| pinnable(c));
     let (listed, needs): (Vec<&ItemCheck>, Vec<Option<String>>) = listed.unzip();
-    let pool = pool_of(&dealt, &new_game)?;
+    let pool = pool_of(romfs, &dealt, &new_game)?;
     let mut unstarted = settings.clone();
     unstarted.remove(Setting::StartInventory);
     let unstarted = dealt_pool(romfs, &every, &unstarted)?;
@@ -200,7 +201,9 @@ pub fn options(romfs: &Romfs, settings: &Settings, fixed: &Fixed) -> Result<Plan
         .map(|(a, &why)| OutsideItem { item: item(a), why })
         .collect();
     outside.sort_by(|a, b| a.item.key().cmp(&b.item.key()));
-    let error = shuffle::deal(&dealt, fixed, &new_game).err();
+    let mut roomy = new_game.clone();
+    shuffle::make_room(romfs, Book::built_in()?, &dealt, fixed, &mut roomy)?;
+    let error = shuffle::deal(&dealt, fixed, &roomy).err();
     Ok(PlandoOptions {
         checks,
         items,
@@ -250,11 +253,14 @@ fn pinnable(c: &ItemCheck) -> bool {
     !crate::ledger::kept_out(c)
 }
 
-/// The items `new_game` deals over `dealt` with nothing pinned, once each.
-fn pool_of(dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<ItemName>> {
-    let free = Fixed::new();
-    let deal = shuffle::deal(dealt, &free, new_game)?;
-    Ok(deal.items.into_iter().collect())
+/// The items `new_game` deals over `dealt` with nothing pinned, once each,
+/// and the souls a short pool leaves out: pinned, each has a place.
+fn pool_of(romfs: &Romfs, dealt: &[ItemCheck], new_game: &NewGame) -> Result<BTreeSet<ItemName>> {
+    let (free, mut new_game) = (Fixed::new(), new_game.clone());
+    let started = shuffle::make_room(romfs, Book::built_in()?, dealt, &free, &mut new_game)?;
+    let deal = shuffle::deal(dealt, &free, &new_game)?;
+    let left = started.iter().map(|s| *s.actor);
+    Ok(deal.items.into_iter().chain(left).collect())
 }
 
 /// [`pool_of`] what `settings` deal of `every`.
@@ -265,6 +271,7 @@ fn dealt_pool(
 ) -> Result<BTreeSet<ItemName>> {
     let new_game = crate::start_edits::new_game(settings)?;
     pool_of(
+        romfs,
         &crate::holders::roster::dealt_of(romfs, every.to_vec(), &new_game)?,
         &new_game,
     )

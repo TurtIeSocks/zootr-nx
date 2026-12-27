@@ -62,6 +62,13 @@ pub(super) fn deal<'a>(
     book: &Book,
     run: &Run,
 ) -> Result<Dealt<'a>> {
+    let mut new_game = new_game.clone();
+    new_game.seed = seed;
+    // A report says what its seed started with (`frozen::pin`).
+    if frozen.is_none() {
+        shuffle::make_room(romfs, book, checks, fixed, &mut new_game)?;
+    }
+    let new_game = &new_game;
     let mut doors = Rng::new(seed.rotate_left(29));
     let table = Table::read(romfs)?;
     let shuffles = Shuffle::of(new_game);
@@ -114,7 +121,6 @@ pub(super) fn deal<'a>(
         entrances: roll(&mut doors, data.as_mut())?,
         ..new_game.clone()
     };
-    new_game.seed = seed;
     let mut laid = None;
     let (placements, filled, started, kept, impossible, excluded) = match (frozen, logic) {
         (Some(report), _) => {

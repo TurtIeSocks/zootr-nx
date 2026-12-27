@@ -19,6 +19,7 @@ use zootr_edits::pool;
 use zootr_game::checks::Filler;
 use zootr_game::known::{ItemName, item};
 use zootr_game::worded::Worded;
+use zootr_ids::foes::FOES;
 use zootr_ids::packs::{self, AMMO};
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes};
@@ -265,6 +266,12 @@ impl<'s> Counted<'s> {
             }
             if added {
                 row["added"] = true.into();
+                // An enemy's soul no rule asks for: Link starts with it when
+                // the pool is short (`shuffle::make_room`).
+                let soul = FOES.iter().any(|f| f.soul.actor == actor);
+                if soul && !used.contains(name) {
+                    row["idle"] = true.into();
+                }
             }
             if key.junk {
                 row["junk"] = true.into();

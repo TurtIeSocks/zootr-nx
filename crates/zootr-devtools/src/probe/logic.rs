@@ -439,6 +439,8 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     }
     let checks = zootr_logic::holders::roster::dealt(romfs, &new_game)?;
     let book = zootr_logic::rules::Book::load()?;
+    let fixed = zootr_seed::shuffle::Fixed::new();
+    roomy(romfs, &book, &checks, &mut new_game)?;
     let mut data = zootr_logic::logic::Data::read(romfs, &checks)?;
     let built = |data: &mut zootr_logic::logic::Data, new_game: &NewGame| {
         let ctx = zootr_logic::rules::Ctx::unrolled(new_game);
@@ -447,7 +449,6 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
         anyhow::Ok((ctx, world, sim))
     };
     let (mut ctx, mut world, mut sim) = built(&mut data, &new_game)?;
-    let fixed = zootr_seed::shuffle::Fixed::new();
     let mut gone = pool(&world, &checks, &fixed, &new_game)?;
     let pick = zootr_seed::layouts::Pick {
         book: &book,
@@ -496,6 +497,25 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     println!("{beaten}/{seeds} seeds beatable, {stuck} tries keys could strand");
     if let Some(last) = last {
         println!("last failure: {last}");
+    }
+    Ok(())
+}
+
+/// Makes room in `new_game`'s pool as a seed does, saying what it took.
+pub(super) fn roomy(
+    romfs: &Romfs,
+    book: &zootr_logic::rules::Book,
+    checks: &[zootr_game::checks::ItemCheck],
+    new_game: &mut NewGame,
+) -> Result<()> {
+    let fixed = zootr_seed::shuffle::Fixed::new();
+    let started = zootr_seed::shuffle::make_room(romfs, book, checks, &fixed, new_game)?;
+    if !started.is_empty() {
+        let names: Vec<&str> = started.iter().map(|s| s.english).collect();
+        println!(
+            "the pool is short, so Link starts with {}",
+            names.join(", ")
+        );
     }
     Ok(())
 }
