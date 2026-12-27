@@ -23,8 +23,8 @@ interface LinkRowProps {
 /** The link just added is in view. */
 const seen = () => useShell.setPath("pages.linked", undefined);
 
-/** A link out of a part in a moved place: its rule and note, its way,
- * whether it's on or goes both ways, and its delete. */
+/** A link out of a part in a moved place: its rule and note, whether
+ * it's on or goes both ways, and its delete. */
 export function LinkRow({
   map,
   rooms,

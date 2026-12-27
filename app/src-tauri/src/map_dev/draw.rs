@@ -98,6 +98,8 @@ pub(crate) struct DevLinkChange {
     needs: Option<Needs>,
     #[specta(optional)]
     why: Option<String>,
+    /// The way to keep or take. None: the one its rule says, once that
+    /// changes.
     #[specta(optional)]
     via: Option<String>,
     #[specta(optional)]
@@ -114,7 +116,7 @@ fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<DevTurn> {
 }
 
 /// Adds the link `at` with its rule and note, and the link back when
-/// `both`.
+/// `both`. A walk goes the way its rule says.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_add_link(

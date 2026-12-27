@@ -1,8 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { commands, type LinkLine } from "@/bindings";
 import { Checkbox } from "@/components/ui/checkbox";
-import { OptionSelect } from "@/components/ui/option-select";
-import { atOf, VIAS } from "@/features/map-view/room-card/links";
+import { atOf } from "@/features/map-view/room-card/links";
 import { useWrite } from "@/features/map-view/room-card/use-write";
 import { WriteButton } from "@/features/map-view/room-card/write-button";
 import { call } from "@/lib/api";
@@ -15,24 +14,13 @@ interface LinkToolsProps {
   what: string;
 }
 
-/** A link's way, its switch, both ways, both ages where its ends are of
- * both, and its delete (C1's actions). */
+/** A link's switch, both ways, both ages where its ends are of both, and
+ * its delete (C1's actions). */
 export function LinkTools({ link, both, what }: LinkToolsProps) {
-  const write = useWrite();
-
   const at = atOf(link);
 
   return (
     <div className="mt-1 flex items-center gap-2 text-[11px]">
-      <OptionSelect
-        options={VIAS}
-        value={link.via}
-        onValueChange={(via) =>
-          write(() => call(commands.devChangeLink(at, { via }, "paired")))
-        }
-        aria-label={`Way of the ${what}`}
-        className="h-6 min-w-0 max-w-24 flex-1 text-[11px]"
-      />
       <Tick
         name="On"
         what={what}

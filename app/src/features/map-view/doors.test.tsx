@@ -352,7 +352,7 @@ test("a chip taken off writes the rule both ways, less it", async () => {
   await waitFor(() =>
     expect(calls.change).toHaveBeenCalledWith(
       { leaf: HALL, from: "a", to: 2, to_part: "a", via: "door" },
-      { needs: { chips: [], rest: "always" } },
+      { needs: { chips: [], rest: "always" }, via: "door" },
       "too",
     ),
   );
@@ -369,7 +369,7 @@ test("a switch clicked on another floor joins the rule of the door that asks", a
   await waitFor(() =>
     expect(calls.change).toHaveBeenCalledWith(
       { leaf: HALL, from: "a", to: 3, to_part: "a", via: "door" },
-      { needs: { chips: [key, gate], rest: "always" } },
+      { needs: { chips: [key, gate], rest: "always" }, via: "door" },
       "alone",
     ),
   );
@@ -387,7 +387,7 @@ test("a small key is offered only on a small-key door", async () => {
   await waitFor(() =>
     expect(calls.change).toHaveBeenCalledWith(
       { leaf: HALL, from: "a", to: 3, to_part: "a", via: "door" },
-      { needs: { chips: [key], rest: "always" } },
+      { needs: { chips: [key], rest: "always" }, via: "door" },
       "alone",
     ),
   );

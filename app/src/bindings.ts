@@ -472,7 +472,7 @@ export const commands = {
 	devClears: (map: string) => typedError<DevClears, string>(__TAURI_INVOKE("dev_clears", { map })),
 	/**
 	 *  Adds the link `at` with its rule and note, and the link back when
-	 *  `both`.
+	 *  `both`. A walk goes the way its rule says.
 	 */
 	devAddLink: (at: DevLinkAt, needs: Needs, why: string, both: boolean) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_add_link", { at, needs, why, both })),
 	/**  Changes link `at`, and the link back as `back` says. */
@@ -1415,6 +1415,10 @@ export type DevLinkAt = {
 export type DevLinkChange = {
 	needs?: Needs | null,
 	why?: string | null,
+	/**
+	 *  The way to keep or take. None: the one its rule says, once that
+	 *  changes.
+	 */
 	via?: string | null,
 	off?: boolean | null,
 };

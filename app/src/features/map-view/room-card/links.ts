@@ -1,25 +1,5 @@
 import type { DevLinkAt, LinkLine } from "@/bindings";
 
-/** The ways a link may go, as a room file writes them. */
-export const VIAS = [
-  "walk",
-  "door",
-  "drop",
-  "step",
-  "climb",
-  "crawl",
-  "jump",
-  "hover",
-  "hookshot",
-  "longshot",
-  "swim",
-  "dive",
-  "sink",
-  "fall",
-  "event",
-  "ride",
-].map((v) => ({ id: v, label: v }));
-
 /** Link `l` as its writers name it. */
 export const atOf = (l: LinkLine): DevLinkAt => ({
   leaf: l.leaf,

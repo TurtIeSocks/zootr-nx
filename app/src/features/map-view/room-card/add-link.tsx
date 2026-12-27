@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OptionSelect } from "@/components/ui/option-select";
 import { Chips } from "@/features/map-view/room-card/chips";
-import { VIAS } from "@/features/map-view/room-card/links";
 import { PickTarget } from "@/features/map-view/room-card/pick-target";
 import { RuleForm } from "@/features/map-view/room-card/rule-form";
 import { partLabel, roomKey } from "@/features/map-view/rooms-data";
@@ -26,15 +25,14 @@ const intoView = (form: HTMLLIElement | null) =>
   form?.scrollIntoView({ block: "nearest" });
 
 /** A new link out of a part, to a room or zone of its place on this map:
- * where to, by the list or a click on the map, which way, its rule and note,
- * and whether it goes both ways. Shut until asked for. */
+ * where to, by the list or a click on the map, its rule and note, and
+ * whether it goes both ways. Shut until asked for. */
 export function AddLink({ map, room, rooms }: AddLinkProps) {
   const adding = useShell((s) => {
     const { from, to = "" } = s.pages?.linking ?? {};
     return from === roomKey({ map, ...room }) ? to : null;
   });
 
-  const [via, setVia] = useState("walk");
   const [both, setBoth] = useState(true);
   const [chips, setChips] = useState<Chip[]>([]);
 
@@ -76,13 +74,6 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
           onValueChange={setTo}
           aria-label="Where the new link goes"
           className="h-6 flex-1 text-[11px]"
-        />
-        <OptionSelect
-          options={VIAS}
-          value={via}
-          onValueChange={setVia}
-          aria-label="Way of the new link"
-          className="h-6 w-24 text-[11px]"
         />
         {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox inside is its control */}
         <label className="flex items-center gap-1">
@@ -133,7 +124,8 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
               from: room.part,
               to: Number(toRoom),
               to_part: toPart ?? "a",
-              via,
+              // The way its rule says.
+              via: "walk",
             };
             await call(commands.devAddLink(at, { chips, rest }, why, both));
             useShell.setPath("pages.linking", undefined);

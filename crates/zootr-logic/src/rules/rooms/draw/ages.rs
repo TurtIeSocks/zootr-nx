@@ -470,6 +470,42 @@ mod tests {
         assert!(f.links(&f.adult, there).is_empty());
     }
 
+    /// Two rules that say the same way between two zones are one link.
+    #[test]
+    fn a_second_link_by_the_same_way_is_refused() {
+        needs_names!();
+        let f = Field::new("ages-twice");
+        let link = |needs: &'static str| {
+            let (files, book) = load(&f.dir).unwrap();
+            let new = NewLink {
+                at: f.at(&book, &f.child, f.ledge, Via::Walk),
+                needs,
+                why: "",
+                both: false,
+            };
+            let after = relink(files.clone(), &book, &LinkEdit::Add(new))?;
+            save(&f.dir, &files, &after).map(drop)
+        };
+        link("dive").unwrap();
+        link("hover-jump").unwrap();
+        let ways = [(Via::Dive, "dive"), (Via::Jump, "hover-jump")];
+        assert_eq!(
+            f.links(&f.child, f.ledge),
+            ways.map(|(v, n)| (v, n.to_owned()))
+        );
+        let err = link("jump and bombs").unwrap_err().to_string();
+        assert!(err.contains("a jump that way already"), "{err}");
+        // A rule changed to say a way that's taken, too.
+        let (files, book) = load(&f.dir).unwrap();
+        let change = LinkChange {
+            needs: Some("dive".into()),
+            ..Default::default()
+        };
+        let at = f.at(&book, &f.child, f.ledge, Via::Jump);
+        let err = relink(files, &book, &LinkEdit::Change(at, change)).unwrap_err();
+        assert!(err.to_string().contains("a dive that way already"), "{err}");
+    }
+
     /// Split off, a child's swim leaves the adult's walk as it was. Of both
     /// again, the other age's takes this one's.
     #[test]
@@ -482,7 +518,6 @@ mod tests {
         assert_eq!(f.both(&f.adult, there), Some(false));
         let swim = LinkChange {
             needs: Some("swim".into()),
-            via: Some(Via::Swim),
             back: Back::Paired,
             ..Default::default()
         };
