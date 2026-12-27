@@ -698,6 +698,10 @@ pub enum Probe {
         /// A spot X,Z. Give it again for more.
         #[arg(long, value_parser = numbers::<2>, allow_hyphen_values = true)]
         at: Vec<[f32; 2]>,
+        /// The patches a bucket would fill, stopping at steps higher than
+        /// this, in m, beside the zones drawn by hand.
+        #[arg(long)]
+        patches: Option<f32>,
     },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.

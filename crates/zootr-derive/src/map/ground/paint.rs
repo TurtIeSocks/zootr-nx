@@ -128,6 +128,59 @@ impl Ground {
                 && area(at, s) == home
                 && !others.iter().any(|z| within(z, p, s))
         };
+        self.flood(first, edge, covers, &mut seen, state)
+    }
+
+    /// Every patch of the floor from `lo` to `hi` (x, z), each as far as
+    /// paint would spread up to `edge`, the largest first.
+    pub fn patches(
+        &self,
+        lo: [f32; 2],
+        hi: [f32; 2],
+        edge: &Edge,
+        state: &impl State,
+    ) -> Vec<Vec<Paint>> {
+        let cell = |v: f32| (v / CELL).floor() as i32;
+        let within = |at: Place| {
+            let [x, z] = middle(at);
+            (lo[0]..=hi[0]).contains(&x) && (lo[1]..=hi[1]).contains(&z)
+        };
+        let mut seen = HashMap::new();
+        let mut done: HashSet<(Place, u32)> = HashSet::new();
+        let mut out = vec![];
+        for z in cell(lo[1])..=cell(hi[1]) {
+            for x in cell(lo[0])..=cell(hi[0]) {
+                let at = [x, z];
+                if !within(at) {
+                    continue;
+                }
+                for spot in self.spots(at, state) {
+                    if done.contains(&(at, spot.y.to_bits())) {
+                        continue;
+                    }
+                    let patch = self.flood((at, spot), edge, |at, _| within(at), &mut seen, state);
+                    done.extend(patch.iter().map(|p| {
+                        let [x, y, z] = p.at;
+                        ([cell(x), cell(z)], y.to_bits())
+                    }));
+                    out.push(patch);
+                }
+            }
+        }
+        out.sort_by_key(|p| std::cmp::Reverse(p.len()));
+        out
+    }
+
+    /// The squares paint gets to from `first` over what `covers` says it
+    /// may. The floors `seen` at each place are kept for the next.
+    fn flood(
+        &self,
+        first: (Place, Spot),
+        edge: &Edge,
+        covers: impl Fn(Place, &Spot) -> bool,
+        seen: &mut HashMap<Place, Vec<Spot>>,
+        state: &impl State,
+    ) -> Vec<Paint> {
         let mut done = HashSet::from([(first.0, first.1.triangle)]);
         let mut next = VecDeque::from([first]);
         let mut out = vec![];
