@@ -310,6 +310,7 @@ fn deals(
         shops::sold::write(rewrites, &slots, new_game, drops)?;
         shops::rupees::write(rewrites)?;
         shops::bombs::write(rewrites)?;
+        shops::forest::write(rewrites)?;
     } else {
         // Unshuffled shops still sell the vanilla stick and nut goods, and
         // their add hands over the bag: hold a bagless buy back.

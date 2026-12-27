@@ -15,6 +15,7 @@ use super::{Counts, Slot, sells, sold};
 use crate::actors::Tables;
 use crate::checks::{Dropped, actor_list, copy_hash, dst, hash_of, links};
 use crate::gamedata::{GameData, Op};
+use crate::holders::shops::BOARD;
 use crate::known::ItemName;
 use crate::settings::NewGame;
 use crate::shows::{and, by_name, copy_in, gate, not, or, steps, within};
@@ -116,14 +117,18 @@ impl<'a> Shelves<'a> {
         for (slot, item) in sells(slots, Counts::of(new_game), drops) {
             shelves.sold.push(slot);
             let slot_sold = by_name(&sold::flag(slot), Op::Bool);
-            for (of, board) in boards::behind(slot, slots) {
-                let hash = boards::hash(of);
+            let behind = boards::behind(slot, slots);
+            for &of in &slot.placements {
+                let board = slot.boarded.get(&of).copied();
+                let hash = board.unwrap_or_else(|| boards::hash(of));
                 let name = shelf_exp(hash);
-                let program = within(slot.presence.get(&of), slot_sold.clone(), gd)?;
-                shelves.exps.push((name.clone(), program));
-                shelves.gates.insert(hash, name);
-                shelves.boards.insert(of, board);
+                // One board can stand behind two placements of its slot.
+                if shelves.gates.insert(hash, name.clone()).is_none() {
+                    let program = within(slot.presence.get(&of), slot_sold.clone(), gd)?;
+                    shelves.exps.push((name, program));
+                }
             }
+            shelves.boards.extend(behind);
             let Some(steps) = steps(item, crate::progressive::Lines::of(new_game)) else {
                 let (tag, signs) = (
                     sign(tables, item),
@@ -244,7 +249,13 @@ impl<'a> Shelves<'a> {
                 linked = true;
             }
         }
-        let gated = gate(root, &self.gates, |_| false)?;
+        // Lazily: an eager gate keeps a step that's off loaded, asleep. The
+        // shop screen keeps one actor a slot, the last its keeper links that
+        // is loaded, and its cursor steps over a sleeping one, so the step
+        // that stands couldn't be picked. No get plays on a shelf, so none
+        // can freeze (#1769). A board nobody picks stays loaded, so it goes
+        // up as the slot sells.
+        let gated = gate(root, &self.gates, |actor| actor != BOARD.get())?;
         Ok(boarded || copied || signed || linked || gated)
     }
 }
@@ -256,11 +267,41 @@ fn shelf_exp(hash: u64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
     use super::super::signs::COUNTED;
     use super::*;
     use crate::checks::{self, hash_of};
-    use crate::known::item;
+    use crate::known::{field, item};
     use crate::settings::{Setting, Words};
+
+    #[test]
+    fn every_vanilla_board_on_a_check_slot_is_gated_once() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let tables = Tables::load(&romfs).unwrap();
+        let slots = super::super::slots(&romfs).unwrap();
+        let drops = (slots.iter())
+            .map(|s| (s.hash(), Dropped::from(item::HOOKSHOT)))
+            .collect();
+        let new_game = NewGame {
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
+            ..NewGame::default()
+        };
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let boards: Vec<u64> = slots
+            .iter()
+            .flat_map(|s| s.boarded.values().copied())
+            .collect();
+        assert!(boards.iter().all(|b| shelves.gates.contains_key(b)));
+        // One stands behind both of a Kakariko Potion Shop slot's goods.
+        let once: HashSet<u64> = boards.iter().copied().collect();
+        assert_eq!((boards.len(), once.len()), (11, 10));
+        let named: HashSet<&String> = shelves.exps.iter().map(|(name, _)| name).collect();
+        assert_eq!(named.len(), shelves.exps.len());
+    }
 
     #[test]
     fn a_shelf_places_a_gated_copy_per_step_keeping_the_slots_own_gate() {
@@ -328,6 +369,10 @@ mod tests {
             let gate = crate::world::presence_of(a).unwrap();
             assert_eq!(gate.flag, shelf_exp(hash), "step {k}");
             assert!(!gate.negated);
+            // Asleep, it would hide the step that stands from the cursor.
+            let presence = &a.as_map().unwrap()[crate::checks::PRESENCE];
+            let lazy = &presence.as_map().unwrap()[field::IS_CHECK_LAZY.get()];
+            assert!(lazy.as_bool().unwrap(), "step {k}");
             let id = &a.as_map().unwrap()["Phive"].as_map().unwrap()["Placement"]
                 .as_map()
                 .unwrap()["ID"];
