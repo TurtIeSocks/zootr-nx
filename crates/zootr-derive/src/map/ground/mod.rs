@@ -21,12 +21,14 @@ use crate::nav::sheets::{self, Sheet};
 pub use self::drape::{Drape, Level};
 pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
+pub use self::skins::{SIDE, Skins};
 
 mod drape;
 mod file;
 mod indoors;
 mod mesh;
 mod moved;
+mod skins;
 
 /// What an invisible wall's mesh has in its name, one among the solid ones
 /// too.
@@ -112,6 +114,22 @@ pub struct Over {
     pub presence: Option<Presence>,
 }
 
+/// Which triangles on `map` stay: those `clip` leaves, in a dungeon only
+/// what's in its rooms.
+fn keeping<'a>(
+    romfs: &Romfs,
+    map: &Map,
+    clip: Option<&'a Clip>,
+) -> Result<impl Fn(&Tri) -> bool + Sync + use<'a>> {
+    let indoors = match clip {
+        Some(_) => Indoors::of(romfs, map)?,
+        None => None,
+    };
+    Ok(move |t: &Tri| {
+        clip.is_none_or(|c| c.keeps(t)) && indoors.as_ref().is_none_or(|i| i.keeps(t))
+    })
+}
+
 impl Ground {
     /// Map `map`'s ground: all of it, or what `clip` leaves, in a dungeon only
     /// what's in its rooms.
@@ -126,17 +144,11 @@ impl Ground {
         let (air, seen): (Vec<&Wall>, Vec<&Wall>) =
             (solid.iter()).partition(|w| w.name.contains(UNSEEN));
         let unseen: Vec<&Wall> = walls.air.iter().chain(air).collect();
-        let indoors = match clip {
-            Some(_) => Indoors::of(romfs, &opened)?,
-            None => None,
-        };
-        let keeps = |t: &Tri| {
-            clip.is_none_or(|c| c.keeps(t)) && indoors.as_ref().is_none_or(|i| i.keeps(t))
-        };
+        let keeps = keeping(romfs, &opened, clip)?;
         let mut waters = moves.waters(sheets::sheets(romfs, &placed)?);
-        waters.retain(|w| w.triangles.iter().any(keeps));
+        waters.retain(|w| w.triangles.iter().any(&keeps));
         Ok(Self {
-            mesh: Mesh::of(&seen, &unseen, keeps),
+            mesh: Mesh::of(&seen, &unseen, &keeps),
             waters,
             room: floors::height(romfs, true)?,
         })

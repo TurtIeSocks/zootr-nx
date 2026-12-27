@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { GroundShown, MapGround } from "@/bindings";
+import type { SkinData } from "./load";
 import type { Materials } from "./materials";
-import { type Body, runs, shownWaters } from "./mesh";
+import { type Body, runs, runsThere, shownWaters } from "./mesh";
 
 /** Which of the picture's eyes see a mesh: only the first picks. */
 export const SEEN = 0;
@@ -58,6 +59,73 @@ export function change(
   wet.setAttribute("deep", new THREE.BufferAttribute(deep, 1));
   made.water.geometry.dispose();
   made.water.geometry = wet;
+}
+
+/** A ground whose pieces look as they do in the game. */
+export interface Dressed {
+  data: SkinData;
+  /** Its pieces' looks. */
+  skins: THREE.Mesh;
+  /** What of it has none. */
+  bare: THREE.Mesh;
+  pictures: THREE.DataArrayTexture;
+}
+
+/** `made`'s ground in the looks of `data`, with nothing there until
+ * {@link dress} says what is. */
+export function dressed(made: Meshes, data: SkinData, m: Materials): Dressed {
+  const { head, body } = data;
+  const own = made.ground.geometry;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(body.points, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(body.uvs, 2));
+  g.setAttribute("paint", new THREE.BufferAttribute(body.paints, 1));
+  g.setIndex(new THREE.BufferAttribute(body.corners, 1));
+  const rest = new THREE.BufferGeometry();
+  rest.setAttribute("position", own.getAttribute("position"));
+  rest.setIndex(own.getIndex());
+  const { side } = head;
+  const pictures = new THREE.DataArrayTexture(
+    body.pictures,
+    side,
+    side,
+    head.pictures,
+  );
+  pictures.colorSpace = THREE.SRGBColorSpace;
+  pictures.wrapS = pictures.wrapT = THREE.RepeatWrapping;
+  pictures.magFilter = THREE.LinearFilter;
+  pictures.minFilter = THREE.LinearMipmapLinearFilter;
+  pictures.generateMipmaps = true;
+  pictures.anisotropy = 4;
+  pictures.needsUpdate = true;
+  const skins = new THREE.Mesh(g, [m.skin]);
+  const bare = new THREE.Mesh(rest, [m.ground]);
+  for (const mesh of [skins, bare]) {
+    mesh.layers.set(CLEAR);
+    mesh.frustumCulled = false;
+    mesh.matrixAutoUpdate = false;
+  }
+  return { data, skins, bare, pictures };
+}
+
+/** Leaves only what's `there` of `to`. */
+export function dress(to: Dressed, there: GroundShown) {
+  const { head } = to.data;
+  for (const [mesh, parts] of [
+    [to.skins, head.skins],
+    [to.bare, head.bare],
+  ] as const) {
+    mesh.geometry.clearGroups();
+    for (const { start, count } of runsThere(parts, there.pieces))
+      mesh.geometry.addGroup(start, count, 0);
+  }
+}
+
+/** Lets go of `it`. */
+export function undress(it: Dressed) {
+  it.skins.geometry.dispose();
+  it.bare.geometry.dispose();
+  it.pictures.dispose();
 }
 
 /** Lets go of `made`. */

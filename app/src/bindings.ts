@@ -396,6 +396,11 @@ export const commands = {
 	mapGround: (area: string, child: boolean, after: boolean) => typedError<MapGround, string>(__TAURI_INVOKE("map_ground", { area, child, after })),
 	/**  What of area `area`'s ground is there in `state`. */
 	mapShown: (area: string, state: MapShown) => typedError<GroundShown, string>(__TAURI_INVOKE("map_shown", { area, state })),
+	/**
+	 *  What the pieces of area `area`'s ground look like, as [`super::map_ground`]
+	 *  has it.
+	 */
+	mapSkins: (area: string, child: boolean, after: boolean) => typedError<MapSkins, string>(__TAURI_INVOKE("map_skins", { area, child, after })),
 	/**  The floors at `at` (x, z) on area `area` in `state`, the highest first. */
 	mapFloors: (area: string, state: MapShown, at: [(number | null), (number | null)]) => typedError<MapFloor[], string>(__TAURI_INVOKE("map_floors", { area, state, at })),
 	/**
@@ -2786,6 +2791,20 @@ export type MapShown = {
 	refilled: boolean,
 };
 
+/**  What a dungeon's pieces look like, all but the triangles and pictures. */
+export type MapSkins = {
+	/**  Where the map's scheme serves the rest, once. */
+	path: string,
+	points: number,
+	/**  How many pictures there are, and how wide and high each is. */
+	pictures: number,
+	side: number,
+	/**  The looks' triangles. */
+	skins: SkinRun[],
+	/**  Those of the ground's own that have no look. */
+	bare: SkinRun[],
+};
+
 /**  A spot on the map. */
 export type MapSpot = {
 	/**  Its x and z, in m. */
@@ -3869,6 +3888,15 @@ export type ShownCard = {
 
 /**  Which side of the actor Link lands on, by its facing. */
 export type Side = "front" | "back" | "left" | "right";
+
+/**  Triangles one after the other that every state shows or hides together. */
+export type SkinRun = {
+	/**  The piece they're there with, in the ground's. */
+	piece: number,
+	/**  The first of them. */
+	from: number,
+	triangles: number,
+};
 
 /**
  *  Whether the fight runs, and how many it has killed since it was last

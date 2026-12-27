@@ -252,6 +252,25 @@ pub fn cutout(data: &[u8]) -> Result<Texture> {
     level_as(data, &info, 0, kind)
 }
 
+/// A file's first texture's largest mip level no wider or higher than
+/// `side`, or its smallest, decoded: read as [`cutout`] with `cuts`.
+pub fn small(data: &[u8], side: usize, cuts: bool) -> Result<Texture> {
+    let info = Info::read(data, first(data)?)?;
+    let mut at = 0;
+    for i in 0..info.levels {
+        at = i;
+        let (w, h, ..) = info.level(i)?;
+        if w.max(h) <= side {
+            break;
+        }
+    }
+    let kind = match info.kind()? {
+        Kind::Bc1 if cuts => Kind::Bc1Cutout,
+        kind => kind,
+    };
+    level_as(data, &info, at, kind)
+}
+
 /// The first mip level of each layer of a file's first texture, decoded: a
 /// far tree's are the same tree from its other sides.
 pub fn layers(data: &[u8]) -> Result<Vec<Texture>> {

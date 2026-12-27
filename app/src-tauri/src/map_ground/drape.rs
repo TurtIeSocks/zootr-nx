@@ -35,7 +35,7 @@ struct Waiting {
 
 impl Drapes {
     /// Keeps `body` until it's fetched. Returns its number.
-    fn keep(&self, body: Vec<u8>) -> u32 {
+    pub(super) fn keep(&self, body: Vec<u8>) -> u32 {
         let mut held = lock_fresh(&self.0);
         held.last += 1;
         let id = held.last;

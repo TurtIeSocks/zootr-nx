@@ -11,6 +11,19 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
 }`;
 
+/** The same, for what has pictures of its own: where on which. */
+const PLACE_SKIN = `
+attribute float paint;
+varying vec3 w;
+varying vec2 st;
+varying float which;
+void main() {
+  w = position;
+  st = uv;
+  which = paint;
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
+}`;
+
 /** The most floors a dungeon has. */
 export const FLOORS = 12;
 
@@ -83,6 +96,11 @@ const GROUND = `${HIDE}${THROUGH}
 uniform sampler2D top, wet, under;
 uniform float look, lines, depths, swims, steepest;
 uniform vec2 range;
+#ifdef SKIN
+uniform sampler2DArray skins;
+varying vec2 st;
+varying float which;
+#endif
 /** The floor whose picture draws this ground: its height's, or else the next
  * over it. One only under it draws what this is the ceiling of. */
 float painter() {
@@ -114,15 +132,22 @@ bool lies(vec2 water) {
 }
 void main() {
   hide();
+#ifdef SKIN
+  vec4 skin = texture(skins, vec3(st, floor(which + .5)));
+  if (skin.a < .5) discard;
+#endif
   if (before() && mod(floor(gl_FragCoord.x / 2.) + 2. * floor(gl_FragCoord.y / 2.), 4.) > .5) discard;
   vec3 n = normalize(cross(dFdx(w), dFdy(w)));
   float up = abs(n.y), slope = steep();
   vec2 uv = on(), down = vec2(uv.x, 1. - uv.y);
   bool off = outside(uv);
-  vec3 rock = vec3(.36, .33, .30), c;
+  vec3 rock = vec3(.36, .33, .30), bare = vec3(.30, .33, .28), c;
+#ifdef SKIN
+  rock = bare = skin.rgb;
+#endif
   if (look < .5) {
     vec4 t = painted(uv);
-    vec3 floor_ = mix(vec3(.30, .33, .28), t.rgb, t.a);
+    vec3 floor_ = mix(bare, t.rgb, t.a);
     // What covers a dungeon's floor is its ceiling, which has no picture.
     bool covered = off || floors < 2. && texture2D(top, down).r - w.y > 1.;
     c = hasArt < .5 ? mix(rock, vec3(.42, .42, .38), smoothstep(.45, .75, up))
@@ -217,6 +242,8 @@ export function materials() {
     depths: { value: 1 },
     swims: { value: 0 },
     steepest: { value: 0 },
+    /** The walls' own pictures, one on the other. */
+    skins: { value: null as THREE.Texture | null },
     cut: { value: Number.MAX_VALUE },
     /** Where the floor shown alone starts, and which it is, from 0. */
     base: { value: -Number.MAX_VALUE },
@@ -247,6 +274,7 @@ export function materials() {
   return {
     uniforms,
     ground: made(GROUND),
+    skin: made(GROUND, { vertexShader: PLACE_SKIN, defines: { SKIN: 1 } }),
     water: made(WATER, clear),
     unseen: made(UNSEEN, clear),
     where: made(WHERE, read),

@@ -1,4 +1,10 @@
-import type { GroundFloor, GroundPiece, MapGround } from "@/bindings";
+import type {
+  GroundFloor,
+  GroundPiece,
+  MapGround,
+  MapSkins,
+  SkinRun,
+} from "@/bindings";
 
 /** A ground's triangles, as its path serves them. */
 export interface Body {
@@ -8,6 +14,18 @@ export interface Body {
   corners: Uint32Array<ArrayBuffer>;
   /** x, y, z of each water triangle's corners. */
   waters: Float32Array<ArrayBuffer>;
+}
+
+/** What a ground's pieces look like, as their path serves it. */
+export interface Skins {
+  points: Float32Array<ArrayBuffer>;
+  /** Where each point is on its picture. */
+  uvs: Float32Array<ArrayBuffer>;
+  corners: Uint32Array<ArrayBuffer>;
+  /** Each point's picture. */
+  paints: Uint16Array<ArrayBuffer>;
+  /** The pictures' pixels, RGBA. */
+  pictures: Uint8Array<ArrayBuffer>;
 }
 
 const sum = (parts: { triangles: number }[]) =>
@@ -26,6 +44,29 @@ export function split(head: MapGround, body: ArrayBuffer): Body {
     waters: new Float32Array(body, (points + corners) * 4, waters),
   };
 }
+
+/** The parts of `body`, which `head` says the sizes of. */
+export function splitSkins(head: MapSkins, body: ArrayBuffer): Skins {
+  const { points, pictures, side } = head;
+  const corners = sum(head.skins) * 3;
+  const pixels = pictures * side * side * 4;
+  if (body.byteLength !== points * 22 + corners * 4 + pixels)
+    throw new Error("The walls came cut short");
+  const paints = points * 20 + corners * 4;
+  return {
+    points: new Float32Array(body, 0, points * 3),
+    uvs: new Float32Array(body, points * 12, points * 2),
+    corners: new Uint32Array(body, points * 20, corners),
+    paints: new Uint16Array(body, paints, points),
+    pictures: new Uint8Array(body, paints + points * 2, pixels),
+  };
+}
+
+/** Where the corners of `runs` lie whose pieces are `there`. */
+export const runsThere = (runs: SkinRun[], there: boolean[]) =>
+  runs
+    .filter((r) => there[r.piece])
+    .map((r) => ({ start: r.from * 3, count: r.triangles * 3 }));
 
 /** Where the corners of the pieces that are `there` lie: those Link sees, or
  * those he doesn't. */
