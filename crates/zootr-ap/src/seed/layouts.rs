@@ -6,7 +6,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use zootr_game::checks::ItemCheck;
 use zootr_game::progress::Run;
 use zootr_game::world::Era;
@@ -139,11 +139,13 @@ pub(crate) struct Pools {
 }
 
 /// One seed's pick of the pools: its `n`th case takes each laid dungeon's
-/// `n`th layout, wrapped.
+/// `n`th layout, wrapped. Its rules are held to the seed's own, and with
+/// `every`, those of each layout its pool has: a world may draw any.
 #[derive(Clone, Copy)]
 pub(crate) struct Lay<'a> {
     pub pools: &'a Pools,
     pub n: usize,
+    pub every: bool,
 }
 
 impl Pools {
@@ -230,36 +232,53 @@ impl Lay<'_> {
             let pool = self.pools.of(d, modes.mode(d));
             anyhow::ensure!(!pool.is_empty(), "{d}: a seed lays it, and no pool has it");
             let i = self.n % pool.len();
-            let lying = pool[i].checks.clone();
-            // The app reads a seed's layout off where its keys lie and
-            // works its rules out again, by the seed's own settings and
-            // doors. A world plays by the pool's, which mustn't ask less:
-            // where one does, the dungeon needs a bound ([`BOUNDS`]).
-            let (node, places) = (d.name().get(), pool[i].parts.iter().map(|(p, _)| p));
-            let own = key_counts::layout(world, &rooms, book, ctx, d, &lying)?;
-            let read = |rules: &str| -> Result<Asked> {
-                let mut book = book.clone();
-                book.lay(node, rules, lying.clone())?;
-                asked(&book, &rooms, node, places.clone(), ctx)
-            };
-            let (ours, pooled) = (read(&own)?, read(&pool[i].rules)?);
-            for ((place, a), (_, b)) in ours.0.iter().zip(&pooled.0) {
-                anyhow::ensure!(
-                    implied::asks(b.as_ref(), a.as_ref(), place.1)?,
-                    "{d}: layout {i} asks less at {place:?} than a seed's own rules for it"
-                );
+            for (at, layout) in pool.iter().enumerate() {
+                if self.every || at == i {
+                    let held = seed.holds(&rooms, layout);
+                    held.with_context(|| format!("{d}: layout {at}"))?;
+                }
             }
-            for (era, a) in &ours.1 {
-                let b = pooled.1.iter().find(|(e, _)| e == era).map(|(_, n)| n);
-                anyhow::ensure!(
-                    implied::asks(b, Some(a), *era)?,
-                    "{d}: layout {i} asks less at the {era} boss door than a seed's own rules for it"
-                );
-            }
+            let (node, lying) = (d.name().get(), pool[i].checks.clone());
             laid.lay(node, &pool[i].rules, lying.clone())?;
             picks.push((d, i, lying));
         }
         Ok(Some((laid, picks)))
+    }
+}
+
+impl Unlaid<'_> {
+    /// Refuses `layout` where its rules ask less than the seed's own for
+    /// it. The app reads a seed's layout off where its keys lie and works
+    /// its rules out again, by the seed's own settings and doors. A world
+    /// plays by the pool's, which mustn't ask less: where one does, the
+    /// dungeon needs a bound ([`BOUNDS`]).
+    fn holds(&self, rooms: &RoomPlaces, layout: &Layout) -> Result<()> {
+        let Self {
+            book, ctx, world, ..
+        } = *self;
+        let (d, lying) = (layout.dungeon, &layout.checks);
+        let (node, places) = (d.name().get(), layout.parts.iter().map(|(p, _)| p));
+        let own = key_counts::layout(world, rooms, book, ctx, d, lying)?;
+        let mut laid = book.clone();
+        let mut read = |rules: &str| -> Result<Asked> {
+            laid.lay(node, rules, lying.clone())?;
+            asked(&laid, rooms, node, places.clone(), ctx)
+        };
+        let (ours, pooled) = (read(&own)?, read(&layout.rules)?);
+        for ((place, a), (_, b)) in ours.0.iter().zip(&pooled.0) {
+            anyhow::ensure!(
+                implied::asks(b.as_ref(), a.as_ref(), place.1)?,
+                "it asks less at {place:?} than a seed's own rules for it"
+            );
+        }
+        for (era, a) in &ours.1 {
+            let b = pooled.1.iter().find(|(e, _)| e == era).map(|(_, n)| n);
+            anyhow::ensure!(
+                implied::asks(b, Some(a), *era)?,
+                "it asks less at the {era} boss door than a seed's own rules for it"
+            );
+        }
+        Ok(())
     }
 }
 

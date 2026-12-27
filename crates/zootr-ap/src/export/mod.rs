@@ -272,7 +272,11 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let golden_cases = par_map(&cases, |&(n, s)| {
         for k in 0..golden::TRIES {
             let seed = (n + k * cases.len()) as u64;
-            let lay = Lay { pools: &pools, n };
+            let lay = Lay {
+                pools: &pools,
+                n,
+                every: false,
+            };
             let (mut case, settled) = match Seed::rolled_in(&dump, s, seed, lay) {
                 Ok((seed, rolled)) => {
                     let case = sheet.case(n, s, &seed, &rolled)?;
@@ -305,9 +309,9 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     laps.lap("golden cases");
     // A pool's rules are worked out once, in its own seed. Every case's
     // options with keys kept inside as each pool's seeds have them lay by
-    // a pool whose rules ask at least the seed's own, or are refused: a
-    // new option that breaks a pool fails here (`Lay::book`). The twins
-    // add no option to the cases they double.
+    // a pool whose every layout asks at least the seed's own rules for it,
+    // or are refused: a new option that breaks one fails here
+    // (`Lay::book`). The twins add no option to the cases they double.
     let twin = checked.len()..mixed;
     let inside: Vec<(usize, Settings)> = (cases.iter())
         .filter(|(n, _)| !twin.contains(n))
@@ -317,6 +321,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         let lay = Lay {
             pools: &pools,
             n: *n,
+            every: true,
         };
         match Seed::rolled_in(&dump, s, *n as u64, lay) {
             Err(e) if !e.is::<Refused>() => {
