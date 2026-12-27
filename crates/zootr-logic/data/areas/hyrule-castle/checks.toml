@@ -24,7 +24,7 @@ hash = 9485640170203711850
 name = "HC Song from Impa"
 place = "hyrule-castle"
 era = "child"
-needs = "setting:met-zelda or (courtyard and hover-jump)"
+needs = "setting:met-zelda or (courtyard and push and hover-jump)"
 
 # Gifts handed over inside a cutscene, dealt with the NPC gifts. Each is
 # where its vanilla source is and needs what it does.
@@ -33,7 +33,7 @@ hash = 4575241808838949671
 name = "HC Zeldas Letter"
 place = "hyrule-castle"
 era = "child"
-needs = "setting:met-zelda or (courtyard and hover-jump)"
+needs = "setting:met-zelda or (courtyard and push and hover-jump)"
 quest-gate-ok = "her courtyard scene moves the castle quest to Step04 before she hands it over"
 
 # Malon at the castle wall, who hands over the cucco with the gifts on.
@@ -124,22 +124,19 @@ name = "HC Castle Door Tree"
 hash = 14682910199250480023
 name = "HC Gate Tree"
 
-# The fairies (fairies setting).
+# The fairies (fairies setting). Each stone's need is its drawn entry's.
 
 [[check]]
 hash = 8320038610585452943
 name = "HC Gossip Stone 1 Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"
 
 [[check]]
 hash = 12087999330076279372
 name = "HC Gossip Stone 2 Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"
 
 [[check]]
 hash = 7042116817046170529
 name = "HC Gossip Stone 3 Fairy"
-needs = "gossip-stone-song"
 setting = "fairies"

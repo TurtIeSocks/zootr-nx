@@ -3,7 +3,7 @@ name = "Zelda's Lullaby"
 place = "hyrule-castle"
 era = "child"
 item = "item:zeldas-lullaby"
-needs = "setting:met-zelda or (courtyard and hover-jump)"
+needs = "setting:met-zelda or (courtyard and push and hover-jump)"
 
 # Zelda met and Impa's send-off: the Door of Time quest's Step02. The quest
 # starts there, and Met Zelda starts past it.
@@ -12,7 +12,7 @@ name = "Met Zelda"
 place = "hyrule-castle"
 era = "child"
 item = "event:met-zelda"
-needs = "setting:met-zelda or (courtyard and hover-jump)"
+needs = "setting:met-zelda or (courtyard and push and hover-jump)"
 
 # The Great Fairy by Hyrule Castle.
 [[source]]
@@ -37,4 +37,4 @@ name = "Zelda's Letter"
 place = "hyrule-castle"
 era = "child"
 item = "item:zeldas-letter"
-needs = "setting:met-zelda or (courtyard and hover-jump)"
+needs = "setting:met-zelda or (courtyard and push and hover-jump)"

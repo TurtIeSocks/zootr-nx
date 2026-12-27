@@ -78,3 +78,58 @@ evidence = [
     "research/guides/raw/game8/hyrule-castle.md:34: enter it, and bomb the wall on your left to get the Gold Skulltula",
     "both references: (can_blast_or_smash or a child trick) and (Boomerang or Hookshot)",
 ]
+
+[[check]]
+hash = 8320038610585452943
+part = "b"
+needs = "gossip-stone-song"
+why = "the Gossip Stone on the river's east bank, at the top of the ivy: its fairy comes to a song"
+evidence = [
+    "game data: it stands at 21.4, 113.6, -35.5 (probe actors 8320038610585452943)",
+]
+guess = true
+
+[[check]]
+hash = 12087999330076279372
+part = "h"
+needs = "gossip-stone-song"
+why = "the Gossip Stone on the strip above the garden's west vines: its fairy comes to a song"
+evidence = [
+    "game data: it stands at -26.3, 120.8, -97.0 (probe actors 12087999330076279372)",
+]
+guess = true
+
+[[check]]
+hash = 7042116817046170529
+part = "g"
+needs = "gossip-stone-song and smash"
+why = "the Gossip Stone inside the Song of Storms grotto, 2.6 m from each of the two pots behind the cracked wall: it asks what they do, then a song for its fairy"
+evidence = [
+    "game data: it stands at 46.3, 97.8, -98.8 (probe actors 7042116817046170529)",
+    "game data: the grotto's cracked walls stand at 42.8, 96.5, -102.0 and 37.6, 96.6, -114.7 (probe actors)",
+]
+guess = true
+
+# Over the flower bed at the garden's west end, at -20.6, 115.6, -70.9.
+[[check]]
+hash = 56015454395480141
+part = "c"
+guess = true
+
+# Over the flower bed at the garden's west end, at -21.2, 115.6, -82.3.
+[[check]]
+hash = 10525144443854186255
+part = "c"
+guess = true
+
+# In Zelda's garden, past the drain and the steel doors, at 0.0, 128.9, -245.8.
+[[check]]
+hash = 2190345092305739753
+part = "e"
+guess = true
+
+# In Zelda's garden, past the drain and the steel doors, at 10.8, 129.3, -243.5.
+[[check]]
+hash = 13512404507962685409
+part = "e"
+guess = true
