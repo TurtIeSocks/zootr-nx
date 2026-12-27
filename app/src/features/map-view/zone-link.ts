@@ -46,3 +46,14 @@ export async function linkZones(
     saving.delete(key);
   }
 }
+
+/** Opens zone `from`'s card with a new link to `to` to fill in: another
+ * way between two that are linked. */
+export function startLink(map: string, from: DevRoom, to: DevRoom) {
+  useShell.setPath("pages.cardFolds.links", true);
+  openPart({ map, ...from });
+  useShell.setPath("pages.linking", {
+    from: roomKey({ map, ...from }),
+    to: `${to.room}:${to.part}`,
+  });
+}

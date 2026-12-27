@@ -2,7 +2,7 @@ import type { DevRoom, LinkLine } from "@/bindings";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { nameOf } from "@/features/map-view/part-title";
 import { isPart, partName, roomKey } from "@/features/map-view/rooms-data";
-import { linkZones } from "@/features/map-view/zone-link";
+import { linkZones, startLink } from "@/features/map-view/zone-link";
 import { type Meeting, meeting } from "@/lib/map/borders";
 import { ringsOf } from "@/lib/map/rings";
 import { useShell } from "@/stores/shell";
@@ -28,8 +28,8 @@ const linked = (links: LinkLine[], a: DevRoom, b: DevRoom) =>
     );
   });
 
-/** A mark where two zones of a place meet with no link between them yet
- * (map debug tools spec, 3): a click links them. Subscribes to the outlines
+/** A mark where two zones of a place meet (map debug tools spec, 3): a
+ * click links them, or where a link does already, starts another. Subscribes to the outlines
  * being changed, so one shows as soon as they snap. */
 export function ZoneLinks({ map, zones, all, links, r }: ZoneLinksProps) {
   const edits = useShell((s) => s.pages?.zoneEdits);
@@ -41,9 +41,7 @@ export function ZoneLinks({ map, zones, all, links, r }: ZoneLinksProps) {
     all
       .filter((b) => b.place === a.place && !zones.slice(0, i + 1).includes(b))
       .flatMap((b) => {
-        const met = linked(links, a, b)
-          ? null
-          : meeting(ringsNow(a), ringsNow(b));
+        const met = meeting(ringsNow(a), ringsNow(b));
         return met
           ? [
               <LinkPlus
@@ -52,6 +50,7 @@ export function ZoneLinks({ map, zones, all, links, r }: ZoneLinksProps) {
                 from={a}
                 to={b}
                 met={met}
+                more={linked(links, a, b)}
                 r={r}
               />,
             ]
@@ -66,15 +65,21 @@ interface LinkPlusProps {
   from: DevRoom;
   to: DevRoom;
   met: Meeting;
+  /** A link joins the two already. */
+  more: boolean;
   r: number;
 }
 
 /** The mark: a plus on the border, or beside the corner where that's all
- * that touches, which has a handle of its own. */
-function LinkPlus({ map, from, to, met, r }: LinkPlusProps) {
+ * that touches, which has a handle of its own. Hollow where the two are
+ * linked. */
+function LinkPlus({ map, from, to, met, more, r }: LinkPlusProps) {
   const panel = usePanelStore();
 
-  const link = () => void linkZones(panel, map, from, to);
+  const link = () =>
+    more ? startLink(map, from, to) : void linkZones(panel, map, from, to);
+  const name = `${more ? "Add another link between" : "Link"} ${nameOf(from)} and ${nameOf(to)}`;
+  const [mark, on] = ["var(--color-focus)", "var(--color-surface)"];
   const [x, z] = [met.at[0], met.at[1] - (met.touch ? r * 1.5 : 0)];
   const arm = r * 0.4;
 
@@ -83,25 +88,25 @@ function LinkPlus({ map, from, to, met, r }: LinkPlusProps) {
     <g
       role="button"
       tabIndex={0}
-      aria-label={`Link ${nameOf(from)} and ${nameOf(to)}`}
+      aria-label={name}
       className="group pointer-events-auto cursor-pointer"
       onClick={link}
       onDoubleClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.key === "Enter" && link()}
     >
-      <title>{`Link ${nameOf(from)} and ${nameOf(to)}`}</title>
+      <title>{name}</title>
       <circle
         cx={x}
         cy={z}
         r={r * 0.75}
-        fill="var(--color-focus)"
-        stroke="var(--color-surface)"
+        fill={more ? on : mark}
+        stroke={more ? mark : on}
         strokeWidth={r * 0.15}
         className="group-hover:brightness-125"
       />
       <path
         d={`M${x - arm} ${z}h${arm * 2}M${x} ${z - arm}v${arm * 2}`}
-        stroke="var(--color-surface)"
+        stroke={more ? mark : on}
         strokeWidth={r * 0.2}
         strokeLinecap="round"
       />

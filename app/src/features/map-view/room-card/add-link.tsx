@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { type Chip, commands, type DevRoom } from "@/bindings";
+import { GhostButton } from "@/components/buttons/ghost";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { OptionSelect } from "@/components/ui/option-select";
@@ -7,8 +8,9 @@ import { Chips } from "@/features/map-view/room-card/chips";
 import { VIAS } from "@/features/map-view/room-card/links";
 import { PickTarget } from "@/features/map-view/room-card/pick-target";
 import { RuleForm } from "@/features/map-view/room-card/rule-form";
-import { partLabel } from "@/features/map-view/rooms-data";
+import { partLabel, roomKey } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link AddLink}. */
 interface AddLinkProps {
@@ -19,12 +21,19 @@ interface AddLinkProps {
   rooms: DevRoom[];
 }
 
+/** Brings the form into view as it opens: the map opens it too. */
+const intoView = (form: HTMLLIElement | null) =>
+  form?.scrollIntoView({ block: "nearest" });
+
 /** A new link out of a part, to a room or zone of its place on this map:
  * where to, by the list or a click on the map, which way, its rule and note,
  * and whether it goes both ways. Shut until asked for. */
 export function AddLink({ map, room, rooms }: AddLinkProps) {
-  const [open, setOpen] = useState(false);
-  const [to, setTo] = useState<string>();
+  const adding = useShell((s) => {
+    const { from, to = "" } = s.pages?.linking ?? {};
+    return from === roomKey({ map, ...room }) ? to : null;
+  });
+
   const [via, setVia] = useState("walk");
   const [both, setBoth] = useState(true);
   const [chips, setChips] = useState<Chip[]>([]);
@@ -35,16 +44,23 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
       id: `${r.room}:${r.part}`,
       label: partLabel(rooms, r.room, r.part),
     }));
+  const to = adding || undefined;
   const [toRoom, toPart] = (to ?? "").split(":");
 
-  if (!open)
+  const setTo = (id?: string) =>
+    useShell.setPath("pages.linking", {
+      from: roomKey({ map, ...room }),
+      to: id,
+    });
+
+  if (adding === null)
     return (
       <li className="mt-1.5">
         <Button
           size="sm"
           variant="secondary"
           className="h-6 px-2 text-xs"
-          onClick={() => setOpen(true)}
+          onClick={() => setTo()}
         >
           Add a link
         </Button>
@@ -52,7 +68,7 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
     );
 
   return (
-    <li className="mt-1.5 rounded border border-line p-1.5">
+    <li ref={intoView} className="mt-1.5 rounded border border-line p-1.5">
       <div className="flex items-center gap-2 text-[11px]">
         <OptionSelect
           options={targets}
@@ -78,15 +94,23 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
           Both ways
         </label>
       </div>
-      <PickTarget
-        map={map}
-        take={(at) => {
-          const id = `${at.room}:${at.part}`;
-          if (!targets.some((t) => t.id === id))
-            return "A link goes to another room or zone of this place";
-          setTo(id);
-        }}
-      />
+      <div className="flex justify-between">
+        <PickTarget
+          map={map}
+          take={(at) => {
+            const id = `${at.room}:${at.part}`;
+            if (!targets.some((t) => t.id === id))
+              return "A link goes to another room or zone of this place";
+            setTo(id);
+          }}
+        />
+        <GhostButton
+          className="h-6 px-1.5 text-[11px]"
+          onClick={() => useShell.setPath("pages.linking", undefined)}
+        >
+          Don't add
+        </GhostButton>
+      </div>
       {to && (
         <Chips
           map={map}
@@ -112,7 +136,7 @@ export function AddLink({ map, room, rooms }: AddLinkProps) {
               via,
             };
             await call(commands.devAddLink(at, { chips, rest }, why, both));
-            setOpen(false);
+            useShell.setPath("pages.linking", undefined);
             setChips([]);
           }}
         />

@@ -143,6 +143,9 @@ export type PagesMoments = {
   /** The link just added on the map, by where it goes and its way: the card
    * that opens shows it. */
   linked?: string;
+  /** The link being added, by the pick of the part it leaves, and where it
+   * goes once that's picked: its card's form is open. */
+  linking?: { from: string; to?: string };
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */
   pen?: boolean;

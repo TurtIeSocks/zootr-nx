@@ -109,13 +109,30 @@ test("one shows as soon as a zone snaps to another, before its save", async () =
 });
 
 test.each([
-  ["linked", {}, [{ from_room: 3, from: "b", to: 3, to_part: "c" }]],
-  ["linked back", {}, [{ from_room: 3, from: "c", to: 3, to_part: "b" }]],
-  ["of two places", { place: "fake-field" }, []],
-  ["on two floors", { floor: "2F" }, []],
-])("two zones %s have no mark", async (_, more, links) => {
-  await show([zone("b", 0), zone("c", 40, more)], links);
+  ["of two places", { place: "fake-field" }],
+  ["on two floors", { floor: "2F" }],
+])("two zones %s have no mark", async (_, more) => {
+  await show([zone("b", 0), zone("c", 40, more)]);
   expect(marks()).toEqual([]);
+});
+
+test.each([
+  ["to", { from_room: 3, from: "b", to: 3, to_part: "c" }],
+  ["back from", { from_room: 3, from: "c", to: 3, to_part: "b" }],
+])("a click where a link goes %s the other starts another", async (_, link) => {
+  await show([zone("b", 0), zone("c", 40)], [link]);
+  const mark = document.querySelector(
+    '[aria-label="Add another link between Fake b and Fake c"]',
+  );
+  if (!mark) throw new Error("no mark");
+  fireEvent.click(mark);
+  expect(calls.add).not.toHaveBeenCalled();
+  const pages = useShell.getState().pages;
+  expect(pages?.cardFolds?.links).toBe(true);
+  expect(pages?.linking).toEqual({
+    from: roomKey({ map: "FakeKeep", room: 3, part: "b" }),
+    to: "3:c",
+  });
 });
 
 test("a click links the two once, a free walk both ways, and opens the card there", async () => {
