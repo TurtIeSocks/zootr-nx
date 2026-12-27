@@ -41,7 +41,7 @@ vi.mock("@/bindings", () => ({
       },
     }),
     devDrawZone: calls.draw,
-    devOutlineZone: calls.save,
+    devOutlineZones: calls.save,
     devUndo: calls.undo,
   },
 }));
@@ -289,10 +289,17 @@ test("a zone's first outline saves on it, naming what had no position, and one t
   );
   fireEvent.click(corner(0));
   await waitFor(() => expect(outline()).toBeUndefined());
-  expect(calls.save).toHaveBeenLastCalledWith(
-    { map: "FakeKeep", leaf: LEAF, floor: "1F", rings: [TRIANGLE] },
-    "b",
-  );
+  expect(calls.save).toHaveBeenLastCalledWith([
+    {
+      zone: "b",
+      outline: {
+        map: "FakeKeep",
+        leaf: LEAF,
+        floor: "1F",
+        rings: [TRIANGLE],
+      },
+    },
+  ]);
   expect(toasts()[0]?.text).toBe(
     "Outline saved. 1 check joined the zone. No position, left where they were: Fake gate",
   );

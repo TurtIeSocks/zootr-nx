@@ -102,6 +102,28 @@ pub(crate) async fn dev_join_zones(map: String, picked: Vec<u32>) -> Res<DevJoin
     .await
 }
 
+/// What saving several outlines moved, as one: a thing one zone let go and
+/// another took only joined.
+fn together(all: Vec<Sorted>) -> Sorted {
+    let mut one = Sorted {
+        joined: vec![],
+        left: vec![],
+        unplaced: vec![],
+    };
+    for sorted in all {
+        one.joined.extend(sorted.joined);
+        one.left.extend(sorted.left);
+        for name in sorted.unplaced {
+            if !one.unplaced.contains(&name) {
+                one.unplaced.push(name);
+            }
+        }
+    }
+    let joined = &one.joined;
+    one.left.retain(|t| !joined.contains(t));
+    one
+}
+
 impl DevSorted {
     /// What save `edit` moved, the logic read again after it.
     fn of(app: &AppHandle, sorted: Sorted, edit: u32) -> anyhow::Result<Self> {
@@ -169,18 +191,29 @@ impl DevOutline {
     }
 }
 
-/// Saves `outline` on zone `zone` of its room, kept to undo.
+/// An outline of a zone its room has.
+#[derive(Deserialize, Type)]
+pub(crate) struct DevZoneOutline {
+    /// The zone's key.
+    zone: String,
+    outline: DevOutline,
+}
+
+/// Saves each of `outlines` on its zone, all of them or none, kept to undo
+/// as one.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_outline_zone(
+pub(crate) async fn dev_outline_zones(
     app: AppHandle,
-    outline: DevOutline,
-    zone: String,
+    outlines: Vec<DevZoneOutline>,
 ) -> Res<DevSorted> {
     blocking(move || {
-        let zone = zone.parse()?;
-        let (sorted, edit) = saved(&app, "outline change", |dir| outline.save(&app, dir, zone))?;
-        DevSorted::of(&app, sorted, edit)
+        let (sorted, edit) = saved(&app, "outline change", |dir| {
+            (outlines.iter())
+                .map(|o| o.outline.save(&app, dir, o.zone.parse()?))
+                .collect()
+        })?;
+        DevSorted::of(&app, together(sorted), edit)
     })
     .await
 }
@@ -214,4 +247,24 @@ pub(crate) async fn dev_draw_zone(
         })
     })
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A check one zone lets go as another takes it joined, and nothing
+    /// went back to the room.
+    #[test]
+    fn a_check_that_changes_zones_only_joins() {
+        let sorted = |joined: &[u64], left: &[u64]| Sorted {
+            joined: joined.iter().map(|h| Thing::Check(*h)).collect(),
+            left: left.iter().map(|h| Thing::Check(*h)).collect(),
+            unplaced: vec!["Fake Exit".into()],
+        };
+        let one = together(vec![sorted(&[], &[1, 2]), sorted(&[1], &[])]);
+        assert_eq!(one.joined, [Thing::Check(1)]);
+        assert_eq!(one.left, [Thing::Check(2)]);
+        assert_eq!(one.unplaced, ["Fake Exit"]);
+    }
 }

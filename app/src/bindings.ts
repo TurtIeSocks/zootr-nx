@@ -494,8 +494,11 @@ export const commands = {
 	 *  it, kept to undo as one. `at` is its spot, which moves inside.
 	 */
 	devDrawZone: (outline: DevOutline, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_draw_zone", { outline, name, at })),
-	/**  Saves `outline` on zone `zone` of its room, kept to undo. */
-	devOutlineZone: (outline: DevOutline, zone: string) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zone", { outline, zone })),
+	/**
+	 *  Saves each of `outlines` on its zone, all of them or none, kept to undo
+	 *  as one.
+	 */
+	devOutlineZones: (outlines: DevZoneOutline[]) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zones", { outlines })),
 	/**  Names switch `hash` of the room at `leaf` in words. */
 	devNameSwitch: (leaf: string, hash: number, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_name_switch", { leaf, hash, name })),
 	/**  Marks `entry` reviewed. */
@@ -1592,6 +1595,13 @@ export type DevValue = {
 	 *  so it's set through the values it reads.
 	 */
 	expr: string | null,
+};
+
+/**  An outline of a zone its room has. */
+export type DevZoneOutline = {
+	/**  The zone's key. */
+	zone: string,
+	outline: DevOutline,
 };
 
 /**  The side of the game a pop out docks to. */

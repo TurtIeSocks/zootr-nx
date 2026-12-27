@@ -6,6 +6,9 @@ import { cn } from "@/lib/utils";
 
 /** What the handles on an outline do to it. */
 export interface RingActions {
+  /** What they do while corner `i` of ring `ring` is dragged, where that's
+   * more: it takes the corners of other zones there along. */
+  grab?: (ring: number, i: number) => RingActions;
   /** Moves corner `i` of ring `ring` to `p`: a drag's `first` move, or a
    * later one. */
   move: (ring: number, i: number, p: Corner, first: boolean) => void;
@@ -54,7 +57,8 @@ interface RingHandleProps {
 }
 
 /** A handle on an outline: a corner drags, snapping to other zones'
- * borders, and a right-click deletes it.
+ * borders, and a right-click deletes it. Zones that share a corner drag it
+ * together, unless Alt is held as the drag begins.
  * One between two corners adds one there, on a click or a drag. The map
  * takes none of it for a pan, a click or a double-click. */
 export const RingHandle = memo(function RingHandle({
@@ -69,17 +73,19 @@ export const RingHandle = memo(function RingHandle({
   // Where the press began, and whether it has moved since.
   const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const dragged = useRef(false);
+  // What the drag does, from its first move to its last.
+  const held = useRef(actions);
 
   const between = kind === "between";
   const look = LOOKS[kind];
 
   const move = (p: Corner, first: boolean) => {
     if (between && first) actions.split(ring, i, p);
-    else actions.move(ring, between ? i + 1 : i, p, first);
+    else held.current.move(ring, between ? i + 1 : i, p, first);
   };
 
   const release = () => {
-    if (press.current?.moved) actions.drop?.(between);
+    if (press.current?.moved) held.current.drop?.(between);
     press.current = null;
   };
 
@@ -128,7 +134,11 @@ export const RingHandle = memo(function RingHandle({
         const p = toWorld(svg, e.clientX, e.clientY);
         if (!p) return;
         const at: Corner = [p[0], p[1]];
-        move(snapAt(e, at, actions.borders()) ?? at, !from.moved);
+        if (!from.moved) {
+          const alone = between || e.altKey;
+          held.current = (!alone && actions.grab?.(ring, i)) || actions;
+        }
+        move(snapAt(e, at, held.current.borders()) ?? at, !from.moved);
         from.moved = true;
         dragged.current = true;
       }}

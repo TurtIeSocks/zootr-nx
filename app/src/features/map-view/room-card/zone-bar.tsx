@@ -50,8 +50,8 @@ function OwnOutline({ map, room, zone }: OwnOutlineProps) {
     return (
       <p className="order-last w-full text-[11px] text-ink-faint">
         On the map, drag a corner to move it, or a dot between two to add one.
-        Right-click deletes a corner, {MOD}Z undoes. Hold {ALT} to stop it
-        snapping to other zones.
+        Right-click deletes a corner, {MOD}Z undoes. Hold {ALT} as you drag to
+        stop it snapping, or to pull it off a zone that shares it.
       </p>
     );
 

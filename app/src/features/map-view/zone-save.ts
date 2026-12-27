@@ -43,9 +43,10 @@ export const drawnAs = (home: Omit<ZoneHome, "room">, rings: Rings) => ({
   rings,
 });
 
-/** `done`, then what `sorted` moved, if anything. */
-export function said(panel: Panel, done: string, sorted: DevSorted) {
-  const moved = movedSaid(sorted, floorOf(panel.getState()));
+/** `done`, then what `sorted` moved, if anything, on a save of `zones`
+ * zones. */
+export function said(panel: Panel, done: string, sorted: DevSorted, zones = 1) {
+  const moved = movedSaid(sorted, floorOf(panel.getState()), zones);
   return moved ? `${done}. ${moved}` : done;
 }
 
@@ -119,7 +120,7 @@ async function firstOutline(panel: Panel, draft: OutlineDraft, part: string) {
   const { map, room } = draft;
   const outline = drawnAs(draft, [draft.ring]);
   const sorted = await inTurn(() =>
-    call(commands.devOutlineZone(outline, part)),
+    call(commands.devOutlineZones([{ zone: part, outline }])),
   );
   keepDrew(sorted.edit, { zone: { map, room, part }, draft });
   offerUndo(

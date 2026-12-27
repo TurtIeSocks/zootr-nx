@@ -8,7 +8,14 @@ import type { RoomsWhere } from "@/features/map-view/rooms";
 import { roomKey, useRooms } from "@/features/map-view/rooms-data";
 import { drawnAs, said } from "@/features/map-view/zone-save";
 import { call } from "@/lib/api";
-import { cut, moved, type Rings, ringsOf, split } from "@/lib/map/rings";
+import {
+  type Corner,
+  cut,
+  moved,
+  type Rings,
+  ringsOf,
+  split,
+} from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
 import { useShell } from "@/stores/shell";
 
@@ -32,16 +39,22 @@ const ringsNow = (map: string, zone: DevRoom) =>
   useShell.getState().pages?.zoneEdits?.[roomKey({ map, ...zone })] ??
   ringsOf(zone.outline);
 
-/** The outlines of `map`'s zones on `floor`, or on an area's one floor, as
- * they show now: `but` one, if named. */
+/** The map and floor zones are on, no floor on an area's map. */
+type Where = Pick<RoomsWhere, "map" | "floor">;
+
+const onFloor = ({ floor }: Where, rooms: DevRoom[]) =>
+  rooms.filter((z) => floor === null || z.floor === floor);
+
+/** The outlines of the zones of `rooms` on the floor `where`, as they show
+ * now: none of `but`'s. */
 export const bordersOf = (
-  { map, floor }: Pick<RoomsWhere, "map" | "floor">,
+  where: Where,
   rooms: DevRoom[],
-  but?: DevRoom,
+  but: DevRoom[] = [],
 ) =>
-  rooms
-    .filter((z) => z !== but && (floor === null || z.floor === floor))
-    .map((z) => ringsNow(map, z));
+  onFloor(where, rooms)
+    .filter((z) => !but.includes(z))
+    .map((z) => ringsNow(where.map, z));
 
 /** The outlines a zone drawn on `map` and `floor` snaps to, for a handler.
  * It subscribes to the map's rooms, and is kept between reads of them. */
@@ -56,54 +69,116 @@ export function useBorders(map: string | null, floor: string | null) {
   );
 }
 
+/** A corner of a zone's outline. */
+interface ZoneCorner {
+  zone: DevRoom;
+  /** Its ring's place in the outline, and its place in the ring. */
+  ring: number;
+  i: number;
+}
+
+/** How near two corners are to be one, in the map's units: a save rounds
+ * them to a hundredth. */
+const SAME = 0.02;
+
+/** The corners that zones of `rooms` other than `zone` have at `p`. */
+const sharedAt = (
+  where: Where,
+  rooms: DevRoom[],
+  zone: DevRoom,
+  [px, pz]: Corner,
+): ZoneCorner[] =>
+  onFloor(where, rooms)
+    .filter((z) => z !== zone && z.drawn)
+    .flatMap((z) =>
+      ringsNow(where.map, z).flatMap((corners, ring) =>
+        corners.flatMap(([x, y], i) =>
+          Math.hypot(x - px, y - pz) < SAME ? [{ zone: z, ring, i }] : [],
+        ),
+      ),
+    );
+
+/** Shows `rings` as `zone`'s outline until a save of them is read back. */
+function show(map: string, zone: DevRoom, rings: Rings) {
+  const key = roomKey({ map, ...zone });
+  changes.set(key, (changes.get(key) ?? 0) + 1);
+  put(key, rings);
+}
+
+/** Saves `zones`' outlines on `map` as they show, in one save, and says
+ * what was `done`, with an Undo. One changed again meanwhile shows on, and
+ * its own save speaks for it. */
+async function save(
+  panel: StoreApi<PanelState>,
+  map: string,
+  zones: DevRoom[],
+  done: string,
+) {
+  const mine = zones.map((zone) => {
+    const key = roomKey({ map, ...zone });
+    return { key, change: changes.get(key) };
+  });
+  const latest = () => mine.filter((m) => changes.get(m.key) === m.change);
+  const outlines = zones.map((zone) => ({
+    zone: zone.part,
+    outline: drawnAs({ ...zone, map }, ringsNow(map, zone)),
+  }));
+  try {
+    const sorted = await inTurn(() => call(commands.devOutlineZones(outlines)));
+    if (latest().length === mine.length)
+      offerUndo(panel, said(panel, done, sorted, zones.length), sorted.version);
+    await settled(panel, sorted.version);
+  } catch (e) {
+    toast.error(e);
+  } finally {
+    for (const { key } of latest()) put(key);
+  }
+}
+
 /** What the handles on `zone`'s outline do, one of `rooms`, which it snaps
- * to. */
+ * to. The corners `along`, of the zones that share the one dragged, move
+ * with it. */
 export function zoneActions(
   panel: StoreApi<PanelState>,
-  { map, floor }: Pick<RoomsWhere, "map" | "floor">,
+  where: Where,
   zone: DevRoom,
   rooms: DevRoom[],
+  along: ZoneCorner[] = [],
 ): RingActions {
-  const key = roomKey({ map, ...zone });
+  const { map } = where;
+  const zones = [...new Set([zone, ...along.map((c) => c.zone)])];
 
   const now = () => ringsNow(map, zone);
 
-  const show = (rings: Rings) => {
-    changes.set(key, (changes.get(key) ?? 0) + 1);
-    put(key, rings);
-  };
-
-  /** Saves what shows, saying what was `done`, with an Undo. */
-  const save = async (done: string) => {
-    const mine = changes.get(key);
-    const outline = drawnAs({ ...zone, map }, now());
-    try {
-      const sorted = await inTurn(() =>
-        call(commands.devOutlineZone(outline, zone.part)),
-      );
-      if (mine !== changes.get(key)) return;
-      offerUndo(panel, said(panel, done, sorted), sorted.version);
-      await settled(panel, sorted.version);
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      if (mine === changes.get(key)) put(key);
-    }
-  };
-
   return {
-    borders: () => bordersOf({ map, floor }, rooms, zone),
-    move: (ring, i, p) => show(moved(now(), ring, i, p)),
-    split: (ring, i, p) => show(split(now(), ring, i, p)),
-    drop: (added) => void save(added ? "Corner added" : "Corner moved"),
+    grab: (ring, i) => {
+      const at = now()[ring]?.[i];
+      const shared = at ? sharedAt(where, rooms, zone, at) : [];
+      return zoneActions(panel, where, zone, rooms, shared);
+    },
+    borders: () => bordersOf(where, rooms, zones),
+    move: (ring, i, p) => {
+      for (const c of [{ zone, ring, i }, ...along])
+        show(map, c.zone, moved(ringsNow(map, c.zone), c.ring, c.i, p));
+    },
+    split: (ring, i, p) => show(map, zone, split(now(), ring, i, p)),
+    drop: (added) => {
+      const many = zones.length > 1 ? ` in ${zones.length} zones` : "";
+      void save(
+        panel,
+        map,
+        zones,
+        added ? "Corner added" : `Corner moved${many}`,
+      );
+    },
     cut: (ring, i) => {
       const rings = cut(now(), ring, i);
       if (!rings) {
         toast.info("An outline keeps at least 3 corners");
         return;
       }
-      show(rings);
-      void save("Corner deleted");
+      show(map, zone, rings);
+      void save(panel, map, [zone], "Corner deleted");
     },
   };
 }
