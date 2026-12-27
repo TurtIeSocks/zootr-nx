@@ -201,7 +201,7 @@ impl Sim {
             .filter(|&d| !by_hand(d, ctx.keys.setting()))
         {
             let scope = Scope::of(world, book, ctx, d.word())?;
-            let built = super::worst::graph(world, book, ctx, &scope, d).with_context(|| d)?;
+            let built = super::worst::graph(world, book, ctx, &scope, d, &[]).with_context(|| d)?;
             let need = |(w, era): &(String, Option<Era>)| {
                 (built.resolved[w].clone(), era.unwrap_or(Era::Adult))
             };

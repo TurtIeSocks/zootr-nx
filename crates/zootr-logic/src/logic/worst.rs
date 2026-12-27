@@ -282,13 +282,15 @@ impl<'a> Nodes<'a> {
     }
 }
 
-/// The graph of `dungeon`, which `scope` holds in `world`.
+/// The graph of `dungeon`, which `scope` holds in `world`, with a key
+/// lying at each of the checks `lying`.
 pub fn graph(
     world: &World,
     book: &Book,
     ctx: &Ctx,
     scope: &Scope,
     dungeon: Dungeon,
+    lying: &[u64],
 ) -> Result<Built> {
     let node = dungeon.name().get();
     let water = (book.places.iter())
@@ -397,6 +399,30 @@ pub fn graph(
         .flat_map(|&p| (0..levels.len().max(1)).map(move |l| (p, l)))
         .filter_map(|(p, l)| Some((nodes.at(p, l)?, p)))
         .unzip();
+    // A key is taken wherever its check is, by the check's own rule:
+    // a flag of its own says so.
+    let mut keys = Vec::new();
+    for hash in lying {
+        let flag = b.flags.len();
+        b.flags.insert(format!("key {hash:#x}"), flag);
+        keys.push(flag);
+        for l in world.locations.iter().filter(|l| l.hash == *hash) {
+            let Some(here) = nodes.of.get(&l.place) else {
+                continue;
+            };
+            let need = match &l.words {
+                Some(words) => b.form(words, read_at(l.place))?,
+                None => Form::True,
+            };
+            if need != Form::False {
+                sources.extend(here.iter().map(|&n| worst::Source {
+                    at: vec![n],
+                    need: need.clone(),
+                    flag,
+                }));
+            }
+        }
+    }
     ensure!(
         b.words.len() <= worst::MAX_WORDS,
         "{node}: {} words",
@@ -419,6 +445,7 @@ pub fn graph(
         flags: b.flags.len(),
         level,
         alike,
+        keys,
     };
     Ok(Built {
         graph,

@@ -140,7 +140,7 @@ fn rules(
         words,
         levels,
         ..
-    } = graph(world, book, ctx, scope, dungeon)?;
+    } = graph(world, book, ctx, scope, dungeon, &[])?;
     let keys = dungeon.keys();
     let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
     let keys_word = |k: u32| format!("keys:{word}:{k}");
