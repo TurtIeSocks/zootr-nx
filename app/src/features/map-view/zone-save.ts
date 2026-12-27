@@ -13,6 +13,7 @@ import {
   floorOf,
   openPart,
   outlinesNow,
+  roomKey,
   roomsNow,
 } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
@@ -50,7 +51,8 @@ export function said(panel: Panel, done: string, sorted: DevSorted, zones = 1) {
   return moved ? `${done}. ${moved}` : done;
 }
 
-/** Adds a zone of `rings` to `home`, named by number, and opens its card.
+/** Adds a zone of `rings` to `home`, named by number, and opens its card,
+ * ready to name it.
  * Its spot is `at`, or where the room's label stands. */
 export async function drawZone(
   panel: Panel,
@@ -75,6 +77,7 @@ export async function drawZone(
     sorted.version,
   );
   await settled(panel, sorted.version);
+  useShell.setPath("pages.naming", roomKey(drawn));
   openPart(drawn);
 }
 

@@ -23,6 +23,11 @@ const deletes = (e: KeyboardEvent) =>
   !(e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.defaultPrevented) &&
   !(e.target instanceof Element && e.target.closest(OVER));
 
+/** Whether a press is in the name box of a zone just drawn, with nothing
+ * typed in it yet: an undo there is the drawing's. */
+const untouched = (e: KeyboardEvent) =>
+  e.target instanceof HTMLElement && e.target.dataset.untouched === "true";
+
 /** What takes the keys while it's open. */
 const OVER = "[role=dialog],[role=alertdialog],[role=menu],[role=listbox]";
 
@@ -35,13 +40,15 @@ export function useEditKeys(on: boolean) {
   useEffect(() => {
     if (!on) return;
     const key = (e: KeyboardEvent) => {
-      if (typing(e)) return;
+      const text = typing(e);
       const ask = asked(e);
       const drawn = useShell.getState().pages?.outline;
       if (!ask) {
-        if (deletes(e) && !e.repeat && !drawn) void deleteOpenZone(panel);
+        if (!text && deletes(e) && !e.repeat && !drawn)
+          void deleteOpenZone(panel);
         return;
       }
+      if (text && !untouched(e)) return;
       e.preventDefault();
       if (e.repeat) return;
       if (ask === "undo") drawn ? undoDraw() : void turnEdit(panel);

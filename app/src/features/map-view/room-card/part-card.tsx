@@ -18,6 +18,7 @@ import {
   roomKey,
 } from "@/features/map-view/rooms-data";
 import { call } from "@/lib/api";
+import { useShell } from "@/stores/shell";
 
 /** Props for {@link PartCard}. */
 interface PartCardProps {
@@ -53,7 +54,7 @@ export function PartCard({ at, data, onClose }: PartCardProps) {
           Its derived files don't drive logic
         </p>
       )}
-      <PartName key={`name:${roomKey(at)}`} room={room} />
+      <PartName key={`name:${roomKey(at)}`} at={at} room={room} />
       {room.drawn ? (
         <Editor
           key={roomKey(at)}
@@ -69,9 +70,15 @@ export function PartCard({ at, data, onClose }: PartCardProps) {
   );
 }
 
+/** Its name box has the cursor. */
+const named = () => useShell.setPath("pages.naming", undefined);
+
 /** The part's name, to change. An area's own part is the area, which has
- * its name. Subscribes to whether the map shown is an area's. */
-function PartName({ room }: { room: DevRoom }) {
+ * its name. A zone just drawn is ready for one. Subscribes to whether it's
+ * that, and whether the map shown is an area's. */
+function PartName({ at, room }: { at: RoomAt; room: DevRoom }) {
+  const naming = useShell((s) => s.pages?.naming === roomKey(at));
+
   const itself = usePanel((s) => room.part === "a" && floorOf(s) === null);
 
   if (itself) return null;
@@ -83,6 +90,8 @@ function PartName({ room }: { room: DevRoom }) {
       value={room.part_name ?? ""}
       label={`Name of this ${kind}`}
       placeholder={`Name this ${kind}`}
+      ready={naming}
+      onReady={named}
       save={(name) => call(commands.devSetPartName(room.leaf, room.part, name))}
     />
   );

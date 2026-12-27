@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useRefill } from "@/features/map-view/room-card/use-refill";
 import { useWrite } from "@/features/map-view/room-card/use-write";
@@ -20,6 +20,10 @@ interface SaveFieldProps {
   verb?: string;
   /** Off whatever it says. */
   off?: boolean;
+  /** Takes the cursor, its text selected, and then calls `onReady`. The
+   * undo keys stay the map's until it's typed in or left. */
+  ready?: boolean;
+  onReady?: () => void;
 }
 
 /** A line of a rule to edit and save, after which the logic is read
@@ -32,14 +36,26 @@ export function SaveField({
   placeholder,
   verb = "Save",
   off = false,
+  ready = false,
+  onReady,
 }: SaveFieldProps) {
   const write = useWrite();
+  const input = useRef<HTMLInputElement>(null);
 
   const [draft, setDraft] = useState(value);
 
   const saved = useRefill(value, draft, setDraft);
 
   const next = draft.trim();
+
+  useEffect(() => {
+    const field = input.current;
+    if (!ready || !field) return;
+    field.focus();
+    field.select();
+    field.dataset.untouched = "true";
+    onReady?.();
+  }, [ready, onReady]);
 
   return (
     <form
@@ -56,7 +72,14 @@ export function SaveField({
         aria-label={label}
         placeholder={placeholder}
         value={draft}
-        onChange={(e) => setDraft(e.target.value)}
+        ref={input}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          delete e.target.dataset.untouched;
+        }}
+        onBlur={(e) => {
+          delete e.target.dataset.untouched;
+        }}
         className={cn("h-7 text-xs", mono && "font-mono")}
         boxClassName="flex-1"
         clearable={false}

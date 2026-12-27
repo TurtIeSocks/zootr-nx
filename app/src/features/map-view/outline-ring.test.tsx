@@ -256,6 +256,7 @@ test("the first corner closes a new zone, saved by the next number, and an undo 
     [1, 2, 3],
   );
   expect(picked()).toBe(roomKey({ ...HALL, part: "c" }));
+  expect(useShell.getState().pages?.naming).toBe(picked());
   expect(toasts()[0]?.text).toBe("New Zone 5 saved. 1 check joined the zone");
 
   calls.undo.mockImplementation(async () =>
