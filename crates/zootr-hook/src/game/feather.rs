@@ -14,7 +14,7 @@
 use super::chests::progression_owned;
 use super::{actor_name, dev, gamedata, main, name, returned, table};
 use crate::build::Name;
-use crate::feather::{CAP_SLOT, Feather, FeatherWorn, Slots, is_child};
+use crate::feather::{CAP_SLOT, FLIP, Feather, FeatherWorn, Slots, is_child};
 use crate::layout::At;
 use crate::layout::actor::{
     Actions, Actor, Components, Controller, EquipmentUser, Hop, HopMoves, Player, PlayerComponent,
@@ -25,8 +25,6 @@ use crate::{OFFSETS, Offsets, SHUFFLED_JUMP, Table};
 
 /// How high the second jump goes, in metres: as high as his first.
 const HEIGHT: f32 = 0.7;
-/// The clip it plays.
-const CLIP: &core::ffi::CStr = c"Jump";
 
 /// The feather Link wears, `None` before the game is up.
 ///
@@ -182,7 +180,7 @@ unsafe fn air_jump(
             let hop = dev::controller(main, o, actor)?.to(Controller::HOP)?;
             hop.set(Hop::HEIGHT, HEIGHT);
             hop.to(Hop::VTABLE)?.get(HopMoves::LAUNCH)(hop, 1);
-            OFFSETS.funcs.play_clip.of(main)(link, 0, &CLIP.as_ptr().cast(), 15, 0);
+            OFFSETS.funcs.play_clip.of(main)(link, 0, &FLIP.as_ptr().cast(), 15, 0);
         }
     }
     Some(())

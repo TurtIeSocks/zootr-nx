@@ -209,6 +209,11 @@ impl Link {
         Ok(name)
     }
 
+    /// The names of all he borrows.
+    fn names(&self) -> Result<Vec<String>> {
+        self.archives.iter().map(|a| self.renamed(a)).collect()
+    }
+
     /// `archive`'s model as this Link has it, and its name: resized to
     /// his skeleton, his eyelids left to him, each clip of his `own`
     /// hidden, each item clip given the root of his plain one, and
@@ -348,7 +353,7 @@ fn own_archives(pack: &ActorPack) -> Result<Vec<String>> {
 }
 
 /// A file of a pack edited, and the RESTBL room it needs past its size.
-type Borrowed = (Edit, usize);
+pub(crate) type Borrowed = (Edit, usize);
 
 /// `pack`'s files, as `link` borrows from `lender`: its holder, shooter
 /// and animations.
@@ -391,22 +396,18 @@ fn borrowed(link: &Link, pack: &ActorPack, lender: &ActorPack) -> Result<Vec<Bor
 /// `pack`'s files, as `link`'s borrowed clips need them: his animations,
 /// and child Link's effects, which are the adult's.
 fn clips(link: &Link, pack: &ActorPack, param: &BymlMap) -> Result<Vec<Borrowed>> {
-    let mut edits = vec![listed(link, pack, param)?];
+    let mut edits = vec![listed(pack, param, &link.names()?)?];
     if link.who == CHILD.who {
         edits.push((crate::ice_traps::adult_effects(pack, param)?, 0));
     }
     Ok(edits)
 }
 
-/// `pack`'s animations with each archive `link` borrows listed after his
-/// own.
-fn listed(link: &Link, pack: &ActorPack, param: &BymlMap) -> Result<Borrowed> {
-    let names: Vec<String> = (link.archives.iter())
-        .map(|a| link.renamed(a))
-        .collect::<Result<_>>()?;
+/// `pack`'s animations with each archive of `names` listed after its own.
+pub(crate) fn listed(pack: &ActorPack, param: &BymlMap, names: &[String]) -> Result<Borrowed> {
     let edit = component_edited(pack, param, field::ANIMATION_REF, |_, own| {
         let list = own_array(own, field::ANIMATION_RESOURCES)?;
-        for name in &names {
+        for name in names {
             let mut archive = BymlMap::default();
             archive.insert(
                 field::MODEL_PROJECT_NAME.get().into(),
@@ -733,7 +734,8 @@ mod tests {
         writer.add_file(actor, param.to_binary());
         let pack = ActorPack::from_bytes(CHILD.who, writer.to_binary()).unwrap();
 
-        let ((path, _, new), _) = listed(&CHILD, &pack, &pack.param().unwrap()).unwrap();
+        let lent = CHILD.names().unwrap();
+        let ((path, _, new), _) = listed(&pack, &pack.param().unwrap(), &lent).unwrap();
         assert_eq!(path, fake(&at));
         let names = |bytes: &[u8]| -> Vec<String> {
             let doc = BymlDoc::parse(bytes).unwrap();
@@ -743,7 +745,6 @@ mod tests {
                 .collect()
         };
         let own = names(shipped.raw(&at).unwrap());
-        let lent = (CHILD.archives.iter()).map(|a| CHILD.renamed(a).unwrap());
         assert_eq!(names(&new), own.into_iter().chain(lent).collect::<Vec<_>>());
     }
 }

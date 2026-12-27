@@ -537,6 +537,7 @@ pub fn write_mod(
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;
     if new_game.on.has(Setting::ShuffleJump) {
         crate::feathers::worn::bare(&mut builder)?;
+        crate::feathers::flip::write(romfs, &mut builder)?;
     }
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     adult_jabu::lend_ruto(romfs, &mut builder, new_game)?;

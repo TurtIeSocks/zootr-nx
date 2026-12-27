@@ -2,10 +2,10 @@
 //! shape's whole mesh replaced by one appended to the memory pool.
 //!
 //! The children: `codec` packs and unpacks the stored vertex values,
-//! `cut` keeps a part of a model, `grow` adds bones, `mesh` writes the new
-//! meshes, `names` finds shapes and reads the pool's strings, and `relocate`
-//! moves the pool, blocks and relocation table when the pool grows or
-//! shrinks.
+//! `cut` keeps a part of a model, `grow` adds bones, `lone` keeps one clip of
+//! an animation archive, `mesh` writes the new meshes, `names` finds shapes
+//! and reads the pool's strings, and `relocate` moves the pool, blocks and
+//! relocation table when the pool grows or shrinks.
 
 use anyhow::{Context, Result, ensure};
 
@@ -15,6 +15,7 @@ mod anim;
 mod codec;
 mod cut;
 mod grow;
+mod lone;
 mod mesh;
 mod names;
 mod paint;
@@ -28,6 +29,7 @@ use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
 pub use cut::cut;
 pub use grow::{NewBone, add_bones};
+pub use lone::lone_clip;
 use mesh::{Mesh, RawLod, replace};
 pub use mesh::{bound_shape, hide_shape};
 pub use names::shape_names;

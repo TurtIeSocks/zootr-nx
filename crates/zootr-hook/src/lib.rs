@@ -101,7 +101,7 @@ pub use build::{
     Room, Sizes, V65536, V131072, Vtables,
 };
 pub use cursors::{CURSOR_REACH, Cursor, moved};
-pub use feather::{CAP_SLOT, Feather, FeatherWorn, Slots, is_child};
+pub use feather::{CAP_SLOT, FLIP, Feather, FeatherWorn, Slots, is_child};
 pub use gear::{
     ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, GORON_WORN, Gauntlets, HANDS_SLOT,
     MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through, hud_child,

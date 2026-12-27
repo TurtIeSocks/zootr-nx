@@ -20,6 +20,7 @@ use crate::paths::model_file;
 use crate::text::CopyLine;
 
 pub(crate) mod cell;
+pub mod flip;
 mod kokiris;
 mod look;
 mod outline;
