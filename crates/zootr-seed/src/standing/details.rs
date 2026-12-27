@@ -21,8 +21,9 @@ pub struct Details {
     pub steps: Vec<NeedStep>,
     /// Each age that could ever get it, with what meets each step there.
     pub ages: Vec<AgeItems>,
-    /// The room or map it's in, by name: where its way leads. `None` when
-    /// no age could ever get it.
+    /// The room or map it's in, by name: where its way leads. A zone its
+    /// overworld map names says what the step into it asks too: `The Lab's
+    /// Pool (Iron Boots)`. `None` when no age could ever get it.
     pub room: Option<String>,
 }
 
@@ -142,6 +143,19 @@ impl Standing {
         for &e in path.as_ref().map_or(&[][..], |(_, edges)| edges) {
             steps.extend(edge_step(e, None));
         }
+        // What the step into its zone asks, where its map names the zone.
+        let gate = first.zip(path.as_ref()).and_then(|(l, (_, edges))| {
+            words.zone(&world.places[l.place].0)?;
+            let into = edges.last().filter(|&&e| world.edges[e].to == l.place)?;
+            Some(edge_step(*into, None)?.0.words)
+        });
+        let room = first.map(|l| {
+            let name = words.place(&world.places[l.place].0);
+            match &gate {
+                Some(gate) => format!("{name} ({gate})"),
+                None => name,
+            }
+        });
         // Each flag the check waits on that Link hasn't set: the way to
         // where it's set, then what setting it takes.
         let mut flags = BTreeSet::new();
@@ -231,7 +245,7 @@ impl Standing {
         Details {
             steps: steps.into_iter().map(|(s, _)| s).collect(),
             ages,
-            room: first.map(|l| words.place(&world.places[l.place].0)),
+            room,
         }
     }
 }

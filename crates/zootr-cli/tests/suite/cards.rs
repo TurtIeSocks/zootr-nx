@@ -208,6 +208,24 @@ fn a_check_out_of_reach_names_a_step_link_lacks() {
     }
 }
 
+/// A check in a zone its overworld map names reads by the zone and by what
+/// the step into it asks. A dungeon's room reads by its own name alone.
+#[test]
+fn a_named_zone_s_card_says_the_zone_and_its_gate() {
+    let Some(cards) = cards() else { return };
+    let (_, pool) = &cards.bare[&Check::LHGSLabCrate.hash()];
+    let room = pool.room.as_deref();
+    assert_eq!(room, Some("The Lab's Pool (Iron Boots)"), "{pool:?}");
+    let into = pool
+        .steps
+        .iter()
+        .find(|s| s.to.as_deref() == Some("The Lab's Pool"));
+    assert_eq!(into.map(|s| &*s.words), Some("Iron Boots"), "{pool:?}");
+    let (_, chest) = &cards.bare[&Check::BotWB1BackLeftBombableChest.hash()];
+    let room = chest.room.as_deref().unwrap();
+    assert!(!room.contains('('), "a dungeon's room alone: {room}");
+}
+
 /// No rule file names this chest: its need is what the fake walls before it
 /// compile to.
 #[test]
