@@ -97,14 +97,33 @@ impl<'a> Dealer<'a, '_> {
         let mut pool = Pool::of(&chests, level);
         // A copy dealt later is in the pool as its stand-in: placed, it
         // takes one, and leaves every other item to the deal.
-        let mut copies = self.dealt();
+        let (mut copies, mut joining) = (self.dealt(), self.joining());
+        let stands = |of: &mut Vec<ItemName>, item: &ItemName| {
+            let at = of.iter().position(|i| i == item);
+            at.map(|at| of.swap_remove(at)).is_some()
+        };
+        let mut added = Vec::new();
         for p in placed.iter().filter(|p| shuffleable(p.check, open)) {
-            let copy = copies.iter().position(|c| *c == p.item);
-            let item = match copy.map(|at| copies.swap_remove(at)) {
-                Some(_) => *keys::INSTEAD,
-                None => self.level(&p.item),
-            };
-            pool.take(&item, &level(p.check));
+            let (item, own) = (self.level(&p.item), level(p.check));
+            if stands(&mut copies, &p.item) {
+                pool.take(keys::INSTEAD, &own);
+            } else if stands(&mut joining, &item) {
+                added.push(item);
+            } else {
+                pool.take(&item, &own);
+            }
+        }
+        // An item a setting adds trades in for junk, so placed it takes
+        // that junk with it and leaves its check's own item. It goes
+        // after the rest, which may name the junk, and is refused where
+        // the pool has none, as one the pool deals is. With every check
+        // placed nothing is left to trade for.
+        if pool.items.len() > added.len() {
+            let mut slots = pool::swap_in(&mut pool.items, &added, copies.len())?;
+            slots.sort_unstable_by_key(|&(at, _)| std::cmp::Reverse(at));
+            slots.into_iter().for_each(|(at, _)| pool.remove(at));
+        } else {
+            added.iter().for_each(|item| pool.take(item, item));
         }
         let free: Vec<_> = chests
             .into_iter()
@@ -126,16 +145,22 @@ impl<'a> Dealer<'a, '_> {
         owned
     }
 
-    /// What settings add to the pool (`pool::added`), at the level
-    /// the pool holds each, less what Link starts with and what plando
-    /// already `placed`, and what Link starts with less those. An added
-    /// item Link owns or a check holds never joins the pool, so it takes
-    /// no junk rupee's slot. A key plando placed stands for a copy
-    /// [`Self::finish`] deals before it stands for a spare added here.
+    /// What settings add to the pool (`pool::added`), at the level the
+    /// pool holds each.
+    fn joining(&self) -> Vec<ItemName> {
+        let added = pool::added(self.new_game);
+        added.iter().map(|i| self.level(i)).collect()
+    }
+
+    /// What settings add to the pool ([`Self::joining`]), less what Link
+    /// starts with and what plando already `placed`, and what Link starts
+    /// with less those. An added item Link owns never joins the pool, so
+    /// it takes no junk rupee's slot. One a check holds doesn't join
+    /// either: [`Self::pool`] took its junk with the check's slot. A key
+    /// plando placed stands for a copy [`Self::finish`] deals before it
+    /// stands for a spare added here.
     pub(super) fn added(&self, placed: &[Placement<'a>]) -> (Vec<ItemName>, Vec<ItemName>) {
-        let mut added: Vec<_> = (pool::added(self.new_game).iter())
-            .map(|i| self.level(i))
-            .collect();
+        let mut added = self.joining();
         let fixed = placed.iter().map(|p| p.item);
         for item in keys::unplaced(fixed, &self.dealt()) {
             if let Some(at) = added.iter().position(|a| *a == self.level(&item)) {
@@ -405,6 +430,74 @@ mod tests {
         // All of them set by hand: none is left to add.
         let fixed: Fixed = (0..pool).map(|n| (n as u64, water.to_string())).collect();
         assert_eq!(held(&deal(&checks, &fixed, &new_game).unwrap()), 0);
+    }
+
+    /// A spare key a check holds takes the junk it would have taken in the
+    /// pool, the last of a dungeon's copies set there: that check's own
+    /// item stays to be dealt.
+    #[test]
+    fn a_placed_spare_key_takes_junk_and_leaves_the_check_its_item() {
+        needs_names!();
+        let new_game = NewGame {
+            keys: DungeonKeys::Singles,
+            on: Words::of([Setting::SpareSmallKeys]),
+            ..NewGame::default()
+        };
+        let modes = KeyModes::of(&new_game);
+        let (copies, spares) = (keys::dealt(&modes).count(), modes.spares());
+        let other = ItemName::of("Item_A");
+        let key = (0..copies).map(|_| *keys::SMALL);
+        let junk = spares.iter().map(|_| *pool::JUNK[0]);
+        let checks: Vec<_> = (key.chain(junk).chain([other]).enumerate())
+            .map(|(n, i)| chest(n as u64, &i))
+            .collect();
+        // Every copy of the Water Temple's set by hand, the last where
+        // the other item lies.
+        let (water, last) = (spares[0], checks.len() as u64 - 1);
+        let at = (1..modes.pool(Dungeon::WaterTemple) as u64).chain([last]);
+        let fixed: Fixed = at.map(|n| (n, water.to_string())).collect();
+        let dealt = deal(&checks, &fixed, &new_game).unwrap();
+        assert!(dealt.items.contains(&other), "{:?}", dealt.items);
+        assert!(!dealt.items.contains(pool::JUNK[0]), "{:?}", dealt.items);
+        assert_eq!(dealt.items.len(), checks.len() - fixed.len());
+    }
+
+    /// So does any item a setting adds: a Magic Meter plando sets takes
+    /// the rupee, and the item of the check it lies at is dealt. A rupee
+    /// plando names is that placement's, so the meter takes another. With
+    /// no junk the meter is refused like one the pool deals, unless every
+    /// check is placed and nothing is left to deal.
+    #[test]
+    fn a_placed_added_item_takes_junk() {
+        needs_names!();
+        let (a, b) = (ItemName::of("Item_A"), ItemName::of("Item_B"));
+        let on = NewGame {
+            keys: DungeonKeys::Start,
+            on: Words::of([Setting::ShuffleMagicMeter]),
+            ..NewGame::default()
+        };
+        let [meter] = pool::added(&on)[..] else {
+            panic!("one added item");
+        };
+        let sorted = |mut items: Vec<ItemName>| {
+            items.sort_unstable();
+            items
+        };
+        let dealt = |checks: &[ItemCheck], fixed: &[(u64, &ItemName)]| {
+            let fixed: Fixed = fixed.iter().map(|(n, i)| (*n, i.to_string())).collect();
+            deal(checks, &fixed, &on).map(|d| sorted(d.items))
+        };
+        let (blue, green) = (pool::JUNK[1], pool::JUNK[0]);
+        let checks = [chest(1, blue), chest(2, &a)];
+        assert_eq!(dealt(&checks, &[(2, &meter)]).unwrap(), vec![a]);
+        let checks = [chest(1, blue), chest(2, &a), chest(3, green), chest(4, &b)];
+        let named = dealt(&checks, &[(1, &meter), (2, green)]).unwrap();
+        assert_eq!(named, sorted(vec![a, b]));
+        let checks = [chest(1, &a), chest(2, &b)];
+        let refused = dealt(&checks, &[(1, &meter)]).unwrap_err();
+        let refused = format!("{refused:#}");
+        assert!(refused.ends_with(keys::NEEDS_ROOM), "{refused}");
+        assert!(dealt(&checks, &[(1, &meter), (2, &b)]).unwrap().is_empty());
     }
 
     #[test]
