@@ -130,40 +130,41 @@ inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
 kakariko-village	Kak Anju as Adult	adult	-
-kakariko-village	Kak Bazaar Adult Tree	adult	1b
-kakariko-village	Kak Bazaar Burned Tree	adult	2b
-kakariko-village	Kak Impas House Freestanding PoH	child	3n
-kakariko-village	Kak Near Gate Guard Adult Pot	adult	1b
-kakariko-village	Kak Near Gate Guard Burned Pot	adult	2b
-kakariko-village	Kak Near Gate Guard Child Pot	child	3b
-kakariko-village	Kak Near Impas House Adult Grass	adult	1b
-kakariko-village	Kak Near Impas House Adult Pot 1	adult	1b
-kakariko-village	Kak Near Impas House Adult Pot 2	adult	1n
-kakariko-village	Kak Near Impas House Adult Pot 3	adult	1n
-kakariko-village	Kak Near Impas House Adult Pot 4	adult	1n
-kakariko-village	Kak Near Impas House Adult Pot 5	adult	1n
-kakariko-village	Kak Near Impas House Burned Grass	adult	2b
-kakariko-village	Kak Near Impas House Burned Pot 1	adult	2b
-kakariko-village	Kak Near Impas House Burned Pot 2	adult	2m
-kakariko-village	Kak Near Impas House Burned Pot 3	adult	2m
-kakariko-village	Kak Near Impas House Burned Pot 4	adult	2m
-kakariko-village	Kak Near Impas House Burned Pot 5	adult	2m
-kakariko-village	Kak Near Impas House Child Pot 1	child	3b
-kakariko-village	Kak Near Impas House Child Pot 2	child	3j
-kakariko-village	Kak Near Impas House Child Pot 3	child	3j
-kakariko-village	Kak Near Impas House Child Pot 4	child	3j
-kakariko-village	Kak Near Impas House Child Pot 5	child	3j
-kakariko-village	Kak Near Odd Medicine Building Adult Pot 1	adult	1b
-kakariko-village	Kak Near Odd Medicine Building Adult Pot 2	adult	1b
-kakariko-village	Kak Near Odd Medicine Building Burned Pot 1	adult	2b
-kakariko-village	Kak Near Odd Medicine Building Burned Pot 2	adult	2b
-kakariko-village	Kak Near Potion Shop Adult Pot 1	adult	1b
-kakariko-village	Kak Near Potion Shop Adult Pot 2	adult	1b
-kakariko-village	Kak Near Potion Shop Burned Pot 1	adult	2b
-kakariko-village	Kak Near Potion Shop Burned Pot 2	adult	2b
-kakariko-village	Kak Near Potion Shop Child Pot 1	child	3b
-kakariko-village	Kak Near Potion Shop Child Pot 2	child	3b
-kakariko-village	Kak Near Windmill Crate	child	3b
+kakariko-village	Kak Bazaar Adult Tree	adult	1
+kakariko-village	Kak Bazaar Burned Tree	adult	2
+kakariko-village	Kak Impas House Freestanding PoH	child	3aq
+kakariko-village	Kak Near Gate Guard Adult Pot	adult	1
+kakariko-village	Kak Near Gate Guard Burned Pot	adult	2
+kakariko-village	Kak Near Gate Guard Child Pot	child	3
+kakariko-village	Kak Near Impas House Adult Grass	adult	1
+kakariko-village	Kak Near Impas House Adult Pot 1	adult	1
+kakariko-village	Kak Near Impas House Adult Pot 2	adult	1al
+kakariko-village	Kak Near Impas House Adult Pot 3	adult	1al
+kakariko-village	Kak Near Impas House Adult Pot 4	adult	1al
+kakariko-village	Kak Near Impas House Adult Pot 5	adult	1al
+kakariko-village	Kak Near Impas House Burned Grass	adult	2
+kakariko-village	Kak Near Impas House Burned Pot 1	adult	2
+kakariko-village	Kak Near Impas House Burned Pot 2	adult	2ak
+kakariko-village	Kak Near Impas House Burned Pot 3	adult	2ak
+kakariko-village	Kak Near Impas House Burned Pot 4	adult	2ak
+kakariko-village	Kak Near Impas House Burned Pot 5	adult	2ak
+kakariko-village	Kak Near Impas House Child Pot 1	child	3
+kakariko-village	Kak Near Impas House Child Pot 2	child	3ah
+kakariko-village	Kak Near Impas House Child Pot 3	child	3ah
+kakariko-village	Kak Near Impas House Child Pot 4	child	3ah
+kakariko-village	Kak Near Impas House Child Pot 5	child	3ah
+kakariko-village	Kak Near Odd Medicine Building Adult Pot 1	adult	1at
+kakariko-village	Kak Near Odd Medicine Building Adult Pot 2	adult	1at
+kakariko-village	Kak Near Odd Medicine Building Burned Pot 1	adult	2as
+kakariko-village	Kak Near Odd Medicine Building Burned Pot 2	adult	2as
+kakariko-village	Kak Near Potion Shop Adult Pot 1	adult	1
+kakariko-village	Kak Near Potion Shop Adult Pot 2	adult	1
+kakariko-village	Kak Near Potion Shop Burned Pot 1	adult	2
+kakariko-village	Kak Near Potion Shop Burned Pot 2	adult	2
+kakariko-village	Kak Near Potion Shop Child Pot 1	child	3
+kakariko-village	Kak Near Potion Shop Child Pot 2	child	3
+kakariko-village	Kak Near Windmill Crate	child	3
+kakariko-village	Kak Open Grotto Chest	adult	1o,2n
 kokiri-forest	KF Behind Shop Adult Grass 1	adult	1
 kokiri-forest	KF Behind Shop Adult Grass 2	adult	1
 kokiri-forest	KF Behind Shop Adult Grass 3	adult	1

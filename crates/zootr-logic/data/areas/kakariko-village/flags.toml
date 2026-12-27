@@ -14,23 +14,38 @@ era = "adult"
 item = "item:nocturne-of-shadow"
 needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
 
-# Anju's cuccos, carried back to her pen.
+# Anju's Cuccos, carried back to her pen: two of the seven
+# start behind the fence, one in the back yard and one up the ladder from
+# it, so he glides over with another:
+# `lift and jump` (raw/ign/spiritual-stone-of-fire-kakariko-village.md:98,
+# raw/game8/kakariko-village.md:98-100). Asked at any Cucco count, which is
+# strict for five or fewer. Baseline guess.
 [[source]]
 name = "Bottle"
 place = "kakariko-village-child"
 era = "child"
 item = "item:bottle"
-needs = "lift"
+needs = "lift and jump"
 
 # The House of Skulltula's wallets, for 10 and 30 tokens. With NPC Gifts on
-# they are checks, and the checks stand for these.
+# they are checks, and the checks stand for these. The family stands in every
+# copy of the village (raw/ootguide/markers.md:22), so each age has its own.
+# Their soul is asked here: nothing else ties it to a wallet. Baseline guess.
 [[source]]
 name = "Adult's Wallet"
 place = "kakariko-village-child"
 era = "child"
 region = "inside-skulltula-house"
 item = "item:adults-wallet"
-needs = "item:gold-skulltula-token*10"
+needs = "item:gold-skulltula-token*10 and soul-skulltula-family"
+
+[[source]]
+name = "Adult's Wallet"
+place = "kakariko-village-adult"
+era = "adult"
+region = "inside-skulltula-house"
+item = "item:adults-wallet"
+needs = "item:gold-skulltula-token*10 and soul-skulltula-family"
 
 [[source]]
 name = "Giant's Wallet"
@@ -38,7 +53,15 @@ place = "kakariko-village-child"
 era = "child"
 region = "inside-skulltula-house"
 item = "item:giants-wallet"
-needs = "item:gold-skulltula-token*30"
+needs = "item:gold-skulltula-token*30 and soul-skulltula-family"
+
+[[source]]
+name = "Giant's Wallet"
+place = "kakariko-village-adult"
+era = "adult"
+region = "inside-skulltula-house"
+item = "item:giants-wallet"
+needs = "item:gold-skulltula-token*30 and soul-skulltula-family"
 
 # Anju's Pocket Egg, for the asking. With Trade Chain on it's a check, and
 # the check stands for this.
