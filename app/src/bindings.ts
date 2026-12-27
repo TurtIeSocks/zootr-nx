@@ -1326,8 +1326,9 @@ export type Details = {
 	/**  Each age that could ever get it, with what meets each step there. */
 	ages: AgeItems[],
 	/**
-	 *  The room or map it's in, by name: where its way leads. `None` when
-	 *  no age could ever get it.
+	 *  The room or map it's in, by name: where its way leads. A zone its
+	 *  overworld map names says what the step into it asks too: `The Lab's
+	 *  Pool (Iron Boots)`. `None` when no age could ever get it.
 	 */
 	room: string | null,
 };

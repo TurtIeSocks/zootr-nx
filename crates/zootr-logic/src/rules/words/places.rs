@@ -1,7 +1,7 @@
 //! Places as people name them: a room by its own name, a hand region by
 //! its area's and its own, an event by where this seed has it happen.
 
-use super::super::rooms::place_of;
+use super::super::rooms::{place_of, read_room_part};
 use super::{Need, Words};
 use crate::known::MapName;
 use crate::logic::regions::{bare_map, map_of};
@@ -32,8 +32,9 @@ impl Words {
 
     /// A place as the check panel names it: a dungeon room by its own
     /// name (`Scrub Before Slingshot`), with the water's level in a place
-    /// with water levels (`Map Room (the water at low)`), anything else by
-    /// its area's.
+    /// with water levels (`Map Room (the water at low)`), a named zone of
+    /// an overworld map by its name ([`Words::zone`]), anything else by its
+    /// area's.
     pub fn place(&self, node: &str) -> String {
         let (map, part) = node
             .split_once('#')
@@ -43,13 +44,25 @@ impl Words {
             (self.book.rooms.iter())
                 .find(|r| r.node == map && r.file.room == n && !r.file.name.is_empty())
         });
-        if let Some(room) = room {
-            return match self.water(node) {
+        match room {
+            Some(room) if room.is_map() => self.zone(node).unwrap_or_else(|| self.area(node)),
+            Some(room) => match self.water(node) {
                 Some((level, _)) => format!("{} ({})", room.file.name, water_word(level)),
                 None => room.file.name.clone(),
-            };
+            },
+            None => self.area(node),
         }
-        self.area(node)
+    }
+
+    /// The name an overworld map gives the zone the place `node` is, as a
+    /// title: `The Lab's Pool`. None for a zone with no name, and for a
+    /// dungeon's room, which goes by its own.
+    pub fn zone(&self, node: &str) -> Option<String> {
+        let (map, part) = node.split_once('#')?;
+        let (number, key) = read_room_part(part)?;
+        let room = (self.book.rooms.iter()).find(|r| r.node == map && r.file.room == number)?;
+        let names = room.is_map().then(|| room.file.part_names())?;
+        names.get(&key).map(|name| super::title(name))
     }
 
     /// The area a place stands in, by its `areas/<area>` folder's name:

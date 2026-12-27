@@ -124,11 +124,14 @@ impl Cards {
 }
 
 /// Whether `text` holds what a card never shows: a flag or a soil by its id,
-/// an actor or a place by its own, or each item of what one name covers (a
-/// Bombchu pack, a bottle's contents, an upgrade line).
+/// an actor or a place by its own, a count as a rule writes it (`*2`), or
+/// each item of what one name covers (a Bombchu pack, a bottle's contents,
+/// an upgrade line).
 fn raw(text: &str) -> bool {
     let hash = |rest: &str| rest.chars().take_while(char::is_ascii_hexdigit).count() >= 4;
+    let count = |rest: &str| rest.starts_with(|c: char| c.is_ascii_digit());
     text.split('#').skip(1).any(hash)
+        || text.split('*').skip(1).any(count)
         || [
             "flag:",
             "water:",
@@ -150,6 +153,7 @@ fn raw(text: &str) -> bool {
 fn every_card_reads_in_words_and_lists_each_age_that_gets_there() {
     let Some(cards) = cards() else { return };
     assert!(raw("Flag #0123abcd or Bow") && !raw("Slingshot or Bow"));
+    assert!(raw("Iron Boots or Scale Silver*2"), "a raw count");
     assert!(cards.checks.len() > 1000, "{} checks", cards.checks.len());
     let mut wrong = Vec::new();
     for (hash, (name, eras)) in &cards.checks {
@@ -202,6 +206,24 @@ fn a_check_out_of_reach_names_a_step_link_lacks() {
             .collect();
         assert!(silent.is_empty(), "{}", silent.join("\n"));
     }
+}
+
+/// A check in a zone its overworld map names reads by the zone and by what
+/// the step into it asks. A dungeon's room reads by its own name alone.
+#[test]
+fn a_named_zone_s_card_says_the_zone_and_its_gate() {
+    let Some(cards) = cards() else { return };
+    let (_, pool) = &cards.bare[&Check::LHGSLabCrate.hash()];
+    let room = pool.room.as_deref();
+    assert_eq!(room, Some("The Lab's Pool (Iron Boots)"), "{pool:?}");
+    let into = pool
+        .steps
+        .iter()
+        .find(|s| s.to.as_deref() == Some("The Lab's Pool"));
+    assert_eq!(into.map(|s| &*s.words), Some("Iron Boots"), "{pool:?}");
+    let (_, chest) = &cards.bare[&Check::BotWB1BackLeftBombableChest.hash()];
+    let room = chest.room.as_deref().unwrap();
+    assert!(!room.contains('('), "a dungeon's room alone: {room}");
 }
 
 /// No rule file names this chest: its need is what the fake walls before it

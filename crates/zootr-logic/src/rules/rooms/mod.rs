@@ -869,6 +869,12 @@ impl Room {
     pub fn place(&self) -> Result<&str> {
         place_folder(&self.leaf).context("a room under no place")
     }
+
+    /// Whether it's an overworld place's whole map (`map-adult`), whose
+    /// parts are its zones, and no dungeon room.
+    pub fn is_map(&self) -> bool {
+        !(self.leaf.rsplit('/').next()).is_some_and(|leaf| leaf.starts_with("room-"))
+    }
 }
 
 /// A dungeon's folder name: its map's name in kebab case.
