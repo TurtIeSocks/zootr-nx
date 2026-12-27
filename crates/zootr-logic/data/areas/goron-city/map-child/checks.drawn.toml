@@ -3,18 +3,22 @@
 
 [[check]]
 hash = 3512162152062029293
+part = "l"
 guess = true
 
 [[check]]
 hash = 9587346236695312499
+part = "l"
 guess = true
 
 [[check]]
 hash = 10981256749588857721
+part = "l"
 guess = true
 
 [[check]]
 hash = 16994919311159696078
+part = "l"
 guess = true
 
 [[check]]
@@ -40,6 +44,11 @@ guess = true
 [[check]]
 hash = 1144847674319821543
 part = "c"
+needs = "smash"
+why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
+evidence = [
+    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
+]
 guess = true
 
 [[check]]
@@ -50,11 +59,21 @@ guess = true
 [[check]]
 hash = 3009822989781876601
 part = "c"
+needs = "smash"
+why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
+evidence = [
+    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
+]
 guess = true
 
 [[check]]
 hash = 3721220525082878677
 part = "c"
+needs = "smash"
+why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
+evidence = [
+    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
+]
 guess = true
 
 # Settled by the hand rules, kept as they were.
@@ -62,9 +81,9 @@ guess = true
 # blocks; derive reaches only its back.
 [[check]]
 hash = 4402942101476009858
+part = "p"
 needs = "hammer or silver-gauntlets"
 why = "its front faces east, 0.2 m from the hammer rock at -45.2, 113.7, 2.0; the strip reaches only its back, where A opens nothing"
-part = "c"
 evidence = [
     "play (2026-12-01, gc-round3, child and adult, no items): Link reached -49.0, 113.7, 1.9, the chest 0.6 m ahead at its west side, its back; A opened nothing; its front at -47.4, 2.0 was never reached; chest 3 beside it opened only from its east front",
     "play (2026-12-01, gc-round1, child and adult, no items): the strip west of the maze is walkable, but the maze's rocks stand between it and the chests' fronts",
@@ -79,7 +98,7 @@ guess = true
 
 [[check]]
 hash = 6224093172612549845
-part = "c"
+part = "p"
 guess = true
 
 [[check]]
@@ -95,6 +114,15 @@ guess = true
 [[check]]
 hash = 8438942300162055419
 part = "c"
+needs = "smash or goron-bracelet or dins-fire or (sticks and zeldas-lullaby)"
+why = "this is the rock before the Lost Woods tunnel: what opens the way breaks it"
+evidence = [
+    "guides (raw/game8/goron-city.md:139): a Deku Stick lit at a torch, relit at the two torches on the way, ignites the Bomb Flower that destroys the boulders",
+    "guides (raw/ign/spiritual-stone-of-fire-goron-city-lost-woods.md:62): light the Bomb Flowers by the large cracked wall with the Deku Stick to blast open the shortcut",
+    "guides (raw/zeldadungeon/dodongos-cavern.md:28): carry the flame up, lighting a torch on the way: a lit Bomb Flower blows up the rocks before the Lost Woods",
+    "game data: two Bomb Flowers grow 3.0 and 3.4 m from the rock at 16.1, 104.9, -1.6 (probe actors)",
+    "playtest 2026-12-24, child: a cast of Din's Fire near a Bomb Flower set it off, 5 of 5",
+]
 guess = true
 
 [[check]]
@@ -109,233 +137,238 @@ guess = true
 
 [[check]]
 hash = 5019133693822726830
-part = "d"
+part = "o"
 guess = true
 
 [[check]]
 hash = 8189258299741917296
+part = "o"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "d"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 569390966671955163
+part = "p"
 needs = "kill-gold-skulltula"
 why = "0.1 m from its room's floor, within a blade's reach (2 m)"
-part = "e"
 guess = true
 
 [[check]]
 hash = 1176975953041865014
-part = "e"
+part = "p"
 guess = true
 
 [[check]]
 hash = 1632991845137831542
-part = "e"
+part = "p"
 guess = true
 
 [[check]]
 hash = 8694345348366441423
-part = "e"
+part = "p"
 guess = true
 
 [[check]]
 hash = 9001524868718833088
+part = "p"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "e"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 10821248355098448742
-part = "e"
+part = "p"
 guess = true
 
 [[check]]
 hash = 11492358040392662459
-part = "e"
+part = "p"
 guess = true
 
 [[check]]
 hash = 14647422914070455120
-part = "e"
+part = "p"
 guess = true
 
 [[check]]
 hash = 2540830164358535343
-part = "f"
-guess = true
-
-[[check]]
-hash = 5465750003560413462
-part = "f"
-guess = true
-
-[[check]]
-hash = 9081723785715040392
-part = "f"
-guess = true
-
-[[check]]
-hash = 14612795868360326117
-part = "f"
-guess = true
-
-[[check]]
-hash = 9159710900681116662
-needs = "(flag:#7416e5c6) and (flag:#18b018c1)"
-why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7416e5c6; its graph waits on flag #18b018c1"
-part = "k"
-guess = true
-
-[[check]]
-hash = 10944569637726152230
-needs = "(flag:#0bc2dc95) and (flag:#18b018c1)"
-why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #0bc2dc95; its graph waits on flag #18b018c1"
-part = "k"
-guess = true
-
-[[check]]
-hash = 1326474780527120523
 part = "l"
 guess = true
 
 [[check]]
+hash = 5465750003560413462
+part = "l"
+guess = true
+
+[[check]]
+hash = 9081723785715040392
+part = "l"
+guess = true
+
+[[check]]
+hash = 14612795868360326117
+part = "l"
+guess = true
+
+[[check]]
+hash = 9159710900681116662
+part = "k"
+needs = "(flag:#7416e5c6) and (flag:#18b018c1)"
+why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #7416e5c6; its graph waits on flag #18b018c1"
+guess = true
+
+[[check]]
+hash = 10944569637726152230
+part = "k"
+needs = "(flag:#0bc2dc95) and (flag:#18b018c1)"
+why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #0bc2dc95; its graph waits on flag #18b018c1"
+guess = true
+
+[[check]]
+hash = 1326474780527120523
+part = "p"
+guess = true
+
+[[check]]
 hash = 16561044195918001352
-part = "n"
+part = "c"
+needs = "smash"
+why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
+evidence = [
+    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
+]
 guess = true
 
 [[check]]
 hash = 15677699532769498187
-part = "o"
+part = "p"
 guess = true
 
 [[check]]
 hash = 11484764291747851444
-part = "r"
+part = "p"
 guess = true
 
 [[check]]
 hash = 6498511388530733920
-part = "u"
+part = "p"
 guess = true
 
 [[check]]
 hash = 7556337954071136043
-part = "u"
+part = "p"
 guess = true
 
 [[check]]
 hash = 12963031563960909618
-part = "u"
+part = "p"
 guess = true
 
 [[check]]
 hash = 6958775698257163131
-part = "v"
+part = "p"
 guess = true
 
 [[check]]
 hash = 1916559377689826651
-part = "w"
+part = "p"
 guess = true
 
 [[check]]
 hash = 12350172607562201215
-part = "w"
+part = "p"
 guess = true
 
 [[check]]
 hash = 12491554049947605427
-part = "x"
+part = "p"
 guess = true
 
 [[check]]
 hash = 38670353231231228
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 350218654240957402
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 1493583863851704702
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 2214331431043654664
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 2422338022893952129
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 2748115100431371354
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 3559172832032073716
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 6785494683290852906
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 11637168303145778371
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 14465858715163701812
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 14579027738236428127
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 16175312741172529423
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 16929684490549965748
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 17416500912328700779
-part = "af"
+part = "p"
 guess = true
 
 [[check]]
 hash = 545076192133350996
-part = "an"
+part = "q"
 guess = true
 
 [[check]]
 hash = 3870071239709713434
+part = "q"
 needs = "silver-gauntlets"
 why = "silver rocks pen it in, and only lifting them lets Link in"
-part = "an"
 evidence = [
     "playtest 2026-12-01, a slot: with no items, the silver rocks stopped a child and an adult 1.5 m short of the chest",
     "playtest 2026-12-07, a slot: an adult with the Silver Gauntlets, using no bombs and no Hammer, walked to the chest and opened it once a second silver rock was lifted",
@@ -345,25 +378,25 @@ evidence = [
 
 [[check]]
 hash = 11305720140610233108
-part = "an"
+part = "q"
 guess = true
 
 [[check]]
 hash = 13404489088146365032
-part = "ao"
+part = "p"
 guess = true
 
 [[check]]
 hash = 15781396066988928273
-part = "ao"
+part = "p"
 guess = true
 
 [[check]]
 hash = 568594831719413463
-part = "av"
+part = "p"
 guess = true
 
 [[check]]
 hash = 13752329688808041417
-part = "az"
+part = "p"
 guess = true
