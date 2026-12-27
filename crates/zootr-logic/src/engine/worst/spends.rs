@@ -150,12 +150,6 @@ impl Graph {
         }
     }
 
-    /// Every state the worst player holding `words` comes to with `keys`
-    /// keys brought in.
-    pub fn left(&self, words: Words, keys: u32) -> Vec<State> {
-        Self::left_of(&self.spends(words, keys))
-    }
-
     /// What `spends` leaves, each once, fewest locks first.
     pub(super) fn left_of(spends: &Spends) -> Vec<State> {
         let mut left: Vec<State> = spends.iter().map(|(s, _)| s.at).collect();
@@ -175,10 +169,7 @@ impl Graph {
     /// at `at`: no key lying in his reach, and no key in hand or no lock
     /// in reach to spend one on.
     fn ended(&self, words: Words, at: State, held: u32) -> bool {
-        let mut seen = vec![false; self.nodes];
-        self.enter(at.level, &mut seen);
-        let mut flags = vec![false; self.flags];
-        self.spread(words, at.open, &mut seen, &mut flags, true);
+        let (seen, flags) = self.reached(words, at);
         let stuck = self.touched(&seen) & !at.open == 0;
         self.lying(at, &flags) == 0 && (at.in_hand(held) == 0 || stuck)
     }

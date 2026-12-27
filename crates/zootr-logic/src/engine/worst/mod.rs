@@ -406,16 +406,16 @@ impl Graph {
     /// worst player may have left unset, and the water to any level he
     /// can.
     pub fn reach(&self, words: Words, at: State) -> Vec<bool> {
+        self.reached(words, at).0
+    }
+
+    /// [`Graph::reach`], and the flags Link sets on his way.
+    fn reached(&self, words: Words, at: State) -> (Vec<bool>, Vec<bool>) {
         let mut seen = vec![false; self.nodes];
         self.enter(at.level, &mut seen);
-        self.spread(
-            words,
-            at.open,
-            &mut seen,
-            &mut vec![false; self.flags],
-            true,
-        );
-        seen
+        let mut flags = vec![false; self.flags];
+        self.spread(words, at.open, &mut seen, &mut flags, true);
+        (seen, flags)
     }
 
     /// Each node's fewest keys when Link spends them well, holding
