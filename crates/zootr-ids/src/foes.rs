@@ -16,6 +16,25 @@ pub const SETTINGS: [Setting; 3] = [
     Setting::EnemySoulsMiniBosses,
 ];
 
+/// The souls no rule asks for under any Archipelago option, in [`FOES`]'
+/// order: Link starts with the first of them when a world's pool is short.
+/// The export checks it against its rules.
+pub const IDLE: [Item; 13] = [
+    Item::GuaySoul,
+    Item::TektiteSoul,
+    Item::DekuBabaSoul,
+    Item::LeeverSoul,
+    Item::OctorokSoul,
+    Item::StalchildSoul,
+    Item::ShellBladeSoul,
+    Item::BariSoul,
+    Item::TailpasaranSoul,
+    Item::DodongoSoul,
+    Item::PeahatSoul,
+    Item::MoblinSoul,
+    Item::WallmasterSoul,
+];
+
 /// The enemies that share a soul.
 #[derive(Clone, Copy)]
 pub struct Foe {

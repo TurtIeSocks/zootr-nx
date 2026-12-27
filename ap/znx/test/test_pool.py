@@ -130,8 +130,8 @@ class TestRoomForSouls(unittest.TestCase):
         return [
             {"item": JUNK[0], "count": rupees, "junk": True},
             soul("Bat"),
-            soul("Crow", idle=True),
-            soul("Bug", idle=True),
+            soul("Bug", idle=2),
+            soul("Crow", idle=1),
         ]
 
     def test_a_pool_with_room_starts_none(self) -> None:

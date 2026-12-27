@@ -21,7 +21,7 @@ mod room;
 mod scatter;
 use dealer::Dealer;
 pub use drops::{drops, moved};
-pub use room::make_room;
+pub use room::{make_ap_room, make_room};
 pub use scatter::{keep_off, kept_inside, scatter};
 
 pub use crate::spots::Placement;

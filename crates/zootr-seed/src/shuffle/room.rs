@@ -6,12 +6,12 @@ use std::collections::HashSet;
 use anyhow::Result;
 use ounce_romfs::Romfs;
 
-use super::{Fixed, deal_keeping};
+use super::{Fixed, deal, deal_keeping};
 use crate::checks::ItemCheck;
 use crate::logic::World;
 use crate::rules::{Book, Ctx};
 use crate::settings::NewGame;
-use zootr_ids::foes::FOES;
+use zootr_ids::foes::{FOES, IDLE};
 use zootr_ids::living::Soul;
 
 /// Starts Link with as few idle enemy souls as let `new_game` deal `checks`
@@ -36,7 +36,7 @@ pub fn make_room(
     }
     let world = World::build(romfs, book, &Ctx::unrolled(new_game), checks)?;
     let asked = world.items();
-    let started = first_idle(new_game, &asked, fixed, fits)?;
+    let started = first_idle(new_game, |s| !asked.contains(s.actor.get()), fixed, fits)?;
     if !started.is_empty() {
         let names: Vec<&str> = started.iter().map(|s| s.english).collect();
         log::info!(
@@ -47,11 +47,21 @@ pub fn make_room(
     Ok(started)
 }
 
-/// [`make_room`], with the items rules have `asked` for and whether a game
-/// `fits`.
+/// [`make_room`] for an Archipelago slot, whose world picks from the souls
+/// no option's rules ask for ([`IDLE`]) and so do we: `pool.roomy`.
+pub fn make_ap_room(checks: &[ItemCheck], new_game: &mut NewGame) -> Result<()> {
+    let fixed = Fixed::new();
+    let fits = |g: &NewGame| deal(checks, &fixed, g).is_ok();
+    if !fits(new_game) {
+        first_idle(new_game, |s| IDLE.contains(&s.item), &fixed, fits)?;
+    }
+    Ok(())
+}
+
+/// [`make_room`], with whether a soul is `idle` and whether a game `fits`.
 fn first_idle(
     new_game: &mut NewGame,
-    asked: &std::collections::BTreeSet<&str>,
+    idle: impl Fn(&Soul) -> bool,
     fixed: &Fixed,
     fits: impl Fn(&NewGame) -> bool,
 ) -> Result<Vec<&'static Soul>> {
@@ -59,7 +69,7 @@ fn first_idle(
     let mut started = Vec::new();
     for soul in FOES.iter().map(|f| &f.soul) {
         let placed = fixed.values().any(|i| soul.actor == i.as_str());
-        let idle = soul.shuffled(new_game) && !asked.contains(soul.actor.get());
+        let idle = soul.shuffled(new_game) && idle(soul);
         if !idle || placed || new_game.start.holds(soul.item) {
             continue;
         }
@@ -75,8 +85,6 @@ fn first_idle(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
-
     use super::*;
     use crate::settings::{Setting, Words};
     use crate::vocab::Item;
@@ -88,15 +96,17 @@ mod tests {
         }
     }
 
-    /// The souls Link starts with when every one but `idle` is asked for and
+    /// The souls Link starts with when nothing waits on those of `idle` and
     /// the pool is `short` of that many places.
     fn started(game: &mut NewGame, idle: &[Item], fixed: &Fixed, short: usize) -> Vec<Item> {
-        let asked: BTreeSet<&str> = (FOES.iter())
-            .filter(|f| !idle.contains(&f.soul.item))
-            .map(|f| f.soul.actor.get())
-            .collect();
         let held = |g: &NewGame| idle.iter().filter(|&&i| g.start.holds(i)).count();
-        let souls = first_idle(game, &asked, fixed, |g| held(g) >= short).unwrap();
+        let souls = first_idle(
+            game,
+            |s| idle.contains(&s.item),
+            fixed,
+            |g| held(g) >= short,
+        )
+        .unwrap();
         souls.iter().map(|s| s.item).collect()
     }
 
