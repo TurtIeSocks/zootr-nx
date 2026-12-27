@@ -1481,7 +1481,7 @@
                 "hammer or hookshot or (explosives and (melee or shoot or boomerang))",
                 "setting:open-forest=exit-only or setting:open-forest=open or (beat:gohma and soul-kokiri)",
                 "setting:trials-need-medallions=off or item:forest-medallion",
-                "valley-crossing or (setting:trick-reverse-mirage-desert and adult and requiem-of-spirit and lens:haunted-wasteland and hover-boots)",
+                "valley-crossing",
                 "(adult or setting:both-ages-golden-gauntlets) and item:golden-gauntlets",
                 "item:goron-bracelet",
                 "setting:trick-no-goron-tunic or ((adult or setting:both-ages-goron-tunic) and (item:goron-tunic or item:goron-tunic-pickup))",
