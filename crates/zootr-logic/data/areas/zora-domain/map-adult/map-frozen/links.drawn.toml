@@ -2,71 +2,39 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "f"
-needs = "smash"
-via = "walk"
-why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
-guess = true
-
-[[link]]
-to = "i"
-needs = "never"
-via = "walk"
-why = "walk, 2 edges; Red Ice A 03 3208597967490811039: never"
-guess = true
-
-[[link]]
-from = "d"
-to = "a"
-needs = "blue-fire or domain-thawed"
-via = "drop"
-why = "drop 2.8 to 4.8 m; Red Ice A 02 5554999686001029434: blue-fire, or gone once domain-thawed"
-guess = true
-
-[[link]]
-from = "d"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall)"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "always"
-via = "drop"
-why = "drop 3.4 to 3.5 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "e"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 3.8 m, falling up to 3.9 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "a"
-needs = "smash"
-via = "walk"
-why = "walk, 60 edges; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
-guess = true
-
-[[link]]
-from = "f"
-to = "g"
+to = "1g"
 needs = "smash"
 via = "fall"
-why = "fall; Land Zora Hiding Hole Cover A 01 13590128656727522529: smash"
+why = "down the hole on the platform at the pool's north side, once the stone over it is broken"
+evidence = [
+    "guides (raw/ign/grottos.md:231): on the small platform on the north side of the pool: bombs are required to blow open the entrance",
+    "game data: a blast or the hammer breaks the stone at 17.0, 100.2, -18.3 and nothing else of Link's does (probe hurts --by-link, the Land Zora Hiding Hole Cover A 01)",
+]
 guess = true
 
 [[link]]
-from = "i"
+to = "h"
+needs = "never"
+via = "walk"
+why = "the blue ice in the shop's doorway, which nothing melts until the Domain thaws"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
+guess = true
+
+[[link]]
+from = "h"
 to = "a"
 needs = "never"
 via = "walk"
-why = "walk, 2 edges; Red Ice A 03 3208597967490811039: never"
+why = "the same ice, from inside"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true

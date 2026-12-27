@@ -7,11 +7,6 @@ key = "b"
 at = "27.384375,60.065624,-19.026562"
 why = "derived: a walk of 348 faces"
 
-[[part]]
-key = "c"
-at = "75.833336,114.578125,35.020832"
-why = "derived: a walk of 309 faces"
-
 [[arrival]]
 hash = 0x3bd6387a
 name = "Zora Domain Adult Alternative Zora Domain From Lake Hylia"

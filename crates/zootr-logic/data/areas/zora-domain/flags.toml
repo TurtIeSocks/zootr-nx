@@ -1,14 +1,20 @@
+# The diving game's prize asks what its check does: the dive for the five
+# scales (guides (raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:
+# 104-108), (raw/zeldadungeon/jabu-jabu.md:47)). guess: the wallet is
+# strict, since the game is free until the first win.
 [[source]]
 name = "Silver Scale"
 place = "zora-domain-child"
 era = "child"
 item = "item:silver-scale"
-needs = "always"
+needs = "wallet and swim"
 
-# King Zora, thawed.
+# King Zora, thawed with Blue Fire from the Ice Cavern's font, whose lid has
+# to be broken first (#db47af35), or with an ice arrow where Blue Fire Arrows
+# is on (guides (raw/polygon/zora-tunic.md:25)). guess, and strict.
 [[source]]
 name = "Zora Tunic"
 place = "zora-domain-adult"
 era = "adult"
 item = "item:zora-tunic-pickup"
-needs = "blue-fire"
+needs = "(bottle and flag:#db47af35) or (setting:blue-fire-arrows and ice-arrows)"

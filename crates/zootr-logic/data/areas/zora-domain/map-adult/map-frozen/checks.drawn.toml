@@ -3,44 +3,99 @@
 
 [[check]]
 hash = 433991140611556461
-needs = "gossip-stone-song"
-why = "a song played at the stone calls its fairy"
+needs = "never"
+why = "its fairy waits for the step after Morpha's fall that also swaps this map for the thawed one, so it is never here to call"
 evidence = [
-    "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
+    "game data: the fairy appears on the Sage of Water's quest past Step08 (flagmap node, the flag Is Appear Gossip Stone Zora Domain Adult), and the only step after that is Complete (flagmap quests SageOfWater)",
+    "game data: the doorway picks the thawed map once the Sage of Water's quest is complete (flagmap node, the flag that picks the adult's alternative map)",
 ]
+guess = true
 
 [[check]]
 hash = 1608689548758434535
+part = "h"
+needs = "never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 1896019874810434988
+part = "h"
 needs = "never"
-why = "Red Ice A 03 3208597967490811039 in front: never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 5960747006494997598
+needs = "never"
+why = "gone for good once the Domain thaws, and never there with it thawed from the start: the thawed map's sign on the same spot is the check"
+evidence = [
+    "game data: it stands at -6.4, 104.3, 5.5, where the thawed map's sign 13598363673889215394 does (probe actors 5960747006494997598)",
+    "game data: the doorway picks the thawed map once the Sage of Water's quest is complete (flagmap node, the flag that picks the adult's alternative map)",
+    "the maintainer's rule for missable checks: two placements that never exist at once are one check",
+]
 guess = true
 
 [[check]]
 hash = 6783598093601493412
+part = "h"
 needs = "never"
-why = "Red Ice A 03 3208597967490811039 in front: never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 7406968007557772004
+part = "h"
 needs = "never"
-why = "Red Ice A 03 3208597967490811039 in front: never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 9176923586745152655
+part = "h"
+needs = "never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 9326622770992329232
+needs = "never"
+why = "gone for good once the Domain thaws, and never there with it thawed from the start: the thawed map's sign on the same spot is the check"
+evidence = [
+    "game data: it stands at 9.6, 103.9, -28.7, where the thawed map's sign 4502004966063059489 does (probe actors 9326622770992329232)",
+    "game data: the doorway picks the thawed map once the Sage of Water's quest is complete (flagmap node, the flag that picks the adult's alternative map)",
+    "the maintainer's rule for missable checks: two placements that never exist at once are one check",
+]
 guess = true
 
 [[check]]
@@ -49,20 +104,41 @@ guess = true
 
 [[check]]
 hash = 9694617930296799159
+part = "h"
 needs = "never"
-why = "Red Ice A 03 3208597967490811039 in front: never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 10093301156052781138
+part = "h"
 needs = "never"
-why = "Red Ice A 03 3208597967490811039 in front: never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
 hash = 11476986716356933396
+part = "h"
 needs = "never"
-why = "Red Ice A 03 3208597967490811039 in front: never"
+why = "on the shop's shelves, behind the blue ice in its doorway: it is bought in the thawed map"
+evidence = [
+    "play 2026-12-16 (blue-fire-1216-115606 t1 u2): an ice arrow and a poured bottle of blue fire both leave the door's ice standing",
+    "guides (raw/game8/differences-between-versions.md:79): an adult can't enter the shop until the Water Temple is cleared",
+    "guides (raw/ign/ice-cavern.md:29): the Zora Shop is completely inaccessible",
+    "game data: the ice stands in the shop's doorway at -23.2, 104.6, 14.7, in the frozen map alone (probe actors 3208597967490811039)",
+]
 guess = true
 
 [[check]]
