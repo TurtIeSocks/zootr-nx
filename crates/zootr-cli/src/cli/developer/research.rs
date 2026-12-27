@@ -431,6 +431,14 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
         LogicCommand::Reviewed { place, room, dir } => {
             super::logic_reviewed::run(&place, room, &dir)?
         }
+        LogicCommand::Clear { maps, dir } => super::logic_zones::clear(romfs, &maps, &dir)?,
+        LogicCommand::Zone {
+            leaf,
+            name,
+            outline,
+            both,
+            dir,
+        } => super::logic_zones::zone(&leaf, &name, &outline, both, &dir)?,
         LogicCommand::Sets { place, dir } => super::logic_sets::run(romfs, &place, &dir)?,
         LogicCommand::QuestGates => {
             let (graph, book) = (

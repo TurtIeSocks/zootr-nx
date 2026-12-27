@@ -193,6 +193,35 @@ pub enum LogicCommand {
         #[arg(long, default_value = LOGIC_DIR)]
         dir: PathBuf,
     },
+    /// Clear maps of their zones, as the dev map's Clear does: what stood
+    /// in a zone goes back to its room, and the links inside one room go.
+    /// A grotto's inside, a house's and a zone a rule names stay. All the
+    /// maps are cleared, or none.
+    Clear {
+        /// The maps, by their Banc param names.
+        #[arg(required = true)]
+        maps: Vec<String>,
+        #[arg(long, default_value = LOGIC_DIR)]
+        dir: PathBuf,
+    },
+    /// Draw a zone on a room, as the dev map does: a named zone with its
+    /// outline. Nothing is sorted into it: set each entry's zone after.
+    Zone {
+        /// The room's folder in the logic folder
+        /// (`areas/kokiri-forest/map-child`).
+        leaf: String,
+        /// The zone's name.
+        name: String,
+        /// A file with its outline, as `zootr probe parts MAP --rings`
+        /// prints one.
+        #[arg(long)]
+        outline: PathBuf,
+        /// Draw it on the other age's map too, as one zone of both ages.
+        #[arg(long)]
+        both: bool,
+        #[arg(long, default_value = LOGIC_DIR)]
+        dir: PathBuf,
+    },
     /// Each check of a place with its smallest item sets at each age, as
     /// JSON: what `logic-looser` compares.
     Sets {
@@ -358,6 +387,7 @@ fn flag_hash(s: &str) -> Result<u32, std::num::ParseIntError> {
 #[cfg(test)]
 mod tests {
     use clap::Parser;
+    use zootr_game::known::map;
 
     use super::LogicCommand;
     use crate::cli::args::Cli;
@@ -404,5 +434,45 @@ mod tests {
         );
         assert_eq!(asked("zootr logic derive --all"), (vec![], false, true));
         assert_eq!(asked("zootr logic derive --kinds"), (vec![], false, false));
+    }
+
+    /// `zootr logic clear` takes every map it's given, and one at least.
+    #[test]
+    fn clear_takes_the_maps_to_clear() {
+        let both = [map::KOKIRI_FOREST_CHILD, map::KOKIRI_FOREST_ADULT].map(|m| m.to_string());
+        let line = format!("zootr logic clear {}", both.join(" "));
+        let Command::Logic { edit, .. } = parsed(line.split(' ')) else {
+            panic!("not a logic command");
+        };
+        let Some(LogicCommand::Clear { maps, .. }) = edit else {
+            panic!("not a clear");
+        };
+        assert_eq!(maps, both);
+        assert!(Cli::try_parse_from(["zootr", "logic", "clear"]).is_err());
+    }
+
+    /// `zootr logic zone` draws on one map unless `--both` is given.
+    #[test]
+    fn zone_takes_a_room_a_name_and_an_outline() {
+        let asked = |line: &str| {
+            let Command::Logic { edit, .. } = parsed(line.split(' ')) else {
+                panic!("not a logic command");
+            };
+            let Some(LogicCommand::Zone {
+                leaf, name, both, ..
+            }) = edit
+            else {
+                panic!("not a zone");
+            };
+            (leaf, name, both)
+        };
+        let line = "zootr logic zone areas/kokiri-forest/map-child Maze --outline o.json";
+        let leaf = "areas/kokiri-forest/map-child".to_string();
+        assert_eq!(asked(line), (leaf.clone(), "Maze".into(), false));
+        assert_eq!(
+            asked(&format!("{line} --both")),
+            (leaf, "Maze".into(), true)
+        );
+        assert!(Cli::try_parse_from(line.rsplit_once(" --outline").unwrap().0.split(' ')).is_err());
     }
 }
