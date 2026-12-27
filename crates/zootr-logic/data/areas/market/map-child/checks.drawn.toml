@@ -31,6 +31,12 @@ guess = true
 
 [[check]]
 hash = 9431172931320301236
+part = "y"
+needs = "break-pot-far"
+why = "on the guard house's top shelf, past a blade's 2.0 m from the steps: only a shot or a blast of fire breaks it"
+evidence = [
+    "game data: the pot stands at 105.0, 2.13 m over the highest step under it at 102.87 and 2.9 m over the floor before the steps at 102.10 (probe actors, probe collision on the child's map)",
+]
 guess = true
 
 [[check]]
@@ -69,6 +75,12 @@ guess = true
 
 [[check]]
 hash = 15903102006731147891
+part = "y"
+needs = "break-pot-far"
+why = "on the guard house's top shelf, past a blade's 2.0 m from the steps: only a shot or a blast of fire breaks it"
+evidence = [
+    "game data: the pot stands at 105.0, 2.13 m over the highest step under it at 102.87 and 2.9 m over the floor before the steps at 102.10 (probe actors, probe collision on the child's map)",
+]
 guess = true
 
 [[check]]
@@ -77,62 +89,122 @@ guess = true
 
 [[check]]
 hash = 1775586642693927992
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 7390716194495618474
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 5350594583391365806
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 12114077686306649660
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 6478285350658826847
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 13633455645485504369
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 9591654059707200528
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 12763522142548402103
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 15659683110284072977
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 [[check]]
 hash = 18239509117326156183
-part = "e"
+part = "ag"
+needs = "lens:treasure-chest-game and wallet"
+why = "one of the two chests in a locked room of the chest game: the game costs 10 rupees, and the Lens picks each room's key chest"
+evidence = [
+    "guides (raw/zeldacentral/treasure-chest-game.md:35-43): each try costs 10 rupees, and the Lens shows which of a room's two chests holds the key to the next",
+    "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
+]
 guess = true
 
 # The red rupee chest on the prize's spot, for each round after the heart
 # piece's: the same game.
 [[check]]
 hash = 6781536951709667179
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+part = "ag"
 needs = "lens:treasure-chest-game and wallet"
 why = "the replay prize on the heart piece chest's spot, won the same way"
-quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
-part = "e"
 evidence = [
     "game data: the replay chest 6781536951709667179 stands on the prize chest's spot (-131.6,97.9,12.7) with a Red Rupee and the prize's open event",
 ]
@@ -143,10 +215,10 @@ evidence = [
 # shows the key's chest, and the game costs 10 rupees.
 [[check]]
 hash = 16881481538337649070
+quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
+part = "ag"
 needs = "lens:treasure-chest-game and wallet"
 why = "the Lens picks each room's key chest; the game costs 10 rupees"
-quest-gate-ok = "waits on the minigame's own round, which starting a game moves"
-part = "e"
 evidence = [
     "game data: the game's flow asks 10 rupees (#17) and hands over its own key from the chest Link picks in each room (#207)",
     "both references: Archipelago's and Ship's Treasure Chest Game reward ask the Lens of Truth (can_use(Lens_of_Truth))",
@@ -270,9 +342,14 @@ guess = true
 
 [[check]]
 hash = 8942465719711548237
-needs = "kill-gold-skulltula"
-why = "0.1 m from its room's floor, within a blade's reach (2 m)"
 part = "y"
+needs = "break-box and kill-gold-skulltula"
+why = "the spider is inside the crate that twitches at the back: the crate is broken first"
+evidence = [
+    "guides (raw/ign/princess-of-hyrule.md:68): roll into the large crates at the far end of the room: one hides a Gold Skulltula",
+    "guides (raw/zeldacentral/hyrule-castle-town.md:27): roll into the crate that twitches, and the Gold Skulltula is inside",
+    "game data: the spider and Crate 4 share a spot at 17.4, 102.1, 58.4 (probe actors 8942465719711548237 and 14951295602089760727)",
+]
 guess = true
 
 [[check]]

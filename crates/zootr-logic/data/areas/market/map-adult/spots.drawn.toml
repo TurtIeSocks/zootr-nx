@@ -3,31 +3,6 @@
 room = 1
 
 [[part]]
-key = "c"
-at = "10.1067705,104.498695,40.39323"
-why = "derived: a walk of 2280 faces"
-
-[[part]]
-key = "e"
-at = "-7.0234375,104.7474,-15.8567705"
-why = "derived: a walk of 915 faces"
-
-[[part]]
-key = "f"
-at = "19.825521,97.09375,42.539063"
-why = "derived: a walk of 786 faces"
-
-[[part]]
-key = "g"
-at = "13.339355,104.10156,42.971027"
-why = "derived: a walk of 396 faces"
-
-[[part]]
-key = "k"
-at = "19.072916,105.61198,-34.497395"
-why = "derived: a walk of 124 faces"
-
-[[part]]
 key = "m"
 at = "7.658854,102.02734,55.880207"
 why = "derived: behind locked door 1882832869998369268"
