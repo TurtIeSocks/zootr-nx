@@ -103,7 +103,7 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
         };
         assert_eq!(set, right);
         // Unset: set it and its held Bool, then grant the item, then the get
-        // window, then the end.
+        // window and the counter, then the end.
         let mut set_at = unset;
         for arg in [ARG_FLAG, ARG_HELD] {
             assert_eq!(runs(&flow, set_at), flows::said(SET_BOOL));
@@ -124,7 +124,12 @@ fn after_the_right_melody_the_milk_asks_the_bool_its_caller_passes() {
             assert_eq!(param(&params, field::MESSAGE_ID), Some(id.as_str()));
             line = after;
         }
-        assert_eq!(line, None);
+        let (end, params) = next(line.unwrap());
+        assert_eq!(
+            flows::held(&params, field::ACTOR_NAME),
+            Some(&argument(ARG_ITEM))
+        );
+        assert_eq!(end, None);
     }
 }
 

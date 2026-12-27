@@ -105,8 +105,8 @@ pub fn give(
         calls.push(call(cow.gold_event(), Some(gold)));
         calls.push(own);
     }
-    let (template, pouch) = grant::Models::load(romfs)?;
-    let inline = grant::Models::of(&template, &pouch);
+    let charts = grant::Models::load(romfs)?;
+    let inline = grant::Models::of(charts.each_ref())?;
     let own = by_flow.remove(FLOW.get()).unwrap_or_default();
     rewrites.edit(FLOW, |flow| {
         gate(flow, &inline)?;

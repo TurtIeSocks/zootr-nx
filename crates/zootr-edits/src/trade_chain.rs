@@ -122,11 +122,10 @@ pub fn deal(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>) -> Result<()
         .find(|g| matches!(g.how, How::Added { .. }) && g.item == item::COJIRO_CUCCO)
         .context("no Talon gift")?;
     let given = item_at(drops, talon.hash(), talon.item);
-    let models = Models::load(romfs)?;
+    let charts = Models::load(romfs)?;
+    let models = Models::of(charts.each_ref())?;
     for (flow, entry) in TALONS {
-        rewrites.edit(flow, |f| {
-            give_once(f, &Models::of(&models.0, &models.1), entry, given)
-        })?;
+        rewrites.edit(flow, |f| give_once(f, &models, entry, given))?;
     }
     let rel = logic(STUMP);
     let patched = stump(romfs.read(&rel)?).with_context(|| rel.clone())?;
@@ -361,7 +360,10 @@ mod tests {
             for _ in crate::grant::GET_LINES.iter() {
                 at = flow.next(at.unwrap());
             }
-            assert_eq!(at, Some(was), "{name}: the window, then as before");
+            let counter = said(&flow, at.unwrap());
+            assert!(counter.1.contains(r#"ActorName="Item_A""#), "{counter:?}");
+            let back = flow.next(at.unwrap());
+            assert_eq!(back, Some(was), "{name}: the window, then as before");
         }
     }
 

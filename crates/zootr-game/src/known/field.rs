@@ -557,6 +557,7 @@ pub const IS_REPLACE: &Name = &n!(0xd1060299e61da293);
 pub const IS_RESPAWN: &Name = &n!(0x61dafd7b5588aa8f);
 pub const IS_REVERSE_CONDITION: &Name = &n!(0x958d923c0b5197ce);
 pub const IS_SET_MESSAGE_TARGET_ACTOR_NAME: &Name = &n!(0x34afc18d0135d093);
+pub const IS_SHOW_NUM_DISPLAY: &Name = &n!(0x98a6bfc4fd129532);
 pub const IS_SIGN_INVERSE: &Name = &n!(0xfc0071eddc766608);
 pub const IS_STATE: &Name = &n!(0x7e93780751e5b4c6);
 pub const IS_USABLE_ADULT: &Name = &n!(0x4140658dc500f86b);

@@ -64,9 +64,9 @@ pub fn entry(
     if !due(fairies, drops) {
         return Ok(());
     }
-    let (template, pouch) = grant::Models::load(rewrites.romfs())?;
-    let inline = grant::Models::of(&template, &pouch);
-    let wait = grant::frame(&pouch)?;
+    let charts = grant::Models::load(rewrites.romfs())?;
+    let inline = grant::Models::of(charts.each_ref())?;
+    let wait = grant::frame(&charts[1])?;
     rewrites.edit(BANC, |flow| {
         let bools = flows::Bools::load(flow)?;
         let mut next = crate::steps::quiet_end(flow, &wait);
