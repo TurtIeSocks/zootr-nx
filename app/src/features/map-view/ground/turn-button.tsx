@@ -7,20 +7,24 @@ import { useUi } from "@/stores/ui";
 /** What the button shows for each choice, its tooltip, and what a click
  * picks. */
 const LOOKS = {
-  off: { Icon: Video, tip: "Turn with the game's camera", next: "turn" },
-  turn: {
+  off: {
     Icon: Video,
-    tip: "Turning with the game's camera. Click to tilt with it too",
+    tip: "Turn and tilt with the game's camera",
     next: "tilt",
   },
   tilt: {
     Icon: Rotate3d,
-    tip: "Turning and tilting with the game's camera. Click to stop",
+    tip: "Turning and tilting with the game's camera. Click to only turn",
+    next: "turn",
+  },
+  turn: {
+    Icon: Video,
+    tip: "Turning with the game's camera. Click to stop",
     next: "off",
   },
 } as const;
 
-/** Turns the 3D map with the game's camera, tilts it too, or neither, while
+/** Turns and tilts the 3D map with the game's camera, only turns it, or neither, while
  * Follow is on. Once she's moved the map by hand, a click takes it back
  * up, and Follow with it. */
 export function TurnButton() {

@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
+use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -18,6 +19,7 @@ use zootr_seed::map::pins::Floors;
 use zootr_seed::map::shown::{self, Shown, State};
 
 pub(crate) mod drape;
+pub(crate) mod skins;
 
 use crate::map::Maps;
 use crate::{Res, blocking, held};
@@ -60,6 +62,18 @@ pub(crate) struct MapGround {
     steepest: f32,
     /// A dungeon's floors, the lowest first.
     floors: Vec<GroundFloor>,
+    /// Where each of them is.
+    plans: Option<GroundPlans>,
+}
+
+/// Where each of a dungeon's floors is, a byte a cell after its triangles,
+/// one floor under the other.
+#[derive(Serialize, Type)]
+pub(crate) struct GroundPlans {
+    /// The part of the map each is over: `[left, top, width, depth]`, in m.
+    frame: [f32; 4],
+    /// How many cells across one, and down all of them.
+    size: [u32; 2],
 }
 
 /// One of a dungeon's floors.
@@ -111,20 +125,41 @@ pub(crate) struct MapFloor {
     water: Option<f32>,
 }
 
-/// `area`'s ground on the map `state` has it on, kept on disk until the dump
-/// or the app changes.
-fn ground(app: &AppHandle, area: &str, state: &Shown) -> anyhow::Result<Arc<Ground>> {
+/// The map an area's ground is on in one state.
+struct On {
+    game: PathBuf,
+    romfs: Romfs,
+    map: MapName,
+    clip: Clip,
+    /// What a file kept of it is called.
+    name: String,
+}
+
+/// Where `area`'s ground is in `state`.
+fn on(app: &AppHandle, area: &str, state: &Shown) -> anyhow::Result<On> {
     let (game, romfs, drawn) = app.state::<Maps>().drawn(app)?;
     let (area, map) = named(&drawn.areas, area, state.child)?;
     let mut map = MapName::of(map);
     if state.after {
         map = shown::after(&map);
     }
-    let key = format!("{map}.{}", plain(&area.name));
-    held(&app.state::<Grounds>().0, (game, key.clone()), || {
-        let clip = Clip::of(area, &drawn.rooms).context("it has no picture")?;
-        let name = format!("ground/{key}");
-        Ground::kept(&romfs, &map, Some(&clip), &name)
+    Ok(On {
+        game,
+        romfs,
+        clip: Clip::of(area, &drawn.rooms).context("it has no picture")?,
+        name: format!("{map}.{}", plain(&area.name)),
+        map,
+    })
+}
+
+/// `area`'s ground on the map `state` has it on, kept on disk until the dump
+/// or the app changes.
+fn ground(app: &AppHandle, area: &str, state: &Shown) -> anyhow::Result<Arc<Ground>> {
+    let on = on(app, area, state)?;
+    let key = (on.game, on.name.clone());
+    held(&app.state::<Grounds>().0, key, || {
+        let name = format!("ground/{}", on.name);
+        Ground::kept(&on.romfs, &on.map, Some(&on.clip), &name)
     })
 }
 
@@ -270,6 +305,10 @@ pub(crate) async fn map_ground(
             spread: ground.spread(),
             float: float(child),
             steepest: steepest(),
+            plans: (ground.plans.as_ref()).map(|p| GroundPlans {
+                frame: p.frame,
+                size: p.size.map(|n| n as u32),
+            }),
             floors: (floors(&app, &area, child)?.iter().flat_map(Floors::tops))
                 .map(|(label, top)| GroundFloor {
                     still: still(&label),
@@ -283,8 +322,8 @@ pub(crate) async fn map_ground(
 }
 
 /// `ground`'s pieces, those next to each other that every state shows or
-/// hides together as one, each with its first.
-fn pieces(ground: &Ground) -> impl Iterator<Item = (GroundPiece, &Piece)> {
+/// hides together as one, each with those it is.
+fn pieces(ground: &Ground) -> impl Iterator<Item = (GroundPiece, &[Piece])> {
     let unseen = |p: &Piece| p.kind == Kind::Unseen;
     let alike = move |a: &Piece, b: &Piece| {
         let [first, next] = [a, b].map(|p| (p.placed, p.presence.as_ref()));
@@ -295,7 +334,7 @@ fn pieces(ground: &Ground) -> impl Iterator<Item = (GroundPiece, &Piece)> {
             unseen: unseen(&some[0]),
             triangles: some.iter().map(|p| p.triangles.len() as u32).sum(),
         };
-        (piece, &some[0])
+        (piece, some)
     })
 }
 
@@ -307,7 +346,7 @@ pub(crate) async fn map_shown(app: AppHandle, area: String, state: Shown) -> Res
         let ground = ground(&app, &area, &state)?;
         Ok(GroundShown {
             pieces: pieces(&ground)
-                .map(|(_, p)| state.there(p.placed, p.presence.as_ref()))
+                .map(|(_, some)| state.there(some[0].placed, some[0].presence.as_ref()))
                 .collect(),
             waters: ground.waters.iter().map(|w| w.shown(&state)).collect(),
         })

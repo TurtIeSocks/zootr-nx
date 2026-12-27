@@ -2,8 +2,19 @@ import * as THREE from "three";
 import type { Box, Point } from "@/lib/map/levels";
 import type { Art } from "./art";
 import { fromAbove, numbers } from "./from-above";
-import { change, dropMeshes, type Meshes, meshes, SEEN } from "./geometry";
-import type { GroundData, There } from "./load";
+import {
+  change,
+  type Dressed,
+  dress,
+  dressed,
+  dropMeshes,
+  type Meshes,
+  meshes,
+  plans,
+  SEEN,
+  undress,
+} from "./geometry";
+import type { GroundData, SkinData, There } from "./load";
 import { type GroundLook, LOOKS, materials } from "./materials";
 import type { Band } from "./mesh";
 import { about, axes, eye, FOV, type Sight, type Spot, whole } from "./sight";
@@ -17,6 +28,8 @@ export interface Shown {
   unseen: boolean;
   hills: boolean;
   art: Art | null;
+  /** What its walls look like: plain for none. */
+  skins: SkinData | null;
   /** Hides everything above this height, in m, marks included. */
   cut: number | undefined;
   /** The floor shown alone: its ground's, whatever marks stand on it. */
@@ -43,6 +56,8 @@ interface Scene {
   ground: GroundData;
   frame: Box;
   made: Meshes;
+  /** Its pieces as the game draws them, in place of the ground's own. */
+  dressed: Dressed | null;
   /** What of it is there: none until told. */
   there: There | null;
   /** The whole map. */
@@ -138,7 +153,10 @@ export function openStage(el: HTMLElement) {
     renderer.clear();
     if (!shown) return;
     camera.layers.enableAll();
+    // The pointer still reads the ground's own.
+    shown.made.ground.visible = !shown.dressed;
     renderer.render(scene, camera);
+    shown.made.ground.visible = true;
     if (!moved) return;
     moved = false;
     for (const tell of placing) tell();
@@ -179,10 +197,30 @@ export function openStage(el: HTMLElement) {
   };
   canvas.addEventListener("webglcontextrestored", back);
 
+  /** Draws the ground in the looks of `data`, or its own for none. */
+  const wear = (on: Scene, data: SkinData | null, changed: boolean) => {
+    const same = (on.dressed?.data ?? null) === data;
+    if (!same && on.dressed) {
+      scene.remove(on.dressed.skins, on.dressed.bare);
+      undress(on.dressed);
+      on.dressed = null;
+    }
+    if (!same && data) {
+      on.dressed = dressed(on.made, data, m);
+      scene.add(on.dressed.skins, on.dressed.bare);
+      m.uniforms.skins.value = on.dressed.pictures;
+    }
+    if (on.dressed && on.there && (changed || !same))
+      dress(on.dressed, on.there);
+  };
+
   const clear = () => {
     if (!shown) return;
+    wear(shown, null, false);
     scene.remove(...Object.values(shown.made));
     dropMeshes(shown.made);
+    m.uniforms.plans.value?.dispose();
+    m.uniforms.plans.value = null;
     shown = null;
   };
 
@@ -296,8 +334,19 @@ export function openStage(el: HTMLElement) {
       const made = meshes(ground.body, m);
       scene.add(made.ground, made.water, made.unseen);
       const home = whole(over, (low + high) / 2, camera.aspect);
-      shown = { ground, frame: over, made, there: null, home };
+      shown = {
+        ground,
+        frame: over,
+        made,
+        dressed: null,
+        there: null,
+        home,
+      };
       const u = m.uniforms;
+      u.plans.value = plans(ground.head, ground.body);
+      u.planned.value = u.plans.value ? 1 : 0;
+      const planned = ground.head.plans?.frame ?? over;
+      u.planFrame.value.fromArray(planned.map((v) => v ?? 0));
       u.frame.value.set(...over);
       u.range.value.set(low, high);
       u.swims.value = float ?? 0;
@@ -331,9 +380,11 @@ export function openStage(el: HTMLElement) {
       u.base.value = band.low ?? -Number.MAX_VALUE;
       u.alone.value = band.at;
       if (shown) {
-        if (shown.there !== there)
+        const changed = shown.there !== there;
+        if (changed)
           change(shown.made, shown.ground.head, shown.ground.body, there);
         shown.there = there;
+        wear(shown, to.skins, changed);
         shown.made.water.visible = water;
         shown.made.unseen.visible = unseen;
       }

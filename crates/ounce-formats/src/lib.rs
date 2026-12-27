@@ -69,7 +69,7 @@ pub use bfres::{
     shape_names, shapes_of, skeleton, skinned_lods, triangles, unpack, vertices, weights,
 };
 pub use bntx::{
-    Texture, cutout, layers, levels, recolor, redraw, redraw_named, redraws, repaint,
+    Texture, cutout, layers, levels, recolor, redraw, redraw_named, redraws, repaint, small,
     texture_format, texture_named, textures, textures_named, top_level,
 };
 pub use byml_doc::BymlDoc;
