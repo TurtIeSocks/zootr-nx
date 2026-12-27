@@ -25,6 +25,7 @@ pub use item::{MEDALLIONS, holding};
 pub(crate) use item::{item, names as names_held};
 pub mod kept;
 pub mod kinds;
+pub mod locking;
 pub mod rooms;
 pub mod rule_box;
 pub mod schema;

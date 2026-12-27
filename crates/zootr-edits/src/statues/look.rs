@@ -22,7 +22,12 @@ use crate::paths::{anim_file, model_file};
 /// Poses to hold when a person's schedule names none their graph has. The
 /// first is Dark Link's, whose `Wait` is Link's: it reads what Link holds and
 /// does, and a statue does neither, so it stood arms out (live, 2026-12-27).
-const IDLE: [&Name; 3] = [field::DARK_WAIT, field::ACT_NORMAL_WAIT, field::WAIT];
+const IDLE: [&Name; 4] = [
+    field::DARK_WAIT,
+    field::ACT_NORMAL_WAIT,
+    field::WAIT,
+    field::GROUND_WAIT,
+];
 
 /// The clips that hop the Kokiri keeper up onto his counter, and a frame
 /// that has him up there in each: on their first he's on the floor behind
@@ -64,9 +69,10 @@ const DARK: (&Name, &ActorName) = (field::PLAYER_ADULT_DARK, actor::PLAYER_ADULT
 /// the first frame of getting up.
 const SEATED: &ActorName = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
 
-/// The statue of `person`.
-pub(super) fn statue(person: &str) -> String {
-    format!("{person}_RandoStatue")
+/// The statue of `person`, `solid` or one Link walks through.
+pub(super) fn statue(person: &str, solid: bool) -> String {
+    let body = if solid { "" } else { "_Bodiless" };
+    format!("{person}_RandoStatue{body}")
 }
 
 /// Write the statue of each of `people` who has one.
@@ -77,17 +83,20 @@ pub fn write(
     people: &[Person],
 ) -> Result<()> {
     let stones = people.iter().filter(|p| !p.spots.is_empty());
-    let names: BTreeSet<&str> = stones
-        .flat_map(|p| [Some(p.actor.as_str()), p.partner().map(|a| a.get())])
+    let names: BTreeSet<(&str, bool)> = stones
+        .flat_map(|p| {
+            let partner = p.partner().map(|a| (a.get(), true));
+            [Some((p.actor.as_str(), p.solid)), partner]
+        })
         .flatten()
         .collect();
     if names.is_empty() {
         return Ok(());
     }
     let frozen = ActorPack::load(romfs, actor::NPC_ZORA_004_FROZEN.get())?;
-    for name in names {
+    for (name, solid) in names {
         let person = ActorPack::load(romfs, name)?;
-        (Statue::new(romfs, &frozen, &person, name))
+        (Statue::new(romfs, &frozen, &person, name, solid))
             .and_then(|s| s.write(builder, tables))
             .with_context(|| format!("{name}'s statue"))?;
     }
@@ -99,6 +108,7 @@ struct Statue<'a> {
     frozen: &'a ActorPack,
     person: &'a ActorPack,
     of: &'a str,
+    solid: bool,
     name: String,
     /// The person's components.
     refs: BymlMap,
@@ -110,13 +120,15 @@ impl<'a> Statue<'a> {
         frozen: &'a ActorPack,
         person: &'a ActorPack,
         of: &'a str,
+        solid: bool,
     ) -> Result<Self> {
         Ok(Self {
             romfs,
             frozen,
             person,
             of,
-            name: statue(of),
+            solid: solid && !bodiless(of),
+            name: statue(of, solid),
             refs: person.param()?[COMPONENTS].as_map()?.clone(),
         })
     }
@@ -163,7 +175,7 @@ impl<'a> Statue<'a> {
         if self.refs.contains_key(&**field::NPC_INFO_PARAM) {
             lend(&mut writer, &mut own, field::NPC_INFO_PARAM, self.person)?;
         }
-        if bodiless(self.of) {
+        if !self.solid {
             own.remove(&**PHYSICS);
         } else if let Some(physics) = self.refs.get(&**PHYSICS) {
             let solid = |f: &String| f.starts_with("Phive/") || f.contains("/Physics/");
@@ -390,6 +402,7 @@ fn text(s: impl Into<String>) -> Byml {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::statues::foes::AWAY;
 
     /// Neither the light through a skin, a model's own glow nor its metal is
     /// left.
@@ -453,6 +466,7 @@ mod tests {
         };
         let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
         let kinds = crate::foes::FOES.iter().flat_map(|f| f.kinds).copied();
+        let kinds = kinds.filter(|k| !AWAY.contains(k));
         let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
         let held = PARTNERS.iter().map(|(_, p)| *p);
         for kind in kinds.chain([nabooru]).chain(held) {
@@ -460,7 +474,7 @@ mod tests {
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let mut tables = Tables::load(&romfs).unwrap();
             let pack = ActorPack::load(&romfs, kind.get()).unwrap();
-            Statue::new(&romfs, &frozen, &pack, kind.get())
+            Statue::new(&romfs, &frozen, &pack, kind.get(), true)
                 .and_then(|s| s.write(&mut builder, &mut tables))
                 .unwrap_or_else(|e| panic!("{kind}: {e:#}"));
         }

@@ -410,6 +410,7 @@ mod tests {
     use std::collections::BTreeSet;
 
     use super::*;
+    use crate::foes::soul_of;
     use crate::known::{MapName, map};
     use crate::rules::kinds::Sets;
     use crate::rules::rooms::Entry;
@@ -602,11 +603,22 @@ mod tests {
         book.need(&Expr::Word(word.to_owned()), &ctx)
     }
 
-    /// What beats a `kind`, by its row.
-    fn need_of(book: &Book, kind: &str) -> Need {
-        let hash = murmur3(kind);
-        let row = book.kinds.iter().find(|k| k.hash == hash).unwrap();
-        book.need(&row.expr, &Ctx::for_checks()).unwrap()
+    /// What beats each of `kinds`, by its row, and the soul that wakes it,
+    /// all asked once.
+    fn beating<'a>(book: &Book, kinds: impl IntoIterator<Item = &'a str>) -> Need {
+        let mut rules: Vec<Expr> = Vec::new();
+        for kind in kinds {
+            let hash = murmur3(kind);
+            let row = book.kinds.iter().find(|k| k.hash == hash).unwrap();
+            let soul = soul_of(kind).map(|s| Expr::Word(s.word.word().to_owned()));
+            let asked = [Some(row.expr.clone()), soul].into_iter().flatten();
+            for rule in asked {
+                if !rules.contains(&rule) {
+                    rules.push(rule);
+                }
+            }
+        }
+        book.need(&Expr::All(rules), &Ctx::for_checks()).unwrap()
     }
 
     const KNUCKLE: &ActorName = actor::ENEMY_IRON_KNUCKLE_SILVER;
@@ -618,27 +630,21 @@ mod tests {
         };
         let book = Book::built_in().unwrap();
         let dump = Dump::of(&romfs).unwrap();
-        // Each kind's need once, as `defeat` asks it.
-        let needs = |foes: &[u64]| -> Vec<Need> {
-            let mut needs: Vec<Need> = Vec::new();
-            for foe in foes {
-                let need = need_of(book, dump.kind(*foe).unwrap());
-                if !needs.contains(&need) {
-                    needs.push(need);
-                }
-            }
-            needs
+        let kinds = |foes: &[u64]| -> BTreeSet<String> {
+            (foes.iter())
+                .map(|f| dump.kind(*f).unwrap().to_owned())
+                .collect()
         };
         let rooms = (book.rooms.iter()).filter(|r| eras_of(&r.node) == Era::BOTH);
         let flag = (rooms.flat_map(|r| &r.file.flag))
-            .find(|f| needs(&f.defeats).len() == 2)
+            .find(|f| kinds(&f.defeats).len() == 2)
             .expect("a room flag two kinds set");
         let word = format!("defeat:#{:08x}", flag.hash);
         let resolve = |drawn| resolved(book, &word, &dump, drawn).unwrap();
-        assert_eq!(resolve(EnemyMap::new()), Need::All(needs(&flag.defeats)));
+        let own = flag.defeats.iter().map(|f| dump.kind(*f).unwrap());
+        assert_eq!(resolve(EnemyMap::new()), beating(book, own));
         let drawn = (flag.defeats.iter()).map(|h| (*h, KNUCKLE.to_string()));
-        let knuckle = Need::All(vec![need_of(book, KNUCKLE)]);
-        assert_eq!(resolve(drawn.collect()), knuckle);
+        assert_eq!(resolve(drawn.collect()), beating(book, [KNUCKLE.get()]));
         // Unread, as tools and the load check have it, it's always met.
         let word = Expr::Word(word);
         assert_eq!(book.need(&word, &Ctx::for_checks()).unwrap(), Need::Always);
@@ -654,7 +660,7 @@ mod tests {
         let book = Book::built_in().unwrap();
         let dump = Dump::of(&romfs).unwrap();
         let ask = |hash: u64, drawn| resolved(book, &format!("defeat:{hash}"), &dump, drawn);
-        let one = |kind: &str| Need::All(vec![need_of(book, kind)]);
+        let one = |kind: &ActorName| beating(book, [kind.get()]);
         let (&skulltula, _) = (dump.placed.iter())
             .find(|(_, p)| p.kind == ***actor::ENEMY_SKULLTULA)
             .unwrap();
@@ -665,10 +671,8 @@ mod tests {
         let (&hand, _) = (dump.fixed.iter())
             .find(|(_, k)| **k == ***actor::ENEMY_DEAD_HAND)
             .unwrap();
-        let soul = book.resolve(Ability::SoulDeadHand, &Ctx::for_checks());
-        let beaten = vec![need_of(book, actor::ENEMY_DEAD_HAND), soul.unwrap()];
         let hand = ask(hand, EnemyMap::new()).unwrap();
-        assert_eq!(hand, Need::All(beaten));
+        assert_eq!(hand, one(actor::ENEMY_DEAD_HAND));
         assert!(ask(1, EnemyMap::new()).is_err(), "no enemy is placed there");
     }
 
@@ -688,6 +692,12 @@ mod tests {
         let drawn = EnemyMap::from([(skulltula, KNUCKLE.to_string())]);
         assert_eq!(ask(skulltula, drawn).unwrap(), Need::Never);
         assert!(ask(1, EnemyMap::new()).is_err(), "no enemy is placed there");
+        // A statue walks into no trap.
+        let (&anubis, _) = (dump.placed.iter())
+            .find(|(_, p)| p.kind == ***actor::ENEMY_ANUBIS)
+            .unwrap();
+        let soul = book.resolve(Ability::SoulAnubis, &Ctx::for_checks());
+        assert_eq!(ask(anubis, EnemyMap::new()).unwrap(), soul.unwrap());
     }
 
     /// An area's two maps set one flag from their own enemies: each age
@@ -709,13 +719,9 @@ mod tests {
         let drawn = (child.defeats.iter()).map(|h| (*h, KNUCKLE.to_string()));
         let word = format!("defeat:#{:08x}", child.hash);
         let need = resolved(book, &word, &dump, drawn.collect()).unwrap();
-        let keese = need_of(book, actor::ENEMY_KEESE);
-        let settled = |n: &Need, era| n.in_era(era);
-        assert_eq!(
-            settled(&need, Era::Child),
-            settled(&need_of(book, KNUCKLE), Era::Child)
-        );
-        assert_eq!(settled(&need, Era::Adult), settled(&keese, Era::Adult));
+        for (era, kind) in [(Era::Child, KNUCKLE), (Era::Adult, actor::ENEMY_KEESE)] {
+            assert_eq!(need.in_era(era), beating(book, [kind.get()]).in_era(era));
+        }
     }
 
     /// The Dream World's Wolfos wait for one beaten: any room flag a Wolfos

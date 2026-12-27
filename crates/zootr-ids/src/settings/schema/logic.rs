@@ -150,6 +150,12 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
         ),
         toggle(
+            Setting::EnemySoulsTough,
+            place::ENEMY_SOULS,
+            "Enemy Souls: Tough Enemies",
+            "The Stalfos, Wolfos, Lizalfos, Dinolfos, ReDeads, Gibdos, Like Likes, Iron Knuckles, Freezards, Torch Slugs, Dodongos, Peahats, Moblins, Wallmasters, Floormasters, Armos, Anubis and Beamos. Nabooru's Iron Knuckle waits for Nabooru's soul instead",
+        ),
+        toggle(
             Setting::EnemySoulsMiniBosses,
             place::ENEMY_SOULS,
             "Enemy Souls: Mini-Bosses",

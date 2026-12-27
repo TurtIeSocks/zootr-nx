@@ -484,12 +484,30 @@ soul-zoras = "item:zoras-soul or setting:npc-souls-others=off"
 
 # An enemy's soul (`foes`): held, or not shuffled. Code adds it wherever a
 # rule asks to beat the enemy.
+soul-anubis = "item:anubis-soul or setting:enemy-souls-tough=off"
+soul-armos = "item:armos-soul or setting:enemy-souls-tough=off"
+soul-beamos = "item:beamos-soul or setting:enemy-souls-tough=off"
 soul-big-octo = "item:big-octo-soul or setting:enemy-souls-mini-bosses=off"
 soul-dark-link = "item:dark-link-soul or setting:enemy-souls-mini-bosses=off"
 soul-dead-hand = "item:dead-hand-soul or setting:enemy-souls-mini-bosses=off"
+soul-dinolfos = "item:dinolfos-soul or setting:enemy-souls-tough=off"
+soul-dodongo = "item:dodongo-soul or setting:enemy-souls-tough=off"
 soul-flare-dancer = "item:flare-dancer-soul or setting:enemy-souls-mini-bosses=off"
+soul-floormaster = "item:floormaster-soul or setting:enemy-souls-tough=off"
+soul-freezard = "item:freezard-soul or setting:enemy-souls-tough=off"
 soul-gerudo-thief = "item:gerudo-thief-soul or setting:enemy-souls-mini-bosses=off"
+soul-gibdo = "item:gibdo-soul or setting:enemy-souls-tough=off"
+soul-iron-knuckle = "item:iron-knuckle-soul or setting:enemy-souls-tough=off"
+soul-like-like = "item:like-like-soul or setting:enemy-souls-tough=off"
+soul-lizalfos = "item:lizalfos-soul or setting:enemy-souls-tough=off"
+soul-moblin = "item:moblin-soul or setting:enemy-souls-tough=off"
+soul-peahat = "item:peahat-soul or setting:enemy-souls-tough=off"
 soul-poe-sisters = "item:poe-sisters-soul or setting:enemy-souls-mini-bosses=off"
+soul-redead = "item:redead-soul or setting:enemy-souls-tough=off"
+soul-stalfos = "item:stalfos-soul or setting:enemy-souls-tough=off"
+soul-torch-slug = "item:torch-slug-soul or setting:enemy-souls-tough=off"
+soul-wallmaster = "item:wallmaster-soul or setting:enemy-souls-tough=off"
+soul-wolfos = "item:wolfos-soul or setting:enemy-souls-tough=off"
 
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals

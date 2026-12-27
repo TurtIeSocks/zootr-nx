@@ -190,7 +190,7 @@ impl<'a> Parts<'a> {
         exps.extend(crate::statues::locked::exps(
             self.new_game,
             &self.reads.people,
-        ));
+        )?);
         exps.extend(crate::signs::exps(&self.reads.signs, gd)?);
         exps.extend(shelves.exps.iter().cloned());
         exps.extend(self.steps.exps.iter().cloned());

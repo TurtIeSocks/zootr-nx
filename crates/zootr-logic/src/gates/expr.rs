@@ -185,6 +185,19 @@ impl Expr {
         }
     }
 
+    /// Whether it opens on its own as its map loads: nothing met, set, beaten
+    /// or walked into yet.
+    pub fn at_rest(&self) -> bool {
+        match self {
+            Expr::Const(b) => *b,
+            Expr::Atom(a) => matches!(a, Atom::Child | Atom::Adult),
+            Expr::SetFlag(..) => false,
+            Expr::Not(e) => !e.at_rest(),
+            Expr::And(v) => v.iter().all(Expr::at_rest),
+            Expr::Or(v) => v.iter().any(Expr::at_rest),
+        }
+    }
+
     fn openers(&self) -> Vec<String> {
         match self {
             Expr::SetFlag(name, _) | Expr::Atom(Atom::Flag(name)) => vec![name.clone()],

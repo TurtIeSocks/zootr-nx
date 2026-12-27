@@ -19,6 +19,7 @@ mod map;
 mod merged;
 mod mods;
 mod names;
+mod narrow;
 mod pictures;
 mod port;
 mod report;

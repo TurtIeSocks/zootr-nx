@@ -881,7 +881,7 @@ bow = \"adult and item:bow\"
             .unwrap();
         let book = Book::built_in().unwrap();
         let words = Words::new(&romfs, book.clone(), Ctx::for_checks()).unwrap();
-        let named = reads(&words, "kill-dinolfos");
+        let named = reads(&words, "kill-dinolfos and soul-dinolfos");
         assert_eq!(reads(&words, &format!("defeat:{foe}")), named);
     }
 

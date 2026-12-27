@@ -29,12 +29,13 @@ fn color(setting: Setting) -> Color {
     COLORS.iter().find(of).expect("a color for each setting").1
 }
 
-const COLORS: [(Setting, Color); 6] = [
+const COLORS: [(Setting, Color); 7] = [
     (Setting::NpcSoulsStory, [177, 61, 205]),
     (Setting::NpcSoulsQuests, [43, 194, 202]),
     (Setting::NpcSoulsGames, [255, 168, 52]),
     (Setting::NpcSoulsMerchants, [43, 194, 97]),
     (Setting::NpcSoulsOthers, [225, 232, 245]),
+    (Setting::EnemySoulsTough, [58, 92, 224]),
     (Setting::EnemySoulsMiniBosses, [214, 40, 40]),
 ];
 

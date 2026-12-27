@@ -118,6 +118,7 @@ pub(super) fn gates(
         for c in creators.filter(|c| only.as_ref().is_none_or(|o| o.contains(&c.hash))) {
             let (hash, area, gyaml) = (c.hash, &c.area, &c.gyaml);
             let quiet = if c.quiet { "quiet" } else { "loud" };
+            let rest = if c.gate.at_rest() { "there" } else { "called" };
             // What the gate needs that a GameData program can read: what a
             // step copy of this holder can stand by instead of a node.
             let gate = match c.gate.needs() {
@@ -134,7 +135,7 @@ pub(super) fn gates(
                 None => "branch".to_owned(),
             };
             println!(
-                "{hash} {area} {gyaml} {}#{} x{} {quiet} {gate}",
+                "{hash} {area} {gyaml} {}#{} x{} {quiet} {rest} {gate}",
                 c.graph, c.node, c.placed
             );
         }
