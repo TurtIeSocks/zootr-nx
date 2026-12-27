@@ -8,7 +8,7 @@ import {
   zonesOf,
 } from "@/features/map-view/room-card/zones-of";
 import { floorOf, openPart } from "@/features/map-view/rooms-data";
-import { MOD } from "@/lib/platform";
+import { ALT, MOD } from "@/lib/platform";
 
 /** Props for {@link ZoneBar}. */
 interface ZoneBarProps {
@@ -50,7 +50,8 @@ function OwnOutline({ map, room, zone }: OwnOutlineProps) {
     return (
       <p className="order-last w-full text-[11px] text-ink-faint">
         On the map, drag a corner to move it, or a dot between two to add one.
-        Right-click deletes a corner, {MOD}Z undoes.
+        Right-click deletes a corner, {MOD}Z undoes. Hold {ALT} to stop it
+        snapping to other zones.
       </p>
     );
 

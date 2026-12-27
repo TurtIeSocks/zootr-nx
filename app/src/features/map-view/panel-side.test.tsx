@@ -213,7 +213,7 @@ test("the card says why a map's logic can't be read", async () => {
   expect(await screen.findByText("a rule names no word")).toBeTruthy();
 });
 
-const TOOLS = ["Area", "Draw a zone", "Ruler", "Clear the zones"];
+const TOOLS = ["Area", "Draw a zone", "Edit zones", "Ruler", "Clear the zones"];
 const tools = () =>
   TOOLS.filter((name) => screen.queryByRole("button", { name }));
 
@@ -226,6 +226,16 @@ test("the tools show while debug is on, Area on an area's map alone", async () =
   cleanup();
   await shown(keep(), "1F");
   expect(tools()).toEqual(TOOLS.slice(1));
+});
+
+test("Edit zones turns on and off, and puts the ruler away", async () => {
+  await shown(field(), null);
+  const pages = () => useShell.getState().pages;
+  fireEvent.click(await screen.findByRole("button", { name: "Ruler" }));
+  fireEvent.click(screen.getByRole("button", { name: "Edit zones" }));
+  expect(pages()).toMatchObject({ editZones: true, ruler: undefined });
+  fireEvent.click(screen.getByRole("button", { name: "Edit zones" }));
+  expect(pages()?.editZones).toBe(false);
 });
 
 test("debug going off puts the ruler and the pen away", async () => {

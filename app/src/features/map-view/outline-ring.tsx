@@ -1,5 +1,4 @@
 import { useEffect, useMemo } from "react";
-import { MapSurface } from "@/features/map-view/map-surface";
 import {
   addCorner,
   clearOutline,
@@ -12,6 +11,8 @@ import { usePanelStore } from "@/features/map-view/panel-store";
 import type { RingActions } from "@/features/map-view/ring-handle";
 import { RingHandles } from "@/features/map-view/ring-handles";
 import { ringsPath } from "@/features/map-view/rooms-data";
+import { SnapSurface } from "@/features/map-view/snap-surface";
+import { useBorders } from "@/features/map-view/zone-edit";
 import { closeRing } from "@/features/map-view/zone-save";
 import type { Box } from "@/lib/map/levels";
 import { typing } from "@/lib/typing";
@@ -44,9 +45,7 @@ export function OutlineRing({ frame, r }: { frame: Box; r: number }) {
 
   return (
     <g>
-      {!saving && (
-        <MapSurface tool="outline" frame={frame} onPoint={addCorner} />
-      )}
+      {!saving && <Surface frame={frame} r={r} />}
       <Ring r={r} />
       {!saving && <Handles r={r} />}
     </g>
@@ -77,11 +76,36 @@ function Ring({ r }: { r: number }) {
   );
 }
 
+/** The outlines the draft's corners snap to, for a handler. It subscribes
+ * to the draft's map and floor, and the map's rooms. */
+function useDraftBorders() {
+  const map = useShell((s) => s.pages?.outline?.map) ?? null;
+  const floor = useShell((s) => s.pages?.outline?.floor) ?? null;
+
+  return useBorders(map, floor);
+}
+
+/** The map under the clicks that put its corners. */
+function Surface({ frame, r }: { frame: Box; r: number }) {
+  const borders = useDraftBorders();
+
+  return (
+    <SnapSurface
+      tool="outline"
+      frame={frame}
+      r={r}
+      borders={borders}
+      onPoint={addCorner}
+    />
+  );
+}
+
 /** The ring's handles. Subscribes to it. */
 function Handles({ r }: { r: number }) {
   const ring = useShell((s) => s.pages?.outline?.ring);
 
   const panel = usePanelStore();
+  const borders = useDraftBorders();
 
   const actions = useMemo(
     (): RingActions => ({
@@ -89,8 +113,9 @@ function Handles({ r }: { r: number }) {
       split: (_, i, p) => splitCorner(i, p),
       cut: (_, i) => cutCorner(i),
       close: () => void closeRing(panel),
+      borders,
     }),
-    [panel],
+    [panel, borders],
   );
 
   return ring && <RingHandles rings={[ring]} open r={r} actions={actions} />;

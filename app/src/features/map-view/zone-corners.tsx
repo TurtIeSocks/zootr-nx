@@ -26,12 +26,14 @@ interface ZoneCornersProps {
   r: number;
 }
 
-/** With debug on, the corners of the zone whose card is open, to drag, add
- * to and right-click away, each change saved (map debug tools spec, 3). An
- * outline being drawn has its own. Subscribes to what's picked and whether
+/** With debug on, the corners of the zone whose card is open, or of every
+ * zone while they're all edited: to drag, add to and right-click away, each
+ * change saved (map debug tools spec, 3). An outline being drawn has its
+ * own. Subscribes to what's picked, whether they're all edited and whether
  * one is drawn. */
 export function ZoneCorners({ area, level, frame, r }: ZoneCornersProps) {
   const picked = useChecks((s) => s.picked);
+  const all = useShell((s) => s.pages?.editZones) ?? false;
   const drawing = useShell((s) => s.pages?.outline !== undefined);
 
   const debug = usePanel((s) => s.dev.on && !s.bare);
@@ -39,47 +41,71 @@ export function ZoneCorners({ area, level, frame, r }: ZoneCornersProps) {
   const where = roomsWhere(area, level, frame);
   const at = roomOf(picked ?? "");
 
-  if (!debug || drawing || !where || at?.map !== where.map) return null;
+  if (!debug || drawing || !where) return null;
 
-  return <Corners where={where} at={at} r={r} />;
+  if (!all && at?.map !== where.map) return null;
+
+  return <Corners where={where} at={at} all={all} r={r} />;
 }
 
 /** Props for {@link Corners}. */
 interface CornersProps {
   where: RoomsWhere;
-  at: RoomAt;
+  /** The zone whose card is open. */
+  at: RoomAt | null;
+  /** They're of every zone, not only that one. */
+  all: boolean;
   r: number;
 }
 
-/** The corners, where the zone is on the floor shown and its place is
- * hand-owned. Subscribes to the map's rooms. */
-function Corners({ where, at, r }: CornersProps) {
+/** The corners of each zone on the floor shown whose place is hand-owned,
+ * the open one's on top: zones that snapped share corners.
+ * Subscribes to the map's rooms. */
+function Corners({ where, at, all, r }: CornersProps) {
   const rooms = useRooms(where.map);
 
-  const zone =
-    rooms.status === "ok"
-      ? rooms.data.rooms.find((z) => isPart(z, at))
-      : undefined;
+  if (rooms.status !== "ok") return null;
 
-  if (!zone?.drawn || !zoneSpot(zone, where)) return null;
+  const shown = rooms.data.rooms.filter((z) => z.drawn && zoneSpot(z, where));
+  const open = shown.filter((z) => at?.map === where.map && isPart(z, at));
+  const rest = all ? shown.filter((z) => !open.includes(z)) : [];
 
-  return <Handles map={where.map} zone={zone} r={r} />;
+  return [...rest, ...open].map((zone) => (
+    <Handles
+      key={roomKey({ map: where.map, ...zone })}
+      map={where.map}
+      floor={where.floor}
+      zone={zone}
+      rooms={rooms.data.rooms}
+      r={r}
+    />
+  ));
+}
+
+/** Props for {@link Handles}. */
+interface HandlesProps {
+  map: string;
+  floor: string | null;
+  zone: DevRoom;
+  /** The map's zones, which this one's corners snap to. */
+  rooms: DevRoom[];
+  r: number;
 }
 
 /** The outline's handles, as a change being saved has it. Subscribes to
  * that. */
-function Handles({ map, zone, r }: { map: string; zone: DevRoom; r: number }) {
+function Handles({ map, floor, zone, rooms, r }: HandlesProps) {
   const edited = useEdited(roomKey({ map, ...zone }));
 
   const panel = usePanelStore();
 
   const actions = useMemo(
-    () => zoneActions(panel, map, zone),
-    [panel, map, zone],
+    () => zoneActions(panel, { map, floor }, zone, rooms),
+    [panel, map, floor, zone, rooms],
   );
 
   return (
-    <g data-zone-corners>
+    <g data-zone-corners={zone.part}>
       <RingHandles
         rings={edited ?? ringsOf(zone.outline)}
         r={r}

@@ -1,6 +1,10 @@
 import { toWorld } from "@/features/map-view/use-zoom";
 import type { Box } from "@/lib/map/levels";
+import type { Corner } from "@/lib/map/rings";
 import { cn } from "@/lib/utils";
+
+/** What's done with the map's point under the pointer. */
+type OnMap = (p: Corner, e: React.MouseEvent<SVGRectElement>) => void;
 
 /** Props for {@link MapSurface}. */
 interface MapSurfaceProps {
@@ -8,12 +12,12 @@ interface MapSurfaceProps {
   tool: "ruler" | "outline" | "pen" | "switch" | "part";
   frame: Box;
   /** A click at `p`. */
-  onPoint: (p: [number, number]) => void;
+  onPoint: OnMap;
   /** A double-click's second click, where one resets the view: what the
    * first did is taken back. */
   onTwice?: () => void;
   /** The pointer goes over `p`. */
-  onAim?: (p: [number, number]) => void;
+  onAim?: OnMap;
   /** What the clicks need isn't read yet. */
   waiting?: boolean;
 }
@@ -27,12 +31,9 @@ export function MapSurface({
   onAim,
   waiting,
 }: MapSurfaceProps) {
-  const at = (
-    e: React.MouseEvent<SVGRectElement>,
-    then: (p: [number, number]) => void,
-  ) => {
+  const at = (e: React.MouseEvent<SVGRectElement>, then: OnMap) => {
     const p = toWorld(e.currentTarget.ownerSVGElement, e.clientX, e.clientY);
-    if (p) then([p[0], p[1]]);
+    if (p) then([p[0], p[1]], e);
   };
 
   return (

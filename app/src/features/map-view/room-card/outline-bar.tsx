@@ -1,7 +1,7 @@
 import type { DevRoom } from "@/bindings";
 import { GhostButton } from "@/components/buttons/ghost";
 import { clearOutline } from "@/features/map-view/outline-draft";
-import { MOD } from "@/lib/platform";
+import { ALT, MOD } from "@/lib/platform";
 import { useShell } from "@/stores/shell";
 
 /** The outline being drawn for this card's zone, or for a new zone of this
@@ -22,7 +22,8 @@ export function OutlineBar({ room }: { room: DevRoom }) {
     >
       <p className="mb-1.5 text-ink-faint">
         Click the map for each corner, then the first to close and save it.
-        Right-click deletes a corner, {MOD}Z undoes, Escape stops.
+        Right-click deletes a corner, {MOD}Z undoes, Escape stops. Hold {ALT} to
+        stop it snapping to other zones.
       </p>
       <GhostButton className="mt-1" onClick={clearOutline}>
         Cancel

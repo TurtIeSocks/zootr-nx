@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { AreaButton } from "@/features/map-view/area-button";
 import { ClearButton } from "@/features/map-view/clear-button";
+import { EditZonesButton } from "@/features/map-view/edit-zones-button";
 import { usePanel } from "@/features/map-view/panel-store";
 import { PenButton } from "@/features/map-view/pen-button";
 import { RulerButton } from "@/features/map-view/ruler-button";
@@ -27,6 +28,7 @@ export function MapTools() {
     <>
       <AreaButton />
       <PenButton />
+      <EditZonesButton />
       <RulerButton />
       <ClearButton />
       {/* Placed by the whole right edge, so a tall card fits the map, whose

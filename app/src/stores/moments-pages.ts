@@ -64,14 +64,6 @@ export interface OutlineDraft {
   saving?: boolean;
 }
 
-/** A saved outline changed on the map, while its save runs and until the
- * map reads the zone again. */
-export interface ZoneEdit {
-  /** The zone, as a pick of it is kept. */
-  zone: string;
-  rings: Rings;
-}
-
 /** The floor zones picked to make a zone of (draw the logic spec, 3): all
  * of one map, room and floor. */
 export interface ZonePicks {
@@ -140,8 +132,12 @@ export type PagesMoments = {
   };
   /** The outline being drawn, while the card that started it is open. */
   outline?: OutlineDraft;
-  /** The saved outline being changed. */
-  zoneEdit?: ZoneEdit;
+  /** The saved outlines changed on the map, each by its zone's pick, while
+   * the save runs and until the map reads the zone again. */
+  zoneEdits?: Partial<Record<string, Rings>>;
+  /** Every zone on the map shows its corners to change, not only the one
+   * whose card is open. */
+  editZones?: boolean;
   /** The Draw button's pen is out: the map's next click is a new zone's
    * first corner. */
   pen?: boolean;

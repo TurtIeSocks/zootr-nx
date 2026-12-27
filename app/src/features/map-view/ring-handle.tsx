@@ -1,6 +1,7 @@
 import { memo, useRef } from "react";
+import { snapAt } from "@/features/map-view/snapped";
 import { toWorld } from "@/features/map-view/use-zoom";
-import type { Corner } from "@/lib/map/rings";
+import type { Corner, Rings } from "@/lib/map/rings";
 import { cn } from "@/lib/utils";
 
 /** What the handles on an outline do to it. */
@@ -16,6 +17,8 @@ export interface RingActions {
   cut: (ring: number, i: number) => void;
   /** Closes the ring being drawn. */
   close?: () => void;
+  /** The outlines a corner snaps to as it's dragged. */
+  borders: () => Rings[];
 }
 
 /** A corner, the first one of a ring being drawn, which closes it, or the
@@ -50,7 +53,8 @@ interface RingHandleProps {
   actions: RingActions;
 }
 
-/** A handle on an outline: a corner drags, and a right-click deletes it.
+/** A handle on an outline: a corner drags, snapping to other zones'
+ * borders, and a right-click deletes it.
  * One between two corners adds one there, on a click or a drag. The map
  * takes none of it for a pan, a click or a double-click. */
 export const RingHandle = memo(function RingHandle({
@@ -123,7 +127,8 @@ export const RingHandle = memo(function RingHandle({
         const svg = e.currentTarget.ownerSVGElement;
         const p = toWorld(svg, e.clientX, e.clientY);
         if (!p) return;
-        move([p[0], p[1]], !from.moved);
+        const at: Corner = [p[0], p[1]];
+        move(snapAt(e, at, actions.borders()) ?? at, !from.moved);
         from.moved = true;
         dragged.current = true;
       }}

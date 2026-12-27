@@ -255,7 +255,7 @@ export function MapSvg({
         setBox={setBox}
       />
       <ZoneCorners area={area} level={level} frame={frame} r={r} />
-      <PenLayer area={area} level={level} frame={frame} />
+      <PenLayer area={area} level={level} frame={frame} r={r} />
       <OutlineLayer area={area} level={level} frame={frame} r={r} />
       <RulerLayer area={area} level={level} frame={frame} r={r} />
       <MapPickLayer area={area} level={level} frame={frame} r={r} />

@@ -86,7 +86,14 @@ beforeEach(() => {
   flatMap();
   calls.rooms.mockResolvedValue(
     ok({
-      rooms: [{ room: 2, part: "b", part_name: "New Zone 4" } as DevRoom],
+      rooms: [
+        {
+          room: 2,
+          part: "b",
+          part_name: "New Zone 4",
+          outline: [],
+        } as unknown as DevRoom,
+      ],
       links: [],
     }),
   );
@@ -289,6 +296,36 @@ test("a zone's first outline saves on it, naming what had no position, and one t
   expect(toasts()[0]?.text).toBe(
     "Outline saved. 1 check joined the zone. No position, left where they were: Fake gate",
   );
+});
+
+test("a corner drawn near another zone's border lands on it, where a dot shows", async () => {
+  const beside = [
+    [
+      [70, 0],
+      [90, 0],
+      [90, 90],
+      [70, 90],
+    ],
+  ];
+  calls.rooms.mockResolvedValue(
+    ok({
+      rooms: [{ room: 2, part: "c", floor: "1F", outline: beside } as DevRoom],
+      links: [],
+    }),
+  );
+  show();
+  await act(() => new Promise<void>((done) => setTimeout(done)));
+  const surface = found("[data-outline-surface]");
+  fireEvent.pointerMove(surface, { clientX: 64, clientY: 40 });
+  expect(found("[data-snap]").getAttribute("cx")).toBe("70");
+  click(64, 40);
+  fireEvent.pointerMove(surface, { clientX: 30, clientY: 40 });
+  expect(document.querySelector("[data-snap]")).toBeNull();
+  click(30, 40);
+  expect(outline()?.ring).toEqual([
+    [70, 40],
+    [30, 40],
+  ]);
 });
 
 test("a redo with nothing undone says so", async () => {

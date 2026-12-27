@@ -151,7 +151,7 @@ function map(area: Area | undefined, level: Level, dev = true) {
         <PenButton />
         <PenHint />
         <svg aria-label="Map">
-          <PenLayer area={area} level={level} frame={[0, 0, 200, 200]} />
+          <PenLayer r={1} area={area} level={level} frame={[0, 0, 200, 200]} />
           <OutlineLayer
             area={area}
             level={level}

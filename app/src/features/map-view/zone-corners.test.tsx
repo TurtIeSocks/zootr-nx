@@ -158,7 +158,10 @@ test.each([
   expect(corners()).toHaveLength(0);
 });
 
-const rings = () => useShell.getState().pages?.zoneEdit?.rings;
+const rings = () =>
+  useShell.getState().pages?.zoneEdits?.[
+    roomKey({ map: "FakeKeep", room: 3, part: "b" })
+  ];
 const saved = (outline: Rings) => [
   { map: "FakeKeep", leaf: LEAF, rings: outline, floor: "1F" },
   "b",
@@ -255,4 +258,62 @@ test("a save that fails says why, and puts the corner back", async () => {
   cutAt(3);
   await waitFor(() => expect(toasts()[0]?.text).toContain("no such zone"));
   expect(corners()).toHaveLength(4);
+});
+
+/** A square beside the zone's, its left side 30 off the zone's right. */
+const BESIDE: Rings = [
+  [
+    [70, 0],
+    [90, 0],
+    [90, 40],
+    [70, 40],
+  ],
+];
+
+/** Both zones on the map, the open one named `b`. */
+const both = () =>
+  calls.rooms.mockResolvedValue(
+    ok({ rooms: [zone(SQUARE), zone(BESIDE, { part: "c" })], links: [] }),
+  );
+
+const of = (part: string, handle: string) =>
+  found(`[data-zone-corners="${part}"] [data-corner="${handle}"]`);
+
+test("Edit zones shows every zone's corners, the open one's on top, and two change at once", async () => {
+  both();
+  calls.save.mockImplementation(() => new Promise(() => {}));
+  await show();
+  expect(corners()).toHaveLength(4);
+  act(() => useShell.setPath("pages.editZones", true));
+  const order = () =>
+    [...document.querySelectorAll("[data-zone-corners]")].map((g) =>
+      g.getAttribute("data-zone-corners"),
+    );
+  expect(order()).toEqual(["c", "b"]);
+  act(() => useChecks.setState({ picked: null }));
+  expect(order()).toEqual(["b", "c"]);
+  fireEvent.contextMenu(of("b", "0:0"));
+  fireEvent.contextMenu(of("c", "0:0"));
+  expect(corners()).toHaveLength(6);
+});
+
+test("a dragged corner snaps to another zone's corner, or else its border, but not with Alt held", async () => {
+  both();
+  calls.save.mockImplementation(async () => sorted(0));
+  await show();
+  const to = (x: number, z: number, more = {}) => {
+    const c = of("b", "0:2");
+    fireEvent.pointerDown(c, { pointerId: 1, clientX: 40, clientY: 40 });
+    fireEvent.pointerMove(c, {
+      pointerId: 1,
+      clientX: x,
+      clientY: z,
+      ...more,
+    });
+    return rings()?.[0]?.[2];
+  };
+  expect(to(66, 37)).toEqual([70, 40]);
+  expect(to(66, 20)).toEqual([70, 20]);
+  expect(to(66, 20, { altKey: true })).toEqual([66, 20]);
+  expect(to(50, 20)).toEqual([50, 20]);
 });
