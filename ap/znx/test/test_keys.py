@@ -4,6 +4,7 @@ its small keys by one of the export's layouts."""
 
 import unittest
 from collections import Counter
+from itertools import count
 from unittest.mock import patch
 
 from BaseClasses import CollectionState
@@ -129,9 +130,27 @@ class TestBothRows(KeysInside, ZnxTestBase):
 
 
 class TestBossKeysOnTheRingsInside(KeysInside, ZnxTestBase):
-    """A boss key that goes with its dungeon's ring stays in with it."""
+    """A boss key that goes with its dungeon's small keys stays inside with
+    them: on a temple's ring, or a copy of its own beside single keys."""
 
-    options = {**RINGS, "boss_keys": ap_value("boss-keys", "rings")}
+    options = {**SINGLES, "keys": ap_value("keys", "mixed"), "boss_keys": ap_value("boss-keys", "rings")}
+
+    def world_setup(self, *args, **kwargs) -> None:
+        # Mixed rolls each dungeon: the first seed with a temple of each.
+        for seed in count():
+            super().world_setup(seed)
+            if len(set(self.temples().values())) == 2:
+                return
+
+    def temples(self) -> dict[str, str]:
+        """How each temple's small keys come."""
+        forms = {self.world.pinned[name]: PINS[name]["form"] for name in self.world.pinned if "form" in PINS[name]}
+        return {at: form for at, form in forms.items() if "Temple" in at and f"{at} Boss Key" in PINS}
+
+    def test_a_boss_key_is_kept_inside_beside_single_keys(self) -> None:
+        for dungeon, form in self.temples().items():
+            with self.subTest(dungeon, form=form):
+                self.assertEqual(f"{dungeon} Boss Key" in self.world.pinned, form == "singles")
 
 
 class TestTheRowsOffPinNothing(ZnxTestBase):
