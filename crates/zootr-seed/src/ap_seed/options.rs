@@ -90,6 +90,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::MapsCompasses,
     Setting::Keys,
     Setting::KeysOwnDungeon,
+    Setting::SpareSmallKeys,
     Setting::LockOverworldDoors,
     Setting::BossKeys,
     Setting::BossKeysOwnDungeon,

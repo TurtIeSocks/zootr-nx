@@ -186,7 +186,7 @@ class Lay:
         held with a way in, and none the player excluded or planned."""
         rows = [CHECKS[name] for name in self.layout["checks"]]
         taken = world.options.exclude_locations.value | planned(world)
-        return len(rows) == world.dealt[self.key] and all(
+        return len(rows) <= world.dealt[self.key] and all(
             world.holds(row)
             and not row["unprovable"]
             and row["name"] not in taken

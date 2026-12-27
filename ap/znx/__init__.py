@@ -436,14 +436,13 @@ class ZnxWorld(World):
     def create_items(self) -> None:
         # A copy a pick pins to a region waits for `pre_fill`, off the pool
         # the main fill deals: a key kept inside its dungeon, and a map or
-        # compass under the maps-compasses pick. A layout has its keys.
+        # compass under the maps-compasses pick. A layout has its keys, and
+        # a spare past them waits with the pinned.
         pinned = self.setting_values.get(MAPS) in LANDS
-        lain = {lay.key for lay in self.lays.values()}
+        lain = Counter({lay.key: len(lay.layout["checks"]) for lay in self.lays.values()})
         self.pre_fill_items = []
         for item, count in self.pool().items():
-            if item in lain:
-                continue
-            made = [self.create_item(item) for _ in range(count)]
+            made = [self.create_item(item) for _ in range(count - lain[item])]
             if item in self.pinned or (pinned and item in COPIES):
                 self.pre_fill_items += made
             else:

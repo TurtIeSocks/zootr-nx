@@ -9,7 +9,7 @@ use serde_json::Value;
 use crate::deal::{base, parts};
 use crate::when::{Domain, Variant};
 use crate::{JOINT, OVER, SHUT, changes_no_row, exposed, offered, rolls, split_at, waits_on};
-use zootr_ids::settings::{Id, Kind, Setting, Settings, def};
+use zootr_ids::settings::{Id, Kind, Requires, Setting, Settings, Subject, def};
 
 /// The value `id` needs of a setting: a split's part its option.
 fn needed(id: Id) -> Option<(Setting, Value)> {
@@ -103,11 +103,27 @@ pub(crate) fn domains() -> Result<Vec<Domain>> {
     Ok(out)
 }
 
-/// [`waits_on`] for `id` at `value`.
+/// What `id` at `value` waits on: [`waits_on`] for a choice's option, and
+/// [`picks`] for a toggle on.
 fn waits(id: Id, value: &Value) -> Vec<(Setting, String)> {
-    match (id, value.as_str()) {
-        (Id::Setting(id), Some(option)) => waits_on(id, option),
+    match (id, value) {
+        (Id::Setting(id), Value::String(option)) => waits_on(id, option),
+        (Id::Setting(id), Value::Bool(true)) => picks(id),
         _ => Vec::new(),
+    }
+}
+
+/// The picks toggle `id` requires any one of, where it names several: a
+/// lone one comes along as its parent ([`needed`]).
+fn picks(id: Setting) -> Vec<(Setting, String)> {
+    let pick = |r: &Requires| match (r.id, r.is) {
+        (Subject::Setting(on), Some(is)) => Some((on, is.to_owned())),
+        _ => None,
+    };
+    let picks: Vec<_> = def(id).requires.iter().filter_map(pick).collect();
+    match picks.len() {
+        0 | 1 => Vec::new(),
+        _ => picks,
     }
 }
 
@@ -167,7 +183,8 @@ fn waiting(all: &[Variant], domains: &[Domain], id: Id, value: &Value) -> Result
 /// setting that `requires` another is varied with that one on, from the
 /// seed with it on, and so is each setting of [`OVER`] with each option it
 /// changes, and then with what [`SHUT`] takes back. A pick that waits on
-/// others is varied with each ([`waiting`]).
+/// others is varied with each ([`waiting`]), and so is a toggle that
+/// requires any one of several picks.
 pub(crate) fn variants() -> Result<Vec<Variant>> {
     let domains = domains()?;
     let base = base();
@@ -433,6 +450,35 @@ mod tests {
             let alone = &all[ring.beside.unwrap()].key;
             assert!(alone.get(part).is_some() && alone.get(Setting::BossKeys).is_none());
         }
+    }
+
+    /// A spare key comes where a dungeon's keys come one at a time, so the
+    /// toggle is varied with Keysanity and with Rings or Keysanity, never
+    /// alone, and under that last with each dungeon's own ring.
+    #[test]
+    fn spare_keys_are_varied_with_each_way_keys_come_one_at_a_time() {
+        let all = variants().unwrap();
+        let with = |keys: DungeonKeys| {
+            Settings::from([
+                (Setting::SpareSmallKeys, true.into()),
+                (Setting::Keys, keys.into()),
+            ])
+        };
+        let at = |key: Settings| all.iter().position(|v| v.key == key);
+        assert!(at(with(DungeonKeys::Singles)).is_some());
+        let mixed = at(with(DungeonKeys::Mixed)).unwrap();
+        let dungeons = zootr_ids::keys::DUNGEONS.len();
+        for n in 1..=dungeons {
+            let part = Id::Part(Setting::Keys, n);
+            let ring = at(with(DungeonKeys::Mixed).with(part, DungeonKeys::Rings.word()));
+            let ring = &all[ring.unwrap()];
+            assert_eq!(ring.from, Some(mixed), "{n}");
+            let alone = &all[ring.beside.unwrap()].key;
+            assert!(alone.get(part).is_some() && alone.get(Setting::SpareSmallKeys).is_none());
+        }
+        let on = Value::Bool(true);
+        let held = |v: &&Variant| v.overlay.get(Setting::SpareSmallKeys) == Some(&on);
+        assert_eq!(all.iter().filter(held).count(), 2 + dungeons);
     }
 
     /// Each player's world rolls the prices, and only the app reads the
