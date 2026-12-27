@@ -223,7 +223,7 @@ test("a run's drift bar counts what differs from its seed", () => {
   cleanup();
   show({ seed: installed({}), settings: { "open-forest": true } });
   expect(screen.getByText("1 change since this seed")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Generate Again" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Regenerate" })).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: "Apply to This Run" }),
   ).toBeNull();
@@ -740,10 +740,10 @@ test("a forced row's reason jumps to the setting forcing it", () => {
 const painted = summary({ colors: { hair: "random" } });
 const repainted = { colors: { hair: { hex: "#112233" } } };
 
-test("before its start, a run's colors changed lead to Generate Again", () => {
+test("before its start, a run's colors changed lead to Regenerate", () => {
   show({ seed: painted, config: repainted });
   expect(screen.getByText("1 change since this seed")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Generate Again" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Regenerate" })).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: "Apply to This Run" }),
   ).toBeNull();
@@ -752,7 +752,7 @@ test("before its start, a run's colors changed lead to Generate Again", () => {
 test("a started run's colors changed: the bar applies them to the run", async () => {
   show({ seed: painted, state: "started", config: repainted });
   expect(screen.getByText("Colors changed")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Generate Again" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Regenerate" })).toBeNull();
   // No target here, so nothing could be built: let it through. Its steps
   // come back on a channel, which needs the IPC.
   act(() => useSeeds.setPath("blocked", ""));

@@ -87,14 +87,14 @@ test("a new run offers Generate with its menu, and the Generate step is now", as
   expect(items).toEqual(["Generate with a seed…", "Paste a share code…"]);
 });
 
-test("a ready run offers Generate again then Play, with the share code and the checks shuffled", () => {
+test("a ready run offers Regenerate then Play, with the share code and the checks shuffled", () => {
   showRun(run("ready"));
   expect(hero().getByText("Ready to play")).toBeTruthy();
   const names = hero()
     .getAllByRole("button")
     .map((b) => b.textContent);
   expect(names.indexOf("Play")).toBeGreaterThan(
-    names.indexOf("Generate again"),
+    names.indexOf("Regenerate"),
   );
   expect(
     hero().queryByRole("button", { name: "More ways to generate" }),
@@ -126,7 +126,7 @@ test("the gold note shows only on a ready run with settings changed since its se
   cleanup();
   showRun(run("ready", {}, seed), { draft: { settings: { x: true } } });
   expect(note()?.textContent).toBe(
-    "1 setting changed since this seed. Play uses the seed as it is; generate again to use them.",
+    "1 setting changed since this seed. Play uses the seed as it is; regenerate to use them.",
   );
   expect(hero().getByRole("button", { name: "Review" })).toBeTruthy();
   cleanup();
@@ -182,7 +182,7 @@ test("Play anyway on a stale target asks about the rebuild next, and launches no
   expect(launch).not.toHaveBeenCalled();
 });
 
-test("Generate again first, from the question, generates instead of playing", async () => {
+test("Regenerate first, from the question, generates instead of playing", async () => {
   const launch = vi.spyOn(commands, "runLaunch");
   const generate = vi
     .spyOn(commands, "runGenerate")
@@ -193,7 +193,7 @@ test("Generate again first, from the question, generates instead of playing", as
   fireEvent.click(hero().getByRole("button", { name: "Play" }));
   const dialog = await screen.findByRole("dialog", { name: "Play this seed?" });
   fireEvent.click(
-    within(dialog).getByRole("button", { name: "Generate again first" }),
+    within(dialog).getByRole("button", { name: "Regenerate first" }),
   );
   await waitFor(() =>
     expect(generate).toHaveBeenCalledWith("fake-run", null, expect.anything()),

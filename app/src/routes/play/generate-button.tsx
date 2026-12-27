@@ -36,7 +36,7 @@ function noFile({ run }: RunRow) {
 /** Props for {@link GenerateButton}. */
 interface GenerateButtonProps {
   row: RunRow;
-  /** The run has a seed already: a secondary Generate again. */
+  /** The run has a seed already: a secondary Regenerate. */
   again?: boolean;
 }
 
@@ -57,7 +57,7 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
   const why = noFile(row) || blocked;
   const go = (
     <WhyButton
-      className="min-w-[160px]"
+      className={again ? undefined : "min-w-[160px]"}
       disabled={busy}
       variant={again ? "secondary" : "default"}
       why={why}
@@ -65,7 +65,7 @@ export function GenerateButton({ row, again = false }: GenerateButtonProps) {
       onClick={() => void generateRun(row.run.id, null)}
     >
       {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}
-      {again ? "Generate again" : "Generate"}
+      {again ? "Regenerate" : "Generate"}
     </WhyButton>
   );
 

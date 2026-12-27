@@ -92,7 +92,7 @@ export function RunHero({ row }: { row: RunRow }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* The actions the run's state offers: Generate while it has no
-                seed, Generate again beside Play once it has one, and Continue
+                seed, Regenerate beside Play once it has one, and Continue
                 after its start. */}
             {row.state === "started" ? (
               <PlayButton row={row} label="Continue" />
@@ -182,7 +182,7 @@ function DriftNote({ row }: { row: RunRow }) {
       <Info className="size-4 shrink-0" />
       <span className="flex-1">
         <b className="font-semibold">{count(n, "setting")} changed</b> since
-        this seed. Play uses the seed as it is; generate again to use them.
+        this seed. Play uses the seed as it is; regenerate to use them.
       </span>
       <DriftReview drift={drift}>
         <GhostButton className="shrink-0 text-gold-ink hover:bg-gold-ink/10 hover:text-gold-ink">
