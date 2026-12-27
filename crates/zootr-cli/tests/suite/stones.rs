@@ -124,9 +124,11 @@ fn a_barren_area_holds_nothing_on_the_way() {
         return;
     };
     let told: BTreeSet<&str> = of_kind(ways, Kind::Barren).map(|s| &*s.area).collect();
-    assert_eq!(told.len(), written::TOLD.1);
     let areas = area::of_spots(&ways.romfs, &ways.report.spots).unwrap();
     let all = barren::candidates(&ways.report.spots, &areas);
+    // As many as were asked for, or every barren area the seed has.
+    assert!(!told.is_empty());
+    assert_eq!(told.len(), written::TOLD.1.min(all.len()));
     assert!(told.iter().all(|a| all.iter().any(|c| c.area == *a)));
     let on_the_way = ways.report.spots.iter().filter(|s| s.hero);
     let on_the_way: BTreeSet<&str> = on_the_way.map(|s| &*areas[&s.hash]).collect();

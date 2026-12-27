@@ -295,7 +295,8 @@ pub fn merged() -> Option<&'static Mod> {
     })
 }
 
-/// How many of [`ways`]' stones tell of a way, and how many of a barren area.
+/// How many of [`ways`]' stones tell of a way, and how many barren areas
+/// they are asked to tell of: a seed with fewer tells of them all.
 pub const TOLD: (usize, usize) = (6, 10);
 
 /// A seed whose dungeons, bosses, ways between areas and starts all move,
