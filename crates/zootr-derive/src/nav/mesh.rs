@@ -20,6 +20,7 @@ use super::near::Near;
 use super::shape::{Solid, cached, parts_of, place};
 use zootr_game::known::{MapName, field};
 use zootr_game::placed::Placement;
+use zootr_game::world::Presence;
 
 /// Where the shape meshes live, by the name a `PhshMeshPath` gives.
 const MESHES: &str = "Phive/Shape/Dcc/";
@@ -34,6 +35,8 @@ pub struct Wall {
     pub hi: [f32; 3],
     /// Link stands on it where it faces up: no unridable tag.
     pub ridable: bool,
+    /// `None` when it's always there.
+    pub presence: Option<Presence>,
 }
 
 impl Wall {
@@ -76,6 +79,7 @@ impl Wall {
             lo,
             hi,
             ridable: true,
+            presence: None,
         }
     }
 
@@ -237,6 +241,19 @@ impl WallSet {
         found.near.any(a, b, |i, t| hit(wall(i), t))
     }
 
+    /// Every triangle over or under (x, z), whichever way it faces, with
+    /// its height there and its wall.
+    pub fn column(&self, x: f32, z: f32) -> Vec<(f32, [[f32; 3]; 3], &Wall)> {
+        let found = self.found();
+        let mut column = vec![];
+        found.near.any([x, 0.0, z], [x, 1.0, z], |i, t| {
+            let wall = &self.walls[found.ends.partition_point(|&end| end <= i)];
+            column.extend(height_in(t, x, z).map(|y| (y, *t, wall)));
+            false
+        });
+        column
+    }
+
     /// Whether the segment from `a` to `b` leaves solid: passes through a
     /// triangle from behind, the side it faces away from.
     pub fn leaves(&self, a: [f32; 3], b: [f32; 3]) -> bool {
@@ -360,6 +377,7 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Walls
                 let keep = |i: usize| of(i).on_foot && of(i).ridable == ridable;
                 let wall = Wall {
                     ridable,
+                    presence: p.presence.clone(),
                     ..Wall::posed_where(&u.name, mesh, &p.pose, keep)
                 };
                 match (wall.triangles.is_empty(), u.air) {

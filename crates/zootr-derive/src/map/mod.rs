@@ -5,6 +5,7 @@
 pub mod doors;
 pub mod drawn;
 pub mod fountains;
+pub mod ground;
 pub mod hooks;
 pub mod landmarks;
 pub mod narrow;

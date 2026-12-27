@@ -696,6 +696,17 @@ pub enum Probe {
         #[arg(value_parser = map_name)]
         map: MapName,
     },
+    /// The floors at a spot of a map, the highest first: each one's height,
+    /// slope and collision mesh, the water over it, and the flag that shows
+    /// either. With no spot, what the map's ground is made of.
+    Ground {
+        /// A map, by its Banc param name.
+        #[arg(value_parser = map_name)]
+        map: MapName,
+        /// A spot X,Z. Give it again for more.
+        #[arg(long, value_parser = numbers::<2>, allow_hyphen_values = true)]
+        at: Vec<[f32; 2]>,
+    },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.
     Water {
@@ -848,11 +859,17 @@ pub(super) fn map_name(arg: &str) -> Result<MapName, Infallible> {
 }
 
 pub(super) fn point(arg: &str) -> Result<[f32; 3]> {
+    numbers(arg)
+}
+
+/// `N` numbers with commas between: a point X,Y,Z or a spot X,Z.
+fn numbers<const N: usize>(arg: &str) -> Result<[f32; N]> {
     let v: Vec<f32> = arg
         .split(',')
         .map(|n| n.trim().parse())
         .collect::<Result<_, _>>()?;
-    v.try_into().map_err(|_| anyhow::anyhow!("want X,Y,Z"))
+    v.try_into()
+        .map_err(|_| anyhow::anyhow!("want {N} numbers with commas between"))
 }
 
 #[cfg(test)]
@@ -890,6 +907,7 @@ mod tests {
     fn points_parse_with_negatives() {
         assert_eq!(point("1,-2.5, 3").unwrap(), [1.0, -2.5, 3.0]);
         assert!(point("1,2").is_err());
+        assert_eq!(numbers("-1,2.5").unwrap(), [-1.0, 2.5]);
     }
 
     #[test]

@@ -57,6 +57,7 @@ pub mod picture;
 pub mod refine;
 pub mod route;
 pub mod shape;
+pub mod sheets;
 pub mod stitch;
 pub mod submerged;
 pub mod terrain;

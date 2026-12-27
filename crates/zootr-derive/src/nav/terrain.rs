@@ -179,7 +179,10 @@ pub fn walls(romfs: &Romfs, map: &MapName, placed: &[Placement]) -> Result<Vec<W
     let mut walls = Vec::new();
     for p in placed {
         for chunk in shapes.get(p.name.as_str()).into_iter().flatten() {
-            walls.push(wall(&p.name, chunk, Some(&p.pose)));
+            walls.push(Wall {
+                presence: p.presence.clone(),
+                ..wall(&p.name, chunk, Some(&p.pose))
+            });
         }
     }
     for scene in scene.iter() {
