@@ -6,11 +6,12 @@
 
 [[check]]
 hash = 3291474312194526326
-# The Great Fairy's fountain.
+# The Great Fairy's fountain, in both ages' maps: nothing in her scene asks
+# Link's age. The wall before her is the drawn link into it (`smash`).
 name = "ZF Great Fairy Reward"
-place = "zora-fountain-child"
-era = "child"
-needs = "explosives and zeldas-lullaby"
+place = "zora-fountain"
+region = "zora-fountain-great-fairy"
+needs = "zeldas-lullaby"
 
 [[check]]
 hash = 4117475603241592218
