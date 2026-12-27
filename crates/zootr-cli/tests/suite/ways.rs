@@ -39,12 +39,14 @@ fn the_report_lists_each_shuffled_way_once_each_way() {
 }
 
 #[test]
-fn a_seed_rolls_its_doors_until_logic_can_beat_them() {
+fn a_seed_rolls_its_doors_until_logic_can_beat_them_in_one_step() {
     let Some(ways) = written::ways() else {
         return;
     };
-    let layouts = ways.steps.iter().filter(|s| **s == Step::Logic).count();
-    assert!(layouts > 1, "read {layouts} layouts");
+    let rolled = ways.details.iter().any(|d| d.starts_with("door layout "));
+    assert!(rolled, "{:?}", ways.details);
+    let looked = ways.steps.iter().filter(|s| **s == Step::Logic).count();
+    assert_eq!(looked, 1, "{:?}", ways.steps);
 }
 
 #[test]

@@ -146,32 +146,40 @@ pub(super) fn deal<'a>(
             let shuffles = shuffles.rolls();
             let start = held::start(&new_game);
             let data = data.as_mut().context("logic reads its data")?;
-            let build = |data: &mut Data, new_game: &NewGame, entrances: &Entrances| {
-                let world = World::from_data(data, book, &Ctx::new(new_game, entrances), checks)?;
-                let deal = shuffle::deal(checks, fixed, new_game)?;
-                // A check no item reaches leaves the shuffle with its own
-                // item, before fill and the beatable check.
-                let gone = fill::impossible(&world, checks, &deal, &start);
-                let deal = shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
-                Ok::<_, anyhow::Error>((world, deal, gone))
-            };
+            // From the world of the layout tried before, once there is one.
+            let build =
+                |data: &mut Data, new_game: &NewGame, entrances: &Entrances, was: Option<World>| {
+                    let ctx = Ctx::new(new_game, entrances);
+                    let world = match was {
+                        Some(was) => was.led(data, book, &ctx, checks)?,
+                        None => World::from_data(data, book, &ctx, checks)?,
+                    };
+                    let deal = shuffle::deal(checks, fixed, new_game)?;
+                    // A check no item reaches leaves the shuffle with its own
+                    // item, before fill and the beatable check.
+                    let gone = fill::impossible(&world, checks, &deal, &start);
+                    let deal = shuffle::deal_keeping(checks, fixed, new_game, &gone)?;
+                    Ok::<_, anyhow::Error>((world, deal, gone))
+                };
             // Whether vanilla doors leave the seed beatable, asked once.
             let mut vanilla = None;
             let mut tries = 1;
+            let mut was = None;
+            // Every layout tried is one step, however many it takes.
+            run.step(Step::Logic)?;
             loop {
-                run.step(Step::Logic)?;
-                let (world, deal, gone) = build(data, &new_game, &new_game.entrances)?;
+                let (world, deal, gone) = build(data, &new_game, &new_game.entrances, was.take())?;
                 let mut reroll = shuffles && !fill::beatable(&world, checks, &deal, &start);
                 if reroll && vanilla.is_none() {
                     let doors = Entrances::default();
-                    let (world, deal, _) = build(data, &new_game, &doors)?;
+                    let (world, deal, _) = build(data, &new_game, &doors, None)?;
                     vanilla = Some(fill::beatable(&world, checks, &deal, &start));
                 }
                 reroll &= vanilla == Some(true);
-                run.step(Step::Placing)?;
                 let filled = match reroll {
                     true => None,
                     false => {
+                        run.step(Step::Placing)?;
                         let ctx = new_game.ctx();
                         let fill = layouts::Fill {
                             data: &mut *data,
@@ -227,14 +235,19 @@ pub(super) fn deal<'a>(
                     shuffles && tries < DOOR_TRIES,
                     "no door layout logic can beat in {DOOR_TRIES} tries"
                 );
-                run.check()?;
+                was = Some(world);
+                run.resume(Step::Logic)?;
                 tries += 1;
+                run.detail(format!("door layout {tries}"));
                 new_game.entrances = match tries <= BLIND_TRIES {
                     true => roll(&mut doors, Some(data))?,
                     false => {
                         let beatable = |entrances: &Entrances| {
-                            let (world, deal, _) = build(data, &new_game, entrances)?;
-                            Ok(fill::beatable(&world, checks, &deal, &start))
+                            run.check()?;
+                            let (world, deal, _) = build(data, &new_game, entrances, was.take())?;
+                            let beatable = fill::beatable(&world, checks, &deal, &start);
+                            was = Some(world);
+                            Ok(beatable)
                         };
                         let placed = Entrances::place(
                             &table,

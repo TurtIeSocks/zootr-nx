@@ -46,6 +46,8 @@ pub struct Mod {
     pub spoiler: String,
     /// The steps the run went through.
     pub steps: Vec<Step>,
+    /// What those steps said they were doing, in order.
+    pub details: Vec<String>,
 }
 
 impl Mod {
@@ -64,15 +66,15 @@ impl Mod {
     /// [`Mod::write`] on the build `romfs`, for `seed`.
     fn of(romfs: Romfs, seed: u64, name: &str, settings: Settings, extras: Extras) -> Self {
         let dir = scratch::dir(name);
-        let began = Arc::new(Mutex::new(Vec::new()));
-        let heard = began.clone();
-        let run = Run::silent().with(move |e| {
-            if let StepEvent::Began { step } = e {
-                heard.lock().unwrap().push(*step);
-            }
+        let told = Arc::new(Mutex::new((Vec::new(), Vec::new())));
+        let heard = told.clone();
+        let run = Run::silent().with(move |e| match e {
+            StepEvent::Began { step } => heard.lock().unwrap().0.push(*step),
+            StepEvent::Detail { text } => heard.lock().unwrap().1.push(text.clone()),
+            StepEvent::Ended { .. } | StepEvent::End { .. } => {}
         });
         let report = generate(&romfs, &dir, seed, &settings, &extras, &run).unwrap();
-        let steps = began.lock().unwrap().clone();
+        let (steps, details) = told.lock().unwrap().clone();
         let mut files = BTreeMap::new();
         gather(&dir.join("romfs"), "", &mut files);
         Self {
@@ -83,6 +85,7 @@ impl Mod {
             extras,
             report,
             steps,
+            details,
             spoiler: std::fs::read_to_string(dir.join(SPOILER)).unwrap(),
         }
     }

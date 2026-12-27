@@ -6,10 +6,11 @@ use zootr_game::rng::Rng;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{
-    AdultJabu, At, Bombchus, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting, Words,
+    AdultJabu, At, Bombchus, BossEntrances, Bridge, DoorOfTime, DungeonEntrances, NewGame, Setting,
+    Words, every_shuffle,
 };
 use zootr_ids::vocab::{Beat, Item};
-use zootr_logic::entrances::{Entrances, Shuffle};
+use zootr_logic::entrances::{Entrances, Shuffle, fixture};
 use zootr_logic::logic::regions::map_of;
 use zootr_logic::rules::{self, Have};
 
@@ -457,6 +458,53 @@ fn rolled_overworld_layouts_build() {
             let rolled = Entrances::roll(table, shuffle, &[], &mut rng).unwrap();
             shuffled(rolled, &[]);
         }
+    }
+}
+
+/// A world led from one layout to the next, as a seed that rolls its doors
+/// again does, is the world read afresh: doors still to place, every kind of
+/// door rolled, and a start that moves with the check Link gets there.
+#[test]
+fn a_world_led_to_a_layout_is_the_one_read_for_it() {
+    if no_names() {
+        return;
+    }
+    let (table, book) = (table(), Book::built_in().unwrap());
+    let mut new_game = NewGame::from_settings(&every_shuffle()).unwrap();
+    new_game.dungeon_entrances = DungeonEntrances::On;
+    new_game.boss_entrances = BossEntrances::On;
+    for door in [
+        Setting::ShuffleOverworldEntrances,
+        Setting::ShuffleInteriorEntrances,
+        Setting::ShuffleGrottoEntrances,
+        Setting::MixedEntrancePools,
+        Setting::DecoupledEntrances,
+    ] {
+        new_game.on.insert(door);
+    }
+    let shuffle = Shuffle::of(&new_game);
+    let mut rng = Rng::new(1);
+    let mut roll = || Entrances::roll(table, shuffle, &[], &mut rng).unwrap();
+    let unplaced = Entrances::known(table, &shuffle, &[]).unwrap();
+    let mut layouts = [roll(), unplaced, roll(), roll()];
+    layouts[3].spawns = fixture::pool(dump()).roll(&mut Rng::new(1), &|_| true);
+    assert_ne!(layouts[3].spawns, layouts[2].spawns);
+
+    let checks = dealt(&new_game);
+    let mut data = data(&checks);
+    let mut led: Option<World> = None;
+    for (i, doors) in layouts.iter().enumerate() {
+        let ctx = Ctx::new(&new_game, doors);
+        let read = World::from_data(&mut data, book, &ctx, &checks).unwrap();
+        let world = match led.take() {
+            Some(was) => was.led(&mut data, book, &ctx, &checks).unwrap(),
+            None => World::from_data(&mut data, book, &ctx, &checks).unwrap(),
+        };
+        assert!(world.graph == read.graph, "layout {i}'s graph");
+        assert_eq!(world.vias, read.vias, "layout {i}");
+        assert_eq!(world.moved, read.moved, "layout {i}");
+        assert_eq!(world.warps, read.warps, "layout {i}");
+        led = Some(world);
     }
 }
 
