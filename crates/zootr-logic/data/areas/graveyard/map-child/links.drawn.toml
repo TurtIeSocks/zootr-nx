@@ -110,36 +110,3 @@ needs = "always"
 via = "walk"
 why = "the way back: the wall is broken, and nothing else leads in"
 guess = true
-
-[[link]]
-from = "l"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at 4.0, 85.8, 5.8 (probe actors 6422518469909912792)",
-]
-guess = true
-
-[[link]]
-from = "h"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at 21.4, 87.4, 23.2 (probe actors 14014654961351238087)",
-]
-guess = true
-
-[[link]]
-from = "n"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at 21.5, 87.9, 11.2 (probe actors 18266583310504602029)",
-]
-guess = true

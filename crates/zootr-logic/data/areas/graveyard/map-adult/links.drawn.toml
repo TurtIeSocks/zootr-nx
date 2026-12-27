@@ -151,50 +151,6 @@ why = "the way back: the wall is broken, and nothing else leads in"
 guess = true
 
 [[link]]
-from = "m"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at 4.0, 85.8, 5.8 (probe actors 12508740978834197437)",
-]
-guess = true
-
-[[link]]
-from = "o"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at 21.4, 87.4, 23.2 (probe actors 1541158801854677398)",
-]
-guess = true
-
-[[link]]
-from = "r"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at 21.5, 87.9, 11.2 (probe actors 162865665033664969)",
-]
-guess = true
-
-[[link]]
-from = "c"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grave on the leaf under its hole"
-evidence = [
-    "game data: the grave's leaf, which carries Link out, stands at -4.0, 83.9, -10.9 (probe actors 13040764326156243057)",
-]
-guess = true
-
-[[link]]
 from = "t"
 to = "ba"
 needs = "hookshot or longshot"
