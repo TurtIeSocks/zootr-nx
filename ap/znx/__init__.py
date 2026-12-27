@@ -449,6 +449,7 @@ class ZnxWorld(World):
         it, then the maps and compasses, Own Dungeon a dungeon at a time
         and the others all at once. `KEPT` starting checks, any of them,
         stay open for the main fill."""
+        keys.unplanned(self)
         rewards.place(self)
         maps = self.setting_values.get(MAPS)
         # Keys first, by their dungeon: logic needs them where Link gets in.

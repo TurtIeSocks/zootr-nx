@@ -4,9 +4,12 @@ its small keys by one of the export's layouts."""
 
 import unittest
 from collections import Counter
+from unittest.mock import patch
 
+from Fill import distribute_planned_blocks, parse_planned_blocks, resolve_early_locations_for_planned
 from Options import OptionError
 
+from .. import ZnxLocation, ZnxWorld
 from ..exported import WORLD
 from ..keys import INSIDE, LAYOUTS, PINS, met, room, stripped
 from . import ZnxTestBase, ap_value
@@ -156,6 +159,57 @@ class TestALayoutSkipsAnExcludedCheck(ZnxTestBase):
 class TestALayoutSkipsAPlannedCheck(TestALayoutSkipsAnExcludedCheck):
     SOME = TestALayoutSkipsAnExcludedCheck.SOME
     options = {**SINGLES, "plando_items": [{"item": "Deku Nuts (5)", "location": SOME}] if SOME else []}
+
+
+class TestAPlannedKeyIsRefused(ZnxTestBase):
+    """A key plando sets is one more than the seed deals where a row keeps
+    its dungeon's keys inside: the world names it and the dungeon."""
+
+    auto_construct = False
+    run_default_tests = False
+
+    def planned(self, options: dict, item: str, dungeon: str | None, **block) -> None:
+        """A world of `options` with plando's `item` at a check in `dungeon`
+        no layout has, its plando run where AP runs it."""
+        check = next(c for c in INSIDE[dungeon] if "when" not in c and c["name"] not in LAIN)
+        self.options = {**options, "plando_items": [{"item": item, "location": check["name"], **block}]}
+
+        def plando(world) -> None:
+            multiworld = world.multiworld
+            multiworld.plando_item_blocks = parse_planned_blocks(multiworld)
+            resolve_early_locations_for_planned(multiworld)
+            distribute_planned_blocks(multiworld, multiworld.plando_item_blocks[world.player])
+
+        with patch.object(ZnxWorld, "generate_basic", plando):
+            self.world_setup()
+
+    def test_each_kept_key_is_refused_by_name(self) -> None:
+        for options, item, dungeon, at in (
+            (SINGLES, "Water Temple Small Key", WATER, None),
+            (SINGLES, "Water Temple Small Key", WATER, WATER),
+            (RINGS, "Water Temple Key Ring", WATER, None),
+            # The form this world doesn't deal, and a dungeon it doesn't lay.
+            (RINGS, "Water Temple Small Key", WATER, None),
+            (SINGLES, "Forest Temple Small Key", "Forest Temple", None),
+            (BOSSES, "Forest Temple Boss Key", "Forest Temple", None),
+        ):
+            for block in ({}, {"from_pool": False}):
+                with self.subTest(item, at=at, **block):
+                    with self.assertRaisesRegex(OptionError, f"^{item}: .* {dungeon}'s keys inside"):
+                        self.planned(options, item, at, **block)
+
+    def test_a_key_plando_finds_no_place_for_is_refused(self) -> None:
+        # AP puts one it couldn't place in the pool.
+        with patch.object(ZnxLocation, "can_fill", return_value=False):
+            with self.assertRaisesRegex(OptionError, "^Water Temple Small Key: "):
+                self.planned(SINGLES, "Water Temple Small Key", None)
+
+    def test_what_no_row_keeps_is_planned(self) -> None:
+        for options, item in ((SINGLES, "Hookshot"), (BOSSES, "Water Temple Small Key")):
+            with self.subTest(item):
+                self.planned({"keys": ap_value("keys", "singles"), **options}, item, None)
+                placed = [spot.item.name for spot in self.multiworld.get_filled_locations()]
+                self.assertIn(item, placed)
 
 
 class TestNoLayoutFits(ZnxTestBase):

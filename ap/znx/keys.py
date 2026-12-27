@@ -128,6 +128,26 @@ def planned(world) -> set[str]:
     return {name for block in (blocks.value if blocks else ()) for name in block.locations}
 
 
+def unplanned(world) -> None:
+    """Refuses a copy the options keep inside its dungeon that plando made.
+    `world` lays its own or holds them back for `pre_fill`, so any placed or
+    pooled before that is one more than the seed deals."""
+    kept = dict(world.pinned)
+    for key, dungeon in world.pinned.items():
+        if "form" in PINS[key]:
+            kept |= dict.fromkeys(smalls(dungeon), dungeon)
+    lain = {name for lay in world.lays.values() for name in lay.layout["checks"]}
+    placed = [
+        location.item
+        for location in world.multiworld.get_filled_locations()
+        if location.player != world.player or location.name not in lain
+    ]
+    for item in placed + world.multiworld.itempool:
+        if item.player == world.player and item.name in kept:
+            dungeon = kept[item.name]
+            raise OptionError(f"{item.name}: plando can't set it while these options keep {dungeon}'s keys inside")
+
+
 @dataclass(frozen=True)
 class Lay:
     """A dungeon's small keys as one world lays them: a copy locked at
