@@ -1417,6 +1417,8 @@ export type DevExit = {
 /**  Floor zones joined, for a new zone. */
 export type DevJoined = {
 	rings: (([(number | null), (number | null)])[])[],
+	/**  About how high each corner is, by the floor zone it's nearest. */
+	heights: ((number | null)[])[],
 	/**  The new zone's spot: a point well inside, on the floor there. */
 	at: [(number | null), (number | null), (number | null)],
 };
@@ -1493,6 +1495,11 @@ export type DevOutline = {
 	leaf: string,
 	rings: (([(number | null), (number | null)])[])[],
 	floor: string,
+	/**
+	 *  About how high each corner is, where what drew it knows: each goes
+	 *  on the floor nearest. Without, each keeps to the floor it was on.
+	 */
+	heights: ((number | null)[])[] | null,
 };
 
 /**  One part of a room on a map, as the layer's card shows it. */
@@ -1527,6 +1534,11 @@ export type DevRoom = {
 	 *  by corners, x and z: empty where its floor floods from its spot.
 	 */
 	outline: (([(number | null), (number | null)])[])[],
+	/**
+	 *  How high each corner of its outline is, in m, ring by ring: its own
+	 *  spot's height for all of a zone drawn before they were kept.
+	 */
+	heights: ((number | null)[])[],
 	/**  The dungeon floor its outline is drawn on. */
 	floor: string | null,
 	/**  Where its name goes, x and z: inside its outline, none without one. */
@@ -1579,6 +1591,8 @@ export type DevSorted = {
 	left: DevMoved,
 	/**  The entries with no position, left where they were. */
 	unplaced: string[],
+	/**  Those that moved by the outline alone, with no floor where they are. */
+	floorless: string[],
 	/**  The save's id, as an undo names it. */
 	edit: number,
 	/**  The version of the logic it makes. */
@@ -2617,11 +2631,13 @@ export type MapHook = {
 /**  Which floors a shape or a spot means. */
 export type MapLevel = 
 /**  The one nearest this height, in m. */
-({ near: number | null }) & { between?: never; floor?: never } | 
+({ near: number | null }) & { between?: never; corners?: never; floor?: never } | 
 /**  Every one between these heights, in m. */
-({ between: [(number | null), (number | null)] }) & { floor?: never; near?: never } | 
+({ between: [(number | null), (number | null)] }) & { corners?: never; floor?: never; near?: never } | 
 /**  Every one of this dungeon floor, by its label. */
-({ floor: string }) & { between?: never; near?: never };
+({ floor: string }) & { between?: never; corners?: never; near?: never } | 
+/**  The one a zone takes, by the height of each corner of its shape. */
+({ corners: ((number | null)[])[] }) & { between?: never; floor?: never; near?: never };
 
 /**
  *  One thing on a map Link interacts with, or an enemy spawn (derive from

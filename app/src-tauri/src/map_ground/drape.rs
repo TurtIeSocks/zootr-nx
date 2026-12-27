@@ -10,6 +10,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{Drape, Level};
 use zootr_game::world::on_new_file;
+use zootr_logic::shape::{Corners, Heights, Rings};
 
 use super::{ground, named};
 use crate::map::Maps;
@@ -65,13 +66,15 @@ pub(crate) enum MapLevel {
     Between([f32; 2]),
     /// Every one of this dungeon floor, by its label.
     Floor(String),
+    /// The one a zone takes, by the height of each corner of its shape.
+    Corners(Heights),
 }
 
 /// A shape on the map, seen from above.
 #[derive(Deserialize, Type)]
 pub(crate) struct MapShape {
     /// A ring round each stretch of it and each hole, by corners, x and z.
-    rings: Vec<Vec<[f32; 2]>>,
+    rings: Rings,
     on: MapLevel,
 }
 
@@ -101,18 +104,24 @@ pub(crate) struct MapDrape {
     borders: Vec<u32>,
 }
 
-/// What `level` means on area `area`'s map.
-fn meant(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<impl Fn(&MapLevel) -> Level> {
+/// What a level means on area `area`'s map, for a shape of those rings.
+fn meant(
+    app: &AppHandle,
+    area: &str,
+    child: bool,
+) -> anyhow::Result<impl Fn(&MapLevel, &Rings) -> Level> {
     let maps = app.state::<Maps>();
     let drawn = maps.drawn(app)?.2;
     let floors = maps.heights(app, named(&drawn.areas, area, child)?.1)?;
-    Ok(move |level: &MapLevel| match level {
+    const EVERY: Level = Level::Between([f32::MIN, f32::MAX]);
+    Ok(move |level: &MapLevel, rings: &Rings| match level {
         MapLevel::Near(y) => Level::Near(*y),
         MapLevel::Between(heights) => Level::Between(*heights),
         MapLevel::Floor(label) => {
             let band = floors.as_ref().and_then(|f| f.band(label));
-            Level::Between(band.unwrap_or([f32::MIN, f32::MAX]))
+            band.map_or(EVERY, Level::Between)
         }
+        MapLevel::Corners(heights) => Corners::of(rings, heights).map_or(EVERY, Level::Corners),
     })
 }
 
@@ -130,7 +139,10 @@ pub(crate) async fn map_drape(
         let level = meant(&app, &area, child)?;
         let ground = ground(&app, &area, child)?;
         let shapes: Vec<_> = (shapes.into_iter())
-            .map(|s| (s.rings, level(&s.on)))
+            .map(|s| {
+                let on = level(&s.on, &s.rings);
+                (s.rings, on)
+            })
             .collect();
         let made = ground.drapes(&shapes, |p| on_new_file(p, child));
         let id = app.state::<Drapes>().keep(body(&made));
@@ -170,7 +182,7 @@ pub(crate) async fn map_heights(
         let level = meant(&app, &area, child)?;
         let ground = ground(&app, &area, child)?;
         Ok((spots.iter())
-            .map(|s| ground.stand(s.at, level(&s.on), |p| on_new_file(p, child)))
+            .map(|s| ground.stand(s.at, &level(&s.on, &vec![]), |p| on_new_file(p, child)))
             .collect())
     })
     .await

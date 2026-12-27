@@ -11,7 +11,7 @@ use super::{Check, Ends, Entry, Flag, Knowledge, Link, MAIN, RoomFile, Spot, Via
 use crate::rules::Expr;
 use crate::rules::data::{Lines, Origin, debug_but_origin, placed};
 use crate::rules::files::always;
-use crate::shape::Rings;
+use crate::shape::{Heights, Rings, fits};
 
 /// A room file as written, before its links split into room links and
 /// spot links.
@@ -107,6 +107,11 @@ pub struct Part {
     /// spec, A4).
     #[serde(default)]
     pub outline: Rings,
+    /// How high each of its outline's corners is, in m, ring by ring: at
+    /// any spot in it the zone's floor is the one nearest what they give
+    /// there. None for a zone drawn before it was kept (map in 3D spec, 5).
+    #[serde(default)]
+    pub heights: Heights,
     /// The floor its outline is drawn on, by its label (`B1`): given with
     /// `outline` or not at all.
     #[serde(default)]
@@ -126,14 +131,20 @@ debug_but_origin!(Part {
     region,
     evidence,
     outline,
+    heights,
     floor,
     other_age
 });
 
 impl Part {
     /// An outline and its floor come together, each of the outline's rings
-    /// with three corners at least.
+    /// with three corners at least, and a height for each corner or none.
     pub fn outlined(&self) -> Result<()> {
+        ensure!(
+            self.heights.is_empty() || fits(&self.outline, &self.heights),
+            "part {}: `heights` has one for each corner of its `outline`",
+            self.key
+        );
         let closed = self.outline.iter().all(|ring| ring.len() >= 3);
         match (self.outline.is_empty(), &self.floor) {
             (true, None) => Ok(()),
@@ -144,6 +155,17 @@ impl Part {
                 "part {}: an outline's ring has three corners at least, and its floor a label",
                 self.key
             ),
+        }
+    }
+
+    /// How high each of its outline's corners is: its own spot's height for
+    /// all of them where none is kept.
+    pub fn corner_heights(&self) -> Heights {
+        match self.heights.is_empty() {
+            true => (self.outline.iter())
+                .map(|r| vec![self.at.0[1]; r.len()])
+                .collect(),
+            false => self.heights.clone(),
         }
     }
 }

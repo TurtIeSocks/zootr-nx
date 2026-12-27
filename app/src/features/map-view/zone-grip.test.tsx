@@ -36,6 +36,7 @@ const zone = (part: string, x: number, drawn: boolean) =>
     part_name: `Fake ${part}`,
     leaf: "fake-room",
     outline: [square(x)],
+    heights: [[1, 1, 1, 1]],
     floor: "1F",
     label: [x + 20, 20],
     checks: [],
@@ -92,7 +93,14 @@ const rings = () => calls.save.mock.lastCall?.[0]?.[0]?.outline.rings;
 beforeEach(() => {
   flatMap();
   calls.save.mockImplementation(async () =>
-    ok({ joined: none, left: none, unplaced: [], edit: 1, version }),
+    ok({
+      joined: none,
+      left: none,
+      unplaced: [],
+      floorless: [],
+      edit: 1,
+      version,
+    }),
   );
 });
 

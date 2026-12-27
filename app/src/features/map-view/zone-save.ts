@@ -39,29 +39,52 @@ export function newName(rooms: Pick<DevRoom, "part_name">[]) {
   return `New Zone ${Math.max(0, ...taken) + 1}`;
 }
 
-/** An outline as the save takes it: an area's is on its map's one floor. */
-export const drawnAs = (home: Omit<ZoneHome, "room">, rings: Rings) => ({
+/** An outline as the save takes it: an area's is on its map's one floor,
+ * and each corner on the floor it was on, where nothing says its height. */
+export const drawnAs = (
+  home: Omit<ZoneHome, "room">,
+  rings: Rings,
+  heights: DevRoom["heights"] | null = null,
+) => ({
   map: home.map,
   leaf: home.leaf,
   floor: home.floor ?? "1F",
   rings,
+  heights,
 });
 
 /** `done`, then what `sorted` moved, if anything, on a save of `zones`
- * zones. */
+ * zones, and what of it had no floor to go by. */
 export function said(panel: Panel, done: string, sorted: DevSorted, zones = 1) {
   const moved = movedSaid(sorted, floorOf(panel.getState()), zones);
-  return moved ? `${done}. ${moved}` : done;
+  const { floorless } = sorted;
+  return [
+    done,
+    moved,
+    floorless.length > 0 &&
+      `No floor there, sorted by the outline alone: ${floorless.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
 }
 
 /** Adds a zone of `rings` to `home`, named by number, and opens its card,
  * ready to name it. It's of both ages where the last zone set was.
- * Its spot is `at`, or where the room's label stands. */
+ * Its spot is `at`, or where the room's label stands, and its corners are
+ * about as high as `heights`, or on the highest floor. */
 export async function drawZone(
   panel: Panel,
   home: ZoneHome,
   rings: Rings,
-  { at, draft }: { at?: [number, number, number]; draft?: OutlineDraft } = {},
+  {
+    at,
+    heights,
+    draft,
+  }: {
+    at?: [number, number, number];
+    heights?: DevRoom["heights"];
+    draft?: OutlineDraft;
+  } = {},
 ) {
   const { map, room } = home;
   const [{ rooms }, other, spot] = await Promise.all([
@@ -73,7 +96,7 @@ export async function drawZone(
   const name = newName([...rooms, ...(other?.rooms ?? [])]);
   const both = useUi.getState().mapBothAges;
   const { zone, sorted } = await inTurn(() =>
-    call(commands.devDrawZone(drawnAs(home, rings), name, spot, both)),
+    call(commands.devDrawZone(drawnAs(home, rings, heights), name, spot, both)),
   );
   const drawn = { map, room, part: zone };
   keepDrew(sorted.edit, { zone: drawn, draft });

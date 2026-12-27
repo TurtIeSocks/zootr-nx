@@ -181,7 +181,6 @@ const ZonePath = memo(function ZonePath({
     );
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: an SVG mark has no button element
     <Patch
       data-pin={pin}
       data-surface={surface}

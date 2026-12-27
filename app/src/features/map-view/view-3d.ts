@@ -1,5 +1,5 @@
 import { createContext, use, useEffect, useState } from "react";
-import type { MapLevel, MapShape } from "@/bindings";
+import type { DevRoom, MapLevel, MapShape } from "@/bindings";
 import type { Point } from "@/lib/map/levels";
 import type { Corner } from "@/lib/map/rings";
 
@@ -68,6 +68,19 @@ export function useMetres(r: number) {
 export const near = (y: number | null | undefined): MapLevel => ({
   near: y ?? 0,
 });
+
+/** The floor a zone of `rings` takes at each spot of it, by how high its
+ * corners are. While a change to them brings a corner or drops one, it's
+ * the floor nearest `y`. */
+export const zoneFloor = (
+  rings: MapShape["rings"],
+  heights: DevRoom["heights"],
+  y: number | null,
+): MapLevel =>
+  rings.length === heights.length &&
+  rings.every((ring, i) => ring.length === heights[i]?.length)
+    ? { corners: heights }
+    : near(y);
 
 /** How high `(x, z)` is on the floors `on` means: the height `on`
  * names until that's known, and no height for one it doesn't, which shows

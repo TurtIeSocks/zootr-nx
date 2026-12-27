@@ -135,8 +135,9 @@ mod tests {
         assert!(loaded(&[base(&unread)]).is_err());
     }
 
-    /// A zone's outline and its floor come together, and logic reads
-    /// neither (hand-owned places spec, A4).
+    /// A zone's outline and its floor come together, with a height for each
+    /// corner or none, and logic reads none of them (hand-owned places
+    /// spec, A4).
     #[test]
     fn a_parts_outline_names_its_floor() {
         let with = |lines: &str| {
@@ -151,6 +152,12 @@ mod tests {
         let part = &rooms[0].file.part[0];
         let corners: Vec<usize> = part.outline.iter().map(Vec::len).collect();
         assert_eq!((corners, part.floor.as_deref()), (vec![3], Some("B1")));
+        let y = part.at.0[1];
+        assert_eq!(part.corner_heights(), [[y; 3]], "its spot's");
+        let high =
+            with("outline = [[[0, 0], [4, 0], [4, 5]]]\nheights = [[1, 2.5, 3]]\nfloor = \"B1\"");
+        let rooms = loaded(&[base(&high)]).unwrap();
+        assert_eq!(rooms[0].file.part[0].corner_heights(), [[1.0, 2.5, 3.0]]);
         assert!(
             loaded(&[base(PARTS)]).unwrap()[0].file.part[0]
                 .outline
@@ -161,6 +168,8 @@ mod tests {
             "floor = \"B1\"",
             "outline = [[[0, 0], [4, 0]]]\nfloor = \"B1\"",
             "outline = [[[0, 0], [4, 0], [4, 5]], []]\nfloor = \"B1\"",
+            "outline = [[[0, 0], [4, 0], [4, 5]]]\nfloor = \"B1\"\nheights = [[1, 2]]",
+            "heights = [[1, 2, 3]]",
         ] {
             assert!(loaded(&[base(&with(bad))]).is_err(), "{bad}");
         }

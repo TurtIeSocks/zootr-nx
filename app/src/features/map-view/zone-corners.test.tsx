@@ -66,6 +66,7 @@ const sorted = (checks: number) =>
     joined: moved(0),
     left: moved(checks),
     unplaced: [],
+    floorless: [],
     edit: 1,
     version: version + 1,
   });
@@ -164,7 +165,13 @@ const rings = () =>
   ];
 const saved = (outline: Rings, part = "b") => ({
   zone: part,
-  outline: { map: "FakeKeep", leaf: LEAF, rings: outline, floor: "1F" },
+  outline: {
+    map: "FakeKeep",
+    leaf: LEAF,
+    rings: outline,
+    heights: null,
+    floor: "1F",
+  },
 });
 
 /** The map reads the zone again, outlined as `outline`. */

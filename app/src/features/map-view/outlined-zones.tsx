@@ -71,7 +71,8 @@ const Zones = memo(function Zones({
           room={zone.room}
           part={zone.part}
           rings={zone.outline}
-          y={zone.height ?? 0}
+          heights={zone.heights}
+          y={zone.height}
           drawn={zone.drawn}
           r={r}
         />
