@@ -31,6 +31,24 @@ pub struct Fixed {
 impl Fixed {
     /// How much its buffer holds.
     pub const ROOM: usize = 64;
+
+    /// An empty one, for [`Self::fill`].
+    pub const fn new() -> Self {
+        Self {
+            text: core::ptr::null_mut(),
+            capacity: Self::ROOM as i32,
+            buffer: [0; Self::ROOM],
+        }
+    }
+
+    /// Has `write`, a function of the game's, fill it, and returns the
+    /// text, ended by a 0.
+    pub fn fill(&mut self, write: impl FnOnce(*mut Self)) -> *const u8 {
+        self.text = self.buffer.as_mut_ptr();
+        write(self);
+        self.buffer[Self::ROOM - 1] = 0;
+        self.text
+    }
 }
 
 /// A message the lookup fills: its text, its length, and a word the
@@ -80,6 +98,9 @@ typed! {
         drawn_bow(user: At<EquipmentUser>) -> At<Component>;
         shootable(bow: *const At<Component>) -> usize;
         name_copy(to: *mut Fixed, name: usize);
+        /// Writes the item that taking the named actor gives, as the shop
+        /// shelf asks it of its goods. An actor that names none gives itself.
+        item_of(to: *mut Fixed, actor: Name, _: u32);
         /// Link's child test, which the bow draw's guide asks to pick the
         /// Slingshot's ("Shoot Seed") or the Bow's ("Shoot Arrow").
         childhood(link: At<Actor>) -> bool;

@@ -174,6 +174,17 @@ pub struct Calls {
     /// The pickup window's pouch count of the item Link got, the number it
     /// shows.
     pub pickup_count: u32,
+    /// The shop shelf's count box's two pouch counts of the item Link looks
+    /// at: with its bag's first size as the total, and with its own cap.
+    pub shelf_count1: u32,
+    pub shelf_count2: u32,
+    /// The shop shelf's own counts, by the goods' name and not the item's:
+    /// as the look opens (two), where its box has none, and each frame
+    /// while it's up.
+    pub shelf_open1: u32,
+    pub shelf_open2: u32,
+    pub shelf_boxless: u32,
+    pub shelf_recount: u32,
     /// The shop shelf's placing of its select effect, the cursor, on
     /// the goods just selected.
     pub shop_select: u32,
@@ -235,6 +246,11 @@ pub struct Branches {
     /// The header build's − branch, its `mov w1, #4` after the pouch
     /// manager's GOT page. Made a `b`, `minus_tabs` builds the four tabs.
     pub minus_header: u32,
+    /// The count box's test of whether an item's total shows: its load of
+    /// the pouch row's fixed cap, and where its `b.le` two words on goes,
+    /// the ask for the item's cap. Made to test the row's bag.
+    pub shelf_total: u32,
+    pub shelf_total_to: u32,
 }
 
 /// The sizes the game keeps in its code, each by the word that loads it.
@@ -586,6 +602,7 @@ pub const V131072: Build = Build {
         drawn_bow: Func::new(0x2e0_0870),
         shootable: Func::new(0x2d0_9f60),
         name_copy: Func::new(0x2b_5480),
+        item_of: Func::new(0xa6_65a0),
         childhood: Func::new(0x4b_6db0),
         make_actor: 0x37_2a70,
         malloc: Func::new(0x14c_6c90),
@@ -679,6 +696,12 @@ pub const V131072: Build = Build {
         gear_create4: 0x2e0_2934,
         gear_create5: 0x2e0_3014,
         pickup_count: 0xa6_8784,
+        shelf_count1: 0x305_2f70,
+        shelf_count2: 0x305_308c,
+        shelf_open1: 0x33c_303c,
+        shelf_open2: 0x33c_3f48,
+        shelf_boxless: 0x33c_334c,
+        shelf_recount: 0x33c_40b0,
         shop_select: 0x288_ab90,
         fish_size: 0x2fa_0984,
         zr_first1: 0x111_0198,
@@ -702,6 +725,8 @@ pub const V131072: Build = Build {
         preset_sound: 0xa6_8ee4,
         preset_sound_to: 0xa6_8c04,
         minus_header: 0xa6_949c,
+        shelf_total: 0x305_30ec,
+        shelf_total_to: 0x305_3110,
     },
     sizes: Sizes {
         breakables: 0x31f_438c,
