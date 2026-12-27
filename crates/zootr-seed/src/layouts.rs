@@ -17,9 +17,10 @@ use crate::checks::ItemCheck;
 use crate::dungeon::Dungeon;
 use crate::key_counts;
 use crate::keys::{self, DUNGEONS};
+use crate::known::ItemName;
 use crate::logic::scope::{Inside, Scope};
 use crate::logic::spend::Sim;
-use crate::logic::{Data, World, held, past_boss_door, worst};
+use crate::logic::{Data, Location, RoomPlaces, World, held, past_boss_door, worst};
 use crate::narrowing::{self, Let};
 use crate::progress::Run;
 use crate::rng::Rng;
@@ -97,6 +98,17 @@ impl Pick<'_> {
         Ok(self.counted(data)?.into_iter().map(|(d, _)| d).collect())
     }
 
+    /// Whether the settings alone leave `c` a spot for `key`
+    /// ([`Self::laid`]): it may hold the copy, isn't excluded, and stands
+    /// somewhere before the boss door.
+    fn spot(&self, rooms: &RoomPlaces, c: &ItemCheck, key: &ItemName, inside: &Inside) -> bool {
+        let before = |l: &&Location| !past_boss_door(rooms, &self.world.places[l.place].0);
+        let here = self.world.locations.iter().filter(|l| l.hash == c.hash);
+        !self.new_game.excluded.contains(&c.hash)
+            && narrowing::holds(c, key, Let::of(self.new_game), inside)
+            && here.into_iter().any(|l| before(&l))
+    }
+
     /// Each dungeon [`Self::laid`] lays, with how many copies of its keys
     /// the seed deals: the most that lie inside it.
     fn counted(&self, data: &Data) -> Result<Vec<(Dungeon, usize)>> {
@@ -106,7 +118,7 @@ impl Pick<'_> {
         }
         let rooms = data.rooms(self.book)?;
         let deal = shuffle::deal(checks, &Fixed::new(), new_game)?;
-        let (inside, open) = (Inside::of(world, checks), Let::of(new_game));
+        let inside = Inside::of(world, checks);
         let mut laid = Vec::new();
         for d in DUNGEONS {
             let key = keys::ring(d);
@@ -119,9 +131,7 @@ impl Pick<'_> {
                 holding.push(have.clone());
                 have.add(key.get());
             }
-            let spot = |c: &&&ItemCheck| {
-                !new_game.excluded.contains(&c.hash) && narrowing::holds(c, &key, open, &inside)
-            };
+            let spot = |c: &&&ItemCheck| self.spot(&rooms, c, &key, &inside);
             let mut asking = vec![0; copies];
             for c in deal.free.iter().filter(spot) {
                 let mut fewest = None;
@@ -167,6 +177,9 @@ pub struct Trial {
     at: Vec<Vec<u64>>,
     /// Its checks Link reaches with every door open.
     checks: Vec<u64>,
+    /// The spots no rule credits a key at: each take of one asks more
+    /// than its rule and the flags set inside ([`worst::Built::takes`]).
+    gated: Vec<bool>,
 }
 
 impl Trial {
@@ -182,14 +195,21 @@ impl Trial {
         let mut built = worst::graph(world, book, ctx, &scope, dungeon, spots)?;
         let keys = std::mem::take(&mut built.graph.keys);
         let keys = keys.chunks(worst::worth(ctx, dungeon)).map(<[_]>::to_vec);
+        let keys: Vec<Vec<usize>> = keys.collect();
+        let gated = |flags: &Vec<usize>| {
+            let mut takes = built.graph.sources.iter().enumerate();
+            let asks = |i: usize| built.takes.iter().any(|t| t.0 == i);
+            takes.all(|(i, s)| !flags.contains(&s.flag) || asks(i))
+        };
         let at = |&p: &usize| {
             let here = world.locations.iter().filter(|l| l.place == p);
             here.map(|l| l.hash).collect()
         };
         let mut trial = Self {
             at: built.places.iter().map(at).collect(),
+            gated: keys.iter().map(gated).collect(),
             graph: built.graph,
-            keys: keys.collect(),
+            keys,
             checks: vec![],
         };
         let all = State::of((1 << trial.graph.locks) - 1);
@@ -255,12 +275,13 @@ impl Draw {
     /// The next layout the worst player can't break, in check order.
     fn next(&mut self) -> Result<Vec<u64>> {
         let d = self.dungeon;
-        let mut open: Vec<usize> = (self.given..self.spots.len()).collect();
+        let spots = self.given..self.spots.len();
+        let mut open: Vec<usize> = spots.filter(|&i| !self.trial.gated[i]).collect();
         if open.len() < self.drawn {
             bail!(
                 "{d}: {} of its small key items stay inside it, and only {} of its checks can hold one",
                 self.given + self.drawn,
-                self.spots.len()
+                self.given + open.len()
             );
         }
         if self.tries == 0 {
@@ -363,9 +384,12 @@ impl<'a> Fill<'_, 'a, '_> {
     /// `deal` holds copies of its keys. A layout is kept where the worst player
     /// can't break it, and where Link, holding every other item, still
     /// reaches by its rules every check he reached with the keys in hand.
-    /// An open spot is a free check inside the dungeon that may hold a key
-    /// and is neither excluded nor out of reach. A key plando set inside
-    /// is part of the layout. `None` where no dungeon takes one.
+    /// An open spot is one of the pick's ([`Pick::laid`]) that is in
+    /// reach and asks no more to take than its rule and a flag set
+    /// inside: the calculator credits a key by those, never by its
+    /// price, its kind's word or a puzzle's silver rupees
+    /// ([`Trial::gated`]). A key plando set inside is part
+    /// of the layout. `None` where no dungeon takes one.
     pub fn draw(&mut self, deal: &Deal<'a>, seed: u64) -> Result<Option<Laid<'a>>> {
         let (book, ctx, checks, new_game) = (self.book, self.ctx, self.checks, self.new_game);
         let pick = Pick {
@@ -382,7 +406,7 @@ impl<'a> Fill<'_, 'a, '_> {
         let start = held::start(new_game);
         let reached = crate::fill::provable(self.world, checks, deal, &start);
         let inside = Inside::of(self.world, checks);
-        let open = Let::of(new_game);
+        let rooms = self.data.rooms(book)?;
         let mut draws = Vec::new();
         for (d, copies) in dungeons {
             let key = keys::ring(d);
@@ -391,10 +415,8 @@ impl<'a> Fill<'_, 'a, '_> {
             let given = spots.len();
             let drawn = deal.items.iter().filter(|i| **i == key).count();
             bounded(d, given + drawn, copies)?;
-            let holds = |c: &&&ItemCheck| {
-                let free = reached.contains(&c.hash) && !new_game.excluded.contains(&c.hash);
-                free && narrowing::holds(c, &key, open, &inside)
-            };
+            let holds =
+                |c: &&&ItemCheck| reached.contains(&c.hash) && pick.spot(&rooms, c, &key, &inside);
             spots.extend(deal.free.iter().filter(holds).map(|c| c.hash));
             draws.push(Draw {
                 dungeon: d,
