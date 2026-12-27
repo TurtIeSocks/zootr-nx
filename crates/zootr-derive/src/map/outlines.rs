@@ -375,9 +375,17 @@ mod tests {
             castle.shapes.len(),
             started.elapsed()
         );
-        // Each zone of the maintainer's drawing, a to g, off any floor.
-        let parts: BTreeSet<&str> = castle.shapes.iter().map(|s| s.part.as_str()).collect();
-        assert_eq!(parts, BTreeSet::from(["a", "b", "c", "d", "e", "f", "g"]));
+        // Each zone of the castle's drawing, off any floor: the open ground
+        // and every part its file names, so a zone added there is asked
+        // for here too.
+        let parts: BTreeSet<String> = castle.shapes.iter().map(|s| s.part.clone()).collect();
+        let drawn: BTreeSet<String> = (rooms_on(&book, HYRULE_CASTLE).iter())
+            .flat_map(|r| r.file.part.iter().map(|p| p.key))
+            .chain([MAIN])
+            .map(|key| key.to_string())
+            .collect();
+        assert!(drawn.len() > 1, "the castle has zones of its own");
+        assert_eq!(parts, drawn);
         let outlined = |s: &RoomShape| !s.rings.is_empty() && s.floor.is_none();
         assert!(castle.shapes.iter().all(outlined));
         assert!(castle.doors.is_empty());
