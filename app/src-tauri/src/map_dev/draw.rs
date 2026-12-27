@@ -15,7 +15,7 @@ use zootr_seed::links;
 use zootr_services::config::Config;
 
 use super::DevLogics;
-use super::undo::saved;
+use super::undo::{DevTurn, saved};
 use crate::{Res, blocking};
 
 /// A link as the front end names it: the room at `leaf`, the part it
@@ -177,13 +177,12 @@ pub(crate) async fn dev_delete_link(app: AppHandle, at: DevLinkAt) -> Res<()> {
 /// it.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_delete_zone(app: AppHandle, leaf: String, zone: String) -> Res<()> {
+pub(crate) async fn dev_delete_zone(app: AppHandle, leaf: String, zone: String) -> Res<DevTurn> {
     blocking(move || {
         let zone = zone.parse()?;
-        saved(&app, "zone's deletion", |dir| {
-            draw::delete_zone(dir, &leaf, zone)
-        })
-        .map(drop)
+        let what = "zone's deletion";
+        let (_, edit) = saved(&app, what, |dir| draw::delete_zone(dir, &leaf, zone))?;
+        DevTurn::of(&app, edit, what)
     })
     .await
 }

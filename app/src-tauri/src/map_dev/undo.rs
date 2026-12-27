@@ -93,7 +93,7 @@ pub(super) fn saved<T>(
     lock(&app.state::<Edits>().0).save(&checkout()?, what, edit)
 }
 
-/// A save undone or redone.
+/// A save made, undone or redone.
 #[derive(Serialize, Type)]
 pub(crate) struct DevTurn {
     /// The save's id.
@@ -104,6 +104,17 @@ pub(crate) struct DevTurn {
     version: u32,
 }
 
+impl DevTurn {
+    /// Edit `edit` of `what`, the logic read again after it.
+    pub(super) fn of(app: &AppHandle, edit: u32, what: &str) -> anyhow::Result<Self> {
+        Ok(Self {
+            edit,
+            what: what.into(),
+            version: app.state::<DevLogics>().refresh()?.version,
+        })
+    }
+}
+
 /// Undoes the editor's last save, or with `redo` makes the last one undone
 /// again. None where there's none. Refused once a file of it changed since.
 #[tauri::command]
@@ -111,14 +122,9 @@ pub(crate) struct DevTurn {
 pub(crate) async fn dev_undo(app: AppHandle, redo: bool) -> Res<Option<DevTurn>> {
     blocking(move || {
         let turned = lock(&app.state::<Edits>().0).turn(&checkout()?, redo)?;
-        let Some((edit, what)) = turned else {
-            return Ok(None);
-        };
-        Ok(Some(DevTurn {
-            edit,
-            what: what.into(),
-            version: app.state::<DevLogics>().refresh()?.version,
-        }))
+        turned
+            .map(|(edit, what)| DevTurn::of(&app, edit, what))
+            .transpose()
     })
     .await
 }

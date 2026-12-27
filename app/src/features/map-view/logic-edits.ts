@@ -51,11 +51,13 @@ export async function settled(panel: Panel, version: number) {
   await roomsNow(panel.getState()).catch(() => {});
 }
 
-/** A zone's first outline, as an undo of its save takes it up again. */
+/** A zone drawn or deleted, as an undo of its save takes it up again. */
 interface Drew {
   zone: RoomAt;
   /** What it was drawn as, none where floor zones made it. */
   draft?: OutlineDraft;
+  /** The save deleted it. */
+  deleted?: boolean;
 }
 
 /** Each of this window's by its save's id. */
@@ -80,8 +82,11 @@ export async function turnEdit(panel: Panel, redo = false) {
     if (!how || how.zone.map !== mapOf(panel.getState())) return;
     if (redo) clearOutline();
     else if (how.draft) startOutline({ ...how.draft, future: ["saved"] });
-    // A new zone goes with its undo, so its room's card opens in its place.
-    const gone = !redo && how.draft?.zone !== how.zone.part;
+    // A new zone goes with its undo, and one deleted with its redo, so its
+    // room's card opens in its place.
+    const gone = how.deleted
+      ? redo
+      : !redo && how.draft?.zone !== how.zone.part;
     openPart(gone ? { ...how.zone, part: "a" } : how.zone);
   } catch (e) {
     toast.error(e);

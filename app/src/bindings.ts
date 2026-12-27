@@ -483,7 +483,7 @@ export const commands = {
 	 *  Deletes zone `zone` of the room at `leaf`, refused while a link names
 	 *  it.
 	 */
-	devDeleteZone: (leaf: string, zone: string) => typedError<null, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
+	devDeleteZone: (leaf: string, zone: string) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**
 	 *  One outline round map `map`'s floor zones `picked`, by their places in
 	 *  its list, all of one room and one floor.
@@ -1570,7 +1570,7 @@ export type DevSwitches = {
 	resources: boolean,
 };
 
-/**  A save undone or redone. */
+/**  A save made, undone or redone. */
 export type DevTurn = {
 	/**  The save's id. */
 	edit: number,
