@@ -312,6 +312,7 @@ const CHAINED: &[[Line; 2]] = &[
     chained!(
         boss_doors::CASTLE,
         GanonsCastle,
-        "Only Ganon's Castle's Boss Key opens this door."
+        // One letter too long for a hint's line, so it breaks here.
+        "Only Ganondorf's Castle's Boss Key\nopens this door."
     ),
 ];
