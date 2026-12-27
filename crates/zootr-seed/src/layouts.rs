@@ -389,7 +389,8 @@ impl<'a> Fill<'_, 'a, '_> {
     /// inside: the calculator credits a key by those, never by its
     /// price, its kind's word or a puzzle's silver rupees
     /// ([`Trial::gated`]). A key plando set inside is part
-    /// of the layout. `None` where no dungeon takes one.
+    /// of the layout, and one set outside is refused before any is tried.
+    /// `None` where no dungeon takes one.
     pub fn draw(&mut self, deal: &Deal<'a>, seed: u64) -> Result<Option<Laid<'a>>> {
         let (book, ctx, checks, new_game) = (self.book, self.ctx, self.checks, self.new_game);
         let pick = Pick {
@@ -406,6 +407,7 @@ impl<'a> Fill<'_, 'a, '_> {
         let start = held::start(new_game);
         let reached = crate::fill::provable(self.world, checks, deal, &start);
         let inside = Inside::of(self.world, checks);
+        shuffle::kept_inside(&deal.placed, Let::of(new_game), &inside)?;
         let rooms = self.data.rooms(book)?;
         let mut draws = Vec::new();
         for (d, copies) in dungeons {

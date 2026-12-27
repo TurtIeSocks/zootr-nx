@@ -60,10 +60,9 @@ pub fn kept_inside(placed: &[Placement], open: Let, inside: &Inside) -> Result<(
         };
         ensure!(
             inside.dungeon(p.check.hash) == Some(own),
-            "{} is set at {} in {}, outside {}, where this seed keeps it",
+            "{} is set at {}, outside {}, where this seed keeps it",
             p.item,
-            p.check.holder,
-            p.check.area,
+            crate::rules::Book::named(p.check.hash),
             own.label()
         );
     }
