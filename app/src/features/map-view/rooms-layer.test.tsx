@@ -94,6 +94,7 @@ const ROOMS: DevRooms = {
       floor: null,
       label: null,
       stays: false,
+      both_ages: null,
     },
     {
       room: 0,
@@ -113,6 +114,7 @@ const ROOMS: DevRooms = {
       floor: null,
       label: null,
       stays: false,
+      both_ages: null,
     },
   ],
   links: [
@@ -125,6 +127,7 @@ const ROOMS: DevRooms = {
       to_part: "t",
       via: "walk",
       off: false,
+      both_ages: null,
       asks: { chips: [], rest: "bombs" },
       names: [],
     },
@@ -137,6 +140,7 @@ const ROOMS: DevRooms = {
       to_part: "a",
       via: "drop",
       off: false,
+      both_ages: null,
       asks: { chips: [], rest: "always" },
       names: [],
     },

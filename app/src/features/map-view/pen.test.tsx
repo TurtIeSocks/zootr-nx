@@ -48,6 +48,7 @@ const part = (n: number, leaf: string, drawn = true): DevRoom => ({
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
 });
 
 const HALL = "dungeons/fake-keep/room-03-fake-hall";

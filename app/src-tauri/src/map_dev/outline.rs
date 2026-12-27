@@ -148,10 +148,26 @@ pub(crate) struct DevOutline {
 }
 
 impl DevOutline {
-    /// Saves it in `dir` on zone `zone`, then sorts the room's entries by
-    /// where they stand: a check by its pin, a switch by what sets it, an
-    /// exit by where Link lands beside it, else its trigger.
+    /// Saves it in `dir` on zone `zone`, and on its match on the other
+    /// age's map. Returns what moved on this one's.
     fn save(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
+        let sorted = self.save_here(app, dir, zone)?;
+        for z in draw::zones_of(dir, &self.leaf, zone)?.into_iter().skip(1) {
+            let there = Self {
+                map: z.map,
+                leaf: z.leaf,
+                rings: self.rings.clone(),
+                floor: self.floor.clone(),
+            };
+            there.save_here(app, dir, z.key)?;
+        }
+        Ok(sorted)
+    }
+
+    /// Saves it on zone `zone` of its own map alone, then sorts the room's
+    /// entries by where they stand: a check by its pin, a switch by what
+    /// sets it, an exit by where Link lands beside it, else its trigger.
+    fn save_here(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
         let map = &self.map;
         let maps = app.state::<Maps>();
         let floors = maps.heights(app, map)?;
@@ -226,8 +242,44 @@ pub(crate) struct DevDrawn {
     sorted: DevSorted,
 }
 
+/// Makes zone `zone` of the room at `leaf` one of both ages in `dir`, its
+/// outline saved on the other age's map. Returns what moved there.
+fn share(app: &AppHandle, dir: &Path, leaf: &str, zone: Key) -> anyhow::Result<Sorted> {
+    let (there, rings, floor) = draw::share_zone(dir, leaf, zone)?;
+    let outline = DevOutline {
+        map: there.map,
+        leaf: there.leaf,
+        rings,
+        floor,
+    };
+    outline.save_here(app, dir, there.key)
+}
+
+/// Makes zone `zone` of the room at `leaf` one of both ages, or with
+/// `both` off each age's its own, kept to undo as one. Returns what moved
+/// on the other age's map.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_share_zone(
+    app: AppHandle,
+    leaf: String,
+    zone: String,
+    both: bool,
+) -> Res<DevSorted> {
+    blocking(move || {
+        let zone = zone.parse()?;
+        let (sorted, edit) = saved(&app, "zone's ages", |dir| match both {
+            true => share(&app, dir, &leaf, zone),
+            false => draw::split_zone(dir, &leaf, zone).map(|()| together(vec![])),
+        })?;
+        DevSorted::of(&app, sorted, edit)
+    })
+    .await
+}
+
 /// Adds a zone named `name` to `outline`'s room and saves the outline on
-/// it, kept to undo as one. `at` is its spot, which moves inside.
+/// it, on the other age's map too when it's of `both`, kept to undo as one.
+/// `at` is its spot, which moves inside.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_draw_zone(
@@ -235,11 +287,17 @@ pub(crate) async fn dev_draw_zone(
     outline: DevOutline,
     name: String,
     at: [f32; 3],
+    both: bool,
 ) -> Res<DevDrawn> {
     blocking(move || {
         let ((zone, sorted), edit) = saved(&app, "new zone", |dir| {
             let zone = draw::add_zone(dir, &outline.leaf, &name, Point(at))?;
-            Ok((zone, outline.save(&app, dir, zone)?))
+            let sorted = outline.save(&app, dir, zone)?;
+            // A dungeon has one map for both.
+            if both && draw::has_other_age(dir, &outline.leaf)? {
+                share(&app, dir, &outline.leaf, zone)?;
+            }
+            Ok((zone, sorted))
         })?;
         Ok(DevDrawn {
             zone: zone.to_string(),

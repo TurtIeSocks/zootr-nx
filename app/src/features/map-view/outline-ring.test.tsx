@@ -254,6 +254,7 @@ test("the first corner closes a new zone, saved by the next number, and an undo 
     { map: "FakeKeep", leaf: LEAF, floor: "1F", rings: [TRIANGLE] },
     "New Zone 5",
     [1, 2, 3],
+    false,
   );
   expect(picked()).toBe(roomKey({ ...HALL, part: "c" }));
   expect(useShell.getState().pages?.naming).toBe(picked());

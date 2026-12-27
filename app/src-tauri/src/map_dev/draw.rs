@@ -167,6 +167,13 @@ pub(crate) async fn dev_set_both(app: AppHandle, at: DevLinkAt, both: bool) -> R
     blocking(move || relink(&app, &LinkEdit::Both(at.at()?, both)).map(drop)).await
 }
 
+/// Makes link `at` one of both ages, or each age's its own.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_set_ages(app: AppHandle, at: DevLinkAt, both: bool) -> Res<()> {
+    blocking(move || relink(&app, &LinkEdit::Ages(at.at()?, both)).map(drop)).await
+}
+
 /// Deletes link `at`, and the link back while the two are a pair.
 #[tauri::command]
 #[specta::specta]
@@ -174,15 +181,20 @@ pub(crate) async fn dev_delete_link(app: AppHandle, at: DevLinkAt) -> Res<()> {
     blocking(move || relink(&app, &LinkEdit::Delete(at.at()?)).map(drop)).await
 }
 
-/// Deletes zone `zone` of the room at `leaf`, refused while a link names
-/// it.
+/// Deletes zone `zone` of the room at `leaf`, on both maps when it's of
+/// both ages, refused while a link names it.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_delete_zone(app: AppHandle, leaf: String, zone: String) -> Res<DevTurn> {
     blocking(move || {
         let zone = zone.parse()?;
         let what = "zone's deletion";
-        let (_, edit) = saved(&app, what, |dir| draw::delete_zone(dir, &leaf, zone))?;
+        let (_, edit) = saved(&app, what, |dir| {
+            for z in draw::zones_of(dir, &leaf, zone)? {
+                draw::delete_zone(dir, &z.leaf, z.key)?;
+            }
+            Ok(())
+        })?;
         DevTurn::of(&app, edit, what)
     })
     .await

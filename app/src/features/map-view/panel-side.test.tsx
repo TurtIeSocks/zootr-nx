@@ -32,6 +32,7 @@ const part = (room: number, leaf: string, name: string): DevRoom => ({
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
 });
 
 /** The rooms read, by a logic version of each test's own: a map's are

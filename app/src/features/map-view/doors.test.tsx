@@ -120,6 +120,7 @@ const part = (
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
   ...patch,
 });
 
@@ -182,6 +183,7 @@ const link = (
   to_part: "a",
   via: "door",
   off: false,
+  both_ages: null,
   asks: { chips, rest },
   names: chips,
   ...patch,

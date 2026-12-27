@@ -184,6 +184,9 @@ export interface Ui {
   /** Clearing a map in dev mode clears the other age's too. Shared, so
    * it's picked once for every map. */
   mapClearBoth: boolean;
+  /** A zone drawn in dev mode is of both ages, as the last zone set by its
+   * card. Shared, so it's picked once for every map. */
+  mapBothAges: boolean;
   /** Dev mode's Derived pieces layer: the logic's parts with no outline of
    * their own, faint under the map, and the links between parts. */
   mapDerived: boolean;
@@ -317,6 +320,7 @@ const INITIAL: Ui = {
   warpSpot: "auto",
   mapDev: false,
   mapClearBoth: false,
+  mapBothAges: false,
   mapDerived: false,
   mapDoors: true,
   mapLandmarks: false,
@@ -373,6 +377,7 @@ const SHARED = [
   "mapHiddenKinds",
   "mapDev",
   "mapClearBoth",
+  "mapBothAges",
   "warpSpot",
   "measureTicks",
 ] as const satisfies (keyof Ui)[];
@@ -389,6 +394,7 @@ const ANY_WINDOW = [
   "mapHiddenKinds",
   "mapDev",
   "mapClearBoth",
+  "mapBothAges",
   "measureTicks",
 ] as const satisfies (typeof SHARED)[number][];
 

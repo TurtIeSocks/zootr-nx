@@ -19,12 +19,17 @@ use crate::rules::data::{self, Origin};
 use crate::rules::set::{by_path_last_first, entry_at, file_at, file_or_new, quote, set_lines};
 use crate::rules::switches::Switches;
 
+mod ages;
 mod checks;
 mod clear;
 mod outline;
 mod save;
 mod zones;
 
+pub use ages::{
+    AgeZone, has_other_age, link_both_ages, other_age, share_zone, split_zone, zone_both_ages,
+    zones_of,
+};
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
@@ -84,6 +89,8 @@ pub enum LinkEdit<'a> {
     Both(LinkAt<'a>, bool),
     /// The link gone, and the link back while the two are a pair.
     Delete(LinkAt<'a>),
+    /// Whether the link is of both ages, or each age's is its own.
+    Ages(LinkAt<'a>, bool),
 }
 
 impl LinkEdit<'_> {
@@ -91,7 +98,10 @@ impl LinkEdit<'_> {
     pub fn room<'b>(&self, book: &'b Book) -> Result<&'b Room> {
         let at = match self {
             LinkEdit::Add(new) => &new.at,
-            LinkEdit::Change(at, _) | LinkEdit::Both(at, _) | LinkEdit::Delete(at) => at,
+            LinkEdit::Change(at, _)
+            | LinkEdit::Both(at, _)
+            | LinkEdit::Ages(at, _)
+            | LinkEdit::Delete(at) => at,
         };
         drawn(book, at.leaf)
     }
@@ -278,15 +288,22 @@ fn link_lines(from: Key, to: u32, to_part: Key, via: Via, needs: &str, why: &str
         .collect()
 }
 
-/// `files`, which `book` was read from, with `edit` made.
+/// `files`, which `book` was read from, with `edit` made, on the other
+/// age's map too for a link of both.
 pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
     let edits = match edit {
         LinkEdit::Add(new) => add_link(book, new),
         LinkEdit::Change(at, change) => change_link(book, at, change),
         LinkEdit::Both(at, both) => set_both(book, at, *both),
         LinkEdit::Delete(at) => delete_link(book, at),
+        LinkEdit::Ages(at, both) => ages::set_ages(book, at, *both),
     };
-    edits?.apply(files)
+    let mut edits = edits?;
+    if let Some(too) = ages::too(book, edit)? {
+        edits.at.extend(too.at);
+        edits.new.extend(too.new);
+    }
+    edits.apply(files)
 }
 
 fn add_link(book: &Book, new: &NewLink) -> Result<Edits> {

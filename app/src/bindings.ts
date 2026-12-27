@@ -480,8 +480,8 @@ export const commands = {
 	/**  Deletes link `at`, and the link back while the two are a pair. */
 	devDeleteLink: (at: DevLinkAt) => typedError<null, string>(__TAURI_INVOKE("dev_delete_link", { at })),
 	/**
-	 *  Deletes zone `zone` of the room at `leaf`, refused while a link names
-	 *  it.
+	 *  Deletes zone `zone` of the room at `leaf`, on both maps when it's of
+	 *  both ages, refused while a link names it.
 	 */
 	devDeleteZone: (leaf: string, zone: string) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**
@@ -491,14 +491,21 @@ export const commands = {
 	devJoinZones: (map: string, picked: number[]) => typedError<DevJoined, string>(__TAURI_INVOKE("dev_join_zones", { map, picked })),
 	/**
 	 *  Adds a zone named `name` to `outline`'s room and saves the outline on
-	 *  it, kept to undo as one. `at` is its spot, which moves inside.
+	 *  it, on the other age's map too when it's of `both`, kept to undo as one.
+	 *  `at` is its spot, which moves inside.
 	 */
-	devDrawZone: (outline: DevOutline, name: string, at: [(number | null), (number | null), (number | null)]) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_draw_zone", { outline, name, at })),
+	devDrawZone: (outline: DevOutline, name: string, at: [(number | null), (number | null), (number | null)], both: boolean) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_draw_zone", { outline, name, at, both })),
 	/**
 	 *  Saves each of `outlines` on its zone, all of them or none, kept to undo
 	 *  as one.
 	 */
 	devOutlineZones: (outlines: DevZoneOutline[]) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_outline_zones", { outlines })),
+	/**
+	 *  Makes zone `zone` of the room at `leaf` one of both ages, or with
+	 *  `both` off each age's its own, kept to undo as one. Returns what moved
+	 *  on the other age's map.
+	 */
+	devShareZone: (leaf: string, zone: string, both: boolean) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_share_zone", { leaf, zone, both })),
 	/**  Names switch `hash` of the room at `leaf` in words. */
 	devNameSwitch: (leaf: string, hash: number, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_name_switch", { leaf, hash, name })),
 	/**  Marks `entry` reviewed. */
@@ -516,6 +523,8 @@ export const commands = {
 	devRuleWords: (place: string) => typedError<RuleWord[], string>(__TAURI_INVOKE("dev_rule_words", { place })),
 	/**  Makes link `at` go both ways, or one way. */
 	devSetBoth: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_both", { at, both })),
+	/**  Makes link `at` one of both ages, or each age's its own. */
+	devSetAges: (at: DevLinkAt, both: boolean) => typedError<null, string>(__TAURI_INVOKE("dev_set_ages", { at, both })),
 	/**
 	 *  Sets check `hash`, standing in part `part` of the room at `leaf`: a
 	 *  rule of its own with its note, or its kind's with none, and its zone.
@@ -542,7 +551,10 @@ export const commands = {
 	 *  and `part` given is set, all or nothing.
 	 */
 	devSetChecks: (checks: CheckAt[], needs: string | null, why: string | null, part: string | null) => typedError<null, string>(__TAURI_INVOKE("dev_set_checks", { checks, needs, why, part })),
-	/**  Names part `part` of the room at `leaf` in words, in an entry of yours. */
+	/**
+	 *  Names part `part` of the room at `leaf` in words, in an entry of yours,
+	 *  and its match on the other age's map.
+	 */
 	devSetPartName: (leaf: string, part: string, name: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_part_name", { leaf, part, name })),
 	/**
 	 *  Sets the need of the link `from` the room at `leaf` to room `to`'s
@@ -1495,6 +1507,11 @@ export type DevRoom = {
 	label: [(number | null), (number | null)] | null,
 	/**  It stands for a place of its own, which a clear of the map keeps. */
 	stays: boolean,
+	/**
+	 *  Whether the other age's map has this zone too, one change for both:
+	 *  none where one map does for both, or it's no zone drawn.
+	 */
+	both_ages: boolean | null,
 };
 
 /**  A map's parts and every room link between them. */
@@ -2437,6 +2454,11 @@ export type LinkLine = {
 	via: string,
 	/**  Switched off: it loads as `never`, its rule kept. */
 	off: boolean,
+	/**
+	 *  Whether the other age's map has it too, one change for both: none
+	 *  where its ends aren't on both.
+	 */
+	both_ages: boolean | null,
 };
 
 /**  A mod's files, as the app lists them. */

@@ -258,6 +258,8 @@ pub struct Link {
     pub guess: bool,
     /// Switched off: `expr` is `never`, and `needs` the rule it had.
     pub off: bool,
+    /// The other age's link between the same two zones is its own.
+    pub one_age: bool,
     pub evidence: Vec<String>,
     pub expr: Expr,
     pub origin: Origin,
@@ -274,6 +276,7 @@ debug_but_origin!(Link {
     why,
     guess,
     off,
+    one_age,
     evidence,
     expr
 });

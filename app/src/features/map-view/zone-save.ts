@@ -16,11 +16,13 @@ import {
   roomKey,
   roomsNow,
 } from "@/features/map-view/rooms-data";
+import { otherRooms } from "@/features/map-view/zone-ages";
 import { call } from "@/lib/api";
 import type { Rings } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
 import type { OutlineDraft } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
+import { useUi } from "@/stores/ui";
 
 type Panel = StoreApi<PanelState>;
 
@@ -52,7 +54,7 @@ export function said(panel: Panel, done: string, sorted: DevSorted, zones = 1) {
 }
 
 /** Adds a zone of `rings` to `home`, named by number, and opens its card,
- * ready to name it.
+ * ready to name it. It's of both ages where the last zone set was.
  * Its spot is `at`, or where the room's label stands. */
 export async function drawZone(
   panel: Panel,
@@ -61,13 +63,16 @@ export async function drawZone(
   { at, draft }: { at?: [number, number, number]; draft?: OutlineDraft } = {},
 ) {
   const { map, room } = home;
-  const [{ rooms }, spot] = await Promise.all([
+  const [{ rooms }, other, spot] = await Promise.all([
     roomsNow(panel.getState()),
+    otherRooms(panel.getState()),
     at ?? labelOf(panel, room),
   ]);
-  const name = newName(rooms);
+  // Of both maps' numbers: one zone of both ages is one name on the two.
+  const name = newName([...rooms, ...(other?.rooms ?? [])]);
+  const both = useUi.getState().mapBothAges;
   const { zone, sorted } = await inTurn(() =>
-    call(commands.devDrawZone(drawnAs(home, rings), name, spot)),
+    call(commands.devDrawZone(drawnAs(home, rings), name, spot, both)),
   );
   const drawn = { map, room, part: zone };
   keepDrew(sorted.edit, { zone: drawn, draft });

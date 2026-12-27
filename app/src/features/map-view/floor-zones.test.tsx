@@ -69,6 +69,7 @@ const part = (room: number, key: string): DevRoom => ({
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
 });
 
 const calls = vi.hoisted(() => ({ join: vi.fn(), draw: vi.fn() }));
@@ -278,6 +279,7 @@ test("Make a zone saves those picked as a new zone and opens it, and a refusal s
     },
     "New Zone 1",
     [5, 0.5, 5],
+    false,
   );
   expect(outline()).toBeUndefined();
   expect(useChecks.getState().picked).toBe(

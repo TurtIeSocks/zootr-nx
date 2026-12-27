@@ -15,7 +15,7 @@ use zootr_game::checks::ItemCheck;
 use zootr_game::known::MapName;
 use zootr_logic::logic::added;
 use zootr_logic::rules::chips::Chip;
-use zootr_logic::rules::rooms::draw::stays;
+use zootr_logic::rules::rooms::draw::{self, stays};
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
 use zootr_logic::rules::rooms::{Key, Room, part_of, room_part};
 use zootr_logic::rules::switches::Switches;
@@ -67,6 +67,9 @@ pub(crate) struct DevRoom {
     label: Option<[f32; 2]>,
     /// It stands for a place of its own, which a clear of the map keeps.
     stays: bool,
+    /// Whether the other age's map has this zone too, one change for both:
+    /// none where one map does for both, or it's no zone drawn.
+    both_ages: Option<bool>,
 }
 
 /// A check's entry, as its card edits it.
@@ -215,6 +218,9 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                 floor: zone.and_then(|p| p.floor.clone()),
                 label: zone.and_then(|p| a_point_in(&p.outline)),
                 stays: stays(room, key),
+                both_ages: zone
+                    .filter(|p| !p.outline.is_empty())
+                    .and_then(|_| draw::zone_both_ages(book, room, key)),
             }
         })
         .collect()
@@ -330,7 +336,8 @@ pub(crate) async fn dev_set_checks(
     .await
 }
 
-/// Names part `part` of the room at `leaf` in words, in an entry of yours.
+/// Names part `part` of the room at `leaf` in words, in an entry of yours,
+/// and its match on the other age's map.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_set_part_name(
@@ -342,7 +349,10 @@ pub(crate) async fn dev_set_part_name(
     blocking(move || {
         let part = part.parse()?;
         saved(&app, "name", |dir| {
-            edit::set_part_name(dir, &leaf, part, &name)
+            for z in draw::zones_of(dir, &leaf, part)? {
+                edit::set_part_name(dir, &z.leaf, z.key, &name)?;
+            }
+            Ok(())
         })
         .map(drop)
     })

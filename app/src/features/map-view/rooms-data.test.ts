@@ -28,6 +28,7 @@ const room = (n: number, part: string, checks: string[]): DevRoom => ({
   floor: null,
   label: null,
   stays: false,
+  both_ages: null,
 });
 
 const link = (
@@ -51,6 +52,7 @@ const link = (
   to_part: to[1],
   via: "walk",
   off: false,
+  both_ages: null,
   asks: { chips: [], rest: needs },
   names: [],
 });

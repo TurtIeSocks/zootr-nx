@@ -3,6 +3,7 @@ import { GhostButton } from "@/components/buttons/ghost";
 import { usePanel } from "@/features/map-view/panel-store";
 import { titleOf } from "@/features/map-view/part-title";
 import { OutlineButton } from "@/features/map-view/room-card/outline-button";
+import { ZoneAges } from "@/features/map-view/room-card/zone-ages";
 import {
   type ZoneOption,
   zonesOf,
@@ -18,8 +19,8 @@ interface ZoneBarProps {
   rooms: DevRoom[];
 }
 
-/** On a zone's own card, its outline to change or to draw, and the way to
- * its room's or area's card. */
+/** On a zone's own card, its outline to change or to draw, the way to its
+ * room's or area's card, and whether it's of both ages. */
 export function ZoneBar({ map, room, rooms }: ZoneBarProps) {
   const zone = zonesOf(rooms, room).find((z) => z.id === room.part);
   const home = rooms.find((r) => r.leaf === room.leaf && r.part === "a");
@@ -28,6 +29,7 @@ export function ZoneBar({ map, room, rooms }: ZoneBarProps) {
     <div className="flex flex-wrap items-center gap-1.5">
       {zone && <OwnOutline map={map} room={room} zone={zone} />}
       {home && <Home map={map} home={home} />}
+      <ZoneAges room={room} />
     </div>
   );
 }
