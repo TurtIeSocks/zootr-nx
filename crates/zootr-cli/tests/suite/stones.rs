@@ -61,6 +61,8 @@ fn a_stone_says_the_item_its_hint_is_of() {
         let item: String = stone.item_name.split_whitespace().collect();
         // The game's text calls the token by its last word.
         let item = item.trim_start_matches("GoldSkulltula");
+        // Its keys are named for Ganondorf's Castle, not the inside of it.
+        let item = item.trim_start_matches("Inside");
         assert!(said.contains(item), "{}: {said}", stone.item_name);
         asked += 1;
     }
