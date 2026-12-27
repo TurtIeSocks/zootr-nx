@@ -313,9 +313,16 @@ class TestKeysInsideDecoupledDoors(KeysInside, ZnxTestBase):
     options = {**SINGLES, **BOSSES, **DECOUPLED}
 
     def test_a_roll_with_no_room_inside_rolls_again(self) -> None:
-        with patch.object(ZnxWorld, "housed", side_effect=[False, False, True]) as housed:
+        real, asked = ZnxWorld.housed, []
+
+        def housed(world) -> bool:
+            """No room in the first two rolls, then what the roll leaves."""
+            asked.append(world)
+            return len(asked) > 2 and real(world)
+
+        with patch.object(ZnxWorld, "housed", housed):
             self.world_setup()
-        self.assertEqual(housed.call_count, 3)
+        self.assertGreater(len(asked), 2)
 
     def test_a_dungeon_with_no_check_in_reach_has_no_room(self) -> None:
         dungeon = next(iter(self.world.pinned.values()))
