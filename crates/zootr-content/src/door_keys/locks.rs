@@ -14,13 +14,14 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::front;
 use super::lines;
-use super::logic::{POTION_BACK_GRAPH, own_graph};
+use super::logic::{POTION_BACK_GRAPH, graph_of};
 use crate::actors;
 use crate::actors::{PARENT, Tables, actor_path, work};
 use crate::buildings::{ADDED, Building, building_of};
 use crate::checks::copy_hash;
 use crate::checks::{self, DYNAMIC, GYAML, ROTATE, TRANSLATE, hash_of, str_field};
 use crate::known::{ActorName, Name, actor, field};
+use crate::own_graph;
 use crate::placed::{Pose, is_dynamic, is_static, twin};
 use crate::rsdb::Tags;
 use crate::shape::{self, rotation};
@@ -163,7 +164,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
                 .cloned()
                 .collect();
             if !moved.is_empty() {
-                list(root, "Actors")?.extend(moved);
+                checks::list_mut(root, "Actors")?.extend(moved);
             }
         }
         alone.extend((checks::actors(root)?.iter()).filter_map(alone_door));
@@ -176,7 +177,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
         changed = true;
     }
     for (hash, building) in alone {
-        let groups = list(root, field::AI_GROUPS.get())?;
+        let groups = checks::list_mut(root, field::AI_GROUPS.get())?;
         groups.retain(|g| !runs_only(g, hash));
         groups.push(group(hash, building));
     }
@@ -191,7 +192,7 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
 /// has none: where the refusal's camera looks from, and what Link looks at.
 /// Without them the camera shows the sky.
 fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
-    let actors = list(root, "Actors")?;
+    let actors = checks::list_mut(root, "Actors")?;
     let knocks: Vec<u64> = (actors.iter())
         .filter(|a| str_field(a, "Name") == Some(field::KNOCK_DOOR_POS))
         .filter_map(hash_of)
@@ -224,10 +225,10 @@ fn anchor(romfs: &Romfs, root: &mut Byml) -> Result<()> {
         let out = rotation(pose.rotate).map(|row| side * row[2]);
         // Each anchor faces the door.
         let yaw = (-out[0]).atan2(-out[2]);
-        let links = list(door, "Links")?;
+        let links = checks::list_mut(door, "Links")?;
         for (k, (name, [x, y, z])) in ANCHORS.iter().enumerate() {
             let own = copy_hash(hash, 2 + k);
-            links.push(link(hash, own));
+            links.push(checks::linking(hash, own));
             anchors.push(stood(
                 name,
                 own,
@@ -250,17 +251,6 @@ fn outside(romfs: &Romfs, kind: &str) -> Result<f32> {
     let sender = actors::path_of(&pack, field::ATTENTION_SENDER_REF);
     let left = sender.is_ok_and(|path| path.contains("LeftSideDoor"));
     Ok(if left { -1.0 } else { 1.0 })
-}
-
-/// Placement `from`'s link to `to`.
-pub(super) fn link(from: u64, to: u64) -> Byml {
-    let kind = || Byml::String("Reference".into());
-    Byml::Map(BymlMap::from_iter([
-        ("Dst".into(), Byml::U64(to)),
-        ("Gyaml".into(), kind()),
-        ("Name".into(), kind()),
-        ("Src".into(), Byml::U64(from)),
-    ]))
 }
 
 /// The anchor `name` placed as `hash` at `at`, turned by `yaw`.
@@ -286,16 +276,10 @@ fn alone_door(actor: &Byml) -> Option<(u64, &'static Building)> {
 
 /// Takes the doors that move to the map's other half out of `root`.
 fn leave(root: &mut Byml) -> Result<bool> {
-    let actors = list(root, "Actors")?;
+    let actors = checks::list_mut(root, "Actors")?;
     let had = actors.len();
     actors.retain(|a| alone_door(a).is_none());
     Ok(actors.len() < had)
-}
-
-/// `root`'s list `key`, made if it has none.
-pub(super) fn list<'a>(root: &'a mut Byml, key: &str) -> Result<&'a mut Vec<Byml>> {
-    let list = (root.as_mut_map()?.entry(key.into())).or_insert_with(|| Byml::Array(Vec::new()));
-    Ok(list.as_mut_array()?)
 }
 
 /// Makes the placement `door` lockable, saying `building`'s line where it
@@ -324,21 +308,9 @@ fn runs_only(group: &Byml, hash: u64) -> bool {
 
 /// A group running the graph `building`'s lone doors have, over `door`.
 fn group(door: u64, building: &Building) -> Byml {
-    let graph = own_graph(building);
-    let hash = copy_hash(door, 1);
-    let called = format!("{graph}_{:04x}", hash as u16);
-    let mut group = runs(&graph);
-    group.insert("Hash".into(), Byml::U64(hash));
-    group.insert("InstanceName".into(), Byml::String(called.into()));
-    let door = checks::referring(&graph, &graph, door);
-    group.insert("References".into(), Byml::Array(vec![door]));
-    Byml::Map(group)
-}
-
-/// A group's fields that say it runs `graph`.
-fn runs(graph: &str) -> BymlMap {
-    let module = format!("Logic/Module/{graph}/{graph}.logic.module.ain");
-    BymlMap::from_iter([("Logic".into(), Byml::String(module.into()))])
+    let graph = graph_of(building);
+    let over = checks::referring(&graph, &graph, door);
+    own_graph::group(&graph, copy_hash(door, 1), vec![over])
 }
 
 /// Points the group of the potion shop's back door at the graph of its own,
@@ -347,13 +319,13 @@ fn runs(graph: &str) -> BymlMap {
 fn back(root: &mut Byml) -> Result<()> {
     let door = Some(POTION_BACK.hash());
     let holds = checks::actors(root)?.iter().any(|a| hash_of(a) == door);
-    let groups = list(root, field::AI_GROUPS.get())?;
+    let groups = checks::list_mut(root, field::AI_GROUPS.get())?;
     let Some(group) = (groups.iter_mut()).find(|g| hash_of(g) == Some(BACK_GROUP)) else {
         ensure!(!holds, "no back door group");
         return Ok(());
     };
     let group = group.as_mut_map()?;
-    group.extend(runs(POTION_BACK_GRAPH));
+    group.extend(own_graph::runs(POTION_BACK_GRAPH));
     let parts = (group.get_mut("References"))
         .context("the back door's group holds nothing")?
         .as_mut_array()?;
@@ -386,7 +358,9 @@ mod tests {
                 assert_eq!(checks::actors(&root).unwrap().len(), before);
                 continue;
             }
-            let groups = list(&mut root, field::AI_GROUPS.get()).unwrap().clone();
+            let groups = checks::list_mut(&mut root, field::AI_GROUPS.get())
+                .unwrap()
+                .clone();
             let hashes: BTreeSet<u64> = groups.iter().filter_map(hash_of).collect();
             assert_eq!(
                 hashes.len(),

@@ -1,4 +1,4 @@
-//! The shipped rules over our own items: what a soul, a door key or a Both
+//! The shipped rules over our own settings: what a soul, a door key or a Both
 //! Ages toggle opens.
 
 use std::collections::BTreeSet;
@@ -8,8 +8,8 @@ use oot_api::Ability;
 use super::tests::ctx;
 use super::{Book, Ctx, Have, holding};
 use crate::buildings::{ACTORS, BUILDINGS};
-use crate::known::ItemName;
 use crate::known::ours::name;
+use crate::known::{ItemName, item};
 use crate::npcs::{self, NPCS};
 use crate::settings::{At, NewGame, NpcSouls, Setting, Settings, schema};
 use crate::vocab::{Beat, Item};
@@ -255,4 +255,36 @@ fn unshuffled_souls_leave_their_words_true() {
         Ability::SoulGanon.word()
     ));
     assert!(game(&[]).on.has(At::Off(Setting::ShuffleBossSouls)));
+}
+
+/// Each trial's word is met with the doors open, and with them barred by
+/// its own medallion alone. The tower's asks all six then.
+#[test]
+fn each_trial_asks_its_own_medallion() {
+    needs_names!();
+    let book = Book::built_in().unwrap();
+    let trials = [
+        (Ability::ForestTrialOpen, item::MEDAL_FOREST),
+        (Ability::FireTrialOpen, item::MEDAL_FIRE),
+        (Ability::WaterTrialOpen, item::MEDAL_WATER),
+        (Ability::SpiritTrialOpen, item::MEDAL_SPIRIT),
+        (Ability::ShadowTrialOpen, item::MEDAL_SHADOW),
+        (Ability::LightTrialOpen, item::MEDAL_LIGHT),
+    ];
+    for (word, own) in trials {
+        let met = |on: bool, have: &Have| {
+            let on = on.then_some(Setting::TrialsNeedMedallions);
+            let game = game(on.as_slice());
+            let need = book.resolve(word, &Ctx::unrolled(&game)).unwrap();
+            need.met(have, Era::Adult)
+        };
+        let (mut mine, mut others) = (Have::default(), Have::default());
+        mine.add(own);
+        (trials.iter())
+            .filter(|(_, m)| *m != own)
+            .for_each(|(_, m)| others.add(m));
+        assert!(met(false, &Have::default()), "{word:?}");
+        assert!(!met(true, &others), "{word:?}");
+        assert!(met(true, &mine), "{word:?}");
+    }
 }

@@ -26,7 +26,7 @@
 //! the boulder over it breaks.
 //!
 //! A copy named here also joins the lists of what comes and goes together
-//! its holder is in ([`stand_together`]).
+//! its holder is in ([`stand_together`](crate::checks::stand_together)).
 //!
 //! A picked twin named here stands on an eager gate
 //! ([`crate::checks::gate_eager`]): a group naming a placement whose lazy
@@ -41,7 +41,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 
 use super::groups::{REFERENCE, REFERENCES};
-use crate::checks::reference;
+use crate::checks::{self, reference};
 use crate::gamedata::{GameData, Op};
 use crate::gates::Readable;
 use crate::known::{actor, field};
@@ -118,7 +118,7 @@ impl Wiring {
             }
             if named_any {
                 changed = true;
-                stand_together(root, *of, *copy)?;
+                checks::stand_together(root, *of, *copy)?;
             }
             // A node no group names would never be bound to the copy.
             let creating = creators.get(of).filter(|_| named_any);
@@ -147,26 +147,6 @@ impl Wiring {
         }
         Ok(())
     }
-}
-
-/// Adds `copy` to each of `root`'s lists of placements that come and go
-/// together holding the holder it copies, `of`: the game's own maps list
-/// every placement a group names with the rest of its group.
-pub(super) fn stand_together(root: &mut Byml, of: u64, copy: u64) -> Result<()> {
-    let root = root.as_mut_map()?;
-    for key in [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS] {
-        let Some(Byml::Array(lists)) = root.get_mut(key.get()) else {
-            continue;
-        };
-        for list in lists {
-            let Byml::Array(list) = list else { continue };
-            let at = |h: u64| list.binary_search_by_key(&h, |b| b.as_int().unwrap_or(0));
-            if let (Ok(_), Err(to)) = (at(of), at(copy)) {
-                list.insert(to, Byml::U64(copy));
-            }
-        }
-    }
-    Ok(())
 }
 
 /// Each loud holder's creating nodes, by its hash: graph and node.

@@ -218,6 +218,8 @@ mod tests {
     use crate::generate::Spot;
     use crate::known::{actor, item};
     use crate::settings::{Setting, Words};
+    use crate::trial_doors;
+    use ounce_romfs::Romfs;
 
     #[test]
     fn the_altar_frame_keeps_the_legend_and_adds_the_place() {
@@ -334,11 +336,17 @@ mod tests {
         );
     }
 
+    /// The archive at `rel` with the lines we add for a hint to take over.
+    fn with_ours(romfs: &Romfs, rel: &str) -> Vec<u8> {
+        let data = romfs.read(rel).unwrap();
+        text::copied(&data, rel, &trial_doors::captions()).unwrap()
+    }
+
     #[test]
-    fn every_dedicated_hint_takes_over_a_line_the_dump_has() {
+    fn every_dedicated_hint_takes_over_a_line_it_finds() {
         let Some(romfs) = dev_dump() else { return };
         for rel in text::archives(&romfs).unwrap() {
-            let data = romfs.read(&rel).unwrap();
+            let data = with_ours(&romfs, &rel);
             let sarc = Sarc::new(&data).unwrap();
             for spec in SPECS {
                 let path = message(spec.file);
@@ -579,7 +587,7 @@ mod tests {
         let rel = (text::archives(&romfs).unwrap().into_iter())
             .find(|r| r.contains("USen"))
             .unwrap();
-        let data = romfs.read(&rel).unwrap();
+        let data = with_ours(&romfs, &rel);
         let spots = (tokens())
             .into_iter()
             .chain(medals())
@@ -600,6 +608,7 @@ mod tests {
             Setting::BiggoronHint,
             Setting::MaskShopHint,
             Setting::StoneBirdHint,
+            Setting::TrialsNeedMedallions,
         ] {
             on.insert(id);
         }

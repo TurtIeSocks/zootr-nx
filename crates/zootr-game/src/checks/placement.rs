@@ -25,6 +25,18 @@ pub fn referring(id: &str, path: &str, hash: u64) -> Byml {
     ])
 }
 
+/// Placement `from`'s link to `to`. An event finds an anchor by name only
+/// among those its actor links.
+pub fn linking(from: u64, to: u64) -> Byml {
+    let reference = field::REFERENCE.get();
+    Byml::from_iter([
+        ("Dst", Byml::U64(to)),
+        (GYAML, reference.into()),
+        ("Name", reference.into()),
+        ("Src", Byml::U64(from)),
+    ])
+}
+
 /// Each logic group's references in the Banc `root`.
 pub fn references_mut(root: &mut Byml) -> Result<impl Iterator<Item = &mut Vec<Byml>>> {
     let groups = root.as_mut_map()?.get_mut(field::AI_GROUPS.get());
@@ -35,6 +47,33 @@ pub fn references_mut(root: &mut Byml) -> Result<impl Iterator<Item = &mut Vec<B
             _ => None,
         }),
     )
+}
+
+/// Adds `new` to each of `root`'s lists of placements that come and go
+/// together holding `with`: the game's own maps list every placement a logic
+/// group names with the rest of its group, and one left out hangs the map's
+/// load.
+pub fn stand_together(root: &mut Byml, with: u64, new: u64) -> Result<()> {
+    let root = root.as_mut_map()?;
+    for key in [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS] {
+        let Some(Byml::Array(lists)) = root.get_mut(key.get()) else {
+            continue;
+        };
+        for list in lists {
+            let Byml::Array(list) = list else { continue };
+            let at = |h: u64| list.binary_search_by_key(&h, |b| b.as_int().unwrap_or(0));
+            if let (Ok(_), Err(to)) = (at(with), at(new)) {
+                list.insert(to, Byml::U64(new));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// `root`'s list `key`, made if it has none.
+pub fn list_mut<'a>(root: &'a mut Byml, key: &str) -> Result<&'a mut Vec<Byml>> {
+    let list = (root.as_mut_map()?.entry(key.into())).or_insert_with(|| Byml::Array(Vec::new()));
+    Ok(list.as_mut_array()?)
 }
 
 /// [`actors`], to change.

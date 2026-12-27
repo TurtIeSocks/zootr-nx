@@ -82,6 +82,20 @@ impl File {
         Ok(())
     }
 
+    /// Has every bool input that read node `was` read the output of the same
+    /// name of node `now`.
+    pub fn reread(&mut self, was: usize, now: usize) -> Result<()> {
+        let graph = self.graph()?;
+        for (reader, node) in graph.nodes.iter().enumerate() {
+            for input in &node.inputs {
+                for s in input.sources.iter().filter(|s| s.node == was) {
+                    self.swap_source(reader, &input.name, (was, &s.output), (now, &s.output))?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Feeds `reader`'s bool `input` from `to` (a node and its output)
     /// where it read `from`.
     pub fn swap_source(

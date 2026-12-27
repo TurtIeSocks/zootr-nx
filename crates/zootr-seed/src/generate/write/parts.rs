@@ -334,6 +334,9 @@ impl<'a> Parts<'a> {
         if Gate::GanonsBossKey.goal(new_game).is_some() {
             crate::goal_key::event(romfs, &mut events)?;
         }
+        if crate::trial_doors::on(new_game) {
+            crate::trial_doors::events(&mut events)?;
+        }
         if new_game.hunt.is_some() {
             crate::hunt::ending::event(&mut events)?;
         }
@@ -424,6 +427,9 @@ impl<'a> Parts<'a> {
             entrances::let_out::write(builder)?;
         }
         crate::door_keys::write_logic(romfs, builder, new_game)?;
+        if crate::trial_doors::on(new_game) {
+            crate::trial_doors::write_logic(romfs, builder)?;
+        }
         if new_game.returns() {
             crate::start_card::write(romfs, builder)?;
         }

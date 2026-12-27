@@ -214,6 +214,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         edited |= new_game.randomized && goron_door::place(root)?;
         edited |= new_game.randomized && crate::lizalfos::place(root)?;
         edited |= crate::door_keys::place(romfs, &rel, root, new_game)?;
+        edited |= crate::trial_doors::place(&rel, root, new_game)?;
         changed.extend(checks::clear_drops(root, self.carried)?);
         changed.extend(checks::clear_tables(root, &self.tabled)?);
         let (all, posed) = (self.all, &mut self.posed);

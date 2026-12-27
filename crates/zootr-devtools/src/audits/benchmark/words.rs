@@ -174,7 +174,8 @@ fn word(word: &str) -> Option<Cause> {
         Push | Smash | Explosives | Hammer | Bombs | Bombchus | Lift | SilverGauntlets
         | GoldGauntlets | GoronBracelet => Cause::Blocks,
         PassGerudoGuards | KakarikoGateOpen | TrialsCleared | Courtyard | FortressSide
-        | MaskShop => Cause::Events,
+        | MaskShop | ForestTrialOpen | FireTrialOpen | WaterTrialOpen | SpiritTrialOpen
+        | ShadowTrialOpen | LightTrialOpen => Cause::Events,
         Jump | Swim | Dive | SilverScale | CraterGap | ValleyCrossing => Cause::Geometry,
         _ => return None,
     })

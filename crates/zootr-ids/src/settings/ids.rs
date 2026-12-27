@@ -159,6 +159,7 @@ words! {
         /// The bridge's goal, with Custom.
         BridgeGoal = "bridge-goal";
         GanonsTrials = "ganons-trials";
+        TrialsNeedMedallions = "trials-need-medallions";
         Hints = "hints";
         HintDistribution = "hint-distribution";
         HintClarity = "hint-clarity";

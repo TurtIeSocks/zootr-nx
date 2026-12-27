@@ -14,21 +14,20 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use super::lines;
 use super::locks::{GRAVE, POTION_BACK, alone};
+use crate::asks::{Asks, BOOL};
 use crate::buildings::{BUILDINGS, Building, building_of};
-use crate::gamedata::got_flag;
 use crate::gates::{path, wiring};
 use crate::graphs::logic;
-use crate::known::{ItemName, ModuleName, Name, field, module};
+use crate::known::{ItemName, ModuleName, field, module};
+use crate::own_graph;
 
-/// A flag question's output, and an inverter's.
-const BOOL: &str = "Bool";
 /// What an unmade plain door's node calls its door.
 const UNMADE: &str = "ZootrPlainDoor";
 /// The graph of the child's door at the back of Kakariko's potion shop.
 pub(super) const POTION_BACK_GRAPH: &str = "ZootrDoorPotionBack";
 
 /// The graph of the doors of `building` the game gave none.
-pub(super) fn own_graph(building: &Building) -> String {
+pub(super) fn graph_of(building: &Building) -> String {
     format!("ZootrDoor{}", lines::suffix(building))
 }
 
@@ -43,9 +42,9 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     }
     for building in &BUILDINGS {
         if building.opens().any(alone) {
-            let name = own_graph(building);
+            let name = graph_of(building);
             builder.add(
-                &graph_path(&name),
+                &own_graph::file(&name),
                 &parts.own(&name, building)?,
                 &parts.like,
             )?;
@@ -53,11 +52,7 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     }
     let back = building_of(POTION_BACK.hash()).context("the potion shop has no key")?;
     let back = parts.potion_back(romfs, back)?;
-    builder.add(&graph_path(POTION_BACK_GRAPH), &back, &parts.like)
-}
-
-fn graph_path(name: &str) -> String {
-    format!("Logic/{name}.logic.module.ainb")
+    builder.add(&own_graph::file(POTION_BACK_GRAPH), &back, &parts.like)
 }
 
 /// Each graph's door node the game wired a building's door to, and the
@@ -94,8 +89,7 @@ struct Parts {
     door: File,
     /// The graveyard's door, which asks one question.
     grave: File,
-    /// Holds a flag's question, an AND and an inverter.
-    asks: File,
+    asks: Asks,
     /// A plain door's whole graph, and its path.
     plain: Vec<u8>,
     like: String,
@@ -108,7 +102,7 @@ impl Parts {
         Ok(Self {
             door: file(module::RESTRICTED_DOOR_SINGLE_KAKARIKO_ABSENCE_7DE2)?,
             grave: file(module::RESTRICTED_DOOR_SINGLE_GRAVEYARD_831C)?,
-            asks: file(module::OBJ_DOOR_SHOP_HIT_TARGET_F80F)?,
+            asks: Asks::load(romfs)?,
             plain: romfs.read(&like)?,
             like,
         })
@@ -123,13 +117,13 @@ impl Parts {
         if node.name == field::ACTOR_LOGIC_DOOR.get() {
             return self.swapped(module, at, actor, &self.door);
         }
-        let key = self.key(&mut f, actor)?;
+        let key = self.asks.held(&mut f, actor)?;
         let open: &str = field::ENABLE_OPEN;
         let asked = node.input(open).context("a door that asks nothing")?;
         match &asked.sources[..] {
             [] => f.link(at, open, key, BOOL)?,
             [own] => {
-                let both = self.ask(&mut f, field::OPERATE_AND)?;
+                let both = self.asks.copy(&mut f, field::OPERATE_AND)?;
                 let all: &str = field::BOOL_MULTI;
                 f.add_source(both, all, own.node, &own.output)?;
                 f.add_source(both, all, key, BOOL)?;
@@ -165,17 +159,11 @@ impl Parts {
                 f.set_input(door, input, &Value::Bool(true))?;
             }
         }
-        let key = self.key(&mut f, actor)?;
+        let key = self.asks.held(&mut f, actor)?;
         f.link(door, field::ENABLE_OPEN, key, BOOL)?;
         self.bar(&mut f, door, key)?;
         // What read the plain door reads this one.
-        for (reader, node) in graph.nodes.iter().enumerate() {
-            for input in &node.inputs {
-                for s in input.sources.iter().filter(|s| s.node == at) {
-                    f.swap_source(reader, &input.name, (at, &s.output), (door, &s.output))?;
-                }
-            }
-        }
+        f.reread(at, door)?;
         f.to_bytes()
     }
 
@@ -204,30 +192,14 @@ impl Parts {
             .context("no door")?;
         let area = (group.find(field::ACTOR_LOGIC_SIMPLE_ACTOR)).context("no area")?;
         let area = f.copy_node(&group, area)?;
-        let shut = self.ask(&mut f, field::OPERATE_INVERT_BOOL)?;
-        f.link(shut, BOOL, door, field::IS_OPEN_DOOR)?;
+        let shut = self.asks.not(&mut f, door, field::IS_OPEN_DOOR)?;
         f.link(area, field::LOGIC_DELETE, shut, BOOL)?;
         f.to_bytes()
     }
 
-    /// A copy in `f` of the question `class`.
-    fn ask(&self, f: &mut File, class: &Name) -> Result<usize> {
-        let at = (self.asks.find(class)).with_context(|| format!("no {class} to copy"))?;
-        f.copy_node(&self.asks, at)
-    }
-
-    /// The question in `f` whether Link holds the key `actor`.
-    fn key(&self, f: &mut File, actor: &ItemName) -> Result<usize> {
-        let key = self.ask(f, field::HOLD_GAME_DATA_GET_BOOL_SIMPLE)?;
-        let held = Value::String(got_flag(actor));
-        f.set_input(key, field::GAME_DATA_NAME_BOOL, &held)?;
-        Ok(key)
-    }
-
     /// Keeps characters from opening `door` until `key` says yes.
     fn bar(&self, f: &mut File, door: usize, key: usize) -> Result<()> {
-        let lacked = self.ask(f, field::OPERATE_INVERT_BOOL)?;
-        f.link(lacked, BOOL, key, BOOL)?;
+        let lacked = self.asks.not(f, key, BOOL)?;
         f.link(door, field::CAN_NOT_OPEN_NON_PLAYER, lacked, BOOL)
     }
 }
@@ -239,6 +211,7 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
+    use crate::gamedata::got_flag;
 
     /// Every question `input` of `graph`'s node `n` ends at, down to the
     /// flags it reads.
@@ -320,7 +293,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let parts = Parts::load(&romfs).unwrap();
         for b in BUILDINGS.iter() {
-            let name = own_graph(b);
+            let name = graph_of(b);
             asks_its_key(&parts.own(&name, b).unwrap(), &name, b.actor, None);
         }
         let back = building_of(POTION_BACK.hash()).unwrap();

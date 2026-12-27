@@ -650,6 +650,7 @@ mod tests {
                 Setting::RainbowBridge,
                 Setting::BridgeGoal,
                 Setting::GanonsTrials,
+                Setting::TrialsNeedMedallions,
                 Setting::ShuffleBossSouls,
                 Setting::ShuffleGanonsSoul,
                 Setting::NpcSouls

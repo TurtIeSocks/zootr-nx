@@ -498,11 +498,20 @@ suns-song = "ocarina and item:suns-song"
 # from the start.
 swim = "item:bronze-scale or setting:shuffle-swim=off"
 
+# Each trial's door in Ganon's Castle opens from the lobby: with Trials
+# Need Medallions on, Link holds that trial's medallion.
+forest-trial-open = "setting:trials-need-medallions=off or item:forest-medallion"
+fire-trial-open = "setting:trials-need-medallions=off or item:fire-medallion"
+water-trial-open = "setting:trials-need-medallions=off or item:water-medallion"
+spirit-trial-open = "setting:trials-need-medallions=off or item:spirit-medallion"
+shadow-trial-open = "setting:trials-need-medallions=off or item:shadow-medallion"
+light-trial-open = "setting:trials-need-medallions=off or item:light-medallion"
+
 # Ganon's Castle's barrier is down: its six trials cleared (the coarse
 # list, with the Light Arrows for each barrier, four trials' silver
-# rupees and the castle's one small key, for the Light Trial's door), or
-# Ganon's Trials is Done.
-trials-cleared = { needs = "setting:ganons-trials=done or (keys:inside-ganons-castle:1 and silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens:inside-ganons-castle and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)", root = true }
+# rupees and the castle's one small key, for the Light Trial's door, and
+# each trial's own door open), or Ganon's Trials is Done.
+trials-cleared = { needs = "setting:ganons-trials=done or (forest-trial-open and fire-trial-open and water-trial-open and spirit-trial-open and shadow-trial-open and light-trial-open and keys:inside-ganons-castle:1 and silver:inside-ganon-castle-forest-trial-fan-room and silver:inside-ganon-castle-fire-trial-room and silver:inside-ganon-castle-light-trial-boulder-room and silver:inside-ganon-castle-spirit-trial-armos-room and (hover-boots or (song-of-time and hookshot)) and bow and fire and blue-fire and hammer and gold-gauntlets and bow and lens:inside-ganons-castle and hover-boots and hookshot and mirror-shield and bombchus and longshot and light-arrows)", root = true }
 
 # Gerudo Valley's big bridge, between the Hyrule Field side and the
 # fortress side (the tent, its grotto, the chest and the fortress gate). A

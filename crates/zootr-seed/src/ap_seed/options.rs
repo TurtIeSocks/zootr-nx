@@ -168,6 +168,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::GanonsBossKey,
     Setting::GanonsBossKeyGoal,
     Setting::GanonsTrials,
+    Setting::TrialsNeedMedallions,
     Setting::ShuffleBossSouls,
     Setting::ShuffleGanonsSoul,
     Setting::NpcSouls,
