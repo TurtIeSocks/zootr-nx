@@ -3,215 +3,45 @@
 room = 1
 
 [[part]]
-key = "b"
-at = "73.02865,127.83854,-45.58073"
-why = "derived: a walk of 58249 faces"
-
-[[part]]
 key = "c"
 at = "140.93906,77.46094,2.459375"
-why = "derived: a walk of 44542 faces"
-
-[[part]]
-key = "d"
-at = "55.061523,104.65234,-0.65234375"
-why = "derived: a walk of 37645 faces"
-
-[[part]]
-key = "g"
-at = "94.68945,120.96875,-21.220703"
-why = "derived: a walk of 13878 faces"
-
-[[part]]
-key = "h"
-at = "154.44844,98.28125,7.5375"
-why = "derived: a walk of 7503 faces"
-
-[[part]]
-key = "i"
-at = "92.19531,135.44011,-427.21875"
-why = "derived: a walk of 3720 faces"
+why = "under Dampe's grave, past the shutter behind him: the race's course"
 
 [[part]]
 key = "m"
 at = "8.1588545,83.916664,22.861979"
-why = "derived: a walk of 705 faces"
-
-[[part]]
-key = "n"
-at = "250.29688,88.8151,322.54166"
-why = "derived: a walk of 664 faces"
+why = "under the first row's grave with flowers: where Link lands, short of the cracked wall"
 
 [[part]]
 key = "o"
 at = "24.760937,85.564064,40.06875"
-why = "derived: a walk of 573 faces"
-
-[[part]]
-key = "p"
-at = "111.583336,138.58073,-49.755207"
-why = "derived: a walk of 566 faces"
-
-[[part]]
-key = "q"
-at = "183.86067,-10,5.9908853"
-why = "derived: a walk of 480 faces"
+why = "under the back row's grave at the far right: a chest and no enemy"
 
 [[part]]
 key = "r"
 at = "39.76823,86.072914,7.7239585"
-why = "derived: a walk of 473 faces"
+why = "under the back row's fourth grave from the right: a chest with a ReDead beside it"
 
 [[part]]
 key = "t"
 at = "6.565625,80.984375,72.842186"
-why = "derived: a walk of 455 faces"
-
-[[part]]
-key = "x"
-at = "58.617188,120.89844,-36.908855"
-why = "derived: a walk of 211 faces"
-
-[[part]]
-key = "y"
-at = "7.4609375,101.52645,22.224527"
-why = "derived: a walk of 186 faces"
-
-[[part]]
-key = "z"
-at = "21.961588,103.046875,24.380209"
-why = "derived: a walk of 173 faces"
-
-[[part]]
-key = "aa"
-at = "21.954752,103.01693,6.042318"
-why = "derived: a walk of 172 faces"
-
-[[part]]
-key = "ab"
-at = "91.56641,108.5,1.8925781"
-why = "derived: a walk of 171 faces"
-
-[[part]]
-key = "ad"
-at = "-0.6371257,101.49845,18.320963"
-why = "derived: a walk of 163 faces"
-
-[[part]]
-key = "ae"
-at = "16.740112,103.03467,17.127481"
-why = "derived: a walk of 162 faces"
-
-[[part]]
-key = "af"
-at = "-14.0963545,107.21615,-11.651042"
-why = "derived: a walk of 158 faces"
-
-[[part]]
-key = "ag"
-at = "17.414999,103.03988,11.376587"
-why = "derived: a walk of 150 faces"
-
-[[part]]
-key = "ah"
-at = "-0.4453939,101.52091,13.881511"
-why = "derived: a walk of 147 faces"
-
-[[part]]
-key = "ai"
-at = "4.9114585,101.41537,24.300781"
-why = "derived: a walk of 145 faces"
-
-[[part]]
-key = "aj"
-at = "4.5283203,103.007484,-10.184245"
-why = "derived: a walk of 142 faces"
-
-[[part]]
-key = "al"
-at = "20.917969,103.02734,-7.247396"
-why = "derived: a walk of 132 faces"
-
-[[part]]
-key = "am"
-at = "16.396362,103.04248,3.5962322"
-why = "derived: a walk of 131 faces"
-
-[[part]]
-key = "an"
-at = "17.438232,103.05127,-1.6050619"
-why = "derived: a walk of 130 faces"
-
-[[part]]
-key = "ao"
-at = "21.512045,103.02474,15.370442"
-why = "derived: a walk of 130 faces"
-
-[[part]]
-key = "ap"
-at = "5.372721,103.13379,-6.889486"
-why = "derived: a walk of 125 faces"
-
-[[part]]
-key = "ar"
-at = "-0.68381757,101.564026,6.754557"
-why = "derived: a walk of 123 faces"
-
-[[part]]
-key = "as"
-at = "21.895834,103.00781,9.963542"
-why = "derived: a walk of 119 faces"
-
-[[part]]
-key = "at"
-at = "3.9140625,101.504555,4.4765625"
-why = "derived: a walk of 117 faces"
-
-[[part]]
-key = "av"
-at = "10.416016,103.09017,-6.5847983"
-why = "derived: a walk of 115 faces"
+why = "the race's end, with its two prize chests"
 
 [[part]]
 key = "ay"
 at = "4.2851563,84.234375,25.60612"
-why = "derived: a walk of 80 faces"
-
-[[part]]
-key = "az"
-at = "-33.64266,98.05819,14.575358"
-why = "derived: a walk of 52 faces"
+why = "the Fairy Fountain past the cracked wall"
 
 [[part]]
 key = "ba"
 at = "-30.715403,87.564735,77.5625"
-why = "derived: a walk of 41 faces"
-
-[[part]]
-key = "bb"
-at = "86.319336,99.91406,2.8990886"
-why = "derived: a walk of 11 faces"
-
-[[part]]
-key = "bc"
-at = "85.59082,99.91406,2.7910156"
-why = "derived: a walk of 10 faces"
-
-[[part]]
-key = "bd"
-at = "63.77702,97.33594,2.6451824"
-why = "derived: a walk of 9 faces"
-
-[[part]]
-key = "be"
-at = "64.87467,97.333984,2.6054688"
-why = "derived: a walk of 7 faces"
+why = "over the goal room's broken stairs: the way out to Kakariko's windmill"
 
 [[part]]
 key = "bf"
 at = "-17.0625,100.78906,18.34375"
-why = "derived: behind locked door 9857402180820067604"
 region = "inside-dampes-hut"
+why = "behind the hut's door"
 
 [[arrival]]
 hash = 0xfe9071b5
@@ -235,22 +65,16 @@ part = "c"
 [[arrival]]
 hash = 0x81304360
 name = "Graveyard Adult Grave Yard Kakariko Side"
-part = "d"
 
 [[arrival]]
 hash = 0x5edb3c69
 name = "Graveyard Adult Grave Yard Shadow Temple Side"
-part = "ab"
+part = "bg"
 
 [[arrival]]
 hash = 0xe25df787
 name = "Graveyard Adult Shadow Nocturne"
-part = "ab"
-
-[[arrival]]
-hash = 0xfe9071b5
-name = "Graveyard Adult Entrance Pos"
-part = "ab"
+part = "bg"
 
 [[arrival]]
 hash = 0x49ef4526
@@ -265,12 +89,11 @@ part = "ba"
 [[exit]]
 hash = 0x51ce978c
 name = "Kakariko Village Adult Kakariko Grave Yard Side"
-part = "d"
 
 [[exit]]
 hash = 0x4d5273da
 name = "Shadow Temple Entrance"
-part = "ab"
+part = "bg"
 
 [[exit]]
 hash = 0xd8833fab
@@ -289,9 +112,71 @@ checks = [16912540161937823130]
 
 [[grotto]]
 mouth = "4,101.44205,5.75"
-parts = ["m"]
+parts = ["m", "ay"]
+checks = [2202856610243107035, 4696222269372925061, 8745985053799966926, 9456547997056756143, 14077495013710646229, 17486389458720697256, 17888525114706968659, 18109097529513687226]
 
 [[grotto]]
 mouth = "-4.016,102.921326,-10.923"
-parts = ["c", "q", "t", "ay", "ba"]
-checks = [234006393181394602, 1718356088455579946, 2202856610243107035, 2669035957658688527, 3236392495739397075, 4184471392680640567, 4322670163630771947, 4696222269372925061, 5534919361313859554, 8404733154085657768, 8745985053799966926, 8987278980043647768, 9456547997056756143, 12976212884789503099, 14077495013710646229, 16041366920820397198, 17177665557365847615, 17486389458720697256, 17888525114706968659, 18109097529513687226]
+parts = ["c", "t", "ba"]
+checks = [234006393181394602, 1718356088455579946, 2669035957658688527, 3236392495739397075, 4184471392680640567, 4322670163630771947, 5534919361313859554, 8404733154085657768, 8987278980043647768, 12976212884789503099, 16041366920820397198, 17177665557365847615]
+
+[[part]]
+key = "bg"
+at = "70.42969,108.53646,1.8776041"
+other-age = "bc"
+outline = [[[80.45, -0.15], [91.95, 2.6], [91.95, 0.1], [87.95, -0.15], [88.2, 0.35], [86.95, 0.6], [85.7, -0.4]], [[57.95, -2.4], [58.7, -1.15], [58.2, 8.1], [59.7, 7.35], [61.2, 7.85], [63.95, 6.35], [69.7, 6.85], [71.45, 5.85], [71.7, 4.35], [73.7, 4.6], [73.7, 5.35], [76.95, 5.6], [75.95, 0.1], [73.7, -0.4], [73.7, 0.6], [71.7, 0.6], [71.7, -0.9], [69.45, -2.9], [62.7, -2.65], [61.2, -1.9], [58.95, -2.9]]]
+floor = "1F"
+why = "the raised ground round the Nocturne's pad: the Shadow Temple's door and a Gossip Stone. Link drops off it and can't climb back"
+
+[[part-name]]
+part = "bg"
+name = "The pad ledge"
+
+[[part]]
+key = "bh"
+at = "141.75,98.2,13.475"
+other-age = "bd"
+outline = [[[126.0, 5.95], [126.25, 5.35], [130.0, 5.35], [130.0, 14.85], [153.5, 14.85], [153.5, 12.1], [149.25, 12.1], [149.0, 11.1], [156.5, 10.85], [156.5, 10.1], [155.5, 10.35], [154.75, 9.6], [136.0, 10.1], [136.75, 7.85], [136.0, 5.35], [136.5, 4.35], [126.0, 4.35]], [[140.25, 6.6], [141.0, 6.1], [141.0, 4.35], [141.75, 4.1], [143.25, 5.35], [145.0, 3.6], [147.75, 4.85], [147.5, 6.35], [145.25, 6.1], [143.25, 8.1], [141.25, 8.1]], [[126.0, 3.35], [137.0, 3.35], [138.5, 4.6], [137.5, 7.6], [138.5, 8.6], [154.75, 8.6], [153.25, 4.35], [154.75, 5.35], [154.75, 0.35], [155.5, -1.15], [155.0, -3.4], [139.5, -3.4], [137.5, -2.65], [138.5, 0.35], [137.25, 1.85], [126.0, 2.03]], [[145.25, -0.15], [146.0, -1.15], [147.25, -1.15], [147.75, 0.35], [146.25, 1.1]], [[140.75, -0.65], [142.75, -1.15], [142.75, 0.85], [141.0, 0.85]]]
+floor = "1F"
+why = "the tablet's room, past the first hall's Keese and the second hall's three ReDeads"
+
+[[part-name]]
+part = "bh"
+name = "The royal tomb, past its ReDeads"
+
+[[part-name]]
+name = "The fountain grave"
+part = "m"
+
+[[part-name]]
+name = "The Fairy Fountain, past its cracked wall"
+part = "ay"
+
+[[part-name]]
+name = "The heart piece grave"
+part = "o"
+
+[[part-name]]
+name = "The shield grave"
+part = "r"
+
+[[part-name]]
+name = "Dampe's hut"
+part = "bf"
+
+[[part-name]]
+name = "The race's tunnels"
+part = "c"
+
+[[part-name]]
+name = "The race's goal room"
+part = "t"
+
+[[part-name]]
+name = "The windmill's ledge"
+part = "ba"
+
+[[arrival]]
+hash = 0xfe9071b5
+name = "Graveyard Adult Entrance Pos"
+part = "bg"

@@ -2,826 +2,144 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "e"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 4.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "e"
-needs = "always"
-via = "drop"
-why = "drop 4.2 m"
-guess = true
-
-[[link]]
-from = "b"
-to = "e"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 4.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "b"
-to = "x"
-needs = "always"
-via = "drop"
-why = "drop 0.7 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
-to = "x"
-needs = "jump"
-via = "jump"
-why = "gap 1.0 to 4.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "c"
-to = "g"
-needs = "always"
-via = "drop"
-why = "drop 3.4 to 4.8 m"
-guess = true
-
-[[link]]
-from = "c"
-to = "v"
-needs = "push"
-via = "walk"
-why = "walk, 52 edges; Tombstone A 01 1299470059340793646: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "v"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 1299470059340793646; Tombstone A 01 1299470059340793646: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "z"
-needs = "push"
-via = "walk"
-why = "walk, 96 edges; Tombstone A 01 6744821025620250991: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "z"
-needs = "push"
-via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 6744821025620250991; Tombstone A 01 6744821025620250991: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "z"
-needs = "(hover-boots) and (push)"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 6744821025620250991: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "aa"
-needs = "push"
-via = "walk"
-why = "walk, 52 edges; Tombstone A 01 4657569587224362821: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "aa"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 4657569587224362821; Tombstone A 01 4657569587224362821: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ab"
-needs = "push"
-via = "walk"
-why = "walk, 46 edges; Tombstone A 01 432647190234639349: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ab"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 432647190234639349; Tombstone A 01 432647190234639349: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ac"
-needs = "push"
-via = "walk"
-why = "walk, 44 edges; Tombstone A 01 2123129951348246367: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ac"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 2123129951348246367; Tombstone A 01 2123129951348246367: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ad"
-needs = "push"
-via = "walk"
-why = "walk, 59 edges; Tombstone A 01 10113284509563176489: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ad"
-needs = "push"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 10113284509563176489; Tombstone A 01 10113284509563176489: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ae"
-needs = "push"
-via = "walk"
-why = "walk, 62 edges; Tombstone A 01 14296617607783081483: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ae"
-needs = "push"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 14296617607783081483; Tombstone A 01 14296617607783081483: push"
-guess = true
-
-[[link]]
-from = "c"
-to = "ae"
-needs = "(hover-boots) and (push)"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 14296617607783081483: push; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "c"
-to = "af"
-needs = "break-rock"
-via = "walk"
-why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: break-rock"
-guess = true
-
-[[link]]
-from = "c"
-to = "al"
-needs = "digging"
-via = "walk"
-why = "walk, 40 edges; Graveyard Digging Hole Soil A 04 1095414025337248656: digging; Graveyard Digging Hole Soil A 02 6288115076554657729: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "am"
-needs = "digging"
-via = "walk"
-why = "walk, 45 edges; Graveyard Digging Hole Soil A 04 5614607670037660998: digging; Graveyard Digging Hole Soil A 02 8241666695643734665: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "an"
-needs = "digging"
-via = "walk"
-why = "walk, 46 edges; Graveyard Digging Hole Soil A 02 5697383558206225809: digging; Graveyard Digging Hole Soil A 04 8423130867143489173: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "ap"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 04 2232756004145869041: digging; Graveyard Digging Hole Soil A 02 14418635943855361409: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "aq"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 7967690600961209905: digging; Graveyard Digging Hole Soil A 04 15063054747363191816: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "ar"
-needs = "digging"
-via = "walk"
-why = "walk, 39 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 04 7295210394089718197: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "at"
-needs = "digging"
-via = "walk"
-why = "walk, 34 edges; Graveyard Digging Hole Soil A 04 5217739126984797997: digging; Graveyard Digging Hole Soil A 02 13755872008557462457: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "au"
-needs = "digging"
-via = "walk"
-why = "walk, 35 edges; Graveyard Digging Hole Soil A 04 11389923256451356224: digging; Graveyard Digging Hole Soil A 02 15793961663883566576: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "aw"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 11723465032156160705: digging; Graveyard Digging Hole Soil A 04 12323421407949401807: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "az"
-needs = "digging"
-via = "walk"
-why = "walk, 41 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging; Graveyard Digging Hole Soil A 04 16305689089009538146: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "ba"
-needs = "digging"
-via = "walk"
-why = "walk, 50 edges; Graveyard Digging Hole Soil A 02 4532927841009159449: digging; Graveyard Digging Hole Soil A 04 14789115979990056077: digging"
-guess = true
-
-[[link]]
-from = "c"
-to = "bb"
+to = "2bb"
 needs = "door-dampes-hut"
 via = "door"
 why = "door 11317197928420415449"
 guess = true
 
 [[link]]
-from = "e"
-to = "y"
-needs = "jump"
-via = "jump"
-why = "gap 2.8 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
+to = "2h"
+needs = "push"
+via = "fall"
+why = "the back row's grave at the far right: pulled back, it opens the hole under it"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-fire-kakariko-village.md:282): the grave at the far southern edge of the row below the royal tomb is pulled back. No enemies, and a chest",
+    "guides (raw/ign/grottos.md:151-155): the last gravestone on the right of the second row, pulled from behind",
+    "guides (raw/zeldacentral/graveyard.md:99): the bottom tombstone of the rightmost row, pulled back",
+    "the maintainer (2026-11-18), on the vanilla game: nothing is needed but the pull",
+]
 guess = true
 
 [[link]]
-from = "g"
-to = "ah"
-needs = "flag:#76607250"
-via = "walk"
-why = "walk, 2 edges; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
+to = "2l"
+needs = "push"
+via = "fall"
+why = "the first row's second grave from the top, with flowers before it: pulled back, it opens the hole under it"
+evidence = [
+    "guides (raw/ign/grottos.md:145-149): the second gravestone in the first row, with flowers before it, is pulled from behind. Inside, a cracked wall takes a Bomb, and behind it is a Fairy Fountain",
+    "guides (raw/game8/kakariko-graveyard.md:63): pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain",
+]
 guess = true
 
 [[link]]
-from = "g"
-to = "ai"
-needs = "flag:#76607250"
-via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250"
+to = "2n"
+needs = "push and pass-redeads"
+via = "fall"
+why = "the back row's fourth grave from the right, pulled back, and the ReDead beside its chest"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-fire-kakariko-village.md:275-281): the grave's ReDead is stunned with the Sun's Song, then the chest it guards is opened",
+    "guides (raw/game8/chapter-a-song-of-the-royal-family.md:125-133): a ReDead waits in front of the chest: play the Sun's Song",
+    "guides (raw/zeldadungeon/exploring-hyrule.md:76): the fourth grave from the right in the back row, with a ReDead before the chest",
+    "game data: a ReDead stands at 36.5, 86.3, 11.3 and the chest at 38.3, 86.3, 11.2 (probe actors)",
+    "the maintainer, 2026-12-25: a ReDead is always asked for, with the Sun's Song or the trick",
+]
 guess = true
 
 [[link]]
-from = "g"
-to = "aj"
-needs = "flag:#04c3d276"
-via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
-guess = true
-
-[[link]]
-from = "g"
-to = "ak"
-needs = "flag:#04c3d276"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333, Enemy Counter A 01 5009924334011152456; Under The Grave Switch Shutter A 01 2007919686233379132 shut until flag #04c3d276; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276; Enemy Counter A 01 5009924334011152456 shut until flag #04c3d276"
-guess = true
-
-[[link]]
-from = "h"
-to = "ag"
-needs = "smash"
-via = "walk"
-why = "walk, 7 edges; Wall Crack 9366825990748670811: smash"
-guess = true
-
-[[link]]
-from = "i"
-to = "b"
+from = "bb"
+to = 2
 needs = "always"
-via = "drop"
-why = "drop 1.6 to 4.6 m; on terrain floor no live run has walked"
+via = "door"
+why = "door 11317197928420415449"
 guess = true
 
 [[link]]
-from = "i"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 2.0 to 3.5 m, falling up to 2.9 m: within a running jump off the edge (3.9 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "m"
+from = "bc"
 to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 2.2 to 3.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "s"
-to = "c"
 needs = "always"
 via = "drop"
-why = "drop 2.2 to 4.5 m"
-guess = true
-
-[[link]]
-from = "s"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 2.5 m, falling up to 4.1 m: within a running jump off the edge (4.3 m for that fall)"
-guess = true
-
-[[link]]
-from = "v"
-to = "c"
-needs = "push"
-via = "walk"
-why = "walk, 52 edges; Tombstone A 01 1299470059340793646: push"
-guess = true
-
-[[link]]
-from = "v"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 1299470059340793646; Tombstone A 01 1299470059340793646: push"
-guess = true
-
-[[link]]
-from = "w"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 1.4 to 4.5 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "w"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 1.5 m, falling up to 3.8 m: within a running jump off the edge (4.2 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "x"
-to = "e"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 3.5 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-# Hand links over derive's for the child's graveyard.
-# From the Nocturne pad's raised ground down into the graveyard. The warp
-# and the Shadow Temple's way out land there. Unlike the original game no
-# fence closes it: the grass runs down to the graveyard's floor, but nothing
-# climbs back up, so the Shadow Temple is reached only by the warp. Derive
-# reads the edge as a gap only a jump crosses.
-[[link]]
-from = "y"
-to = "c"
-needs = "always"
-via = "drop"
-why = "from the pad's raised ground Link walks west down onto the graveyard's sloped floor 4 m below, with no fence in the way; it doesn't climb back up"
+why = "off the pad's raised ground, west onto the graveyard's slope 4 m below. It doesn't climb back up, so nothing leads in"
 evidence = [
     "playtest 2026-12-07, a seed with jumping shuffled: the child started at the Colossus's pad, took only a Progressive Ocarina and the Nocturne of Shadow (no Roc's Feather), warped to the graveyard, then walked into Kakariko and took its near-windmill crate",
     "the maintainer (2026-12-07, a screenshot): no fence beside the pad for either age, open grass down into the graveyard; Link can't walk back up, so only the Nocturne reaches the Shadow Temple",
     "logic explain: the raised ground (part 9302) ends west at 57.8 to 58.5, y 108.5 to 108.7; the graveyard's floor (part 3675, walk floor 12921) climbs to 57.0, 104.76, -0.2 on a 24 degree slope, with no arc from it but the jump",
 ]
-
-[[link]]
-from = "y"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 4.0 m, falling up to 4.6 m: within a running jump off the edge (4.4 m for that fall)"
 guess = true
 
 [[link]]
-from = "z"
-to = "c"
-needs = "push"
+to = "bd"
+needs = "zeldas-lullaby and kill-keese and pass-redeads"
 via = "walk"
-why = "walk, 96 edges; Tombstone A 01 6744821025620250991: push"
+why = "the royal tomb: Zelda's Lullaby on the crest breaks the headstone, the first hall's four Keese hold both its shutters, and three ReDeads stand in the second hall"
+evidence = [
+    "guides (raw/ign/spiritual-stone-of-fire-kakariko-village.md:228): standing on the crest and playing Zelda's Lullaby opens the royal tomb",
+    "guides (raw/zeldadungeon/exploring-hyrule.md:56-58): Zelda's Lullaby on the Triforce symbol, then the four Keese unlock the door, then a room of ReDeads",
+    "guides (raw/ootguide/graveyard.md:15-16): Zelda's Lullaby on the crest, all four Keese in the first room, then past the ReDeads",
+    "game data: one scene opens the tomb, and it sets the same flag on both ages' maps (flagmap writers on the tomb's open flag)",
+    "game data: four Keese at 75.4 to 81.5 in the first hall feed the counters of both its shutters, at 64.3 and 86.2, and three ReDeads stand past them at 107.2, 109.5 and 113.2 (probe actors)",
+    "the maintainer, 2026-12-25: what beats a room's enemies is asked where a flag that unlocks something waits on them, and ReDeads indoors are always asked for",
+]
 guess = true
 
 [[link]]
-from = "z"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 0.8 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 6744821025620250991; Tombstone A 01 6744821025620250991: push"
-guess = true
-
-[[link]]
-from = "z"
-to = "c"
-needs = "(hover-boots) and (push)"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 6744821025620250991: push"
-guess = true
-
-[[link]]
-from = "z"
-to = "h"
-needs = "push"
-via = "fall"
-why = "fall; Tombstone A 01 6744821025620250991: push"
-guess = true
-
-[[link]]
-from = "aa"
-to = "c"
-needs = "push"
+from = "bd"
+to = "a"
+needs = "always"
 via = "walk"
-why = "walk, 52 edges; Tombstone A 01 4657569587224362821: push"
+why = "the way back: the shutters stay up once the Keese are beaten, and the headstone is gone for good"
 guess = true
 
 [[link]]
-from = "aa"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 4657569587224362821; Tombstone A 01 4657569587224362821: push"
-guess = true
-
-[[link]]
-from = "ab"
-to = "c"
-needs = "push"
+from = "l"
+to = "ag"
+needs = "smash"
 via = "walk"
-why = "walk, 46 edges; Tombstone A 01 432647190234639349: push"
-guess = true
-
-[[link]]
-from = "ab"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 432647190234639349; Tombstone A 01 432647190234639349: push"
-guess = true
-
-[[link]]
-from = "ac"
-to = "c"
-needs = "push"
-via = "walk"
-why = "walk, 44 edges; Tombstone A 01 2123129951348246367: push"
-guess = true
-
-[[link]]
-from = "ac"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 1.0 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 2123129951348246367; Tombstone A 01 2123129951348246367: push"
-guess = true
-
-[[link]]
-from = "ad"
-to = "c"
-needs = "push"
-via = "walk"
-why = "walk, 59 edges; Tombstone A 01 10113284509563176489: push"
-guess = true
-
-[[link]]
-from = "ad"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 10113284509563176489; Tombstone A 01 10113284509563176489: push"
-guess = true
-
-[[link]]
-from = "ad"
-to = "l"
-needs = "push"
-via = "fall"
-why = "fall; Tombstone A 01 10113284509563176489: push"
-guess = true
-
-[[link]]
-from = "ae"
-to = "c"
-needs = "push"
-via = "walk"
-why = "walk, 62 edges; Tombstone A 01 14296617607783081483: push"
-guess = true
-
-[[link]]
-from = "ae"
-to = "c"
-needs = "push"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); no jump: over the seam the navmesh leaves under Tombstone A 01 14296617607783081483; Tombstone A 01 14296617607783081483: push"
-guess = true
-
-[[link]]
-from = "ae"
-to = "c"
-needs = "(hover-boots) and (push)"
-via = "hover"
-why = "level gap 3.0 m: past a running jump, within the Hover Boots' float (4.9 m); Tombstone A 01 14296617607783081483: push; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "ae"
-to = "n"
-needs = "push"
-via = "fall"
-why = "fall; Tombstone A 01 14296617607783081483: push"
-guess = true
-
-[[link]]
-from = "af"
-to = "c"
-needs = "break-rock"
-via = "walk"
-why = "walk, 31 edges; Lift Rock A 03 8769999659774163216: break-rock"
+why = "the cracked wall between the grave's floor and its Fairy Fountain"
+evidence = [
+    "guides (raw/ign/grottos.md:145-149): the second gravestone in the first row, with flowers before it, is pulled from behind. Inside, a cracked wall takes a Bomb, and behind it is a Fairy Fountain",
+    "guides (raw/game8/kakariko-graveyard.md:63): pull back the gravestone to reveal a hole, then destroy the wall with a bomb to reveal the Fairy Fountain",
+    "game data: the wall stands at 3.9, 83.9, 27.0, under this headstone (probe actors 9366825990748670811), and of the things that hurt it only the bomb's and the hammer's blows break it (probe hurts WallCrack)",
+]
 guess = true
 
 [[link]]
 from = "ag"
-to = "h"
-needs = "smash"
-via = "walk"
-why = "walk, 7 edges; Wall Crack 9366825990748670811: smash"
-guess = true
-
-[[link]]
-from = "ah"
-to = "g"
-needs = "flag:#76607250"
-via = "walk"
-why = "walk, 2 edges; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
-guess = true
-
-[[link]]
-from = "ah"
-to = "ai"
-needs = "flag:#76607250"
-via = "walk"
-why = "walk, 3 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
-guess = true
-
-[[link]]
-from = "ai"
-to = "g"
-needs = "flag:#76607250"
-via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250"
-guess = true
-
-[[link]]
-from = "ai"
-to = "ah"
-needs = "flag:#76607250"
-via = "walk"
-why = "walk, 3 edges; Switch Shutter A 02 10741515115346686070 shut until flag #76607250; Enemy Counter A 01 13751604838518606163 shut until flag #76607250"
-guess = true
-
-[[link]]
-from = "aj"
-to = "g"
-needs = "flag:#04c3d276"
-via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
-guess = true
-
-[[link]]
-from = "aj"
-to = "ak"
-needs = "flag:#04c3d276"
-via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
-guess = true
-
-[[link]]
-from = "ak"
-to = "g"
-needs = "flag:#04c3d276"
-via = "jump"
-why = "gap 0.7 to 2.5 m, falling up to 2.8 m: within a running jump off the edge (3.9 m for that fall); no jump: over the seam the navmesh leaves under Under The Grave Switch Shutter A 01 2007919686233379132, Switch Shutter A 02 2418016464780111706, Switch Shutter A 02 4017206035316142333, Enemy Counter A 01 5009924334011152456; Under The Grave Switch Shutter A 01 2007919686233379132 shut until flag #04c3d276; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276; Enemy Counter A 01 5009924334011152456 shut until flag #04c3d276"
-guess = true
-
-[[link]]
-from = "ak"
-to = "aj"
-needs = "flag:#04c3d276"
-via = "walk"
-why = "walk, 2 edges; Switch Shutter A 02 2418016464780111706 shut until flag #04c3d276"
-guess = true
-
-[[link]]
-from = "al"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 40 edges; Graveyard Digging Hole Soil A 04 1095414025337248656: digging; Graveyard Digging Hole Soil A 02 6288115076554657729: digging; Graveyard Digging Hole Soil A 01 6858673074428620491 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "al"
-to = "ax"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 6288115076554657729: digging; Graveyard Digging Hole Soil A 01 6858673074428620491 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "am"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 45 edges; Graveyard Digging Hole Soil A 04 5614607670037660998: digging; Graveyard Digging Hole Soil A 02 8241666695643734665: digging; Graveyard Digging Hole Soil A 01 7392134231128988378 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "am"
-to = "av"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 8241666695643734665: digging; Graveyard Digging Hole Soil A 01 7392134231128988378 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "an"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 46 edges; Graveyard Digging Hole Soil A 02 5697383558206225809: digging; Graveyard Digging Hole Soil A 04 8423130867143489173: digging"
-guess = true
-
-[[link]]
-from = "ao"
-to = "ap"
-needs = "digging"
-via = "walk"
-why = "walk, 6 edges; Graveyard Digging Hole Soil A 02 14418635943855361409: digging"
-guess = true
-
-[[link]]
-from = "ap"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 04 2232756004145869041: digging; Graveyard Digging Hole Soil A 02 14418635943855361409: digging; Graveyard Digging Hole Soil A 01 636263194781407961 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ap"
-to = "ao"
-needs = "digging"
-via = "walk"
-why = "walk, 6 edges; Graveyard Digging Hole Soil A 02 14418635943855361409: digging; Graveyard Digging Hole Soil A 01 636263194781407961 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "aq"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 7967690600961209905: digging; Graveyard Digging Hole Soil A 04 15063054747363191816: digging"
-guess = true
-
-[[link]]
-from = "ar"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 39 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 04 7295210394089718197: digging; Graveyard Digging Hole Soil A 01 14558879078582937506 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ar"
-to = "ay"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging; Graveyard Digging Hole Soil A 01 14558879078582937506 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "as"
-to = "az"
-needs = "digging"
-via = "walk"
-why = "walk, 5 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging"
-guess = true
-
-[[link]]
-from = "at"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 34 edges; Graveyard Digging Hole Soil A 04 5217739126984797997: digging; Graveyard Digging Hole Soil A 02 13755872008557462457: digging"
-guess = true
-
-[[link]]
-from = "au"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 35 edges; Graveyard Digging Hole Soil A 04 11389923256451356224: digging; Graveyard Digging Hole Soil A 02 15793961663883566576: digging"
-guess = true
-
-[[link]]
-from = "av"
-to = "am"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 8241666695643734665: digging"
-guess = true
-
-[[link]]
-from = "aw"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 38 edges; Graveyard Digging Hole Soil A 02 11723465032156160705: digging; Graveyard Digging Hole Soil A 04 12323421407949401807: digging"
-guess = true
-
-[[link]]
-from = "ax"
-to = "al"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 6288115076554657729: digging"
-guess = true
-
-[[link]]
-from = "ay"
-to = "ar"
-needs = "digging"
-via = "walk"
-why = "walk, 3 edges; Graveyard Digging Hole Soil A 02 3967773889581742663: digging"
-guess = true
-
-[[link]]
-from = "az"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 41 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging; Graveyard Digging Hole Soil A 04 16305689089009538146: digging; Graveyard Digging Hole Soil A 01 7070441829124834697 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "az"
-to = "as"
-needs = "digging"
-via = "walk"
-why = "walk, 5 edges; Graveyard Digging Hole Soil A 02 6195572348791023163: digging; Graveyard Digging Hole Soil A 01 7070441829124834697 on the way across the room: digging"
-guess = true
-
-[[link]]
-from = "ba"
-to = "c"
-needs = "digging"
-via = "walk"
-why = "walk, 50 edges; Graveyard Digging Hole Soil A 02 4532927841009159449: digging; Graveyard Digging Hole Soil A 04 14789115979990056077: digging"
-guess = true
-
-[[link]]
-from = "bb"
-to = "c"
+to = "l"
 needs = "always"
-via = "door"
-why = "door 11317197928420415449"
+via = "walk"
+why = "the way back: the wall is broken, and nothing else leads in"
+guess = true
+
+[[link]]
+from = "l"
+to = "a"
+needs = "always"
+via = "ride"
+why = "out of the grave on the leaf under its hole"
+evidence = [
+    "game data: the grave's leaf, which carries Link out, stands at 4.0, 85.8, 5.8 (probe actors 6422518469909912792)",
+]
+guess = true
+
+[[link]]
+from = "h"
+to = "a"
+needs = "always"
+via = "ride"
+why = "out of the grave on the leaf under its hole"
+evidence = [
+    "game data: the grave's leaf, which carries Link out, stands at 21.4, 87.4, 23.2 (probe actors 14014654961351238087)",
+]
+guess = true
+
+[[link]]
+from = "n"
+to = "a"
+needs = "always"
+via = "ride"
+why = "out of the grave on the leaf under its hole"
+evidence = [
+    "game data: the grave's leaf, which carries Link out, stands at 21.5, 87.9, 11.2 (probe actors 18266583310504602029)",
+]
 guess = true
