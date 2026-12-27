@@ -11,351 +11,13 @@ region = "goron-city-darunias-chamber"
 evidence = [
     "hand rules: the chamber was its own region, where the crater's way in lands and Darunia and his pots stand",
 ]
-
-[[part]]
-key = "c"
-at = "-39.302082,112.734375,33.770832"
-why = "derived: a walk of 5919 faces"
-
-[[part]]
-key = "d"
-at = "8.928386,98.07943,-48.41927"
-why = "derived: a walk of 625 faces"
-
-[[part]]
-key = "e"
-at = "41.848957,104.083336,-4.9322915"
-why = "derived: a walk of 587 faces"
-
-[[part]]
-key = "f"
-at = "43.96289,117.83789,-3.4882813"
-why = "derived: a walk of 577 faces"
-
-[[part]]
-key = "g"
-at = "-47.10567,113.69552,-8.68868"
-why = "derived: a walk of 481 faces"
-
-[[part]]
-key = "h"
-at = "-12.5182295,97.97396,-19.924479"
-why = "derived: a walk of 265 faces"
-
-[[part]]
-key = "j"
-at = "-27.276571,114.36023,-5.632731"
-why = "derived: a walk of 215 faces"
-
-[[part]]
-key = "k"
-at = "-40.105957,113.82861,1.5463867"
-why = "derived: a walk of 206 faces"
+outline = [[[-6.1, -35.45], [-4.85, -32.7], [-3.1, -33.2], [-2.1, -32.45], [-1.6, -29.95], [1.4, -29.95], [1.9, -32.7], [3.4, -33.2], [5.15, -32.45], [6.65, -35.95], [4.9, -35.45], [2.4, -39.45], [4.15, -42.2], [1.9, -42.45], [-0.1, -44.2], [-1.6, -42.7], [-3.85, -42.2], [-3.85, -40.45], [-2.85, -38.95]]]
+floor = "1F"
 
 [[part]]
 key = "l"
 at = "-38.322918,95.23698,32.567707"
 why = "derived: a walk of 201 faces"
-
-[[part]]
-key = "m"
-at = "-33.426678,113.92334,1.1635742"
-why = "derived: a walk of 173 faces"
-
-[[part]]
-key = "n"
-at = "-27.463217,114.276695,-1.5693359"
-why = "derived: a walk of 152 faces"
-
-[[part]]
-key = "o"
-at = "-48.009766,113.711914,1.6653646"
-why = "derived: a walk of 146 faces"
-
-[[part]]
-key = "p"
-at = "-36.237873,113.79053,1.7026367"
-why = "derived: a walk of 132 faces"
-
-[[part]]
-key = "q"
-at = "-20.58138,115.200035,6.422526"
-why = "derived: a walk of 121 faces"
-
-[[part]]
-key = "r"
-at = "-35.865356,113.90027,-4.4460855"
-why = "derived: a walk of 121 faces"
-
-[[part]]
-key = "s"
-at = "-16.619303,115.24227,9.305013"
-why = "derived: a walk of 116 faces"
-
-[[part]]
-key = "t"
-at = "16.238281,104.92969,-1.5231119"
-why = "derived: a walk of 115 faces"
-
-[[part]]
-key = "u"
-at = "-20.546225,115.13574,9.850261"
-why = "derived: a walk of 114 faces"
-
-[[part]]
-key = "v"
-at = "-31.038818,114.12842,-3.3562012"
-why = "derived: a walk of 105 faces"
-
-[[part]]
-key = "w"
-at = "-17.720703,115.22282,8.916016"
-why = "derived: a walk of 104 faces"
-
-[[part]]
-key = "x"
-at = "-46.236492,113.74707,1.5491537"
-why = "derived: a walk of 98 faces"
-
-[[part]]
-key = "y"
-at = "-27.378906,114.38932,-7.5078125"
-why = "derived: a walk of 94 faces"
-
-[[part]]
-key = "z"
-at = "-43.156372,113.767456,-7.1980386"
-why = "derived: a walk of 91 faces"
-
-[[part]]
-key = "aa"
-at = "-35.196167,113.85132,-0.27217612"
-why = "derived: a walk of 81 faces"
-
-[[part]]
-key = "ab"
-at = "22.629883,115.268555,6.361654"
-why = "derived: a walk of 80 faces"
-
-[[part]]
-key = "ac"
-at = "-44.568237,113.74036,-7.6593833"
-why = "derived: a walk of 76 faces"
-
-[[part]]
-key = "ad"
-at = "-41.322468,113.72628,-2.641805"
-why = "derived: a walk of 72 faces"
-
-[[part]]
-key = "ae"
-at = "-41.270794,113.802895,-0.17264812"
-why = "derived: a walk of 69 faces"
-
-[[part]]
-key = "af"
-at = "19.421875,115.09375,2.4947917"
-why = "derived: a walk of 65 faces"
-
-[[part]]
-key = "ag"
-at = "-5.6796875,98.97477,-25.910156"
-why = "derived: a walk of 65 faces"
-
-[[part]]
-key = "ah"
-at = "-7.7985024,104.88802,-8.052083"
-why = "derived: a walk of 62 faces"
-
-[[part]]
-key = "ai"
-at = "-35.12683,113.97864,-7.530477"
-why = "derived: a walk of 62 faces"
-
-[[part]]
-key = "aj"
-at = "15.345052,104.9349,0.24739583"
-why = "derived: a walk of 58 faces"
-
-[[part]]
-key = "ak"
-at = "-39.067097,113.8088,-3.937215"
-why = "derived: a walk of 55 faces"
-
-[[part]]
-key = "al"
-at = "-39.27014,113.73328,-0.29292807"
-why = "derived: a walk of 55 faces"
-
-[[part]]
-key = "am"
-at = "-8.023274,114.998375,27.275553"
-why = "derived: a walk of 53 faces"
-
-[[part]]
-key = "an"
-at = "-48.909504,113.6875,-6.6595054"
-why = "derived: a walk of 53 faces"
-
-[[part]]
-key = "ao"
-at = "21.809244,115.13737,4.1842446"
-why = "derived: a walk of 52 faces"
-
-[[part]]
-key = "ap"
-at = "-19.171875,104.97721,-9.564453"
-why = "derived: a walk of 51 faces"
-
-[[part]]
-key = "aq"
-at = "21.643229,115.82682,16.785482"
-why = "derived: a walk of 45 faces"
-
-[[part]]
-key = "ar"
-at = "-3.744466,115.48795,31.029297"
-why = "derived: a walk of 45 faces"
-
-[[part]]
-key = "as"
-at = "-2.5735676,104.92448,13.960612"
-why = "derived: a walk of 44 faces"
-
-[[part]]
-key = "at"
-at = "-41.997925,113.75403,-4.9718833"
-why = "derived: a walk of 44 faces"
-
-[[part]]
-key = "au"
-at = "27.949219,115.79948,20.722656"
-why = "derived: a walk of 43 faces"
-
-[[part]]
-key = "av"
-at = "24.652994,115.850914,20.016275"
-why = "derived: a walk of 43 faces"
-
-[[part]]
-key = "aw"
-at = "-30.770264,114.07601,-0.23063152"
-why = "derived: a walk of 41 faces"
-
-[[part]]
-key = "ax"
-at = "-34.07548,113.96464,-5.4163003"
-why = "derived: a walk of 40 faces"
-
-[[part]]
-key = "ay"
-at = "-36.916706,113.91427,-6.560262"
-why = "derived: a walk of 39 faces"
-
-[[part]]
-key = "az"
-at = "-6.080078,104.9056,-8.438151"
-why = "derived: a walk of 36 faces"
-
-[[part]]
-key = "ba"
-at = "13.019531,104.96354,-3.0032551"
-why = "derived: a walk of 35 faces"
-
-[[part]]
-key = "bb"
-at = "-38.857136,113.7629,-1.2819418"
-why = "derived: a walk of 35 faces"
-
-[[part]]
-key = "bc"
-at = "6.40625,99.171875,-26.241537"
-why = "derived: a walk of 33 faces"
-
-[[part]]
-key = "bd"
-at = "-7.046875,104.904945,11.069011"
-why = "derived: a walk of 32 faces"
-
-[[part]]
-key = "be"
-at = "32.864582,115.856445,19.29069"
-why = "derived: a walk of 29 faces"
-
-[[part]]
-key = "bf"
-at = "35.65495,115.88607,16.15332"
-why = "derived: a walk of 29 faces"
-
-[[part]]
-key = "bg"
-at = "20.364908,115.78613,20.147135"
-why = "derived: a walk of 27 faces"
-
-[[part]]
-key = "bh"
-at = "-39.006145,113.891396,-8.136027"
-why = "derived: a walk of 26 faces"
-
-[[part]]
-key = "bi"
-at = "-39.847534,113.8595,-7.59493"
-why = "derived: a walk of 25 faces"
-
-[[part]]
-key = "bj"
-at = "-30.406128,114.09778,-7.466024"
-why = "derived: a walk of 25 faces"
-
-[[part]]
-key = "bl"
-at = "-31.354614,114.06531,-7.036906"
-why = "derived: a walk of 21 faces"
-
-[[part]]
-key = "bm"
-at = "-42.94641,113.72156,-4.542765"
-why = "derived: a walk of 19 faces"
-
-[[part]]
-key = "bn"
-at = "-30.442139,114.13013,-1.6654459"
-why = "derived: a walk of 14 faces"
-
-[[part]]
-key = "bo"
-at = "31.989063,115.775,8.260938"
-why = "derived: a walk of 12 faces"
-
-[[part]]
-key = "bp"
-at = "-32.914917,113.97473,-4.4058022"
-why = "derived: a walk of 10 faces"
-
-[[part]]
-key = "bq"
-at = "-33.235107,113.95068,-2.5778809"
-why = "derived: a walk of 9 faces"
-
-[[part]]
-key = "br"
-at = "-44.0367,113.77206,-0.11116537"
-why = "derived: a walk of 5 faces"
-
-[[part]]
-key = "bs"
-at = "-46.399414,113.745766,-0.05436198"
-why = "derived: a walk of 4 faces"
-
-[[part]]
-key = "bt"
-at = "-44.749554,113.708046,-6.225138"
-why = "derived: a walk of 2 faces"
-
-[[part]]
-key = "bu"
-at = "-40.35014,113.82548,-6.4966226"
-why = "derived: a walk of 1 faces"
 
 [[arrival]]
 hash = 0x260510d4
@@ -366,32 +28,18 @@ hash = 0xa1c2eff1
 name = "Goron City Adult Return From Dream World"
 
 [[arrival]]
-hash = 0xa9a67792
-name = "Goron City Adult Entrance Pos"
-
-[[arrival]]
 hash = 0xb897e3de
 name = "Goron City Adult Goron City Lost Wood Side After"
 
 [[arrival]]
 hash = 0x497d1963
 name = "Goron City Adult Goron City Crater Side"
-part = "d"
-
-[[arrival]]
-hash = 0xa9a67792
-name = "Goron City Adult Entrance Pos"
-part = "d"
+part = "n"
 
 [[arrival]]
 hash = 0x6347d4e4
 name = "Goron City Adult Goron City Lost Wood Side Before"
-part = "e"
-
-[[arrival]]
-hash = 0xa9a67792
-name = "Goron City Adult Entrance Pos"
-part = "e"
+part = "o"
 
 [[exit]]
 hash = 0xc3dae3a2
@@ -400,14 +48,120 @@ name = "Death Mountain Trail Adult Mountain Trail Goron City Side"
 [[exit]]
 hash = 0x5347d59b
 name = "Death Mountain Crater Adult Crater Goron City Side"
-part = "d"
+part = "n"
 
 [[exit]]
 hash = 0x17c63132
 name = "Lost Wood Adult Lost Wood Goron City Side Before"
-part = "e"
+part = "o"
 
 [[grotto]]
 mouth = "-42.203,112.692055,29.29"
 parts = ["l"]
 checks = [9159710900681116662, 10944569637726152230]
+
+[[part]]
+key = "m"
+at = "-15.2,98,-20.4"
+outline = [[[-17.3, -22.15], [-17.05, -17.4], [-10.3, -19.4], [-10.3, -20.65], [-14.8, -22.9]]]
+floor = "1F"
+why = "the Goron Shop, behind the cracked wall on the lowest floor as a child and the shutter there as an adult"
+
+[[part-name]]
+part = "m"
+name = "The shop"
+
+[[part]]
+key = "n"
+at = "-0.2,98.5,-47.3"
+outline = [[[0.77, -44.8], [1.0, -45.0], [3.75, -45.0], [3.88, -44.8], [11.25, -44.8], [11.25, -48.0], [12.0, -49.25], [10.5, -51.0], [10.5, -52.5], [11.75, -56.25], [9.25, -63.75], [6.0, -64.25], [4.75, -65.75], [1.0, -66.0], [-2.75, -67.5], [-5.75, -66.75], [-8.75, -64.75], [-10.5, -62.25], [-10.25, -60.25], [-12.5, -56.5], [-10.75, -51.0], [-11.75, -50.25], [-11.5, -46.25], [-12.01, -44.8]], [[-3.25, -49.0], [-1.75, -50.25], [-0.75, -48.5], [-2.0, -47.5]]]
+floor = "1F"
+why = "past the statue at the back of Darunia's chamber: the Crater's way out, and the arrival from it"
+
+[[part-name]]
+part = "n"
+name = "Behind the statue"
+
+[[part]]
+key = "o"
+at = "30,104.4,-4"
+outline = [[[19.65, -3.75], [20.4, -3.25], [19.9, -1.5], [25.65, -1.25], [40.4, -4.25], [42.4, -3.75], [42.4, -4.5], [41.9, -6.75], [40.65, -7.0]]]
+floor = "1F"
+why = "the tunnel to the Lost Woods, behind the rock on the city's second floor"
+
+[[part-name]]
+part = "o"
+name = "The Lost Woods tunnel"
+
+[[part]]
+key = "p"
+at = "35.8,115.8,11"
+outline = [[[26.75, 20.75], [34.5, 20.5], [35.75, 19.5], [36.25, 14.75], [40.0, 13.0], [39.25, 11.75], [38.25, 12.0], [37.25, 11.0], [37.25, 9.25], [38.25, 8.5], [38.5, 7.0], [38.0, 1.25], [39.75, -0.75], [43.75, -1.0], [43.0, -2.0], [44.75, -3.5], [43.5, -12.75], [36.25, -14.0], [33.5, -13.75], [31.25, -5.75], [31.5, -3.5], [32.25, -3.5], [31.75, -5.25], [33.0, -7.75], [36.0, -11.25], [39.25, -11.0], [40.75, -9.5], [40.5, -8.25], [41.5, -6.25], [43.5, -5.75], [44.0, -4.75], [43.0, -3.75], [41.5, -4.0], [40.25, -3.25], [36.0, -4.0], [35.0, -3.5], [34.5, -4.25], [32.5, -3.75], [33.5, -3.0], [32.0, -2.0], [34.25, -0.25], [34.5, 4.0], [33.75, 7.5], [31.75, 8.0], [31.0, 9.5], [31.75, 11.5], [33.25, 12.25], [34.25, 15.75], [32.5, 18.75], [28.0, 18.5], [27.5, 20.5]]]
+floor = "1F"
+region = "goron-city-medigoron"
+why = "Medigoron's room at the top floor's east end, behind four cracked walls in a row, with his pot and a Gossip Stone"
+
+[[part-name]]
+part = "p"
+name = "Medigoron's room"
+
+[[part]]
+key = "q"
+at = "-47.4,113.7,-3.7"
+outline = [[[-50.15, -2.0], [-49.15, -1.75], [-49.65, 0.25], [-48.9, 0.75], [-50.15, 2.0], [-46.9, 3.5], [-40.9, 3.5], [-40.65, 2.5], [-39.9, 3.25], [-39.15, 2.75], [-39.15, 3.75], [-37.9, 3.75], [-37.9, 3.0], [-38.65, 3.25], [-38.15, 2.25], [-35.9, 3.0], [-34.4, 2.75], [-34.4, 2.0], [-33.65, 2.75], [-29.9, 2.75], [-29.9, 1.75], [-27.4, 1.5], [-27.65, 0.25], [-26.5, -1.13], [-26.5, 4.2], [-26.5, 4.2], [-26.5, -5.85], [-27.15, -6.5], [-27.15, -7.75], [-29.15, -8.5], [-29.65, -9.5], [-31.9, -9.0], [-31.9, -10.0], [-32.9, -10.0], [-31.9, -8.5], [-35.65, -8.5], [-34.4, -9.0], [-34.65, -9.5], [-36.65, -8.25], [-36.15, -9.5], [-37.65, -9.5], [-37.4, -8.5], [-40.4, -8.75], [-38.4, -9.25], [-42.15, -9.25], [-42.4, -10.25], [-43.15, -10.25], [-42.4, -9.25], [-44.4, -8.75], [-43.9, -9.75], [-46.9, -9.5], [-47.15, -8.75], [-46.15, -8.75], [-48.15, -9.0], [-48.4, -7.75], [-49.65, -7.75], [-48.9, -6.75], [-49.9, -6.0], [-49.4, -4.75]], [[-45.3, -5.5], [-41.2, -5.5], [-41.2, -9.25], [-42.15, -9.25], [-42.4, -10.25], [-43.15, -10.25], [-42.4, -9.25], [-44.4, -8.75], [-43.9, -9.75], [-45.3, -9.63]]]
+floor = "1F"
+why = "the room of rocks at the top floor's west end, from its first two brown boulders on"
+
+[[part-name]]
+part = "q"
+name = "The boulder maze"
+
+[[part]]
+key = "r"
+at = "-42.95,113.78,-7.6"
+outline = [[[-45.3, -5.5], [-41.2, -5.5], [-41.2, -9.25], [-42.15, -9.25], [-42.4, -10.25], [-43.15, -10.25], [-42.4, -9.25], [-44.4, -8.75], [-43.9, -9.75], [-45.3, -9.63]]]
+floor = "1F"
+why = "the corner of the maze where the silver rocks pen in its fourth chest"
+
+[[part-name]]
+part = "r"
+name = "The fourth chest's corner"
+
+[[part]]
+key = "s"
+at = "-41,112.7,31.5"
+outline = [[[-46.2, 26.8], [-44.0, 26.6], [-39.4, 25.8], [-38.7, 26.5], [-38.7, 35.2], [-40.4, 35.3], [-42.0, 34.4], [-45.3, 34.3], [-46.4, 33.2], [-47.2, 32.2], [-47.2, 29.8], [-46.4, 29.4]]]
+floor = "1F"
+why = "the rock across the lava on the lava room's far side, with the grotto's mouth"
+
+[[part-name]]
+part = "s"
+name = "The lava platform"
+
+[[part-name]]
+name = "Darunia's chamber"
+part = "b"
+
+[[part]]
+key = "c"
+at = "1.7,116,35.2"
+region = "goron-city-floor"
+why = "the city's own floors, from the trail's way in down to the lowest one: Link the Goron rolls here. The map's own place is the part its first way in lands in, the Crater's, past the statue, so what has no placement names this region"
+
+[[part-name]]
+name = "The city's floors"
+part = "c"
+
+[[arrival]]
+hash = 0xa9a67792
+name = "Goron City Adult Entrance Pos"
+
+[[arrival]]
+hash = 0xa9a67792
+name = "Goron City Adult Entrance Pos"
+part = "n"
+
+[[arrival]]
+hash = 0xa9a67792
+name = "Goron City Adult Entrance Pos"
+part = "o"

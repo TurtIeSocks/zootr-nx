@@ -11,15 +11,15 @@ guess = true
 [[flag]]
 hash = 0x0bc2dc95
 name = "Goron City Secret Hole Appear Treasure Box Clear"
+part = "l"
 needs = "always"
 why = "Sign Board A 01 sets it (12): always"
-part = "l"
 guess = true
 
 [[flag]]
 hash = 0x7416e5c6
 name = "Goron City Secret Hole Appear Treasure Box Faild"
+part = "l"
 needs = "always"
 why = "Sign Board A 01 sets it (12): always"
-part = "l"
 guess = true
