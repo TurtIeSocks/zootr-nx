@@ -1,5 +1,4 @@
 area	check	ages	part
-death-mountain-crater	DMC Near DMT Crate 1	child	2
 death-mountain-crater	DMC Near DMT Crate 2	child	2
 death-mountain-crater	DMC Near DMT Pot 1	child	2
 death-mountain-crater	DMC Near DMT Pot 2	child	2
@@ -332,7 +331,6 @@ market	Market Guard House Child Pot 9	child	2y
 market	Market Guard House Crate 1	child	2y
 market	Market Guard House Crate 2	child	2y
 market	Market Guard House Crate 3	child	2y
-market	Market Guard House Crate 4	child	2y
 market	Market Guard House Crate 5	child	2y
 market	Market Potion Shop Bottle	child	02aa
 market	Market ToT Master Sword	adult	-
