@@ -294,7 +294,10 @@ fn dream_world_breakables_open_as_their_enemies_fall() {
     if no_names() {
         return;
     }
+    // With Kakariko's gate open, a child without Gohma beaten still walks
+    // from the Lost Woods, by Goron City and the trail, to a bed and Zelda.
     let on = [
+        Setting::KakarikoGate,
         Setting::DreamBreakables,
         Setting::Pots,
         Setting::Crates,
@@ -389,8 +392,9 @@ fn each_dungeon_reward_waits_for_its_boss() {
 }
 
 /// The crater floor burns an adult without the Goron Tunic, over the gap,
-/// off the Bolero pad and out of the Fire Temple alike, unless the trick
-/// goes without it. The child can't wear one, so his copy asks none.
+/// off the Bolero pad and out of the Fire Temple alike, and so do the
+/// Scarecrows' platforms over it and Goron City's side of the gap, unless
+/// the trick goes without it. The child can't wear one, so his copy asks none.
 #[test]
 fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     if no_names() {
@@ -398,8 +402,15 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     }
     const ROCK: u64 = Check::DMCNearFireTempleRock1.hash();
     const RUPEE: u64 = Check::DMCPurpleRupee.hash();
+    const POT: u64 = Check::DMCNearGCAdultPot1.hash();
     const SPIDER: u64 = Check::DMCGSBeanPatch.hash();
-    let shuffled = [Setting::Rocks, Setting::GoldSkulltulas, Setting::LooseItems].map(At::On);
+    let shuffled = [
+        Setting::Rocks,
+        Setting::GoldSkulltulas,
+        Setting::LooseItems,
+        Setting::Pots,
+    ]
+    .map(At::On);
     let plain = world(&shuffled);
     let trick = At::On(Setting::TrickNoGoronTunic);
     let trick = world(&[&shuffled[..], &[trick]].concat());
@@ -417,14 +428,15 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     let bare = rules::holding(&[Item::Hookshot, Item::BombBag]);
     let song = [Item::Longshot, Item::FairyOcarina, Item::ScarecrowsSong];
     let song = rules::holding(&song);
-    // Goron City's side of the gap, the floor itself, where the pad and a
-    // start land him, the temple, and the rim, where Pierre lifts him to his
-    // platform with no floor crossed.
+    // Goron City's side of the gap, for the floor and for its own pot, the
+    // floor itself, where the pad and a start land him and Pierre lifts him
+    // to his platform, and the temple.
     for (from, bare, check) in [
         (format!("{adult}#01c"), &bare, ROCK),
+        (format!("{adult}#01c"), &bare, POT),
         (format!("{adult}#01b"), &bare, ROCK),
+        (format!("{adult}#01b"), &song, RUPEE),
         (map::FIRE_TEMPLE.to_string(), &bare, ROCK),
-        (adult.to_string(), &song, RUPEE),
     ] {
         let from = (from, Era::Adult);
         let mut dressed = bare.clone();

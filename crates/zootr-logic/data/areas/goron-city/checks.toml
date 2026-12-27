@@ -32,6 +32,7 @@ name = "GC Rolling Goron as Adult"
 place = "goron-city-adult"
 era = "adult"
 needs = "explosives or goron-bracelet"
+region = "goron-city-floor"
 
 # The rolling Goron as a child, stopped with a bomb.
 [[check]]
@@ -42,16 +43,17 @@ era = "child"
 needs = "explosives"
 region = "goron-city-floor"
 
-# People who sell one thing, dealt only with merchants on. Medigoron's wall
-# in Goron City needs a blast. The Giant's Knife costs 200 rupees, which
-# every wallet holds (`wallet`).
+# People who sell one thing, dealt only with merchants on. Medigoron's walls
+# are the drawn link into his room (`smash`). The Giant's Knife costs 200
+# rupees, which every wallet holds (`wallet`).
 [[check]]
 hash = 16722769607033707959
 name = "GC Medigoron"
 place = "goron-city-adult"
 era = "adult"
-needs = "wallet and smash"
+needs = "wallet"
 setting = "merchants"
+region = "goron-city-medigoron"
 
 # Goron City's child map holds silver rocks in the boulder maze that the
 # adult's map doesn't: each is its own check, with no adult copy. Lifting
@@ -475,10 +477,6 @@ name = "GC Near Lost Woods Sign 2"
 [[check]]
 hash = 10483416391555327612
 name = "GC Gossip Stone 1 Adult Fairy"
-
-[[check]]
-hash = 10483416391555327612
-gap = "Derive cuts the adult map's floor under the stone into a part of its own, 12 faces with no link in. The child map's stone, at the same spot, stands on the city's floor."
 
 [[check]]
 hash = 8189258299741917296

@@ -4,24 +4,24 @@
 [[flag]]
 hash = 0x8287759f
 name = "Gimmick Magic Bean Soil Death Mountain Crater"
+part = "b"
 needs = "bottle"
 why = "bugs dropped from a bottle on its soil pop its Gold Skulltula"
-part = "b"
 guess = true
 
 [[flag]]
 hash = 0x86f8511a
 name = "Death Mountain Crater Open Tresure Box"
+defeats = [4708357152340339562, 17315029842371659800]
+part = "o"
 needs = "defeat"
 why = "Enemy Dinolfos sets it (4): kill-dinolfos"
-part = "o"
-defeats = [4708357152340339562, 17315029842371659800]
 guess = true
 
 [[bean]]
 soil = 12044463103654268862
 name = "dmc"
+part = "b"
 needs = "magic-beans"
 why = "the child plants a bean in soil 12044463103654268862: its plant carries the adult"
-part = "b"
 guess = true

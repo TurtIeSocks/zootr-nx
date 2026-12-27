@@ -1,22 +1,37 @@
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
 
-# On Impa's roof. The hookshot is the safe way up.
+# He lies on Granny's low roof, at both ages, and gives his one heart
+# piece once (his child's flow reads the adult's flag). Baseline guess.
+# - adult: from the back yard the Hookshot takes the vines on her roof,
+#   which only the adult's maps have. Two guides shoot from the shop's back
+#   exit (raw/game8/kakariko-village.md:53, raw/nintendolife/heart-pieces.md:61)
+#   and two from the railing by the windmill, with no shop
+#   (raw/game8/heart-pieces.md:114, raw/ootguide/markers.md:21): the
+#   stricter stands.
+# - child: over the fence, up the ladder, and off the hill behind the
+#   windmill with its Cucco, onto the roof (raw/ign/heart-pieces.md:53-55).
 [[check]]
 hash = 9780435211847824593
 name = "Kak Man on Roof"
-place = "kakariko-village-adult"
-era = "adult"
-needs = "hookshot"
+place = "kakariko-village"
+needs = "hookshot or (cucco-hover and jump)"
+region = "kakariko-back-yard"
 
 # NPC gifts, dealt only with the setting on.
 
+# Anju wants her Cuccos back: two of the seven
+# start behind the fence, one in the back yard and one up the ladder from
+# it, so he glides over with another:
+# `lift and jump` (raw/ign/spiritual-stone-of-fire-kakariko-village.md:98,
+# raw/game8/kakariko-village.md:98-100). Asked at any Cucco count, which is
+# strict for five or fewer. Baseline guess.
 [[check]]
 hash = 15692166203658509037
 name = "Kak Anju as Child"
 place = "kakariko-village-child"
 era = "child"
-needs = "lift"
+needs = "lift and jump"
 
 # Songs, dealt only with the setting on. Each is where its vanilla source
 # is and needs what it does, since the scene that teaches it starts the
@@ -141,12 +156,15 @@ quest-gate-ok = "Early Granny's Shop opens her shop from the start (gifts/granny
 # Song. A cow's hash is its lowest child-file placement hash, else its
 # lowest, as `cows/mod.rs` picks it. Its placements say where it is.
 
-# In Impa's house.
+# In the walled pen behind Impa's house, at -46.7, 104.6, 114.6 on all three
+# maps (raw/game8/heart-pieces.md:105): the owl's ride for a child, the
+# vines and the Hookshot for an adult. Baseline guess.
 [[check]]
 hash = 3581309213670406493
 name = "Kak Impas House Cow"
 needs = "eponas-song"
 setting = "cows"
+region = "kakariko-impas-pen"
 
 # Kakariko Village. OoTR's name wherever the remake keeps the spot.
 #

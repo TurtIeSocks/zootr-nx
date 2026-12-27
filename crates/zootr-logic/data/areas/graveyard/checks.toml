@@ -12,9 +12,11 @@ name = "Graveyard Heart Piece Grave Chest"
 [[check]]
 hash = 9279441469018472147
 name = "Graveyard Song from Royal Familys Tomb"
-place = "graveyard-child"
-era = "child"
-needs = "zeldas-lullaby"
+# The tablet stands in both ages' maps, and its lesson has scenes for each
+# age. Past the crest are the first hall's Keese, whose fall sets the room
+# flag named here, and the second's ReDeads.
+place = "graveyard"
+needs = "zeldas-lullaby and defeat:#042c604b and pass-redeads"
 
 # Dampe's dig at night, a lottery of 10 rupees a go (`wallet`). The piece's Bool
 # stops it coming up twice, so enough digs always get it.

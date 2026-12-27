@@ -150,11 +150,10 @@ name = "Dodongo Cavern Dodongo Cavern Mountain Trail Side"
 part = "c"
 
 [[arrival]]
-hash = 0x9171398c
-name = "Death Mountain Trail Child Entrance Pos"
-part = "c"
-
-[[arrival]]
 hash = 0xf8453239
 name = "Death Mountain Trail Child Mountain Trail Dodongo Cavern Side"
-part = "c"
+part = "b"
+evidence = [
+    "game data: Link lands at -44.3, 109.7, -17.6, just outside the boulder's solid shape on the trail's side (probe shapes, the boulder 9966036182374691433)",
+    "game data: from there a walk of 13.9 m leads on to the trail at -42.2, 110.6, -3.9 (probe nav)",
+]

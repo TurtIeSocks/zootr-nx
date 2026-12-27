@@ -613,6 +613,12 @@ mod tests {
     #[test]
     fn what_is_sure_with_keys_lying_inside_no_play_loses() {
         let mut rng = zootr_game::rng::Rng::new(13);
-        (0..1000).for_each(|i| no_play_loses(&keyed(&mut rng, i % 2 == 1)));
+        (0..500).for_each(|_| no_play_loses(&keyed(&mut rng, false)));
+    }
+
+    #[test]
+    fn what_is_sure_with_keys_lying_inside_across_levels_no_play_loses() {
+        let mut rng = zootr_game::rng::Rng::new(17);
+        (0..500).for_each(|_| no_play_loses(&keyed(&mut rng, true)));
     }
 }

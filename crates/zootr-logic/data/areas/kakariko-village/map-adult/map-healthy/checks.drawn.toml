@@ -3,104 +3,92 @@
 
 [[check]]
 hash = 601921676218178237
-part = "b"
 guess = true
 
 [[check]]
 hash = 4262639976510329423
-part = "b"
 guess = true
 
 [[check]]
 hash = 6663933541925368008
-part = "b"
+part = "at"
 guess = true
 
 [[check]]
 hash = 7120300037202526714
-part = "b"
 guess = true
 
 [[check]]
 hash = 7213843677856822468
-part = "b"
 guess = true
 
 [[check]]
 hash = 8309968976205804778
-part = "b"
 guess = true
 
 [[check]]
 hash = 13439481562897846880
-part = "b"
 guess = true
 
 [[check]]
 hash = 14889198299869016305
-part = "b"
+part = "at"
 guess = true
 
 [[check]]
 hash = 16206101463308204390
 needs = "always"
 why = "in reach from its room"
-part = "b"
 guess = true
 
 [[check]]
 hash = 17332353328325691959
-part = "b"
 guess = true
 
 [[check]]
 hash = 18032039765922360284
-part = "b"
 guess = true
 
 # The Gold Skulltula on Impa's House's south wall, over the cow pen.
 [[check]]
 hash = 3310819903461047792
-part = "s"
+part = "au"
 evidence = [
     "play (playtest 2026-12-06, a slot): from the pen at -41.0, 107.5, 114.9 a Hookshot hit the Skulltula (at -38.7, 114.5, 115.5) and the token count went from 0 to 1",
     "Archipelago: Kak GS Above Impas House in Kak Impas Rooftop, can_use(Hookshot) and at_night; Ship the same",
 ]
+guess = true
 
 [[check]]
 hash = 2664667477796335039
-part = "n"
+part = "al"
 guess = true
 
 [[check]]
 hash = 10132571390884605046
-part = "n"
+part = "al"
 guess = true
 
 [[check]]
 hash = 14020355262484604054
-part = "n"
+part = "al"
 guess = true
 
 [[check]]
 hash = 17417703929745359430
-part = "n"
+part = "al"
 guess = true
 
 [[check]]
 hash = 12902291359202819102
-needs = "lift and jump"
-why = "the child's back yard by Granny's Odd Medicine building is fenced: the air walls cuccos fly over close it, which derive's walk passes through"
 part = "o"
-evidence = [
-    "the maintainer (2026-12-07, playing a seed with jump and lift shuffled): a child reaches the back yard only by picking up a cucco and gliding over with it, so he needs to lift and to jump. The Hover Boots may do it too, untested, so logic leaves them out",
-]
+guess = true
 
 [[check]]
 hash = 15743570121750519601
+part = "o"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "o"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -127,9 +115,9 @@ guess = true
 
 [[check]]
 hash = 10151824042463628101
+part = "r"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "r"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -156,24 +144,23 @@ guess = true
 
 [[check]]
 hash = 17926402522258180222
-part = "s"
+part = "au"
 guess = true
 
 [[check]]
 hash = 11929552275106311978
-part = "z"
+part = "ax"
 guess = true
 
 [[check]]
 hash = 13389209437182306002
+part = "aw"
 needs = "always"
 why = "in reach from its room"
-part = "ag"
 guess = true
 
 [[check]]
 hash = 3406073179390051517
-part = "b"
 guess = true
 
 [[check]]

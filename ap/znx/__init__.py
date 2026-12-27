@@ -636,9 +636,12 @@ class ZnxWorld(World):
         return state
 
     def starting_checks(self) -> list[Location]:
-        """The empty checks Link reaches with only what he starts with, of
-        those that may hold an item the seed needs."""
-        reached = self.multiworld.get_reachable_locations(CollectionState(self.multiworld), self.player)
+        """The empty checks Link reaches with only what he starts with and
+        the events that opens, of those that may hold an item the seed
+        needs."""
+        state = CollectionState(self.multiworld)
+        state.sweep_for_advancements(locations=self.get_locations())
+        reached = self.multiworld.get_reachable_locations(state, self.player)
         return [
             location
             for location in reached

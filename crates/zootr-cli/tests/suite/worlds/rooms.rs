@@ -112,11 +112,10 @@ fn a_live_rooms_gold_skulltula_takes_its_rule_not_the_blanket_one() {
 }
 
 /// The crater's middle platform: the Longshot pulls the adult to
-/// Pierre there once the Scarecrow's Song calls him. The one other way
-/// up is the bean leaf: it rises slowly from its soil, and the Hover
-/// Boots float Link off it onto the platform's ledge (the maintainer,
-/// 2026-12-07). Without the song, the Hover Boots or the bean, nothing
-/// reaches it.
+/// Pierre there once the Scarecrow's Song calls him. The Hover Boots
+/// float Link off the rising bean leaf onto its ledge too (the
+/// maintainer, 2026-12-07), but the baseline leaves that shortcut out:
+/// without the song, nothing reaches it.
 #[test]
 fn the_craters_pierre_platform_is_a_longshot_to_pierre() {
     if no_names() {
@@ -148,10 +147,8 @@ fn the_craters_pierre_platform_is_a_longshot_to_pierre() {
             .any(|l| seen[l.place] && world.places[l.place].1 == Era::Adult)
     };
     assert!(seen(&[]));
-    assert!(seen(&[hover]), "the Longshot to Pierre");
-    assert!(seen(&[song]), "the Hover Boots off the bean leaf");
-    assert!(!seen(&[song, hover]));
-    assert!(!seen(&[song, bean]));
+    assert!(seen(&[hover, bean]), "the Longshot to Pierre");
+    assert!(!seen(&[song]), "the Hover Boots off the bean leaf");
 }
 
 /// Bonooru's song takes the child's recording, or a start with the song,

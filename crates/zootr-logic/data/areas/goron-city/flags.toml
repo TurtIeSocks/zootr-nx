@@ -6,10 +6,11 @@ region = "goron-city-darunias-chamber"
 item = "item:goron-bracelet"
 needs = "sarias-song"
 
-# Link the Goron, stopped.
+# Link the Goron, stopped, by a bomb or a Bomb Flower as his check is.
 [[source]]
 name = "Goron Tunic"
 place = "goron-city-adult"
 era = "adult"
+region = "goron-city-floor"
 item = "item:goron-tunic-pickup"
-needs = "explosives"
+needs = "explosives or goron-bracelet"
