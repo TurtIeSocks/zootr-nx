@@ -52,14 +52,13 @@ guess = true
 [[link]]
 from = "c"
 to = "o"
-needs = "hammer and kill-dinolfos"
+needs = "hammer"
 via = "fall"
-why = "a red boulder by Goron City's door stands on the grotto's mouth, and two Dinolfos wait inside: the chest comes once they fall"
+why = "a red boulder by Goron City's door stands on the grotto's mouth"
 evidence = [
     "guides (raw/ign/grottos.md:203-207): near the shortcut to Darunia's room: the hammer breaks the rock, and two Dinolfos inside guard the chest",
     "guides (raw/ign/fire-temple.md:374): a large grey rock to the right of Goron City's way out hides the grotto",
     "guides (raw/zeldadungeon/fire-temple.md:201): a mound of rubble hides a grotto with two Dinolfos to beat",
-    "game data: the two Dinolfos' flag makes the chest appear (probe actors)",
     "playtest 2026-12-21, a slot: a bomb's blast left a red boulder whole on Death Mountain Trail, and the hammer broke it",
 ]
 guess = true
