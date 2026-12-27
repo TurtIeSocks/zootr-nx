@@ -1,4 +1,4 @@
-import { CircleHelp } from "lucide-react";
+import { CircleHelp, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GhostButton } from "@/components/buttons/ghost";
 import { noteClass } from "@/components/styles";
@@ -19,13 +19,16 @@ const CLOSE_MS = 150;
 /** Props for {@link Help}. */
 export interface HelpProps {
   topic: HelpTopic;
+  /** Shown in place of the "?". */
+  icon?: LucideIcon;
+  className?: string;
 }
 
 /** A small "?" beside a label that explains it. Resting the pointer opens
  * the card, which stays while the pointer is on it so its link can be
  * clicked. A click or Enter pins it open until Escape, a click outside or
  * a second click. Opening never takes focus. */
-export function Help({ topic }: HelpProps) {
+export function Help({ topic, icon: Icon = CircleHelp, className }: HelpProps) {
   const pinned = useRef(false);
   const timer = useRef<number>(undefined);
 
@@ -54,7 +57,10 @@ export function Help({ topic }: HelpProps) {
         <button
           type="button"
           aria-label={`About ${t.title}`}
-          className="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors hover:text-ink-muted focus-visible:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            "inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors hover:text-ink-muted focus-visible:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            className,
+          )}
           onPointerEnter={() => hover(true)}
           onPointerLeave={() => hover(false)}
           onClick={(e) => {
@@ -65,7 +71,7 @@ export function Help({ topic }: HelpProps) {
             setOpen(true);
           }}
         >
-          <CircleHelp aria-hidden className="size-3.5" />
+          <Icon aria-hidden className="size-3.5" />
         </button>
       </PopoverTrigger>
       <PopoverContent

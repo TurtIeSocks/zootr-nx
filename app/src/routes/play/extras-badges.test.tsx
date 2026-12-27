@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { ExtrasBadges } from "@/routes/play/extras-badges";
 import { summary } from "@/test/fixtures";
@@ -26,4 +26,28 @@ test.each([
   expect(badge.tabIndex).toBe(0);
   badge.focus();
   expect((await screen.findByRole("tooltip")).textContent).toBe(tip);
+});
+
+test("the goals sit behind one flag, which a click opens in full", () => {
+  render(
+    <ExtrasBadges
+      entry={summary({
+        goals: [
+          { gate: "Bridge", text: "beat:fake-boss and beat:other-boss" },
+          { gate: "GanonsBossKey", text: "2 fake songs" },
+        ],
+      })}
+    />,
+  );
+  expect(screen.queryByText(/fake-boss/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "About Goals" }));
+  expect(
+    screen.getByText("Rainbow Bridge: beat:fake-boss and beat:other-boss"),
+  ).toBeTruthy();
+  expect(screen.getByText("Ganon's Boss Key: 2 fake songs")).toBeTruthy();
+});
+
+test("a seed with no goals has no flag", () => {
+  render(<ExtrasBadges entry={entry} />);
+  expect(screen.queryByRole("button", { name: "About Goals" })).toBeNull();
 });

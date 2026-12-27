@@ -1,15 +1,9 @@
 import type { Gate } from "@/bindings";
 import { GoalList } from "@/features/tracker/goal-list";
 import { useInk } from "@/features/tracker/use-ink";
+import { GATE_NAMES } from "@/lib/gates";
 import { cn } from "@/lib/utils";
 import { AWAITS, useItems } from "@/stores/items";
-
-/** Each gate as the strip names it. */
-const NAMES: Record<Gate, string> = {
-  Bridge: "Rainbow Bridge",
-  GanonsBossKey: "Ganon's Boss Key",
-  Win: "Triforce Hunt",
-};
 
 /** Props for {@link GoalRow}. */
 interface GoalRowProps {
@@ -38,7 +32,7 @@ export function GoalRow({ gate }: GoalRowProps) {
       )}
     >
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-semibold">{NAMES[gate]}</span>
+        <span className="font-semibold">{GATE_NAMES[gate]}</span>
         <GoalWords gate={gate} />
       </p>
       <GoalList gate={gate} />
