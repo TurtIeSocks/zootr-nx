@@ -69,7 +69,7 @@ guess = true
 
 [[link]]
 to = "bd"
-needs = "zeldas-lullaby and kill-keese and pass-redeads"
+needs = "zeldas-lullaby and defeat:#042c604b and pass-redeads"
 via = "walk"
 why = "the royal tomb: Zelda's Lullaby on the crest breaks the headstone, the first hall's four Keese hold both its shutters, and three ReDeads stand in the second hall"
 evidence = [

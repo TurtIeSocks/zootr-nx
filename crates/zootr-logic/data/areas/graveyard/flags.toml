@@ -1,16 +1,17 @@
 # The Royal Family's Tomb opens to Zelda's Lullaby, at either age, and its
-# first hall's shutters to four beaten Keese. The song never asks for itself,
-# so the ReDeads past them aren't asked for here (the check asks).
+# first hall's shutters to four beaten Keese, whose fall sets the room flag
+# named here. The song never asks for itself, so the ReDeads past them
+# aren't asked for here (the check asks).
 [[source]]
 name = "Sun's Song"
 place = "graveyard-child"
 era = "child"
 item = "item:suns-song"
-needs = "zeldas-lullaby and kill-keese"
+needs = "zeldas-lullaby and defeat:#042c604b"
 
 [[source]]
 name = "Sun's Song"
 place = "graveyard-adult"
 era = "adult"
 item = "item:suns-song"
-needs = "zeldas-lullaby and kill-keese"
+needs = "zeldas-lullaby and defeat:#042c604b"
