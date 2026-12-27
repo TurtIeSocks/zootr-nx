@@ -3,7 +3,7 @@
 
 [[link]]
 to = "ac"
-needs = "scarecrows-song and hookshot and (roll or jump)"
+needs = "scarecrows-song and hookshot and hover-jump"
 via = "hookshot"
 why = "the Scarecrow's Song calls Pierre onto the wall by the entrance, the Hookshot reaches him, and a gap parts that wall from the front one"
 evidence = [
@@ -12,7 +12,7 @@ evidence = [
     "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:255): Pierre at the start of the labyrinth gets Link on top of the walls, for the fountain and the Gossip Stones",
     "game data: his marker stands at -11.1, 104.6, 48.1, in the adult's map alone (probe actors)",
     "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
-    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+    "no roll was played over these gaps, so they ask the jump the guides name, or the Hover Boots: the maintainer's `roll or jump` of 2026-12-25 was said of Kokiri Forest's maze alone",
 ]
 guess = true
 
@@ -45,7 +45,7 @@ guess = true
 [[link]]
 from = "aa"
 to = "ab"
-needs = "climb and (roll or jump)"
+needs = "climb and hover-jump"
 via = "climb"
 why = "up the stone ladder by the fountain's hole, and over the gap from its wall to the middle one"
 evidence = [
@@ -55,21 +55,21 @@ evidence = [
     "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
     "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
     "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
-    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+    "no roll was played over these gaps, so they ask the jump the guides name, or the Hover Boots: the maintainer's `roll or jump` of 2026-12-25 was said of Kokiri Forest's maze alone",
 ]
 guess = true
 
 [[link]]
 from = "ab"
 to = "aa"
-needs = "roll or jump"
+needs = "hover-jump"
 via = "drop"
 why = "over the gap to the ladder's wall, and off it to the ground"
 evidence = [
     "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
     "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
     "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
-    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+    "no roll was played over these gaps, so they ask the jump the guides name, or the Hover Boots: the maintainer's `roll or jump` of 2026-12-25 was said of Kokiri Forest's maze alone",
     "game data: a free drop of about 4.5 m (probe nav)",
 ]
 guess = true
@@ -77,28 +77,28 @@ guess = true
 [[link]]
 from = "ab"
 to = "ac"
-needs = "roll or jump"
+needs = "hover-jump"
 via = "jump"
 why = "over the gap from the middle wall to the front one"
 evidence = [
     "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
     "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
     "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
-    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+    "no roll was played over these gaps, so they ask the jump the guides name, or the Hover Boots: the maintainer's `roll or jump` of 2026-12-25 was said of Kokiri Forest's maze alone",
 ]
 guess = true
 
 [[link]]
 from = "ac"
 to = "ab"
-needs = "roll or jump"
+needs = "hover-jump"
 via = "jump"
 why = "back over the gap from the front wall to the middle one"
 evidence = [
     "guides (raw/game8/sacred-forest-meadow.md:33): hop over the ledges",
     "guides (raw/ign/gold-skulltulas.md:521): the top of the ruins, which Link can jump over to head back",
     "game data: the gaps between the wall tops are level and about 3 m wide (probe nav)",
-    "the maintainer, 2026-12-25: a 3 m gap is `roll or jump`, said of Kokiri Forest's maze. No roll was played over these",
+    "no roll was played over these gaps, so they ask the jump the guides name, or the Hover Boots: the maintainer's `roll or jump` of 2026-12-25 was said of Kokiri Forest's maze alone",
 ]
 guess = true
 
