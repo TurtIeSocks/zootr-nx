@@ -9,20 +9,21 @@ era = "child"
 item = "event:moat-scene"
 needs = "(setting:met-zelda or event:met-zelda) and beat:gohma and beat:king-dodongo and beat:barinade"
 
-# Malon at Lon Lon Ranch.
+# Malon at Lon Lon Ranch, who is there only once Talon has been woken at
+# the castle.
 [[source]]
 name = "Epona's Song"
 place = "hyrule-field-child"
 era = "child"
 item = "item:eponas-song"
-needs = "ocarina"
+needs = "ocarina and courtyard"
 
 [[source]]
 name = "Song of Time"
 place = "hyrule-field-child"
 era = "child"
 item = "item:song-of-time"
-needs = "ocarina and event:moat-scene"
+needs = "ocarina and event:moat-scene and swim"
 
 # The child plays the song for Pierre at Lake Hylia and the quest records it.
 # The item comes later, from Bonooru, as an adult: the check in checks.toml.

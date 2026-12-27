@@ -27,14 +27,23 @@ guess = true
 
 [[check]]
 hash = 493105369468884447
-needs = "break-plant"
-why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
 hash = 578077075299673958
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
-why = "in reach from its room; lies 12.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
+needs = "iron-boots and zora-tunic:lake-hylia"
+why = "by the Water Temple's door, 9.0 m down while the lake is drained and 27.3 m down for good once it fills: the boots and the tunic get it in either state"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:15-16): equip the Zora Tunic and the Iron Boots, then enter the water to the temple's entrance",
+    "game data: the rupee lies at y 103.5, and the lake's surface is at 112.5 drained and 130.8 full (probe actors)",
+    "strict: with dungeon entrances shuffled Morpha can fall before Link has the Iron Boots, so the drained lake's shorter ways (the Gold Scale, or the boots alone) aren't counted",
+]
 guess = true
 
 [[check]]
@@ -57,30 +66,48 @@ guess = true
 
 [[check]]
 hash = 1421777352075326477
+part = "dc"
 guess = true
 
 [[check]]
 hash = 1472455071461140792
-needs = "break-plant"
-why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
 hash = 1586568880795558629
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
-why = "in reach from its room; lies 12.9 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
+needs = "iron-boots and zora-tunic:lake-hylia"
+why = "by the Water Temple's door, 9.0 m down while the lake is drained and 27.3 m down for good once it fills: the boots and the tunic get it in either state"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:15-16): equip the Zora Tunic and the Iron Boots, then enter the water to the temple's entrance",
+    "game data: the rupee lies at y 103.5, and the lake's surface is at 112.5 drained and 130.8 full (probe actors)",
+    "strict: with dungeon entrances shuffled Morpha can fall before Link has the Iron Boots, so the drained lake's shorter ways (the Gold Scale, or the boots alone) aren't counted",
+]
 guess = true
 
 [[check]]
 hash = 1702878762460339592
-needs = "break-plant"
-why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
 hash = 1758714094280233423
-needs = "break-plant"
-why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
@@ -92,14 +119,16 @@ guess = true
 # Tektite Grotto Crate 3, on the floor of the grotto's pond.
 [[check]]
 hash = 1921578605840057080
-needs = "iron-boots and smash"
-why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bc) and breaks it there"
 part = "bc"
-guess = true
+needs = "iron-boots and break-box"
+why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5): Link sinks to it in the Iron Boots and rolls into it"
 evidence = [
     "data: the pond's fish and ripples sit at y 128.2 to 128.5, its floor props (Deku ground) at 120.3 to 120.4, beside the crates",
-    "the remake's crates here are its own: no reference has them, so the rule is the pond's heart piece's in Archipelago (Iron Boots) with what breaks a crate",
+    "guides (raw/ign/grottos.md:69): boxes of Rupees at the bottom of the pool: an adult and the Iron Boots, and nothing else",
+    "game data: a roll breaks this kind of crate, Broken Box A 01 (probe hurts --by-link)",
+    "guides (raw/ign/gold-skulltulas.md:739): the same kind of crate at the bottom of the lab's pool: a roll in the Iron Boots breaks it",
 ]
+guess = true
 
 [[check]]
 hash = 2177746409373494991
@@ -109,6 +138,7 @@ guess = true
 
 [[check]]
 hash = 2274960724750589737
+part = "dg"
 needs = "always"
 why = "in reach from its room"
 guess = true
@@ -155,6 +185,7 @@ guess = true
 
 [[check]]
 hash = 3818811429225407652
+part = "dg"
 needs = "always"
 why = "in reach from its room"
 guess = true
@@ -185,8 +216,13 @@ guess = true
 
 [[check]]
 hash = 4525337806931267688
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
-why = "in reach from its room; lies 12.1 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
+needs = "iron-boots and zora-tunic:lake-hylia"
+why = "by the Water Temple's door, 9.0 m down while the lake is drained and 27.3 m down for good once it fills: the boots and the tunic get it in either state"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:15-16): equip the Zora Tunic and the Iron Boots, then enter the water to the temple's entrance",
+    "game data: the rupee lies at y 103.5, and the lake's surface is at 112.5 drained and 130.8 full (probe actors)",
+    "strict: with dungeon entrances shuffled Morpha can fall before Link has the Iron Boots, so the drained lake's shorter ways (the Gold Scale, or the boots alone) aren't counted",
+]
 guess = true
 
 # Lake Hylia's Fire Arrows: shot down from the sun onto a small island.
@@ -202,14 +238,16 @@ evidence = [
 # Tektite Grotto Crate 2, on the floor of the grotto's pond.
 [[check]]
 hash = 4706627579492125828
-needs = "iron-boots and smash"
-why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bc) and breaks it there"
 part = "bc"
-guess = true
+needs = "iron-boots and break-box"
+why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5): Link sinks to it in the Iron Boots and rolls into it"
 evidence = [
     "data: the pond's fish and ripples sit at y 128.2 to 128.5, its floor props (Deku ground) at 120.3 to 120.4, beside the crates",
-    "the remake's crates here are its own: no reference has them, so the rule is the pond's heart piece's in Archipelago (Iron Boots) with what breaks a crate",
+    "guides (raw/ign/grottos.md:69): boxes of Rupees at the bottom of the pool: an adult and the Iron Boots, and nothing else",
+    "game data: a roll breaks this kind of crate, Broken Box A 01 (probe hurts --by-link)",
+    "guides (raw/ign/gold-skulltulas.md:739): the same kind of crate at the bottom of the lab's pool: a roll in the Iron Boots breaks it",
 ]
+guess = true
 
 [[check]]
 hash = 4947448008209653397
@@ -253,6 +291,7 @@ guess = true
 
 [[check]]
 hash = 7072875581016876419
+part = "dg"
 needs = "always"
 why = "in reach from its room"
 guess = true
@@ -337,12 +376,18 @@ guess = true
 
 [[check]]
 hash = 9989181491842997674
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
-why = "in reach from its room; lies 11.4 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
+needs = "iron-boots and zora-tunic:lake-hylia"
+why = "by the Water Temple's door, 9.0 m down while the lake is drained and 27.3 m down for good once it fills: the boots and the tunic get it in either state"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:15-16): equip the Zora Tunic and the Iron Boots, then enter the water to the temple's entrance",
+    "game data: the rupee lies at y 103.5, and the lake's surface is at 112.5 drained and 130.8 full (probe actors)",
+    "strict: with dungeon entrances shuffled Morpha can fall before Link has the Iron Boots, so the drained lake's shorter ways (the Gold Scale, or the boots alone) aren't counted",
+]
 guess = true
 
 [[check]]
 hash = 10053315457338840852
+part = "dg"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
 evidence = [
@@ -365,8 +410,13 @@ guess = true
 
 [[check]]
 hash = 10848757081092766316
-needs = "(setting:lake-refilled=off and (swim or iron-boots)) or (iron-boots and zora-tunic:lake-hylia)"
-why = "in reach from its room; lies 12.2 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water, 9 m down in the drained lake and 29 m in a full one"
+needs = "iron-boots and zora-tunic:lake-hylia"
+why = "by the Water Temple's door, 9.0 m down while the lake is drained and 27.3 m down for good once it fills: the boots and the tunic get it in either state"
+evidence = [
+    "guides (raw/ootguide/lake-hylia.md:15-16): equip the Zora Tunic and the Iron Boots, then enter the water to the temple's entrance",
+    "game data: the rupee lies at y 103.5, and the lake's surface is at 112.5 drained and 130.8 full (probe actors)",
+    "strict: with dungeon entrances shuffled Morpha can fall before Link has the Iron Boots, so the drained lake's shorter ways (the Gold Scale, or the boots alone) aren't counted",
+]
 guess = true
 
 [[check]]
@@ -387,8 +437,12 @@ guess = true
 
 [[check]]
 hash = 12111374068099501077
-needs = "break-plant"
-why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
@@ -411,14 +465,22 @@ guess = true
 
 [[check]]
 hash = 13030954850772711586
-needs = "break-plant"
-why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
 hash = 13290504378426406086
-needs = "break-plant"
-why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
@@ -450,25 +512,35 @@ guess = true
 # Tektite Grotto Crate 1, on the floor of the grotto's pond.
 [[check]]
 hash = 13942975907881711341
-needs = "iron-boots and smash"
-why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5); Link sinks to it in the Iron Boots from the pond's edge (part bc) and breaks it there"
 part = "bc"
-guess = true
+needs = "iron-boots and break-box"
+why = "the crate lies on the pond's floor at y 120.5, 8 m under the water (surface 128.5): Link sinks to it in the Iron Boots and rolls into it"
 evidence = [
     "data: the pond's fish and ripples sit at y 128.2 to 128.5, its floor props (Deku ground) at 120.3 to 120.4, beside the crates",
-    "the remake's crates here are its own: no reference has them, so the rule is the pond's heart piece's in Archipelago (Iron Boots) with what breaks a crate",
+    "guides (raw/ign/grottos.md:69): boxes of Rupees at the bottom of the pool: an adult and the Iron Boots, and nothing else",
+    "game data: a roll breaks this kind of crate, Broken Box A 01 (probe hurts --by-link)",
+    "guides (raw/ign/gold-skulltulas.md:739): the same kind of crate at the bottom of the lab's pool: a roll in the Iron Boots breaks it",
 ]
+guess = true
 
 [[check]]
 hash = 14621798303840927376
-needs = "break-plant"
-why = "in reach from its room; 0.3 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
 hash = 14630606235340334840
-needs = "break-plant"
-why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
@@ -487,8 +559,12 @@ guess = true
 
 [[check]]
 hash = 16106513735391908889
-needs = "break-plant"
-why = "in reach from its room; 0.2 m from its room's floor: what breaks it from there"
+needs = "song-of-storms and break-plant"
+why = "a shrub round the closed Song of Storms hole by Kakariko: nobody has seen the adult's stand there before the song"
+evidence = [
+    "playtest 2026-12-06, adult: the three shrubs tried there (Grass 5, 7 and 9) were never live and never cut",
+    "strict: no game data was found that ties a shrub to the song, and no run looked at this one",
+]
 guess = true
 
 [[check]]
@@ -512,15 +588,8 @@ evidence = [
 # falls, and the shore is a cliff over the dry bed until it fills again.
 [[check]]
 hash = 17023457248274633121
-needs = "lake-full and swim"
-why = "with the lake filled again, Link swims over to the south-west shore, as the child does; the walk derive finds from the lab with the lake drained (a 7.2 m drop onto floor at y 130, then about 12 hops) ends in the dry bed"
+part = "dg"
 guess = true
-evidence = [
-    'issue #1676, a player: the chest "does need a raised water level to reach", marked available with the lake low',
-    """guides, for the child's pots on the same spot (-297.3, 131.3, 557.7): IGN raw/ign/spiritual-stone-of-water-zora-domain-lake-hylia.md:160 "start swimming for the far shores to the southwest"; Zelda Central raw/zeldacentral/lake-hylia.md:89 "Swim across the lake to the small outcrop at its far southwest corner"; Polygon raw/polygon/gold-skulltulas.md:210. No guide names the adult's chest""",
-    "played 2026-12-20 (step1-lake-sw-shore-drained), adult, lake drained: the play server found no route to the chest from the lab's door, from a shelf at y 130.6 or from the bed; by hand Link dropped 7 m onto the shelf at (-153.5, 130.6, 431.6), walked on toward (-202.8, 130, 489.6) and fell 17.5 m into the dry bed at (-189.5, 113.1, 470.6). A weak no: one route tried, and the edge at (-201.4, 137.2, 462.5) not stood on",
-    "the islet link beside it (links.toml, from -283.9, 130.95, 592.1) asks swim and beat:morpha: the lake's water planes are dynamic, the full lake's at y 132.6 and the drained lake's at 112.5",
-]
 
 # The silo's chest, 11 m up on the ruined tower's top: a Hookshot pull to
 # the vines, then the climb. No floor reaches it.
@@ -560,9 +629,9 @@ guess = true
 
 [[check]]
 hash = 10363477588884556729
+part = "z"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "z"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -589,25 +658,34 @@ guess = true
 
 [[check]]
 hash = 6900843020594897860
+part = "ai"
 needs = "flag:#8bb7f3ce"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #8bb7f3ce"
-part = "ai"
 guess = true
 
 [[check]]
 hash = 7286515971998656446
+part = "ao"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "ao"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 9047381233010434881
-needs = "kill-gold-skulltula"
-why = "0.3 m from its room's floor, within a blade's reach (2 m)"
 part = "ao"
+needs = "(flag:#24465762) and (kill-gold-skulltula)"
+why = "it hides in a crate that stands there only once the child has killed the Skulltula on this grotto's wall. A roll breaks the crate"
+evidence = [
+    "guides (raw/ign/gold-skulltulas.md:584-586): as a child, kill the Skullwalltula in the grotto: back as an adult, a Gold Skulltula is in a shaking crate to roll into",
+    "guides (raw/nintendolife/gold-skulltulas.md:100): defeat the regular Skulltula as a child, then return as an adult",
+    "guides (raw/polygon/gold-skulltulas.md:89): defeat the Skullwalltula as young Link: the box is there in the future",
+    "guides (raw/zeldacentral/gold-skulltulas.md:200): adult Link, after a visit as young Link",
+    "guides (raw/ootguide/markers.md:77): as a child defeat the ordinary Skulltula, then return as an adult and break the rear crate",
+    "game data: the child's kill sets Have Read Hrl Field Note 12 Enemy, nothing else does, and the adult's crate waits on it (flagmap writers, probe ainb on the map's two prefab graphs)",
+    "game data: a roll breaks the crate (probe hurts --by-link)",
+]
 guess = true
 
 [[check]]
@@ -617,16 +695,16 @@ guess = true
 
 [[check]]
 hash = 5755485285664292988
+part = "ar"
 needs = "(flag:#f3f1f35e) and (flag:#016e6bba) and (flag:#bdbf9ba5)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #f3f1f35e; its graph waits on flag #016e6bba; its graph waits on flag #bdbf9ba5"
-part = "ar"
 guess = true
 
 [[check]]
 hash = 18167082932616157498
+part = "at"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "at"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
@@ -648,9 +726,9 @@ guess = true
 
 [[check]]
 hash = 8655370827943125875
+part = "dh"
 needs = "kill-gold-skulltula"
 why = "0.9 m from its room's floor, within a blade's reach (2 m)"
-part = "bt"
 guess = true
 
 [[check]]
@@ -705,101 +783,108 @@ guess = true
 
 [[check]]
 hash = 13469300937852836203
-part = "cg"
+part = "dd"
 guess = true
 
 [[check]]
 hash = 6794980312912759563
+part = "dk"
 needs = "(song-of-storms) and (break-plant)"
 why = "Land Kokiri Hiding Hole Cover A 01 14656437530366949192 in front: song-of-storms; 0.0 m from its room's floor: what breaks it from there"
-part = "ch"
 guess = true
 
 [[check]]
 hash = 13037178969835996014
+part = "dk"
 needs = "break-plant"
 why = "in reach from its room; 0.1 m from its room's floor: what breaks it from there"
-part = "ch"
 guess = true
 
 [[check]]
 hash = 17130900495045735954
+part = "dk"
 needs = "break-plant"
 why = "in reach from its room; 0.4 m from its room's floor: what breaks it from there"
-part = "ch"
 guess = true
 
 [[check]]
 hash = 1031860467156401446
-part = "ci"
+part = "de"
 guess = true
 
 [[check]]
 hash = 4948971738939676499
-part = "ci"
+part = "de"
 guess = true
 
 [[check]]
 hash = 13907362561290610779
-part = "ci"
+part = "de"
 guess = true
 
 [[check]]
 hash = 14062454289055492415
-part = "ci"
+part = "de"
 guess = true
 
 [[check]]
 hash = 18423958765558734622
-part = "ci"
+part = "de"
 guess = true
 
 [[check]]
 hash = 2276876878264572073
-part = "cj"
+part = "df"
 guess = true
 
 [[check]]
 hash = 2768742205155026921
-part = "cj"
+part = "df"
 guess = true
 
 [[check]]
 hash = 6368009573580964774
+part = "df"
 needs = "gossip-stone-song"
 why = "a song played at the stone calls its fairy"
-part = "cj"
 evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 
 [[check]]
 hash = 12554124099881313894
-part = "cj"
+part = "df"
 guess = true
 
 [[check]]
 hash = 7388645484070660331
-part = "cx"
+part = "dj"
+needs = "kill-gold-skulltula-far and zora-tunic:lake-hylia"
+why = "in the crate on the pool's floor, 9.1 m down: Link stays under in the Iron Boots to break the crate, and what kills the spider from afar brings its token"
+evidence = [
+    "guides (raw/ign/gold-skulltulas.md:737): requires the Iron Boots and the Zora Tunic",
+    "guides (raw/nintendolife/gold-skulltulas.md:544): sink to the bottom in the Iron Boots, and don't forget the Zora Tunic",
+    "guides (raw/game8/lake-hylia.md:36): roll into the crate at the bottom, then the Hookshot kills the spider and brings the token",
+]
 guess = true
 
 [[check]]
 hash = 9924885918140405518
+part = "dj"
 needs = "swim or iron-boots"
 why = "in reach from its room; no floor of its room within 30 m; under deep water"
-part = "cx"
 guess = true
 
 [[check]]
 hash = 16274291912323313727
-part = "cx"
+part = "dj"
 guess = true
 
 [[check]]
 hash = 18417667443552316769
+part = "dj"
 needs = "swim or iron-boots"
 why = "in reach from its room; no floor of its room within 30 m; under deep water"
-part = "cx"
 guess = true
 
 [[check]]

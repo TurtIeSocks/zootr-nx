@@ -53,13 +53,14 @@ name = "LH Underwater Deku Stick"
 # Gifts aren't placed actors, so each says where it is. A gift's hash is
 # its id in `gifts/mod.rs`.
 
-# At the castle moat, in its scene.
+# At the castle moat, in its scene. The ocarina lies in the water, and a
+# touch takes it (its actor's own graph), so the swim is all it asks.
 [[check]]
 hash = 16028206441208456211
 name = "HF Ocarina of Time Item"
 place = "hyrule-field-child"
 era = "child"
-needs = "event:moat-scene"
+needs = "event:moat-scene and swim"
 
 # The lab's dive is the original's Gold Scale depth.
 [[check]]
@@ -114,27 +115,26 @@ hash = 3701241424386675305
 name = "HF Song from Ocarina of Time"
 place = "hyrule-field-child"
 era = "child"
-needs = "event:moat-scene"
+needs = "event:moat-scene and swim"
 
 # Minigame prizes, each played for rupees (`wallet`). The fishing pond is
-# off the lake, which the game counts as Hyrule Field, and rents its rod.
+# off the lake, which the game counts as Hyrule Field, and rents its rod: 10
+# rupees for a child, 30 for an adult, with no free way in. The way over to
+# the hut is the drawn links' to the pond's shore.
 [[check]]
 hash = 12611601700011014094
 name = "LH Child Fishing"
 place = "hyrule-field-child"
 era = "child"
-needs = "wallet and swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 
-# A child swims to the pond's island. An adult finds the lake drained and
-# the pond out of reach until Morpha fills it again (then he swims), or a
-# scarecrow or a bean leaf lifts him there.
 [[check]]
 hash = 11485802066891699092
 name = "LH Adult Fishing"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "wallet and ((lake-full and swim) or (hookshot and scarecrows-song) or bean:lh)"
+needs = "wallet"
 region = "inside-fishing-hole"
 
 # The owner's hat, snagged with the rented rod and handed back: the adult
@@ -144,7 +144,7 @@ hash = 7260098176190407628
 name = "LH Fisherman's Hat"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "wallet and ((lake-full and swim) or (hookshot and scarecrows-song) or bean:lh)"
+needs = "wallet"
 region = "inside-fishing-hole"
 
 # Talon's cucco game, in the ranch the game counts as Hyrule Field. He
@@ -171,14 +171,15 @@ region = "inside-hylia-lab"
 # Song. A cow's hash is its lowest child-file placement hash, else its
 # lowest, as `cows/mod.rs` picks it. Its placements say where it is.
 
-# In the field's grotto, behind a rock, then a web a lit stick or fire
-# burns.
+# In the field's grotto, behind a rock, then a web that a blast or fire
+# clears (played 2026-12-06: a bomb broke it). No flame stands in there to
+# light a stick.
 [[check]]
 hash = 4825657261695689152
 name = "HF Cow Grotto Cow"
 place = "hyrule-field-child"
 era = "child"
-needs = "eponas-song and smash and (sticks or fire)"
+needs = "eponas-song and smash and (explosives or fire)"
 setting = "cows"
 
 # The two in Lon Lon Ranch's stable.
@@ -202,15 +203,14 @@ setting = "cows"
 
 # Pond fish, dealt with the `fishsanity` setting: each fish's own check,
 # given once Link lands it, kept or let go. The pond rents its rod, as for
-# the size prizes in `gifts.toml`, and shares their reach: a child swims
-# to the pond.
+# the size prizes above (`wallet`), and shares their reach.
 
 [[check]]
 hash = 10598036637103536466
 name = "LH Child Pond Bass 1"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -219,7 +219,7 @@ hash = 12218461814816056917
 name = "LH Child Pond Bass 2"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -228,7 +228,7 @@ hash = 9680935340883329033
 name = "LH Child Pond Bass 3"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -237,7 +237,7 @@ hash = 3723289593533406627
 name = "LH Child Pond Bass 4"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -246,7 +246,7 @@ hash = 5980897310822794933
 name = "LH Child Pond Bass 5"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -255,7 +255,7 @@ hash = 11793526326282856097
 name = "LH Child Pond Bass 6"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -264,7 +264,7 @@ hash = 13099525217858483460
 name = "LH Child Pond Bass 7"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -273,7 +273,7 @@ hash = 15350144413570318692
 name = "LH Child Pond Bass 8"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -282,7 +282,7 @@ hash = 17672971410500298489
 name = "LH Child Pond Bass 9"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -291,7 +291,7 @@ hash = 7322810405405572825
 name = "LH Child Pond Bass 10"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -300,7 +300,7 @@ hash = 3236599216732925001
 name = "LH Child Pond Bass 11"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -309,7 +309,7 @@ hash = 14610050819921403611
 name = "LH Child Pond Bass 12"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -318,7 +318,7 @@ hash = 1411199418264280974
 name = "LH Child Pond Bass 13"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -327,7 +327,7 @@ hash = 9472176188894355155
 name = "LH Child Pond Bass 14"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -336,7 +336,7 @@ hash = 3029921333965718206
 name = "LH Child Pond Bass 15"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -345,7 +345,7 @@ hash = 2090705363487407105
 name = "LH Child Pond Bass 16"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -354,7 +354,7 @@ hash = 171746584132136027
 name = "LH Child Pond Bass 17"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -363,7 +363,7 @@ hash = 12471229430663829063
 name = "LH Child Pond Bass 18"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -375,19 +375,16 @@ hash = 12041320460575263016
 name = "LH Child Pond Loach"
 place = "hyrule-field-child"
 era = "child"
-needs = "swim"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
-# A child swims to the pond's island. An adult finds the lake drained and
-# the pond out of reach until Morpha fills it again (then he swims), or a
-# scarecrow or a bean leaf lifts him there.
 [[check]]
 hash = 7322812891640492164
 name = "LH Adult Pond Bass 1"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -396,7 +393,7 @@ hash = 4828873808826516569
 name = "LH Adult Pond Bass 2"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -405,7 +402,7 @@ hash = 6258218002288995029
 name = "LH Adult Pond Bass 3"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -414,7 +411,7 @@ hash = 15640998978875021947
 name = "LH Adult Pond Bass 4"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -423,7 +420,7 @@ hash = 9940421576974296309
 name = "LH Adult Pond Bass 5"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -432,7 +429,7 @@ hash = 3834540611676829817
 name = "LH Adult Pond Bass 6"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -441,7 +438,7 @@ hash = 6299671825422494898
 name = "LH Adult Pond Bass 7"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -450,7 +447,7 @@ hash = 555236794414539850
 name = "LH Adult Pond Bass 8"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -459,7 +456,7 @@ hash = 1717013273825676477
 name = "LH Adult Pond Bass 9"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -468,7 +465,7 @@ hash = 11176787457915583761
 name = "LH Adult Pond Bass 10"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -477,7 +474,7 @@ hash = 14729183375041251990
 name = "LH Adult Pond Bass 11"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -486,7 +483,7 @@ hash = 2463833198194348899
 name = "LH Adult Pond Bass 12"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -495,7 +492,7 @@ hash = 14784622666302151020
 name = "LH Adult Pond Bass 13"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -504,7 +501,7 @@ hash = 6766654778942866179
 name = "LH Adult Pond Bass 14"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -513,7 +510,7 @@ hash = 14019267051586583676
 name = "LH Adult Pond Bass 15"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -522,7 +519,7 @@ hash = 14104869542520685225
 name = "LH Adult Pond Bass 16"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -531,7 +528,7 @@ hash = 16923428983238068819
 name = "LH Adult Pond Bass 17"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -540,7 +537,7 @@ hash = 4864092691823942823
 name = "LH Adult Pond Bass 18"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 
@@ -549,7 +546,7 @@ hash = 3860756709800260690
 name = "LH Adult Pond Loach"
 place = "hyrule-field-adult"
 era = "adult"
-needs = "(lake-full and swim) or (hookshot and scarecrows-song) or bean:lh"
+needs = "wallet"
 region = "inside-fishing-hole"
 setting = "fishsanity"
 

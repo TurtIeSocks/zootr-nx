@@ -11,37 +11,37 @@ guess = true
 [[flag]]
 hash = 0x016e6bba
 name = "Hiding Hole 05 Is Enemy Dead 01"
-needs = "defeat"
-why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 defeats = [
     11501632361011412048,
     14084798163448835440,
 ]
 part = "at"
+needs = "defeat"
+why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 guess = true
 
 [[flag]]
 hash = 0xbdbf9ba5
 name = "Kakariko Village Gimmick Is Re Dead Destroyed"
-needs = "defeat"
-why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
 defeats = [
     11501632361011412048,
     14084798163448835440,
 ]
 part = "at"
+needs = "defeat"
+why = "Enemy Re Dead Always Respawn sets it (4): kill-gibdo"
 guess = true
 
 [[flag]]
 hash = 0xf3f1f35e
 name = "Hiding Hole 05 Is Enemy Dead 00"
-needs = "defeat"
-why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 defeats = [
     11501632361011412048,
     14084798163448835440,
 ]
 part = "at"
+needs = "defeat"
+why = "Enemy Re Dead Always Respawn sets it (2): kill-gibdo"
 guess = true
 
 # The grotto on the islet by the lab hides its chest behind four
@@ -53,9 +53,9 @@ guess = true
 [[flag]]
 hash = 0x8bb7f3ce
 name = "Lake Hylia Secret Hole Appear Treasure Box"
+part = "cl"
 needs = "fire"
 why = "the grotto's four candlesticks need Din's Fire or Fire Arrows (`fire`): a Deku Stick lights one only from a flame, and no flame near the grotto lights a stick, so sticks alone cannot light them"
-part = "cl"
 evidence = [
     "issue #1430: the LH Grotto Chest was marked available to Child Link with sticks alone, but the reporter played it; creating fire (Fire Arrows or Din's Fire with Magic) is necessary in the first place, and regular arrows or sticks only transfer that fire to the other torches",
     "the maintainer, 2026-12-11: a narrow override for these spots; Din's Fire and Fire Arrows are valid any number of times",
@@ -66,4 +66,19 @@ soil = 6833516270248855649
 name = "lh"
 needs = "magic-beans"
 why = "the child plants a bean in soil 6833516270248855649: its plant carries the adult"
+guess = true
+
+[[flag]]
+hash = 0x24465762
+name = "Have Read Hrl Field Note 12 Enemy"
+defeats = [
+    8266046215447170481,
+]
+part = "ag"
+needs = "defeat"
+why = "the child kills the Skulltula on the marsh grotto's wall, and the adult's crate with the Gold Skulltula stands there from then on"
+evidence = [
+    "guides (raw/ign/gold-skulltulas.md:584-586): as a child, kill the Skullwalltula in the grotto: back as an adult, a Gold Skulltula is in a shaking crate",
+    "game data: the kill of Skullwalltula 8266046215447170481 at 57.0, 128.0, 344.0 sets it, and nothing else does (flagmap writers, probe ainb)",
+]
 guess = true
