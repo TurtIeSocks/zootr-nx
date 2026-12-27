@@ -8,11 +8,6 @@ guess = true
 
 [[check]]
 hash = 3721220525082878677
-needs = "smash or goron-bracelet"
-why = "a blast or the Hammer breaks it, and the adult's Bomb Flower by the way in grows on the same floor, near enough to carry"
-evidence = [
-    "game data: from the Bomb Flower at -8.5, 115.0, 27.7 the walk to the four boulders is 21.6 to 23.4 m (probe nav), within the 23.5 m a carried flower and its blast reach. Not played",
-]
 guess = true
 
 # Settled by the hand rules, kept as they were.
@@ -180,29 +175,14 @@ guess = true
 
 [[check]]
 hash = 3009822989781876601
-needs = "smash or goron-bracelet"
-why = "a blast or the Hammer breaks it, and the adult's Bomb Flower by the way in grows on the same floor, near enough to carry"
-evidence = [
-    "game data: from the Bomb Flower at -8.5, 115.0, 27.7 the walk to the four boulders is 21.6 to 23.4 m (probe nav), within the 23.5 m a carried flower and its blast reach. Not played",
-]
 guess = true
 
 [[check]]
 hash = 1144847674319821543
-needs = "smash or goron-bracelet"
-why = "a blast or the Hammer breaks it, and the adult's Bomb Flower by the way in grows on the same floor, near enough to carry"
-evidence = [
-    "game data: from the Bomb Flower at -8.5, 115.0, 27.7 the walk to the four boulders is 21.6 to 23.4 m (probe nav), within the 23.5 m a carried flower and its blast reach. Not played",
-]
 guess = true
 
 [[check]]
 hash = 16561044195918001352
-needs = "smash or goron-bracelet"
-why = "a blast or the Hammer breaks it, and the adult's Bomb Flower by the way in grows on the same floor, near enough to carry"
-evidence = [
-    "game data: from the Bomb Flower at -8.5, 115.0, 27.7 the walk to the four boulders is 21.6 to 23.4 m (probe nav), within the 23.5 m a carried flower and its blast reach. Not played",
-]
 guess = true
 
 [[check]]

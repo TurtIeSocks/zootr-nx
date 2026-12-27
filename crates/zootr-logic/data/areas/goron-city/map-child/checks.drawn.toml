@@ -44,11 +44,6 @@ guess = true
 [[check]]
 hash = 1144847674319821543
 part = "c"
-needs = "smash"
-why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
-evidence = [
-    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
-]
 guess = true
 
 [[check]]
@@ -59,21 +54,11 @@ guess = true
 [[check]]
 hash = 3009822989781876601
 part = "c"
-needs = "smash"
-why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
-evidence = [
-    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
-]
 guess = true
 
 [[check]]
 hash = 3721220525082878677
 part = "c"
-needs = "smash"
-why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
-evidence = [
-    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
-]
 guess = true
 
 # Settled by the hand rules, kept as they were.
@@ -237,11 +222,6 @@ guess = true
 [[check]]
 hash = 16561044195918001352
 part = "c"
-needs = "smash"
-why = "a blast or the Hammer breaks it: the nearest Bomb Flower the child can reach is 10 m below"
-evidence = [
-    "game data: the nearest Bomb Flower is 19 m off and 10 m down (probe actors), so none is counted on",
-]
 guess = true
 
 [[check]]
