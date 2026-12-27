@@ -484,6 +484,18 @@ why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341:
 guess = true
 
 [[link]]
+from = "ab"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the river's landing and down to the lake, one way, as the adult's map has it"
+evidence = [
+    "guides (raw/zeldadungeon/exploring-hyrule.md:116): jump into the valley's water and it carries Link south into Lake Hylia",
+    "game data: the adult's landing at the same spot drops 4.0 to 4.4 m to the lake",
+]
+guess = true
+
+[[link]]
 from = "am"
 to = "a"
 needs = "always"
