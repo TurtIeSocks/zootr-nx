@@ -16,7 +16,7 @@ use crate::copies::{self, AnswersTo, Sets, Shows};
 use crate::keys::SMALL;
 use crate::known::{ActorName, ItemName, actor, item, ours};
 use crate::made::Made;
-use crate::paint::{Host, Look};
+use crate::paint::{Host, Look, Shine};
 use crate::saved::TRIFORCE_PIECES;
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
@@ -27,9 +27,6 @@ pub(super) const SHOWS: &ItemName = item::MEDAL_LIGHT;
 /// The actor the piece is posed as: the pause menu's medallion, which
 /// plays the item spin the get's medallion doesn't.
 const POSED: &ActorName = actor::ITEM_MEDAL_LIGHT_IMPORTANT_MENU;
-/// The piece's metal and roughness: half metal, so the gold shows in a
-/// dark room, and rough enough that a face catches more than one view.
-const SHINE: [u8; 2] = [128, 110];
 /// The piece's model: the medallion's, named as long, its maps made flat
 /// (the triangle's UVs don't fit them).
 static LOOK: Look = Look {
@@ -41,7 +38,12 @@ static LOOK: Look = Look {
     matte: false,
     glows: false,
     flat: true,
-    shine: Some(SHINE),
+    // Polished gold. The glow is a dim one of its own color.
+    shine: Some(Shine {
+        metal: 190,
+        rough: 50,
+        glow: [84, 56, 10],
+    }),
 };
 const ENGLISH: &str = "Triforce Piece";
 

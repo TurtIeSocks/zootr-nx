@@ -7,7 +7,7 @@ mod look;
 
 pub use canvas::{Canvas, GOLD, sample};
 pub(crate) use canvas::{Place, Upright, VIOLET, lit};
-pub(crate) use look::{Corner, Host, Look};
+pub(crate) use look::{Corner, Host, Look, Shine};
 
 pub type Color = [u8; 3];
 
