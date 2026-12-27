@@ -548,6 +548,10 @@ mod tests {
         assert!(met(true, &[tunic, item::HOOKSHOT]) && met(true, &[tunic, item::HOVER_BOOT]));
     }
 
+    /// The flag for the broken lid over the Ice Cavern's font, where the
+    /// bottle that thaws King Zora is filled.
+    const FONT_LID: &str = "#db47af35";
+
     #[test]
     fn the_tunic_and_bag_givers_need_what_stops_or_thaws_them() {
         needs_names!();
@@ -566,7 +570,12 @@ mod tests {
         for (giver, era, items) in cases {
             let needs = gift(giver);
             assert!(!needs.met(&have(&[]), era), "{giver} with nothing");
-            assert!(needs.met(&have(items), era), "{giver} with {items:?}");
+            let mut held = have(items);
+            if giver == "King Zora" {
+                assert!(!needs.met(&held, era), "a bottle and no fire to fill it");
+                held.set(FONT_LID);
+            }
+            assert!(needs.met(&held, era), "{giver} with {items:?}");
         }
         let sheik = book.check(Check::DMCSheikInCrater.hash()).unwrap();
         let sheik = book.need(&sheik.needs, &c).unwrap();
@@ -902,11 +911,17 @@ mod tests {
             item::BOTTLE,
             item::LONGSHOT,
         ];
-        assert!(chain.met(&have(&all), Era::Adult));
+        let filled = |items: &[&str]| {
+            let mut held = have(items);
+            held.set(FONT_LID);
+            held
+        };
+        assert!(chain.met(&filled(&all), Era::Adult));
+        assert!(!chain.met(&have(&all), Era::Adult), "the font's lid is on");
         for (i, left) in all.iter().enumerate() {
             let mut rest = all.to_vec();
             rest.remove(i);
-            assert!(!chain.met(&have(&rest), Era::Adult), "without {left}");
+            assert!(!chain.met(&filled(&rest), Era::Adult), "without {left}");
         }
         // The lake's tunnel into the domain, and Morpha thawing the King.
         let morpha = Beat::Morpha.id();
