@@ -9,11 +9,6 @@ why = "derived: behind locked door 6481219552606739363"
 region = "inside-stables"
 
 [[part]]
-key = "j"
-at = "-250.04948,135.1198,409.17188"
-why = "derived: a walk of 1371 faces"
-
-[[part]]
 key = "q"
 at = "-252.59343,120.401695,141.22852"
 why = "derived: a walk of 1060 faces"
@@ -34,11 +29,6 @@ at = "-200.6875,98.421875,456.72916"
 why = "derived: a walk of 510 faces"
 
 [[part]]
-key = "al"
-at = "-167.01172,141.8457,425.28125"
-why = "derived: a walk of 493 faces"
-
-[[part]]
 key = "ao"
 at = "56.976563,126.4375,341.00522"
 why = "derived: a walk of 471 faces"
@@ -54,34 +44,9 @@ at = "-269.54947,120.248695,143.65105"
 why = "derived: a walk of 423 faces"
 
 [[part]]
-key = "aw"
-at = "41.901936,148.30681,25.430502"
-why = "derived: a walk of 397 faces"
-
-[[part]]
-key = "ay"
-at = "41.43164,144.75049,342.15836"
-why = "derived: a walk of 388 faces"
-
-[[part]]
-key = "az"
-at = "-282.98828,138.6569,205.72119"
-why = "derived: a walk of 387 faces"
-
-[[part]]
 key = "bc"
 at = "-77.73633,127.703125,9.597656"
 why = "derived: a walk of 379 faces"
-
-[[part]]
-key = "be"
-at = "179.03711,202.94531,-194.69727"
-why = "derived: a walk of 368 faces"
-
-[[part]]
-key = "bg"
-at = "180.94402,156.5664,190.1302"
-why = "derived: a walk of 361 faces"
 
 [[part]]
 key = "bh"
@@ -89,49 +54,9 @@ at = "-149.91406,123.49088,327.6875"
 why = "derived: a walk of 352 faces"
 
 [[part]]
-key = "bi"
-at = "186.2793,157.03424,213.37177"
-why = "derived: a walk of 348 faces"
-
-[[part]]
 key = "bj"
 at = "-251.90364,120.484375,142.35352"
 why = "derived: a walk of 347 faces"
-
-[[part]]
-key = "bk"
-at = "-11.858073,149.57356,169.19531"
-why = "derived: a walk of 345 faces"
-
-[[part]]
-key = "bl"
-at = "-155.15681,144.35938,336.77673"
-why = "derived: a walk of 345 faces"
-
-[[part]]
-key = "bo"
-at = "212.06511,160.33073,52.34375"
-why = "derived: a walk of 307 faces"
-
-[[part]]
-key = "bs"
-at = "-270.48608,140.0752,157.53235"
-why = "derived: a walk of 280 faces"
-
-[[part]]
-key = "bt"
-at = "-288.15234,131.0039,597.28516"
-why = "derived: a walk of 279 faces"
-
-[[part]]
-key = "bv"
-at = "-184.10188,103.46875,499.54688"
-why = "derived: a walk of 261 faces"
-
-[[part]]
-key = "bw"
-at = "181.51219,160.19397,21.19152"
-why = "derived: a walk of 261 faces"
 
 [[part]]
 key = "bx"
@@ -139,89 +64,9 @@ at = "-255.11133,120.302734,128.76953"
 why = "derived: a walk of 255 faces"
 
 [[part]]
-key = "by"
-at = "178.87239,186.15886,450.36978"
-why = "derived: a walk of 253 faces"
-
-[[part]]
-key = "bz"
-at = "-96.444336,146.47217,16.80485"
-why = "derived: a walk of 250 faces"
-
-[[part]]
 key = "cf"
 at = "-5.9003906,133.2207,197.8164"
 why = "derived: a walk of 214 faces"
-
-[[part]]
-key = "cg"
-at = "-175.80469,163.26823,423.06772"
-why = "derived: a walk of 212 faces"
-
-[[part]]
-key = "ch"
-at = "164.93806,155.72363,26.696127"
-why = "derived: a walk of 199 faces"
-
-[[part]]
-key = "ci"
-at = "-207.9948,131.64323,531.9036"
-why = "derived: a walk of 164 faces"
-
-[[part]]
-key = "cj"
-at = "-227.30989,131.53645,580.17706"
-why = "derived: a walk of 126 faces"
-
-[[part]]
-key = "ck"
-at = "-256.59,140.83643,137.86443"
-why = "derived: a walk of 104 faces"
-
-[[part]]
-key = "cl"
-at = "-257.47885,140.7636,142.17513"
-why = "derived: a walk of 78 faces"
-
-[[part]]
-key = "cm"
-at = "-254.72298,141.30371,137.15071"
-why = "derived: a walk of 64 faces"
-
-[[part]]
-key = "cn"
-at = "-191.63542,104.00521,500.0026"
-why = "derived: a walk of 61 faces"
-
-[[part]]
-key = "co"
-at = "-251.35547,132.9305,242.47363"
-why = "derived: a walk of 58 faces"
-
-[[part]]
-key = "cp"
-at = "-241.03157,132.89973,260.2064"
-why = "derived: a walk of 54 faces"
-
-[[part]]
-key = "cq"
-at = "-258,141.28679,134.16682"
-why = "derived: a walk of 52 faces"
-
-[[part]]
-key = "cr"
-at = "-262.3331,140.94621,137.81795"
-why = "derived: a walk of 51 faces"
-
-[[part]]
-key = "cs"
-at = "-204.67415,137.67741,457.28613"
-why = "derived: a walk of 50 faces"
-
-[[part]]
-key = "ct"
-at = "-241.34114,132.76286,259.26123"
-why = "derived: a walk of 49 faces"
 
 [[part]]
 key = "cu"
@@ -237,11 +82,6 @@ why = "derived: a walk of 28 faces"
 key = "cw"
 at = "-266.3042,120.29752,142.73486"
 why = "derived: a walk of 17 faces"
-
-[[part]]
-key = "cx"
-at = "-175.7797,128.4375,415.6375"
-why = "derived: a walk of 4 faces"
 
 [[part]]
 key = "cy"
@@ -260,11 +100,6 @@ key = "da"
 at = "-99.08594,134.05989,488.50586"
 why = "derived: behind locked door 15341868844277447527"
 region = "inside-fishing-hole"
-
-[[part]]
-key = "db"
-at = "-65.84198,134.05779,484.12704"
-why = "derived: behind locked door 15341868844277447527"
 
 [[arrival]]
 hash = 0x22d3a1ba
@@ -342,17 +177,17 @@ part = "g"
 [[arrival]]
 hash = 0x36560ec0
 name = "Hyrule Field Adult Lake Hylia From Gerudo Valley"
-part = "j"
+part = "db"
 
 [[arrival]]
 hash = 0x9fe39b7e
 name = "Hyrule Field Adult Lake Hylia From Gerudo Valley Air"
-part = "j"
+part = "db"
 
 [[arrival]]
 hash = 0x9dd5834e
 name = "Hyrule Field Adult Water Temple Entrance Pos"
-part = "cn"
+part = "di"
 
 [[arrival]]
 hash = 0xeff26a5f
@@ -394,7 +229,7 @@ name = "Zora River Adult Zora River Entrance"
 [[exit]]
 hash = 0xac7cc4dc
 name = "Gerudo Valley Adult Gerudo Valley From Lake Hylia"
-part = "j"
+part = "db"
 
 [[grotto]]
 mouth = "39.86661,148.27904,26.580227"
@@ -441,3 +276,113 @@ stones = [12697543594057029674]
 mouth = "-204.72789,137.60977,455.47946"
 parts = ["ai"]
 checks = [6900843020594897860]
+
+[[part]]
+key = "db"
+at = "-253.05469,135.10156,401.9664"
+outline = [[[-255.2, 402.6], [-252.45, 410.35], [-250.2, 411.1]], [[-261.7, 390.6], [-258.45, 394.85], [-257.95, 397.1], [-255.7, 398.6], [-255.45, 402.6], [-254.95, 402.1], [-249.95, 404.6], [-250.2, 399.85], [-252.7, 398.35], [-253.7, 396.6], [-255.7, 387.1]], [[-249.95, 411.1], [-247.95, 415.85], [-244.45, 412.6], [-246.95, 409.35], [-247.45, 411.1]]]
+floor = "1F"
+why = "where Gerudo Valley's river lets Link out over the lake, and the way back into the valley"
+
+[[part-name]]
+part = "db"
+name = "The river landing"
+
+[[part]]
+key = "dc"
+at = "-103.2,133.1,485.5"
+outline = [[[-109.0, 492.32], [-108.5, 492.0], [-107.75, 490.5], [-105.0, 490.25], [-105.0, 491.0], [-104.0, 491.0], [-101.0, 486.25], [-99.25, 485.5], [-99.25, 486.5], [-98.25, 485.5], [-98.75, 484.25], [-96.25, 482.5], [-96.75, 478.25], [-94.5, 472.5], [-94.0, 472.08], [-94.0, 470.0], [-95.16, 470.0], [-97.5, 470.75], [-100.75, 473.25], [-102.75, 471.75], [-102.75, 470.0], [-108.13, 470.0], [-109.0, 470.58], [-109.0, 473.58], [-108.5, 473.5], [-108.25, 475.5], [-106.75, 477.5], [-108.25, 478.5], [-109.0, 477.67]], [[-108.0, 480.75], [-106.0, 478.25], [-104.25, 477.75], [-104.25, 476.75], [-106.75, 474.75], [-106.0, 471.5], [-104.25, 472.0], [-102.25, 475.25], [-100.5, 474.75], [-96.25, 471.25], [-95.25, 471.75], [-95.5, 473.75], [-100.0, 476.5], [-101.0, 479.5], [-103.75, 480.75], [-106.25, 483.75], [-107.75, 483.5]]]
+floor = "1F"
+why = "the fishing hut's porch and the shore round it: its door and the second sign by the scarecrows"
+
+[[part-name]]
+part = "dc"
+name = "The pond's shore"
+
+[[part]]
+key = "dd"
+at = "-172.72136,146.66536,421.1862"
+outline = [[[-184.1, 417.35], [-181.35, 420.35], [-180.85, 419.85], [-182.1, 418.85], [-182.1, 417.6], [-178.85, 418.35], [-176.85, 421.1], [-175.85, 421.1], [-173.35, 423.35], [-172.6, 425.6], [-173.6, 426.35], [-176.1, 424.6], [-176.1, 422.1], [-177.6, 420.6], [-179.6, 420.1], [-181.1, 420.6], [-182.85, 422.85], [-182.85, 424.85], [-181.6, 426.85], [-178.1, 427.6], [-176.1, 424.85], [-172.85, 427.85], [-171.85, 427.1], [-170.6, 427.6], [-169.6, 428.6], [-170.35, 429.1], [-171.35, 428.1], [-170.35, 430.1], [-169.1, 428.85], [-168.1, 429.35], [-168.35, 430.85], [-169.6, 430.85], [-183.85, 442.1], [-183.1, 444.6], [-168.1, 432.6], [-167.85, 431.6], [-164.85, 432.1], [-160.85, 430.35], [-165.35, 424.35], [-166.85, 425.85], [-166.6, 426.6], [-167.6, 426.85], [-167.35, 427.6], [-169.35, 428.6], [-165.85, 424.6], [-167.6, 422.85], [-166.85, 421.85], [-167.1, 417.1], [-168.6, 415.6], [-169.1, 419.1], [-170.35, 419.1], [-170.35, 417.85], [-172.85, 415.6], [-173.85, 415.85], [-177.85, 412.35], [-176.1, 409.85], [-176.35, 409.1], [-179.35, 412.35], [-181.1, 412.85], [-182.85, 415.35], [-182.6, 415.85], [-181.35, 414.85]], [[-171.85, 425.6], [-169.6, 426.85], [-167.6, 424.85], [-169.35, 422.6], [-167.1, 424.6], [-169.1, 427.35], [-170.6, 427.35]], [[-170.6, 413.6], [-168.6, 415.6], [-169.6, 413.6]]]
+floor = "1F"
+why = "the lab's balcony, its roof and the heart piece on top"
+
+[[part-name]]
+part = "dd"
+name = "The lab's roof"
+
+[[part]]
+key = "de"
+at = "-213.82292,131.44531,530.60675"
+outline = [[[-218.6, 529.25], [-218.35, 531.75], [-214.85, 535.0], [-210.1, 534.5], [-207.85, 532.0], [-208.6, 529.25], [-212.1, 526.75], [-215.35, 526.75]]]
+floor = "1F"
+why = "the islet southwest of the great tree: four grasses and the red rupee"
+
+[[part-name]]
+part = "de"
+name = "The west islet"
+
+[[part]]
+key = "df"
+at = "-230.4707,131.42773,578.5996"
+outline = [[[-238.5, 578.65], [-238.0, 581.65], [-233.75, 584.4], [-231.0, 583.65], [-227.0, 580.65], [-228.0, 576.65], [-232.25, 573.9], [-236.5, 574.65], [-238.25, 576.9]]]
+floor = "1F"
+why = "the lone islet to the south: three grasses and a Gossip Stone"
+
+[[part-name]]
+part = "df"
+name = "The south islet"
+
+[[part]]
+key = "dg"
+at = "-297.4,131.3,556.1"
+outline = [[[-331.25, 501.0], [-330.25, 494.75], [-326.41, 494.0], [-311.33, 494.0], [-288.0, 537.0], [-288.0, 566.0], [-294.33, 566.0], [-331.25, 502.0]]]
+floor = "1F"
+why = "the lake's far southwest shore: its trees, its Gossip Stone, the child's pots and the adult's chest"
+
+[[part-name]]
+part = "dg"
+name = "The southwest shore"
+
+[[part]]
+key = "dh"
+at = "-292.54688,130.98366,595.0398"
+outline = [[[-297.8, 593.05], [-297.05, 596.05], [-291.55, 600.55], [-289.55, 600.3], [-287.05, 597.55], [-287.8, 594.55], [-292.8, 590.55], [-296.3, 590.8]]]
+floor = "1F"
+why = "the cave past the crawl hole, which is too small for an adult: no way in"
+
+[[part-name]]
+part = "dh"
+name = "The crawlspace"
+
+[[part]]
+key = "di"
+at = "-191.03539,104.71094,498.1"
+outline = [[[-198.3, 511.85], [-195.8, 514.6], [-193.8, 515.6], [-189.55, 511.1], [-192.05, 510.6], [-192.55, 509.35], [-191.05, 507.85], [-191.8, 505.6], [-190.55, 500.1], [-187.05, 495.6], [-189.05, 496.35], [-190.55, 495.1], [-194.55, 499.85], [-191.55, 500.6], [-194.55, 504.35], [-192.05, 506.6], [-193.55, 508.6], [-193.8, 510.1], [-193.05, 510.35], [-192.8, 511.85], [-194.05, 515.1]], [[-201.3, 508.85], [-200.8, 509.6], [-199.55, 508.6], [-199.3, 505.85], [-200.05, 508.1]]]
+floor = "1F"
+why = "where the Water Temple lets Link out"
+
+[[part-name]]
+part = "di"
+name = "The Water Temple's arrival"
+
+[[part]]
+key = "dj"
+at = "-176.96289,128.4375,417.99805"
+outline = [[[-180.9, 418.35], [-177.65, 421.35], [-173.4, 416.1], [-176.65, 413.6], [-178.15, 417.1]]]
+floor = "1F"
+why = "the floor of the lab's pool, 9.1 m down"
+
+[[part-name]]
+part = "dj"
+name = "The lab's pool"
+
+[[part]]
+key = "dk"
+at = "164.53386,155.71875,27.609375"
+outline = [[[162.4, 26.75], [163.4, 29.0], [170.15, 29.0], [163.9, 25.5]]]
+floor = "1F"
+why = "the rim of the Song of Storms hole by Kakariko, and the shrubs on it"
+
+[[part-name]]
+part = "dk"
+name = "The storms hole"
