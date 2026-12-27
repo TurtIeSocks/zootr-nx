@@ -185,8 +185,8 @@ iron-boots = "(adult or setting:both-ages-iron-boots) and item:iron-boots"
 # start. Running off a ledge only drops him, so a drop needs no word.
 jump = "item:kokiris-feather or setting:shuffle-jump=off"
 
-# A second jump in midair, with Roc's Feather. No rule asks for it until its
-# reach is measured (`limits.toml`).
+# A second jump in midair, with Roc's Feather: `limits.toml` has its reach.
+# No rule asks for it yet.
 double-jump = "item:rocs-feather and setting:shuffle-jump=on"
 
 # The Kokiri at the forest's exit is out of child Link's way: the setting

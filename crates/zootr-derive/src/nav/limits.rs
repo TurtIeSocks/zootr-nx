@@ -101,8 +101,12 @@ impl Range {
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Reach {
     pub step_up: Limit,
+    /// The highest ledge he gets onto with a double jump, in m.
+    pub double_step_up: Option<Limit>,
     pub drop: Limit,
     pub level_jump: Option<Limit>,
+    /// The widest level gap a double jump crosses, in m.
+    pub double_jump: Option<Limit>,
     pub edge_jump: Option<Limit>,
     /// The widest level gap the Hover Boots carry him across, in m.
     pub hover: Option<Limit>,
@@ -219,7 +223,9 @@ impl Limits {
                 Some(&reach.drop),
                 Some(&reach.float),
                 Some(&reach.climb_out),
+                reach.double_step_up.as_ref(),
                 reach.level_jump.as_ref(),
+                reach.double_jump.as_ref(),
                 reach.edge_jump.as_ref(),
                 reach.hover.as_ref(),
             ];
@@ -229,7 +235,8 @@ impl Limits {
                     .all(|l| !l.evidence.is_empty()),
                 "a {age} limit has no evidence"
             );
-            for jump in [&reach.level_jump, &reach.hover].into_iter().flatten() {
+            let gaps = [&reach.level_jump, &reach.double_jump, &reach.hover];
+            for jump in gaps.into_iter().flatten() {
                 ensure!(
                     jump.hang.is_none_or(|h| h > jump.value),
                     "a {age} jump hangs no further than it lands"

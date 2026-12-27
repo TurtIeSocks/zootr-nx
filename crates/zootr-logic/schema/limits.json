@@ -86,6 +86,28 @@
           ],
           "description": "How far over the surface a shore may stand for him to climb out\nof the water onto it, in m."
         },
+        "double-jump": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The widest level gap a double jump crosses, in m."
+        },
+        "double-step-up": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The highest ledge he gets onto with a double jump, in m."
+        },
         "drop": {
           "$ref": "#/definitions/Limit"
         },
