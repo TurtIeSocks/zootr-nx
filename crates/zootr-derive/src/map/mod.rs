@@ -7,6 +7,7 @@ pub mod drawn;
 pub mod fountains;
 pub mod hooks;
 pub mod landmarks;
+pub mod narrow;
 pub mod objects;
 pub mod outlines;
 pub mod plan;

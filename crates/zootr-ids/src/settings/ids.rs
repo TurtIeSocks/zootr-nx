@@ -41,6 +41,7 @@ words! {
         NpcSoulsOthers = "npc-souls-others";
         /// Each group of enemies' souls in the pool (`foes`), which the same
         /// words read.
+        EnemySoulsTough = "enemy-souls-tough";
         EnemySoulsMiniBosses = "enemy-souls-mini-bosses";
         DaySkulltulas = "day-skulltulas";
         BreakablesRespawn = "breakables-respawn";

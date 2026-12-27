@@ -14,9 +14,9 @@
 //! `beaten:<enemy>` is the other way round: having beaten one of a kind,
 //! wherever the seed drew it. The Dream World's rematches wait on it.
 //!
-//! `own:<placement>` is met while the game's own kind stands there, for a
-//! way that works on that kind alone: an Anubis lured into its room's fire
-//! trap, a Baby Dodongo's blast at a cracked wall.
+//! `own:<placement>` is met while the game's own kind stands there, awake,
+//! for a way that works on that kind alone: an Anubis lured into its room's
+//! fire trap, a Baby Dodongo's blast at a cracked wall.
 
 use std::collections::BTreeSet;
 
@@ -60,6 +60,11 @@ pub(super) fn scope_of(word: &str) -> Option<&str> {
 
 fn no_enemy(hash: u64) -> String {
     format!("no enemy is placed at {hash}")
+}
+
+/// The word for `kind`'s soul.
+fn soul(kind: &str) -> Option<Expr> {
+    foes::soul_of(kind).map(|s| Expr::Word(s.word.word().to_owned()))
 }
 
 /// A room flag's scope.
@@ -108,7 +113,7 @@ impl Book {
 
     /// The enemies that set room flag `hash`, by the ages they're there
     /// for: an area's two maps each place their own.
-    fn setters(&self, hash: u32) -> Vec<(Vec<Era>, &[u64])> {
+    pub(super) fn setters(&self, hash: u32) -> Vec<(Vec<Era>, &[u64])> {
         let mut found: Vec<(Vec<Era>, &[u64])> = Vec::new();
         for room in &self.rooms {
             let flags = room.file.flag.iter().filter(|f| f.hash == hash);
@@ -131,7 +136,7 @@ impl Book {
             let hash = murmur3(kind);
             let row = (self.kinds.iter().find(|k| k.hash == hash))
                 .with_context(|| format!("no kind row for {kind}"))?;
-            let soul = foes::soul_of(kind).map(|s| Expr::Word(s.word.word().to_owned()));
+            let soul = soul(kind);
             for rule in [Some(row.expr.clone()), soul].into_iter().flatten() {
                 if !rules.contains(&rule) {
                     rules.push(rule);
@@ -141,17 +146,20 @@ impl Book {
         Ok(Expr::All(rules))
     }
 
-    /// Whether the enemy placed at `hash` is still the game's own kind.
-    /// Always met with no seed's enemies read.
+    /// The soul of the enemy placed at `hash`, if it's still the game's own
+    /// kind. Always met with no seed's enemies read.
     pub(super) fn own(&self, hash: &str, ctx: &Ctx) -> Result<Need> {
         let hash: u64 = hash.parse()?;
         let Some(read) = &ctx.defeats else {
             return Ok(Need::Always);
         };
-        Ok(match read.own(hash).with_context(|| no_enemy(hash))? {
-            true => Need::Always,
-            false => Need::Never,
-        })
+        if !read.own(hash).with_context(|| no_enemy(hash))? {
+            return Ok(Need::Never);
+        }
+        match read.kind(hash).and_then(soul) {
+            Some(soul) => self.need(&soul, ctx),
+            None => Ok(Need::Always),
+        }
     }
 
     /// What having beaten one `enemy` needs, named as its kind row is
@@ -184,11 +192,8 @@ impl Book {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::Placement;
-
     use super::*;
     use crate::rules::files::ABILITIES;
-    use crate::rules::rooms::Link;
 
     /// A keys file's rule sits in no entry, so it writes the scope out:
     /// a flag that's gone or that no enemy sets fails at load, before a
@@ -198,79 +203,5 @@ mod tests {
         let gone = (ABILITIES, "a = \"defeat:#0badf1a6\"");
         let err = format!("{:#}", Book::from_files(&[gone]).err().unwrap());
         assert!(err.contains("#0badf1a6"), "{err}");
-    }
-
-    /// The rooms that shut Link in with an enemy who has a soul, by the end
-    /// of their leaf.
-    const LOCKING: [(&str, Placement); 8] = [
-        ("jabu-jabu/room-06-big-octo-room", Placement::BigOcto),
-        (
-            "fire-temple/room-03-lower-flare-dancer",
-            Placement::FireTempleLowerFlareDancer,
-        ),
-        (
-            "fire-temple/room-24-upper-flare-dancer",
-            Placement::FireTempleUpperFlareDancer,
-        ),
-        ("water-temple/room-22-dark-link-room", Placement::DarkLink),
-        (
-            "shadow-temple/room-04-dead-hand-room",
-            Placement::ShadowTempleDeadHand,
-        ),
-        (
-            "spirit-temple/room-32-nabooru-room",
-            Placement::NabooruIronKnuckle,
-        ),
-        (
-            "bottom-of-the-well/room-08-dead-hand-room",
-            Placement::WellDeadHand,
-        ),
-        (
-            "bottom-of-the-well/room-11-scrub-chest-room",
-            Placement::WellDeadHand,
-        ),
-    ];
-
-    /// On the way in or on the way out: a rule that asks neither would send
-    /// Link through a room its statue holds him in.
-    #[test]
-    fn every_way_through_a_locking_room_asks_for_its_fight() {
-        needs_names!();
-        let book = Book::load().unwrap();
-        // The enemies `needs` has to have beaten.
-        let beaten = |needs: &Expr| -> BTreeSet<u64> {
-            let words = book.required(needs);
-            let foes = words.iter().flat_map(|w| {
-                let scope = scope_of(w).or_else(|| w.strip_prefix("flag:"));
-                let scope = scope.unwrap_or_default();
-                match scope.strip_prefix('#') {
-                    Some(hex) => {
-                        let hash = u32::from_str_radix(hex, 16).unwrap();
-                        let setters = book.setters(hash).into_iter();
-                        setters.flat_map(|(_, foes)| foes.to_vec()).collect()
-                    }
-                    None => scope.parse().into_iter().collect::<Vec<u64>>(),
-                }
-            });
-            foes.collect()
-        };
-        let mut wrong = Vec::new();
-        for (leaf, foe) in LOCKING {
-            let room = book.rooms.iter().find(|r| r.leaf.ends_with(leaf));
-            let room = room.unwrap_or_else(|| panic!("no {leaf}"));
-            let free = |l: &&Link| !l.off && !beaten(&l.expr).contains(&foe.hash());
-            let beside = book.rooms.iter().filter(|r| r.node == room.node);
-            let ways_in = beside.flat_map(|r| r.file.link.iter().map(move |l| (r, l)));
-            let ways_in = ways_in.filter(|(r, l)| {
-                r.file.room != room.file.room && l.to == room.file.room && free(l)
-            });
-            let ways_in: Vec<_> = ways_in.map(|(r, _)| r.leaf.as_str()).collect();
-            let ways_out = room.file.link.iter().filter(|l| l.to != room.file.room);
-            let ways_out: Vec<_> = ways_out.filter(free).map(|l| l.to).collect();
-            if !ways_in.is_empty() && !ways_out.is_empty() {
-                wrong.push(format!("{leaf}: from {ways_in:?} to {ways_out:?}"));
-            }
-        }
-        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 }

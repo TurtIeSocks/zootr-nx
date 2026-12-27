@@ -9734,6 +9734,240 @@
         {
           "count": 1,
           "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Stalfos's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Wolfos's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Lizalfos's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dinolfos's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "ReDead's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gibdo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Like Like's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Iron Knuckle's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Freezard's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Torch Slug's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Dodongo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Peahat's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Moblin's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Wallmaster's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Floormaster's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Armos's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Anubis's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-tough"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Beamos's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "enemy-souls-mini-bosses"
           }
         }

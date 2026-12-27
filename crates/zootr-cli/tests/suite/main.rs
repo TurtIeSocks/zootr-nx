@@ -19,6 +19,9 @@ mod map;
 mod merged;
 mod mods;
 mod names;
+// It measures with `zootr-derive`, which a player's build leaves out.
+#[cfg(feature = "developer")]
+mod narrow;
 mod pictures;
 mod port;
 mod report;

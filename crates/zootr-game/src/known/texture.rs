@@ -3,6 +3,7 @@
 use super::Name;
 
 pub const COLLECT_HEART_BASE_00: &Name = &n!(0x12e24f87109bcf07);
+pub const DUMMY_FLAT_NORMAL_CMN_TEX_CHARA_DETAIL_MAP_NRM: &Name = &n!(0xd4731954b5abb01d);
 pub const ETC_KAKARIKO_SHEIKAH_A_ALB: &Name = &n!(0x026cb21a94f23aeb);
 pub const EYE_INNER_IRIS_CMN_TEX_CHARA_EYE_ALB: &Name = &n!(0xead57e0420da8209);
 pub const FOLIAGE_FOREST_ALB: &Name = &n!(0x5b395d28873c525e);

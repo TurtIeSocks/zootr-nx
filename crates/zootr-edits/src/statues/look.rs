@@ -16,13 +16,20 @@ use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
     resolved,
 };
-use crate::known::{ActorName, Name, actor, field, texture};
+use crate::foes::soul_of;
+use crate::known::ours::name;
+use crate::known::{ActorName, ItemName, Name, actor, field, texture};
 use crate::paths::{anim_file, model_file};
 
 /// Poses to hold when a person's schedule names none their graph has. The
 /// first is Dark Link's, whose `Wait` is Link's: it reads what Link holds and
 /// does, and a statue does neither, so it stood arms out (live, 2026-12-27).
-const IDLE: [&Name; 3] = [field::DARK_WAIT, field::ACT_NORMAL_WAIT, field::WAIT];
+const IDLE: [&Name; 4] = [
+    field::DARK_WAIT,
+    field::ACT_NORMAL_WAIT,
+    field::WAIT,
+    field::GROUND_WAIT,
+];
 
 /// The clips that hop the Kokiri keeper up onto his counter, and a frame
 /// that has him up there in each: on their first he's on the floor behind
@@ -55,6 +62,20 @@ const GLOW: [&str; 2] = ["_ec0", "_em0"];
 /// soldier's armor's or an Iron Knuckle's, and stone is none.
 const METAL: &str = "_mt0";
 
+/// The sampler of the map that gives a surface its dents and folds.
+const RELIEF: &str = "_n0";
+
+/// Whose own look is stone or metal already: under a colored light a gray
+/// one looks alive (live, 2026-12-26), so theirs is flat, and as many times
+/// as bright.
+const PALE: [&ItemName; 4] = [
+    name::SOUL_ARMOS,
+    name::SOUL_ANUBIS,
+    name::SOUL_BEAMOS,
+    name::SOUL_IRON_KNUCKLE,
+];
+const BRIGHT: f32 = 1.7;
+
 /// The model that draws black whatever its textures and colors are, and the
 /// one its statue wears instead: the same body in plain light (live,
 /// 2026-12-27).
@@ -64,9 +85,10 @@ const DARK: (&Name, &ActorName) = (field::PLAYER_ADULT_DARK, actor::PLAYER_ADULT
 /// the first frame of getting up.
 const SEATED: &ActorName = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
 
-/// The statue of `person`.
-pub(super) fn statue(person: &str) -> String {
-    format!("{person}_RandoStatue")
+/// The statue of `person`, `solid` or one Link walks through.
+pub(super) fn statue(person: &str, solid: bool) -> String {
+    let body = if solid { "" } else { "_Bodiless" };
+    format!("{person}_RandoStatue{body}")
 }
 
 /// Write the statue of each of `people` who has one.
@@ -77,17 +99,20 @@ pub fn write(
     people: &[Person],
 ) -> Result<()> {
     let stones = people.iter().filter(|p| !p.spots.is_empty());
-    let names: BTreeSet<&str> = stones
-        .flat_map(|p| [Some(p.actor.as_str()), p.partner().map(|a| a.get())])
+    let names: BTreeSet<(&str, bool)> = stones
+        .flat_map(|p| {
+            let partner = p.partner().map(|a| (a.get(), true));
+            [Some((p.actor.as_str(), p.solid)), partner]
+        })
         .flatten()
         .collect();
     if names.is_empty() {
         return Ok(());
     }
     let frozen = ActorPack::load(romfs, actor::NPC_ZORA_004_FROZEN.get())?;
-    for name in names {
+    for (name, solid) in names {
         let person = ActorPack::load(romfs, name)?;
-        (Statue::new(romfs, &frozen, &person, name))
+        (Statue::new(romfs, &frozen, &person, name, solid))
             .and_then(|s| s.write(builder, tables))
             .with_context(|| format!("{name}'s statue"))?;
     }
@@ -99,6 +124,7 @@ struct Statue<'a> {
     frozen: &'a ActorPack,
     person: &'a ActorPack,
     of: &'a str,
+    solid: bool,
     name: String,
     /// The person's components.
     refs: BymlMap,
@@ -110,13 +136,15 @@ impl<'a> Statue<'a> {
         frozen: &'a ActorPack,
         person: &'a ActorPack,
         of: &'a str,
+        solid: bool,
     ) -> Result<Self> {
         Ok(Self {
             romfs,
             frozen,
             person,
             of,
-            name: statue(of),
+            solid: solid && !bodiless(of),
+            name: statue(of, solid),
             refs: person.param()?[COMPONENTS].as_map()?.clone(),
         })
     }
@@ -163,7 +191,7 @@ impl<'a> Statue<'a> {
         if self.refs.contains_key(&**field::NPC_INFO_PARAM) {
             lend(&mut writer, &mut own, field::NPC_INFO_PARAM, self.person)?;
         }
-        if bodiless(self.of) {
+        if !self.solid {
             own.remove(&**PHYSICS);
         } else if let Some(physics) = self.refs.get(&**PHYSICS) {
             let solid = |f: &String| f.starts_with("Phive/") || f.contains("/Physics/");
@@ -209,7 +237,9 @@ impl<'a> Statue<'a> {
         let fmdb = info.text(field::FMDB_NAME).context("no fmdb")?;
         let look = Look::of(fmdb);
         if !builder.has(&anim_file(&look.name)) {
-            let paints = stone(&self.romfs.read(&model_file(project, fmdb))?)?;
+            let pale = soul_of(self.of).is_some_and(|s| PALE.contains(&s.actor));
+            let pale = pale || self.of == SEATED.get();
+            let paints = stone(&self.romfs.read(&model_file(project, fmdb))?, pale)?;
             let bytes = paint(&format!("{}.anim", look.name), &look.color, &paints)?;
             let like = anim_file(field::CMN_TEX_CHARA_NPC_KOKIRI_WC_001);
             builder.add(&anim_file(&look.name), &bytes, &like)?;
@@ -329,9 +359,9 @@ fn undarken(doc: &mut BymlMap) -> Result<()> {
     Ok(())
 }
 
-/// What turns each material of `model` to stone. Its see-through ones keep
-/// their textures.
-fn stone(model: &[u8]) -> Result<Vec<Paint>> {
+/// What turns each material of `model` to stone, a [`PALE`] one's or the
+/// usual. Its see-through ones keep their textures.
+fn stone(model: &[u8], pale: bool) -> Result<Vec<Paint>> {
     let mut out: Vec<Paint> = Vec::new();
     for m in materials(model)? {
         if out.iter().any(|p| p.material == m.name) {
@@ -347,6 +377,9 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
                 false if skin || matches!(n, Some(Ok(_))) => {
                     texture::FOREST_TEMPLE_STONE_PILLAR_A_HEAD_ALB
                 }
+                false if pale && key == RELIEF => {
+                    texture::DUMMY_FLAT_NORMAL_CMN_TEX_CHARA_DETAIL_MAP_NRM
+                }
                 false => return None,
             };
             (!m.see_through).then(|| (sampler.clone(), stone.get().to_owned()))
@@ -360,7 +393,7 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
         let params: Vec<_> = (m.params.iter().take(4).enumerate())
             .map(|(i, &(hash, old))| match thin && i == 0 {
                 true => (hash, old, [0.0, 0.0, 0.0, old[3]]),
-                false => (hash, old, gray(old)),
+                false => (hash, old, gray(old, if pale { BRIGHT } else { 1.0 })),
             })
             .filter(|(_, old, new)| old != new)
             .map(|(hash, _, new)| (hash, new))
@@ -376,9 +409,9 @@ fn stone(model: &[u8]) -> Result<Vec<Paint>> {
     Ok(out)
 }
 
-/// A color as bright, with no hue.
-fn gray([r, g, b, a]: [f32; 4]) -> [f32; 4] {
-    let l = 0.299 * r + 0.587 * g + 0.114 * b;
+/// A color `times` as bright, with no hue.
+fn gray([r, g, b, a]: [f32; 4], times: f32) -> [f32; 4] {
+    let l = (0.299 * r + 0.587 * g + 0.114 * b) * times;
     [l, l, l, a]
 }
 
@@ -390,6 +423,7 @@ fn text(s: impl Into<String>) -> Byml {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::statues::foes::AWAY;
 
     /// Neither the light through a skin, a model's own glow nor its metal is
     /// left.
@@ -404,7 +438,7 @@ mod tests {
         let mut seen = BTreeSet::new();
         for name in [zora, dancer, dark_link] {
             let model = romfs.read(&model_file(name, name)).unwrap();
-            let paints = stone(&model).unwrap();
+            let paints = stone(&model, false).unwrap();
             for m in materials(&model).unwrap() {
                 let paint = || paints.iter().find(|p| p.material == m.name).unwrap();
                 if m.see_through {
@@ -453,6 +487,7 @@ mod tests {
         };
         let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
         let kinds = crate::foes::FOES.iter().flat_map(|f| f.kinds).copied();
+        let kinds = kinds.filter(|k| !AWAY.contains(k));
         let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
         let held = PARTNERS.iter().map(|(_, p)| *p);
         for kind in kinds.chain([nabooru]).chain(held) {
@@ -460,7 +495,7 @@ mod tests {
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
             let mut tables = Tables::load(&romfs).unwrap();
             let pack = ActorPack::load(&romfs, kind.get()).unwrap();
-            Statue::new(&romfs, &frozen, &pack, kind.get())
+            Statue::new(&romfs, &frozen, &pack, kind.get(), true)
                 .and_then(|s| s.write(&mut builder, &mut tables))
                 .unwrap_or_else(|e| panic!("{kind}: {e:#}"));
         }

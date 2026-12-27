@@ -14,7 +14,7 @@ use zootr_ids::vocab::Item;
 use super::*;
 
 /// A check behind each person who stands in a way, and each enemy.
-const BEHIND: [(Item, Check); 19] = [
+const BEHIND: [(Item, Check); 33] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
@@ -31,6 +31,32 @@ const BEHIND: [(Item, Check); 19] = [
     (Item::HyliansSoul, Check::LWDekuTheaterMaskOfTruth),
     (Item::GerudoSoul, Check::GerudoTrainingGroundEyeStatueChest),
     (Item::NabooruSoul, Check::SpiritTemple3FTwinrovaHeart),
+    (Item::StalfosSoul, Check::ForestTemple1FFirstStalfosChest),
+    (Item::WolfosSoul, Check::SFMWolfosGrottoChest),
+    (
+        Item::LizalfosSoul,
+        Check::DodongosCavern1FLowerLizalfosChest,
+    ),
+    (Item::DinolfosSoul, Check::GerudoTrainingGroundBeamosChest),
+    (Item::RedeadSoul, Check::ShadowTempleB1MapChest),
+    (Item::GibdoSoul, Check::ShadowTempleB3AfterWindEnemyChest),
+    (
+        Item::LikeLikeSoul,
+        Check::ShadowTempleB3InvisibleBladesVisibleChest,
+    ),
+    (
+        Item::IronKnuckleSoul,
+        Check::SpiritTempleSilverGauntletsChest,
+    ),
+    (Item::FreezardSoul, Check::IceCavernCompassChest),
+    (
+        Item::TorchSlugSoul,
+        Check::GerudoTrainingGroundHammerRoomClearChest,
+    ),
+    (Item::FloormasterSoul, Check::ForestTemple1FFloormasterChest),
+    (Item::ArmosSoul, Check::SpiritTemple1FChildBridgeChest),
+    (Item::AnubisSoul, Check::SpiritTemple4FBossKeyChest),
+    (Item::BeamosSoul, Check::GerudoTrainingGroundBeamosChest),
     (Item::DarkLinkSoul, Check::WaterTemple3FLongshotChest),
     (Item::BigOctoSoul, Check::Jabu2FBarinadeHeart),
     (Item::FlareDancerSoul, Check::FireTemple1FFlareDancerChest),
@@ -39,12 +65,17 @@ const BEHIND: [(Item, Check); 19] = [
     (Item::GerudoThiefSoul, Check::GFHideoutGerudoMembershipCard),
 ];
 
-/// Who gives nothing and stands in no way.
-const IDLE: [Item; 4] = [
+/// Who gives nothing and stands in no way, with the enemies where the game
+/// has them.
+const IDLE: [Item; 8] = [
     Item::ZorasSoul,
     Item::KaeporaSoul,
     Item::KnowItAllBrothersSoul,
     Item::HoneyAndDarlingSoul,
+    Item::DodongoSoul,
+    Item::PeahatSoul,
+    Item::MoblinSoul,
+    Item::WallmasterSoul,
 ];
 
 #[test]

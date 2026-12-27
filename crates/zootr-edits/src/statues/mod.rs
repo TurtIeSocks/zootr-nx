@@ -36,6 +36,7 @@ mod foes;
 pub mod locked;
 mod look;
 pub mod mute;
+pub mod narrow;
 mod people;
 pub mod sales;
 pub mod scenes;
@@ -177,6 +178,9 @@ pub struct Person {
     own: Option<Presence>,
     /// The place and turn of each of `stands`.
     spots: Vec<(Byml, Option<Byml>)>,
+    /// Whether their statue is in Link's way there. One on a [`narrow`] spot
+    /// would shut him out.
+    solid: bool,
 }
 
 impl Person {
@@ -208,7 +212,11 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
         .map(|s| (s.placement.hash(), s))
         .collect();
     let mut out = Vec::new();
-    if wanted.is_empty() && !foes::wait(new_game) {
+    let enemies = match foes::wait(new_game) {
+        true => Some(foes::Foes::of(romfs, new_game)?),
+        false => None,
+    };
+    if wanted.is_empty() && enemies.is_none() {
         return Ok(out);
     }
     let thawed = new_game.on.has(Setting::ZorasDomainThawed);
@@ -223,7 +231,9 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
                 }
                 out.push(person);
             }
-            out.extend(foes::find(&rel, a, new_game)?);
+            if let Some(enemies) = &enemies {
+                out.extend(enemies.find(&rel, a)?);
+            }
         }
     }
     let lost: Vec<_> = wanted.values().map(|s| s.placement).collect();
@@ -264,6 +274,7 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml]) -> Result<Person> {
         actor: actor.to_owned(),
         own: presence_of(placed),
         spots,
+        solid: true,
     })
 }
 
@@ -329,13 +340,13 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
                 Some(turn) => map.insert(checks::ROTATE.into(), turn.clone()),
                 None => map.remove(checks::ROTATE),
             };
-            let gyaml = Byml::String(look::statue(&p.actor).into());
+            let gyaml = Byml::String(look::statue(&p.actor, p.solid).into());
             map.insert(checks::GYAML.into(), gyaml);
             checks::gate_eager(&mut statue, &p.stone_gate(n), false)?;
             if let Some(partner) = p.partner() {
                 let mut held = statue.clone();
                 checks::rehash(&mut held, known::hash(&p.partner_stone(n)))?;
-                let gyaml = Byml::String(look::statue(partner.get()).into());
+                let gyaml = Byml::String(look::statue(partner.get(), true).into());
                 (held.as_mut_map()?).insert(checks::GYAML.into(), gyaml);
                 statues.push(held);
             }

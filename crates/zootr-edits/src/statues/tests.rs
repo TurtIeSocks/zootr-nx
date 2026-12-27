@@ -120,7 +120,7 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
                 assert_eq!(hers.look(checks::TRANSLATE), Some(at));
                 assert_eq!(
                     str_field(hers, checks::GYAML),
-                    Some(&*look::statue(partner.get()))
+                    Some(&*look::statue(partner.get(), true))
                 );
                 partners += 1;
             }

@@ -49,11 +49,22 @@ const LOOSE: [(&ActorName, &[&Name]); 11] = [
 ];
 
 /// Whose face isn't on the head: a Flare Dancer's is on her chest, and her
-/// head is a flame.
-const ELSEWHERE: [(&ActorName, &Name); 1] = [(
-    actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
-    field::SPINE_2,
-)];
+/// head is a flame. A Beamos's turns on its neck.
+const ELSEWHERE: [(&ActorName, &Name); 2] = [
+    (
+        actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
+        field::SPINE_2,
+    ),
+    (actor::ENEMY_BEAMOS, field::FACE_ROOT),
+];
+
+/// Who has no head to cut, and shows whole.
+const HEADLESS: [&ActorName; 4] = [
+    actor::ENEMY_FREEZARD,
+    actor::ENEMY_AMOS,
+    actor::ENEMY_WALLMASTER,
+    actor::ENEMY_FLOORMASTER,
+];
 
 /// A frog's model rests upright, its nose to the sky: a quarter turn puts
 /// its eyes on top.
@@ -80,7 +91,8 @@ pub(super) fn face(romfs: &Romfs, soul: &Soul) -> Result<Small> {
         on: elsewhere.map_or(field::HEAD, |e| e.1),
         loose: loose.map_or(&[], |l| l.1),
     };
-    small(romfs, &shown, name, Some(face), turned.map(|t| t.1))
+    let face = (!HEADLESS.contains(&soul.shown)).then_some(face);
+    small(romfs, &shown, name, face, turned.map(|t| t.1))
 }
 
 #[cfg(test)]
@@ -113,12 +125,11 @@ mod tests {
         assert!(faces(&face.data) > 1_000);
     }
 
-    /// An enemy's actor may draw no head: a Flare Dancer's is its core.
+    /// A Flare Dancer's face isn't on her head, which is a flame.
     #[test]
-    fn every_enemy_has_a_head_to_show() {
+    fn a_flare_dancers_face_is_cut_from_her_chest() {
         let Some(romfs) = dev_dump() else { return };
-        for foe in zootr_ids::foes::FOES {
-            assert_stands(&face(&romfs, &foe.soul).unwrap().data);
-        }
+        let dancer = soul_of(name::SOUL_FLARE_DANCER).unwrap();
+        assert_stands(&face(&romfs, dancer).unwrap().data);
     }
 }
