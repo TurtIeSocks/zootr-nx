@@ -437,6 +437,7 @@ impl<'a> Fill<'_, 'a, '_> {
             layouts.push((draw.dungeon, draw.next()?));
         }
         loop {
+            self.run.check()?;
             let laid = lay(self.data, book, ctx, self.world, &layouts)?;
             let world = World::from_data(self.data, &laid, ctx, checks)?;
             let fixed = around(self.fixed, &layouts);
