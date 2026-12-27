@@ -102,18 +102,37 @@ impl Mesh {
 
     /// Every triangle over or under (x, z), whichever way it faces, with its
     /// height there and its piece.
-    pub fn column(&self, x: f32, z: f32) -> Vec<(f32, Tri, &Piece)> {
-        let cells = self.cells.get_or_init(|| Cells::of(self));
-        (cells.at(x, z).iter())
+    pub fn column(&self, x: f32, z: f32) -> Vec<(f32, usize, &Piece)> {
+        (self.cells().at(x, z).iter())
             .filter_map(|&i| {
-                let t = self.triangle(i as usize);
-                let y = height_in(&t, x, z)?;
-                let piece = self
-                    .pieces
-                    .partition_point(|p| p.triangles.end <= i as usize);
-                Some((y, t, &self.pieces[piece]))
+                let i = i as usize;
+                let y = height_in(&self.triangle(i), x, z)?;
+                Some((y, i, self.piece(i)))
             })
             .collect()
+    }
+
+    /// The triangles that may lie over the ground from `lo` to `hi` (x, z),
+    /// each once.
+    pub fn around(&self, lo: [f32; 2], hi: [f32; 2]) -> Vec<usize> {
+        let cells = self.cells();
+        let ([ax, az], [bx, bz]) = (cells.cell(lo[0], lo[1]), cells.cell(hi[0], hi[1]));
+        let mut found: Vec<usize> = (az..=bz)
+            .flat_map(|z| (ax..=bx).flat_map(move |x| cells.of_cell([x, z])))
+            .map(|&i| i as usize)
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        found
+    }
+
+    /// The piece triangle `i` is of.
+    pub fn piece(&self, i: usize) -> &Piece {
+        &self.pieces[self.pieces.partition_point(|p| p.triangles.end <= i)]
+    }
+
+    fn cells(&self) -> &Cells {
+        self.cells.get_or_init(|| Cells::of(self))
     }
 }
 
@@ -210,7 +229,10 @@ impl Cells {
     }
 
     fn at(&self, x: f32, z: f32) -> &[u32] {
-        let [x, z] = self.cell(x, z);
+        self.of_cell(self.cell(x, z))
+    }
+
+    fn of_cell(&self, [x, z]: [usize; 2]) -> &[u32] {
         let at = z * self.size[0] + x;
         &self.ids[self.starts[at] as usize..self.starts[at + 1] as usize]
     }

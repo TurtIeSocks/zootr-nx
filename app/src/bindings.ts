@@ -397,6 +397,16 @@ export const commands = {
 	 */
 	mapFloors: (area: string, child: boolean, at: [(number | null), (number | null)]) => typedError<MapFloor[], string>(__TAURI_INVOKE("map_floors", { area, child, at })),
 	/**
+	 *  `shapes` laid over area `area`'s ground, each on the floors it means, as
+	 *  a child or an adult finds them on a new file.
+	 */
+	mapDrape: (area: string, child: boolean, shapes: MapShape[]) => typedError<MapDrapes, string>(__TAURI_INVOKE("map_drape", { area, child, shapes })),
+	/**
+	 *  How high each of `spots` is on area `area`, on the highest floor it
+	 *  means: none where there's no such floor.
+	 */
+	mapHeights: (area: string, child: boolean, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, child, spots })),
+	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
 	 */
@@ -1521,6 +1531,11 @@ export type DevRoom = {
 	floor: string | null,
 	/**  Where its name goes, x and z: inside its outline, none without one. */
 	label: [(number | null), (number | null)] | null,
+	/**
+	 *  How high its own spot is, in m, which says which floor it means:
+	 *  none without one.
+	 */
+	height: number | null,
 	/**  It stands for a place of its own, which a clear of the map keeps. */
 	stays: boolean,
 	/**
@@ -2042,12 +2057,12 @@ export type GameLink = {
 	to: number,
 	/**  How it goes, as a room file writes it: walk, door, drop and so on. */
 	via: string,
-	/**  The floor it leaves from, and where: x and z in m. */
+	/**  The floor it leaves from, and where: x, y (up), z in m. */
 	floor: string,
-	at: [(number | null), (number | null)],
+	at: [(number | null), (number | null), (number | null)],
 	/**  The floor it lands on, and where. */
 	lands: string,
-	land: [(number | null), (number | null)],
+	land: [(number | null), (number | null), (number | null)],
 	/**  Whether it lands higher than it leaves. */
 	up: boolean,
 	/**
@@ -2529,6 +2544,24 @@ export type LogicError = {
 	message: string,
 };
 
+/**  One shape's. */
+export type MapDrape = {
+	triangles: number,
+	/**  How many points each of its rings' borders has. */
+	borders: number[],
+};
+
+/**  Shapes laid over the ground, all but their points. */
+export type MapDrapes = {
+	/**
+	 *  Where the map's scheme serves their points, once: each shape's
+	 *  triangles, point by point, then its borders.
+	 */
+	path: string,
+	/**  In the order asked. */
+	shapes: MapDrape[],
+};
+
 /**  A floor at a spot of the map. */
 export type MapFloor = {
 	/**  How high it is, in m. */
@@ -2580,6 +2613,15 @@ export type MapHook = {
 	/**  The Hookshot's reach, then the Longshot's. */
 	reach: MapReach[],
 };
+
+/**  Which floors a shape or a spot means. */
+export type MapLevel = 
+/**  The one nearest this height, in m. */
+({ near: number | null }) & { between?: never; floor?: never } | 
+/**  Every one between these heights, in m. */
+({ between: [(number | null), (number | null)] }) & { floor?: never; near?: never } | 
+/**  Every one of this dungeon floor, by its label. */
+({ floor: string }) & { between?: never; near?: never };
 
 /**
  *  One thing on a map Link interacts with, or an enemy spawn (derive from
@@ -2645,12 +2687,26 @@ export type MapReachPart = {
 	rings: (([(number | null), (number | null)])[])[],
 };
 
+/**  A shape on the map, seen from above. */
+export type MapShape = {
+	/**  A ring round each stretch of it and each hole, by corners, x and z. */
+	rings: (([(number | null), (number | null)])[])[],
+	on: MapLevel,
+};
+
 /**  A shortcut as the menu lists it. */
 export type MapShortcut = {
 	/**  The pause map's area it's listed under, by name. */
 	area: string,
 	/**  What the menu calls it, and its name for the warp. */
 	label: string,
+};
+
+/**  A spot on the map. */
+export type MapSpot = {
+	/**  Its x and z, in m. */
+	at: [(number | null), (number | null)],
+	on: MapLevel,
 };
 
 /**  What the map draws for a run's seed. */

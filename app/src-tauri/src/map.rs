@@ -253,12 +253,12 @@ pub(crate) struct GameLink {
     to: u32,
     /// How it goes, as a room file writes it: walk, door, drop and so on.
     via: String,
-    /// The floor it leaves from, and where: x and z in m.
+    /// The floor it leaves from, and where: x, y (up), z in m.
     floor: String,
-    at: [f32; 2],
+    at: [f32; 3],
     /// The floor it lands on, and where.
     lands: String,
-    land: [f32; 2],
+    land: [f32; 3],
     /// Whether it lands higher than it leaves.
     up: bool,
     /// The way between floors it takes, which every link through one pit
@@ -281,9 +281,9 @@ pub(crate) async fn map_game_links(map: String) -> Res<Vec<GameLink>> {
                 to: l.to,
                 via: l.via.word().to_string(),
                 floor: l.floor,
-                at: [l.at[0], l.at[2]],
+                at: l.at,
                 lands: l.lands,
-                land: [l.land[0], l.land[2]],
+                land: l.land,
                 up: l.land[1] > l.at[1],
                 gate: l.gate.map(|g| g as u32),
             })

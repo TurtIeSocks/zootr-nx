@@ -65,6 +65,9 @@ pub(crate) struct DevRoom {
     floor: Option<String>,
     /// Where its name goes, x and z: inside its outline, none without one.
     label: Option<[f32; 2]>,
+    /// How high its own spot is, in m, which says which floor it means:
+    /// none without one.
+    height: Option<f32>,
     /// It stands for a place of its own, which a clear of the map keeps.
     stays: bool,
     /// Whether the other age's map has this zone too, one change for both:
@@ -217,6 +220,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                 outline: zone.map(|p| p.outline.clone()).unwrap_or_default(),
                 floor: zone.and_then(|p| p.floor.clone()),
                 label: zone.and_then(|p| a_point_in(&p.outline)),
+                height: zone.map(|p| p.at.0[1]),
                 stays: stays(room, key),
                 both_ages: zone
                     .filter(|p| !p.outline.is_empty())

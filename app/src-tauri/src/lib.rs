@@ -450,6 +450,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_objects,
             map_ground::map_ground,
             map_ground::map_floors,
+            map_ground::drape::map_drape,
+            map_ground::drape::map_heights,
             map::map_hooks,
             map::map_here,
             map::map_states,
@@ -674,6 +676,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(rescue::Rescues::default());
             app.manage(Icons::default());
             app.manage(map_ground::Grounds::default());
+            app.manage(map_ground::drape::Drapes::default());
             app.manage(audio::Customs::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());
