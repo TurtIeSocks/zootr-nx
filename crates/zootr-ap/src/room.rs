@@ -366,12 +366,14 @@ impl Room {
     /// Whether the server's process runs on this machine. Its command line
     /// says so: after a restart the pid can be another program's.
     fn running(&self) -> Result<bool> {
-        let line = Command::new("ps")
-            .args(["-ww", "-o", "command=", "-p", &self.pid.to_string()])
-            .output()
-            .context("ps")?;
-        let multi = self.generated.multi.to_string_lossy();
-        Ok(String::from_utf8_lossy(&line.stdout).contains(&*multi))
+        let pid = self.pid.to_string();
+        named(&self.generated.multi.to_string_lossy(), || {
+            let line = Command::new("ps")
+                .args(["-ww", "-o", "command=", "-p", &pid])
+                .output()
+                .context("ps")?;
+            Ok(String::from_utf8_lossy(&line.stdout).into_owned())
+        })
     }
 
     /// Whether the server is up, and its log's tail without its public
@@ -445,6 +447,28 @@ fn tail(log: &str, n: usize) -> String {
     };
     let lines: Vec<&str> = log.lines().filter(|l| !noise(l)).collect();
     lines[lines.len().saturating_sub(n)..].join("\n")
+}
+
+/// The longest wait between two reads of a process's command line.
+const STARTING: Duration = Duration::from_millis(64);
+
+/// Whether the process whose command line `line` reads names `multi`. One
+/// just started shows no arguments until its program is loaded, so a live
+/// process that names something else is read again, a little later each
+/// time. No line at all is no process.
+fn named(multi: &str, mut line: impl FnMut() -> Result<String>) -> Result<bool> {
+    let mut wait = Duration::from_millis(1);
+    loop {
+        let line = line()?;
+        if line.contains(multi) {
+            return Ok(true);
+        }
+        if line.trim().is_empty() || wait > STARTING {
+            return Ok(false);
+        }
+        std::thread::sleep(wait);
+        wait *= 2;
+    }
 }
 
 /// The server's shell line: `MultiServer.py` with the FIFO as its stdin and
@@ -567,6 +591,33 @@ mod tests {
         let log = "a\nHosting game at 203.0.113.9:38281 (No password)\nb\nx.py:7: UserWarning: old\n  import y\nc";
         assert_eq!(tail(log, 2), "b\nc");
         assert_eq!(tail(log, 9), "a\nb\nc");
+    }
+
+    /// What `ps` shows of a process that hasn't loaded its program yet.
+    const LOADING: &str = "[sh]\n";
+    const MULTI: &str = "/rooms/AP_1.archipelago";
+
+    #[test]
+    fn a_process_still_loading_its_program_is_read_again() {
+        let server = format!("sh MultiServer.py --port 1 {MULTI}\n");
+        let mut lines = [LOADING, LOADING, &server].into_iter();
+        assert!(named(MULTI, || Ok(lines.next().unwrap().to_owned())).unwrap());
+    }
+
+    #[test]
+    fn no_process_is_no_server_at_the_first_read() {
+        let mut reads = 0;
+        let gone = || {
+            reads += 1;
+            Ok(String::new())
+        };
+        assert!(!named(MULTI, gone).unwrap());
+        assert_eq!(reads, 1);
+    }
+
+    #[test]
+    fn a_process_that_never_names_the_multiworld_isnt_the_server() {
+        assert!(!named(MULTI, || Ok(LOADING.to_owned())).unwrap());
     }
 
     /// A room of process `pid` in `home`, not saved.
