@@ -61,6 +61,10 @@ pub struct Graph {
     pub nodes: usize,
     /// Where Link comes in, at each level.
     pub starts: Vec<usize>,
+    /// The words coming in at each of `starts` asks: the age Link stands
+    /// there at, where a rule may credit him only with what that age
+    /// takes. Empty where coming in asks none.
+    pub entry: Vec<Words>,
     pub arcs: Vec<Arc>,
     pub sources: Vec<Source>,
     pub words: usize,
@@ -149,6 +153,17 @@ impl Form {
     /// Whether it names lock `l`.
     pub fn names(&self, l: usize) -> bool {
         self.locks() & 1 << l != 0
+    }
+
+    /// It, naming word `to` wherever it names word `from`.
+    pub fn renamed(&self, from: usize, to: usize) -> Form {
+        let each = |fs: &[Form]| fs.iter().map(|f| f.renamed(from, to)).collect();
+        match self {
+            Form::Word(w) if *w == from => Form::Word(to),
+            Form::All(fs) => Form::All(each(fs)),
+            Form::Any(fs) => Form::Any(each(fs)),
+            f => f.clone(),
+        }
     }
 
     /// The flags it names.
@@ -441,14 +456,22 @@ impl Graph {
         self.ways_to(index, at).0
     }
 
+    /// The words coming in at start `i` asks ([`Graph::entry`]).
+    fn entry(&self, i: usize) -> Words {
+        self.entry.get(i).copied().unwrap_or(0)
+    }
+
     /// [`Graph::ways`], and each flag's fewest-word ways to set it.
     fn ways_to(&self, index: &Index, at: State) -> (Vec<Vec<Words>>, Vec<Vec<Words>>) {
         let mut node: Vec<Vec<Words>> = vec![Vec::new(); self.nodes];
         let mut flag: Vec<Vec<Words>> = vec![Vec::new(); self.flags];
         let mut todo = Todo::new(self);
-        let starts = |level: usize| self.starts.iter().filter(move |&&s| self.level(s) == level);
-        for &s in starts(at.level) {
-            node[s] = vec![0];
+        let starts = |level: usize| {
+            let at = move |(_, s): &(usize, &usize)| self.level(**s) == level;
+            self.starts.iter().enumerate().filter(at)
+        };
+        for (i, &s) in starts(at.level) {
+            node[s] = vec![self.entry(i)];
             todo.push(&index.out[s]);
         }
         while let Some(job) = todo.pop() {
@@ -462,8 +485,9 @@ impl Graph {
                     todo.push(&index.out[a.to]);
                     // At another level, he comes in again by any way to it.
                     let level = self.level(a.to);
-                    for &s in starts(level).filter(|&&s| level != at.level && s != a.to) {
-                        let back = node[a.to].clone();
+                    let again = |(_, s): &(usize, &usize)| level != at.level && **s != a.to;
+                    for (i, &s) in starts(level).filter(again) {
+                        let back = both(&node[a.to], &[self.entry(i)]);
                         if merge(&mut node[s], back) {
                             todo.push(&index.out[s]);
                         }
@@ -548,9 +572,12 @@ impl Graph {
             &index,
             State::of(Open::MAX >> (Open::BITS as usize - self.locks.max(1))),
         );
+        let entries = self.entry.iter().fold(0, |all, e| all | e);
         (0..self.nodes)
             .map(|p| {
                 let ins = &every[p];
+                // Coming in as every way to it does restates the way.
+                let own = ins.iter().fold(entries, |own, way| own & way);
                 // Safe with k keys is safe with every count from k up: a
                 // key more shuts a way where it sets the water.
                 let mut above = vec![0];
@@ -576,7 +603,7 @@ impl Graph {
                         }),
                         false => safe.clone(),
                     };
-                    for words in past {
+                    for words in past.into_iter().map(|words| words & !own) {
                         if pairs.iter().all(|q| q.words & words != q.words) {
                             let keys = k as u32;
                             pairs.push(Pair { keys, words });

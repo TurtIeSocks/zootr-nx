@@ -123,6 +123,8 @@ mod tests {
             place: 1,
             need,
             words: None,
+            more: None,
+            also: vec![],
         };
         let rock = Need::Items {
             actors: vec!["Item_FakeHammer".into()],

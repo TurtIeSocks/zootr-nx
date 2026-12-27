@@ -519,10 +519,40 @@ mod tests {
     }
 
     #[test]
+    fn a_key_the_other_age_takes_is_no_key_of_this_ones() {
+        // The child's hall has a key, and locks 0 and 1 to rooms 1 and
+        // 2. The second key lies at the adult's door, room 3, which
+        // leads nowhere.
+        let mut g = graph(4, 2, 2, [door(0, 1, 0), door(0, 2, 1)].concat());
+        g.starts = vec![0, 3];
+        lie(&mut g, 0, Form::True);
+        lie(&mut g, 3, Form::True);
+        // Where a door asks no age, the adult's key is the child's.
+        assert_eq!(pairs(&g.rules(0)), vec![vec![(0, 0)]; 4]);
+        // Each door asks its age, words 0 and 1: a room past a lock asks
+        // the adult's too, and neither door asks its own again.
+        g.entry = vec![1, 2];
+        let (open, both) = (vec![(0, 0)], vec![(0, 2)]);
+        assert_eq!(pairs(&g.rules(0)), [open.clone(), both.clone(), both, open]);
+    }
+
+    #[test]
     fn a_key_takes_what_its_check_asks() {
         // The key at the start is behind word 0.
         let mut g = graph(2, 1, 1, door(0, 1, 0).to_vec());
         lie(&mut g, 0, Word(0));
+        assert_eq!(pairs(&g.rules(1))[1], [(0, 1), (1, 0)]);
+    }
+
+    #[test]
+    fn a_key_that_shows_once_a_flag_is_set_takes_what_setting_it_asks() {
+        // The key at the start shows once flag 0 is set there, behind
+        // word 0: a chest in a room to clear.
+        let mut g = graph(2, 1, 1, door(0, 1, 0).to_vec());
+        let (at, need, flag) = (vec![0], Word(0), g.flags);
+        g.sources.push(Source { at, need, flag });
+        g.flags += 1;
+        lie(&mut g, 0, Form::Flag(flag));
         assert_eq!(pairs(&g.rules(1))[1], [(0, 1), (1, 0)]);
     }
 

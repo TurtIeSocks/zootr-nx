@@ -185,6 +185,33 @@ impl Build<'_> {
             self.words.len() - 1
         }))
     }
+
+    /// What a check asks past its rule ([`super::Location::more`]), as
+    /// the graph reads it, and what's left of it for the sim. A flag set
+    /// inside is the graph's own: a chest that shows once its room is
+    /// cleared holds a key for whoever clears it. The rest is the gates'
+    /// shared word.
+    fn past(&mut self, more: Option<&Need>) -> (Form, Option<Need>) {
+        let (mut forms, mut rest) = (Vec::new(), Vec::new());
+        for need in more.into_iter().flat_map(Need::asked) {
+            match need {
+                Need::Flag(f) if self.flags.contains_key(f) => {
+                    forms.push(Form::Flag(self.flags[f]));
+                }
+                need => rest.push(need.clone()),
+            }
+        }
+        if !rest.is_empty() {
+            forms.push(self.atom(None));
+        }
+        (all(forms), (!rest.is_empty()).then_some(Need::All(rest)))
+    }
+
+    /// The word for Link standing in the dungeon at `era`: what coming
+    /// in at that age's door asks, and taking a key that lies there.
+    fn stands(&mut self, era: Era) -> Form {
+        self.atom(Some((era.word().to_owned(), Some(era))))
+    }
 }
 
 /// A dungeon's graph, and what each of its numbers stands for.
@@ -202,6 +229,10 @@ pub struct Built {
     /// Each gate's arc, with the need and age of the edge it stands for:
     /// the gates share one word, which no rule credits Link with.
     pub gates: Vec<(usize, Need, Era)>,
+    /// Each source of a key lying inside whose check asks more than its
+    /// rule and the flags set inside ([`super::Location::more`]), with
+    /// that and its age: a gate beside its rule, as an arc's is.
+    pub takes: Vec<(usize, Need, Era)>,
     /// The water's levels by the graph's number for each, a new game's
     /// first: none where the dungeon has no water.
     pub levels: Vec<String>,
@@ -399,13 +430,28 @@ pub fn graph(
             }
         }
     }
-    let (starts, doors) = (scope.from.iter().flatten())
+    let (starts, doors): (Vec<usize>, Vec<usize>) = (scope.from.iter().flatten())
         .flat_map(|&p| (0..levels.len().max(1)).map(move |l| (p, l)))
         .filter_map(|(p, l)| Some((nodes.at(p, l)?, p)))
         .unzip();
-    // A key is taken wherever its check is, by the check's own rule:
-    // a flag of its own says so. A ring is every key at one flag.
+    // A key that lies inside is in hand only at an age that takes it,
+    // so each age's door asks that age: a rule credits a part with what
+    // its own age takes, and never with the other's.
+    let mut entry = Vec::new();
+    if !lying.is_empty() {
+        for &p in &doors {
+            let Form::Word(w) = b.stands(world.places[p].1) else {
+                bail!("{node}: no word for an age");
+            };
+            entry.push((1 as worst::Words) << w);
+        }
+    }
+    // A key is taken wherever its check is, by the check's own rule, the
+    // souls it rests on and whatever else the check asks: a flag of its
+    // own says so. A ring is
+    // every key at one flag.
     let mut keys = Vec::new();
+    let mut takes = Vec::new();
     for hash in lying {
         let flag = b.flags.len();
         b.flags.insert(format!("key {hash:#x}"), flag);
@@ -414,16 +460,24 @@ pub fn graph(
             let Some(here) = nodes.of.get(&l.place) else {
                 continue;
             };
-            let need = match &l.words {
-                Some(words) => b.form(words, read_at(l.place))?,
-                None => Form::True,
-            };
-            if need != Form::False {
-                sources.extend(here.iter().map(|&n| worst::Source {
+            let era = world.places[l.place].1;
+            let asked = l.words.iter().chain(&l.also);
+            let asked = asked.map(|e| b.form(e, read_at(l.place)));
+            let rule = all(asked.collect::<Result<_>>()?);
+            let (more, rest) = b.past(l.more.as_ref());
+            let need = all(vec![rule, b.stands(era), more]);
+            if need == Form::False {
+                continue;
+            }
+            for &n in here {
+                if let Some(rest) = &rest {
+                    takes.push((sources.len(), rest.clone(), era));
+                }
+                sources.push(worst::Source {
                     at: vec![n],
                     need: need.clone(),
                     flag,
-                }));
+                });
             }
         }
     }
@@ -442,6 +496,7 @@ pub fn graph(
     let graph = Graph {
         nodes: nodes.all.len(),
         starts,
+        entry,
         arcs,
         sources,
         words: b.words.len(),
@@ -458,6 +513,7 @@ pub fn graph(
         words: b.words,
         resolved: b.resolved,
         gates,
+        takes,
         levels: levels.into_iter().map(str::to_owned).collect(),
     })
 }
