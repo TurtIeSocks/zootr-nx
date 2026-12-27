@@ -3,217 +3,88 @@
 room = 1
 
 [[part]]
-key = "b"
-at = "70.19531,114.875,62.23698"
-why = "derived: a walk of 153202 faces"
-
-[[part]]
-key = "c"
-at = "-31.033482,123.97768,149.9799"
-why = "derived: a walk of 8045 faces"
-
-[[part]]
-key = "d"
-at = "-36.333332,104.9349,102.34635"
-why = "derived: a walk of 6702 faces"
-
-[[part]]
-key = "f"
-at = "-44.802734,132.9043,153.14648"
-why = "derived: a walk of 2760 faces"
-
-[[part]]
-key = "h"
-at = "23.333334,111.890625,22.606771"
-why = "derived: a walk of 1334 faces"
-
-[[part]]
-key = "i"
-at = "-120.864586,105.80469,69.234375"
-why = "derived: a walk of 1181 faces"
-
-[[part]]
-key = "j"
-at = "-24.49121,105.11198,43.63379"
-why = "derived: a walk of 1163 faces"
-
-[[part]]
-key = "k"
-at = "-38.05202,109.46587,14.756115"
-why = "derived: a walk of 1157 faces"
-
-[[part]]
-key = "l"
-at = "-21.322916,107.9974,23.604166"
-why = "derived: a walk of 1120 faces"
-
-[[part]]
-key = "m"
-at = "-66.85742,102.14518,60.97005"
-why = "derived: a walk of 1103 faces"
-
-[[part]]
-key = "n"
-at = "-50.82234,108.40063,98.39333"
-why = "derived: a walk of 968 faces"
-
-[[part]]
 key = "o"
 at = "-23.277344,79.58008,13.048828"
-why = "derived: a walk of 862 faces"
-
-[[part]]
-key = "p"
-at = "-9.798828,118.37305,96.92969"
-why = "derived: a walk of 859 faces"
-
-[[part]]
-key = "q"
-at = "-31.352865,103.796875,29.794271"
-why = "derived: a walk of 839 faces"
+why = "under the open hole in Granny's back yard: a chest and a Gossip Stone"
 
 [[part]]
 key = "r"
 at = "-2.7597656,83.515625,66.79297"
-why = "derived: a walk of 710 faces"
-
-[[part]]
-key = "s"
-at = "-43.090984,107.61312,114.28402"
-why = "derived: a walk of 622 faces"
-
-[[part]]
-key = "u"
-at = "-33.738712,105.68747,32.48431"
-why = "derived: a walk of 398 faces"
-
-[[part]]
-key = "w"
-at = "16.145834,147.00261,-11.1796875"
-why = "derived: a walk of 318 faces"
-
-[[part]]
-key = "z"
-at = "6.4229913,124.405136,43.577007"
-why = "derived: a walk of 253 faces"
-
-[[part]]
-key = "aa"
-at = "-67.18945,125.16992,-20.464844"
-why = "derived: a walk of 233 faces"
-
-[[part]]
-key = "ae"
-at = "-46.296875,128.28386,139.67448"
-why = "derived: a walk of 209 faces"
-
-[[part]]
-key = "ag"
-at = "2.465625,109.029686,43.3625"
-why = "derived: a walk of 58 faces"
-
-[[part]]
-key = "ai"
-at = "8.926562,84.61875,44.17344"
-why = "derived: a walk of 36 faces"
-
-[[part]]
-key = "aj"
-at = "36.20703,95.666016,44.5625"
-why = "derived: a walk of 28 faces"
-
-[[part]]
-key = "ak"
-at = "-21.378906,102.12109,67.01627"
-why = "derived: a walk of 19 faces"
+why = "under the boulder beside the House of Skulltula: a Gossip Stone, beehives and a butterfly"
 
 [[part]]
 key = "al"
 at = "-40.39923,105.330315,100.03326"
-why = "derived: behind locked door 8680106521238926893, 12974300284007998237"
 region = "inside-impas-house"
+why = "behind its door, with the loft its ladder goes up to"
 
 [[part]]
 key = "am"
 at = "-30.810547,102.9056,62.448566"
-why = "derived: behind locked door 12646186957229111596"
 region = "inside-skulltula-house"
+why = "behind its door: the cursed family"
 
 [[part]]
 key = "an"
 at = "-6.424479,104.61719,44.039063"
-why = "derived: behind locked door 4244372614631232654"
 region = "inside-windmill"
+why = "behind the windmill's door: the man and his music box"
 
 [[part]]
 key = "ao"
 at = "-53.28711,97.85287,33.5612"
-why = "derived: behind locked door 9904901989585502933"
 region = "inside-boss-house"
+why = "behind its door, where adult Talon sleeps"
 
 [[part]]
 key = "ap"
 at = "-73.26432,98.35026,62.78776"
-why = "derived: behind locked door 16968247465955193211"
 region = "inside-kakariko-shooting-gallery"
+why = "behind its door, which only the adult's village has"
 
 [[part]]
 key = "aq"
 at = "-32.329426,107.29623,5.9303384"
-why = "derived: behind locked door 9304190870085698195, 16554324003690435174"
 region = "inside-kakariko-potion-shop"
+why = "behind its west door"
 
 [[part]]
 key = "ar"
 at = "-22.670248,103.555016,29.276367"
-why = "derived: behind locked door 7339549410994177427"
 region = "inside-grannys-potion-shop"
+why = "behind the door in the back yard"
 
 [[part]]
 key = "as"
 at = "-68.59115,104.17969,8.400391"
-why = "derived: behind locked door 15388618263993701147"
 region = "inside-kakariko-bazaar"
+why = "behind its door"
 
 [[arrival]]
 hash = 0x33c948d0
 name = "Kakariko Village Adult Kakariko Mountain Trail Side"
-part = "b"
 
 [[arrival]]
 hash = 0x4d05724f
 name = "Kakariko Village Adult Entrance Pos"
-part = "b"
 
 [[arrival]]
 hash = 0x51ce978c
 name = "Kakariko Village Adult Kakariko Grave Yard Side"
-part = "b"
 
 [[arrival]]
 hash = 0x87173ce5
 name = "Kakariko Village Adult Kakariko Village Entrance"
-part = "b"
 
 [[arrival]]
 hash = 0x24a5f12c
 name = "Kakariko Village Adult Kakariko Well Side"
-part = "ai"
-
-[[arrival]]
-hash = 0x4d05724f
-name = "Kakariko Village Adult Entrance Pos"
-part = "ai"
-
-[[arrival]]
-hash = 0x4d05724f
-name = "Kakariko Village Adult Entrance Pos"
-part = "aj"
+part = "ay"
 
 [[arrival]]
 hash = 0xd8833fab
 name = "Kakariko Village Adult Kakariko Windmill Grave Yard Side"
-part = "aj"
+part = "av"
 
 [[arrival]]
 hash = 0x67c7ee0e
@@ -228,27 +99,24 @@ part = "ap"
 [[exit]]
 hash = 0x81304360
 name = "Graveyard Adult Grave Yard Kakariko Side"
-part = "b"
 
 [[exit]]
 hash = 0x9f9a0ffe
 name = "Death Mountain Trail Adult Mountain Trail Kakariko Side"
-part = "b"
 
 [[exit]]
 hash = 0xd8be2195
 name = "Hyrule Field Adult Hyrule Field Front Of Kakariko Village"
-part = "b"
 
 [[exit]]
 hash = 0xffc4119f
 name = "Bottom Of The Well Well Kakariko Side"
-part = "ai"
+part = "ay"
 
 [[exit]]
 hash = 0x49ef4526
 name = "Graveyard Adult Grave Yard Kakariko Windmill Side"
-part = "aj"
+part = "av"
 
 [[grotto]]
 mouth = "-19.980467,102.04618,65.99972"
@@ -261,3 +129,121 @@ mouth = "-26.795082,99.992,12.372794"
 parts = ["o"]
 checks = [12902291359202819102, 15743570121750519601]
 stones = [2977258378279897753]
+
+[[part]]
+key = "at"
+at = "-21.2,103.5,8.2"
+outline = [[[-31.5, 3.2], [-31.5, 31.3], [-7.0, 31.3], [-7.0, 25.47], [-8.15, 25.7], [-9.15, 24.95], [-9.65, 19.45], [-12.65, 17.95], [-12.4, 15.45], [-13.15, 13.2], [-15.4, 10.45], [-15.4, 8.45], [-16.15, 7.7], [-18.9, 6.95], [-19.4, 5.95], [-22.15, 5.2], [-23.4, 3.95], [-25.4, 4.2], [-26.9, 3.2], [-28.32, 3.2], [-28.65, 3.45], [-28.98, 3.2], [-31.4, 3.2], [-31.4, 3.2], [-31.4, 3.2]], [[-31.5, 3.95], [-30.65, 3.95], [-29.9, 5.2], [-30.65, 6.2], [-30.4, 5.2], [-31.5, 5.57]], [[-28.15, 11.2], [-26.4, 12.7], [-27.4, 10.95], [-25.9, 11.7], [-26.15, 12.95], [-27.4, 12.2], [-26.9, 13.7], [-27.9, 13.7]], [[-31.5, 6.5], [-31.15, 7.2], [-31.5, 7.32], [-31.5, 7.39], [-30.15, 7.2], [-31.4, 7.95], [-30.9, 8.95], [-31.5, 10.75]], [[-21.9, 31.3], [-21.9, 30.7], [-21.15, 30.7], [-21.65, 29.45], [-20.65, 30.7], [-17.9, 31.2], [-18.8, 31.3]], [[-29.88, 31.3], [-29.15, 26.2], [-28.4, 27.7], [-22.4, 27.95], [-22.15, 29.45], [-23.4, 30.7], [-28.4, 30.45], [-28.76, 31.3], [-29.26, 31.3], [-29.4, 30.2], [-29.54, 31.3]], [[-25.65, 24.45], [-23.4, 24.7], [-23.65, 24.2], [-21.4, 23.7], [-20.9, 28.7], [-21.9, 29.2], [-21.65, 24.95]], [[-28.65, 12.95], [-28.15, 14.2], [-25.65, 14.2], [-25.65, 13.2], [-24.9, 13.2], [-25.4, 11.2], [-26.9, 10.7], [-26.9, 9.7], [-27.65, 9.7], [-28.15, 10.95], [-28.4, 9.95], [-27.9, 8.7], [-26.4, 9.45], [-26.4, 8.2], [-25.65, 8.95], [-24.65, 8.7], [-24.4, 9.95], [-23.9, 8.45], [-24.4, 15.2], [-28.15, 16.2]], [[-17.53, 31.3], [-17.65, 30.95], [-11.65, 31.2], [-12.15, 31.3]], [[-29.9, 22.2], [-21.15, 22.2], [-20.4, 23.7], [-22.4, 22.45], [-27.15, 22.95], [-25.9, 22.2]]]
+floor = "1F"
+region = "kakariko-back-yard"
+why = "behind the Potion Shop, inside its fence: the open hole, Granny's door and the way up to the man on the roof"
+
+[[part-name]]
+part = "at"
+name = "Granny's back yard"
+
+[[part]]
+key = "au"
+at = "-48.432293,104.69531,112.958336"
+outline = [[[-56.0, 112.05], [-55.0, 114.55], [-53.5, 115.3], [-53.25, 113.3], [-50.75, 113.8], [-50.0, 115.3], [-50.75, 116.3], [-48.25, 116.3], [-47.25, 118.3], [-41.25, 115.55], [-44.75, 106.3], [-46.25, 107.55], [-47.25, 107.3], [-50.25, 101.8], [-54.5, 104.3], [-54.5, 106.8], [-53.25, 110.05], [-54.5, 111.8]], [[-48.25, 113.8], [-46.5, 112.55], [-45.25, 114.55], [-42.75, 113.8], [-41.75, 115.05], [-46.0, 117.3]]]
+floor = "1F"
+region = "kakariko-impas-pen"
+why = "the walled pen behind Impa's house, with the cow and the heart piece on its low roof"
+
+[[part-name]]
+part = "au"
+name = "Impa's pen"
+
+[[part]]
+key = "av"
+at = "16.096354,110.270836,43.17448"
+outline = [[[10.0, 45.1], [10.0, 45.85], [10.75, 45.85], [10.5, 47.6], [13.0, 46.35], [15.5, 46.6], [15.25, 45.85], [36.5, 46.1], [25.0, 45.6], [24.0, 44.35], [25.0, 43.35], [36.5, 43.1], [23.25, 43.35], [17.5, 42.6], [10.75, 43.35], [10.75, 45.35]], [[8.5, 44.1], [8.75, 45.1], [10.0, 45.1], [10.0, 43.6]], [[19.25, 44.35], [20.25, 43.35], [22.25, 43.35], [23.25, 44.6], [22.25, 45.6], [20.25, 45.6]], [[10.0, 42.85], [10.25, 43.6], [10.75, 42.85], [15.0, 42.85], [15.25, 42.1], [17.0, 41.85], [14.0, 40.1], [13.5, 42.1], [10.75, 40.6], [10.75, 42.85]], [[14.75, 43.35], [16.25, 43.35], [16.25, 45.35], [14.75, 45.1]]]
+floor = "1F"
+why = "the ledge the Graveyard's tunnel comes out on, 4.2 m over the windmill's floor"
+
+[[part-name]]
+part = "av"
+name = "The windmill's upper floor"
+
+[[part]]
+key = "aw"
+at = "2.2871094,109.02734,45.210938"
+outline = [[[-0.6, 43.8], [-0.35, 45.3], [0.65, 45.3], [0.15, 49.3], [2.65, 49.3], [2.15, 45.3], [3.15, 45.3], [3.4, 43.55], [2.9, 42.8], [2.15, 43.05], [1.9, 42.05], [2.4, 42.55], [2.65, 39.3], [0.9, 39.8], [0.65, 41.8], [0.9, 39.3], [0.15, 39.3], [0.9, 43.05], [-0.1, 42.8]], [[0.65, 43.8], [1.9, 43.55], [2.15, 44.8], [0.9, 45.05]], [[-0.6, 36.4], [-0.1, 38.65], [3.15, 38.4], [3.4, 36.15], [2.65, 36.4], [2.65, 34.9], [0.15, 34.9], [0.15, 36.4]]]
+floor = "1F"
+why = "the platform that turns on the windmill's shaft, and the alcove it swings past"
+
+[[part-name]]
+part = "aw"
+name = "The turning platform"
+
+[[part]]
+key = "ax"
+at = "1.1535714,124.35781,39.65"
+outline = [[[-4.65, 44.4], [-4.15, 47.15], [-1.9, 47.15], [-3.15, 46.65], [-2.9, 45.9], [-1.9, 46.65], [-1.9, 45.9], [-2.9, 45.65], [-2.9, 43.9]], [[-4.9, 42.15], [-4.9, 43.4], [-2.9, 42.65], [-2.65, 43.65], [0.6, 40.9], [4.1, 42.9], [4.35, 45.4], [2.85, 46.9], [-1.65, 47.15], [-0.9, 48.15], [-2.65, 48.4], [-1.9, 49.65], [-0.9, 49.4], [-0.4, 50.15], [4.35, 49.65], [7.35, 45.9], [7.1, 42.65], [6.35, 41.9], [5.35, 42.4], [5.35, 45.9], [2.1, 48.4], [5.1, 45.65], [5.1, 42.65], [2.1, 40.15], [3.1, 40.15], [4.6, 41.9], [5.85, 40.9], [4.6, 39.15], [3.1, 38.9], [4.1, 38.9], [3.6, 38.4], [-0.15, 38.4], [-1.15, 39.15], [-1.65, 38.65], [-4.4, 41.4], [-3.9, 42.4]], [[0.6, 43.9], [0.85, 44.9], [2.35, 44.65], [1.85, 43.65]]]
+floor = "1F"
+why = "the gallery over the hanging ladder, up to the chest"
+
+[[part-name]]
+part = "ax"
+name = "The windmill's top"
+
+[[part]]
+key = "ay"
+at = "-5.684896,85.23698,44.185547"
+outline = [[[-11.0, 43.1], [-10.75, 45.85], [-10.0, 45.85], [-10.0, 43.85], [-9.0, 43.85], [-9.0, 45.85], [15.0, 44.85], [14.75, 43.85], [4.75, 42.85]]]
+floor = "1F"
+why = "the bottom of the well past the crawl hole, where only the way out of its dungeon lands"
+
+[[part-name]]
+part = "ay"
+name = "The well's floor"
+
+[[part-name]]
+name = "The Skulltula grotto"
+part = "r"
+
+[[part-name]]
+name = "The yard's grotto"
+part = "o"
+
+[[part-name]]
+name = "Impa's house"
+part = "al"
+
+[[part-name]]
+name = "The House of Skulltula"
+part = "am"
+
+[[part-name]]
+name = "The windmill's floor"
+part = "an"
+
+[[part-name]]
+name = "The Boss House"
+part = "ao"
+
+[[part-name]]
+name = "The Potion Shop"
+part = "aq"
+
+[[part-name]]
+name = "Granny's Potion Shop"
+part = "ar"
+
+[[part-name]]
+name = "The Bazaar"
+part = "as"
+
+[[part-name]]
+name = "The Shooting Gallery"
+part = "ap"
+
+[[arrival]]
+hash = 0x4d05724f
+name = "Kakariko Village Adult Entrance Pos"
+part = "ay"
+
+[[arrival]]
+hash = 0x4d05724f
+name = "Kakariko Village Adult Entrance Pos"
+part = "av"

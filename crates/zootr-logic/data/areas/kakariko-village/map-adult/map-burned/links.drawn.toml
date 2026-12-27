@@ -2,453 +2,106 @@
 # Edit it here; links.toml overrides it.
 
 [[link]]
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 2.5 to 4.0 m, falling up to 4.9 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "o"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 3.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-to = "v"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 3.0 m, falling up to 3.2 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "z"
-needs = "always"
-via = "drop"
-why = "drop 1.8 to 2.6 m"
-guess = true
-
-[[link]]
-to = "z"
-needs = "jump"
-via = "jump"
-why = "level gap 2.2 to 2.5 m: within a running jump (2.7 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-to = "z"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "b"
+from = "as"
 to = "n"
 needs = "always"
 via = "fall"
-why = "fall; on terrain floor no live run has walked"
+why = "the hole in the back yard is open: a fall"
+evidence = [
+    "guides (raw/ign/grottos.md:137): the grotto in the Potion Shop's gated back yard",
+    "guides (raw/zeldacentral/kakariko-village.md:61): a round hole opens in the ground beside the steps past the closed shop: drop in",
+]
 guess = true
 
 [[link]]
-from = "b"
-to = "aj"
-needs = "smash"
-via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
-guess = true
-
-[[link]]
-from = "b"
-to = "ak"
+to = "2ak"
 needs = "door-impas-house"
 via = "door"
 why = "door 3086577218529109228, 16533284225013469576"
 guess = true
 
 [[link]]
-from = "b"
-to = "al"
+to = "2al"
 needs = "door-skulltula-house"
 via = "door"
 why = "door 11365158358108106222"
 guess = true
 
 [[link]]
-from = "b"
-to = "am"
+to = "2am"
 needs = "door-windmill"
 via = "door"
 why = "door 6163060769433549453"
 guess = true
 
 [[link]]
-from = "b"
-to = "an"
+to = "2an"
 needs = "door-boss-house"
 via = "door"
 why = "door 15606301344169339184"
 guess = true
 
 [[link]]
-from = "b"
-to = "ao"
+to = "2ao"
 needs = "door-kakariko-shooting-gallery"
 via = "door"
 why = "door 17870037026875012793"
 guess = true
 
 [[link]]
-from = "b"
-to = "ap"
+to = "2ap"
 needs = "door-kakariko-potion-shop"
 via = "door"
-why = "door 15067651258950648605, 18348264464574687771"
+why = "the Potion Shop's west door 18348264464574687771"
+evidence = [
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:214): in the main Potion Shop and out the rear, into the area that leads to Granny's Potion Shop",
+]
 guess = true
 
 [[link]]
-from = "b"
+from = "as"
 to = "aq"
 needs = "door-grannys-potion-shop"
 via = "door"
-why = "door 10745550577785850128"
+why = "Granny's door is in the back yard behind the Potion Shop"
+evidence = [
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:214): in the main Potion Shop and out the rear, into the area that leads to Granny's Potion Shop",
+    "guides (raw/polygon/biggoron-sword.md:67): enter the Potion Shop, go through the door to the left of the shopkeeper, then into the building on the right",
+    "guides (raw/nintendolife/biggoron-sword.md:57): run through the shop and take the back door",
+    "guides (raw/game8/chapter-from-a-pocket-egg-comes.md:105-113): from inside the potion shop, the door on the left leads to Granny's, and the hole is outside hers",
+    "game data: her door is at -21.9, 103.6, 30.2 (probe actors 10745550577785850128)",
+]
 guess = true
 
 [[link]]
-from = "b"
-to = "ar"
+to = "2ar"
 needs = "door-kakariko-bazaar"
 via = "door"
 why = "door 10206149801951026065"
 guess = true
 
 [[link]]
-from = "c"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.3 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "c"
-to = "o"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "f"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.5 to 3.2 m, falling up to 4.5 m: within a running jump off the edge (4.4 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "f"
-to = "ad"
-needs = "jump"
-via = "jump"
-why = "gap 3.0 to 3.5 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "h"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.7 to 5.0 m; on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "h"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 4.0 to 4.2 m, falling up to 5.0 m: within a running jump off the edge (4.5 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "i"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 3.7 m"
-guess = true
-
-[[link]]
-from = "j"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 2.3 m, falling up to 3.6 m: within a running jump off the edge (4.1 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "k"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 2.8 to 4.3 m"
-guess = true
-
-[[link]]
-from = "k"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.0 m, falling up to 3.5 m: within a running jump off the edge (4.1 m for that fall)"
-guess = true
-
-[[link]]
-from = "l"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 4.1 to 4.7 m"
-guess = true
-
-[[link]]
-from = "l"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.5 m, falling up to 4.7 m: within a running jump off the edge (4.4 m for that fall)"
-guess = true
-
-[[link]]
-from = "m"
-to = "ak"
-needs = "always"
-via = "drop"
-why = "drop 3.0 to 3.3 m"
-guess = true
-
-[[link]]
-from = "m"
-to = "ak"
-needs = "always"
-via = "climb"
-why = "climb 3794574262151245375"
-guess = true
-
-[[link]]
-from = "m"
-to = "ak"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
-from = "o"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 3.3 m, falling up to 2.3 m: within a running jump off the edge (3.7 m for that fall)"
-guess = true
-
-[[link]]
-from = "o"
-to = "c"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 3.2 to 4.7 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "p"
-to = "aq"
-needs = "always"
-via = "drop"
-why = "drop 1.0 m"
-guess = true
-
-[[link]]
-from = "q"
-to = "d"
-needs = "always"
-via = "drop"
-why = "drop 2.3 to 3.4 m"
-guess = true
-
-[[link]]
-from = "q"
-to = "d"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.2 m, falling up to 3.1 m: within a running jump off the edge (4.0 m for that fall)"
-guess = true
-
-[[link]]
-from = "t"
-to = "p"
-needs = "always"
-via = "drop"
-why = "drop 0.9 to 1.9 m"
-guess = true
-
-[[link]]
-from = "v"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 1.2 to 2.2 m, falling up to 3.4 m: within a running jump off the edge (4.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "x"
-to = "am"
-needs = "always"
-via = "climb"
-why = "back down the windmill's ladder"
-guess = true
-evidence = [
-    "the same ladder",
-]
-
-[[link]]
-from = "z"
-to = "a"
-needs = "jump"
-via = "jump"
-why = "gap 2.2 to 2.8 m, falling up to 0.6 m: within a running jump off the edge (3.0 m for that fall); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "z"
-to = "a"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 2.8 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m); on terrain floor no live run has walked"
-guess = true
-
-[[link]]
-from = "d"
-to = "b"
-needs = "always"
-via = "drop"
-why = "drop 3.2 to 4.1 m"
-guess = true
-
-[[link]]
-from = "d"
-to = "b"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 m, falling up to 3.4 m: within a running jump off the edge (4.1 m for that fall)"
-guess = true
-
-[[link]]
-from = "ad"
-to = "c"
-needs = "always"
-via = "drop"
-why = "drop 3.4 m"
-guess = true
-
-[[link]]
-from = "ad"
-to = "c"
-needs = "jump"
-via = "jump"
-why = "gap 3.8 m, falling up to 4.8 m: within a running jump off the edge (4.5 m for that fall)"
-guess = true
-
-[[link]]
-from = "af"
-to = "ai"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "af"
-to = "am"
-needs = "always"
-via = "drop"
-why = "drop 4.0 to 4.2 m"
-guess = true
-
-[[link]]
-from = "af"
-to = "am"
-needs = "jump"
-via = "jump"
-why = "gap 0.7 to 1.8 m, falling up to 4.2 m: within a running jump off the edge (4.3 m for that fall)"
-guess = true
-
-[[link]]
-from = "ai"
-to = "af"
-needs = "hover-boots"
-via = "hover"
-why = "level gap 4.0 to 4.5 m: past a running jump, within the Hover Boots' float (4.9 m)"
-guess = true
-
-[[link]]
-from = "ai"
-to = "am"
-needs = "always"
-via = "drop"
-why = "drop 4.2 m"
-guess = true
-
-[[link]]
-from = "ai"
-to = "am"
-needs = "jump"
-via = "jump"
-why = "gap 0.8 m, falling up to 4.3 m: within a running jump off the edge (4.3 m for that fall)"
-guess = true
-
-[[link]]
-from = "aj"
-to = "b"
-needs = "smash"
-via = "walk"
-why = "walk, 8 edges; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
-guess = true
-
-[[link]]
-from = "aj"
-to = "r"
+to = "2r"
 needs = "smash"
 via = "fall"
-why = "fall; Land Kakariko Hiding Hole Cover A 01 12611727494616924395: smash"
+why = "a boulder covers the hole beside the House of Skulltula"
+evidence = [
+    "guides (raw/ign/grottos.md:131): beside the Cursed Spider House, a Bomb blows the entrance open",
+    "game data: the Hiding Hole Cover over the hole breaks to a blast or the hammer (probe hurts)",
+]
 guess = true
 
 [[link]]
 from = "ak"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 3086577218529109228, 16533284225013469576"
 guess = true
 
 [[link]]
-from = "ak"
-to = "m"
-needs = "always"
-via = "climb"
-why = "climb 3794574262151245375"
-guess = true
-
-[[link]]
-from = "ak"
-to = "m"
-needs = "jump"
-via = "jump"
-why = "level gap 2.3 m: within a running jump (2.7 m)"
-guess = true
-
-[[link]]
 from = "al"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 11365158358108106222"
@@ -456,31 +109,15 @@ guess = true
 
 [[link]]
 from = "am"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 6163060769433549453"
 guess = true
 
-# The windmill's ladder, as in the village before it burned: from the
-# windmill's floor up to the gallery under the high chest. The navmesh
-# bakes no arc along it.
-[[link]]
-from = "am"
-to = "x"
-needs = "longshot"
-via = "longshot"
-why = "the windmill's ladder hangs 3 m over the floor under it: the Longshot pulls Link onto it, then the gallery runs up to the chest's floor"
-guess = true
-evidence = [
-    "playtest 2026-12-07 (the healthy map, the same ladder): the bottom rung hangs 3.0 m over the floor below it, with no hold from below; guide IGN bottom-of-the-well.md:33-35 Longshots to the ladder",
-    "game data: the burned village keeps the windmill ladder (placement 5561268801915069863 at -5.4, 117.9, 42.7); logic explain finds the windmill's floor (village floor, part 3803) at -5.0, 104.64, 43.8 and the gallery (part 6116) at -4.1, 121.13, 42.3, as in the healthy map",
-    "the healthy map's same ladder link (map-healthy/links.toml)",
-]
-
 [[link]]
 from = "an"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 15606301344169339184"
@@ -488,7 +125,7 @@ guess = true
 
 [[link]]
 from = "ao"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 17870037026875012793"
@@ -496,7 +133,7 @@ guess = true
 
 [[link]]
 from = "ap"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 15067651258950648605, 18348264464574687771"
@@ -504,16 +141,175 @@ guess = true
 
 [[link]]
 from = "aq"
-to = "b"
+to = "as"
 needs = "always"
 via = "door"
-why = "door 10745550577785850128"
+why = "back out into the back yard"
+evidence = [
+    "game data: her door at -21.9, 103.6, 30.2 opens onto the back yard (probe actors)",
+]
 guess = true
 
 [[link]]
 from = "ar"
-to = "b"
+to = 2
 needs = "always"
 via = "door"
 why = "door 10206149801951026065"
+guess = true
+
+[[link]]
+from = "r"
+to = "a"
+needs = "always"
+via = "ride"
+why = "out of the grotto on the leaf under its hole"
+evidence = [
+    "game data: a leaf stands under the hole at -20.0, 84.6, 66.0 (probe actors 10171007349528766567)",
+    "guides (raw/zeldacentral/kakariko-village.md:61): step back onto the Deku Flower to climb out",
+]
+guess = true
+
+[[link]]
+from = "n"
+to = "as"
+needs = "always"
+via = "ride"
+why = "out of the grotto on the leaf under its hole"
+evidence = [
+    "game data: a leaf stands under the hole at -26.8, 79.6, 12.4 (probe actors 5071313907858760216)",
+    "guides (raw/zeldacentral/kakariko-village.md:61): step back onto the Deku Flower to climb out",
+]
+guess = true
+
+[[link]]
+from = "as"
+to = "a"
+needs = "always"
+via = "drop"
+why = "out of the back yard: from the ledge with the pots Link drops to the lane by the well"
+evidence = [
+    "game data: from the pots' ledge at -19.5, 104.3, 31.4 the floor drops 3.6 m to the lane at -19.0, 99.7, 32.3, and nothing leads back up (probe nav)",
+]
+guess = true
+
+[[link]]
+from = "at"
+to = "a"
+needs = "always"
+via = "drop"
+why = "off the pen's low roof, down to the village"
+evidence = [
+    "game data: the low roof drops 2.3 to 3.4 m to the ledge beside the house, and that one 3.2 to 4.1 m to the village (the walk mesh)",
+]
+guess = true
+
+[[link]]
+from = "ap"
+to = "as"
+needs = "door-kakariko-potion-shop"
+via = "door"
+why = "through the Potion Shop and out its back door 15067651258950648605, which the shop's one key opens too"
+evidence = [
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:214): in the main Potion Shop and out the rear, into the area that leads to Granny's Potion Shop",
+    "guides (raw/polygon/biggoron-sword.md:67): enter the Potion Shop, go through the door to the left of the shopkeeper, then into the building on the right",
+    "guides (raw/nintendolife/biggoron-sword.md:57): run through the shop and take the back door",
+    "guides (raw/game8/chapter-from-a-pocket-egg-comes.md:105-113): from inside the potion shop, the door on the left leads to Granny's, and the hole is outside hers",
+]
+guess = true
+
+[[link]]
+from = "as"
+to = "ap"
+needs = "door-kakariko-potion-shop"
+via = "door"
+why = "back in by the shop's back door 15067651258950648605"
+evidence = [
+    "game data: the door is at -31.6, 107.4, 5.3 (probe actors 15067651258950648605)",
+]
+guess = true
+
+[[link]]
+to = "at"
+needs = "hookshot"
+via = "hookshot"
+why = "the Hookshot takes Link up the vines beside Impa's house, and from there he drops into the pen behind it"
+evidence = [
+    "guides (raw/ign/forest-temple-mysteries-graveyard-sacred-grove.md:113): to the left of Impa's House a string of vines high up takes the Hookshot, and overlooks the yard behind the house with the cow",
+    "guides (raw/game8/kakariko-village.md:50): the Hookshot as adult Link climbs the vines near the roof of Impa's house to reach the heart piece's spot",
+    "game data: the vines stand at -32.9, 111.8, 99.7 in both adult maps (probe actors IvyClimbable), and no walk leads to the pen (probe nav)",
+    "playtest 2026-12-06, adult: the heart piece was taken in the pen at -44.2, 108.0, 111.6, reached by a warp. The ride up the vines is on the guides",
+]
+guess = true
+
+[[link]]
+from = "am"
+to = "aw"
+needs = "door-windmill and door-kakariko-potion-shop and longshot"
+via = "longshot"
+why = "the ladder hangs 3 m over the windmill's floor: the Longshot pulls Link onto it. The one guide that names a spot shoots from Granny's roof, past the Potion Shop, and the windmill's floor may serve too, untested, so both ways' doors are asked"
+evidence = [
+    "playtest 2026-12-07 (the healthy map), adult: the bottom rung hangs 3.0 m over the floor below it, with no hold from below",
+    "guides (raw/ign/bottom-of-the-well.md:33-35): from the vines on Granny's low roof the Longshot reaches the ladder in the windmill's high opening, and the chest is at the top",
+    "game data: the ladder rises 3.5 m from -5.5, 117.9, 42.7 onto the gallery (probe climbs), with the chest at 130.2",
+]
+guess = true
+
+[[link]]
+from = "aw"
+to = "am"
+needs = "always"
+via = "climb"
+why = "back down the ladder, and a drop off its foot"
+evidence = [
+    "game data: the ladder rises 3.5 m from -5.5, 117.9, 42.7 onto the gallery (probe climbs), with the chest at 130.2",
+]
+guess = true
+
+[[link]]
+from = "au"
+to = "av"
+needs = "hover-jump"
+via = "jump"
+why = "a gap between the ledge and the platform's arms: a jump or the Hover Boots"
+evidence = [
+    "guides (raw/game8/kakariko-village.md:51): hop to the spinning platform in the middle, and when it nears the heart piece hop across to it",
+    "guides (raw/zeldadungeon/forest-temple.md:48): carefully jump over to the nearby platform and grab the Piece of Heart",
+    "game data: the ledge's floor (108.98) ends at x 7.3 and an arm's (108.81) reaches 4.9 m from the shaft at x 1.4, so the gap is about 1 m with an arm at the ledge (probe collision)",
+    "playtest 2026-12-07, adult: crossed in the Hover Boots. A walk off the edge without them is untested, so it isn't asked for less",
+]
+guess = true
+
+[[link]]
+from = "av"
+to = "au"
+needs = "hover-jump"
+via = "jump"
+why = "back over the same gap"
+evidence = [
+    "game data: the ledge's floor (108.98) ends at x 7.3 and an arm's (108.81) reaches 4.9 m from the shaft at x 1.4, so the gap is about 1 m with an arm at the ledge (probe collision)",
+    "playtest 2026-12-07, adult: crossed in the Hover Boots. A walk off the edge without them is untested, so it isn't asked for less",
+]
+guess = true
+
+[[link]]
+from = "au"
+to = "am"
+needs = "always"
+via = "drop"
+why = "off the ledge, 4.2 m down to the windmill's floor"
+evidence = [
+    "game data: a drop of 4.0 to 4.2 m on the walk mesh",
+]
+guess = true
+
+[[link]]
+from = "av"
+to = "am"
+needs = "always"
+via = "drop"
+why = "off the platform, 4.0 m down to the windmill's floor"
+evidence = [
+    "game data: a drop of 4.0 to 4.2 m on the walk mesh",
+]
 guess = true
