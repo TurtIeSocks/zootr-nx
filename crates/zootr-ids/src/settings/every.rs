@@ -9,20 +9,17 @@ use super::{
 /// Every shuffle on: each toggle the Shuffles panel shows, each choice
 /// that deals checks at its widest, and every shop slot on sale. The one
 /// that merges checks stays off, as it deals none and takes some away, and
-/// so do the two that keep keys in their own dungeon and the spare keys.
+/// so do the spare keys.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (super::schema().iter())
         .filter(|d| d.group == group::SHUFFLES && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
     out.set(Setting::MergeAges, false);
-    // Where a key lands is no shuffle: on, each narrows it.
-    out.set(Setting::KeysOwnDungeon, false);
-    out.set(Setting::BossKeysOwnDungeon, false);
-    // Nor is a spare key: it deals no check.
+    // A spare key deals no check.
     out.set(Setting::SpareSmallKeys, false);
-    out.set(Setting::Keys, DungeonKeys::Singles);
-    out.set(Setting::BossKeys, BossKeys::Shuffled);
+    out.set(Setting::Keys, DungeonKeys::Anywhere);
+    out.set(Setting::BossKeys, BossKeys::Anywhere);
     out.set(Setting::FortressKeys, FortressKeys::Singles);
     out.set(Setting::SilverRupees, SilverRupees::Shuffled);
     out.set(Setting::MapsCompasses, MapsCompasses::Anywhere);
@@ -43,7 +40,7 @@ mod tests {
     #[test]
     fn every_shuffle_moves_the_keys_and_deals_the_trade_chain() {
         let on = every_shuffle();
-        assert_eq!(on.get(Setting::Keys), Some(&"singles".into()));
+        assert_eq!(on.get(Setting::Keys), Some(&"anywhere".into()));
         assert_eq!(on.get(Setting::FortressKeys), Some(&"singles".into()));
         assert_eq!(on.get(Setting::TradeChain), Some(&true.into()));
     }
@@ -69,6 +66,7 @@ mod tests {
                     | Setting::Price(_)
                     | Setting::Bombchus
                     | Setting::GanonsBossKey
+                    | Setting::KeyRings
                     | Setting::Hints
                     | Setting::HintDistribution
                     | Setting::HintClarity

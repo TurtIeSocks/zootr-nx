@@ -326,8 +326,14 @@ pub(crate) mod tests {
         let [own, other, out] = [1, 2, 3].map(|hash| chest(hash, &ring));
         let open = |smalls, bosses| Let {
             maps: MapsCompasses::OwnDungeon,
-            modes: (KeyModes::fixed(DungeonKeys::Singles).with_bosses(BossKeys::Shuffled))
-                .with_inside(smalls, bosses),
+            modes: KeyModes::fixed(match smalls {
+                true => DungeonKeys::OwnDungeon,
+                false => DungeonKeys::Anywhere,
+            })
+            .with_bosses(match bosses {
+                true => BossKeys::OwnDungeon,
+                false => BossKeys::Anywhere,
+            }),
             ..no()
         };
         let lands = |c, i, open| lands(c, i, open, inside);

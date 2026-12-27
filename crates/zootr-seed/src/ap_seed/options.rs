@@ -5,9 +5,9 @@ use crate::goals::Goal;
 use crate::prices::{Part, Seller};
 use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUntil};
 use crate::settings::{
-    At, Bridge, Choice, DungeonKeys, Enemies, FortressKeys, GanonsBossKey, Id, Kind, OpenForest,
-    Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots, SilverMode,
-    SilverRupees, Sizes, Skip, StartingAge, Subject, Words, def, place, schema,
+    At, Bridge, Choice, Enemies, FortressKeys, GanonsBossKey, Id, KeyMode, KeyRings, Kind,
+    OpenForest, Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots,
+    SilverMode, SilverRupees, Sizes, Skip, StartingAge, Subject, Words, def, place, schema,
 };
 use crate::vocab::Item;
 
@@ -89,11 +89,10 @@ pub const OPTIONS: &[Setting] = &[
     Setting::LinksPocket,
     Setting::MapsCompasses,
     Setting::Keys,
-    Setting::KeysOwnDungeon,
+    Setting::KeyRings,
     Setting::SpareSmallKeys,
     Setting::LockOverworldDoors,
     Setting::BossKeys,
-    Setting::BossKeysOwnDungeon,
     Setting::FortressKeys,
     Setting::SilverRupees,
     Setting::Bombchus,
@@ -575,9 +574,9 @@ const GOALS: &[&str] = &[
 pub const SPLIT: &[(Pick, usize, &[&str])] = &[
     // Each dungeon's small keys come as one ring or one at a time.
     (
-        DungeonKeys::Mixed.pick(),
+        KeyRings::Random.pick(),
         crate::keys::DUNGEONS.len(),
-        &[DungeonKeys::Singles.word(), DungeonKeys::Rings.word()],
+        &[KeyMode::Singles.word(), KeyMode::Rings.word()],
     ),
     // Each puzzle's silver rupees come one at a time or as one pouch.
     (
@@ -642,7 +641,8 @@ pub fn unrolled(settings: &Settings) -> Option<String> {
 
 /// What option `option` of choice `id` waits on, any one of them
 /// ([`Choice::requires`]), each as a setting and the pick it must be at.
-/// Until then the option plays as [`plays_as`].
+/// Until then the option plays as [`plays_as`]. A toggle it asks for is no
+/// wait: the base holds each on (`deal::pinned`).
 pub fn waits_on(id: Setting, option: &str) -> Vec<(Setting, String)> {
     let picks = |r: &Requires| {
         let Subject::Setting(on) = r.id else {
@@ -746,6 +746,7 @@ pub fn described(id: Setting, description: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ap_seed::deal::pinned;
     use crate::settings::{BossKeys, tricks};
 
     /// Each held sentence is still in its setting's text, so the world's
@@ -771,13 +772,20 @@ mod tests {
         for def in crate::settings::schema() {
             for o in offered(def.id, &def.kind).filter(|o| !o.requires.is_empty()) {
                 let on = waits_on(def.id, &o.id);
+                let held = |r: &Requires| match r.id {
+                    Subject::Setting(id) => pinned().get(id) == Some(&true.into()),
+                    _ => false,
+                };
+                if on.is_empty() && o.requires.iter().all(held) {
+                    continue;
+                }
                 assert!(!on.is_empty(), "{}={}", def.id, o.id);
                 assert!(on.iter().all(|(id, pick)| offers(*id, pick)));
                 waiting.push((def.id, o.id.clone(), on));
             }
         }
-        let rings = |keys: DungeonKeys| (Setting::Keys, keys.word().to_owned());
-        let on = [DungeonKeys::Rings, DungeonKeys::Mixed].map(rings);
+        let rings = |rings: KeyRings| (Setting::KeyRings, rings.word().to_owned());
+        let on = [KeyRings::On, KeyRings::Random].map(rings);
         let boss_keys = waiting.iter().find(|w| w.0 == Setting::BossKeys);
         let on_rings = (
             Setting::BossKeys,
@@ -826,10 +834,10 @@ mod tests {
             assert_eq!(at(dealt), None);
         }
         // A split option stays, so a file names it only missing a part.
-        let mut keys = Settings::new().with(Setting::Keys, DungeonKeys::Mixed);
-        assert_eq!(unrolled(&keys), named(DungeonKeys::Mixed.at()));
+        let mut keys = Settings::new().with(Setting::KeyRings, KeyRings::Random);
+        assert_eq!(unrolled(&keys), named(KeyRings::Random.at()));
         for d in crate::keys::DUNGEONS {
-            keys.set(crate::keys::part(d), DungeonKeys::Rings);
+            keys.set(crate::keys::part(d), KeyMode::Rings);
         }
         assert_eq!(unrolled(&keys), None);
     }

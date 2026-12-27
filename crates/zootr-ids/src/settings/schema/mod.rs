@@ -166,27 +166,20 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
             MapsCompasses::label,
         ),
-        choice(
-            Setting::Keys,
-            place::DUNGEONS,
-            "Small Keys",
-            "With Start, Link holds every dungeon's small keys from the start. With Key rings, each dungeon's small keys come as one ring that opens all its small-key doors. With Keysanity, each small key comes on its own. With Rings or Keysanity, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings and small keys turn up at random checks anywhere, their own dungeon included. The chests that held them become checks. With Start each adds the Key Filler to the pool. With Key rings, one of a dungeon's chests brings its ring. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with them, its chest included, unless a Ganon's Boss Key goal gives it: held with Start, anywhere otherwise",
-            DungeonKeys::label,
-        ),
-        and_requires(
-            Setting::Chests,
-            any_of(
-                &[DungeonKeys::Rings, DungeonKeys::Singles, DungeonKeys::Mixed].map(Requires::is),
-                toggle(
-                    Setting::KeysOwnDungeon,
-                    place::DUNGEONS,
-                    "Small Keys in Own Dungeon",
-                    "Each small key, single or on a ring, turns up at a check inside its own dungeon. Every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. Ganon's Castle's boss key goes with them while Ganon's Boss Key is at Keys",
-                ),
+        picks_need(
+            choice(
+                Setting::Keys,
+                place::DUNGEONS,
+                "Small Keys",
+                "Where each dungeon's small keys are. With Vanilla each stays in the chest that held it. With Start with them Link holds every dungeon's from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon, and every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. With Anywhere each turns up at any check, its own dungeon's included. With any pick but Vanilla the chests that held them become checks, with Start with them each adding the Key Filler to the pool. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with the small keys, its chest included, unless a Ganon's Boss Key goal gives it",
+                DungeonKeys::label,
             ),
+            &[Requires::on(Setting::Chests)],
+            |pick: DungeonKeys| pick == DungeonKeys::OwnDungeon,
         ),
+        key_rings_def(),
         any_of(
-            &[DungeonKeys::Singles, DungeonKeys::Mixed].map(Requires::is),
+            &[KeyRings::Off, KeyRings::Random].map(Requires::is),
             toggle(
                 Setting::SpareSmallKeys,
                 place::DUNGEONS,
@@ -201,18 +194,6 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
         ),
         boss_keys_def(),
-        and_requires(
-            Setting::Chests,
-            any_of(
-                &[Requires::is(BossKeys::Shuffled)],
-                toggle(
-                    Setting::BossKeysOwnDungeon,
-                    place::DUNGEONS,
-                    "Boss Keys in Own Dungeon",
-                    "Each temple's boss key turns up at a check inside its own dungeon. With Boss Keys at On Keyrings the boss key is on the ring, and goes where Small Keys in Own Dungeon puts the ring",
-                ),
-            ),
-        ),
         base(
             choice(
                 Setting::GanonsBossKey,
@@ -537,21 +518,42 @@ fn start_def() -> SettingDef {
     }
 }
 
+/// Key Rings, which does nothing until small keys are shuffled: its other
+/// picks play as Off.
+fn key_rings_def() -> SettingDef {
+    let shuffled = [DungeonKeys::OwnDungeon, DungeonKeys::Anywhere].map(Requires::is);
+    let def = base(
+        choice(
+            Setting::KeyRings,
+            place::DUNGEONS,
+            "Key Rings",
+            "With On, each dungeon's small keys come as one ring that opens all its small-key doors, and one of the chests that held them brings it. With Off, each small key comes on its own. With Random, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings land where Small Keys says, which has to be Own Dungeon or Anywhere",
+            KeyRings::label,
+        ),
+        KeyRings::Off,
+    );
+    let picks = |pick: KeyRings| pick != KeyRings::Off;
+    any_of(&shuffled, picks_need(def, &shuffled, picks))
+}
+
 /// Boss Keys, whose pick of the key rings waits until small keys come as
-/// rings, in every dungeon or in some.
+/// rings, in every dungeon or in some, and whose own dungeon waits on
+/// chests to land in.
 fn boss_keys_def() -> SettingDef {
     let def = base(
         choice(
             Setting::BossKeys,
             place::DUNGEONS,
             "Boss Keys",
-            "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Start, Link holds them from the start. With Shuffled, each turns up at a random check anywhere, its own dungeon included. With On Keyrings, which waits on Small Keys at Key rings or Rings or Keysanity, a dungeon's key ring holds its boss key too. With Small Keys at Rings or Keysanity, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key is shuffled on its own. With any pick but Vanilla the five chests that held them become checks, with Start each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
+            "The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Vanilla each stays in the chest that held it. With Start with them Link holds them from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon. With Anywhere each turns up at any check, its own dungeon's included. With On Keyrings, which waits on Key Rings at On or Random, a dungeon's key ring holds its boss key too. With Key Rings at Random, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key lands on its own where Small Keys says. With any pick but Vanilla the five chests that held them become checks, with Start with them each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key",
             BossKeys::label,
         ),
         BossKeys::Vanilla,
     );
-    let rings = [DungeonKeys::Rings, DungeonKeys::Mixed].map(Requires::is);
-    picks_need(def, &rings, |pick: BossKeys| pick == BossKeys::Rings)
+    let rings = [KeyRings::On, KeyRings::Random].map(Requires::is);
+    let def = picks_need(def, &rings, |pick: BossKeys| pick == BossKeys::Rings);
+    let chests = [Requires::on(Setting::Chests)];
+    picks_need(def, &chests, |pick: BossKeys| pick == BossKeys::OwnDungeon)
 }
 
 /// `def` with each pick `waits` says does waiting until one of `needs`

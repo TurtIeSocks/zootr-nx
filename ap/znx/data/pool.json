@@ -1580,7 +1580,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -1588,10 +1595,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@1=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@1=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@1=rings"
               }
             ]
           }
@@ -1691,13 +1730,7 @@
         {
           "count": 2,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 2,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -1705,10 +1738,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@1=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@1=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 2,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@1=rings"
               }
             ]
           }
@@ -2855,7 +2939,13 @@
         {
           "count": 1,
           "when": {
-            "setting": "boss-keys=shuffled"
+            "setting": "boss-keys=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "boss-keys=anywhere"
           }
         },
         {
@@ -2863,7 +2953,10 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
@@ -2876,13 +2969,51 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@3=rings"
+                "setting": "key-rings@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@3=rings"
               }
             ]
           }
@@ -2926,7 +3057,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -2934,10 +3072,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@3=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@3=rings"
               }
             ]
           }
@@ -2981,13 +3151,7 @@
         {
           "count": 8,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 8,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -2995,10 +3159,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@3=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -8,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 8,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -8,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -8,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@3=rings"
               }
             ]
           }
@@ -3030,7 +3245,13 @@
         {
           "count": 1,
           "when": {
-            "setting": "boss-keys=shuffled"
+            "setting": "boss-keys=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "boss-keys=anywhere"
           }
         },
         {
@@ -3038,7 +3259,10 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
@@ -3051,13 +3275,51 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@2=rings"
+                "setting": "key-rings@2=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@2=rings"
               }
             ]
           }
@@ -3101,7 +3363,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -3109,10 +3378,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@2=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@2=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@2=rings"
               }
             ]
           }
@@ -3156,13 +3457,7 @@
         {
           "count": 5,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 5,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -3170,10 +3465,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@2=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@2=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@2=rings"
               }
             ]
           }
@@ -3187,7 +3533,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -3195,7 +3541,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=rings"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "ganons-boss-key=six-medallions"
@@ -3208,7 +3554,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=rings"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "ganons-boss-key=stones-and-medallions"
@@ -3221,7 +3567,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=rings"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "ganons-boss-key=every-boss"
@@ -3234,7 +3580,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=rings"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "ganons-boss-key=skulltula-hunt"
@@ -3247,7 +3593,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=rings"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "ganons-boss-key=custom"
@@ -3258,7 +3604,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=singles"
+            "setting": "keys=anywhere"
           }
         },
         {
@@ -3266,7 +3612,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
+                "setting": "keys=anywhere"
               },
               {
                 "setting": "ganons-boss-key=six-medallions"
@@ -3279,7 +3625,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
+                "setting": "keys=anywhere"
               },
               {
                 "setting": "ganons-boss-key=stones-and-medallions"
@@ -3292,7 +3638,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
+                "setting": "keys=anywhere"
               },
               {
                 "setting": "ganons-boss-key=every-boss"
@@ -3305,7 +3651,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
+                "setting": "keys=anywhere"
               },
               {
                 "setting": "ganons-boss-key=skulltula-hunt"
@@ -3318,78 +3664,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
-              },
-              {
-                "setting": "ganons-boss-key=custom"
-              }
-            ]
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "keys=mixed"
-          }
-        },
-        {
-          "count": -1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
-              },
-              {
-                "setting": "ganons-boss-key=six-medallions"
-              }
-            ]
-          }
-        },
-        {
-          "count": -1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
-              },
-              {
-                "setting": "ganons-boss-key=stones-and-medallions"
-              }
-            ]
-          }
-        },
-        {
-          "count": -1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
-              },
-              {
-                "setting": "ganons-boss-key=every-boss"
-              }
-            ]
-          }
-        },
-        {
-          "count": -1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
-              },
-              {
-                "setting": "ganons-boss-key=skulltula-hunt"
-              }
-            ]
-          }
-        },
-        {
-          "count": -1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
+                "setting": "keys=anywhere"
               },
               {
                 "setting": "ganons-boss-key=custom"
@@ -3406,7 +3681,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -3414,10 +3696,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@8=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@8=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@8=rings"
               }
             ]
           }
@@ -3655,13 +3969,7 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -3669,10 +3977,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@8=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@8=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@8=rings"
               }
             ]
           }
@@ -3711,7 +4070,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -3719,10 +4085,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@7=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@7=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@7=rings"
               }
             ]
           }
@@ -3960,13 +4358,7 @@
         {
           "count": 9,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 9,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -3974,10 +4366,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@7=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -9,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@7=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 9,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -9,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -9,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@7=rings"
               }
             ]
           }
@@ -6445,7 +6888,14 @@
         {
           "count": 31,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -6453,7 +6903,10 @@
           "when": {
             "all": [
               {
-                "setting": "keys=rings"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
               },
               {
                 "setting": "boss-keys=rings"
@@ -6466,10 +6919,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@7=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@7=rings"
               }
             ]
           }
@@ -6479,10 +6935,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@6=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@6=rings"
               }
             ]
           }
@@ -6492,10 +6951,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@5=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@5=rings"
               }
             ]
           }
@@ -6505,10 +6967,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@4=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@4=rings"
               }
             ]
           }
@@ -6518,10 +6983,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@3=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@3=rings"
               }
             ]
           }
@@ -6531,10 +6999,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@2=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@2=rings"
               }
             ]
           }
@@ -6544,10 +7015,13 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@1=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@1=rings"
               }
             ]
           }
@@ -6557,13 +7031,16 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@6=rings"
+                "setting": "key-rings@6=rings"
               }
             ]
           }
@@ -6573,13 +7050,16 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@5=rings"
+                "setting": "key-rings@5=rings"
               }
             ]
           }
@@ -6589,13 +7069,16 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@4=rings"
+                "setting": "key-rings@4=rings"
               }
             ]
           }
@@ -6605,13 +7088,16 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@3=rings"
+                "setting": "key-rings@3=rings"
               }
             ]
           }
@@ -6621,13 +7107,252 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@2=rings"
+                "setting": "key-rings@2=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 31,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 8,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@7=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 7,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@2=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@1=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@3=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@2=rings"
               }
             ]
           }
@@ -6774,7 +7499,13 @@
         {
           "count": 1,
           "when": {
-            "setting": "boss-keys=shuffled"
+            "setting": "boss-keys=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "boss-keys=anywhere"
           }
         },
         {
@@ -6782,7 +7513,10 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
@@ -6795,13 +7529,51 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@5=rings"
+                "setting": "key-rings@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@5=rings"
               }
             ]
           }
@@ -6845,7 +7617,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -6853,10 +7632,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@5=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@5=rings"
               }
             ]
           }
@@ -7068,13 +7879,7 @@
         {
           "count": 5,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 5,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -7082,10 +7887,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@5=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@5=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@5=rings"
               }
             ]
           }
@@ -7404,7 +8260,13 @@
         {
           "count": 1,
           "when": {
-            "setting": "boss-keys=shuffled"
+            "setting": "boss-keys=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "boss-keys=anywhere"
           }
         },
         {
@@ -7412,7 +8274,10 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
@@ -7425,13 +8290,51 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@6=rings"
+                "setting": "key-rings@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@6=rings"
               }
             ]
           }
@@ -7475,7 +8378,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -7483,10 +8393,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@6=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@6=rings"
               }
             ]
           }
@@ -7698,13 +8640,7 @@
         {
           "count": 5,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 5,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -7712,10 +8648,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@6=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 5,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -5,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@6=rings"
               }
             ]
           }
@@ -7771,7 +8758,13 @@
         {
           "count": 1,
           "when": {
-            "setting": "boss-keys=shuffled"
+            "setting": "boss-keys=own-dungeon"
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "setting": "boss-keys=anywhere"
           }
         },
         {
@@ -7779,7 +8772,10 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
@@ -7792,13 +8788,51 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "boss-keys=rings"
               },
               {
-                "setting": "keys@4=rings"
+                "setting": "key-rings@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "boss-keys=rings"
+              },
+              {
+                "setting": "key-rings@4=rings"
               }
             ]
           }
@@ -7842,7 +8876,14 @@
         {
           "count": 1,
           "when": {
-            "setting": "keys=rings"
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
           }
         },
         {
@@ -7850,10 +8891,42 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@4=rings"
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@4=rings"
               }
             ]
           }
@@ -7897,13 +8970,7 @@
         {
           "count": 4,
           "when": {
-            "setting": "keys=singles"
-          }
-        },
-        {
-          "count": 4,
-          "when": {
-            "setting": "keys=mixed"
+            "setting": "keys=own-dungeon"
           }
         },
         {
@@ -7911,10 +8978,61 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
-                "setting": "keys@4=rings"
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "setting": "keys=anywhere"
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              }
+            ]
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "key-rings@4=rings"
               }
             ]
           }
@@ -10048,20 +11166,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
-              },
-              {
-                "setting": "spare-small-keys"
-              }
-            ]
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "spare-small-keys"
@@ -10074,13 +11179,80 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "spare-small-keys"
               },
               {
-                "setting": "keys@4=rings"
+                "setting": "key-rings@4=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "spare-small-keys"
+              },
+              {
+                "setting": "key-rings@4=rings"
               }
             ]
           }
@@ -10097,20 +11269,7 @@
           "when": {
             "all": [
               {
-                "setting": "keys=singles"
-              },
-              {
-                "setting": "spare-small-keys"
-              }
-            ]
-          }
-        },
-        {
-          "count": 1,
-          "when": {
-            "all": [
-              {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
               },
               {
                 "setting": "spare-small-keys"
@@ -10123,13 +11282,80 @@
           "when": {
             "all": [
               {
-                "setting": "keys=mixed"
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=on"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=own-dungeon"
+              },
+              {
+                "setting": "key-rings=random"
               },
               {
                 "setting": "spare-small-keys"
               },
               {
-                "setting": "keys@6=rings"
+                "setting": "key-rings@6=rings"
+              }
+            ]
+          }
+        },
+        {
+          "count": 1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=on"
+              },
+              {
+                "setting": "spare-small-keys"
+              }
+            ]
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "keys=anywhere"
+              },
+              {
+                "setting": "key-rings=random"
+              },
+              {
+                "setting": "spare-small-keys"
+              },
+              {
+                "setting": "key-rings@6=rings"
               }
             ]
           }

@@ -7,7 +7,9 @@ use zootr_game::progress::Run;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::foes;
 use zootr_ids::living::SOULS;
-use zootr_ids::settings::{DungeonKeys, NewGame, Setting, Settings, SilverRupees, favorites};
+use zootr_ids::settings::{
+    DungeonKeys, KeyRings, NewGame, Setting, Settings, SilverRupees, favorites,
+};
 use zootr_logic::logic::spend::Sim;
 use zootr_logic::{keys, rules};
 use zootr_seed::fill::fill;
@@ -27,7 +29,7 @@ fn the_sim_lets_link_through_a_gate_he_meets() {
         return;
     }
     let settings = Settings::from([
-        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::Keys, DungeonKeys::Anywhere.into()),
         (Setting::SilverRupees, SilverRupees::Pouches.into()),
     ]);
     let settings = favorites::randomizer_and(settings);
@@ -77,7 +79,7 @@ fn the_sim_waits_for_a_soul_where_logic_does() {
     if no_names() {
         return;
     }
-    let mut settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
+    let mut settings = Settings::from([(Setting::Keys, DungeonKeys::Anywhere.into())]);
     settings.extend(foes::SETTINGS.map(|s| (s, true.into())));
     let settings = favorites::randomizer_and(settings);
     let new_game = NewGame::from_settings(&settings).unwrap();
@@ -112,7 +114,7 @@ fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
     if no_names() {
         return;
     }
-    let settings = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
+    let settings = Settings::from([(Setting::Keys, DungeonKeys::Anywhere.into())]);
     let settings = favorites::randomizer_and(settings);
     let new_game = NewGame::from_settings(&settings).unwrap();
     let ctx = Ctx::unrolled(&new_game);
@@ -165,12 +167,15 @@ fn a_count_a_bad_order_breaks_fails_the_sim_and_the_right_count_passes() {
 /// The seeds [`fills`] fills in each key mode.
 const SEEDS: u64 = 10;
 
-/// Fills [`SEEDS`] Randomizer seeds with the small keys dealt as `keys`
+/// Fills [`SEEDS`] Randomizer seeds with the small keys dealt as `keys` and `rings`
 /// and the sim in the fill. `each` gets a seed's number, why the sim
 /// threw out each try before the one the fill returned, and what the sim
 /// finds stuck in that one.
-fn fills(keys: DungeonKeys, mut each: impl FnMut(u64, &[String], Option<String>)) {
-    let settings = Settings::from([(Setting::Keys, keys.into())]);
+fn fills(keys: DungeonKeys, rings: KeyRings, mut each: impl FnMut(u64, &[String], Option<String>)) {
+    let settings = Settings::from([
+        (Setting::Keys, keys.into()),
+        (Setting::KeyRings, rings.into()),
+    ]);
     let settings = favorites::randomizer_and(settings);
     let new_game = NewGame::from_settings(&settings).unwrap();
     let ctx = Ctx::unrolled(&new_game);
@@ -195,7 +200,7 @@ fn a_vanilla_seed_the_fill_returns_passes_the_sim() {
     if no_names() {
         return;
     }
-    fills(DungeonKeys::Vanilla, |seed, _, stuck| {
+    fills(DungeonKeys::Vanilla, KeyRings::Off, |seed, _, stuck| {
         assert_eq!(stuck, None, "seed {seed}");
     });
 }
@@ -210,15 +215,18 @@ fn a_seed_with_its_keys_dealt_fills_with_no_try_thrown_out() {
         return;
     }
     let dealt = [
-        DungeonKeys::Singles,
-        DungeonKeys::Rings,
-        DungeonKeys::Mixed,
-        DungeonKeys::Start,
+        (DungeonKeys::Anywhere, KeyRings::Off),
+        (DungeonKeys::Anywhere, KeyRings::On),
+        (DungeonKeys::Anywhere, KeyRings::Random),
+        (DungeonKeys::Start, KeyRings::Off),
     ];
-    for keys in dealt {
-        fills(keys, |seed, thrown, stuck| {
-            assert!(thrown.is_empty(), "{keys:?}, seed {seed}: {thrown:?}");
-            assert_eq!(stuck, None, "{keys:?}, seed {seed}");
+    for (keys, rings) in dealt {
+        fills(keys, rings, |seed, thrown, stuck| {
+            assert!(
+                thrown.is_empty(),
+                "{keys:?} {rings:?}, seed {seed}: {thrown:?}"
+            );
+            assert_eq!(stuck, None, "{keys:?} {rings:?}, seed {seed}");
         });
     }
 }

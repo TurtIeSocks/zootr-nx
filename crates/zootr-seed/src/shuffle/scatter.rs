@@ -188,8 +188,7 @@ mod tests {
         needs_names!();
         let settings = Settings::from([
             (Setting::Chests, true.into()),
-            (Setting::Keys, DungeonKeys::Singles.into()),
-            (Setting::KeysOwnDungeon, true.into()),
+            (Setting::Keys, DungeonKeys::OwnDungeon.into()),
         ]);
         let new_game = NewGame::from_settings(&settings).unwrap();
         let (forest, water) = (Dungeon::ForestTemple, Dungeon::WaterTemple);

@@ -104,7 +104,9 @@ mod tests {
     use super::*;
     use crate::cutscenes::played_set;
     use crate::known::{ItemName, flag};
-    use crate::settings::{BossKeys, DungeonKeys, FortressKeys, GerudoFortress, Kind, Skip, def};
+    use crate::settings::{
+        BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyRings, Kind, Skip, def,
+    };
 
     /// What a randomizer's new game with no ability shuffled is handed:
     /// each ability's item.
@@ -193,24 +195,30 @@ mod tests {
         assert_eq!(game.keys, DungeonKeys::Vanilla);
         let dungeons = flag::DUNGEON_INFO.to_string();
         assert!(!game.defaults.iter().any(|d| d.starts_with(&dungeons)));
-        let rings = Settings::from([(Setting::Keys, DungeonKeys::Rings.into())]);
+        let rings = Settings::from([
+            (Setting::Keys, DungeonKeys::Anywhere.into()),
+            (Setting::KeyRings, KeyRings::On.into()),
+        ]);
         let settings = crate::settings::favorites::randomizer_and(rings);
         let game = new_game(&settings).unwrap();
-        assert_eq!(game.keys, DungeonKeys::Rings);
+        assert_eq!(game.key_rings, KeyRings::On);
         let of_dungeons = game.defaults.iter().filter(|d| d.starts_with(&dungeons));
-        let shown = key_defaults(DungeonKeys::Rings, BossKeys::Vanilla, game.fortress_keys);
+        let shown = key_defaults(game.keys, BossKeys::Vanilla, game.fortress_keys);
         assert_eq!(
             of_dungeons.collect::<Vec<_>>(),
             shown.iter().collect::<Vec<_>>(),
             "each count shows, and holds no key"
         );
-        let singles = Settings::from([(Setting::Keys, DungeonKeys::Singles.into())]);
+        let singles = Settings::from([(Setting::Keys, DungeonKeys::Anywhere.into())]);
         let game = new_game(&singles).unwrap();
-        assert_eq!(game.keys, DungeonKeys::Singles);
-        // A mixed seed deals copies too, so its key chests are checks.
-        let mixed = Settings::from([(Setting::Keys, DungeonKeys::Mixed.into())]);
+        assert_eq!(game.keys, DungeonKeys::Anywhere);
+        // Random rings deal copies too, so the key chests are checks.
+        let mixed = Settings::from([
+            (Setting::Keys, DungeonKeys::Anywhere.into()),
+            (Setting::KeyRings, KeyRings::Random.into()),
+        ]);
         let game = new_game(&mixed).unwrap();
-        assert_eq!(game.keys, DungeonKeys::Mixed);
+        assert_eq!(game.key_rings, KeyRings::Random);
         assert!(game.keys.copies() && game.keys.moved());
         let def = def(Setting::Keys);
         let Kind::Choice {
@@ -221,7 +229,7 @@ mod tests {
         };
         assert_eq!(default, "vanilla");
         let ids: Vec<_> = options.iter().map(|o| o.id.as_str()).collect();
-        assert_eq!(ids, ["vanilla", "start", "rings", "singles", "mixed"]);
+        assert_eq!(ids, ["vanilla", "start", "own-dungeon", "anywhere"]);
     }
 
     #[test]

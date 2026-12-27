@@ -216,8 +216,8 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
     use crate::known::{ItemName, item};
-    use crate::settings::DungeonKeys;
     use crate::settings::NewGame;
+    use crate::settings::{DungeonKeys, KeyRings};
     use crate::standins::*;
     use ounce_formats::BymlMap;
     use ounce_romfs::pack_path;
@@ -317,7 +317,8 @@ mod tests {
         let new_game = NewGame {
             shop_slots: Some(crate::settings::ShopSlots::One),
             seed: 7,
-            keys: DungeonKeys::Rings,
+            keys: DungeonKeys::Anywhere,
+            key_rings: KeyRings::On,
             ..NewGame::default()
         };
         let gd = GameData::load(&romfs).unwrap();

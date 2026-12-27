@@ -174,7 +174,7 @@ mod tests {
         for at in [
             At::On(Setting::Chests),
             At::Off(Setting::ShuffleLift),
-            DungeonKeys::Rings.at(),
+            DungeonKeys::Anywhere.at(),
         ] {
             let mut settings = Settings::new();
             settings.choose(at);

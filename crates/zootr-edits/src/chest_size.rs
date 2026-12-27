@@ -72,7 +72,7 @@ mod tests {
     use super::*;
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
-    use crate::settings::{BossKeys, DungeonKeys};
+    use crate::settings::{BossKeys, DungeonKeys, KeyRings};
 
     fn copy(actor: &str, shows: &ItemName, owner: Owner) -> Foreign {
         Foreign {
@@ -142,7 +142,8 @@ mod tests {
     fn a_ring_with_a_boss_key_takes_the_boss_key_s_size() {
         needs_names!();
         let new_game = NewGame {
-            keys: DungeonKeys::Rings,
+            keys: DungeonKeys::Anywhere,
+            key_rings: KeyRings::On,
             boss_keys: BossKeys::Rings,
             ..NewGame::default()
         };
