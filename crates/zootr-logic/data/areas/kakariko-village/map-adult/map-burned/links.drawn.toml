@@ -159,41 +159,6 @@ why = "door 10206149801951026065"
 guess = true
 
 [[link]]
-from = "r"
-to = "a"
-needs = "always"
-via = "ride"
-why = "out of the grotto on the leaf under its hole"
-evidence = [
-    "game data: a leaf stands under the hole at -20.0, 84.6, 66.0 (probe actors 10171007349528766567)",
-    "guides (raw/zeldacentral/kakariko-village.md:61): step back onto the Deku Flower to climb out",
-]
-guess = true
-
-[[link]]
-from = "n"
-to = "as"
-needs = "always"
-via = "ride"
-why = "out of the grotto on the leaf under its hole"
-evidence = [
-    "game data: a leaf stands under the hole at -26.8, 79.6, 12.4 (probe actors 5071313907858760216)",
-    "guides (raw/zeldacentral/kakariko-village.md:61): step back onto the Deku Flower to climb out",
-]
-guess = true
-
-[[link]]
-from = "as"
-to = "a"
-needs = "always"
-via = "drop"
-why = "out of the back yard: from the ledge with the pots Link drops to the lane by the well"
-evidence = [
-    "game data: from the pots' ledge at -19.5, 104.3, 31.4 the floor drops 3.6 m to the lane at -19.0, 99.7, 32.3, and nothing leads back up (probe nav)",
-]
-guess = true
-
-[[link]]
 from = "at"
 to = "a"
 needs = "always"
