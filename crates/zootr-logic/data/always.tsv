@@ -4,6 +4,8 @@ death-mountain-crater	DMC Near DMT Crate 2	child	2
 death-mountain-crater	DMC Near DMT Pot 1	child	2
 death-mountain-crater	DMC Near DMT Pot 2	child	2
 death-mountain-crater	DMC Near DMT Pot 3	child	2
+death-mountain-crater	DMC Near GC Adult Pot 1	adult	1c
+death-mountain-crater	DMC Near GC Adult Pot 2	adult	1c
 death-mountain-crater	DMC Near GC Child Pot 1	child	2ae
 death-mountain-crater	DMC Near GC Child Pot 2	child	2ae
 death-mountain-crater	DMC Wall Freestanding PoH	child,adult	1ak,2ag
@@ -87,6 +89,16 @@ hyrule-field	HF South Chest	adult	1
 hyrule-field	HF Stone Bridge Adult Tree	adult	1
 hyrule-field	HF Stone Bridge Chest	adult	1
 hyrule-field	HF Stone Bridge Child Tree	child	2
+hyrule-field	HF Storms Grotto Entrance Adult Grass 1	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 10	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 11	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 12	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 13	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 2	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 3	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 4	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 6	adult	1
+hyrule-field	HF Storms Grotto Entrance Adult Grass 8	adult	1
 hyrule-field	HF Tektite Grotto Adult Tree 1	adult	1
 hyrule-field	HF Tektite Grotto Adult Tree 2	adult	1
 hyrule-field	HF Tektite Grotto Child Tree 1	child	2
@@ -110,8 +122,6 @@ ice-cavern	Ice Cavern Spinning Blade Room Silver Rupee 5	adult	3
 inside-ganons-castle	Ganons Castle Forest Trial Bush 1	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Bush 2	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
-inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 1	adult	16
-inside-ganons-castle	Ganons Castle Spirit Trial Armos Room Silver Rupee 2	adult	16
 inside-ganons-castle	Ganons Castle Water Trial Left Chest	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Right Chest	adult	5
 kakariko-village	Kak Anju as Adult	adult	-
