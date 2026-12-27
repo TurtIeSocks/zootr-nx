@@ -1521,6 +1521,116 @@
   },
   {
     "class": "progression",
+    "id": 350,
+    "name": "Keese's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 351,
+    "name": "Guay's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 352,
+    "name": "Skulltula's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 353,
+    "name": "Skullwalltula's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 354,
+    "name": "Gold Skulltula's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 355,
+    "name": "Tektite's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 356,
+    "name": "Deku Baba's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 357,
+    "name": "Deku Scrub's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 358,
+    "name": "Leever's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 359,
+    "name": "Octorok's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 360,
+    "name": "Shabom's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 361,
+    "name": "Bubble's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 362,
+    "name": "Stalchild's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 363,
+    "name": "Poe's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 364,
+    "name": "Spike's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 365,
+    "name": "Shell Blade's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 366,
+    "name": "Stinger's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 367,
+    "name": "Biri's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 368,
+    "name": "Bari's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 369,
+    "name": "Tailpasaran's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 370,
+    "name": "Baby Dodongo's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 371,
+    "name": "Parasitic Tentacle's Soul"
+  },
+  {
+    "class": "progression",
     "id": 332,
     "name": "Stalfos's Soul"
   },

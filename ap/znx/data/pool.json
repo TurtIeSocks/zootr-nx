@@ -9734,6 +9734,302 @@
         {
           "count": 1,
           "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Keese's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 1,
+      "item": "Guay's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Skulltula's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Skullwalltula's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Gold Skulltula's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 2,
+      "item": "Tektite's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 3,
+      "item": "Deku Baba's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Deku Scrub's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 4,
+      "item": "Leever's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 5,
+      "item": "Octorok's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Shabom's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Bubble's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 6,
+      "item": "Stalchild's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Poe's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Spike's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 7,
+      "item": "Shell Blade's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Stinger's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 8,
+      "item": "Biri's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 9,
+      "item": "Bari's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 10,
+      "item": "Tailpasaran's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Baby Dodongo's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "enemy-souls-small"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Parasitic Tentacle's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "enemy-souls-tough"
           }
         }
@@ -9869,6 +10165,7 @@
         }
       ],
       "count": 0,
+      "idle": 11,
       "item": "Dodongo's Soul"
     },
     {
@@ -9882,6 +10179,7 @@
         }
       ],
       "count": 0,
+      "idle": 12,
       "item": "Peahat's Soul"
     },
     {
@@ -9895,6 +10193,7 @@
         }
       ],
       "count": 0,
+      "idle": 13,
       "item": "Moblin's Soul"
     },
     {
@@ -9908,6 +10207,7 @@
         }
       ],
       "count": 0,
+      "idle": 14,
       "item": "Wallmaster's Soul"
     },
     {
