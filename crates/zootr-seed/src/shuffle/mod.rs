@@ -74,9 +74,14 @@ impl Pool {
             .or_else(|| first(fallback).filter(|_| !stand_in(fallback)))
             .or_else(|| self.items.iter().rposition(|i| !stand_in(i)));
         if let Some(at) = at.or(self.items.len().checked_sub(1)) {
-            self.items.swap_remove(at);
-            self.from.swap_remove(at);
+            self.remove(at);
         }
+    }
+
+    /// Remove the item at `at`, with its slot.
+    fn remove(&mut self, at: usize) {
+        self.items.swap_remove(at);
+        self.from.swap_remove(at);
     }
 }
 

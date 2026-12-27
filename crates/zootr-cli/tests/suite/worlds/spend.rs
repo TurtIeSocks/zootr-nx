@@ -36,13 +36,14 @@ fn the_sim_lets_link_through_a_gate_he_meets() {
     let sim = Sim::new(&world, book, &ctx).unwrap();
     let all = all_of(&new_game, &checks);
     let dungeons = keys::DUNGEONS;
-    let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap();
+    // One more than its locks too: a dungeon with a spare key deals it.
+    let most = dungeons.map(|d| d.keys()).into_iter().max().unwrap() + 1;
     let mut lost = Vec::new();
     for k in 0..=most {
         let mut have = all.clone();
         for d in dungeons {
             have.items
-                .insert(keys::ring(d).to_string(), k.min(d.keys()));
+                .insert(keys::ring(d).to_string(), k.min(d.keys() + 1));
         }
         let (_play, [_, gate]) = sim.play(&world, &have, &HashMap::new()).unwrap();
         let have = world.play(&have, &HashMap::new()).have;

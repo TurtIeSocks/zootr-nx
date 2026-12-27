@@ -188,6 +188,14 @@ impl NewGame {
         self.inside(Setting::BossKeysOwnDungeon) && self.boss_keys == BossKeys::Shuffled
     }
 
+    /// Whether the Water Temple and the Spirit Temple each get a spare
+    /// small key ([`Setting::SpareSmallKeys`]): only where small keys can
+    /// come one at a time, as the row waits on.
+    pub fn spare_keys(&self) -> bool {
+        let singles = matches!(self.keys, DungeonKeys::Singles | DungeonKeys::Mixed);
+        self.on.has(Setting::SpareSmallKeys) && singles && !self.vanilla
+    }
+
     /// Whether `row`, which keeps keys in their dungeon, is on with the
     /// chests it needs.
     fn inside(&self, row: Setting) -> bool {

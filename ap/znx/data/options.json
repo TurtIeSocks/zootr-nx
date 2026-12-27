@@ -1089,6 +1089,13 @@
   },
   {
     "default": false,
+    "description": "The Water Temple and the Spirit Temple each hold one small key more than they have locked doors, where their keys come one at a time. A key of theirs can then turn up at any check inside, the ones behind every locked door included, and Link ends each with a key over. Each spare takes a junk item's place",
+    "id": "spare-small-keys",
+    "kind": "toggle",
+    "label": "Spare Small Keys"
+  },
+  {
+    "default": false,
     "description": "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
     "id": "lock-overworld-doors",
     "kind": "toggle",

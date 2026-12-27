@@ -1,13 +1,16 @@
 //! The gossip stones. How a hint is drawn and how it reads are tested
 //! beside it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use ounce_formats::{Msbt, Part};
 use roead::sarc::Sarc;
 use zootr_content::text::{self, fixture::split};
 use zootr_game::known::flow;
 use zootr_game::names;
+use zootr_logic::holders::roster;
+use zootr_logic::logic::{World, held};
+use zootr_logic::rules::{Book, Ctx};
 use zootr_seed::generate::StoneHint;
 use zootr_seed::hints::{self, Kind, area, barren};
 
@@ -135,6 +138,29 @@ fn a_barren_area_holds_nothing_on_the_way() {
     }
     // Nor does a stone send Link there for an item.
     assert!(of_kind(ways, Kind::Item).all(|s| !told.contains(&*s.area)));
+}
+
+/// Link can leave every area the stones call barren, all of them at once:
+/// no two hold the copies of an item he needs one of.
+#[test]
+fn the_barren_areas_are_skipped_together() {
+    let Some(every) = written::every() else {
+        return;
+    };
+    let told: BTreeSet<&str> = of_kind(every, Kind::Barren).map(|s| &*s.area).collect();
+    assert!(told.len() > 1, "{told:?}");
+    let (romfs, new_game) = (&every.romfs, &every.new_game);
+    let areas = area::of_spots(romfs, &every.report.spots).unwrap();
+    let checks = roster::dealt(romfs, new_game).unwrap();
+    let (book, ctx) = (Book::load().unwrap(), Ctx::unrolled(new_game));
+    let world = World::build(romfs, &book, &ctx, &checks).unwrap();
+    let beaten = |skip: &BTreeSet<&str>| {
+        let kept = every.report.spots.iter();
+        let kept = kept.filter(|s| !skip.contains(&*areas[&s.hash]));
+        let at: HashMap<u64, &str> = kept.map(|s| (s.hash, &*s.item)).collect();
+        world.beaten(&world.play(&held::start(new_game), &at).have)
+    };
+    assert!(beaten(&BTreeSet::new()) && beaten(&told), "{told:?}");
 }
 
 #[test]

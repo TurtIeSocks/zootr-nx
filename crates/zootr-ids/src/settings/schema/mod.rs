@@ -185,6 +185,15 @@ fn dungeon_defs() -> Vec<SettingDef> {
                 ),
             ),
         ),
+        any_of(
+            &[DungeonKeys::Singles, DungeonKeys::Mixed].map(Requires::is),
+            toggle(
+                Setting::SpareSmallKeys,
+                place::DUNGEONS,
+                "Spare Small Keys",
+                "The Water Temple and the Spirit Temple each hold one small key more than they have locked doors, where their keys come one at a time. A key of theirs can then turn up at any check inside, the ones behind every locked door included, and Link ends each with a key over. Each spare takes a junk item's place",
+            ),
+        ),
         toggle(
             Setting::LockOverworldDoors,
             place::DUNGEONS,

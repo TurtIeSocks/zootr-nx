@@ -344,6 +344,25 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
             }
         }
         LogicCommand::Keys {
+            spots: true,
+            spare,
+            shut,
+            ..
+        } => {
+            let book = zootr_logic::rules::Book::load()?;
+            println!("dungeon\tkeys\tspots\task no key\troom\ta key may lie at");
+            for s in zootr_seed::layouts::spots(romfs, &book, spare)? {
+                let none = s.asking.first().copied().unwrap_or(0);
+                let name = s.dungeon.label();
+                let (all, room, open) = (s.all(), s.room(), s.open());
+                println!("{name}\t{}\t{all}\t{none}\t{room}\t{open}", s.copies);
+                for hash in s.shut.iter().filter(|_| shut) {
+                    let check = zootr_logic::check_names::of(*hash);
+                    println!("  {}", check.unwrap_or("a check with no name"));
+                }
+            }
+        }
+        LogicCommand::Keys {
             dungeon: Some(dungeon),
             lying,
             why,

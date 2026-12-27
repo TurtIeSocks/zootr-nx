@@ -12,7 +12,9 @@ use zootr_hook::ui::znx::{self, Flag, Label, MAX_AREAS};
 use crate::dungeon::Dungeon;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
+use crate::keys::KeyModes;
 use crate::known::AreaName;
+use crate::settings::DungeonKeys;
 use crate::text::{Color, Line};
 use crate::tracker::{self, Tracker};
 
@@ -49,8 +51,14 @@ pub fn lines(gd: &GameData, spots: &[Spot]) -> Result<Vec<Line>> {
     lines.push((label(znx::FLAGS), flags).into());
     let numbers = (0..=MOST).map(|n| (Label::number(n).text().into(), n.to_string()));
     lines.extend(numbers.map(Line::from));
-    // The panel's small key counts, each after its slash.
-    let most_keys = Dungeon::ALL.iter().map(|d| d.keys()).max().unwrap_or(0);
+    // The panel's small key counts, each after its slash: up to the
+    // most any seed deals a dungeon, a spare counted.
+    let spared = KeyModes::roll(DungeonKeys::Singles, 0).with_spare(true);
+    let most_keys = Dungeon::ALL
+        .iter()
+        .map(|&d| spared.pool(d))
+        .max()
+        .unwrap_or(0);
     let of = (0..=most_keys).map(|n| (Label::new(znx::OF, n, 1).text().into(), format!("/{n}")));
     lines.extend(of.map(Line::from));
     Ok(lines)

@@ -356,6 +356,37 @@ fn keys_laid_inside_a_dungeon_open_it_by_their_layout() {
     });
 }
 
+/// With Spare Small Keys on, the Water Temple and the Spirit Temple each
+/// deal one key more than they have locks, and no other dungeon does.
+/// Kept inside with chests the only spots, a Water Temple key then lies
+/// at a check that asks every lock's key: one the pool without the spare
+/// refuses.
+#[test]
+fn a_spare_key_lies_behind_every_lock_it_opens() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let settings = Settings::from([
+        (Setting::Keys, DungeonKeys::Singles.into()),
+        (Setting::KeysOwnDungeon, true.into()),
+        (Setting::SpareSmallKeys, true.into()),
+    ]);
+    let dealt = seed(&romfs, settings, &Extras::default());
+    let lying = |d: Dungeon| {
+        let key = zootr_logic::keys::ring(d);
+        dealt.spots.iter().filter(move |s| s.item == key.get())
+    };
+    for d in keys::DUNGEONS {
+        let spare = [Dungeon::WaterTemple, Dungeon::SpiritTemple].contains(&d);
+        assert_eq!(lying(d).count() as u32, d.keys() + u32::from(spare), "{d}");
+    }
+    let today = layouts::spots(&romfs, &Book::load().unwrap(), 0).unwrap();
+    let water = today.iter().find(|s| s.dungeon == Dungeon::WaterTemple);
+    let water = water.expect("the Water Temple's spots");
+    let behind = lying(water.dungeon).filter(|s| water.shut.contains(&s.hash));
+    assert!(behind.count() > 0);
+}
+
 /// A small key set inside its dungeon by plando is part of the seed's
 /// layout, and the rest are laid around it. With every key set where the
 /// worst player gets stuck there's no layout left to draw, and the seed
