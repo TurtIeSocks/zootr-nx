@@ -8,8 +8,10 @@ use anyhow::Result;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::copies::{self, AnswersTo, Sets, Shows};
-use crate::holders::silver::{PER_PUZZLE, Puzzle, copies, copy_of, count, full_name, moved};
+use crate::copies::{self, AnswersTo, Sets, Shows, TEXT_PARTS};
+use crate::holders::silver::{
+    PER_PUZZLE, Puzzle, copies, copy_of, count, full_name, is_copy, moved, short_name,
+};
 use crate::keys::SMALL;
 use crate::known::{ItemName, actor, item};
 use crate::paint::{Color, Host, Look};
@@ -121,22 +123,21 @@ pub fn copy_pack(romfs: &Romfs, item: &ItemName) -> Result<Option<ActorPack>> {
     copies::own_pack_showing(&chest, item, &shows).map(Some)
 }
 
-/// A copy's English lines, by [`TEXT_PARTS`](crate::copies::TEXT_PARTS).
+/// A copy's English lines, by [`TEXT_PARTS`]. Its full name is too long for
+/// a shelf's name line, so it's the caption under a short one.
 fn lines(puzzle: &Puzzle, is_pouch: bool) -> Result<[String; 3]> {
-    let dungeon = crate::areas::area(&puzzle.area())?;
-    let name = &puzzle.name;
-    Ok(match is_pouch {
-        true => [
-            full_name(puzzle, is_pouch)?,
-            "You got a silver rupee pouch!".into(),
-            format!("{dungeon}: all {PER_PUZZLE} silver rupees for the {name}."),
-        ],
-        false => [
-            full_name(puzzle, is_pouch)?,
-            "You got a silver rupee!".into(),
-            format!("{dungeon}: one of the {PER_PUZZLE} for the {name}."),
-        ],
-    })
+    let name = short_name(is_pouch);
+    Ok([
+        name.into(),
+        format!("You got a {}!", name.to_lowercase()),
+        full_name(puzzle, is_pouch)?,
+    ])
+}
+
+/// The label of the line a sentence names `item` by, if it's a silver copy:
+/// its caption, which says whose puzzle it's for.
+pub fn spoken_label(item: &ItemName) -> Option<String> {
+    is_copy(item).then(|| format!("{item}{}", TEXT_PARTS[2]))
 }
 
 /// The text each copy `modes` deal shows, in the small key's lines'
@@ -292,7 +293,25 @@ mod tests {
         assert_eq!(english_name(&ItemName::of("Item_Rando_FakeThing")), None);
         let text = captions(&all(SilverRupees::Shuffled)).unwrap();
         assert_eq!(text.new.len(), 3 * PUZZLES.len());
-        assert!(matches!(&text.new[0].says, Says::Text(t) if t.contains("Basement")));
+    }
+
+    /// The full name runs into the price on a shelf's name line.
+    #[test]
+    fn a_get_has_a_short_name_over_its_full_one() {
+        needs_names!();
+        let text = captions(&one_pouch()).unwrap();
+        let says = |copy: ItemName, part: usize| {
+            let label = format!("{copy}{}", TEXT_PARTS[part]);
+            match &text.new.iter().find(|l| l.label == label).unwrap().says {
+                Says::Text(t) => t.clone(),
+                _ => panic!("{label} isn't our words"),
+            }
+        };
+        assert_eq!(says(rupee(2), 0), "Silver Rupee");
+        assert_eq!(says(pouch(3), 0), "Silver Rupee Pouch");
+        for copy in [rupee(2), pouch(3)] {
+            assert_eq!(says(copy, 2), english_name(&copy).unwrap());
+        }
     }
 
     /// A rupee copy plays the silver rupee's poses, upright, where the
