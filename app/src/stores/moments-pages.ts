@@ -48,10 +48,13 @@ export interface MapViewMoments {
  * its middle, then how high its corners are. */
 export type Painted = ReadonlyMap<string, Float32Array>;
 
-/** The 3D map's paint, while its tool is out. */
+/** What the 3D map's paint does with a click or a drag. */
+export type PaintTool = "bucket" | "brush" | "eraser";
+
+/** The 3D map's paint, while one of its tools is out. */
 export interface PaintMoments {
-  tool: "bucket" | "brush";
-  /** How far the brush reaches, in m. */
+  tool: PaintTool;
+  /** How far the brush and the eraser reach, in m. */
   size: number;
   /** The highest ledge paint crosses, in m. */
   step: number;

@@ -1,19 +1,25 @@
 import { showZones } from "@/features/map-view/debug-layers";
 import { closeRuler } from "@/features/map-view/ruler-tool";
-import type { Painted, PaintMoments } from "@/stores/moments-pages";
+import type { Painted, PaintMoments, PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
-/** The 3D map's bucket and brush, to try painting a zone: nothing they
- * paint is saved. */
+/** The 3D map's bucket, brush and eraser, to try painting a zone: nothing
+ * they paint is saved. */
 
 /** How many fills and strokes can be undone. */
 const KEPT = 100;
 
-/** How far the brush reaches, in m. */
+/** How far the brush and the eraser reach, in m. */
 export const REACH = { min: 0.5, max: 8, step: 0.5 };
 
-const FRESH: PaintMoments = {
-  tool: "bucket",
+/** Each tool's name, and what it's for. */
+export const PAINTS: Record<PaintTool, { label: string; tip: string }> = {
+  bucket: { label: "Bucket", tip: "Fill the ground clicked (a test)" },
+  brush: { label: "Brush", tip: "Paint the ground (a test)" },
+  eraser: { label: "Eraser", tip: "Rub paint off the ground (a test)" },
+};
+
+const FRESH: Omit<PaintMoments, "tool"> = {
   size: 2,
   step: 0.5,
   shore: true,
@@ -22,11 +28,13 @@ const FRESH: PaintMoments = {
   past: [],
 };
 
-/** The paint, while its tool is out. */
+/** The paint, while one of its tools is out. */
 export const paintNow = () => useShell.getState().pages?.paint;
 
-/** Takes the paint out. What else takes the map's clicks is put away. */
-export function openPaint() {
+/** Takes `tool` out, over what the others painted. What else takes the map's
+ * clicks is put away. */
+export function openPaint(tool: PaintTool) {
+  if (paintNow()) return setPaint({ tool });
   closeRuler();
   showZones();
   useShell.setPath("pages", (pages) => ({
@@ -35,7 +43,7 @@ export function openPaint() {
     picks: undefined,
     pen: undefined,
     mapPick: undefined,
-    paint: FRESH,
+    paint: { ...FRESH, tool },
   }));
 }
 

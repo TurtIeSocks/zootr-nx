@@ -1,4 +1,4 @@
-import { Eraser } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { TipButton } from "@/components/tip-button";
 import { ClearDialog } from "@/features/map-view/clear-dialog";
 import { askClear } from "@/features/map-view/clear-map";
@@ -36,7 +36,7 @@ function ClearTrigger() {
       }
       onClick={() => run(() => askClear(panel.getState()))}
     >
-      <Eraser />
+      <Trash2 />
     </TipButton>
   );
 }

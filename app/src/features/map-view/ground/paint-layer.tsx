@@ -90,7 +90,8 @@ function Shown({ mesh }: { mesh: PaintMesh }) {
   return null;
 }
 
-const brushing = () => paintNow()?.tool === "brush";
+/** Whether a drag is the tool's, and not the map's. */
+const drags = () => (paintNow()?.tool ?? "bucket") !== "bucket";
 
 /** The map under the paint's clicks and drags. A drag of the bucket, and one
  * with the right button, still moves the map. */
@@ -106,20 +107,20 @@ function Surface({ mesh, strokes }: { mesh: PaintMesh; strokes: Strokes }) {
   };
 
   const down = (e: React.PointerEvent<SVGRectElement>) => {
-    if (!brushing() || e.button !== 0 || e.metaKey || e.ctrlKey) return;
+    if (!drags() || e.button !== 0 || e.metaKey || e.ctrlKey) return;
     const at = spot(e);
     if (!at) return;
-    // Held, the drag is the brush's and not the map's.
+    // Held, the drag is the tool's and not the map's.
     e.currentTarget.setPointerCapture(e.pointerId);
     drawing.current = true;
-    if (!e.altKey) return strokes.start(at);
+    if (paintNow()?.tool === "brush") return strokes.start(at);
     strokes.keep();
     strokes.erase(at, at);
     erased.current = at;
   };
 
   const move = (e: React.PointerEvent<SVGRectElement>) => {
-    if (!brushing() || (e.buttons !== 0 && !drawing.current)) return;
+    if (!drags() || (e.buttons !== 0 && !drawing.current)) return;
     const at = spot(e);
     mesh.aim(at, paintNow()?.size ?? 0);
     if (!at || !drawing.current) return;
@@ -142,7 +143,7 @@ function Surface({ mesh, strokes }: { mesh: PaintMesh; strokes: Strokes }) {
       fill="transparent"
       className="pointer-events-auto cursor-crosshair"
       onClick={(e) => {
-        const at = brushing() ? null : spot(e);
+        const at = drags() ? null : spot(e);
         if (at) void strokes.fill(at);
       }}
       onPointerDown={down}

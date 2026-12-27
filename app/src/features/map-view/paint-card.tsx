@@ -5,6 +5,7 @@ import { POPOVER_SURFACE } from "@/components/ui/popover";
 import { PaintOptions } from "@/features/map-view/paint-options";
 import {
   closePaint,
+  PAINTS,
   paintNow,
   REACH,
   setPaint,
@@ -25,7 +26,8 @@ export function PaintCard() {
   return <OpenCard />;
 }
 
-/** The card, which Escape closes. `[` and `]` change the brush's size. */
+/** The card, which Escape closes. `[` and `]` change how far the brush and
+ * the eraser reach. */
 function OpenCard() {
   usePutAway(closePaint);
 
@@ -47,7 +49,7 @@ function OpenCard() {
       className={cn(POPOVER_SURFACE, "flex flex-col gap-3 text-[13px]")}
     >
       <header className="flex items-center gap-2">
-        <h2 className="font-medium">Paint</h2>
+        <Title />
         <Button
           size="icon-sm"
           variant="ghost"
@@ -76,6 +78,13 @@ function OpenCard() {
       <p className="text-ink-faint text-xs">A test: nothing here is saved</p>
     </section>
   );
+}
+
+/** The tool out, by name. */
+function Title() {
+  const tool = useShell((s) => s.pages?.paint?.tool) ?? "bucket";
+
+  return <h2 className="font-medium">{PAINTS[tool].label}</h2>;
 }
 
 /** How much is painted: a square is half a metre wide. */

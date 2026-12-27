@@ -1,20 +1,25 @@
 import { SwitchField } from "@/components/toggle-field";
-import { Segmented } from "@/components/ui/segmented";
 import { Slider } from "@/components/ui/slider";
 import { REACH, setPaint } from "@/features/map-view/paint-tool";
+import type { PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
-const TOOLS = [
-  { id: "bucket", label: "Bucket" },
-  { id: "brush", label: "Brush" },
-] as const;
-
-/** What the paint does. */
+/** How the tool out is used, and what stops it. */
 export function PaintOptions() {
+  const tool = useShell((s) => s.pages?.paint?.tool);
+
+  if (tool === "eraser")
+    return (
+      <>
+        <How />
+        <Reach />
+      </>
+    );
+
   return (
     <>
-      <Tool />
-      <Brush />
+      <How />
+      {tool === "brush" && <Reach />}
       <Length
         of="step"
         label="Crosses steps up to"
@@ -22,45 +27,31 @@ export function PaintOptions() {
         max={3}
         step={0.1}
       />
-      <Choice of="shore" label="Bucket stops at the water's edge" />
+      {tool === "bucket" && (
+        <Choice of="shore" label="Stops at the water's edge" />
+      )}
       <Choice of="apart" label="Stays out of other zones" />
     </>
   );
 }
 
-/** Picks the bucket or the brush. */
-function Tool() {
-  const tool = useShell((s) => s.pages?.paint?.tool);
-
-  return (
-    <Segmented
-      full
-      aria-label="Tool"
-      options={TOOLS}
-      value={tool}
-      onValueChange={(tool) => setPaint({ tool })}
-    />
-  );
+/** How far the brush or the eraser reaches. */
+function Reach() {
+  return <Length of="size" label="Size" {...REACH} />;
 }
 
-/** How to use the tool picked, and the brush's reach while it's the brush. */
-function Brush() {
-  const on = useShell((s) => s.pages?.paint?.tool === "brush");
+/** What a click or a drag does. */
+function How() {
+  const tool = useShell((s) => s.pages?.paint?.tool) ?? "bucket";
 
-  if (!on)
-    return (
-      <p className="text-ink-faint text-xs">Click the ground to fill it</p>
-    );
-
-  return (
-    <>
-      <p className="text-ink-faint text-xs">
-        Drag to paint, ⌥ drag to erase, right-drag to turn
-      </p>
-      <Length of="size" label="Brush" {...REACH} />
-    </>
-  );
+  return <p className="text-ink-faint text-xs">{HOW[tool]}</p>;
 }
+
+const HOW: Record<PaintTool, string> = {
+  bucket: "Click the ground to fill it",
+  brush: "Drag to paint, right-drag to turn",
+  eraser: "Drag over paint to rub it off, right-drag to turn",
+};
 
 /** Props for {@link Choice}. */
 interface ChoiceProps {

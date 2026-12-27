@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { AreaButton } from "@/features/map-view/area-button";
 import { ClearButton } from "@/features/map-view/clear-button";
 import { EditZonesButton } from "@/features/map-view/edit-zones-button";
-import { PaintButton } from "@/features/map-view/paint-button";
+import { PaintButtons } from "@/features/map-view/paint-buttons";
 import { PaintCard } from "@/features/map-view/paint-card";
 import { closePaint } from "@/features/map-view/paint-tool";
 import { usePanel } from "@/features/map-view/panel-store";
@@ -33,7 +33,7 @@ export function MapTools() {
     <>
       <AreaButton />
       <PenButton />
-      <PaintButton />
+      <PaintButtons />
       <EditZonesButton />
       <RulerButton />
       <ClearButton />

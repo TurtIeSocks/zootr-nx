@@ -29,7 +29,7 @@ test("the eraser leaves the floor above alone", () => {
 });
 
 test("an undo takes back the last stroke, not one that painted nothing", () => {
-  openPaint();
+  openPaint("brush");
   beginPaint();
   setPaint({ painted: withSquares(new Map(), body(square(1, 0, 1))) });
   beginPaint();
@@ -41,4 +41,13 @@ test("a stroke goes on from its square nearest the pointer", () => {
   const all = body(square(1, 0, 1), square(3, 1, 1));
   expect(nearestOf(all, [9, 50, 1])).toEqual([3, 1, 1]);
   expect(nearestOf(body(), [9, 50, 1])).toBeNull();
+});
+
+test("another tool taken out keeps what's painted", () => {
+  openPaint("brush");
+  const painted = withSquares(new Map(), body(square(1, 0, 1)));
+  setPaint({ painted, size: 4 });
+  openPaint("eraser");
+  expect(paintNow()).toMatchObject({ tool: "eraser", size: 4 });
+  expect(paintNow()?.painted).toBe(painted);
 });

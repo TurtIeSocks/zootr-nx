@@ -1,38 +1,43 @@
-import { PaintBucket } from "lucide-react";
-import { useEffect } from "react";
+import { Brush, Eraser, PaintBucket } from "lucide-react";
 import { TipButton } from "@/components/tip-button";
-import { closePaint, openPaint } from "@/features/map-view/paint-tool";
-import { useThree } from "@/features/map-view/use-three";
+import { closePaint, openPaint, PAINTS } from "@/features/map-view/paint-tool";
+import type { PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
-/** Takes the 3D map's paint out or puts it away, lit while it's out. The
- * flat map has no ground to paint. */
-export function PaintButton() {
-  const on = useShell((s) => s.pages?.paint !== undefined);
+/** Props for {@link PaintButton}. */
+interface PaintButtonProps {
+  tool: PaintTool;
+  /** The map is flat. */
+  off: boolean;
+}
 
-  const three = useThree();
+const ICONS = { bucket: PaintBucket, brush: Brush, eraser: Eraser };
 
-  useEffect(() => {
-    if (!three) closePaint();
-  }, [three]);
+/** Takes one of the paint's tools out or puts it away, lit while it's
+ * out. */
+export function PaintButton({ tool, off }: PaintButtonProps) {
+  const on = useShell((s) => s.pages?.paint?.tool === tool);
+
+  const { label, tip } = PAINTS[tool];
+  const Icon = ICONS[tool];
 
   return (
     <TipButton
-      label="Paint"
+      label={label}
       pressed={on}
       variant={on ? "selected" : "secondary"}
       className="shadow-md"
-      disabled={!three}
+      disabled={off}
       tip={
-        !three
+        off
           ? "Show the map in 3D first: paint goes on its ground"
           : on
             ? "Put the paint away (Esc)"
-            : "Paint the ground (a test)"
+            : tip
       }
-      onClick={on ? closePaint : openPaint}
+      onClick={() => (on ? closePaint() : openPaint(tool))}
     >
-      <PaintBucket />
+      <Icon />
     </TipButton>
   );
 }
