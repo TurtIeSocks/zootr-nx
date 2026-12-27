@@ -1082,6 +1082,13 @@
   },
   {
     "default": false,
+    "description": "Each small key, single or on a ring, turns up at a check inside its own dungeon. Every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. Ganon's Castle's boss key goes with them while Ganon's Boss Key is at Keys",
+    "id": "keys-own-dungeon",
+    "kind": "toggle",
+    "label": "Small Keys in Own Dungeon"
+  },
+  {
+    "default": false,
     "description": "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
     "id": "lock-overworld-doors",
     "kind": "toggle",
@@ -1126,6 +1133,13 @@
         }
       }
     ]
+  },
+  {
+    "default": false,
+    "description": "Each temple's boss key turns up at a check inside its own dungeon. With Boss Keys at On Keyrings the boss key is on the ring, and goes where Small Keys in Own Dungeon puts the ring",
+    "id": "boss-keys-own-dungeon",
+    "kind": "toggle",
+    "label": "Boss Keys in Own Dungeon"
   },
   {
     "default": "vanilla",
