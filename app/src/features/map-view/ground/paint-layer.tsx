@@ -112,7 +112,7 @@ function Surface({ mesh, strokes }: { mesh: PaintMesh; strokes: Strokes }) {
   const drawing = useRef(false);
 
   const spot = (e: React.PointerEvent | React.MouseEvent): Point | null => {
-    const at = view?.spot(e.clientX, e.clientY);
+    const at = view?.footing(e.clientX, e.clientY);
     return at?.[2] === undefined ? null : [at[0], at[2], at[1]];
   };
 

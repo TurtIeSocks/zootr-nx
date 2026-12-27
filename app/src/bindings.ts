@@ -2290,6 +2290,8 @@ export type GroundPiece = {
  *  Where each of a dungeon's floors is, a byte a cell after its triangles,
  *  one floor under the other.
  */
+	/**  It's trees, which the pointer goes through. */
+	trees: boolean,
 export type GroundPlans = {
 	/**  The part of the map each is over: `[left, top, width, depth]`, in m. */
 	frame: [(number | null), (number | null), (number | null), (number | null)],
