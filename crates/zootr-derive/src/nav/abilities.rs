@@ -106,6 +106,11 @@ fn rows(limits: &Limits, child: bool) -> Vec<Ability> {
         &body.level_jump,
     ));
     rows.extend(gap(
+        ["double-jump", "double-jump-hang"],
+        ["Double jump", "Double jump, grabbing the edge"],
+        &body.double_jump,
+    ));
+    rows.extend(gap(
         ["hover", "hover-hang"],
         ["Hover Boots", "Hover Boots, grabbing the edge"],
         &body.hover,
@@ -118,6 +123,12 @@ fn rows(limits: &Limits, child: bool) -> Vec<Ability> {
             body.edge_jump.as_ref(),
         ),
         row("step-up", "Step up", Up, Some(&body.step_up)),
+        row(
+            "double-step-up",
+            "Step up with a double jump",
+            Up,
+            body.double_step_up.as_ref(),
+        ),
         row("drop", "Drop with no damage", Down, Some(&body.drop)),
         row("boomerang", "Boomerang", Straight, Some(&gear.boomerang)),
         hook("hookshot", "Hookshot", false),
@@ -180,6 +191,10 @@ mod tests {
                 find(rows, "step-up").reach,
                 Some(l.reach(child).step_up.value)
             );
+            for (one, two) in [("level-jump", "double-jump"), ("step-up", "double-step-up")] {
+                let [one, two] = [one, two].map(|id| find(rows, id).reach);
+                assert!(two > one, "a double jump reaches further");
+            }
         }
         assert_ne!(find(&all.child, "level-jump").counts, Some(l.level_jump()));
     }

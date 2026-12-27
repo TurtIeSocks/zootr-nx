@@ -31,6 +31,24 @@ evidence = [
     "measured: in the Iron Boots, hangs from 2.02 (not 1.96) and gets onto 2.50, StartJumpCliffHoldHeavy 2.01 and StartJumpCliffHoldLimitHeavy 2.51",
 ]
 
+# The highest ledge Link gets onto with Roc's Feather's double jump at its
+# wall, in m. Played by script on the test course's ladders, 2 cm a rung,
+# 2026-12-26. The second press goes in 0.18 to 0.22 s after the first: at
+# 0.26 s he mostly falls short.
+[child.double-step-up]
+value = 2.62
+evidence = [
+    "measured: gets onto 2.62 on 7 tries of 7, 2.64 on 2 of 4, 2.66 on 1 of 3, 2.70 on none of 3",
+    "measured: the maintainer, by hand on a ladder of 0.10 m rungs, four rungs over his step up",
+]
+
+[adult.double-step-up]
+value = 3.42
+evidence = [
+    "measured: gets onto 3.42 on 8 tries of 8, 3.46 on 2 of 3, 3.50 on 1 of 3, 3.54 on none of 5",
+    "measured: the maintainer, by hand on a ladder of 0.10 m rungs, five rungs over his step up",
+]
+
 # The deepest drop that costs Link no hearts, in m. A hard landing costs
 # nothing in play (the maintainer's call, 2026-12-18): damage starts
 # past these. Played letting go of Kakariko's watchtower ladder, ground
@@ -104,6 +122,27 @@ value = 3.9
 hang = 4.8
 evidence = [
     "measured: tops 3.9 every time (4.05 once, 4.0 only frame perfect), hangs at 4.8 far more often than at 4.95 or 5.0, falls at 5.5",
+]
+
+# The widest gap at one height a running double jump crosses with Roc's
+# Feather, in m, `value` and `hang` as for a level jump. Played by script on
+# the test course's gaps, 2026-12-26: X at the edge, and again 0.42 s later
+# as a child, 0.36 s as an adult. The same script's single jump gave the
+# child's level jump back: tops 3.2, hangs at 3.8, falls at 4.1.
+[child.double-jump]
+value = 5.7
+hang = 6.6
+evidence = [
+    "measured: with X at the edge, tops 5.4 and 5.7 every time, 6.0 on 2 tries of 5, and hangs at 6.6 on 2 of 2",
+    "measured: hangs at 6.8 on 1 try of 2, falls at 7.0 on 2 of 2",
+]
+
+[adult.double-jump]
+value = 6.5
+hang = 7.7
+evidence = [
+    "measured: tops 6.3, 6.4 and 6.5 every time, 6.7 on 5 tries of 6, 6.9 on 1 of 3",
+    "measured: hangs at 7.3 and 7.7 on 3 tries of 3, at 8.1 on 2 of 3, falls at 8.4 on 2 of 2",
 ]
 
 # The widest gap at one height the Hover Boots carry Link across, landing
