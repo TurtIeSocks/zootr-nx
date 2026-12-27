@@ -80,7 +80,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     let settings: Vec<Settings> = std::iter::once(base.clone())
         .chain(variants.iter().map(Variant::settings))
         .collect();
-    let mixes = mixes()?;
+    let mixes = mixes(&dump)?;
     // Only what each reaches is kept: a seed is large, so each drops as
     // soon as it's read. The golden builds them again below. The seed
     // that moves every door reaches what a door the world rolls might,

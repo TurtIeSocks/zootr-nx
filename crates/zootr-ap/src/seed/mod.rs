@@ -19,6 +19,7 @@ use zootr_ids::settings::{
     GanonsBossKey, Kind, NewGame, PACKS, Setting, Settings, Sizes, TrickItem, WinCondition, Words,
     def, tricks, value_word,
 };
+use zootr_ids::{foes, npcs};
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
 use zootr_logic::goals::Goal;
 use zootr_logic::holders::gifts;
@@ -436,7 +437,7 @@ pub(super) fn app_reads_case() -> Settings {
 /// The golden's cases for what the world turns the pool into, which no
 /// option's seed varies: the packs at each size, and with every kind of
 /// check that holds filler shuffled, each source's pick and then ammo
-/// alone.
+/// alone. Last, more souls than there's room for, so Link starts with some.
 pub(super) fn pool_cases() -> Vec<Settings> {
     let sized = |sizes: Sizes| base().with(Setting::PackSizes, sizes);
     let mut custom = sized(Sizes::Custom);
@@ -470,7 +471,13 @@ pub(super) fn pool_cases() -> Vec<Settings> {
     ammo.extend(FILLERS.map(|id| (id, Brings::Ammo.into())));
     ammo.set(Setting::RupeesForAmmo, 50);
     let sizes = [Sizes::Sparse, Sizes::Normal, Sizes::Plentiful].map(sized);
-    sizes.into_iter().chain([custom, picked, ammo]).collect()
+    let mut short = base();
+    let npcs = (npcs::SETTINGS.iter()).filter(|&&id| id != Setting::NpcSoulsOthers);
+    short.extend((foes::SETTINGS.iter().chain(npcs)).map(|&id| (id, true.into())));
+    sizes
+        .into_iter()
+        .chain([custom, picked, ammo, short])
+        .collect()
 }
 
 /// The golden's cases for small keys kept in their own dungeon, which
@@ -534,14 +541,18 @@ pub(super) fn goal_cases() -> Vec<Settings> {
 /// Mixes of every option at once, in which each value of each meets each
 /// value of every other: what no option's own seed shows is two of them
 /// changing one row. Greedy, so about as many as the two longest options
-/// have pairs.
-pub(super) fn mixes() -> Result<Vec<Settings>> {
+/// have pairs. One that adds more than its pool has room for, which the
+/// world refuses, shuffles Pots too for their rupees.
+pub(super) fn mixes(dump: &Dump) -> Result<Vec<Settings>> {
     let domains = domains()?;
     let sizes: Vec<usize> = domains.iter().map(|d| d.values.len()).collect();
     let mixes = cover(&sizes).into_iter().map(|row| {
         let mut mix = base();
         for (d, v) in domains.iter().zip(row) {
             mix.set(d.id, d.values[v].clone());
+        }
+        if dump.deal(&mix).is_err() {
+            mix.set(Setting::Pots, true);
         }
         mix
     });
@@ -645,5 +656,22 @@ mod tests {
                 assert_eq!(on.has(at.setting()), at.item() == item, "{at:?}");
             }
         }
+    }
+
+    /// The one short of room starts Link with some souls, but not all it
+    /// could, so the world has to pick the same ones.
+    #[test]
+    fn a_golden_case_starts_link_with_idle_souls() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let dump = Dump::new(&romfs).unwrap();
+        let start = |s: &Settings| dump.deal(s).unwrap().new_game.start;
+        let started = |s| foes::IDLE.iter().filter(|&&i| start(s).holds(i)).count();
+        let counts: Vec<usize> = pool_cases().iter().map(started).collect();
+        assert!(
+            (1..foes::IDLE.len()).contains(counts.last().unwrap()),
+            "{counts:?}"
+        );
     }
 }
