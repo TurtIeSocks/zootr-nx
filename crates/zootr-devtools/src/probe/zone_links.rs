@@ -156,7 +156,7 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>)
             })
             .collect();
         let way = way.map_or("-".to_owned(), |w| {
-            let [x, y, z] = w.leave;
+            let spot = |[x, y, z]: [f32; 3]| format!("{x:.1},{y:.1},{z:.1}");
             let up = w.land[1] - w.leave[1];
             let past: String = (w.past.iter())
                 .map(|p| {
@@ -165,10 +165,12 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>)
                 })
                 .collect();
             format!(
-                "{} [{}] {:.1} across {up:+.1} at {x:.0},{y:.0},{z:.0}{past}",
+                "{} [{}] {:.1} across {up:+.1} at {} to {}{past}",
                 w.via.word(),
                 w.needs,
-                w.far
+                w.far,
+                spot(w.leave),
+                spot(w.land)
             )
         });
         let (a, b) = (zones[pair.0].1.key, zones[pair.1].1.key);

@@ -270,7 +270,7 @@ impl Ground {
         // higher one off a jump.
         let own_up = reach.step_up.value;
         let most = (reach.double_step_up.as_ref()).map_or(own_up, |l| l.value);
-        let up = found.iter().filter_map(|c| c.up(most));
+        let up = found.iter().filter_map(|c| c.up(most + SLOPES));
         let up: Vec<Crossing> = up.collect();
         let all: Vec<Crossing> = (found.into_iter().chain(up))
             .filter(|c| of[c.from].is_some() && of[c.to].is_some())
@@ -296,8 +296,12 @@ impl Ground {
                     let at = graph.centers[c.from];
                     let top = at[1] + self.over(at, state).first().map_or(0.0, |w| w.deep);
                     asks = afloat(c, far, top + reach.climb_out.value, asks)?;
-                } else if c.pulls() && c.land[1] - c.leave[1] > own_up {
-                    asks.push(Ask::Jump);
+                } else if c.pulls() {
+                    match self.rise(c, state) {
+                        rise if rise > most => return None,
+                        rise if rise > own_up => asks.push(Ask::Jump),
+                        _ => {}
+                    }
                 }
                 if bottoms[c.to] && !bottoms[c.from] {
                     asks.push(Ask::Bed);
@@ -421,6 +425,28 @@ impl Ground {
         Ok((found.into_iter().collect::<Result<Vec<_>>>()?).concat())
     }
 
+    /// How far up the ledge `c` pulls him onto is, by the ground there: the
+    /// mesh lies up to half a metre off it. The ledges he was measured on are
+    /// flat, so one that slopes up from its edge is as high as where he'd
+    /// stand on it.
+    fn rise(&self, c: &Crossing, state: &impl State) -> f32 {
+        let ([ax, _, az], [x, y, z]) = (c.leave, c.land);
+        let on = PULL / flat(c.leave, c.land).max(PULL);
+        let stood = [x + (x - ax) * on, y, z + (z - az) * on];
+        let [low, edge, top] = [c.leave, c.land, stood].map(|at| self.under_foot(at, state));
+        edge.max(top) - low
+    }
+
+    /// How high the ground he stands on at `at` is, or `at` itself where
+    /// there's none within [`LEVEL`].
+    fn under_foot(&self, [x, y, z]: [f32; 3], state: &impl State) -> f32 {
+        let floors = self.floors_when(x, z, state);
+        (floors.iter().map(|f| f.y))
+            .filter(|f| (f - y).abs() <= LEVEL)
+            .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+            .unwrap_or(y)
+    }
+
     /// How wide the gap `c` crosses is, in m, from the end of the floor he
     /// leaves to the start of what he lands on: the navmesh stops short of
     /// both.
@@ -479,7 +505,8 @@ fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
             };
             match far {
                 _ if far <= jumped => vec![Ask::Jump],
-                _ if far <= jumps.hover() => vec![Ask::Hover],
+                // The boots carry him level, never up.
+                _ if far <= jumps.hover() && !c.pulls() => vec![Ask::Hover],
                 _ => return None,
             }
         }
@@ -819,6 +846,8 @@ mod tests {
         assert_eq!(ask(level, 0.5), Some(vec![Ask::Hover]));
         assert_eq!(ask(jumps.hover(), 0.0), Some(vec![Ask::Hover]));
         assert_eq!(ask(jumps.hover() + 0.1, 0.0), None);
+        let up = asked(&over(0, 1, Via::Climb, level, 0.5), level, &jumps);
+        assert_eq!(up, None, "the boots don't lift him");
     }
 
     /// A swim takes the swim.
