@@ -215,7 +215,7 @@ pub struct NewText<'a> {
     pub key: &'a str,
 }
 
-/// Add `text` as the root's last child ([`add_last`]).
+/// Add `text` as the root's last child, so last of all panes.
 pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
     let from = tree.dict(TEXTS)?[find(tree, TEXTS, text.source)?].obj;
     let record = tree.copy(from);
@@ -253,7 +253,7 @@ pub struct NewPicture<'a> {
     pub color: u32,
 }
 
-/// Add `picture` as the root's last child ([`add_last`]).
+/// Add `picture` as the root's last child, so last of all panes.
 pub fn add_picture(tree: &mut Tree, picture: &NewPicture) -> Result<()> {
     let from = tree.dict(PICTURES)?[find(tree, PICTURES, picture.source)?].obj;
     let record = tree.copy(from);

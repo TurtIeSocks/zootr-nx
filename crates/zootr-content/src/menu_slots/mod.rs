@@ -290,8 +290,8 @@ impl Cycled {
     }
 }
 
-/// `cycled`'s slots on the pause menu: each split slot's row, one per item
-/// ([`split`]), and each slot's [`arrows`]. Every row is an object the game
+/// `cycled`'s slots on the pause menu: each split slot's row, one per item,
+/// and each slot's arrows. Every row is an object the game
 /// allocates on the table's heap, so its RESTBL entry grows with the row
 /// count: grown by bytes alone, the Mac build crashes loading it.
 pub fn write(builder: &mut ModBuilder, cycled: &Cycled) -> Result<()> {
