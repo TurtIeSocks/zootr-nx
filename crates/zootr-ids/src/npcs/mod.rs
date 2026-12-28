@@ -10,6 +10,8 @@ use crate::vocab::{Event, Item};
 
 mod crowds;
 mod games;
+pub(crate) mod hylians;
+pub(crate) mod kokiri;
 mod merchants;
 mod quests;
 mod story;
@@ -96,11 +98,13 @@ impl Rests {
 
 /// Everyone with a soul, in the order the tracker lists them: setting by
 /// setting.
-pub const NPCS: [Npc; 65] = {
+pub const NPCS: [Npc; 108] = {
     let quests: [Npc; 33] = joined(&story::PEOPLE, &quests::PEOPLE);
     let games: [Npc; 40] = joined(&quests, &games::PEOPLE);
     let merchants: [Npc; 52] = joined(&games, &merchants::PEOPLE);
-    joined(&merchants, &crowds::PEOPLE)
+    let kokiri: [Npc; 61] = joined(&merchants, &kokiri::PEOPLE);
+    let hylians: [Npc; 97] = joined(&kokiri, &hylians::PEOPLE);
+    joined(&hylians, &crowds::PEOPLE)
 };
 
 /// Everyone the check `hash` rests on, each with how.
@@ -137,7 +141,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert!(picked(&[]).is_empty());
-        for (setting, count) in SETTINGS.into_iter().zip([13, 20, 7, 12, 13]) {
+        for (setting, count) in SETTINGS.into_iter().zip([13, 20, 7, 12, 56]) {
             assert_eq!(picked(&[setting]), vec![setting; count]);
         }
         let apart = picked(&[Setting::NpcSoulsStory, Setting::NpcSoulsMerchants]);

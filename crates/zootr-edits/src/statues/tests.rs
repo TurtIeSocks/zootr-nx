@@ -301,10 +301,11 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         return;
     };
     use crate::known::ours::name::{
-        SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BAZAAR_SHOPKEEPER, SOUL_BEAN_SELLER,
+        SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BAZAAR_SHOPKEEPER, SOUL_BEAN_SELLER, SOUL_BEARDED_GUY,
         SOUL_BOMBCHU_SHOPKEEPER, SOUL_BONOORU, SOUL_BUSINESS_SCRUBS, SOUL_CHEST_GAME_MAN,
-        SOUL_DARUNIA, SOUL_DIVING_ZORA, SOUL_HYLIANS, SOUL_INGO, SOUL_KOKIRI,
-        SOUL_POTION_SHOPKEEPER, SOUL_SHEIK, SOUL_SHIRO, SOUL_SHOOTING_GALLERY_MAN, SOUL_ZELDA,
+        SOUL_DARUNIA, SOUL_DIVING_ZORA, SOUL_IMPAS_HOUSEMATE, SOUL_INGO, SOUL_KAKARIKO_GREETER,
+        SOUL_OLD_STORYTELLER, SOUL_POTION_SHOPKEEPER, SOUL_SHEIK, SOUL_SHIELD_FAN, SOUL_SHIRO,
+        SOUL_SHOOTING_GALLERY_MAN, SOUL_SHOP_ROOF_KOKIRI, SOUL_WINDOW_SHOPPER, SOUL_ZELDA,
         SOUL_ZORAS,
     };
     let asked = new_questions(&romfs, |r| scenes::flows(r, &shuffled()).unwrap());
@@ -313,20 +314,26 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         (SOUL_DARUNIA, 2),
         (SOUL_INGO, 1),
         (SOUL_BONOORU, 1),
+        (SOUL_OLD_STORYTELLER, 5),
         (SOUL_ANJU, 4),
         (SOUL_DIVING_ZORA, 3),
         (SOUL_ARCHERY_GERUDO, 1),
         (SOUL_SHOOTING_GALLERY_MAN, 3),
         (SOUL_CHEST_GAME_MAN, 3),
         (SOUL_BOMBCHU_SHOPKEEPER, 3),
-        (SOUL_HYLIANS, 2),
+        (SOUL_WINDOW_SHOPPER, 4),
         (SOUL_POTION_SHOPKEEPER, 7),
         (SOUL_BAZAAR_SHOPKEEPER, 6),
         (SOUL_BUSINESS_SCRUBS, 4),
         (SOUL_BEAN_SELLER, 2),
-        (SOUL_HYLIANS, 10),
+        (SOUL_IMPAS_HOUSEMATE, 2),
+        (SOUL_KAKARIKO_GREETER, 2),
+        (SOUL_BEARDED_GUY, 2),
+        (SOUL_IMPAS_HOUSEMATE, 2),
+        (SOUL_KAKARIKO_GREETER, 2),
         (SOUL_ZORAS, 3),
-        (SOUL_KOKIRI, 4),
+        (SOUL_SHIELD_FAN, 3),
+        (SOUL_SHOP_ROOF_KOKIRI, 1),
         (SOUL_SHIRO, 21),
     ];
     let each = |(soul, n)| std::iter::repeat_n(got_flag(soul), n);
@@ -358,4 +365,76 @@ fn the_serenades_spot_is_wired_as_the_maps_own_doors_are() {
         "{}",
         logic(spot)
     );
+}
+
+/// Whoever stands as a statue has every part they play in a townsperson's
+/// talk asked for: with a friend of stone, the one Link speaks to goes on
+/// alone.
+#[test]
+fn a_talk_asks_the_soul_of_each_friend_who_joins_in() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let gone = stone_actors(&romfs);
+    let mut rewrites = crate::flows::Rewrites::new(&romfs);
+    scenes::flows(&mut rewrites, &shuffled()).unwrap();
+    let ours: HashSet<&str> = townsfolk::TOWNSFOLK.iter().map(|c| c.0.get()).collect();
+    let mut wrong = Vec::new();
+    let mut talks = 0;
+    let stay = people::muted().map(|(who, soul)| (who.to_string(), soul));
+    let hosts: Vec<_> = gone.iter().cloned().chain(stay).collect();
+    for (host, soul) in &hosts {
+        let Ok(Some(was)) = crate::flows::load(&romfs, host) else {
+            continue;
+        };
+        let now = rewrites.flow(host).unwrap();
+        let theirs =
+            |s: &ItemName| s != *soul && (ours.contains(s.get()) || ours.contains(soul.get()));
+        for (friend, of) in gone.iter().filter(|(_, s)| theirs(s)) {
+            let parts: Vec<u16> = (0..was.events.len() as u16)
+                .filter(|&at| talks::involves(&was, at, friend))
+                .collect();
+            talks += usize::from(!parts.is_empty());
+            // Only its own question leads to a part of theirs.
+            let owned = got_flag(of);
+            let open = parts.into_iter().filter(|&at| {
+                now.links_to(at).into_iter().any(|link| {
+                    let ounce_formats::Link::Branch(ask, _) = link else {
+                        return true;
+                    };
+                    let asked = crate::flows::params_of(&now.events[ask as usize].kind)
+                        .and_then(|p| crate::flows::param(p, crate::flows::GAME_DATA));
+                    asked != Some(&*owned) && !asks_a_soul(asked)
+                })
+            });
+            wrong.extend(open.map(|at| format!("{host} #{at}: {friend}")));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    // Counted from the game's talks: a new one needs a look.
+    assert_eq!(talks, 42);
+}
+
+/// A trio's greeting asks for one friend, then the other.
+fn asks_a_soul(flag: Option<&str>) -> bool {
+    flag.is_some_and(|f| living::ACTORS.iter().any(|a| got_flag(a) == f))
+}
+
+/// Everyone who's a statue or away without their soul, with it.
+fn stone_actors(romfs: &Romfs) -> Vec<(String, &'static ItemName)> {
+    let mut souls: HashMap<u64, &'static ItemName> =
+        standing().map(|s| (s.placement.hash(), s.soul)).collect();
+    let mut out: Vec<(String, &'static ItemName)> = Vec::new();
+    for (_, doc) in checks::bancs(romfs).unwrap() {
+        for a in checks::actors(&doc.unwrap().root).unwrap() {
+            let Some(soul) = hash_of(a).and_then(|h| souls.remove(&h)) else {
+                continue;
+            };
+            let who = checks::str_field(a, "Gyaml").unwrap().to_owned();
+            if !out.iter().any(|(w, _)| *w == who) {
+                out.push((who, soul));
+            }
+        }
+    }
+    out
 }

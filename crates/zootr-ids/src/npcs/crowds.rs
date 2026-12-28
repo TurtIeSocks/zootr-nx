@@ -1,4 +1,6 @@
-//! The crowds, a people or a trade to a soul, and the last few faces.
+//! The crowds, a people or a trade to a soul, and the last few faces. Those
+//! who still share one may each get their own later, as the Hylians and the
+//! Kokiri did.
 
 use oot_api::{Ability, Check};
 
@@ -9,7 +11,7 @@ use crate::living::Soul;
 use crate::settings::Setting;
 use crate::vocab::Item;
 
-pub(super) const PEOPLE: [Npc; 13] = [
+pub(super) const PEOPLE: [Npc; 11] = [
     Npc {
         soul: Soul {
             item: Item::HylianGuardsSoul,
@@ -24,22 +26,6 @@ pub(super) const PEOPLE: [Npc; 13] = [
     },
     Npc {
         soul: Soul {
-            item: Item::KokiriSoul,
-            actor: name::SOUL_KOKIRI,
-            // A boy's fringe hides his eyes, and a ghost of him has no face.
-            shown: actor::NPC_KOKIRI_010_CHILD,
-            english: "Kokiri's Soul",
-            wakes: "the Kokiri",
-            setting: Setting::NpcSoulsOthers,
-            word: Ability::SoulKokiri,
-        },
-        rests: &[
-            check(Check::KFRockCircleReward),
-            check(Check::KFWeedingYardReward),
-        ],
-    },
-    Npc {
-        soul: Soul {
             item: Item::GerudoSoul,
             actor: name::SOUL_GERUDO,
             shown: actor::NPC_GERUDO_006,
@@ -47,18 +33,6 @@ pub(super) const PEOPLE: [Npc; 13] = [
             wakes: "the Gerudo",
             setting: Setting::NpcSoulsOthers,
             word: Ability::SoulGerudo,
-        },
-        rests: &[],
-    },
-    Npc {
-        soul: Soul {
-            item: Item::HyliansSoul,
-            actor: name::SOUL_HYLIANS,
-            shown: actor::NPC_HYLIA_066_CHILD,
-            english: "Hylians' Soul",
-            wakes: "the Hylians",
-            setting: Setting::NpcSoulsOthers,
-            word: Ability::SoulHylians,
         },
         rests: &[],
     },

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
 use ounce_formats::{Byml, EventKind, Flowchart, Link};
 
-use super::{sales, waits};
+use super::{sales, talks, waits};
 use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites};
 use crate::gamedata::{self, GameData, Op, got_flag};
@@ -287,11 +287,17 @@ const STARTS: [Start; 110] = [
     at(Placement::MarketKaeporaScene, &[name::SOUL_KAEPORA]),
     at(Placement::ZRKaeporaScene, &[name::SOUL_KAEPORA]),
     at(Placement::ZRKaeporaAfterZeldaScene, &[name::SOUL_KAEPORA]),
-    at(Placement::KFKokiriAtExitBox, &[name::SOUL_KOKIRI]),
-    at(Placement::KFKokiri11StopsLinkBox, &[name::SOUL_KOKIRI]),
-    at(Placement::KFKokiri11LooksBox, &[name::SOUL_KOKIRI]),
-    at(Placement::KFKokiri10RockBox, &[name::SOUL_KOKIRI]),
-    at(Placement::KFKokiri10RockShortBox, &[name::SOUL_KOKIRI]),
+    at(Placement::KFKokiriAtExitBox, &[name::SOUL_EXIT_GUARD]),
+    at(
+        Placement::KFKokiri11StopsLinkBox,
+        &[name::SOUL_SHOP_ROOF_KOKIRI],
+    ),
+    at(
+        Placement::KFKokiri11LooksBox,
+        &[name::SOUL_SHOP_ROOF_KOKIRI],
+    ),
+    at(Placement::KFKokiri10RockBox, &[name::SOUL_SHIELD_FAN]),
+    at(Placement::KFKokiri10RockShortBox, &[name::SOUL_SHIELD_FAN]),
     at(Placement::GCGoron4DekuStickBox, &[name::SOUL_GORONS]),
     at(Placement::GCGoron4StolenStickBox, &[name::SOUL_GORONS]),
     at(Placement::ZDZora7RutoBox, &[name::SOUL_ZORAS]),
@@ -444,7 +450,7 @@ const fn other(
     }
 }
 
-const OTHERS: [Other; 12] = [
+const OTHERS: [Other; 11] = [
     // The pupil in the domain has the diving Zora join in.
     other(
         actor::NPC_ZORA_002.flow(),
@@ -463,38 +469,32 @@ const OTHERS: [Other; 12] = [
     other(
         actor::NPC_HYLIA_009_CHILD.flow(),
         actor::NPC_HYLIA_010_CHILD,
-        name::SOUL_HYLIANS,
+        name::SOUL_IMPAS_HOUSEMATE,
         2,
     ),
     other(
         actor::NPC_HYLIA_009_CHILD.flow(),
         actor::NPC_HYLIA_051_CHILD,
-        name::SOUL_HYLIANS,
+        name::SOUL_KAKARIKO_GREETER,
         2,
     ),
     // They run from the fire as Link comes to Kakariko.
     other(
         scene::SY_BANC_CHANGE_ARRIVE,
         actor::NPC_HYLIA_007_ADULT,
-        name::SOUL_HYLIANS,
+        name::SOUL_BEARDED_GUY,
         2,
     ),
     other(
         scene::SY_BANC_CHANGE_ARRIVE,
         actor::NPC_HYLIA_010_ADULT,
-        name::SOUL_HYLIANS,
+        name::SOUL_IMPAS_HOUSEMATE,
         2,
     ),
     other(
         actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD.flow(),
         actor::NPC_HYLIA_051_ADULT,
-        name::SOUL_HYLIANS,
-        2,
-    ),
-    other(
-        actor::NPC_HYLIA_021_SHOP_CHILD.flow(),
-        actor::NPC_HYLIA_031_CHILD,
-        name::SOUL_HYLIANS,
+        name::SOUL_KAKARIKO_GREETER,
         2,
     ),
     other(
@@ -507,13 +507,13 @@ const OTHERS: [Other; 12] = [
     other(
         actor::NPC_KOKIRI_001_SHOP_CHILD.flow(),
         actor::NPC_KOKIRI_010_CHILD,
-        name::SOUL_KOKIRI,
+        name::SOUL_SHIELD_FAN,
         3,
     ),
     other(
         actor::NPC_KOKIRI_001_SHOP_ADULT.flow(),
         actor::NPC_KOKIRI_011_ADULT,
-        name::SOUL_KOKIRI,
+        name::SOUL_SHOP_ROOF_KOKIRI,
         1,
     ),
     // He calls out as a thief comes, at whichever cell.
@@ -574,6 +574,7 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
             Ok(())
         })?;
     }
+    talks::flows(rewrites, new_game, &asks)?;
     // Her talk is quiet without her soul, but not what she's shown.
     if waits(new_game, name::SOUL_ANJU) {
         rewrites.edit(actor::NPC_HYLIA_049_ADULT.flow(), shown_to_anju)?;

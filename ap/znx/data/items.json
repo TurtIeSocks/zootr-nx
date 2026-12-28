@@ -1126,6 +1126,36 @@
   },
   {
     "class": "progression",
+    "id": 419,
+    "name": "Link's House Key"
+  },
+  {
+    "class": "progression",
+    "id": 420,
+    "name": "Mido's House Key"
+  },
+  {
+    "class": "progression",
+    "id": 421,
+    "name": "Kokiri Shop Key"
+  },
+  {
+    "class": "progression",
+    "id": 422,
+    "name": "Saria's House Key"
+  },
+  {
+    "class": "progression",
+    "id": 423,
+    "name": "Know-It-All Brothers' House Key"
+  },
+  {
+    "class": "progression",
+    "id": 424,
+    "name": "Twins' House Key"
+  },
+  {
+    "class": "progression",
     "id": 153,
     "name": "Bombchu Bag (20)"
   },
@@ -1461,23 +1491,238 @@
   },
   {
     "class": "progression",
+    "id": 374,
+    "name": "Weeding Kokiri's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 375,
+    "name": "Sword Teacher's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 376,
+    "name": "Exit Guard's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 377,
+    "name": "Rock Circle Kokiri's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 378,
+    "name": "Rupee Singer's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 379,
+    "name": "Shield Fan's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 380,
+    "name": "Shop Roof Kokiri's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 381,
+    "name": "Fairy Fan's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 382,
+    "name": "Training Ground Kokiri's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 383,
+    "name": "Drainpipe Man's Friend's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 384,
+    "name": "Drainpipe Man's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 385,
+    "name": "Castle Gazer's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 386,
+    "name": "Old Storyteller's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 387,
+    "name": "Shouting Man's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 388,
+    "name": "Bearded Guy's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 389,
+    "name": "Town Guide's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 390,
+    "name": "Window Shopper's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 391,
+    "name": "Big Spender's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 392,
+    "name": "Careful Shopper's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 393,
+    "name": "Sale Seeker's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 394,
+    "name": "Fine Goods Seller's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 395,
+    "name": "Cheap Goods Seller's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 396,
+    "name": "Delivery Man's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 397,
+    "name": "Restocking Runner's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 398,
+    "name": "Overfed Man's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 399,
+    "name": "Damsel Seeker's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 400,
+    "name": "Retired Soldier's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 401,
+    "name": "Mask Lover's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 402,
+    "name": "Dog Lover's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 403,
+    "name": "Town Gossip's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 404,
+    "name": "Hurried Hylian's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 405,
+    "name": "Sale Grabber's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 406,
+    "name": "Standoffish Hylian's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 407,
+    "name": "Haggler's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 408,
+    "name": "Undecided Shopper's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 409,
+    "name": "Picky Shopper's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 410,
+    "name": "Overwhelmed Shopper's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 411,
+    "name": "Temple Guide's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 412,
+    "name": "Itchy Dancer's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 413,
+    "name": "Bug and Fish Seller's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 414,
+    "name": "Cucco Girl's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 415,
+    "name": "Milk Lover's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 416,
+    "name": "Impa's Housemate's Soul"
+  },
+  {
+    "class": "filler",
+    "id": 417,
+    "name": "Kakariko Greeter's Soul"
+  },
+  {
+    "class": "progression",
+    "id": 418,
+    "name": "Graveyard Boy's Soul"
+  },
+  {
+    "class": "progression",
     "id": 311,
     "name": "Hylian Guards' Soul"
   },
   {
     "class": "progression",
-    "id": 312,
-    "name": "Kokiri's Soul"
-  },
-  {
-    "class": "progression",
     "id": 313,
     "name": "Gerudo's Soul"
-  },
-  {
-    "class": "progression",
-    "id": 314,
-    "name": "Hylians' Soul"
   },
   {
     "class": "progression",

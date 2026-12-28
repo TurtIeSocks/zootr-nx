@@ -4808,13 +4808,13 @@
     {
       "adds": [
         {
-          "count": 113,
+          "count": 146,
           "when": {
             "setting": "signs"
           }
         },
         {
-          "count": -47,
+          "count": -53,
           "when": {
             "all": [
               {
@@ -9890,6 +9890,84 @@
         {
           "count": 1,
           "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Link's House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Mido's House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Kokiri Shop Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Saria's House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Know-It-All Brothers' House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "lock-overworld-doors"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Twins' House Key"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
             "setting": "bombchus=bag"
           }
         }
@@ -10766,7 +10844,7 @@
         }
       ],
       "count": 0,
-      "item": "Hylian Guards' Soul"
+      "item": "Weeding Kokiri's Soul"
     },
     {
       "added": true,
@@ -10779,7 +10857,620 @@
         }
       ],
       "count": 0,
-      "item": "Kokiri's Soul"
+      "idle": 15,
+      "item": "Sword Teacher's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Exit Guard's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Rock Circle Kokiri's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 16,
+      "item": "Rupee Singer's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 17,
+      "item": "Shield Fan's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 18,
+      "item": "Shop Roof Kokiri's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 19,
+      "item": "Fairy Fan's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 20,
+      "item": "Training Ground Kokiri's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 21,
+      "item": "Drainpipe Man's Friend's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 22,
+      "item": "Drainpipe Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 23,
+      "item": "Castle Gazer's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 24,
+      "item": "Old Storyteller's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 25,
+      "item": "Shouting Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 26,
+      "item": "Bearded Guy's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 27,
+      "item": "Town Guide's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 28,
+      "item": "Window Shopper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 29,
+      "item": "Big Spender's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 30,
+      "item": "Careful Shopper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 31,
+      "item": "Sale Seeker's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 32,
+      "item": "Fine Goods Seller's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 33,
+      "item": "Cheap Goods Seller's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 34,
+      "item": "Delivery Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 35,
+      "item": "Restocking Runner's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 36,
+      "item": "Overfed Man's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 37,
+      "item": "Damsel Seeker's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 38,
+      "item": "Retired Soldier's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 39,
+      "item": "Mask Lover's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 40,
+      "item": "Dog Lover's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 41,
+      "item": "Town Gossip's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 42,
+      "item": "Hurried Hylian's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 43,
+      "item": "Sale Grabber's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 44,
+      "item": "Standoffish Hylian's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 45,
+      "item": "Haggler's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 46,
+      "item": "Undecided Shopper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 47,
+      "item": "Picky Shopper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 48,
+      "item": "Overwhelmed Shopper's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 49,
+      "item": "Temple Guide's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 50,
+      "item": "Itchy Dancer's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 51,
+      "item": "Bug and Fish Seller's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 52,
+      "item": "Cucco Girl's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 53,
+      "item": "Milk Lover's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 54,
+      "item": "Impa's Housemate's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "idle": 55,
+      "item": "Kakariko Greeter's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Graveyard Boy's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-others"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Hylian Guards' Soul"
     },
     {
       "added": true,
@@ -10805,19 +11496,6 @@
         }
       ],
       "count": 0,
-      "item": "Hylians' Soul"
-    },
-    {
-      "added": true,
-      "adds": [
-        {
-          "count": 1,
-          "when": {
-            "setting": "npc-souls-others"
-          }
-        }
-      ],
-      "count": 0,
       "item": "Gorons' Soul"
     },
     {
@@ -10831,7 +11509,7 @@
         }
       ],
       "count": 0,
-      "idle": 15,
+      "idle": 56,
       "item": "Zoras' Soul"
     },
     {
@@ -10910,7 +11588,7 @@
         }
       ],
       "count": 0,
-      "idle": 16,
+      "idle": 57,
       "item": "Know-It-All Brothers' Soul"
     },
     {
@@ -10924,7 +11602,7 @@
         }
       ],
       "count": 0,
-      "idle": 17,
+      "idle": 58,
       "item": "Honey and Darling's Soul"
     },
     {

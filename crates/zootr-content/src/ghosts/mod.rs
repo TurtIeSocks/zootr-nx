@@ -20,8 +20,11 @@ use crate::settings::{NewGame, Setting};
 use crate::souls;
 use crate::text::{Copies, CopyLine, Says};
 
+mod drawn;
 mod face;
 mod ghost;
+
+pub use drawn::drawn;
 
 /// The color of the souls `setting` shuffles.
 fn color(setting: Setting) -> Color {

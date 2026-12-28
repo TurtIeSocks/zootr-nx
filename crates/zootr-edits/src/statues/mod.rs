@@ -43,9 +43,11 @@ pub mod sales;
 pub mod scenes;
 pub mod serenade;
 pub mod spawns;
+mod talks;
 #[cfg(test)]
 mod tests;
 pub mod thieves;
+mod townsfolk;
 
 pub use look::write;
 use people::standing;

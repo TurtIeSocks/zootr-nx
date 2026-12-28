@@ -16,6 +16,7 @@ use crate::grid::{self, Held, Section};
 use crate::grid::{NUT_BAGS, STICK_BAGS};
 use crate::known::{FlagName, ItemName, flag, item};
 use crate::living::{self, SOULS};
+use crate::npcs::{Npc, hylians, kokiri};
 use crate::pouch::Pouch;
 use crate::saved::{self, MAX_HEARTS, RUPEES};
 use crate::savefile::Edit;
@@ -460,10 +461,15 @@ impl Start {
 }
 
 /// The souls split up since, by the word each had, and those it became.
-const SPLIT_SOULS: [(&str, &[Item]); 1] = [(
-    "skull-kids-soul",
-    &[Item::StumpSkullKidSoul, Item::OcarinaSkullKidsSoul],
-)];
+fn split_souls() -> [(&'static str, Vec<Item>); 3] {
+    let skull_kids = vec![Item::StumpSkullKidSoul, Item::OcarinaSkullKidsSoul];
+    let each = |people: &[Npc]| people.iter().map(|n| n.soul.item).collect();
+    [
+        ("skull-kids-soul", skull_kids),
+        ("kokiri-soul", each(&kokiri::PEOPLE)),
+        ("hylians-soul", each(&hylians::PEOPLE)),
+    ]
+}
 
 /// Brings a saved starting inventory up to date: the stones and
 /// medallions it may hold, which no new game starts with now, are dropped.
@@ -475,7 +481,7 @@ pub fn upgrade(start: &mut serde_json::Value) {
         return;
     };
     words.retain(|w, _| !(Item::from_word(w).and_then(Item::slot)).is_some_and(barred));
-    for (old, new) in SPLIT_SOULS {
+    for (old, new) in split_souls() {
         if let Some(n) = words.remove(old) {
             for item in new {
                 words.entry(item.word()).or_insert_with(|| n.clone());
@@ -689,7 +695,7 @@ mod tests {
 
     #[test]
     fn a_soul_split_up_since_is_each_it_was_split_into() {
-        for (old, new) in SPLIT_SOULS {
+        for (old, new) in split_souls() {
             let mut start = serde_json::json!({ old: 1, "hookshot": 1 });
             upgrade(&mut start);
             let mut want = serde_json::json!({ "hookshot": 1 });
