@@ -2,19 +2,19 @@
 
 use super::{dev, gamedata, main, name, returned, table};
 use crate::build::Fixed;
+use crate::counted::{Counted, held};
 use crate::layout::At;
 use crate::layout::data::GameData;
 use crate::layout::pouch::Pouch;
 use crate::saved::Saved;
-use crate::souls::{Soul, held};
 use crate::{Credit, OFFSETS, Table};
 
 /// Called in place of the pouch counts the pickup window and the shop
 /// shelf show, with their arguments. A key copy (a ring, or a key outside
 /// its own dungeon) has no pouch count of its own, so it shows its
-/// dungeon's key counter, and a soul how many of its kind Link holds. A
-/// shelf counts its goods by their own name, so they show their item's.
-/// Otherwise the game's own count.
+/// dungeon's key counter, and a soul or a building's key how many of its
+/// kind Link holds. A shelf counts its goods by their own name, so they show
+/// their item's. Otherwise the game's own count.
 ///
 /// # Safety
 /// Only the game calls this, from the rewritten call sites.
@@ -54,7 +54,7 @@ unsafe fn count(
                 gamedata::get_int(gd, Saved::at(counter))
             },
             Some(Credit::Bool(_) | Credit::Freeze) => None,
-            None => unsafe { souls(main, table, gd, name) },
+            None => unsafe { of_kind(main, table, gd, name) },
         }
     };
     ours(unsafe { *got }).or_else(|| {
@@ -63,13 +63,13 @@ unsafe fn count(
     })
 }
 
-/// How many souls of the kind `name` is Link holds, if it's a soul the seed
-/// shuffles.
-unsafe fn souls(main: usize, table: &Table, gd: At<GameData>, name: &[u8]) -> Option<i32> {
+/// How many items of `name`'s kind Link holds, if it's one the seed lists
+/// ([`Counted`]).
+unsafe fn of_kind(main: usize, table: &Table, gd: At<GameData>, name: &[u8]) -> Option<i32> {
     let o = table.offsets;
     let listed = (0..).map_while(|i| {
-        let word = unsafe { dev::get_u64(main, o, gd, Soul::key(i)) }?;
-        Some(Soul::from_word(word))
+        let word = unsafe { dev::get_u64(main, o, gd, Counted::key(i)) }?;
+        Some(Counted::from_word(word))
     });
     held(listed, name, |has| {
         (unsafe { dev::get_bool(main, o, gd, has) }) == Some(true)

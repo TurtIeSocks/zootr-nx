@@ -1,12 +1,12 @@
 use super::*;
+use zootr_hook::counted::{Counted, Kind};
 use zootr_hook::saved::Saved;
-use zootr_hook::souls::{Kind, Soul};
 
 #[test]
 fn a_soul_s_count_is_how_many_of_its_kind_link_holds() {
     const COOK: &str = "Item_FakeCookSoul";
     const BAT: &str = "Item_FakeBatSoul";
-    let soul = |name, id, kind| Soul::new(name, Saved::at(id), kind);
+    let soul = |name, id, kind| Counted::new(name, Saved::at(id), kind);
     let souls = [
         soul("Item_FakeKingSoul", 0x11, Kind::Npc),
         soul(COOK, 0x12, Kind::Npc),
@@ -44,7 +44,7 @@ fn a_soul_s_count_is_how_many_of_its_kind_link_holds() {
                 let (x0, x1) = (m.uc.reg_read(R::X0).unwrap(), m.uc.reg_read(R::X1).unwrap());
                 let hash = m.uc.reg_read(R::X2).unwrap() as u32;
                 let found = if call == b.funcs.get_u64.at() {
-                    let listed = souls.get(hash.wrapping_sub(Soul::key(0).id()) as usize);
+                    let listed = souls.get(hash.wrapping_sub(Counted::key(0).id()) as usize);
                     if let Some(s) = listed {
                         m.uc.mem_write(x1, &s.word().to_le_bytes()).unwrap();
                     }

@@ -402,13 +402,13 @@ ours! {
     /// [`landing::key`](crate::landing::key)'s, and
     /// [`dream::pouched`](crate::dream::pouched)'s,
     /// [`dream::owned`](crate::dream::owned)'s and
-    /// [`Soul::key`](crate::souls::Soul::key)'s.
+    /// [`Counted::key`](crate::counted::Counted::key)'s.
     SPOTS: UInt64 = "Rando_Spot",
     CURSORS: UInt64 = "Rando_Cursor",
     LANDINGS: String64 = "Rando_Landing",
     DREAM_PICKUPS: String64 = "Rando_DreamPickup",
     DREAM_OWNED: String64 = "Rando_DreamOwned",
-    SOULS: UInt64 = "Rando_SoulCount",
+    COUNTED: UInt64 = "Rando_SoulCount",
 }
 
 #[cfg(not(target_os = "none"))]

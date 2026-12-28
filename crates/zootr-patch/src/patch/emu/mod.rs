@@ -862,12 +862,12 @@ fn without_a_table_the_pause_menu_greys_a_childs_tunics_in_w1_alone() {
 }
 
 mod arrows;
+mod counts;
 mod feather;
 mod goron_pot;
 mod low;
 mod minimap;
 mod progressive_pickups;
-mod soul_counts;
 mod swap;
 mod weapon_bags;
 

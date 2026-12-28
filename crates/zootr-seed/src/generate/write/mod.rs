@@ -506,7 +506,7 @@ pub fn write_mod(
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;
-    gamedata::add_u64s(&mut data.root, &crate::soul_counts::entries(new_game))?;
+    gamedata::add_u64s(&mut data.root, &crate::counts::entries(new_game))?;
     let (texts, flags) = parts.dream.entries(&spots)?;
     gamedata::add_unsaved_string64s(&mut data.root, &texts)?;
     gamedata::add_u64s(&mut data.root, &flags)?;
