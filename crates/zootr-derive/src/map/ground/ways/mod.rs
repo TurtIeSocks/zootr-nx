@@ -17,6 +17,9 @@ use zootr_logic::rules::{ALWAYS, Book};
 use zootr_logic::shape::{Corners, Rings, encloses};
 use zootr_seed::map::shown::State;
 
+mod asks;
+
+use self::asks::{Ask, afloat, asked, hops};
 use super::{Ground, Level, Zone};
 use crate::derive::rooms::area_floor;
 use crate::map::room_links::Crossing;
@@ -33,11 +36,6 @@ const EVERY: f32 = 0.1;
 /// How far a ledge may slope from where Link leaves it and still be under
 /// him, in m.
 const SLOPES: f32 = 0.5;
-/// A gap no wider than this, in m, is none: he walks over.
-const SEAM: f32 = 0.2;
-/// A ledge no further than this past where he stands, in m, he pulls
-/// himself up: he falls about as far out from it.
-const PULL: f32 = 0.6;
 /// A fall of more than this, in m, is a drop.
 const DROP: f32 = 0.5;
 /// How far off a zone's height the floor in it may be, in m.
@@ -89,51 +87,6 @@ pub struct Search<'a> {
     pub stop: &'a AtomicBool,
 }
 
-/// What a way asks of Link.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Ask {
-    Swim,
-    Crawl,
-    Jump,
-    /// An obstacle out of the way, by its place in the list.
-    Clear(usize),
-    /// An invisible wall out of the way, which goes with that obstacle.
-    Wall(usize),
-    Hover,
-    /// The bed of deep water walked on.
-    Bed,
-}
-
-impl Ask {
-    /// How much sooner another way is taken.
-    fn weight(self) -> u64 {
-        match self {
-            Self::Swim => 10,
-            Self::Crawl => 15,
-            Self::Jump => 20,
-            Self::Clear(_) | Self::Wall(_) => 40,
-            Self::Hover => 80,
-            Self::Bed => 160,
-        }
-    }
-
-    /// Whether what meets it meets `other` too.
-    fn does(self, other: Self) -> bool {
-        match (self, other) {
-            (Self::Hover, Self::Jump) => true,
-            _ => self == other || self.breaks().is_some_and(|i| other.breaks() == Some(i)),
-        }
-    }
-
-    /// The obstacle it takes out of the way.
-    fn breaks(self) -> Option<usize> {
-        match self {
-            Self::Clear(i) | Self::Wall(i) => Some(i),
-            _ => None,
-        }
-    }
-}
-
 /// The easiest way from a zone to another.
 #[derive(Clone, Debug)]
 pub struct Way {
@@ -177,33 +130,17 @@ impl Step {
         let c = &self.crossing;
         match c.via {
             _ if self.asks.contains(&Ask::Hover) => Via::Hover,
-            _ if self.asks.contains(&Ask::Jump) => Via::Jump,
+            _ if self
+                .asks
+                .iter()
+                .any(|a| matches!(a, Ask::Jump | Ask::Double)) =>
+            {
+                Via::Jump
+            }
             Via::Jump | Via::Hover if c.leave[1] - c.land[1] > DROP => Via::Drop,
             Via::Jump | Via::Hover => Via::Walk,
             via => via,
         }
-    }
-}
-
-impl Crossing {
-    /// Whether it's the way up a ledge by his hands alone ([`Self::up`]).
-    fn pulls(&self) -> bool {
-        self.via == Via::Climb && self.by.is_none()
-    }
-
-    /// The way back up this fall, where it's no higher than the `most` he
-    /// pulls himself up.
-    fn up(&self, most: f32) -> Option<Self> {
-        let rise = self.leave[1] - self.land[1];
-        let falls = matches!(self.via, Via::Drop | Via::Jump | Via::Hover);
-        (falls && rise > DROP && rise <= most).then_some(Self {
-            from: self.to,
-            to: self.from,
-            leave: self.land,
-            land: self.leave,
-            via: Via::Climb,
-            by: None,
-        })
     }
 }
 
@@ -297,10 +234,14 @@ impl Ground {
                     let top = at[1] + self.over(at, state).first().map_or(0.0, |w| w.deep);
                     asks = afloat(c, far, top + reach.climb_out.value, asks)?;
                 } else if c.pulls() {
-                    match self.rise(c, state) {
-                        rise if rise > most => return None,
-                        rise if rise > own_up => asks.push(Ask::Jump),
-                        _ => {}
+                    let on = c.onward();
+                    let rise = self.rise(c, on, state);
+                    // A lip with a wall right behind it is nowhere to stand.
+                    if rise > most || graph.squeezed(c.land, on) {
+                        return None;
+                    }
+                    if rise > own_up {
+                        asks = vec![Ask::Double];
                     }
                 }
                 if bottoms[c.to] && !bottoms[c.from] {
@@ -353,6 +294,7 @@ impl Ground {
             Ask::Swim => parse("swim"),
             Ask::Crawl => parse("child"),
             Ask::Jump => parse("hover-jump"),
+            Ask::Double => parse("double-jump"),
             Ask::Hover => parse("hover-boots"),
             Ask::Bed => parse("iron-boots"),
             Ask::Clear(i) | Ask::Wall(i) => parse(&floor.obstacles[i].1.needs),
@@ -360,7 +302,7 @@ impl Ground {
         let bans: [fn(Ask) -> bool; 5] = [
             |_| false,
             |a| a == Ask::Swim,
-            |a| matches!(a, Ask::Jump | Ask::Hover),
+            |a| matches!(a, Ask::Jump | Ask::Double | Ask::Hover),
             |a| a.breaks().is_some(),
             |a| a.breaks().is_some() || a == Ask::Swim,
         ];
@@ -427,13 +369,10 @@ impl Ground {
 
     /// How far up the ledge `c` pulls him onto is, by the ground there: the
     /// mesh lies up to half a metre off it. The ledges he was measured on are
-    /// flat, so one that slopes up from its edge is as high as where he'd
-    /// stand on it.
-    fn rise(&self, c: &Crossing, state: &impl State) -> f32 {
-        let ([ax, _, az], [x, y, z]) = (c.leave, c.land);
-        let on = PULL / flat(c.leave, c.land).max(PULL);
-        let stood = [x + (x - ax) * on, y, z + (z - az) * on];
-        let [low, edge, top] = [c.leave, c.land, stood].map(|at| self.under_foot(at, state));
+    /// flat, so one that slopes up from its edge is as high as `on` it, where
+    /// he'd stand.
+    fn rise(&self, c: &Crossing, on: [f32; 3], state: &impl State) -> f32 {
+        let [low, edge, top] = [c.leave, c.land, on].map(|at| self.under_foot(at, state));
         edge.max(top) - low
     }
 
@@ -475,45 +414,6 @@ impl Ground {
         let lands = ends(Box::new((0..=count).rev()), b[1]);
         lands.saturating_sub(left) as f32 * far / count as f32
     }
-}
-
-/// What crossing `c`, `far` across, asks of Link afloat, in place of `asks`:
-/// he goes over a fall with the water and pulls himself out onto what's no
-/// higher than `out`, and there's no jump from it.
-fn afloat(c: &Crossing, far: f32, out: f32, asks: Vec<Ask>) -> Option<Vec<Ask>> {
-    let over = c.leave[1] - c.land[1] > DROP && far <= SHORT;
-    let onto = asks.is_empty() && c.land[1] <= out;
-    (over || onto).then_some(vec![])
-}
-
-/// Whether `c` is a gap jumped or floated over.
-fn hops(c: &Crossing) -> bool {
-    matches!(c.via, Via::Jump | Via::Hover)
-}
-
-/// What crossing `c`, `far` across, asks by its kind. None for one further
-/// than he gets.
-fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
-    let fall = c.leave[1] - c.land[1];
-    let hops = hops(c) || c.pulls();
-    Some(match c.via {
-        _ if hops && far <= if c.pulls() { PULL } else { SEAM } => vec![],
-        _ if hops => {
-            let jumped = match fall < 0.0 {
-                true => jumps.level() + fall,
-                false => jumps.level().max(jumps.leap(fall)),
-            };
-            match far {
-                _ if far <= jumped => vec![Ask::Jump],
-                // The boots carry him level, never up.
-                _ if far <= jumps.hover() && !c.pulls() => vec![Ask::Hover],
-                _ => return None,
-            }
-        }
-        Via::Crawl => vec![Ask::Crawl],
-        Via::Swim => vec![Ask::Swim],
-        _ => vec![],
-    })
 }
 
 /// The place each face of `graph` is in: the one whose outline has it, at
@@ -770,21 +670,13 @@ fn spread(
 
 #[cfg(test)]
 mod tests {
+    use super::asks::tests::over;
     use super::*;
+    use zootr_game::world::Presence;
+
+    use crate::map::ground::tests::{ground, slab};
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::graph::step_up;
-
-    /// A crossing of `far` m from face `from` to `to`, `rise` m up.
-    fn over(from: usize, to: usize, via: Via, far: f32, rise: f32) -> Crossing {
-        Crossing {
-            from,
-            to,
-            leave: [0.0; 3],
-            land: [far, rise, 0.0],
-            via,
-            by: None,
-        }
-    }
 
     fn step(from: usize, to: usize, via: Via, asks: &[Ask]) -> Step {
         Step {
@@ -832,32 +724,6 @@ mod tests {
         let steps = [step(0, 1, Via::Walk, &[]), step(1, 2, Via::Walk, &[])];
         assert_eq!(way(&steps, &[0, 1, 2], 1, |_| false), Some((0, 0)));
         assert_eq!(way(&steps, &[0, 1, 2], 2, |_| false), None);
-    }
-
-    /// A seam is walked, and a gap asks for what gets him that far: less far
-    /// where he lands higher.
-    #[test]
-    fn a_gap_asks_for_what_crosses_it() {
-        let jumps = limits().measured(1.0);
-        let level = jumps.level();
-        let ask = |far: f32, rise: f32| asked(&over(0, 1, Via::Jump, far, rise), far, &jumps);
-        assert_eq!(ask(SEAM, 0.0), Some(vec![]));
-        assert_eq!(ask(level, 0.0), Some(vec![Ask::Jump]));
-        assert_eq!(ask(level, 0.5), Some(vec![Ask::Hover]));
-        assert_eq!(ask(jumps.hover(), 0.0), Some(vec![Ask::Hover]));
-        assert_eq!(ask(jumps.hover() + 0.1, 0.0), None);
-        let up = asked(&over(0, 1, Via::Climb, level, 0.5), level, &jumps);
-        assert_eq!(up, None, "the boots don't lift him");
-    }
-
-    /// A swim takes the swim.
-    #[test]
-    fn a_swim_asks_for_the_swim() {
-        let c = over(0, 1, Via::Swim, 4.0, 0.0);
-        assert_eq!(
-            asked(&c, 4.0, &limits().measured(1.0)),
-            Some(vec![Ask::Swim])
-        );
     }
 
     /// Only the shortest hops between two pieces of floor are looked at, and
@@ -931,19 +797,6 @@ mod tests {
         assert_eq!(ends(ledge), [None, None]);
     }
 
-    /// Afloat, a fall takes him along and nothing is jumped.
-    #[test]
-    fn there_is_no_jump_from_deep_water() {
-        let from = |far: f32, rise: f32, asks: &[Ask]| {
-            afloat(&over(0, 1, Via::Jump, far, rise), far, 0.6, asks.to_vec())
-        };
-        assert_eq!(from(1.2, -4.0, &[Ask::Jump]), Some(vec![]));
-        assert_eq!(from(3.0, -4.0, &[Ask::Jump]), None);
-        assert_eq!(from(1.2, 0.0, &[Ask::Jump]), None);
-        assert_eq!(from(0.1, 0.5, &[]), Some(vec![]));
-        assert_eq!(from(0.1, 0.9, &[]), None, "too high to climb out");
-    }
-
     /// Water swum is gone to where it's swum: neither on its bed nor on the
     /// rim he wades round it.
     #[test]
@@ -969,10 +822,16 @@ mod tests {
         assert_eq!(to, [0]);
     }
 
-    /// Breaking the rocks takes the invisible wall by them away too.
+    /// A ledge is as high as the ground there, not the mesh by it.
     #[test]
-    fn what_breaks_an_obstacle_takes_its_wall() {
-        assert!(Ask::Clear(1).does(Ask::Wall(1)) && Ask::Wall(1).does(Ask::Clear(1)));
-        assert!(!Ask::Clear(1).does(Ask::Wall(2)) && !Ask::Swim.does(Ask::Wall(1)));
+    fn a_ledge_is_measured_on_its_ground() {
+        let ground = ground(
+            vec![slab("low", 0.0, None), slab("high", 2.3, None)],
+            vec![],
+        );
+        let mut c = over(0, 1, Via::Climb, 0.5, 2.0);
+        (c.leave, c.land) = ([4.0, 0.3, 4.0], [4.5, 2.0, 4.0]);
+        let rise = ground.rise(&c, c.onward(), &|_: Option<&Presence>| true);
+        assert!((rise - 2.3).abs() < 1e-3, "{rise}");
     }
 }
