@@ -534,7 +534,8 @@ pub fn write_mod(
     spots.extend(parts.fish.spots.iter().copied());
     spots.extend(parts.fairies.spots.iter().copied());
     // Last, once every holder's spot is known.
-    picked::chain(&mut spots, &parts.steps.chained);
+    let chained = crate::foe_drops::chained(&parts.picked, &parts.steps.chained);
+    picked::chain(&mut spots, &chained);
     picked::alone(&mut spots, &parts.stand_ins);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;

@@ -29,6 +29,13 @@ pub use moves::{lifter_drops, moved, stand_ins, tabled, write};
 /// Each stand-in's actor is this plus its holder's number.
 const NEW: &str = "Obj_Rando_";
 
+/// Whether `holder` stands once, whatever step of its item Link is due: a
+/// tree or an enemy. Its first step's drop goes stale at once and leaves
+/// the next ([`steps`]).
+fn in_turn(holder: &str) -> bool {
+    TREES.places(holder) || foes::is_foe(holder)
+}
+
 #[cfg(test)]
 mod tests {
     use oot_api::Placement;

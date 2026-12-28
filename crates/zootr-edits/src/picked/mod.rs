@@ -55,22 +55,24 @@ use ounce_formats::{Byml, murmur3};
 
 use crate::checks::{self, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
+use crate::foe_drops;
 use crate::gamedata::Op;
 use crate::graphs::{logic, with_value};
 use crate::holders::links::Links;
 use crate::known::{ItemName, field, flag, module};
+use crate::pickups::foes;
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
     BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
-    FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, POTS, ROCKS, RUTOS_LETTER, SILVER,
-    SKULLTULAS, TREES,
+    FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, MINI_BOSSES, POTS, ROCKS, RUTOS_LETTER,
+    SILVER, SKULLTULAS, TREES,
 };
 use crate::world::Presence;
 
 mod spots;
 
-use spots::{ROAMING, ROAMING_REACH};
+use spots::{FOE_REACH, ROAMING, ROAMING_REACH};
 pub use spots::{alone, chain, entries, spots, walkups};
 
 /// Pickups lying in place, which stand until picked only when dealt what
@@ -92,7 +94,7 @@ fn taken(lies: bool, item: &ItemName) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 11] = [
+const KINDS: [&Kind; 12] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -104,15 +106,16 @@ const KINDS: [&Kind; 11] = [
     &BUTTERFLIES,
     &RUTOS_LETTER,
     &SKULLTULAS,
+    &MINI_BOSSES,
 ];
 
-/// The breakable kinds whose break marks the check known ([`known_flag`]).
+/// The kinds whose break, or defeat, marks the check known ([`known_flag`]).
 /// With [`LYING`], every known-able check. Ruto's letter and the Gold
 /// Skulltulas are out: the letter is picked up, not broken, and a
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
 /// are out too: their item lies in a seat, not in the rock.
-const KNOWN_BREAK: [&Kind; 7] = [
+const KNOWN_BREAK: [&Kind; 8] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -120,6 +123,7 @@ const KNOWN_BREAK: [&Kind; 7] = [
     &GRASS,
     &BUSHES,
     &HIVES,
+    &MINI_BOSSES,
 ];
 
 /// A holder of a shuffled item, standing until it's picked.
@@ -178,6 +182,10 @@ pub enum After {
     /// (`pickups::seats`). The boulder stays vanilla; the seat stands until
     /// picked.
     Seated,
+    /// Nothing, as it's an enemy its room takes away for good once beaten
+    /// ([`foe_drops`]). It stands as the room has it, marked, and an item
+    /// left behind lies in its place.
+    Once,
 }
 
 /// The seed Bool set once the drop of a holder of the check `hash` is
@@ -266,7 +274,7 @@ pub fn flag_at(spot: &crate::spots::Spot) -> Option<String> {
 }
 
 /// Each holder among `pieces`, dealt `drops`, that stands until picked,
-/// once each.
+/// once each, then what lies in the place of each enemy that doesn't.
 pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Links) -> Vec<Holder> {
     let lying = |c: &ItemCheck| {
         let lies = LYING.iter().any(|k| k.holds(c));
@@ -274,6 +282,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
     };
     let after = |c: &ItemCheck| match () {
         _ if seats::holds(c) => After::Seated,
+        _ if foe_drops::goes(c.hash) => After::Once,
         _ if RUTOS_LETTER.holds(c) || c.hash == crate::pickups::RUPEE_TREE => After::Deleted,
         _ if SKULLTULAS.holds(c) => After::Killed(c.presence.clone()),
         _ if lying(c) => After::Taken(c.presence.clone()),
@@ -288,20 +297,28 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
             !keeps_token(SKULLTULAS.holds(c), &c.item, item)
         })
         .map(|c| {
-            let roams = ROAMING.iter().any(|k| k.holds(c));
+            let far = match () {
+                _ if ROAMING.iter().any(|k| k.holds(c)) => ROAMING_REACH,
+                _ if foes::holds(c) => FOE_REACH,
+                _ => 0,
+            };
             let holder = Holder {
                 hash: c.hash,
                 check: links.main(c.hash),
                 shared: links.merges(c.hash),
                 after: after(c),
-                far: if roams { ROAMING_REACH } else { 0 },
+                far,
                 keyed: !BUTTERFLIES.holds(c),
                 stays: TREES.holds(c),
             };
             (c.hash, holder)
         })
         .collect();
-    found.into_values().collect()
+    let lying: Vec<Holder> = (found.values())
+        .filter(|h| h.after == After::Once)
+        .map(foe_drops::lying)
+        .collect();
+    found.into_values().chain(lying).collect()
 }
 
 /// Each [`held`] Bool, once each.
@@ -417,8 +434,8 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         let twin_hash = match &h.after {
             After::Twin(twin) => *twin,
             // Its module takes it away (the Blue Rupee tree is marked till
-            // then), or its steps' gates take its turns (`pickups::steps`).
-            After::Deleted => {
+            // then), its room does (a mini-boss), or its steps' gates take its turns (`pickups::steps`).
+            After::Deleted | After::Once => {
                 crate::marks::mark(actor)?;
                 continue;
             }

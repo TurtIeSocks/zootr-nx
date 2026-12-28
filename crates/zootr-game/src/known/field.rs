@@ -523,6 +523,7 @@ pub const IS_CLOSE_DIALOG: &Name = &n!(0xf750b195783cbf3f);
 pub const IS_COUNT_CHECK_ON_FIRST_GET: &Name = &n!(0x4cfb59e80d328e43);
 pub const IS_DAY_TIME: &Name = &n!(0xc1e056f175027eec);
 pub const IS_DEAD: &Name = &n!(0x900c80268c4e9ed7);
+pub const IS_DEATH_EVENT_PLAY: &Name = &n!(0xa95a6c860e158605);
 pub const IS_DEFAULT_ACTIVE: &Name = &n!(0xffcbc89c431a8be8);
 pub const IS_DRIVE: &Name = &n!(0x7cd9a7deafc44607);
 pub const IS_ENABLE_EXPOSURE: &Name = &n!(0x5cf925faa9a20d27);

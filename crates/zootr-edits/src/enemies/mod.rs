@@ -14,6 +14,7 @@ use ounce_romfs::Romfs;
 
 use crate::checks::{GYAML, actors_mut, hash_of, str_field, take_out};
 use crate::known::{ActorName, actor};
+use crate::pickups::foes;
 
 pub mod shuffle;
 
@@ -43,13 +44,14 @@ pub fn quiet(gyaml: &str) -> bool {
 
 /// The enemy placements a seed keeps by hash: the `dealt` checks, every
 /// check any setting deals (a Gold Skulltula, a thief's key, a flying
-/// pot), and every enemy a chest's gate reads.
+/// pot) but an enemy's own drop, and every enemy a chest's gate reads.
 pub fn kept(romfs: &Romfs, dealt: &HashSet<u64>) -> Result<HashSet<u64>> {
     let mut out = dealt.clone();
     let every = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
     out.extend(
         crate::holders::roster::dealt(romfs, &every)?
             .iter()
+            .filter(|c| !foes::holds(c))
             .map(|c| c.hash),
     );
     out.extend(crate::gates::enemies(romfs)?);

@@ -45,7 +45,7 @@ use super::groups::{REFERENCE, REFERENCES};
 use crate::checks::{self, reference};
 use crate::gamedata::{GameData, Op};
 use crate::gates::Readable;
-use crate::known::{actor, field};
+use crate::known::{Name, actor, field};
 use crate::shows;
 
 const ID: &str = "Id";
@@ -137,7 +137,7 @@ impl Wiring {
         if self.graphs.is_empty() {
             return Ok(());
         }
-        let donor = donor(romfs)?;
+        let donor = donor(romfs, field::OPERATE_OR)?;
         for (graph, edits) in &self.graphs {
             let rel = crate::gates::path(graph);
             let mut f = File::parse(&builder.read(&rel)?).with_context(|| rel.clone())?;
@@ -223,15 +223,15 @@ fn skulltula(r: &Byml) -> bool {
     id.is_some_and(|i| i.starts_with(actor::ENEMY_SKULLTULA_GOLD.get()))
 }
 
-/// A graph holding an `OperateOR`, and its index there.
-fn donor(romfs: &Romfs) -> Result<(File, usize)> {
+/// A graph holding a node of class `class`, and its index there.
+pub(crate) fn donor(romfs: &Romfs, class: &Name) -> Result<(File, usize)> {
     for path in files_with_suffix(&romfs.root().join(LOGIC), ".ainb")? {
         let f = File::parse(&romfs.read(&romfs.rel(&path)?)?)?;
-        if let Some(or) = f.find(field::OPERATE_OR) {
-            return Ok((f, or));
+        if let Some(node) = f.find(class) {
+            return Ok((f, node));
         }
     }
-    bail!("no graph holds an {}", field::OPERATE_OR)
+    bail!("no graph holds an {class}")
 }
 
 /// Duplicates `node` under its name plus `tail`, and has whatever reads it
@@ -526,10 +526,11 @@ mod tests {
     #[test]
     fn every_loud_holder_takes_copies() {
         let Some(romfs) = dev_dump() else { return };
-        // A boulder takes no copy: its seat is a pickup nothing reads.
+        // A boulder takes no copy: its seat is a pickup nothing reads. Nor
+        // does an enemy its room takes away for good.
         let loud: BTreeSet<u64> = (crate::pickups::watched(&romfs).unwrap().into_iter())
             .filter(|c| c.watched == crate::checks::Watched::Loud)
-            .filter(|c| !crate::pickups::seats::holds(c))
+            .filter(|c| !crate::pickups::seats::holds(c) && !crate::foe_drops::goes(c.hash))
             .map(|c| c.hash)
             .collect();
         let mut by_graph: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
@@ -588,7 +589,7 @@ mod tests {
     /// Gives each of `by_graph`'s nodes two copies, and holds each graph to
     /// the writer's check and to its readers reading every copy.
     fn take_copies(romfs: &Romfs, by_graph: &BTreeMap<String, BTreeSet<usize>>) {
-        let donor = donor(romfs).unwrap();
+        let donor = donor(romfs, field::OPERATE_OR).unwrap();
         for (graph, nodes) in by_graph {
             let rel = crate::gates::path(graph);
             let mut f = File::parse(&romfs.read(&rel).unwrap()).unwrap();

@@ -13,9 +13,9 @@ use crate::events::Flows;
 use crate::known::{ItemName, MapName};
 use crate::settings::{AdultJabu, Setting};
 use crate::{
-    adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, gifts, goron_door,
-    goron_pot, jabu_body, jabu_mood, key_tints, picked, pickups, scrubs, shops, start_pos, twins,
-    water_temple,
+    adult_jabu, carpenters, chest_looks, chest_size, enemies, entrances, foe_drops, gifts,
+    goron_door, goron_pot, jabu_body, jabu_mood, key_tints, picked, pickups, scrubs, shops,
+    start_pos, twins, water_temple,
 };
 
 /// The map pass's inputs, worked out once, and what it gathers map by map.
@@ -203,6 +203,8 @@ impl<'p, 'a> Banc<'p, 'a> {
             edited |= shops::forest::place(root)?;
         }
         let mut changed = checks::set_fields(root, self.fields)?;
+        // After the fields, which name what each drops.
+        edited |= foe_drops::lay(root, &parts.picked)?;
         let (map, copies) = (&MapName::of(crate::placed::map_of(&rel)), &parts.copies);
         self.spots
             .extend(picked::spots(map, root, &parts.picked, copies)?);
@@ -330,6 +332,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         jabu_mood::write(builder, adult_jabu)?;
         jabu_body::write(builder, adult_jabu)?;
         self.wiring.write(romfs, builder)?;
+        foe_drops::write(romfs, builder, &parts.picked)?;
         for f in self.fields {
             let hash = checks::parse_field(f)?.hash;
             ensure!(

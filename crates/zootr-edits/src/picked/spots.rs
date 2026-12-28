@@ -25,6 +25,10 @@ pub(super) const ROAMING_REACH: u16 = 32;
 /// at Link, and what he can carry off.
 pub(super) const ROAMING: [&Kind; 4] = [&FLYING_POTS, &POTS, &ROCKS, &GRASS];
 
+/// How far, in metres, an enemy's drop may lie from where it was placed:
+/// it's beaten wherever the fight takes it.
+pub(super) const FOE_REACH: u16 = 64;
+
 /// Each of `holders` placed in `root`, a Banc file's doc, as the hook's
 /// table lists it: by what it drops, or what it is when it drops nothing
 /// (Ruto's letter). A step's placement past a holder's own, or a boulder's
@@ -75,11 +79,13 @@ pub fn spots(
             held: h.held().map_or(0, murmur3),
             far: *far,
             follows: false,
-            // Known-able: a breakable's break (Twin, Gone) or a pickup
-            // lying in the open's reach (Taken). A boulder's seat,
+            // Known-able: a breakable's break (Twin, Gone), an enemy's defeat
+            // (Once) or a pickup lying in the open's reach (Taken). A boulder's seat,
             // Ruto's letter and a Skulltula are not.
             known: match after {
-                After::Twin(_) | After::Gone | After::Taken(_) => murmur3(known_flag(*check)),
+                After::Twin(_) | After::Gone | After::Once | After::Taken(_) => {
+                    murmur3(known_flag(*check))
+                }
                 After::Seated | After::Deleted | After::Killed(_) => 0,
             },
             open: matches!(after, After::Taken(_)),
@@ -151,9 +157,9 @@ fn side_by_side(spots: Vec<Spot>) -> Vec<Spot> {
     out
 }
 
-/// Adds a spot to `spots` for each step a tree's drop swaps to where it
-/// lies, `chained` by the tree, beside the tree's own: a take of any of
-/// them is the tree's.
+/// Adds a spot to `spots` for each step a tree's or an enemy's drop swaps
+/// to where it lies, `chained` by the holder, beside the holder's own: a
+/// take of any of them is the holder's.
 pub fn chain(spots: &mut Vec<Spot>, chained: &[(u64, String)]) {
     for (of, actor) in chained {
         if let Some(i) = spots.iter().position(|s| s.placed == *of) {
@@ -171,17 +177,18 @@ pub fn chain(spots: &mut Vec<Spot>, chained: &[(u64, String)]) {
 /// alone, among `stand_ins` (holder, actor), reach any distance
 /// ([`zootr_hook::ANYWHERE`]): no other drop in the game bears its name,
 /// so a take needn't ask where it lies. One sharing its 16-bit name hash
-/// with another spot keeps its reach.
+/// with another check's spot keeps its reach.
 pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
     let built: HashSet<u16> = (stand_ins.iter())
         .map(|(_, actor)| Spot::name_hash(actor.as_bytes()))
         .collect();
-    let mut count = HashMap::<u16, usize>::new();
+    // An enemy's item and the one lying in its place are one check's.
+    let mut flags = HashMap::<u16, HashSet<u32>>::new();
     for s in spots.iter() {
-        *count.entry(s.name).or_default() += 1;
+        flags.entry(s.name).or_default().insert(s.flag);
     }
     for s in spots.iter_mut() {
-        if built.contains(&s.name) && count[&s.name] == 1 {
+        if built.contains(&s.name) && flags[&s.name].len() == 1 {
             s.far = zootr_hook::ANYWHERE;
         }
     }
