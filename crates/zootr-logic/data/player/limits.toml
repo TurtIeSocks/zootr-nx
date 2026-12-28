@@ -175,6 +175,19 @@ evidence = [
     "measured: Zora's River's upper path to the ledge 3 m under it, 3 tries of 3 with two rolls and a turn at the end, short with none (a slot, 2026-12-28)",
 ]
 
+# How far out a Cucco held overhead carries him, run off an edge onto floor
+# `drop` m lower, in m: as much again for each such drop. A running jump
+# first (X, the Cucco still in hand) adds its own length. Traced by script on
+# the test course's deck, 2026-12-28 (seed "Glide course").
+[child.glide]
+value = 5.0
+drop = 2.0
+evidence = [
+    "measured: 1.2 m out at 0.5 m down, 2.5 at 1 m, 3.9 at 1.5 m, 5.4 at 2 m and 6.6 to 6.7 at 2.4 m, 4 runs of 4 within 5 cm",
+    "measured: with a jump at the edge 3.2 m out as he comes level again, 4.7 at 0.5 m down and 6.2 at 1 m, 4 jumps left at -0.5 to 0.2 m",
+    "static: PlayerCucco MaxFallSpeed 1.7 and MaxSpeed 5.5 m/s, 3.2 m out a metre down at most (probe arsenal)",
+]
+
 # How far past a ledge's edge a running jump lands, in m, for a drop of
 # `drop` m.
 [child.edge-jump]

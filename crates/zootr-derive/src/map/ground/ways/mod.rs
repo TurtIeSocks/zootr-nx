@@ -18,8 +18,9 @@ use zootr_logic::shape::{Corners, Rings, encloses};
 use zootr_seed::map::shown::State;
 
 mod asks;
+mod carry;
 
-use self::asks::{Ask, afloat, asked, hops};
+use self::asks::{Ask, afloat, asked, glided, hops};
 use super::{Ground, Level, Zone};
 use crate::derive::rooms::area_floor;
 use crate::map::room_links::Crossing;
@@ -129,7 +130,7 @@ impl Step {
     fn via(&self) -> Via {
         let c = &self.crossing;
         match c.via {
-            _ if self.asks.contains(&Ask::Hover) => Via::Hover,
+            _ if (self.asks.iter()).any(|a| matches!(a, Ask::Hover | Ask::Glide)) => Via::Hover,
             _ if self.asks.contains(&Ask::Jump) => Via::Jump,
             Via::Jump | Via::Hover if c.leave[1] - c.land[1] > DROP => Via::Drop,
             Via::Jump | Via::Hover => Via::Walk,
@@ -205,7 +206,8 @@ impl Ground {
         let all: Vec<Crossing> = (found.into_iter().chain(up))
             .filter(|c| of[c.from].is_some() && of[c.to].is_some())
             .collect();
-        let read = |all: Vec<Crossing>| -> Vec<Step> {
+        type Asked = fn(&Crossing, f32, &Jumps) -> Option<Vec<Ask>>;
+        let read = |all: Vec<Crossing>, asked: Asked| -> Vec<Step> {
             let read = par_map(&all, |c| {
                 let far = match c.via {
                     Via::Jump | Via::Hover | Via::Climb if c.by.is_none() => self.gap(c, state),
@@ -257,7 +259,7 @@ impl Ground {
                 .collect()
         };
         let (hops, walks): (Vec<_>, Vec<_>) = (all.into_iter()).partition(|c| hops(c) || c.pulls());
-        let mut steps = read(walks);
+        let mut steps = read(walks, asked);
         // The pieces of floor he walks all over, or of water he swims all
         // over, within one zone.
         let mut pieces = Pieces::new(of.len());
@@ -271,11 +273,41 @@ impl Ground {
         }
         let piece: Vec<usize> = (0..of.len()).map(|f| pieces.of(f)).collect();
         going()?;
-        steps.extend(read(nearest(hops, &piece)));
+        steps.extend(read(nearest(hops, &piece), asked));
         going()?;
         let mut out = vec![vec![]; of.len()];
-        for (i, s) in steps.iter().enumerate() {
-            out[s.crossing.from].push(i);
+        let index_from = |steps: &[Step], first: usize, out: &mut [Vec<usize>]| {
+            for (i, s) in steps.iter().enumerate().skip(first) {
+                out[s.crossing.from].push(i);
+            }
+        };
+        index_from(&steps, 0, &mut out);
+        // On from where a Cucco takes him, he has it still.
+        let mut had = vec![false; of.len()];
+        let mut next = match floor.level.child {
+            true => carry::cuccos(&graph, &floor.level.placed, state),
+            false => vec![],
+        };
+        loop {
+            let new = carry::on(&steps, &out, &mut had, std::mem::take(&mut next));
+            if new.is_empty() {
+                break;
+            }
+            going()?;
+            let mut from = vec![false; of.len()];
+            new.into_iter().for_each(|f| from[f] = true);
+            let glides = graph.glides(&jumps.padded(SHORT), &from);
+            let glides = glides.into_iter().map(Crossing::hop(Via::Hover)).collect();
+            let mut glides = self.unblocked(&graph, &air, glides, state);
+            glides.retain(|c| of[c.from].is_some() && of[c.to].is_some());
+            let glides = read(nearest(glides, &piece), glided);
+            next = (glides.iter())
+                .filter(|s| s.asks == [Ask::Glide])
+                .map(|s| s.crossing.to)
+                .collect();
+            let first = steps.len();
+            steps.extend(glides);
+            index_from(&steps, first, &mut out);
         }
         let mains: Vec<Vec<usize>> = (places.iter().enumerate())
             .map(|(i, p)| mains(&graph, &own, &piece, (&deep, &bottoms), i, p, first))
@@ -285,13 +317,16 @@ impl Ground {
             Ask::Crawl => parse("child"),
             Ask::Jump => parse("hover-jump"),
             Ask::Hover => parse("hover-boots"),
+            Ask::Glide => parse("cucco-hover"),
             Ask::Bed => parse("iron-boots"),
             Ask::Clear(i) | Ask::Wall(i) => parse(&floor.obstacles[i].1.needs),
         };
-        let bans: [fn(Ask) -> bool; 5] = [
+        let bans: [fn(Ask) -> bool; 7] = [
             |_| false,
             |a| a == Ask::Swim,
+            |a| a == Ask::Hover,
             |a| matches!(a, Ask::Jump | Ask::Hover),
+            |a| matches!(a, Ask::Jump | Ask::Hover | Ask::Glide),
             |a| a.breaks().is_some(),
             |a| a.breaks().is_some() || a == Ask::Swim,
         ];

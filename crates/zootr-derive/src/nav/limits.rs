@@ -112,6 +112,8 @@ pub struct Reach {
     pub hover: Option<Limit>,
     /// How much further he gets onto a floor `drop` m lower, in m.
     pub hover_fall: Option<Limit>,
+    /// How far out a Cucco carries him onto a floor `drop` m lower, in m.
+    pub glide: Option<Limit>,
     /// How deep water is before he floats in it, in m: shallower, he
     /// wades on the floor.
     pub float: Limit,
@@ -231,6 +233,7 @@ impl Limits {
                 reach.edge_jump.as_ref(),
                 reach.hover.as_ref(),
                 reach.hover_fall.as_ref(),
+                reach.glide.as_ref(),
             ];
             ensure!(
                 (all.into_iter().chain(reach.hand.all()))
@@ -246,8 +249,9 @@ impl Limits {
                 );
             }
             ensure!(
-                (reach.hover_fall.iter()).all(|f| f.drop.is_some_and(|d| d > 0.0)),
-                "the {age} fall off the boots has no drop"
+                (reach.hover_fall.iter().chain(&reach.glide))
+                    .all(|f| f.drop.is_some_and(|d| d > 0.0)),
+                "a {age} fall in the boots or with a Cucco has no drop"
             );
             // A leap's arc runs through both jumps: it needs a level jump
             // with some length, and an edge jump further at a real drop.
@@ -312,9 +316,10 @@ impl Limits {
     pub fn measured(&self, share: f32) -> Jumps {
         let row = |l: &Option<Limit>| l.as_ref().map_or(0.0, |l| l.value);
         let jumps = self.jumps_of(row(&self.child.level_jump), row(&self.child.hover), share);
-        let sink = self.child.hover_fall.as_ref();
+        let fall = |l: &Option<Limit>| l.as_ref().and_then(|l| Some((l.value, l.drop?)));
         Jumps {
-            sink: sink.and_then(|f| Some((f.value, f.drop?))),
+            sink: fall(&self.child.hover_fall),
+            glide: fall(&self.child.glide),
             ..jumps
         }
     }
@@ -326,6 +331,7 @@ impl Limits {
             hover,
             edge: edge.and_then(|e| Some((e.value, e.drop.filter(|d| *d > 0.0)?))),
             sink: None,
+            glide: None,
             share,
             pad: 0.0,
         }
@@ -386,6 +392,8 @@ pub struct Jumps {
     /// How much further a float goes that lands lower, and how far down that
     /// is.
     sink: Option<(f32, f32)>,
+    /// How far out a Cucco carries him, and how far down that is.
+    glide: Option<(f32, f32)>,
     share: f32,
     /// How much further than he goes to look, in m.
     pad: f32,
@@ -412,6 +420,13 @@ impl Jumps {
     pub fn floats(&self, h: f32) -> f32 {
         let sinks = |(far, drop): (f32, f32)| far * (h.max(0.0) / drop).sqrt();
         self.hover() + self.sink.map_or(0.0, sinks) * self.share
+    }
+
+    /// How far out a Cucco carries him, run off an edge, onto floor `h` m
+    /// lower, in m.
+    pub fn glide(&self, h: f32) -> f32 {
+        let out = |(far, drop): (f32, f32)| far / drop * h.max(0.0);
+        self.glide.map_or(0.0, out) * self.share
     }
 
     /// How far past an edge a running jump lands for a fall of `h` m: the

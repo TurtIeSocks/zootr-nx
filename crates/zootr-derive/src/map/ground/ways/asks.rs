@@ -22,6 +22,8 @@ pub enum Ask {
     /// An invisible wall out of the way, which goes with that obstacle.
     Wall(usize),
     Hover,
+    /// A Cucco held overhead.
+    Glide,
     /// The bed of deep water walked on.
     Bed,
 }
@@ -35,6 +37,7 @@ impl Ask {
             Self::Jump => 20,
             Self::Clear(_) | Self::Wall(_) => 40,
             Self::Hover => 80,
+            Self::Glide => 120,
             Self::Bed => 160,
         }
     }
@@ -127,6 +130,18 @@ pub fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
     })
 }
 
+/// What gliding over crossing `c`, `far` across, with a Cucco asks: a jump
+/// first where running off doesn't do. None for one further than that.
+pub fn glided(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
+    let out = jumps.glide(c.leave[1] - c.land[1]);
+    match far {
+        _ if far <= SEAM => None,
+        _ if far <= out => Some(vec![Ask::Glide]),
+        _ if far <= jumps.level() + out => Some(vec![Ask::Glide, Ask::Jump]),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 pub mod tests {
     use super::*;
@@ -189,6 +204,18 @@ pub mod tests {
     fn what_breaks_an_obstacle_takes_its_wall() {
         assert!(Ask::Clear(1).does(Ask::Wall(1)) && Ask::Wall(1).does(Ask::Clear(1)));
         assert!(!Ask::Clear(1).does(Ask::Wall(2)) && !Ask::Swim.does(Ask::Wall(1)));
+    }
+
+    /// With a Cucco he runs off onto what's far enough down, and jumps first
+    /// for what's further out.
+    #[test]
+    fn a_glide_asks_for_a_jump_past_where_running_off_gets() {
+        let jumps = limits().measured(1.0);
+        let ask = |far: f32| glided(&over(0, 1, Via::Hover, far, -2.0), far, &jumps);
+        let out = jumps.glide(2.0);
+        assert_eq!(ask(out), Some(vec![Ask::Glide]));
+        assert_eq!(ask(out + 0.1), Some(vec![Ask::Glide, Ask::Jump]));
+        assert_eq!(ask(out + jumps.level() + 0.1), None);
     }
 
     /// A fall is climbed back up from its foot, not from the far bank.

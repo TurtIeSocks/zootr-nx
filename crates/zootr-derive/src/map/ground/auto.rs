@@ -131,7 +131,19 @@ impl Ground {
             .floats(jumps)
             .into_iter()
             .map(Crossing::hop(Via::Hover));
-        let ways: Vec<Crossing> = crossings(graph, jumps).into_iter().chain(floats).collect();
+        let ways = crossings(graph, jumps).into_iter().chain(floats).collect();
+        self.unblocked(graph, air, ways, state)
+    }
+
+    /// Those of `ways` no invisible wall of `air` stops and no ground lies
+    /// over in `state`.
+    pub(super) fn unblocked(
+        &self,
+        graph: &Graph,
+        air: &[AirBox],
+        ways: Vec<Crossing>,
+        state: &(impl State + Sync),
+    ) -> Vec<Crossing> {
         let open = par_map(&ways, |w| {
             let [from, to] = [w.from, w.to].map(|f| graph.centers[f]);
             let path = match w.leave == w.land {

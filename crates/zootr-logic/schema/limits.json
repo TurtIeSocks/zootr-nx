@@ -129,6 +129,17 @@
           ],
           "description": "How deep water is before he floats in it, in m: shallower, he\nwades on the floor."
         },
+        "glide": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far out a Cucco carries him onto a floor `drop` m lower, in m."
+        },
         "hand": {
           "allOf": [
             {
