@@ -527,6 +527,11 @@ mod tests {
             rows(place::PEOPLE),
             [
                 Setting::NpcGifts,
+                Setting::TenTokenReward,
+                Setting::TwentyTokenReward,
+                Setting::ThirtyTokenReward,
+                Setting::FortyTokenReward,
+                Setting::FiftyTokenReward,
                 Setting::HundredTokenReward,
                 Setting::Songs,
                 Setting::Frogs,

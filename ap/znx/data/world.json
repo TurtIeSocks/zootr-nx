@@ -2805,7 +2805,14 @@
       "name": "Kak 20 Gold Skulltula Reward",
       "unprovable": false,
       "when": {
-        "setting": "npc-gifts"
+        "all": [
+          {
+            "setting": "npc-gifts"
+          },
+          {
+            "setting": "twenty-token-reward"
+          }
+        ]
       }
     },
     {
@@ -13220,7 +13227,14 @@
       "name": "Kak 40 Gold Skulltula Reward",
       "unprovable": false,
       "when": {
-        "setting": "npc-gifts"
+        "all": [
+          {
+            "setting": "npc-gifts"
+          },
+          {
+            "setting": "forty-token-reward"
+          }
+        ]
       }
     },
     {
@@ -26826,7 +26840,14 @@
       "name": "Kak 10 Gold Skulltula Reward",
       "unprovable": false,
       "when": {
-        "setting": "npc-gifts"
+        "all": [
+          {
+            "setting": "npc-gifts"
+          },
+          {
+            "setting": "ten-token-reward"
+          }
+        ]
       }
     },
     {
@@ -34333,7 +34354,14 @@
       "name": "Kak 50 Gold Skulltula Reward",
       "unprovable": false,
       "when": {
-        "setting": "npc-gifts"
+        "all": [
+          {
+            "setting": "npc-gifts"
+          },
+          {
+            "setting": "fifty-token-reward"
+          }
+        ]
       }
     },
     {
@@ -48708,7 +48736,14 @@
       "name": "Kak 30 Gold Skulltula Reward",
       "unprovable": false,
       "when": {
-        "setting": "npc-gifts"
+        "all": [
+          {
+            "setting": "npc-gifts"
+          },
+          {
+            "setting": "thirty-token-reward"
+          }
+        ]
       }
     },
     {
@@ -65098,7 +65133,14 @@
       ],
       "name": "Adult's Wallet",
       "when": {
-        "setting": "npc-gifts=off"
+        "any": [
+          {
+            "setting": "npc-gifts=off"
+          },
+          {
+            "setting": "ten-token-reward=off"
+          }
+        ]
       }
     },
     {
@@ -67953,7 +67995,14 @@
       ],
       "name": "Giant's Wallet",
       "when": {
-        "setting": "npc-gifts=off"
+        "any": [
+          {
+            "setting": "npc-gifts=off"
+          },
+          {
+            "setting": "thirty-token-reward=off"
+          }
+        ]
       }
     },
     {
@@ -81125,6 +81174,13 @@
       "to": "ganons-castle-room-01b-child"
     },
     {
+      "from": "ganons-castle-child",
+      "rule": {
+        "ref": 198
+      },
+      "to": "ganons-castle-room-01c-child"
+    },
+    {
       "from": "ganons-castle-room-01b-adult",
       "rule": true,
       "to": "anywhere-adult"
@@ -81157,6 +81213,16 @@
       "from": "ganons-castle-room-01c-adult",
       "rule": true,
       "to": "ganons-castle-adult"
+    },
+    {
+      "from": "ganons-castle-room-01c-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "ganons-castle-room-01c-child",
+      "rule": true,
+      "to": "ganons-castle-child"
     },
     {
       "from": "gerudo-fortress-adult",
@@ -104013,6 +104079,7 @@
     "forest-temple-room-29-adult",
     "ganons-castle-room-01b-child",
     "ganons-castle-room-01b-adult",
+    "ganons-castle-room-01c-child",
     "ganons-castle-room-01c-adult",
     "gerudo-fortress-room-01ax-adult",
     "gerudo-fortress-room-01ay-adult",

@@ -18,8 +18,8 @@ place = "zora-domain-adult"
 era = "adult"
 needs = "(bottle and flag:#db47af35) or (setting:blue-fire-arrows and ice-arrows) or domain-thawed"
 
-# The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
-# that open them are only in logic with Gold Skulltulas shuffled.
+# The House of Skulltula's rewards, dealt with the NPC gifts, each with its
+# own setting. Logic counts every Gold Skulltula's token, shuffled or not.
 
 [[check]]
 hash = 7640046613117969341

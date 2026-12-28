@@ -1397,6 +1397,7 @@
     "fairies": "toggle",
     "fast-fishing": "toggle",
     "fifty-token-hint": "toggle",
+    "fifty-token-reward": "toggle",
     "filler-boulders": [
       "green",
       "blue",
@@ -1489,6 +1490,7 @@
       "mixed"
     ],
     "forty-token-hint": "toggle",
+    "forty-token-reward": "toggle",
     "freestanding": "toggle",
     "frogs": [
       "off",
@@ -1916,7 +1918,9 @@
     "stone-bird-hint": "toggle",
     "talon-one-cucco": "toggle",
     "ten-token-hint": "toggle",
+    "ten-token-reward": "toggle",
     "thirty-token-hint": "toggle",
+    "thirty-token-reward": "toggle",
     "trade-chain": "toggle",
     "trees": "toggle",
     "trials-need-medallions": "toggle",
@@ -1942,6 +1946,7 @@
       "step": 1
     },
     "twenty-token-hint": "toggle",
+    "twenty-token-reward": "toggle",
     "unusable-ammo": [
       "as-needed",
       "rupees"

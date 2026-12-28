@@ -27,8 +27,8 @@ era = "child"
 item = "item:bottle"
 needs = "lift and jump"
 
-# The House of Skulltula's wallets, for 10 and 30 tokens. With NPC Gifts on
-# they are checks, and the checks stand for these. The family stands in every
+# The House of Skulltula's wallets, for 10 and 30 tokens. With NPC Gifts and
+# a reward's own setting on it's a check, and the check stands for these. The family stands in every
 # copy of the village (raw/ootguide/markers.md:22), so each age has its own.
 # Their soul is asked here: nothing else ties it to a wallet. Baseline guess.
 [[source]]

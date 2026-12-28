@@ -322,6 +322,41 @@
     ]
   },
   {
+    "default": true,
+    "description": "With NPC gifts on, the House of Skulltula's reward for 10 tokens is a check too. Off, it pays its Adult's Wallet as always",
+    "id": "ten-token-reward",
+    "kind": "toggle",
+    "label": "10-Token Reward"
+  },
+  {
+    "default": true,
+    "description": "With NPC gifts on, the House of Skulltula's reward for 20 tokens is a check too. Off, it pays its Shard of Agony as always",
+    "id": "twenty-token-reward",
+    "kind": "toggle",
+    "label": "20-Token Reward"
+  },
+  {
+    "default": true,
+    "description": "With NPC gifts on, the House of Skulltula's reward for 30 tokens is a check too. Off, it pays its Giant's Wallet as always",
+    "id": "thirty-token-reward",
+    "kind": "toggle",
+    "label": "30-Token Reward"
+  },
+  {
+    "default": true,
+    "description": "With NPC gifts on, the House of Skulltula's reward for 40 tokens is a check too. Off, it pays its Bombchus as always",
+    "id": "forty-token-reward",
+    "kind": "toggle",
+    "label": "40-Token Reward"
+  },
+  {
+    "default": true,
+    "description": "With NPC gifts on, the House of Skulltula's reward for 50 tokens is a check too. Off, it pays its Heart Piece as always",
+    "id": "fifty-token-reward",
+    "kind": "toggle",
+    "label": "50-Token Reward"
+  },
+  {
     "default": false,
     "description": "With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100",
     "id": "hundred-token-reward",

@@ -24,6 +24,12 @@ impl Words {
         self.0.contains(&*at.into().word())
     }
 
+    /// Whether toggle `id` is on: at its default when no word names it.
+    pub fn toggled(&self, id: Setting) -> bool {
+        let default = || matches!(def(id).kind, Kind::Toggle { default: true });
+        self.has(At::On(id)) || (!self.has(At::Off(id)) && default())
+    }
+
     /// The value `T`'s setting has: its default when no word names one.
     pub fn pick<T: Worded + Default + Into<At>>(&self) -> T {
         (T::ALL.iter().copied())
@@ -167,6 +173,15 @@ mod tests {
             assert!(words_on(&settings).has(at), "{at}");
             assert!(rule_words().contains(&*at.word()), "{at}");
         }
+    }
+
+    #[test]
+    fn a_toggle_no_word_names_is_at_its_default() {
+        let (on, off) = (Setting::TenTokenReward, Setting::HundredTokenReward);
+        let none = Words::default();
+        assert!(none.toggled(on) && !none.toggled(off));
+        let flipped = Words::of([At::Off(on), At::On(off)]);
+        assert!(!flipped.toggled(on) && flipped.toggled(off));
     }
 
     #[test]
