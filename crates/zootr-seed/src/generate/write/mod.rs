@@ -275,6 +275,7 @@ pub(super) fn opening<'a>(
     crate::statues::doors::plain(&mut rewrites, new_game)?;
     crate::statues::thieves::stay_away(&mut rewrites, new_game)?;
     crate::statues::serenade::split(&mut rewrites, new_game)?;
+    crate::foe_drops::scenes(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, &new_game.entrances.spawns, new_game)?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(&mut rewrites)?;
