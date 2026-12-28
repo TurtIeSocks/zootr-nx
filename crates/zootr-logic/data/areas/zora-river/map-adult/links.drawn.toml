@@ -180,7 +180,8 @@ from = "ag"
 to = "1af"
 needs = "smash"
 via = "walk"
-why = ""
+why = "two boulders shut the path, and an invisible wall shuts the river beside them until they break"
+evidence = ["the maintainer, 2026-12-27: an invisible wall stands in the river until the boulders are broken"]
 ends = [[-78.15, 3.63], [-75.53, 8.02]]
 
 [[link]]
@@ -188,7 +189,8 @@ from = "af"
 to = "1ag"
 needs = "smash"
 via = "walk"
-why = ""
+why = "two boulders shut the path, and an invisible wall shuts the river beside them until they break"
+evidence = ["the maintainer, 2026-12-27: an invisible wall stands in the river until the boulders are broken"]
 ends = [[-75.53, 8.02], [-78.15, 3.63]]
 
 [[link]]
@@ -396,17 +398,6 @@ guess = true
 
 [[link]]
 from = "at"
-to = "1af"
-needs = "always"
-via = "drop"
-why = "the current carries Link down to the river's mouth"
-guess = true
-evidence = [
-    "playtest 2026-12-07: stepping off the path near the boulder dropped a child into the current, which swept him to the map's mouth",
-]
-
-[[link]]
-from = "at"
 to = "1ag"
 needs = "always"
 via = "walk"
@@ -470,22 +461,6 @@ guess = true
 evidence = [
     "game data: ground beside the water there lies level with its surface",
 ]
-
-[[link]]
-from = "af"
-to = "1ag"
-needs = "climb"
-via = "climb"
-why = "the adult climbs past the boulders at the river's mouth"
-guess = true
-
-[[link]]
-from = "ag"
-to = "1af"
-needs = "climb"
-via = "climb"
-why = "the adult climbs past the boulders at the river's mouth"
-guess = true
 
 [[link]]
 from = "ag"

@@ -183,7 +183,8 @@ from = "ad"
 to = "2ac"
 needs = "smash"
 via = "walk"
-why = ""
+why = "two boulders shut the path, and an invisible wall shuts the river beside them until they break"
+evidence = ["the maintainer, 2026-12-27: an invisible wall stands in the river until the boulders are broken"]
 ends = [[-78.15, 3.63], [-75.53, 8.02]]
 
 [[link]]
@@ -191,7 +192,8 @@ from = "ac"
 to = "2ad"
 needs = "smash"
 via = "walk"
-why = ""
+why = "two boulders shut the path, and an invisible wall shuts the river beside them until they break"
+evidence = ["the maintainer, 2026-12-27: an invisible wall stands in the river until the boulders are broken"]
 ends = [[-75.53, 8.02], [-78.15, 3.63]]
 
 [[link]]
@@ -396,17 +398,6 @@ needs = "always"
 via = "drop"
 why = "down the falls with the current"
 guess = true
-
-[[link]]
-from = "aq"
-to = "2ac"
-needs = "always"
-via = "drop"
-why = "the current carries Link down to the river's mouth"
-guess = true
-evidence = [
-    "playtest 2026-12-07: stepping off the path near the boulder dropped a child into the current, which swept him to the map's mouth",
-]
 
 [[link]]
 from = "aq"
