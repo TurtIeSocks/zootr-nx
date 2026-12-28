@@ -13,9 +13,11 @@ use crate::layout::data::{GameData, STRING64, String64};
 use crate::layout::menu::Overlay;
 use crate::saved::{CHILDHOOD, DUNGEON_ROOM, MAP, WARP_CARD_SHOWN};
 use crate::start_card::EVENT;
-use crate::starts::{find, fixed};
+use crate::starts::{Found, find, fixed};
 use crate::ui::start::ASK;
-use crate::{ARG_ASK, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP, WARP_GUIDE};
+use crate::{
+    ARG_ASK, ARG_DUNGEON, ARG_WARP, NAME, Offsets, Outcome, RETURN_EVENT, Table, WARP, WARP_GUIDE,
+};
 
 /// The pause overlay's state on the System page.
 const SYSTEM: u32 = 8;
@@ -128,7 +130,7 @@ unsafe fn ask(main: usize, table: &Table, actor: At<Actor>) -> Option<Outcome> {
     let room = unsafe { get_int(gd, DUNGEON_ROOM) }.and_then(|r| u8::try_from(r).ok());
     let at = unsafe { actor.get(Actor::POSITION) };
     let link = room.map(|r| (r, at));
-    let (asks, to) = find(fixed(), table.starts, banc, link, child)?;
+    let Found { asks, to, dungeon } = find(fixed(), table.starts, banc, link, child)?;
     let mut texts = [to.map, to.spot, to.boot, asks].map(text);
     // The prompt's end after its shared beginning, kept short of the 0.
     let after = texts[3].iter_mut().take(NAME - 1).skip(asks.len());
@@ -141,6 +143,7 @@ unsafe fn ask(main: usize, table: &Table, actor: At<Actor>) -> Option<Outcome> {
         air,
         Arg::Text(ARG_ASK, 3),
         Arg::Bool(ARG_WARP, to.warp),
+        Arg::Bool(ARG_DUNGEON, dungeon),
     ];
     let texts = [&texts[0], &texts[1], &texts[2], &texts[3]];
     Some(unsafe { request_event(main, o, actor, RETURN_EVENT, &texts, &args) })

@@ -38,7 +38,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut rewrites = Rewrites::new(&romfs);
         let off = NewGame::default();
-        crate::return_prompt::branch(&mut rewrites, &off).unwrap();
+        crate::return_prompt::branch(&mut rewrites, &Default::default(), &off).unwrap();
         let flow = Flowchart::parse(&rewrites[&flows::rel(BANC)])
             .unwrap()
             .unwrap();

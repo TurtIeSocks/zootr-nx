@@ -7,7 +7,7 @@ use ounce_formats::{EventKind, Flowchart, Value};
 use crate::entrances::Start;
 use crate::entrances::warps::{OWLS, SONGS, Warps};
 use crate::flows::{self, BANC_CHANGE, Rewrites};
-use crate::known::{FlowName, entry, field, flow, map, scene};
+use crate::known::{FlowName, Name, entry, field, flow, map, scene};
 use crate::text::{Copies, CopyLine, Says};
 
 /// The warp songs' flow: one call to its warp per song.
@@ -92,10 +92,17 @@ fn songs(f: &mut Flowchart, warps: &Warps) -> Result<()> {
 /// A map change's params set to land at `to`, booting as an arrival there
 /// does.
 fn aim(params: &mut ounce_formats::Params, to: &Start) -> Result<()> {
-    flows::set(params, field::NEXT_BANC, flows::string(&to.map))?;
-    flows::set(params, field::NEXT_START_POS, flows::string(&to.spot))?;
-    flows::set(params, field::BOOT_EVENT_NAME, flows::string(to.boot()))?;
-    flows::set(params, field::IS_ITEM_WARP, Value::Bool(vec![to.warp]))
+    (landing(to).into_iter()).try_for_each(|(key, value)| flows::set(params, key, value))
+}
+
+/// The params of a map change that lands at `to`.
+pub(crate) fn landing(to: &Start) -> [(&'static Name, Value); 4] {
+    [
+        (field::NEXT_BANC, flows::string(&to.map)),
+        (field::NEXT_START_POS, flows::string(&to.spot)),
+        (field::BOOT_EVENT_NAME, flows::string(to.boot())),
+        (field::IS_ITEM_WARP, Value::Bool(vec![to.warp])),
+    ]
 }
 
 /// The `i`th song's prompt, by its message ID.

@@ -225,36 +225,55 @@ impl<'a> Iterator for Entries<'a> {
     }
 }
 
-/// Where Return to Start sends Link from `map` at his age, with its set's
-/// prompts' shared beginning: the map's own arrival where the `fixed`
+/// Where Return to Start sends Link, as [`find`] picked it.
+#[derive(Debug, PartialEq)]
+pub struct Found<'a> {
+    /// His prompt's beginning, shared by its set's. The arrival's `ask` is
+    /// its end.
+    pub asks: &'a [u8],
+    pub to: Arrival<'a>,
+    /// It's a dungeon's entrance, not his age's start.
+    pub dungeon: bool,
+}
+
+/// Where Return to Start sends Link from `map` at his age: the map's own arrival where the `fixed`
 /// starts (the patch's, the same every seed) name the map, else the
 /// `seed`'s start for his age. Past the map's boss doorway, going by `link`
 /// (his dungeon room and where he stands), it's the arrival of the dungeon
-/// the seed's doors say leads there. `None` refuses. The arrival's `ask` is its prompt's end.
+/// the seed's doors say leads there. `None` refuses.
 pub fn find<'a>(
     fixed: &'a [u8],
     seed: &'a [u8],
     map: &[u8],
     link: Option<(u8, [f32; 3])>,
     child: bool,
-) -> Option<(&'a [u8], Arrival<'a>)> {
+) -> Option<Found<'a>> {
     let seed = Set::read(seed);
     if let Some(mut set) = Set::read(fixed)
         && let Some((own, entry)) =
             (set.entries.clone().enumerate()).find(|(_, e)| e.kind == MAP && e.map == map)
     {
         let past = link.is_some_and(|l| entry.door.past(l));
+        let entrance = |asks, to| Found {
+            asks,
+            to,
+            dungeon: true,
+        };
         let led = (seed.as_ref().filter(|_| past)).and_then(|s| s.doors.get(own));
         match led {
             Some(&AWAY) => {}
-            Some(&door) => return Some((set.asks, set.entries.nth(door as usize)?.to?)),
-            None => return Some((set.asks, entry.to?)),
+            Some(&door) => return Some(entrance(set.asks, set.entries.nth(door as usize)?.to?)),
+            None => return Some(entrance(set.asks, entry.to?)),
         }
     }
     let mut seed = seed?;
     let age = if child { CHILD } else { ADULT };
     let to = seed.entries.find(|e| e.kind == age)?.to?;
-    Some((seed.asks, to))
+    Some(Found {
+        asks: seed.asks,
+        to,
+        dungeon: false,
+    })
 }
 
 /// The fixed starts the patch writes in the room the build keeps for
@@ -354,10 +373,20 @@ mod tests {
         doors: &[u8],
         child: bool,
     ) -> Option<(Arrival<'static>, Vec<u8>)> {
+        let Found { asks, to, .. } = picked(map, link, doors, child)?;
+        Some((to, [asks, to.ask].concat()))
+    }
+
+    /// [`from_room`], as [`find`] says it.
+    fn picked(
+        map: &[u8],
+        link: Option<(u8, [f32; 3])>,
+        doors: &[u8],
+        child: bool,
+    ) -> Option<Found<'static>> {
         let leak = |s: &[StartSpec], doors| &*Box::leak(bytes(s, doors).into_boxed_slice());
         let (fixed, seed) = (leak(&STARTS[2..], &[]), leak(&STARTS[..2], doors));
-        let (asks, to) = find(fixed, seed, map, link, child)?;
-        Some((to, [asks, to.ask].concat()))
+        find(fixed, seed, map, link, child)
     }
 
     #[test]
@@ -397,6 +426,17 @@ mod tests {
         assert_eq!(to(false), found(b"FakeField_Adult", false).unwrap());
     }
 
+    /// What has the prompt offer his age's start too.
+    #[test]
+    fn only_a_dungeons_entrance_says_its_a_dungeons() {
+        let dungeon = |map, link, doors| picked(map, link, doors, true).unwrap().dungeon;
+        let boss = Some((7, INSIDE));
+        assert!(dungeon(b"FakeTemple", None, &[0, 1]));
+        assert!(dungeon(b"FakeTemple", boss, &[1, 0]), "the door's dungeon");
+        assert!(!dungeon(b"FakeTemple", boss, &[AWAY, 1]), "no door's");
+        assert!(!dungeon(b"FakeField_Child", None, &[0, 1]));
+    }
+
     #[test]
     fn a_dungeon_map_goes_to_its_entrance_at_either_age() {
         let (to, ask) = found(b"FakeTemple", true).unwrap();
@@ -411,7 +451,7 @@ mod tests {
     #[test]
     fn the_prompts_shared_beginning_is_written_once() {
         let bytes = bytes(STARTS, &[]);
-        let (asks, to) = find(&[], &bytes, b"FakeField_Adult", None, false).unwrap();
+        let Found { asks, to, .. } = find(&[], &bytes, b"FakeField_Adult", None, false).unwrap();
         assert_eq!(asks, b"Fake");
         assert_eq!([asks, to.ask].concat(), b"FakeMarket_Adult");
     }

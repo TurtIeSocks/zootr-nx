@@ -1,7 +1,8 @@
 //! Return to Start, shown to players as Warp (N64): from the System page,
 //! Link goes back to his age's start, or to the entrance of the dungeon he's
-//! in. The hook picks where from the table's starts ([`starts()`]), then starts
-//! the event that asks first (`return_prompt`). Each age's start is the
+//! in, and there he picks between the two. The hook picks where from the
+//! table's starts ([`starts()`]), then starts the event that asks first
+//! (`return_prompt`). Each age's start is the
 //! seed's ([`Spawns`]): Link's house and the Temple of Time unless spawns
 //! shuffle. A seed has it while its setting is on
 //! ([`crate::settings::Setting::ReturnToStart`]), as every randomizer does.
@@ -139,7 +140,7 @@ mod tests {
     use crate::entrances::Role;
     use crate::entrances::fixture::rolled;
     use crate::known::field;
-    use zootr_hook::starts::{bytes, find};
+    use zootr_hook::starts::{Found, bytes, find};
 
     /// Where Return to Start sends Link from `map` at an age, as the game
     /// reads it: the patch's fixed starts, then the seed's for `spawns`.
@@ -161,7 +162,8 @@ mod tests {
     ) -> Option<(&'static [u8], Arrival<'static, [u8]>)> {
         let fixed = bytes(&fixed_starts(), &[]).leak();
         let seed = seed_bytes(spawns, doors).leak();
-        find(fixed, seed, map, link, child)
+        let Found { asks, to, .. } = find(fixed, seed, map, link, child)?;
+        Some((asks, to))
     }
 
     /// [`lookup_in`] with vanilla spawns.
