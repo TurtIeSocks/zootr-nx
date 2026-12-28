@@ -17,8 +17,6 @@ pub enum Ask {
     Swim,
     Crawl,
     Jump,
-    /// Jumping again in the air.
-    Double,
     /// An obstacle out of the way, by its place in the list.
     Clear(usize),
     /// An invisible wall out of the way, which goes with that obstacle.
@@ -35,7 +33,6 @@ impl Ask {
             Self::Swim => 10,
             Self::Crawl => 15,
             Self::Jump => 20,
-            Self::Double => 30,
             Self::Clear(_) | Self::Wall(_) => 40,
             Self::Hover => 80,
             Self::Bed => 160,
@@ -45,7 +42,7 @@ impl Ask {
     /// Whether what meets it meets `other` too.
     pub fn does(self, other: Self) -> bool {
         match (self, other) {
-            (Self::Hover | Self::Double, Self::Jump) => true,
+            (Self::Hover, Self::Jump) => true,
             _ => self == other || self.breaks().is_some_and(|i| other.breaks() == Some(i)),
         }
     }
@@ -198,13 +195,5 @@ pub mod tests {
             (x - 1.1).abs() < 1e-3 && y == 2.0 && z == 0.0,
             "{x},{y},{z}"
         );
-    }
-
-    /// The double jump takes him over what a jump does, not the other way
-    /// round, and the boots take him no higher.
-    #[test]
-    fn the_double_jump_does_for_a_jump() {
-        assert!(Ask::Double.does(Ask::Jump) && !Ask::Jump.does(Ask::Double));
-        assert!(!Ask::Hover.does(Ask::Double));
     }
 }

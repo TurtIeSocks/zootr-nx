@@ -130,13 +130,7 @@ impl Step {
         let c = &self.crossing;
         match c.via {
             _ if self.asks.contains(&Ask::Hover) => Via::Hover,
-            _ if self
-                .asks
-                .iter()
-                .any(|a| matches!(a, Ask::Jump | Ask::Double)) =>
-            {
-                Via::Jump
-            }
+            _ if self.asks.contains(&Ask::Jump) => Via::Jump,
             Via::Jump | Via::Hover if c.leave[1] - c.land[1] > DROP => Via::Drop,
             Via::Jump | Via::Hover => Via::Walk,
             via => via,
@@ -203,11 +197,9 @@ impl Ground {
             false => &limits().adult,
         };
         going()?;
-        // He pulls himself up a ledge the mesh only lets him down from, a
-        // higher one off a jump.
+        // He pulls himself up a ledge the mesh only lets him down from.
         let own_up = reach.step_up.value;
-        let most = (reach.double_step_up.as_ref()).map_or(own_up, |l| l.value);
-        let up = found.iter().filter_map(|c| c.up(most + SLOPES));
+        let up = found.iter().filter_map(|c| c.up(own_up + SLOPES));
         let up: Vec<Crossing> = up.collect();
         let all: Vec<Crossing> = (found.into_iter().chain(up))
             .filter(|c| of[c.from].is_some() && of[c.to].is_some())
@@ -237,11 +229,8 @@ impl Ground {
                     let on = c.onward();
                     let rise = self.rise(c, on, state);
                     // A lip with a wall right behind it is nowhere to stand.
-                    if rise > most || graph.squeezed(c.land, on) {
+                    if rise > own_up || graph.squeezed(c.land, on) {
                         return None;
-                    }
-                    if rise > own_up {
-                        asks = vec![Ask::Double];
                     }
                 }
                 if bottoms[c.to] && !bottoms[c.from] {
@@ -294,7 +283,6 @@ impl Ground {
             Ask::Swim => parse("swim"),
             Ask::Crawl => parse("child"),
             Ask::Jump => parse("hover-jump"),
-            Ask::Double => parse("double-jump"),
             Ask::Hover => parse("hover-boots"),
             Ask::Bed => parse("iron-boots"),
             Ask::Clear(i) | Ask::Wall(i) => parse(&floor.obstacles[i].1.needs),
@@ -302,7 +290,7 @@ impl Ground {
         let bans: [fn(Ask) -> bool; 5] = [
             |_| false,
             |a| a == Ask::Swim,
-            |a| matches!(a, Ask::Jump | Ask::Double | Ask::Hover),
+            |a| matches!(a, Ask::Jump | Ask::Hover),
             |a| a.breaks().is_some(),
             |a| a.breaks().is_some() || a == Ask::Swim,
         ];
