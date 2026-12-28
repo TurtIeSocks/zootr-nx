@@ -9,6 +9,7 @@ import { useView3d, zoneFloor } from "@/features/map-view/view-3d";
 import { useEdited } from "@/features/map-view/zone-edit";
 import { partsOf } from "@/lib/map/rings";
 import { useChecks } from "@/stores/checks";
+import { useUi } from "@/stores/ui";
 
 /** Props for {@link ZoneArea}. */
 interface ZoneAreaProps {
@@ -28,7 +29,7 @@ interface ZoneAreaProps {
   r: number;
 }
 
-/** A zone's floor, in its tint, which opens its card, and moves the zone
+/** A zone's floor, in its tint, as solid as the Debug menu says, which opens its card, and moves the zone
  * on a drag while every zone is edited. Brighter while its
  * card is open. Subscribes to whether it's picked, and to
  * its outline while a change to it is saved. Memoized: a map's rooms
@@ -44,6 +45,8 @@ export const ZoneArea = memo(function ZoneArea({
   drawn,
   r,
 }: ZoneAreaProps) {
+  const fill = useUi((s) => s.mapZoneFill);
+
   const view = useView3d();
 
   const at = { map, room, part };
@@ -58,9 +61,9 @@ export const ZoneArea = memo(function ZoneArea({
   const look = {
     "data-zone": `${room}:${part}`,
     color: tint(room, part),
-    fillOpacity: lit ? 0.32 : 0.14,
-    lift: 0.26,
-    strokeWidth: r * (lit ? 0.25 : 0.1),
+    fillOpacity: lit ? fill + 0.18 : fill,
+    lift: fill + 0.12,
+    strokeWidth: r * (lit ? 0.3 : 0.18),
     className: "pointer-events-auto cursor-pointer",
     ...grip,
   };

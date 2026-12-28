@@ -4,6 +4,7 @@ import { CornerPopover } from "@/features/map-view/corner-popover";
 import type { DebugLayer } from "@/features/map-view/debug-layers";
 import { GroundSection } from "@/features/map-view/ground-section";
 import { RULE_LOOKS, RULE_ORDER } from "@/features/map-view/rule-looks";
+import { ZoneFill } from "@/features/map-view/zone-fill";
 import { toggleMapDev } from "@/lib/map/dev-mode";
 import { MAC, MOD } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ export function DebugMenu() {
           </li>
         ))}
       </ul>
+      <ZoneFill />
       <GroundSection />
       <PinColours />
     </CornerPopover>
