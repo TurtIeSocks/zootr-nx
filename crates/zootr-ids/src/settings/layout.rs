@@ -451,7 +451,6 @@ mod tests {
         assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDcTorchesBow), is(place::TRICKS));
         assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickRedeadsNoSunsSong), is(place::TRICKS));
         // Logic, Access, Shuffles, Item Pool, Shops and Hints, row by row.
         let rows = |p: Place| {
             (schema().iter())
@@ -475,7 +474,14 @@ mod tests {
                 d.id
             );
         }
-        assert_eq!(rows(place::LOGIC), [Setting::Logic, Setting::StartingAge]);
+        assert_eq!(
+            rows(place::LOGIC),
+            [
+                Setting::Logic,
+                Setting::StartingAge,
+                Setting::RedeadsNeedSunsSong
+            ]
+        );
         assert_eq!(
             rows(place::WIN_CONDITION),
             [

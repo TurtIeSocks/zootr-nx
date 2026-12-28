@@ -68,6 +68,10 @@ const ONE_BIG_POE: &str = "one-big-poe";
 const ZELDA_ARROWS: &str = "zelda-light-arrows-hint";
 const GANONDORF_ARROWS: &str = "ganondorf-hint";
 
+/// The trick that had logic expect Link past ReDeads without the Sun's Song,
+/// before [`Setting::RedeadsNeedSunsSong`] with the opposite sense.
+const REDEADS_NO_SONG: &str = "trick-redeads-no-suns-song";
+
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
 pub(super) const SPLIT: [(&str, &[Setting]); 3] = [
@@ -118,7 +122,7 @@ pub const OLD_PRESETS: [&str; 9] = [
     CLAIM_CHECK,
     CLOCK,
 ];
-pub const OLD_TOGGLES: [&str; 12] = [
+pub const OLD_TOGGLES: [&str; 13] = [
     BRIDGE_MEDALLIONS,
     QUIET_ENEMIES,
     OPEN_DOOR,
@@ -126,6 +130,7 @@ pub const OLD_TOGGLES: [&str; 12] = [
     BUNNY_HOOD,
     ANJU_ONE_CUCCO,
     ONE_BIG_POE,
+    REDEADS_NO_SONG,
     ZELDA_ARROWS,
     GANONDORF_ARROWS,
     SPLIT[0].0,
@@ -135,7 +140,7 @@ pub const OLD_TOGGLES: [&str; 12] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 22] = [
+const OLD: [&str; 23] = [
     Setting::OpenForest.word(),
     BRIDGE_UP,
     ZELDA_DONE,
@@ -156,6 +161,7 @@ const OLD: [&str; 22] = [
     BUNNY_HOOD,
     ANJU_ONE_CUCCO,
     ONE_BIG_POE,
+    REDEADS_NO_SONG,
     ZELDA_ARROWS,
     GANONDORF_ARROWS,
 ];
@@ -184,6 +190,7 @@ fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
         (QUIET_ENEMIES, true) => chose(Enemies::None.pick()),
         (QUIET_ENEMIES, false) => chose(Enemies::Vanilla.pick()),
         (MAGIC_WITH_FIRST_ITEM, on) => Some((Setting::ShuffleMagicMeter, (!on).into())),
+        (REDEADS_NO_SONG, on) => Some((Setting::RedeadsNeedSunsSong, (!on).into())),
         (BUNNY_HOOD, on) => {
             let speed = if on { 150 } else { Percent::VANILLA.0 };
             Some((Setting::BunnyHoodSpeed, speed.into()))
@@ -393,6 +400,35 @@ mod tests {
         assert_eq!(
             renamed_as(MAGIC_WITH_FIRST_ITEM, true).unwrap(),
             "--setting shuffle-magic-meter=false"
+        );
+    }
+
+    /// The new toggle has the opposite sense. Left out, a made seed's logic
+    /// asked for the song, and a preset takes today's default.
+    #[test]
+    fn the_redeads_trick_becomes_its_opposite() {
+        let saved = |trick: Option<bool>, from, made: bool| {
+            let trick = trick.map(|on| (REDEADS_NO_SONG, on.into()));
+            let chests = (Setting::Chests.word(), true.into());
+            let mut s = Settings::spelled(trick.into_iter().chain([chests]));
+            upgrade(&mut s, from);
+            if made {
+                super::super::keep_deal(&mut s, from);
+            }
+            assert_eq!(s.old(REDEADS_NO_SONG), None);
+            s.get(Setting::RedeadsNeedSunsSong).map(|on| on == true)
+        };
+        let old = SettingsVersion::CUTSCENES;
+        for made in [false, true] {
+            assert_eq!(saved(Some(true), old, made), Some(false));
+            assert_eq!(saved(Some(false), old, made), Some(true));
+            assert_eq!(saved(None, SettingsVersion::CURRENT, made), None);
+        }
+        assert_eq!(saved(None, old, false), None);
+        assert_eq!(saved(None, old, true), Some(true));
+        assert_eq!(
+            renamed_as(REDEADS_NO_SONG, true).unwrap(),
+            "--setting redeads-need-suns-song=false"
         );
     }
 

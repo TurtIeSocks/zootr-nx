@@ -170,6 +170,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::ShuffleMagicMeter,
     Setting::Logic,
     Setting::StartingAge,
+    Setting::RedeadsNeedSunsSong,
     Setting::RainbowBridge,
     Setting::BridgeGoal,
     Setting::GanonsBossKey,
@@ -252,7 +253,6 @@ pub const OPTIONS: &[Setting] = &[
     Setting::TrickDekuBasementDinsFire,
     Setting::TrickDcTorchesBow,
     Setting::TrickDcBabyDodongoWall,
-    Setting::TrickRedeadsNoSunsSong,
 ];
 
 /// Settings the world offers together as one AP option, a list.

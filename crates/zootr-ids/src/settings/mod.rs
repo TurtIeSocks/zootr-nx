@@ -74,8 +74,7 @@ pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
 pub use upgrade::before_vanilla;
 pub use upgrade::{
-    OLD_PRESETS, dropped, frogs_with_gifts, keep_packs, old_keys, old_skips, old_toggles,
-    was_toggle,
+    OLD_PRESETS, dropped, frogs_with_gifts, keep_deal, old_keys, old_skips, old_toggles, was_toggle,
 };
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub use words::Words;

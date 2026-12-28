@@ -1903,6 +1903,7 @@
       "random"
     ],
     "randomizer-tab": "toggle",
+    "redeads-need-suns-song": "toggle",
     "rocks": "toggle",
     "running-race": "toggle",
     "rupees-for-ammo": {
@@ -2083,7 +2084,6 @@
     "trick-no-goron-tunic": "toggle",
     "trick-no-lens": "toggle",
     "trick-no-zora-tunic": "toggle",
-    "trick-redeads-no-suns-song": "toggle",
     "trick-reverse-mirage-desert": "toggle",
     "triforce-pieces": {
       "max": 100,

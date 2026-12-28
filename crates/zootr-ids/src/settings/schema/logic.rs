@@ -23,6 +23,12 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             ),
             StartingAge::forces,
         ),
+        toggle(
+            Setting::RedeadsNeedSunsSong,
+            place::LOGIC,
+            "ReDeads Need Sun's Song",
+            "Logic asks for the Sun's Song, and an ocarina to play it on, before it sends Link into a room or grave with ReDeads or Gibdos: the song freezes them. The ReDeads out in the open, as in the ruined Market, ask for nothing. Off, logic expects him past them all without it",
+        ),
         base(
             choice(
                 Setting::GerudoFortress,

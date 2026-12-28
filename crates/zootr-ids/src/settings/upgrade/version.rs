@@ -43,7 +43,10 @@ impl SettingsVersion {
     pub const PACKS: Self = Self(12);
     /// Each cutscene's own skip became [`Setting::SkipCutscenes`].
     pub const CUTSCENES: Self = Self(13);
-    pub const CURRENT: Self = Self::CUTSCENES;
+    /// `trick-redeads-no-suns-song` became [`Setting::RedeadsNeedSunsSong`], off
+    /// by default.
+    pub const REDEADS: Self = Self(14);
+    pub const CURRENT: Self = Self::REDEADS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
