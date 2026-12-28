@@ -2,6 +2,9 @@ import { useEffect } from "react";
 import { AreaButton } from "@/features/map-view/area-button";
 import { ClearButton } from "@/features/map-view/clear-button";
 import { EditZonesButton } from "@/features/map-view/edit-zones-button";
+import { PaintButtons } from "@/features/map-view/paint-buttons";
+import { PaintCard } from "@/features/map-view/paint-card";
+import { closePaint } from "@/features/map-view/paint-tool";
 import { usePanel } from "@/features/map-view/panel-store";
 import { PenButton } from "@/features/map-view/pen-button";
 import { RulerButton } from "@/features/map-view/ruler-button";
@@ -19,7 +22,9 @@ export function MapTools() {
   useEditKeys(debug);
 
   useEffect(() => {
-    if (!debug) closeRuler();
+    if (debug) return;
+    closeRuler();
+    closePaint();
   }, [debug]);
 
   if (!debug) return null;
@@ -28,12 +33,14 @@ export function MapTools() {
     <>
       <AreaButton />
       <PenButton />
+      <PaintButtons />
       <EditZonesButton />
       <RulerButton />
       <ClearButton />
       {/* Placed by the whole right edge, so a tall card fits the map, whose
        * wheel and drags go through it: `!` over the tools' own auto. */}
       <div className="pointer-events-none! absolute inset-y-0 right-full mr-2 flex w-80 flex-col justify-center gap-2 *:pointer-events-auto">
+        <PaintCard />
         <RulerCard />
         <SelectionCard />
       </div>

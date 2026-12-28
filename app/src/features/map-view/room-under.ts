@@ -1,5 +1,6 @@
 import type { DevRoom, GameRoom } from "@/bindings";
 import { GIVE, type View3d, zoneFloor } from "@/features/map-view/view-3d";
+import type { ZoneHome } from "@/features/map-view/zone-save";
 import { type Corner, inRings } from "@/lib/map/rings";
 
 /** The room at `p`, or why none there can be edited. A dungeon
@@ -20,6 +21,21 @@ export function roomUnder(
       ? `Logic doesn't have room ${game.room}`
       : "Logic doesn't have this map";
   return own.drawn ? own : "Move this place first";
+}
+
+/** Where a new zone started at `p` goes, on `floor` of map `map`, or why
+ * none can: `drawn` is the dungeon's rooms by floor, none off one. */
+export function homeAt(
+  map: string,
+  rooms: DevRoom[],
+  drawn: Record<string, GameRoom[]> | null,
+  floor: string | null,
+  p: Corner,
+): ZoneHome | string {
+  const room = roomUnder(rooms, drawn && (drawn[floor ?? ""] ?? []), p);
+  return typeof room === "string"
+    ? room
+    : { map, leaf: room.leaf, room: room.room, floor };
 }
 
 /** The zone drawn round `p` on `floor`, or else the room there, or why

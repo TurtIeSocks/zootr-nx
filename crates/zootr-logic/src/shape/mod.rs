@@ -157,9 +157,14 @@ pub fn encloses(rings: &Rings, p: [f32; 2]) -> bool {
 
 /// `p`, or where it's outside `rings` the point of their border nearest it.
 pub fn nearest_in(rings: &Rings, p: [f32; 2]) -> [f32; 2] {
-    if encloses(rings, p) {
-        return p;
+    match encloses(rings, p) {
+        true => p,
+        false => on_border(rings, p).unwrap_or(p),
     }
+}
+
+/// The point of `rings`' border nearest `p`, in or out of them.
+pub fn on_border(rings: &Rings, p: [f32; 2]) -> Option<[f32; 2]> {
     let far = |q: &[f32; 2]| (q[0] - p[0]).hypot(q[1] - p[1]);
     (rings.iter())
         .flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)))
@@ -171,7 +176,15 @@ pub fn nearest_in(rings: &Rings, p: [f32; 2]) -> [f32; 2] {
             [a[0] + t * dx, a[1] + t * dz]
         })
         .min_by(|a, b| far(a).total_cmp(&far(b)))
-        .unwrap_or(p)
+}
+
+/// The floor `ring` encloses, in m².
+pub fn area(ring: &[[f32; 2]]) -> f32 {
+    let next = ring.iter().cycle().skip(1);
+    let twice: f32 = (ring.iter().zip(next))
+        .map(|(a, b)| a[0] * b[1] - b[0] * a[1])
+        .sum();
+    twice.abs() / 2.0
 }
 
 /// A point well inside `rings`: the middle of the biggest of the bands

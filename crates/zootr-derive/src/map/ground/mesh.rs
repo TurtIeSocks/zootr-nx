@@ -45,6 +45,14 @@ pub struct Piece {
     pub triangles: Range<usize>,
 }
 
+impl Piece {
+    /// Whether it's a standing tree, whose top hides the ground from above.
+    /// A fallen one or a stump is ground, and so is the Deku Tree.
+    pub fn is_tree(&self) -> bool {
+        (self.name.split('_')).any(|part| matches!(part, "Tree" | "OuterTree"))
+    }
+}
+
 /// Pieces of ground and their triangles, piece after piece.
 #[derive(Clone, Debug, Default)]
 pub struct Mesh {
@@ -237,5 +245,31 @@ impl Cells {
     fn of_cell(&self, [x, z]: [usize; 2]) -> &[u32] {
         let at = z * self.size[0] + x;
         &self.ids[self.starts[at] as usize..self.starts[at + 1] as usize]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_standing_tree_is_one_and_what_fell_is_ground() {
+        let tree = |name: &str| {
+            let name = name.into();
+            let piece = Piece {
+                name,
+                kind: Kind::Placed,
+                ridable: true,
+                presence: None,
+                placed: None,
+                triangles: 0..0,
+            };
+            piece.is_tree()
+        };
+        assert!(tree("Land_FakeField_Tree_A_01__Physical"));
+        assert!(tree("Land_FakeWood_OuterTree_A_01__Physical"));
+        assert!(!tree("Land_FakeField_FallenTree_A_01__Physical"));
+        assert!(!tree("Land_FakeField_TreeStump_A_01__Physical"));
+        assert!(!tree("InsideTheFakeTree_01__Terrain"));
     }
 }

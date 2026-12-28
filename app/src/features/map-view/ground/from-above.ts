@@ -31,17 +31,19 @@ export function fromAbove(renderer: THREE.WebGLRenderer, m: Materials) {
 
   const draw = (
     into: THREE.WebGLRenderTarget,
-    mesh: THREE.Mesh,
     material: THREE.Material,
+    ...all: THREE.Mesh[]
   ) => {
     const scene = new THREE.Scene();
-    // A stand-in, so the mesh stays in the scene it's drawn from.
-    const shape = new THREE.Mesh(
-      mesh.geometry,
-      Array.isArray(mesh.material) ? [material] : material,
-    );
-    shape.frustumCulled = false;
-    scene.add(shape);
+    for (const mesh of all) {
+      // A stand-in, so the mesh stays in the scene it's drawn from.
+      const shape = new THREE.Mesh(
+        mesh.geometry,
+        Array.isArray(mesh.material) ? [material] : material,
+      );
+      shape.frustumCulled = false;
+      scene.add(shape);
+    }
     renderer.setRenderTarget(into);
     renderer.setClearColor(0, 0);
     renderer.clear();
@@ -69,10 +71,10 @@ export function fromAbove(renderer: THREE.WebGLRenderer, m: Materials) {
       eye.updateProjectionMatrix();
       const { uniforms } = m;
       uniforms.top.value = uniforms.wet.value = uniforms.under.value = null;
-      draw(top, made.ground, m.high);
-      draw(wet, made.water, m.wet);
+      draw(top, m.high, made.ground, made.trees);
+      draw(wet, m.wet, made.water);
       uniforms.wet.value = wet.texture;
-      draw(under, made.water, m.under);
+      draw(under, m.under, made.water);
       uniforms.top.value = top.texture;
       uniforms.under.value = under.texture;
     },

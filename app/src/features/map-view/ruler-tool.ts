@@ -14,6 +14,7 @@ export const openRuler = () =>
     outline: undefined,
     pen: undefined,
     mapPick: undefined,
+    paint: undefined,
     ruler: true,
   }));
 

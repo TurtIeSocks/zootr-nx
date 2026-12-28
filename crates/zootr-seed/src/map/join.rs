@@ -1,7 +1,7 @@
 //! Floor zones joined into one outline (draw the logic spec, 3): drawn on
 //! a grid, small gaps closed, and traced as the dungeon rooms are.
 
-use zootr_logic::shape::{Rings, crossings};
+use zootr_logic::shape::{Rings, area, crossings};
 
 use super::rooms::Mask;
 
@@ -119,15 +119,6 @@ pub fn joined(zones: &[&Rings], others: &[&Rings]) -> Option<Rings> {
         .filter(|r| r.len() >= 3 && (area(r) >= SPECK || area(r) == widest))
         .collect();
     (!rings.is_empty()).then_some(rings)
-}
-
-/// The floor `ring` encloses, in m².
-fn area(ring: &[[f32; 2]]) -> f32 {
-    let next = ring.iter().cycle().skip(1);
-    let twice: f32 = (ring.iter().zip(next))
-        .map(|(a, b)| a[0] * b[1] - b[0] * a[1])
-        .sum();
-    twice.abs() / 2.0
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { ShownLevels, useAllFloors } from "@/features/map-view/shown-levels";
 import { View3dContext } from "@/features/map-view/view-3d";
 import { type Box, stacked } from "@/lib/map/levels";
+import { PaintLayer } from "./paint-layer";
 import type { Stage } from "./stage";
 import { type OpenView, openView } from "./view";
 
@@ -56,6 +57,13 @@ export function OverGround({
         <View3dContext value={view}>
           <g className="pointer-events-auto">
             <Marks {...props} area={area} frame={frame} bring={view.bring} />
+            <PaintLayer
+              stage={stage}
+              area={area}
+              level={props.level}
+              frame={frame}
+              shown={shown}
+            />
           </g>
         </View3dContext>
       )}

@@ -20,7 +20,7 @@ export interface Sight {
 export const FOV = 40;
 
 /** Half the picture's height at 1 m off. */
-const HALF = Math.tan((FOV * Math.PI) / 360);
+export const HALF = Math.tan((FOV * Math.PI) / 360);
 
 /** How a map opens. */
 const OPEN = (42 * Math.PI) / 180;

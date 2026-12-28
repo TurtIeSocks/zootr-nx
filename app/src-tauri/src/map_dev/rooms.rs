@@ -64,6 +64,8 @@ pub(crate) struct DevRoom {
     /// How high each corner of its outline is, in m, ring by ring: its own
     /// spot's height for all of a zone drawn before they were kept.
     heights: Heights,
+    /// They were kept with it. A zone drawn on the 2D map has its spot's.
+    measured: bool,
     /// The dungeon floor its outline is drawn on.
     floor: Option<String>,
     /// Where its name goes, x and z: inside its outline, none without one.
@@ -222,6 +224,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                     .collect(),
                 outline: zone.map(|p| p.outline.clone()).unwrap_or_default(),
                 heights: zone.map(Part::corner_heights).unwrap_or_default(),
+                measured: zone.is_some_and(|z| !z.heights.is_empty()),
                 floor: zone.and_then(|p| p.floor.clone()),
                 label: zone.and_then(|p| a_point_in(&p.outline)),
                 height: zone.map(|p| p.at.0[1]),

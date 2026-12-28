@@ -36,7 +36,11 @@ export function MapSurface({
   const spot = useSpot();
 
   const at = (e: React.MouseEvent<SVGRectElement>, then: OnMap) => {
-    const p = spot(e.currentTarget, e.clientX, e.clientY);
+    // The ruler measures walls too.
+    const p =
+      view && tool !== "ruler"
+        ? view.footing(e.clientX, e.clientY)
+        : spot(e.currentTarget, e.clientX, e.clientY);
     if (p) then(p, e);
   };
 

@@ -49,6 +49,9 @@ export interface View3d {
   /** The ground under `(cx, cy)` of the page, or with `y` where it would be
    * at that height. None where there's none. */
   spot: (cx: number, cy: number, y?: number) => Corner | null;
+  /** The ground there, or by it at that height where it's too steep to stand
+   * on: where a zone's corner or paint goes. */
+  footing: (cx: number, cy: number) => Corner | null;
   /** The dungeon floor height `y` is on: none off a dungeon. */
   floorAt: (y: number) => string | null;
   /** What a pin's radius stands for where a mark is laid out in m. */

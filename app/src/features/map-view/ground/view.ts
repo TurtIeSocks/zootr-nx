@@ -79,6 +79,10 @@ export function openView(
           : under(stage.sight(), on, stage.aspect(), y);
       return at ? [at[0], at[2], at[1]] : null;
     },
+    footing(cx, cy) {
+      const at = stage.footing(spotOf(stage, { clientX: cx, clientY: cy }))?.at;
+      return at ? [at[0], at[2], at[1]] : null;
+    },
     floorAt: (y) => floorAt(floors, y)?.label ?? null,
     // About a pin's size on a map 250 m wide.
     metres: Math.max(frame[2] / 250, 1),

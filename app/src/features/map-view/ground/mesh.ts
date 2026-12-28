@@ -73,14 +73,17 @@ export const runsThere = (runs: SkinRun[], there: boolean[]) =>
     .filter((r) => there[r.piece])
     .map((r) => ({ start: r.from * 3, count: r.triangles * 3 }));
 
-/** Where the corners of the pieces that are `there` lie: those Link sees, or
- * those he doesn't. */
-export function runs(pieces: GroundPiece[], there: boolean[], unseen: boolean) {
+/** Where the corners of the pieces that are `there` and `of` a kind lie. */
+export function runs(
+  pieces: GroundPiece[],
+  there: boolean[],
+  of: (piece: GroundPiece) => boolean,
+) {
   let start = 0;
   return pieces.flatMap((p, i) => {
     const run = { start, count: p.triangles * 3 };
     start += run.count;
-    return there[i] && p.unseen === unseen ? [run] : [];
+    return there[i] && of(p) ? [run] : [];
   });
 }
 

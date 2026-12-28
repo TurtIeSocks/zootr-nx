@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Box, Point } from "@/lib/map/levels";
 import type { Art } from "./art";
+import { AROUND, standBy } from "./footing";
 import { fromAbove, numbers } from "./from-above";
 import {
   change,
@@ -12,12 +13,22 @@ import {
   meshes,
   plans,
   SEEN,
+  TREES,
   undress,
 } from "./geometry";
 import type { GroundData, SkinData, There } from "./load";
 import { type GroundLook, LOOKS, materials } from "./materials";
 import type { Band } from "./mesh";
-import { about, axes, eye, FOV, type Sight, type Spot, whole } from "./sight";
+import {
+  about,
+  axes,
+  eye,
+  FOV,
+  HALF,
+  type Sight,
+  type Spot,
+  whole,
+} from "./sight";
 
 /** What to draw of the ground: its state, and what the Debug menu says. */
 export interface Shown {
@@ -50,6 +61,9 @@ const SMALL = 4;
  * ground in front has to be, in m. */
 const ABOVE = 0.5;
 const BEFORE = 1.5;
+
+/** The most pixels round a click a footing is looked for in. */
+const WIDEST = 150;
 
 /** What's drawn, over which frame. */
 interface Scene {
@@ -132,10 +146,12 @@ export function openStage(el: HTMLElement) {
     onto.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   };
 
-  /** Where each pixel's ground is, drawn into `target`. */
-  const locate = (target: THREE.WebGLRenderTarget) => {
+  /** Where each pixel's ground is, drawn into `target`: through trees, or
+   * the `trees` themselves too. */
+  const locate = (target: THREE.WebGLRenderTarget, trees = false) => {
     aim();
     camera.layers.set(SEEN);
+    if (trees) camera.layers.enable(TREES);
     scene.overrideMaterial = m.where;
     renderer.setRenderTarget(target);
     renderer.setClearColor(0, 0);
@@ -154,9 +170,10 @@ export function openStage(el: HTMLElement) {
     if (!shown) return;
     camera.layers.enableAll();
     // The pointer still reads the ground's own.
-    shown.made.ground.visible = !shown.dressed;
+    const { ground, trees } = shown.made;
+    ground.visible = trees.visible = !shown.dressed;
     renderer.render(scene, camera);
-    shown.made.ground.visible = true;
+    ground.visible = trees.visible = true;
     if (!moved) return;
     moved = false;
     for (const tell of placing) tell();
@@ -299,7 +316,7 @@ export function openStage(el: HTMLElement) {
     /** Which of `points` have ground in front of them. */
     hidden(points: Point[]): boolean[] {
       if (!shown) return points.map(() => false);
-      locate(front);
+      locate(front, true);
       const [w, h] = [front.width, front.height];
       const seen = new Float32Array(w * h * 4);
       renderer.readRenderTargetPixels(front, 0, 0, w, h, seen);
@@ -332,7 +349,7 @@ export function openStage(el: HTMLElement) {
       const { spread, float, steepest } = ground.head;
       const [low, high] = [spread[0] ?? 0, spread[1] ?? 0];
       const made = meshes(ground.body, m);
-      scene.add(made.ground, made.water, made.unseen);
+      scene.add(made.ground, made.trees, made.water, made.unseen);
       const home = whole(over, (low + high) / 2, camera.aspect);
       shown = {
         ground,
@@ -406,6 +423,30 @@ export function openStage(el: HTMLElement) {
       const [a = 0, b = 0, c = 0, slope = 0] = read;
       // Where nothing was drawn, all four are 0.
       return a || b || c ? { at: [a, b, c], slope } : null;
+    },
+    /** The ground at `spot`, or by it where Link can't stand on it. */
+    footing(spot: Spot): Hit | null {
+      const hit = s.hit(spot);
+      const most = m.uniforms.steepest.value;
+      if (!hit || hit.slope <= most) return hit;
+      const [w, h] = [where.width, where.height];
+      const from = eye(sight);
+      const far = Math.hypot(...hit.at.map((v, i) => v - (from[i] ?? 0)));
+      const r = Math.min(Math.ceil((AROUND * h) / (2 * HALF * far)), WIDEST);
+      const [x, y] = [((spot[0] + 1) / 2) * w, ((spot[1] + 1) / 2) * h];
+      const [left, low] = [x - r, y - r].map((v) => Math.max(Math.floor(v), 0));
+      const wide = Math.min(Math.ceil(x + r), w) - (left ?? 0);
+      const high = Math.min(Math.ceil(y + r), h) - (low ?? 0);
+      const seen = new Float32Array(wide * high * 4);
+      renderer.readRenderTargetPixels(
+        where,
+        left ?? 0,
+        low ?? 0,
+        wide,
+        high,
+        seen,
+      );
+      return standBy(seen, hit, most) ?? hit;
     },
     /** Turns about the ground in the picture's middle from here on. */
     center() {

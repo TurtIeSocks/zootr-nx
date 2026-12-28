@@ -18,7 +18,9 @@ use zootr_seed::map::art::Area;
 use zootr_seed::map::pins::Floors;
 use zootr_seed::map::shown::{self, Shown, State};
 
+pub(crate) mod cover;
 pub(crate) mod drape;
+pub(crate) mod paint;
 pub(crate) mod skins;
 
 use crate::map::Maps;
@@ -93,6 +95,8 @@ pub(crate) struct GroundFloor {
 pub(crate) struct GroundPiece {
     /// Link bumps into it and doesn't see it.
     unseen: bool,
+    /// It's trees, which the pointer goes through.
+    trees: bool,
     triangles: u32,
 }
 
@@ -327,11 +331,13 @@ fn pieces(ground: &Ground) -> impl Iterator<Item = (GroundPiece, &[Piece])> {
     let unseen = |p: &Piece| p.kind == Kind::Unseen;
     let alike = move |a: &Piece, b: &Piece| {
         let [first, next] = [a, b].map(|p| (p.placed, p.presence.as_ref()));
-        unseen(a) == unseen(b) && shown::together(first, next)
+        let kind = |p: &Piece| (unseen(p), p.is_tree());
+        kind(a) == kind(b) && shown::together(first, next)
     };
     ground.mesh.pieces.chunk_by(alike).map(move |some| {
         let piece = GroundPiece {
             unseen: unseen(&some[0]),
+            trees: some[0].is_tree(),
             triangles: some.iter().map(|p| p.triangles.len() as u32).sum(),
         };
         (piece, some)

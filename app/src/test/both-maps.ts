@@ -16,6 +16,7 @@ const VIEW: View3d = {
   lay: () => ({ shape() {}, look() {}, drop() {} }),
   stand: async (_, on) => on.near ?? 0,
   spot: (cx, cy, y = GROUND) => [cx, cy, y],
+  footing: (cx, cy) => [cx, cy, GROUND],
   floorAt: (y) => (y < GROUND ? "B1" : "1F"),
   metres: 1,
 };

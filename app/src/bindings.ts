@@ -414,6 +414,23 @@ export const commands = {
 	 */
 	mapHeights: (area: string, state: MapShown, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, state, spots })),
 	/**
+	 *  Where the map's scheme serves the squares `paint` covers on area `area` in
+	 *  `state`, once: x, y and z of each one's middle, then its corners' heights.
+	 */
+	mapPaint: (area: string, state: MapShown, paint: MapPaint) => typedError<string, string>(__TAURI_INVOKE("map_paint", { area, state, paint })),
+	/**  The outline of `paint` on area `area` in `state`. */
+	mapPaintOutline: (area: string, state: MapShown, paint: MapPaintDone) => typedError<MapPaintOutline, string>(__TAURI_INVOKE("map_paint_outline", { area, state, paint })),
+	/**
+	 *  Where another floor lies over `shape` on map `map` on a new file, on the
+	 *  picture of its own floor in a dungeon.
+	 */
+	mapCovered: (map: string, shape: MapShape) => typedError<(([(number | null), (number | null)])[])[], string>(__TAURI_INVOKE("map_covered", { map, shape })),
+	/**
+	 *  Where the map's scheme serves the ground of `shape` on area `area` in
+	 *  `state` as [`map_paint`]'s squares, once.
+	 */
+	mapPainted: (area: string, state: MapShown, shape: MapShape) => typedError<string, string>(__TAURI_INVOKE("map_painted", { area, state, shape })),
+	/**
 	 *  Map `map`'s hookshot targets, each with the floor in each weapon's
 	 *  reach, kept on disk until the dump or the app changes.
 	 */
@@ -1553,6 +1570,8 @@ export type DevRoom = {
 	 *  spot's height for all of a zone drawn before they were kept.
 	 */
 	heights: ((number | null)[])[],
+	/**  They were kept with it. A zone drawn on the 2D map has its spot's. */
+	measured: boolean,
 	/**  The dungeon floor its outline is drawn on. */
 	floor: string | null,
 	/**  Where its name goes, x and z: inside its outline, none without one. */
@@ -2271,6 +2290,8 @@ export type GroundFloor = {
 export type GroundPiece = {
 	/**  Link bumps into it and doesn't see it. */
 	unseen: boolean,
+	/**  It's trees, which the pointer goes through. */
+	trees: boolean,
 	triangles: number,
 };
 
@@ -2739,6 +2760,43 @@ export type MapObject = {
 	ring: ([(number | null), (number | null)])[] | null,
 	/**  What a wall stops: foot, climbing, unridable. */
 	stops: string | null,
+};
+
+/**  One go of paint. */
+export type MapPaint = {
+	/**  Where it starts, in m. */
+	from: [(number | null), (number | null), (number | null)],
+	/**
+	 *  How far a brush was drawn (x, z), and how wide it is, in m: none for
+	 *  the bucket.
+	 */
+	to: [[(number | null), (number | null)], number | null] | null,
+	/**  The highest ledge it crosses, in m. */
+	step: number | null,
+	/**  It stops at a water's edge. */
+	shore: boolean,
+	/**  The zones it stays out of. */
+	zones: MapShape[],
+};
+
+/**  Paint to save. */
+export type MapPaintDone = {
+	/**  Its squares' middles. */
+	squares: ([(number | null), (number | null), (number | null)])[],
+	/**  The zone it was before, none for a new one. */
+	had: MapShape | null,
+	/**  The other zones, whose borders it meets. */
+	others: MapShape[],
+};
+
+/**  Paint as a zone's outline. */
+export type MapPaintOutline = {
+	rings: (([(number | null), (number | null)])[])[],
+	heights: ((number | null)[])[],
+	/**  Well inside it, on its floor. */
+	at: [(number | null), (number | null), (number | null)],
+	/**  How many of its squares it takes on another floor than the paint's. */
+	off: number,
 };
 
 /**  A part of the map dev mode warps to. */

@@ -10,7 +10,11 @@ import {
   within,
 } from "./mesh";
 
-const piece = (triangles: number, unseen = false) => ({ triangles, unseen });
+const piece = (triangles: number, unseen = false) => ({
+  triangles,
+  unseen,
+  trees: false,
+});
 
 const HEAD = {
   points: 3,
@@ -44,11 +48,13 @@ test("a file cut short is refused", () => {
 });
 
 test("a hidden piece leaves its corners out, and invisible walls are their own", () => {
-  expect(runs(HEAD.pieces, THERE, false)).toEqual([
+  expect(runs(HEAD.pieces, THERE, (p) => !p.unseen)).toEqual([
     { start: 0, count: 3 },
     { start: 12, count: 3 },
   ]);
-  expect(runs(HEAD.pieces, THERE, true)).toEqual([{ start: 9, count: 3 }]);
+  expect(runs(HEAD.pieces, THERE, (p) => p.unseen)).toEqual([
+    { start: 9, count: 3 },
+  ]);
 });
 
 test("only shown water is drawn, with its own depth", () => {

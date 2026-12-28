@@ -34,13 +34,16 @@ interface ZoneCornersProps {
 /** With debug on, the corners of the zone whose card is open, or of every
  * zone while they're all edited: to drag, add to and right-click away, each
  * change saved (map debug tools spec, 3), and the ends of its links' arrows.
- * An outline being drawn has its own. Subscribes to what's picked, whether
- * they're all edited, whether one is drawn and to the Zones layer. */
+ * An outline being drawn has its own, and paint has none. Subscribes to
+ * what's picked, whether they're all edited, whether one is drawn or painted
+ * and to the Zones layer. */
 export function ZoneCorners({ area, level, frame, r }: ZoneCornersProps) {
   const picked = useChecks((s) => s.picked);
   const edits = useShell((s) => s.pages?.editZones) ?? false;
   const zones = useUi((s) => s.mapZones);
-  const drawing = useShell((s) => s.pages?.outline !== undefined);
+  const drawing = useShell(
+    (s) => s.pages?.outline !== undefined || s.pages?.paint !== undefined,
+  );
 
   const debug = usePanel((s) => s.dev.on && !s.bare);
 

@@ -2,6 +2,7 @@ import type { StoreApi } from "zustand";
 import { commands, type DevRoom, type DevSorted } from "@/bindings";
 import { showZones } from "@/features/map-view/debug-layers";
 import {
+  type DrawnFrom,
   inTurn,
   keepDrew,
   offerUndo,
@@ -72,11 +73,13 @@ export async function drawZone(
   rings: Rings,
   {
     at,
-    draft,
+    note,
+    ...from
   }: {
     at?: [number, number, number];
-    draft?: OutlineDraft;
-  } = {},
+    /** What else its message says. */
+    note?: string;
+  } & DrawnFrom = {},
 ) {
   const { map, room } = home;
   const [{ rooms }, other, spot] = await Promise.all([
@@ -91,10 +94,10 @@ export async function drawZone(
     call(commands.devDrawZone(drawnAs(home, rings), name, spot, both)),
   );
   const drawn = { map, room, part: zone };
-  keepDrew(sorted.edit, { zone: drawn, draft });
+  keepDrew(sorted.edit, { zone: drawn, ...from });
   offerUndo(
     panel,
-    withUnplaced(said(panel, `${name} saved`, sorted), sorted),
+    withUnplaced(said(panel, noted(`${name} saved`, note), sorted), sorted),
     sorted.version,
   );
   await settled(panel, sorted.version);
@@ -102,6 +105,9 @@ export async function drawZone(
   useShell.setPath("pages.naming", roomKey(drawn));
   openPart(drawn);
 }
+
+const noted = (done: string, note?: string) =>
+  note ? `${done}. ${note}` : done;
 
 /** `text`, then the entries a first outline had no position for. */
 const withUnplaced = (text: string, { unplaced }: DevSorted) =>
@@ -132,7 +138,7 @@ export async function closeRing(panel: Panel) {
   try {
     if (draft.zone === null)
       await drawZone(panel, draft, [draft.ring], { draft });
-    else await firstOutline(panel, draft, draft.zone);
+    else await outlineZone(panel, draft, draft.zone, [draft.ring], { draft });
     if (saving()) clearOutline();
   } catch (e) {
     if (saving()) useShell.setPath("pages.outline", draft);
@@ -140,17 +146,23 @@ export async function closeRing(panel: Panel) {
   }
 }
 
-/** Saves `draft` on zone `part`, which has no outline yet. */
-async function firstOutline(panel: Panel, draft: OutlineDraft, part: string) {
-  const { map, room } = draft;
-  const outline = drawnAs(draft, [draft.ring]);
+/** Saves `rings` as the outline of zone `part` of `home`. */
+export async function outlineZone(
+  panel: Panel,
+  home: ZoneHome,
+  part: string,
+  rings: Rings,
+  { note, ...from }: { note?: string } & DrawnFrom,
+) {
+  const { map, room } = home;
+  const outline = drawnAs(home, rings);
   const sorted = await inTurn(() =>
     call(commands.devOutlineZones([{ zone: part, outline }])),
   );
-  keepDrew(sorted.edit, { zone: { map, room, part }, draft });
+  keepDrew(sorted.edit, { zone: { map, room, part }, ...from });
   offerUndo(
     panel,
-    withUnplaced(said(panel, "Outline saved", sorted), sorted),
+    withUnplaced(said(panel, noted("Outline saved", note), sorted), sorted),
     sorted.version,
   );
   await settled(panel, sorted.version);

@@ -1,9 +1,11 @@
-import { memo, useMemo } from "react";
+import { type ComponentProps, memo, useMemo } from "react";
 import type { DevRoom, MapShape } from "@/bindings";
+import { FlatZone } from "@/features/map-view/flat-zone";
 import { Patch } from "@/features/map-view/patch";
 import { roomKey, tint } from "@/features/map-view/rooms-data";
+import { useCovered } from "@/features/map-view/use-covered";
 import { useZoneGrip } from "@/features/map-view/use-zone-grip";
-import { zoneFloor } from "@/features/map-view/view-3d";
+import { useView3d, zoneFloor } from "@/features/map-view/view-3d";
 import { useEdited } from "@/features/map-view/zone-edit";
 import { partsOf } from "@/lib/map/rings";
 import { useChecks } from "@/stores/checks";
@@ -17,6 +19,8 @@ interface ZoneAreaProps {
   rings: MapShape["rings"];
   /** How high each of its corners is, which says which floor it takes. */
   heights: DevRoom["heights"];
+  /** They were kept with it, and aren't its spot's. */
+  measured: boolean;
   /** How high its own spot is. */
   y: number | null;
   /** Its place is hand-owned. */
@@ -35,10 +39,13 @@ export const ZoneArea = memo(function ZoneArea({
   part,
   rings,
   heights,
+  measured,
   y,
   drawn,
   r,
 }: ZoneAreaProps) {
+  const view = useView3d();
+
   const at = { map, room, part };
 
   const lit = useChecks((s) => s.picked === roomKey(at));
@@ -47,7 +54,16 @@ export const ZoneArea = memo(function ZoneArea({
 
   const grip = useZoneGrip(at, drawn);
 
-  const colour = tint(room, part);
+  // The zone's name is its button, this the mouse's bigger target.
+  const look = {
+    "data-zone": `${room}:${part}`,
+    color: tint(room, part),
+    fillOpacity: lit ? 0.32 : 0.14,
+    lift: 0.26,
+    strokeWidth: r * (lit ? 0.25 : 0.1),
+    className: "pointer-events-auto cursor-pointer",
+    ...grip,
+  };
 
   // Kept: the 3D map lays each new one out again.
   const shape = useMemo(() => {
@@ -55,17 +71,31 @@ export const ZoneArea = memo(function ZoneArea({
     return { rings: now.rings, on: zoneFloor(now.heights, y) };
   }, [edited, rings, heights, y]);
 
+  if (view) return <Patch {...shape} {...look} />;
+
   return (
-    // The zone's name is its button, this the mouse's bigger target.
-    <Patch
-      data-zone={`${room}:${part}`}
-      {...shape}
-      color={colour}
-      fillOpacity={lit ? 0.32 : 0.14}
-      lift={0.26}
-      strokeWidth={r * (lit ? 0.25 : 0.1)}
-      className="pointer-events-auto cursor-pointer"
-      {...grip}
+    <Flat
+      map={map}
+      saved={
+        measured && !edited ? { rings, on: zoneFloor(heights, y) } : undefined
+      }
+      rings={shape.rings}
+      {...look}
     />
   );
 });
+
+/** Props for {@link Flat}. */
+interface FlatProps extends Omit<ComponentProps<typeof FlatZone>, "covered"> {
+  map: string;
+  /** It on its own floor: none for a zone drawn on the 2D map, on the
+   * floor that shows, nor while a change to it is saved. */
+  saved: MapShape | undefined;
+}
+
+/** It on the 2D map. */
+function Flat({ map, saved, ...look }: FlatProps) {
+  const covered = useCovered(map, saved);
+
+  return <FlatZone {...look} covered={covered} />;
+}
