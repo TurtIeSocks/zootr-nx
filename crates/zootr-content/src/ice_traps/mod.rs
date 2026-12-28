@@ -109,7 +109,7 @@ pub fn junk<'a>(
 /// Whether the pouch files `item` under [`JUNK`]. Kept per dump, an item
 /// at a time: the answer is in the item's pack, and the export asks for
 /// every item of every seed's pool.
-fn is_junk(romfs: &Romfs, item: &ItemName) -> Result<bool> {
+pub fn is_junk(romfs: &Romfs, item: &ItemName) -> Result<bool> {
     static KEPT: PerDump<Arc<Mutex<HashMap<ItemName, bool>>>> = PerDump::new();
     let kept = KEPT.get(romfs, || Ok(Default::default()))?;
     let known = |kept: &Mutex<HashMap<ItemName, bool>>| zootr_game::lock(kept).get(item).copied();

@@ -3,8 +3,9 @@
 
 use std::collections::BTreeSet;
 
+use oot_api::Placement;
 use zootr_content::ice_traps;
-use zootr_game::known::ItemName;
+use zootr_game::known::{ItemName, item};
 use zootr_game::progress::{Run, Step};
 use zootr_game::world::Era;
 use zootr_logic::entrances::{Kind, Table};
@@ -66,13 +67,20 @@ fn each_age_starts_where_the_report_says() {
     assert!(still.spawns.is_vanilla() && still.entrances.is_empty());
 }
 
-/// Under another seed number, whose fill would draw another seed.
+/// Under another seed number, whose fill would draw another seed, and from
+/// a report with a crate that was a check when it was made.
 #[test]
 fn a_seed_built_again_from_its_report_keeps_what_it_says() {
     let Some(ways) = written::ways() else {
         return;
     };
     let made = &ways.report;
+    let mut report = made.clone();
+    report.spots.push(Spot {
+        hash: Placement::DMCGSLateCrate.hash(),
+        item: item::OBJ_HEART.to_string(),
+        ..Default::default()
+    });
     let dir = scratch::dir("suite-frozen");
     let again = frozen(
         &ways.romfs,
@@ -80,7 +88,7 @@ fn a_seed_built_again_from_its_report_keeps_what_it_says() {
         8,
         &ways.settings,
         &ways.extras,
-        made,
+        &report,
         &Run::silent(),
     )
     .unwrap();

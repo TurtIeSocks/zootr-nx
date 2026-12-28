@@ -8,7 +8,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 
-use super::{Extras, Report, Rolled, StoneHint};
+use super::{Extras, Report, Rolled, Spot, StoneHint};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill::Filled;
@@ -16,10 +16,11 @@ use crate::hints::{Hint, Place};
 use crate::known::ItemName;
 use crate::logic::spend::Sim;
 use crate::logic::{Data, World, held};
+use crate::pickups::variants::excluded;
 use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
-use crate::{ice_traps, keys, layouts, prices};
+use crate::{ice_traps, keys, layouts, packs, prices};
 use zootr_ids::foes::FOES;
 use zootr_ids::living::Soul;
 
@@ -113,23 +114,23 @@ fn is_words(s: &StoneHint) -> bool {
 /// a disguised trap as the trap the disguise is drawn for again, then each
 /// check the seed shuffles that the report lacks (it went live after the
 /// seed was made) holding its own. With the spots kept and impossible on
-/// the seed, by hash. A report check `checks` doesn't have refuses it.
+/// the seed, by hash. A check that has since become none ([`retired`])
+/// is left as the game has it, and any other report check `checks`
+/// doesn't have refuses the seed. `junk` says what is ([`ice_traps::is_junk`]).
 #[allow(clippy::type_complexity)]
 pub(super) fn placements<'a>(
     checks: &'a [ItemCheck],
     report: &'a Report,
     new_game: &NewGame,
+    junk: impl Fn(&ItemName) -> Result<bool>,
 ) -> Result<(Vec<Placement<'a>>, Vec<u64>, HashSet<u64>)> {
     let mut placements = Vec::new();
     let mut gone = Vec::new();
-    for s in &report.spots {
+    retired(report, junk)?;
+    let spots = || report.spots.iter().filter(|s| !excluded(s.hash));
+    for s in spots() {
         let Some(check) = checks.iter().find(|c| c.hash == s.hash) else {
-            gone.push(format!(
-                "{}: {} holding {}",
-                s.area_name,
-                s.name(),
-                s.item_name
-            ));
+            gone.push(holding(s));
             continue;
         };
         let held = ItemName::of(&s.item);
@@ -145,22 +146,49 @@ pub(super) fn placements<'a>(
             gone.join(", ")
         );
     }
-    let mut kept: Vec<u64> = (report.spots.iter())
-        .filter(|s| s.kept)
-        .map(|s| s.hash)
-        .collect();
-    let placed: HashSet<u64> = report.spots.iter().map(|s| s.hash).collect();
+    let mut kept: Vec<u64> = spots().filter(|s| s.kept).map(|s| s.hash).collect();
+    let placed: HashSet<u64> = spots().map(|s| s.hash).collect();
     for p in shuffle::unshuffled(checks, new_game)? {
         if !placed.contains(&p.check.hash) {
             kept.push(p.check.hash);
             placements.push(p);
         }
     }
-    let impossible = (report.spots.iter())
-        .filter(|s| s.impossible)
-        .map(|s| s.hash)
-        .collect();
+    let impossible = spots().filter(|s| s.impossible).map(|s| s.hash).collect();
     Ok((placements, kept, impossible))
+}
+
+/// Refuses `report` where a check that has since become none ([`excluded`])
+/// held an item the seed would miss: anything but a trap or `junk`, or the
+/// last ammo pack of its kind, which a check can need.
+fn retired(report: &Report, junk: impl Fn(&ItemName) -> Result<bool>) -> Result<()> {
+    let (gone, stay): (Vec<&Spot>, Vec<&Spot>) =
+        (report.spots.iter()).partition(|s| excluded(s.hash));
+    let mut missed = Vec::new();
+    for s in gone.into_iter().filter(|s| !s.kept) {
+        let held = ItemName::of(&s.item);
+        let spare = || !packs::is_ammo(&held) || stay.iter().any(|o| o.item == s.item);
+        match ice_traps::is_trap(&held) || (spare() && junk(&held)?) {
+            true => log::info!(
+                "Seed {}: left out {}, no check any more",
+                report.seed,
+                holding(s)
+            ),
+            false => missed.push(holding(s)),
+        }
+    }
+    ensure!(
+        missed.is_empty(),
+        "this version no longer has a check where the seed put an item Link may need. The version \
+         that made the seed still plays it: {}",
+        missed.join(", ")
+    );
+    Ok(())
+}
+
+/// Where `s` is and what it holds, for a message.
+fn holding(s: &Spot) -> String {
+    format!("{}: {} holding {}", s.area_name, s.name(), s.item_name)
 }
 
 /// The logic world `new_game` makes from `book`, the seed's own copy of
@@ -208,7 +236,8 @@ pub fn spend_sim(
     let mut new_game = super::seed::settled(romfs, settings, extras, report.seed)?;
     pin(romfs, &mut new_game, report)?;
     let checks = crate::holders::roster::dealt(romfs, &new_game)?;
-    let (placements, ..) = placements(&checks, report, &new_game)?;
+    let (placements, ..) =
+        placements(&checks, report, &new_game, |i| ice_traps::is_junk(romfs, i))?;
     let start = held::start(&new_game);
     let book = Book::built_in()?;
     let (world, laid, filled) = played(romfs, book, &checks, &placements, &new_game, &start)?;
@@ -224,7 +253,7 @@ pub fn spend_sim(
 mod tests {
     use super::*;
     use crate::checks::chest;
-    use crate::generate::{Held, Spot};
+    use crate::generate::Held;
     use crate::hints::Kind;
     use crate::settings::{Setting, Words};
     use crate::starting::Start;
@@ -248,6 +277,12 @@ mod tests {
         }
     }
 
+    /// Fake junk for [`placements`].
+    #[allow(clippy::unnecessary_wraps)]
+    fn junk(item: &ItemName) -> Result<bool> {
+        Ok(*item == "Item_J" || packs::is_ammo(item))
+    }
+
     #[test]
     fn a_frozen_seed_places_its_reports_items() {
         needs_names!();
@@ -256,7 +291,7 @@ mod tests {
             chest(2, &ItemName::of("Item_B")),
         ];
         let report = report(&[(1, "Item_B"), (2, "Item_A")]);
-        let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
+        let (placed, kept, _) = placements(&checks, &report, &NewGame::default(), junk).unwrap();
         let at: Vec<(u64, &str)> = placed
             .iter()
             .map(|p| (p.check.hash, p.item.get()))
@@ -276,7 +311,7 @@ mod tests {
             chest(3, &ItemName::of("Item_C")),
         ];
         let report = report(&[(1, "Item_B"), (2, "Item_A")]);
-        let (placed, kept, _) = placements(&checks, &report, &NewGame::default()).unwrap();
+        let (placed, kept, _) = placements(&checks, &report, &NewGame::default(), junk).unwrap();
         let new = placed.iter().find(|p| p.check.hash == 3).unwrap();
         assert_eq!(new.item, "Item_C");
         assert_eq!(kept, [3]);
@@ -289,7 +324,7 @@ mod tests {
         needs_names!();
         let checks = [chest(1, &ItemName::of("Item_A"))];
         let report = report(&[(1, "Item_A"), (9, "Item_B")]);
-        let Err(e) = placements(&checks, &report, &NewGame::default()) else {
+        let Err(e) = placements(&checks, &report, &NewGame::default(), junk) else {
             panic!("a dropped check built");
         };
         let e = e.to_string();
@@ -299,13 +334,41 @@ mod tests {
         );
     }
 
+    /// A crate that was a check when the seed was made holds nothing of the
+    /// seed's now: junk there is left out, and an item isn't.
+    #[test]
+    fn a_retired_check_goes_unless_the_seed_would_miss_its_item() {
+        needs_names!();
+        let checks = [chest(1, &ItemName::of("Item_A"))];
+        let crate_ = oot_api::Placement::DMCGSLateCrate.hash();
+        let build = |spots: &[(u64, &str)]| {
+            let report = report(spots);
+            let made = placements(&checks, &report, &NewGame::default(), junk);
+            made.map(|(placed, kept, _)| (placed.len(), kept))
+                .map_err(|e| e.to_string())
+        };
+        let ammo = packs::forms().next().unwrap().get();
+        let trap = ice_traps::DISGUISED[0].as_str();
+        for (stays, goes) in [("Item_A", "Item_J"), ("Item_A", trap), (ammo, ammo)] {
+            assert_eq!(build(&[(1, stays), (crate_, goes)]), Ok((1, vec![])));
+        }
+        for (stays, missed) in [("Item_A", "Item_B"), ("Item_A", ammo)] {
+            let e = build(&[(1, stays), (crate_, missed)]).unwrap_err();
+            let held = format!("holding Fake {missed}");
+            assert!(
+                e.contains("no longer has a check") && e.contains(&held),
+                "{e}"
+            );
+        }
+    }
+
     #[test]
     fn a_disguised_trap_is_pinned_as_the_trap() {
         needs_names!();
         let checks = [chest(1, &ItemName::of("Item_A"))];
         let disguised = ice_traps::DISGUISED[0].clone();
         let report = report(&[(1, &disguised)]);
-        let (placed, ..) = placements(&checks, &report, &NewGame::default()).unwrap();
+        let (placed, ..) = placements(&checks, &report, &NewGame::default(), junk).unwrap();
         assert_eq!(placed[0].item, ice_traps::POOLED);
     }
 
