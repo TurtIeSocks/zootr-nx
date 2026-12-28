@@ -1,5 +1,6 @@
 import { commands } from "@/bindings";
 import { Button } from "@/components/ui/button";
+import { openGuesses } from "@/features/map-view/guesses";
 import {
   closeLinkDrafts,
   coveredIn,
@@ -14,7 +15,6 @@ import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
-import { useUi } from "@/stores/ui";
 
 /** Saves every draft left as one save. */
 export function SaveLinkDrafts({ map }: { map: string }) {
@@ -41,8 +41,8 @@ function SaveAll({ map }: { map: string }) {
   );
 }
 
-/** Saves the drafts the rest don't cover, as they are now, and puts
- * them away. */
+/** Saves the drafts the rest don't cover, as they are now, puts them away,
+ * and lists the map's guesses to review. */
 function SaveButton({ map }: { map: string }) {
   const open = useOpenDrafts(map);
 
@@ -58,10 +58,9 @@ function SaveButton({ map }: { map: string }) {
       `Saving ${links}`,
     );
     closeLinkDrafts();
-    useUi.setPath("mapLinks", true);
-    useUi.setPath("mapDerived", true);
     offerUndo(panel, `Saved ${links} to review`, version);
     await settled(panel, version);
+    openGuesses(map);
   };
 
   return (

@@ -65,7 +65,7 @@ export function SwitchLines({ map, ...where }: SwitchLinesProps) {
   if (
     !pick ||
     pick.map !== map ||
-    pick.kind === "room" ||
+    !(pick.kind === "door" || pick.kind === "switch") ||
     outlines.status !== "ok" ||
     rooms.status !== "ok"
   )

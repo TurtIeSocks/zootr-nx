@@ -11,7 +11,7 @@ import { type Box, inside, type Point } from "@/lib/map/levels";
 import { drape } from "./drapes";
 import { openFollowers } from "./followers";
 import { floorAt } from "./mesh";
-import { under } from "./sight";
+import { HALF, under } from "./sight";
 import type { Stage } from "./stage";
 import { spotOf } from "./steer";
 import { openTints, type Tint } from "./tints";
@@ -23,8 +23,9 @@ const EDGE = 0.1;
 
 /** The 3D map's view, for what's drawn over it. */
 export interface OpenView extends View3d {
-  /** Moves over to `at` once it's near the picture's edge or out of it. */
-  bring: (at: Point) => void;
+  /** Moves over to `at` once it's near the picture's edge or out of it, and
+   * in to `wide` m from top to bottom where more shows. */
+  bring: (at: Point, wide?: number) => void;
   close: () => void;
 }
 
@@ -86,9 +87,12 @@ export function openView(
     floorAt: (y) => floorAt(floors, y)?.label ?? null,
     // About a pin's size on a map 250 m wide.
     metres: Math.max(frame[2] / 250, 1),
-    bring(at) {
+    bring(at, wide) {
       // Off the picture there's nothing to see round it.
       if (!inside(frame, at[0], at[2])) return;
+      const s = stage.sight();
+      const far = Math.min(s.far, wide ? wide / 2 / HALF : s.far);
+      if (far < s.far) return stage.turn({ ...s, at, far });
       const p = stage.project(at);
       const { clientWidth: w, clientHeight: h } = stage.el;
       const middle: Box = [
@@ -97,7 +101,7 @@ export function openView(
         w * (1 - 2 * EDGE),
         h * (1 - 2 * EDGE),
       ];
-      if (!p || !inside(middle, ...p)) stage.turn({ ...stage.sight(), at });
+      if (!p || !inside(middle, ...p)) stage.turn({ ...s, at });
     },
     close() {
       stopTouch();

@@ -15,6 +15,7 @@ import { LinkDraftsCard } from "@/features/map-view/link-drafts-card";
 import { LinkDraftsLayer } from "@/features/map-view/link-drafts-layer";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { toast, toasts } from "@/lib/toast";
+import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { onBothMaps } from "@/test/both-maps";
@@ -129,6 +130,7 @@ afterEach(() => {
   vi.clearAllMocks();
   for (const t of toasts()) toast.dismiss(t.id);
   useShell.setPath("pages", undefined);
+  useChecks.setPath("picked", null);
   useUi.setPath("mapPaint.jumps", 100);
 });
 
@@ -175,6 +177,10 @@ test("Save all saves those left, as they were changed", async () => {
     expect(toasts()[0]?.text).toBe("Saved 2 links to review"),
   );
   expect(useShell.getState().pages?.linkDrafts).toBeUndefined();
+  // What's saved is listed to review.
+  await waitFor(() =>
+    expect(useChecks.getState().picked).toBe("guesses:FakeKeep#none"),
+  );
 });
 
 test("a draft the rest cover is left out until one it leaned on goes", async () => {

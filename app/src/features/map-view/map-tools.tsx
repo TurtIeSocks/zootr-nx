@@ -12,6 +12,7 @@ import { PaintCard } from "@/features/map-view/paint-card";
 import { closePaint } from "@/features/map-view/paint-tool";
 import { usePanel } from "@/features/map-view/panel-store";
 import { PenButton } from "@/features/map-view/pen-button";
+import { ReviewButton } from "@/features/map-view/review-button";
 import { RulerButton } from "@/features/map-view/ruler-button";
 import { RulerCard } from "@/features/map-view/ruler-card";
 import { closeRuler } from "@/features/map-view/ruler-tool";
@@ -44,6 +45,7 @@ export function MapTools() {
       <PenButton />
       <PaintButtons />
       <LinkDraftsButton />
+      <ReviewButton />
       <EditZonesButton />
       <RulerButton />
       <ClearButton />

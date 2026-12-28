@@ -1,6 +1,9 @@
 import { memo } from "react";
 import type { LinkLine } from "@/bindings";
 import { ArrowPath, type ArrowPathProps } from "@/features/map-view/arrow-path";
+import { NO_GUESS } from "@/features/map-view/dev-picks";
+import { among, guessShown, showGuess } from "@/features/map-view/guesses";
+import { linkKey } from "@/features/map-view/links";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { type ShownArrow, useRun } from "@/features/map-view/rooms/use-arrows";
@@ -14,8 +17,11 @@ const lead = (ways: LinkLine[]) =>
   ways.find((w) => w.line.needs === "always") ?? (ways[0] as LinkLine);
 
 /** How an arrow shows while `picked`'s card is open: its own part's stand
- * out, and the rest fade. */
-function shadeOf({ from, to }: ShownArrow, picked: string | null) {
+ * out, and the rest fade, as they do for the guess shown. */
+function shadeOf({ from, to, ways }: ShownArrow, picked: string | null) {
+  const guess = guessShown(picked, from.map);
+  if (guess === NO_GUESS) return "plain";
+  if (guess) return among(ways, guess) ? "lit" : "faded";
   if (picked === roomKey(from) || picked === roomKey(to)) return "lit";
   return picked && roomOf(picked) ? "faded" : "plain";
 }
@@ -30,7 +36,8 @@ interface LinkArrowProps {
  * links go both ways. Its colour is its way (walk, drop, climb…), a free
  * one's where it has one, dashed where every way needs something, its ways
  * in its hover card. While a part's card is open its own links stand out
- * and the rest fade. A click opens the card of the part it leads into, or
+ * and the rest fade. While the guesses are listed a click shows the one it
+ * is. Else it opens the card of the part it leads into, or
  * where that's open and it goes both ways the other's. Memoized: a map's
  * rooms read again are the same arrows but for what changed. */
 export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
@@ -46,7 +53,11 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
   const pin = markKey({ kind: "link", map: from.map, id: key });
 
   const open = () => {
-    const there = useChecks.getState().picked === roomKey(to);
+    const { picked } = useChecks.getState();
+    const guess = ways.find((w) => w.line.guess);
+    if (guess && guessShown(picked, from.map))
+      return showGuess(from.map, linkKey(guess));
+    const there = picked === roomKey(to);
     openPart(back && there ? from : to);
   };
 

@@ -9,6 +9,10 @@ export const atOf = (l: LinkLine): DevLinkAt => ({
   via: l.via,
 });
 
+/** Link `l` by its two ends and its way, which no other of its map has. */
+export const linkKey = (l: LinkLine) =>
+  `${l.from_room}:${l.from}>${l.to}:${l.to_part}:${l.via}`;
+
 /** The link back of `l` among `links`: from where it goes to where it
  * leaves, the same way. */
 export const backOf = (links: LinkLine[], l: LinkLine) =>
