@@ -203,6 +203,7 @@ impl<'a> Parts<'a> {
         exps.extend(self.fairies.exps.iter().cloned());
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
+        exps.extend(crate::moat::exps(self.new_game, gd)?);
         let goal = |gate: Gate| gate.program(ours, self.new_game);
         exps.push((
             crate::saved::GANONS_BOSS_KEY_DUE.name().into(),
@@ -372,6 +373,7 @@ impl<'a> Parts<'a> {
         crate::statues::mute::event(&mut events, new_game)?;
         crate::statues::serenade::event(&mut events, new_game)?;
         fields.extend(crate::statues::scenes::fields(new_game));
+        fields.extend(crate::moat::fields(new_game));
         crate::signs::rows(romfs, &mut events, &self.reads.signs)?;
         let calls = crate::fairies::call::calls(&self.reads.fairies, drops);
         crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;
@@ -417,6 +419,7 @@ impl<'a> Parts<'a> {
             woods_tunnel::write(romfs, builder)?;
         }
         crate::left_alive::write(romfs, builder, new_game)?;
+        crate::moat::write(romfs, builder, new_game)?;
         if new_game.on.has(Setting::ZorasDomainThawed) {
             crate::thaw::write(builder)?;
         }

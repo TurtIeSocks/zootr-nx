@@ -27,7 +27,7 @@ use crate::settings::{NewGame, Setting};
 use crate::shows;
 use crate::steps;
 use crate::world::{Presence, presence_of};
-use crate::{known, living, thaw};
+use crate::{known, living, moat, thaw};
 
 pub mod cells;
 mod crowds;
@@ -239,7 +239,7 @@ pub fn placed(
 /// The people `new_game` puts away, as the game places them.
 pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
     let mut wanted: HashMap<u64, Standing> = standing()
-        .filter(|s| waits(new_game, s.soul))
+        .filter(|s| waits(new_game, s.soul) && !moat::stays_away(new_game, s.placement))
         .map(|s| (s.placement.hash(), s))
         .collect();
     let mut out = Vec::new();

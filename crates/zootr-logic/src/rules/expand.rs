@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::rooms::BEAN;
-use super::{Book, Ctx, Expr, Need, item, parse};
+use super::{BOSS_MOAT, Book, Ctx, Expr, Need, STONE_MOAT, item, parse};
 use crate::dungeon::Dungeon;
 use crate::lang::flag_hex;
 use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, TrickItem};
@@ -15,6 +15,14 @@ use crate::world::Era;
 /// world reads (`goal` in the export's rules).
 fn own(goal: Setting) -> Need {
     Need::Setting(goal.word().into())
+}
+
+/// A need the seed itself settles.
+fn either(met: bool) -> Need {
+    match met {
+        true => Need::Always,
+        false => Need::Never,
+    }
 }
 
 impl Book {
@@ -114,6 +122,8 @@ impl Book {
             super::NEVER => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
+            BOSS_MOAT => either(ctx.boss_moat),
+            STONE_MOAT => either(!ctx.boss_moat),
             "adult-jabu-jabu" => {
                 let ask = |at: AdultJabu| {
                     Ok(match at {
@@ -499,6 +509,21 @@ mod tests {
         let morpha = Beat::Morpha.id();
         assert!(word(AdultJabu::AfterMorpha).met(&have(&[&morpha]), Era::Adult));
         assert!(!word(AdultJabu::AfterMorpha).met(&have(&[]), Era::Adult));
+    }
+
+    #[test]
+    fn a_seed_s_moat_scene_waits_on_its_bosses_or_its_stones() {
+        needs_names!();
+        let book = Book::built_in().unwrap();
+        for boss_moat in [true, false] {
+            let ctx = Ctx {
+                boss_moat,
+                ..ctx(true, &[])
+            };
+            let word = |w: &str| matches!(book.resolve(w, &ctx).unwrap(), Need::Always);
+            assert_eq!(word(BOSS_MOAT), boss_moat);
+            assert_eq!(word(STONE_MOAT), !boss_moat);
+        }
     }
 
     #[test]

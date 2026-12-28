@@ -31,7 +31,7 @@ picks! {
 picks! {
     /// Whether the Door of Time stands open from the start.
     DoorOfTime for Setting::DoorOfTime {
-        /// Opened as in the game, with the stones, the Ocarina of Time and its song
+        /// Opened by the gifts in the moat, once Link has the three stones
         #[default]
         Closed = "closed": "Closed";
         /// Opened by the Song of Time alone, on any ocarina, with no stones

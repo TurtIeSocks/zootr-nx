@@ -532,6 +532,7 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
         random_age,
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
+        boss_moat: extras.boss_moat || !randomized,
         ..crate::start_edits::new_game(&settings)?
     };
     if randomized {
@@ -784,6 +785,21 @@ mod tests {
         let game = new_game(&settings, &extras, 0).unwrap();
         let presets = crate::presets::fields(&[Setting::JabuOpen]);
         assert_eq!(game.fields, [presets, extras.fields].concat());
+    }
+
+    /// The bosses bring the moat scene where the game plays as its own, and
+    /// in a seed kept from before the stones did.
+    #[test]
+    fn only_a_randomizer_of_today_counts_the_stones() {
+        let randomizer = Settings::from([(Setting::Chests, true.into())]);
+        let old = Extras {
+            boss_moat: true,
+            ..Extras::default()
+        };
+        let none = Extras::default();
+        let bosses = |s: &Settings, e: &Extras| new_game(s, e, 0).unwrap().boss_moat;
+        assert!(bosses(&Settings::new(), &none) && bosses(&randomizer, &old));
+        assert!(!bosses(&randomizer, &none));
     }
 
     /// The spoiler draws the enemies from this new game, the maps from

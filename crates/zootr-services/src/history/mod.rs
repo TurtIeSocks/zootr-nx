@@ -236,6 +236,7 @@ impl History {
             e.extras.release.get_or_insert(e.brief.release);
             e.extras.vanilla |= settings::upgrade(&mut e.settings, from);
             settings::keep_deal(&mut e.settings, from);
+            e.extras.boss_moat |= settings::boss_moat(&e.settings, from);
         }
         Ok(history)
     }
@@ -875,6 +876,8 @@ mod tests {
         want.set(Setting::RedeadsNeedSunsSong, true);
         assert_eq!(old.entries[0].settings, want);
         assert!(!old.entries[0].extras.vanilla);
+        assert!(!current.entries[0].extras.boss_moat);
+        assert!(old.entries[0].extras.boss_moat, "dealt under the bosses");
     }
 
     #[test]

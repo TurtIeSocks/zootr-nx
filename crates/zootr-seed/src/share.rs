@@ -139,6 +139,9 @@ pub fn decode(code: &str) -> Result<Shared> {
     };
     shared.extras.vanilla |= crate::settings::upgrade(&mut shared.settings, from);
     crate::settings::keep_deal(&mut shared.settings, from);
+    // A code with no seed draws a new one, which takes today's rule.
+    shared.extras.boss_moat = shared.seed.is_some()
+        && (shared.extras.boss_moat || crate::settings::boss_moat(&shared.settings, from));
     shared.settings_version = SettingsVersion::CURRENT;
     // Codes from before [`encode`] left the build out.
     shared.extras.release = None;
@@ -382,6 +385,42 @@ mod tests {
         want.set(Setting::PackSizes, Sizes::Vanilla);
         want.set(Setting::RedeadsNeedSunsSong, true);
         assert_eq!(decode(&old).unwrap().settings, want);
+    }
+
+    /// A seed dealt while bosses brought the moat scene may hold a stone
+    /// behind it. Its settings alone, and a game that's no randomizer, don't.
+    #[test]
+    fn a_code_from_before_the_moat_stones_keeps_its_bosses() {
+        let randomizer = Settings::from([(Setting::Chests, true.into())]);
+        let old = |code: String| {
+            let mut json = serde_json::to_value(decode(&code).unwrap()).unwrap();
+            json["settings_version"] = serde_json::to_value(SettingsVersion::REDEADS).unwrap();
+            let packed = zstd::bulk::compress(json.to_string().as_bytes(), 19).unwrap();
+            let prefix = match json.get("seed") {
+                Some(seed) if !seed.is_null() => PREFIX,
+                _ => SETTINGS_PREFIX,
+            };
+            decode(&format!("{prefix}{}", to_base64(&packed))).unwrap()
+        };
+        let extras = Extras::default();
+        let code = encode(7, &randomizer, &extras);
+        assert!(!decode(&code).unwrap().extras.boss_moat);
+        let kept = old(code).extras;
+        assert!(kept.boss_moat);
+        assert!(
+            decode(&encode(7, &randomizer, &kept))
+                .unwrap()
+                .extras
+                .boss_moat
+        );
+        assert!(
+            !decode(&encode_settings(&randomizer, &kept))
+                .unwrap()
+                .extras
+                .boss_moat
+        );
+        assert!(!old(encode_settings(&randomizer, &extras)).extras.boss_moat);
+        assert!(!old(encode(7, &Settings::new(), &extras)).extras.boss_moat);
     }
 
     #[test]

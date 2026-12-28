@@ -24,8 +24,8 @@ use zootr_edits::{
     chest_twins, course, cows, cutscenes, dampe, day_skulltulas, difficulty, dig, door, dream,
     drops, enemies, fairies, fire_arrows, fish, fishing, fountain, ganon_refill, gate_letter,
     gifts, goron_door, goron_pot, inventory, item_names, jabu_body, jabu_mood, jabu_mouth,
-    jabu_wall, left_alive, lizalfos, masks, mido, narrowing, navi, picked, pickups, pool, presets,
-    rescue, retry, return_prompt, rolled_warps, running_man, scrubs, sheik_crater, shops,
+    jabu_wall, left_alive, lizalfos, masks, mido, moat, narrowing, navi, picked, pickups, pool,
+    presets, rescue, retry, return_prompt, rolled_warps, running_man, scrubs, sheik_crater, shops,
     shortcuts, signs, silver, spawn, spots, start_card, start_edits, statues, thaw, time_savers,
     trade_chain, trap_chests, water_temple, woods_tunnel, wrapper,
 };

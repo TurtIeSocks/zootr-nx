@@ -46,7 +46,10 @@ impl SettingsVersion {
     /// `trick-redeads-no-suns-song` became [`Setting::RedeadsNeedSunsSong`], off
     /// by default.
     pub const REDEADS: Self = Self(14);
-    pub const CURRENT: Self = Self::REDEADS;
+    /// The three Spiritual Stones bring Zelda's escape in a randomizer, where
+    /// beaten bosses did ([`super::NewGame::boss_moat`]).
+    pub const MOAT_STONES: Self = Self(15);
+    pub const CURRENT: Self = Self::MOAT_STONES;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {

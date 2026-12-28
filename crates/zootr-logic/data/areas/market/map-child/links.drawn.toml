@@ -154,9 +154,9 @@ guess = true
 
 [[link]]
 to = "ah"
-needs = "setting:door-of-time=open or (song-of-time and (setting:door-of-time=song or (event:moat-scene and item:ocarina-of-time)))"
+needs = "setting:door-of-time=open or ((setting:door-of-time=song or (event:moat-scene and swim)) and ((setting:door-of-time=closed and stone-moat) or (song-of-time and (setting:door-of-time=song or item:ocarina-of-time))))"
 via = "door"
-why = "the Door of Time, by its setting: Closed, it takes the Song of Time on the Ocarina of Time once the moat scene has played"
+why = "the Door of Time, by its setting: Closed, the gifts in the moat open it, or as the game has it the Song of Time on the Ocarina of Time after them"
 evidence = [
     "guides (raw/zeldacentral/temple-of-time.md:14): needs the Ocarina of Time, the Song of Time and the three Spiritual Stones",
     "guides (raw/zeldadungeon/temple-of-time.md:92): play the Song of Time at the altar to open the Door of Time",
