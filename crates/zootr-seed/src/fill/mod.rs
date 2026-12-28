@@ -191,7 +191,7 @@ fn once<'a>(
         .map(|c| c.hash)
         .filter(|h| placeable.contains(h))
         .collect();
-    let seated = |i: &ItemName| !seats.is_empty() && boss_rewards::is_reward(i);
+    let seated = |i: &ItemName| !seats.is_empty() && gifts::is_dungeon_reward(i);
     let (mut todo, mut filler): (Vec<ItemName>, Vec<ItemName>) =
         (items.into_iter()).partition(|i| important(i) || pinned(i) > 0 || seated(i));
     rng.shuffle(&mut todo);
@@ -217,7 +217,7 @@ fn once<'a>(
         let takes =
             |c: &ItemCheck| open.contains(&c.hash) && reached.contains(&c.hash) && may(c, &item);
         let Some(spot) = empty.iter().position(|c| takes(c)) else {
-            let movable = |i: &ItemName| pinned(i) == 0 && !boss_rewards::is_reward(i);
+            let movable = |i: &ItemName| pinned(i) == 0 && !gifts::is_dungeon_reward(i);
             let held: Vec<usize> = (0..dealt.len())
                 .filter(|&d| takes(dealt[d].check) && movable(&dealt[d].item))
                 .collect();

@@ -61,7 +61,7 @@ const SOURCES: [&[&str]; TIERS] = [
 const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
-const MODELS: [&Name; 20] = [
+const MODELS: [&Name; 21] = [
     actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
@@ -75,6 +75,7 @@ const MODELS: [&Name; 20] = [
     item::SCALE_GOLD.name(),
     item::SCALE_SILVER.name(),
     field::OBJ_T_BOX_A,
+    actor::OBJ_T_BOX_A_03.name(),
     // What their souls' faces go without.
     field::NPC_U_GREAT_FAIRY,
     field::NPC_GERUDO_GEU_NABOORU,

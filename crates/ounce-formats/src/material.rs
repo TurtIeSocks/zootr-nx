@@ -23,6 +23,9 @@ const FLOAT4: u8 = 0x0f;
 /// The first color parameter, by its name's hash: what most shaders draw
 /// as the material's own color (a gem's red, a spirit's glow).
 pub const BASE_COLOR: u64 = 0x68e1_31e7_2bcd_91ad;
+/// The first three: a gem's shine and shade are the next two, and a glow's
+/// light the second.
+pub const MATERIAL_COLORS: [u64; 3] = [BASE_COLOR, 0xe647_277d_46e8_c1d8, 0x0187_464e_c654_1f6e];
 
 /// Where a material points at its name, its textures' names, and the
 /// texture count.

@@ -86,7 +86,7 @@ pub(crate) const fn spirit(copy: &'static str) -> Look {
 /// the lighter one round it. The flame's is purple until a Poe's color
 /// animation sets it; a copy's is its class's.
 const GLOW: u64 = ounce_formats::BASE_COLOR;
-const GLOW_LIGHT: u64 = 0xe647_277d_46e8_c1d8;
+const GLOW_LIGHT: u64 = ounce_formats::MATERIAL_COLORS[1];
 
 /// What Archipelago says another game's item is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

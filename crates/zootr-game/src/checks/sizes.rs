@@ -24,16 +24,23 @@ const FAMILIES: [[&ActorName; 3]; 2] = [
     ],
 ];
 /// The chests our own copies are made of, one for each look
-/// (`chest_looks`). The boss key chest keeps the look it has.
-pub const LOOKED: [&ActorName; 4] = [
+/// (`chest_looks`): the small chests, the big ones, the two others that
+/// show the small one's model, and the boss key chests.
+pub const LOOKED: [&ActorName; 8] = [
     actor::OBJ_T_BOX_A_01,
     actor::OBJ_T_BOX_A_01_NO_BAKE,
     actor::OBJ_T_BOX_A_02,
     actor::OBJ_T_BOX_A_02_NO_BAKE,
+    actor::OBJ_T_BOX_GLASS_TRUTH_A_01,
+    actor::OBJ_T_BOX_A_01_MEMO11,
+    actor::OBJ_T_BOX_A_03,
+    actor::OBJ_T_BOX_A_03_NO_BAKE,
 ];
 /// The class letter each look's copies take: gold, skull and heart, then
-/// each dungeon's keys.
-pub const LOOKS: [char; 12] = ['G', 'S', 'H', 'B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M'];
+/// each dungeon's keys, and the rewards'.
+pub const LOOKS: [char; 13] = [
+    'G', 'S', 'H', 'B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M', 'R',
+];
 
 /// A chest's size, as its actor shows it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
