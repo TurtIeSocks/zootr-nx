@@ -153,7 +153,7 @@ fn together(all: Vec<Sorted>) -> Sorted {
 
 impl DevSorted {
     /// What save `edit` moved, the logic read again after it.
-    fn of(app: &AppHandle, sorted: Sorted, edit: u32) -> anyhow::Result<Self> {
+    pub(super) fn of(app: &AppHandle, sorted: Sorted, edit: u32) -> anyhow::Result<Self> {
         Ok(Self {
             joined: DevMoved::of(&sorted.joined),
             left: DevMoved::of(&sorted.left),
@@ -168,25 +168,25 @@ impl DevSorted {
 /// An outline drawn on a map, to save.
 #[derive(Deserialize, Type)]
 pub(crate) struct DevOutline {
-    map: String,
+    pub(super) map: String,
     /// The room's leaf.
-    leaf: String,
-    rings: Rings,
-    floor: String,
+    pub(super) leaf: String,
+    pub(super) rings: Rings,
+    pub(super) floor: String,
     /// About how high each corner is, where what drew it knows, or empty:
     /// each goes on the floor nearest. One it doesn't know keeps to the
     /// floor it was on.
-    heights: Known,
+    pub(super) heights: Known,
 }
 
 /// The maps one save asks about, each read once.
-struct Sorters<'a> {
+pub(super) struct Sorters<'a> {
     app: &'a AppHandle,
     read: RefCell<HashMap<String, Rc<Placed>>>,
 }
 
 impl<'a> Sorters<'a> {
-    fn new(app: &'a AppHandle) -> Self {
+    pub(super) fn new(app: &'a AppHandle) -> Self {
         Self {
             app,
             read: RefCell::default(),
@@ -302,7 +302,12 @@ impl OnMap for Sorter {
 impl DevOutline {
     /// Saves it in `batch` on zone `zone`, and on its match on the other
     /// age's map. Returns what moved on this one's.
-    fn save(&self, maps: &Sorters, batch: &mut Batch, zone: Key) -> anyhow::Result<Sorted> {
+    pub(super) fn save(
+        &self,
+        maps: &Sorters,
+        batch: &mut Batch,
+        zone: Key,
+    ) -> anyhow::Result<Sorted> {
         let sorted = self.save_here(maps, batch, zone, false)?;
         for z in batch.zones_of(&self.leaf, zone)?.into_iter().skip(1) {
             let there = Self {

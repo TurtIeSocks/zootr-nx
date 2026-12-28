@@ -548,6 +548,14 @@ export const commands = {
 	 */
 	devDeleteZone: (leaf: string, zone: string) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**
+	 *  Joins `picked` into `keep`, one of them, with the slivers up to `wide` m
+	 *  across between them, on the other age's map too where they're of both,
+	 *  kept to undo as one.
+	 */
+	devJoin: (picked: DevPicked, keep: string, wide: number | null) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_join", { picked, keep, wide })),
+	/**  What joining `picked` would do. Nothing is saved. */
+	devJoins: (picked: DevPicked) => typedError<DevJoins, string>(__TAURI_INVOKE("dev_joins", { picked })),
+	/**
 	 *  One outline round map `map`'s floor zones `picked`, by their places in
 	 *  its list, all of one room and one floor.
 	 */
@@ -1477,6 +1485,18 @@ export type DevJoined = {
 	at: [(number | null), (number | null), (number | null)],
 };
 
+/**  What joining the zones picked would do. */
+export type DevJoins = {
+	/**  Why they can't be joined. */
+	refused: string | null,
+	/**  The one logic names, whose name stays. */
+	kept: string | null,
+	/**  How many links between them go. */
+	links: number,
+	/**  The rule of each of those that asks for anything. */
+	asks: string[],
+};
+
 /**
  *  A link as the front end names it: the room at `leaf`, the part it
  *  leaves from, the room and part it goes to, and its way.
@@ -1563,6 +1583,13 @@ export type DevOutline = {
 	 *  floor it was on.
 	 */
 	heights: ((number | null)[])[],
+};
+
+/**  The zones picked to join. */
+export type DevPicked = {
+	map: string,
+	/**  Each one's room by its leaf, and its key. */
+	zones: ([string, string])[],
 };
 
 /**  One part of a room on a map, as the layer's card shows it. */

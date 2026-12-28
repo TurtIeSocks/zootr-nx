@@ -110,11 +110,11 @@ fn drawn(cells: &Cells) -> Option<GameRoom> {
     (Mask::of_one(width, &inside).traced(frame, STRAY / CELL)).pop()
 }
 
-fn overlay(a: &Rings, b: &Rings, rule: OverlayRule) -> Vec<Rings> {
+pub(super) fn overlay(a: &Rings, b: &Rings, rule: OverlayRule) -> Vec<Rings> {
     a.overlay(b, rule, FillRule::EvenOdd)
 }
 
-fn with(a: &Rings, b: &Rings) -> Rings {
+pub(super) fn with(a: &Rings, b: &Rings) -> Rings {
     overlay(a, b, OverlayRule::Union).concat()
 }
 
@@ -133,9 +133,9 @@ fn on_line(rings: &Rings, p: [f32; 2]) -> bool {
 
 /// The corners an outline keeps where it meets them: the zone's own before
 /// the change, and the other zones'.
-struct Known<'a> {
-    own: &'a Rings,
-    others: Vec<&'a Rings>,
+pub(super) struct Known<'a> {
+    pub own: &'a Rings,
+    pub others: Vec<&'a Rings>,
 }
 
 impl Known<'_> {
@@ -197,7 +197,7 @@ impl Known<'_> {
 
     /// `shapes` but for their specks, the widest and what was there before
     /// never being one.
-    fn tidied(&self, shapes: Vec<Rings>) -> Rings {
+    pub fn tidied(&self, shapes: Vec<Rings>) -> Rings {
         let widest = (shapes.iter().filter_map(|s| s.first()))
             .map(|r| area(r))
             .fold(0.0, f32::max);
@@ -212,6 +212,11 @@ impl Known<'_> {
             .filter(|r| r.len() >= 3)
             .collect()
     }
+}
+
+/// The square `at` is the middle of.
+pub(super) fn place_of([x, _, z]: [f32; 3]) -> Place {
+    [x, z].map(|v| (v / CELL).floor() as i32)
 }
 
 /// Paint by its squares: how high each is.
@@ -296,6 +301,55 @@ fn gone(painted: &Painted, inside: &Cells, ground: &Cells) -> Cells {
     out
 }
 
+/// What `gap` lays on `own`, right up to the lines of those of `others` it
+/// meets, and which those are. None for a gap with nothing in it.
+pub(super) fn laid<'a>(
+    own: &Rings,
+    gap: &Gap,
+    others: &[&'a Rings],
+) -> Option<(Rings, Vec<&'a Rings>)> {
+    let added: Cells = gap.squares.iter().map(|p| place_of(p.at)).collect();
+    let from = &added | &gap.touching;
+    if from.is_empty() {
+        return None;
+    }
+    let inside = cells_in(own);
+    let mut blob = &from | &under(&from, |at| inside.contains(at));
+    let mut met = vec![];
+    for rings in others {
+        let theirs = cells_in(rings);
+        let meets = under(&from, |at| theirs.contains(at));
+        if !meets.is_empty() || !from.is_disjoint(&theirs) {
+            blob.extend(meets);
+            met.push(*rings);
+        }
+    }
+    let mut blob = (met.iter()).fold(traced(&blob), |blob, cut| without(&blob, cut));
+    if !gap.filled.is_empty() {
+        let whole = &gap.filled | &under(&gap.filled, |at| inside.contains(at));
+        blob = with(&blob, &traced(&whole));
+    }
+    Some((blob, met))
+}
+
+/// `own` with what `gap` gives it. None if that's what it was.
+fn widened(own: &Rings, gap: &Gap, others: &[&Rings]) -> Option<Rings> {
+    let (blob, met) = laid(own, gap, others)?;
+    let more: f32 = (overlay(&blob, own, OverlayRule::Difference).iter())
+        .map(|s| area(&s[0]) - s[1..].iter().map(|r| area(r)).sum::<f32>())
+        .sum();
+    if more < NOTHING {
+        return None;
+    }
+    let known = Known { own, others: met };
+    let mut rings = known.tidied(overlay(own, &blob, OverlayRule::Union));
+    if !gap.filled.is_empty() {
+        // What's left of a hole between its line and the squares.
+        rings.retain(|r| area(r) >= CELL * CELL);
+    }
+    Some(rings)
+}
+
 impl Ground {
     /// The ground of the zone `rings` draw on `level` in `state`, as paint.
     pub fn painted(&self, rings: &Rings, level: &Level, state: &(impl State + Sync)) -> Vec<Paint> {
@@ -317,24 +371,22 @@ impl Ground {
         others: &[Zone],
         state: &(impl State + Sync),
     ) -> Option<Outline> {
-        let place = |[x, _, z]: [f32; 3]| [x, z].map(|v| (v / CELL).floor() as i32);
-        let painted: Painted = squares.iter().map(|p| (place(*p), p[1])).collect();
+        let painted: Painted = squares.iter().map(|p| (place_of(*p), p[1])).collect();
         let was = had.map(|(rings, level)| {
             let ground = self.painted(rings, level, state);
-            let ground = ground.iter().map(|p| place(p.at)).collect();
+            let ground = ground.iter().map(|p| place_of(p.at)).collect();
             (cells_in(rings), ground)
         });
         let none = vec![];
         let own = had.map_or(&none, |h| &h.0);
         let rings = rings_of(&painted, was.as_ref(), own, others);
-        self.stood_on(&painted, rings, had, state)
+        self.stood_on(&painted, rings, had.as_slice(), state)
     }
 
     /// How high each square of `zone` is, by its place.
     pub(super) fn heights(&self, (rings, level): &Zone, state: &(impl State + Sync)) -> Painted {
-        let place = |[x, _, z]: [f32; 3]| [x, z].map(|v| (v / CELL).floor() as i32);
         let made = self.painted(rings, level, state);
-        made.iter().map(|p| (place(p.at), p.at[1])).collect()
+        made.iter().map(|p| (place_of(p.at), p.at[1])).collect()
     }
 
     /// The outline of `had` with what `gap` gives it, right up to `others`'
@@ -347,59 +399,23 @@ impl Ground {
         others: &[&Rings],
         state: &(impl State + Sync),
     ) -> Option<Outline> {
-        let own = &had.0;
-        let place = |[x, _, z]: [f32; 3]| [x, z].map(|v| (v / CELL).floor() as i32);
-        let added: Cells = gap.squares.iter().map(|p| place(p.at)).collect();
-        let from = &added | &gap.touching;
-        if from.is_empty() {
-            return None;
-        }
-        let inside = cells_in(own);
-        let mut blob = &from | &under(&from, |at| inside.contains(at));
-        let mut met = vec![];
-        for rings in others {
-            let theirs = cells_in(rings);
-            let meets = under(&from, |at| theirs.contains(at));
-            if !meets.is_empty() || !from.is_disjoint(&theirs) {
-                blob.extend(meets);
-                met.push(*rings);
-            }
-        }
-        let mut blob = (met.iter()).fold(traced(&blob), |blob, cut| without(&blob, cut));
-        if !gap.filled.is_empty() {
-            let whole = &gap.filled | &under(&gap.filled, |at| inside.contains(at));
-            blob = with(&blob, &traced(&whole));
-        }
-        let more: f32 = (overlay(&blob, own, OverlayRule::Difference).iter())
-            .map(|s| area(&s[0]) - s[1..].iter().map(|r| area(r)).sum::<f32>())
-            .sum();
-        if more < NOTHING {
-            return None;
-        }
-        let known = Known { own, others: met };
-        let mut rings = known.tidied(overlay(own, &blob, OverlayRule::Union));
-        if !gap.filled.is_empty() {
-            // What's left of a hole between its line and the squares.
-            rings.retain(|r| area(r) >= CELL * CELL);
-        }
+        let rings = widened(&had.0, gap, others)?;
         let mut painted = self.heights(had, state);
-        painted.extend(gap.squares.iter().map(|p| (place(p.at), p.at[1])));
-        self.stood_on(&painted, rings, Some(had), state)
+        painted.extend(gap.squares.iter().map(|p| (place_of(p.at), p.at[1])));
+        self.stood_on(&painted, rings, &[had], state)
     }
 
-    /// `rings` round `painted` as an outline, on its floor. They were zone
-    /// `had` before.
-    fn stood_on(
+    /// `rings` round `painted` as an outline, on its floor. They were the
+    /// zones `had` before.
+    pub(super) fn stood_on(
         &self,
         painted: &Painted,
         rings: Rings,
-        had: Option<&Zone>,
+        had: &[&Zone],
         state: &(impl State + Sync),
     ) -> Option<Outline> {
-        let none = vec![];
-        let own = had.map_or(&none, |h| &h.0);
         let height = |p: [f32; 2]| {
-            if let Some((_, level)) = had.filter(|_| on_line(own, p)) {
+            if let Some((_, level)) = had.iter().find(|(own, _)| on_line(own, p)) {
                 return Some(match level {
                     Level::Corners(c) => c.at(p),
                     _ => self.stand(p, level, state),

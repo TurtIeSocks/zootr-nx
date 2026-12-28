@@ -8,6 +8,7 @@ use std::path::Path;
 use anyhow::{Context, Result, ensure};
 
 use super::ages::{AgeZone, counterpart, other_age, zones_in};
+use super::join::{joinable, joined};
 use super::outline::{OnMap, Outline, Outlined, Sorted, outlined};
 use super::zones::new_zone;
 use super::{Edits, Files, drawn, load, parsed, save};
@@ -61,12 +62,49 @@ impl Batch {
 
     /// Makes the zones added ones the book has.
     fn settle(&mut self) -> Result<()> {
-        if std::mem::take(&mut self.added) {
+        match self.added {
+            true => self.make(),
+            false => Ok(()),
+        }
+    }
+
+    /// Makes every edit in the files, and reads them again.
+    fn make(&mut self) -> Result<()> {
+        self.added = false;
+        let files = std::mem::take(&mut self.files);
+        self.files = std::mem::take(&mut self.edits).apply(files)?;
+        self.book = parsed(&self.files)?;
+        Ok(())
+    }
+
+    /// Joins zones `picked`, each by its room's leaf and its key, into
+    /// `keep`, one of them, and their matches on the other age's map into its
+    /// own ([`joinable`]). Its outline is still its own.
+    pub fn join(&mut self, picked: &[(String, Key)], keep: Key) -> Result<()> {
+        self.make()?;
+        let named = joinable(&self.book, picked)?;
+        ensure!(
+            named.unwrap_or(keep) == keep && picked.iter().any(|(_, key)| *key == keep),
+            "zone {keep} can't be the one kept"
+        );
+        let leaf = &picked[0].0;
+        let kept = zones_in(&self.book, leaf, keep)?;
+        let gone = (picked.iter().filter(|(_, key)| *key != keep))
+            .map(|(_, key)| zones_in(&self.book, leaf, *key))
+            .collect::<Result<Vec<_>>>()?;
+        for (age, kept) in kept.iter().enumerate() {
+            let gone: Vec<Key> = gone.iter().map(|zones| zones[age].key).collect();
             let files = std::mem::take(&mut self.files);
-            self.files = std::mem::take(&mut self.edits).apply(files)?;
+            self.files = joined(&self.book, kept, &gone, files)?;
             self.book = parsed(&self.files)?;
         }
         Ok(())
+    }
+
+    /// The book with every edit made.
+    pub fn book(&mut self) -> Result<&Book> {
+        self.settle()?;
+        Ok(&self.book)
     }
 
     /// Zone `key` of the room at `leaf`, then its match on the other age's

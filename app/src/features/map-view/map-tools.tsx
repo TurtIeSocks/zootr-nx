@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { AreaButton } from "@/features/map-view/area-button";
 import { ClearButton } from "@/features/map-view/clear-button";
 import { EditZonesButton } from "@/features/map-view/edit-zones-button";
+import { JoinCard } from "@/features/map-view/join-card";
+import { dropJoins } from "@/features/map-view/join-picks";
 import { PaintButtons } from "@/features/map-view/paint-buttons";
 import { PaintCard } from "@/features/map-view/paint-card";
 import { closePaint } from "@/features/map-view/paint-tool";
@@ -25,6 +27,7 @@ export function MapTools() {
     if (debug) return;
     closeRuler();
     closePaint();
+    dropJoins();
   }, [debug]);
 
   if (!debug) return null;
@@ -43,6 +46,7 @@ export function MapTools() {
         <PaintCard />
         <RulerCard />
         <SelectionCard />
+        <JoinCard />
       </div>
     </>
   );
