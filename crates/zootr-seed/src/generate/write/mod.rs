@@ -696,6 +696,9 @@ fn write_text(
     if new_game.on.has(Setting::OneTapSongs) {
         copies.push(crate::songbook::captions());
     }
+    if !crate::menu_slots::Cycled::of(new_game).is_empty() {
+        copies.push(crate::menu_slots::captions());
+    }
     if new_game.on.has(Setting::RandomizerTab) {
         copies.push(crate::znx_menu::captions());
     }

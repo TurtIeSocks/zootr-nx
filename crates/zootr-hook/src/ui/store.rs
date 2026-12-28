@@ -5,9 +5,10 @@
 //! Hunt's win. All zeros is a fresh start, as the game's memory starts. The
 //! choice lives here, so it lasts until the game closes.
 
+use super::picker::Prompt;
 use super::songs::{self, OneTap};
 use super::start::Return;
-use super::{Age, Buttons, Cycle, Frame, Input, MAX_SLOTS, MultiSlot, Pads, Page};
+use super::{Age, Buttons, Cycle, Frame, Input, MAX_SLOTS, MultiSlot, Pads, Page, Sound};
 use crate::start_card::Settle;
 
 /// What the UI thread saw of the menu on its last frame.
@@ -61,7 +62,15 @@ pub struct SlotState {
     /// on, and how many frames more they redraw after it.
     pub drawn: u8,
     pub redraws: u8,
+    /// Frames the last step's arrow has left to go back, below 0 for the
+    /// left one.
+    nudge: i8,
 }
+
+/// Frames an arrow takes to go back after a step, and how far out it starts
+/// for each of them, in the layout's units.
+const NUDGE: i8 = 8;
+const NUDGE_STEP: f32 = 6.0;
 
 impl SlotState {
     /// Moves the cycle on with this frame's presses, and returns the
@@ -74,6 +83,10 @@ impl SlotState {
         };
         let age = self.seen.age();
         let out = self.cycle.step(frame, slot, age, self.seen.held());
+        if out.sound == Some(Sound::Step) {
+            let right = pressed.any(Buttons::RIGHT);
+            self.nudge = if right { NUDGE } else { -NUDGE };
+        }
         if let Some(i) = out.chosen {
             self.choose(i, slot);
         }
@@ -83,6 +96,14 @@ impl SlotState {
     /// Whether Link is cycling the slot.
     pub fn cycling(&self) -> bool {
         matches!(self.cycle, Cycle::On { .. })
+    }
+
+    /// How far right of its place the left and the right arrow are this
+    /// frame: the last step's side goes out, then back.
+    pub fn nudged(&mut self) -> [f32; 2] {
+        let now = f32::from(self.nudge) * NUDGE_STEP;
+        self.nudge -= self.nudge.signum();
+        [now.min(0.0), now.max(0.0)]
     }
 
     /// What the slot should show now, see [`Cycle::showing`].
@@ -107,6 +128,18 @@ impl SlotState {
             .checked_sub(1)
             .map(usize::from)
     }
+
+    /// What the footer says with the cursor on the slot, `None` off it.
+    pub(super) fn prompt(&self, slot: &MultiSlot) -> Option<Prompt> {
+        self.seen.on_slot.then(|| {
+            let several = slot.count(self.seen.age(), self.seen.held()) > 1;
+            match (self.cycling(), several) {
+                (true, _) => Prompt::Pick,
+                (_, true) => Prompt::Choose,
+                _ => Prompt::Plain,
+            }
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -130,6 +163,8 @@ pub struct Store {
     pub asks: Settle,
     /// Triforce Hunt's win, as the hook plays it.
     pub hunt: crate::hunt::Hunt,
+    /// What the pause menu's footer says, see [`super::picker`].
+    pub(super) said: Prompt,
 }
 
 impl Store {
@@ -223,6 +258,22 @@ mod tests {
         store.cycle(Buttons::NONE, &ONE);
         store.cycle(Buttons::D_RIGHT, &ONE);
         assert_eq!(store.slots[0].showing(&FAKE), Some(1));
+    }
+
+    #[test]
+    fn a_step_sends_its_side_s_arrow_out_and_back() {
+        let mut store = fresh(&[1, 2]);
+        store.cycle(Buttons::A, &ONE);
+        store.cycle(Buttons::NONE, &ONE);
+        assert_eq!(store.slots[0].nudged(), [0.0, 0.0]);
+        store.cycle(Buttons::D_LEFT, &ONE);
+        let out: Vec<_> = (0..=NUDGE).map(|_| store.slots[0].nudged()).collect();
+        assert_eq!(out[0], [-48.0, 0.0]);
+        assert!(out.is_sorted_by(|a, b| a[0] < b[0]));
+        assert_eq!(out[8], [0.0, 0.0]);
+        store.cycle(Buttons::NONE, &ONE);
+        store.cycle(Buttons::D_RIGHT, &ONE);
+        assert_eq!(store.slots[0].nudged(), [0.0, 48.0]);
     }
 
     #[test]

@@ -11,9 +11,8 @@ use crate::entrances::Entrances;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
 use crate::hints::Hint;
-use crate::known::pane;
 use crate::settings::NewGame;
-use crate::text::{Line, NewFile};
+use crate::text::{Line, NewFile, guide_pane};
 
 mod data;
 mod hops;
@@ -37,8 +36,6 @@ pub fn page_text(
     let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;
     lines.push((data::label(znx::MAPS), maps).into());
     lines.push((data::label(znx::HOPS), hops).into());
-    let guide = [pane::PA_GUIDE_00, pane::T_GUIDE_00];
-    let guide = guide.map(|n| n.get()).join("/");
-    lines.push((data::label(znx::GUIDE_PANE), guide).into());
+    lines.push(guide_pane().into());
     Ok(crate::znx_menu::text(lines))
 }

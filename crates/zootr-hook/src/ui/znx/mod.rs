@@ -356,8 +356,8 @@ pub struct Page {
     pub checks: Option<View>,
     /// B left the check view and is still down: the game mustn't see it.
     b_out: bool,
-    /// The pause overlay whose footer shows the tab's guides, and whether
-    /// they're the check view's.
+    /// The pause overlay, once it has set its footer's guides, and whether
+    /// they're the tab's check view's.
     pub overlay: usize,
     pub footer: bool,
     /// The cursor moved within the rows showing: its old row and its new,
@@ -554,7 +554,7 @@ impl Page {
         self.held_for = 0;
         self.checks = None;
         self.b_out = false;
-        self.overlay = 0;
+        self.footer = false;
     }
 
     /// The area row `row` shows, if any.

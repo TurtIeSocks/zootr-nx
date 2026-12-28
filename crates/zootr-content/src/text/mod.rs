@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 
 use crate::copies::{POUCH_TEXT, TEXT_PARTS};
 use crate::ice_traps::{Trick, Words};
-use crate::known::ItemName;
+use crate::known::{ItemName, pane};
 use crate::names::AREAS;
 
 /// Each language's text is one archive in `Mals`, stamped with its
@@ -69,6 +69,15 @@ impl From<(String, String)> for Line {
 pub const HEADER_TEXT: &str = "LayoutMsg/MenuOverlay_00";
 /// What each button guide's label in it starts with.
 pub const GUIDE: &str = "Guide_";
+
+/// The line the hook finds a button guide's text pane by, for a message
+/// file it writes guides from: its label, and the first guide's path.
+pub fn guide_pane() -> (String, String) {
+    let label = zootr_hook::ui::znx::GUIDE_PANE;
+    let label = String::from_utf8_lossy(label.strip_suffix(b"\0").unwrap_or(label));
+    let path = [pane::PA_GUIDE_00, pane::T_GUIDE_00].map(|n| n.get());
+    (label.into_owned(), path.join("/"))
+}
 
 /// A message file of our own, started in every language as a copy of
 /// one of the game's, with our lines set in it (the same in every

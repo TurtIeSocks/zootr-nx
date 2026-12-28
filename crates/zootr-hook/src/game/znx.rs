@@ -565,9 +565,7 @@ unsafe fn panel_labels(
 
 /// The tab's footer on `page`'s pause overlay, for the view showing: the
 /// game's guides, each with our own words written over its text where
-/// the game has none of its own: the text pane of each guide, which the
-/// game's guide setter fills from `Guide_<name>`, named by our
-/// [`znx::GUIDE_PANE`] line.
+/// the game has none of its own ([`super::footer::word`]).
 ///
 /// # Safety
 /// `page.overlay` is the pause overlay.
@@ -583,18 +581,6 @@ pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, page: &mut Page) {
         // A match, not a table: a table of names would need relocating.
         let n = if page.footer { 2 } else { 3 };
         count(overlay, n);
-        let root = overlay.get(Overlay::ROOT);
-        let file = ZNX_PAGE_FILE.as_ptr();
-        // The pane's path, its guide's number put in for each guide.
-        let mut pane = [0u8; 48];
-        let mut digits = None;
-        let path = bytes(line(main, o, file, znx::GUIDE_PANE));
-        for (i, &c) in path.iter().enumerate().take(pane.len() - 1) {
-            pane[i] = c;
-            if digits.is_none() && c.is_ascii_digit() {
-                digits = Some(i);
-            }
-        }
         for slot in 0..n {
             let (button, guide, label) = match (page.footer, slot) {
                 (true, 0) => (B, BACK, znx::GUIDE_AREAS.0),
@@ -604,12 +590,8 @@ pub(super) unsafe fn guides(main: usize, o: &crate::Offsets, page: &mut Page) {
                 _ => (Y, ORDER_GUIDE, ""),
             };
             set(overlay, slot, button, guide);
-            if let (false, Some(d)) = (label.is_empty(), digits)
-                && let Some(digit) = pane.get_mut(d + 1)
-            {
-                *digit = b'0' + slot as u8;
-                let text = Label::word(label.as_bytes());
-                put_text(main, o, root, file, pane.as_ptr(), text.bytes());
+            if !label.is_empty() {
+                super::footer::word(main, o, overlay, ZNX_PAGE_FILE.as_ptr(), slot, label);
             }
         }
     }
@@ -639,7 +621,7 @@ fn shown_checks(
 }
 
 /// A line's text, empty for none.
-fn bytes(text: Option<Message>) -> &'static [u8] {
+pub(super) fn bytes(text: Option<Message>) -> &'static [u8] {
     match text {
         Some(t) => t.bytes(),
         None => &[],
@@ -728,7 +710,7 @@ pub(super) unsafe fn line(
 ///
 /// # Safety
 /// `root` is a layout root; the three names are nul-terminated.
-unsafe fn put_text(
+pub(super) unsafe fn put_text(
     main: usize,
     o: &crate::Offsets,
     root: At<LayoutRoot>,

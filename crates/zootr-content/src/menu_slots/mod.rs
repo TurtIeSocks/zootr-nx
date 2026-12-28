@@ -17,12 +17,15 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::ModBuilder;
 use zootr_hook::SlotSpec;
-use zootr_hook::ui::{Age, Page};
+use zootr_hook::ui::{Age, Page, picker};
 
 use crate::game::POUCH_TABLE;
 use crate::known::{ItemName, Name, field, item};
 use crate::settings::{NewGame, Setting, Words};
 use crate::starting::chest_item;
+use crate::text::{Copies, CopyLine, GUIDE, HEADER_TEXT, Says, guide_pane};
+
+mod arrows;
 
 const CHILD: u8 = Age::Child as u8;
 const ADULT: u8 = Age::Adult as u8;
@@ -247,6 +250,7 @@ impl Cycled {
                     page: slot.page,
                     cell,
                     last: cell + slot.added(),
+                    arrows: self.arrows(slot),
                     actors,
                 }
             })
@@ -263,6 +267,13 @@ impl Cycled {
         slot.cell + before
     }
 
+    /// Where `slot`'s arrows start among its page's panes, counted back from
+    /// the end: its own, then those of the slots after it there.
+    fn arrows(&self, slot: &MenuSlot) -> u8 {
+        let from = self.slots.iter().skip_while(|s| !std::ptr::eq(**s, slot));
+        zootr_hook::ARROWS * from.filter(|s| s.page == slot.page).count() as u8
+    }
+
     /// The split slots, the last row first, so a split leaves the rows
     /// before it where the game has them.
     fn splits(&self) -> Vec<&'static MenuSlot> {
@@ -272,16 +283,26 @@ impl Cycled {
     }
 }
 
-/// Split each of `cycled`'s split slots' rows in the pause menu's table
-/// into one row per item, in place and in the table's order, each a copy
-/// of the row with one actor. Every row is an object the game allocates on
-/// the table's heap, so its RESTBL entry grows with the row count: grown
-/// by bytes alone, the Mac build crashes loading it.
+/// `cycled`'s slots on the pause menu: each split slot's row, one per item
+/// ([`split`]), and each slot's [`arrows`]. Every row is an object the game
+/// allocates on the table's heap, so its RESTBL entry grows with the row
+/// count: grown by bytes alone, the Mac build crashes loading it.
 pub fn write(builder: &mut ModBuilder, cycled: &Cycled) -> Result<()> {
     let mut doc = BymlDoc::parse(&builder.read(POUCH_TABLE)?)?;
     let before = rows(&doc.root);
+    split(&mut doc.root, cycled)?;
+    let after = rows(&doc.root);
+    builder.write(POUCH_TABLE, &doc.to_binary())?;
+    builder.scale(POUCH_TABLE, before, after)?;
+    arrows::write(builder, cycled, &doc.root)
+}
+
+/// Split each of `cycled`'s split slots' rows in the pause menu's table at
+/// `root` into one row per item, in place and in the table's order, each a
+/// copy of the row with one actor.
+fn split(root: &mut Byml, cycled: &Cycled) -> Result<()> {
     for slot in cycled.splits() {
-        let list = (doc.root.as_mut_map()?.get_mut(slot.list.get()))
+        let list = (root.as_mut_map()?.get_mut(slot.list.get()))
             .with_context(|| format!("the pause menu lacks {}", slot.list))?
             .as_mut_array()?;
         let at = usize::from(slot.cell);
@@ -305,9 +326,24 @@ pub fn write(builder: &mut ModBuilder, cycled: &Cycled) -> Result<()> {
         });
         list.splice(at..=at, split);
     }
-    let after = rows(&doc.root);
-    builder.write(POUCH_TABLE, &doc.to_binary())?;
-    builder.scale(POUCH_TABLE, before, after)
+    Ok(())
+}
+
+/// The words the hook writes over the footer's guides on a slot holding
+/// several, and the path to a guide's text, in the overlay's message file.
+pub fn captions() -> Copies<'static> {
+    let words = [picker::CHOOSE, picker::CANCEL].map(|(l, says)| (l.to_owned(), says.to_owned()));
+    let new = (words.into_iter().chain([guide_pane()]))
+        .map(|(label, says)| CopyLine {
+            label,
+            sources: vec![format!("{GUIDE}Back")],
+            says: Says::Text(says),
+        })
+        .collect();
+    Copies {
+        file: HEADER_TEXT,
+        new,
+    }
 }
 
 /// How many rows the table at `root` has, on every page.
@@ -410,12 +446,15 @@ mod tests {
         }
     }
 
-    /// The table `cycled` writes, beside the game's.
-    fn split(cycled: &Cycled) -> Option<(BymlDoc, BymlDoc)> {
+    /// The table `cycled` writes, beside the game's, through the scratch
+    /// folder `dir`: each test has its own, as they run side by side.
+    fn written(dir: &str, cycled: &Cycled) -> Option<(BymlDoc, BymlDoc)> {
         let romfs = crate::game::dev_dump()?;
-        let dir = scratch::dir("zootr-menu-slots");
+        let dir = scratch::dir(dir);
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let vanilla = BymlDoc::parse(&romfs.read(POUCH_TABLE).unwrap()).unwrap();
+        // As a seed does: the feathers' cell comes first.
+        crate::feathers::cell::write(&mut builder).unwrap();
         write(&mut builder, cycled).unwrap();
         let split = BymlDoc::parse(&builder.read(POUCH_TABLE).unwrap()).unwrap();
         Some((vanilla, split))
@@ -439,7 +478,7 @@ mod tests {
 
     #[test]
     fn the_trade_row_splits_into_one_row_per_item_in_place() {
-        let Some((vanilla, split)) = split(&Cycled::default()) else {
+        let Some((vanilla, split)) = written("zootr-menu-trade", &Cycled::default()) else {
             return;
         };
         let (old, new) = (list(&vanilla, &TRADE), list(&split, &TRADE));
@@ -452,7 +491,7 @@ mod tests {
 
     #[test]
     fn hookshot_select_splits_its_row_too_and_the_trade_rows_follow() {
-        let Some((vanilla, split)) = split(&Cycled::every()) else {
+        let Some((vanilla, split)) = written("zootr-menu-every", &Cycled::every()) else {
             return;
         };
         let (old, new) = (list(&vanilla, &TRADE), list(&split, &TRADE));
@@ -478,6 +517,17 @@ mod tests {
         assert_eq!(cells(&Cycled::default()), [(22, 35), (12, 12)]);
         let every = [(23, 36), (12, 12), (7, 8), (15, 15)];
         assert_eq!(cells(&Cycled::every()), every);
+    }
+
+    #[test]
+    fn a_slot_s_arrows_are_counted_from_its_page_s_end() {
+        let from_end = |cycled: &Cycled| -> Vec<u8> {
+            let actors = cycled.actors();
+            cycled.specs(&actors).iter().map(|s| s.arrows).collect()
+        };
+        assert_eq!(from_end(&Cycled::default()), [4, 4]);
+        // Trade and Hookshot share a page, the masks and feathers the other.
+        assert_eq!(from_end(&Cycled::every()), [8, 8, 4, 4]);
     }
 
     #[test]

@@ -62,6 +62,7 @@ pub const V65536: Build = Build {
         unfocus: Func::new(0xaa_9080),
         focus: Func::new(0xaa_8ec0),
         anim_frame: Func::new(0x2f_7640),
+        pane_move: Func::new(0x28_2900),
         equipped: Func::new(0x59_be30),
         worn: Func::new(0xa0_ca40),
         equip: Func::new(0xa1_2f60),

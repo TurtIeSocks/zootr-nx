@@ -8,6 +8,8 @@ super::layout! {
     /// A page of the pause menu. Items and Equipment keep the same parts,
     /// each in its own places.
     MenuPage {
+        /// The page's own, its cells' parts of it.
+        LAYOUT: At<CellLayout> = 0x20,
         EQUIPMENT_COUNT: u32 = 0x48,
         EQUIPMENT: At<Pointers<Cell>> = 0x50,
         ITEM_COUNT: u32 = 0x70,
@@ -52,6 +54,7 @@ super::layout! {
         FRAME: f32 = 0x18,
     }
 
+    /// A page's layout or a cell's.
     CellLayout {
         PANES: At<Panes> = 0x80,
     }
@@ -64,6 +67,8 @@ super::layout! {
     /// A piece a layout draws.
     Pane [0xb0] {
         MATERIAL: At<Material> = 0x8,
+        /// Its place in its parent, x and y, y up.
+        PLACE: [f32; 2] = 0x6c,
     }
 
     /// What tints a pane, that one alone.

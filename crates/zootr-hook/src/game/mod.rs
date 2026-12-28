@@ -28,6 +28,7 @@ mod dream;
 mod fairy;
 mod feather;
 mod fish;
+mod footer;
 mod freeze;
 mod full_wallets;
 mod gamedata;
