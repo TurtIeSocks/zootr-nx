@@ -81,6 +81,14 @@ from = [139.23036, 114.29126, -33.26346]
 at = [105.05454, 103.97074, -35.559322]
 
 [[pin]]
+name = "Market ToT Adult Sign"
+hash = "433111495078071306"
+map = "market-adult"
+room = 1
+from = [110.43453, 103.880554, -34.0]
+at = [105.05454, 104.3009, -33.951263]
+
+[[pin]]
 name = "Market Treasure Chest Game Reward"
 hash = "16881481538337649070"
 map = "market-child"
@@ -103,6 +111,14 @@ map = "market-child"
 room = 2
 from = [146.24837, 111.05692, -25.690836]
 at = [105.05454, 103.94569, -32.721]
+
+[[pin]]
+name = "Market ToT Child Sign"
+hash = "15955260055312345707"
+map = "market-child"
+room = 2
+from = [110.43453, 103.880554, -34.0]
+at = [105.05454, 104.2194, -34.337353]
 
 [[pin]]
 name = "ZF Great Fairy Reward"
