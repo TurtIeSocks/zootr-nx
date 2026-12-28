@@ -165,8 +165,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             map,
             links: true,
             jumps,
+            data,
             ..
-        } => zone_links::zone_links(romfs, &map, jumps),
+        } => zone_links::zone_links(romfs, &map, jumps, data.as_deref()),
         Probe::Ground { map, at, .. } => ground::ground(romfs, &map, &at),
         Probe::Water {
             map,

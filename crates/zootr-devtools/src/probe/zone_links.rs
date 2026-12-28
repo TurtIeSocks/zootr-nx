@@ -1,6 +1,7 @@
 //! The links drafted between a map's zones, beside the ones drawn by hand.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 use anyhow::{Context, Result};
@@ -75,9 +76,9 @@ fn beside(draft: &Need, hand: &Need, era: Era) -> &'static str {
 }
 
 /// Prints each pair of map `map`'s zones with a drafted link or one drawn by
-/// hand between them. Link is counted on to make `jumps` % of his longest
-/// jump.
-pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32) -> Result<()> {
+/// hand between them, by the logic data in `data` or what's built in. Link is
+/// counted on to make `jumps` % of his longest jump.
+pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>) -> Result<()> {
     let areas = areas(romfs)?;
     let (area, child) = (areas.iter())
         .filter(|a| a.host.is_none())
@@ -88,7 +89,10 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32) -> Result<()> {
         .context("no area has a picture of that map")?;
     let clip = Clip::of(area, &[]).context("its area has no picture")?;
     let ground = Ground::of(romfs, map, Some(&clip))?;
-    let book = Book::load()?;
+    let book = match data {
+        Some(dir) => Book::load_from(dir)?,
+        None => Book::load()?,
+    };
     let rooms = rooms_on(&book, map);
     let (zones, places): (Vec<_>, Vec<_>) = (rooms.iter())
         .flat_map(|r| r.file.part.iter().map(move |p| (r.file.room, p)))

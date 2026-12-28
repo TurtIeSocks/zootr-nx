@@ -719,6 +719,10 @@ pub enum Probe {
         /// by hand.
         #[arg(long, conflicts_with = "patches")]
         links: bool,
+        /// A folder of logic data to read the zones from, in place of the
+        /// data built in.
+        #[arg(long, requires = "links")]
+        data: Option<std::path::PathBuf>,
     },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.
