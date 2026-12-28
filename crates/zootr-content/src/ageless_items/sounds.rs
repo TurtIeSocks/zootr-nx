@@ -287,9 +287,7 @@ fn yells(bytes: &[u8]) -> Result<Vec<(String, String)>> {
 /// though both settings ask.
 fn banked(bytes: &[u8], loaded: &[Loaded]) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(bytes)?;
-    let table = (doc.root.as_mut_map()?.get_mut(field::BARSLIST_TABLE.get()))
-        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
-        .as_mut_map()?;
+    let table = zootr_game::banks::rows_mut(&mut doc)?;
     for &(link, key, file) in loaded {
         let banks = (table.get_mut(link.get()))
             .with_context(|| format!("no {link} banks"))?
@@ -514,9 +512,7 @@ mod tests {
         let ours = BymlDoc::parse(&ours).unwrap();
         let shipped = BymlDoc::parse(&shipped).unwrap();
         let banks = |doc: &BymlDoc, link: &ActorName, key: &Name| -> Vec<String> {
-            let table = doc.root.as_map().unwrap()[field::BARSLIST_TABLE.get()]
-                .as_map()
-                .unwrap();
+            let table = zootr_game::banks::rows(doc).unwrap();
             let Byml::Array(list) = &table[link.get()].as_map().unwrap()[key.get()] else {
                 panic!("no {key}");
             };

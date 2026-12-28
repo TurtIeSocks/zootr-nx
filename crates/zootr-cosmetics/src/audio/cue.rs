@@ -2,35 +2,20 @@
 //! bank loads beside its own.
 
 use anyhow::{Context, Result, bail};
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc};
+use zootr_game::banks::{rows, rows_mut};
 
 use crate::known::field;
-
-/// The bank list's rows, by user.
-fn table(doc: &BymlDoc) -> Result<&BymlMap> {
-    let rows = doc.root.as_map()?.get(field::BARSLIST_TABLE.get());
-    Ok(rows
-        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
-        .as_map()?)
-}
-
-/// [`table`], to edit.
-fn table_mut(doc: &mut BymlDoc) -> Result<&mut BymlMap> {
-    let rows = doc.root.as_mut_map()?.get_mut(field::BARSLIST_TABLE.get());
-    Ok(rows
-        .with_context(|| format!("no {}", field::BARSLIST_TABLE))?
-        .as_mut_map()?)
-}
 
 /// Every user the bank list gives a bank, by name.
 pub fn banked_users(banks: &[u8]) -> Result<Vec<String>> {
     let doc = BymlDoc::parse(banks)?;
-    Ok(table(&doc)?.keys().map(|k| k.to_string()).collect())
+    Ok(rows(&doc)?.keys().map(|k| k.to_string()).collect())
 }
 
 /// `user`'s banks in the bank list.
 pub fn banks_of<'a>(doc: &'a BymlDoc, user: &str) -> Result<Vec<&'a str>> {
-    let row = (table(doc)?.get(user)).with_context(|| format!("{user} has no banks"))?;
+    let row = (rows(doc)?.get(user)).with_context(|| format!("{user} has no banks"))?;
     let Some(Byml::Array(list)) = row.as_map()?.get(field::BARS.get()) else {
         bail!("{user} has no {}", field::BARS);
     };
@@ -45,7 +30,7 @@ pub fn load(bytes: &[u8], pairs: &[(&str, &str)]) -> Result<Vec<u8>> {
     for &(to, from) in pairs {
         let theirs = banks_of(&shipped, from)?;
         let row =
-            (table_mut(&mut doc)?.get_mut(to)).with_context(|| format!("{to} has no banks"))?;
+            (rows_mut(&mut doc)?.get_mut(to)).with_context(|| format!("{to} has no banks"))?;
         let Some(Byml::Array(list)) = row.as_mut_map()?.get_mut(field::BARS.get()) else {
             bail!("{to} has no {}", field::BARS);
         };

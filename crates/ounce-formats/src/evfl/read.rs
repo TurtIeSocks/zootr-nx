@@ -22,7 +22,7 @@ impl Reader<'_> {
         Ok(std::str::from_utf8(self.bytes(at + 2, len)?)?.to_owned())
     }
     /// The string a pointer at `at` points to.
-    fn string_at(&self, at: usize) -> Result<String> {
+    pub(super) fn string_at(&self, at: usize) -> Result<String> {
         self.string(self.ptr(at)?)
     }
     fn words<T>(&self, at: usize, n: usize, f: impl Fn(u32) -> T) -> Result<Vec<T>> {

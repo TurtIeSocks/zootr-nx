@@ -4,6 +4,7 @@ pub mod cucco;
 mod cutscene;
 mod display;
 pub mod egg;
+pub mod farewell;
 mod found;
 mod frogs;
 mod granny;
@@ -284,6 +285,9 @@ pub fn give_all(
                 held_up::show(f, gift.item, item, by.as_ref(), lines)
             })
             .with_context(|| format!("{} holding up {item}", gift.flow))?;
+        if gift.flow == farewell::GIVES && leveled {
+            farewell::by_level(flows, rewrites, item, lines)?;
+        }
     }
     pedestal::swords(rewrites, rules)?;
     if on.has(Setting::NpcGifts) {

@@ -4,7 +4,7 @@
 //! The header says version 4. The layout is otherwise Breath of the Wild's
 //! version 3, with 0x30-byte events and 0x20-byte entry points. Every
 //! pointer is an absolute u64 file offset, and every string is a u16 length
-//! followed by the bytes. Timelines are skipped.
+//! followed by the bytes. Of a timeline only the actors' names are read.
 //!
 //! Strings live in a pool, except a parameter's string values, which sit
 //! right after the value.
@@ -14,9 +14,11 @@
 
 mod edit;
 mod read;
+mod timeline;
 mod write;
 
 pub use read::relink;
+pub use timeline::{rename_timeline_actor, timeline_actors};
 
 const MAGIC: &[u8; 8] = b"BFEVFL\0\0";
 const VERSION: [u8; 4] = [0, 4, 0, 0];
