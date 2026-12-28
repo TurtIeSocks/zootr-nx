@@ -16,7 +16,7 @@ use super::{
 };
 use crate::rules::Book;
 use crate::rules::rooms::edit::{LinkAt, room_at};
-use crate::rules::rooms::{Key, Link, MAIN, Room};
+use crate::rules::rooms::{Key, Link, MAIN, Point, Room};
 use crate::rules::set::quote;
 
 /// A zone on one age's map.
@@ -47,12 +47,6 @@ pub fn other_age<'b>(book: &'b Book, room: &Room) -> Option<&'b Room> {
     book.rooms.iter().find(|r| r.node == node && r.drawn)
 }
 
-/// Whether the room at `leaf` has a map for the other age.
-pub fn has_other_age(dir: &Path, leaf: &str) -> Result<bool> {
-    let (_, book) = load(dir)?;
-    Ok(other_age(&book, drawn(&book, leaf)?).is_some())
-}
-
 /// Part `key` of `room` on `other`, the other age's map: a zone's match,
 /// or the area itself.
 fn matched(room: &Room, other: &Room, key: Key) -> Option<Key> {
@@ -73,14 +67,44 @@ pub fn zone_both_ages(book: &Book, room: &Room, key: Key) -> Option<bool> {
 /// Zone `key` of the room at `leaf`, then its match on the other age's map
 /// if it's of both: what a change to it changes.
 pub fn zones_of(dir: &Path, leaf: &str, key: Key) -> Result<Vec<AgeZone>> {
-    let (_, book) = load(dir)?;
-    let room = room_at(&book, leaf)?;
-    let there = other_age(&book, room)
+    zones_in(&load(dir)?.1, leaf, key)
+}
+
+/// [`zones_of`] in `book`.
+pub(super) fn zones_in(book: &Book, leaf: &str, key: Key) -> Result<Vec<AgeZone>> {
+    let room = room_at(book, leaf)?;
+    let there = other_age(book, room)
         .filter(|_| key != MAIN)
         .and_then(|other| Some(AgeZone::of(other, matched(room, other, key)?)));
     Ok(std::iter::once(AgeZone::of(room, key))
         .chain(there)
         .collect())
+}
+
+/// The match of zone `key` of `room` on `other`, the other age's map: its
+/// own zone of that name, or a new one. Returns its key.
+pub(super) fn counterpart(
+    edits: &mut Edits,
+    other: &Room,
+    room: &Room,
+    key: Key,
+    name: Option<&str>,
+    at: Point,
+) -> Key {
+    let theirs = other.file.part_names();
+    let namesake = (other.file.part.iter()).find(|p| {
+        name.is_some()
+            && theirs.get(&p.key).copied() == name
+            && matched(other, room, p.key).is_none()
+    });
+    match namesake {
+        Some(p) => {
+            let fields = vec![("other-age", quote(&key.to_string()))];
+            edits.change(&p.origin, "[[part]]", fields, vec![]);
+            p.key
+        }
+        None => new_zone(edits, other, name, at, Some(key)),
+    }
 }
 
 /// Makes zone `key` of the room at `leaf` one of both ages: the other
@@ -94,28 +118,15 @@ pub fn share_zone(dir: &Path, leaf: &str, key: Key) -> Result<(AgeZone, Outline)
     let part = (room.file.part.iter())
         .find(|p| p.key == key)
         .with_context(|| format!("{leaf} has no zone {key}"))?;
-    let floor = (part.floor.clone()).with_context(|| format!("zone {key} has no outline yet"))?;
+    let outline = Outline::of(part)?;
     let other = other_age(&book, room).context("this map is the one for both ages")?;
     ensure!(
         matched(room, other, key).is_none(),
         "zone {key} is of both ages already"
     );
-    let (names, theirs) = (room.file.part_names(), other.file.part_names());
-    let name = names.get(&key).copied();
-    let namesake = (other.file.part.iter()).find(|p| {
-        name.is_some()
-            && theirs.get(&p.key).copied() == name
-            && matched(other, room, p.key).is_none()
-    });
+    let name = room.file.part_names().get(&key).copied();
     let mut edits = Edits::default();
-    let there = match namesake {
-        Some(p) => {
-            let fields = vec![("other-age", quote(&key.to_string()))];
-            edits.change(&p.origin, "[[part]]", fields, vec![]);
-            p.key
-        }
-        None => new_zone(&mut edits, other, name, part.at, Some(key)),
-    };
+    let there = counterpart(&mut edits, other, room, key, name, part.at);
     let fields = vec![("other-age", quote(&there.to_string()))];
     edits.change(&part.origin, "[[part]]", fields, vec![]);
     let (n, m) = (room.file.room, other.file.room);
@@ -135,14 +146,6 @@ pub fn share_zone(dir: &Path, leaf: &str, key: Key) -> Result<(AgeZone, Outline)
         }
     }
     edits.write(dir, files)?;
-    let outline = Outline {
-        rings: part.outline.clone(),
-        floor,
-        heights: (part.corner_heights().into_iter())
-            .map(|r| r.into_iter().map(Some).collect())
-            .collect(),
-        keeps: false,
-    };
     Ok((AgeZone::of(other, there), outline))
 }
 

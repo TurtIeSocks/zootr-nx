@@ -5,6 +5,7 @@
 //! loses its `guess` mark. Nothing is written unless the whole tree
 //! still loads with it.
 
+use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -22,6 +23,7 @@ use crate::rules::set::{by_path_last_first, entry_at, file_at, file_or_new, quot
 use crate::rules::switches::Switches;
 
 mod ages;
+mod batch;
 mod checks;
 mod clear;
 mod heights;
@@ -31,9 +33,9 @@ mod save;
 mod zones;
 
 pub use ages::{
-    AgeZone, has_other_age, link_both_ages, other_age, share_zone, split_zone, zone_both_ages,
-    zones_of,
+    AgeZone, link_both_ages, other_age, share_zone, split_zone, zone_both_ages, zones_of,
 };
+pub use batch::Batch;
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
@@ -137,6 +139,8 @@ enum Op {
 struct Edits {
     at: Vec<(Origin, &'static str, Op)>,
     new: Vec<(String, &'static str, Vec<String>)>,
+    /// The last key given a zone added, by its room's leaf.
+    last: BTreeMap<String, Key>,
 }
 
 impl Edits {
@@ -151,6 +155,21 @@ impl Edits {
         );
         self.take(o, table);
         Ok(())
+    }
+
+    /// Makes `more` after these.
+    fn extend(&mut self, more: Edits) {
+        self.at.extend(more.at);
+        self.new.extend(more.new);
+        self.last.extend(more.last);
+    }
+
+    /// The key the next zone added to `room` takes: the one after its
+    /// highest.
+    fn next_key(&self, room: &Room) -> Key {
+        let had = room.file.parts().into_iter().max();
+        let last = had.max(self.last.get(&room.leaf).copied());
+        Key(last.unwrap_or(MAIN).0 + 1)
     }
 
     /// Removes the entry at `o`, whichever file it's in.
@@ -242,6 +261,12 @@ pub fn load(dir: &Path) -> Result<(Files, Book)> {
 /// The tree last parsed, with its book.
 static LAST: Mutex<Option<(Files, Book)>> = Mutex::new(None);
 
+#[cfg(test)]
+thread_local! {
+    /// How many trees this thread has parsed.
+    static PARSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// The book `files` load. The last one is kept: a save of many zones asks
 /// for the tree it just wrote before each next edit, and a parse takes far
 /// longer than telling the files are the same.
@@ -251,6 +276,8 @@ pub(in crate::rules) fn parsed(files: &[(String, String)]) -> Result<Book> {
     {
         return Ok(book.clone());
     }
+    #[cfg(test)]
+    PARSES.set(PARSES.get() + 1);
     let book = Book::from_tree(&data::pairs(files))?;
     *lock(&LAST) = Some((files.to_vec(), book.clone()));
     Ok(book)
@@ -334,8 +361,7 @@ pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
     };
     let mut edits = edits?;
     if let Some(too) = ages::too(book, edit)? {
-        edits.at.extend(too.at);
-        edits.new.extend(too.new);
+        edits.extend(too);
     }
     edits.apply(files)
 }

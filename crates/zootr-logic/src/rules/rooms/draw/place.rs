@@ -7,6 +7,7 @@ use anyhow::Result;
 use super::outline::near;
 use super::{Edits, LinkAt, back, drawn, link};
 use crate::rules::Book;
+use crate::rules::data::Origin;
 use crate::rules::rooms::{Ends, Key, Room};
 use crate::shape::{Rings, nearest_in};
 
@@ -48,15 +49,16 @@ pub(super) fn place(book: &Book, at: &LinkAt, ends: Option<Ends>) -> Result<Edit
     Ok(edits)
 }
 
-/// Has the placed ends in zone `key` of `room` follow its outline, changed
-/// `from` one `to` another: they move with it, and stay in it.
+/// Where the placed ends in zone `key` of `room` go to follow its outline,
+/// changed `from` one `to` another, by their links: they move with it, and
+/// stay in it.
 pub(super) fn follow(
-    edits: &mut Edits,
     book: &Book,
     room: &Room,
     key: Key,
     (from, to): (&Rings, &Rings),
-) {
+) -> Vec<(Origin, Ends)> {
+    let mut out = vec![];
     let [dx, dz] = slide(from, to).unwrap_or_default();
     let moved = |[x, z]: [f32; 2]| nearest_in(to, [x + dx, z + dz]);
     for r in book.rooms.iter().filter(|r| r.node == room.node && r.drawn) {
@@ -70,10 +72,11 @@ pub(super) fn follow(
                 if enters { moved(b) } else { b },
             ];
             if new != [a, b] {
-                edits.change(&l.origin, "[[link]]", vec![("ends", written(new))], vec![]);
+                out.push((l.origin.clone(), new));
             }
         }
     }
+    out
 }
 
 /// How far `to` is moved from `from`, or none where a corner moved by

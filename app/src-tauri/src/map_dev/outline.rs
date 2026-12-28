@@ -17,7 +17,7 @@ use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
 use zootr_game::world::placed_exits;
-use zootr_logic::rules::rooms::draw::{self, Known, OnMap, Outline, Sorted, Stands, Thing};
+use zootr_logic::rules::rooms::draw::{self, Batch, Known, OnMap, Outline, Sorted, Stands, Thing};
 use zootr_logic::rules::rooms::{Key, Point, spot};
 use zootr_logic::shape::{Heights, Rings, a_point_in, encloses, nearest_in};
 use zootr_seed::generate::plando::PlandoPins;
@@ -288,11 +288,11 @@ impl OnMap for Sorter {
 }
 
 impl DevOutline {
-    /// Saves it in `dir` on zone `zone`, and on its match on the other
+    /// Saves it in `batch` on zone `zone`, and on its match on the other
     /// age's map. Returns what moved on this one's.
-    fn save(&self, maps: &Sorters, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
-        let sorted = self.save_here(maps, dir, zone, false)?;
-        for z in draw::zones_of(dir, &self.leaf, zone)?.into_iter().skip(1) {
+    fn save(&self, maps: &Sorters, batch: &mut Batch, zone: Key) -> anyhow::Result<Sorted> {
+        let sorted = self.save_here(maps, batch, zone, false)?;
+        for z in batch.zones_of(&self.leaf, zone)?.into_iter().skip(1) {
             let there = Self {
                 map: z.map,
                 leaf: z.leaf,
@@ -300,7 +300,7 @@ impl DevOutline {
                 floor: self.floor.clone(),
                 heights: self.heights.clone(),
             };
-            there.save_here(maps, dir, z.key, true)?;
+            there.save_here(maps, batch, z.key, true)?;
         }
         Ok(sorted)
     }
@@ -311,7 +311,7 @@ impl DevOutline {
     fn save_here(
         &self,
         maps: &Sorters,
-        dir: &Path,
+        batch: &mut Batch,
         zone: Key,
         keeps: bool,
     ) -> anyhow::Result<Sorted> {
@@ -322,7 +322,7 @@ impl DevOutline {
             keeps,
         };
         let map = maps.of(&self.map, &self.rings)?;
-        draw::outline_zone(dir, &self.leaf, zone, &outline, &map)
+        batch.outline(&self.leaf, zone, &outline, &map)
     }
 }
 
@@ -345,9 +345,12 @@ pub(crate) async fn dev_outline_zones(
     blocking(move || {
         let (sorted, edit) = saved(&app, "outline change", |dir| {
             let maps = Sorters::new(&app);
-            (outlines.iter())
-                .map(|o| o.outline.save(&maps, dir, o.zone.parse()?))
-                .collect()
+            let mut batch = Batch::load(dir)?;
+            let sorted = (outlines.iter())
+                .map(|o| o.outline.save(&maps, &mut batch, o.zone.parse()?))
+                .collect::<anyhow::Result<_>>()?;
+            batch.write(dir)?;
+            Ok(sorted)
         })?;
         DevSorted::of(&app, together(sorted), edit)
     })
@@ -406,8 +409,9 @@ pub(crate) async fn dev_draw_zone(
 ) -> Res<DevDrawn> {
     blocking(move || {
         let ((zone, sorted), edit) = saved(&app, "new zone", |dir| {
-            let new = DevNewZone { outline, name, at };
-            new.save(&Sorters::new(&app), dir, both)
+            let new = [DevNewZone { outline, name, at }];
+            let made = added(&Sorters::new(&app), dir, &new, both)?.pop();
+            made.context("no zone was added")
         })?;
         Ok(DevDrawn {
             zone: zone.to_string(),
@@ -426,18 +430,31 @@ pub(crate) struct DevNewZone {
     at: [f32; 3],
 }
 
-impl DevNewZone {
-    /// Adds it in `dir`, on the other age's map too when it's of `both`.
-    fn save(&self, maps: &Sorters, dir: &Path, both: bool) -> anyhow::Result<(Key, Sorted)> {
-        let leaf = &self.outline.leaf;
-        let zone = draw::add_zone(dir, leaf, &self.name, Point(self.at))?;
-        let sorted = self.outline.save(maps, dir, zone)?;
-        // A dungeon has one map for both.
-        if both && draw::has_other_age(dir, leaf)? {
-            share(maps, dir, leaf, zone)?;
+/// Adds `zones` in `dir`, on the other age's map too when they're of `both`.
+/// Returns each one's key, and what moved on its own map.
+fn added(
+    maps: &Sorters,
+    dir: &Path,
+    zones: &[DevNewZone],
+    both: bool,
+) -> anyhow::Result<Vec<(Key, Sorted)>> {
+    let mut batch = Batch::load(dir)?;
+    let keys = (zones.iter())
+        .map(|z| batch.add(&z.outline.leaf, &z.name, Point(z.at), both))
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let mut made = vec![];
+    for (DevNewZone { outline, .. }, key) in zones.iter().zip(keys) {
+        let sorted = outline.save_here(maps, &mut batch, key, false)?;
+        for there in batch.zones_of(&outline.leaf, key)?.into_iter().skip(1) {
+            // Its corners as high there as they came out here.
+            let same = batch.outline_of(&outline.leaf, key)?;
+            let map = maps.of(&there.map, &same.rings)?;
+            batch.outline(&there.leaf, there.key, &same, &map)?;
         }
-        Ok((zone, sorted))
+        made.push((key, sorted));
     }
+    batch.write(dir)?;
+    Ok(made)
 }
 
 /// Adds each of `zones` as [`dev_draw_zone`] does, all of them or none, kept
@@ -451,10 +468,8 @@ pub(crate) async fn dev_draw_zones(
 ) -> Res<DevSorted> {
     blocking(move || {
         let (sorted, edit) = saved(&app, "new zones", |dir| {
-            let maps = Sorters::new(&app);
-            (zones.iter())
-                .map(|z| Ok(z.save(&maps, dir, both)?.1))
-                .collect()
+            let made = added(&Sorters::new(&app), dir, &zones, both)?;
+            Ok(made.into_iter().map(|(_, sorted)| sorted).collect())
         })?;
         DevSorted::of(&app, together(sorted), edit)
     })
