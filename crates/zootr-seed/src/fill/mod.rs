@@ -24,7 +24,10 @@ use crate::settings::NewGame;
 use crate::shuffle::{self, Deal, Placement};
 
 /// Deals tried before a seed gives up.
-pub const TRIES: u64 = 20;
+pub const TRIES: u64 = 40;
+
+/// Items a try moves for others before it gives up.
+const MOVES: usize = 50;
 
 /// What each check holds before the deal: its vanilla item, or plando's.
 pub fn fixed<'a>(checks: &'a [ItemCheck], deal: &Deal<'a>) -> HashMap<u64, &'a str> {
@@ -158,9 +161,14 @@ pub fn fill<'a>(
 
 /// One try: Link's Pocket its reward and each boss theirs first, where the
 /// picks say so ([`boss_rewards`]), then the copies a pick pins to a region,
-/// keys ahead of maps and compasses, then the important items, each where Link reaches it without it at one of the
-/// `placeable` checks, then filler, gifts first since they can't hold
-/// everything. Every `provable` check has to be reached.
+/// keys ahead of maps and compasses, then the important items, each where
+/// Link reaches it without it at one of the `placeable` checks, then filler,
+/// gifts first since they can't hold everything. Every `provable` check has
+/// to be reached.
+///
+/// An important item with nowhere left takes a dealt one's check, and that
+/// one is dealt again. Link reaches the check all the same: he holds what
+/// isn't dealt yet, the moved item with it.
 #[allow(clippy::too_many_arguments)]
 fn once<'a>(
     world: &World,
@@ -197,6 +205,7 @@ fn once<'a>(
     let mut at = base.clone();
     at.extend(pocket.iter().map(|p| (p.check.hash, p.item.get())));
     let mut dealt = Vec::from_iter(pocket);
+    let mut moves = MOVES;
     while let Some(item) = todo.pop() {
         let mut have = start.clone();
         todo.iter().for_each(|i| have.add(i));
@@ -205,11 +214,21 @@ fn once<'a>(
         // seat no reward is left for.
         let sits = seated(&item) && empty.iter().any(|c| seats.contains(&c.hash));
         let open = if sits { &seats } else { placeable };
-        let Some(spot) = empty
-            .iter()
-            .position(|c| open.contains(&c.hash) && reached.contains(&c.hash) && may(c, &item))
-        else {
-            bail!("nowhere Link reaches without {item} can hold it");
+        let takes =
+            |c: &ItemCheck| open.contains(&c.hash) && reached.contains(&c.hash) && may(c, &item);
+        let Some(spot) = empty.iter().position(|c| takes(c)) else {
+            let movable = |i: &ItemName| pinned(i) == 0 && !boss_rewards::is_reward(i);
+            let held: Vec<usize> = (0..dealt.len())
+                .filter(|&d| takes(dealt[d].check) && movable(&dealt[d].item))
+                .collect();
+            if held.is_empty() || moves == 0 {
+                bail!("nowhere Link reaches without {item} can hold it");
+            }
+            moves -= 1;
+            let spot = &mut dealt[*rng.pick(&held)];
+            at.insert(spot.check.hash, item.get());
+            todo.push(std::mem::replace(&mut spot.item, item));
+            continue;
         };
         let check = empty.swap_remove(spot);
         at.insert(check.hash, item.get());
@@ -501,6 +520,31 @@ mod tests {
         let e = filled.err().expect("the fill went on");
         assert!(progress::stopped(&e).is_some(), "{e:#}");
         assert_eq!(*seen.lock().unwrap(), [format!("try 1 of {TRIES}")]);
+    }
+
+    /// With the list leaving one check on the hill, `A` has to go there, and
+    /// `B` past it: a try that dealt `B` there first moves it.
+    #[test]
+    fn an_item_with_nowhere_left_takes_the_place_of_one_that_can_move() {
+        let checks = chests();
+        for seed in 0..40 {
+            let tries = Arc::new(Mutex::new(0));
+            let heard = tries.clone();
+            let run = Run::silent().with(move |e| {
+                if let StepEvent::Detail { .. } = e {
+                    *heard.lock().unwrap() += 1;
+                }
+            });
+            let new_game = NewGame {
+                excluded: HashSet::from([2, 3]).into_iter().collect(),
+                ..NewGame::default()
+            };
+            let deal = deal(&checks, [A, B, C, C]);
+            let filled = fill(&world(), None, &checks, deal, seed, &new_game, &run).unwrap();
+            assert_eq!(holding(&filled, A), [1], "seed {seed}");
+            assert_eq!(holding(&filled, B), [CAVE], "seed {seed}");
+            assert_eq!(*tries.lock().unwrap(), 1, "seed {seed}");
+        }
     }
 
     /// Gerudo Valley's rock past the big bridge in the child's map is on the
