@@ -4,7 +4,9 @@
 //! says: a seed holds many of each, and big chests for all of them would
 //! hide the hint.
 
+use crate::beans;
 use crate::checks::{self, Size};
+use crate::copies::undropped;
 use crate::foreign::{Foreign, Owner};
 use crate::keys::{self, KeyModes};
 use crate::known::{ItemName, item};
@@ -32,10 +34,12 @@ pub(crate) enum Standing<'a> {
     },
 }
 
-/// Whose `item` is. A trap stands as what it passes for.
+/// Whose `item` is, one a chest drops. A trap stands as what it passes
+/// for, and an item dropped under another name as the one dealt, which is
+/// what `major` holds.
 pub(crate) fn standing<'a>(foreign: &'a [Foreign], item: &'a ItemName) -> Standing<'a> {
     let Some(copy) = foreign.iter().find(|f| f.actor == item) else {
-        return Standing::Own(item);
+        return Standing::Own(beans::dealt(undropped(item)));
     };
     match copy.owner {
         Owner::Trap { .. } => standing(foreign, &copy.shows),
@@ -70,6 +74,7 @@ fn big_if(major: bool) -> Size {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::copies::chest_drop;
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
     use crate::settings::{BossKeys, DungeonKeys, KeyRings};
@@ -136,6 +141,30 @@ mod tests {
             Size::Boss,
             "a boss key copy"
         );
+    }
+
+    /// A chest drops some items under another name (`chest_drop`, the
+    /// bean's pack), which `major` doesn't hold.
+    #[test]
+    fn an_item_dropped_under_another_name_is_still_needed() {
+        needs_names!();
+        let renamed = [
+            item::STONE_FOREST,
+            item::MEDAL_LIGHT,
+            item::WEAPON_SWORD_MASTER,
+            item::MAGIC_BEAN,
+        ];
+        let seed = NewGame {
+            major: renamed.map(|i| *i).into(),
+            ..NewGame::default()
+        };
+        for item in renamed {
+            let drop = chest_drop(beans::given(item));
+            assert_ne!(drop, *item, "it takes another name");
+            assert_eq!(of(&seed, &[], &drop), Size::Big, "{drop}");
+            let unneeded = of(&NewGame::default(), &[], &drop);
+            assert_eq!(unneeded, Size::Small, "{drop}");
+        }
     }
 
     #[test]
