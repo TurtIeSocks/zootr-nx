@@ -76,6 +76,12 @@ export interface Draft {
 /** How draft zones are cut: the paint's own choices, as they were then. */
 export type DraftCut = Pick<PaintMoments, "step" | "shore" | "apart" | "fill">;
 
+/** What's picked on the paint card, kept from one opening to the next. */
+export type PaintPicks = Pick<
+  PaintMoments,
+  "size" | "step" | "shore" | "apart" | "least" | "wide" | "fill" | "full"
+>;
+
 /** What the 3D map's paint does with a click or a drag. */
 export type PaintTool = "auto" | "gaps" | "bucket" | "brush" | "eraser";
 

@@ -5,7 +5,7 @@ import {
   draftsShown,
   joinDrafts,
 } from "@/features/map-view/drafts";
-import { setPaint } from "@/features/map-view/paint-tool";
+import { pickPaint, setPaint } from "@/features/map-view/paint-tool";
 import { count } from "@/lib/format";
 import { useShell } from "@/stores/shell";
 
@@ -62,7 +62,7 @@ function LeastSlider() {
       max={200}
       step={2}
       value={[least]}
-      onValueChange={([to = least]) => setPaint({ least: to })}
+      onValueChange={([to = least]) => pickPaint({ least: to })}
     />
   );
 }

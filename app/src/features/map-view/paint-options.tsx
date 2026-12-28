@@ -2,7 +2,7 @@ import { SwitchField } from "@/components/toggle-field";
 import { Slider } from "@/components/ui/slider";
 import { DraftOptions } from "@/features/map-view/draft-options";
 import { GapOptions } from "@/features/map-view/gap-options";
-import { REACH, setPaint } from "@/features/map-view/paint-tool";
+import { pickPaint, REACH } from "@/features/map-view/paint-tool";
 import type { PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
@@ -111,7 +111,7 @@ function Choice({ of, label }: ChoiceProps) {
       id={`paint-${of}`}
       label={label}
       checked={on}
-      onChange={(on) => setPaint({ [of]: on })}
+      onChange={(on) => pickPaint({ [of]: on })}
     />
   );
 }
@@ -149,7 +149,7 @@ function LengthSlider({ of, label, ...range }: Omit<LengthProps, "unit">) {
       aria-label={label}
       {...range}
       value={[value]}
-      onValueChange={([to = value]) => setPaint({ [of]: to })}
+      onValueChange={([to = value]) => pickPaint({ [of]: to })}
     />
   );
 }

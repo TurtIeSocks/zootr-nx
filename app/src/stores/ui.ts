@@ -30,6 +30,7 @@ import { SAVE_UI, type SaveUi } from "@/lib/save/state";
 import type { LastPicks } from "@/lib/section";
 import type { SpoilerTab } from "@/lib/spoiler/rows";
 import { THEMES, type Theme } from "@/lib/theme";
+import type { PaintPicks } from "@/stores/moments-pages";
 import { mirrorRoute, ROUTE, type Route, upgradeRoute } from "@/stores/route";
 import { dropGone } from "@/stores/ui-gone";
 import type { TabOf, TREE } from "@/tree";
@@ -195,6 +196,8 @@ export interface Ui {
   mapZones: boolean;
   /** Shared: how solid a zone's tint is, 0 to 1. */
   mapZoneFill: number;
+  /** Shared: what's picked on the 3D map's paint card, for every tool. */
+  mapPaint: PaintPicks;
   /** Dev mode's Links layer: the links of yours between the logic's parts,
    * drawn or reviewed. */
   mapLinks: boolean;
@@ -354,6 +357,16 @@ const INITIAL: Ui = {
   mapBothAges: false,
   mapZones: true,
   mapZoneFill: 0.3,
+  mapPaint: {
+    size: 2,
+    step: 0.5,
+    shore: true,
+    apart: true,
+    least: 20,
+    wide: 3,
+    fill: 20,
+    full: true,
+  },
   mapLinks: true,
   mapDerived: false,
   mapDoors: true,
@@ -417,6 +430,7 @@ const SHARED = [
   "mapHintSize",
   "mapRoomSize",
   "mapZoneFill",
+  "mapPaint",
   "mapHiddenKinds",
   "mapDreamWorld",
   "mapDev",
@@ -436,6 +450,7 @@ const ANY_WINDOW = [
   "mapHintSize",
   "mapRoomSize",
   "mapZoneFill",
+  "mapPaint",
   "mapHiddenKinds",
   "mapDreamWorld",
   "mapDev",
