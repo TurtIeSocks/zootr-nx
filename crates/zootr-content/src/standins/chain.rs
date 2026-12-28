@@ -59,6 +59,20 @@ pub(crate) fn each_row(
     Ok(())
 }
 
+/// Has `row`, one of a drop sub-table's, leave one `actor`, whatever Link
+/// holds. The game's own rows (`IsReplace`) leave a Green Rupee in place of
+/// a supply he's full of, as a Magic Jar is with full magic.
+pub(crate) fn leaves(row: &mut Byml, actor: &str) -> Result<()> {
+    let row = row.as_mut_map()?;
+    let named = text(&work(&actor_path(actor)));
+    row.insert(field::DROP_ACTOR_NAME.get().into(), named);
+    row.insert(field::DROP_CREATE_COUNT.get().into(), Byml::I32(1));
+    if let Some(replaced) = row.get_mut(field::IS_REPLACE.get()) {
+        *replaced = Byml::Bool(false);
+    }
+    Ok(())
+}
+
 fn text(s: &str) -> Byml {
     Byml::String(s.into())
 }
@@ -96,14 +110,10 @@ pub(super) fn add(
     m.insert(field::SUB_TABLE_LIST.get().into(), lists(sub_table(name)));
 
     let mut sub = doc(&sub_table(red))?;
-    let next = text(&work(&actor_path(then.next)));
     let mut rows = 0;
     let one = |e: &mut Byml| -> Result<()> {
         rows += 1;
-        let e = e.as_mut_map()?;
-        e.insert(field::DROP_ACTOR_NAME.get().into(), next.clone());
-        e.insert(field::DROP_CREATE_COUNT.get().into(), Byml::I32(1));
-        Ok(())
+        leaves(e, then.next)
     };
     each_row(sub.root.as_mut_map()?, one)?;
     ensure!(
@@ -136,6 +146,24 @@ pub(super) fn add(
 mod tests {
     use super::*;
     use crate::known::actor;
+
+    /// The game's own row leaves a Green Rupee for a supply Link is full of.
+    #[test]
+    fn a_row_leaves_its_actor_when_link_is_full_of_it() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pot = ActorPack::load(&romfs, actor::OBJ_POT_A_01.get()).unwrap();
+        let rows = sub_table(field::DROP_RUPEE_RED2.get());
+        let mut sub = BymlDoc::parse(&raw(&pot, &rows).unwrap()).unwrap();
+        let sub = sub.root.as_mut_map().unwrap();
+        each_row(sub, |row| leaves(row, "Fake_Next")).unwrap();
+        let row = sub[field::ITEMS.get()].as_array().unwrap()[0].clone();
+        let row = row.as_map().unwrap();
+        assert_eq!(row[field::IS_REPLACE.get()], Byml::Bool(false));
+        let named = Byml::String(work(&actor_path("Fake_Next")).into());
+        assert_eq!(row[field::DROP_ACTOR_NAME.get()], named);
+    }
 
     /// A drop with no row to rewrite would still give a Red Rupee, not the
     /// next step: it's refused.

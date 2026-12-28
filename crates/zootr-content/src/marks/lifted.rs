@@ -18,11 +18,11 @@ use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, murmur3};
 use ounce_romfs::{ActorPack, pack_path};
 
-use crate::actors::{CopyFile, actor_path, component, doc, raw, renamed, resolved, with_ref, work};
+use crate::actors::{CopyFile, component, doc, raw, renamed, resolved, with_ref, work};
 use crate::checks::{self, DYNAMIC, GYAML};
 use crate::copies::letter_of;
 use crate::known::{ActorName, actor, field};
-use crate::standins::chain::each_row;
+use crate::standins::chain::{each_row, leaves};
 
 /// The hosts that drop as they're lifted. A test holds it to the game's
 /// data.
@@ -161,8 +161,8 @@ fn edited<const N: usize>(host: &ActorPack, path: &str, set: [(&str, Byml); N]) 
     Ok(doc)
 }
 
-/// `host`'s drop sub-table at `path` with each row dropping its count of
-/// `actor`, as the kind of row a pot's Red Rupee drop is, which drops
+/// `host`'s drop sub-table at `path` with each row dropping one `actor`
+/// ([`leaves`]), as the kind of row a pot's Red Rupee drop is, which drops
 /// what it names (`standins::chain`).
 fn dropping(host: &ActorPack, path: &str, actor: &str) -> Result<BymlDoc> {
     let key = field::ITEMS.get();
@@ -172,12 +172,9 @@ fn dropping(host: &ActorPack, path: &str, actor: &str) -> Result<BymlDoc> {
     let own = doc.root.as_mut_map()?;
     own.insert(key.into(), rows);
     let kind = Byml::U32(murmur3(field::RUPEE));
-    let named = text(&work(&actor_path(actor)));
     each_row(own, |row| {
-        let row = row.as_mut_map()?;
-        row.insert(field::DROP_ACTOR_NAME.get().into(), named.clone());
-        row.insert(field::TYPE.get().into(), kind.clone());
-        Ok(())
+        (row.as_mut_map()?).insert(field::TYPE.get().into(), kind.clone());
+        leaves(row, actor)
     })?;
     Ok(doc)
 }
@@ -274,7 +271,7 @@ mod tests {
     }
 
     #[test]
-    fn a_lifter_s_named_row_drops_as_a_pot_s_red_rupee_does() {
+    fn a_lifter_s_named_row_drops_what_it_names_when_link_is_full_of_it() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
@@ -287,6 +284,7 @@ mod tests {
         let row = row.as_map().unwrap().clone();
         let rupee = murmur3(field::RUPEE);
         assert_eq!(row[field::TYPE.get()], Byml::U32(rupee));
+        assert_eq!(row[field::IS_REPLACE.get()], Byml::Bool(false));
     }
 
     #[test]
