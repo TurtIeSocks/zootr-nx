@@ -11,8 +11,10 @@ mod offerings;
 mod pocket;
 mod table;
 
-use crate::known::{AreaName, FlagName, FlowName, ItemName, actor, flow, item, scene};
-use crate::settings::{At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, Words};
+use crate::known::{AreaName, FlagName, FlowName, ItemName, actor, flow, scene};
+use crate::settings::{
+    At, DungeonRewards, Frogs, GerudoFortress, LinksPocket, Setting, TOKEN_REWARDS, Words,
+};
 
 pub use call::Call;
 use call::said;
@@ -150,6 +152,10 @@ pub const SKIPPED_IN: [(&FlowName, &FlowName); 20] = [
     (givers::CARD_SCENE, flow::SAGE_OF_SPIRIT),
 ];
 
+/// What the giver of each of the House of Skulltula's rewards starts with,
+/// ahead of the tokens it asks for.
+const HOUSE: &str = "House of Skulltula: ";
+
 /// The flow every dungeon's boss warp leaves through.
 const ESCAPE: &FlowName = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
@@ -191,19 +197,28 @@ impl Gift {
     }
 
     /// Whether a new game with `on` deals it: its setting is on, or a pick
-    /// that deals it too ([`ALSO`]), and it's not the 100-token reward with
-    /// that one turned off, nor the membership card's with no carpenter left
-    /// to free for it.
+    /// that deals it too ([`ALSO`]), and it's not a token reward with its own
+    /// setting off ([`Self::token_reward`]), nor the membership card's with
+    /// no carpenter left to free for it.
     pub fn dealt(&self, on: &Words) -> bool {
         let also = |s| ALSO.iter().any(|(own, pick)| *own == s && on.has(*pick));
         self.setting.is_none_or(|s| on.has(s) || also(s))
-            && !(self.is_hundred_tokens() && !on.has(Setting::HundredTokenReward))
+            && self.token_reward().is_none_or(|s| on.toggled(s))
             && !(self.item == super::carpenters::CARD && on.has(GerudoFortress::Freed))
     }
 
-    /// Whether it's the House of Skulltula's reward for all 100 tokens.
-    pub fn is_hundred_tokens(&self) -> bool {
-        self.flow == flow::GATHERING_TOKEN_GOLD && self.item == item::OBJ_RUPEE_GOLD
+    /// How many tokens it asks for, when it's one of the House of
+    /// Skulltula's rewards.
+    pub fn tokens(&self) -> Option<u32> {
+        self.giver.strip_prefix(HOUSE)?.parse().ok()
+    }
+
+    /// The setting it takes beside its own, when it's one of the House of
+    /// Skulltula's rewards.
+    fn token_reward(&self) -> Option<Setting> {
+        let tokens = self.tokens()?;
+        let row = TOKEN_REWARDS.iter().find(|(t, _)| *t == tokens)?;
+        Some(row.1)
     }
 
     /// The flow that starts its scene, when the grant can move there: a
@@ -248,22 +263,46 @@ impl Gift {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::Settings;
+
+    /// The token counts whose rewards a game with `on` deals.
+    fn rewards(on: &Words) -> Vec<u32> {
+        (GIFTS.iter().filter(|g| g.dealt(on)))
+            .filter_map(Gift::tokens)
+            .collect()
+    }
 
     #[test]
-    fn the_hundred_token_reward_needs_its_own_setting_too() {
+    fn each_token_reward_has_a_setting_and_the_house_gives_no_other() {
+        let counts = TOKEN_REWARDS.map(|(tokens, _)| Some(tokens));
         let house = of_scene(flow::GATHERING_TOKEN_GOLD);
-        assert_eq!(house.iter().filter(|g| g.is_hundred_tokens()).count(), 1);
-        let dealt = |ids: &[Setting]| {
-            let on = ids.iter().map(|i| i.to_string()).collect();
-            house.iter().filter(|g| g.dealt(&on)).count()
-        };
-        assert_eq!(
-            dealt(&[Setting::NpcGifts, Setting::HundredTokenReward]),
-            house.len()
-        );
-        assert_eq!(dealt(&[Setting::NpcGifts]), house.len() - 1);
-        assert_eq!(dealt(&[Setting::HundredTokenReward]), 0);
-        let defaults = crate::settings::words_on(&Default::default());
-        assert!(!defaults.has(Setting::HundredTokenReward));
+        let given: Vec<_> = house.iter().map(|g| g.tokens()).collect();
+        assert_eq!(given, counts);
+        assert_eq!(GIFTS.iter().filter_map(Gift::tokens).count(), counts.len());
+    }
+
+    #[test]
+    fn a_token_reward_needs_npc_gifts_and_its_own_setting() {
+        let gifts = Setting::NpcGifts;
+        assert_eq!(rewards(&Words::of([gifts])), [10, 20, 30, 40, 50]);
+        for (tokens, id) in TOKEN_REWARDS {
+            let on = rewards(&Words::of([At::On(gifts), At::On(id)]));
+            assert!(on.contains(&tokens), "{id}");
+            let mut left = on;
+            left.retain(|t| *t != tokens);
+            let off = rewards(&Words::of([At::On(gifts), At::Off(id)]));
+            assert_eq!(off, left, "{id} takes its own alone");
+            assert!(rewards(&Words::of([id])).is_empty(), "{id}");
+        }
+    }
+
+    /// A game that names none of the rewards, as one saved before their
+    /// settings, deals the five and not the 100's.
+    #[test]
+    fn settings_that_name_no_reward_deal_the_first_five() {
+        let old = Settings::new().with(Setting::NpcGifts, true);
+        let dealt = rewards(&crate::settings::words_on(&old));
+        assert_eq!(dealt, [10, 20, 30, 40, 50]);
+        assert!(rewards(&crate::settings::words_on(&Settings::new())).is_empty());
     }
 }

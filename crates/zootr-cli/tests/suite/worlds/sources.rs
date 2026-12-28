@@ -1,4 +1,7 @@
-use zootr_ids::settings::{At, Setting};
+use oot_api::Check;
+use zootr_game::known::item;
+use zootr_ids::settings::{At, Setting, Settings};
+use zootr_seed::shuffle::{self, Fixed};
 
 use super::*;
 
@@ -36,4 +39,39 @@ fn a_dealt_check_takes_over_from_its_source() {
     let traded = sources(&[Setting::NpcGifts, Setting::TradeChain]);
     assert!(on.iter().any(|n| n == "Claim Check"));
     assert!(!traded.iter().any(|n| n == "Claim Check"));
+}
+
+/// With a House of Skulltula reward turned off the house pays its own: a
+/// source in logic, no check, and no copy in the pool.
+#[test]
+fn a_token_reward_turned_off_is_the_house_s_to_pay() {
+    if no_names() {
+        return;
+    }
+    let of = |rewards: &[(Setting, bool)]| {
+        let on = [Setting::Chests, Setting::NpcGifts].map(|id| (id, true));
+        let settings: Settings = (on.iter().chain(rewards))
+            .map(|&(id, on)| (id, on.into()))
+            .collect();
+        let new_game = NewGame::from_settings(&settings).unwrap();
+        let checks = dealt(&new_game);
+        let world = built(&Ctx::new(&new_game, &Entrances::default()), &checks);
+        let pool = shuffle::deal(&checks, &Fixed::new(), &new_game)
+            .unwrap()
+            .items;
+        let sources = (world.graph.sources.iter())
+            .filter(|s| s.item == item::WALLET_LARGE.get())
+            .count();
+        let checks = (world.graph.locations.iter())
+            .filter(|l| l.hash == Check::Kak30GoldSkulltulaReward.hash())
+            .count();
+        let pooled = pool.iter().filter(|i| **i == item::WALLET_LARGE).count();
+        (sources > 0, checks > 0, pooled)
+    };
+    let thirty = Setting::ThirtyTokenReward;
+    assert_eq!(of(&[]), (false, true, 1));
+    assert_eq!(of(&[(thirty, true)]), (false, true, 1));
+    assert_eq!(of(&[(thirty, false)]), (true, false, 0));
+    // Another reward's setting leaves it alone.
+    assert_eq!(of(&[(Setting::TenTokenReward, false)]), (false, true, 1));
 }

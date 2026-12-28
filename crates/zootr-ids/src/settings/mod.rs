@@ -568,7 +568,21 @@ mod tests {
     fn the_running_race_and_the_hundred_token_reward_start_off() {
         let on = words_on(&Settings::new());
         assert!(!on.has(Setting::RunningRace));
-        assert!(!on.has(Setting::HundredTokenReward));
+        for (tokens, id) in TOKEN_REWARDS {
+            assert_eq!(on.has(id), tokens != 100, "{id}");
+        }
+    }
+
+    /// Off its default, a token reward waits on NPC Gifts, so alone it
+    /// makes no randomizer.
+    #[test]
+    fn a_token_reward_makes_no_randomizer_without_npc_gifts() {
+        for (tokens, id) in TOKEN_REWARDS {
+            let mut settings = Settings::new().with(id, tokens == 100);
+            assert!(!randomized(&settings), "{id}");
+            settings.set(Setting::NpcGifts, true);
+            assert!(randomized(&settings), "{id}");
+        }
     }
 
     #[test]

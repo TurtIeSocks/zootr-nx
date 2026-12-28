@@ -13,7 +13,9 @@ use crate::checks::ItemCheck;
 use crate::english::same;
 use crate::filler::Filled;
 use crate::known::ItemName;
-use crate::settings::{IceTraps, Id, Kind, NewGame, Pick, Scrubs, Setting, Settings, Sizes, def};
+use crate::settings::{
+    IceTraps, Id, Kind, NewGame, Pick, Scrubs, Setting, Settings, Sizes, TOKEN_REWARDS, def,
+};
 use crate::shuffle::{self, Fixed};
 use crate::{ice_traps, item_names};
 
@@ -130,16 +132,19 @@ impl Dealt {
 
 /// Settings the base holds at their own value, whatever the app's default,
 /// so a seed from an older world still opens: chests, Business Scrubs and the running
-/// man's race are locations those worlds always held, and Link starts with
-/// nothing.
+/// man's race are locations those worlds always held, the token rewards but
+/// the 100's came with NPC Gifts alone, and Link starts with nothing.
 pub fn pinned() -> Settings {
-    Settings::from([
+    let mut s = Settings::from([
         (Setting::Chests, Value::Bool(true)),
         (Setting::Scrubs, Scrubs::All.into()),
         (Setting::RunningRace, Value::Bool(true)),
         (Setting::PackSizes, Sizes::Vanilla.into()),
         (Setting::StartInventory, Value::Object(Default::default())),
-    ])
+    ]);
+    let always = TOKEN_REWARDS.iter().filter(|(tokens, _)| *tokens != 100);
+    s.extend(always.map(|&(_, id)| (id, Value::Bool(true))));
+    s
 }
 
 /// The base settings: the pinned ones, then every other exposed toggle off

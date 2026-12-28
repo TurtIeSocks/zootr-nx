@@ -350,6 +350,11 @@ What people hand over, teach and pay that becomes a check.
 | Setting | What it does |
 |---|---|
 | NPC Gifts | What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades |
+| 10-Token Reward | With NPC gifts on, the House of Skulltula's reward for 10 tokens is a check too. Off, it pays its Adult's Wallet as always |
+| 20-Token Reward | With NPC gifts on, the House of Skulltula's reward for 20 tokens is a check too. Off, it pays its Shard of Agony as always |
+| 30-Token Reward | With NPC gifts on, the House of Skulltula's reward for 30 tokens is a check too. Off, it pays its Giant's Wallet as always |
+| 40-Token Reward | With NPC gifts on, the House of Skulltula's reward for 40 tokens is a check too. Off, it pays its Bombchus as always |
+| 50-Token Reward | With NPC gifts on, the House of Skulltula's reward for 50 tokens is a check too. Off, it pays its Heart Piece as always |
 | 100-Token Reward | With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100 |
 | Songs | Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is |
 | Adult Trade Quest | Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg |

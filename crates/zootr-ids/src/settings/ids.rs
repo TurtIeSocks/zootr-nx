@@ -155,6 +155,11 @@ words! {
         MetZelda = "met-zelda";
         Scrubs = "scrubs";
         NpcGifts = "npc-gifts";
+        TenTokenReward = "ten-token-reward";
+        TwentyTokenReward = "twenty-token-reward";
+        ThirtyTokenReward = "thirty-token-reward";
+        FortyTokenReward = "forty-token-reward";
+        FiftyTokenReward = "fifty-token-reward";
         HundredTokenReward = "hundred-token-reward";
         DungeonRewards = "dungeon-rewards";
         LinksPocket = "links-pocket";
@@ -361,4 +366,14 @@ pub const FILLERS: [Setting; crate::checks::Filler::SOURCES] = [
     Setting::FillerRefills,
     Setting::FillerKeys,
     Setting::FillerStarted,
+];
+
+/// The House of Skulltula's rewards, by the tokens each asks for.
+pub const TOKEN_REWARDS: [(u32, Setting); 6] = [
+    (10, Setting::TenTokenReward),
+    (20, Setting::TwentyTokenReward),
+    (30, Setting::ThirtyTokenReward),
+    (40, Setting::FortyTokenReward),
+    (50, Setting::FiftyTokenReward),
+    (100, Setting::HundredTokenReward),
 ];

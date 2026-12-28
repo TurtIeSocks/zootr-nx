@@ -548,6 +548,27 @@ mod tests {
         );
     }
 
+    /// The first five token rewards were always checks with NPC Gifts on in
+    /// a world before their settings, and the 100's had its own. One that
+    /// names a reward keeps what it says.
+    #[test]
+    fn a_seed_from_before_the_token_rewards_keeps_its_five_checks() {
+        let on = |named: &[(Setting, bool)], id: Setting| {
+            let options = [(Setting::NpcGifts, true)];
+            let seed = ApSeed {
+                settings: (options.iter().chain(named))
+                    .map(|&(id, on)| (id, on.into()))
+                    .collect(),
+                ..two_slots()
+            };
+            crate::settings::words_on(&seed.full_settings()).has(id)
+        };
+        for (tokens, id) in crate::settings::TOKEN_REWARDS {
+            assert_eq!(on(&[], id), tokens != 100, "{id}");
+            assert!(!on(&[(id, false)], id), "{id}");
+        }
+    }
+
     /// A room made while each cutscene had a skip of its own.
     #[test]
     fn a_room_with_any_old_skip_on_skips_every_cutscene() {

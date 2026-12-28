@@ -3,9 +3,38 @@
 
 use super::*;
 
+/// What the House of Skulltula pays with each of [`TOKEN_REWARDS`] off. Only
+/// the 100's says what logic makes of it, as it's off unless turned on.
+const PAYS: [&str; TOKEN_REWARDS.len()] = [
+    "Adult's Wallet as always",
+    "Shard of Agony as always",
+    "Giant's Wallet as always",
+    "Bombchus as always",
+    "Heart Piece as always",
+    "Gold Rupee as always, and logic never sends Link for all 100",
+];
+
+/// A toggle for each of the House of Skulltula's rewards, all on but the
+/// 100's.
+fn token_reward_defs() -> impl Iterator<Item = SettingDef> {
+    TOKEN_REWARDS.into_iter().zip(PAYS).map(|((tokens, id), pays)| {
+        let every = tokens == 100;
+        let asks = if every { "all " } else { "" };
+        let label = format!("{tokens}-Token Reward");
+        let description = format!(
+            "With NPC gifts on, the House of Skulltula's reward for {asks}{tokens} tokens is a check too. Off, it pays its {pays}",
+        );
+        let def = SettingDef {
+            kind: Kind::Toggle { default: !every },
+            ..toggle(id, place::PEOPLE, label.leak(), description.leak())
+        };
+        requires(Setting::NpcGifts, def)
+    })
+}
+
 /// The checks: which places and people give one.
 pub(super) fn check_defs() -> Vec<SettingDef> {
-    vec![
+    let mut defs = vec![
         toggle(
             Setting::Chests,
             place::WORLD,
@@ -87,15 +116,9 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "NPC Gifts",
             "What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades. The frogs of Zora's River have a setting of their own",
         ),
-        requires(
-            Setting::NpcGifts,
-            toggle(
-                Setting::HundredTokenReward,
-                place::PEOPLE,
-                "100-Token Reward",
-                "With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100",
-            ),
-        ),
+    ];
+    defs.extend(token_reward_defs());
+    defs.extend([
         toggle(
             Setting::Songs,
             place::PEOPLE,
@@ -136,7 +159,8 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "Fisherman's Hat",
             "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
         ),
-    ]
+    ]);
+    defs
 }
 
 /// The things Link breaks or cuts that give a check once.
