@@ -16,6 +16,11 @@ pub const ALWAYS: &str = "always";
 
 /// The need nothing meets.
 pub const NEVER: &str = "never";
+/// The game's own moat scene, brought by beaten bosses: met or not by the
+/// seed ([`crate::settings::NewGame::boss_moat`]).
+pub const BOSS_MOAT: &str = "boss-moat";
+/// The randomizer's, brought by the Spiritual Stones: [`BOSS_MOAT`]'s other.
+pub const STONE_MOAT: &str = "stone-moat";
 
 pub fn always() -> Expr {
     Expr::Word(ALWAYS.into())

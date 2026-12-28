@@ -74,11 +74,13 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
         return;
     };
     let gd = GameData::load(&romfs).unwrap();
-    let people = find(&romfs, &shuffled()).unwrap();
+    let game = shuffled();
+    let people = find(&romfs, &game).unwrap();
     let foes = |p: &&Person| crate::foes::soul_of(&p.actor).is_some();
+    let stand = standing().filter(|s| !moat::stays_away(&game, s.placement));
     assert_eq!(
         people.len(),
-        standing().count() + people.iter().filter(foes).count()
+        stand.count() + people.iter().filter(foes).count()
     );
     let programs: HashMap<_, _> = exps(&people, &gd, &shuffled())
         .unwrap()

@@ -20,6 +20,10 @@ pub struct NewGame {
     pub vanilla: bool,
     /// A randomizer, not a Vanilla+ game ([`super::randomized`]).
     pub randomized: bool,
+    /// Beaten bosses bring Zelda's escape, as the game has it, and a Closed
+    /// Door of Time takes its song: Vanilla+, and seeds from before the
+    /// stones did ([`SettingsVersion::MOAT_STONES`]).
+    pub boss_moat: bool,
     /// How much each ammo pack gives. The game's own in no randomizer.
     pub packs: Packs,
     /// What breakables and enemies drop.

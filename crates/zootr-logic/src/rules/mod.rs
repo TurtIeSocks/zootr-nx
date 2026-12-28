@@ -46,7 +46,7 @@ pub use set::{Edit, Way, set, set_way};
 pub use crate::engine::{Have, Need, texts};
 use crate::known::MapName;
 pub use crate::lang::{Expr, flag_hash, flag_named, parse};
-pub use crate::rule_shapes::{ALWAYS, NEVER, always};
+pub use crate::rule_shapes::{ALWAYS, BOSS_MOAT, NEVER, STONE_MOAT, always};
 pub use check::{CheckEntry, PartRule, Takes};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};

@@ -251,6 +251,7 @@ pub(super) fn opening<'a>(
         new_game.door,
         new_game.age == Era::Adult,
     )?);
+    crate::moat::flows(&mut rewrites, new_game)?;
     // Before the grants, so a starting wallet or rupees land in it.
     if new_game.on.has(Setting::ShuffleKokiriWallet) {
         starter_bags::take_wallet(&mut rewrites, new_game.start.rupees())?;

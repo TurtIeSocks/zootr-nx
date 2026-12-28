@@ -85,6 +85,13 @@ pub fn keep_deal(settings: &mut Settings, from: SettingsVersion) {
     }
 }
 
+/// Whether a seed with `settings`, saved under `from`, was dealt while beaten
+/// bosses brought Zelda's escape: a stone may lie behind it. Settings with no
+/// seed take the stones.
+pub fn boss_moat(settings: &Settings, from: SettingsVersion) -> bool {
+    from < SettingsVersion::MOAT_STONES && super::randomized(settings)
+}
+
 /// Brings saved `settings` (the config, a history entry, a share code),
 /// saved under `from`'s defaults, up to date, so an old seed builds as it
 /// did. True when they shuffled nothing ([`SHUFFLE_ITEMS`] off), which a

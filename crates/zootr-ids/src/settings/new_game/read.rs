@@ -78,6 +78,7 @@ impl NewGame {
             ice_trap_names: chosen(settings, Setting::IceTrapNames),
             vanilla: false,
             randomized,
+            boss_moat: !randomized,
             packs: match randomized {
                 true => Packs {
                     sizes: chosen(settings, Setting::PackSizes),
@@ -194,6 +195,7 @@ mod tests {
                 chest_size: ChestSize::Vanilla,
                 vanilla: false,
                 randomized: false,
+                boss_moat: true,
                 packs: Packs::default(),
                 drops: Drops {
                     breakables: Source {

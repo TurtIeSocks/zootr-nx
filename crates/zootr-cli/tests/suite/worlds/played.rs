@@ -6,7 +6,7 @@ use std::slice;
 use oot_api::{Check, Holds};
 use zootr_game::known::item::{
     ARMOR_ADULT_GORON, BOTTLE, MEDAL_FIRE, MEDAL_FOREST, MEDAL_SHADOW, MEDAL_SPIRIT, MEDAL_WATER,
-    OBJ_ARMOR_GORON, STONE_FIRE, STONE_FOREST, STONE_WATER,
+    MELODY_TIME_SONG, OBJ_ARMOR_GORON, OCARINA_TIME, STONE_FIRE, STONE_FOREST, STONE_WATER,
 };
 use zootr_game::known::{ItemName, MapName, map};
 use zootr_ids::bottles;
@@ -455,35 +455,59 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
     assert!(gets(&plain, (pad, Era::Child), &kit, SPIDER));
 }
 
-/// A child start with the Door of Time closed reaches no adult map before
-/// the moat scene, even holding every item: an adult map's checks wait for
-/// the door (#1400). The scene counts the beaten bosses, not the stones
-/// held, so stones dealt to adult checks never hold the door shut.
-#[test]
-fn a_closed_door_keeps_a_child_start_out_of_every_adult_map() {
-    if no_names() {
-        return;
-    }
+/// Whether a child start with the Door of Time closed reaches an adult map
+/// holding every item but `lacks`.
+fn grows_up(boss_moat: bool, lacks: &[&str]) -> bool {
     let new_game = NewGame {
         door: DoorOfTime::Closed,
         age: Era::Child,
+        boss_moat,
         ..NewGame::default()
     };
     let world = world_of(&new_game);
-    let all = all_of(&new_game, &dealt(&new_game));
+    let mut have = all_of(&new_game, &dealt(&new_game));
+    // Each boss holds his own stone here, and one found elsewhere counts too.
+    [STONE_FOREST, STONE_FIRE, STONE_WATER].map(|s| have.add(s.get()));
+    have.items.retain(|item, _| !lacks.contains(&item.as_ref()));
+    let kept = |s: &Source| !lacks.contains(&s.item.as_ref());
+    let play = world.play_in(&[world.start], &|_| true, &kept, &have, &HashMap::new());
+    (world.places.iter().zip(world.seen(&play.have))).any(|(p, seen)| seen && p.1 == Era::Adult)
+}
+
+/// The Closed door opens after the moat scene, never before it, and the scene
+/// waits on each stone and no boss: a stone may lie anywhere. An adult map's
+/// checks wait for the door (#1400).
+#[test]
+fn a_closed_door_waits_on_the_stones_and_no_song() {
+    if no_names() {
+        return;
+    }
     let moat = Deed::Event(Event::MoatScene).id();
-    let adult_maps = |moat_played: bool| {
-        let mut have = all.clone();
-        if !moat_played {
-            have.items.remove(&*moat);
-        }
-        let kept = |s: &Source| moat_played || s.item != *moat;
-        let play = world.play_in(&[world.start], &|_| true, &kept, &have, &HashMap::new());
-        (world.places.iter().zip(world.seen(&play.have)))
-            .filter(|(p, seen)| *seen && p.1 == Era::Adult)
-            .map(|(p, _)| p.0.clone())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(adult_maps(false), Vec::<String>::new());
-    assert!(!adult_maps(true).is_empty(), "the door opens after it");
+    assert!(grows_up(false, &[]) && !grows_up(false, &[&moat]));
+    for stone in [STONE_FOREST, STONE_FIRE, STONE_WATER] {
+        assert!(!grows_up(false, &[stone.get()]), "{stone}");
+    }
+    // Gohma still opens the way out of the forest.
+    let bosses = [Beat::KingDodongo, Beat::Barinade].map(|b| b.id());
+    let spare: Vec<&str> = (bosses.iter().map(|b| &**b))
+        .chain([MELODY_TIME_SONG.get(), OCARINA_TIME.get()])
+        .collect();
+    assert!(grows_up(false, &spare));
+}
+
+/// A seed from before the stones did, and a game that's no randomizer, wait
+/// on the bosses and the song.
+#[test]
+fn the_game_s_own_door_waits_on_the_bosses_and_the_song() {
+    if no_names() {
+        return;
+    }
+    let stones = [STONE_FOREST, STONE_FIRE, STONE_WATER];
+    assert!(grows_up(true, &stones.map(|s| s.get())));
+    for boss in [Beat::Gohma, Beat::KingDodongo, Beat::Barinade] {
+        assert!(!grows_up(true, &[&boss.id()]), "{boss:?}");
+    }
+    for item in [MELODY_TIME_SONG, OCARINA_TIME] {
+        assert!(!grows_up(true, &[item.get()]), "{item}");
+    }
 }

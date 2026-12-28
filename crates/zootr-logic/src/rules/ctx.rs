@@ -52,6 +52,10 @@ pub struct Ctx {
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
+    /// Whether beaten bosses bring the moat scene, not the stones
+    /// ([`NewGame::boss_moat`]), read by the words `boss-moat` and
+    /// `stone-moat`.
+    pub boss_moat: bool,
     /// What raises the rainbow bridge, as goal text, read by the word
     /// `rainbow-bridge`. `None` stands open.
     pub bridge: Option<String>,
@@ -136,6 +140,7 @@ impl Ctx {
             warps: entrances.warps.clone(),
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
+            boss_moat: new_game.boss_moat,
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
             win: new_game.hunt.map(crate::settings::Hunt::text),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
@@ -171,6 +176,7 @@ impl Ctx {
             warps: Warps::default(),
             landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
+            boss_moat: false,
             bridge: None,
             win: None,
             ganon_goal: None,
