@@ -390,6 +390,14 @@ export const commands = {
 	/**  Map `map`'s objects, kept on disk until the dump or the app changes. */
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**
+	 *  Drafts a link for each two zones of area `area` in `state` that have none
+	 *  that way, for `jumps` % of Link's longest jump, by the id `map_drafts_stop`
+	 *  stops it by. Nothing is saved.
+	 */
+	mapLinkDrafts: (area: string, state: MapShown, jumps: number | null, id: number) => typedError<DevLinkDraft[], string>(__TAURI_INVOKE("map_link_drafts", { area, state, jumps, id })),
+	/**  Saves `drafts`, each a guess until it's reviewed, kept to undo as one. */
+	devSaveDrafts: (drafts: DevLinkDraft[]) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_save_drafts", { drafts })),
+	/**
 	 *  Area `area`'s ground as the 3D map draws it, for a child or an adult,
 	 *  `after` the Water Temple or before.
 	 */
@@ -423,7 +431,7 @@ export const commands = {
 	 *  the id [`map_drafts_stop`] stops it by.
 	 */
 	mapDrafts: (area: string, state: MapShown, cut: MapCut, id: number) => typedError<MapDrafts, string>(__TAURI_INVOKE("map_drafts", { area, state, cut, id })),
-	/**  Stops drafting `id`. */
+	/**  Stops drafting `id`, zones or links. */
 	mapDraftsStop: (id: number) => __TAURI_INVOKE<void>("map_drafts_stop", { id }),
 	/**
 	 *  Closes the gaps up to `wide` m across between `zones` on area `area` in
@@ -1551,6 +1559,19 @@ export type DevLinkChange = {
 	 */
 	via?: string | null,
 	off?: boolean | null,
+};
+
+/**  A link drafted from a zone to another. */
+export type DevLinkDraft = {
+	at: DevLinkAt,
+	/**  The room it leaves from. */
+	room: number,
+	needs: string,
+	/**  What it's drafted by, in words: its note. */
+	why: string,
+	/**  Where its arrow starts and stops, x and z, and how high each is. */
+	ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])],
+	heights: [(number | null), (number | null)],
 };
 
 /**  The logic dev mode draws from. */

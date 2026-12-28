@@ -1,18 +1,18 @@
 //! The links drafted between a map's zones, beside the ones drawn by hand.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::AtomicBool;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use zootr_derive::map::drawn::areas;
-use zootr_derive::map::ground::{Clip, Ground, Level, Place, Way};
+use zootr_derive::map::ground::{Clip, Ground, Place, Search, Way};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::known::MapName;
 use zootr_game::world::Era;
 use zootr_ids::settings::{Setting, Words};
 use zootr_logic::engine::Need;
 use zootr_logic::rules::{Book, Ctx};
-use zootr_logic::shape::Corners;
 use zootr_seed::map::shown::Shown;
 
 /// How many things two rules may ask between them and still be compared.
@@ -90,25 +90,19 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32) -> Result<()> {
     let ground = Ground::of(romfs, map, Some(&clip))?;
     let book = Book::load()?;
     let rooms = rooms_on(&book, map);
-    let zones: Vec<_> = (rooms.iter())
+    let (zones, places): (Vec<_>, Vec<_>) = (rooms.iter())
         .flat_map(|r| r.file.part.iter().map(move |p| (r.file.room, p)))
-        .filter(|(_, p)| !p.outline.is_empty())
-        .collect();
-    let places: Vec<Place> = (zones.iter())
-        .map(|(_, p)| {
-            let level = match Corners::of(&p.outline, &p.heights) {
-                Some(corners) => Level::Corners(corners),
-                None => Level::Near(p.at.0[1]),
-            };
-            Place {
-                zone: (p.outline.clone(), level),
-                at: p.at.0,
-            }
-        })
-        .collect();
+        .filter_map(|(room, p)| Some(((room, p), Place::of(p)?)))
+        .unzip();
     let started = std::time::Instant::now();
     let state = Shown::new_file(child);
-    let found = ground.ways(romfs, map, &book, jumps / 100.0, &places, &state)?;
+    let search = Search {
+        book: &book,
+        places: &places,
+        jumps: jumps / 100.0,
+        stop: &AtomicBool::new(false),
+    };
+    let found = ground.ways(romfs, map, &search, &state)?;
     println!("{:.1} s", started.elapsed().as_secs_f32());
     let ways: BTreeMap<(usize, usize), &Way> = found.iter().map(|w| ((w.from, w.to), w)).collect();
     let spot = |room, key| (zones.iter()).position(|(r, p)| *r == room && p.key == key);

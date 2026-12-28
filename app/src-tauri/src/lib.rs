@@ -448,6 +448,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map::map_game_links,
             map::map_floor_zones,
             map::map_objects,
+            map_dev::link_drafts::map_link_drafts,
+            map_dev::link_drafts::dev_save_drafts,
             map_ground::map_ground,
             map_ground::map_shown,
             map_ground::skins::map_skins,

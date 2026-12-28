@@ -143,7 +143,7 @@ pub(crate) struct Drafting(Mutex<Option<(u32, Arc<AtomicBool>)>>);
 
 impl Drafting {
     /// Starts drafting `id`, and stops the one before.
-    fn start(&self, id: u32) -> Arc<AtomicBool> {
+    pub(crate) fn start(&self, id: u32) -> Arc<AtomicBool> {
         let stop = Arc::<AtomicBool>::default();
         let had = self.0.lock().unwrap().replace((id, stop.clone()));
         if let Some((_, stop)) = had {
@@ -159,7 +159,7 @@ impl Drafting {
     }
 }
 
-/// Stops drafting `id`.
+/// Stops drafting `id`, zones or links.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn map_drafts_stop(drafting: tauri::State<Drafting>, id: u32) {

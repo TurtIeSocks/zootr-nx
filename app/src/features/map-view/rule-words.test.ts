@@ -1,9 +1,5 @@
 import { expect, test } from "vitest";
-import {
-  matching,
-  takeWord,
-  wordAt,
-} from "@/features/map-view/room-card/rule-words";
+import { matching, takeWord, wordAt } from "@/features/map-view/rule-words";
 
 const WORDS = [
   { word: "bombs", doc: "" },

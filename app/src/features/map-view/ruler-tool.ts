@@ -15,6 +15,7 @@ export const NO_TOOL = {
   mapPick: undefined,
   paint: undefined,
   split: undefined,
+  linkDrafts: undefined,
 } as const satisfies PagesMoments;
 
 /** Takes the ruler out. The Draw button's pen, an outline being drawn

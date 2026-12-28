@@ -4,16 +4,17 @@
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::par_map;
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use zootr_game::known::MapName;
 use zootr_logic::lang::{Expr, parse};
-use zootr_logic::rules::rooms::Via;
+use zootr_logic::rules::rooms::{Part, Via};
 use zootr_logic::rules::{ALWAYS, Book};
-use zootr_logic::shape::encloses;
+use zootr_logic::shape::{Corners, encloses};
 use zootr_seed::map::shown::State;
 
 use super::auto::open_ways;
@@ -57,6 +58,30 @@ const PIECE: f32 = 0.1;
 pub struct Place {
     pub zone: Zone,
     pub at: [f32; 3],
+}
+
+impl Place {
+    /// Zone `part`, none where it has no outline.
+    pub fn of(part: &Part) -> Option<Self> {
+        let level = match Corners::of(&part.outline, &part.heights) {
+            Some(corners) => Level::Corners(corners),
+            None => Level::Near(part.at.0[1]),
+        };
+        (!part.outline.is_empty()).then(|| Self {
+            zone: (part.outline.clone(), level),
+            at: part.at.0,
+        })
+    }
+}
+
+/// What ways are looked for between.
+pub struct Search<'a> {
+    /// The logic, whose rules clear the obstacles.
+    pub book: &'a Book,
+    pub places: &'a [Place],
+    /// How much of his longest jumps Link is counted on to make.
+    pub jumps: f32,
+    pub stop: &'a AtomicBool,
 }
 
 /// What a way asks of Link.
@@ -161,18 +186,22 @@ struct Got {
 }
 
 impl Ground {
-    /// The easiest way from each of `places` straight to each other one on
-    /// `map` in `state`, for a `jumps` share of Link's measured jumps.
+    /// The easiest way from each of `search`'s places straight to each other
+    /// one on `map` in `state`. It fails once told to stop.
     pub fn ways(
         &self,
         romfs: &Romfs,
         map: &MapName,
-        book: &Book,
-        jumps: f32,
-        places: &[Place],
+        search: &Search,
         state: &(impl State + Sync),
     ) -> Result<Vec<Way>> {
-        let floor = area_floor(romfs, map, book)?;
+        let places = search.places;
+        let going = || {
+            ensure!(!search.stop.load(Ordering::Relaxed), "stopped");
+            Ok(())
+        };
+        let floor = area_floor(romfs, map, search.book)?;
+        going()?;
         let graph = floor.level.graph();
         let index: HashMap<u64, usize> = (floor.obstacles.iter().enumerate())
             .map(|(i, (h, ..))| (*h, i))
@@ -187,7 +216,7 @@ impl Ground {
             (air_boxes(romfs, &floor.level.placed)?.into_iter()).partition(|w| gated(w).is_some());
         let first = floor.level.floors.unwrap_or(usize::MAX);
         let (own, of) = faces_of(&graph, places, first);
-        let jumps = limits().measured(jumps);
+        let jumps = limits().measured(search.jumps);
         let bottoms = graph.bottoms();
         let deep: Vec<bool> = (0..of.len())
             .map(|f| !bottoms[f] && graph.deep(graph.centers[f]))
@@ -196,7 +225,9 @@ impl Ground {
             true => &limits().child,
             false => &limits().adult,
         };
+        going()?;
         let found = open_ways(&graph, &air, &jumps.padded(SHORT));
+        going()?;
         // He pulls himself up a ledge the mesh only lets him down from.
         let up = found.iter().filter_map(|c| c.up(reach.step_up.value));
         let up: Vec<Crossing> = up.collect();
@@ -246,7 +277,9 @@ impl Ground {
             }
         }
         let piece: Vec<usize> = (0..of.len()).map(|f| pieces.of(f)).collect();
+        going()?;
         steps.extend(read(nearest(hops, &piece)));
+        going()?;
         let mut out = vec![vec![]; of.len()];
         for (i, s) in steps.iter().enumerate() {
             out[s.crossing.from].push(i);

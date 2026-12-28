@@ -10,7 +10,7 @@ import {
   takeWord,
   useRuleWords,
   wordAt,
-} from "@/features/map-view/room-card/rule-words";
+} from "@/features/map-view/rule-words";
 import { cn } from "@/lib/utils";
 
 /** Props for {@link RuleBox}. */

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { RuleBox } from "@/features/map-view/room-card/rule-box";
 import { useRefill } from "@/features/map-view/room-card/use-refill";
-import { useRuleCheck } from "@/features/map-view/room-card/use-rule-check";
 import { useWrite } from "@/features/map-view/room-card/use-write";
+import { RuleBox } from "@/features/map-view/rule-box";
 import { SubmitButton } from "@/features/map-view/submit-button";
+import { useRuleCheck } from "@/features/map-view/use-rule-check";
 
 /** Props for {@link RuleForm}. */
 interface RuleFormProps {

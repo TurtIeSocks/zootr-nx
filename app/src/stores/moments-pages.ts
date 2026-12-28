@@ -1,6 +1,7 @@
 import type {
   DevClears,
   DevHalves,
+  DevLinkDraft,
   DevRoom,
   DoorEnd,
   SaveEdit,
@@ -202,6 +203,24 @@ export interface JoinPicks {
   keep?: string;
 }
 
+/** A drafted link, and the way back where it asks the same. */
+export interface LinkPair {
+  key: string;
+  there: DevLinkDraft;
+  back: DevLinkDraft | null;
+}
+
+/** The links drafted between a map's zones, while they're out. */
+export interface LinkDrafts {
+  map: string;
+  /** They're being found. */
+  finding?: boolean;
+  /** Those found, the ones dropped left out. */
+  pairs?: LinkPair[];
+  /** The one picked, by its key. */
+  picked?: string;
+}
+
 /** A zone being split along a line clicked across it (auto paint spec, 4). */
 export interface ZoneSplit {
   zone: DevRoom;
@@ -307,6 +326,8 @@ export type PagesMoments = {
   joins?: JoinPicks;
   /** The zone being split. */
   split?: ZoneSplit;
+  /** The links drafted, not saved yet. */
+  linkDrafts?: LinkDrafts;
   /** What the card open asks for on the map. */
   mapPick?: MapPick;
   /** The clear of a map being asked about. */
