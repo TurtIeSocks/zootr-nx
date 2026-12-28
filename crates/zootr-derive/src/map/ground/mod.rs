@@ -39,6 +39,7 @@ mod file;
 mod gaps;
 mod holes;
 mod indoors;
+mod join;
 mod mesh;
 mod moved;
 mod outline;
