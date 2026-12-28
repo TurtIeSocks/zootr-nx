@@ -16,6 +16,7 @@ use crate::nav::clear::grown;
 use crate::nav::shape::{Solid, inside, parts_of};
 use zootr_game::known::MapName;
 use zootr_game::placed::Map;
+use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::{Kind, Sets};
 use zootr_logic::tools::is_block;
 
@@ -134,7 +135,7 @@ fn meets(solid: &Solid, a: [f32; 3], b: [f32; 3]) -> bool {
 
 /// One map as derive reads it: its level, the rooms its placements
 /// number, and the obstacles placed in it with their collision.
-pub(super) struct Floor<'k> {
+pub(crate) struct Floor<'k> {
     pub map: Map,
     pub level: Level,
     pub rooms_of: HashMap<u64, u32>,
@@ -279,7 +280,7 @@ impl<'k> Floor<'k> {
 
     /// Each face's room, labelled over `graph`, nothing crossing a way
     /// `walled` says a confirmed wall stands on.
-    pub fn labels(
+    pub(super) fn labels(
         &self,
         graph: &crate::nav::graph::Graph,
         walled: impl Fn(&[[f32; 3]]) -> bool + Sync,
@@ -296,6 +297,11 @@ impl<'k> Floor<'k> {
             }
         })
     }
+}
+
+/// The overworld map `map` as derive reads it, with the kinds of `book`.
+pub(crate) fn area_floor<'k>(romfs: &Romfs, map: &MapName, book: &'k Book) -> Result<Floor<'k>> {
+    Floor::of(romfs, map, Some(0), &super::kinds_by_hash(book))
 }
 
 /// Each small-key door's lock among `floors`' obstacles, by placement,

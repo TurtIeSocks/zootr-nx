@@ -10,12 +10,13 @@ use ounce_romfs::Romfs;
 use zootr_game::known::{MapName, actor};
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::Kind as Derived;
+use zootr_logic::rules::rooms::Via;
 use zootr_seed::map::shown::State;
 
 use super::paint::CELL;
 use super::{Edge, Ground, Holes, Paint};
 use crate::map::objects::{Kind, kind_of};
-use crate::map::room_links::crossings;
+use crate::map::room_links::{Crossing, crossings};
 use crate::nav;
 use crate::nav::air::{AirBox, air_boxes};
 use crate::nav::bounds::rooms_on;
@@ -67,15 +68,35 @@ pub struct Drafts<'a> {
 /// How high over the floor Link's waist is, in m.
 const WAIST: f32 = 0.6;
 
-/// Whether one of `air` stops Link on foot between `a` and `b`.
-fn stopped(air: &[AirBox], a: [f32; 3], b: [f32; 3]) -> bool {
-    let [low, high] = [a[1].min(b[1]), a[1].max(b[1])].map(|y| y + WAIST);
-    (air.iter()).any(|w| {
-        w.touch.on_foot
-            && w.solid.low <= high
-            && w.solid.high >= low
-            && w.solid.over([a[0], a[2]], [b[0], b[2]]).is_some()
-    })
+impl AirBox {
+    /// Whether it stops Link on foot between `a` and `b`.
+    pub(crate) fn stops(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let [low, high] = [a[1].min(b[1]), a[1].max(b[1])].map(|y| y + WAIST);
+        self.touch.on_foot
+            && self.solid.low <= high
+            && self.solid.high >= low
+            && self.solid.over([a[0], a[2]], [b[0], b[2]]).is_some()
+    }
+}
+
+/// Each way Link has across `graph` that no wall or `air` stops: walking,
+/// climbing, swimming, jumping, falling and floating on the Hover Boots.
+pub(crate) fn open_ways(graph: &Graph, air: &[AirBox], jumps: &Jumps) -> Vec<Crossing> {
+    let floats = graph
+        .floats(jumps)
+        .into_iter()
+        .map(Crossing::hop(Via::Hover));
+    (crossings(graph, jumps).into_iter().chain(floats))
+        .filter(|w| {
+            let [from, to] = [w.from, w.to].map(|f| graph.centers[f]);
+            let path = match w.leave == w.land {
+                true => vec![from, w.leave, to],
+                false => vec![w.leave, w.land],
+            };
+            !(path.windows(2))
+                .any(|p| air.iter().any(|w| w.stops(p[0], p[1])) || graph.walled(p[0], p[1]))
+        })
+        .collect()
 }
 
 /// Which faces of `graph` Link gets to on `level` from its arrivals, the
@@ -91,19 +112,8 @@ fn reached(
     jumps: &Jumps,
 ) -> Vec<bool> {
     let mut ways = vec![vec![]; graph.centers.len()];
-    let known = crossings(graph, jumps).into_iter();
-    let known = known.map(|w| (w.from, w.to, w.leave, w.land));
-    let floats = graph.floats(jumps).into_iter();
-    for (a, b, leave, land) in known.chain(floats.map(|h| (h.from, h.to, h.leave, h.land))) {
-        let [from, to] = [a, b].map(|f| graph.centers[f]);
-        let path = match leave == land {
-            true => vec![from, leave, to],
-            false => vec![leave, land],
-        };
-        if (path.windows(2)).any(|p| stopped(air, p[0], p[1]) || graph.walled(p[0], p[1])) {
-            continue;
-        }
-        ways[a].push(b);
+    for w in open_ways(graph, air, jumps) {
+        ways[w.from].push(w.to);
     }
     let from = (level.placed.iter())
         .filter(|p| p.name == actor::START_POS.get() || p.hash.is_some_and(|h| held.contains(&h)))

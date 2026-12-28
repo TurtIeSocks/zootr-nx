@@ -55,6 +55,7 @@ mod spots;
 mod tuning;
 mod walks;
 
+pub(crate) use floor::area_floor;
 pub(crate) use label::via_of;
 pub(crate) use spots::exit_markers;
 

@@ -242,7 +242,21 @@ pub(crate) struct Crossing {
     pub leave: [f32; 3],
     pub land: [f32; 3],
     pub via: Via,
-    by: Option<u64>,
+    pub by: Option<u64>,
+}
+
+impl Crossing {
+    /// A hop as a crossing of kind `via`.
+    pub fn hop(via: Via) -> impl Fn(Hop) -> Self {
+        move |h| Self {
+            from: h.from,
+            to: h.to,
+            leave: h.leave,
+            land: h.land,
+            via,
+            by: None,
+        }
+    }
 }
 
 /// Each way across `graph`: its arcs, each fall deeper than a drop, and
@@ -274,16 +288,7 @@ pub(crate) fn crossings(graph: &Graph, jumps: &Jumps) -> Vec<Crossing> {
             }
         })
     });
-    let hop = |via: Via| {
-        move |h: Hop| Crossing {
-            from: h.from,
-            to: h.to,
-            leave: h.leave,
-            land: h.land,
-            via,
-            by: None,
-        }
-    };
+    let hop = Crossing::hop;
     let open = |h: &Hop| !graph.risen(h.leave, h.land);
     let gaps = graph.gaps(jumps.level()).into_iter().filter(open);
     let level = gaps.map(|h| match graph.through_fake(&h) {

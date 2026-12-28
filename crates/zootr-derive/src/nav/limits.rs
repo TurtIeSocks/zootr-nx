@@ -314,6 +314,7 @@ impl Limits {
             hover,
             edge: edge.and_then(|e| Some((e.value, e.drop.filter(|d| *d > 0.0)?))),
             share,
+            pad: 0.0,
         }
     }
 
@@ -370,17 +371,24 @@ pub struct Jumps {
     /// How far the edge jump goes, and how far down it lands.
     edge: Option<(f32, f32)>,
     share: f32,
+    /// How much further than he goes to look, in m.
+    pad: f32,
 }
 
 impl Jumps {
+    /// These, looked for `by` m past where he lands.
+    pub fn padded(self, by: f32) -> Self {
+        Self { pad: by, ..self }
+    }
+
     /// The widest level gap he jumps, in m.
     pub fn level(&self) -> f32 {
-        self.level * self.share
+        self.level * self.share + self.pad
     }
 
     /// The widest level gap the Hover Boots carry him over, in m.
     pub fn hover(&self) -> f32 {
-        self.hover * self.share
+        self.hover * self.share + self.pad
     }
 
     /// How far past an edge a running jump lands for a fall of `h` m: the
@@ -392,7 +400,7 @@ impl Jumps {
         };
         let ratio = 2.0 * far / self.level - 1.0;
         let apex = drop / (ratio * ratio - 1.0);
-        self.level / 2.0 * (1.0 + (1.0 + h.max(0.0) / apex).sqrt()) * self.share
+        self.level / 2.0 * (1.0 + (1.0 + h.max(0.0) / apex).sqrt()) * self.share + self.pad
     }
 }
 

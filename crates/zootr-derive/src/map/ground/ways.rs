@@ -1,0 +1,563 @@
+//! The ways between a map's zones, for links drafted between them: from
+//! where each zone's spot is to where each other's is, by the easiest way
+//! there, with what it asks of Link.
+
+use std::cmp::Reverse;
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap, VecDeque};
+
+use anyhow::Result;
+use ounce_formats::par_map;
+use ounce_formats::vec3::flat;
+use ounce_romfs::Romfs;
+use zootr_game::known::MapName;
+use zootr_logic::lang::{Expr, parse};
+use zootr_logic::rules::rooms::Via;
+use zootr_logic::rules::{ALWAYS, Book};
+use zootr_logic::shape::encloses;
+use zootr_seed::map::shown::State;
+
+use super::auto::open_ways;
+use super::{Ground, Level, Zone};
+use crate::derive::rooms::area_floor;
+use crate::map::room_links::Crossing;
+use crate::nav::air::{AirBox, air_boxes};
+use crate::nav::graph::{Cross, Graph};
+use crate::nav::limits::{Jumps, limits};
+
+/// How much wider than it is a gap may read on the navmesh, in m: it stops
+/// short of each ledge.
+const SHORT: f32 = 1.5;
+/// How far apart the spots a gap is measured at are, in m.
+const EVERY: f32 = 0.1;
+/// How far a ledge may slope from where Link leaves it and still be under
+/// him, in m.
+const SLOPES: f32 = 0.5;
+/// A gap no wider than this, in m, is none: he walks over.
+const SEAM: f32 = 0.2;
+/// A ledge no further than this past where he stands, in m, he pulls
+/// himself up: he falls about as far out from it.
+const PULL: f32 = 0.6;
+/// A fall of more than this, in m, is a drop.
+const DROP: f32 = 0.5;
+/// How far off a zone's height the floor in it may be, in m.
+const OFF: f32 = 4.0;
+
+/// How far past its outline a zone's floor runs on, in m, where no zone has
+/// it.
+const ROUND: f32 = 3.0;
+/// How far under another floor, in m, one is hidden by it.
+const UNDER: f32 = 5.0;
+/// How many hops from one piece of floor to another are measured.
+const HOPS: usize = 30;
+/// How big a piece of a zone's floor is one of its own, as a share of its
+/// biggest.
+const PIECE: f32 = 0.1;
+
+/// A zone, and the spot it's gone to and from.
+pub struct Place {
+    pub zone: Zone,
+    pub at: [f32; 3],
+}
+
+/// What a way asks of Link.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Ask {
+    Swim,
+    Crawl,
+    Jump,
+    /// An obstacle out of the way, by its place in the list.
+    Clear(usize),
+    Hover,
+    /// The bed of deep water walked on.
+    Bed,
+}
+
+impl Ask {
+    /// How much sooner another way is taken.
+    fn weight(self) -> u64 {
+        match self {
+            Self::Swim => 10,
+            Self::Crawl => 15,
+            Self::Jump => 20,
+            Self::Clear(_) => 40,
+            Self::Hover => 80,
+            Self::Bed => 160,
+        }
+    }
+
+    /// Whether what meets it meets `other` too.
+    fn does(self, other: Self) -> bool {
+        self == other || (self == Self::Hover && other == Self::Jump)
+    }
+}
+
+/// The easiest way from a zone to another.
+#[derive(Clone, Debug)]
+pub struct Way {
+    pub from: usize,
+    pub to: usize,
+    pub via: Via,
+    /// Where it leaves the one and lands in the other.
+    pub leave: [f32; 3],
+    pub land: [f32; 3],
+    /// How far it is across, for a jump or a float.
+    pub far: f32,
+    /// The rule: what this way asks, or another that asks something else.
+    pub needs: String,
+}
+
+/// One step of a way: from a face to another, by a crossing.
+struct Step {
+    crossing: Crossing,
+    asks: Vec<Ask>,
+    /// How far it is across, for a jump or a float.
+    far: f32,
+}
+
+impl Step {
+    /// Its kind: a gap he needn't float over is jumped, and one there isn't
+    /// is walked.
+    fn via(&self) -> Via {
+        let c = &self.crossing;
+        match c.via {
+            _ if self.asks.contains(&Ask::Hover) => Via::Hover,
+            _ if self.asks.contains(&Ask::Jump) => Via::Jump,
+            Via::Jump | Via::Hover if c.leave[1] - c.land[1] > DROP => Via::Drop,
+            Via::Jump | Via::Hover => Via::Walk,
+            via => via,
+        }
+    }
+}
+
+impl Crossing {
+    /// Whether it's the way up a ledge by his hands alone ([`Self::up`]).
+    fn pulls(&self) -> bool {
+        self.via == Via::Climb && self.by.is_none()
+    }
+
+    /// The way back up this fall, where it's no higher than the `most` he
+    /// pulls himself up.
+    fn up(&self, most: f32) -> Option<Self> {
+        let rise = self.leave[1] - self.land[1];
+        let falls = matches!(self.via, Via::Drop | Via::Jump | Via::Hover);
+        (falls && rise > DROP && rise <= most).then_some(Self {
+            from: self.to,
+            to: self.from,
+            leave: self.land,
+            land: self.leave,
+            via: Via::Climb,
+            by: None,
+        })
+    }
+}
+
+/// The way found to a face: what it cost, the last step and the one into
+/// its zone, and what all of it asks.
+#[derive(Clone)]
+struct Got {
+    cost: u64,
+    into: Option<usize>,
+    asks: BTreeSet<Ask>,
+}
+
+impl Ground {
+    /// The easiest way from each of `places` straight to each other one on
+    /// `map` in `state`, for a `jumps` share of Link's measured jumps.
+    pub fn ways(
+        &self,
+        romfs: &Romfs,
+        map: &MapName,
+        book: &Book,
+        jumps: f32,
+        places: &[Place],
+        state: &(impl State + Sync),
+    ) -> Result<Vec<Way>> {
+        let floor = area_floor(romfs, map, book)?;
+        let graph = floor.level.graph();
+        let index: HashMap<u64, usize> = (floor.obstacles.iter().enumerate())
+            .map(|(i, (h, ..))| (*h, i))
+            .collect();
+        // An invisible wall a graph takes away with an obstacle asks for it.
+        let gate: HashMap<u64, usize> = (floor.map.grouped().into_iter())
+            .filter_map(|g| Some((g.iter().find_map(|h| index.get(h).copied())?, g)))
+            .flat_map(|(i, g)| g.into_iter().map(move |h| (h, i)))
+            .collect();
+        let gated = |w: &AirBox| gate.get(&floor.level.placed[w.placed].hash?).copied();
+        let (gates, air): (Vec<_>, Vec<_>) =
+            (air_boxes(romfs, &floor.level.placed)?.into_iter()).partition(|w| gated(w).is_some());
+        let first = floor.level.floors.unwrap_or(usize::MAX);
+        let (own, of) = faces_of(&graph, places, first);
+        let jumps = limits().measured(jumps);
+        let bottoms = graph.bottoms();
+        let deep: Vec<bool> = (0..of.len())
+            .map(|f| !bottoms[f] && graph.deep(graph.centers[f]))
+            .collect();
+        let reach = match floor.level.child {
+            true => &limits().child,
+            false => &limits().adult,
+        };
+        let found = open_ways(&graph, &air, &jumps.padded(SHORT));
+        // He pulls himself up a ledge the mesh only lets him down from.
+        let up = found.iter().filter_map(|c| c.up(reach.step_up.value));
+        let up: Vec<Crossing> = up.collect();
+        let all: Vec<Crossing> = (found.into_iter().chain(up))
+            .filter(|c| of[c.from].is_some() && of[c.to].is_some())
+            .collect();
+        let read = |all: Vec<Crossing>| -> Vec<Step> {
+            let read = par_map(&all, |c| {
+                let far = match c.via {
+                    Via::Jump | Via::Hover | Via::Climb if c.by.is_none() => self.gap(c, state),
+                    _ => 0.0,
+                };
+                let mut asks = asked(c, far, &jumps)?;
+                if bottoms[c.to] && !bottoms[c.from] {
+                    asks.push(Ask::Bed);
+                }
+                if deep[c.to] && !deep[c.from] {
+                    asks.push(Ask::Swim);
+                }
+                let path = [graph.centers[c.from], c.leave, c.land, graph.centers[c.to]];
+                asks.extend((floor.on_way(&path).iter()).map(|(h, _)| Ask::Clear(index[h])));
+                let legs = || path.windows(2);
+                let shut = |w: &&AirBox| legs().any(|l| w.stops(l[0], l[1]));
+                asks.extend(gates.iter().filter(shut).filter_map(gated).map(Ask::Clear));
+                Some((asks, far))
+            });
+            (all.into_iter().zip(read))
+                .filter_map(|(crossing, read)| {
+                    let (asks, far) = read?;
+                    Some(Step {
+                        crossing,
+                        asks,
+                        far,
+                    })
+                })
+                .collect()
+        };
+        let (hops, walks): (Vec<_>, Vec<_>) =
+            (all.into_iter()).partition(|c| matches!(c.via, Via::Jump | Via::Hover) || c.pulls());
+        let mut steps = read(walks);
+        // The pieces of floor he walks all over, within one zone.
+        let mut pieces = Pieces::new(of.len());
+        for s in &steps {
+            let c = &s.crossing;
+            if c.via == Via::Walk && s.asks.is_empty() && of[c.from] == of[c.to] {
+                pieces.join(c.from, c.to);
+            }
+        }
+        let piece: Vec<usize> = (0..of.len()).map(|f| pieces.of(f)).collect();
+        steps.extend(read(nearest(hops, &piece)));
+        let mut out = vec![vec![]; of.len()];
+        for (i, s) in steps.iter().enumerate() {
+            out[s.crossing.from].push(i);
+        }
+        let mains: Vec<Vec<usize>> = (places.iter().enumerate())
+            .map(|(i, p)| mains(&graph, &own, &piece, i, p, first))
+            .collect();
+        let rule = |ask: Ask| match ask {
+            Ask::Swim => parse("swim"),
+            Ask::Crawl => parse("child"),
+            Ask::Jump => parse("hover-jump"),
+            Ask::Hover => parse("hover-boots"),
+            Ask::Bed => parse("iron-boots"),
+            Ask::Clear(i) => parse(&floor.obstacles[i].1.needs),
+        };
+        let bans: [fn(Ask) -> bool; 5] = [
+            |_| false,
+            |a| a == Ask::Swim,
+            |a| matches!(a, Ask::Jump | Ask::Hover),
+            |a| matches!(a, Ask::Clear(_)),
+            |a| matches!(a, Ask::Clear(_) | Ask::Swim),
+        ];
+        let from: Vec<usize> = (0..places.len()).collect();
+        let found = par_map(&from, |&a| -> Result<Vec<Way>> {
+            let runs = bans.map(|ban| spread(&steps, &out, &of, &mains[a], ban));
+            let mut ways = vec![];
+            for b in (0..places.len()).filter(|b| *b != a) {
+                let got = |run: &[Option<Got>]| {
+                    let there = mains[b].iter().filter_map(|f| run[*f].clone());
+                    there.min_by_key(|g| g.cost)
+                };
+                let got: Vec<Option<Got>> = runs.iter().map(|r| got(r)).collect();
+                let Some(best) = &got[0] else { continue };
+                let Some(into) = best.into else { continue };
+                let mut sets: Vec<&BTreeSet<Ask>> = vec![];
+                for got in got.iter().flatten() {
+                    let met = |by: &BTreeSet<Ask>, all: &BTreeSet<Ask>| {
+                        (all.iter()).all(|x| by.iter().any(|y| y.does(*x)))
+                    };
+                    if !sets.iter().any(|s| met(&got.asks, s)) {
+                        sets.retain(|s| !met(s, &got.asks));
+                        sets.push(&got.asks);
+                    }
+                }
+                let either = (sets.iter())
+                    .map(|s| {
+                        Ok(Expr::All(
+                            s.iter().map(|a| rule(*a)).collect::<Result<_>>()?,
+                        ))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                let free = sets.iter().any(|s| s.is_empty());
+                let needs = (!free).then(|| Expr::Any(either).simplified()).flatten();
+                let step = &steps[into];
+                ways.push(Way {
+                    from: a,
+                    to: b,
+                    via: step.via(),
+                    leave: step.crossing.leave,
+                    land: step.crossing.land,
+                    far: step.far,
+                    needs: needs.map_or_else(|| ALWAYS.to_owned(), |n| n.to_string()),
+                });
+            }
+            Ok(ways)
+        });
+        Ok((found.into_iter().collect::<Result<Vec<_>>>()?).concat())
+    }
+
+    /// How wide the gap `c` crosses is, in m, from the end of the floor he
+    /// leaves to the start of what he lands on: the navmesh stops short of
+    /// both.
+    fn gap(&self, c: &Crossing, state: &impl State) -> f32 {
+        let (a, b) = (c.leave, c.land);
+        let far = flat(a, b);
+        let count = (far / EVERY).ceil().max(1.0) as usize;
+        let on = |i: usize, y: f32| {
+            let t = i as f32 / count as f32;
+            let [x, z] = [0, 2].map(|k| a[k] + (b[k] - a[k]) * t);
+            let floors = self.floors_when(x, z, state);
+            floors.iter().any(|f| (f.y - y).abs() <= SLOPES)
+        };
+        let ends = |mut spots: Box<dyn Iterator<Item = usize>>, y: f32| {
+            // The mesh may hang a little off the floor at its very border.
+            let mut last = spots.next().unwrap_or(0);
+            for i in spots {
+                if !on(i, y) {
+                    break;
+                }
+                last = i;
+            }
+            last
+        };
+        let left = ends(Box::new(0..=count), a[1]);
+        let lands = ends(Box::new((0..=count).rev()), b[1]);
+        lands.saturating_sub(left) as f32 * far / count as f32
+    }
+}
+
+/// What crossing `c`, `far` across, asks by its kind. None for one further
+/// than he gets.
+fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
+    let fall = c.leave[1] - c.land[1];
+    let hops = matches!(c.via, Via::Jump | Via::Hover) || c.pulls();
+    Some(match c.via {
+        _ if hops && far <= if c.pulls() { PULL } else { SEAM } => vec![],
+        _ if hops => {
+            let jumped = match fall < 0.0 {
+                true => jumps.level() + fall,
+                false => jumps.level().max(jumps.leap(fall)),
+            };
+            match far {
+                _ if far <= jumped => vec![Ask::Jump],
+                _ if far <= jumps.hover() => vec![Ask::Hover],
+                _ => return None,
+            }
+        }
+        Via::Crawl => vec![Ask::Crawl],
+        _ => vec![],
+    })
+}
+
+/// The place each face of `graph` is in: the one whose outline has it, at
+/// its height where that's known. Then the same with the faces a walk of
+/// [`ROUND`] m from one gets to, where the outlines leave a strip between.
+fn faces_of(
+    graph: &Graph,
+    places: &[Place],
+    first: usize,
+) -> (Vec<Option<usize>>, Vec<Option<usize>>) {
+    // A zone that doesn't say how high it is has no floor under another: a
+    // grotto lies under the map.
+    let under = |f: usize| {
+        let [x, y, z] = graph.centers[f];
+        let mut over = graph.faces_over(x, z).filter(|g| *g < first && *g != f);
+        over.any(|g| (graph.mesh.height_on(g, x, z)).is_some_and(|h| h > y + UNDER))
+    };
+    let off = |p: &Place, [x, y, z]: [f32; 3]| match &p.zone.1 {
+        level @ Level::Corners(_) => (level.middle([x, z]) - y).abs(),
+        _ => OFF,
+    };
+    let own: Vec<Option<usize>> = (graph.centers.iter().enumerate())
+        .map(|(f, &at)| {
+            (places.iter().enumerate())
+                .filter(|(_, p)| encloses(&p.zone.0, [at[0], at[2]]))
+                .filter(|(_, p)| matches!(p.zone.1, Level::Corners(_)) || !under(f))
+                .map(|(i, p)| (off(p, at), i))
+                .filter(|(off, _)| *off <= OFF)
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, i)| i)
+        })
+        .collect();
+    let mut of = own.clone();
+    let mut next: VecDeque<(usize, usize)> = (0..of.len())
+        .filter(|&f| of[f].is_some())
+        .map(|f| (f, f))
+        .collect();
+    while let Some((f, from)) = next.pop_front() {
+        for arc in &graph.arcs[f] {
+            let near = flat(graph.centers[from], graph.centers[arc.to]) <= ROUND;
+            if near && matches!(arc.cross, Cross::Edge(_)) && of[arc.to].is_none() {
+                of[arc.to] = of[f];
+                next.push_back((arc.to, from));
+            }
+        }
+    }
+    (own, of)
+}
+
+/// Faces in groups, each joined to the others.
+struct Pieces(Vec<usize>);
+
+impl Pieces {
+    fn new(faces: usize) -> Self {
+        Self((0..faces).collect())
+    }
+
+    fn of(&mut self, mut f: usize) -> usize {
+        while self.0[f] != f {
+            self.0[f] = self.0[self.0[f]];
+            f = self.0[f];
+        }
+        f
+    }
+
+    fn join(&mut self, a: usize, b: usize) {
+        let (a, b) = (self.of(a), self.of(b));
+        self.0[a.max(b)] = a.min(b);
+    }
+}
+
+/// The [`HOPS`] shortest of `hops` from each piece of floor to each other,
+/// by the piece of each face: one inside a piece he walks.
+fn nearest(hops: Vec<Crossing>, piece: &[usize]) -> Vec<Crossing> {
+    let mut by: BTreeMap<(usize, usize, bool), Vec<Crossing>> = BTreeMap::new();
+    for h in hops {
+        let (a, b) = (piece[h.from], piece[h.to]);
+        if a != b {
+            by.entry((a, b, h.via == Via::Hover)).or_default().push(h);
+        }
+    }
+    let far = |h: &Crossing| flat(h.leave, h.land);
+    (by.into_values())
+        .flat_map(|mut hops| {
+            hops.sort_by(|a, b| far(a).total_cmp(&far(b)));
+            hops.truncate(HOPS);
+            hops
+        })
+        .collect()
+}
+
+/// How big face `f` of `graph` is from above, in m².
+fn area_of(graph: &Graph, f: usize) -> f32 {
+    let ring = graph.mesh.ring(f);
+    let twice = ring.iter().map(|e| {
+        let [a, b] = [e.a, e.b].map(|v| graph.mesh.vertices[v]);
+        a[0] * b[2] - b[0] * a[2]
+    });
+    twice.sum::<f32>().abs() / 2.0
+}
+
+/// The faces place `i` is gone to and from: the one at its spot (the
+/// highest there for a zone that doesn't say how high it is), and one of
+/// each other big piece of its floor, for a zone another's drawn across.
+/// The floors made from collision, from face `first` on, are a cliff's top
+/// over it as often as not: only for a zone with no others.
+fn mains(
+    graph: &Graph,
+    own: &[Option<usize>],
+    piece: &[usize],
+    i: usize,
+    p: &Place,
+    first: usize,
+) -> Vec<usize> {
+    let faces: Vec<usize> = (0..own.len()).filter(|f| own[*f] == Some(i)).collect();
+    let known = matches!(p.zone.1, Level::Corners(_));
+    let read: Vec<usize> = (faces.iter().copied())
+        .filter(|f| known || *f < first)
+        .collect();
+    let faces = if read.is_empty() { faces } else { read };
+    let mut size: BTreeMap<usize, (f32, usize)> = BTreeMap::new();
+    for &f in &faces {
+        let (area, _) = size.entry(piece[f]).or_insert((0.0, f));
+        *area += area_of(graph, f);
+    }
+    let [x, y, z] = p.at;
+    let over = (graph.faces_over(x, z).filter(|f| faces.contains(f)))
+        .filter_map(|f| Some((f, graph.mesh.height_on(f, x, z)?)))
+        .min_by(|a, b| match known {
+            true => (a.1 - y).abs().total_cmp(&(b.1 - y).abs()),
+            false => b.1.total_cmp(&a.1),
+        });
+    let near = |f: &usize| flat(graph.centers[*f], p.at);
+    let home = (over.map(|(f, _)| f))
+        .or_else(|| (faces.iter().copied()).min_by(|a, b| near(a).total_cmp(&near(b))));
+    let Some(home) = home else { return vec![] };
+    let least = size.values().map(|(a, _)| *a).fold(0.0, f32::max) * PIECE;
+    let others = (size.iter())
+        .filter(|(p, (area, _))| **p != piece[home] && *area >= least)
+        .map(|(_, (_, f))| *f);
+    std::iter::once(home).chain(others).collect()
+}
+
+/// The easiest way from faces `start` to each face of their own zone, and from
+/// there into each other zone and on in it, but what `ban` rules out.
+fn spread(
+    steps: &[Step],
+    out: &[Vec<usize>],
+    of: &[Option<usize>],
+    start: &[usize],
+    ban: fn(Ask) -> bool,
+) -> Vec<Option<Got>> {
+    let mut best: Vec<Option<Got>> = vec![None; of.len()];
+    for &f in start {
+        best[f] = Some(Got {
+            cost: 0,
+            into: None,
+            asks: BTreeSet::new(),
+        });
+    }
+    let mut next: BinaryHeap<_> = start.iter().map(|f| Reverse((0u64, *f))).collect();
+    while let Some(Reverse((cost, f))) = next.pop() {
+        let Some(got) = best[f].clone().filter(|g| g.cost == cost) else {
+            continue;
+        };
+        for &i in &out[f] {
+            let s = &steps[i];
+            let to = s.crossing.to;
+            let crosses = of[to] != of[f];
+            if (crosses && got.into.is_some()) || s.asks.iter().any(|a| ban(*a)) {
+                continue;
+            }
+            let new = s.asks.iter().filter(|a| !got.asks.contains(a));
+            let kind = match s.crossing.via {
+                Via::Walk | Via::Step | Via::Door => 0,
+                _ => 1,
+            };
+            let weight = new.map(|a| a.weight()).sum::<u64>() + kind;
+            let length = flat(s.crossing.leave, s.crossing.land) + s.far * 10.0;
+            let cost = cost + (weight << 40) + (length * 100.0) as u64 + 1;
+            if best[to].as_ref().is_none_or(|b| cost < b.cost) {
+                let mut asks = got.asks.clone();
+                asks.extend(&s.asks);
+                best[to] = Some(Got {
+                    cost,
+                    into: if crosses { Some(i) } else { got.into },
+                    asks,
+                });
+                next.push(Reverse((cost, to)));
+            }
+        }
+    }
+    best
+}

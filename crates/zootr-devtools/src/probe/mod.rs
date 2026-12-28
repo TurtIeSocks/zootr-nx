@@ -64,6 +64,7 @@ mod values;
 mod warp_spots;
 mod water;
 mod xlink;
+mod zone_links;
 mod zones;
 
 use actors::print_actors;
@@ -160,6 +161,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             jumps,
             ..
         } => patches::patches(romfs, &map, step, jumps),
+        Probe::Ground {
+            map,
+            links: true,
+            jumps,
+            ..
+        } => zone_links::zone_links(romfs, &map, jumps),
         Probe::Ground { map, at, .. } => ground::ground(romfs, &map, &at),
         Probe::Water {
             map,
