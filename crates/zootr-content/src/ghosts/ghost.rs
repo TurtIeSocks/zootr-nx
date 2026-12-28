@@ -57,20 +57,20 @@ const SEEN: f32 = 100.0;
 const SPLITS: u32 = 1;
 
 #[derive(Clone, Copy)]
-struct Corner {
-    at: [f32; 3],
-    normal: [f32; 3],
-    uv: [f32; 2],
+pub(super) struct Corner {
+    pub at: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
     /// Where it is in the picture that cuts it out.
     cut: [f32; 2],
 }
 
 /// One material's part of a face: its triangles and its picture.
-struct Part {
+pub(super) struct Part {
     /// Whether it's the face's skin.
     skin: bool,
-    tris: Vec<[Corner; 3]>,
-    picture: Texture,
+    pub tris: Vec<[Corner; 3]>,
+    pub picture: Texture,
     lo: [f32; 2],
     hi: [f32; 2],
 }
@@ -83,7 +83,7 @@ impl Part {
 }
 
 /// `picture` at `uv`, repeated past its edges.
-fn texel(picture: &Texture, uv: [f32; 2]) -> [f32; 4] {
+pub(super) fn texel(picture: &Texture, uv: [f32; 2]) -> [f32; 4] {
     sample(picture, uv[0].rem_euclid(1.0), uv[1].rem_euclid(1.0))
 }
 
@@ -396,12 +396,18 @@ fn skinned_as(levels: &[SkinnedLod]) -> Result<SkinnedVertex> {
     Ok(like)
 }
 
+/// `face`'s parts as its ghost stands, the largest first.
+pub(super) fn standing(romfs: &Romfs, face: &Small) -> Result<Vec<Part>> {
+    let mut parts = parts(romfs, &face.data).with_context(|| face.name.clone())?;
+    stand(&mut parts);
+    Ok(parts)
+}
+
 /// `face`, person `n`'s, as a ghost glowing in `color`.
 pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Result<Ghost> {
     let like = model_path(HOST);
     let (name, shared) = (name(n), name(0));
-    let mut parts = parts(romfs, &face.data).with_context(|| face.name.clone())?;
-    stand(&mut parts);
+    let parts = standing(romfs, face)?;
     let size = host_map(romfs, DRAWN[0].0)?.2.width;
     let weights: Vec<f32> = parts.iter().map(Part::weight).collect();
     let cells = cells(&weights, [0.0, 0.0, size as f32, size as f32]);

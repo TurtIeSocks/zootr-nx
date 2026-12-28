@@ -231,6 +231,15 @@ pub enum Probe {
     /// (X red, Y green, Z blue, dark for the negative way), with each
     /// shape's UV bounds. Shows where a face lands on its textures.
     Uvs { pattern: String, out: PathBuf },
+    /// Draws each person's and enemy's soul from the front to `out`, as PNG
+    /// named for its item: its owner's face in its own colors, and as its
+    /// ghost. The shape is the seed's, the glow near the game's.
+    Ghosts {
+        out: PathBuf,
+        /// Only the items whose word contains this
+        #[arg(long)]
+        only: Option<String>,
+    },
     /// Each material of a model, by a piece of its path (`Model/` and its
     /// actor name and a dot, the dot keeping its variants out):
     /// its textures and its four-float parameters by name hash, the

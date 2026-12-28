@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 
 use zootr_game::items::show;
 use zootr_game::known::MapName;
+use zootr_ids::living::{SOULS, Soul};
 
 mod actors;
 mod args;
@@ -227,6 +228,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Shelves { try_items, shop } => heights::shelves(romfs, &try_items, shop.as_deref()),
         Probe::Looks => looks::print(romfs),
         Probe::Icons { pattern, out } => icons(romfs, &pattern, &out),
+        Probe::Ghosts { out, only } => {
+            let named = |s: &&Soul| s.item.word().contains(only.as_deref().unwrap_or_default());
+            SOULS.iter().filter(named).try_for_each(|soul| {
+                write_png(&out, &zootr_content::ghosts::drawn(romfs, soul, 360)?)
+            })
+        }
         Probe::Uvs { pattern, out } => uvs::uvs(romfs, &pattern, &out),
         Probe::Marks { out } => zootr_content::marks::preview(romfs, &out),
         Probe::ChuBagIcons { out } => zootr_content::bombchu_bags::preview(romfs, &out),
