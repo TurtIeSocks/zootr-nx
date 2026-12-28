@@ -1,18 +1,19 @@
 //! Draft zones for a whole map at once: each patch of floor a bucket would
 //! fill that Link gets to.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use anyhow::Result;
-use ounce_formats::par_map;
+use ounce_formats::{murmur3, par_map};
 use ounce_romfs::Romfs;
 use zootr_game::known::{MapName, actor};
 use zootr_logic::rules::Book;
+use zootr_logic::rules::kinds::Kind as Derived;
 use zootr_seed::map::shown::State;
 
 use super::paint::CELL;
 use super::{Edge, Ground, Paint};
-use crate::map::objects::{Kind, objects};
+use crate::map::objects::{Kind, kind_of};
 use crate::map::room_links::crossings;
 use crate::nav;
 use crate::nav::air::{AirBox, air_boxes};
@@ -116,16 +117,19 @@ impl Ground {
         let level = nav::Level::of(romfs, map)?;
         let graph = level.graph();
         let air = air_boxes(romfs, &level.placed)?;
-        let held: BTreeSet<u64> = (rooms_on(&Book::load()?, map).iter())
+        let book = Book::load()?;
+        let held: BTreeSet<u64> = (rooms_on(&book, map).iter())
             .flat_map(|r| r.file.check.iter().map(|c| c.hash))
             .collect();
-        let starts = (level.placed.iter())
-            .filter(|p| p.name == actor::START_POS.get())
-            .map(|p| p.pose.at);
-        let things: Vec<[f32; 3]> = (objects(romfs, map)?.0.into_iter())
-            .filter(|o| tells(o.kind))
-            .map(|o| o.at)
-            .chain(starts)
+        let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
+        // By name alone: `objects` works out the map's floor zones too, which
+        // took most of the time and 5 GB on Zora River.
+        let things: Vec<[f32; 3]> = (level.placed.iter())
+            .filter(|p| {
+                let kind = kind_of(&p.name, derived.get(&murmur3(&p.name)).copied());
+                p.name == actor::START_POS.get() || kind.is_some_and(tells)
+            })
+            .map(|p| p.pose.at)
             .collect();
         let reached = reached(&level, &graph, &held, &air);
         let on = |[x, y, z]: [f32; 3]| {
