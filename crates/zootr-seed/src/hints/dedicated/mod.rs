@@ -587,8 +587,8 @@ mod tests {
         }
     }
 
-    /// The reveal's two items, each placed away from the check its line sits
-    /// at.
+    /// The Light Arrows and the ocarina, each placed away from the check its
+    /// line sits at.
     pub(super) fn reveal() -> Vec<Spot> {
         vec![
             Spot {
@@ -608,13 +608,9 @@ mod tests {
         ]
     }
 
-    /// Every reveal hint's setting id.
+    /// Their hints' setting ids.
     pub(super) fn reveal_settings() -> Words {
-        Words::of([
-            Setting::ZeldaLightArrowsHint,
-            Setting::GanondorfHint,
-            Setting::OcarinaOfTimeHint,
-        ])
+        Words::of([Setting::SheikLightArrowsHint, Setting::OcarinaOfTimeHint])
     }
 
     /// The spec a setting belongs to.
@@ -626,7 +622,7 @@ mod tests {
     fn the_reveal_hints_name_where_this_seeds_items_are() {
         let spots = reveal();
         let answered = dedicated(&spots, &reveal_settings());
-        assert_eq!(answered.len(), 3);
+        assert_eq!(answered.len(), 2);
         for hint in &answered {
             let want = if hint.item == item::ARROW_LIGHT.get() {
                 area::SPIRIT_TEMPLE.get()
@@ -635,11 +631,6 @@ mod tests {
             };
             assert_eq!(hint.area(), want, "{}", hint.spec.id);
         }
-        // Zelda and Ganondorf each answer for the same item.
-        let arrows = (answered.iter())
-            .filter(|h| h.item == item::ARROW_LIGHT.get())
-            .count();
-        assert_eq!(arrows, 2);
         // Off, none of them speak, and neither does a seed holding neither.
         assert!(dedicated(&spots, &Words::default()).is_empty());
         let none = Spot {
@@ -698,31 +689,18 @@ mod tests {
     /// nothing: the game's line is the true one there.
     #[test]
     fn a_reveal_hint_at_its_own_check_says_nothing() {
-        let spots = vec![
-            Spot {
-                hash: 300,
-                area: area::MARKET.to_string(),
-                holder: "Light Arrows".to_string(),
-                item: item::ARROW_LIGHT.to_string(),
-                ..Default::default()
-            },
-            Spot {
-                hash: 301,
-                area: area::HYRULE_FIELD.to_string(),
-                holder: "Zelda".to_string(),
-                item: item::OCARINA_TIME.to_string(),
-                ..Default::default()
-            },
-        ];
-        assert!(dedicated(&spots, &reveal_settings()).is_empty());
+        let on = Words::of([Setting::OcarinaOfTimeHint]);
+        let mut spot = Spot {
+            hash: 301,
+            area: area::HYRULE_FIELD.to_string(),
+            holder: "Zelda".to_string(),
+            item: item::OCARINA_TIME.to_string(),
+            ..Default::default()
+        };
+        assert!(dedicated(std::slice::from_ref(&spot), &on).is_empty());
         // Away from home, the same seed speaks.
-        let away = (spots.into_iter())
-            .map(|mut s| {
-                s.holder = "Gerudo Fortress: Bridge".to_string();
-                s
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(dedicated(&away, &reveal_settings()).len(), 3);
+        spot.holder = "Gerudo Fortress: Bridge".to_string();
+        assert_eq!(dedicated(&[spot], &on).len(), 1);
     }
 
     /// The two swords a hint can name, each away from its own check.

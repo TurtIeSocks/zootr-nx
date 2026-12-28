@@ -296,7 +296,7 @@ mod tests {
     fn each_dedicated_hint_asks_for_its_item_by_every_name_a_pool_gives_it() {
         let asked = super::asked().unwrap();
         // All but the token rewards, which name what their own check holds.
-        assert_eq!(asked.len(), 10);
+        assert_eq!(asked.len(), 9);
         let names = |hint: Setting| match &asked[hint.word()][..] {
             [names] => names.clone(),
             more => panic!("{hint:?} asks for {more:?}"),
@@ -307,8 +307,7 @@ mod tests {
         // it's another item.
         let ocarina = names(Setting::OcarinaOfTimeHint);
         assert_eq!(ocarina, ["Ocarina of Time", "Progressive Ocarina"].into());
-        // Zelda's two lines both ask for the Light Arrows: one ask.
-        assert_eq!(asked[Setting::ZeldaLightArrowsHint.word()].len(), 1);
+        assert_eq!(asked[Setting::SheikLightArrowsHint.word()].len(), 1);
         assert_eq!(asked[Setting::AltarHint.word()].len(), 9);
         // The stone bird's eight hours all ask for the Sun's Song: one ask.
         assert_eq!(asked[Setting::StoneBirdHint.word()].len(), 1);

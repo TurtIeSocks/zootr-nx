@@ -643,8 +643,7 @@ mod tests {
             [
                 Setting::DampesDiary,
                 Setting::AltarHint,
-                Setting::ZeldaLightArrowsHint,
-                Setting::GanondorfHint,
+                Setting::SheikLightArrowsHint,
                 Setting::OcarinaOfTimeHint,
                 Setting::MidoHint,
                 Setting::BiggoronHint,

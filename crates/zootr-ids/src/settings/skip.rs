@@ -66,11 +66,7 @@ const REVEAL: &[&FlowName] = &[
 ];
 
 /// The hints told in the reveal, which keep it.
-const TOLD: [Setting; 3] = [
-    Setting::ZeldaLightArrowsHint,
-    Setting::GanondorfHint,
-    Setting::OcarinaOfTimeHint,
-];
+const TOLD: [Setting; 1] = [Setting::OcarinaOfTimeHint];
 
 /// Each area's skip, and the name prefixes after `Dm_`. `SY` (system
 /// events) and `Title` (title screen demos) aren't areas.
@@ -190,7 +186,7 @@ mod tests {
     #[test]
     fn off_skips_nothing_whatever_hint_is_on() {
         assert_eq!(
-            Skips::read(&Words::of([Setting::GanondorfHint])),
+            Skips::read(&Words::of([Setting::OcarinaOfTimeHint])),
             Skips::default()
         );
         assert_eq!(with(&[]), Skips::every());
@@ -202,16 +198,13 @@ mod tests {
             kept: scenes.to_vec(),
             ..Skips::every()
         };
-        let reveal = [
-            Setting::ZeldaLightArrowsHint,
-            Setting::GanondorfHint,
-            Setting::OcarinaOfTimeHint,
-        ];
-        for hint in reveal {
-            assert_eq!(with(&[hint]), kept(REVEAL), "{hint}");
-        }
-        assert_eq!(with(&reveal), kept(REVEAL));
-        for talked in [Setting::AltarHint, Setting::MidoHint, Setting::BiggoronHint] {
+        assert_eq!(with(&[Setting::OcarinaOfTimeHint]), kept(REVEAL));
+        for talked in [
+            Setting::AltarHint,
+            Setting::SheikLightArrowsHint,
+            Setting::MidoHint,
+            Setting::BiggoronHint,
+        ] {
             assert_eq!(with(&[talked]), Skips::every(), "{talked}");
         }
     }

@@ -30,7 +30,7 @@ use crate::text::{Copies, CopyLine, Says};
 /// The message file the lines are in, the locked doors' own.
 pub const FILE: &FlowName = flow::RESTRICTED_DOOR;
 /// The line of it each is made from.
-pub(crate) const SOURCE: &Name = field::RESTRICTED_DOOR_COMMON_76;
+pub const SOURCE: &Name = field::RESTRICTED_DOOR_COMMON_76;
 
 /// The flow the points' events are in, one any map may run, and the event
 /// of it theirs are like.

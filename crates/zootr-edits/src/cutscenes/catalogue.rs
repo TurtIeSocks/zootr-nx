@@ -559,13 +559,12 @@ mod tests {
                 .collect()
         };
         let every = skipped(&Skips::every());
-        for hint in [Setting::OcarinaOfTimeHint, Setting::GanondorfHint] {
-            let skips = Skips::read(&Words::of([Setting::SkipCutscenes, hint]));
-            let kept: BTreeSet<&str> = skips.kept.iter().map(|n| n.get()).collect();
-            assert!(!kept.is_empty(), "{hint}");
-            let plays: BTreeSet<&str> = every.difference(&skipped(&skips)).copied().collect();
-            assert_eq!(plays, kept, "{hint}");
-        }
+        let on = [Setting::SkipCutscenes, Setting::OcarinaOfTimeHint];
+        let skips = Skips::read(&Words::of(on));
+        let kept: BTreeSet<&str> = skips.kept.iter().map(|n| n.get()).collect();
+        assert!(!kept.is_empty());
+        let plays: BTreeSet<&str> = every.difference(&skipped(&skips)).copied().collect();
+        assert_eq!(plays, kept);
     }
 
     #[test]

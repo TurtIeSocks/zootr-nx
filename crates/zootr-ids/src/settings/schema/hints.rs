@@ -120,16 +120,10 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             "The altar in the Temple of Time names where this seed's Spiritual Stones are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
         ),
         toggle(
-            Setting::ZeldaLightArrowsHint,
+            Setting::SheikLightArrowsHint,
             place::ITEM_HINTS,
-            "Zelda's Light Arrows Hint",
-            "Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, she offers them as in the game",
-        ),
-        toggle(
-            Setting::GanondorfHint,
-            place::ITEM_HINTS,
-            "Ganondorf Hint",
-            "Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, he speaks as in the game",
+            "Sheik's Light Arrows Hint",
+            "Sheik stands in the entrance hall of Ganon's Castle and names where this seed's Light Arrows are. With Sheik's soul shuffled, only once it's found. Off, or with nowhere to name, nobody is there, as in the game",
         ),
         toggle(
             Setting::OcarinaOfTimeHint,

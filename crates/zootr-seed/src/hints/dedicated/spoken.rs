@@ -226,6 +226,7 @@ mod tests {
     use super::*;
     use crate::altar as altar_lines;
     use crate::boss_doors;
+    use crate::castle_sheik;
     use crate::game::dev_dump;
     use crate::generate::Spot;
     use crate::keys::KeyModes;
@@ -360,6 +361,7 @@ mod tests {
             boss_doors::captions(&game),
             mido::captions(),
             altar_lines::captions(),
+            castle_sheik::captions(),
         ];
         (ours.iter()).fold(data, |data, ours| text::copied(&data, rel, ours).unwrap())
     }
@@ -491,15 +493,10 @@ mod tests {
 
     #[test]
     fn the_reveal_frames_keep_the_speaker_s_own_line() {
-        let zelda = &spec(Setting::ZeldaLightArrowsHint).lines[0];
+        let sheik = &spec(Setting::SheikLightArrowsHint).lines[0];
         assert_eq!(
-            voiced(zelda, "Light Arrows", "in the Spirit Temple", true),
-            "The sacred light arrows are not mine to give.\nThey wait in the Spirit Temple."
-        );
-        let ganon = &spec(Setting::GanondorfHint).lines[0];
-        assert_eq!(
-            voiced(ganon, "Light Arrows", "in the Spirit Temple", true),
-            "Prepare yourself, child. The light arrows\nin the Spirit Temple will not save you."
+            voiced(sheik, "Light Arrows", "in the Spirit Temple", true),
+            "Only the Light Arrows can stop Ganondorf.\n\nThey wait in the Spirit Temple."
         );
         let oot = &spec(Setting::OcarinaOfTimeHint).lines[0];
         assert_eq!(
@@ -513,45 +510,30 @@ mod tests {
         );
     }
 
-    /// Each reveal line is one the game wrote, so a hint lands on the talk we
-    /// read it in.
+    /// The ocarina's line is one the game wrote, so the hint lands on the talk
+    /// we read it in.
     #[test]
-    fn each_reveal_hint_takes_the_line_we_read_it_in() {
+    fn the_ocarina_hint_takes_the_line_we_read_it_in() {
         let Some(romfs) = dev_dump() else { return };
         let rel = (text::archives(&romfs).unwrap().into_iter())
             .find(|r| r.contains("USen"))
             .unwrap();
         let data = romfs.read(&rel).unwrap();
-        let wrote = [
-            (
-                spec(Setting::OcarinaOfTimeHint).file,
-                "Text_001_b",
-                "In that moment, I knew I had to\nentrust the Ocarina of Time to you.",
-            ),
-            (
-                spec(Setting::ZeldaLightArrowsHint).file,
-                "Text_014_b",
-                "I offer you the sacred light arrows!",
-            ),
-            (
-                spec(Setting::GanondorfHint).file,
-                "Text_028_b",
-                "Prepare yourself, child.",
-            ),
-        ];
-        for (file, part, line) in wrote {
-            assert_eq!(said(&data, file, &label(file, At::Subtitle(part))), line);
-        }
+        let file = spec(Setting::OcarinaOfTimeHint).file;
+        assert_eq!(
+            said(&data, file, &label(file, At::Subtitle("Text_001_b"))),
+            "In that moment, I knew I had to\nentrust the Ocarina of Time to you."
+        );
     }
 
-    /// The reveal's three lines, in every language.
+    /// Sheik's line and the ocarina's, in every language.
     #[test]
     fn the_reveal_hints_speak_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
         let answered = dedicated(&reveal(), &reveal_settings());
-        assert_eq!(answered.len(), 3);
+        assert_eq!(answered.len(), 2);
         for rel in text::archives(&romfs).unwrap() {
-            let data = romfs.read(&rel).unwrap();
+            let data = with_ours(&romfs, &rel);
             let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
             for hint in &answered {
                 let took = label(hint.spec.file, hint.line.at);
@@ -639,8 +621,7 @@ mod tests {
         for id in [
             Setting::DampesDiary,
             Setting::AltarHint,
-            Setting::ZeldaLightArrowsHint,
-            Setting::GanondorfHint,
+            Setting::SheikLightArrowsHint,
             Setting::OcarinaOfTimeHint,
             Setting::MidoHint,
             Setting::BiggoronHint,

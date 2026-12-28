@@ -100,6 +100,10 @@ const ANJU_ONE_CUCCO: &str = "anju-one-cucco";
 /// The toggle that had the first Big Poe sold pay both rewards, before
 /// [`Setting::BigPoeCount`] counted them.
 const ONE_BIG_POE: &str = "one-big-poe";
+/// The two hints told in the reveal, before Sheik told where the Light
+/// Arrows are ([`Setting::SheikLightArrowsHint`]).
+const ZELDA_ARROWS: &str = "zelda-light-arrows-hint";
+const GANONDORF_ARROWS: &str = "ganondorf-hint";
 
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
@@ -151,7 +155,7 @@ pub const OLD_PRESETS: [&str; 9] = [
     CLAIM_CHECK,
     CLOCK,
 ];
-pub const OLD_TOGGLES: [&str; 10] = [
+pub const OLD_TOGGLES: [&str; 12] = [
     BRIDGE_MEDALLIONS,
     QUIET_ENEMIES,
     OPEN_DOOR,
@@ -159,6 +163,8 @@ pub const OLD_TOGGLES: [&str; 10] = [
     BUNNY_HOOD,
     ANJU_ONE_CUCCO,
     ONE_BIG_POE,
+    ZELDA_ARROWS,
+    GANONDORF_ARROWS,
     SPLIT[0].0,
     SPLIT[1].0,
     SPLIT[2].0,
@@ -166,7 +172,7 @@ pub const OLD_TOGGLES: [&str; 10] = [
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
 /// two set one choice, the first wins.
-const OLD: [&str; 20] = [
+const OLD: [&str; 22] = [
     Setting::OpenForest.word(),
     BRIDGE_UP,
     ZELDA_DONE,
@@ -187,6 +193,8 @@ const OLD: [&str; 20] = [
     BUNNY_HOOD,
     ANJU_ONE_CUCCO,
     ONE_BIG_POE,
+    ZELDA_ARROWS,
+    GANONDORF_ARROWS,
 ];
 
 /// The setting old preset or toggle `old` became, with its value, when it
@@ -203,6 +211,9 @@ fn became(old: &str, on: bool) -> Option<(Setting, Value)> {
     match (old, on) {
         (ZELDA_DONE, true) => Some((Setting::MetZelda, true.into())),
         (BRIDGE_MEDALLIONS, true) => chose(Bridge::SixMedallions.pick()),
+        (ZELDA_ARROWS | GANONDORF_ARROWS, true) => {
+            Some((Setting::SheikLightArrowsHint, true.into()))
+        }
         (TRIALS_DONE, true) => chose(Trials::Done.pick()),
         (OPEN_DOOR, on) => chose(door(on).pick()),
         (CARPENTERS_FREED, true) => chose(GerudoFortress::Freed.pick()),
@@ -455,6 +466,23 @@ mod tests {
             upgrade(&mut s, SettingsVersion::CURRENT);
             assert_eq!(s, Settings::from([(Setting::Scrubs, pick.into())]));
         }
+    }
+
+    #[test]
+    fn either_old_light_arrows_hint_becomes_sheiks() {
+        let read = |zelda: bool, ganondorf: bool| {
+            let mut s = Settings::spelled([
+                (ZELDA_ARROWS, zelda.into()),
+                (GANONDORF_ARROWS, ganondorf.into()),
+            ]);
+            upgrade(&mut s, SettingsVersion::CURRENT);
+            s
+        };
+        let sheik = Settings::from([(Setting::SheikLightArrowsHint, true.into())]);
+        for (zelda, ganondorf) in [(true, true), (true, false), (false, true)] {
+            assert_eq!(read(zelda, ganondorf), sheik, "{zelda} {ganondorf}");
+        }
+        assert_eq!(read(false, false), Settings::new());
     }
 
     /// Every seed dropped Biggoron's wait until it was a setting, first
