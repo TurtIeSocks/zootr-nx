@@ -17,3 +17,12 @@ evidence = [
     "game data: the key (28.1, 52.9, 33.1) lies in Shadow Temple Skull Pot A 01 17129333705548042871 (28.1, 53.0, 33.0); probe hurts: Bomb 100, every other hit 0; the temple holds no bomb flower",
     "both references want a blast (Archipelago Bombs or Strength; Ship bomb bag or Goron's Bracelet, the bracelet for the N64 bomb flower)",
 ]
+
+[[check]]
+hash = 10729006297869264980
+needs = "always"
+why = "the plaque in the floor before the giant skull"
+evidence = [
+    "guides (raw/nintendolife/shadow-temple.md:149): the plaque is in the room with the giant skull",
+]
+guess = true

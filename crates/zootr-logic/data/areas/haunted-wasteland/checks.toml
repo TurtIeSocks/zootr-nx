@@ -77,3 +77,14 @@ name = "Wasteland Near GS Adult Pot 4"
 [[check]]
 hash = 12727181966767362695
 name = "Wasteland Near Colossus Adult Crate"
+
+# The stone tablet on the outpost (signs setting).
+
+[[check]]
+hash = 16803857933108596465
+name = "Wasteland Outpost Adult Sign"
+
+[[check]]
+hash = 6189982981192089389
+name = "Wasteland Outpost Child Sign"
+gap = "Logic holding every item never reaches the child's Haunted Wasteland."

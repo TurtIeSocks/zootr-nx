@@ -601,3 +601,9 @@ guess = true
 hash = 6553846784439837397
 part = "ae"
 guess = true
+
+[[check]]
+hash = 15955260055312345707
+needs = "always"
+why = "the altar before the Door of Time"
+guess = true

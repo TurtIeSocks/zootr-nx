@@ -863,3 +863,16 @@ guess = true
 [[check]]
 hash = 16780156705177292663
 guess = true
+
+[[check]]
+hash = 3144943465355167684
+needs = "always"
+why = "the board on the wall inside the Know-It-All Brothers' house"
+guess = true
+
+[[check]]
+hash = 16628908192783793610
+part = "ak"
+needs = "always"
+why = "the board on the wall inside Mido's house, by his chests"
+guess = true

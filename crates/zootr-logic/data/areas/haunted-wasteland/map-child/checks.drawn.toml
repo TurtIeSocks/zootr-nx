@@ -33,3 +33,13 @@ guess = true
 [[check]]
 hash = 15199213860662802000
 guess = true
+
+[[check]]
+hash = 6189982981192089389
+needs = "always"
+why = "the stone tablet on the outpost's upper floor, up its stairs"
+evidence = [
+    "guides (raw/game8/haunted-wasteland.md:49): the flags lead to the stone monument",
+    "game data: the outpost's stairs (Land Desert Main Stairs A 01) climb from its door to the tablet at 15.9, 106.7, -85.3",
+]
+guess = true

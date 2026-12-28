@@ -75,12 +75,15 @@ impl Mod {
         });
         let report = generate(&romfs, &dir, seed, &settings, &extras, &run).unwrap();
         let (steps, details) = told.lock().unwrap().clone();
+        // Logic rolls prices and key modes from it.
+        let mut new_game = start_edits::new_game(&settings).unwrap();
+        new_game.seed = seed;
         let mut files = BTreeMap::new();
         gather(&dir.join("romfs"), "", &mut files);
         Self {
             romfs,
             files,
-            new_game: start_edits::new_game(&settings).unwrap(),
+            new_game,
             settings,
             extras,
             report,

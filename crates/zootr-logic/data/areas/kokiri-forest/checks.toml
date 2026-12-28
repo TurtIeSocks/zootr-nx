@@ -1242,3 +1242,21 @@ name = "KF Bean Sprout Adult Fairy"
 [[check]]
 hash = 15377986924327505957
 name = "KF Bean Sprout Child Fairy"
+
+# The boards inside two houses (signs setting).
+
+[[check]]
+hash = 5264697079947439494
+name = "KF Know It All House Adult Sign"
+
+[[check]]
+hash = 3144943465355167684
+name = "KF Know It All House Child Sign"
+
+[[check]]
+hash = 10186898443461566596
+name = "KF Midos House Adult Sign"
+
+[[check]]
+hash = 16628908192783793610
+name = "KF Midos House Child Sign"

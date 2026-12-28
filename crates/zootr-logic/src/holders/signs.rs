@@ -1,9 +1,12 @@
-//! The signs Link can read, each placement one check, and the
-//! `EventSetting` row each reads by: the one its placement names, or its
-//! pack's. Goron City's cut-the-right-signs puzzle isn't among them. What a
-//! dealt sign's read runs instead is `signs`'.
+//! The signs, plaques, tablets and stones Link can read, each placement one
+//! check, and the `EventSetting` row each reads by: the one its placement
+//! names, or its pack's. Goron City's cut-the-right-signs puzzle isn't among
+//! them, nor are the royal family's headstone, whose read opens their tomb,
+//! and the poem in it, Sun's Song's own check. What a dealt sign's read runs
+//! instead is `signs`'.
 
 use anyhow::{Context, Result};
+use oot_api::Placement;
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ActorPack, Romfs};
 
@@ -16,25 +19,46 @@ use crate::per_dump::PerDump;
 use crate::world::{Presence, presence_of};
 
 /// Every sign actor Link can read.
-pub const SIGNS: [&ActorName; 21] = [
+pub const SIGNS: [&ActorName; 42] = [
     actor::LAND_HRL_CITY_SHOP_SIGN_A_01,
     actor::LAND_KAKARIKO_SHOP_SIGN_A_02,
     actor::LAND_LON_LON_DOOR_SIGN_A_01,
+    actor::LAND_ZORA_RIVER_ALTAR_A_02,
     actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01,
     actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01,
+    actor::OBJ_DODONGO_CAVE_STONE_TABLET_A_01,
+    actor::OBJ_DODONGO_CAVE_STONE_TABLET_A_02,
+    actor::OBJ_GERUDO_STONE_TABLET_A_01,
+    actor::OBJ_GRAVEYARD_MONUMENT_A_01,
     actor::OBJ_GUIDE_POST_A_01,
     actor::OBJ_GUIDE_POST_A_02,
     actor::OBJ_HRL_CITY_SIGN_BOARD_A_01,
     actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_01,
     actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_02,
+    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_01,
+    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_02,
     actor::OBJ_KOKIRI_SIGNBOARD_A_01,
     actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02,
     actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03,
     actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04,
     actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01,
+    actor::OBJ_LAKE_HRL_STONE_TABLET_A_01,
+    actor::OBJ_SHADOW_TEMPLE_AREA_START_A_01,
+    actor::OBJ_SHADOW_TEMPLE_AREA_START_A_02,
+    actor::OBJ_SHADOW_TEMPLE_STATUE_A_01,
     actor::OBJ_SHOP_SIGN_BOARD_A_01,
     actor::OBJ_SHOP_SIGN_BOARD_A_02,
     actor::OBJ_SIGN_BOARD_A_01,
+    actor::OBJ_SPIRIT_TEMPLE_STONE_TABLET_A_01,
+    actor::OBJ_SPIRIT_TEMPLE_STONE_TABLET_A_02,
+    actor::OBJ_TIME_TEMPLE_SPIRIT_STONE_BASE_A_01,
+    actor::OBJ_TOMBSTONE_A_02,
+    actor::OBJ_WELL_MONUMENT_A_02,
+    actor::OBJ_WELL_MONUMENT_A_03,
+    actor::OBJ_WELL_MONUMENT_A_03_B,
+    actor::OBJ_WELL_MONUMENT_A_04,
+    actor::OBJ_WELL_MONUMENT_A_05,
+    actor::OBJ_WELL_MONUMENT_A_06,
     actor::OBJ_ZORA_GUIDE_POST_A_01,
     actor::OBJ_ZORA_GUIDE_POST_A_02,
     actor::OBJ_ZORA_SIGN_BOARD_A_01,
@@ -111,7 +135,8 @@ fn own_row(actor: &Byml) -> Option<&str> {
         .flatten()
 }
 
-/// Every readable sign the game places but the puzzle's, once per hash.
+/// Every readable sign the game places but the puzzle's and a loose copy of
+/// the Temple of Time's altar, once per hash.
 /// Kept per dump: finding them reads every map.
 pub fn find(romfs: &Romfs) -> Result<Vec<Sign>> {
     static KEPT: PerDump<Vec<Sign>> = PerDump::new();
@@ -139,10 +164,10 @@ fn read(romfs: &Romfs) -> Result<Vec<Sign>> {
                     }
                 },
             };
-            if row == **PUZZLE {
+            let hash = hash_of(a).context("a sign without a hash")?;
+            if row == **PUZZLE || Placement::HFLooseTempleOfTimeAltar == hash {
                 continue;
             }
-            let hash = hash_of(a).context("a sign without a hash")?;
             let sign = Sign {
                 actor: name.to_owned(),
                 file: file.clone(),
@@ -205,8 +230,8 @@ mod tests {
         let Some(signs) = signs() else { return };
         assert_eq!(
             signs.len(),
-            114,
-            "126 readable placements, less the puzzle's 12"
+            147,
+            "160 readable placements, less the puzzle's 12 and a loose altar"
         );
         assert!(signs.iter().all(|s| s.row != **PUZZLE));
         let hashes: std::collections::BTreeSet<u64> = signs.iter().map(|s| s.hash).collect();

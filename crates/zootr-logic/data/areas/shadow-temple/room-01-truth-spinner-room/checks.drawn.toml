@@ -1,0 +1,18 @@
+# The room's checks (hand-owned places spec).
+
+[[check]]
+hash = 3185270326817824261
+needs = "always"
+why = "the bird statue itself, read where Link stands to push it"
+evidence = [
+    "guides (raw/polygon/shadow-temple.md:31): the plaque is on the statue the skulls stand round",
+]
+
+[[check]]
+hash = 10243543065969010662
+needs = "always"
+why = "the plaque in the floor by the gap, on the statue's side"
+evidence = [
+    "game data: the plaque at 49.3, 90.3, 1.3 is on the ledge the Hover Boots leave from",
+]
+guess = true

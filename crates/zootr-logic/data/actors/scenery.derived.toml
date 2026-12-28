@@ -668,20 +668,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x3ecca762
-name = "Dodongo Cave Stone Tablet A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x0f1d2d95
-name = "Dodongo Cave Stone Tablet A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x57099e62
 name = "Door A 02"
 needs = "always"
@@ -1452,13 +1438,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x0a39a2db
-name = "Gerudo Stone Tablet A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x671d80ec
 name = "Gerudo Training Ground Fire Wall A 01"
 needs = "always"
@@ -1587,13 +1566,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x84e5c4f1
 name = "Graveyard Ground A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xb3182463
-name = "Graveyard Monument A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -2516,20 +2488,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0xec6e03e7
-name = "Kokiri Message Board A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x4e410d50
-name = "Kokiri Message Board A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xb02a1e56
 name = "Kokiri Rolling Rock A 01"
 needs = "always"
@@ -2588,13 +2546,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x31251c97
 name = "Lake Hrl Ice A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x2e704c7d
-name = "Lake Hrl Stone Tablet A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -2810,20 +2761,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x6e712238
-name = "Shadow Temple Area Start A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x8e44d073
-name = "Shadow Temple Area Start A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0x28137c89
 name = "Shadow Temple Door A 01"
 needs = "always"
@@ -2910,13 +2847,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x3a37c2d9
 name = "Shadow Temple Spike Board A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xc8e29363
-name = "Shadow Temple Statue A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -3174,20 +3104,6 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
-hash = 0x945c9857
-name = "Spirit Temple Stone Tablet A 01"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xa277342a
-name = "Spirit Temple Stone Tablet A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
 hash = 0xc215f069
 name = "TBox Pedestal A 01"
 needs = "always"
@@ -3253,13 +3169,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x8cc604b6
 name = "Time Temple Spirit Stone A 03"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xb120da92
-name = "Time Temple Spirit Stone Base A 01"
 needs = "always"
 sets = "none"
 why = "no obstacle"
@@ -3617,48 +3526,6 @@ why = "no obstacle"
 [[kind]]
 hash = 0x9d0c80d1
 name = "Water Temple Water Plane Flowing A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xe57977e3
-name = "Well Monument A 02"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x6a01b57d
-name = "Well Monument A 03"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x31ed71ca
-name = "Well Monument A 03 B"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xe1de9250
-name = "Well Monument A 04"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0xc4334b75
-name = "Well Monument A 05"
-needs = "always"
-sets = "none"
-why = "no obstacle"
-
-[[kind]]
-hash = 0x13b86c0c
-name = "Well Monument A 06"
 needs = "always"
 sets = "none"
 why = "no obstacle"

@@ -94,6 +94,7 @@ GV Near Small Bridge Child Sign	GV Near Small Bridge Adult Sign
 Graveyard Bean Sprout Child Fairy	Graveyard Bean Sprout Adult Fairy
 Graveyard Entrance Child Rock	Graveyard Entrance Adult Rock
 Graveyard Gossip Stone Child Fairy	Graveyard Gossip Stone Adult Fairy
+Graveyard Monument Child Sign	Graveyard Monument Adult Sign
 Graveyard Shield Grave Child Fairy 1	Graveyard Shield Grave Adult Fairy 1
 Graveyard Shield Grave Child Fairy 2	Graveyard Shield Grave Adult Fairy 2
 Graveyard Shield Grave Child Fairy 3	Graveyard Shield Grave Adult Fairy 3
@@ -190,6 +191,8 @@ KF End of Bridge Child Bush 7	KF End of Bridge Adult Bush 7
 KF Gossip Stone 1 Child Fairy	KF Gossip Stone 1 Adult Fairy
 KF Gossip Stone 2 Child Fairy	KF Gossip Stone 2 Adult Fairy
 KF Gossip Stone 3 Child Fairy	KF Gossip Stone 3 Adult Fairy
+KF Know It All House Child Sign	KF Know It All House Adult Sign
+KF Midos House Child Sign	KF Midos House Adult Sign
 KF Near House of Twins Child Bush 1	KF Near House of Twins Adult Bush 1
 KF Near House of Twins Child Bush 2	KF Near House of Twins Adult Bush 2
 KF Near House of Twins Child Bush 3	KF Near House of Twins Adult Bush 3
@@ -387,6 +390,7 @@ LW Near Shortcuts Grotto Child Grass 6	LW Near Shortcuts Grotto Adult Grass 6
 LW Near Shortcuts Grotto Child Grass 7	LW Near Shortcuts Grotto Adult Grass 7
 LW Near Shortcuts Grotto Child Grass 8	LW Near Shortcuts Grotto Adult Grass 8
 LW Near Shortcuts Grotto Child Grass 9	LW Near Shortcuts Grotto Adult Grass 9
+Market ToT Child Sign	Market ToT Adult Sign
 SFM Fairy Fountain Child Fairy 1	SFM Fairy Fountain Adult Fairy 1
 SFM Fairy Fountain Child Fairy 2	SFM Fairy Fountain Adult Fairy 2
 SFM Fairy Fountain Child Fairy 3	SFM Fairy Fountain Adult Fairy 3
@@ -415,6 +419,7 @@ Wasteland Near GS Child Pot 1	Wasteland Near GS Adult Pot 1
 Wasteland Near GS Child Pot 2	Wasteland Near GS Adult Pot 2
 Wasteland Near GS Child Pot 3	Wasteland Near GS Adult Pot 3
 Wasteland Near GS Child Pot 4	Wasteland Near GS Adult Pot 4
+Wasteland Outpost Child Sign	Wasteland Outpost Adult Sign
 ZD Gossip Stone Child Fairy	ZD Gossip Stone Adult Fairy
 ZD Gossip Stone Child Fairy	ZD Gossip Stone Thawed Fairy
 ZD Near Diving Game Child Pot 1	ZD Near Diving Game Adult Pot 1
@@ -463,3 +468,4 @@ ZR Storms Grotto Child Pot 1	ZR Storms Grotto Adult Pot 1
 ZR Storms Grotto Child Pot 2	ZR Storms Grotto Adult Pot 2
 ZR Storms Grotto Child Pot 3	ZR Storms Grotto Adult Pot 3
 ZR Storms Grotto Child Pot 4	ZR Storms Grotto Adult Pot 4
+ZR Waterfall Child Sign	ZR Waterfall Adult Sign

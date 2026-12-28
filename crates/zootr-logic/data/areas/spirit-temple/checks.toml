@@ -322,3 +322,13 @@ name = "Spirit Temple Boulder Room Silver Rupee 4"
 [[check]]
 hash = 15588846086688340690
 name = "Spirit Temple Boulder Room Silver Rupee 5"
+
+# The lobby's two stone tablets (signs setting).
+
+[[check]]
+hash = 18187786437330334158
+name = "Spirit Temple 1F Lobby Sign 1"
+
+[[check]]
+hash = 5736156836202147083
+name = "Spirit Temple 1F Lobby Sign 2"

@@ -1,5 +1,5 @@
-//! Signs as checks: the first read of a sign gives the seed's item, then
-//! it reads as before.
+//! Signs as checks: the first read of a sign, plaque, tablet or headstone
+//! gives the seed's item, then it reads as before.
 //!
 //! Each placement of a readable sign is its own check, keyed by its hash.
 //! Its read runs an `EventSetting` row: the one its placement names, or its
@@ -15,6 +15,6 @@ mod place;
 mod tests;
 
 pub use event::{give, rows};
-pub use place::{SUNK, exps, place, shown};
+pub use place::{SUNK, driven, exps, leave_solid, marked, place, shown};
 
 pub use crate::holders::signs::*;

@@ -11,6 +11,7 @@
 mod lifted;
 mod paint;
 mod shrubs;
+mod signs;
 
 pub use lifted::{Dealt, TABLE, dropped, lifts};
 
@@ -22,7 +23,7 @@ use crate::actors::{CopyFile, Tables, write_clone};
 use crate::checks::{self, GYAML};
 use crate::copies::{lettered, pointed_at};
 use crate::known::{ActorName, Name, actor, field, texture};
-use crate::paint::{Canvas, Color, GOLD, Upright, VIOLET};
+use crate::paint::{Canvas, Color, GOLD, Upright};
 use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
@@ -170,147 +171,6 @@ static TREE: Model = Model {
     colored: false,
 };
 
-/// A wooden sign: Kokiri Forest's, and the guide action signs.
-static SIGNBOARD: Model = Model {
-    project: field::OBJ_KOKIRI_SIGNBOARD_A,
-    fmdb: actor::OBJ_KOKIRI_SIGNBOARD_A_01.name(),
-    albedos: &[texture::WOOD_SIGN_BOARD_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A wooden signpost.
-static GUIDE_POST_01: Model = Model {
-    project: field::OBJ_KOKIRI_GUIDE_POST_A,
-    fmdb: field::OBJ_KOKIRI_GUIDE_POST_A_01,
-    albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A wooden signpost, its other shape.
-static GUIDE_POST_02: Model = Model {
-    project: field::OBJ_KOKIRI_GUIDE_POST_A,
-    fmdb: field::OBJ_KOKIRI_GUIDE_POST_A_02,
-    albedos: &[texture::WOOD_GUIDE_POST_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A Zora's Domain signpost.
-static ZORA_POST_01: Model = Model {
-    project: field::OBJ_ZORA_GUIDE_POST_A,
-    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_01.name(),
-    albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A Zora's Domain signpost, its other shape.
-static ZORA_POST_02: Model = Model {
-    project: field::OBJ_ZORA_GUIDE_POST_A,
-    fmdb: actor::OBJ_ZORA_GUIDE_POST_A_02.name(),
-    albedos: &[texture::ZORA_GUIDE_POST_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A Zora's Domain sign.
-static ZORA_SIGN: Model = Model {
-    project: field::OBJ_ZORA_SIGNBOARD_A,
-    fmdb: field::OBJ_ZORA_SIGNBOARD_A_01,
-    albedos: &[texture::WOOD_SIGN_BOARD_ZORA_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// Death Mountain Crater's stone sign.
-static CRATER_SIGN: Model = Model {
-    project: field::OBJ_DEATH_MT_CRATER_SIGNBOARD_A,
-    fmdb: actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01.name(),
-    albedos: &[texture::ROCK_DEATH_MT_CRATER_SIGNBOARD_A_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// Death Mountain Trail's stone sign.
-static TRAIL_SIGN: Model = Model {
-    project: field::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A,
-    fmdb: actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01.name(),
-    albedos: &[texture::ROCK_DEATH_MT_TRAIL_SIGNBOARD_A_01_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// Lake Hylia's fishing sign: its board, its plank's shared albedo left.
-static LAKE_SIGN: Model = Model {
-    project: field::OBJ_LAKE_HRL_SIGN_BOARD_A,
-    fmdb: actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01.name(),
-    albedos: &[texture::OBJ_LAKE_HRL_SIGN_BOARD_A_01_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// The Market's sign, drawn as the mask shop's board.
-static MASK_SIGN: Model = Model {
-    project: field::LAND_HRL_CITY_SHOP_MASK_INSIDE,
-    fmdb: field::LAND_HRL_CITY_SHOP_MASK_INSIDE_BOAD,
-    albedos: &[texture::HRL_CITY_SHOP_MASK_INSIDE_PARTS_D_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A shop's hanging sign, the Market's and Kakariko's.
-static SHOP_SIGN: Model = Model {
-    project: field::LAND_KAKARIKO_BUILDING_A,
-    fmdb: actor::LAND_KAKARIKO_SHOP_SIGN_A_02.name(),
-    albedos: &[
-        texture::WOOD_KAKARIKO_SIGNBOARD_B_ALB,
-        texture::ETC_KAKARIKO_SHEIKAH_A_ALB,
-    ],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// Lon Lon Ranch's door sign.
-static DOOR_SIGN: Model = Model {
-    project: field::LAND_LON_LON_DOOR_SIGN_A,
-    fmdb: actor::LAND_LON_LON_DOOR_SIGN_A_01.name(),
-    albedos: &[texture::LAND_LON_LON_DOOR_SIGN_A_01_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// A shooting gallery's rules sign.
-static RULES_SIGN: Model = Model {
-    project: field::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE,
-    fmdb: field::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_SIGN_BOARD,
-    albedos: &[texture::LAND_HRL_CITY_SHOP_HIT_TARGET_INSIDE_RULE_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// Hyrule Field's stone sign.
-static STONE_SIGN_01: Model = Model {
-    project: field::LAND_HRL_FIELD_FIELD_PROP_A,
-    fmdb: field::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_01,
-    albedos: &[texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
-/// Hyrule Field's stone sign, its other shape.
-static STONE_SIGN_02: Model = Model {
-    project: field::LAND_HRL_FIELD_FIELD_PROP_A,
-    fmdb: field::LAND_HRL_FIELD_STONE_SIGN_BOARD_A_02,
-    albedos: &[
-        texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_01_ALB,
-        texture::ROCK_HRL_FIELD_STONE_SIGN_BOARD_A_02_ALB,
-    ],
-    paint: Paint::Tint(VIOLET),
-    colored: false,
-};
-
 /// The flying pots' one model, the plain pot's mesh, colored as each
 /// temple's pot by its animation.
 static FLYING_POT: Model = Model {
@@ -324,7 +184,7 @@ static FLYING_POT: Model = Model {
 /// Each breakable that's marked, and the model it shows. A respawning or
 /// Dream pot shows its plain pot's model, and the rocks and grass share
 /// one each.
-pub const MARKED: [(&ActorName, &Model); 54] = [
+pub const MARKED: [(&ActorName, &Model); 75] = [
     (actor::OBJ_POT_A_01, &POT_01),
     (actor::OBJ_POT_A_02, &POT_02),
     (actor::OBJ_POT_A_03, &POT_03),
@@ -358,27 +218,84 @@ pub const MARKED: [(&ActorName, &Model); 54] = [
     (actor::OBJ_TREE_A_01, &TREE),
     (actor::OBJ_TREE_A_02, &TREE),
     (actor::OBJ_TREE_TUTORIAL_A_01, &TREE),
-    (actor::OBJ_KOKIRI_SIGNBOARD_A_01, &SIGNBOARD),
-    (actor::OBJ_SIGN_BOARD_A_01, &SIGNBOARD),
-    (actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02, &SIGNBOARD),
-    (actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03, &SIGNBOARD),
-    (actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04, &SIGNBOARD),
-    (actor::OBJ_GUIDE_POST_A_01, &GUIDE_POST_01),
-    (actor::OBJ_GUIDE_POST_A_02, &GUIDE_POST_02),
-    (actor::OBJ_ZORA_GUIDE_POST_A_01, &ZORA_POST_01),
-    (actor::OBJ_ZORA_GUIDE_POST_A_02, &ZORA_POST_02),
-    (actor::OBJ_ZORA_SIGN_BOARD_A_01, &ZORA_SIGN),
-    (actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01, &CRATER_SIGN),
-    (actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01, &TRAIL_SIGN),
-    (actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01, &LAKE_SIGN),
-    (actor::OBJ_HRL_CITY_SIGN_BOARD_A_01, &MASK_SIGN),
-    (actor::LAND_HRL_CITY_SHOP_SIGN_A_01, &SHOP_SIGN),
-    (actor::LAND_KAKARIKO_SHOP_SIGN_A_02, &SHOP_SIGN),
-    (actor::LAND_LON_LON_DOOR_SIGN_A_01, &DOOR_SIGN),
-    (actor::OBJ_SHOP_SIGN_BOARD_A_01, &RULES_SIGN),
-    (actor::OBJ_SHOP_SIGN_BOARD_A_02, &RULES_SIGN),
-    (actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_01, &STONE_SIGN_01),
-    (actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_02, &STONE_SIGN_02),
+    (actor::OBJ_KOKIRI_SIGNBOARD_A_01, &signs::SIGNBOARD),
+    (actor::OBJ_SIGN_BOARD_A_01, &signs::SIGNBOARD),
+    (
+        actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02,
+        &signs::SIGNBOARD,
+    ),
+    (
+        actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03,
+        &signs::SIGNBOARD,
+    ),
+    (
+        actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04,
+        &signs::SIGNBOARD,
+    ),
+    (actor::OBJ_GUIDE_POST_A_01, &signs::GUIDE_POST_01),
+    (actor::OBJ_GUIDE_POST_A_02, &signs::GUIDE_POST_02),
+    (actor::OBJ_ZORA_GUIDE_POST_A_01, &signs::ZORA_POST_01),
+    (actor::OBJ_ZORA_GUIDE_POST_A_02, &signs::ZORA_POST_02),
+    (actor::OBJ_ZORA_SIGN_BOARD_A_01, &signs::ZORA_SIGN),
+    (
+        actor::OBJ_DEATH_MT_CRATER_SIGNBOARD_A_01,
+        &signs::CRATER_SIGN,
+    ),
+    (actor::OBJ_DEATH_MT_TRAIL_SIGNBOARD_A_01, &signs::TRAIL_SIGN),
+    (actor::OBJ_LAKE_HRL_SIGN_BOARD_A_01, &signs::LAKE_SIGN),
+    (actor::OBJ_HRL_CITY_SIGN_BOARD_A_01, &signs::MASK_SIGN),
+    (actor::LAND_HRL_CITY_SHOP_SIGN_A_01, &signs::SHOP_SIGN),
+    (actor::LAND_KAKARIKO_SHOP_SIGN_A_02, &signs::SHOP_SIGN),
+    (actor::LAND_LON_LON_DOOR_SIGN_A_01, &signs::DOOR_SIGN),
+    (actor::OBJ_SHOP_SIGN_BOARD_A_01, &signs::RULES_SIGN),
+    (actor::OBJ_SHOP_SIGN_BOARD_A_02, &signs::RULES_SIGN),
+    (
+        actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_01,
+        &signs::STONE_SIGN_01,
+    ),
+    (
+        actor::OBJ_HRL_FIELD_STONE_SIGN_BOARD_A_02,
+        &signs::STONE_SIGN_02,
+    ),
+    (
+        actor::OBJ_DODONGO_CAVE_STONE_TABLET_A_01,
+        &signs::DODONGO_TABLET_01,
+    ),
+    (
+        actor::OBJ_DODONGO_CAVE_STONE_TABLET_A_02,
+        &signs::DODONGO_TABLET_02,
+    ),
+    (
+        actor::OBJ_SPIRIT_TEMPLE_STONE_TABLET_A_01,
+        &signs::SPIRIT_TABLET_01,
+    ),
+    (
+        actor::OBJ_SPIRIT_TEMPLE_STONE_TABLET_A_02,
+        &signs::SPIRIT_TABLET_02,
+    ),
+    (
+        actor::OBJ_SHADOW_TEMPLE_AREA_START_A_01,
+        &signs::SHADOW_WALL_SIGN,
+    ),
+    (
+        actor::OBJ_SHADOW_TEMPLE_AREA_START_A_02,
+        &signs::SHADOW_WALL_SIGN,
+    ),
+    (actor::OBJ_SHADOW_TEMPLE_STATUE_A_01, &signs::SHADOW_STATUE),
+    (actor::OBJ_WELL_MONUMENT_A_02, &signs::MONUMENT_02),
+    (actor::OBJ_WELL_MONUMENT_A_03, &signs::MONUMENT_03),
+    (actor::OBJ_WELL_MONUMENT_A_03_B, &signs::MONUMENT_03),
+    (actor::OBJ_WELL_MONUMENT_A_04, &signs::MONUMENT_04),
+    (actor::OBJ_WELL_MONUMENT_A_05, &signs::MONUMENT_03),
+    (actor::OBJ_WELL_MONUMENT_A_06, &signs::MONUMENT_04),
+    (actor::OBJ_KOKIRI_MESSAGE_BOARD_A_01, &signs::MESSAGE_BOARD),
+    (actor::OBJ_KOKIRI_MESSAGE_BOARD_A_02, &signs::MESSAGE_BOARD),
+    (actor::OBJ_GRAVEYARD_MONUMENT_A_01, &signs::GRAVEYARD_STONE),
+    (actor::OBJ_TOMBSTONE_A_02, &signs::DAMPE_TOMB),
+    (actor::LAND_ZORA_RIVER_ALTAR_A_02, &signs::RIVER_STONE),
+    (actor::OBJ_GERUDO_STONE_TABLET_A_01, &signs::GERUDO_TABLET),
+    (actor::OBJ_LAKE_HRL_STONE_TABLET_A_01, &signs::LAKE_TABLET),
+    (actor::OBJ_TIME_TEMPLE_SPIRIT_STONE_BASE_A_01, &signs::ALTAR),
 ];
 
 /// Each shrub that's marked: drawn by the foliage system, so marked by its
@@ -436,11 +353,13 @@ const KEPT: [&str; 7] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0", "_Tgt"];
 /// Words a name without a class part `A` is marked by, each swapped for
 /// one as long: a word, or another class part (a bush's leafy plant is a
 /// `G`, a shop sign's wood a `B`).
-const WORDS: [(&str, &str); 7] = [
+const WORDS: [(&str, &str); 8] = [
     ("FlyingPot", "MarkedPot"),
     ("ButterflyToFairy", "MarkedFlyToFairy"),
     ("Butterfly", "MarkedFly"),
     ("Cow", "Moo"),
+    // Dodongo's Cavern's two tablets' albedos differ in the class part alone.
+    ("StoneTablet", "MarkedStone"),
     ("G", "Z"),
     ("B", "Z"),
     ("Inside", "Marked"),

@@ -198,7 +198,7 @@ mod tests {
             (Setting::Hives, 21),
             (Setting::Pots, 531),
             (Setting::Rocks, 258),
-            (Setting::Signs, 113),
+            (Setting::Signs, 146),
             (Setting::Trees, 51),
         ];
         assert_eq!(counts.map(|(s, _)| (s, on(At::On(s)))), counts);

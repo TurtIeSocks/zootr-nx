@@ -84,7 +84,7 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             Setting::Signs,
             place::WORLD,
             "Signs",
-            "Each sign Link can read gives a check the first time he reads it, like the signposts all over Kokiri Forest. Cutting a sign doesn't take its check away. Goron City's cut-the-right-signs puzzle stays as it is",
+            "Each sign, plaque and stone tablet Link can read gives a check the first time he reads it, like the signposts all over Kokiri Forest and the plaques in the Shadow Temple. Cutting a sign doesn't take its check away. Goron City's cut-the-right-signs puzzle and the royal family's headstone stay as they are",
         ),
         toggle(
             Setting::Fishsanity,

@@ -265,3 +265,13 @@ name = "BotW Basement Silver Rupee 5"
 [[check]]
 hash = 12747907714764648698
 name = "BotW Song of Storms Fairy"
+
+# The plaques (signs setting).
+
+[[check]]
+hash = 12197166001414091952
+name = "BotW B1 Near Entrance Sign"
+
+[[check]]
+hash = 8627587539995045420
+name = "BotW B1 Near Fire Keese Room Sign"

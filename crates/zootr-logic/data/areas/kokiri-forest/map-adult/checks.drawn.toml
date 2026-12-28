@@ -858,3 +858,16 @@ hash = 2657789777104100407
 needs = "break-rock and beat:phantom-ganon"
 why = "the adult circle's rocks only appear once Phantom Ganon is beaten"
 guess = true
+
+[[check]]
+hash = 5264697079947439494
+needs = "always"
+why = "the board on the wall inside the Know-It-All Brothers' house"
+guess = true
+
+[[check]]
+hash = 10186898443461566596
+part = "al"
+needs = "always"
+why = "the board on the wall inside Mido's house, by his chests"
+guess = true

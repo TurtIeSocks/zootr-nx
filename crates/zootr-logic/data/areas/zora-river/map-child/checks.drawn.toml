@@ -331,3 +331,10 @@ part = "ai"
 hash = 13320994476481854351
 guess = true
 part = "ai"
+
+[[check]]
+hash = 5247455279903637875
+part = "ag"
+needs = "always"
+why = "the stone where Link plays to the waterfall"
+guess = true

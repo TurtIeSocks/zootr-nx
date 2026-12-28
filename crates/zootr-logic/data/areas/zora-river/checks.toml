@@ -482,3 +482,13 @@ name = "ZR Bean Sprout Adult Fairy"
 [[check]]
 hash = 13757706339852240878
 name = "ZR Bean Sprout Child Fairy"
+
+# The stone before the waterfall (signs setting).
+
+[[check]]
+hash = 11689154369030174045
+name = "ZR Waterfall Adult Sign"
+
+[[check]]
+hash = 5247455279903637875
+name = "ZR Waterfall Child Sign"

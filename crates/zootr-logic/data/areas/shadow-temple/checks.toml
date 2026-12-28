@@ -415,3 +415,53 @@ name = "Shadow Temple Invisible Spikes Silver Rupee 5"
 [[check]]
 hash = 7883384495393380768
 name = "Shadow Temple Song of Storms Fairy"
+
+# The plaques, and the faces that speak from the walls (signs setting).
+
+[[check]]
+hash = 18018608232065164265
+name = "Shadow Temple B1 Entrance Sign"
+
+[[check]]
+hash = 7949660451378717376
+name = "Shadow Temple B1 Beginning Sign"
+
+[[check]]
+hash = 3185270326817824261
+name = "Shadow Temple B1 Truth Spinner Statue Sign"
+
+[[check]]
+hash = 10243543065969010662
+name = "Shadow Temple B1 Truth Spinner Room Sign"
+
+[[check]]
+hash = 11913021340997114992
+name = "Shadow Temple B1 Whispering Walls Sign 1"
+
+[[check]]
+hash = 2115571512972331636
+name = "Shadow Temple B1 Whispering Walls Sign 2"
+
+[[check]]
+hash = 8951062237020036035
+name = "Shadow Temple B1 Whispering Walls Sign 3"
+
+[[check]]
+hash = 14371159871126519103
+name = "Shadow Temple B2 Early Silver Rupee Room Sign"
+
+[[check]]
+hash = 12114158290353260120
+name = "Shadow Temple B3 Falling Spikes Sign"
+
+[[check]]
+hash = 10729006297869264980
+name = "Shadow Temple B3 Freestanding Key Room Sign"
+
+[[check]]
+hash = 9243511059113516916
+name = "Shadow Temple B3 Wind Hint Room Sign"
+
+[[check]]
+hash = 7144768464480138280
+name = "Shadow Temple B4 Triple Giant Pot Room Sign"

@@ -214,3 +214,13 @@ name = "Dodongos Cavern 1F Before Boss Pot 3"
 [[check]]
 hash = 4845320670417599153
 name = "Dodongos Cavern Gossip Stone Fairy"
+
+# The two stone tablets (signs setting).
+
+[[check]]
+hash = 11892668198140220431
+name = "Dodongos Cavern 1F Lobby Sign"
+
+[[check]]
+hash = 15601582268872403259
+name = "Dodongos Cavern 2F Bridge Sign"

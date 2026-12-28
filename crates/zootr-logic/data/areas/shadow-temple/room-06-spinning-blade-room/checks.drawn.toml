@@ -65,3 +65,12 @@ evidence = [
     "playtest 2026-12-25, a slot: with no Roc's Feather, no Hover Boots and X never pressed, Link pushed against the barrier with A from the floor at about 91.1, -33.1, climbed 2.3 m onto it and stood beside the rupee's spot. The rupee was taken earlier in the run, a try that also left him on top; the way he got up that time was not seen",
 ]
 guess = true
+
+[[check]]
+hash = 14371159871126519103
+needs = "lens"
+why = "the plaque on the east wall stands over a hole in the floor that only the Lens shows"
+evidence = [
+    "game data: false floor Shadow Temple Glass Truth A 12 11374668363862103808 at 100.0, 86.2, -37.4, 1.4 m before the plaque, with no collision under it",
+]
+guess = true

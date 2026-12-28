@@ -51,7 +51,7 @@ fn gets(flow: &Flowchart, entry: &str) -> Vec<String> {
                 entry_point,
                 params,
                 ..
-            } if entry_point == crate::known::entry::GET_IN_EVENT_NOT_TURN_NOT_NPC.get() => {
+            } if entry_point == crate::known::entry::GET_IN_EVENT.get() => {
                 param(params, field::ACTOR_NAME).map(str::to_owned)
             }
             _ => None,
@@ -226,6 +226,55 @@ fn a_gated_sign_is_marked_until_read_and_keeps_its_quest_s_gate() {
             assert_eq!(gate(sign.hash), Some((shown, false)));
         }
     }
+}
+
+/// A sign that never moves leaves its map's solid part to nobody, so both
+/// its looks stand on it: nothing in the map names its hash any more. One
+/// that moves, is cut down or waits on a quest keeps its hash, and its part.
+#[test]
+fn a_still_sign_leaves_its_solid_part_to_both_its_looks() {
+    fn names(b: &Byml, hash: u64) -> usize {
+        match b {
+            Byml::U64(h) => usize::from(*h == hash),
+            Byml::Map(m) => m.values().map(|v| names(v, hash)).sum(),
+            Byml::Array(a) => a.iter().map(|v| names(v, hash)).sum(),
+            _ => 0,
+        }
+    }
+    let Some((romfs, signs)) = signs() else {
+        return;
+    };
+    let mut files: BTreeMap<&str, HashMap<u64, &Sign>> = BTreeMap::new();
+    for sign in &signs {
+        files.entry(&sign.file).or_default().insert(sign.hash, sign);
+    }
+    let mut left = 0;
+    for (file, here) in files {
+        let mut doc = crate::checks::load_banc(&romfs, file).unwrap();
+        place(&mut doc.root, &here).unwrap();
+        let was = doc.root.clone();
+        left += leave_solid(&mut doc.root, &here).unwrap();
+        let actors = crate::checks::actors(&doc.root).unwrap();
+        let stands = |hash: u64| actors.iter().filter(|a| hash_of(a) == Some(hash)).count();
+        for (&hash, sign) in &here {
+            assert_eq!(stands(place::twin(sign)), 1, "{sign:?}");
+            let named = names(&was, hash);
+            let own = names(&doc.root, marked(hash));
+            match names(&doc.root, hash) {
+                0 => assert_eq!((stands(marked(hash)), own), (1, named)),
+                kept => assert_eq!((stands(hash), own, kept), (1, 0, named)),
+            }
+            let moves = [
+                actor::OBJ_SHADOW_TEMPLE_STATUE_A_01,
+                actor::OBJ_TOMBSTONE_A_02,
+                actor::OBJ_SIGN_BOARD_A_01,
+            ];
+            if sign.gate.is_some() || moves.iter().any(|a| **a == sign.actor) {
+                assert_eq!(stands(hash), 1, "{sign:?}");
+            }
+        }
+    }
+    assert_eq!(left, 43);
 }
 
 #[test]

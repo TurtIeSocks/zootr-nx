@@ -43,3 +43,20 @@ evidence = [
     "game data: Wall Crack 5587238701582185492 at 23.0, 99.8, -36.5 in front of it",
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
+
+[[check]]
+hash = 11892668198140220431
+needs = "always"
+why = "the stone tablet before the skull, on the hall's floor"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:19): a large plaque stands at the front of the room",
+]
+
+[[check]]
+hash = 15601582268872403259
+part = "b"
+needs = "always"
+why = "the stone tablet on the far bridge over the skull"
+evidence = [
+    "guides (raw/ign/dodongos-cavern.md:187): the plaque is on the bridge that crosses the giant skull",
+]

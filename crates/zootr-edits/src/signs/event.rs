@@ -23,11 +23,16 @@ use crate::grant;
 use crate::known::{ActorName, EntryName, FlowName, ItemName, actor, entry, flow};
 use crate::rsdb;
 
-/// A sign's read: its talk naming its placement's own text.
-const READ: (&ActorName, &EntryName) = (
-    actor::SIGN_BOARD_EVENT_STARTER,
-    entry::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
-);
+/// A sign's reads: its talk naming its placement's own text, and the one
+/// naming a text itself, as the Temple of Time's altar does and Goron City's
+/// sign while its hole is open.
+const READS: [(&ActorName, &EntryName); 2] = [
+    (
+        actor::SIGN_BOARD_EVENT_STARTER,
+        entry::EVENT_TALK_WITH_INSTANCE_NAME_LABEL,
+    ),
+    (actor::SIGN_BOARD_EVENT_STARTER, entry::EVENT_TALK),
+];
 /// The flow most signs read through, whose Bools a flow without its own
 /// borrows.
 const WOOD: &FlowName = flow::SIGNBOARD_WOOD;
@@ -88,7 +93,7 @@ impl Charts<'_> {
             .with_context(|| format!("{of} has no entry {name}"))?
             .main;
         let run = flows::runs_itself(chart, main);
-        let reads = flows::running(chart, READ);
+        let reads = READS.map(|read| flows::running(chart, read)).concat();
         let calls = (run.iter())
             .filter_map(|&e| Some((e, callee(chart, &chart.events[e as usize].kind)?)))
             .collect();
@@ -195,7 +200,7 @@ pub fn give(
     }
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS))?)?;
     let by_flow = plan(rewrites, &events, signs)?;
-    let held = grant::held(romfs)?;
+    let held = grant::turned(romfs)?;
     let wood = Bools::load(&rewrites.flow(WOOD)?)?;
     for (name, copies) in by_flow {
         rewrites.edit(&name, |flow| {
@@ -253,7 +258,7 @@ pub fn rows(romfs: &Romfs, events: &mut rsdb::Events, signs: &[Sign]) -> Result<
     if signs.is_empty() {
         return Ok(());
     }
-    let binds = grant::held_binds(romfs)?;
+    let binds = grant::turned_binds(romfs)?;
     signs
         .iter()
         .try_for_each(|s| events.copy_binding(&s.event(), &s.row, &binds, &[]))
@@ -279,7 +284,7 @@ mod tests {
         };
         let back = chart.push(call("FakeFirst"));
         chart.add_entry("FakeBack", back).unwrap();
-        let read = chart.events[flows::running(&chart, READ)[0] as usize]
+        let read = chart.events[flows::running(&chart, READS[0])[0] as usize]
             .kind
             .clone();
         let read = chart.push(read);
@@ -323,7 +328,7 @@ mod tests {
                     flowchart: String::new(),
                     entry_point: name.into(),
                 };
-                let read = flows::running(chart, READ)[0] as usize;
+                let read = flows::running(chart, READS[0])[0] as usize;
                 let read = chart.push(chart.events[read].kind.clone());
                 chart.link(Link::Next(read), None)?;
                 let top = chart.push(call("FakeBack"));

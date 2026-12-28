@@ -58,7 +58,7 @@ fn each_spot_both_ages_have_is_dealt_once() {
         return;
     };
     let pairs = pairs(seed);
-    assert_eq!(pairs.len(), 464);
+    assert_eq!(pairs.len(), 470);
     let mut dealt = HashSet::new();
     for spot in &seed.report.spots {
         assert!(dealt.insert(spot.hash), "{} twice", spot.name());
@@ -84,7 +84,13 @@ fn both_copies_tick_their_one_check() {
     let mut docs = BTreeMap::new();
     let mut gate = |file: &str, hash| {
         let doc = (docs.entry(file.to_owned())).or_insert_with(|| seed.byml(file));
-        world::presence_of(placed(doc, hash)).map(|p| p.flag)
+        // A stone sign's marked look stands under a hash of its own.
+        let mut hashes = checks::actors(&doc.root).unwrap().iter();
+        let stands = match hashes.any(|a| checks::hash_of(a) == Some(signs::marked(hash))) {
+            true => signs::marked(hash),
+            false => hash,
+        };
+        world::presence_of(placed(doc, stands)).map(|p| p.flag)
     };
     let (mut ticked, mut seated, mut read) = (0, 0, 0);
     for p in pairs(seed) {
@@ -119,7 +125,7 @@ fn both_copies_tick_their_one_check() {
             assert_eq!(gd.kind_of(&own), None, "{own}");
         }
     }
-    assert_eq!((ticked, seated, read), (464 - 21 - 47, 21, 47));
+    assert_eq!((ticked, seated, read), (470 - 21 - 53, 21, 53));
 }
 
 /// The tracker ticks each by a Bool of the seed's own: a pickup lying in the

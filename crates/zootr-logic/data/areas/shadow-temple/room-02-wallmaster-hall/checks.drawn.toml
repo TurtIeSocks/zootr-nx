@@ -44,3 +44,30 @@ guess = true
 [[check]]
 hash = 17854956688468606247
 guess = true
+
+[[check]]
+hash = 11913021340997114992
+needs = "always"
+why = "the face over the first false wall, which speaks to Link before he walks through it"
+evidence = [
+    "game data: the face at 10.5, 94.0, -4.6 looks east, off the outer side of the false wall at x 9.4 to 9.9",
+]
+guess = true
+
+[[check]]
+hash = 2115571512972331636
+needs = "lens"
+why = "the face over the hall's north false wall, inside the first false wall as the hall's pots are"
+evidence = [
+    "game data: the face at 2.6, 93.9, -11.4 looks south into the hall",
+]
+guess = true
+
+[[check]]
+hash = 8951062237020036035
+needs = "lens"
+why = "the face over the hall's south wall, inside the first false wall as the hall's pots are"
+evidence = [
+    "game data: the face at 2.6, 93.8, 2.1 looks north into the hall",
+]
+guess = true
