@@ -3804,6 +3804,8 @@ export type SettingDef = {
 	 *  it waits on another: see [`randomized`].
 	 */
 	randomizes: boolean,
+	/**  Randomize rolls it. */
+	rolled: boolean,
 	/**  On in every randomizer, whatever its own value. */
 	always: boolean,
 	/**  Whether the Archipelago world offers it: the app marks the rest. */

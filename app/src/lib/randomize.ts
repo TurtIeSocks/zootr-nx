@@ -2,10 +2,6 @@ import type { Choice, SettingDef } from "@/bindings";
 import type { Settings } from "@/lib/config";
 import { forcedPick, forcer, type Patch, patched, unmet } from "@/lib/settings";
 
-/** The groups the roll covers: logic and shuffles. Time savers, comfort
- * settings, the starting grid and tricks are left alone. */
-export const ROLLED_GROUPS: readonly string[] = ["Logic & Access", "Shuffles"];
-
 /** What a roll builds for: a seed of our own, or an Archipelago slot,
  * which only carries the settings its world offers. */
 export type Target = "seed" | "archipelago";
@@ -21,12 +17,14 @@ export interface RollInput {
   experimental: boolean;
 }
 
-/** Whether the roll covers `def` at all, whatever the draft holds. */
+/** Whether the roll covers `def` at all, whatever the draft holds. The
+ * schema says which are rolled: time savers, comfort settings, the starting
+ * grid and tricks aren't. */
 export function rolled(
   def: SettingDef,
   { target, experimental }: Pick<RollInput, "target" | "experimental">,
 ): boolean {
-  if (!ROLLED_GROUPS.includes(def.group)) return false;
+  if (!def.rolled) return false;
   if (def.experimental && !experimental) return false;
   if (def.kind.type === "inventory") return false;
   return target === "seed" || def.archipelago.ap === "offered";

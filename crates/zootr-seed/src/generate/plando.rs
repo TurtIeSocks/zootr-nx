@@ -16,7 +16,7 @@ use crate::map::pins::{self, Floors, Pin};
 use crate::progressive::{self, Line, Lines};
 use crate::rules::Book;
 use crate::seed_names::SeedNames;
-use crate::settings::{self, NewGame, Setting, Settings, group};
+use crate::settings::{self, NewGame, Setting, Settings};
 use crate::shuffle::{self, Fixed, Placement};
 use crate::tracker::Got;
 use crate::{keys, places};
@@ -293,7 +293,7 @@ const PICKS: [Setting; 1] = [Setting::Frogs];
 
 /// The checks `settings` don't deal that one more setting would, by hash,
 /// with that setting's id, or its pick as a rule spells it (`frogs=all`):
-/// each toggle on the Shuffles and Dungeons panels that's off, turned on
+/// each toggle that shuffles and is off, turned on
 /// alone, and each pick of [`PICKS`]. The first in the schema wins a check
 /// two would deal. `every` is what [`crate::holders::roster::all`] gave.
 fn skipped(
@@ -304,7 +304,7 @@ fn skipped(
 ) -> Result<BTreeMap<u64, (String, ItemCheck)>> {
     let on = settings::words_on(settings);
     let off: Vec<(String, Setting, Value)> = (settings::schema().iter())
-        .filter(|d| d.group == group::SHUFFLES)
+        .filter(|d| d.shuffles)
         .flat_map(|d| match &d.kind {
             settings::Kind::Toggle { .. } => vec![(d.id.to_string(), d.id, true.into())],
             settings::Kind::Choice { options, .. } if PICKS.contains(&d.id) => (options.iter())

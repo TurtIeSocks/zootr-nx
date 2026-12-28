@@ -51,6 +51,7 @@ export const toggleDef = (
   list: false,
   gives: [],
   randomizes: false,
+  rolled: false,
   always: false,
   archipelago: { ap: "offered" },
   experimental: false,

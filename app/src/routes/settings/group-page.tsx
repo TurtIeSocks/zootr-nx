@@ -7,7 +7,6 @@ import { ApBadge, ExperimentalBadge, UntestedBadge } from "@/components/row";
 import { divided } from "@/components/styles";
 import { FirstRunBanner } from "@/features/onboarding";
 import { GROUP_HELP } from "@/lib/help-topics";
-import { ROLLED_GROUPS } from "@/lib/randomize";
 import { useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
 import { isChecklist, tally } from "@/lib/section";
@@ -48,7 +47,7 @@ export function GroupPage({ group }: GroupPageProps) {
         help={GROUP_HELP[group]}
         actions={
           <>
-            {ROLLED_GROUPS.includes(group) && <RandomizeButton />}
+            <RollGroup group={group} />
             <ResetGroup group={group} />
           </>
         }
@@ -76,6 +75,12 @@ function useGroupDefs(group: string) {
   return schema.filter(
     (d) => d.group === group && (devTools || !d.experimental),
   );
+}
+
+/** The header's Randomize, on a group with a setting it rolls. Subscribes
+ * to the schema and developer tools. */
+function RollGroup({ group }: GroupProps) {
+  return useGroupDefs(group).some((d) => d.rolled) && <RandomizeButton />;
 }
 
 /** The header's reset over the group's settings. Subscribes to the schema
