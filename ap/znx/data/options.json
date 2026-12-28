@@ -3346,10 +3346,10 @@
   },
   {
     "default": false,
-    "description": "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which only a Closed Door of Time plays, so the hint needs that. Skip Cutscenes leaves the scene in while this is on. Off, the legend reads as in the game",
+    "description": "The altar in the Temple of Time names where this seed's Spiritual Stones are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
     "id": "altar-hint",
     "kind": "toggle",
-    "label": "Altar Legend Hint"
+    "label": "Altar Hint"
   },
   {
     "default": false,
