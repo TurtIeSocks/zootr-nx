@@ -2,8 +2,9 @@
 //! fill that Link gets to.
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use ounce_formats::{murmur3, par_map};
 use ounce_romfs::Romfs;
 use zootr_game::known::{MapName, actor};
@@ -52,6 +53,8 @@ pub struct Drafts<'a> {
     pub edge: Edge<'a>,
     /// The part of the map to cut: from (x, z) to (x, z), in m.
     pub within: [[f32; 2]; 2],
+    /// Set, the work ends early with an error.
+    pub stop: &'a AtomicBool,
 }
 
 /// How high over the floor Link's waist is, in m.
@@ -114,6 +117,7 @@ impl Ground {
         drafts: &Drafts,
         state: &(impl State + Sync),
     ) -> Result<Vec<Patch>> {
+        let stopped = || drafts.stop.load(Ordering::Relaxed);
         let level = nav::Level::of(romfs, map)?;
         let graph = level.graph();
         let air = air_boxes(romfs, &level.placed)?;
@@ -144,8 +148,10 @@ impl Ground {
             let deep = self.over([x, y, z], state).first()?.deep;
             (deep >= graph.float).then_some([x, y + deep - graph.float, z])
         };
-        let keep = |at| on(at) || afloat(at).is_some_and(on);
+        let keep = |at| !stopped() && (on(at) || afloat(at).is_some_and(on));
+        ensure!(!stopped(), "stopped");
         let made = self.patches(drafts.within, &drafts.edge, keep, state);
+        ensure!(!stopped(), "stopped");
         Ok(par_map(&made, |squares| {
             let some = squares.iter().step_by(1 + squares.len() / ASKED);
             let wet = some.clone().filter(|p| afloat(p.at).is_some()).count();

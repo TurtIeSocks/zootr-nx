@@ -72,7 +72,7 @@ function How() {
 }
 
 const HOW: Record<PaintTool, string> = {
-  auto: "Click drafts to pick them, then join, drop or save them",
+  auto: "Press Draft, then click drafts to join or drop them",
   gaps: "The colors are the ground each zone would take",
   bucket: "Click the ground to fill it",
   brush: "Drag to paint, right-drag to turn",

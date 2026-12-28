@@ -1,6 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { draftsShown, joinDrafts } from "@/features/map-view/drafts";
+import {
+  draftsFresh,
+  draftsShown,
+  joinDrafts,
+} from "@/features/map-view/drafts";
 import { setPaint } from "@/features/map-view/paint-tool";
 import { useShell } from "@/stores/shell";
 
@@ -8,6 +12,7 @@ import { useShell } from "@/stores/shell";
 export function DraftOptions() {
   return (
     <>
+      <DraftButton />
       <div className="flex items-center gap-2 text-xs">
         <span className="shrink-0">Leaves out under</span>
         <LeastSlider />
@@ -20,6 +25,27 @@ export function DraftOptions() {
         <SaveAll />
       </div>
     </>
+  );
+}
+
+/** Works the drafts out, which takes seconds and every core, so it waits to
+ * be asked. Pressed again it stops. */
+function DraftButton() {
+  const busy = useShell((s) => s.pages?.paint?.drafting) ?? false;
+  const fresh = useShell((s) => {
+    const paint = s.pages?.paint;
+    return !!paint && draftsFresh(paint);
+  });
+
+  return (
+    <Button
+      size="sm"
+      variant={busy ? "secondary" : "default"}
+      disabled={fresh && !busy}
+      onClick={() => setPaint({ drafting: busy ? undefined : true })}
+    >
+      {busy ? "Stop" : "Draft"}
+    </Button>
   );
 }
 
@@ -56,11 +82,13 @@ const useCount = () =>
 
 /** How many are shown. */
 function Count() {
+  const busy = useShell((s) => s.pages?.paint?.drafting) ?? false;
+
   const count = useCount();
 
   return (
     <span className="mr-auto tabular-nums">
-      {count === undefined ? "Drafting…" : `${count} drafts`}
+      {busy ? "Drafting…" : `${count ?? "No"} drafts`}
     </span>
   );
 }

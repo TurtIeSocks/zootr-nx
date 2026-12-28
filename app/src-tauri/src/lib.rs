@@ -456,6 +456,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_ground::drape::map_heights,
             map_ground::paint::map_draft_outlines,
             map_ground::paint::map_drafts,
+            map_ground::paint::map_drafts_stop,
             map_ground::paint::map_gaps,
             map_ground::paint::map_paint,
             map_ground::paint::map_paint_outline,
@@ -688,6 +689,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Icons::default());
             app.manage(map_ground::Grounds::default());
             app.manage(map_ground::drape::Drapes::default());
+            app.manage(map_ground::paint::Drafting::default());
             app.manage(audio::Customs::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());

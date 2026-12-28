@@ -418,8 +418,13 @@ export const commands = {
 	 *  middles, meeting the ones before it and `others`. None for one too small.
 	 */
 	mapDraftOutlines: (area: string, state: MapShown, drafts: (([(number | null), (number | null), (number | null)])[])[], others: MapShape[]) => typedError<(MapPaintOutline | null)[], string>(__TAURI_INVOKE("map_draft_outlines", { area, state, drafts, others })),
-	/**  Draft zones of all the ground Link gets to on area `area` in `state`. */
-	mapDrafts: (area: string, state: MapShown, cut: MapCut) => typedError<MapDrafts, string>(__TAURI_INVOKE("map_drafts", { area, state, cut })),
+	/**
+	 *  Draft zones of all the ground Link gets to on area `area` in `state`, by
+	 *  the id [`map_drafts_stop`] stops it by.
+	 */
+	mapDrafts: (area: string, state: MapShown, cut: MapCut, id: number) => typedError<MapDrafts, string>(__TAURI_INVOKE("map_drafts", { area, state, cut, id })),
+	/**  Stops drafting `id`. */
+	mapDraftsStop: (id: number) => __TAURI_INVOKE<void>("map_drafts_stop", { id }),
 	/**
 	 *  Closes the gaps up to `wide` m across between `zones` on area `area` in
 	 *  `state`. Nothing is saved.

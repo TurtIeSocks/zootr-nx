@@ -1,6 +1,9 @@
 //! A bucket's fill, a brush's stroke or a whole map's drafts on the 3D map's
 //! ground.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -129,7 +132,37 @@ pub(crate) struct MapDraft {
 /// The smallest draft worth showing, in m².
 const LEAST: f32 = 2.0;
 
-/// Draft zones of all the ground Link gets to on area `area` in `state`.
+/// The drafting under way, by the id it was given, and whether it's to stop.
+#[derive(Default)]
+pub(crate) struct Drafting(Mutex<Option<(u32, Arc<AtomicBool>)>>);
+
+impl Drafting {
+    /// Starts drafting `id`, and stops the one before.
+    fn start(&self, id: u32) -> Arc<AtomicBool> {
+        let stop = Arc::<AtomicBool>::default();
+        let had = self.0.lock().unwrap().replace((id, stop.clone()));
+        if let Some((_, stop)) = had {
+            stop.store(true, Ordering::Relaxed);
+        }
+        stop
+    }
+
+    fn stop(&self, id: u32) {
+        if let Some((_, stop)) = self.0.lock().unwrap().as_ref().filter(|d| d.0 == id) {
+            stop.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+/// Stops drafting `id`.
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn map_drafts_stop(drafting: tauri::State<Drafting>, id: u32) {
+    drafting.stop(id);
+}
+
+/// Draft zones of all the ground Link gets to on area `area` in `state`, by
+/// the id [`map_drafts_stop`] stops it by.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_drafts(
@@ -137,7 +170,9 @@ pub(crate) async fn map_drafts(
     area: String,
     state: Shown,
     cut: MapCut,
+    id: u32,
 ) -> Res<MapDrafts> {
+    let stop = app.state::<Drafting>().start(id);
     blocking(move || {
         let level = meant(&app, &area, state.child)?;
         let ground = ground(&app, &area, &state)?;
@@ -157,6 +192,7 @@ pub(crate) async fn map_drafts(
                 area: &|at| areas?.at(at),
             },
             within: [[left, top], [left + width, top + depth]],
+            stop: &stop,
         };
         let mut made = ground.drafts(&on.romfs, &on.map, &drafts, &state)?;
         // A map of several areas is cut in this one alone.
@@ -324,4 +360,26 @@ fn body(made: &[Paint]) -> Vec<u8> {
         .flat_map(|p| p.at.into_iter().chain(p.corners))
         .flat_map(f32::to_le_bytes)
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A stop ends the drafting it names alone, and one started ends the one
+    /// before.
+    #[test]
+    fn a_stop_ends_the_drafting_it_names() {
+        let drafting = Drafting::default();
+        let stopped = |stop: &AtomicBool| stop.load(Ordering::Relaxed);
+        let first = drafting.start(1);
+        drafting.stop(0);
+        assert!(!stopped(&first));
+        let second = drafting.start(2);
+        assert!(stopped(&first) && !stopped(&second));
+        drafting.stop(1);
+        assert!(!stopped(&second));
+        drafting.stop(2);
+        assert!(stopped(&second));
+    }
 }

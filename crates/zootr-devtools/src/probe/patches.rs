@@ -1,6 +1,7 @@
 //! The draft zones of a map's ground, beside the zones drawn on it by hand.
 
 use std::collections::HashMap;
+use std::sync::atomic::AtomicBool;
 
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
@@ -49,6 +50,7 @@ pub fn patches(romfs: &Romfs, map: &MapName, step: f32) -> Result<()> {
             area: &|at| regions.as_ref()?.at(at),
         },
         within: [[left, top], [left + width, top + depth]],
+        stop: &AtomicBool::new(false),
     };
     let all = ground.drafts(romfs, map, &drafts, &state)?;
     let got: Vec<&Patch> = all.iter().filter(|p| p.size() >= LEAST).collect();

@@ -5,7 +5,12 @@ import {
   setPaint,
   withSquares,
 } from "@/features/map-view/paint-tool";
-import type { Draft, Painted, PaintMoments } from "@/stores/moments-pages";
+import type {
+  Draft,
+  DraftCut,
+  Painted,
+  PaintMoments,
+} from "@/stores/moments-pages";
 
 /** The 3D map's draft zones: the whole map's ground, cut up. */
 
@@ -22,6 +27,27 @@ export function draftsOf(each: MapDrafts["each"], body: Float32Array): Draft[] {
     from = to;
     return { squares: painted, holds };
   });
+}
+
+/** How `paint` would cut drafts now. */
+export const cutOf = ({ step, shore, apart }: PaintMoments): DraftCut => ({
+  step,
+  shore,
+  apart,
+});
+
+/** Whether drafts cut now would come out as the ones there are. */
+export const draftsFresh = ({ cut, step, shore, apart }: PaintMoments) =>
+  cut?.step === step && cut.shore === shore && cut.apart === apart;
+
+/** Drops the drafts, and stops any being worked out: they're of another
+ * ground. */
+export const dropDrafts = () =>
+  setPaint({ drafts: undefined, cut: undefined, drafting: undefined });
+
+/** Marks the drafts as cut round zones that have changed since. */
+export function staleDrafts() {
+  if (paintNow()?.cut?.apart) setPaint({ cut: undefined });
 }
 
 /** Those of `drafts` mostly where `drawn` says the map draws ground: the rest

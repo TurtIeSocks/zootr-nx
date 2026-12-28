@@ -1,16 +1,29 @@
 import { useEffect, useEffectEvent } from "react";
 import { commands, type MapPaintOutline, type MapShown } from "@/bindings";
 import { atWork } from "@/features/map-view/at-work";
-import { draftsOf, draftsShown, onMap } from "@/features/map-view/drafts";
+import {
+  cutOf,
+  draftsOf,
+  draftsShown,
+  dropDrafts,
+  onMap,
+  staleDrafts,
+} from "@/features/map-view/drafts";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
 import { offerUndo } from "@/features/map-view/logic-edits";
-import { closePaint, paintNow, setPaint } from "@/features/map-view/paint-tool";
+import {
+  closePaint,
+  NO_PAINT,
+  paintNow,
+  setPaint,
+} from "@/features/map-view/paint-tool";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { homeAt } from "@/features/map-view/room-under";
 import { useRooms } from "@/features/map-view/rooms-data";
 import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import { drawZones, type NewZone } from "@/features/map-view/zone-save";
 import { call } from "@/lib/api";
+import { count } from "@/lib/format";
 import type { Box } from "@/lib/map/levels";
 import { ringsOf } from "@/lib/map/rings";
 import { toast } from "@/lib/toast";
@@ -36,10 +49,22 @@ interface DraftsLayerProps {
   frame: Box;
 }
 
-/** While the auto paint is out, its drafts of the whole map, read again as
- * how it cuts them changes. */
+/** While the auto paint is out, its drafts of the whole map, worked out once
+ * that's asked for. They stay while another tool is out, but not on another
+ * ground. */
 export function DraftsLayer(props: DraftsLayerProps) {
   const on = useShell((s) => s.pages?.paint?.tool === "auto");
+
+  const rooms = useRooms(props.map);
+
+  const { area, shown } = props;
+
+  const zones = rooms.status === "ok" ? rooms.data.rooms : null;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The ground says when.
+  useEffect(() => dropDrafts, [area, shown]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: The zones say when.
+  useEffect(() => staleDrafts, [zones]);
 
   if (!on) return null;
 
@@ -52,39 +77,55 @@ export function DraftsLayer(props: DraftsLayerProps) {
   );
 }
 
-/** How long the cut has to stay the same before it's read, in ms. */
-const REST = 250;
+/** The next drafting's id, which a stop names. */
+let next = 0;
 
-/** Reads the drafts. */
+/** Works the drafts out, until it's told to stop or put away. */
 function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
-  const step = useShell((s) => s.pages?.paint?.step) ?? 0;
-  const shore = useShell((s) => s.pages?.paint?.shore) ?? false;
-  const apart = useShell((s) => s.pages?.paint?.apart) ?? false;
+  const asked = useShell((s) => s.pages?.paint?.drafting);
 
   const rooms = useRooms(map);
 
-  const zones = rooms.status === "ok" ? rooms.data.rooms : null;
+  const read = useEffectEvent(async (id: number) => {
+    const now = paintNow();
+    if (!now || rooms.status !== "ok") return null;
+    const { step, shore, apart } = cutOf(now);
+    const zones = apart ? othersOf(rooms.data.rooms) : [];
+    const { at, each } = await atWork("Drafting zones", () =>
+      call(commands.mapDrafts(area, shown, { step, swum: shore, zones }, id)),
+    );
+    const drafts = draftsOf(each, await readBody(at));
+    const drawn = picture && (await drawnOn(picture, frame));
+    return {
+      drafts: drawn ? onMap(drafts, drawn) : drafts,
+      cut: { step, shore, apart },
+      // Those picked were of the drafts before.
+      painted: NO_PAINT,
+      past: [],
+    };
+  });
 
   useEffect(() => {
-    // A save of them changes the zones they stay out of.
-    if (!zones || paintNow()?.savingAll) return;
+    if (!asked) return;
+    const id = next++;
     let live = true;
-    setPaint({ drafts: undefined });
-    const cut = { step, swum: shore, zones: apart ? othersOf(zones) : [] };
-    const read = async () => {
-      const { at, each } = await atWork("Drafting zones", () =>
-        call(commands.mapDrafts(area, shown, cut)),
-      );
-      const drafts = draftsOf(each, await readBody(at));
-      const drawn = picture && (await drawnOn(picture, frame));
-      if (live) setPaint({ drafts: drawn ? onMap(drafts, drawn) : drafts });
-    };
-    const soon = setTimeout(() => void read().catch(toast.error), REST);
+    read(id)
+      .then((made) => live && made && setPaint(made))
+      .catch((e) => live && toast.error(e))
+      .finally(() => {
+        if (!live) return;
+        // It's done, so there's nothing to stop.
+        live = false;
+        setPaint({ drafting: undefined });
+      });
     return () => {
+      if (!live) return;
       live = false;
-      clearTimeout(soon);
+      void commands.mapDraftsStop(id);
+      // Another tool taken out stops it too.
+      setPaint({ drafting: undefined });
     };
-  }, [area, shown, step, shore, apart, zones, picture, frame]);
+  }, [asked]);
 
   return null;
 }
@@ -162,7 +203,7 @@ function SaveAll({ area, map, floor, dungeon, shown }: DraftsLayerProps) {
     closePaint();
     const left = squares.length - fresh.length;
     const rest = left > 0 ? `. Left out ${left}` : "";
-    const text = `Saved ${fresh.length} new zones${rest}`;
+    const text = `Saved ${count(fresh.length, "new zone")}${rest}`;
     offerUndo(panel, text, sorted.version);
   });
 

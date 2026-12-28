@@ -70,6 +70,9 @@ export interface Draft {
   holds: number;
 }
 
+/** How draft zones are cut: the paint's own choices, as they were then. */
+export type DraftCut = Pick<PaintMoments, "step" | "shore" | "apart">;
+
 /** What the 3D map's paint does with a click or a drag. */
 export type PaintTool = "auto" | "gaps" | "bucket" | "brush" | "eraser";
 
@@ -93,8 +96,12 @@ export interface PaintMoments {
   zone?: PaintedZone;
   /** The zone's ground as it was, once that's read. */
   base?: Painted;
-  /** Draft zones of the whole map, once they're read. */
+  /** Draft zones of the whole map, once they're worked out. */
   drafts?: Draft[];
+  /** How those were cut: none once a zone they stay out of changed. */
+  cut?: DraftCut;
+  /** They're being worked out. */
+  drafting?: boolean;
   /** Drafts with nothing placed on them are left out. */
   full: boolean;
   /** The smallest draft shown and saved, in m². */
