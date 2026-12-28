@@ -6,6 +6,7 @@ import {
   type MapSkins,
   type MapState,
 } from "@/bindings";
+import { atWork } from "@/features/map-view/at-work";
 import { call } from "@/lib/api";
 import { onceEach } from "@/lib/once-each";
 import { schemeUrl } from "@/lib/platform";
@@ -44,11 +45,13 @@ export interface GroundData {
 }
 
 /** A ground with its triangles. They're read each time: the picture holds
- * the only copy, tens of MB for the largest. */
-export async function loadGround(key: string): Promise<GroundData> {
-  const head = await loadHead(key);
-  return { key, head, body: split(head, await fetched(head.path)) };
-}
+ * the only copy, tens of MB for the largest. The map says so meanwhile: a
+ * first read takes seconds. */
+export const loadGround = (key: string): Promise<GroundData> =>
+  atWork("Reading the ground", async () => {
+    const head = await loadHead(key);
+    return { key, head, body: split(head, await fetched(head.path)) };
+  });
 
 /** What a dungeon's walls look like. */
 export interface SkinData {

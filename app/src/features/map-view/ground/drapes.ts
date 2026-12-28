@@ -1,4 +1,5 @@
 import { commands, type MapShape, type MapShown } from "@/bindings";
+import { atWork } from "@/features/map-view/at-work";
 import { GIVE } from "@/features/map-view/view-3d";
 import { call } from "@/lib/api";
 import { type Box, inside, type Point } from "@/lib/map/levels";
@@ -14,8 +15,51 @@ export interface Draped {
   box: Box;
 }
 
-/** `shapes` laid over area `area`'s ground while `shown`, in their order. */
+/** How many shapes are kept, the oldest dropped first. */
+const KEPT = 200;
+
+/** The shapes laid over the last ground asked about, each by its JSON: one
+ * asked for again while it's laid out, or shown again, isn't laid out
+ * twice. */
+let kept = { ground: "", shapes: new Map<string, Promise<Draped>>() };
+
+/** `shapes` laid over area `area`'s ground while `shown`, in their order.
+ * The map says so while it goes on: a river's zones take seconds. */
 export async function drape(
+  area: string,
+  shown: MapShown,
+  shapes: MapShape[],
+): Promise<Draped[]> {
+  const ground = JSON.stringify([area, shown]);
+  if (kept.ground !== ground) kept = { ground, shapes: new Map() };
+  const had = kept.shapes;
+  const asked = shapes.map((s) => [JSON.stringify(s), s] as const);
+  const fresh = [...new Map(asked.filter(([key]) => !had.has(key)))];
+  if (fresh.length > 0) {
+    const made = atWork("Drawing the zones", () =>
+      layOut(
+        area,
+        shown,
+        fresh.map(([, s]) => s),
+      ),
+    );
+    fresh.forEach(([key], i) => {
+      const one = made.then((all) => all[i] as Draped);
+      had.set(key, one);
+      // One that failed is asked for again next time.
+      one.catch(() => had.get(key) === one && had.delete(key));
+    });
+  }
+  const answer = Promise.all(
+    asked.map(([key]) => had.get(key) as Promise<Draped>),
+  );
+  for (const key of [...had.keys()].slice(0, Math.max(had.size - KEPT, 0)))
+    had.delete(key);
+  return answer;
+}
+
+/** Has the backend lay `shapes` out. */
+async function layOut(
   area: string,
   shown: MapShown,
   shapes: MapShape[],

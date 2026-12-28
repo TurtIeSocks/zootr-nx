@@ -23,6 +23,9 @@ impl Place {
     fn take(want: usize) -> Vec<Self> {
         let most = threads() - 1;
         let mut got = 0;
+        if HELPING.load(Ordering::Relaxed) >= most {
+            return vec![];
+        }
         HELPING.update(Ordering::Relaxed, Ordering::Relaxed, |busy| {
             got = want.min(most.saturating_sub(busy));
             busy + got
@@ -40,8 +43,9 @@ impl Drop for Place {
 /// `f` over each of `items` on every thread free to help, the results
 /// in `items`' order. Each thread, the caller's too, takes the next
 /// handful of items as it finishes one, so a few slow items don't hold
-/// the rest. A call made from inside another shares the same threads: with
-/// none free it runs on its caller's alone. A panic in `f` panics here.
+/// the rest. A call made from inside another, or beside it, shares the same
+/// threads: with none free it begins on its caller's alone, and takes on
+/// those that come free. A panic in `f` panics here.
 pub fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     par_few(items, usize::MAX, f)
 }
@@ -50,34 +54,39 @@ pub fn par_map<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec
 /// work that holds much memory an item. The threads it leaves free help
 /// the calls made from inside it.
 pub fn par_few<T: Sync, R: Send>(items: &[T], most: usize, f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let places = Place::take(items.len().min(most).saturating_sub(1));
-    if places.is_empty() {
+    let most = items.len().min(most).min(threads());
+    if most < 2 {
         return items.iter().map(f).collect();
     }
-    let handful = (items.len() / (8 * (places.len() + 1))).max(1);
+    let handful = (items.len() / (8 * most)).max(1);
     let next = AtomicUsize::new(0);
-    let work = || {
-        let mut done = Vec::new();
-        loop {
-            let from = next.fetch_add(handful, Ordering::Relaxed);
-            let Some(some) = items.get(from..).filter(|rest| !rest.is_empty()) else {
-                break done;
-            };
-            let some = &some[..handful.min(some.len())];
-            done.push((from, some.iter().map(&f).collect::<Vec<R>>()));
-        }
+    // The next handful's results, and where it starts: none past the last.
+    let some = || {
+        let from = next.fetch_add(handful, Ordering::Relaxed);
+        let rest = items.get(from..).filter(|rest| !rest.is_empty())?;
+        let some = &rest[..handful.min(rest.len())];
+        Some((from, some.iter().map(&f).collect::<Vec<R>>()))
     };
+    let some = &some;
     let mut done: Vec<(usize, Vec<R>)> = std::thread::scope(|scope| {
-        let helpers: Vec<_> = (places.into_iter())
-            .map(|place| {
-                scope.spawn(|| {
-                    // Its place is free again as soon as its work is done.
-                    let _place = place;
-                    work()
-                })
-            })
-            .collect();
-        let mine = work();
+        let mut helpers = vec![];
+        let mut mine = vec![];
+        loop {
+            // Asked again at each handful: another call may have had them all.
+            let left = items.len().saturating_sub(next.load(Ordering::Relaxed));
+            let want = (most - 1 - helpers.len()).min(left.div_ceil(handful).saturating_sub(1));
+            if want > 0 {
+                helpers.extend(Place::take(want).into_iter().map(|place| {
+                    scope.spawn(move || {
+                        // Its place is free again as soon as its work is done.
+                        let _place = place;
+                        std::iter::from_fn(some).collect::<Vec<_>>()
+                    })
+                }));
+            }
+            let Some(made) = some() else { break };
+            mine.push(made);
+        }
         (helpers.into_iter())
             .flat_map(|w| w.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
             .chain(mine)
@@ -165,6 +174,27 @@ mod tests {
             .map(|row| cells.iter().map(|cell| row * 1000 + cell).collect())
             .collect();
         assert_eq!(got, want);
+    }
+
+    /// Two calls at once: the one that found every thread taken isn't left
+    /// on its caller's alone once the other is done.
+    #[test]
+    fn a_call_that_began_alone_gets_the_threads_that_come_free() {
+        let taken = std::sync::Mutex::new(Place::take(usize::MAX));
+        let me = std::thread::current().id();
+        let helped = AtomicUsize::new(0);
+        let items: Vec<u32> = (0..2000).collect();
+        let got = par_map(&items, |n| {
+            taken.lock().unwrap().clear();
+            if std::thread::current().id() != me {
+                helped.fetch_add(1, Ordering::Relaxed);
+            } else if helped.load(Ordering::Relaxed) == 0 {
+                std::thread::sleep(std::time::Duration::from_micros(200));
+            }
+            n * 2
+        });
+        assert_eq!(got, (0..2000).map(|n| n * 2).collect::<Vec<_>>());
+        assert!(threads() == 1 || helped.load(Ordering::Relaxed) > 0);
     }
 
     #[test]

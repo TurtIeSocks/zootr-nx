@@ -130,9 +130,30 @@ type Made = (PathBuf, u32);
 #[derive(Default)]
 pub(crate) struct KeptOutlines {
     held: Mutex<HashMap<MapName, (Made, Arc<RoomOutlines>)>>,
+    /// Held while a map's are worked out.
+    working: Mutex<()>,
 }
 
 impl KeptOutlines {
+    /// Map `map`'s outlines `made` so: the ones kept, or `work`'s. Asked for
+    /// again meanwhile, as a map first opened does, they wait for the first
+    /// answer: worked out twice at once, each takes twice as long.
+    fn read(
+        &self,
+        map: &MapName,
+        made: Made,
+        work: impl FnOnce() -> anyhow::Result<RoomOutlines>,
+    ) -> anyhow::Result<Arc<RoomOutlines>> {
+        if let Some(had) = self.get(map, &made) {
+            return Ok(had);
+        }
+        let _working = crate::lock_fresh(&self.working);
+        if let Some(had) = self.get(map, &made) {
+            return Ok(had);
+        }
+        Ok(self.keep(*map, made, work()?))
+    }
+
     /// Map `map`'s outlines, when the ones kept were `made` so.
     fn get(&self, map: &MapName, made: &Made) -> Option<Arc<RoomOutlines>> {
         let held = crate::lock_fresh(&self.held);
@@ -272,13 +293,10 @@ fn outlined(app: &AppHandle, map: &MapName) -> anyhow::Result<Arc<RoomOutlines>>
     let (logic, version) = app.state::<DevLogics>().logic()?;
     let config = Config::load()?;
     let made = (config.chosen_dump()?.to_owned(), version);
-    let kept = app.state::<KeptOutlines>();
-    if let Some(had) = kept.get(map, &made) {
-        return Ok(had);
-    }
-    let floors = app.state::<Maps>().heights(app, map)?;
-    let drawn = outlines(&config.romfs()?, map, &logic.book, floors.as_ref())?;
-    Ok(kept.keep(*map, made, drawn))
+    app.state::<KeptOutlines>().read(map, made, || {
+        let floors = app.state::<Maps>().heights(app, map)?;
+        outlines(&config.romfs()?, map, &logic.book, floors.as_ref())
+    })
 }
 
 /// Sets the need of the link `from` the room at `leaf` to room `to`'s
@@ -372,6 +390,9 @@ pub(crate) async fn dev_set_part_name(
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::time::Duration;
+
     use super::*;
 
     /// A part's keys show with no place to their words, and its checks'
@@ -391,13 +412,27 @@ mod tests {
     }
 
     #[test]
-    fn outlines_are_worked_out_again_for_another_dump_or_logic() {
+    fn outlines_are_worked_out_once_for_each_dump_and_logic() {
         let kept = KeptOutlines::default();
         let fake = MapName::of("FakeMap");
-        let made = |dump: &str, version| (PathBuf::from(dump), version);
-        kept.keep(fake, made("/fake/a", 1), RoomOutlines::default());
-        assert!(kept.get(&fake, &made("/fake/a", 1)).is_some());
-        assert!(kept.get(&fake, &made("/fake/a", 2)).is_none());
-        assert!(kept.get(&fake, &made("/fake/b", 1)).is_none());
+        let worked = AtomicUsize::new(0);
+        let read = |dump: &str, version| {
+            let work = || {
+                worked.fetch_add(1, Ordering::Relaxed);
+                std::thread::sleep(Duration::from_millis(20));
+                Ok(RoomOutlines::default())
+            };
+            kept.read(&fake, (PathBuf::from(dump), version), work)
+                .unwrap();
+            worked.load(Ordering::Relaxed)
+        };
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| read("/fake/a", 1));
+            }
+        });
+        assert_eq!(read("/fake/a", 1), 1);
+        assert_eq!(read("/fake/a", 2), 2);
+        assert_eq!(read("/fake/b", 2), 3);
     }
 }

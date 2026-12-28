@@ -702,6 +702,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(map_dev::undo::Edits::default());
             app.manage(map_dev::watch::Watched::default());
             app.manage(map_dev::rooms::KeptOutlines::default());
+            app.manage(map_dev::parts::KeptParts::default());
             app.manage(colors::ColorPreviews::default());
             app.manage(dev_panel::Places::default());
             app.manage(slaying::Fight::default());
