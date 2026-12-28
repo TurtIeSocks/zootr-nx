@@ -164,8 +164,8 @@ evidence = [
 ]
 guess = true
 
-# The House of Skulltula's rewards, dealt with the NPC gifts. The tokens
-# that open them are only in logic with Gold Skulltulas shuffled.
+# The House of Skulltula's rewards, dealt with the NPC gifts, each with its
+# own setting. Logic counts every Gold Skulltula's token, shuffled or not.
 [[check]]
 hash = 16041366920820397198
 part = "t"
