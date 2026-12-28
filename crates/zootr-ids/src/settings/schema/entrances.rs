@@ -17,13 +17,13 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
             ),
             DungeonEntrances::forces,
         ),
-        experimental(toggle(
+        toggle(
             Setting::ShuffleOverworldEntrances,
             place::ENTRANCES,
             "Overworld Entrances",
             "Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages",
-        )),
-        experimental(forcing(
+        ),
+        forcing(
             base(
                 choice(
                     Setting::ShuffleBossEntrances,
@@ -35,38 +35,38 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
                 BossEntrances::Off,
             ),
             BossEntrances::forces,
-        )),
-        experimental(toggle(
+        ),
+        toggle(
             Setting::ShuffleInteriorEntrances,
             place::ENTRANCES,
             "Interior Entrances",
             "Each house and shop door leads into another room, and the room's way out leads back out that door. A locked door keeps its lock and a shop its hours, whatever is behind it",
-        )),
-        experimental(toggle(
+        ),
+        toggle(
             Setting::ShuffleGrottoEntrances,
             place::ENTRANCES,
             "Grotto Entrances",
             "Each grotto's hole drops Link into another grotto, and its bean leaf lifts him back out of the hole he fell through. Four grottos only one age visits stay put",
-        )),
-        experimental(toggle(
+        ),
+        toggle(
             Setting::ShuffleSpawns,
             place::ENTRANCES,
             "Overworld Spawns",
             "Child Link and adult Link each start somewhere else in the overworld: where an exit, a warp song or the owl lands, never in a dungeon, and never both in one area. A new file starts at its age's spot, and Warp (N64) takes Link back to it",
-        )),
-        experimental(toggle(
+        ),
+        toggle(
             Setting::ShuffleWarpSongs,
             place::ENTRANCES,
             "Warp Songs",
             "Each warp song takes Link somewhere else in the overworld, the same spot for both ages: where an exit or another song lands, never in a dungeon, and never two songs into one area. The song's question names where it goes",
-        )),
-        experimental(toggle(
+        ),
+        toggle(
             Setting::ShuffleOwlDrops,
             place::ENTRANCES,
             "Owl Drops",
             "Kaepora Gaebora's two rides, from Death Mountain's summit and from Lake Hylia, each set child Link down somewhere else in the overworld, never in a dungeon and never two into one area",
-        )),
-        experimental(any_of(
+        ),
+        any_of(
             &any_pool(),
             toggle(
                 Setting::MixedEntrancePools,
@@ -74,8 +74,8 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
                 "Mixed Entrance Pools",
                 "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
             ),
-        )),
-        experimental(any_of(
+        ),
+        any_of(
             &any_pool(),
             toggle(
                 Setting::DecoupledEntrances,
@@ -83,7 +83,7 @@ pub(super) fn entrance_defs() -> Vec<SettingDef> {
                 "Decoupled Entrances",
                 "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
             ),
-        )),
+        ),
     ]
 }
 
