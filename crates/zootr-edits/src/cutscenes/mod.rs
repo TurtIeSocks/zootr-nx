@@ -88,6 +88,11 @@ pub(crate) const DEKU_DEATH: [&FlowName; 5] = [
 /// grant goes right after it, see `gifts`, then comes `BANC_CHANGE`. The
 /// escort's transition becomes its flag too, so the quest steps after it run.
 pub(crate) const IMPA: [&FlowName; 2] = [scene::MELODY_GET_ZELDA, scene::HRL_FIELD_0020];
+/// Scenes a cleared dungeon's blue warp lands on, King Dodongo's and
+/// Volvagia's. The warp goes out white and always plays (`cut::KEPT`), and
+/// nothing after these in the flow brings the picture back, so a fade-in
+/// follows each one's flag.
+const WHITED: [&FlowName; 2] = [scene::DEATH_MT_TRAIL_0027, scene::DEATH_MT_CRATER_0010];
 const IMPA_SCENE: &FlowName = IMPA[0];
 const IMPA_BOOT: &FlowName = flow::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF;
 /// The field's arrival, started by the flow that goes to the castle. It sets the
@@ -303,7 +308,13 @@ pub fn skip<'a>(
     // A cut scene sets its flag where it played, if anything plays it.
     for (c, plan) in &cuts {
         for flow in &c.flows {
-            out.edit(flow, |f| cut::swap(f, &c.name, &plan.copies))?;
+            out.edit(flow, |f| {
+                cut::swap(f, &c.name, &plan.copies)?;
+                if among(&c.name, &[&WHITED]) {
+                    fade_after(f, &c.name)?;
+                }
+                Ok(())
+            })?;
         }
     }
     let mut flags: Vec<String> = picked
@@ -346,6 +357,15 @@ pub fn skip<'a>(
     flags.sort();
     flags.dedup();
     Ok((out, flags))
+}
+
+/// Fades the picture back in after `scene`'s played flag, see [`WHITED`].
+fn fade_after(flow: &mut Flowchart, scene: &str) -> Result<()> {
+    for at in gifts::scene_marks(flow, scene).1 {
+        let fade = flows::fade_in(flow, flow.next(at));
+        flow.link(Link::Next(at), Some(fade))?;
+    }
+    Ok(())
 }
 
 /// Where Impa's lullaby scene stood, her talk's banc change instead, after
@@ -836,6 +856,30 @@ mod tests {
             let sets = (0u16..f.events.len() as u16).filter(|&i| crate::wrapper::swapped(&f, i, n));
             assert_eq!(sets.count(), 1, "{n}");
             assert!(!flags.contains(&played_set(n)), "{n}");
+        }
+    }
+
+    /// King Dodongo's and Volvagia's blue warps go out white. Taken again,
+    /// the scene outside was all that brought the picture back, so its flag
+    /// alone left the screen white for good.
+    #[test]
+    fn a_cleared_dungeons_warp_still_fades_back_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let skips = Skips {
+            areas: BTreeSet::from([Skip::DeathMountain]),
+            ..Default::default()
+        };
+        let (mut out, _) = skip(&romfs, &Flows::shared(&romfs).unwrap(), &skips).unwrap();
+        crate::wrapper::pass(&Flows::shared(&romfs).unwrap(), &mut out).unwrap();
+        let f = Flowchart::parse(&out[&flows::rel(scene::SY_BANC_CHANGE_ESCAPE_DUNGEON)]);
+        let f = f.unwrap().unwrap();
+        for scene in WHITED {
+            let sets = gifts::scene_marks(&f, scene).1;
+            assert_eq!(sets.len(), 1, "{scene}");
+            let back = f.next(sets[0]).expect("something runs after the flag");
+            assert!(crate::wrapper::fades_in(&f, back), "{scene}");
         }
     }
 
