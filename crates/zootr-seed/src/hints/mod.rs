@@ -23,7 +23,7 @@ mod dedicated;
 pub mod door;
 mod pick;
 
-pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named};
+pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named, says};
 pub(crate) use dedicated::{article, phrase, whereabouts};
 pub use pick::{Given, Pick, given};
 
