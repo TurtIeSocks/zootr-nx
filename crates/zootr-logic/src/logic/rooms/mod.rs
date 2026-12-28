@@ -205,6 +205,11 @@ impl RoomPlaces {
         Ok(self.node(to, *part))
     }
 
+    /// Whether `node`'s map is laid out in rooms.
+    pub fn live(&self, node: &str) -> bool {
+        self.dungeons.contains_key(node)
+    }
+
     /// The place node of each copy of each of a live check's parts, and
     /// its map's node.
     pub fn check(&self, hash: u64) -> Vec<(String, &str)> {
