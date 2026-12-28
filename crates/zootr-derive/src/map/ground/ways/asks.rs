@@ -24,6 +24,9 @@ pub enum Ask {
     Hover,
     /// A Cucco held overhead.
     Glide,
+    /// A dive deeper than the scale he swims with takes him.
+    Silver,
+    Gold,
     /// The bed of deep water walked on.
     Bed,
 }
@@ -35,7 +38,9 @@ impl Ask {
             Self::Swim => 10,
             Self::Crawl => 15,
             Self::Jump => 20,
+            Self::Silver => 30,
             Self::Clear(_) | Self::Wall(_) => 40,
+            Self::Gold => 60,
             Self::Hover => 80,
             Self::Glide => 120,
             Self::Bed => 160,
@@ -46,8 +51,14 @@ impl Ask {
     pub fn does(self, other: Self) -> bool {
         match (self, other) {
             (Self::Hover, Self::Jump) => true,
+            (Self::Silver | Self::Gold, Self::Swim) | (Self::Gold, Self::Silver) => true,
             _ => self == other || self.breaks().is_some_and(|i| other.breaks() == Some(i)),
         }
+    }
+
+    /// Whether it's what a scale does.
+    pub fn floats(self) -> bool {
+        matches!(self, Self::Swim | Self::Silver | Self::Gold)
     }
 
     /// The obstacle it takes out of the way.

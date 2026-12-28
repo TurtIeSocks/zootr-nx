@@ -125,7 +125,7 @@ pub(crate) async fn map_link_drafts(
                     .filter(|r| r.drawn)
                     .flat_map(|r| r.file.part.iter().map(move |p| (r, p)));
                 let (had, places) = parts
-                    .filter_map(|(r, p)| Some(((r, p), Place::of(p)?)))
+                    .filter_map(|(r, p)| Some(((r, p), Place::of(&r.file, p)?)))
                     .unzip();
                 zones = had;
                 places

@@ -96,8 +96,8 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>)
     };
     let rooms = rooms_on(&book, map);
     let (zones, places): (Vec<_>, Vec<_>) = (rooms.iter())
-        .flat_map(|r| r.file.part.iter().map(move |p| (r.file.room, p)))
-        .filter_map(|(room, p)| Some(((room, p), Place::of(p)?)))
+        .flat_map(|r| r.file.part.iter().map(move |p| (&r.file, p)))
+        .filter_map(|(file, p)| Some(((file.room, p), Place::of(file, p)?)))
         .unzip();
     let started = std::time::Instant::now();
     let state = Shown::new_file(child);

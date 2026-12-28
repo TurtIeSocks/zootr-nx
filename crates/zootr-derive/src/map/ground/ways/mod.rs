@@ -12,13 +12,14 @@ use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use zootr_game::known::MapName;
 use zootr_logic::lang::{Expr, parse};
-use zootr_logic::rules::rooms::{Part, Via};
+use zootr_logic::rules::rooms::{Part, RoomFile, Via, part_of};
 use zootr_logic::rules::{ALWAYS, Book};
 use zootr_logic::shape::{Corners, Rings, encloses};
 use zootr_seed::map::shown::State;
 
 mod asks;
 mod carry;
+mod dive;
 
 use self::asks::{Ask, afloat, asked, glided, hops};
 use super::{Ground, Level, Zone};
@@ -62,11 +63,14 @@ const PIECE: f32 = 0.1;
 pub struct Place {
     pub zone: Zone,
     pub at: [f32; 3],
+    /// The exits in it, each by its spot's key.
+    pub exits: Vec<u32>,
 }
 
 impl Place {
-    /// Zone `part`, none where it has no outline.
-    pub fn of(part: &Part) -> Option<Self> {
+    /// Zone `part` of `room`, none where it has no outline.
+    pub fn of(room: &RoomFile, part: &Part) -> Option<Self> {
+        let exits = room.exit.iter().filter(|e| part_of(e.part) == part.key);
         let level = match Corners::of(&part.outline, &part.heights) {
             Some(corners) => Level::Corners(corners),
             None => Level::Near(part.at.0[1]),
@@ -74,6 +78,7 @@ impl Place {
         (!part.outline.is_empty()).then(|| Self {
             zone: (part.outline.clone(), level),
             at: part.at.0,
+            exits: exits.map(|e| e.hash).collect(),
         })
     }
 }
@@ -184,15 +189,19 @@ impl Ground {
         going()?;
         lips(places, &found, &mut of);
         let bottoms = graph.bottoms();
+        let beds = self.beds(&graph, &bottoms, state);
+        dive::surfaces(&beds, &mut of);
         // The ground's waters: the navmesh knows none of a river's that is
         // built into its terrain.
         let floats = float(floor.level.child) - SHEET;
-        let deep: Vec<bool> = (0..of.len())
+        let mut deep: Vec<bool> = (0..of.len())
             .map(|f| {
                 let over = || self.over(graph.centers[f], state);
                 !bottoms[f] && of[f].is_some() && over().iter().any(|w| w.deep >= floats)
             })
             .collect();
+        beds.iter()
+            .for_each(|b| deep[b.over] = of[b.over].is_some());
         let reach = match floor.level.child {
             true => &limits().child,
             false => &limits().adult,
@@ -236,7 +245,14 @@ impl Ground {
                         return None;
                     }
                 }
-                if bottoms[c.to] && !bottoms[c.from] {
+                let [from, to] = [c.from, c.to].map(|f| bottoms[f]);
+                if from || to {
+                    // Between a bed and the surface over it he dives, and
+                    // nothing's jumped from one.
+                    let leaps = from && asks.iter().any(|a| *a != Ask::Crawl);
+                    if leaps || deep[c.from] || deep[c.to] {
+                        return None;
+                    }
                     asks.push(Ask::Bed);
                 }
                 if deep[c.to] || deep[c.from] {
@@ -266,7 +282,8 @@ impl Ground {
         for s in &steps {
             let c = &s.crossing;
             let swum = deep[c.from] && deep[c.to] && s.asks.iter().all(|a| *a == Ask::Swim);
-            let all_over = c.via == Via::Walk && (s.asks.is_empty() || swum);
+            let bed = bottoms[c.from] && bottoms[c.to] && s.asks == [Ask::Bed];
+            let all_over = c.via == Via::Walk && (s.asks.is_empty() || swum || bed);
             if all_over && of[c.from] == of[c.to] {
                 pieces.join(c.from, c.to);
             }
@@ -274,6 +291,8 @@ impl Ground {
         let piece: Vec<usize> = (0..of.len()).map(|f| pieces.of(f)).collect();
         going()?;
         steps.extend(read(nearest(hops, &piece), asked));
+        steps.extend(dive::sinks(&steps, &beds));
+        steps.extend(dive::dived(&beds));
         going()?;
         let mut out = vec![vec![]; of.len()];
         let index_from = |steps: &[Step], first: usize, out: &mut [Vec<usize>]| {
@@ -309,8 +328,12 @@ impl Ground {
             steps.extend(glides);
             index_from(&steps, first, &mut out);
         }
+        let sunk = self.sunk(romfs, map, &floor.level, places, state)?;
         let mains: Vec<Vec<usize>> = (places.iter().enumerate())
-            .map(|(i, p)| mains(&graph, &own, &piece, (&deep, &bottoms), i, p, first))
+            .map(|(i, p)| {
+                let wet = (&deep[..], &bottoms[..], sunk[i]);
+                mains(&graph, &own, &piece, wet, i, p, first)
+            })
             .collect();
         let rule = |ask: Ask| match ask {
             Ask::Swim => parse("swim"),
@@ -318,17 +341,19 @@ impl Ground {
             Ask::Jump => parse("hover-jump"),
             Ask::Hover => parse("hover-boots"),
             Ask::Glide => parse("cucco-hover"),
+            Ask::Silver => parse("silver-scale"),
+            Ask::Gold => parse("item:silver-scale*2"),
             Ask::Bed => parse("iron-boots"),
             Ask::Clear(i) | Ask::Wall(i) => parse(&floor.obstacles[i].1.needs),
         };
         let bans: [fn(Ask) -> bool; 7] = [
             |_| false,
-            |a| a == Ask::Swim,
+            Ask::floats,
             |a| a == Ask::Hover,
             |a| matches!(a, Ask::Jump | Ask::Hover),
             |a| matches!(a, Ask::Jump | Ask::Hover | Ask::Glide),
             |a| a.breaks().is_some(),
-            |a| a.breaks().is_some() || a == Ask::Swim,
+            |a| a.breaks().is_some() || a.floats(),
         ];
         let from: Vec<usize> = (0..places.len()).collect();
         let found = par_map(&from, |&a| -> Result<Vec<Way>> {
@@ -354,15 +379,17 @@ impl Ground {
                 }
                 let either = (sets.iter())
                     .map(|s| {
-                        Ok(Expr::All(
-                            s.iter().map(|a| rule(*a)).collect::<Result<_>>()?,
-                        ))
+                        let more = |a: &&Ask| !s.iter().any(|b| b.does(**a) && !a.does(*b));
+                        let asks = s.iter().filter(more).map(|a| rule(*a));
+                        Ok(Expr::All(asks.collect::<Result<_>>()?))
                     })
                     .collect::<Result<Vec<_>>>()?;
                 let free = sets.iter().any(|s| s.is_empty());
                 let needs = (!free).then(|| Expr::Any(either).simplified()).flatten();
                 let step = &steps[into];
+                let dives = |a: &Ask| matches!(a, Ask::Silver | Ask::Gold);
                 let via = match step.via() {
+                    _ if best.asks.iter().any(dives) => Via::Dive,
                     Via::Walk if best.asks.contains(&Ask::Swim) => Via::Swim,
                     via => via,
                 };
@@ -598,12 +625,13 @@ fn area_of(graph: &Graph, f: usize) -> f32 {
 /// each other big piece of its floor, for a zone another's drawn across.
 /// The floors made from collision, from face `first` on, are a cliff's top
 /// over it as often as not: only for a zone with no others. The rim he wades
-/// round deep water is none of it, nor a pool of the land round it.
+/// round deep water is none of it, nor a pool of the land round it. A zone
+/// that's `sunk` is gone to on its bed.
 fn mains(
     graph: &Graph,
     own: &[Option<usize>],
     piece: &[usize],
-    (deep, bottoms): (&[bool], &[bool]),
+    (deep, bottoms, sunk): (&[bool], &[bool], bool),
     i: usize,
     p: &Place,
     first: usize,
@@ -615,8 +643,9 @@ fn mains(
         .collect();
     let faces = if read.is_empty() { faces } else { read };
     // He floats over a bed.
-    let afloat: Vec<usize> = (faces.iter().copied()).filter(|f| !bottoms[*f]).collect();
-    let faces = if afloat.is_empty() { faces } else { afloat };
+    let there = (faces.iter().copied()).filter(|f| bottoms[*f] == sunk);
+    let there: Vec<usize> = there.collect();
+    let faces = if there.is_empty() { faces } else { there };
     let mut size: BTreeMap<usize, (f32, usize)> = BTreeMap::new();
     for &f in &faces {
         let (area, _) = size.entry(piece[f]).or_insert((0.0, f));
@@ -771,6 +800,7 @@ mod tests {
         Place {
             at: [(x0 + x1) / 2.0, y, (z0 + z1) / 2.0],
             zone: (ring, Level::Corners(corners)),
+            exits: vec![],
         }
     }
 
@@ -834,16 +864,12 @@ mod tests {
         let graph = Graph::build(&floors, &[], step_up());
         let place = zone([0.0, 0.0, 4.0, 4.0], 0.0);
         let (deep, bed) = ([true, false, false], [false, false, true]);
-        let to = mains(
-            &graph,
-            &[Some(0); 3],
-            &[0, 1, 2],
-            (&deep, &bed),
-            0,
-            &place,
-            9,
-        );
-        assert_eq!(to, [0]);
+        let to = |sunk: bool| {
+            let wet = (&deep[..], &bed[..], sunk);
+            mains(&graph, &[Some(0); 3], &[0, 1, 2], wet, 0, &place, 9)
+        };
+        assert_eq!(to(false), [0]);
+        assert_eq!(to(true), [2], "its exit's on the bed");
     }
 
     /// A ledge is as high as the ground there, not the mesh by it.
