@@ -51,3 +51,28 @@ test("a saved section whose panel is gone opens the first panel", () => {
   useConfig.setPath("schema", [def("c", "General"), def("d", "Cutscenes")]);
   expect(useRoute.getState().section).toBe("General");
 });
+
+test("a panel whose settings are all experimental waits for developer tools", () => {
+  const names = () => useConfig.getState().groups.map((g) => g.name);
+  const tools = (dev_tools: boolean) =>
+    useConfig.setPath("config", full({ dev_tools }));
+  useConfig.setPath("loaded", false);
+  tools(false);
+  useRoute.setPath("section", "Foes");
+  useConfig.setPath("schema", [
+    toggleDef("a", { group: "General" }),
+    toggleDef("b", { group: "Mixed", experimental: true }),
+    toggleDef("c", { group: "Mixed" }),
+    toggleDef("d", { group: "Foes", experimental: true }),
+  ]);
+  expect(names()).toEqual(["General", "Mixed"]);
+  // The page saved on it waits for the config to say.
+  expect(useRoute.getState().section).toBe("Foes");
+  tools(true);
+  useConfig.setPath("loaded", true);
+  expect(names()).toEqual(["General", "Mixed", "Foes"]);
+  expect(useRoute.getState().section).toBe("Foes");
+  tools(false);
+  expect(names()).toEqual(["General", "Mixed"]);
+  expect(useRoute.getState().section).toBe("General");
+});

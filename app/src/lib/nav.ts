@@ -2,7 +2,9 @@ import {
   Activity,
   Backpack,
   Bot,
+  Boxes,
   Clock,
+  DoorOpen,
   FileText,
   FlaskConical,
   Gamepad2,
@@ -23,8 +25,10 @@ import {
   Settings,
   Settings2,
   Shuffle,
+  Skull,
   SlidersHorizontal,
   Sparkles,
+  Store,
 } from "lucide-react";
 
 /** The views that aren't settings. */
@@ -122,11 +126,15 @@ export const ownPane = (section: Section) =>
 
 /** Groups the schema has, or may grow. Any other group gets `Settings2`. */
 const GROUP_ICONS: Record<string, LucideIcon> = {
-  Enhancements: SlidersHorizontal,
-  "Logic & Access": Route,
-  Inventory: Package,
+  Logic: Route,
+  Access: DoorOpen,
   Shuffles: Shuffle,
+  "Item Pool": Boxes,
+  Shops: Store,
   Hints: Lightbulb,
+  Enemies: Skull,
+  Enhancements: SlidersHorizontal,
+  Inventory: Package,
   Pro: Sparkles,
 };
 

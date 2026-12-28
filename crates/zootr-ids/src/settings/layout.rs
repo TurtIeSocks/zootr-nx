@@ -1,13 +1,26 @@
 //! Where each setting shows: the app's panels and their sections.
 
+use super::Setting;
+
 /// The settings panels, by name.
 pub mod group {
-    /// How items are placed, how the story starts, what stands open and
-    /// where doors lead.
-    pub const LOGIC: &str = "Logic & Access";
-    /// Which places become checks, what the pool holds, and what dungeons
+    /// How items are placed, what beating the game takes and what either
+    /// Link can use.
+    pub const LOGIC: &str = "Logic";
+    /// What stands open from the start and where doors lead.
+    pub const ACCESS: &str = "Access";
+    /// Which places, people and things become checks, and what dungeons
     /// give.
     pub const SHUFFLES: &str = "Shuffles";
+    /// What the pool holds, and what Link does or carries only once he
+    /// finds it.
+    pub const POOL: &str = "Item Pool";
+    /// What each seller's checks are and ask.
+    pub const SHOPS: &str = "Shops";
+    /// Who tells Link where things are.
+    pub const HINTS: &str = "Hints";
+    /// Who stands where, and how hard they fight.
+    pub const ENEMIES: &str = "Enemies";
     /// Changes to how Link plays and what plays out: nothing shuffled,
     /// nothing opened.
     pub const ENHANCEMENTS: &str = "Enhancements";
@@ -18,9 +31,14 @@ pub mod group {
 }
 
 /// Every panel, in the order the app lists them.
-pub const GROUPS: [&str; 5] = [
+pub const GROUPS: [&str; 10] = [
     group::LOGIC,
+    group::ACCESS,
     group::SHUFFLES,
+    group::POOL,
+    group::SHOPS,
+    group::HINTS,
+    group::ENEMIES,
     group::ENHANCEMENTS,
     group::INVENTORY,
     group::PRO,
@@ -113,41 +131,35 @@ pub mod place {
         "Win Condition",
         "What stands between Link and Ganondorf",
     );
-    pub const NPC_SOULS: Place = rows(
-        Rules,
+    pub const BOTH_AGES: Place = rows(
+        Abilities,
         group::LOGIC,
-        "NPC Souls",
-        "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
-    );
-    pub const ENEMY_SOULS: Place = rows(
-        Rules,
-        group::LOGIC,
-        "Enemy Souls",
-        "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
+        "Both Ages",
+        "Items either Link can use",
     );
     pub const AREA_ACCESS: Place = rows(
         Rules,
-        group::LOGIC,
+        group::ACCESS,
         "Area Access",
         "What stands open from the start, and at which age",
     );
     pub const ENTRANCES: Place = rows(
         Rules,
-        group::LOGIC,
+        group::ACCESS,
         "Entrances",
         "Where doors, warps and spawns lead",
     );
-    pub const CHECKS: Place = rows(
+    pub const WORLD: Place = rows(
         Shuffles,
         group::SHUFFLES,
-        "Checks",
-        "Which places and people give a check",
+        "World",
+        "Which places and things in the world give a check",
     );
-    pub const ECONOMY: Place = rows(
+    pub const PEOPLE: Place = rows(
         Shuffles,
         group::SHUFFLES,
-        "Shops & Merchants",
-        "What shops, scrubs and merchants sell, and what they and the Great Fairies ask",
+        "People & Quests",
+        "What people hand over, teach and pay that becomes a check",
     );
     pub const BREAKABLES: Place = rows(
         Shuffles,
@@ -155,41 +167,107 @@ pub mod place {
         "Breakables",
         "Things Link breaks, cuts or bonks that give a check once",
     );
-    pub const ITEM_POOL: Place = rows(
-        Shuffles,
-        group::SHUFFLES,
-        "Item Pool",
-        "Items that join the pool or change how it gives them",
-    );
     pub const DUNGEONS: Place = rows(
         Shuffles,
         group::SHUFFLES,
         "Dungeons",
         "What bosses and dungeons give, and where keys can land",
     );
-    pub const DREAM_WORLD: Place = rows(
+    pub const POOL: Place = rows(
         Shuffles,
-        group::SHUFFLES,
-        "Dream World",
-        "The Hall of Fallen Foes and its Boss Rush, a side area only the remake has",
+        group::POOL,
+        "Pool",
+        "Items that join the pool or change how it gives them",
     );
-    pub const HINTS: Place = rows(
+    pub const ABILITIES: Place = rows(
         Shuffles,
-        group::SHUFFLES,
-        "Hints",
+        group::POOL,
+        "Abilities & Bags",
+        "What Link does or carries only once he finds it",
+    );
+    pub const BOSS_SOULS: Place = rows(
+        Rules,
+        group::POOL,
+        "Boss Souls",
+        "Whose souls are in the pool. A boss isn't there to fight until Link holds its soul",
+    );
+    pub const NPC_SOULS: Place = rows(
+        Rules,
+        group::POOL,
+        "NPC Souls",
+        "Whose souls are in the pool. A person is a grey stone statue until Link holds theirs: no talk, no trade, no gift",
+    );
+    pub const ENEMY_SOULS: Place = rows(
+        Rules,
+        group::POOL,
+        "Enemy Souls",
+        "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
+    );
+    pub const RESOURCE_POOL: Place = rows(
+        Extras,
+        group::POOL,
+        "Resource Pool",
+        "The ammo and rupees a randomizer's checks hold",
+    );
+    pub const SHOPS: Place = rows(
+        Shuffles,
+        group::SHOPS,
+        "Shops",
+        "What the eight shops sell and ask",
+    );
+    pub const SCRUBS: Place = rows(
+        Shuffles,
+        group::SHOPS,
+        "Scrubs",
+        "What Business Scrubs sell and ask",
+    );
+    pub const MERCHANTS: Place = rows(
+        Shuffles,
+        group::SHOPS,
+        "Merchants",
+        "What people who sell one thing sell and ask",
+    );
+    pub const GREAT_FAIRIES: Place = rows(
+        Shuffles,
+        group::SHOPS,
+        "Great Fairies",
+        "What the Great Fairies ask",
+    );
+    pub const GOSSIP_STONES: Place = rows(
+        Shuffles,
+        group::HINTS,
+        "Gossip Stones",
         "What gossip stones tell Link",
+    );
+    pub const REWARD_HINTS: Place = rows(
+        Shuffles,
+        group::HINTS,
+        "Reward Hints",
+        "Who says what a reward is before Link earns it",
+    );
+    pub const ITEM_HINTS: Place = rows(
+        Shuffles,
+        group::HINTS,
+        "Item Hints",
+        "Who says where an item is",
     );
     pub const ENEMIES: Place = rows(
         Shuffles,
-        group::SHUFFLES,
+        group::ENEMIES,
         "Enemies",
         "Which enemy stands where",
     );
     pub const ENEMY_KINDS: Place = list(
         Shuffles,
-        group::SHUFFLES,
+        group::ENEMIES,
         "Enemy Kinds",
         "The kinds Shuffled enemies draw from, all on by default",
+    );
+    pub const DIFFICULTY: Place = rows(
+        Extras,
+        group::ENEMIES,
+        "Difficulty",
+        "How hard fights are. 100% is vanilla",
     );
     pub const COMFORT: Place = rows(
         Extras,
@@ -214,24 +292,6 @@ pub mod place {
         group::ENHANCEMENTS,
         "Resource Drops",
         "What pots, grass and the like drop, in any game",
-    );
-    pub const RESOURCE_POOL: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Resource Pool",
-        "The ammo and rupees a randomizer's checks hold",
-    );
-    pub const DIFFICULTY: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Difficulty",
-        "How hard fights are. 100% is vanilla",
-    );
-    pub const BOTH_AGES: Place = rows(
-        Abilities,
-        group::LOGIC,
-        "Both Ages",
-        "Items either Link can use",
     );
     pub const CUTSCENES: Place = rows(
         Extras,
@@ -278,29 +338,36 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 29] = [
+    pub const ALL: [Place; 36] = [
         LOGIC,
         WIN_CONDITION,
-        NPC_SOULS,
-        ENEMY_SOULS,
+        BOTH_AGES,
         AREA_ACCESS,
         ENTRANCES,
-        BOTH_AGES,
-        CHECKS,
-        ECONOMY,
+        WORLD,
+        PEOPLE,
         BREAKABLES,
-        ITEM_POOL,
         DUNGEONS,
-        DREAM_WORLD,
-        HINTS,
+        POOL,
+        ABILITIES,
+        BOSS_SOULS,
+        NPC_SOULS,
+        ENEMY_SOULS,
+        RESOURCE_POOL,
+        SHOPS,
+        SCRUBS,
+        MERCHANTS,
+        GREAT_FAIRIES,
+        GOSSIP_STONES,
+        REWARD_HINTS,
+        ITEM_HINTS,
         ENEMIES,
         ENEMY_KINDS,
+        DIFFICULTY,
         COMFORT,
         TIME_SAVERS,
         GAMEPLAY,
         RESOURCE_DROPS,
-        RESOURCE_POOL,
-        DIFFICULTY,
         CUTSCENES,
         CUTSCENE_AREAS,
         START,
@@ -311,25 +378,371 @@ pub mod place {
     ];
 }
 
+/// The rows of the sections that mix presets and settings, or settings
+/// from far apart in [`super::schema`], in the order they show.
+pub(super) const ORDER: [Setting; 27] = [
+    Setting::OpenForest,
+    Setting::OpenForestAdult,
+    Setting::MetZelda,
+    Setting::KakarikoGate,
+    Setting::KakarikoGateLetter,
+    Setting::KingZoraMoved,
+    Setting::JabuOpen,
+    Setting::RutoInJabu,
+    Setting::AdultJabuJabu,
+    Setting::OpenWaterfall,
+    Setting::AdultDekuTree,
+    Setting::LakeRefilled,
+    Setting::ZorasDomainThawed,
+    Setting::EarlyFireArrows,
+    Setting::DoorOfTime,
+    Setting::GerudoFortress,
+    Setting::DungeonShortcuts,
+    Setting::DungeonRewards,
+    Setting::MapsCompasses,
+    Setting::BossHearts,
+    Setting::Keys,
+    Setting::KeyRings,
+    Setting::SpareSmallKeys,
+    Setting::BossKeys,
+    Setting::FortressKeys,
+    Setting::LockOverworldDoors,
+    Setting::SilverRupees,
+];
+
 #[cfg(test)]
 mod tests {
-    use super::{group, place};
-    use crate::settings::{Setting, schema};
+    use super::*;
+    use crate::prices::{Part, Seller};
+    use crate::settings::tricks::{self, TrickAt};
+    use crate::settings::{Kind, Skip, def, favorites, schema};
 
     #[test]
-    fn each_section_s_role_is_what_its_panel_said() {
+    fn the_schema_lists_each_panel_once_in_panel_order() {
+        let mut groups: Vec<&str> = schema().iter().map(|d| d.group).collect();
+        groups.dedup();
+        assert_eq!(groups, GROUPS);
+    }
+
+    #[test]
+    fn every_section_is_on_a_panel_and_each_setting_in_a_section() {
+        assert!(place::ALL.iter().all(|p| GROUPS.contains(&p.group)));
         for d in schema() {
-            let shuffles = d.group == group::SHUFFLES;
-            let rolled = shuffles || d.group == group::LOGIC;
-            let both_ages = d.section == place::BOTH_AGES.section;
-            // Link's Pocket deals a check from the Inventory panel.
-            let randomizes = rolled && !both_ages || d.id == Setting::LinksPocket;
-            assert_eq!(
-                (d.randomizes, d.rolled, d.shuffles),
-                (randomizes, rolled, shuffles),
+            let shown = (d.group, d.section, d.section_about, d.list);
+            let is = |p: &Place| (p.group, p.section, p.about, p.list) == shown;
+            assert!(place::ALL.iter().any(is), "{}", d.id);
+            // A checklist holds only toggles.
+            assert!(!d.list || matches!(d.kind, Kind::Toggle { .. }), "{}", d.id);
+        }
+    }
+
+    #[test]
+    fn each_setting_sits_in_its_section() {
+        let at = |id: Setting| {
+            let d = def(id);
+            (d.group, d.section)
+        };
+        let is = |p: Place| (p.group, p.section);
+        assert_eq!(at(Setting::ChestSize), is(place::COMFORT));
+        for id in favorites::COMFORTS {
+            assert_eq!(at(id), is(place::COMFORT), "{id}");
+        }
+        assert_eq!(at(Setting::StartInventory), is(place::START));
+        assert_eq!(at(Setting::BunnyHoodSpeed), is(place::GAMEPLAY));
+        assert_eq!(at(Setting::BlueFireArrows), is(place::GAMEPLAY));
+        assert_eq!(at(Setting::Skip(Skip::All)), is(place::CUTSCENES));
+        assert_eq!(at(Setting::TrickDeku3fNoRange), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickReverseMirageDesert), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickLakeBeanHover), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDekuWaterRoom), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDcTorchesBow), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(place::TRICKS));
+        assert_eq!(at(Setting::TrickRedeadsNoSunsSong), is(place::TRICKS));
+        // Logic, Access, Shuffles, Item Pool, Shops and Hints, row by row.
+        let rows = |p: Place| {
+            (schema().iter())
+                .filter(|d| (d.group, d.section) == is(p))
+                .map(|d| d.id)
+                .collect::<Vec<_>>()
+        };
+        // Both Ages and the souls: every toggle off.
+        let toggles = [
+            place::BOTH_AGES,
+            place::BOSS_SOULS,
+            place::NPC_SOULS,
+            place::ENEMY_SOULS,
+        ]
+        .map(rows)
+        .concat();
+        for d in schema().iter().filter(|d| toggles.contains(&d.id)) {
+            assert!(
+                matches!(d.kind, Kind::Toggle { default: false }),
                 "{}",
                 d.id
             );
         }
+        assert_eq!(rows(place::LOGIC), [Setting::Logic, Setting::StartingAge]);
+        assert_eq!(
+            rows(place::WIN_CONDITION),
+            [
+                Setting::WinCondition,
+                Setting::TriforcePieces,
+                Setting::TriforcePiecesNeeded,
+                Setting::RainbowBridge,
+                Setting::BridgeGoal,
+                Setting::GanonsTrials,
+                Setting::TrialsNeedMedallions,
+                Setting::GanonsBossKey,
+                Setting::GanonsBossKeyGoal
+            ]
+        );
+        assert_eq!(rows(place::AREA_ACCESS), ORDER[..17]);
+        assert_eq!(rows(place::DUNGEONS), ORDER[17..]);
+        assert_eq!(
+            rows(place::ENTRANCES),
+            [
+                Setting::ShuffleDungeonEntrances,
+                Setting::ShuffleOverworldEntrances,
+                Setting::ShuffleBossEntrances,
+                Setting::ShuffleInteriorEntrances,
+                Setting::ShuffleGrottoEntrances,
+                Setting::ShuffleSpawns,
+                Setting::ShuffleWarpSongs,
+                Setting::ShuffleOwlDrops,
+                Setting::MixedEntrancePools,
+                Setting::DecoupledEntrances
+            ]
+        );
+        assert_eq!(
+            rows(place::WORLD),
+            [
+                Setting::Chests,
+                Setting::BossRushChests,
+                Setting::Freestanding,
+                Setting::LooseItems,
+                Setting::ButterflyFairies,
+                Setting::Fairies,
+                Setting::Cows,
+                Setting::Signs,
+                Setting::Fishsanity,
+                Setting::MasterSwordShuffle,
+                Setting::GoldSkulltulas,
+                Setting::MergeAges
+            ]
+        );
+        assert_eq!(
+            rows(place::PEOPLE),
+            [
+                Setting::NpcGifts,
+                Setting::HundredTokenReward,
+                Setting::Songs,
+                Setting::Frogs,
+                Setting::TradeChain,
+                Setting::RunningRace,
+                Setting::Beggar,
+                Setting::FishermansHat
+            ]
+        );
+        assert_eq!(
+            rows(place::BREAKABLES),
+            [
+                Setting::Pots,
+                Setting::Crates,
+                Setting::Rocks,
+                Setting::Grass,
+                Setting::Bushes,
+                Setting::Trees,
+                Setting::Hives,
+                Setting::DreamBreakables
+            ]
+        );
+        assert_eq!(
+            rows(place::POOL),
+            [
+                Setting::ProgressiveItems,
+                Setting::Bombchus,
+                Setting::ShuffleMasks,
+                Setting::IceTraps,
+                Setting::IceTrapNames
+            ]
+        );
+        assert_eq!(
+            rows(place::ABILITIES),
+            [
+                Setting::ShuffleNutBag,
+                Setting::ShuffleStickBag,
+                Setting::ShuffleKokiriWallet,
+                Setting::FullWallets,
+                Setting::ShuffleLift,
+                Setting::ShuffleSwim,
+                Setting::ShuffleJump,
+                Setting::ShuffleMagicMeter
+            ]
+        );
+        assert_eq!(
+            rows(place::BOSS_SOULS),
+            [Setting::ShuffleBossSouls, Setting::ShuffleGanonsSoul]
+        );
+        assert_eq!(rows(place::NPC_SOULS), crate::npcs::SETTINGS);
+        assert_eq!(rows(place::ENEMY_SOULS), crate::foes::SETTINGS);
+        // Each seller's prices sit under the rows they wait on.
+        let sold = |before: &[Setting], seller: Seller, after: &[Setting]| {
+            [before, &Part::ALL.map(|p| seller.id(p)), after].concat()
+        };
+        assert_eq!(
+            rows(place::SHOPS),
+            sold(
+                &[Setting::Shopsanity, Setting::ShopSlots],
+                Seller::Shop,
+                &[Setting::GateShopShields]
+            )
+        );
+        assert_eq!(
+            rows(place::SCRUBS),
+            sold(&[Setting::Scrubs], Seller::Scrub, &[])
+        );
+        assert_eq!(
+            rows(place::MERCHANTS),
+            sold(
+                &[
+                    Setting::Merchants,
+                    Setting::EarlyGranny,
+                    Setting::Beans,
+                    Setting::PlantBeans
+                ],
+                Seller::Merchant,
+                &[]
+            )
+        );
+        assert_eq!(rows(place::GREAT_FAIRIES), sold(&[], Seller::Fairy, &[]));
+        assert_eq!(
+            rows(place::GOSSIP_STONES),
+            [
+                Setting::Hints,
+                Setting::HintDistribution,
+                Setting::HintClarity,
+                Setting::BarrenHints,
+                Setting::EntranceHints
+            ]
+        );
+        assert_eq!(
+            rows(place::REWARD_HINTS),
+            [
+                Setting::TenTokenHint,
+                Setting::TwentyTokenHint,
+                Setting::ThirtyTokenHint,
+                Setting::FortyTokenHint,
+                Setting::FiftyTokenHint,
+                Setting::HundredTokenHint,
+                Setting::MaskShopHint
+            ]
+        );
+        assert_eq!(
+            rows(place::ITEM_HINTS),
+            [
+                Setting::DampesDiary,
+                Setting::AltarHint,
+                Setting::ZeldaLightArrowsHint,
+                Setting::GanondorfHint,
+                Setting::OcarinaOfTimeHint,
+                Setting::MidoHint,
+                Setting::BiggoronHint,
+                Setting::StoneBirdHint,
+                Setting::BossDoorHints
+            ]
+        );
+        // Time Savers: Fast Fishing, then each minigame's, all off.
+        assert_eq!(at(Setting::FastFishing), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::DampeFirstDig), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::AnjuCuccoCount), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::BowlingAllPrizes), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::MemoryGameOneRound), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::FishingAnySize), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::BigPoeCount), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::ChestGameSureWin), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::TalonOneCucco), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::SkipEponaRace), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::BiggoronNoClock), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::OwlAlwaysFlies), is(place::TIME_SAVERS));
+        for id in rows(place::TIME_SAVERS) {
+            let d = def(id);
+            let off = match d.kind {
+                Kind::Number { default, max, .. } => default == max,
+                ref kind => matches!(kind, Kind::Toggle { default: false }),
+            };
+            assert!(off, "{id}");
+        }
+        // Pro: every trick off, so default logic stays strict.
+        for section in place::ALL.iter().filter(|p| p.group == group::PRO) {
+            assert!(section.about.ends_with("all off by default"));
+            let listed = rows(*section);
+            assert!(!listed.is_empty(), "{}", section.section);
+            for id in listed {
+                let d = def(id);
+                assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
+            }
+        }
+        // An item's own toggle leads its section, then its places.
+        for item in tricks::ITEMS {
+            let places = item.places().map(TrickAt::setting);
+            let listed: Vec<_> = [item.everywhere].into_iter().chain(places).collect();
+            assert_eq!(rows(item.section), listed);
+        }
+    }
+
+    /// What each section's settings answer, so that moving one to another
+    /// panel or section can't change it unseen.
+    #[test]
+    fn each_setting_answers_as_its_section_does_but_two() {
+        let answers = |role: Role| {
+            place::ALL
+                .into_iter()
+                .filter(move |p| p.role == role)
+                .map(|p| p.section)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            answers(Role::Rules),
+            [
+                "Logic",
+                "Win Condition",
+                "Area Access",
+                "Entrances",
+                "Boss Souls",
+                "NPC Souls",
+                "Enemy Souls"
+            ]
+        );
+        assert_eq!(answers(Role::Abilities), ["Both Ages"]);
+        assert_eq!(
+            answers(Role::Extras),
+            [
+                "Resource Pool",
+                "Difficulty",
+                "Comfort",
+                "Time Savers",
+                "Gameplay",
+                "Resource Drops",
+                "Cutscenes",
+                "Cutscenes by Area",
+                "Starting Inventory",
+                "Lens of Truth",
+                "Goron Tunic",
+                "Zora Tunic",
+                "Tricks"
+            ]
+        );
+        let differ: Vec<Setting> = (schema().iter())
+            .filter(|d| {
+                let is = |p: &Place| (p.group, p.section) == (d.group, d.section);
+                let role = place::ALL.into_iter().find(is).unwrap().role;
+                (d.randomizes, d.rolled, d.shuffles)
+                    != (role.randomizes(), role.rolled(), role == Role::Shuffles)
+            })
+            .map(|d| d.id)
+            .collect();
+        // Each deals a check from a section that doesn't.
+        assert_eq!(differ, [Setting::DungeonShortcuts, Setting::LinksPocket]);
     }
 }

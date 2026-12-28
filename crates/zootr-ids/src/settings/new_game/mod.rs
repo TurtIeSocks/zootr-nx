@@ -46,7 +46,7 @@ pub struct NewGame {
     /// Every soil is planted for Link: with the pack, or at the start when
     /// he starts with beans. Off while neither can be.
     pub plant_beans: bool,
-    /// What each seller's checks ask: Shops & Merchants' price blocks.
+    /// What each seller's checks ask: the Shops panel's price blocks.
     pub prices: crate::prices::Pricing,
     /// How many check slots each shop has: none with shopsanity off.
     pub shop_slots: Option<ShopSlots>,

@@ -27,7 +27,9 @@ export interface ConfigState {
   loaded: boolean;
   /** Why reading the schema or the config last failed. */
   error?: string;
-  /** The schema's groups, derived from `schema` and `config`. */
+  /** The schema's groups with a setting to show, derived from `schema` and
+   * `config`: one whose settings are all experimental waits for developer
+   * tools. */
   groups: Group[];
 }
 
@@ -44,24 +46,28 @@ export const useConfig = create<ConfigState>()(
   ),
 );
 
-/** Works out `groups` from the schema. A saved
- * section whose group the schema no longer has, like a panel folded into
- * another, opens the first group instead of an empty page. */
+/** Works out `groups` from the schema and developer tools. A saved section
+ * whose group the schema no longer has, like a panel folded into another,
+ * opens the first group instead of an empty page. So does one with nothing
+ * to show, once the config says whether developer tools are on. */
 function derive() {
-  const { schema } = useConfig.getState();
-  const groups = [...new Set(schema.map((d) => d.group))].map((name) => ({
+  const { schema, config, loaded } = useConfig.getState();
+  const shown = schema.filter((d) => config.dev_tools || !d.experimental);
+  const groups = [...new Set(shown.map((d) => d.group))].map((name) => ({
     name,
   }));
   useConfig.setPath("groups", keep(groups));
   const { section } = useRoute.getState();
+  const known = loaded ? shown : schema;
   const gone =
     groups.length > 0 &&
     !ownPane(section) &&
-    !groups.some((g) => g.name === section);
+    !known.some((d) => d.group === section);
   if (gone) useRoute.setPath("section", groups[0]?.name ?? "settings");
 }
 useConfig.subscribePath("schema", derive);
 useConfig.subscribePath("config", derive);
+useConfig.subscribePath("loaded", derive);
 
 /** Whether developer tools show. */
 export const useDevTools = () => useConfig((s) => s.config.dev_tools);

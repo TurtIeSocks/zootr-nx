@@ -1,7 +1,7 @@
 //! What a shop slot, a Business Scrub or a merchant asks for its check,
 //! and what a Great Fairy asks as her offering: each seller's price block
-//! in Shops & Merchants. A rolled price comes
-//! from the seed and the check's hash, so writing and logic agree on it.
+//! on the Shops panel. A rolled price comes from the seed and the check's
+//! hash, so writing and logic agree on it.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
