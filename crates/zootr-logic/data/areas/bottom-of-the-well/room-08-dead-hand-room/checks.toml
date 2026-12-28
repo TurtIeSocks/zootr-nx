@@ -6,7 +6,7 @@ name = "BotW B2 Dead Hand Pot 1"
 hash = 6539220255102910600
 name = "BotW B2 Dead Hand Pot 2"
 
-# The mini-boss (enemy-drops-mini-bosses setting).
 [[check]]
 hash = 10792357661756255471
 name = "BotW B2 Dead Hand"
+setting = "enemy-drops-mini-bosses"

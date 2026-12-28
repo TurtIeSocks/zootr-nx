@@ -1,6 +1,6 @@
-# The mini-boss (enemy-drops-mini-bosses setting).
 # Joelle sleeps in her painting until an arrow calls her out.
 [[check]]
 hash = 1318515348456036528
 name = "Forest Temple 2F Red Poe"
 needs = "flag:#16282cdb and defeat"
+setting = "enemy-drops-mini-bosses"
