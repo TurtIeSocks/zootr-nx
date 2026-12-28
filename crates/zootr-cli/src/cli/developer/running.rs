@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use super::dev_args::{DevCommand, MemCommand};
 use crate::cli::connect::{RENEW, attach, stamp};
+use crate::cli::lists::spawns;
 use crate::cli::save::named;
 use zootr_content::notice::Shown;
 use zootr_derive::nav::bounds;
@@ -137,6 +138,9 @@ pub(super) fn set(romfs: &Romfs, name: &str, value: &str) -> Result<()> {
 }
 
 pub(super) fn dev(romfs: &Romfs, cmd: DevCommand) -> Result<()> {
+    if matches!(cmd, DevCommand::Teleport { place: None, .. }) {
+        return spawns(romfs);
+    }
     let game = Dev::new(attach(!cmd.reads())?)?;
     if !cmd.plays() {
         println!("{}", done(&game, romfs, cmd)?);
@@ -252,8 +256,9 @@ fn done(game: &Dev, romfs: &Romfs, cmd: DevCommand) -> Result<String> {
         DevCommand::Here { json } => said(&game.here()?, json)?,
         DevCommand::Camera { secs } => camera(game, secs)?,
         DevCommand::Where { json } => said(&here::read(game, romfs)?, json)?,
+        DevCommand::Teleport { place: None, .. } => bail!("no place to go"),
         DevCommand::Teleport {
-            place,
+            place: Some(place),
             near,
             side,
             age,
@@ -271,7 +276,7 @@ fn done(game: &Dev, romfs: &Romfs, cmd: DevCommand) -> Result<String> {
             said(&arrived, false)?
         }
         DevCommand::Teleport {
-            place,
+            place: Some(place),
             near,
             side,
             age,

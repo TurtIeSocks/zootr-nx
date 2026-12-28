@@ -66,27 +66,27 @@ pub enum DevCommand {
         json: bool,
     },
     /// Send Link to `MAP/SPOT`, switching age first when it's the other
-    /// age's map.
+    /// age's map. With no place, lists every one, as `zootr spawns` does.
     Teleport {
         #[arg(allow_hyphen_values = true)]
-        place: String,
+        place: Option<String>,
         /// Then warp beside this placed actor of the map, e.g.
         /// the one `probe actors` lists.
-        #[arg(long, value_name = "ACTOR")]
+        #[arg(long, value_name = "ACTOR", requires = "place")]
         near: Option<String>,
         /// Where by the actor to land, as `dev warp --side` lands.
         #[arg(long, value_enum, default_value_t)]
         side: zootr_live::dev::stand::Spot,
         /// Arrive as this age, whatever the map's age: child into an adult
         /// map tests a target that age has no map for.
-        #[arg(long = "as", value_parser = worded::<Era>())]
+        #[arg(long = "as", value_parser = worded::<Era>(), requires = "place")]
         age: Option<Era>,
         /// Write this GameData value before the teleport and all through
         /// its load, which a load clears (a Business Scrub's seller flag):
         /// `NAME=VALUE`, or a bare `NAME` for true. Repeat for more. Then
         /// waits for the landing and says where Link is and whether he's in
         /// bounds. `PLACE` may then be a target of Link's map too.
-        #[arg(long, value_name = "NAME=VALUE")]
+        #[arg(long, value_name = "NAME=VALUE", requires = "place")]
         hold: Vec<String>,
     },
     /// Warp Link beside a placed actor of the current map, by its actor
@@ -902,12 +902,21 @@ mod tests {
         else {
             panic!()
         };
-        assert_eq!((place.as_str(), hold.len()), ("-40,118,20", 1));
+        assert_eq!((place.as_deref(), hold.len()), (Some("-40,118,20"), 1));
         let DevCommand::Teleport { hold, .. } = dev("zootr dev teleport FakeTemple/FakeGate")
         else {
             panic!()
         };
         assert!(hold.is_empty());
+    }
+
+    #[test]
+    fn a_teleport_with_no_place_takes_nothing_else() {
+        let bare = dev("zootr dev teleport");
+        assert!(matches!(bare, DevCommand::Teleport { place: None, .. }));
+        for more in ["--near FakeRock", "--as child", "--hold FakeFlag"] {
+            assert!(!parses(&format!("zootr dev teleport {more}")), "{more}");
+        }
     }
 
     #[test]
