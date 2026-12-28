@@ -8,6 +8,7 @@ mod boards;
 pub mod bombs;
 mod captions;
 pub mod cursors;
+pub mod discount;
 pub mod forest;
 mod gaps;
 pub mod gate;
@@ -28,7 +29,7 @@ use crate::actors::{Tables, pouch_actor};
 use crate::checks::{self, Dropped, GYAML};
 use crate::flows::{IS_STRING, Model};
 use crate::heights;
-use crate::known::{FlagName, ItemName, entry, field, flag};
+use crate::known::{FlagName, ItemName, Name, entry, field, flag};
 use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 
@@ -171,11 +172,6 @@ fn stock_once<'a>(
     Ok(())
 }
 
-/// Whether `file` in a keeper's pack is a shop param.
-fn is_shop_param(file: &str) -> bool {
-    file.ends_with(&format!(".game__component__{}.bgyml", field::SHOP_PARAM))
-}
-
 /// The goods entry at `index` of a shop param, if it has one.
 #[cfg(test)]
 fn entry_at(data: &[u8], index: i32) -> Option<ounce_formats::BymlMap> {
@@ -185,11 +181,15 @@ fn entry_at(data: &[u8], index: i32) -> Option<ounce_formats::BymlMap> {
     Some(entry.as_map().unwrap().clone())
 }
 
+/// What a goods entry adds to its price: always, and while a flag is set.
+const OFFSETS: [&Name; 2] = [field::PRICE_OFFSET, field::CONDITIONAL_PRICE_OFFSET_LIST];
+
 /// A shop param with each of `goods` naming its stand-in, stocked once,
 /// and that stand-in added to `listed`. A stand-in sells from the start,
 /// so no flag holds it back: the game's own goods can wait for one, or show
 /// sold out until one. An entry selling other goods at
-/// that index is left alone: that keeper doesn't keep the slot.
+/// that index is left alone: that keeper doesn't keep the slot. What he
+/// takes off his own goods goes: the shelf's price is what Link pays.
 fn limited(data: &[u8], goods: &[Kept], listed: &mut HashSet<String>) -> Result<Vec<u8>> {
     let mut doc = BymlDoc::parse(data)?;
     let root = doc.root.as_mut_map()?;
@@ -207,6 +207,9 @@ fn limited(data: &[u8], goods: &[Kept], listed: &mut HashSet<String>) -> Result<
             entry.insert(field::ACTOR.to_string().into(), pouch_actor(&kept.actor));
             entry.insert(field::STOCK_NUM.to_string().into(), Byml::I32(1));
             entry.remove(entry::RELEASE.get());
+            for off in OFFSETS {
+                entry.remove(off.get());
+            }
             listed.insert(kept.actor.clone());
         }
     }
@@ -275,7 +278,15 @@ mod tests {
             };
             (release.as_map().unwrap().values()).any(|asks| matches!(asks, Byml::Bool(true)))
         };
-        let mut freed = BTreeSet::new();
+        let offset = |data: &[u8], index| {
+            let entry = entry_at(data, index).unwrap();
+            OFFSETS.iter().any(|off| match entry.get(off.get()) {
+                Some(Byml::I32(rupees)) => *rupees != 0,
+                Some(Byml::Array(when)) => !when.is_empty(),
+                _ => false,
+            })
+        };
+        let (mut freed, mut cheaper) = (BTreeSet::new(), BTreeSet::new());
         for slot in slots(&romfs).unwrap() {
             let index = slot.goods_index;
             let goods = [Kept::of(&slot)];
@@ -294,6 +305,10 @@ mod tests {
                         freed.insert(slot.holder());
                     }
                     assert!(!held(&sold, index), "{}", slot.holder());
+                    if offset(&data, index) {
+                        cheaper.insert(slot.holder());
+                    }
+                    assert!(!offset(&sold, index), "{}", slot.holder());
                     // Its stand-in, so the shelf asks the stand-in's price.
                     let names = Byml::String(names.into());
                     assert_eq!(names, pouch_actor(&slot.actor()), "{}", slot.holder());
@@ -306,6 +321,16 @@ mod tests {
         // The bombs of both bazaars and the Blue Fire of both potion shops,
         // and the five the Kokiri Shop has once Mido lets Link by.
         assert_eq!(freed.len(), 4 + 5, "{freed:?}");
+        // The Hylian Shield, the five bombs and the fish. Kakariko's keeper
+        // asks the shield's full price: his own list, which has no discount,
+        // stands over the Market's in his pack.
+        let want = [
+            "Goron Shop 2",
+            "Kakariko Bazaar 6",
+            "Market Bazaar 6",
+            "Zora Shop 3",
+        ];
+        assert_eq!(cheaper, want.map(str::to_owned).into());
     }
 
     /// Its shelf would show the stand-in while the keeper sold the vanilla
