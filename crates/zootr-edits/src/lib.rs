@@ -82,6 +82,7 @@ pub mod lake;
 pub mod left_alive;
 pub mod lizalfos;
 pub mod masks;
+pub mod mido;
 pub mod narrowing;
 pub mod navi;
 pub mod picked;

@@ -219,6 +219,7 @@ mod tests {
     use crate::generate::Spot;
     use crate::keys::KeyModes;
     use crate::known::{actor, item};
+    use crate::mido;
     use crate::progressive::Lines;
     use crate::settings::{BossKeys, NewGame, Setting, Words};
     use crate::trial_doors;
@@ -343,9 +344,12 @@ mod tests {
     fn with_ours(romfs: &Romfs, rel: &str) -> Vec<u8> {
         let data = romfs.read(rel).unwrap();
         let game = NewGame::default();
-        [trial_doors::captions(), boss_doors::captions(&game)]
-            .iter()
-            .fold(data, |data, ours| text::copied(&data, rel, ours).unwrap())
+        let ours = [
+            trial_doors::captions(),
+            boss_doors::captions(&game),
+            mido::captions(),
+        ];
+        (ours.iter()).fold(data, |data, ours| text::copied(&data, rel, ours).unwrap())
     }
 
     /// A door's hint opens with the line it has without one.

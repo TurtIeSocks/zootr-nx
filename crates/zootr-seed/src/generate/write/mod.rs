@@ -440,7 +440,10 @@ pub fn write_mod(
     let reads = Reads::load(romfs, drops, new_game)?;
     let expanded = reads.links.drops(&reads.pieces, drops);
     let drops = &expanded;
-    let (rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
+    let (mut rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
+    if hints::says(spoken, Setting::MidoHint) {
+        crate::mido::ask(&mut rewrites)?;
+    }
     for (rel, data) in rewrites.iter() {
         for to in crate::flows::copies(romfs, rel) {
             builder.write(&to, data)?;
@@ -684,6 +687,9 @@ fn write_text(
     }
     if crate::boss_doors::on(new_game) {
         copies.push(crate::boss_doors::captions(new_game));
+    }
+    if crate::hints::says(spoken, Setting::MidoHint) {
+        copies.push(crate::mido::captions());
     }
     copies.extend(crate::return_prompt::captions(
         &new_game.entrances.spawns,

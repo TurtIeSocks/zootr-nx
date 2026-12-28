@@ -570,7 +570,7 @@ Who says where an item is.
 | Zelda's Light Arrows Hint | Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, she offers them as in the game |
 | Ganondorf Hint | Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, he speaks as in the game |
 | Ocarina of Time Hint | Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip Cutscenes leaves the scene in while this is on. Off, she speaks as in the game |
-| Mido's Kokiri Sword Hint | Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him. Skip Cutscenes leaves the Great Deku Tree's meeting in while this is on, as Mido is past the line without it. Off, he blocks as in the game |
+| Mido's Kokiri Sword Hint | Mido names where this seed's Kokiri Sword is each time child Link talks to him. Off, he speaks as in the game |
 | Biggoron Hint | Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game |
 | Stone Bird Hint | The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game |
 | Boss Door Hints | A chained boss door Link has no key for can be checked. It names the boss key that opens it, then where this seed's waits, or the key ring it's on. Off, the doors say nothing, as in the game |

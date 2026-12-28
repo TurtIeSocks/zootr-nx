@@ -69,9 +69,7 @@ const REVEAL: &[&FlowName] = &[
     scene::TIME_TEMPLE_0135,
 ];
 
-/// The hints told in a cutscene, and the scenes each keeps. Mido's keeps
-/// [`Skip::GreatDeku`]'s instead: skipped, the quest is past the step he
-/// speaks at.
+/// The hints told in a cutscene, and the scenes each keeps.
 const TOLD: [(Setting, &[&FlowName]); 4] = [
     (Setting::AltarHint, LEGEND),
     (Setting::ZeldaLightArrowsHint, REVEAL),
@@ -150,7 +148,6 @@ impl Skips {
         };
         let kept = [LEGEND, REVEAL].into_iter().filter(told);
         Self {
-            great_deku: !on.has(Setting::MidoHint),
             kept: kept.flatten().copied().collect(),
             ..Self::every()
         }
@@ -226,11 +223,8 @@ mod tests {
             with(&[Setting::GanondorfHint, Setting::AltarHint]),
             kept(&both)
         );
-        let mido = Skips {
-            great_deku: false,
-            ..Skips::every()
-        };
-        assert_eq!(with(&[Setting::MidoHint]), mido);
-        assert_eq!(with(&[Setting::BiggoronHint]), Skips::every());
+        for talked in [Setting::MidoHint, Setting::BiggoronHint] {
+            assert_eq!(with(&[talked]), Skips::every(), "{talked}");
+        }
     }
 }

@@ -7,6 +7,7 @@ use crate::boss_doors;
 use crate::check_point;
 use crate::dungeon::Dungeon;
 use crate::known::{actor, field, flow, item, scene};
+use crate::mido;
 use crate::settings::Setting;
 use crate::trial_doors;
 
@@ -212,14 +213,24 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::MidoHint,
         file: actor::NPC_KOKIRI_MIDO_CHILD.name(),
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::Where(item::SWORD_KOKIRI),
-            // Mido blocks the way in; the sword's own check is a chest in
-            // the forest, so his line never sits at it.
-            home: None,
-            frame: "Stop right there, Mr. No Fairy!\n\nThe {item} you need waits {where}.",
-        }],
+        // The sword's own check is a chest in the forest, so his lines never
+        // sit at it.
+        lines: &[
+            // His first talk, as he blocks the way in.
+            Line {
+                at: At::Label("Talk_00"),
+                names: Names::Where(item::SWORD_KOKIRI),
+                home: None,
+                frame: "Stop right there, Mr. No Fairy!\n\nThe {item} you need waits {where}.",
+            },
+            // Every other one.
+            Line {
+                at: At::Label(mido::HINT),
+                names: Names::Where(item::SWORD_KOKIRI),
+                home: None,
+                frame: "The {item} you need waits {where}.",
+            },
+        ],
     },
     Spec {
         id: Setting::BiggoronHint,

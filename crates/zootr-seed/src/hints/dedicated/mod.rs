@@ -223,6 +223,11 @@ pub fn named(hints: &[Dedicated]) -> BTreeSet<u64> {
         .filter_map(|h| h.hash)
         .collect()
 }
+
+/// Whether one of `hints` is `id`'s: on, with an answer in this seed.
+pub fn says(hints: &[Dedicated], id: Setting) -> bool {
+    hints.iter().any(|h| h.spec.id == id)
+}
 mod specs;
 mod spoken;
 pub use specs::SPECS;
@@ -740,12 +745,15 @@ mod tests {
     fn the_mido_hint_names_where_this_seeds_kokiri_sword_is() {
         let spots = swords();
         let answered = dedicated(&spots, &sword_settings());
-        assert_eq!(answered.len(), 2);
-        let mido = (answered.iter())
-            .find(|h| h.spec.id == Setting::MidoHint)
-            .unwrap();
-        assert_eq!(mido.item, item::SWORD_KOKIRI.get());
-        assert_eq!(mido.area(), area::LOST_WOOD.get());
+        let mido: Vec<_> = (answered.iter())
+            .filter(|h| h.spec.id == Setting::MidoHint)
+            .collect();
+        // His first talk's line, and every other's.
+        assert_eq!(mido.len(), 2);
+        for line in mido {
+            assert_eq!(line.item, item::SWORD_KOKIRI.get());
+            assert_eq!(line.area(), area::LOST_WOOD.get());
+        }
         // Mido's line sits at no check of its own, so it names the sword
         // even where the game left it.
         let home = Spot {
@@ -754,8 +762,12 @@ mod tests {
             ..spots[0].clone()
         };
         let still = dedicated(&[home], &Words::of([Setting::MidoHint]));
-        assert_eq!(still.len(), 1);
+        assert_eq!(still.len(), 2);
         assert_eq!(still[0].area(), area::KOKIRI_FOREST.get());
+        assert!(says(&still, Setting::MidoHint));
+        // With the sword nowhere in the seed, he has nothing to add.
+        let none = dedicated(&[], &Words::of([Setting::MidoHint]));
+        assert!(!says(&none, Setting::MidoHint));
     }
 
     #[test]

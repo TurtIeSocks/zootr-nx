@@ -144,7 +144,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             Setting::MidoHint,
             place::ITEM_HINTS,
             "Mido's Kokiri Sword Hint",
-            "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him. Skip Cutscenes leaves the Great Deku Tree's meeting in while this is on, as Mido is past the line without it. Off, he blocks as in the game",
+            "Mido names where this seed's Kokiri Sword is each time child Link talks to him. Off, he speaks as in the game",
         ),
         toggle(
             Setting::BiggoronHint,
