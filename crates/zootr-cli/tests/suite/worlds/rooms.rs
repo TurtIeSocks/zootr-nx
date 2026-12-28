@@ -549,7 +549,10 @@ fn reached_from_the_rivers_mouth<const N: usize>(
 /// An adult climbs the riverside vines to Zora's River's raised land, so
 /// its open grotto takes no bean (#1758), and the Hover Boots carry him
 /// from there to the pillar's heart piece (#1753). He wades to the vines,
-/// and the gap to the grotto takes a jump or the Hover Boots.
+/// and the gap to the grotto takes a jump or the Hover Boots. First he
+/// breaks the boulders at the mouth: until then an invisible wall shuts the
+/// river beside them, so he neither jumps nor wades round (the maintainer,
+/// 2026-12-27).
 #[test]
 fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
     if no_names() {
@@ -568,8 +571,10 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
     };
     // The pillar's heart piece is a check only with freestanding ones on.
     let plain = world(&[At::On(Setting::Freestanding)]);
-    assert_eq!(got(&plain, &[]), [true, false]);
-    assert_eq!(got(&plain, &[item::HOVER_BOOT]), [true, true]);
+    let bombs = item::BOMB_BAG_SMALL;
+    assert_eq!(got(&plain, &[item::HOVER_BOOT]), [false, false]);
+    assert_eq!(got(&plain, &[bombs]), [true, false]);
+    assert_eq!(got(&plain, &[bombs, item::HOVER_BOOT]), [true, true]);
     // With swimming and jumping shuffled he still wades to the vines, and
     // the gap asks one of its two tools.
     let shuffled = world(&[
@@ -577,9 +582,9 @@ fn an_adult_climbs_to_zora_rivers_raised_land_with_no_bean() {
         At::On(Setting::ShuffleJump),
         At::On(Setting::ShuffleSwim),
     ]);
-    assert_eq!(got(&shuffled, &[]), [false, false]);
-    assert_eq!(got(&shuffled, &[KOKIRIS_FEATHER]), [true, false]);
-    assert_eq!(got(&shuffled, &[item::HOVER_BOOT]), [true, true]);
+    assert_eq!(got(&shuffled, &[bombs]), [false, false]);
+    assert_eq!(got(&shuffled, &[bombs, KOKIRIS_FEATHER]), [true, false]);
+    assert_eq!(got(&shuffled, &[bombs, item::HOVER_BOOT]), [true, true]);
 }
 
 /// A child glides over the river under a Cucco and swims the last of the
