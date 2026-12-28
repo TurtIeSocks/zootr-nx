@@ -10,7 +10,7 @@ from itertools import product
 
 from BaseClasses import LocationProgressType
 from Options import OptionError
-from .. import COPIES, KEPT, LANDS, rolled
+from .. import COPIES, FREE, KEPT, LANDS, rolled
 from ..exported import OPTIONS, TRAP, WORLD, golden
 from ..options import ZnxOptions, attr, setting_values
 from . import ZnxTestBase, ap_value
@@ -360,3 +360,26 @@ class TestMapsCompassesOverworld(MapsCompassesLand, ZnxTestBase):
                 self.world_setup(seed)
                 still_open = [check for check in self.world.starting_checks() if not check.item]
                 self.assertGreaterEqual(len(still_open), KEPT)
+
+
+class TestTightOpeningAsksForAWayOnEarly(ZnxTestBase):
+    """A child behind a closed forest and locked houses starts with three
+    checks. AP's fill places something that opens more there first, or it
+    runs out of room for the rest."""
+
+    options = {"lock_overworld_doors": True, "open_forest": "closed"}
+
+    def test_one_item_that_opens_more_is_early(self) -> None:
+        opened = len(self.world.starting_checks())
+        self.assertLess(opened, FREE)
+        [(name, count)] = self.multiworld.early_items[self.player].items()
+        self.assertEqual(count, 1)
+        self.assertGreater(len(self.world.starting_checks(self.get_item_by_name(name))), opened)
+
+
+class TestOpenDoorsAskForNothingEarly(ZnxTestBase):
+    options = {"open_forest": "closed"}
+
+    def test_nothing_is_early(self) -> None:
+        self.assertGreaterEqual(len(self.world.starting_checks()), FREE)
+        self.assertEqual(self.multiworld.early_items[self.player], {})
