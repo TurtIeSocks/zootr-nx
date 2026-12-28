@@ -440,6 +440,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::copies::chest_drop;
     use crate::dungeon::Dungeon;
     use crate::foreign::Owner;
     use crate::settings::Words;
@@ -467,7 +468,7 @@ mod tests {
             },
         };
         let new_game = NewGame {
-            major: [*item::HOOKSHOT].into(),
+            major: [*item::HOOKSHOT, *item::WEAPON_SWORD_MASTER].into(),
             on: Words::of([Setting::ChestLooks]),
             ..NewGame::default()
         };
@@ -530,6 +531,8 @@ mod tests {
         assert_eq!(look(item::TOKEN_GOLD), Some(Look::Skull));
         assert_eq!(look(item::OBJ_HEART_PIECE), Some(Look::Heart));
         assert_eq!(look(item::T_BOX_RUPEE_RED), None, "junk stays vanilla");
+        let sword = chest_drop(item::WEAPON_SWORD_MASTER);
+        assert_eq!(look(&sword), Some(Look::Gold), "dropped as its get copy");
         let key = |d: Dungeon| Some(Look::Key(d.into()));
         assert_eq!(
             look(keys::SMALL),

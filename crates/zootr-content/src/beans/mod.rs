@@ -48,6 +48,15 @@ pub fn given(item: &ItemName) -> &ItemName {
     }
 }
 
+/// The item the deal places for `given`: the bean for its pack.
+/// [`given()`] undone.
+pub fn dealt(given: &ItemName) -> &ItemName {
+    match given == PACK_ACTOR {
+        true => item::MAGIC_BEAN,
+        false => given,
+    }
+}
+
 /// Whether the seed writes the pack: with Beans shuffled, where a bean
 /// can come from Archipelago, or when a drop is the pack.
 fn made(beans: Beans, items: &[ItemName]) -> bool {

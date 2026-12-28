@@ -75,6 +75,15 @@ pub fn chest_drop(item: &ItemName) -> ItemName {
     }
 }
 
+/// The item whose get copy `drop` is, else `drop`: [`chest_drop`] undone.
+pub fn undropped(drop: &ItemName) -> &ItemName {
+    let copied = |item: &&ItemName| get_copy(item) == *drop;
+    match drop.starts_with(MADE) {
+        true => (UNTURNED.iter().map(|(item, _)| *item).find(copied)).unwrap_or(drop),
+        false => drop,
+    }
+}
+
 /// `template`'s pack as an own copy named `item` showing `model`, as
 /// [`copy`] writes it.
 pub fn own_pack(template: &ActorPack, item: &ItemName, model: &str) -> Result<ActorPack> {
