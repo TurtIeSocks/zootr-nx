@@ -4,7 +4,7 @@ use anyhow::{Context, Result};
 
 use zootr_ids::settings::{
     At, Beans, ChestSize, DungeonKeys, DungeonRewards, Enemies, FortressKeys, Frogs, MapsCompasses,
-    OpenForest, Scrubs, Setting, Settings, Skip,
+    OpenForest, Scrubs, Setting, Settings,
 };
 use zootr_ids::starting;
 use zootr_ids::vocab::Item;
@@ -12,7 +12,7 @@ use zootr_ids::vocab::Item;
 /// What every round's seed has: the test seed rules, and no enemies in
 /// the harness's way.
 pub const BASE: [At; 5] = [
-    At::On(Setting::Skip(Skip::All)),
+    At::On(Setting::SkipCutscenes),
     Enemies::None.at(),
     OpenForest::Open.at(),
     At::On(Setting::OpenForestAdult),

@@ -1,7 +1,7 @@
 //! Every setting's id, as the schema, the app and the seed name it.
 
 use crate::prices::Price;
-use crate::settings::{Skip, TrickAt};
+use crate::settings::TrickAt;
 use crate::typed::words;
 
 words! {
@@ -139,6 +139,7 @@ words! {
         ChestGameSureWin = "chest-game-sure-win";
         TalonOneCucco = "talon-one-cucco";
         SkipEponaRace = "skip-epona-race";
+        SkipCutscenes = "skip-cutscenes";
         KeepProgress = "keep-progress";
         KeyColors = "key-colors";
         MenuCycling = "menu-cycling";
@@ -331,7 +332,6 @@ words! {
         EnemyStinger = "enemy-stinger";
         EnemyShellBlade = "enemy-shell-blade";
     } and {
-        Skip(Skip);
         /// One row of a seller's price block.
         Price(Price);
         /// One of Pro's items done without in one place.

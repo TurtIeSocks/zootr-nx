@@ -7,7 +7,7 @@ use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUnti
 use crate::settings::{
     At, Bridge, Choice, Enemies, FortressKeys, GanonsBossKey, Id, KeyMode, KeyRings, Kind,
     OpenForest, Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots,
-    SilverMode, SilverRupees, Sizes, Skip, StartingAge, Subject, Words, def, place, schema,
+    SilverMode, SilverRupees, Sizes, StartingAge, Subject, Words, def, place, schema,
 };
 use crate::vocab::Item;
 
@@ -96,7 +96,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::FortressKeys,
     Setting::SilverRupees,
     Setting::Bombchus,
-    Setting::Skip(Skip::All),
+    Setting::SkipCutscenes,
     Setting::ChestSize,
     Setting::ChestLooks,
     Setting::QuietNavi,
@@ -268,12 +268,6 @@ pub enum Of {
 }
 
 pub const SETS: &[Set] = &[
-    Set {
-        id: "skipped-cutscenes",
-        label: "Skipped Cutscenes",
-        of: Of::Parent(Setting::Skip(Skip::All)),
-        description: "Each cutscene skipped, with Skip Cutscenes off. On, it skips them all",
-    },
     Set {
         id: "both-ages",
         label: "Both Ages",

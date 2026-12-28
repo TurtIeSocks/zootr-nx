@@ -225,9 +225,7 @@ impl Catalogue {
             named.extend(ERUPTIONS);
         }
         // The final battle and the ending play whole, whatever the areas.
-        let area = |c: &&Cutscene| {
-            c.area.is_some_and(|a| skips.areas.contains(&a)) && !super::whole(&c.name)
-        };
+        let area = |c: &&Cutscene| covered(&c.name, c.area, skips) && !super::whole(&c.name);
         let mut out: Vec<&Cutscene> = self
             .0
             .iter()
@@ -269,7 +267,7 @@ impl Catalogue {
     /// The scenes with effects that `skips` cuts instead of relinking: the
     /// ones in its areas the rule in `cut` takes, and the plan for each.
     pub(crate) fn cut(&self, skips: &Skips, all: &Flows) -> Vec<(&Cutscene, cut::Plan)> {
-        let area = |c: &&Cutscene| c.area.is_some_and(|a| skips.areas.contains(&a));
+        let area = |c: &&Cutscene| covered(&c.name, c.area, skips);
         // The arrival skip has its own way with the ranch's intro.
         let arrival = |c: &&Cutscene| skips.arrivals && arrivals::requested(&c.name);
         self.0
@@ -289,7 +287,7 @@ impl Catalogue {
 mod tests {
     use super::*;
     use crate::known::{FlowName, scene};
-    use crate::settings::Skips;
+    use crate::settings::{Setting, Skips, Words};
 
     fn names_of<'a>(picked: &[&'a Cutscene]) -> BTreeSet<&'a str> {
         picked.iter().map(|c| c.name.as_str()).collect()
@@ -543,6 +541,31 @@ mod tests {
             .map(|c| c.name.as_str())
             .collect();
         assert!(whole.is_empty(), "skipped: {whole:?}");
+    }
+
+    /// Beside a skipped Temple of Time, a hint's scenes play and nothing else
+    /// does that didn't: [`Skips::read`] says which each keeps.
+    #[test]
+    fn a_hint_keeps_its_scenes_and_no_others() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let catalogue = Catalogue::load(&romfs).unwrap();
+        let all = Flows::shared(&romfs).unwrap();
+        let skipped = |skips: &Skips| -> BTreeSet<&str> {
+            let cut = catalogue.cut(skips, &all).into_iter().map(|(c, _)| c);
+            (catalogue.picked(skips).into_iter().chain(cut))
+                .map(|c| c.name.as_str())
+                .collect()
+        };
+        let every = skipped(&Skips::every());
+        for hint in [Setting::AltarHint, Setting::GanondorfHint] {
+            let skips = Skips::read(&Words::of([Setting::SkipCutscenes, hint]));
+            let kept: BTreeSet<&str> = skips.kept.iter().map(|n| n.get()).collect();
+            assert!(!kept.is_empty(), "{hint}");
+            let plays: BTreeSet<&str> = every.difference(&skipped(&skips)).copied().collect();
+            assert_eq!(plays, kept, "{hint}");
+        }
     }
 
     #[test]

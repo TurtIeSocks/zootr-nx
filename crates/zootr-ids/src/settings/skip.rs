@@ -1,14 +1,16 @@
-//! What a new game can skip: every cutscene, a few by name, or an area's.
+//! What a new game skips with [`Setting::SkipCutscenes`] on: a few cutscenes
+//! by name, and each area's, less the scenes a hint is told in.
 
 use std::collections::BTreeSet;
 
+use super::{Setting, Words};
+use crate::known::{FlowName, scene};
 use crate::typed::words;
 
 words! {
-    /// A skip, by its setting's id.
+    /// A skip, by the id it had while each was a setting of its own
+    /// ([`super::upgrade`]).
     Skip {
-        /// Every one below.
-        All = "skip-cutscenes";
         Intro = "skip-intro";
         Saria = "skip-saria";
         Owl = "skip-owl";
@@ -46,83 +48,71 @@ words! {
 }
 
 impl Skip {
-    /// What `--skip` calls it.
+    /// How `zootr cutscenes` prints it.
     pub fn name(self) -> &'static str {
-        let area = || self.word().strip_prefix("skip-");
-        match self {
-            Self::All => "all",
-            _ => area().expect("a skip's word starts so"),
-        }
-    }
-
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.iter().copied().find(|s| s.name() == name)
+        let name = self.word().strip_prefix("skip-");
+        name.expect("a skip's word starts so")
     }
 }
 
-/// The skips that aren't an area's, and what `--skip` says of each.
-const NAMED: [(Skip, &str); 6] = [
-    (Skip::All, "Every cutscene below"),
-    (Skip::Intro, "The opening movie and Navi's wake-up"),
-    (Skip::Saria, "Saria outside Link's house"),
-    (Skip::Owl, "Kaepora Gaebora, rides included"),
-    (
-        Skip::GreatDeku,
-        "The Great Deku Tree's talk and his mouth opening",
-    ),
-    (
-        Skip::Arrivals,
-        "The camera pan the first time Link reaches an area",
-    ),
+/// Sheik's legend, in Link's first adult scene, and the scene right before
+/// it in the same flow.
+const LEGEND: &[&FlowName] = &[scene::TIME_TEMPLE_0050, scene::TIME_TEMPLE_0055];
+
+/// Zelda's reveal in the Temple of Time, up to Ganondorf's last word. One
+/// chain, so it's kept or cut whole.
+const REVEAL: &[&FlowName] = &[
+    scene::TIME_TEMPLE_0110,
+    scene::TIME_TEMPLE_0115,
+    scene::TIME_TEMPLE_0125,
+    scene::TIME_TEMPLE_0130,
+    scene::TIME_TEMPLE_0135,
 ];
 
-/// Each area's skip, label, and the name prefixes after `Dm_`. `SY` (system
+/// The hints told in a cutscene, and the scenes each keeps. Mido's keeps
+/// [`Skip::GreatDeku`]'s instead: skipped, the quest is past the step he
+/// speaks at.
+const TOLD: [(Setting, &[&FlowName]); 4] = [
+    (Setting::AltarHint, LEGEND),
+    (Setting::ZeldaLightArrowsHint, REVEAL),
+    (Setting::GanondorfHint, REVEAL),
+    (Setting::OcarinaOfTimeHint, REVEAL),
+];
+
+/// Each area's skip, and the name prefixes after `Dm_`. `SY` (system
 /// events) and `Title` (title screen demos) aren't areas.
-// Text: the command line reads these before a dump is open.
-pub const AREAS: [(Skip, &str, &[&str]); 27] = [
-    (Skip::Kokiri, "Kokiri Forest", &["Kokiri"]),
-    (Skip::DekuTree, "Inside the Deku Tree", &["Deku"]),
-    (Skip::LostWoods, "Lost Woods", &["LostWood", "SacredForest"]),
-    (Skip::HyruleField, "Hyrule Field", &["HrlField"]),
-    (Skip::Castle, "Hyrule Castle and Market", &["HrlCastle"]),
-    (Skip::LonLon, "Lon Lon Ranch", &["LonLon"]),
-    (Skip::Kakariko, "Kakariko Village", &["Kakariko"]),
-    (Skip::Graveyard, "Graveyard", &["Graveyard"]),
-    (
-        Skip::DeathMountain,
-        "Death Mountain",
-        &["DeathMtTrail", "DeathMtCrater"],
-    ),
-    (Skip::Goron, "Goron City", &["Goron"]),
-    (Skip::Dodongo, "Dodongo's Cavern", &["DodongoCave"]),
-    (
-        Skip::Zora,
-        "Zora's River, Domain and Fountain",
-        &["ZoraRiver", "Zora", "ZoraFountain"],
-    ),
-    (Skip::Jabu, "Jabu-Jabu's Belly", &["InsideJabu"]),
-    (Skip::Lake, "Lake Hylia", &["LakeHrl"]),
-    (
-        Skip::Gerudo,
-        "Gerudo Valley and Fortress",
-        &["GerudoValley", "Gerudo"],
-    ),
-    (Skip::Colossus, "Desert Colossus", &["DesertColossus"]),
-    (Skip::Time, "Temple of Time", &["TimeTemple"]),
-    (Skip::ForestTemple, "Forest Temple", &["ForestTemple"]),
-    (Skip::FireTemple, "Fire Temple", &["FireTemple"]),
-    (Skip::WaterTemple, "Water Temple", &["WaterTemple"]),
-    (Skip::ShadowTemple, "Shadow Temple", &["ShadowTemple"]),
-    (Skip::SpiritTemple, "Spirit Temple", &["SpiritTemple"]),
+// Text: a scene's name is matched against these.
+pub const AREAS: [(Skip, &[&str]); 27] = [
+    (Skip::Kokiri, &["Kokiri"]),
+    (Skip::DekuTree, &["Deku"]),
+    (Skip::LostWoods, &["LostWood", "SacredForest"]),
+    (Skip::HyruleField, &["HrlField"]),
+    (Skip::Castle, &["HrlCastle"]),
+    (Skip::LonLon, &["LonLon"]),
+    (Skip::Kakariko, &["Kakariko"]),
+    (Skip::Graveyard, &["Graveyard"]),
+    (Skip::DeathMountain, &["DeathMtTrail", "DeathMtCrater"]),
+    (Skip::Goron, &["Goron"]),
+    (Skip::Dodongo, &["DodongoCave"]),
+    (Skip::Zora, &["ZoraRiver", "Zora", "ZoraFountain"]),
+    (Skip::Jabu, &["InsideJabu"]),
+    (Skip::Lake, &["LakeHrl"]),
+    (Skip::Gerudo, &["GerudoValley", "Gerudo"]),
+    (Skip::Colossus, &["DesertColossus"]),
+    (Skip::Time, &["TimeTemple"]),
+    (Skip::ForestTemple, &["ForestTemple"]),
+    (Skip::FireTemple, &["FireTemple"]),
+    (Skip::WaterTemple, &["WaterTemple"]),
+    (Skip::ShadowTemple, &["ShadowTemple"]),
+    (Skip::SpiritTemple, &["SpiritTemple"]),
     (
         Skip::Ganon,
-        "Ganon's Castle",
         &["GanonCastle", "InsideGanonCastle", "FinalBattle"],
     ),
-    (Skip::Songs, "Learning Songs", &["MelodyGet"]),
-    (Skip::Fairies, "Great Fairies", &["FairyFountain"]),
-    (Skip::Sages, "Sages", &["Awake", "SageRoom"]),
-    (Skip::Ending, "Ending", &["Ending", "StaffCredit"]),
+    (Skip::Songs, &["MelodyGet"]),
+    (Skip::Fairies, &["FairyFountain"]),
+    (Skip::Sages, &["Awake", "SageRoom"]),
+    (Skip::Ending, &["Ending", "StaffCredit"]),
 ];
 
 /// The name prefixes after `Dm_`, as in [`AREAS`], whose scenes play
@@ -131,11 +121,6 @@ pub const AREAS: [(Skip, &str, &[&str]); 27] = [
 /// defeat (maintainer, 2026-12-10), and nothing is left to skip toward.
 // Text: read the way AREAS is.
 pub const WHOLE: [&str; 3] = ["FinalBattle", "Ending", "StaffCredit"];
-
-/// Every skip, and what `--skip` says of each.
-pub fn named() -> impl Iterator<Item = (Skip, &'static str)> {
-    NAMED.into_iter().chain(AREAS.iter().map(|a| (a.0, a.1)))
-}
 
 /// Which skips are on.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -148,9 +133,29 @@ pub struct Skips {
     pub arrivals: bool,
     /// The areas skipped.
     pub areas: BTreeSet<Skip>,
+    /// The scenes that play in a skipped area, for a hint told there.
+    pub kept: Vec<&'static FlowName>,
 }
 
 impl Skips {
+    /// What a new game with `on` on skips: nothing, or everything but the
+    /// scenes a hint is told in.
+    pub fn read(on: &Words) -> Self {
+        if !on.has(Setting::SkipCutscenes) {
+            return Self::default();
+        }
+        // By the scenes, as three hints share the reveal.
+        let told = |scenes: &&[&'static FlowName]| {
+            (TOLD.iter()).any(|(hint, its)| its == scenes && on.has(*hint))
+        };
+        let kept = [LEGEND, REVEAL].into_iter().filter(told);
+        Self {
+            great_deku: !on.has(Setting::MidoHint),
+            kept: kept.flatten().copied().collect(),
+            ..Self::every()
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
@@ -167,15 +172,15 @@ impl Skips {
     }
 
     /// Every skip on.
-    #[cfg(any(test, feature = "fixture"))]
-    pub fn every() -> Skips {
-        Skips {
+    pub fn every() -> Self {
+        Self {
             intro: true,
             saria: true,
             owl: true,
             great_deku: true,
             arrivals: true,
             areas: AREAS.iter().map(|a| a.0).collect(),
+            kept: Vec::new(),
         }
     }
 }
@@ -184,19 +189,48 @@ impl Skips {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_skip_goes_by_its_flag_s_name_too() {
-        assert_eq!(Skip::All.name(), "all");
-        assert_eq!(Skip::GreatDeku.name(), "great-deku");
-        for &skip in Skip::ALL {
-            assert_eq!(Skip::from_name(skip.name()), Some(skip));
-        }
-        assert_eq!(Skip::from_name("cutscenes"), None);
+    /// What `on` skips, with Skip Cutscenes on too.
+    fn with(on: &[Setting]) -> Skips {
+        Skips::read(&Words::of(
+            on.iter().copied().chain([Setting::SkipCutscenes]),
+        ))
     }
 
     #[test]
-    fn every_skip_has_a_line_of_help_once() {
-        let listed: Vec<Skip> = named().map(|n| n.0).collect();
-        assert_eq!(listed, Skip::ALL);
+    fn off_skips_nothing_whatever_hint_is_on() {
+        assert_eq!(
+            Skips::read(&Words::of([Setting::AltarHint])),
+            Skips::default()
+        );
+        assert_eq!(with(&[]), Skips::every());
+    }
+
+    #[test]
+    fn a_hint_keeps_the_scenes_it_s_told_in_and_no_others() {
+        let kept = |scenes: &[&'static FlowName]| Skips {
+            kept: scenes.to_vec(),
+            ..Skips::every()
+        };
+        assert_eq!(with(&[Setting::AltarHint]), kept(LEGEND));
+        let reveal = [
+            Setting::ZeldaLightArrowsHint,
+            Setting::GanondorfHint,
+            Setting::OcarinaOfTimeHint,
+        ];
+        for hint in reveal {
+            assert_eq!(with(&[hint]), kept(REVEAL), "{hint}");
+        }
+        assert_eq!(with(&reveal), kept(REVEAL));
+        let both = [LEGEND, REVEAL].concat();
+        assert_eq!(
+            with(&[Setting::GanondorfHint, Setting::AltarHint]),
+            kept(&both)
+        );
+        let mido = Skips {
+            great_deku: false,
+            ..Skips::every()
+        };
+        assert_eq!(with(&[Setting::MidoHint]), mido);
+        assert_eq!(with(&[Setting::BiggoronHint]), Skips::every());
     }
 }

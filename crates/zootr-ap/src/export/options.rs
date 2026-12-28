@@ -89,7 +89,7 @@ pub(super) fn options() -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_ids::settings::{Skip, favorites::COMFORTS};
+    use zootr_ids::settings::favorites::COMFORTS;
 
     /// An Archipelago game has no favorite to turn the comfort toggles on.
     /// Return to Start is no option there: every randomizer has it.
@@ -114,7 +114,6 @@ mod tests {
         for (id, child) in [
             (Setting::RutoInJabu, Setting::JabuOpen),
             (Setting::RutoInJabu, Setting::KingZoraMoved),
-            (Setting::Skip(Skip::All), Setting::Skip(Skip::Songs)),
         ] {
             let mut rows = options.as_array().unwrap().iter();
             let row = rows.find(|o| o["id"] == id.word()).unwrap();

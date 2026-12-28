@@ -1288,44 +1288,10 @@
   },
   {
     "default": false,
-    "description": "Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play",
-    "forces": [
-      "skip-intro",
-      "skip-saria",
-      "skip-owl",
-      "skip-great-deku",
-      "skip-arrivals",
-      "skip-kokiri",
-      "skip-deku-tree",
-      "skip-lost-woods",
-      "skip-hyrule-field",
-      "skip-castle",
-      "skip-lon-lon",
-      "skip-kakariko",
-      "skip-graveyard",
-      "skip-death-mountain",
-      "skip-goron",
-      "skip-dodongo",
-      "skip-zora",
-      "skip-jabu",
-      "skip-lake",
-      "skip-gerudo",
-      "skip-colossus",
-      "skip-time",
-      "skip-forest-temple",
-      "skip-fire-temple",
-      "skip-water-temple",
-      "skip-shadow-temple",
-      "skip-spirit-temple",
-      "skip-ganon",
-      "skip-songs",
-      "skip-fairies",
-      "skip-sages",
-      "skip-ending"
-    ],
+    "description": "Skips every cutscene that only plays, from the opening movie to each area's first look, and Kaepora Gaebora's talks. His rides still take Link where he offers. One that gives an item, sets a flag or moves Link still plays, and so does one that tells a hint that's on",
     "id": "skip-cutscenes",
     "kind": "toggle",
-    "label": "Skip All Cutscenes"
+    "label": "Skip Cutscenes"
   },
   {
     "default": "vanilla",
@@ -3345,35 +3311,35 @@
   },
   {
     "default": false,
-    "description": "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which only a Closed Door of Time plays, so the hint needs that. Skip All Cutscenes cuts it too. Off, the legend reads as in the game",
+    "description": "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which only a Closed Door of Time plays, so the hint needs that. Skip Cutscenes leaves the scene in while this is on. Off, the legend reads as in the game",
     "id": "altar-hint",
     "kind": "toggle",
     "label": "Altar Legend Hint"
   },
   {
     "default": false,
-    "description": "Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, she offers them as in the game",
+    "description": "Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, she offers them as in the game",
     "id": "zelda-light-arrows-hint",
     "kind": "toggle",
     "label": "Zelda's Light Arrows Hint"
   },
   {
     "default": false,
-    "description": "Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, he speaks as in the game",
+    "description": "Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, he speaks as in the game",
     "id": "ganondorf-hint",
     "kind": "toggle",
     "label": "Ganondorf Hint"
   },
   {
     "default": false,
-    "description": "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip All Cutscenes cuts the scene, and the hint with it. Off, she speaks as in the game",
+    "description": "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip Cutscenes leaves the scene in while this is on. Off, she speaks as in the game",
     "id": "ocarina-of-time-hint",
     "kind": "toggle",
     "label": "Ocarina of Time Hint"
   },
   {
     "default": false,
-    "description": "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game",
+    "description": "Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him. Skip Cutscenes leaves the Great Deku Tree's meeting in while this is on, as Mido is past the line without it. Off, he blocks as in the game",
     "id": "mido-hint",
     "kind": "toggle",
     "label": "Mido's Kokiri Sword Hint"
@@ -3505,143 +3471,6 @@
     "id": "trick-redeads-no-suns-song",
     "kind": "toggle",
     "label": "ReDeads Without Sun's Song"
-  },
-  {
-    "default": [],
-    "description": "Each cutscene skipped, with Skip Cutscenes off. On, it skips them all",
-    "id": "skipped-cutscenes",
-    "kind": "set",
-    "label": "Skipped Cutscenes",
-    "options": [
-      {
-        "id": "skip-intro",
-        "label": "Skip the Intro"
-      },
-      {
-        "id": "skip-saria",
-        "label": "Skip Saria's Greeting"
-      },
-      {
-        "id": "skip-owl",
-        "label": "Skip Kaepora Gaebora"
-      },
-      {
-        "id": "skip-great-deku",
-        "label": "Skip Meeting the Great Deku Tree"
-      },
-      {
-        "id": "skip-arrivals",
-        "label": "Skip Area Intros"
-      },
-      {
-        "id": "skip-kokiri",
-        "label": "Kokiri Forest"
-      },
-      {
-        "id": "skip-deku-tree",
-        "label": "Inside the Deku Tree"
-      },
-      {
-        "id": "skip-lost-woods",
-        "label": "Lost Woods"
-      },
-      {
-        "id": "skip-hyrule-field",
-        "label": "Hyrule Field"
-      },
-      {
-        "id": "skip-castle",
-        "label": "Hyrule Castle and Market"
-      },
-      {
-        "id": "skip-lon-lon",
-        "label": "Lon Lon Ranch"
-      },
-      {
-        "id": "skip-kakariko",
-        "label": "Kakariko Village"
-      },
-      {
-        "id": "skip-graveyard",
-        "label": "Graveyard"
-      },
-      {
-        "id": "skip-death-mountain",
-        "label": "Death Mountain"
-      },
-      {
-        "id": "skip-goron",
-        "label": "Goron City"
-      },
-      {
-        "id": "skip-dodongo",
-        "label": "Dodongo's Cavern"
-      },
-      {
-        "id": "skip-zora",
-        "label": "Zora's River, Domain and Fountain"
-      },
-      {
-        "id": "skip-jabu",
-        "label": "Jabu-Jabu's Belly"
-      },
-      {
-        "id": "skip-lake",
-        "label": "Lake Hylia"
-      },
-      {
-        "id": "skip-gerudo",
-        "label": "Gerudo Valley and Fortress"
-      },
-      {
-        "id": "skip-colossus",
-        "label": "Desert Colossus"
-      },
-      {
-        "id": "skip-time",
-        "label": "Temple of Time"
-      },
-      {
-        "id": "skip-forest-temple",
-        "label": "Forest Temple"
-      },
-      {
-        "id": "skip-fire-temple",
-        "label": "Fire Temple"
-      },
-      {
-        "id": "skip-water-temple",
-        "label": "Water Temple"
-      },
-      {
-        "id": "skip-shadow-temple",
-        "label": "Shadow Temple"
-      },
-      {
-        "id": "skip-spirit-temple",
-        "label": "Spirit Temple"
-      },
-      {
-        "id": "skip-ganon",
-        "label": "Ganon's Castle"
-      },
-      {
-        "id": "skip-songs",
-        "label": "Learning Songs"
-      },
-      {
-        "id": "skip-fairies",
-        "label": "Great Fairies"
-      },
-      {
-        "id": "skip-sages",
-        "label": "Sages"
-      },
-      {
-        "id": "skip-ending",
-        "label": "Ending"
-      }
-    ]
   },
   {
     "default": [],

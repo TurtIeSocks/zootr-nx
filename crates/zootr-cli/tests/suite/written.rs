@@ -25,7 +25,7 @@ use zootr_ids::living;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, DropPick, DungeonEntrances, DungeonKeys,
     GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, KeyRings,
-    MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, Skip, StoneHints, every_shuffle,
+    MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, StoneHints, every_shuffle,
     favorites,
 };
 use zootr_ids::starting::Start;
@@ -224,16 +224,25 @@ fn chosen(romfs: &Romfs) -> Fixed {
 }
 
 /// Every shuffle on but the doors', both gates on a goal, every cut scene
-/// skipped and every stone hinting, with [`chosen`]'s items where it says.
+/// skipped that no hint keeps, and every stone hinting, with [`chosen`]'s
+/// items where it says.
 fn everything(romfs: &Romfs) -> (Settings, Extras) {
     let mut settings = every_shuffle();
     for on in [
-        Setting::Skip(Skip::All),
+        Setting::SkipCutscenes,
         Setting::BreakablesRespawn,
         Setting::ProgressiveItems,
         Setting::ZorasDomainThawed,
     ] {
         settings.set(on, true);
+    }
+    // Each keeps the reveal in the Temple of Time, whose cut a test reads.
+    for hint in [
+        Setting::ZeldaLightArrowsHint,
+        Setting::GanondorfHint,
+        Setting::OcarinaOfTimeHint,
+    ] {
+        settings.set(hint, false);
     }
     settings.set(Setting::Hints, StoneHints::Always);
     // A key more than locks in two temples: every count of keys meets it,
@@ -372,11 +381,7 @@ pub fn first_build() -> Option<&'static Mod> {
         ] {
             settings.set(on, true);
         }
-        for off in [
-            Setting::Skip(Skip::Intro),
-            Setting::Skip(Skip::Arrivals),
-            Setting::ProgressiveItems,
-        ] {
+        for off in [Setting::SkipCutscenes, Setting::ProgressiveItems] {
             settings.set(off, false);
         }
         settings.set(Setting::Bombchus, Bombchus::Bag);

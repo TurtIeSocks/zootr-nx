@@ -18,8 +18,7 @@ use zootr_services::config::TestSetup;
 /// Kakariko gate open, and a child's kit.
 const STANDARD: &str = r#"
 favorite = "randomizer"
-skip = ["all"]
-setting = ["open-forest=open"]
+setting = ["skip-cutscenes=true", "open-forest=open"]
 preset = ["open-forest-adult", "kakariko-gate"]
 start = ["kokiri-sword", "deku-shield", "slingshot", "bomb-bag", "fairy-ocarina", "boomerang"]
 "#;
@@ -28,7 +27,7 @@ start = ["kokiri-sword", "deku-shield", "slingshot", "bomb-bag", "fairy-ocarina"
 const A_FILE: &str = "names a file, and a start travels alone to another machine";
 
 /// `shuffle`'s options a `[seed]` can't take, and why.
-const NOT_SEED: [(&str, &str); 12] = [
+const NOT_SEED: [(&str, &str); 14] = [
     ("spawn", "goes in [setup]"),
     ("give", "goes in [setup]"),
     ("progress", "goes in [setup]"),
@@ -41,6 +40,8 @@ const NOT_SEED: [(&str, &str); 12] = [
     ("overlay", A_FILE),
     ("colors", A_FILE),
     ("audio-set", A_FILE),
+    ("skip", "is gone: setting = \"skip-cutscenes=true\""),
+    ("keep-intro", "is gone: setting = \"skip-cutscenes=false\""),
 ];
 
 /// The dev switches a setup holds on when it names none.
@@ -406,8 +407,8 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
         shuffle(args).new_game
     }
 
-    const STANDARD_LINE: &str = "--favorite randomizer --skip all \
-        --setting open-forest=open --preset open-forest-adult --preset kakariko-gate \
+    const STANDARD_LINE: &str = "--favorite randomizer \
+        --setting skip-cutscenes=true --setting open-forest=open --preset open-forest-adult --preset kakariko-gate \
         --start kokiri-sword --start deku-shield --start slingshot \
         --start bomb-bag --start fairy-ocarina --start boomerang";
 
@@ -551,7 +552,7 @@ guide = "fake-temple.md:212-218: (the quoted lines)"
     fn a_shuffle_line_and_the_same_seed_read_the_same() {
         let shuffle = line(
             "--favorite vanilla-plus --preset open-forest --start longshot \
-            --start bombs=20 --keep-intro --skip owl --chest-size small \
+            --start bombs=20 --chest-size small \
             --setting chests=false --default FakeFlag=1",
         );
         let text = r#"
@@ -561,8 +562,6 @@ defaults = false
 favorite = "vanilla-plus"
 preset = ["open-forest"]
 start = ["longshot", "bombs=20"]
-keep-intro = true
-skip = ["owl"]
 chest-size = "small"
 setting = ["chests=false"]
 default = ["FakeFlag=1"]

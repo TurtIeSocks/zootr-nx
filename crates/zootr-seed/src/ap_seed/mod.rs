@@ -297,6 +297,7 @@ impl ApSeed {
     /// from before Key Rings are read once the base's chests are in.
     pub fn full_settings(&self) -> Settings {
         let mut options = self.settings.clone();
+        crate::settings::old_skips(&mut options, crate::settings::SettingsVersion::CURRENT);
         crate::settings::old_toggles(&mut options);
         crate::settings::frogs_with_gifts(&mut options);
         let mut settings = base();
@@ -545,6 +546,23 @@ mod tests {
             frogs(&[gifts, (Setting::Frogs, Frogs::Off.into())]),
             Some(Frogs::Off.into())
         );
+    }
+
+    /// A room made while each cutscene had a skip of its own.
+    #[test]
+    fn a_room_with_any_old_skip_on_skips_every_cutscene() {
+        let skips = |old: &str, on: bool| {
+            let seed = ApSeed {
+                settings: Settings::spelled([
+                    (Setting::SkipCutscenes.word(), false.into()),
+                    (old, on.into()),
+                ]),
+                ..two_slots()
+            };
+            seed.full_settings().get(Setting::SkipCutscenes) == Some(&true.into())
+        };
+        assert!(skips("skip-intro", true));
+        assert!(!skips("skip-intro", false));
     }
 
     #[test]

@@ -5,7 +5,7 @@ use clap::builder::{PossibleValue, PossibleValuesParser, TypedValueParser};
 
 use zootr_edits::presets::PRESETS;
 use zootr_game::worded::Worded;
-use zootr_ids::settings::{self, Skip, def, skip};
+use zootr_ids::settings::{self, Setting, def};
 
 /// `value` as help and a refusal list it.
 pub fn possible(value: impl Worded) -> PossibleValue {
@@ -22,10 +22,20 @@ pub fn worded<T: Worded + Send + Sync>() -> impl TypedValueParser<Value = T> {
     PossibleValuesParser::new(words).map(|word| T::from_word(&word).expect("a word it offers"))
 }
 
-/// Reads one of `--skip`'s names, with what each skips as its help.
-pub fn skip() -> impl TypedValueParser<Value = Skip> {
-    let names = skip::named().map(|(skip, help)| PossibleValue::new(skip.name()).help(help));
-    PossibleValuesParser::new(names).map(|name| Skip::from_name(&name).expect("a name it offers"))
+/// Refuses `--skip`, which took one cutscene's name or `all`.
+pub fn skip(_: &str) -> Result<String, String> {
+    Err(format!(
+        "--skip is gone: --setting {}=true skips them all",
+        Setting::SkipCutscenes
+    ))
+}
+
+/// Refuses `--keep-intro`, which played the intro over a favorite's skip.
+pub fn keep_intro(_: &str) -> Result<String, String> {
+    Err(format!(
+        "--keep-intro is gone: --setting {}=false plays every cutscene",
+        Setting::SkipCutscenes
+    ))
 }
 
 /// Reads a preset's name, with what each does as its help. An old name that

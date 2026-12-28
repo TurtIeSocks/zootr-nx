@@ -610,14 +610,7 @@ pub(crate) mod tests {
     }
 
     pub(super) fn skip_all() -> crate::settings::Skips {
-        crate::settings::Skips {
-            intro: true,
-            saria: true,
-            owl: true,
-            great_deku: true,
-            arrivals: true,
-            areas: crate::settings::skip::AREAS.iter().map(|a| a.0).collect(),
-        }
+        crate::settings::Skips::every()
     }
 
     /// What `skips` and the gifts write, each of `dealt` an item placed at

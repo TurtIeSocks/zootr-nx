@@ -23,15 +23,6 @@ class TestAdultStartOpensTheDoorAndForest(ZnxTestBase):
         self.assertEqual([e.connected_region for e in opening.exits], [adult])
 
 
-class TestSkipCutscenesTurnsEverySkipOn(ZnxTestBase):
-    options = {"skip_cutscenes": True, "skipped_cutscenes": []}
-
-    def test_all_on(self) -> None:
-        skips = next(e for e in OPTIONS if e["id"] == "skipped-cutscenes")
-        values = self.multiworld.worlds[self.player].setting_values
-        self.assertTrue(all(values[o["id"]] for o in skips["options"]))
-
-
 class TestRutoInJabuTurnsHerTwoOn(ZnxTestBase):
     """Ruto waits inside: King Zora has moved and Jabu-Jabu's mouth is
     open, whatever their own options say."""

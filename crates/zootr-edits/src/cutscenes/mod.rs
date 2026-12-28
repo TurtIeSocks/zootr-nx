@@ -144,8 +144,13 @@ pub fn area(name: &str) -> Option<Skip> {
     let rest = scene_rest(name)?;
     AREAS
         .iter()
-        .find(|(_, _, prefixes)| starts(rest, prefixes))
+        .find(|(_, prefixes)| starts(rest, prefixes))
         .map(|a| a.0)
+}
+
+/// Whether `name` is in an area `skips` covers, and not a scene a hint keeps.
+fn covered(name: &str, area: Option<Skip>, skips: &Skips) -> bool {
+    area.is_some_and(|a| skips.areas.contains(&a)) && !among(name, &[&skips.kept])
 }
 
 /// Whether `rest`, a name past `Dm_`, starts with one of `prefixes` and

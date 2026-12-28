@@ -105,7 +105,7 @@ mod tests {
     use crate::cutscenes::played_set;
     use crate::known::{ItemName, flag};
     use crate::settings::{
-        BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyRings, Kind, Skip, def,
+        BossKeys, DungeonKeys, FortressKeys, GerudoFortress, KeyRings, Kind, def,
     };
 
     /// What a randomizer's new game with no ability shuffled is handed:
@@ -146,8 +146,7 @@ mod tests {
         let mut settings = Settings::spelled([("fake-unknown", true.into())]);
         settings.extend([
             (Setting::KakarikoGate, true.into()),
-            (Setting::Skip(Skip::Intro), false.into()),
-            (Setting::Skip(Skip::Arrivals), false.into()),
+            (Setting::SkipCutscenes, false.into()),
             (
                 Setting::StartInventory,
                 serde_json::json!({ "bomb-bag": 1, "kokiri-sword": 1, "rupees": 50 }),

@@ -173,10 +173,10 @@ const cutscene = (
     list: section !== null,
   });
 
-const all = "skip-cutscenes";
+const all = "fake-skips";
 const cutscenes = [
-  cutscene(all, "Skip all cutscenes", null),
-  cutscene("skip-owl", "Skip Kaepora Gaebora", all),
+  cutscene(all, "Skip all fakes", null),
+  cutscene("fake-owl", "Skip the fake owl", all),
   cutscene("kokiri", "Kokiri Forest", null, "By area"),
   cutscene("field", "Hyrule Field", null, "By area"),
   cutscene("lake", "Lake Hylia", all, "By area"),
@@ -184,14 +184,14 @@ const cutscenes = [
 
 test("a child of an on parent is locked, with the reason", () => {
   show({ defs: cutscenes, section: "Cutscenes", settings: { [all]: true } });
-  const owl = screen.getByRole("switch", { name: "Skip Kaepora Gaebora" });
+  const owl = screen.getByRole("switch", { name: "Skip the fake owl" });
   expect(owl.getAttribute("aria-checked")).toBe("true");
   expect(owl.hasAttribute("disabled")).toBe(true);
-  expect(screen.getAllByText("Skip all cutscenes").length).toBeGreaterThan(1);
+  expect(screen.getAllByText("Skip all fakes").length).toBeGreaterThan(1);
   expect(screen.getAllByText(/On because of/).length).toBeGreaterThan(0);
   expect(
     screen
-      .getByRole("switch", { name: "Skip all cutscenes" })
+      .getByRole("switch", { name: "Skip all fakes" })
       .hasAttribute("disabled"),
   ).toBe(false);
 });

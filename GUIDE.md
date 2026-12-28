@@ -553,11 +553,11 @@ Who says where an item is.
 | Setting | What it does |
 |---|---|
 | Dampe's Diary Hint | The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game |
-| Altar Legend Hint | Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip All Cutscenes cuts it too. Off, the legend reads as in the game |
-| Zelda's Light Arrows Hint | Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, she offers them as in the game |
-| Ganondorf Hint | Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, he speaks as in the game |
-| Ocarina of Time Hint | Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip All Cutscenes cuts the scene, and the hint with it. Off, she speaks as in the game |
-| Mido's Kokiri Sword Hint | Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game |
+| Altar Legend Hint | Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip Cutscenes leaves the scene in while this is on. Off, the legend reads as in the game |
+| Zelda's Light Arrows Hint | Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, she offers them as in the game |
+| Ganondorf Hint | Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip Cutscenes leaves the scene in while this is on. Off, he speaks as in the game |
+| Ocarina of Time Hint | Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip Cutscenes leaves the scene in while this is on. Off, she speaks as in the game |
+| Mido's Kokiri Sword Hint | Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him. Skip Cutscenes leaves the Great Deku Tree's meeting in while this is on, as Mido is past the line without it. Off, he blocks as in the game |
 | Biggoron Hint | Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game |
 | Stone Bird Hint | The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game |
 | Boss Door Hints | A chained boss door Link has no key for can be checked. It names the boss key that opens it, then where this seed's waits, or the key ring it's on. Off, the doors say nothing, as in the game |
@@ -570,6 +570,7 @@ Fewer stops, pop-ups and waits.
 
 | Setting | What it does |
 |---|---|
+| Skip Cutscenes | Skips every cutscene that only plays, from the opening movie to each area's first look, and Kaepora Gaebora's talks. His rides still take Link where he offers. One that gives an item, sets a flag or moves Link still plays, and so does one that tells a hint that's on |
 | Menus Open | Menu pages skip their guide pop-up the first time they fill, and the challenge tapestry is open from the start, without the reveal it plays the first time it opens |
 | Clock Runs | Time passes from the start, as it does once Link first walks into Hyrule Field. Off, the clock waits for the field, even in a seed that starts past it |
 | No Tutorials | Every guide screen counts as already shown, so none pops up the first time, such as the Echo Gem's in the House of Skulltula. The Great Fairy's guide still shows |
@@ -617,26 +618,6 @@ What pots, grass and the like drop, in any game.
 |---|---|
 | Bombchu Drops | Pots, crates, rocks, grass and trees that can drop bombs can drop Bombchus too, once Link has found some. Always on in a randomizer, where he can need more |
 | Breakables Respawn | Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area |
-
-#### Cutscenes
-
-Skip the cutscenes that only play, all at once or by name.
-
-| Setting | What it does |
-|---|---|
-| Skip All Cutscenes | Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play |
-| Skip the Intro | A new game starts with Link in control, without the opening movie and Navi's wake-up |
-| Skip Saria's Greeting | Link leaves his house without the forest pan or Saria running up to greet him |
-| Skip Kaepora Gaebora | The owl never stops Link to talk, and his flights are cut. His rides still take Link where he offers |
-| Skip Meeting the Great Deku Tree | His mouth is open from the start, and the forest quest is where his talk leaves it |
-| Skip Area Intros | Reaching an area for the first time skips its camera pan. Any quest step the arrival sets still happens |
-
-#### Cutscenes by Area
-
-Every cutscene in an area that only plays, changing nothing.
-
-One toggle each for 27 areas, dungeons and events, from Kokiri Forest to
-Ending.
 
 ### Inventory
 
