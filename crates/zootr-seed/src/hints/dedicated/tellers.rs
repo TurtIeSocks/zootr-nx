@@ -32,11 +32,11 @@ pub enum Stand {
 
 macro_rules! tellers {
     ($($(#[$doc:meta])* $id:ident = $name:literal, $title:literal,
-        [$($area:ident $stand:expr),*];)*) => {
+        $stands:expr;)*) => {
         $($(#[$doc])* pub const $id: Teller = Teller {
             name: $name,
             title: $title,
-            stands: &[$((area::$area, $stand)),*],
+            stands: &$stands,
         };)*
         impl Teller {
             /// Every teller.
@@ -49,83 +49,83 @@ tellers! {
     /// Both ages' diaries.
     DIARY = "dampes-diary", "Dampé's diary",
         [
-            GRAVEYARD Placed(Placement::GraveyardDampeDiaryChild.hash()),
-            GRAVEYARD Placed(Placement::GraveyardDampeDiaryAdult.hash())
+            (area::GRAVEYARD, Placed(Placement::GraveyardDampeDiaryChild.hash())),
+            (area::GRAVEYARD, Placed(Placement::GraveyardDampeDiaryAdult.hash()))
         ];
     TEN_TOKENS = "tokens-10", "Cursed son (10 tokens)",
         [
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild5Child.hash()),
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild5Adult.hash())
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild5Child.hash())),
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild5Adult.hash()))
         ];
     TWENTY_TOKENS = "tokens-20", "Cursed son (20 tokens)",
         [
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild4Child.hash()),
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild4Adult.hash())
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild4Child.hash())),
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild4Adult.hash()))
         ];
     THIRTY_TOKENS = "tokens-30", "Cursed son (30 tokens)",
         [
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild3Child.hash()),
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild3Adult.hash())
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild3Child.hash())),
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild3Adult.hash()))
         ];
     FORTY_TOKENS = "tokens-40", "Cursed son (40 tokens)",
         [
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild2Child.hash()),
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild2Adult.hash())
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild2Child.hash())),
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild2Adult.hash()))
         ];
     FIFTY_TOKENS = "tokens-50", "Cursed son (50 tokens)",
         [
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild1Child.hash()),
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullChild1Adult.hash())
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild1Child.hash())),
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullChild1Adult.hash()))
         ];
     HUNDRED_TOKENS = "tokens-100", "Cursed rich man (100 tokens)",
         [
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullDadChild.hash()),
-            KAKARIKO_VILLAGE Placed(Placement::KakSkullDadAdult.hash())
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullDadChild.hash())),
+            (area::KAKARIKO_VILLAGE, Placed(Placement::KakSkullDadAdult.hash()))
         ];
     ALTAR_CHILD = "altar-child", "Temple of Time altar (child)",
-        [MARKET Placed(Check::MarketToTChildSign.hash())];
+        [(area::MARKET, Placed(Check::MarketToTChildSign.hash()))];
     ALTAR_ADULT = "altar-adult", "Temple of Time altar (adult)",
-        [MARKET Placed(Check::MarketToTAdultSign.hash())];
+        [(area::MARKET, Placed(Check::MarketToTAdultSign.hash()))];
     SHEIK = "castle-sheik", "Sheik in Ganon's Castle",
-        [INSIDE_GANON_CASTLE Ours(map::INSIDE_GANON_CASTLE, castle_sheik::AT)];
+        [(area::INSIDE_GANON_CASTLE, Ours(map::INSIDE_GANON_CASTLE, castle_sheik::AT))];
     /// Zelda, then the wounded soldier once she has fled.
     OCARINA = "ocarina-of-time", "Zelda and the wounded soldier",
         [
-            HYRULE_CASTLE Placed(Placement::HCZelda.hash()),
-            MARKET Placed(Placement::MarketDyingGuard.hash())
+            (area::HYRULE_CASTLE, Placed(Placement::HCZelda.hash())),
+            (area::MARKET, Placed(Placement::MarketDyingGuard.hash()))
         ];
     MIDO = "mido", "Mido",
-        [KOKIRI_FOREST Placed(Placement::KFMidoChild.hash())];
+        [(area::KOKIRI_FOREST, Placed(Placement::KFMidoChild.hash()))];
     BIGGORON = "biggoron", "Biggoron",
-        [DEATH_MOUNTAIN_TRAIL Placed(Placement::DMTBiggoronHimself.hash())];
+        [(area::DEATH_MOUNTAIN_TRAIL, Placed(Placement::DMTBiggoronHimself.hash()))];
     MASK_SHOP = "mask-shop", "Mask Shop board",
-        [MARKET Placed(Check::MarketNearCastleSign.hash())];
+        [(area::MARKET, Placed(Check::MarketNearCastleSign.hash()))];
     STONE_BIRD = "stone-bird", "Hyrule Castle stone bird",
-        [HYRULE_CASTLE Placed(Placement::HCStoneBird.hash())];
+        [(area::HYRULE_CASTLE, Placed(Placement::HCStoneBird.hash()))];
     FOREST_TRIAL = "trial-forest", "Forest Trial's bars",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleForestTrialDoor.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleForestTrialDoor.hash()))];
     FIRE_TRIAL = "trial-fire", "Fire Trial's bars",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleFireTrialDoor.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleFireTrialDoor.hash()))];
     WATER_TRIAL = "trial-water", "Water Trial's bars",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleWaterTrialDoor.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleWaterTrialDoor.hash()))];
     SPIRIT_TRIAL = "trial-spirit", "Spirit Trial's bars",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleSpiritTrialDoor.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleSpiritTrialDoor.hash()))];
     SHADOW_TRIAL = "trial-shadow", "Shadow Trial's bars",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleShadowTrialDoor.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleShadowTrialDoor.hash()))];
     LIGHT_TRIAL = "trial-light", "Light Trial's bars",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleLightTrialDoor.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleLightTrialDoor.hash()))];
     FOREST_DOOR = "boss-door-forest", "Forest Temple's boss door",
-        [FOREST_TEMPLE Placed(Placement::ForestTempleBossDoorLock.hash())];
+        [(area::FOREST_TEMPLE, Placed(Placement::ForestTempleBossDoorLock.hash()))];
     FIRE_DOOR = "boss-door-fire", "Fire Temple's boss door",
-        [FIRE_TEMPLE Placed(Placement::FireTempleBossDoorLock.hash())];
+        [(area::FIRE_TEMPLE, Placed(Placement::FireTempleBossDoorLock.hash()))];
     WATER_DOOR = "boss-door-water", "Water Temple's boss door",
-        [WATER_TEMPLE Placed(Placement::WaterTempleBossDoorLock.hash())];
+        [(area::WATER_TEMPLE, Placed(Placement::WaterTempleBossDoorLock.hash()))];
     SHADOW_DOOR = "boss-door-shadow", "Shadow Temple's boss door",
-        [SHADOW_TEMPLE Placed(Placement::ShadowTempleBossDoorLock.hash())];
+        [(area::SHADOW_TEMPLE, Placed(Placement::ShadowTempleBossDoorLock.hash()))];
     SPIRIT_DOOR = "boss-door-spirit", "Spirit Temple's boss door",
-        [SPIRIT_TEMPLE Placed(Placement::SpiritTempleBossDoorLock.hash())];
+        [(area::SPIRIT_TEMPLE, Placed(Placement::SpiritTempleBossDoorLock.hash()))];
     CASTLE_DOOR = "boss-door-castle", "Ganon's Castle's boss door",
-        [INSIDE_GANON_CASTLE Placed(Placement::GanonsCastleBossDoorLock.hash())];
+        [(area::INSIDE_GANON_CASTLE, Placed(Placement::GanonsCastleBossDoorLock.hash()))];
 }
 
 #[cfg(test)]
