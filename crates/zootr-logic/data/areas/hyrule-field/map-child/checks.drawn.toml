@@ -136,8 +136,7 @@ guess = true
 
 [[check]]
 hash = 4115284299259285529
-needs = "swim"
-why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
+part = "dq"
 guess = true
 
 [[check]]
@@ -210,8 +209,9 @@ guess = true
 
 [[check]]
 hash = 6329660253565517319
+part = "dq"
 needs = "always"
-why = "in reach from its room"
+why = "in reach from its bank"
 guess = true
 
 [[check]]
@@ -234,8 +234,9 @@ guess = true
 
 [[check]]
 hash = 7635614797851048491
+part = "dq"
 needs = "always"
-why = "in reach from its room"
+why = "in reach from its bank"
 guess = true
 
 [[check]]

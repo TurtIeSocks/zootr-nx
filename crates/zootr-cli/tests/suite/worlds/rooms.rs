@@ -6,6 +6,7 @@ use zootr_game::known::item::{
 };
 use zootr_game::known::ours::name::{BRONZE_SCALE, KOKIRIS_FEATHER, POWER_BRACELET};
 use zootr_game::known::{ItemName, MapName, field, map};
+use zootr_game::placed::Map;
 use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{
@@ -17,6 +18,7 @@ use zootr_logic::entrances::{Entrances, Start};
 use zootr_logic::logic::regions::map_of;
 use zootr_logic::logic::{Source, held};
 use zootr_logic::rules::{Ctx, Have};
+use zootr_logic::shape::encloses;
 
 use super::reviewed::{FIRE, takes_with};
 use super::*;
@@ -822,4 +824,62 @@ fn sarias_song_waits_past_the_wolfos_at_the_mazes_gate() {
         assert!(got(world, &[item::SWORD_KOKIRI]), "{what}: the Wolfos");
         assert!(got(world, &[item::MELODY_FOREST_MINUET]), "{what}: Minuet");
     }
+}
+
+/// The river closes off Hyrule Field's two banks beside the castle, so
+/// whatever stands on one, or in its grotto, waits on a scale or the Iron
+/// Boots (the maintainer, 2026-12-27). A bank holds what the map puts in its
+/// outline, so a check new to one is asked the same.
+#[test]
+fn both_banks_by_the_castle_wait_on_a_dive() {
+    if no_names() {
+        return;
+    }
+    // The door stands open, so both ages come by.
+    let settings = Settings::from([
+        (Setting::ShuffleSwim, true.into()),
+        (Setting::DoorOfTime, DoorOfTime::Open.into()),
+    ]);
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let checks = every_check();
+    let world = built(&Ctx::unrolled(&new_game), checks);
+    let mut banks = BTreeSet::from([Check::HFDrawbridgeGrottoDekuScrub.hash()]);
+    for map in [map::HYRULE_FIELD_CHILD, map::HYRULE_FIELD_ADULT] {
+        let rooms = Book::built_in().unwrap().rooms.iter();
+        let file = &rooms.clone().find(|r| r.node == map.get()).unwrap().file;
+        let outline = |name: &str| {
+            let zone = file.part_name.iter().find(|n| n.name == name).unwrap().part;
+            &file.part.iter().find(|p| p.key == zone).unwrap().outline
+        };
+        let outlines = ["The west bank by the castle", "The east bank by the castle"].map(outline);
+        // A grotto's room lies under the ground, below 140 m.
+        let on_one =
+            |[x, y, z]: [f32; 3]| y > 140.0 && outlines.iter().any(|o| encloses(o, [x, z]));
+        let placed = Map::open(dump(), map).unwrap().placements();
+        banks.extend((placed.iter().filter(|p| on_one(p.pose.at))).filter_map(|p| p.hash));
+    }
+    let dives = [
+        BRONZE_SCALE,
+        item::SCALE_SILVER,
+        item::SCALE_GOLD,
+        item::HEAVY_BOOT,
+    ];
+    let taken = |have: &Have| -> BTreeSet<u64> {
+        let kept = |s: &Source| !dives.iter().any(|d| d.get() == s.item);
+        let play = world.play_in(&[world.start], &|_| true, &kept, have, &HashMap::new());
+        banks
+            .iter()
+            .copied()
+            .filter(|h| play.reached.contains(h))
+            .collect()
+    };
+    let mut have = all_of(&new_game, checks);
+    held::every_small_key(&mut have);
+    dives.iter().for_each(|d| _ = have.items.remove(d.get()));
+    let named = |got: BTreeSet<u64>| got.into_iter().map(Book::named).collect::<Vec<_>>();
+    assert_eq!(named(taken(&have)), Vec::<String>::new());
+    have.add(BRONZE_SCALE.get());
+    // Two trees an age, the crate by the waterfall and the scrub.
+    let got = named(taken(&have));
+    assert_eq!(got.len(), 6, "{got:?}");
 }

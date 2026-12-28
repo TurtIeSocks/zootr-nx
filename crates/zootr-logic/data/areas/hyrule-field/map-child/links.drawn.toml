@@ -131,6 +131,7 @@ why = "walk, 13 edges; Inside The Deku Tree Spider Web A 02 4915226130808313341:
 guess = true
 
 [[link]]
+from = "dr"
 to = "2ae"
 needs = "smash"
 via = "fall"
@@ -209,6 +210,7 @@ why = "walk, 20 edges; Inside The Deku Tree Spider Web A 02 9507448417077324591:
 guess = true
 
 [[link]]
+from = "dq"
 to = "2bc"
 needs = "song-of-storms"
 via = "fall"
@@ -422,3 +424,35 @@ needs = "always"
 via = "walk"
 why = "off the hole's rim"
 guess = true
+
+[[link]]
+to = "dq"
+needs = "dive"
+via = "swim"
+why = "the water round the bank west of the castle"
+evidence = [
+    "the maintainer, 2026-12-27: both banks by the castle are reached only by `dive`",
+]
+
+[[link]]
+from = "dq"
+to = "a"
+needs = "dive"
+via = "swim"
+why = "back over the water from the bank west of the castle"
+
+[[link]]
+to = "dr"
+needs = "dive"
+via = "swim"
+why = "the water round the bank east of the castle"
+evidence = [
+    "the maintainer, 2026-12-27: both banks by the castle are reached only by `dive`",
+]
+
+[[link]]
+from = "dr"
+to = "a"
+needs = "dive"
+via = "swim"
+why = "back over the water from the bank east of the castle"

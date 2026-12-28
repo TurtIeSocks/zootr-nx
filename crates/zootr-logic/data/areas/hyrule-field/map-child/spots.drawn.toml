@@ -369,3 +369,29 @@ why = "the rim of the Song of Storms hole by Kakariko, and the shrubs on it"
 [[part-name]]
 part = "dp"
 name = "The storms hole"
+
+[[part]]
+key = "dq"
+at = "-90,146.3,20"
+why = "the far bank west of the castle, with the river all round it: the tektite grotto, two trees and the crate by the waterfall"
+outline = [[[-118.0, 10.0], [-116.0, 16.0], [-110.5, 20.0], [-111.0, 25.0], [-103.0, 29.0], [-95.0, 33.0], [-70.0, 34.0], [-61.0, 31.0], [-56.0, 27.0], [-50.0, 22.0], [-44.0, 17.0], [-44.0, 8.0], [-60.0, 4.0], [-80.0, 3.0], [-100.0, 4.0], [-112.0, 4.0]]]
+heights = [[146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3, 146.3]]
+floor = "1F"
+other-age = "dl"
+
+[[part-name]]
+part = "dq"
+name = "The west bank by the castle"
+
+[[part]]
+key = "dr"
+at = "39,148.3,29.5"
+why = "the far bank east of the castle, with the moat and the river round it: the scrub's grotto, and the note with its password"
+outline = [[[12.0, 36.0], [30.0, 38.0], [42.0, 37.0], [50.0, 31.0], [56.0, 22.0], [56.0, 10.0], [40.0, 6.0], [12.0, 20.0]]]
+heights = [[148.3, 148.3, 148.3, 148.3, 148.3, 148.3, 148.3, 148.3]]
+floor = "1F"
+other-age = "dm"
+
+[[part-name]]
+part = "dr"
+name = "The east bank by the castle"
