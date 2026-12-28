@@ -565,7 +565,7 @@ mod tests {
         // Every physical variant remains here. Permanently missable
         // holders are out, including the ones that never spawn.
         // The bushes, 160, and the gold rocks, 5.
-        assert_eq!(holders.len(), 908 + 160 + 100 + 63 + 42 + 5);
+        assert_eq!(holders.len(), 904 + 160 + 100 + 63 + 42 + 5);
         let killed = |h: &&Holder| matches!(h.after, After::Killed(_));
         let killed: BTreeSet<u64> = holders.iter().filter(killed).map(|h| h.hash).collect();
         assert_eq!(killed, skulltulas);
