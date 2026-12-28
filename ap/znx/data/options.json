@@ -2409,6 +2409,13 @@
     ]
   },
   {
+    "default": false,
+    "description": "Logic asks for the Sun's Song, and an ocarina to play it on, before it sends Link into a room or grave with ReDeads or Gibdos: the song freezes them. The ReDeads out in the open, as in the ruined Market, ask for nothing. Off, logic expects him past them all without it",
+    "id": "redeads-need-suns-song",
+    "kind": "toggle",
+    "label": "ReDeads Need Sun's Song"
+  },
+  {
     "default": "vanilla",
     "description": "What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Open, the bridge stands from the start. Every other option is a goal, and the bridge rises once Link walks onto the ledge with it met, without the Light Arrows first: Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens). Random rolls one of those four from the seed. With Custom, the bridge waits on a goal of your own",
     "id": "rainbow-bridge",
@@ -3492,13 +3499,6 @@
     "id": "trick-dc-baby-dodongo-wall",
     "kind": "toggle",
     "label": "Dodongo's Cavern Side Room by Baby Dodongo"
-  },
-  {
-    "default": false,
-    "description": "Logic expects Link past ReDeads and Gibdos without the Sun's Song to freeze them. Off, it asks for the song on the way into their room",
-    "id": "trick-redeads-no-suns-song",
-    "kind": "toggle",
-    "label": "ReDeads Without Sun's Song"
   },
   {
     "default": [],
