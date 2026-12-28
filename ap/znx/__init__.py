@@ -535,6 +535,7 @@ class ZnxWorld(World):
             self.table.roll()
         # Which checks the doors leave a way to, once they lead somewhere.
         self.exclude_unprovable()
+        self.open_early()
 
     def beaten(self) -> bool:
         """Whether the whole pool beats the seed, each moved door leading
@@ -636,11 +637,13 @@ class ZnxWorld(World):
         state.sweep_for_advancements(locations=self.get_locations())
         return state
 
-    def starting_checks(self) -> list[Location]:
-        """The empty checks Link reaches with only what he starts with and
-        the events that opens, of those that may hold an item the seed
-        needs."""
+    def starting_checks(self, *held: Item) -> list[Location]:
+        """The empty checks Link reaches with only what he starts with,
+        `held` and the events those open, of those that may hold an item the
+        seed needs."""
         state = CollectionState(self.multiworld)
+        for item in held:
+            state.collect(item, True)
         state.sweep_for_advancements(locations=self.get_locations())
         reached = self.multiworld.get_reachable_locations(state, self.player)
         return [
@@ -650,6 +653,19 @@ class ZnxWorld(World):
             and not location.item
             and location.progress_type != LocationProgressType.EXCLUDED
         ]
+
+    def open_early(self) -> None:
+        """With fewer than `FREE` starting checks, as a child's behind a
+        closed forest and locked doors, AP's fill places one item that opens
+        more before the rest. It fills those checks last, and may be left
+        with nothing that leads on: 82 seeds in 302 were (2026-12-28)."""
+        opened = len(self.starting_checks())
+        if opened >= FREE:
+            return
+        ours = {item.name: item for item in self.multiworld.itempool if item.player == self.player and item.advancement}
+        openers = [name for name, item in ours.items() if len(self.starting_checks(item)) > opened]
+        if openers:
+            self.multiworld.early_items[self.player][self.random.choice(openers)] = 1
 
     def beatable_starts(self) -> None:
         """Starts logic can't beat the seed from, as a child's at the
