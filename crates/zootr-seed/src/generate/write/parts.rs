@@ -180,6 +180,7 @@ impl<'a> Parts<'a> {
             .map(|(name, of)| (name, vec![Op::Bool(of)]))
             .collect();
         exps.extend(ammo::exps(Lines::of(self.new_game)));
+        exps.extend(crate::drops::bags::exps(gd, Lines::of(self.new_game))?);
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
         exps.extend(crate::statues::exps(&self.reads.people, gd, self.new_game)?);
