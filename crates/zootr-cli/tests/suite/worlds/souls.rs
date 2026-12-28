@@ -8,13 +8,15 @@ use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::living::{self, SOULS, Soul};
 use zootr_ids::npcs::{NPCS, What};
-use zootr_ids::settings::{Beans, Frogs, NewGame, Setting, Settings, ShopSlots, favorites};
+use zootr_ids::settings::{
+    Beans, Frogs, NewGame, OpenForest, Setting, Settings, ShopSlots, favorites,
+};
 use zootr_ids::vocab::Item;
 
 use super::*;
 
 /// A check behind each person who stands in a way, and each enemy.
-const BEHIND: [(Item, Check); 44] = [
+const BEHIND: [(Item, Check); 45] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
@@ -28,7 +30,8 @@ const BEHIND: [(Item, Check); 44] = [
         Check::ForestTemple1FGSRaisedIslandCourtyard,
     ),
     (Item::HylianGuardsSoul, Check::LWDekuTheaterMaskOfTruth),
-    (Item::HyliansSoul, Check::LWDekuTheaterMaskOfTruth),
+    (Item::GraveyardBoySoul, Check::LWDekuTheaterMaskOfTruth),
+    (Item::ExitGuardSoul, Check::LWGiftFromSaria),
     (Item::GerudoSoul, Check::GerudoTrainingGroundEyeStatueChest),
     (Item::NabooruSoul, Check::SpiritTemple3FTwinrovaHeart),
     (Item::StalfosSoul, Check::ForestTemple1FFirstStalfosChest),
@@ -76,30 +79,6 @@ const BEHIND: [(Item, Check); 44] = [
     (Item::ParasiticTentacleSoul, Check::Jabu2FBarinadeHeart),
 ];
 
-/// Who gives nothing and stands in no way, with the enemies where the game
-/// has them.
-const IDLE: [Item; 19] = [
-    Item::ZorasSoul,
-    Item::KaeporaSoul,
-    Item::KnowItAllBrothersSoul,
-    Item::HoneyAndDarlingSoul,
-    Item::DodongoSoul,
-    Item::PeahatSoul,
-    Item::MoblinSoul,
-    Item::WallmasterSoul,
-    Item::GuaySoul,
-    Item::TektiteSoul,
-    Item::DekuBabaSoul,
-    Item::LeeverSoul,
-    Item::OctorokSoul,
-    Item::StalchildSoul,
-    Item::ShellBladeSoul,
-    Item::BiriSoul,
-    Item::BariSoul,
-    Item::TailpasaranSoul,
-    Item::BabyDodongoSoul,
-];
-
 #[test]
 fn each_soul_alone_keeps_back_all_that_rests_on_it() {
     if no_names() {
@@ -123,6 +102,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_it() {
         (Setting::Beggar, true.into()),
         (Setting::MetZelda, false.into()),
         (Setting::BossHearts, true.into()),
+        (Setting::OpenForest, OpenForest::Closed.into()),
     ]);
     settings.extend(living::settings().map(|id| (id, true.into())));
     let new_game = NewGame::from_settings(&favorites::randomizer_and(settings)).unwrap();
@@ -139,6 +119,9 @@ fn each_soul_alone_keeps_back_all_that_rests_on_it() {
         world.play(&have, &Default::default()).reached
     };
     let all = got(None);
+    // Rules ask for these two under other settings.
+    let idle = [Item::KaeporaSoul, Item::BabyDodongoSoul];
+    let idle = [&living::IDLE[..], &idle].concat();
     let mut wrong = Vec::new();
     for soul in &SOULS {
         let without = got(Some(soul));
@@ -158,7 +141,7 @@ fn each_soul_alone_keeps_back_all_that_rests_on_it() {
             }
         }
         let free = all.iter().all(|h| without.contains(h));
-        if free != IDLE.contains(&soul.item) {
+        if free != idle.contains(&soul.item) {
             wrong.push(format!("{} keeps back all or nothing", soul.english));
         }
     }

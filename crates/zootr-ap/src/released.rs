@@ -23,10 +23,10 @@ const RENAMED: &[(u64, &str)] = &[];
 /// Green Rupee under each Deku Tree scrub, which are scrub drops, not
 /// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.
 const DROPPED: &[u64] = &[1435, 1484, 1498, 1504, 1509, 1522];
-/// Released items taken out on purpose, by id: the soul all the Skull Kids
-/// shared, split in two (split souls spec, 2026-12-28). Their ids stay
-/// reserved.
-const DROPPED_ITEMS: &[u64] = &[281];
+/// Released items taken out on purpose, by id: the souls all the Skull Kids,
+/// all the Kokiri and all the Hylians shared, split up (split souls spec,
+/// 2026-12-28). Their ids stay reserved.
+const DROPPED_ITEMS: &[u64] = &[281, 312, 314];
 const WORLD: &str = include_str!("../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../ap/znx/data/items.json");
 

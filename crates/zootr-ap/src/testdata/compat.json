@@ -1015,14 +1015,8 @@
     "311": {
       "name": "Hylian Guards' Soul"
     },
-    "312": {
-      "name": "Kokiri's Soul"
-    },
     "313": {
       "name": "Gerudo's Soul"
-    },
-    "314": {
-      "name": "Hylians' Soul"
     },
     "315": {
       "name": "Gorons' Soul"
@@ -1204,6 +1198,141 @@
     },
     "373": {
       "name": "Ocarina Skull Kids' Soul"
+    },
+    "374": {
+      "name": "Weeding Kokiri's Soul"
+    },
+    "375": {
+      "name": "Sword Teacher's Soul"
+    },
+    "376": {
+      "name": "Exit Guard's Soul"
+    },
+    "377": {
+      "name": "Rock Circle Kokiri's Soul"
+    },
+    "378": {
+      "name": "Rupee Singer's Soul"
+    },
+    "379": {
+      "name": "Shield Fan's Soul"
+    },
+    "380": {
+      "name": "Shop Roof Kokiri's Soul"
+    },
+    "381": {
+      "name": "Fairy Fan's Soul"
+    },
+    "382": {
+      "name": "Training Ground Kokiri's Soul"
+    },
+    "383": {
+      "name": "Drainpipe Man's Friend's Soul"
+    },
+    "384": {
+      "name": "Drainpipe Man's Soul"
+    },
+    "385": {
+      "name": "Castle Gazer's Soul"
+    },
+    "386": {
+      "name": "Old Storyteller's Soul"
+    },
+    "387": {
+      "name": "Shouting Man's Soul"
+    },
+    "388": {
+      "name": "Bearded Guy's Soul"
+    },
+    "389": {
+      "name": "Town Guide's Soul"
+    },
+    "390": {
+      "name": "Window Shopper's Soul"
+    },
+    "391": {
+      "name": "Big Spender's Soul"
+    },
+    "392": {
+      "name": "Careful Shopper's Soul"
+    },
+    "393": {
+      "name": "Sale Seeker's Soul"
+    },
+    "394": {
+      "name": "Fine Goods Seller's Soul"
+    },
+    "395": {
+      "name": "Cheap Goods Seller's Soul"
+    },
+    "396": {
+      "name": "Delivery Man's Soul"
+    },
+    "397": {
+      "name": "Restocking Runner's Soul"
+    },
+    "398": {
+      "name": "Overfed Man's Soul"
+    },
+    "399": {
+      "name": "Damsel Seeker's Soul"
+    },
+    "400": {
+      "name": "Retired Soldier's Soul"
+    },
+    "401": {
+      "name": "Mask Lover's Soul"
+    },
+    "402": {
+      "name": "Dog Lover's Soul"
+    },
+    "403": {
+      "name": "Town Gossip's Soul"
+    },
+    "404": {
+      "name": "Hurried Hylian's Soul"
+    },
+    "405": {
+      "name": "Sale Grabber's Soul"
+    },
+    "406": {
+      "name": "Standoffish Hylian's Soul"
+    },
+    "407": {
+      "name": "Haggler's Soul"
+    },
+    "408": {
+      "name": "Undecided Shopper's Soul"
+    },
+    "409": {
+      "name": "Picky Shopper's Soul"
+    },
+    "410": {
+      "name": "Overwhelmed Shopper's Soul"
+    },
+    "411": {
+      "name": "Temple Guide's Soul"
+    },
+    "412": {
+      "name": "Itchy Dancer's Soul"
+    },
+    "413": {
+      "name": "Bug and Fish Seller's Soul"
+    },
+    "414": {
+      "name": "Cucco Girl's Soul"
+    },
+    "415": {
+      "name": "Milk Lover's Soul"
+    },
+    "416": {
+      "name": "Impa's Housemate's Soul"
+    },
+    "417": {
+      "name": "Kakariko Greeter's Soul"
+    },
+    "418": {
+      "name": "Graveyard Boy's Soul"
     }
   },
   "settings": {

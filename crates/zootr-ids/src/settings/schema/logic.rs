@@ -167,7 +167,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             Setting::NpcSoulsOthers,
             place::NPC_SOULS,
             "NPC Souls: Everyone Else",
-            "The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
+            "Each of the Kokiri and the Hylians, one soul a person, and the Hylian guards, the Gerudo, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs",
         ),
         toggle(
             Setting::EnemySoulsSmall,

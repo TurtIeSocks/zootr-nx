@@ -5,6 +5,7 @@ use oot_api::Placement;
 
 use super::Term::{Off, On, Played};
 use super::people::{SECOND, STONE, THAWED_ZORA};
+use super::townsfolk::{self, FOREST_FREED, TOWNSFOLK};
 use super::{Spot, Stand, Standing};
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, actor, flag, scene};
@@ -13,18 +14,6 @@ use crate::known::{ActorName, ItemName, actor, flag, scene};
 macro_rules! while_all {
     [$($term:expr),+] => { Stand::Stone(&[Spot::first(&[$(&[$term]),+])]) };
 }
-
-/// In the forest's way out, then beside it once Link is let by.
-const EXIT_KOKIRI: Stand = Stand::Stone(&[
-    Spot::first(&[&[On(flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00)]]),
-    Spot::second(&[&[Off(flag::KOKIRI_FOREST_NPC_KOKIRI_007_CHILD_BLOCKER_00)]]),
-]);
-
-/// Indoors until the Forest Temple is done.
-const FOREST_FREED: Stand = Stand::Stone(&[
-    Spot::first(&[&[On(flag::SAGE_OF_FOREST_IS_AFTER_STEP08_EXP)]]),
-    Spot::second(&[&[Off(flag::SAGE_OF_FOREST_IS_AFTER_STEP08_EXP)]]),
-]);
 
 /// At the second spot from Gohma's end until Link has met Zelda.
 const AFTER_GOHMA_SECOND: Stand = Stand::Stone(&[
@@ -50,9 +39,9 @@ const LAKE_OWL: Stand = Stand::Stone(&[Spot::first(&[
 ])]);
 
 /// A soul, and who shares one way of being gone.
-type Crowd = (&'static ItemName, Stand, &'static [Placement]);
+pub(super) type Crowd = (&'static ItemName, Stand, &'static [Placement]);
 
-const CROWDS: [Crowd; 42] = [
+const CROWDS: [Crowd; 34] = [
     (
         name::SOUL_HYLIAN_GUARDS,
         STONE,
@@ -79,111 +68,6 @@ const CROWDS: [Crowd; 42] = [
         name::SOUL_HYLIAN_GUARDS,
         Stand::Away,
         &[Placement::MarketGuard7AtNight],
-    ),
-    (name::SOUL_KOKIRI, EXIT_KOKIRI, &[Placement::KFKokiriAtExit]),
-    (
-        name::SOUL_KOKIRI,
-        STONE,
-        &[
-            Placement::KFKokiri5Child,
-            Placement::KFKokiri6Child,
-            Placement::KFKokiri8Child,
-            Placement::KFKokiri9Child,
-            Placement::KFKokiri10Child,
-            Placement::KFKokiri11Child,
-            Placement::KFKokiri12Child,
-            Placement::KFKokiri13Child,
-            Placement::KFKokiri6AdultEarly,
-            Placement::KFKokiri6Adult,
-            Placement::KFKokiri8Adult,
-            Placement::KFKokiri9Adult,
-        ],
-    ),
-    // She stands where she did.
-    (
-        name::SOUL_KOKIRI,
-        Stand::Away,
-        &[Placement::KFKokiri11ChildAfterGohma],
-    ),
-    (
-        name::SOUL_KOKIRI,
-        FOREST_FREED,
-        &[
-            Placement::KFKokiri5Adult,
-            Placement::KFKokiri11Adult,
-            Placement::KFKokiri12Adult,
-            Placement::KFKokiri13Adult,
-        ],
-    ),
-    (
-        name::SOUL_KOKIRI,
-        SECOND,
-        &[Placement::KFKokiri7Adult, Placement::KFKokiri10Adult],
-    ),
-    (
-        name::SOUL_HYLIANS,
-        STONE,
-        &[
-            Placement::MarketHylian4,
-            Placement::MarketHylian6,
-            Placement::MarketHylian7,
-            Placement::MarketHylian11,
-            Placement::MarketHylian31,
-            Placement::MarketHylian32,
-            Placement::MarketHylian33,
-            Placement::MarketHylian36,
-            Placement::MarketHylian37,
-            Placement::MarketHylian38,
-            Placement::MarketHylian39,
-            Placement::MarketHylian41,
-            Placement::MarketHylian43,
-            Placement::MarketHylian54,
-            Placement::MarketHylian55,
-            Placement::MarketHylian56,
-            Placement::MarketHylian57,
-            Placement::MarketHylian58,
-            Placement::MarketHylian59,
-            Placement::MarketHylian60,
-            Placement::MarketHylian61,
-            Placement::MarketHylian62,
-            Placement::MarketHylian63,
-            Placement::MarketHylian64,
-            Placement::GraveyardBoy,
-            Placement::KakImpasHouseChildVillager,
-            Placement::KakImpasHouseAdultVillager,
-            Placement::KakImpasHouseBurnedVillager,
-            Placement::KakHylian51Child,
-            Placement::KakHylian2Adult,
-            Placement::KakHylian2Burned,
-            Placement::KakHylian3Adult,
-            Placement::KakHylian3Burned,
-            Placement::KakHylian5Adult,
-            Placement::KakHylian5Burned,
-            Placement::KakHylian6Adult,
-            Placement::KakHylian6Burned,
-            Placement::KakHylian7Adult,
-            Placement::KakHylian7Burned,
-            Placement::KakHylian51Adult,
-            Placement::KakHylian51Burned,
-        ],
-    ),
-    (
-        name::SOUL_HYLIANS,
-        SECOND,
-        &[
-            Placement::MarketHylian2,
-            Placement::MarketHylian3,
-            Placement::MarketHylian34,
-            Placement::MarketHylian35,
-            Placement::MarketHylian40,
-            Placement::MarketHylian65,
-        ],
-    ),
-    // He comes and goes with each mask sold.
-    (
-        name::SOUL_HYLIANS,
-        Stand::Away,
-        &[Placement::MarketMaskLover],
     ),
     (
         name::SOUL_GORONS,
@@ -422,17 +306,20 @@ const CROWDS: [Crowd; 42] = [
 ];
 
 pub(super) fn standing() -> impl Iterator<Item = Standing> {
-    CROWDS.iter().flat_map(|&(soul, stand, placements)| {
-        placements.iter().map(move |&placement| Standing {
-            placement,
-            soul,
-            stand,
+    CROWDS
+        .iter()
+        .chain(&TOWNSFOLK)
+        .flat_map(|&(soul, stand, placements)| {
+            placements.iter().map(move |&placement| Standing {
+                placement,
+                soul,
+                stand,
+            })
         })
-    })
 }
 
 /// Those who are there without it, and only say so.
-const MUTED: [(&ItemName, &[&ActorName]); 7] = [
+const MUTED: [(&ItemName, &[&ActorName]); 6] = [
     // They catch Link, and the carpenters' rescue moves some of them.
     (
         name::SOUL_GERUDO,
@@ -468,11 +355,6 @@ const MUTED: [(&ItemName, &[&ActorName]); 7] = [
             actor::NPC_HYLIA_SOLDIER_008_CHILD,
         ],
     ),
-    // They talk with that guard.
-    (
-        name::SOUL_HYLIANS,
-        &[actor::NPC_HYLIA_005_CHILD, actor::NPC_HYLIA_066_CHILD],
-    ),
     // They run about the village by day.
     (name::SOUL_ICHIRO, &[actor::NPC_HYLIA_013_CHILD]),
     (name::SOUL_JIRO, &[actor::NPC_HYLIA_014_CHILD]),
@@ -483,5 +365,6 @@ const MUTED: [(&ItemName, &[&ActorName]); 7] = [
 pub(super) fn muted() -> impl Iterator<Item = (&'static ActorName, &'static ItemName)> {
     MUTED
         .iter()
+        .chain(&townsfolk::MUTED)
         .flat_map(|&(soul, who)| who.iter().map(move |&actor| (actor, soul)))
 }
