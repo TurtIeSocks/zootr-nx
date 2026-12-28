@@ -644,7 +644,7 @@ mod tests {
     #[test]
     fn the_starts_come_whole() {
         with_table(|t| {
-            let (_, to) =
+            let crate::starts::Found { to, .. } =
                 crate::starts::find(&[], t.starts, b"FakeField_Child", None, true).unwrap();
             assert_eq!(
                 (to.map, to.spot),

@@ -34,9 +34,11 @@ pub const ARG_MIXED: &[u8] = b"ZootrMixed\0";
 /// Return to Start's event: an entry point every seed adds to the map
 /// change flow, which asks first, then lands Link at the start the hook
 /// passes as the map change's own arguments. With `ZootrWarp` it lands as
-/// the warp songs do.
+/// the warp songs do. With `ZootrDungeon` that start is a dungeon's
+/// entrance, and the prompt offers his age's start beside it.
 pub const RETURN_EVENT: &[u8] = b"Rando_ReturnToStart\0";
 pub const ARG_WARP: &[u8] = b"ZootrWarp\0";
+pub const ARG_DUNGEON: &[u8] = b"ZootrDungeon\0";
 /// Return to Start's prompt, the message ID naming where it goes.
 pub const ARG_ASK: &[u8] = b"ZootrAsk\0";
 

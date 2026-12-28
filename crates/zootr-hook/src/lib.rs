@@ -109,9 +109,9 @@ pub use gear::{
     kokiri_worn, menu_category,
 };
 pub use mailbox::{
-    ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, ARG_TAKE, ARG_WARP, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME, Notice,
-    Outcome, RETURN_EVENT, play_event, rotation,
+    ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_DUNGEON, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE,
+    ARG_STEP_NAME, ARG_SUMMARY, ARG_TAKE, ARG_WARP, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME,
+    Notice, Outcome, RETURN_EVENT, play_event, rotation,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
 pub use slots::Slot;
