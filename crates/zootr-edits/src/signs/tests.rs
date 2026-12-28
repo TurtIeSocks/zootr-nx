@@ -259,9 +259,9 @@ fn a_still_sign_leaves_its_solid_part_to_both_its_looks() {
         for (&hash, sign) in &here {
             assert_eq!(stands(place::twin(sign)), 1, "{sign:?}");
             let named = names(&was, hash);
-            let own = names(&doc.root, place::marked(sign));
+            let own = names(&doc.root, marked(hash));
             match names(&doc.root, hash) {
-                0 => assert_eq!((stands(place::marked(sign)), own), (1, named)),
+                0 => assert_eq!((stands(marked(hash)), own), (1, named)),
                 kept => assert_eq!((stands(hash), own, kept), (1, 0, named)),
             }
             let moves = [

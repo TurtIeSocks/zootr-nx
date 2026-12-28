@@ -88,9 +88,9 @@ fn stays(sign: &Sign, actor: &Byml) -> bool {
     sign.gate.is_none() && (baked || STILL.iter().any(|a| **a == sign.actor))
 }
 
-/// The hash a marked sign that [`stays`] is placed under.
-pub(super) fn marked(sign: &Sign) -> u64 {
-    crate::known::hash(&format!("Rando_SignMarked_{}", sign.hash))
+/// The hash sign `hash`'s marked look is placed under when it [`stays`].
+pub fn marked(hash: u64) -> u64 {
+    crate::known::hash(&format!("Rando_SignMarked_{hash}"))
 }
 
 /// Leave the solid part of each of `signs` that [`stays`] in `root` for
@@ -103,7 +103,7 @@ pub fn leave_solid(root: &mut Byml, signs: &HashMap<u64, &Sign>) -> Result<usize
     let staying: HashMap<u64, u64> = checks::actors(root)?
         .iter()
         .filter_map(|a| signs.get(&hash_of(a)?).filter(|s| stays(s, a)))
-        .map(|s| (s.hash, marked(s)))
+        .map(|s| (s.hash, marked(s.hash)))
         .collect();
     checks::rename(root, &staying)?;
     Ok(staying.len())
