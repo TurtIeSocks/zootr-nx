@@ -10,8 +10,8 @@ use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{
-    Byml, BymlDoc, Fields, Texture, materials, rename, rename_whole, repaint, retexture, shapes_of,
-    top_level,
+    BASE_COLOR, Byml, BymlDoc, Fields, Texture, materials, rename, rename_whole, repaint,
+    retexture, set_material_param, shapes_of, top_level,
 };
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
@@ -19,7 +19,7 @@ use crate::actors::{CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, wr
 use crate::copies::pointed_at;
 use crate::holders::pickups::foes;
 use crate::known::{ActorName, field};
-use crate::paint::{GOLD, sample};
+use crate::paint::{GOLD, sample, to_linear};
 use crate::paths::model_file;
 use crate::rsdb::Tags;
 use crate::textures;
@@ -91,7 +91,7 @@ pub fn floats(romfs: &Romfs, actor: &str) -> Result<(f32, f32)> {
 struct Made {
     model: Vec<u8>,
     textures: Vec<(String, Vec<u8>)>,
-    /// The gold ball of a [`Look::balled`] model, by the black one's name.
+    /// The lit ball of a [`Look::balled`] model, by the black one's name.
     /// The model names its copy already.
     ball: Option<(String, Vec<u8>)>,
 }
@@ -137,7 +137,9 @@ fn made(romfs: &Romfs, look: &Look) -> Result<Made> {
         let of = mats[host.material].samplers.iter().position(|s| s == BALL);
         let was = &drawn[of.with_context(|| format!("{} has no ball", look.material))?];
         model = retexture(&model, look.material, BALL, &copy_name(was)?)?;
-        let data = repaint(&romfs.read(&textures::path(was))?, |_, t| gild(t))?;
+        let data = repaint(&romfs.read(&textures::path(was))?, |_, t| light(t))?;
+        let [r, g, b] = to_linear(GOLD);
+        model = set_material_param(&model, look.material.get(), BASE_COLOR, [r, g, b, 1.0])?;
         ball = Some((was.clone(), data));
     }
     Ok(Made {
@@ -147,13 +149,14 @@ fn made(romfs: &Romfs, look: &Look) -> Result<Made> {
     })
 }
 
-/// `texture` as a ball of the marks' gold, lit from above.
-fn gild(texture: &mut Texture) {
+/// `texture` as a ball lit from above. The game reads how bright it is and
+/// no color: the material's own says that.
+fn light(texture: &mut Texture) {
     let (w, h) = (texture.width, texture.height);
     for (i, px) in texture.rgba.chunks_mut(4).enumerate() {
         let down = ((i / w) as f32 + 0.5) / h as f32;
-        let [r, g, b] = GOLD.map(|c| (c as f32 * (0.95 - 0.45 * down)) as u8);
-        px.copy_from_slice(&[r, g, b, 255]);
+        let v = (255.0 * (0.95 - 0.45 * down)) as u8;
+        px.copy_from_slice(&[v, v, v, 255]);
     }
 }
 

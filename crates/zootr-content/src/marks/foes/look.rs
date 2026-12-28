@@ -16,7 +16,8 @@ pub(super) struct Look {
     pub(super) height: f32,
     /// Whether each of its materials is colored by a picture of a ball, by
     /// the way its surface faces, whatever its albedo: Dark Link's black.
-    /// The piece takes its host's shape whole, and a gold ball of its own.
+    /// The piece takes its host's shape whole, a lit ball of its own and the
+    /// marks' gold as its material's color.
     pub(super) balled: bool,
 }
 
