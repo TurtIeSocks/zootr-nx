@@ -236,7 +236,7 @@ const loaded = (...rows: ReturnType<typeof inRound>[]) =>
     rows,
     doors: [],
     start: [],
-    stones: [],
+    hints: [],
     elsewhere: [],
     unreached: [[], []],
   });
@@ -261,7 +261,7 @@ test("a picked check's chain is asked once the seed is drawn, again for a new pi
   expect(benchOpened).toHaveBeenCalledTimes(3);
   expect(benchOpened).toHaveBeenLastCalledWith("8");
   // A pick that isn't a check on the seed (a stone, a room) has no chain.
-  useChecks.setPath("picked", "stone:Fake");
+  useChecks.setPath("picked", "hint:Fake");
   await settle();
   expect(benchOpened).toHaveBeenCalledTimes(3);
   expect(useBench.getState().chain).toEqual([]);

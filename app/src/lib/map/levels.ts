@@ -1,11 +1,11 @@
 import type {
   Area,
+  HintPin,
+  HintSource,
   Link,
   MapState,
   Pin,
   Row,
-  Stone,
-  StonePin,
 } from "@/bindings";
 
 /** What the map shows: the world (no area), an area at one age, or a
@@ -135,14 +135,14 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
 /** The checks `p` speaks for: its own, and those stacked on its spot. */
 const hashesOf = (p: Pin) => [p.hash, ...(p.also ?? [])];
 
-/** Anything placed on a map: a check's pin or a stone's. */
+/** Anything placed on a map: a check's pin or a hint's. */
 type Placed = Pick<Pin, "map" | "at" | "floor" | "room">;
 
-/** The stones `level` draws. */
-export function stonesOn(state: MapState, level: Level): StonePin[] {
+/** The hints told on `level`. */
+export function hintsOn(state: MapState, level: Level): HintPin[] {
   const area = areaOf(state, level);
   if (!area) return [];
-  return state.stones.filter(
+  return state.hints.filter(
     (p) =>
       shows(state, area, level.age, p) &&
       (!isDungeon(area) || p.floor === level.floor),
@@ -181,26 +181,26 @@ export function oneEach(state: MapState, areas: Area[], age: 0 | 1): Area[] {
   return areas.filter((a) => !isRoom(a) || best.get(key(a)) === a);
 }
 
-/** The seed's gossip stones `area` shows at `age` not yet read, on any
+/** The seed's hints `area` shows at `age` not yet read, on any
  * floor and in any of its room plans, each once: the hints a badge counts
  * with its checks. */
 export function unreadAt(
   state: MapState,
   area: Area,
   age: 0 | 1,
-  stones: Stone[],
-): StonePin[] {
+  hints: HintSource[],
+): HintPin[] {
   const areas = [area, ...roomsOf(state, area, age)];
-  const shown = state.stones.filter((p) =>
+  const shown = state.hints.filter((p) =>
     areas.some((a) => shows(state, a, age, p)),
   );
-  return unread(stones, shown);
+  return unread(hints, shown);
 }
 
-/** Of `pins`, the stones `stones` (the seed's) holds not yet read, each
- * once: a stone placed in two maps has a pin in each. */
-export function unread(stones: Stone[], pins: StonePin[]): StonePin[] {
-  const names = new Set(stones.filter((s) => !s.read).map((s) => s.name));
+/** Of `pins`, those of `hints` (the seed's) not yet read, each once: a hint
+ * told in two maps has a pin in each. */
+export function unread(hints: HintSource[], pins: HintPin[]): HintPin[] {
+  const names = new Set(hints.filter((s) => !s.read).map((s) => s.name));
   const seen = new Set<string>();
   return pins.filter(
     (p) => names.has(p.name) && !seen.has(p.name) && !!seen.add(p.name),

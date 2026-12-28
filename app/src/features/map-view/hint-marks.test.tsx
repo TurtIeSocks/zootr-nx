@@ -7,37 +7,39 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { Stone } from "@/bindings";
-import { row } from "@/routes/checks/fixture";
+import type { HintSource } from "@/bindings";
+import { hintSource, row, said } from "@/routes/checks/fixture";
 import { MapTab } from "@/routes/map-tab/map-tab";
 import { useChecks } from "@/stores/checks";
 
-const checksReadStone = vi.hoisted(() =>
+const checksReadHint = vi.hoisted(() =>
   vi.fn((_id: number, _name: string, read: boolean) =>
     Promise.resolve({
       status: "ok",
       data: read
-        ? {
-            area: "Kokiri Forest",
-            folder: "KokiriForest",
-            place: "",
-            item: "Hookshot",
-            hash: "1",
-            way: null,
-          }
+        ? [
+            {
+              area: "Kokiri Forest",
+              folder: "KokiriForest",
+              place: "",
+              item: "Hookshot",
+              hash: "1",
+              way: null,
+            },
+          ]
         : null,
     }),
   ),
 );
 
 vi.mock("@/bindings", async () => {
-  const { stonePin, state } = await import("@/features/map-view/fixture");
+  const { hintPin, state } = await import("@/features/map-view/fixture");
   return {
     commands: {
       mapState: () =>
         Promise.resolve({
           status: "ok",
-          data: state({ stones: [stonePin("FakeStone_01", 30, 30)] }),
+          data: state({ hints: [hintPin("FakeStone_01", 30, 30)] }),
         }),
       mapPopOut: () => Promise.resolve({ status: "ok", data: null }),
       mapStates: () => Promise.resolve({ status: "error", error: "no game" }),
@@ -53,8 +55,8 @@ vi.mock("@/bindings", async () => {
           status: "ok",
           data: { steps: [], ages: [], room: null },
         }),
-      checksReadStone: (id: number, name: string, read: boolean) =>
-        checksReadStone(id, name, read),
+      checksReadHint: (id: number, name: string, read: boolean) =>
+        checksReadHint(id, name, read),
     },
     events: {},
   };
@@ -62,25 +64,19 @@ vi.mock("@/bindings", async () => {
 
 afterEach(() => {
   cleanup();
-  checksReadStone.mockClear();
+  checksReadHint.mockClear();
   useChecks.setPath("picked", null);
 });
 
-const unread: Stone = {
-  name: "FakeStone_01",
-  map: "Fake Field",
-  read: false,
-  game: false,
-  hint: null,
-};
+const unread = hintSource();
 
 /** The tab on Fake Field, with one check and one stone. */
-async function open(stones: Stone[] = [unread]) {
+async function open(hints: HintSource[] = [unread]) {
   useChecks.setState({
     loaded: true,
     id: 7,
     rows: [row("1", "Fake Field", "Near", { status: "in_logic" })],
-    stones,
+    hints,
   });
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
@@ -100,7 +96,7 @@ test("an unread stone is a grey ? until read, then its hint in purple", async ()
   expect(card.textContent).toContain("Gossip stone");
   fireEvent.click(screen.getByRole("button", { name: "Read it" }));
   await waitFor(() =>
-    expect(checksReadStone).toHaveBeenCalledWith(7, "FakeStone_01", true),
+    expect(checksReadHint).toHaveBeenCalledWith(7, "FakeStone_01", true),
   );
   const read = await screen.findByRole("button", {
     name: "Gossip stone: Kokiri Forest hides Hookshot",
@@ -112,7 +108,7 @@ test("an unread stone is a grey ? until read, then its hint in purple", async ()
   expect(await screen.findByText("Kokiri Forest hides Hookshot")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Mark unread" }));
   await waitFor(() =>
-    expect(checksReadStone).toHaveBeenCalledWith(7, "FakeStone_01", false),
+    expect(checksReadHint).toHaveBeenCalledWith(7, "FakeStone_01", false),
   );
   expect(
     await screen.findByRole("button", { name: "Gossip stone, unread" }),
@@ -125,14 +121,7 @@ test("a stone read in the game is purple, its card saying so with no Mark unread
       ...unread,
       read: true,
       game: true,
-      hint: {
-        area: "Kokiri Forest",
-        folder: "KokiriForest",
-        place: "",
-        item: "Hookshot",
-        hash: "1",
-        way: null,
-      },
+      says: [said({ area: "Kokiri Forest", item: "Hookshot", hash: "1" })],
     },
   ]);
   const pin = screen.getByRole("button", {
@@ -163,7 +152,25 @@ test("an unread stone counts on its area's badge as a hint, a read one doesn't",
   expect(badge.textContent).toBe("2");
   expect(badge.getAttribute("aria-label")).toBe("Fake Field: 1 check, 1 hint");
   expect(badge.querySelector("[data-hints]")).toBeTruthy();
-  act(() => useChecks.setPath("stones", [{ ...unread, read: true }]));
+  act(() => useChecks.setPath("hints", [{ ...unread, read: true }]));
   expect(badge.textContent).toBe("1");
   expect(badge.querySelector("[data-hints]")).toBeNull();
+});
+
+test("a teller's mark and card go by its name, with all it says", async () => {
+  await open([
+    hintSource({
+      kind: "special",
+      title: "Fake Altar",
+      read: true,
+      game: true,
+      says: [said(), said({ area: "Fake Hill", item: "Fake Hammer" })],
+    }),
+  ]);
+  const name =
+    "Fake Altar: Fake Lake hides Fake Bow, Fake Hill hides Fake Hammer";
+  fireEvent.click(screen.getByRole("button", { name }));
+  await screen.findByRole("dialog", { name: "Fake Altar" });
+  expect(screen.getByText("Fake Lake hides Fake Bow")).toBeTruthy();
+  expect(screen.getByText("Fake Hill hides Fake Hammer")).toBeTruthy();
 });

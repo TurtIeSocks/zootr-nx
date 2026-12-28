@@ -1,4 +1,4 @@
-import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
+import type { Area, DoorRow, HintSource, MapState, Row } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
 import { Placed } from "@/features/map-view/placed";
@@ -26,8 +26,8 @@ interface DoorBadgesProps {
   doors: DoorRow[];
   /** Every row by hash, for the counts. */
   allByHash: Map<string, Row>;
-  /** The seed's gossip stones: those not yet read count as hints. */
-  stones: Stone[];
+  /** The seed's hints: a badge counts those not yet read. */
+  hints: HintSource[];
   /** A pin's radius, which a badge's is a multiple of. */
   r: number;
   onLevel: (level: Level) => void;
@@ -43,7 +43,7 @@ export function DoorBadges({
   frame,
   doors,
   allByHash,
-  stones,
+  hints,
   r,
   onLevel,
 }: DoorBadgesProps) {
@@ -60,10 +60,10 @@ export function DoorBadges({
             allByHash,
           )
         : [];
-      const hints = dungeon
+      const unheard = dungeon
         ? unread(
-            stones,
-            state.stones.filter((p) => p.map === dungeon.dungeon),
+            hints,
+            state.hints.filter((p) => p.map === dungeon.dungeon),
           ).length
         : 0;
       const checks = shown.filter((r) => !isDone(r)).length;
@@ -73,12 +73,12 @@ export function DoorBadges({
             map={dungeon?.dungeon}
             age={level.age}
             rows={shown}
-            hints={hints}
+            hints={unheard}
             r={r * 1.4}
-            text={dungeon ? String(checks + hints) : "?"}
+            text={dungeon ? String(checks + unheard) : "?"}
             label={
               dungeon
-                ? counted(dungeon.label, checks, hints)
+                ? counted(dungeon.label, checks, unheard)
                 : `${d.label} door, not yet seen`
             }
             onOpen={
@@ -100,7 +100,7 @@ export function DoorBadges({
         area={area}
         frame={frame}
         allByHash={allByHash}
-        stones={stones}
+        hints={hints}
         r={r}
         onLevel={onLevel}
       />

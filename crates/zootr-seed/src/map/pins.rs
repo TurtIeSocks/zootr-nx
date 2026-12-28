@@ -12,8 +12,9 @@ use serde::{Deserialize, Serialize};
 use crate::actors::float;
 use crate::checks::{ItemCheck, banc_area};
 use crate::dungeon::Dungeon;
-use crate::generate::Spot;
+use crate::generate::{Report, Spot};
 use crate::gifts::first_of;
+use crate::hints::{Stand, Teller};
 use crate::known::{AreaName, FlowName, MapName, actor, map, scene};
 use crate::placed::Map;
 use zootr_logic::shape::cached;
@@ -80,11 +81,11 @@ impl Pin {
     }
 }
 
-/// A gossip stone where it stands.
+/// A gossip stone, or a teller of a dedicated hint, where it stands.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
-pub struct StonePin {
-    /// Its instance name, which picks its line.
+pub struct HintPin {
+    /// A stone's instance name, which picks its line, or a teller's name.
     pub name: String,
     /// The map placing it, by Banc param name, and the Banc folder it's in.
     pub map: String,
@@ -94,7 +95,7 @@ pub struct StonePin {
     /// Its dungeon floor's label, in a map with floors, or its room
     /// plan's floor.
     pub floor: Option<String>,
-    /// The room plan it draws on, by its area's name: a grotto's.
+    /// The room plan it draws on, as a check's ([`Pin::room`]).
     pub room: Option<String>,
 }
 
@@ -291,11 +292,11 @@ fn stacked(a: [f32; 3], b: [f32; 3]) -> bool {
 /// child and an adult map. A stone with no name reads no line of its own,
 /// so it's left out. A stone in a grotto names it, on the grotto's floors in
 /// `floors`.
-pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<StonePin>> {
+pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<HintPin>> {
     let grottos = super::grottos::grottos()?;
     let files = crate::checks::banc_files(romfs)?;
     let areas: BTreeSet<&str> = files.iter().filter_map(|r| banc_area(r)).collect();
-    let mut out: Vec<StonePin> = Vec::new();
+    let mut out: Vec<HintPin> = Vec::new();
     for area in areas {
         let placed = crate::placed::placed_by_map(romfs, |rel| banc_area(rel) == Some(area))?;
         for (map, placements) in placed {
@@ -309,7 +310,7 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
                 }
                 let room = grottos.stone(&map, name);
                 let on = room.as_deref().unwrap_or(map.get());
-                out.push(StonePin {
+                out.push(HintPin {
                     name: name.clone(),
                     map: map.to_string(),
                     area: area.to_owned(),
@@ -319,6 +320,71 @@ pub fn stones(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<Sto
                 });
             }
         }
+    }
+    Ok(out)
+}
+
+/// Each placement a dedicated hint is told from, as a spot named for its
+/// teller: what pins it as a check pins.
+pub fn teller_spots() -> Vec<Spot> {
+    (Teller::ALL.iter())
+        .flat_map(|t| t.stands.iter().map(move |s| (t, s)))
+        .filter_map(|(teller, (area, stand))| match stand {
+            Stand::Placed(at) => Some(Spot {
+                custom: teller.title.to_owned(),
+                hash: *at,
+                area: area.to_string(),
+                ..Spot::default()
+            }),
+            Stand::Ours(..) => None,
+        })
+        .collect()
+}
+
+/// Every teller of a dedicated hint, once in each map it's told in.
+pub fn tellers(romfs: &Romfs, floors: &HashMap<String, Floors>) -> Result<Vec<HintPin>> {
+    let placed = pins_on(romfs, floors, &teller_spots())?;
+    let mut out = Vec::new();
+    for teller in Teller::ALL {
+        for (area, stand) in teller.stands {
+            let pin = |map: &str, at: [f32; 3], floor, room| HintPin {
+                name: teller.name.to_owned(),
+                map: map.to_owned(),
+                area: area.to_string(),
+                at,
+                floor,
+                room,
+            };
+            match stand {
+                Stand::Placed(hash) => out.extend(
+                    (placed.iter().filter(|q| q.hash == *hash))
+                        .map(|q| pin(&q.map, q.at, q.floor.clone(), q.room.clone())),
+                ),
+                Stand::Ours(map, at) => {
+                    let floor = floors.get(map.get()).map(|f| f.at(at[1]));
+                    out.push(pin(map.get(), *at, floor, None));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Where each hint of `report` is told: its stones, then its tellers. A
+/// seed without one kind has none of its pins.
+pub fn hints(
+    romfs: &Romfs,
+    floors: &HashMap<String, Floors>,
+    report: &Report,
+) -> Result<Vec<HintPin>> {
+    let mut out = match report.stones.is_empty() {
+        true => vec![],
+        false => stones(romfs, floors)?,
+    };
+    if !report.special.is_empty() {
+        let mut tellers = tellers(romfs, floors)?;
+        tellers.retain(|t| report.special.iter().any(|h| h.name == t.name));
+        out.extend(tellers);
     }
     Ok(out)
 }

@@ -17,7 +17,7 @@ const SHAPE = /^(room|door|switch):(.+)#([^#]+)$/;
 /** The pick that opens a card, as the Checks tab's pick keeps it. */
 export const pickKey = ({ kind, map, id }: DevPick) => `${kind}:${map}#${id}`;
 
-/** What a pick names, or null for a check's or a stone's. */
+/** What a pick names, or null for a check's or a hint's. */
 export function pickOf(picked: string | null): DevPick | null {
   const [, kind, map, id] = SHAPE.exec(picked ?? "") ?? [];
   return kind && map && id ? { kind: kind as PickKind, map, id } : null;
@@ -30,7 +30,7 @@ export const openPick = (pick: DevPick) =>
 /** Closes the card open. */
 export const closeCard = () => useChecks.setPath("picked", null);
 
-/** Closes dev mode's card, if one is open. A check's or a stone's closes
+/** Closes dev mode's card, if one is open. A check's or a hint's closes
  * itself. */
 export function deselect() {
   if (pickOf(useChecks.getState().picked)) closeCard();

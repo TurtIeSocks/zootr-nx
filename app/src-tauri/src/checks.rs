@@ -1,5 +1,5 @@
 //! The Checks tab: a run's checks and shuffled doors, where each stands
-//! in logic, the player's marks and picks, and the seed's gossip stones.
+//! in logic, the player's marks and picks, and the seed's hints.
 //! The run playing is kept current by the watcher; another is read from
 //! its last save.
 
@@ -17,7 +17,7 @@ use zootr_game::savefile::Change;
 use zootr_live::live::Baseline;
 use zootr_seed::generate::Held;
 use zootr_seed::standing::{CheckStatus, Details};
-use zootr_seed::tracker::stones::{self, Stone, StoneRead};
+use zootr_seed::tracker::hints::{self, HintRead, HintSource};
 use zootr_seed::tracker::{By, DoorRow, Flips, Row, Tracker};
 use zootr_services::config::Config;
 use zootr_services::history::{Entry, History, Mark};
@@ -97,16 +97,16 @@ impl tauri_specta::Event for DoorsEvent {
     const NAME: &'static str = "doors-event";
 }
 
-/// A gossip stone of the playing seed read in the game, and its hint.
+/// A hint of the playing seed heard in the game, and what it says.
 #[derive(Clone, Serialize, Type)]
-pub(crate) struct StoneReadEvent {
+pub(crate) struct HintReadEvent {
     seed: u32,
     name: String,
-    hint: StoneRead,
+    says: Vec<HintRead>,
 }
 
-impl tauri_specta::Event for StoneReadEvent {
-    const NAME: &'static str = "stone-read-event";
+impl tauri_specta::Event for HintReadEvent {
+    const NAME: &'static str = "hint-read-event";
 }
 
 /// Checks of a seed whose standing in logic changed, and the maps out of
@@ -140,8 +140,8 @@ pub(crate) struct ChecksState {
     doors: Vec<DoorRow>,
     /// What Link starts with, which a check's rule marks.
     start: Vec<Held>,
-    /// Its gossip stones, none without stone hints.
-    stones: Vec<Stone>,
+    /// Its hints, gossip stones' and tellers'.
+    hints: Vec<HintSource>,
     /// The room's hints at its items in other worlds.
     elsewhere: Vec<Elsewhere>,
     unreached: Unreached,
@@ -218,7 +218,7 @@ fn flipped(
     held: bool,
     live: bool,
 ) {
-    let doors = flips.doors || flips.stones.iter().any(|name| s.tells_a_way(name));
+    let doors = flips.doors || flips.read.iter().any(|name| s.tells_a_way(name));
     if doors {
         let moved = History::load().and_then(|history| {
             doors_moved(app, s, history.get(s.id)?);
@@ -238,13 +238,12 @@ fn flipped(
         }
         .emit(app);
     }
-    for name in &flips.stones {
-        let hint = s.report.stones.iter().find(|h| &h.name == name);
-        if let Some(hint) = hint {
-            let _ = StoneReadEvent {
+    for name in &flips.read {
+        if let Some(says) = hints::says(&s.report, name) {
+            let _ = HintReadEvent {
                 seed: s.id,
                 name: name.clone(),
-                hint: hint.into(),
+                says,
             }
             .emit(app);
         }
@@ -349,7 +348,7 @@ impl Checks {
             unshuffled: s.unshuffled(),
             doors: s.doors(entry),
             start: s.report.start.items.clone(),
-            stones: stones::stones(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
+            hints: hints::hints(&s.report, &entry.read, s.tracker.read_in_game(), &s.stands),
             elsewhere,
             unreached: s.unreached.clone(),
         })
@@ -492,8 +491,8 @@ impl Checks {
         Ok(())
     }
 
-    /// Sends seed `id`'s doors, and its logic again, once gossip stone
-    /// `name` is read or unread, if it tells of a way.
+    /// Sends seed `id`'s doors, and its logic again, once hint `name`
+    /// is read or unread, if it tells of a way.
     fn told(&self, app: &AppHandle, id: u32, name: &str) -> anyhow::Result<()> {
         let history = History::load()?;
         for s in self.trackers().of(id) {
@@ -607,24 +606,19 @@ pub(crate) async fn checks_pick(
     .await
 }
 
-/// Mark a seed's gossip stone read, or unread: its hint once read.
+/// Mark a seed's hint read, or unread: what it says once read.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn checks_read_stone(
+pub(crate) async fn checks_read_hint(
     app: AppHandle,
     id: u32,
     name: String,
     read: bool,
-) -> Res<Option<StoneRead>> {
+) -> Res<Option<Vec<HintRead>>> {
     blocking(move || {
-        let hint = History::edit(|h| {
-            h.read_stone(id, &name, read)?;
-            let stones = h.report(id)?.stones;
-            let hint = stones.iter().find(|s| s.name == name).filter(|_| read);
-            Ok(hint.map(StoneRead::from))
-        })?;
+        let says = History::edit(|h| h.read_hint(id, &name, read))?;
         app.state::<Checks>().told(&app, id, &name)?;
-        Ok(hint)
+        Ok(read.then_some(says))
     })
     .await
 }

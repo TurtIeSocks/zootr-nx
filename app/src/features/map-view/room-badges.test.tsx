@@ -6,22 +6,19 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import type { Stone } from "@/bindings";
-import { row } from "@/routes/checks/fixture";
+import { hintSource, row } from "@/routes/checks/fixture";
 import { MapTab } from "@/routes/map-tab/map-tab";
 import { useChecks } from "@/stores/checks";
 
 vi.mock("@/bindings", async () => {
-  const { room, roomed, stonePin } = await import(
-    "@/features/map-view/fixture"
-  );
+  const { room, roomed, hintPin } = await import("@/features/map-view/fixture");
   const data = roomed();
   // A stone on the field, and one in the grotto.
-  data.stones = [
-    stonePin("FakeStone_01", 12, 12),
-    { ...stonePin("FakeStone_02", 150, 92), floor: "1F", room: room().name },
+  data.hints = [
+    hintPin("FakeStone_01", 12, 12),
+    { ...hintPin("FakeStone_02", 150, 92), floor: "1F", room: room().name },
     // And one in the keep, behind its door on the field.
-    { ...stonePin("FakeStone_03", 10, 10), map: "FakeKeep", floor: "B1" },
+    { ...hintPin("FakeStone_03", 10, 10), map: "FakeKeep", floor: "B1" },
   ];
   data.doors = [
     {
@@ -72,7 +69,7 @@ const seed = (...done: string[]) =>
       row("5", "Fake Field", "Grotto Chest"),
       row("6", "Fake Field", "Grotto Scrub"),
     ].map((r) => ({ ...r, checked: done.includes(r.spot.hash) })),
-    stones: [],
+    hints: [],
   });
 
 /** Opens Fake Field from the world map. */
@@ -109,19 +106,13 @@ test("a room's badge leaves out an excluded check, as an area's badge does", asy
 });
 
 /** A seed's stone, `read` or not. */
-const stone = (name: string, read: boolean): Stone => ({
-  name,
-  map: "Fake Field",
-  read,
-  game: false,
-  hint: null,
-});
+const hint = (name: string, read: boolean) => hintSource({ name, read });
 
 test("every badge counts the hints there not yet read, and names both", async () => {
   seed("6");
-  useChecks.setPath("stones", [
-    stone("FakeStone_01", false),
-    stone("FakeStone_02", false),
+  useChecks.setPath("hints", [
+    hint("FakeStone_01", false),
+    hint("FakeStone_02", false),
   ]);
   render(<MapTab />);
   await screen.findByRole("img", { name: "World map" });
@@ -139,9 +130,9 @@ test("every badge counts the hints there not yet read, and names both", async ()
     "Fake Field grotto: 1 check, 1 hint",
   );
   act(() =>
-    useChecks.setPath("stones", [
-      stone("FakeStone_01", false),
-      stone("FakeStone_02", true),
+    useChecks.setPath("hints", [
+      hint("FakeStone_01", false),
+      hint("FakeStone_02", true),
     ]),
   );
   expect(badge().textContent).toBe("1");
@@ -153,13 +144,13 @@ test("every badge counts the hints there not yet read, and names both", async ()
 
 test("a door's badge counts the hints behind it not yet read", async () => {
   seed();
-  useChecks.setPath("stones", [stone("FakeStone_03", false)]);
+  useChecks.setPath("hints", [hint("FakeStone_03", false)]);
   render(<MapTab />);
   await openField();
   const door = screen.getByRole("button", { name: /^Fake Keep:/ });
   expect(door.textContent).toBe("1");
   expect(door.getAttribute("aria-label")).toBe("Fake Keep: 0 checks, 1 hint");
-  act(() => useChecks.setPath("stones", [stone("FakeStone_03", true)]));
+  act(() => useChecks.setPath("hints", [hint("FakeStone_03", true)]));
   expect(door.textContent).toBe("0");
 });
 

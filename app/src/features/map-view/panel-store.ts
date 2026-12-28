@@ -4,14 +4,14 @@ import type {
   DoorRow,
   Drawn,
   Here,
+  HintSource,
   Looking,
   MapState,
   Row,
-  Stone,
 } from "@/bindings";
 import { type DevView, OFF } from "@/features/map-view/dev-view";
 import type { Lit } from "@/features/map-view/lit";
-import { stoneKey } from "@/lib/checks/stones";
+import { hintKey } from "@/lib/checks/hints";
 import type { Mode } from "@/lib/map/follow";
 import { type Level, WORLD } from "@/lib/map/levels";
 
@@ -110,8 +110,8 @@ interface PanelActions {
   unhover: () => void;
   /** A check's pin or list entry hovered, or left. */
   hoverRow: (row: Row | null) => void;
-  /** A gossip stone hovered, or left. */
-  hoverStone: (stone: Stone | null) => void;
+  /** A hint hovered, or left. */
+  hoverHint: (hint: HintSource | null) => void;
   /** Selects `hashes`, added to the selection, or in its place. */
   select: (hashes: string[], add: boolean) => void;
   /** Selects `hash`, or unselects it if it was. */
@@ -130,7 +130,7 @@ const EMPTY: MapState = {
   doors: [],
   links: [],
   pins: [],
-  stones: [],
+  hints: [],
   refilled: false,
   thaws: {},
 };
@@ -186,7 +186,7 @@ export function createPanel(init: Partial<PanelState> = {}) {
         set({ hover: null });
       },
       hoverRow: (r) => (r ? enter(r.spot.hash) : leave()),
-      hoverStone: (s) => (s ? enter(stoneKey(s.name)) : leave()),
+      hoverHint: (s) => (s ? enter(hintKey(s.name)) : leave()),
       select: (hashes, add) =>
         set((s) => ({
           selected: new Set([...(add ? s.selected : []), ...hashes]),

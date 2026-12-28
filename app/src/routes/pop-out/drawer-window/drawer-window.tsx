@@ -3,12 +3,12 @@ import { commands, type DrawerCard, events } from "@/bindings";
 import {
   CheckCard,
   FlatCards,
+  HintCard,
   SLIDE,
-  StoneCard,
   WIDTH,
 } from "@/features/map-view";
 import { listening } from "@/features/window-frame";
-import { stoneOf } from "@/lib/checks/stones";
+import { hintOf } from "@/lib/checks/hints";
 import { cn } from "@/lib/utils";
 import { init as initChecks, rowAt, useChecks } from "@/stores/checks";
 import { init as initSeeds } from "@/stores/seeds";
@@ -20,7 +20,7 @@ const PAD = 8;
  * sliding out from under the minimap's edge and back in before it hides.
  * The card closes as the minimap's own would. */
 export function DrawerWindow() {
-  const stones = useChecks((s) => s.stones);
+  const hints = useChecks((s) => s.hints);
 
   // The window fits the card, which the app keeps to the minimap's height.
   const measured = useRef<HTMLDivElement>(null);
@@ -31,7 +31,7 @@ export function DrawerWindow() {
 
   const open = !!card?.hash;
   const close = () => void commands.minimapDrawer(null, WIDTH);
-  const stone = stones.find((s) => s.name === stoneOf(last));
+  const hint = hints.find((s) => s.name === hintOf(last));
   // Left of the minimap (start) it slides out leftward, from its right.
   const left = card?.side !== "end";
   // Level with the minimap's bottom (end), or its top.
@@ -94,8 +94,8 @@ export function DrawerWindow() {
         }
       >
         <FlatCards value>
-          {stone ? (
-            <StoneCard stone={stone} anchor={null} onClose={close} />
+          {hint ? (
+            <HintCard hint={hint} anchor={null} onClose={close} />
           ) : (
             <LastCheckCard hash={last} onClose={close} />
           )}

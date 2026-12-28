@@ -120,6 +120,43 @@ fn stones_pin_by_name_in_each_age_s_map() {
     assert!(stones.iter().all(|s| !s.map.ends_with("_Alternative")));
 }
 
+/// Every teller of a dedicated hint pins where it's told, on a map an area
+/// draws, or in a room plan of one.
+#[test]
+fn every_teller_pins_on_a_drawn_map() {
+    let (Some(world), Some(pictures)) = (drawn_world(), pictures()) else {
+        return;
+    };
+    let tellers = pins::tellers(&world.romfs, &world.floors).unwrap();
+    let on = |name: &str| -> Vec<&str> {
+        (tellers.iter())
+            .filter(|t| t.name == name)
+            .map(|t| t.map.as_str())
+            .collect()
+    };
+    for teller in hints::Teller::ALL {
+        let maps = on(teller.name);
+        assert_eq!(maps.len(), teller.stands.len(), "{}: {maps:?}", teller.name);
+    }
+    let drawn: BTreeSet<&str> = (pictures.areas.iter())
+        .flat_map(|a| a.maps.iter().filter_map(|m| m.as_deref()))
+        .collect();
+    let inside = |[left, top, w, d]: [f32; 4], [x, _, z]: [f32; 3]| {
+        (left..=left + w).contains(&x) && (top..=top + d).contains(&z)
+    };
+    for t in &tellers {
+        assert!(drawn.contains(t.map.as_str()), "{t:?}");
+        let mut framed = (pictures.areas.iter())
+            .filter(|a| a.host.is_none() && a.maps.iter().any(|m| m.as_deref() == Some(&t.map)))
+            .filter_map(|a| a.frame);
+        let shown = match &t.room {
+            Some(room) => pictures.areas.iter().any(|a| &a.name == room),
+            None => t.floor.is_some() || framed.any(|f| inside(f, t.at)),
+        };
+        assert!(shown, "past its picture's edge: {t:?}");
+    }
+}
+
 /// The pause map tells Lake Hylia and Lon Lon Ranch from the field whose
 /// folder their checks share, and every area has a name in the game's text.
 #[test]

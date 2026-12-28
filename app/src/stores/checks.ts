@@ -8,13 +8,19 @@ import {
   type Elsewhere,
   events,
   type Held,
+  type HintSource,
   type Mark,
   type MarkEvent,
   type Row,
   type StandingEvent,
-  type Stone,
 } from "@/bindings";
 import { call, message } from "@/lib/api";
+import {
+  type AreaHint,
+  heldByCheck,
+  hintsByArea,
+  readInGame,
+} from "@/lib/checks/hints";
 import {
   flip,
   isCounted,
@@ -24,7 +30,6 @@ import {
   restand,
   update,
 } from "@/lib/checks/rows";
-import { type AreaHint, hintsByArea, readInGame } from "@/lib/checks/stones";
 import { once } from "@/stores/once";
 import { bootOpen, onTracked, trackedSource } from "@/stores/tracked";
 
@@ -45,8 +50,9 @@ interface Checks {
   doors: DoorRow[];
   /** What Link starts with in the seed. */
   start: Held[];
-  /** Its gossip stones, each hint withheld until read. */
-  stones: Stone[];
+  /** Its hints, gossip stones' and tellers', what each says withheld until
+   * read. */
+  hints: HintSource[];
   /** The room's hints at its items in other worlds. */
   elsewhere: Elsewhere[];
   /** The game maps logic says Link can't get into with what he holds, the
@@ -58,9 +64,12 @@ interface Checks {
   done: number;
   /** How many rows there are, kept in step with `rows`. */
   total: number;
-  /** The read stones' hints by area, kept in step with `rows` and
-   * `stones`. An area's list stays the same while its hints do. */
+  /** What the read hints say by area, kept in step with `rows` and
+   * `hints`. An area's list stays the same while its hints do. */
   areaHints: Record<string, AreaHint[]>;
+  /** The item each check holds that a read hint names, by the check's hash,
+   * kept in step with `hints`. */
+  held: Record<string, string>;
   /** Why the last load failed. Rows already loaded stay on screen. */
   error?: string;
 }
@@ -81,13 +90,14 @@ export const useChecks = create<Checks>()(
       unshuffled: [],
       doors: [],
       start: [],
-      stones: [],
+      hints: [],
       elsewhere: [],
       unreached: NONE_UNREACHED,
       picked: null,
       done: 0,
       total: 0,
       areaHints: {},
+      held: {},
     }),
   ),
 );
@@ -98,14 +108,17 @@ useChecks.subscribePath("rows", (rows) => {
   useChecks.setPath("total", counted.length);
 });
 
-/** Works the area hints out again from the rows and stones. */
+/** Works the area hints out again from the rows and hints. */
 const rehintAreas = () =>
   useChecks.setPath("areaHints", (last) => {
-    const { stones, rows } = useChecks.getState();
-    return hintsByArea(stones, rows, last);
+    const { hints, rows } = useChecks.getState();
+    return hintsByArea(hints, rows, last);
   });
 useChecks.subscribePath("rows", rehintAreas);
-useChecks.subscribePath("stones", rehintAreas);
+useChecks.subscribePath("hints", rehintAreas);
+useChecks.subscribePath("hints", (hints) =>
+  useChecks.setPath("held", heldByCheck(hints)),
+);
 
 /** Changes every row by `change`: the seed's, and those it leaves
  * unshuffled. */
@@ -155,7 +168,7 @@ export async function load() {
   const held: (() => void)[] = [];
   early = held;
   try {
-    const { id, rows, unshuffled, doors, start, stones, elsewhere, unreached } =
+    const { id, rows, unshuffled, doors, start, hints, elsewhere, unreached } =
       await call(commands.checksState(trackedSource()));
     if (early !== held) return;
     useChecks.setState((s) => ({
@@ -165,7 +178,7 @@ export async function load() {
       rows,
       unshuffled,
       start,
-      stones,
+      hints,
       elsewhere,
       unreached,
       picked: s.id === id ? s.picked : null,
@@ -207,9 +220,9 @@ const started = once(async () => {
       useChecks.setPath("elsewhere", payload.elsewhere);
     }),
   );
-  const unlistenStones = await events.stoneReadEvent.listen(({ payload }) =>
+  const unlistenRead = await events.hintReadEvent.listen(({ payload }) =>
     take(payload.seed, () =>
-      useChecks.setPath("stones", (s) => readInGame(s, payload)),
+      useChecks.setPath("hints", (h) => readInGame(h, payload)),
     ),
   );
   const unlistenDoors = await events.doorsEvent.listen(({ payload }) => {
@@ -226,7 +239,7 @@ const started = once(async () => {
     unlistenMark();
     unlistenStanding();
     unlistenHints();
-    unlistenStones();
+    unlistenRead();
     unlistenDoors();
     unsubscribe();
     early = undefined;
@@ -256,14 +269,14 @@ export async function pick(door: string, dungeon: string | null) {
   );
 }
 
-/** Marks a gossip stone read, showing its hint, or unread again. Throws
+/** Marks a hint read, showing what it says, or unread again. Throws
  * what saving failed with. */
-export async function readStone(name: string, read: boolean) {
+export async function readHint(name: string, read: boolean) {
   const { id } = useChecks.getState();
   if (id === null) return;
-  const hint = await call(commands.checksReadStone(id, name, read));
-  useChecks.setPath("stones", (stones) =>
-    stones.map((s) => (s.name === name ? { ...s, read, hint } : s)),
+  const says = await call(commands.checksReadHint(id, name, read));
+  useChecks.setPath("hints", (hints) =>
+    hints.map((h) => (h.name === name ? { ...h, read, says } : h)),
   );
 }
 

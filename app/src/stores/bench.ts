@@ -188,7 +188,7 @@ let chains = 0;
 let rounds = 0;
 
 /** Reads the chain of the picked check when it, or the seed, changed. A
- * pick that isn't a check on the seed (a stone, a room) has none. */
+ * pick that isn't a check on the seed (a hint, a room) has none. */
 async function readChain() {
   const { rows, picked } = useChecks.getState();
   const hash = rows.find((r) => r.spot.hash === picked)?.spot.hash;

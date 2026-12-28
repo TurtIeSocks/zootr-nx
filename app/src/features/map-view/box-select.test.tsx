@@ -61,7 +61,7 @@ const flat = (on?: boolean) => {
       {...shown}
       all={shown.rows}
       doors={[]}
-      stones={[]}
+      hints={[]}
       area={field()}
       frame={[0, 0, 100, 72]}
       pictures={[]}

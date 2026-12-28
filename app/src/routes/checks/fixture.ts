@@ -1,4 +1,4 @@
-import type { ChecksState, Row } from "@/bindings";
+import type { ChecksState, HintRead, HintSource, Row } from "@/bindings";
 
 /** A row for tests, unchecked and unmarked unless `patch` says. */
 export const row = (
@@ -34,6 +34,31 @@ export const row = (
   ...patch,
 });
 
+/** What a hint says for tests: Fake Lake hides Fake Bow, unless `patch`
+ * says. */
+export const said = (patch: Partial<HintRead> = {}): HintRead => ({
+  area: "Fake Lake",
+  folder: "FakeLake",
+  place: "",
+  item: "Fake Bow",
+  hash: null,
+  way: null,
+  ...patch,
+});
+
+/** A gossip stone's hint for tests, told in Fake Field and unread unless
+ * `patch` says. */
+export const hintSource = (patch: Partial<HintSource> = {}): HintSource => ({
+  kind: "stone",
+  name: "FakeStone_01",
+  title: "Gossip stone",
+  map: "Fake Field",
+  read: false,
+  game: false,
+  says: null,
+  ...patch,
+});
+
 /** What the backend says of seed 7's checks for tests, with nothing in it
  * unless `patch` says. */
 export const emptyState = (patch: Partial<ChecksState> = {}): ChecksState => ({
@@ -42,7 +67,7 @@ export const emptyState = (patch: Partial<ChecksState> = {}): ChecksState => ({
   unshuffled: [],
   doors: [],
   start: [],
-  stones: [],
+  hints: [],
   elsewhere: [],
   unreached: [[], []],
   ...patch,

@@ -42,7 +42,7 @@ const TITLE = {
 
 /** The card of a layer's mark (a landmark, a door, a switch, a link), beside
  * it, as a check's pin has: what it says in its blocks. Nothing for a
- * check's or a stone's hover. */
+ * check's or a hint's hover. */
 export function MarkCard({ hash, ...card }: MarkCardProps) {
   const mark = markOf(hash);
 

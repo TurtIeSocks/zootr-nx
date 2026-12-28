@@ -1,5 +1,5 @@
 import { AreaHeading, AreaPills, type Fold } from "@/features/check-info";
-import type { AreaHint } from "@/lib/checks/stones";
+import type { AreaHint } from "@/lib/checks/hints";
 import { cn } from "@/lib/utils";
 import type { Section } from "@/routes/checks/sections";
 import { useChecks } from "@/stores/checks";
@@ -13,7 +13,7 @@ interface SectionHeadingProps {
   fold?: Fold;
 }
 
-/** A section's heading cell, with the read stones' hints for an area. */
+/** A section's heading cell, with the read hints for an area. */
 export function SectionHeading({ section, first, fold }: SectionHeadingProps) {
   return (
     <AreaHeading
@@ -32,7 +32,7 @@ export function SectionHeading({ section, first, fold }: SectionHeadingProps) {
 /** An area with no read hints at it. */
 const NO_HINTS: AreaHint[] = [];
 
-/** The read stones' hints at `area`. The store keeps an area's list while
+/** The read hints at `area`. The store keeps an area's list while
  * its hints read the same, so this redraws only when one changes. */
 function AreaHints({ area }: { area: string }) {
   const hints = useChecks((s) => s.areaHints[area] ?? NO_HINTS);

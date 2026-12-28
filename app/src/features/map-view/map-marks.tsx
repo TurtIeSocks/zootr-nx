@@ -10,6 +10,7 @@ import { FloorZones } from "@/features/map-view/floor-zones";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { GameRoomMarks } from "@/features/map-view/game-room-marks";
 import { GameRooms } from "@/features/map-view/game-rooms";
+import { HintMarks } from "@/features/map-view/hint-marks";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { MapObjects } from "@/features/map-view/map-objects";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
@@ -18,10 +19,9 @@ import { rowsAt } from "@/features/map-view/pin-rows";
 import { Rooms } from "@/features/map-view/rooms";
 import { RowLight } from "@/features/map-view/row-light";
 import { SpreadScope } from "@/features/map-view/spread-scope";
-import { StoneMarks } from "@/features/map-view/stone-marks";
 import { useView3d } from "@/features/map-view/view-3d";
 import type { Box, Point } from "@/lib/map/levels";
-import { isDungeon, pinsOn, stonesOn, xz } from "@/lib/map/levels";
+import { hintsOn, isDungeon, pinsOn, xz } from "@/lib/map/levels";
 
 /** Props for {@link MapMarks}. */
 interface MapMarksProps
@@ -53,9 +53,9 @@ export function MapMarks({
   picked,
   onPick,
   onHover,
-  stones,
-  onPickStone,
-  onHoverStone,
+  hints,
+  onPickHint,
+  onHoverHint,
   hidden,
   art,
   r,
@@ -79,22 +79,20 @@ export function MapMarks({
   );
   const said = useMemo(
     () =>
-      stonesOn(state, level).filter((p) =>
-        stones.some((s) => s.name === p.name),
-      ),
-    [state, level, stones],
+      hintsOn(state, level).filter((p) => hints.some((s) => s.name === p.name)),
+    [state, level, hints],
   );
 
   const over = (
     <>
       <Rooms area={area} level={level} frame={frame} r={r} onLevel={onLevel} />
-      <StoneMarks
+      <HintMarks
         said={said}
-        stones={stones}
+        hints={hints}
         r={r}
         picked={picked}
-        onPickStone={onPickStone}
-        onHoverStone={onHoverStone}
+        onPickHint={onPickHint}
+        onHoverHint={onHoverHint}
       />
       <CheckPins
         shown={shown}
@@ -131,7 +129,7 @@ export function MapMarks({
           level={level}
           hidden={hidden}
           allByHash={allByHash}
-          stones={stones}
+          hints={hints}
           r={r}
           onLevel={onLevel}
         />
@@ -145,7 +143,7 @@ export function MapMarks({
           frame={frame}
           doors={doors}
           allByHash={allByHash}
-          stones={stones}
+          hints={hints}
           r={r}
           onLevel={onLevel}
         />

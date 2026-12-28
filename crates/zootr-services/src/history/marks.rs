@@ -1,11 +1,12 @@
 //! What the player keeps on a seed's checks: marks, door guesses, when
-//! each check ticked, the maps Link arrived in, and the gossip stones read.
+//! each check ticked, the maps Link arrived in, and the hints read.
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use super::{Entry, History};
 use zootr_edits::rescue::record::Rescue;
+use zootr_seed::tracker::hints::{self, HintRead};
 use zootr_seed::tracker::{Mark, Noted};
 
 /// A map Link arrived in, and when.
@@ -57,17 +58,17 @@ impl History {
         Ok(())
     }
 
-    /// Mark a seed's gossip stone read, or unread.
-    pub fn read_stone(&mut self, id: u32, stone: &str, read: bool) -> Result<()> {
-        let stones = self.report(id)?.stones;
-        let known = stones.iter().any(|s| s.name == stone);
-        ensure!(known, "{stone} isn't a gossip stone of seed {id}");
+    /// Mark a seed's hint read, or unread, by its stone's or teller's name.
+    /// What it says.
+    pub fn read_hint(&mut self, id: u32, name: &str, read: bool) -> Result<Vec<HintRead>> {
+        let says = hints::says(&self.report(id)?, name);
+        let says = says.with_context(|| format!("{name} tells no hint of seed {id}"))?;
         let entry = self.get_mut(id)?;
         match read {
-            true => entry.read.insert(stone.into()),
-            false => entry.read.remove(stone),
+            true => entry.read.insert(name.into()),
+            false => entry.read.remove(name),
         };
-        Ok(())
+        Ok(says)
     }
 
     /// Times the spots `checked` ticked `at`, in Unix seconds, and drops
@@ -222,10 +223,10 @@ mod tests {
         history.add(Settings::new(), Extras::default(), Label::default(), report);
         let json = serde_json::to_value(&history).unwrap();
         assert!(json["entries"][0].get("read").is_none());
-        assert!(history.read_stone(1, "FakeStone_09", true).is_err());
-        history.read_stone(1, "FakeStone_01", true).unwrap();
-        history.read_stone(1, "FakeStone_02", true).unwrap();
-        history.read_stone(1, "FakeStone_02", false).unwrap();
+        assert!(history.read_hint(1, "FakeStone_09", true).is_err());
+        history.read_hint(1, "FakeStone_01", true).unwrap();
+        history.read_hint(1, "FakeStone_02", true).unwrap();
+        history.read_hint(1, "FakeStone_02", false).unwrap();
         let back = History::parse(&serde_json::to_vec(&history).unwrap()).unwrap();
         let read = std::collections::BTreeSet::from(["FakeStone_01".to_string()]);
         assert_eq!(back.entries[0].read, read);

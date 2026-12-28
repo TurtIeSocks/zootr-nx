@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import type { MapState, Row, Stone } from "@/bindings";
+import type { HintSource, MapState, Row } from "@/bindings";
 import { InlineError } from "@/components/callout";
 import { FollowButton } from "@/features/map-view/follow-button";
 import { LogicBanner } from "@/features/map-view/logic-banner";
@@ -19,15 +19,16 @@ import {
 import { PanelSync } from "@/features/map-view/panel-sync";
 import { RulerFeed } from "@/features/map-view/ruler-feed";
 import { step } from "@/features/map-view/use-follow";
-import { stoneKey } from "@/lib/checks/stones";
+import { hintKey } from "@/lib/checks/hints";
 import type { Mode } from "@/lib/map/follow";
 import type { Level } from "@/lib/map/levels";
 import { RequestProvider } from "@/lib/request-provider";
 import { useChecks } from "@/stores/checks";
 
-/** Picks a check, or a gossip stone, as the Checks tab does. */
+/** Picks a check, or a hint, as the Checks tab does. */
 const pickRow = (r: Row) => useChecks.setPath("picked", r.spot.hash);
-const pickStone = (s: Stone) => useChecks.setPath("picked", stoneKey(s.name));
+const pickHint = (s: HintSource) =>
+  useChecks.setPath("picked", hintKey(s.name));
 
 /** Props for {@link MapPanel}. */
 interface MapPanelProps {
@@ -129,7 +130,7 @@ interface PanelMapProps {
  * the pins change; each pin that didn't change skips its redraw. */
 function PanelMap({ corner, tools, follow }: PanelMapProps) {
   const picked = useChecks((s) => s.picked);
-  const stones = useChecks((s) => s.stones);
+  const hints = useChecks((s) => s.hints);
 
   const store = usePanelStore();
   const state = usePanel((s) => s.state);
@@ -141,7 +142,7 @@ function PanelMap({ corner, tools, follow }: PanelMapProps) {
   const bare = usePanel((s) => s.bare);
   const bench = usePanel((s) => s.bench);
 
-  const { hoverRow, hoverStone } = store.getState();
+  const { hoverRow, hoverHint } = store.getState();
 
   const onLevel = useCallback(
     (level: Level) => step(store.getState().mode, { type: "pick", level }),
@@ -163,9 +164,9 @@ function PanelMap({ corner, tools, follow }: PanelMapProps) {
       picked={picked}
       onPick={pickRow}
       onHover={hoverRow}
-      stones={stones}
-      onPickStone={pickStone}
-      onHoverStone={hoverStone}
+      hints={hints}
+      onPickHint={pickHint}
+      onHoverHint={hoverHint}
       onMove={onMove}
       hidden={hidden}
       art={bench || undefined}

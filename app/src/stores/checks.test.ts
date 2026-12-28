@@ -34,7 +34,7 @@ vi.mock("@/bindings", () => {
       knownEvent: { listen },
       markEvent: { listen },
       roomHintsEvent: { listen },
-      stoneReadEvent: { listen },
+      hintReadEvent: { listen },
       doorsEvent: { listen },
     },
   };

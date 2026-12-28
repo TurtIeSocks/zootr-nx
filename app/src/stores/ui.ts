@@ -163,7 +163,7 @@ export interface Ui {
   /** Shared: how big the map's check pins are, against the radius the map
    * picks for its own view. 1 is that radius. */
   mapPinSize: number;
-  /** Shared: how big the gossip stones' marks are, as `mapPinSize` is for
+  /** Shared: how big the hints' marks are, as `mapPinSize` is for
    * the check pins. */
   mapHintSize: number;
   /** Shared: how big dev mode's key doors and landmarks are, as

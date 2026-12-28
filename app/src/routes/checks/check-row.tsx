@@ -12,6 +12,7 @@ import type { TrProps } from "@/features/check-info";
 import {
   AgeBadge,
   HintLine,
+  HoldsLine,
   RoomBadges,
   StatusIcon,
 } from "@/features/check-info";
@@ -121,6 +122,7 @@ function NameCell({ row }: RowProps) {
           <RoomBadges row={row} />
         </span>
         <HintLine row={row} />
+        <HoldsLine row={row} />
       </td>
     </Tip>
   );

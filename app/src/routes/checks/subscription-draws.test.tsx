@@ -45,7 +45,7 @@ test("an error on the loaded checks shows without the page's frame drawing again
     rows: [row("1", "Kokiri Forest", "Front left")],
     doors: [],
     start: [],
-    stones: [],
+    hints: [],
     elsewhere: [],
     loaded: true,
   });
@@ -68,7 +68,7 @@ test("folding an area does not work the sections out again", () => {
     ],
     doors: [],
     start: [],
-    stones: [],
+    hints: [],
     elsewhere: [],
     loaded: true,
   });

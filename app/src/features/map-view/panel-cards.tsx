@@ -1,20 +1,20 @@
 import type { ComponentProps } from "react";
 import { CheckCard } from "@/features/map-view/check-card";
 import { closeCard } from "@/features/map-view/dev-picks";
+import { HintCard } from "@/features/map-view/hint-card";
 import { MarkCard } from "@/features/map-view/mark-card";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
-import { StoneCard } from "@/features/map-view/stone-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
 import { useHovered } from "@/features/map-view/use-hovered";
 import { useMinimapDrawer } from "@/features/map-view/use-minimap-drawer";
 import { useArranging } from "@/features/window-frame";
-import { stoneOf } from "@/lib/checks/stones";
+import { hintOf } from "@/lib/checks/hints";
 import { useChecks } from "@/stores/checks";
 
 /** The map's box, to find the marks in. */
 type Box = React.RefObject<HTMLElement | null>;
 
-/** The picked check's or stone's card, and the hovered one's, each beside
+/** The picked check's or hint's card, and the hovered one's, each beside
  * its mark. On the minimap the card opens in its drawer, beside it: here
  * it would be clipped by the map and cover it. */
 export function PanelCards({ box }: { box: Box }) {
@@ -40,12 +40,12 @@ function PickedCards({ box }: { box: Box }) {
   return (
     <>
       <CardOfCheck hash={picked} box={box} pinned onClose={closeCard} />
-      <CardOfStone hash={picked} box={box} onClose={closeCard} />
+      <CardOfHint hash={picked} box={box} onClose={closeCard} />
     </>
   );
 }
 
-/** The hovered mark's card (a check's, a stone's, or a dev layer's),
+/** The hovered mark's card (a check's, a hint's, or a dev layer's),
  * beside it, while there's a hover, and not on the minimap, which has no cards here. It subscribes to the pick, the
  * hover and the minimap. */
 function HoveredCards({ box }: { box: Box }) {
@@ -65,7 +65,7 @@ function HoveredCards({ box }: { box: Box }) {
         onEnter={stay}
         onLeave={leave}
       />
-      <CardOfStone
+      <CardOfHint
         hash={hovered}
         box={box}
         onClose={unhover}
@@ -132,25 +132,23 @@ function CardOfCheck({ hash, box, ...card }: CardOfCheckProps) {
   return <CheckCard row={row} anchor={anchor} {...card} />;
 }
 
-/** Props for {@link CardOfStone}: the card's, with the mark's key for its
- * stone, and the box to find the mark in. */
-type CardOfStoneProps = Omit<
-  ComponentProps<typeof StoneCard>,
-  "stone" | "anchor"
+/** Props for {@link CardOfHint}: the card's, with the mark's key for its
+ * hint, and the box to find the mark in. */
+type CardOfHintProps = Omit<
+  ComponentProps<typeof HintCard>,
+  "hint" | "anchor"
 > & {
   hash: string;
   box: Box;
 };
 
-/** The card of the gossip stone marked `hash`, if there is one, beside its
- * mark. It subscribes to that stone, so a change to another doesn't redraw
+/** The card of the hint marked `hash`, if there is one, beside its
+ * mark. It subscribes to that hint, so a change to another doesn't redraw
  * it. */
-function CardOfStone({ hash, box, ...card }: CardOfStoneProps) {
-  const stone = useChecks((s) =>
-    s.stones.find((st) => st.name === stoneOf(hash)),
-  );
+function CardOfHint({ hash, box, ...card }: CardOfHintProps) {
+  const hint = useChecks((s) => s.hints.find((st) => st.name === hintOf(hash)));
 
   const anchor = useAnchor(box, hash);
 
-  return <StoneCard stone={stone} anchor={anchor} {...card} />;
+  return <HintCard hint={hint} anchor={anchor} {...card} />;
 }

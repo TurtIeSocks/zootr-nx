@@ -8,10 +8,9 @@ import {
 import type { ReactNode } from "react";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { afterEach, expect, onTestFinished, test, vi } from "vitest";
-import type { Stone } from "@/bindings";
 import { listScrolls, revealCheck } from "@/lib/checks/reveal-check";
 import { CheckList } from "@/routes/checks/check-list";
-import { row } from "@/routes/checks/fixture";
+import { hintSource, row, said } from "@/routes/checks/fixture";
 import { FoldAll } from "@/routes/checks/fold-all";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -139,27 +138,18 @@ test("Expand all and Collapse all fold every section", () => {
 });
 
 /** A stone at `map`, read or not. */
-const stone = (map: string, read: boolean): Stone => ({
-  name: `FakeStone_${map}`,
-  map,
-  read,
-  game: false,
-  hint: read
-    ? {
-        area: "Fake Peak",
-        folder: "FakePeak",
-        place: "",
-        item: "Fake Bow",
-        hash: null,
-        way: null,
-      }
-    : null,
-});
+const hint = (map: string, read: boolean) =>
+  hintSource({
+    name: `FakeStone_${map}`,
+    map,
+    read,
+    says: read ? [said({ area: "Fake Peak" })] : null,
+  });
 
 test("the stones follow the filter and search, their bar counting them all", () => {
   useChecks.setState({
     rows: [row("1", "Fake Woods", "Woods chest")],
-    stones: [stone("Fake Hill", true), stone("Fake Vale", false)],
+    hints: [hint("Fake Hill", true), hint("Fake Vale", false)],
     loaded: true,
     id: 7,
   });

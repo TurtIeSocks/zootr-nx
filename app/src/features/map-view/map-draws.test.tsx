@@ -101,7 +101,7 @@ async function mounted() {
     level: { area: "FakeField", age: 0, floor: null },
   });
   const rows = rowsOf();
-  useChecks.setState({ loaded: true, id: 7, rows, stones: [] });
+  useChecks.setState({ loaded: true, id: 7, rows, hints: [] });
   const view = render(
     <MapPanel state={seeded} filter="map.filter" follow="following" popOut />,
   );

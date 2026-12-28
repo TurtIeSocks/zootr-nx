@@ -133,7 +133,7 @@ async function shown(area: Area, floor: string | null) {
     mode: "off",
     level: { area: area.name, age: 0, floor },
   });
-  useChecks.setState({ loaded: true, id: 7, rows: [], stones: [] });
+  useChecks.setState({ loaded: true, id: 7, rows: [], hints: [] });
   const base = state();
   const areas = base.areas.map((a) => (a.name === area.name ? area : a));
   render(

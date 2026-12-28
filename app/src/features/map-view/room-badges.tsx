@@ -1,4 +1,4 @@
-import type { Area, MapState, Row, Stone } from "@/bindings";
+import type { Area, HintSource, MapState, Row } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
 import { Placed } from "@/features/map-view/placed";
@@ -26,8 +26,8 @@ interface RoomBadgesProps {
   frame: Box;
   /** Every row by hash, for the counts. */
   allByHash: Map<string, Row>;
-  /** The seed's gossip stones: those not yet read count as hints. */
-  stones: Stone[];
+  /** The seed's hints: a badge counts those not yet read. */
+  hints: HintSource[];
   /** A pin's radius, which a badge's is a multiple of. */
   r: number;
   onLevel: (level: Level) => void;
@@ -43,7 +43,7 @@ export function RoomBadges({
   area,
   frame,
   allByHash,
-  stones,
+  hints,
   r,
   onLevel,
 }: RoomBadgesProps) {
@@ -51,7 +51,7 @@ export function RoomBadges({
     .filter((room) => room.door && inside(frame, ...xz({ at: room.door })))
     .map((room) => {
       const rows = rowsOf(pinsAt(state, room, level.age), allByHash);
-      const hints = unreadAt(state, room, level.age, stones).length;
+      const unheard = unreadAt(state, room, level.age, hints).length;
       const checks = rows.filter((r) => isCounted(r) && !isDone(r)).length;
       return (
         <Placed key={room.name} at={xyz({ at: room.door ?? [] })}>
@@ -59,10 +59,10 @@ export function RoomBadges({
             map={room.maps[level.age]}
             age={level.age}
             rows={rows}
-            hints={hints}
+            hints={unheard}
             r={r * 1.2}
-            text={String(checks + hints)}
-            label={counted(room.label, checks, hints)}
+            text={String(checks + unheard)}
+            label={counted(room.label, checks, unheard)}
             onOpen={() => onLevel(levelFor(state, room, level.age, area))}
           />
         </Placed>

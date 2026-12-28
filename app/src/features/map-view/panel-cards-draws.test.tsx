@@ -66,7 +66,7 @@ async function mounted() {
     loaded: true,
     id: 7,
     rows: rows(),
-    stones: [],
+    hints: [],
     picked: null,
   });
   const view = render(

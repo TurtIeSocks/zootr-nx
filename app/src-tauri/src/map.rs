@@ -27,7 +27,7 @@ use zootr_seed::generate::plando::{self, PlandoPins};
 use zootr_seed::map::art::{Area, Floor};
 use zootr_seed::map::links::Link;
 use zootr_seed::map::nearby::{self, Near, Way};
-use zootr_seed::map::pins::{self, Floors, FrontDoor, Pin, StonePin};
+use zootr_seed::map::pins::{self, Floors, FrontDoor, HintPin, Pin};
 use zootr_seed::map::rooms::GameRoom;
 use zootr_seed::map::shown;
 use zootr_seed::map::states::Following;
@@ -67,8 +67,8 @@ pub(crate) struct MapState {
     /// The ways from each map into another.
     links: Vec<Link>,
     pins: Vec<Pin>,
-    /// Each gossip stone, in a seed with stone hints.
-    stones: Vec<StonePin>,
+    /// Where each of its hints is told: gossip stones and tellers.
+    hints: Vec<HintPin>,
     /// Its seed fills Lake Hylia from the start.
     refilled: bool,
     /// The areas the Water Temple's end changes for an adult, by name, and
@@ -76,8 +76,8 @@ pub(crate) struct MapState {
     thaws: BTreeMap<String, bool>,
 }
 
-/// A seed's checks and stones where they stand.
-type Pins = (Vec<Pin>, Vec<StonePin>);
+/// A seed's checks and hints where they stand.
+type Pins = (Vec<Pin>, Vec<HintPin>);
 
 /// A dump, and a seed's number.
 type Seed = (PathBuf, u32);
@@ -124,7 +124,7 @@ impl Maps {
     fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
         let refills = |s: &Settings| s.has(Setting::LakeRefilled);
-        let (id, refilled, (mut pins, stones)) = match source {
+        let (id, refilled, (mut pins, hints)) = match source {
             Source::Bench => {
                 let held = app.state::<Benches>().held();
                 let refilled = held.is_some_and(|b| refills(&b.settings));
@@ -135,9 +135,9 @@ impl Maps {
                 let id = tracked::tracked(app, source, &history)?.and_then(|t| t.seed);
                 let pins = match id {
                     Some(id) => {
-                        let (mut pins, stones) = self.pins(id, &history, &dump)?.as_ref().clone();
+                        let (mut pins, hints) = self.pins(id, &history, &dump)?.as_ref().clone();
                         pins.extend(self.unshuffled(app, &pins)?);
-                        (pins, stones)
+                        (pins, hints)
                     }
                     None => (vec![], vec![]),
                 };
@@ -155,7 +155,7 @@ impl Maps {
             doors: drawn.doors.clone(),
             links: drawn.links.clone(),
             pins,
-            stones,
+            hints,
             refilled,
             thaws: (drawn.areas.iter().filter(|a| shown::thaws(a)))
                 .map(|a| (a.name.clone(), shown::second_map(a)))
@@ -187,17 +187,16 @@ impl Maps {
         Ok(pins.cloned().collect())
     }
 
-    /// Seed `id`'s checks and stones where they stand.
+    /// Seed `id`'s checks and hints where they stand.
     fn pins(&self, id: u32, history: &History, dump: &Dump) -> anyhow::Result<Arc<Pins>> {
         held(&self.pins, (dump.game.clone(), id), || {
             let report = history.report(id)?;
             let romfs = dump.config.romfs()?;
             let heights = &dump.drawn.heights;
-            let stones = match report.stones.is_empty() {
-                true => vec![],
-                false => pins::stones(&romfs, heights)?,
-            };
-            Ok((pins::pins_on(&romfs, heights, &report.spots)?, stones))
+            Ok((
+                pins::pins_on(&romfs, heights, &report.spots)?,
+                pins::hints(&romfs, heights, &report)?,
+            ))
         })
     }
 
