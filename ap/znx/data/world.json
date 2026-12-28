@@ -55765,6 +55765,18 @@
   "dedicated": {
     "altar-hint": [
       [
+        "Kokiri's Emerald"
+      ],
+      [
+        "Goron's Ruby"
+      ],
+      [
+        "Zora's Sapphire"
+      ],
+      [
+        "Light Medallion"
+      ],
+      [
         "Forest Medallion"
       ],
       [
@@ -55829,11 +55841,6 @@
         "Progressive Hookshot"
       ]
     ],
-    "ganondorf-hint": [
-      [
-        "Light Arrows"
-      ]
-    ],
     "mido-hint": [
       [
         "Kokiri Sword"
@@ -55843,6 +55850,11 @@
       [
         "Ocarina of Time",
         "Progressive Ocarina"
+      ]
+    ],
+    "sheik-light-arrows-hint": [
+      [
+        "Light Arrows"
       ]
     ],
     "stone-bird-hint": [
@@ -55868,11 +55880,6 @@
       ],
       [
         "Light Medallion"
-      ]
-    ],
-    "zelda-light-arrows-hint": [
-      [
-        "Light Arrows"
       ]
     ]
   },
