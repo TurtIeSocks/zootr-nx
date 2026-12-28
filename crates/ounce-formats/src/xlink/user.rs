@@ -55,8 +55,7 @@ pub(super) fn user(file: &[u8], name: &str) -> Result<User> {
     let r = Reader(file);
     let count = r.u32(NUM_USER)? as usize;
     let hash = crc32(name.as_bytes());
-    let hashes = (0..count).map(|i| r.u32(USER_HASHES + 4 * i));
-    let index = (hashes.collect::<Result<Vec<_>>>()?.binary_search(&hash))
+    let index = (user_hashes(file)?.binary_search(&hash))
         .ok()
         .with_context(|| format!("no XLink2 user {name}"))?;
     let base = r.u64(offsets_at(file)? + 8 * index)? as usize;
@@ -165,6 +164,14 @@ pub(super) fn local_property<'a>(
 pub(super) fn container_at(file: &[u8], user: &User, call: usize) -> Result<usize> {
     let param = Reader(file).ptr(call + PARAM)?;
     (user.containers.checked_add(param)).context("a container's params past the end")
+}
+
+/// The users, by their names' hashes, in order.
+pub(super) fn user_hashes(file: &[u8]) -> Result<Vec<u32>> {
+    let r = Reader(file);
+    (0..r.u32(NUM_USER)? as usize)
+        .map(|i| r.u32(USER_HASHES + 4 * i))
+        .collect()
 }
 
 /// Where the users' offsets start, after their hashes.

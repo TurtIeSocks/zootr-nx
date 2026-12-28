@@ -17,6 +17,7 @@ pub const EVENTS: &Name = field::EVENT_SETTING;
 // Not a word of the dump's name tables.
 pub const ANALYZED: &str = "GameAnalyzedEventInfo";
 const ENTRY: &Name = field::ENTRY_POINT_NAME;
+const TIMELINE: &Name = field::TIMELINE_FILE_NAME;
 /// An event row's component list: what the event pauses, hides and
 /// takes part in.
 const LIST: &Name = field::EVENT_SETTING_COMPONENT_LIST;
@@ -216,6 +217,16 @@ impl Tags {
 const SUB_FLOWS: &str = "SubFlowList";
 const CHILDREN: &str = "ChildEventList";
 
+/// Add `more` to the strings of a row's `list`.
+fn also_lists(row: &mut BymlMap, list: &str, more: &[String]) {
+    let mut names = strings(row.get(list));
+    names.extend(more.iter().cloned());
+    names.sort();
+    names.dedup();
+    let names = names.into_iter().map(|n| Byml::String(n.into())).collect();
+    row.insert(list.into(), Byml::Array(names));
+}
+
 /// The strings of a row's list field, none when it has none.
 fn strings(list: Option<&Byml>) -> Vec<String> {
     let items = list.and_then(|l| l.as_array().ok()).into_iter().flatten();
@@ -285,17 +296,32 @@ impl Events {
             like,
             |_| Ok(()),
             |row| {
-                for (list, add) in [(SUB_FLOWS, flows), (CHILDREN, children)] {
-                    let mut names = strings(row.get(list));
-                    names.extend(add.iter().cloned());
-                    names.sort();
-                    names.dedup();
-                    let names = names.into_iter().map(|n| Byml::String(n.into())).collect();
-                    row.insert(list.into(), Byml::Array(names));
-                }
+                also_lists(row, SUB_FLOWS, flows);
+                also_lists(row, CHILDREN, children);
                 Ok(())
             },
         )
+    }
+
+    /// Like [`Self::copy`], for a timeline: event `name` plays the timeline
+    /// of its own name, and `parent`, which goes to `like`, goes to it too.
+    pub fn copy_timeline(&mut self, name: &str, like: &str, parent: &str) -> Result<()> {
+        self.copy_with(
+            name,
+            like,
+            |row| {
+                // A timeline has no entry points.
+                row.remove(ENTRY.get());
+                let file = format!("Work/Event/EventFlow/{name}.evtm");
+                let was = row.insert(TIMELINE.get().into(), Byml::String(file.into()));
+                was.map(drop)
+                    .with_context(|| format!("event {like} plays no timeline"))
+            },
+            |_| Ok(()),
+        )?;
+        let parent = row_mut(&mut self.analyzed, parent)?;
+        also_lists(parent, CHILDREN, &[name.to_owned()]);
+        Ok(())
     }
 
     /// The flows `event`'s analyzed row binds.

@@ -218,24 +218,27 @@ pub(super) fn talks_by_level(
 }
 
 /// The events of `flow` granting `item`, each with how many levels past
-/// the highest owned it gives: 1 for a grant, 0 for a window alone.
+/// the highest owned it gives: 1 for a grant, 0 for a window alone. A window
+/// that opens ahead of its grant, as Saria's does, is still 1.
 fn events(flow: &Flowchart, item: &ItemName) -> Vec<(u16, usize)> {
-    let grants = (flows::running_on(flow, GRANT, ACTOR, item).into_iter()).map(|i| (i, 1));
+    let grants = flows::running_on(flow, GRANT, ACTOR, item);
+    let leads = |from, to| flows::reachable_from(flow, Some(from)).contains(&to);
+    let ahead = |at| (grants.iter()).any(|&grant| leads(at, grant) && !leads(grant, at));
     let calls = (0u16..)
         .zip(&flow.events)
         .filter_map(|(i, e)| match &e.kind {
-            EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                params,
-                ..
-            } if names_item(params, &[item]) => {
-                let window = flowchart == POUCH && entry_point == WINDOW;
-                Some((i, usize::from(!window)))
+            EventKind::SubFlow { params, .. } if names_item(params, &[item]) => {
+                Some((i, usize::from(!window_alone(&e.kind) || ahead(i))))
             }
             _ => None,
         });
-    grants.chain(calls).collect()
+    (grants.iter().map(|&i| (i, 1))).chain(calls).collect()
+}
+
+/// Whether an event only opens the "You got" window, granting nothing.
+fn window_alone(kind: &EventKind) -> bool {
+    matches!(kind, EventKind::SubFlow { flowchart, entry_point, .. }
+        if flowchart == POUCH && entry_point == WINDOW)
 }
 
 /// Whether anything in `flow` leads to event `at`.
@@ -523,7 +526,7 @@ pub(super) mod tests {
             let grants: Vec<u16> = [item::HOOKSHOT, item::LONGSHOT]
                 .iter()
                 .flat_map(|i| events(&flow, i))
-                .filter(|&(_, after)| after == 1)
+                .filter(|&(e, after)| after == 1 && !window_alone(&flow.events[e as usize].kind))
                 .map(|(e, _)| e)
                 .collect();
             for &g in &grants {

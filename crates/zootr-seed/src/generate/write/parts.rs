@@ -389,6 +389,9 @@ impl<'a> Parts<'a> {
             entrances::landing::events(&d.fallbacks, &mut events)?;
             entrances::reveal::retarget(&mut d.table, &d.arrivals)?;
         }
+        if !new_game.skips.saria {
+            gifts::farewell::write(builder, &mut events, drops, Lines::of(new_game))?;
+        }
         events.write(builder)?;
         let mut cursors = Vec::new();
         if new_game.shop_slots.is_some() {

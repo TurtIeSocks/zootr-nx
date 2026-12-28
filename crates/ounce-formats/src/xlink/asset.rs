@@ -43,7 +43,7 @@ fn with_name(file: &[u8], name: &str) -> Result<(Vec<u8>, u32)> {
 /// The header's positions of the tables after the asset params, which an
 /// insert at their end moves: trigger overwrite params, local property
 /// names, the extra region, conditions and names.
-const AFTER_ASSET_PARAMS: [usize; 5] = [0x18, LOCAL_REFS, 0x40, CONDITIONS, NAMES];
+pub(super) const AFTER_ASSET_PARAMS: [usize; 5] = [0x18, LOCAL_REFS, 0x40, CONDITIONS, NAMES];
 const NUM_PARAMS: usize = 0x0C;
 
 /// `file` with a copy of the asset params at `param`, each name that was

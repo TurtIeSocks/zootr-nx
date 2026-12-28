@@ -7,6 +7,7 @@
 //! one user inside a tree another has, and [`copy_property`] gives one
 //! user the calls another plays when a property changes. [`tint_calls`]
 //! gives a call a color, and [`recast_calls`] another call's asset too.
+//! [`copy_user`] gives a whole user another name.
 //!
 //! Every offset a call or container holds is relative to a table the whole
 //! file shares (asset params, conditions, property names), or to the
@@ -19,11 +20,14 @@ use crate::crc32;
 use crate::reader::{Reader, put};
 
 mod asset;
+mod copy;
 mod read;
 mod tint;
 mod user;
 
+use asset::AFTER_ASSET_PARAMS;
 pub use asset::add_asset;
+pub use copy::copy_user;
 pub use read::{
     Call, asset_names, asset_params, call_children, call_names, calls, child_names, direct_values,
     plays, tree_names, trigger_names,
