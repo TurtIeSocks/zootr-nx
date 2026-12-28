@@ -327,9 +327,9 @@ mod tests {
         need.met(&start(new_game), Era::Adult)
     }
 
-    #[test]
-    fn every_starting_item_meets_the_rule_word_for_it() {
-        needs_names!();
+    /// Every item Link can start with meets the rule word for it, with
+    /// progressive items on or off.
+    fn starting_items_meet_their_words(progressive: bool) {
         let Some(romfs) = dev_dump() else { return };
         let (book, pouch) = (Book::built_in().unwrap(), Pouch::load(&romfs).unwrap());
         let mut failed = Vec::new();
@@ -343,29 +343,39 @@ mod tests {
             .map(|(item, _)| item)
             .partition(|item| zootr_ids::living::SOULS.iter().any(|s| s.item == *item));
         let starts: Vec<&[Item]> = others.chunks(1).chain([&souls[..]]).collect();
-        for progressive in [true, false] {
-            for items in &starts {
-                let mut settings = Settings::from([
-                    (Setting::ProgressiveItems, progressive.into()),
-                    // So a starting Bombchu Bag stays in the seed.
-                    (Setting::Bombchus, Bombchus::Bag.into()),
-                    // And a starting soul.
-                    (Setting::ShuffleBossSouls, true.into()),
-                    (Setting::ShuffleGanonsSoul, true.into()),
-                    // So does a building's key.
-                    (Setting::LockOverworldDoors, true.into()),
-                ]);
-                settings.extend(zootr_ids::living::settings().map(|id| (id, true.into())));
-                let new_game = starting_with(&pouch, items, settings);
-                for &item in *items {
-                    let rule = rule_item(item).unwrap();
-                    if !starts_meeting(book, &new_game, rule.held().unwrap().get()) {
-                        failed.push(format!("{item} (item:{rule}, progressive {progressive})"));
-                    }
+        for items in &starts {
+            let mut settings = Settings::from([
+                (Setting::ProgressiveItems, progressive.into()),
+                // So a starting Bombchu Bag stays in the seed.
+                (Setting::Bombchus, Bombchus::Bag.into()),
+                // And a starting soul.
+                (Setting::ShuffleBossSouls, true.into()),
+                (Setting::ShuffleGanonsSoul, true.into()),
+                // So does a building's key.
+                (Setting::LockOverworldDoors, true.into()),
+            ]);
+            settings.extend(zootr_ids::living::settings().map(|id| (id, true.into())));
+            let new_game = starting_with(&pouch, items, settings);
+            for &item in *items {
+                let rule = rule_item(item).unwrap();
+                if !starts_meeting(book, &new_game, rule.held().unwrap().get()) {
+                    failed.push(format!("{item} (item:{rule})"));
                 }
             }
         }
         assert!(failed.is_empty(), "logic misses:\n{}", failed.join("\n"));
+    }
+
+    #[test]
+    fn every_starting_item_meets_the_rule_word_for_it() {
+        needs_names!();
+        starting_items_meet_their_words(false);
+    }
+
+    #[test]
+    fn every_progressive_starting_item_meets_the_rule_word_for_it() {
+        needs_names!();
+        starting_items_meet_their_words(true);
     }
 
     #[test]
