@@ -18,7 +18,7 @@ use crate::actors::Tables;
 use crate::checks::{self, ItemCheck, TRANSLATE, hash_of};
 use crate::drops::lent;
 use crate::flows::{self, Rewrites};
-use crate::gamedata::Op;
+use crate::gamedata::{self, Op};
 use crate::graphs::logic;
 use crate::known::{
     ActorName, FlagName, FlowName, ModuleName, Name, actor, field, flag, flow, module, scene,
@@ -154,7 +154,7 @@ pub fn scenes(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
         return Ok(());
     }
     for (flow, foe) in CALLS {
-        let copy = marks::marked_actor(foe).with_context(|| format!("{foe} has no copy"))?;
+        let copy = marked(foe)?;
         rewrites.edit(flow, |f| {
             ensure!(flows::recast(f, foe, &copy), "it doesn't call {foe}");
             Ok(())
@@ -253,6 +253,30 @@ pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
     Ok(true)
 }
 
+/// The Struct of how many of each enemy Link has beaten, by its actor's
+/// name. The Hall of Fallen Foes shows an enemy whose count isn't 0.
+const BEATEN: u32 = 0xfb4b_52f6;
+
+/// Each kind of enemy among `pieces`.
+fn kinds(pieces: &[ItemCheck]) -> impl Iterator<Item = &'static ActorName> {
+    let kinds = foes::FOES.iter().flat_map(|k| k.actors).copied();
+    let stands = |a: &ActorName, c: &ItemCheck| foes::holds(c) && placed(c) == a.get();
+    kinds.filter(move |a| pieces.iter().any(|c| stands(a, c)))
+}
+
+/// Count a marked copy's defeat as its enemy's.
+pub fn count(root: &mut Byml, pieces: &[ItemCheck]) -> Result<()> {
+    for foe in kinds(pieces) {
+        gamedata::share_member(root, BEATEN, foe, &marked(foe)?)?;
+    }
+    Ok(())
+}
+
+/// `foe`'s marked copy.
+fn marked(foe: &ActorName) -> Result<String> {
+    marks::marked_actor(foe).with_context(|| format!("{foe} has no copy"))
+}
+
 /// Write the marked copy of each kind of enemy among `pieces`, and lend a
 /// drop param to the ones with none.
 pub fn copies(
@@ -262,12 +286,8 @@ pub fn copies(
     tags: &mut Tags,
     pieces: &[ItemCheck],
 ) -> Result<()> {
-    let dealt = |a: &ActorName| (pieces.iter()).any(|c| foes::holds(c) && placed(c) == a.get());
-    let kinds: Vec<&&ActorName> = (foes::FOES.iter())
-        .flat_map(|k| k.actors)
-        .filter(|a| dealt(a))
-        .collect();
-    marks::foes::write(romfs, builder, tables, tags, kinds.iter().copied())?;
+    let kinds: Vec<&ActorName> = kinds(pieces).collect();
+    marks::foes::write(romfs, builder, tables, tags, &kinds)?;
     let names = (kinds.iter()).flat_map(|a| [Some(a.to_string()), marks::marked_actor(a)]);
     lent::write(romfs, builder, names.flatten(), false)
 }
@@ -382,6 +402,24 @@ mod tests {
             spots,
             exps.chain(steps.exps.into_iter().map(|e| e.0)).collect(),
         )
+    }
+
+    /// The Hall of Fallen Foes counts a marked copy beaten as its enemy.
+    #[test]
+    fn a_marked_copy_counts_as_its_enemy() {
+        let Some(romfs) = dev_dump() else { return };
+        let pieces = MINI_BOSSES.checks(&romfs).unwrap();
+        let gd = GameData::edited(&romfs, |root| count(root, &pieces)).unwrap();
+        let members: HashMap<u32, u32> = gd.members(BEATEN).unwrap().into_iter().collect();
+        let mut seen = 0;
+        for foe in kinds(&pieces) {
+            let own = members[&murmur3(foe)];
+            assert_eq!(members[&murmur3(&marked(foe).unwrap())], own, "{foe}");
+            let beaten = gd.exp_inputs(murmur3(&format!("HaveDefeatedEnemy_{foe}")));
+            assert_eq!(beaten, [own], "{foe}");
+            seen += 1;
+        }
+        assert_eq!(seen, 8);
     }
 
     /// No flow is left calling a plain mini-boss, but the Dream World's own

@@ -284,6 +284,7 @@ impl<'a> Parts<'a> {
         keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
         trap_chests::game_data(root, self.drops)?;
+        crate::foe_drops::count(root, &self.reads.pieces)?;
         if new_game.on.has(Setting::BreakablesRespawn) {
             gamedata::respawn_on_load(root)?;
         }
