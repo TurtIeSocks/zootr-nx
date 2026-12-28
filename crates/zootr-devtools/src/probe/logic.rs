@@ -436,7 +436,7 @@ pub(super) fn plando(romfs: &Romfs, base: Settings) -> Result<()> {
     Ok(())
 }
 
-/// Fills seeds 1 to `seeds` and prints the dungeons whose small keys they
+/// Fills `seeds` seeds and prints the dungeons whose small keys they
 /// lay by layout, how many logic beats within its tries, how many tries
 /// keys could strand, and the last failure's reason. `base` is the
 /// settings they take.
@@ -473,7 +473,9 @@ pub(super) fn seeds(romfs: &Romfs, seeds: u64, base: Settings) -> Result<()> {
     }
     let run = zootr_game::progress::Run::silent();
     let (mut beaten, mut stuck, mut last) = (0, 0, None);
-    for seed in 1..=seeds {
+    // A seed's tries are the next numbers', so seeds side by side would share
+    // all but one of theirs.
+    for seed in (1..=seeds).map(|n| n * zootr_seed::fill::TRIES) {
         // Each seed draws its own enemies, which its rules read.
         if new_game.enemies == Enemies::Shuffled {
             new_game.seed = seed;
