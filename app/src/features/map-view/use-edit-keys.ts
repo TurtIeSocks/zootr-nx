@@ -3,6 +3,7 @@ import { turnEdit } from "@/features/map-view/logic-edits";
 import { redoDraw, undoDraw } from "@/features/map-view/outline-draft";
 import { paintNow, undoPaint } from "@/features/map-view/paint-tool";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { undoPoint } from "@/features/map-view/split-tool";
 import { deleteOpenZone } from "@/features/map-view/zone-delete";
 import { typing } from "@/lib/typing";
 import { useShell } from "@/stores/shell";
@@ -32,8 +33,8 @@ const untouched = (e: KeyboardEvent) =>
 /** What takes the keys while it's open. */
 const OVER = "[role=dialog],[role=alertdialog],[role=menu],[role=listbox]";
 
-/** While `on`, the undo and redo keys: of the outline being drawn, or else
- * of the editor's saves. And Delete, which takes the zone whose card is
+/** While `on`, the undo and redo keys: of what's being drawn, or else of the
+ * editor's saves. And Delete, which takes the zone whose card is
  * open. In a text box they're the text's. */
 export function useEditKeys(on: boolean) {
   const panel = usePanelStore();
@@ -43,9 +44,9 @@ export function useEditKeys(on: boolean) {
     const key = (e: KeyboardEvent) => {
       const text = typing(e);
       const ask = asked(e);
-      const drawn = useShell.getState().pages?.outline;
+      const { outline: drawn, split } = useShell.getState().pages ?? {};
       if (!ask) {
-        if (!text && deletes(e) && !e.repeat && !drawn)
+        if (!text && deletes(e) && !e.repeat && !drawn && !split)
           void deleteOpenZone(panel);
         return;
       }
@@ -56,6 +57,10 @@ export function useEditKeys(on: boolean) {
       if (paint) {
         if (ask === "undo") undoPaint();
         else if (paint.undone) void turnEdit(panel, true);
+        return;
+      }
+      if (split) {
+        if (ask === "undo") undoPoint();
         return;
       }
       if (ask === "undo") drawn ? undoDraw() : void turnEdit(panel);

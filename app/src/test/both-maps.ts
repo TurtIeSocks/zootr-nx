@@ -28,17 +28,21 @@ export const viewNow = () => view;
 
 /** Runs `tests` on the flat map, then on the 3D one. */
 export function onBothMaps(tests: () => void) {
-  describe.each([
-    ["flat", null],
-    ["3D", VIEW],
-  ])("on the %s map", (_, on) => {
+  onMap("flat", null, tests);
+  on3dMap(tests);
+}
+
+/** Runs `tests` on the 3D map alone. */
+export const on3dMap = (tests: () => void) => onMap("3D", VIEW, tests);
+
+const onMap = (name: string, on: View3d | null, tests: () => void) =>
+  describe(`on the ${name} map`, () => {
     beforeEach(() => {
       view = on;
       flatMap();
     });
     tests();
   });
-}
 
 /** What the pointer finds at `x`, `z` of the map: as high as the ground, or
  * `y`, on the 3D one. */

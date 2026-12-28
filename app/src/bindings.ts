@@ -548,6 +548,13 @@ export const commands = {
 	 */
 	devDeleteZone: (leaf: string, zone: string) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_delete_zone", { leaf, zone })),
 	/**
+	 *  Makes `cut`, on the other age's map too where the zone is of both, kept
+	 *  to undo as one. The smaller half is a new zone named `name`.
+	 */
+	devCut: (cut: DevCut, name: string) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_cut", { cut, name })),
+	/**  What `cut` would make of its zone. Nothing is saved. */
+	devHalves: (cut: DevCut) => typedError<DevHalves, string>(__TAURI_INVOKE("dev_halves", { cut })),
+	/**
 	 *  Joins `picked` into `keep`, one of them, with the slivers up to `wide` m
 	 *  across between them, on the other age's map too where they're of both,
 	 *  kept to undo as one.
@@ -1458,6 +1465,17 @@ export type DevClears = {
 	regions: string[],
 };
 
+/**  A zone and the line across it. */
+export type DevCut = {
+	map: string,
+	/**  Its room's leaf. */
+	leaf: string,
+	/**  Its key. */
+	zone: string,
+	/**  The points clicked, x and z. Its ends reach past the zone's edge. */
+	line: ([(number | null), (number | null)])[],
+};
+
 /**  A new zone, drawn and saved. */
 export type DevDrawn = {
 	/**  Its key. */
@@ -1474,6 +1492,20 @@ export type DevEntry = { kind: "link"; at: DevLinkAt } | { kind: "check"; leaf: 
 export type DevExit = {
 	hash: number,
 	name: string,
+};
+
+/**  A half's outline, with how high each corner is. */
+export type DevHalf = {
+	rings: (([(number | null), (number | null)])[])[],
+	heights: ((number | null)[])[],
+};
+
+/**  What a cut would make of a zone. */
+export type DevHalves = {
+	/**  Why the line doesn't cut it in two. */
+	refused: string | null,
+	/**  The bigger first, which is the zone still. */
+	halves: DevHalf[],
 };
 
 /**  Floor zones joined, for a new zone. */

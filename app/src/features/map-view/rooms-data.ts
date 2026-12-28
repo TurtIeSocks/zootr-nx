@@ -88,10 +88,10 @@ export const linksOutOf = (links: LinkLine[], at: RoomAt) =>
   links.filter((l) => l.from_room === at.room && l.from === at.part);
 
 /** A part's tint: rooms by number, as the ledger tints them, its parts
- * turned apart from each other. */
-export function tint(room: number, part: string) {
+ * turned apart from each other, and this one by `more` degrees. */
+export function tint(room: number, part: string, more = 0) {
   const turn = [...part].reduce((n, c) => n * 26 + c.charCodeAt(0) - 96, 0);
-  return `hsl(${(room * 137.5 + turn * 47) % 360} 55% 50%)`;
+  return `hsl(${(room * 137.5 + turn * 47 + more) % 360} 55% 50%)`;
 }
 
 /** Rings as one SVG path, each closed. */

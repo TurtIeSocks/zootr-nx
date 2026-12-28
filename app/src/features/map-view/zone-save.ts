@@ -15,6 +15,7 @@ import {
   floorOf,
   openPart,
   outlinesNow,
+  type RoomAt,
   roomKey,
   roomsNow,
 } from "@/features/map-view/rooms-data";
@@ -82,13 +83,11 @@ export async function drawZone(
   } & DrawnFrom = {},
 ) {
   const { map, room } = home;
-  const [{ rooms }, other, spot] = await Promise.all([
-    roomsNow(panel.getState()),
-    otherRooms(panel.getState()),
+  const [rooms, spot] = await Promise.all([
+    bothRooms(panel),
     at ?? labelOf(panel, room),
   ]);
-  // Of both maps' numbers: one zone of both ages is one name on the two.
-  const name = newName([...rooms, ...(other?.rooms ?? [])]);
+  const name = newName(rooms);
   const both = useUi.getState().mapBothAges;
   const { zone, sorted } = await inTurn(() =>
     call(commands.devDrawZone(drawnAs(home, rings), name, spot, both)),
@@ -101,9 +100,24 @@ export async function drawZone(
     sorted.version,
   );
   await settled(panel, sorted.version);
+  openNew(drawn);
+}
+
+/** Opens the card of `zone`, just made, ready to name it. */
+export function openNew(zone: RoomAt) {
   showZones();
-  useShell.setPath("pages.naming", roomKey(drawn));
-  openPart(drawn);
+  useShell.setPath("pages.naming", roomKey(zone));
+  openPart(zone);
+}
+
+/** The rooms of the map shown and of the other age's, whose names a new zone
+ * keeps clear of: one of both ages is one name on the two. */
+export async function bothRooms(panel: Panel) {
+  const [{ rooms }, other] = await Promise.all([
+    roomsNow(panel.getState()),
+    otherRooms(panel.getState()),
+  ]);
+  return [...rooms, ...(other?.rooms ?? [])];
 }
 
 /** A zone to add. */
@@ -116,11 +130,7 @@ export interface NewZone {
 
 /** Adds each of `fresh`, named by number, as one save. */
 export async function drawZones(panel: Panel, fresh: NewZone[]) {
-  const [{ rooms }, other] = await Promise.all([
-    roomsNow(panel.getState()),
-    otherRooms(panel.getState()),
-  ]);
-  const first = newName([...rooms, ...(other?.rooms ?? [])]);
+  const first = newName(await bothRooms(panel));
   const from = Number(/\d+$/.exec(first)?.[0] ?? 1);
   const zones = fresh.map(({ home, rings, at }, i) => ({
     outline: drawnAs(home, rings),

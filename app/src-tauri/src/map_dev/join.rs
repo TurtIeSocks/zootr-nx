@@ -50,7 +50,7 @@ struct Lying<'b> {
 }
 
 /// Part `p`'s outline, on its own floor.
-fn zone(p: &Part) -> Option<Zone> {
+pub(super) fn zone(p: &Part) -> Option<Zone> {
     let corners = Corners::of(&p.outline, &p.corner_heights())?;
     Some((p.outline.clone(), Level::Corners(corners)))
 }

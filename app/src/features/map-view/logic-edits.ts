@@ -70,6 +70,8 @@ interface Drew extends DrawnFrom {
   zone: RoomAt;
   /** The save deleted it. */
   deleted?: boolean;
+  /** The zone it was split off, which an undo opens. */
+  whole?: RoomAt;
 }
 
 /** Each of this window's by its save's id. */
@@ -103,10 +105,10 @@ export async function turnEdit(panel: Panel, redo = false) {
     // The flat map has no ground to paint.
     else if (paint && useUi.getState().mapThree) reopenPaint(paint);
     // A new zone goes with its undo, and one deleted with its redo, so its
-    // room's card opens in its place.
+    // room's card opens in its place, or the zone's it was split off.
     const old = draft?.zone ?? paint?.zone?.part;
     const gone = how.deleted ? redo : !redo && old !== how.zone.part;
-    openPart(gone ? { ...how.zone, part: "a" } : how.zone);
+    openPart(gone ? (how.whole ?? { ...how.zone, part: "a" }) : how.zone);
   } catch (e) {
     toast.error(e);
   }

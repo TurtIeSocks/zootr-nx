@@ -9,7 +9,10 @@ use anyhow::{Context, Result, bail};
 use oot_api::Area;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::vocab::Item;
-use zootr_logic::rules::rooms::draw::{self, LinkChange, LinkEdit, NewLink, add_zone, set_switch};
+use zootr_logic::rules::rooms::draw::{
+    self, AgeZone, Batch, Half, LinkChange, LinkEdit, NewLink, OnMap, Outline, Stands, Thing,
+    add_zone, set_switch,
+};
 use zootr_logic::rules::rooms::edit::LinkAt;
 use zootr_logic::rules::rooms::write::scratch;
 use zootr_logic::rules::rooms::{Link, MAIN, Point, Room, Via};
@@ -63,6 +66,82 @@ fn a_cleared_map_keeps_every_check() {
             s.spawn(work);
         }
     });
+}
+
+/// A map where every other entry stands at `at`, in the half cut off there,
+/// and the rest nowhere, which leaves them in the zone.
+struct Halved {
+    at: [f32; 3],
+}
+
+impl OnMap for Halved {
+    fn stands(&self, thing: Thing) -> Option<Stands> {
+        let id = match thing {
+            Thing::Check(hash) => hash,
+            Thing::Switch(hash, _) | Thing::Exit(hash) => hash.into(),
+        };
+        let (at, floor) = (self.at, None);
+        (id % 2 == 0).then_some(Stands { at, floor })
+    }
+    fn floors(&self, _: [f32; 2]) -> Vec<f32> {
+        vec![]
+    }
+    fn label(&self, _: f32) -> Option<String> {
+        None
+    }
+}
+
+/// Every zone of a river cut in two leaves logic that gets the same checks,
+/// with everything in hand and with nothing.
+#[test]
+fn zones_cut_in_two_get_the_same_checks() {
+    if no_names() {
+        return;
+    }
+    let (_, book) = draw::load(Path::new(LOGIC_DIR)).unwrap();
+    let bare = Bare::build(dump(), &book).unwrap();
+    let river = |r: &&Room| r.leaf.contains(Area::ZoraRiver.word());
+    let mut batch = Batch::load(Path::new(LOGIC_DIR)).unwrap();
+    let mut cut = 0;
+    for room in book.rooms.iter().filter(river) {
+        for part in room.file.part.iter().filter(|p| !p.outline.is_empty()) {
+            // One of both ages is cut on both maps at once.
+            let zones = batch.zones_of(&room.leaf, part.key).unwrap();
+            let first = zones.iter().map(|z| &z.leaf).min();
+            if first != Some(&room.leaf) {
+                continue;
+            }
+            let [x, _, z] = part.at.0;
+            let around = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+            let outline = |rings| Outline {
+                rings,
+                floor: part.floor.clone().unwrap(),
+                heights: vec![],
+                keeps: false,
+            };
+            let spot = vec![around.map(|[dx, dz]| [x + dx, z + dz]).to_vec()];
+            let mut halves = [part.outline.clone(), spot].map(|rings| Half {
+                outline: outline(rings),
+                at: part.at,
+            });
+            // The links go to one half or the other by which is the zone.
+            if cut % 2 == 1 {
+                halves.reverse();
+            }
+            let map = |_: &AgeZone| Ok(Halved { at: part.at.0 });
+            let name = format!("Fake Half {cut}");
+            (batch.cut(&room.leaf, part.key, &name, &halves, map)).unwrap();
+            cut += 1;
+        }
+    }
+    assert!(cut > 10, "{cut} zones");
+    let after = built_by(batch.book().unwrap(), &bare.ctx, &bare.checks);
+    for have in [&bare.everything, &Have::default()] {
+        let got = |world: &World| world.play(have, &Default::default()).reached;
+        let [was, is] = [&bare.world, &after].map(|w| got(w).into_iter().collect::<BTreeSet<_>>());
+        assert!(!was.is_empty());
+        assert_eq!(was, is);
+    }
 }
 
 /// Each dungeon's `keys.derived.toml` is what the calculator makes of the

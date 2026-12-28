@@ -21,6 +21,7 @@ use crate::nav::mesh::{Wall, facing_up, floor_normal, walls_with};
 use crate::nav::sheets::{self, Sheet};
 
 pub use self::auto::{Drafts, Patch};
+pub use self::cut::Uncut;
 pub use self::drape::{Drape, Level};
 pub use self::gaps::Grower;
 pub use self::holes::Holes;
@@ -34,6 +35,7 @@ use self::walked::Walked;
 
 mod auto;
 mod cover;
+mod cut;
 mod drape;
 mod file;
 mod gaps;

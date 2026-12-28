@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Clip, Ground, Kind, Outline, Piece, Zone};
+use zootr_derive::map::ground::{Clip, Ground, Kind, Outline, Piece, Uncut, Zone};
 use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
@@ -210,6 +210,11 @@ impl Under {
     /// The outline of `zones` as one, as [`Ground::joined`] says.
     pub(crate) fn joined(&self, zones: Vec<Zone>, others: &[Zone], wide: f32) -> Option<Outline> {
         self.ground.joined(zones, others, wide, &self.state)
+    }
+
+    /// `zone`'s two halves along `line`, as [`Ground::cut`] says.
+    pub(crate) fn cut(&self, zone: &Zone, line: &[[f32; 2]]) -> Result<[Outline; 2], Uncut> {
+        self.ground.cut(zone, line, &self.state)
     }
 }
 

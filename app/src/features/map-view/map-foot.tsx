@@ -3,6 +3,7 @@ import { memo } from "react";
 import { GLASS } from "@/features/map-view/glass";
 import { MapPickHint } from "@/features/map-view/map-pick-hint";
 import { PenHint } from "@/features/map-view/pen-hint";
+import { SplitHint } from "@/features/map-view/split-hint";
 import { useClock } from "@/features/map-view/use-clock";
 import { WorkChip } from "@/features/map-view/work-chip";
 import { hhmm, isDay } from "@/lib/clock";
@@ -20,8 +21,8 @@ interface MapFootProps {
   clock?: boolean;
 }
 
-/** The map's bottom edge: what it's busy with, how to use the pen while it's out, what a card
- * asks for on the map, the game's clock, and a note about its art. */
+/** The map's bottom edge: what it's busy with, how to use the pen or
+ * split a zone, what a card asks for on the map, the game's clock, and a note about its art. */
 export const MapFoot = memo(function MapFoot({
   place,
   note,
@@ -32,6 +33,7 @@ export const MapFoot = memo(function MapFoot({
     <div className="map-control absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
       <WorkChip />
       <PenHint />
+      <SplitHint />
       <MapPickHint />
       {clock && <Clock />}
       <ArtNote place={place} note={note} pictures={pictures} />

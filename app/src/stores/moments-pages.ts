@@ -1,5 +1,6 @@
 import type {
   DevClears,
+  DevHalves,
   DevRoom,
   DoorEnd,
   SaveEdit,
@@ -182,6 +183,18 @@ export interface JoinPicks {
   keep?: string;
 }
 
+/** A zone being split along a line clicked across it (auto paint spec, 4). */
+export interface ZoneSplit {
+  zone: DevRoom;
+  map: string;
+  /** The points clicked, in turn. */
+  line: Corner[];
+  /** What it would make of the zone, once that's read. */
+  would?: DevHalves;
+  /** It's being saved. */
+  saving?: boolean;
+}
+
 /** A map a clear takes, with what it takes away. */
 export interface ClearedMap {
   map: string;
@@ -273,6 +286,8 @@ export type PagesMoments = {
   picks?: ZonePicks;
   /** The zones picked to join. */
   joins?: JoinPicks;
+  /** The zone being split. */
+  split?: ZoneSplit;
   /** What the card open asks for on the map. */
   mapPick?: MapPick;
   /** The clear of a map being asked about. */

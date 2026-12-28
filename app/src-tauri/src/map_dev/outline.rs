@@ -194,7 +194,7 @@ impl<'a> Sorters<'a> {
     }
 
     /// Map `map` as the save of `rings` asks it.
-    fn of(&self, map: &str, rings: &Rings) -> anyhow::Result<Sorter> {
+    pub(super) fn of(&self, map: &str, rings: &Rings) -> anyhow::Result<Sorter> {
         let had = self.read.borrow().get(map).cloned();
         let placed = match had {
             Some(placed) => placed,
@@ -213,7 +213,7 @@ impl<'a> Sorters<'a> {
 
 /// A map as an outline's save asks it: its ground, and where its room's
 /// entries stand on it.
-struct Sorter {
+pub(super) struct Sorter {
     ground: Option<Under>,
     placed: Rc<Placed>,
 }
@@ -378,8 +378,8 @@ pub(crate) async fn dev_outline_zones(
 #[derive(Serialize, Type)]
 pub(crate) struct DevDrawn {
     /// Its key.
-    zone: String,
-    sorted: DevSorted,
+    pub(super) zone: String,
+    pub(super) sorted: DevSorted,
 }
 
 /// Makes zone `zone` of the room at `leaf` one of both ages in `dir`, its
