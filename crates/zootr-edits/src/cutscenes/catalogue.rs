@@ -559,7 +559,7 @@ mod tests {
                 .collect()
         };
         let every = skipped(&Skips::every());
-        for hint in [Setting::AltarHint, Setting::GanondorfHint] {
+        for hint in [Setting::OcarinaOfTimeHint, Setting::GanondorfHint] {
             let skips = Skips::read(&Words::of([Setting::SkipCutscenes, hint]));
             let kept: BTreeSet<&str> = skips.kept.iter().map(|n| n.get()).collect();
             assert!(!kept.is_empty(), "{hint}");

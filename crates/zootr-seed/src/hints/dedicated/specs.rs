@@ -3,6 +3,7 @@
 //! `docs/superpowers/specs/2026-12-03-dedicated-hints-design.md`.
 
 use super::{At, DIARY, Line, Names, Spec};
+use crate::altar;
 use crate::boss_doors;
 use crate::check_point;
 use crate::dungeon::Dungeon;
@@ -21,6 +22,19 @@ macro_rules! hour {
             names: Names::Where(item::MELODY_SUN_SONG),
             home: None,
             frame: concat!($said, "\n\nThe {item} waits {where}."),
+        }
+    };
+}
+
+/// A page the Temple of Time's altar adds to its line at `label`: where this
+/// seed's `item` is.
+macro_rules! altar {
+    ($label:expr, $item:expr) => {
+        Line {
+            at: At::After($label),
+            names: Names::Where($item),
+            home: None,
+            frame: "The {item} waits {where}.",
         }
     };
 }
@@ -66,10 +80,6 @@ macro_rules! chained {
 /// so the fifth son is freed at 10, the fourth at 20, the third at 30, the
 /// second at 40 and the first at 50. Each says his own `Talk_00` while
 /// cursed, before he's freed, which is when a token hint is worth reading.
-///
-/// The Temple of Time legend names each sage by where they woke, which says
-/// which medallion that line hints for. The Light Medallion is Rauru's and
-/// stays out of the legend.
 ///
 /// The stone bird at Hyrule Castle tells the hour, one line for each of
 /// its eight, and each keeps the hour as its first page.
@@ -146,38 +156,17 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::AltarHint,
-        file: scene::TIME_TEMPLE_0055.name(),
+        file: altar::FILE.name(),
         lines: &[
-            Line {
-                at: At::Scene("0006"),
-                names: Names::Where(item::MEDAL_FOREST),
-                home: None,
-                frame: "\"One in the deep forest.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0007"),
-                names: Names::Where(item::MEDAL_FIRE),
-                home: None,
-                frame: "\"One on the high mountain.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0008"),
-                names: Names::Where(item::MEDAL_WATER),
-                home: None,
-                frame: "\"One beneath the vast lake.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0009"),
-                names: Names::Where(item::MEDAL_SHADOW),
-                home: None,
-                frame: "\"One within the dark tomb.\n\nThe {item} waits {where}.",
-            },
-            Line {
-                at: At::Scene("0010"),
-                names: Names::Where(item::MEDAL_SPIRIT),
-                home: None,
-                frame: "\"One upon the harsh sands.\n\nThe {item} waits {where}.",
-            },
+            altar!(altar::STONES, item::STONE_FOREST),
+            altar!(altar::STONES, item::STONE_FIRE),
+            altar!(altar::STONES, item::STONE_WATER),
+            altar!(altar::MEDALLIONS, item::MEDAL_LIGHT),
+            altar!(altar::MEDALLIONS, item::MEDAL_FOREST),
+            altar!(altar::MEDALLIONS, item::MEDAL_FIRE),
+            altar!(altar::MEDALLIONS, item::MEDAL_WATER),
+            altar!(altar::MEDALLIONS, item::MEDAL_SHADOW),
+            altar!(altar::MEDALLIONS, item::MEDAL_SPIRIT),
         ],
     },
     Spec {

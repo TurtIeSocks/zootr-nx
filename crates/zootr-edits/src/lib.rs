@@ -34,6 +34,7 @@ use zootr_logic::{
 };
 
 pub mod adult_jabu;
+pub mod altar;
 pub mod arrivals;
 pub mod autosave;
 pub mod blue_fire_arrows;

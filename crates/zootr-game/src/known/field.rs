@@ -1075,6 +1075,7 @@ pub const TALK_72: &Name = &n!(0x1817807857dd1155);
 pub const TALK_73: &Name = &n!(0x18177f7857dd0fa2);
 pub const TALK_74: &Name = &n!(0x18177a7857dd0723);
 pub const TALK_EVENT_NAME: &Name = &n!(0x851bedccd974586e);
+pub const TEMPLE_OF_TIME_000: &Name = &n!(0x8b96794f74cee903);
 pub const TERRAIN_SCENE_NAME: &Name = &n!(0xddd3b58a04f590cd);
 pub const THROW_01: &Name = &n!(0x8eee31fcbef62ce3);
 pub const THROW_02: &Name = &n!(0x8eee32fcbef62e96);

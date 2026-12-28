@@ -371,7 +371,6 @@ mod tests {
                 (Setting::EntranceHints, shuffled[0]),
                 (Setting::EntranceHints, shuffled[1]),
                 (Setting::MaskShopHint, Requires::on(Setting::NpcGifts)),
-                (Setting::AltarHint, Requires::is(DoorOfTime::Closed)),
                 (Setting::StoneBirdHint, Requires::on(Setting::Songs)),
             ]
         );

@@ -309,7 +309,7 @@ mod tests {
         assert_eq!(ocarina, ["Ocarina of Time", "Progressive Ocarina"].into());
         // Zelda's two lines both ask for the Light Arrows: one ask.
         assert_eq!(asked[Setting::ZeldaLightArrowsHint.word()].len(), 1);
-        assert_eq!(asked[Setting::AltarHint.word()].len(), 5);
+        assert_eq!(asked[Setting::AltarHint.word()].len(), 9);
         // The stone bird's eight hours all ask for the Sun's Song: one ask.
         assert_eq!(asked[Setting::StoneBirdHint.word()].len(), 1);
         // A boss key and the ring it may be on, apart: a ring may not hold it.
