@@ -153,3 +153,14 @@ const floorsOf = (spots: Standing[]) => JSON.stringify(spots.map((s) => s.on));
  * says. */
 export const useStood = (at: Standing["at"], on: MapLevel) =>
   useStoodAll([{ at, on }])[0] ?? Number.NaN;
+
+/** How far from an arrow's end the floor it's on may be, in m. */
+const OFF = 2;
+
+/** How high an arrow's end at `at` is, about `high`: on the floor there, or
+ * at `high` itself where that floor is far off, as past a cliff's rim. */
+export function useEndHigh(at: Standing["at"], high: number) {
+  const stood = useStood(at, near(high));
+
+  return Math.abs(stood - high) > OFF ? high : stood;
+}

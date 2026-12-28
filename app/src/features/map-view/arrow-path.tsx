@@ -1,5 +1,5 @@
 import { Track } from "@/features/map-view/track";
-import { near, useStood } from "@/features/map-view/view-3d";
+import { useEndHigh } from "@/features/map-view/view-3d";
 import { pathsOf, type Run, throughOf } from "@/lib/map/arrows";
 
 /** Props for {@link ArrowPath}. */
@@ -27,8 +27,8 @@ export function ArrowPath({
 }: ArrowPathProps) {
   const [a, b, by] = throughOf(run);
 
-  const from = useStood(a, near(heights[0]));
-  const to = useStood(b, near(heights[1]));
+  const from = useEndHigh(a, heights[0]);
+  const to = useEndHigh(b, heights[1]);
 
   return (
     <Track

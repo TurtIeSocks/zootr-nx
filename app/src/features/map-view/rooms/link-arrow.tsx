@@ -116,12 +116,12 @@ interface RunPathProps
 /** One of an arrow's paths, where it runs, which a drag moves: it subscribes
  * to that. */
 function RunPath({ arrow, ...path }: RunPathProps) {
-  const run = useRun(arrow, useMetres(path.size));
+  const { heights, ...run } = useRun(arrow, useMetres(path.size));
 
   return (
     <ArrowPath
       run={run}
-      heights={[arrow.from.y, arrow.to.y]}
+      heights={heights}
       both={arrow.back !== null}
       {...path}
     />

@@ -10,7 +10,7 @@ import {
 } from "@/features/map-view/rooms";
 import type { RoomAt } from "@/features/map-view/rooms-data";
 import { useDrag } from "@/features/map-view/use-drag";
-import { near, useStood } from "@/features/map-view/view-3d";
+import { useEndHigh } from "@/features/map-view/view-3d";
 import type { Ends } from "@/lib/map/arrows";
 
 /** Props for {@link LinkEnds}. */
@@ -59,13 +59,11 @@ interface EndHandleProps {
 /** A ring round an arrow's end, on its zone's floor. Subscribes to where the
  * arrow runs. */
 function EndHandle({ arrow, i, r }: EndHandleProps) {
-  const { ends } = useRun(arrow, r);
-
-  const side = i === 0 ? arrow.from : arrow.to;
+  const { ends, heights } = useRun(arrow, r);
 
   const [x, z] = ends[i];
 
-  const high = useStood([x, z], near(side.y));
+  const high = useEndHigh([x, z], heights[i]);
 
   return (
     <Placed at={[x, high, z]}>

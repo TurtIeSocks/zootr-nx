@@ -12,13 +12,14 @@ import { keep, state } from "@/features/map-view/fixture";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { Rooms } from "@/features/map-view/rooms";
 import { openPart, roomKey } from "@/features/map-view/rooms-data";
+import type { View3d } from "@/features/map-view/view-3d";
 import { ZoneCorners } from "@/features/map-view/zone-corners";
 import type { Rings } from "@/lib/map/rings";
 import { toast, toasts } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
-import { onBothMaps, placed } from "@/test/both-maps";
+import { on3dMap, onBothMaps, placed, viewNow } from "@/test/both-maps";
 import { drag, found } from "@/test/map-points";
 import { OnMap } from "@/test/on-map";
 import { HALL, link, ok, part } from "@/test/room-card";
@@ -208,5 +209,27 @@ onBothMaps(() => {
     useUi.setState({ mapDerived: true });
     await show(links, more);
     expect(ends()).toHaveLength(0);
+  });
+});
+
+on3dMap(() => {
+  test("an end is as high as its zone by it, or in the air past a rim", async () => {
+    const view = viewNow() as View3d;
+    let ground = 107;
+    vi.spyOn(view, "stand").mockImplementation(async () => ground);
+    const marks = vi.spyOn(view, "follow");
+    /** How high the arrow's start is, on ground that high. */
+    const start = async (y: number) => {
+      ground = y;
+      marks.mockClear();
+      const placed = WALKS.slice(0, 1).map((l) => ({ ...l, ends: PLACED }));
+      await show(placed, { heights: [[101, 101, 108, 108]] });
+      await act(async () => {});
+      const at = marks.mock.calls.flatMap(([f]) => (f.at ? [f.at] : []));
+      cleanup();
+      return at.filter(([x, , z]) => x === 30 && z === 30).at(-1)?.[1];
+    };
+    expect(await start(107)).toBe(107);
+    expect(await start(100)).toBe(108);
   });
 });
