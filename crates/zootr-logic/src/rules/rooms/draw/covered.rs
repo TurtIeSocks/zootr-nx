@@ -74,8 +74,10 @@ fn rank(via: Via) -> u8 {
 }
 
 /// Which of `drafts`, all of one map, its links and the drafts left cover:
-/// the hardest and the longest go first, and none of `kept` goes. One whose
-/// rule doesn't read covers nothing, and nothing covers it.
+/// the hardest and the longest go first, and none of `kept` goes. A way and
+/// the same way back go or stay as one, or walks round three zones would be
+/// left as a ring of one-way ones. One whose rule doesn't read covers nothing,
+/// and nothing covers it.
 pub fn covered(book: &Book, drafts: &[DraftLink], kept: &[bool]) -> Result<Vec<bool>> {
     let Some(first) = drafts.first() else {
         return Ok(vec![]);
@@ -113,14 +115,31 @@ pub fn covered(book: &Book, drafts: &[DraftLink], kept: &[bool]) -> Result<Vec<b
         let harder = hard(b).cmp(&hard(a));
         harder.then(long(b).total_cmp(&long(a)))
     });
+    let back = |i: usize, j: usize| match (&new[i], &new[j]) {
+        (Some(a), Some(b)) => {
+            (a.from, a.to, a.needs) == (b.to, b.from, b.needs)
+                && drafts[i].at.via == drafts[j].at.via
+        }
+        _ => false,
+    };
     let mut out = vec![false; drafts.len()];
+    let mut asked = kept.to_vec();
     for i in order {
-        let Some(edge) = &new[i] else { continue };
-        let left = (new.iter().enumerate()).filter(|(j, _)| *j != i && !out[*j]);
+        if asked[i] || new[i].is_none() {
+            continue;
+        }
+        let both: Vec<usize> = (0..drafts.len())
+            .filter(|&j| j == i || back(i, j))
+            .collect();
+        both.iter().for_each(|&j| asked[j] = true);
+        let left = (new.iter().enumerate()).filter(|(j, _)| !both.contains(j) && !out[*j]);
         let edges: Vec<&Edge> = (there.iter())
             .chain(left.filter_map(|(_, e)| e.as_ref()))
             .collect();
-        out[i] = (ways(edge.needs).iter()).all(|held| gets(book, &edges, edge.from, edge.to, held));
+        let goes = !both.iter().any(|&j| kept[j])
+            && (both.iter().filter_map(|&j| new[j].as_ref()))
+                .all(|e| (ways(e.needs).iter()).all(|held| gets(book, &edges, e.from, e.to, held)));
+        both.iter().for_each(|&j| out[j] = goes);
     }
     Ok(out)
 }
@@ -184,6 +203,16 @@ mod tests {
         assert_eq!(of(&walks, &[false, false, true]), none);
         assert_eq!(of(&through("always", "and", "hover-jump"), &none), none);
         assert_eq!(of(&walks[1..], &none[1..]), none[1..]);
+        // Walks both ways round three zones: one goes, there and back.
+        let round = [(MAIN, b), (b, c), (c, MAIN)]
+            .map(|(p, q)| [(p, q), (q, p)])
+            .concat();
+        let round: Vec<_> = (round.into_iter())
+            .map(|(p, q)| draft(at(p, q, Via::Walk), "always"))
+            .collect();
+        let left = of(&round, &[false; 6]);
+        assert_eq!(left.iter().filter(|gone| **gone).count(), 2);
+        assert!(left.chunks(2).all(|way| way[0] == way[1]));
         // The map's own links count.
         relinked(&dir, LinkEdit::Draft(&walks[..1]));
         assert_eq!(of(&walks[1..], &none[1..]), gone[1..]);
