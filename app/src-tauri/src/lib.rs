@@ -484,6 +484,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::draw::dev_change_link,
             map_dev::draw::dev_delete_link,
             map_dev::draw::dev_delete_zone,
+            map_dev::cut::dev_cut,
+            map_dev::cut::dev_halves,
             map_dev::join::dev_join,
             map_dev::join::dev_joins,
             map_dev::outline::dev_join_zones,

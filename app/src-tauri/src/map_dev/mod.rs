@@ -28,6 +28,7 @@ use zootr_services::history::History;
 use crate::{Res, blocking, editor, held};
 
 pub(crate) mod clear;
+pub(crate) mod cut;
 pub(crate) mod draw;
 pub(crate) mod join;
 pub(crate) mod outline;
