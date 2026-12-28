@@ -3,7 +3,8 @@
 //! two rooms stays, from room to room. A zone that stands for a place of
 //! its own is kept: a grotto under its hole, a house behind its door, and
 //! any place a rule file names. With none, logic leads the hole nowhere,
-//! and a rule names a place there isn't.
+//! and a rule names a place there isn't. A kept one loses its shape, so the
+//! map it's cleared from is empty to draw on.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -14,7 +15,7 @@ use super::zones::{CHECK, in_file};
 use super::{Edits, Fields, Files, drawn, far_end, standing};
 use crate::lang::FLAG;
 use crate::logic::{Part, insides};
-use crate::rules::rooms::{Check, Key, LOCK, Link, MAIN, Room, part_of};
+use crate::rules::rooms::{Check, Key, LOCK, Link, MAIN, Room, part_of, spots};
 use crate::rules::set::quote;
 use crate::rules::{ALWAYS, Book, Expr, NEVER, parse};
 
@@ -33,6 +34,8 @@ pub struct Clears {
     pub reviewed: usize,
     /// The small-key doors inside one room, which open with its zones gone.
     pub locks: usize,
+    /// How many of the zones kept have an outline, which goes.
+    pub shapes: usize,
     pub kept: Kept,
 }
 
@@ -185,6 +188,13 @@ fn locks(needs: &str) -> impl Iterator<Item = String> {
         .map(str::to_owned)
 }
 
+/// The parts of `room` a clear keeps that have an outline.
+fn shaped<'b>(map: &Map, room: &'b Room) -> impl Iterator<Item = &'b spots::Part> {
+    let n = room.file.room;
+    (room.file.part.iter())
+        .filter(move |p| !p.outline.is_empty() && !map.homes.contains_key(&(n, p.key)))
+}
+
 /// What clearing the map `node` would take away.
 pub fn clears(book: &Book, node: &str) -> Result<Clears> {
     let map = Map::of(book, node)?;
@@ -198,6 +208,7 @@ pub fn clears(book: &Book, node: &str) -> Result<Clears> {
             out.zones += 1;
             out.drawn += usize::from(!p.outline.is_empty());
         }
+        out.shapes += shaped(&map, r).count();
         let kept = Kept::of(r, folder);
         out.kept.grottos += kept.grottos;
         out.kept.regions.extend(kept.regions);
@@ -227,6 +238,10 @@ pub fn clear(files: Files, book: &Book, node: &str) -> Result<Files> {
         let gone = |key: Key| map.homes.contains_key(&(n, key));
         for p in f.part.iter().filter(|p| gone(p.key)) {
             edits.take(&p.origin, "[[part]]");
+        }
+        for p in shaped(&map, room) {
+            let shape = vec!["outline", "heights", "floor"];
+            edits.change(&p.origin, "[[part]]", vec![], shape);
         }
         for name in &f.part_name {
             if f.part_named(name).is_some_and(gone) {
@@ -669,5 +684,28 @@ mod tests {
         }
         let kept = clears(&read(&files), &room.node).unwrap().kept;
         assert_eq!(kept.regions, ["Fake Bank", "Zora Loop"]);
+    }
+
+    /// A place the rules name stays with its name and what stands in it, and
+    /// its shape goes: the map is empty to draw on.
+    #[test]
+    fn a_kept_place_loses_its_shape() {
+        needs_names!();
+        let (files, book) = load(Path::new(data::LOGIC_DIR)).unwrap();
+        let of = format!("/{}/map-child", Area::ZoraRiver);
+        let room = book.rooms.iter().find(|r| r.leaf.contains(&of)).unwrap();
+        assert_eq!(clears(&book, &room.node).unwrap().shapes, 2);
+        let after = read(&clear(files, &book, &room.node).unwrap());
+        let left = after.rooms.iter().find(|r| r.leaf == room.leaf).unwrap();
+        assert!(left.file.part.iter().all(|p| p.outline.is_empty()));
+        let named = |r: &Room| -> BTreeSet<String> {
+            r.file
+                .part
+                .iter()
+                .filter_map(|p| p.region.clone())
+                .collect()
+        };
+        assert_eq!(named(left), named(room));
+        assert_eq!(clears(&after, &room.node).unwrap().shapes, 0);
     }
 }

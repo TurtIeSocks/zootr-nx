@@ -45,6 +45,7 @@ mod outline;
 mod pacing;
 mod panes;
 mod parts;
+mod patches;
 mod plan;
 mod poses;
 mod pushables;
@@ -152,7 +153,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::SpawnPool { new_game } => spawn_pool::run(romfs, &new_game.resolve()?),
         Probe::Climbs { map } => climbs::climbs(romfs, &map),
         Probe::Depths { map } => depths::depths(romfs, &map),
-        Probe::Ground { map, at } => ground::ground(romfs, &map, &at),
+        Probe::Ground {
+            map,
+            patches: Some(step),
+            ..
+        } => patches::patches(romfs, &map, step),
+        Probe::Ground { map, at, .. } => ground::ground(romfs, &map, &at),
         Probe::Water {
             map,
             from: Some(from),

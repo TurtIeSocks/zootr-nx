@@ -454,6 +454,10 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_ground::map_floors,
             map_ground::drape::map_drape,
             map_ground::drape::map_heights,
+            map_ground::paint::map_draft_outlines,
+            map_ground::paint::map_drafts,
+            map_ground::paint::map_drafts_stop,
+            map_ground::paint::map_gaps,
             map_ground::paint::map_paint,
             map_ground::paint::map_paint_outline,
             map_ground::cover::map_covered,
@@ -482,6 +486,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::draw::dev_delete_zone,
             map_dev::outline::dev_join_zones,
             map_dev::outline::dev_draw_zone,
+            map_dev::outline::dev_draw_zones,
             map_dev::outline::dev_outline_zones,
             map_dev::outline::dev_share_zone,
             map_dev::draw::dev_name_switch,
@@ -684,6 +689,7 @@ pub fn run() -> tauri::Result<()> {
             app.manage(Icons::default());
             app.manage(map_ground::Grounds::default());
             app.manage(map_ground::drape::Drapes::default());
+            app.manage(map_ground::paint::Drafting::default());
             app.manage(audio::Customs::default());
             app.manage(map::Pictures::default());
             app.manage(map::Maps::default());

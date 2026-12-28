@@ -193,6 +193,8 @@ export interface Ui {
   mapBothAges: boolean;
   /** Dev mode's Zones layer: each zone outlined by hand, with its name. */
   mapZones: boolean;
+  /** Shared: how solid a zone's tint is, 0 to 1. */
+  mapZoneFill: number;
   /** Dev mode's Links layer: the links of yours between the logic's parts,
    * drawn or reviewed. */
   mapLinks: boolean;
@@ -351,6 +353,7 @@ const INITIAL: Ui = {
   mapClearBoth: false,
   mapBothAges: false,
   mapZones: true,
+  mapZoneFill: 0.3,
   mapLinks: true,
   mapDerived: false,
   mapDoors: true,
@@ -413,6 +416,7 @@ const SHARED = [
   "mapPinSize",
   "mapHintSize",
   "mapRoomSize",
+  "mapZoneFill",
   "mapHiddenKinds",
   "mapDreamWorld",
   "mapDev",
@@ -431,6 +435,7 @@ const ANY_WINDOW = [
   "mapPinSize",
   "mapHintSize",
   "mapRoomSize",
+  "mapZoneFill",
   "mapHiddenKinds",
   "mapDreamWorld",
   "mapDev",

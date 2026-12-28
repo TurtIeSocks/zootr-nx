@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 
+use super::rooms::draw;
 use super::{Book, data};
 use crate::vocab;
 use crate::world::Era;
@@ -176,7 +177,7 @@ pub(super) fn write_checked(
     tree: &[(String, String)],
     at: &[usize],
 ) -> Result<Vec<PathBuf>> {
-    Book::from_tree(&data::pairs(tree)).context("the edited rules don't load, nothing written")?;
+    draw::parsed(tree).context("the edited rules don't load, nothing written")?;
     let mut out = vec![];
     for &at in at {
         let path = dir.join(&tree[at].0);

@@ -53,6 +53,22 @@ test("a dungeon has one water level, and each floor a state of its own", () => {
   );
 });
 
+test("a map read again that shows the same keeps it", () => {
+  const level: Level = { area: "FakeKeep", age: 0, floor: "1F" };
+  const { result, rerender } = renderHook(
+    ({ map }) => useMapShown(map, level),
+    {
+      initialProps: { map: KEEP },
+      wrapper: ({ children }) => (
+        <PanelContext value={createPanel()}>{children}</PanelContext>
+      ),
+    },
+  );
+  const first = result.current;
+  rerender({ map: structuredClone(KEEP) });
+  expect(result.current).toBe(first);
+});
+
 test("it follows the game as the pictures do", () => {
   const drawn = { water: 2, state: 1 };
   const panel = createPanel({

@@ -20,18 +20,24 @@ use crate::nav::floors::{self, Tri};
 use crate::nav::mesh::{Wall, facing_up, floor_normal, walls_with};
 use crate::nav::sheets::{self, Sheet};
 
+pub use self::auto::{Drafts, Patch};
 pub use self::drape::{Drape, Level};
+pub use self::gaps::Grower;
+pub use self::holes::Holes;
 pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
 pub use self::outline::{Outline, Zone};
-pub use self::paint::{Dab, Edge, Paint};
+pub use self::paint::{Dab, Edge, Paint, Wet};
 pub use self::skins::{SIDE, Skins};
 pub use self::walked::Plans;
 use self::walked::Walked;
 
+mod auto;
 mod cover;
 mod drape;
 mod file;
+mod gaps;
+mod holes;
 mod indoors;
 mod mesh;
 mod moved;

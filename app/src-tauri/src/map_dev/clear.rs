@@ -24,6 +24,8 @@ pub(crate) struct DevClears {
     reviewed: u32,
     /// The small-key doors inside one room, which open with its zones gone.
     locks: u32,
+    /// How many of the zones that stay lose their shape.
+    shapes: u32,
     /// How many grottos stay, each a place of its own.
     grottos: u32,
     /// The other places that stay, by name: the rules use them.
@@ -43,6 +45,7 @@ pub(crate) async fn dev_clears(app: AppHandle, map: String) -> Res<DevClears> {
             links: c.links as u32,
             reviewed: c.reviewed as u32,
             locks: c.locks as u32,
+            shapes: c.shapes as u32,
             grottos: c.kept.grottos as u32,
             regions: c.kept.regions,
         })

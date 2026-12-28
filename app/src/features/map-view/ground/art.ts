@@ -74,6 +74,23 @@ export async function areaArt(name: string, frame: Box): Promise<Art> {
   return { art: colors(img), floors: 1, mask };
 }
 
+/** Whether an area's picture `name`, over `frame`, draws anything at a spot
+ * (x, z). */
+export async function drawnOn(name: string, [left, top, w, d]: Box) {
+  const img = await load(name);
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDE;
+  canvas.height = Math.round((WIDE * d) / w);
+  const on = canvas.getContext("2d", { willReadFrequently: true });
+  on?.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const all = on?.getImageData(0, 0, canvas.width, canvas.height).data;
+  return (x: number, z: number) => {
+    const u = Math.floor(((x - left) / w) * canvas.width);
+    const v = Math.floor(((z - top) / d) * canvas.height);
+    return (all?.[(v * canvas.width + u) * 4 + 3] ?? 0) > 127;
+  };
+}
+
 /** A dungeon's: the pictures of each floor of `floors`, the lowest first,
  * each floor's own over each other, bottom to top. A floor whose pictures
  * don't load is left clear. None where nothing loads. */

@@ -122,8 +122,18 @@ async function shuffle(seed: string | null) {
 /** Rolls a new seed. */
 export const roll = () => serial(() => shuffle(null));
 
-/** Shuffles the seed held again, with the settings and logic as they are. */
-export const redo = () => serial(() => shuffle(useBench.getState().seed));
+/** The reshuffle asked for that hasn't begun. */
+let waiting: Promise<void> | undefined;
+
+/** Shuffles the seed held again, with the settings and logic as they are
+ * once it begins: one asked for while another waits is that one. */
+export function redo() {
+  waiting ??= serial(() => {
+    waiting = undefined;
+    return shuffle(useBench.getState().seed);
+  });
+  return waiting;
+}
 
 /** The pending follow, set by a change and run once it has stood still. */
 let timer: ReturnType<typeof setTimeout> | undefined;

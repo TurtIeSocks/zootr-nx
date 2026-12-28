@@ -195,6 +195,24 @@ test("logic changing on disk reshuffles the same way, the first read does not", 
   expect(benchShuffle).toHaveBeenLastCalledWith("424242");
 });
 
+test("reshuffles asked for while one runs are one", async () => {
+  await init();
+  let finish = () => {};
+  benchShuffle.mockImplementationOnce(async (seed: string) => {
+    await new Promise<void>((done) => {
+      finish = done;
+    });
+    return ok<BenchInfo>({ version: 9, seed, rounds: 12, millis: 1 });
+  });
+  const running = redo();
+  await settle();
+  const after = [redo(), redo(), redo()];
+  finish();
+  await Promise.all([running, ...after]);
+  // The first draw, the one that ran, and one for the three.
+  expect(benchShuffle).toHaveBeenCalledTimes(3);
+});
+
 test("a reshuffle with fewer rounds keeps the step in range", async () => {
   await init();
   useBench.setState({ step: 12 });

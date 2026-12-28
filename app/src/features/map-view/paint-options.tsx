@@ -1,5 +1,7 @@
 import { SwitchField } from "@/components/toggle-field";
 import { Slider } from "@/components/ui/slider";
+import { DraftOptions } from "@/features/map-view/draft-options";
+import { GapOptions } from "@/features/map-view/gap-options";
 import { REACH, setPaint } from "@/features/map-view/paint-tool";
 import type { PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -16,6 +18,16 @@ export function PaintOptions() {
       </>
     );
 
+  if (tool === "gaps")
+    return (
+      <>
+        <How />
+        <Length of="wide" label="Closes gaps up to" min={1} max={10} step={1} />
+        <Filled />
+        <GapOptions />
+      </>
+    );
+
   return (
     <>
       <How />
@@ -27,10 +39,24 @@ export function PaintOptions() {
         max={3}
         step={0.1}
       />
-      {tool === "bucket" && (
-        <Choice of="shore" label="Stops at the water's edge" />
+      {tool !== "brush" && (
+        <Choice
+          of="shore"
+          label={
+            tool === "auto"
+              ? "Splits where Link starts to swim"
+              : "Stops at the water's edge"
+          }
+        />
       )}
       <Choice of="apart" label="Stays out of other zones" />
+      {tool === "auto" && (
+        <>
+          <Filled />
+          <Choice of="full" label="Leaves out ground with nothing on it" />
+          <DraftOptions />
+        </>
+      )}
     </>
   );
 }
@@ -38,6 +64,20 @@ export function PaintOptions() {
 /** How far the brush or the eraser reaches. */
 function Reach() {
   return <Length of="size" label="Size" {...REACH} />;
+}
+
+/** How big a hole in a zone may be and be filled. */
+function Filled() {
+  return (
+    <Length
+      of="fill"
+      label="Fills holes under"
+      min={0}
+      max={50}
+      step={1}
+      unit="m²"
+    />
+  );
 }
 
 /** What a click or a drag does. */
@@ -48,6 +88,8 @@ function How() {
 }
 
 const HOW: Record<PaintTool, string> = {
+  auto: "Press Draft, then click drafts to join or drop them",
+  gaps: "The colors are the ground each zone would take",
   bucket: "Click the ground to fill it",
   brush: "Drag to paint, right-drag to turn",
   eraser: "Drag over paint to rub it off, right-drag to turn",
@@ -56,7 +98,7 @@ const HOW: Record<PaintTool, string> = {
 /** Props for {@link Choice}. */
 interface ChoiceProps {
   /** Which of the paint's choices it is. */
-  of: "shore" | "apart";
+  of: "shore" | "apart" | "full";
   label: string;
 }
 
@@ -77,20 +119,21 @@ function Choice({ of, label }: ChoiceProps) {
 /** Props for {@link Length}. */
 interface LengthProps {
   /** Which of the paint's lengths it is. */
-  of: "size" | "step";
+  of: "size" | "step" | "wide" | "fill";
   label: string;
   min: number;
   max: number;
   step: number;
+  unit?: string;
 }
 
-/** One of the paint's lengths picked on a slider, in m. */
-function Length({ of, label, ...range }: LengthProps) {
+/** One of the paint's lengths picked on a slider, in m, or a size in m². */
+function Length({ of, label, unit = "m", ...range }: LengthProps) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="shrink-0">{label}</span>
       <LengthSlider of={of} label={label} {...range} />
-      <LengthSaid of={of} />
+      <LengthSaid of={of} unit={unit} />
     </div>
   );
 }
@@ -98,7 +141,7 @@ function Length({ of, label, ...range }: LengthProps) {
 const useLength = (of: LengthProps["of"]) =>
   useShell((s) => s.pages?.paint?.[of]) ?? 0;
 
-function LengthSlider({ of, label, ...range }: LengthProps) {
+function LengthSlider({ of, label, ...range }: Omit<LengthProps, "unit">) {
   const value = useLength(of);
 
   return (
@@ -111,12 +154,12 @@ function LengthSlider({ of, label, ...range }: LengthProps) {
   );
 }
 
-function LengthSaid({ of }: Pick<LengthProps, "of">) {
+function LengthSaid({ of, unit }: Pick<LengthProps, "of" | "unit">) {
   const value = useLength(of);
 
   return (
     <span className="w-10 shrink-0 text-right tabular-nums">
-      {value.toFixed(1)} m
+      {unit === "m" ? value.toFixed(1) : value} {unit}
     </span>
   );
 }

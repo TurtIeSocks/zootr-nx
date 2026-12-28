@@ -7,8 +7,9 @@ use std::path::Path;
 use anyhow::{Context, Result, ensure};
 
 use super::heights::{Known, by_height, carried, either, settled};
-use super::{Edits, Origin, drawn, load, place, save, zone_at};
-use crate::rules::rooms::{Key, MAIN, Part, Point, RoomFile, part_of};
+use super::{Batch, Edits, Origin, drawn, place, zone_at};
+use crate::rules::Book;
+use crate::rules::rooms::{Ends, Key, MAIN, Part, Point, RoomFile, part_of};
 use crate::rules::set::quote;
 use crate::shape::{Corners, Heights, Rings, a_point_in, encloses, fits, nearest};
 
@@ -51,6 +52,21 @@ pub struct Outline {
     /// A corner the zone has keeps to its floor, whatever `heights` says:
     /// the other age's map has floors of its own.
     pub keeps: bool,
+}
+
+impl Outline {
+    /// Zone `part`'s own.
+    pub(super) fn of(part: &Part) -> Result<Self> {
+        let floor = part.floor.clone();
+        Ok(Self {
+            rings: part.outline.clone(),
+            floor: floor.with_context(|| format!("zone {} has no outline yet", part.key))?,
+            heights: (part.corner_heights().into_iter())
+                .map(|r| r.into_iter().map(Some).collect())
+                .collect(),
+            keeps: false,
+        })
+    }
 }
 
 /// What a save of an outline moved.
@@ -139,8 +155,33 @@ pub fn outline_zone(
     outline: &Outline,
     map: &impl OnMap,
 ) -> Result<Sorted> {
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, leaf)?;
+    let mut batch = Batch::load(dir)?;
+    let sorted = batch.outline(leaf, key, outline, map)?;
+    batch.write(dir)?;
+    Ok(sorted)
+}
+
+/// What outlining a zone changes.
+pub(super) struct Outlined {
+    pub edits: Edits,
+    pub sorted: Sorted,
+    /// The zone with its outline.
+    pub part: Part,
+    /// The entries that change zones, and the zone each goes to.
+    pub moved: Vec<(Origin, Key)>,
+    /// The links whose arrows follow it.
+    pub ends: Vec<(Origin, Ends)>,
+}
+
+/// What [`outline_zone`] changes of `book`.
+pub(super) fn outlined(
+    book: &Book,
+    leaf: &str,
+    key: Key,
+    outline: &Outline,
+    map: &impl OnMap,
+) -> Result<Outlined> {
+    let room = drawn(book, leaf)?;
     ensure!(key != MAIN, "the room itself isn't a zone");
     let part = (room.file.part.iter())
         .find(|p| p.key == key)
@@ -189,14 +230,18 @@ pub fn outline_zone(
     };
     let at = (!inside || there != y).then_some(Point([x, there, z]));
     let mut edits = Edits::default();
+    let label = label(map, &heights, &outline.floor);
     let mut fields = vec![
         ("outline", written(&rings, corner)),
         ("heights", written(&heights, |y| format!("{y:?}"))),
-        ("floor", quote(&label(map, &heights, &outline.floor))),
+        ("floor", quote(&label)),
     ];
     fields.extend(at.map(|at| ("at", quote(&at.to_string()))));
     edits.change(&part.origin, "[[part]]", fields, vec![]);
-    place::follow(&mut edits, &book, room, key, (&part.outline, &rings));
+    let ends = place::follow(book, room, key, (&part.outline, &rings));
+    for (o, to) in &ends {
+        edits.change(o, "[[link]]", vec![("ends", place::written(*to))], vec![]);
+    }
     let f = &room.file;
     let entries = (f.check.iter())
         .map(|c| {
@@ -222,9 +267,11 @@ pub fn outline_zone(
         );
     let (mut joined, mut left) = (vec![], vec![]);
     let (mut unplaced, mut floorless) = (vec![], vec![]);
+    let mut moved = vec![];
     let mut put = |o: &Origin, table: &'static str, to: Key| -> Result<()> {
-        let (fields, drop) = zone_at(&book, room, o, to, at)?;
+        let (fields, drop) = zone_at(book, room, o, to, at)?;
         edits.change(o, table, fields, drop);
+        moved.push((o.clone(), to));
         Ok(())
     };
     for (thing, part, origin, table, name) in entries {
@@ -247,13 +294,23 @@ pub fn outline_zone(
             floorless.push(name.clone());
         }
     }
-    let after = edits.apply(files.clone())?;
-    save(dir, &files, &after)?;
-    Ok(Sorted {
-        joined,
-        left,
-        unplaced,
-        floorless,
+    Ok(Outlined {
+        edits,
+        sorted: Sorted {
+            joined,
+            left,
+            unplaced,
+            floorless,
+        },
+        part: Part {
+            at: at.unwrap_or(part.at),
+            outline: rings,
+            heights,
+            floor: Some(label),
+            ..part.clone()
+        },
+        moved,
+        ends,
     })
 }
 
@@ -297,6 +354,7 @@ pub(in crate::rules::rooms::draw) mod tests {
     use scratch::Scratch;
 
     use super::super::tests::deku;
+    use super::super::{load, save};
     use super::*;
     use crate::rules::Book;
     use crate::rules::rooms::Check;
@@ -323,6 +381,14 @@ pub(in crate::rules::rooms::draw) mod tests {
                 ..Self::default()
             }
         }
+
+        /// The same, with `stands` on it.
+        pub fn with(stands: Vec<(Thing, [f32; 3])>) -> Self {
+            Self {
+                stands,
+                ..Self::bridge()
+            }
+        }
     }
 
     impl OnMap for Fake {
@@ -343,7 +409,7 @@ pub(in crate::rules::rooms::draw) mod tests {
     }
 
     /// A square two metres wide on 1F, from `far` on both axes.
-    fn square(far: f32, heights: Option<f32>) -> Outline {
+    pub fn square(far: f32, heights: Option<f32>) -> Outline {
         let end = far + 2.0;
         Outline {
             rings: vec![vec![[far, far], [end, far], [end, end], [far, end]]],

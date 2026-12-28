@@ -15,6 +15,11 @@ export const REACH = { min: 0.5, max: 8, step: 0.5 };
 
 /** Each tool's name, and what it's for. */
 export const PAINTS: Record<PaintTool, { label: string; tip: string }> = {
+  auto: { label: "Auto paint", tip: "Draft zones over the whole map" },
+  gaps: {
+    label: "Close gaps",
+    tip: "Grow the zones until they meet edge to edge",
+  },
   bucket: {
     label: "Bucket",
     tip: "Fill the ground clicked to make a zone of it",
@@ -24,14 +29,18 @@ export const PAINTS: Record<PaintTool, { label: string; tip: string }> = {
 };
 
 /** No paint, one map so nothing redraws for it. */
-const NONE: Painted = new Map();
+export const NO_PAINT: Painted = new Map();
 
 const FRESH: Omit<PaintMoments, "tool"> = {
   size: 2,
   step: 0.5,
   shore: true,
   apart: true,
-  painted: NONE,
+  least: 20,
+  wide: 3,
+  fill: 20,
+  full: true,
+  painted: NO_PAINT,
   past: [],
 };
 
@@ -39,9 +48,10 @@ const FRESH: Omit<PaintMoments, "tool"> = {
 export const paintNow = () => useShell.getState().pages?.paint;
 
 /** Takes `tool` out, over what the others painted. What else takes the map's
- * clicks is put away. */
+ * clicks is put away. Close gaps is about every zone, so it starts over. */
 export function openPaint(tool: PaintTool) {
-  if (paintNow()) return setPaint({ tool });
+  if (paintNow() && tool !== "gaps")
+    return setPaint({ tool, drafting: undefined });
   take({ ...FRESH, tool });
 }
 
@@ -89,7 +99,7 @@ export const paintOf = (
   more: Partial<PaintMoments> = {},
 ) =>
   setPaint({
-    painted: NONE,
+    painted: NO_PAINT,
     past: [],
     base: undefined,
     undone: undefined,
@@ -101,7 +111,7 @@ export const paintOf = (
 export function setBase(zone: PaintMoments["zone"], body: Float32Array) {
   const now = paintNow();
   if (!now || now.zone !== zone) return;
-  const base = withSquares(NONE, body).painted;
+  const base = withSquares(NO_PAINT, body).painted;
   const early = now.base ? [] : [...now.painted.values()];
   const painted = early.reduce((all, s) => withSquares(all, s).painted, base);
   setPaint({ base, painted, past: painted === base ? [] : [base] });
@@ -134,7 +144,7 @@ export function undoPaint() {
 /** Wipes it all. */
 export function wipePaint() {
   beginPaint();
-  setPaint({ painted: NONE });
+  setPaint({ painted: NO_PAINT });
 }
 
 /** How many numbers a square is. */

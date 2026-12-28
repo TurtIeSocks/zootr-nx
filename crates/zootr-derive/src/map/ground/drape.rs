@@ -6,6 +6,7 @@ use ounce_formats::vec3::{bounds, cross, sub};
 use zootr_logic::shape::{Corners, Rings, nearest};
 use zootr_seed::map::shown::State;
 
+use super::outline::STEP;
 use super::{Ground, Kind};
 use crate::nav::floors::Tri;
 use crate::nav::mesh::{facing_up, floor_normal};
@@ -57,6 +58,12 @@ impl Level {
         }
     }
 
+    /// Whether it's one floor's, a zone's say, with the ground beside that
+    /// its own too, however steep. A band's is only its floors.
+    fn one(&self) -> bool {
+        !matches!(self, Self::Between(_))
+    }
+
     /// The height nearest which it lies at `spot`: a band open at one end's
     /// is its other end.
     fn middle(&self, spot: Spot) -> f32 {
@@ -77,7 +84,8 @@ impl Level {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Drape {
     pub triangles: Vec<Tri>,
-    /// The line round each of its rings, from its first corner back to it.
+    /// The lines round its rings, each from its first corner back to it, or
+    /// where there's no ground to follow in several.
     pub borders: Vec<Vec<[f32; 3]>>,
 }
 
@@ -138,13 +146,14 @@ impl Ground {
             out[*s].triangles.extend(tint);
         }
         for ((s, ..), border) in rings.iter().zip(borders) {
-            out[*s].borders.push(border);
+            out[*s].borders.extend(border);
         }
         out
     }
 
     /// What of triangles `some` lies in the shape of `edges`, on the floors
-    /// `level` means.
+    /// `level` means. One floor's takes the ground on top up to [`STEP`] over
+    /// or under it as well: a bank too steep to stand on, a rock.
     fn tint(&self, some: &[usize], edges: &Edges, level: &Level, state: &impl State) -> Vec<Tri> {
         let mut out = vec![];
         for &i in some {
@@ -153,18 +162,30 @@ impl Ground {
                 continue;
             }
             let piece = self.mesh.piece(i);
-            let floor = piece.ridable
+            let ground = piece.ridable
                 && piece.kind != Kind::Unseen
                 && state.there(piece.placed, piece.presence.as_ref())
-                && floor_normal(&t)
+                && (floor_normal(&t) || level.one())
                 && facing_up(&t);
-            if !floor {
+            if !ground {
                 continue;
             }
             let lies = |p: Spot| {
                 let y = height(&t, p);
-                (self.meant(p, level, state).iter())
-                    .any(|(at, by)| *by == i || (at - y).abs() < SAME)
+                let floors = self.meant(p, level, state);
+                let same = |(at, by): &(f32, usize)| *by == i || (at - y).abs() < SAME;
+                if floors.iter().any(same) || !level.one() {
+                    return floors.iter().any(same);
+                }
+                let middle = level.middle(p);
+                let near = |y: f32| {
+                    (floors.iter().map(|f| f.0).chain([middle])).any(|at| (at - y).abs() <= STEP)
+                };
+                near(y)
+                    && (self.faces(p, state).into_iter())
+                        .filter(|f| near(f.0))
+                        .max_by(|a, b| a.0.total_cmp(&b.0))
+                        .is_some_and(|top| same(&top))
             };
             for part in within(&t.map(|[x, _, z]| [x, z]), edges) {
                 settle(part, &lies, &mut |[a, b, c]| {
@@ -176,8 +197,9 @@ impl Ground {
     }
 
     /// The line round `ring` along the ground: on its floor, and where it
-    /// has none on whatever faces up nearest to it.
-    fn border(&self, ring: &[Spot], level: &Level, state: &impl State) -> Vec<[f32; 3]> {
+    /// has none on whatever faces up nearest to it. One floor's breaks where
+    /// that's over [`STEP`] off, so that it runs up no pillar.
+    fn border(&self, ring: &[Spot], level: &Level, state: &impl State) -> Vec<Vec<[f32; 3]>> {
         let ends = ring.iter().zip(ring.iter().cycle().skip(1));
         let spots = ends.flat_map(|(a, b)| {
             let steps = ((b[0] - a[0]).hypot(b[1] - a[1]) / FINE).ceil().max(1.0) as usize;
@@ -187,27 +209,48 @@ impl Ground {
             })
         });
         let mut last = ring.first().map_or(0.0, |c| level.middle(*c));
-        let mut line: Vec<[f32; 3]> = spots
+        let mut line: Vec<Option<[f32; 3]>> = spots
             .map(|spot| {
                 let floor = self.level(spot, level, state).first().copied();
-                last = floor.unwrap_or_else(|| self.face(spot, last, state).unwrap_or(last));
-                [spot[0], last, spot[1]]
+                if !level.one() {
+                    last = floor.unwrap_or_else(|| self.face(spot, last, state).unwrap_or(last));
+                    return Some([spot[0], last, spot[1]]);
+                }
+                let middle = level.middle(spot);
+                let near = |y: &f32| (y - last).abs() <= STEP || (y - middle).abs() <= STEP;
+                // Up a cliff's side it isn't followed on.
+                if let Some(y) = floor.filter(near) {
+                    last = y;
+                    return Some([spot[0], y, spot[1]]);
+                }
+                let y = self.face(spot, last, state).filter(near)?;
+                Some([spot[0], y, spot[1]])
             })
             .collect();
         line.extend(line.first().copied());
-        line
+        (line.split(Option::is_none))
+            .filter(|part| part.len() > 1)
+            .map(|part| part.iter().copied().flatten().collect())
+            .collect()
     }
 
     /// The ground at `spot` nearest to `y` that faces up, however steep.
-    fn face(&self, [x, z]: Spot, y: f32, state: &impl State) -> Option<f32> {
+    fn face(&self, spot: Spot, y: f32, state: &impl State) -> Option<f32> {
+        (self.faces(spot, state).into_iter())
+            .map(|f| f.0)
+            .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+    }
+
+    /// All ground at `spot` that faces up, by its height and its triangle.
+    fn faces(&self, [x, z]: Spot, state: &impl State) -> Vec<(f32, usize)> {
         (self.mesh.column(x, z).into_iter())
             .filter(|(_, i, piece)| {
                 piece.kind != Kind::Unseen
                     && state.there(piece.placed, piece.presence.as_ref())
                     && facing_up(&self.mesh.triangle(*i))
             })
-            .map(|f| f.0)
-            .min_by(|a, b| (a - y).abs().total_cmp(&(b - y).abs()))
+            .map(|(y, i, _)| (y, i))
+            .collect()
     }
 }
 
@@ -482,7 +525,8 @@ mod tests {
         };
         assert!((on(100.0) - 50.0).abs() < 3.0, "{}", on(100.0));
         assert!((on(104.0) - 50.0).abs() < 3.0, "{}", on(104.0));
-        let y = |x: f32| made.borders[0].iter().find(|p| p[0] == x).unwrap()[1];
+        let line = || made.borders.iter().flatten();
+        let y = |x: f32| line().find(|p| p[0] == x).unwrap()[1];
         assert_eq!((y(1.0), y(9.0)), (100.0, 104.0));
     }
 
@@ -506,21 +550,48 @@ mod tests {
         assert!((on(100.0) - 50.0).abs() < 3.0, "{}", on(100.0));
     }
 
-    /// A cliff is no floor, and the border still climbs it.
-    #[test]
-    fn a_border_goes_along_the_ground_even_where_its_no_floor() {
-        let cliff = Wall::new(
+    /// A cliff from x 0 to 4, 10 m high.
+    fn cliff() -> Wall {
+        Wall::new(
             "cliff",
             vec![
                 [[0.0, 100.0, 0.0], [0.0, 100.0, 10.0], [4.0, 110.0, 10.0]],
                 [[0.0, 100.0, 0.0], [4.0, 110.0, 10.0], [4.0, 110.0, 0.0]],
             ],
-        );
-        let g = ground(vec![cliff], vec![]);
-        let made = g.drape(&vec![square([0.0, 2.0], 4.0)], &Level::Near(100.0), &all);
-        assert!(made.triangles.is_empty());
-        let at = |x: f32| made.borders[0].iter().find(|p| p[0] == x).unwrap()[1];
+        )
+    }
+
+    /// A cliff is no floor: a zone's tint and border go up its foot and end,
+    /// and a band's border climbs it.
+    #[test]
+    fn a_zone_ends_at_a_cliffs_foot() {
+        let g = ground(vec![cliff()], vec![]);
+        let rings = vec![square([0.0, 2.0], 4.0)];
+        let made = g.drape(&rings, &Level::Near(100.0), &all);
+        let top = |ps: &mut dyn Iterator<Item = &[f32; 3]>| ps.map(|p| p[1]).fold(0.0, f32::max);
+        let tinted = top(&mut made.triangles.iter().flatten());
+        assert!((101.0..102.5).contains(&tinted), "{tinted}");
+        assert!(top(&mut made.borders.iter().flatten()) <= 101.5);
+        let band = g.drape(&rings, &Level::Between([99.0, 120.0]), &all);
+        assert!(band.triangles.is_empty());
+        let at = |x: f32| band.borders[0].iter().find(|p| p[0] == x).unwrap()[1];
         assert!((at(2.0) - 105.0).abs() < 0.01 && (at(4.0) - 110.0).abs() < 0.01);
+    }
+
+    /// A rock's top under 1.5 m up is the zone's, one over that isn't, and
+    /// which floor it takes is the same.
+    #[test]
+    fn a_low_top_is_tinted_and_a_high_one_isnt() {
+        for (up, tinted) in [(1.4, true), (2.0, false)] {
+            let bed = slab("bed", 100.0, None);
+            let g = ground(vec![bed, slab("rock", 100.0 + up, None)], vec![]);
+            // Link fits under it, so the bed is a floor there.
+            let g = Ground { room: 1.0, ..g };
+            let made = g.drape(&vec![square([2.0, 2.0], 4.0)], &Level::Near(100.0), &all);
+            let on = |y: f32| made.triangles.iter().any(|t| t[0][1] == y);
+            assert_eq!((on(100.0), on(100.0 + up)), (true, tinted), "{up}");
+            assert_eq!(g.level([4.0, 4.0], &Level::Near(100.0), &all), [100.0]);
+        }
     }
 
     #[test]

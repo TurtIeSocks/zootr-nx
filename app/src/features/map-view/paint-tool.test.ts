@@ -80,3 +80,10 @@ test("a zone's paint is something to save once it differs from its ground", () =
   askSave();
   expect(paintNow()?.saving).toBeUndefined();
 });
+
+test("Close gaps starts over, whatever was painted", () => {
+  openPaint("brush");
+  setPaint(withSquares(new Map(), body(square(1, 0, 1))));
+  openPaint("gaps");
+  expect(paintNow()).toMatchObject({ tool: "gaps", painted: new Map() });
+});

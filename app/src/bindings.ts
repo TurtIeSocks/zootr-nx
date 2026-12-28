@@ -414,6 +414,23 @@ export const commands = {
 	 */
 	mapHeights: (area: string, state: MapShown, spots: MapSpot[]) => typedError<(number | null)[], string>(__TAURI_INVOKE("map_heights", { area, state, spots })),
 	/**
+	 *  The outline of each of `drafts` on area `area` in `state`, by its squares'
+	 *  middles, meeting the ones before it and `others`. None for one too small.
+	 */
+	mapDraftOutlines: (area: string, state: MapShown, drafts: (([(number | null), (number | null), (number | null)])[])[], others: MapShape[]) => typedError<(MapPaintOutline | null)[], string>(__TAURI_INVOKE("map_draft_outlines", { area, state, drafts, others })),
+	/**
+	 *  Draft zones of all the ground Link gets to on area `area` in `state`, by
+	 *  the id [`map_drafts_stop`] stops it by.
+	 */
+	mapDrafts: (area: string, state: MapShown, cut: MapCut, id: number) => typedError<MapDrafts, string>(__TAURI_INVOKE("map_drafts", { area, state, cut, id })),
+	/**  Stops drafting `id`. */
+	mapDraftsStop: (id: number) => __TAURI_INVOKE<void>("map_drafts_stop", { id }),
+	/**
+	 *  Closes the gaps up to `wide` m across between `zones` on area `area` in
+	 *  `state`, and the holes in each smaller than `fill` m². Nothing is saved.
+	 */
+	mapGaps: (area: string, state: MapShown, zones: MapGrower[], wide: number | null, fill: number | null) => typedError<MapGaps, string>(__TAURI_INVOKE("map_gaps", { area, state, zones, wide, fill })),
+	/**
 	 *  Where the map's scheme serves the squares `paint` covers on area `area` in
 	 *  `state`, once: x, y and z of each one's middle, then its corners' heights.
 	 */
@@ -541,6 +558,11 @@ export const commands = {
 	 *  `at` is its spot, which moves inside.
 	 */
 	devDrawZone: (outline: DevOutline, name: string, at: [(number | null), (number | null), (number | null)], both: boolean) => typedError<DevDrawn, string>(__TAURI_INVOKE("dev_draw_zone", { outline, name, at, both })),
+	/**
+	 *  Adds each of `zones` as [`dev_draw_zone`] does, all of them or none, kept
+	 *  to undo as one.
+	 */
+	devDrawZones: (zones: DevNewZone[], both: boolean) => typedError<DevSorted, string>(__TAURI_INVOKE("dev_draw_zones", { zones, both })),
 	/**
 	 *  Saves each of `outlines` on its zone, all of them or none, kept to undo
 	 *  as one.
@@ -1420,6 +1442,8 @@ export type DevClears = {
 	reviewed: number,
 	/**  The small-key doors inside one room, which open with its zones gone. */
 	locks: number,
+	/**  How many of the zones that stay lose their shape. */
+	shapes: number,
 	/**  How many grottos stay, each a place of its own. */
 	grottos: number,
 	/**  The other places that stay, by name: the rules use them. */
@@ -1516,6 +1540,14 @@ export type DevNear = {
 	check: string | null,
 	distance: number | null,
 	hidden: Hidden,
+};
+
+/**  A zone to add. */
+export type DevNewZone = {
+	outline: DevOutline,
+	name: string,
+	/**  Its spot, which moves inside. */
+	at: [(number | null), (number | null), (number | null)],
 };
 
 /**  An outline drawn on a map, to save. */
@@ -2646,6 +2678,37 @@ export type Looking = {
 	pitch: number | null,
 };
 
+/**  How a map is cut into drafts. */
+export type MapCut = {
+	/**  The highest ledge a draft crosses, in m. */
+	step: number | null,
+	/**  One stops where Link starts to swim. */
+	swum: boolean,
+	/**  Holes in them smaller than this, in m², are filled. */
+	fill: number | null,
+	/**  The zones they stay out of. */
+	zones: MapShape[],
+};
+
+/**  A draft zone. */
+export type MapDraft = {
+	/**  How many squares it has. */
+	size: number,
+	/**  How many things are placed on it. */
+	holds: number,
+};
+
+/**  A map's draft zones. */
+export type MapDrafts = {
+	/**
+	 *  Where the map's scheme serves their squares as [`map_paint`]'s, once,
+	 *  a draft after the other.
+	 */
+	at: string,
+	/**  Each one, the largest first. */
+	each: MapDraft[],
+};
+
 /**  One shape's. */
 export type MapDrape = {
 	triangles: number,
@@ -2674,6 +2737,19 @@ export type MapFloor = {
 	water: number | null,
 };
 
+/**  What closes the gaps between a map's zones. */
+export type MapGaps = {
+	/**
+	 *  Where the map's scheme serves the ground the zones take, as
+	 *  [`map_paint`]'s squares, once, a zone after the other.
+	 */
+	at: string,
+	/**  How many squares each zone takes. */
+	each: number[],
+	/**  Each one's outline with them, none for one that takes none. */
+	outlines: (MapPaintOutline | null)[],
+};
+
 /**  An area's ground, all but its triangles. */
 export type MapGround = {
 	/**  Where the map's scheme serves its triangles. */
@@ -2696,6 +2772,13 @@ export type MapGround = {
 	floors: GroundFloor[],
 	/**  Where each of them is. */
 	plans: GroundPlans | null,
+};
+
+/**  A zone whose gaps are closed. */
+export type MapGrower = {
+	shape: MapShape,
+	/**  It may grow, and isn't only met. */
+	grows: boolean,
 };
 
 /**

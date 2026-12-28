@@ -66,22 +66,33 @@ function OpenCard() {
       </header>
       <Whose />
       <PaintOptions />
-      <footer className="flex items-center gap-2">
-        <Size />
-        <Button
-          size="sm"
-          variant="secondary"
-          className="ml-auto"
-          onClick={undoPaint}
-        >
-          Undo
-        </Button>
-        <Button size="sm" variant="secondary" onClick={wipePaint}>
-          Clear
-        </Button>
-        <Save />
-      </footer>
+      <Foot />
     </section>
+  );
+}
+
+/** What's painted, and what's done with it. Close gaps paints nothing. */
+function Foot() {
+  const none = useShell((s) => s.pages?.paint?.tool === "gaps");
+
+  if (none) return null;
+
+  return (
+    <footer className="flex items-center gap-2">
+      <Size />
+      <Button
+        size="sm"
+        variant="secondary"
+        className="ml-auto"
+        onClick={undoPaint}
+      >
+        Undo
+      </Button>
+      <Button size="sm" variant="secondary" onClick={wipePaint}>
+        Clear
+      </Button>
+      <Save />
+    </footer>
   );
 }
 
@@ -92,6 +103,10 @@ const onButton = (e: KeyboardEvent) =>
 /** What the paint is saved as. */
 function Whose() {
   const label = useShell((s) => s.pages?.paint?.zone?.label);
+
+  const none = useShell((s) => s.pages?.paint?.tool === "gaps");
+
+  if (none) return null;
 
   return <p className="text-xs">{label ? `Changes ${label}` : "A new zone"}</p>;
 }

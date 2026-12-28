@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 
-use super::{Edits, Fields, Files, drawn, load};
+use super::{Batch, Edits, Fields, Files, drawn, load};
 use crate::rules::Book;
 use crate::rules::data::Origin;
 use crate::rules::rooms::tree::is_baseline;
@@ -54,13 +54,9 @@ pub(super) fn in_file(c: &Check) -> &Origin {
 /// next key after the room's highest, never a freed one between.
 /// Returns its key.
 pub fn add_zone(dir: &Path, leaf: &str, name: &str, at: Point) -> Result<Key> {
-    let name = name.trim();
-    ensure!(!name.is_empty(), "a zone's name says something");
-    let (files, book) = load(dir)?;
-    let room = drawn(&book, leaf)?;
-    let mut edits = Edits::default();
-    let key = new_zone(&mut edits, room, Some(name), at, None);
-    edits.write(dir, files)?;
+    let mut batch = Batch::load(dir)?;
+    let key = batch.add(leaf, name, at, false)?;
+    batch.write(dir)?;
     Ok(key)
 }
 
@@ -73,8 +69,8 @@ pub(super) fn new_zone(
     at: Point,
     other_age: Option<Key>,
 ) -> Key {
-    let last = room.file.parts().into_iter().max().unwrap_or(MAIN);
-    let key = Key(last.0 + 1);
+    let key = edits.next_key(room);
+    edits.last.insert(room.leaf.clone(), key);
     let lines = [
         format!("key = {}", quote(&key.to_string())),
         format!("at = {}", quote(&at.to_string())),

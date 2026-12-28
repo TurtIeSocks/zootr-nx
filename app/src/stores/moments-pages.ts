@@ -1,4 +1,10 @@
-import type { DevClears, DoorEnd, SaveEdit, SlotRow } from "@/bindings";
+import type {
+  DevClears,
+  DevRoom,
+  DoorEnd,
+  SaveEdit,
+  SlotRow,
+} from "@/bindings";
 import type { Ends } from "@/lib/map/arrows";
 import type { Level } from "@/lib/map/levels";
 import type { Corner, Rings } from "@/lib/map/rings";
@@ -32,6 +38,15 @@ export interface SaveMoments {
   open?: boolean;
 }
 
+/** Something the map's backend is busy with. */
+export interface Work {
+  id: number;
+  /** What it's doing, in words. */
+  what: string;
+  /** When it began, as `Date.now()` has it. */
+  since: number;
+}
+
 /** The map view's moments in one place it is drawn. */
 export interface MapViewMoments {
   /** What is typed in the area search. */
@@ -48,8 +63,20 @@ export interface MapViewMoments {
  * above: x, y and z of its middle, then how high its corners are. */
 export type Painted = ReadonlyMap<string, Float32Array>;
 
+/** A draft zone. */
+export interface Draft {
+  squares: Painted;
+  /** How many things are placed on it. */
+  holds: number;
+  /** The dungeon floor most of it is on, none off a dungeon. */
+  floor: string | null;
+}
+
+/** How draft zones are cut: the paint's own choices, as they were then. */
+export type DraftCut = Pick<PaintMoments, "step" | "shore" | "apart" | "fill">;
+
 /** What the 3D map's paint does with a click or a drag. */
-export type PaintTool = "bucket" | "brush" | "eraser";
+export type PaintTool = "auto" | "gaps" | "bucket" | "brush" | "eraser";
 
 /** The 3D map's paint, while one of its tools is out. */
 export interface PaintMoments {
@@ -71,10 +98,38 @@ export interface PaintMoments {
   zone?: PaintedZone;
   /** The zone's ground as it was, once that's read. */
   base?: Painted;
+  /** Draft zones of the whole map, once they're worked out. */
+  drafts?: Draft[];
+  /** The dungeon floor whose drafts are shown and saved, none for all. */
+  floor?: string | null;
+  /** How those were cut: none once a zone they stay out of changed. */
+  cut?: DraftCut;
+  /** They're being worked out. */
+  drafting?: boolean;
+  /** Drafts with nothing placed on them are left out. */
+  full: boolean;
+  /** The smallest draft shown and saved, in m². */
+  least: number;
+  /** How wide a gap between zones is closed, in m. */
+  wide: number;
+  /** Holes in a zone smaller than this are filled, in m². */
+  fill: number;
+  /** What each zone takes to close them, once that's read. */
+  gaps?: Gap[];
+  /** The drafts, or the gaps, are being saved. */
+  savingAll?: boolean;
   /** It's being saved. */
   saving?: boolean;
   /** An undo took back its save, which a redo makes again. */
   undone?: boolean;
+}
+
+/** The ground a zone takes to meet those beside it. */
+export interface Gap {
+  zone: DevRoom;
+  squares: Painted;
+  /** Its outline with it. */
+  rings: Rings;
 }
 
 /** A zone whose ground is painted, and what it's called. */
@@ -213,6 +268,8 @@ export type PagesMoments = {
   clearing?: Clearing;
   /** The map's ruler is out, taking its clicks. */
   ruler?: boolean;
+  /** What the map's backend is busy with, the oldest first. */
+  working?: Work[];
   /** The 3D map's paint is out, taking its clicks. */
   paint?: PaintMoments;
   /** The Summed up step of a check's card. */

@@ -106,6 +106,37 @@ export async function drawZone(
   openPart(drawn);
 }
 
+/** A zone to add. */
+export interface NewZone {
+  home: ZoneHome;
+  rings: Rings;
+  /** Its spot. */
+  at: [number, number, number];
+}
+
+/** Adds each of `fresh`, named by number, as one save. */
+export async function drawZones(panel: Panel, fresh: NewZone[]) {
+  const [{ rooms }, other] = await Promise.all([
+    roomsNow(panel.getState()),
+    otherRooms(panel.getState()),
+  ]);
+  const first = newName([...rooms, ...(other?.rooms ?? [])]);
+  const from = Number(/\d+$/.exec(first)?.[0] ?? 1);
+  const zones = fresh.map(({ home, rings, at }, i) => ({
+    outline: drawnAs(home, rings),
+    name: `New Zone ${from + i}`,
+    at,
+  }));
+  const both = useUi.getState().mapBothAges;
+  const sorted = await inTurn(
+    () => call(commands.devDrawZones(zones, both)),
+    `Saving ${zones.length} zones`,
+  );
+  await settled(panel, sorted.version);
+  showZones();
+  return sorted;
+}
+
 const noted = (done: string, note?: string) =>
   note ? `${done}. ${note}` : done;
 

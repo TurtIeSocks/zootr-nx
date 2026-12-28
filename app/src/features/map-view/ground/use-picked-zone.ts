@@ -68,6 +68,7 @@ export function usePickedZone(area: string, map: string, shown: MapShown) {
   useEffect(() => {
     paintOn(on);
     const now = paintNow();
+    if (now?.tool === "gaps") return;
     if (!now || !zones || now.saving || paintChanged(now)) return;
     const zone = zonePicked(zones, map, roomOf(picked ?? ""));
     const had = now.zone;

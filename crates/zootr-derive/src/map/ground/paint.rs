@@ -2,7 +2,9 @@
 //! walk on to, a small square at a time, until something stops it.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 
+use ounce_formats::par_map;
 use zootr_logic::shape::{Rings, encloses};
 use zootr_seed::map::shown::State;
 
@@ -24,12 +26,23 @@ pub(super) const SAME: f32 = 0.05;
 const OVER: f32 = 0.1;
 const LOW: f32 = 0.3;
 
+/// Which water stops paint.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Wet {
+    /// None does.
+    Crossed,
+    /// Any, where it starts or ends.
+    Shore,
+    /// Water this deep, in m, where Link starts to swim: wading is walking.
+    Swum(f32),
+}
+
 /// What stops paint.
 pub struct Edge<'a> {
     /// The highest ledge it crosses, up or down, in m.
     pub step: f32,
-    /// It stops where water starts or ends.
-    pub shore: bool,
+    /// The water it stops at.
+    pub wet: Wet,
     /// The zones it stays out of, but for those it starts in.
     pub zones: &'a [(Rings, Level)],
     /// The area a spot is in, where its map holds several: it stays in the
@@ -110,12 +123,8 @@ impl Ground {
         let Some(first) = near.first().copied().filter(|n| far(n) < 3.0) else {
             return vec![];
         };
-        let within = |zone: &(Rings, Level), p: [f32; 2], s: &Spot| {
-            encloses(&zone.0, p)
-                && (self.meant(p, &zone.1, state).iter()).any(|(y, _)| (y - s.y).abs() < SAME)
-        };
         let others: Vec<_> = (edge.zones.iter())
-            .filter(|z| !within(z, middle(first.0), &first.1))
+            .filter(|z| !self.within(z, middle(first.0), &first.1, state))
             .collect();
         let area = |at: Place, s: &Spot| {
             let [x, z] = middle(at);
@@ -126,8 +135,92 @@ impl Ground {
             let p = middle(at);
             dab.is_none_or(|d| off(p, start, d.to) <= d.radius)
                 && area(at, s) == home
-                && !others.iter().any(|z| within(z, p, s))
+                && !others.iter().any(|z| self.within(z, p, s, state))
         };
+        self.flood(first, edge, covers, &mut seen, state)
+    }
+
+    /// Every patch of the floor from `lo` to `hi` (x, z) that `keep` keeps,
+    /// each as far as paint would spread up to `edge`, the largest first.
+    /// Set, `stop` ends it early, with what it has.
+    pub fn patches(
+        &self,
+        [lo, hi]: [[f32; 2]; 2],
+        edge: &Edge,
+        keep: impl Fn([f32; 3]) -> bool + Sync,
+        state: &(impl State + Sync),
+        stop: &AtomicBool,
+    ) -> Vec<Vec<Paint>> {
+        let stopped = || stop.load(Ordering::Relaxed);
+        let cell = |v: f32| (v / CELL).floor() as i32;
+        let places: Vec<Place> = (cell(lo[1])..=cell(hi[1]))
+            .flat_map(|z| (cell(lo[0])..=cell(hi[0])).map(move |x| [x, z]))
+            .collect();
+        let spots = par_map(&places, |at| {
+            if stopped() {
+                return vec![];
+            }
+            let [x, z] = middle(*at);
+            let mut spots = self.spots(*at, state);
+            spots.retain(|s| {
+                !edge
+                    .zones
+                    .iter()
+                    .any(|zone| self.within(zone, [x, z], s, state))
+                    && keep([x, s.y, z])
+            });
+            spots
+        });
+        let mut seen: HashMap<Place, Vec<Spot>> =
+            places.iter().copied().zip(spots.clone()).collect();
+        let area = |at: Place, s: &Spot| {
+            let [x, z] = middle(at);
+            (edge.area)([x, s.y, z])
+        };
+        let mut done: HashSet<(Place, u32)> = HashSet::new();
+        let mut out = vec![];
+        for (at, spots) in places.iter().zip(spots) {
+            for spot in spots {
+                if done.contains(&(*at, spot.y.to_bits())) {
+                    continue;
+                }
+                let home = area(*at, &spot);
+                let covers = |to: Place, s: &Spot| {
+                    let [x, z] = middle(to);
+                    !stopped()
+                        && (lo[0]..=hi[0]).contains(&x)
+                        && (lo[1]..=hi[1]).contains(&z)
+                        && area(to, s) == home
+                        && !done.contains(&(to, s.y.to_bits()))
+                };
+                let patch = self.flood((*at, spot), edge, covers, &mut seen, state);
+                done.extend(patch.iter().map(|p| {
+                    let [x, y, z] = p.at;
+                    ([cell(x), cell(z)], y.to_bits())
+                }));
+                out.push(patch);
+            }
+        }
+        out.sort_by_key(|p| std::cmp::Reverse(p.len()));
+        out
+    }
+
+    /// Whether `zone` holds the floor `s` at `p` in `state`.
+    fn within(&self, zone: &(Rings, Level), p: [f32; 2], s: &Spot, state: &impl State) -> bool {
+        encloses(&zone.0, p)
+            && (self.meant(p, &zone.1, state).iter()).any(|(y, _)| (y - s.y).abs() < SAME)
+    }
+
+    /// The squares paint gets to from `first` over what `covers` says it
+    /// may. The floors `seen` at each place are kept for the next.
+    fn flood(
+        &self,
+        first: (Place, Spot),
+        edge: &Edge,
+        covers: impl Fn(Place, &Spot) -> bool,
+        seen: &mut HashMap<Place, Vec<Spot>>,
+        state: &impl State,
+    ) -> Vec<Paint> {
         let mut done = HashSet::from([(first.0, first.1.triangle)]);
         let mut next = VecDeque::from([first]);
         let mut out = vec![];
@@ -183,11 +276,16 @@ impl Ground {
         let half = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0];
         // Each floor followed to where they meet: a slope is no ledge.
         let meets = |s: &Spot| height(&self.mesh.triangle(s.triangle), half);
-        let ([low, high], ledge) = match (a.surface, b.surface) {
+        // The surface that counts: a wader's on the bed.
+        let on = |s: &Spot| match edge.wet {
+            Wet::Swum(deep) => s.surface.filter(|top| top - s.y >= deep),
+            _ => s.surface,
+        };
+        let ([low, high], ledge) = match (on(a), on(b)) {
             // Afloat, the bed doesn't matter.
             (Some(m), Some(n)) => ([m, n], (m - n).abs()),
             (None, None) => ([a.y, b.y], (meets(a) - meets(b)).abs()),
-            _ if edge.shore => return false,
+            _ if edge.wet != Wet::Crossed => return false,
             _ => ([a.y, b.y], (meets(a) - meets(b)).abs()),
         };
         let up = edge.step.max(LOW) + OVER;
@@ -240,7 +338,7 @@ mod tests {
     const fn plain(zones: &[(Rings, Level)]) -> Edge<'_> {
         Edge {
             step: 0.5,
-            shore: true,
+            wet: Wet::Shore,
             zones,
             area: &|_| None,
         }
@@ -313,11 +411,11 @@ mod tests {
             }],
         );
         assert_eq!(painted(&g, &PLAIN, None), 100.0);
-        let on = Edge {
-            shore: false,
-            ..PLAIN
-        };
-        assert_eq!(painted(&g, &on, None), 200.0);
+        let to = |wet| painted(&g, &Edge { wet, ..PLAIN }, None);
+        assert_eq!(to(Wet::Crossed), 200.0);
+        // 0.3 m deep: waded, or for one who floats that shallow, swum.
+        assert_eq!(to(Wet::Swum(0.8)), 200.0);
+        assert_eq!(to(Wet::Swum(0.2)), 100.0);
     }
 
     #[test]

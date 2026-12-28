@@ -6,6 +6,7 @@ import {
   type LinkLine,
   type RoomOutlines,
 } from "@/bindings";
+import { atWork } from "@/features/map-view/at-work";
 import {
   type DevPick,
   openPick,
@@ -134,7 +135,9 @@ const NO_OUTLINES: RoomOutlines = {
 
 /** A map's outlines by `map@version`, none for no map. */
 const loadOutlines = kept(async (map) =>
-  map ? call(commands.devMapOutlines(map)) : NO_OUTLINES,
+  map
+    ? atWork("Reading the zones", () => call(commands.devMapOutlines(map)))
+    : NO_OUTLINES,
 );
 
 /** The version of the logic dev mode reads: each new one reads again. */

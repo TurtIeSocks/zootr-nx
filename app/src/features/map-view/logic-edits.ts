@@ -1,5 +1,6 @@
 import type { StoreApi } from "zustand";
 import { commands } from "@/bindings";
+import { atWork } from "@/features/map-view/at-work";
 import { clearOutline, startOutline } from "@/features/map-view/outline-draft";
 import { closePaint, reopenPaint } from "@/features/map-view/paint-tool";
 import type { PanelState } from "@/features/map-view/panel-store";
@@ -23,9 +24,13 @@ type Panel = StoreApi<PanelState>;
 /** The last write asked for, done or not. */
 let last: Promise<unknown> = Promise.resolve();
 
-/** Runs `write` once those asked for before it are done. */
-export function inTurn<T>(write: () => Promise<T>): Promise<T> {
-  const mine = last.then(write, write);
+/** Runs `write` once those asked for before it are done. The map says `what`
+ * until then. */
+export function inTurn<T>(
+  write: () => Promise<T>,
+  what = "Saving",
+): Promise<T> {
+  const mine = atWork(what, () => last.then(write, write));
   last = mine.catch(() => {});
   return mine;
 }
@@ -78,7 +83,10 @@ export const keepDrew = (edit: number, how: Drew) => drew.set(edit, how);
  * its paint out, and a redo closes it again, while its map is shown. */
 export async function turnEdit(panel: Panel, redo = false) {
   try {
-    const turn = await inTurn(() => call(commands.devUndo(redo)));
+    const turn = await inTurn(
+      () => call(commands.devUndo(redo)),
+      redo ? "Redoing" : "Undoing",
+    );
     if (!turn) {
       toast.info(`There's nothing to ${redo ? "redo" : "undo"}`);
       return;

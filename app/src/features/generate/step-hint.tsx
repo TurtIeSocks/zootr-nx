@@ -1,4 +1,4 @@
-import { useNow } from "@/features/generate/use-now";
+import { useNow } from "@/lib/use-now";
 import type { StepRow } from "@/stores/seeds";
 
 /** How long a step runs before its hint shows, in milliseconds. */
