@@ -48,7 +48,7 @@ pub struct Landing {
 }
 
 /// A part of the map dev mode warps to.
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct MapPart {
     /// The pause map's area it's in, by name.
