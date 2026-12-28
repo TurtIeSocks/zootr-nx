@@ -17,6 +17,7 @@ pub mod listen;
 mod notes;
 mod pick;
 mod voice;
+mod whole;
 mod write;
 
 use std::collections::HashMap;

@@ -14,7 +14,7 @@ use ounce_formats::{Byml, BymlDoc, xlink};
 use ounce_romfs::ModBuilder;
 
 use super::custom::{self, Song};
-use super::{Audio, CHAOS, HELD, TABLE, Track, Via, cue, notes, track, voice};
+use super::{Audio, CHAOS, TABLE, Track, Via, cue, notes, track, voice, whole};
 use crate::known::{BANKS, SOUNDS};
 
 /// Play each slot's new song, a custom one from `songs`. Writes nothing
@@ -137,8 +137,8 @@ enum Call<'a> {
     New,
 }
 
-/// A music slot's graph keys repointed at the call `song`, and its user
-/// given that call when it lacks one.
+/// A music slot's graph keys repointed at the call `song`, which it then
+/// plays whole, and its user given that call when it lacks one.
 fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) -> Result<Vec<u8>> {
     if let Call::Copy(from) = call {
         asset(&slink, from, song)?;
@@ -151,6 +151,7 @@ fn give(slink: Vec<u8>, graph: &mut Byml, slot: &Track, call: Call, song: &str) 
     if let Some(old) = replaced.iter().find(|k| !own.contains(&k.as_str())) {
         bail!("{}: plays {old}, which its user {to} lacks", slot.id);
     }
+    whole::play(graph).with_context(|| slot.id.to_string())?;
     match (own.contains(&song), call) {
         (true, _) => Ok(slink),
         (false, Call::Copy(from)) => xlink::copy_call(&slink, from, song, &to, song),
@@ -269,14 +270,13 @@ pub(super) fn nodes(graph: &mut Byml) -> Result<Vec<&mut Byml>> {
     })
 }
 
-/// Point every asset key but the held ones at `song`, returning the keys
+/// Point every asset key but the kept ones at `song`, returning the keys
 /// replaced.
-fn rekey(graph: &mut Byml, song: &str) -> Result<Vec<String>> {
+pub(super) fn rekey(graph: &mut Byml, song: &str) -> Result<Vec<String>> {
     let mut replaced = Vec::new();
     for node in nodes(graph)? {
-        if let Ok(map) = node.as_mut_map()
-            && let Some(Byml::String(key)) = map.get_mut("Key")
-            && !HELD.contains(&key.as_str())
+        if !whole::kept(node)
+            && let Some(Byml::String(key)) = node.as_mut_map()?.get_mut("Key")
         {
             replaced.push(key.to_string());
             *key = song.into();
@@ -302,7 +302,7 @@ pub(super) fn keys(graph: &Byml) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::audio::OCARINA;
+    use crate::audio::{HELD, OCARINA};
 
     /// Goron City's song into Kokiri Forest, a sectioned track whose user
     /// lacks it, and the medallion's into a get with the held build-up.
