@@ -561,8 +561,11 @@ mod tests {
 
     #[test]
     fn every_bigger_enemy_and_partner_turns_to_stone() {
-        let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
+        let of_people = [
+            actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU,
+            actor::ENEMY_SKULL_KID,
+        ];
         let held = PARTNERS.iter().map(|(_, p)| *p);
-        turn_to_stone(foes(false).chain([nabooru]).chain(held));
+        turn_to_stone(foes(false).chain(of_people).chain(held));
     }
 }
