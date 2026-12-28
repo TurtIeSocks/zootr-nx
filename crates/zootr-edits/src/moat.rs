@@ -80,8 +80,10 @@ fn escape(flow: &mut Flowchart, door: Door) -> Result<()> {
     }
 }
 
-/// A cleared dungeon neither starts the escape nor, once it's due, moves the
-/// quest at all: it would go back, and shut the door again.
+/// A cleared dungeon never starts the escape. Before Impa has seen Link off it
+/// doesn't move the quest either, which would take her away with what she
+/// holds, nor once the escape is due: it would go back, and shut the door
+/// again.
 fn uncounted(flow: &mut Flowchart) -> Result<()> {
     let count = entry::DOOR_OF_TIME_CHECK_STONE_NUM;
     let run = flows::reachable(flow, count)?;
@@ -98,8 +100,10 @@ fn uncounted(flow: &mut Flowchart) -> Result<()> {
     let end = flows::ending_or_new(flow).context("the door's flow has no quiet end")?;
     let asks = Model::first(flow, IS_EXP)?;
     let escaped = [(GAME_DATA, flows::string(ESCAPED))];
-    let ask = asks.ask(flow, escaped, end, first)?;
-    flow.set_start(count, Some(ask))
+    let escaped = asks.ask(flow, escaped, end, first)?;
+    let seen_off = [(GAME_DATA, flows::string(SEEN_OFF))];
+    let seen_off = asks.ask(flow, seen_off, escaped, end)?;
+    flow.set_start(count, Some(seen_off))
 }
 
 /// The moat's gifts leave the quest where the altar's song did, and the door
@@ -260,10 +264,10 @@ mod tests {
         assert_eq!(due[stones.len()..], tail);
     }
 
-    /// A dungeon cleared once the escape is due leaves the quest where it is,
-    /// and none starts it.
+    /// A dungeon cleared before Impa has seen Link off, or once the escape is
+    /// due, leaves the quest where it is, and none starts the escape.
     #[test]
-    fn a_cleared_dungeon_never_moves_the_quest_back() {
+    fn a_cleared_dungeon_counts_only_between_impa_and_the_escape() {
         let Some(romfs) = dev_dump() else { return };
         for door in [Door::Closed, Door::Song, Door::Open] {
             let flow = edited(&romfs, door);
@@ -277,10 +281,18 @@ mod tests {
             assert!(SOUGHT.into_iter().all(|s| steps_in(s) == 1));
             let raised = flows::running(&flow, flows::SET_BOOL).into_iter();
             assert_eq!(raised.filter(|e| run.contains(e)).count(), 0);
-            let ask = flow.start(count).unwrap();
-            assert!(flows::running(&flow, IS_EXP).contains(&ask));
-            let past = flow.case(ask, EventKind::YES).unwrap();
-            assert_eq!(flow.next(past), None, "past it, the count ends");
+            let asked = |ask, exp: &FlagName| {
+                assert!(flows::running(&flow, IS_EXP).contains(&ask));
+                assert_eq!(
+                    flows::held_at(&flow, ask, GAME_DATA),
+                    Some(&flows::string(exp))
+                );
+                [EventKind::YES, EventKind::NO].map(|case| flow.case(ask, case).unwrap())
+            };
+            let [seen_off, not_yet] = asked(flow.start(count).unwrap(), SEEN_OFF);
+            assert_eq!(flow.next(not_yet), None, "before Impa, the count ends");
+            let [escaped, _] = asked(seen_off, ESCAPED);
+            assert_eq!(flow.next(escaped), None, "past it, the count ends");
         }
     }
 
