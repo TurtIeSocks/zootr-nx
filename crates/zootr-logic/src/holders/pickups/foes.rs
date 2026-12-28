@@ -80,15 +80,13 @@ mod tests {
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_04,
         ];
         let names = |of: &[&ActorName]| of.iter().map(|a| a.get()).collect::<BTreeSet<_>>();
-        for (kind, souls) in [(&MINI_BOSSES, Setting::EnemySoulsMiniBosses)] {
-            let mut group = names(kind.actors);
-            assert!(group.iter().all(|a| drop_of(a).is_some()));
-            group.extend(names(&OUT));
-            let souled: Vec<&ActorName> = (foes::FOES.iter())
-                .filter(|f| f.soul.setting == souls)
-                .flat_map(|f| f.kinds.iter().copied())
-                .collect();
-            assert_eq!(group, names(&souled));
-        }
+        let mut group = names(MINI_BOSSES.actors);
+        assert!(group.iter().all(|a| drop_of(a).is_some()));
+        group.extend(names(&OUT));
+        let souled: Vec<&ActorName> = (foes::FOES.iter())
+            .filter(|f| f.soul.setting == Setting::EnemySoulsMiniBosses)
+            .flat_map(|f| f.kinds.iter().copied())
+            .collect();
+        assert_eq!(group, names(&souled));
     }
 }
