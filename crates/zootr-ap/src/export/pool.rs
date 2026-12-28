@@ -19,7 +19,7 @@ use zootr_edits::pool;
 use zootr_game::checks::Filler;
 use zootr_game::known::{ItemName, item};
 use zootr_game::worded::Worded;
-use zootr_ids::foes::{FOES, IDLE};
+use zootr_ids::living::{self, IDLE};
 use zootr_ids::packs::{self, AMMO};
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes};
@@ -214,14 +214,14 @@ impl<'s> Counted<'s> {
         ids: &mut Ids,
     ) -> Result<(Vec<Value>, Vec<Value>)> {
         let mut idle = Vec::new();
-        for foe in FOES {
-            if !used.contains(cx.names.item(foe.soul.actor)?) {
-                idle.push(foe.soul.item);
+        for soul in living::by_turn() {
+            if !used.contains(cx.names.item(soul.actor)?) {
+                idle.push(soul.item);
             }
         }
         ensure!(
             idle == IDLE,
-            "no rule asks for these souls, which `foes::IDLE` should list: {idle:?}"
+            "no rule asks for these souls, which `living::IDLE` should list: {idle:?}"
         );
         let mut items: Vec<Value> = Vec::new();
         let mut pool = Vec::new();
@@ -278,8 +278,8 @@ impl<'s> Counted<'s> {
                 row["added"] = true.into();
                 // By its turn: Link starts with it when the pool is short
                 // (`shuffle::make_ap_room`).
-                let soul = FOES.iter().find(|f| f.soul.actor == actor);
-                let turn = soul.and_then(|f| IDLE.iter().position(|i| *i == f.soul.item));
+                let turn =
+                    living::soul_of(actor).and_then(|s| IDLE.iter().position(|i| *i == s.item));
                 if let Some(turn) = turn {
                     row["idle"] = (turn + 1).into();
                 }

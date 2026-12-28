@@ -72,6 +72,36 @@ pub static TIERS: [[&ItemName; 1]; COUNT] = alone(ACTORS);
 
 static ALL: [Soul; COUNT] = SOULS;
 
+/// The souls no rule asks for under any Archipelago option, in the order of
+/// [`by_turn`]: Link starts with the first of them when a world's pool is
+/// short. The export checks it against its rules.
+pub const IDLE: [Item; 17] = [
+    Item::GuaySoul,
+    Item::TektiteSoul,
+    Item::DekuBabaSoul,
+    Item::LeeverSoul,
+    Item::OctorokSoul,
+    Item::StalchildSoul,
+    Item::ShellBladeSoul,
+    Item::BiriSoul,
+    Item::BariSoul,
+    Item::TailpasaranSoul,
+    Item::DodongoSoul,
+    Item::PeahatSoul,
+    Item::MoblinSoul,
+    Item::WallmasterSoul,
+    Item::ZorasSoul,
+    Item::KnowItAllBrothersSoul,
+    Item::HoneyAndDarlingSoul,
+];
+
+/// Every one, in the order Link starts with those nothing waits on when a
+/// pool is short: the enemies' first, then the people's.
+pub fn by_turn() -> impl Iterator<Item = &'static Soul> {
+    let (people, enemies) = ALL.split_at(NPCS.len());
+    enemies.iter().chain(people)
+}
+
 /// Every toggle that shuffles some of these souls.
 pub fn settings() -> impl Iterator<Item = Setting> {
     npcs::SETTINGS.into_iter().chain(foes::SETTINGS)
