@@ -65,7 +65,8 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
   const zones = rooms.status === "ok" ? rooms.data.rooms : null;
 
   useEffect(() => {
-    if (!zones) return;
+    // A save of them changes the zones they stay out of.
+    if (!zones || paintNow()?.savingAll) return;
     let live = true;
     setPaint({ drafts: undefined });
     const cut = { step, shore, zones: apart ? othersOf(zones) : [] };

@@ -2,8 +2,10 @@
 //! floor zones, and saved, with where the map's data puts each check,
 //! switch and exit for the writer to sort.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use anyhow::{Context, ensure};
@@ -177,11 +179,48 @@ pub(crate) struct DevOutline {
     heights: Known,
 }
 
+/// The maps one save asks about, each read once.
+struct Sorters<'a> {
+    app: &'a AppHandle,
+    read: RefCell<HashMap<String, Rc<Placed>>>,
+}
+
+impl<'a> Sorters<'a> {
+    fn new(app: &'a AppHandle) -> Self {
+        Self {
+            app,
+            read: RefCell::default(),
+        }
+    }
+
+    /// Map `map` as the save of `rings` asks it.
+    fn of(&self, map: &str, rings: &Rings) -> anyhow::Result<Sorter> {
+        let had = self.read.borrow().get(map).cloned();
+        let placed = match had {
+            Some(placed) => placed,
+            None => {
+                let placed = Rc::new(Placed::of(self.app, map)?);
+                (self.read.borrow_mut()).insert(map.to_owned(), placed.clone());
+                placed
+            }
+        };
+        Ok(Sorter {
+            ground: Under::of(self.app, map, rings)?,
+            placed,
+        })
+    }
+}
+
 /// A map as an outline's save asks it: its ground, and where its room's
 /// entries stand on it.
-struct Sorter<'a> {
-    map: &'a str,
+struct Sorter {
     ground: Option<Under>,
+    placed: Rc<Placed>,
+}
+
+/// Where a map's entries stand.
+struct Placed {
+    map: String,
     /// Its floors by height, when it has several.
     floors: Option<Floors>,
     pins: Arc<PlandoPins>,
@@ -190,16 +229,15 @@ struct Sorter<'a> {
     exits: HashMap<u32, [f32; 3]>,
 }
 
-impl<'a> Sorter<'a> {
-    fn of(app: &AppHandle, map: &'a str, rings: &Rings) -> anyhow::Result<Self> {
+impl Placed {
+    fn of(app: &AppHandle, map: &str) -> anyhow::Result<Self> {
         let maps = app.state::<Maps>();
         let romfs = Config::load()?.romfs()?;
         let name = MapName::of(map);
         let (logic, _) = app.state::<DevLogics>().logic()?;
         let lands = zootr_live::dev::spots(&romfs, &name)?;
         Ok(Self {
-            map,
-            ground: Under::of(app, map, rings)?,
+            map: map.to_owned(),
             floors: maps.heights(app, map)?,
             pins: maps.plando(app)?,
             switches: places(
@@ -218,20 +256,20 @@ impl<'a> Sorter<'a> {
     }
 }
 
-impl OnMap for Sorter<'_> {
+impl OnMap for Sorter {
     /// A check stands by its pin, a switch by what sets it, an exit by
     /// where Link lands beside it, else its trigger.
     fn stands(&self, thing: Thing) -> Option<Stands> {
         let (at, floor) = match thing {
-            Thing::Check(h) => (self.pins.pins.iter())
-                .find(|p| p.map == self.map && (p.hash == h || p.also.contains(&h)))
+            Thing::Check(h) => (self.placed.pins.pins.iter())
+                .find(|p| p.map == self.placed.map && (p.hash == h || p.also.contains(&h)))
                 .map(|p| (p.at, p.floor.clone()))?,
             Thing::Switch(h, at) => {
-                let at = at.or_else(|| self.switches.get(&h).copied())?;
+                let at = at.or_else(|| self.placed.switches.get(&h).copied())?;
                 (at, self.label(at[1]))
             }
             Thing::Exit(h) => {
-                let at = *self.exits.get(&h)?;
+                let at = *self.placed.exits.get(&h)?;
                 (at, self.label(at[1]))
             }
         };
@@ -245,15 +283,15 @@ impl OnMap for Sorter<'_> {
     }
 
     fn label(&self, y: f32) -> Option<String> {
-        self.floors.as_ref().map(|f| f.at(y))
+        self.placed.floors.as_ref().map(|f| f.at(y))
     }
 }
 
 impl DevOutline {
     /// Saves it in `dir` on zone `zone`, and on its match on the other
     /// age's map. Returns what moved on this one's.
-    fn save(&self, app: &AppHandle, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
-        let sorted = self.save_here(app, dir, zone, false)?;
+    fn save(&self, maps: &Sorters, dir: &Path, zone: Key) -> anyhow::Result<Sorted> {
+        let sorted = self.save_here(maps, dir, zone, false)?;
         for z in draw::zones_of(dir, &self.leaf, zone)?.into_iter().skip(1) {
             let there = Self {
                 map: z.map,
@@ -262,7 +300,7 @@ impl DevOutline {
                 floor: self.floor.clone(),
                 heights: self.heights.clone(),
             };
-            there.save_here(app, dir, z.key, true)?;
+            there.save_here(maps, dir, z.key, true)?;
         }
         Ok(sorted)
     }
@@ -272,7 +310,7 @@ impl DevOutline {
     /// keeps to its floor.
     fn save_here(
         &self,
-        app: &AppHandle,
+        maps: &Sorters,
         dir: &Path,
         zone: Key,
         keeps: bool,
@@ -283,7 +321,7 @@ impl DevOutline {
             heights: self.heights.clone(),
             keeps,
         };
-        let map = Sorter::of(app, &self.map, &self.rings)?;
+        let map = maps.of(&self.map, &self.rings)?;
         draw::outline_zone(dir, &self.leaf, zone, &outline, &map)
     }
 }
@@ -306,8 +344,9 @@ pub(crate) async fn dev_outline_zones(
 ) -> Res<DevSorted> {
     blocking(move || {
         let (sorted, edit) = saved(&app, "outline change", |dir| {
+            let maps = Sorters::new(&app);
             (outlines.iter())
-                .map(|o| o.outline.save(&app, dir, o.zone.parse()?))
+                .map(|o| o.outline.save(&maps, dir, o.zone.parse()?))
                 .collect()
         })?;
         DevSorted::of(&app, together(sorted), edit)
@@ -325,9 +364,9 @@ pub(crate) struct DevDrawn {
 
 /// Makes zone `zone` of the room at `leaf` one of both ages in `dir`, its
 /// outline saved on the other age's map. Returns what moved there.
-fn share(app: &AppHandle, dir: &Path, leaf: &str, zone: Key) -> anyhow::Result<Sorted> {
+fn share(maps: &Sorters, dir: &Path, leaf: &str, zone: Key) -> anyhow::Result<Sorted> {
     let (there, outline) = draw::share_zone(dir, leaf, zone)?;
-    let map = Sorter::of(app, &there.map, &outline.rings)?;
+    let map = maps.of(&there.map, &outline.rings)?;
     draw::outline_zone(dir, &there.leaf, there.key, &outline, &map)
 }
 
@@ -345,7 +384,7 @@ pub(crate) async fn dev_share_zone(
     blocking(move || {
         let zone = zone.parse()?;
         let (sorted, edit) = saved(&app, "zone's ages", |dir| match both {
-            true => share(&app, dir, &leaf, zone),
+            true => share(&Sorters::new(&app), dir, &leaf, zone),
             false => draw::split_zone(dir, &leaf, zone).map(|()| together(vec![])),
         })?;
         DevSorted::of(&app, sorted, edit)
@@ -368,7 +407,7 @@ pub(crate) async fn dev_draw_zone(
     blocking(move || {
         let ((zone, sorted), edit) = saved(&app, "new zone", |dir| {
             let new = DevNewZone { outline, name, at };
-            new.save(&app, dir, both)
+            new.save(&Sorters::new(&app), dir, both)
         })?;
         Ok(DevDrawn {
             zone: zone.to_string(),
@@ -389,13 +428,13 @@ pub(crate) struct DevNewZone {
 
 impl DevNewZone {
     /// Adds it in `dir`, on the other age's map too when it's of `both`.
-    fn save(&self, app: &AppHandle, dir: &Path, both: bool) -> anyhow::Result<(Key, Sorted)> {
+    fn save(&self, maps: &Sorters, dir: &Path, both: bool) -> anyhow::Result<(Key, Sorted)> {
         let leaf = &self.outline.leaf;
         let zone = draw::add_zone(dir, leaf, &self.name, Point(self.at))?;
-        let sorted = self.outline.save(app, dir, zone)?;
+        let sorted = self.outline.save(maps, dir, zone)?;
         // A dungeon has one map for both.
         if both && draw::has_other_age(dir, leaf)? {
-            share(app, dir, leaf, zone)?;
+            share(maps, dir, leaf, zone)?;
         }
         Ok((zone, sorted))
     }
@@ -412,8 +451,9 @@ pub(crate) async fn dev_draw_zones(
 ) -> Res<DevSorted> {
     blocking(move || {
         let (sorted, edit) = saved(&app, "new zones", |dir| {
+            let maps = Sorters::new(&app);
             (zones.iter())
-                .map(|z| Ok(z.save(&app, dir, both)?.1))
+                .map(|z| Ok(z.save(&maps, dir, both)?.1))
                 .collect()
         })?;
         DevSorted::of(&app, together(sorted), edit)
