@@ -78,7 +78,7 @@ pub const PRESETS: [Preset; 16] = [
     Preset {
         name: Setting::KakarikoGateLetter,
         edits: Vec::new,
-        // As Open Kakariko Gate's: only showing the letter moves it here.
+        // As Kakariko Gate Open's: only showing the letter moves it here.
         progress: &[GetStoneOfFire::DeathMtTrailIn],
         fields: Vec::new,
     },

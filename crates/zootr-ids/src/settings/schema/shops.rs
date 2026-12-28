@@ -66,7 +66,7 @@ pub(super) fn shop_defs() -> Vec<SettingDef> {
                 choice(
                     Setting::Beans,
                     place::MERCHANTS,
-                    "Shuffle Beans",
+                    "Beans",
                     "On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with",
                     Beans::label,
                 ),

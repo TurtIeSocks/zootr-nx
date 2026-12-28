@@ -566,7 +566,7 @@ mod tests {
         assert_eq!(kept.get(Setting::BothAgesZoraTunic), Some(&true.into()));
     }
 
-    /// Magic with the First Item becomes Shuffle the Magic Meter with the
+    /// Magic with the First Item becomes Magic Meter with the
     /// opposite sense, and a file from before it that left it out pooled
     /// the meter, as that toggle's off did.
     #[test]

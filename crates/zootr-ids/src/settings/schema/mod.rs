@@ -106,7 +106,7 @@ fn pool_defs() -> Vec<SettingDef> {
         toggle(
             Setting::ShuffleMasks,
             place::POOL,
-            "Shuffle Masks",
+            "Masks",
             "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
         ),
         choice(
@@ -129,19 +129,19 @@ fn pool_defs() -> Vec<SettingDef> {
         toggle(
             Setting::ShuffleNutBag,
             place::ABILITIES,
-            "Shuffle the Nut Bag",
+            "Nut Bag",
             "The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game",
         ),
         toggle(
             Setting::ShuffleStickBag,
             place::ABILITIES,
-            "Shuffle the Stick Bag",
+            "Stick Bag",
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
         ),
         toggle(
             Setting::ShuffleKokiriWallet,
             place::ABILITIES,
-            "Shuffle the Kokiri Wallet",
+            "Kokiri Wallet",
             "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
         ),
         toggle(
@@ -153,25 +153,25 @@ fn pool_defs() -> Vec<SettingDef> {
         toggle(
             Setting::ShuffleLift,
             place::ABILITIES,
-            "Shuffle lifting (Power Bracelet)",
+            "Lifting (Power Bracelet)",
             "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
         ),
         toggle(
             Setting::ShuffleSwim,
             place::ABILITIES,
-            "Shuffle swimming (Bronze Scale)",
+            "Swimming (Bronze Scale)",
             "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
         ),
         toggle(
             Setting::ShuffleJump,
             place::ABILITIES,
-            "Shuffle jumping (Progressive Feather)",
+            "Jumping (Progressive Feather)",
             "Kokiri's Feather and Roc's Feather are items in the pool, worn on Link's cap from the Equipment page. With none on, he can't jump, backflip, side hop or jump attack, whichever button does it. Either brings those moves, and Roc's Feather lets him jump again in midair. Running off a ledge still drops him. Off, he has the four moves from the start, as in the remake",
         ),
         toggle(
             Setting::ShuffleMagicMeter,
             place::ABILITIES,
-            "Shuffle the Magic Meter",
+            "Magic Meter",
             "A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
         ),
     ]

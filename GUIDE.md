@@ -301,13 +301,13 @@ What stands open from the start, and at which age.
 | Open Forest | Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link |
 | Open Forest (Adult) | Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song |
 | Met Zelda | Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool |
-| Open Kakariko Gate | The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start |
+| Kakariko Gate Open | The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start |
 | King Zora Moved | King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake |
 | Jabu-Jabu Open | Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish |
 | Adult Jabu-Jabu | Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link |
 | Zora's River Waterfall Open | The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby |
 | Adult Deku Tree | The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out |
-| Open the Door of Time | On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time |
+| Door of Time | On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time |
 | Gerudo Fortress | How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks |
 
 #### Entrances
@@ -355,8 +355,8 @@ What people hand over, teach and pay that becomes a check.
 | Songs | Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is |
 | Adult Trade Quest | Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg |
 | Running Man's Race | The running man's prize for Link's first win becomes a check. Later wins still pay a Red Rupee. Logic expects it only with Gerudo Fortress Freed, since he offers the race once the valley bridge is fixed |
-| Shuffle the Beggar | The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game |
-| Shuffle the Fisherman's Hat | Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game |
+| Beggar | The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game |
+| Fisherman's Hat | Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game |
 
 #### Breakables
 
@@ -395,7 +395,7 @@ Items that join the pool or change how it gives them.
 |---|---|
 | Progressive Items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size |
 | Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first |
-| Shuffle Masks | The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game |
+| Masks | The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game |
 | Ice Traps | Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him |
 | Ice Trap Names | What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook). Misspelled changes one vowel. Identical keeps its disguise's name. Revealed says Ice Trap |
 
@@ -405,14 +405,14 @@ What Link does or carries only once he finds it.
 
 | Setting | What it does |
 |---|---|
-| Shuffle the Nut Bag | The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game |
-| Shuffle the Stick Bag | The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game |
-| Shuffle the Kokiri Wallet | The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game |
+| Nut Bag | The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game |
+| Stick Bag | The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game |
+| Kokiri Wallet | The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game |
 | Full Wallets | A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full |
-| Shuffle lifting (Power Bracelet) | The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game |
-| Shuffle swimming (Bronze Scale) | The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game |
-| Shuffle jumping (Roc's Feather) | Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake |
-| Magic Comes with the First Magic Item | The first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns the magic meter on, as in the game. Off, only a Magic Meter or Doubled Magic does, and a Magic Meter joins the pool. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double |
+| Lifting (Power Bracelet) | The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game |
+| Swimming (Bronze Scale) | The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game |
+| Jumping (Progressive Feather) | Kokiri's Feather and Roc's Feather are items in the pool, worn on Link's cap from the Equipment page. With none on, he can't jump, backflip, side hop or jump attack, whichever button does it. Either brings those moves, and Roc's Feather lets him jump again in midair. Running off a ledge still drops him. Off, he has the four moves from the start, as in the remake |
+| Magic Meter | A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double |
 
 #### Boss Souls
 
@@ -421,8 +421,8 @@ soul.
 
 | Setting | What it does |
 |---|---|
-| Shuffle Boss Souls | A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game |
-| Shuffle Ganon's Soul | Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game |
+| Boss Souls | A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game |
+| Ganon's Soul | Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game |
 
 #### NPC Souls
 
@@ -514,7 +514,7 @@ What people who sell one thing sell and ask.
 |---|---|
 | Merchants | People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that |
 | Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder |
-| Shuffle Beans | On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with |
+| Beans | On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with |
 | Plant Beans | Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his |
 | Merchant Prices | What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price |
 

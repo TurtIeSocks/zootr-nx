@@ -61,7 +61,7 @@ pub fn goal() -> String {
 /// settings that start a line a level lower (a starter bag shuffled, the
 /// Magic Meter pooled): which levels a line's name stands for depends on
 /// all four. And Dungeon Entrances with Boss Entrances: either lets both
-/// ages beat a boss. And Shuffle Masks with Mask Quest Done, whose masks
+/// ages beat a boss. And Masks with Mask Quest Done, whose masks
 /// then leave the pool. And Dungeon Keys with Ganon's Boss Key: either
 /// frees the castle's boss key chest. And Dungeon Rewards with Link's
 /// Pocket, whose reward picks are a check only once the rewards move.
