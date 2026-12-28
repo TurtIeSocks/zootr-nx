@@ -126,7 +126,9 @@ pub(super) fn deal<'a>(
         (Some(report), _) => {
             run.step(Step::Placing)?;
             let (placements, kept, impossible) =
-                super::frozen::placements(checks, report, &new_game)?;
+                super::frozen::placements(checks, report, &new_game, |i| {
+                    crate::ice_traps::is_junk(romfs, i)
+                })?;
             let filled = match logic {
                 true => {
                     let start = held::start(&new_game);
