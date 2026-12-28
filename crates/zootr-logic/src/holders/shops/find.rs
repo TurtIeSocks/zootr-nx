@@ -10,6 +10,7 @@ use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
 use super::goods::Bundles;
+use super::offsets::Offsets;
 use super::{SHOPS, SOURCES, Slot};
 use crate::actors::buying_price;
 use crate::checks::{
@@ -198,11 +199,12 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
     }
     out.sort_by_key(|s| (SHOPS.iter().position(|n| *n == s.shop), s.number));
     let bundles = Bundles::load(romfs)?;
+    let mut offsets = Offsets::default();
     for (i, slot) in out.iter_mut().enumerate() {
         slot.index = i;
         slot.brings = *bundles.pool_item(&slot.goods)?.0;
         slot.gate = gate_of(slot, &sellers);
-        slot.vanilla = buying_price(romfs, &slot.goods)?;
+        slot.vanilla = buying_price(romfs, &slot.goods)? + offsets.of(romfs, slot)?;
     }
     Ok(out)
 }

@@ -1,11 +1,13 @@
 //! The shops' shelf slots, as checks: where each stands, what it sells and
 //! who keeps it. `find` reads them from the maps, `goods` says what each
-//! brings to the pool, and `counts` how many a new game deals. What a seed
+//! brings to the pool, `offsets` what a keeper takes off their price, and
+//! `counts` how many a new game deals. What a seed
 //! writes at them is `shops`.
 
 mod counts;
 mod find;
 mod goods;
+mod offsets;
 
 use std::collections::HashMap;
 
@@ -19,6 +21,7 @@ use crate::world::Presence;
 
 pub use counts::Counts;
 pub use find::{BOARD, MASK_SHELF, signs_of, sold_out};
+pub use offsets::is_shop_param;
 
 /// A shop check's `file`, since its slot spans several map files.
 pub const FILE: &str = "Shop";
@@ -73,7 +76,7 @@ pub struct Slot {
     /// The flag every keeper selling the slot stands on, when they all
     /// stand on one: the slot sells only while it's set.
     pub gate: Option<Presence>,
-    /// What its vanilla goods sell for: what Vanilla prices ask.
+    /// What its vanilla goods sell for in this shop: what Vanilla prices ask.
     pub vanilla: i32,
 }
 
@@ -165,6 +168,22 @@ mod tests {
         assert!(slots.iter().all(|s| !s.goods.starts_with(MASK_SHELF)));
         let kokiri = slots.iter().filter(|s| s.area == area::KOKIRI_FOREST);
         assert_eq!(kokiri.map(|s| s.placements.len()).sum::<usize>(), 24);
+    }
+
+    #[test]
+    fn two_vanilla_prices_are_less_than_the_goods_own() {
+        let Some(romfs) = dev_dump() else { return };
+        let own = |s: &Slot| crate::actors::buying_price(&romfs, &s.goods).unwrap();
+        let slots = slots(&romfs).unwrap();
+        let less: Vec<_> = (slots.iter())
+            .filter(|s| s.vanilla != own(s))
+            .map(|s| (s.holder(), own(s), s.vanilla))
+            .collect();
+        let want = [("Goron Shop 2", 35, 25), ("Zora Shop 3", 50, 30)];
+        assert_eq!(
+            less,
+            want.map(|(slot, own, asks)| (slot.to_owned(), own, asks))
+        );
     }
 
     #[test]
