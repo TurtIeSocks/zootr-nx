@@ -173,6 +173,12 @@ pub mod place {
         "Dungeons",
         "What bosses and dungeons give, and where keys can land",
     );
+    pub const DREAM_WORLD: Place = rows(
+        Shuffles,
+        group::SHUFFLES,
+        "Dream World",
+        "The Hall of Fallen Foes and its Boss Rush, a side area only the remake has",
+    );
     pub const POOL: Place = rows(
         Shuffles,
         group::POOL,
@@ -326,7 +332,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 34] = [
+    pub const ALL: [Place; 35] = [
         LOGIC,
         WIN_CONDITION,
         BOTH_AGES,
@@ -336,6 +342,7 @@ pub mod place {
         PEOPLE,
         BREAKABLES,
         DUNGEONS,
+        DREAM_WORLD,
         POOL,
         ABILITIES,
         BOSS_SOULS,
@@ -504,7 +511,6 @@ mod tests {
             rows(place::WORLD),
             [
                 Setting::Chests,
-                Setting::BossRushChests,
                 Setting::Freestanding,
                 Setting::LooseItems,
                 Setting::ButterflyFairies,
@@ -539,9 +545,12 @@ mod tests {
                 Setting::Grass,
                 Setting::Bushes,
                 Setting::Trees,
-                Setting::Hives,
-                Setting::DreamBreakables
+                Setting::Hives
             ]
+        );
+        assert_eq!(
+            rows(place::DREAM_WORLD),
+            [Setting::BossRushChests, Setting::DreamBreakables]
         );
         assert_eq!(
             rows(place::POOL),
