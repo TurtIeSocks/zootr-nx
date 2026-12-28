@@ -265,6 +265,19 @@
           "when": {
             "setting": "npc-gifts"
           }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "ten-token-reward=off"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -1009,6 +1022,19 @@
           "count": 1,
           "when": {
             "setting": "npc-gifts"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "forty-token-reward=off"
+              }
+            ]
           }
         }
       ],
@@ -4511,6 +4537,19 @@
           "when": {
             "setting": "npc-gifts"
           }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "thirty-token-reward=off"
+              }
+            ]
+          }
         }
       ],
       "count": 0,
@@ -5471,6 +5510,19 @@
           "count": 10,
           "when": {
             "setting": "npc-gifts"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "fifty-token-reward=off"
+              }
+            ]
           }
         }
       ],
@@ -8717,6 +8769,19 @@
           "count": 1,
           "when": {
             "setting": "npc-gifts"
+          }
+        },
+        {
+          "count": -1,
+          "when": {
+            "all": [
+              {
+                "setting": "npc-gifts"
+              },
+              {
+                "setting": "twenty-token-reward=off"
+              }
+            ]
           }
         }
       ],
