@@ -21,7 +21,7 @@ const BEHIND: [(Item, Check); 44] = [
     (Item::TalonSoul, Check::HCZeldasLetter),
     (Item::WindmillManSoul, Check::BotWB2MapChest),
     (Item::MaskSalesmanSoul, Check::LWDekuTheaterSkullMask),
-    (Item::SkullKidsSoul, Check::LWDekuTheaterMaskOfTruth),
+    (Item::StumpSkullKidSoul, Check::LWDekuTheaterMaskOfTruth),
     (Item::RunningManSoul, Check::LWDekuTheaterMaskOfTruth),
     (
         Item::PierreSoul,

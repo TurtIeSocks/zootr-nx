@@ -10363,7 +10363,20 @@
         }
       ],
       "count": 0,
-      "item": "Skull Kids' Soul"
+      "item": "Stump Skull Kid's Soul"
+    },
+    {
+      "added": true,
+      "adds": [
+        {
+          "count": 1,
+          "when": {
+            "setting": "npc-souls-quests"
+          }
+        }
+      ],
+      "count": 0,
+      "item": "Ocarina Skull Kids' Soul"
     },
     {
       "added": true,

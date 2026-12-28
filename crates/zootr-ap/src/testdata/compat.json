@@ -1,5 +1,5 @@
 {
-  "compat": 15,
+  "compat": 16,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -925,9 +925,6 @@
     "280": {
       "name": "Rolling Goron's Soul"
     },
-    "281": {
-      "name": "Skull Kids' Soul"
-    },
     "282": {
       "name": "Frogs' Soul"
     },
@@ -1201,6 +1198,12 @@
     },
     "371": {
       "name": "Parasitic Tentacle's Soul"
+    },
+    "372": {
+      "name": "Stump Skull Kid's Soul"
+    },
+    "373": {
+      "name": "Ocarina Skull Kids' Soul"
     }
   },
   "settings": {

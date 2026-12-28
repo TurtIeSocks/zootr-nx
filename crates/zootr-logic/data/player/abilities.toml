@@ -323,7 +323,7 @@ magic-beans = "item:magic-bean"
 # Doubled Magic does.
 magic-item = "item:dins-fire or item:farores-wind or item:nayrus-love or item:lens-of-truth or item:fire-arrows or item:ice-arrows or item:light-arrows or item:improved-spin"
 
-mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song and soul-skull-kids and soul-running-man and soul-hylian-guards and soul-hylians)"
+mask-of-truth = "item:mask-of-truth or (mask-shop and sarias-song and soul-stump-skull-kid and soul-running-man and soul-hylian-guards and soul-hylians)"
 
 # The masks the Deku Theater asks for: found in the pool with
 # `shuffle-masks`, else lent by the Happy Mask Shop. The shop opens once the
@@ -472,6 +472,7 @@ soul-mask-salesman = "item:mask-salesman-soul or setting:npc-souls-quests=off"
 soul-medigoron = "item:medigoron-soul or setting:npc-souls-merchants=off"
 soul-mido = "item:mido-soul or setting:npc-souls-story=off"
 soul-nabooru = "item:nabooru-soul or setting:npc-souls-story=off"
+soul-ocarina-skull-kids = "item:ocarina-skull-kids-soul or setting:npc-souls-quests=off"
 soul-pierre = "item:pierre-soul or setting:npc-souls-quests=off"
 soul-poe-collector = "item:poe-collector-soul or setting:npc-souls-quests=off"
 soul-potion-shopkeeper = "item:potion-shopkeeper-soul or setting:npc-souls-merchants=off"
@@ -483,8 +484,8 @@ soul-saria = "item:saria-soul or setting:npc-souls-story=off"
 soul-sheik = "item:sheik-soul or setting:npc-souls-story=off"
 soul-shiro = "item:shiro-soul or setting:npc-souls-others=off"
 soul-shooting-gallery-man = "item:shooting-gallery-man-soul or setting:npc-souls-games=off"
-soul-skull-kids = "item:skull-kids-soul or setting:npc-souls-quests=off"
 soul-skulltula-family = "item:skulltula-family-soul or setting:npc-souls-quests=off"
+soul-stump-skull-kid = "item:stump-skull-kid-soul or setting:npc-souls-quests=off"
 soul-talon = "item:talon-soul or setting:npc-souls-story=off"
 soul-windmill-man = "item:windmill-man-soul or setting:npc-souls-story=off"
 soul-zelda = "item:zelda-soul or setting:npc-souls-story=off"

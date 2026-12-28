@@ -205,7 +205,8 @@ words! {
         BiggoronSoul = "biggoron-soul": both ours::SOUL_BIGGORON;
         LakeScientistSoul = "lake-scientist-soul": both ours::SOUL_LAKE_SCIENTIST;
         RollingGoronSoul = "rolling-goron-soul": both ours::SOUL_ROLLING_GORON;
-        SkullKidsSoul = "skull-kids-soul": both ours::SOUL_SKULL_KIDS;
+        StumpSkullKidSoul = "stump-skull-kid-soul": both ours::SOUL_STUMP_SKULL_KID;
+        OcarinaSkullKidsSoul = "ocarina-skull-kids-soul": both ours::SOUL_OCARINA_SKULL_KIDS;
         FrogsSoul = "frogs-soul": both ours::SOUL_FROGS;
         AnjuSoul = "anju-soul": both ours::SOUL_ANJU;
         IngoSoul = "ingo-soul": both ours::SOUL_INGO;

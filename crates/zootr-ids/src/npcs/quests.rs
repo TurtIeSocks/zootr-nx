@@ -9,7 +9,7 @@ use crate::living::Soul;
 use crate::settings::Setting;
 use crate::vocab::{Event, Item};
 
-pub(super) const PEOPLE: [Npc; 19] = [
+pub(super) const PEOPLE: [Npc; 20] = [
     // The masks he lends: `mask-shop` asks it.
     Npc {
         soul: Soul {
@@ -119,18 +119,30 @@ pub(super) const PEOPLE: [Npc; 19] = [
         },
         rests: &[check(Check::GCRollingGoronAsChild)],
     },
-    // One buys a mask too: `mask-of-truth` asks it.
+    // He buys a mask too: `mask-of-truth` asks him.
     Npc {
         soul: Soul {
-            item: Item::SkullKidsSoul,
-            actor: name::SOUL_SKULL_KIDS,
+            item: Item::StumpSkullKidSoul,
+            actor: name::SOUL_STUMP_SKULL_KID,
             shown: actor::NPC_SKULL_KID_CHILD,
-            english: "Skull Kids' Soul",
-            wakes: "the Skull Kids",
+            english: "Stump Skull Kid's Soul",
+            wakes: "the Skull Kid on the stump",
             setting: Setting::NpcSoulsQuests,
-            word: Ability::SoulSkullKids,
+            word: Ability::SoulStumpSkullKid,
         },
-        rests: &[check(Check::LWSkullKid), check(Check::LWOcarinaMemoryGame)],
+        rests: &[check(Check::LWSkullKid)],
+    },
+    Npc {
+        soul: Soul {
+            item: Item::OcarinaSkullKidsSoul,
+            actor: name::SOUL_OCARINA_SKULL_KIDS,
+            shown: actor::NPC_SKULL_KID_CHILD_02,
+            english: "Ocarina Skull Kids' Soul",
+            wakes: "the Skull Kids of the memory game",
+            setting: Setting::NpcSoulsQuests,
+            word: Ability::SoulOcarinaSkullKids,
+        },
+        rests: &[check(Check::LWOcarinaMemoryGame)],
     },
     Npc {
         soul: Soul {
