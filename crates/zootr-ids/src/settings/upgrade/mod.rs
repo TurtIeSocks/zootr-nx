@@ -69,12 +69,19 @@ const STARTING: [(&str, &[Item]); 9] = [
     ("magic", &[Item::MagicMeter]),
 ];
 
-/// Keeps the game's packs in the `settings` of a seed made before
-/// [`Setting::PackSizes`], saved under `from`: its deal holds them. A preset without
-/// the setting takes today's default instead.
-pub fn keep_packs(settings: &mut Settings, from: SettingsVersion) {
-    if from < SettingsVersion::PACKS && super::randomized(settings) {
+/// Keeps what the `settings` of a seed saved under `from` were dealt with and
+/// didn't say: the game's packs before [`Setting::PackSizes`], and the Sun's
+/// Song for ReDeads before [`Setting::RedeadsNeedSunsSong`]. A preset without
+/// either setting takes today's default instead.
+pub fn keep_deal(settings: &mut Settings, from: SettingsVersion) {
+    if !super::randomized(settings) {
+        return;
+    }
+    if from < SettingsVersion::PACKS {
         settings.or_set(Setting::PackSizes, Sizes::Vanilla);
+    }
+    if from < SettingsVersion::REDEADS {
+        settings.or_set(Setting::RedeadsNeedSunsSong, true);
     }
 }
 

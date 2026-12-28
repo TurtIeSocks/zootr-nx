@@ -476,12 +476,6 @@ fn trick_defs() -> Vec<SettingDef> {
             "Dodongo's Cavern Side Room by Baby Dodongo",
             "Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer",
         ),
-        toggle(
-            Setting::TrickRedeadsNoSunsSong,
-            place::TRICKS,
-            "ReDeads Without Sun's Song",
-            "Logic expects Link past ReDeads and Gibdos without the Sun's Song to freeze them. Off, it asks for the song on the way into their room",
-        ),
     ]
 }
 

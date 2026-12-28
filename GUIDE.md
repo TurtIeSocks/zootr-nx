@@ -265,6 +265,7 @@ How items are placed and where Link's story starts.
 |---|---|
 | Logic | Glitchless places each item where Link can reach it without that item, so a seed can always be beaten. No logic places items anywhere, so a seed may not be |
 | Starting Age | How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest whichever it rolls |
+| ReDeads Need Sun's Song | Logic asks for the Sun's Song, and an ocarina to play it on, before it sends Link into a room or grave with ReDeads or Gibdos: the song freezes them. The ReDeads out in the open, as in the ruined Market, ask for nothing. Off, logic expects him past them all without it |
 
 #### Win Condition
 
@@ -705,7 +706,6 @@ What logic expects Link to manage without, all off by default.
 | Deku Basement by Din's Fire | Logic expects Link to burn the web in the Deku Tree's lobby with Din's Fire and come down on the basement's dry floor, with no swim and no jump. Off, it asks for either |
 | Dodongo's Cavern Torches by Bow | Logic expects Link to light the torches of Dodongo's Cavern's torch room with arrows shot through its lit one, each new torch lighting the next. Off, it asks for Deku Sticks or fire |
 | Dodongo's Cavern Side Room by Baby Dodongo | Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer |
-| ReDeads Without Sun's Song | Logic expects Link past ReDeads and Gibdos without the Sun's Song to freeze them. Off, it asks for the song on the way into their room |
 
 ## Targets
 

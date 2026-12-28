@@ -356,10 +356,10 @@ ocarina = "item:fairy-ocarina"
 # Sneaking past with nothing isn't logic: a failed sneak without the
 # Hookshot has no clean way out of the cell (maintainer, 2026-12-06).
 # ReDeads and Gibdos freeze Link with a scream, so the way into a room they
-# stand in asks the Sun's Song, which freezes them. Pro's ReDeads Without
-# Sun's Song expects Link past them with nothing (the maintainer,
-# 2026-12-25).
-pass-redeads = "setting:trick-redeads-no-suns-song or suns-song"
+# stand in can ask the Sun's Song, which freezes them: Logic's ReDeads Need
+# Sun's Song, off by default. Off, Link is expected past them with nothing
+# (the maintainer, 2026-12-28).
+pass-redeads = "suns-song or setting:redeads-need-suns-song=off"
 
 pass-gerudo-guards = { needs = "item:gerudo-card or bow or hookshot", root = true }
 

@@ -121,18 +121,18 @@ fn a_baby_dodongo_opens_the_caverns_side_room_only_with_its_trick() {
 }
 
 /// ReDeads stand in the Bottom of the Well's basement, so the way in asks
-/// the Sun's Song, or the trick that goes without it (the maintainer,
-/// 2026-12-25).
+/// the Sun's Song with ReDeads Need Sun's Song on, and only then (the
+/// maintainer, 2026-12-28).
 #[test]
-fn the_wells_basement_waits_on_the_suns_song_or_its_trick() {
+fn the_wells_basement_waits_on_the_suns_song_only_when_redeads_need_it() {
     let got = stands(
         (map::BOTTOM_OF_THE_WELL, 9, Era::Child),
         &[],
         &[],
         &[Item::SunsSong],
-        Setting::TrickRedeadsNoSunsSong,
+        Setting::RedeadsNeedSunsSong,
     );
-    assert!(got.is_none_or(|got| got == [false, true]), "{got:?}");
+    assert!(got.is_none_or(|got| got == [true, false]), "{got:?}");
 }
 
 /// An item's own toggle is all of its places' toggles together, at every

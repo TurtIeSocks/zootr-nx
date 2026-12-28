@@ -918,7 +918,7 @@
                 "setting:shuffle-nut-bag=off or item:nut-bag",
                 "item:fairy-ocarina",
                 "item:gerudo-card or bow or hookshot",
-                "setting:trick-redeads-no-suns-song or suns-song",
+                "suns-song or setting:redeads-need-suns-song=off",
                 "ocarina and item:prelude-of-light",
                 "shoot or boomerang or hookshot",
                 "lift",
