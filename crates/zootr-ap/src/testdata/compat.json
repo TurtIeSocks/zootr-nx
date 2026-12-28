@@ -1333,6 +1333,24 @@
     },
     "418": {
       "name": "Graveyard Boy's Soul"
+    },
+    "419": {
+      "name": "Link's House Key"
+    },
+    "420": {
+      "name": "Mido's House Key"
+    },
+    "421": {
+      "name": "Kokiri Shop Key"
+    },
+    "422": {
+      "name": "Saria's House Key"
+    },
+    "423": {
+      "name": "Know-It-All Brothers' House Key"
+    },
+    "424": {
+      "name": "Twins' House Key"
     }
   },
   "settings": {
