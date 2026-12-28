@@ -47,13 +47,23 @@ pub(crate) fn spoken(
                 .collect::<Vec<_>>()
                 .join("\n\n");
             let at = label(file, hints[0].line.at);
-            let (mut parts, rest) = kept(&msbt, &at, &line)?;
+            let (mut parts, rest) = match hints[0].line.at {
+                At::After(_) => (whole(&msbt, &at)?, line),
+                _ => kept(&msbt, &at, &line)?,
+            };
             parts.extend(paged(&msbt, &rest));
             msbt.set(&at, &parts)?;
         }
         data = replace_file(&data, &path, &msbt.to_binary())?;
     }
     Ok(data)
+}
+
+/// The game's whole line at `label`, and the break to a page after it.
+fn whole(msbt: &Msbt, label: &str) -> Result<Vec<Part>> {
+    let mut parts = msbt.get(label)?.unwrap_or_default();
+    parts.push(msbt.tag(PAGE.0, PAGE.1));
+    Ok(parts)
 }
 
 /// What our `line` keeps of the game's line at `label`, and the rest of
@@ -92,7 +102,7 @@ fn opening(parts: &[Part]) -> Vec<Part> {
 /// The label a line's text lives under in `file`'s message file.
 fn label(file: &Name, at: At) -> String {
     match at {
-        At::Label(label) => label.to_owned(),
+        At::Label(label) | At::After(label) => label.to_owned(),
         At::Scene(part) | At::Subtitle(part) => format!("{file}_{part}"),
     }
 }
@@ -214,6 +224,7 @@ mod tests {
     use super::super::tests::*;
     use super::super::{DIARY, SPECS};
     use super::*;
+    use crate::altar as altar_lines;
     use crate::boss_doors;
     use crate::game::dev_dump;
     use crate::generate::Spot;
@@ -226,11 +237,11 @@ mod tests {
     use ounce_romfs::Romfs;
 
     #[test]
-    fn the_altar_frame_keeps_the_legend_and_adds_the_place() {
-        let line = &altar().lines[0];
+    fn the_altar_frame_names_the_item_and_where_it_is() {
+        let line = &altar().lines[4];
         assert_eq!(
             voiced(line, "Forest Medallion", "in Lake Hylia", true),
-            "\"One in the deep forest.\n\nThe Forest Medallion waits in Lake Hylia."
+            "The Forest Medallion waits in Lake Hylia."
         );
         assert_eq!(
             voiced(line, "Forest Medallion", "Lake Hylia", false),
@@ -348,6 +359,7 @@ mod tests {
             trial_doors::captions(),
             boss_doors::captions(&game),
             mido::captions(),
+            altar_lines::captions(),
         ];
         (ours.iter()).fold(data, |data, ours| text::copied(&data, rel, ours).unwrap())
     }
@@ -417,17 +429,6 @@ mod tests {
             said(&data, actor::NPC_SKULL_DAD, "Talk_405"),
             "And one last thing for you. Please, take it!"
         );
-        let legend = [
-            "\"One in the deep forest.",
-            "\"One on the high mountain.",
-            "\"One beneath the vast lake.",
-            "\"One within the dark tomb.",
-            "\"One upon the harsh sands.",
-        ];
-        for (line, wrote) in altar().lines.iter().zip(legend) {
-            let name = label(altar().file, line.at);
-            assert_eq!(said(&data, altar().file, &name), wrote, "{name}");
-        }
     }
 
     #[test]
@@ -456,26 +457,33 @@ mod tests {
         }
     }
 
-    /// The five legend lines, in every language, each naming its own
-    /// medallion's place.
+    /// Each age's line keeps the game's words as its first page, then turns
+    /// one for each of its items, in every language.
     #[test]
-    fn the_altar_names_each_medallion_in_every_language() {
+    fn the_altar_adds_a_page_for_each_of_an_ages_items() {
         let Some(romfs) = dev_dump() else { return };
         let on = Words::of([Setting::AltarHint]);
-        let answered = dedicated(&medals(), &on);
-        assert_eq!(answered.len(), 5);
+        let answered = dedicated(&altar_held(), &on);
         for rel in text::archives(&romfs).unwrap() {
-            let data = romfs.read(&rel).unwrap();
+            let data = with_ours(&romfs, &rel);
             let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
-            for line in altar().lines {
-                let took = label(altar().file, line.at);
-                let before = said(&data, altar().file, &took);
-                let now = said(&after, altar().file, &took);
-                assert_ne!(now, before, "{rel} {took}");
+            let parts = |data: &[u8], label: &str| {
+                let sarc = Sarc::new(data).unwrap();
+                let msbt = Msbt::parse(sarc.get_data(&message(altar().file)).unwrap()).unwrap();
+                let page = msbt.tag(PAGE.0, PAGE.1);
+                (msbt.get(label).unwrap().unwrap(), page)
+            };
+            for (label, items) in [(altar_lines::STONES, 3), (altar_lines::MEDALLIONS, 6)] {
+                let (game, page) = parts(&data, label);
+                let (now, _) = parts(&after, label);
+                assert_eq!(now[..game.len()], game[..], "{rel} {label}");
+                let pages: Vec<_> = now[game.len()..].split(|p| *p == page).collect();
+                // Nothing before the break that ends the game's page.
+                assert!(pages[0].is_empty(), "{rel} {label}");
+                assert_eq!(pages.len(), 1 + items, "{rel} {label}");
                 if text::is_english(&rel) {
-                    assert!(now.contains("waits in the "), "{now}");
-                } else {
-                    assert!(now.contains('\n'), "{now}");
+                    let said = |p: &&[Part]| matches!(p, [Part::Text(t)] if t.contains("waits"));
+                    assert!(pages[1..].iter().all(said), "{pages:?}");
                 }
             }
         }
@@ -619,7 +627,7 @@ mod tests {
         let data = with_ours(&romfs, &rel);
         let spots = (tokens())
             .into_iter()
-            .chain(medals())
+            .chain(altar_held())
             .chain(diary().0)
             .chain(reveal())
             .chain(swords())

@@ -113,14 +113,11 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             "Dampe's Diary Hint",
             "The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game",
         ),
-        any_of(
-            &[Requires::is(DoorOfTime::Closed)],
-            toggle(
-                Setting::AltarHint,
-                place::ITEM_HINTS,
-                "Altar Legend Hint",
-                "Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which only a Closed Door of Time plays, so the hint needs that. Skip Cutscenes leaves the scene in while this is on. Off, the legend reads as in the game",
-            ),
+        toggle(
+            Setting::AltarHint,
+            place::ITEM_HINTS,
+            "Altar Hint",
+            "The altar in the Temple of Time names where this seed's Spiritual Stones are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
         ),
         toggle(
             Setting::ZeldaLightArrowsHint,

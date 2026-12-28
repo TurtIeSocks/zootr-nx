@@ -19,9 +19,9 @@ use zootr_content::{
 };
 use zootr_cosmetics::{audio, colors, lights, season};
 use zootr_edits::{
-    adult_jabu, arrivals, blue_fire_arrows, blue_warps, bombchus, bombs, bow_ring, bridge, bushes,
-    carpenters, chest_fairies, chest_levels, chest_looks, chest_size, chest_twins, course, cows,
-    cutscenes, dampe, day_skulltulas, difficulty, dig, door, dream, drops, enemies, fairies,
+    adult_jabu, altar, arrivals, blue_fire_arrows, blue_warps, bombchus, bombs, bow_ring, bridge,
+    bushes, carpenters, chest_fairies, chest_levels, chest_looks, chest_size, chest_twins, course,
+    cows, cutscenes, dampe, day_skulltulas, difficulty, dig, door, dream, drops, enemies, fairies,
     fire_arrows, fish, fishing, fountain, ganon_refill, gate_letter, gifts, goron_door, goron_pot,
     inventory, item_names, jabu_body, jabu_mood, jabu_mouth, jabu_wall, left_alive, lizalfos,
     masks, mido, narrowing, navi, picked, pickups, pool, presets, rescue, retry, return_prompt,

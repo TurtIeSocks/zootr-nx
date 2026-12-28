@@ -55,10 +55,6 @@ impl Skip {
     }
 }
 
-/// Sheik's legend, in Link's first adult scene, and the scene right before
-/// it in the same flow.
-const LEGEND: &[&FlowName] = &[scene::TIME_TEMPLE_0050, scene::TIME_TEMPLE_0055];
-
 /// Zelda's reveal in the Temple of Time, up to Ganondorf's last word. One
 /// chain, so it's kept or cut whole.
 const REVEAL: &[&FlowName] = &[
@@ -69,12 +65,11 @@ const REVEAL: &[&FlowName] = &[
     scene::TIME_TEMPLE_0135,
 ];
 
-/// The hints told in a cutscene, and the scenes each keeps.
-const TOLD: [(Setting, &[&FlowName]); 4] = [
-    (Setting::AltarHint, LEGEND),
-    (Setting::ZeldaLightArrowsHint, REVEAL),
-    (Setting::GanondorfHint, REVEAL),
-    (Setting::OcarinaOfTimeHint, REVEAL),
+/// The hints told in the reveal, which keep it.
+const TOLD: [Setting; 3] = [
+    Setting::ZeldaLightArrowsHint,
+    Setting::GanondorfHint,
+    Setting::OcarinaOfTimeHint,
 ];
 
 /// Each area's skip, and the name prefixes after `Dm_`. `SY` (system
@@ -142,13 +137,12 @@ impl Skips {
         if !on.has(Setting::SkipCutscenes) {
             return Self::default();
         }
-        // By the scenes, as three hints share the reveal.
-        let told = |scenes: &&[&'static FlowName]| {
-            (TOLD.iter()).any(|(hint, its)| its == scenes && on.has(*hint))
+        let kept = match TOLD.iter().any(|hint| on.has(*hint)) {
+            true => REVEAL.to_vec(),
+            false => Vec::new(),
         };
-        let kept = [LEGEND, REVEAL].into_iter().filter(told);
         Self {
-            kept: kept.flatten().copied().collect(),
+            kept,
             ..Self::every()
         }
     }
@@ -196,7 +190,7 @@ mod tests {
     #[test]
     fn off_skips_nothing_whatever_hint_is_on() {
         assert_eq!(
-            Skips::read(&Words::of([Setting::AltarHint])),
+            Skips::read(&Words::of([Setting::GanondorfHint])),
             Skips::default()
         );
         assert_eq!(with(&[]), Skips::every());
@@ -208,7 +202,6 @@ mod tests {
             kept: scenes.to_vec(),
             ..Skips::every()
         };
-        assert_eq!(with(&[Setting::AltarHint]), kept(LEGEND));
         let reveal = [
             Setting::ZeldaLightArrowsHint,
             Setting::GanondorfHint,
@@ -218,12 +211,7 @@ mod tests {
             assert_eq!(with(&[hint]), kept(REVEAL), "{hint}");
         }
         assert_eq!(with(&reveal), kept(REVEAL));
-        let both = [LEGEND, REVEAL].concat();
-        assert_eq!(
-            with(&[Setting::GanondorfHint, Setting::AltarHint]),
-            kept(&both)
-        );
-        for talked in [Setting::MidoHint, Setting::BiggoronHint] {
+        for talked in [Setting::AltarHint, Setting::MidoHint, Setting::BiggoronHint] {
             assert_eq!(with(&[talked]), Skips::every(), "{talked}");
         }
     }

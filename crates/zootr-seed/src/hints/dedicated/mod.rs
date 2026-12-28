@@ -56,6 +56,9 @@ impl Names {
 pub enum At {
     /// The label as written, which is how an actor names its own talk.
     Label(&'static str),
+    /// A label whose own text stays, whole and in every language: our pages
+    /// come after it.
+    After(&'static str),
     /// The label's own part. A cutscene names each of its lines for the
     /// cutscene, so its file's name goes in front.
     Scene(&'static str),
@@ -372,10 +375,13 @@ mod tests {
     }
 
     /// The five medallions, each in its own area.
-    pub(super) fn medals() -> Vec<Spot> {
-        // Each one placed somewhere other than its own sage's temple, so a
-        // hint that followed the legend instead of the seed would show.
+    pub(super) fn altar_held() -> Vec<Spot> {
+        // Each one placed somewhere other than its own dungeon, so a hint
+        // that followed the game instead of the seed would show.
         let held = [
+            (item::STONE_FOREST, area::DODONGO_CAVERN),
+            (item::STONE_FIRE, area::GRAVEYARD),
+            (item::STONE_WATER, area::KOKIRI_FOREST),
             (item::MEDAL_FOREST, area::WATER_TEMPLE),
             (item::MEDAL_FIRE, area::SPIRIT_TEMPLE),
             (item::MEDAL_WATER, area::SHADOW_TEMPLE),
@@ -528,32 +534,34 @@ mod tests {
     }
 
     #[test]
-    fn the_altar_hint_names_where_each_medallion_is() {
+    fn the_altar_hint_names_where_each_stone_and_medallion_is() {
         needs_names!();
-        let spots = medals();
+        let spots = altar_held();
         let on = Words::of([Setting::AltarHint]);
         let answered = dedicated(&spots, &on);
         assert_eq!(answered.len(), altar().lines.len());
         for line in altar().lines {
-            let hint = (answered.iter()).find(|h| h.line.at == line.at).unwrap();
-            let item = match line.names {
-                Names::Where(item) => item,
-                _ => panic!("{:?} names no item", line.at),
+            let Names::Where(item) = line.names else {
+                panic!("{:?} names no item", line.names)
             };
+            let hint = (answered.iter()).find(|h| h.item == *item).unwrap();
             let spot = (spots.iter()).find(|s| s.item == item.get()).unwrap();
-            assert_eq!(hint.item, item.get(), "{:?}", line.at);
-            assert_eq!(hint.area(), spot.area, "{:?}", line.at);
+            assert_eq!(hint.line, line, "{item}");
+            assert_eq!(hint.area(), spot.area, "{item}");
         }
-        // The forest medallion sits in the Water Temple here, so the hint
-        // followed this seed and not the legend's own home.
-        let forest = (answered.iter())
-            .find(|h| h.item == item::MEDAL_FOREST.get())
-            .unwrap();
-        assert_eq!(forest.area(), area::WATER_TEMPLE.get());
-        // A Where hint keeps its medallions' checks off the stones.
-        assert_eq!(named(&answered).len(), 5);
-        // Off, the legend says nothing, and neither does a seed with no
-        // medallions in its pool.
+        // A Where hint keeps its items' checks off the gossip stones.
+        assert_eq!(named(&answered).len(), 9);
+        // One Link starts with has no place, so no page.
+        let given = |s: &Spot| Spot {
+            given: s.item == item::MEDAL_LIGHT.get(),
+            ..s.clone()
+        };
+        let started: Vec<Spot> = spots.iter().map(given).collect();
+        let left = dedicated(&started, &on);
+        assert_eq!(left.len(), 8);
+        assert!(left.iter().all(|h| h.item != *item::MEDAL_LIGHT));
+        // Off, the altar says nothing, and neither does it in a seed with
+        // none of them in its pool.
         assert!(dedicated(&spots, &Words::default()).is_empty());
         assert!(dedicated(&tokens(), &on).is_empty());
     }

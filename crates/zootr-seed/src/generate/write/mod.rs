@@ -210,6 +210,10 @@ pub(super) fn opening<'a>(
         bridge::keep_step(&mut rewrites)?;
         flags.push(bridge::start());
     }
+    // Before the signs, whose altar runs a copy of the talk.
+    if new_game.on.has(Setting::AltarHint) {
+        crate::altar::ask(&mut rewrites)?;
+    }
     if new_game.stone_hints.on() {
         hints::quiet(&mut rewrites, stones, new_game.stone_hints)?;
     }
@@ -687,6 +691,9 @@ fn write_text(
     }
     if crate::boss_doors::on(new_game) {
         copies.push(crate::boss_doors::captions(new_game));
+    }
+    if new_game.on.has(Setting::AltarHint) {
+        copies.push(crate::altar::captions());
     }
     if crate::hints::says(spoken, Setting::MidoHint) {
         copies.push(crate::mido::captions());
