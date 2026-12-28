@@ -204,6 +204,11 @@ pub fn lain(hash: u64) -> u64 {
     crate::known::hash(&lies(hash))
 }
 
+/// Whether `placed` is what lies in an enemy's place.
+pub(crate) fn lies_as(placed: u64) -> bool {
+    FOES.iter().any(|f| lain(f.check.hash()) == placed)
+}
+
 /// The unsaved Bool set as the enemy placed as `hash` is beaten.
 fn fought(hash: u64) -> String {
     format!("Rando_Fought_{hash}")

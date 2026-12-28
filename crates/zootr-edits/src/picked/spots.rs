@@ -10,6 +10,7 @@ use zootr_hook::Spot;
 
 use super::{After, Holder, LYING, flag, known_flag};
 use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
+use crate::foe_drops;
 use crate::known::MapName;
 use crate::pickups::{FLYING_POTS, GRASS, Kind, POTS, ROCKS};
 
@@ -177,18 +178,18 @@ pub fn chain(spots: &mut Vec<Spot>, chained: &[(u64, String)]) {
 /// alone, among `stand_ins` (holder, actor), reach any distance
 /// ([`zootr_hook::ANYWHERE`]): no other drop in the game bears its name,
 /// so a take needn't ask where it lies. One sharing its 16-bit name hash
-/// with another check's spot keeps its reach.
+/// with another spot keeps its reach, unless it's an enemy's item and the
+/// one lying in its place, which never stand together.
 pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
     let built: HashSet<u16> = (stand_ins.iter())
         .map(|(_, actor)| Spot::name_hash(actor.as_bytes()))
         .collect();
-    // An enemy's item and the one lying in its place are one check's.
-    let mut flags = HashMap::<u16, HashSet<u32>>::new();
-    for s in spots.iter() {
-        flags.entry(s.name).or_default().insert(s.flag);
+    let mut count = HashMap::<u16, usize>::new();
+    for s in spots.iter().filter(|s| !foe_drops::lies_as(s.placed)) {
+        *count.entry(s.name).or_default() += 1;
     }
     for s in spots.iter_mut() {
-        if built.contains(&s.name) && flags[&s.name].len() == 1 {
+        if built.contains(&s.name) && count.get(&s.name) == Some(&1) {
             s.far = zootr_hook::ANYWHERE;
         }
     }
@@ -209,6 +210,8 @@ pub fn entries(spots: &[Spot]) -> Vec<(u32, u64)> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
+
+    use oot_api::Check;
 
     use super::super::tests::{moved, pool};
     use super::super::{holders, place};
@@ -337,13 +340,23 @@ mod tests {
             spot(2, "Obj_FakeStandIn_002", 0),
             spot(3, "Obj_FakeStandIn_002", 0),
             spot(4, "Obj_FakeGreen", ROAMING_REACH),
+            // One check's two spots, a child's and an adult's.
+            spot(5, "Obj_FakeStandIn_003", 0),
+            spot(5, "Obj_FakeStandIn_003", 0),
+            // An enemy's, and what lies in its place.
+            spot(6, "Obj_FakeStandIn_004", 0),
+            Spot {
+                placed: foe_drops::lain(Check::WaterTemple3FDarkLink.hash()),
+                ..spot(6, "Obj_FakeStandIn_004", 0)
+            },
         ];
-        let stand_ins = ["Obj_FakeStandIn_001", "Obj_FakeStandIn_002"].map(|a| (9, a.into()));
+        let stand_ins = [1, 2, 3, 4].map(|n| (9, format!("Obj_FakeStandIn_00{n}")));
         alone(&mut spots, &stand_ins);
         let far: Vec<u16> = spots.iter().map(|s| s.far).collect();
         // Two spots sharing a name keep their reach, and a vanilla drop
         // only one spot holds can still drop elsewhere.
-        assert_eq!(far, [zootr_hook::ANYWHERE, 0, 0, ROAMING_REACH]);
+        let any = zootr_hook::ANYWHERE;
+        assert_eq!(far, [any, 0, 0, ROAMING_REACH, 0, 0, any, any]);
     }
 
     #[test]
