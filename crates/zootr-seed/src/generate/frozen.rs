@@ -20,7 +20,7 @@ use crate::pickups::variants::excluded;
 use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
-use crate::{ice_traps, keys, layouts, prices};
+use crate::{ice_traps, keys, layouts, packs, prices};
 use zootr_ids::foes::FOES;
 use zootr_ids::living::Soul;
 
@@ -159,16 +159,16 @@ pub(super) fn placements<'a>(
 }
 
 /// Refuses `report` where a check that has since become none ([`excluded`])
-/// held an item the seed would miss: anything but `junk`, or the last of
-/// its kind. A trap is never missed.
+/// held an item the seed would miss: anything but a trap or `junk`, or the
+/// last ammo pack of its kind, which a check can need.
 fn retired(report: &Report, junk: impl Fn(&ItemName) -> Result<bool>) -> Result<()> {
     let (gone, stay): (Vec<&Spot>, Vec<&Spot>) =
         (report.spots.iter()).partition(|s| excluded(s.hash));
     let mut missed = Vec::new();
     for s in gone.into_iter().filter(|s| !s.kept) {
         let held = ItemName::of(&s.item);
-        let more = || stay.iter().any(|o| o.item == s.item);
-        match ice_traps::is_trap(&held) || (more() && junk(&held)?) {
+        let spare = || !packs::is_ammo(&held) || stay.iter().any(|o| o.item == s.item);
+        match ice_traps::is_trap(&held) || (spare() && junk(&held)?) {
             true => log::info!(
                 "Seed {}: left out {}, no check any more",
                 report.seed,
@@ -280,7 +280,7 @@ mod tests {
     /// Fake junk for [`placements`].
     #[allow(clippy::unnecessary_wraps)]
     fn junk(item: &ItemName) -> Result<bool> {
-        Ok(*item == "Item_J")
+        Ok(*item == "Item_J" || packs::is_ammo(item))
     }
 
     #[test]
@@ -347,16 +347,14 @@ mod tests {
             made.map(|(placed, kept, _)| (placed.len(), kept))
                 .map_err(|e| e.to_string())
         };
-        assert_eq!(build(&[(1, "Item_J"), (crate_, "Item_J")]), Ok((1, vec![])));
+        let ammo = packs::forms().next().unwrap().get();
         let trap = ice_traps::DISGUISED[0].as_str();
-        assert_eq!(build(&[(1, "Item_A"), (crate_, trap)]), Ok((1, vec![])));
-        for missed in [
-            [(1, "Item_J"), (crate_, "Item_A")],
-            // The last of its kind.
-            [(1, "Item_A"), (crate_, "Item_J")],
-        ] {
-            let e = build(&missed).unwrap_err();
-            let held = format!("holding Fake {}", missed[1].1);
+        for (stays, goes) in [("Item_A", "Item_J"), ("Item_A", trap), (ammo, ammo)] {
+            assert_eq!(build(&[(1, stays), (crate_, goes)]), Ok((1, vec![])));
+        }
+        for (stays, missed) in [("Item_A", "Item_B"), ("Item_A", ammo)] {
+            let e = build(&[(1, stays), (crate_, missed)]).unwrap_err();
+            let held = format!("holding Fake {missed}");
             assert!(
                 e.contains("no longer has a check") && e.contains(&held),
                 "{e}"
