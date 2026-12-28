@@ -1,5 +1,6 @@
 //! Room in the pool for the souls settings add: with too few rupees to
-//! trade, Link starts with the enemy souls nothing in his seed waits on.
+//! trade, Link starts with the souls nothing in his seed waits on, the
+//! enemies' before the people's.
 
 use std::collections::HashSet;
 
@@ -11,10 +12,9 @@ use crate::checks::ItemCheck;
 use crate::logic::World;
 use crate::rules::{Book, Ctx};
 use crate::settings::NewGame;
-use zootr_ids::foes::{FOES, IDLE};
-use zootr_ids::living::Soul;
+use zootr_ids::living::{self, IDLE, Soul};
 
-/// Starts Link with as few idle enemy souls as let `new_game` deal `checks`
+/// Starts Link with as few idle souls as let `new_game` deal `checks`
 /// around `fixed`, and returns them. None when it deals as it is, or when
 /// every idle one still leaves it short: the deal then refuses it for all
 /// it lacks.
@@ -31,7 +31,7 @@ pub fn make_room(
         .filter(|h| crate::impossible::listed(*h))
         .collect();
     let fits = |g: &NewGame| deal_keeping(checks, fixed, g, &listed).is_ok();
-    if fits(new_game) || !FOES.iter().any(|f| f.soul.shuffled(new_game)) {
+    if fits(new_game) || living::waiting(new_game).next().is_none() {
         return Ok(Vec::new());
     }
     let world = World::build(romfs, book, &Ctx::unrolled(new_game), checks)?;
@@ -67,7 +67,7 @@ fn first_idle(
 ) -> Result<Vec<&'static Soul>> {
     let before = new_game.start.clone();
     let mut started = Vec::new();
-    for soul in FOES.iter().map(|f| &f.soul) {
+    for soul in living::by_turn() {
         let placed = fixed.values().any(|i| soul.actor == i.as_str());
         let idle = soul.shuffled(new_game) && idle(soul);
         if !idle || placed || new_game.start.holds(soul.item) {
@@ -121,6 +121,16 @@ mod tests {
             two.iter()
                 .all(|&i| idle.contains(&i) && game.start.holds(i))
         );
+    }
+
+    #[test]
+    fn the_enemies_make_room_before_the_people() {
+        needs_names!();
+        let idle = [Item::KnowItAllBrothersSoul, Item::ZorasSoul, Item::GuaySoul];
+        let mut game = small();
+        game.on.insert(Setting::NpcSoulsOthers);
+        let started = started(&mut game, &idle, &Fixed::new(), 2);
+        assert_eq!(started, [Item::GuaySoul, Item::ZorasSoul]);
     }
 
     #[test]

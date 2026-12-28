@@ -7,7 +7,7 @@ use zootr_ap::{compat, short_case};
 use zootr_content::foreign;
 use zootr_game::known::ItemName;
 use zootr_ids::english::same;
-use zootr_ids::foes::IDLE;
+use zootr_ids::living::IDLE;
 use zootr_ids::settings::HintClarity;
 use zootr_logic::rules::Book;
 use zootr_seed::ap_seed::deal::Dealt;
