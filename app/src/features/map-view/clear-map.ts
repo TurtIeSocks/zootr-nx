@@ -24,7 +24,8 @@ const put = (next: Clearing | undefined) =>
 /** Closes the dialog. */
 export const keepZones = () => put(undefined);
 
-const some = ({ zones, links }: DevClears) => zones + links > 0;
+const some = ({ zones, links, shapes }: DevClears) =>
+  zones + links + shapes > 0;
 
 /** Asks about clearing the map panel `s` shows, with what it takes away. */
 export async function askClear(s: PanelState) {
@@ -67,7 +68,7 @@ const sum = (maps: ClearedMap[], of: (takes: DevClears) => number) =>
   maps.reduce((all, m) => all + of(m.takes), 0);
 
 /** What a clear takes: "36 zones, 4 of them drawn, and 19 links inside
- * them, 2 reviewed". */
+ * them, 2 reviewed, and the shapes of 2 that stay". */
 export function taken(maps: ClearedMap[]) {
   const zones = sum(maps, (t) => t.zones);
   const drawn = sum(maps, (t) => t.drawn);
@@ -78,7 +79,9 @@ export function taken(maps: ClearedMap[]) {
     sum(maps, (t) => t.links),
     "link",
   );
-  return `${count(zones, "zone")}${hers} and ${links} inside them${read}`;
+  const shapes = sum(maps, (t) => t.shapes);
+  const off = shapes > 0 ? `, and the shapes of ${shapes} that stay` : "";
+  return `${count(zones, "zone")}${hers} and ${links} inside them${read}${off}`;
 }
 
 /** What a clear leaves, and why. */
@@ -97,7 +100,10 @@ export function staying(maps: ClearedMap[]): Stay[] {
   const regions = maps.map(({ age, takes }) => ({ age, all: takes.regions }));
   return [
     ...named(grottos).map((what) => ({ what, why: "a place of its own" })),
-    ...named(regions).map((what) => ({ what, why: "logic rules use it" })),
+    ...named(regions).map((what) => ({
+      what,
+      why: "logic rules use its name",
+    })),
   ];
 }
 

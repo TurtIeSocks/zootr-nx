@@ -1432,6 +1432,8 @@ export type DevClears = {
 	reviewed: number,
 	/**  The small-key doors inside one room, which open with its zones gone. */
 	locks: number,
+	/**  How many of the zones that stay lose their shape. */
+	shapes: number,
 	/**  How many grottos stay, each a place of its own. */
 	grottos: number,
 	/**  The other places that stay, by name: the rules use them. */

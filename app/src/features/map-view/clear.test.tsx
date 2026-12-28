@@ -43,6 +43,7 @@ const TAKES: DevClears = {
   links: 19,
   reviewed: 2,
   locks: 3,
+  shapes: 0,
   grottos: 0,
   regions: ["Fake den"],
 };
@@ -54,6 +55,7 @@ const CHILD: DevClears = {
   links: 9,
   reviewed: 0,
   locks: 0,
+  shapes: 0,
   grottos: 3,
   regions: ["Fake bank"],
 };
@@ -138,12 +140,15 @@ test("what goes, in words", () => {
   expect(taken([of({ ...TAKES, zones: 1, drawn: 0, reviewed: 0 })])).toBe(
     "1 zone and 19 links inside them",
   );
+  expect(taken([of({ ...TAKES, reviewed: 0, shapes: 2 })])).toBe(
+    "36 zones, 4 of them drawn, and 19 links inside them, and the shapes of 2 that stay",
+  );
 });
 
 test("what stays, each with why, and with its age when there are two", () => {
   expect(staying([of(CHILD, "child")])).toEqual([
     { what: "3 grottos", why: "a place of its own" },
-    { what: "Fake bank", why: "logic rules use it" },
+    { what: "Fake bank", why: "logic rules use its name" },
   ]);
   const both = [of(CHILD, "child"), of(ADULT, "adult")];
   expect(staying(both).map((s) => s.what)).toEqual([
@@ -158,7 +163,7 @@ test("the dialog says what goes and what stays, and Cancel clears nothing", asyn
   const dialog = await screen.findByRole("dialog");
   expect(dialog.textContent).toContain("Clear Fake Keep");
   expect(dialog.textContent).toContain(taken([of(TAKES)]));
-  expect(dialog.textContent).toContain("Fake denlogic rules use it");
+  expect(dialog.textContent).toContain("Fake denlogic rules use its name");
   expect(dialog.textContent).toContain("3 locked doors inside a single room");
   // A dungeon has one map for both ages.
   expect(screen.queryByRole("checkbox")).toBeNull();
@@ -185,7 +190,7 @@ test("the other age is left alone until it's ticked, and then both go in one cle
   await clear();
   expect(answers.clear).toHaveBeenLastCalledWith(["FakeField_Child"]);
   expect(toasts().at(-1)?.text).toBe(
-    "Cleared Fake Field (child). Stays: 3 grottos, a place of its own; Fake bank, logic rules use it",
+    "Cleared Fake Field (child). Stays: 3 grottos, a place of its own; Fake bank, logic rules use its name",
   );
 
   fireEvent.click(button());
