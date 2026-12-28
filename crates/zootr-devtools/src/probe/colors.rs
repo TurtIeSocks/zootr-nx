@@ -33,6 +33,9 @@ pub(super) fn materials(romfs: &Romfs, model: &str) -> Result<()> {
         for (hash, [r, g, b, a]) in &m.params {
             println!("  {hash:016x}  {r:.4} {g:.4} {b:.4} {a:.4}");
         }
+        for (hash, n) in &m.numbers {
+            println!("  {hash:016x}  {n:.4}");
+        }
     }
     Ok(())
 }

@@ -17,7 +17,8 @@ const ENTRY: usize = 0x18;
 const HASH: usize = 0x08;
 const OFFSET: usize = 0x10;
 const KIND: usize = 0x12;
-/// The type of four floats.
+/// The types of one float and of four.
+const FLOAT: u8 = 0x0c;
 const FLOAT4: u8 = 0x0f;
 
 /// The first color parameter, by its name's hash: what most shaders draw
@@ -48,9 +49,8 @@ const CUT_OUT: &[u8] = b"mask";
 const BLENDED: [&str; 2] = ["custom", "translucent"];
 
 /// One material of a model: its name, the textures it samples, the sampler
-/// (`_a0`) each is read through, its
-/// four-float parameters by their names' hashes, whether it's drawn
-/// blended over what's behind it (a glass, a glow) rather than solid, and
+/// (`_a0`) each is read through, its four-float parameters and its
+/// one-float ones by their names' hashes, whether it's drawn blended over what's behind it (a glass, a glow) rather than solid, and
 /// whether its albedo's alpha cuts it out (hair, lashes).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModelMaterial {
@@ -58,6 +58,7 @@ pub struct ModelMaterial {
     pub textures: Vec<String>,
     pub samplers: Vec<String>,
     pub params: Vec<(u64, [f32; 4])>,
+    pub numbers: Vec<(u64, f32)>,
     pub see_through: bool,
     pub cut_out: bool,
 }
@@ -88,10 +89,13 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
     let samplers = (0..count)
         .map(|i| text(nodes + SAMPLER_NAMES + SAMPLER_NODE * i))
         .collect::<Result<_>>()?;
-    let params = entries(data, material)?
-        .into_iter()
-        .filter(|e| e.kind == FLOAT4)
-        .map(|e| Ok((e.hash, Reader(data).f32s(e.value)?)))
+    let entries = entries(data, material)?;
+    let of = |kind: u8| entries.iter().filter(move |e| e.kind == kind);
+    let params = (of(FLOAT4))
+        .map(|e| Ok((e.hash, r.f32s(e.value)?)))
+        .collect::<Result<_>>()?;
+    let numbers = (of(FLOAT))
+        .map(|e| Ok((e.hash, r.f32s::<1>(e.value)?[0])))
         .collect::<Result<_>>()?;
     let render = r.ptr(material + RENDER)?;
     let mode = (0..RENDER_SCAN)
@@ -102,6 +106,7 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
         textures,
         samplers,
         params,
+        numbers,
         cut_out: mode == Some(CUT_OUT),
         see_through: mode.is_some_and(|m| BLENDED.iter().any(|b| b.as_bytes() == m)),
     })
