@@ -3360,7 +3360,7 @@
   },
   {
     "default": false,
-    "description": "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip Cutscenes leaves the scene in while this is on. Off, she speaks as in the game",
+    "description": "Zelda names where this seed's Ocarina of Time is when Link asks her about it in the castle courtyard. Once she has fled, the wounded soldier in the Market does. Off, both speak as in the game",
     "id": "ocarina-of-time-hint",
     "kind": "toggle",
     "label": "Ocarina of Time Hint"
