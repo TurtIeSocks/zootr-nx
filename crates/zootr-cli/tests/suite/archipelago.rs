@@ -3,10 +3,11 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use zootr_ap::compat;
+use zootr_ap::{compat, short_case};
 use zootr_content::foreign;
 use zootr_game::known::ItemName;
 use zootr_ids::english::same;
+use zootr_ids::foes::IDLE;
 use zootr_ids::settings::HintClarity;
 use zootr_logic::rules::Book;
 use zootr_seed::ap_seed::deal::Dealt;
@@ -63,6 +64,16 @@ fn each_location_is_ticked_by_the_flag_the_contract_keeps() {
     assert!(!ticked.is_empty());
     let bump = "bump AP_COMPAT in ap_seed/mod.rs, then `zootr ap compat --write`";
     assert_eq!(compat::kept_ticked().unwrap(), ticked, "{bump}");
+}
+
+#[test]
+fn the_golden_s_short_case_starts_link_with_some_idle_souls() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let start = Dealt::new(&romfs, &short_case()).unwrap().new_game.start;
+    let started = IDLE.iter().filter(|&&i| start.holds(i)).count();
+    assert!((1..IDLE.len()).contains(&started), "{started}");
 }
 
 #[test]

@@ -527,25 +527,42 @@ mod tests {
         assert!(!dark.is_empty() && dark.is_subset(&plain));
     }
 
-    /// Each has the parts and the pose a statue copies.
-    #[test]
-    fn every_enemy_turns_to_stone() {
+    /// Each of `kinds` has the parts and the pose a statue copies.
+    fn turn_to_stone(kinds: impl Iterator<Item = &'static ActorName>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
-        let kinds = crate::foes::FOES.iter().flat_map(|f| f.kinds).copied();
-        let kinds = kinds.filter(|k| !AWAY.contains(k));
-        let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
-        let held = PARTNERS.iter().map(|(_, p)| *p);
-        for kind in kinds.chain([nabooru]).chain(held) {
-            let dir = scratch::dir("zootr-stone");
-            let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-            let mut tables = Tables::load(&romfs).unwrap();
+        let dir = scratch::dir("zootr-stone");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        for kind in kinds {
             let pack = ActorPack::load(&romfs, kind.get()).unwrap();
             Statue::new(&romfs, &frozen, &pack, kind.get(), true)
                 .and_then(|s| s.write(&mut builder, &mut tables))
                 .unwrap_or_else(|e| panic!("{kind}: {e:#}"));
         }
+    }
+
+    /// The enemies with a statue: the small ones, or the rest.
+    fn foes(small: bool) -> impl Iterator<Item = &'static ActorName> {
+        let of = move |k: &&ActorName| {
+            let soul = soul_of(k.get()).unwrap();
+            (soul.setting == Setting::EnemySoulsSmall) == small
+        };
+        let kinds = crate::foes::FOES.iter().flat_map(|f| f.kinds).copied();
+        kinds.filter(|k| !AWAY.contains(k)).filter(of)
+    }
+
+    #[test]
+    fn every_small_enemy_turns_to_stone() {
+        turn_to_stone(foes(true));
+    }
+
+    #[test]
+    fn every_bigger_enemy_and_partner_turns_to_stone() {
+        let nabooru = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
+        let held = PARTNERS.iter().map(|(_, p)| *p);
+        turn_to_stone(foes(false).chain([nabooru]).chain(held));
     }
 }

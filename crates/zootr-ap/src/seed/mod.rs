@@ -472,13 +472,19 @@ pub(super) fn pool_cases() -> Vec<Settings> {
     ammo.extend(FILLERS.map(|id| (id, Brings::Ammo.into())));
     ammo.set(Setting::RupeesForAmmo, 50);
     let sizes = [Sizes::Sparse, Sizes::Normal, Sizes::Plentiful].map(sized);
+    sizes
+        .into_iter()
+        .chain([custom, picked, ammo, short_case()])
+        .collect()
+}
+
+/// The golden's case with more souls than there's room for. Link starts with
+/// some of them, but not all he could, so the world has to pick the same ones.
+pub fn short_case() -> Settings {
     let mut short = base();
     let npcs = (npcs::SETTINGS.iter()).filter(|&&id| id != Setting::NpcSoulsOthers);
     short.extend((foes::SETTINGS.iter().chain(npcs)).map(|&id| (id, true.into())));
-    sizes
-        .into_iter()
-        .chain([custom, picked, ammo, short])
-        .collect()
+    short
 }
 
 /// The golden's cases for small keys kept in their own dungeon, which
@@ -657,22 +663,5 @@ mod tests {
                 assert_eq!(on.has(at.setting()), at.item() == item, "{at:?}");
             }
         }
-    }
-
-    /// The one short of room starts Link with some souls, but not all it
-    /// could, so the world has to pick the same ones.
-    #[test]
-    fn a_golden_case_starts_link_with_idle_souls() {
-        let Some(romfs) = zootr_game::game::dev_dump() else {
-            return;
-        };
-        let dump = Dump::new(&romfs).unwrap();
-        let start = |s: &Settings| dump.deal(s).unwrap().new_game.start;
-        let started = |s| foes::IDLE.iter().filter(|&&i| start(s).holds(i)).count();
-        let counts: Vec<usize> = pool_cases().iter().map(started).collect();
-        assert!(
-            (1..foes::IDLE.len()).contains(counts.last().unwrap()),
-            "{counts:?}"
-        );
     }
 }
