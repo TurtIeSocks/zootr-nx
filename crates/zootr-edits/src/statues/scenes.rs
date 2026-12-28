@@ -146,10 +146,16 @@ const STARTS: [Start; 110] = [
     at(Placement::LHLabDiveAdultBox, &[name::SOUL_LAKE_SCIENTIST]),
     at(
         Placement::LWSkullKidOnStumpSongSpot,
-        &[name::SOUL_SKULL_KIDS],
+        &[name::SOUL_STUMP_SKULL_KID],
     ),
-    at(Placement::LWMemoryGameSongSpot, &[name::SOUL_SKULL_KIDS]),
-    at(Placement::LWMemoryGameTalkSpot, &[name::SOUL_SKULL_KIDS]),
+    at(
+        Placement::LWMemoryGameSongSpot,
+        &[name::SOUL_OCARINA_SKULL_KIDS],
+    ),
+    at(
+        Placement::LWMemoryGameTalkSpot,
+        &[name::SOUL_OCARINA_SKULL_KIDS],
+    ),
     at(Placement::ZRFrogsSongSpot, &[name::SOUL_FROGS]),
     at(Placement::MarketDogLadyAtHome, &[name::SOUL_DOG_LADY]),
     at(

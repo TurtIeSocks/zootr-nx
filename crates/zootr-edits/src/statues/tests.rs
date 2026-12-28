@@ -171,7 +171,7 @@ fn the_stumps_skull_kid_has_no_statue_while_grog_and_fado_keep_it() {
     let grog_came = past(SubEventGetSwordBigGoron::Step02);
     let fado_left = past(SubEventGetSwordBigGoron::Step06);
     let turns = shows::or(shows::not(grog_came), fado_left);
-    let missing = shows::not(shows::owned(known::ours::name::SOUL_SKULL_KIDS.get()));
+    let missing = shows::not(shows::owned(known::ours::name::SOUL_STUMP_SKULL_KID.get()));
     assert_eq!(*program, shows::and(missing, turns));
 }
 

@@ -23,6 +23,10 @@ const RENAMED: &[(u64, &str)] = &[];
 /// Green Rupee under each Deku Tree scrub, which are scrub drops, not
 /// checks (#840, the scrub drops spec, 2026-12-02). Their ids stay reserved.
 const DROPPED: &[u64] = &[1435, 1484, 1498, 1504, 1509, 1522];
+/// Released items taken out on purpose, by id: the soul all the Skull Kids
+/// shared, split in two (split souls spec, 2026-12-28). Their ids stay
+/// reserved.
+const DROPPED_ITEMS: &[u64] = &[281];
 const WORLD: &str = include_str!("../../../ap/znx/data/world.json");
 const ITEMS: &str = include_str!("../../../ap/znx/data/items.json");
 
@@ -87,6 +91,7 @@ fn a_released_id_keeps_its_name_and_class() {
     }
     for (id, (name, class)) in &released.items {
         match items.get(id) {
+            None if DROPPED_ITEMS.contains(id) => {}
             // A trap asks no more of the fill than a filler does.
             Some(now) if now.name == *name && now.class.max(Class::Trap) >= *class => {}
             now => changed.push(format!(

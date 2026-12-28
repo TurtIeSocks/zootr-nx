@@ -189,15 +189,19 @@ const STANDING: [Standing; 107] = [
         STONE,
     ),
     // Each leaves for good only once he's given his gift.
-    at(Placement::LWSkullKidOnStump, name::SOUL_SKULL_KIDS, STONE),
+    at(
+        Placement::LWSkullKidOnStump,
+        name::SOUL_STUMP_SKULL_KID,
+        STONE,
+    ),
     at(
         Placement::LWMemoryGameSkullKid1,
-        name::SOUL_SKULL_KIDS,
+        name::SOUL_OCARINA_SKULL_KIDS,
         STONE,
     ),
     at(
         Placement::LWMemoryGameSkullKid2,
-        name::SOUL_SKULL_KIDS,
+        name::SOUL_OCARINA_SKULL_KIDS,
         STONE,
     ),
     // The adult's are enemies, awake to fight. The first has the stump to
@@ -205,7 +209,7 @@ const STANDING: [Standing; 107] = [
     // seed keeps those two at it.
     at(
         Placement::LWSkullKidOnStumpAdult,
-        name::SOUL_SKULL_KIDS,
+        name::SOUL_STUMP_SKULL_KID,
         Stand::StoneUnless(
             Setting::TradeChain,
             &[Spot::first(&[&[
@@ -216,12 +220,12 @@ const STANDING: [Standing; 107] = [
     ),
     at(
         Placement::LWSkullKidPairAdult1,
-        name::SOUL_SKULL_KIDS,
+        name::SOUL_OCARINA_SKULL_KIDS,
         STONE,
     ),
     at(
         Placement::LWSkullKidPairAdult2,
-        name::SOUL_SKULL_KIDS,
+        name::SOUL_OCARINA_SKULL_KIDS,
         STONE,
     ),
     at(

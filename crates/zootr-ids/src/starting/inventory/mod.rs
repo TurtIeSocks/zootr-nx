@@ -459,8 +459,15 @@ impl Start {
     }
 }
 
+/// The souls split up since, by the word each had, and those it became.
+const SPLIT_SOULS: [(&str, &[Item]); 1] = [(
+    "skull-kids-soul",
+    &[Item::StumpSkullKidSoul, Item::OcarinaSkullKidsSoul],
+)];
+
 /// Brings a saved starting inventory up to date: the stones and
 /// medallions it may hold, which no new game starts with now, are dropped.
+/// A soul split up since becomes each of those it was split into.
 /// A heart count past [`CONTAINERS`] is from when the word counted every
 /// heart, and becomes the containers and pieces that make as many.
 pub fn upgrade(start: &mut serde_json::Value) {
@@ -468,6 +475,13 @@ pub fn upgrade(start: &mut serde_json::Value) {
         return;
     };
     words.retain(|w, _| !(Item::from_word(w).and_then(Item::slot)).is_some_and(barred));
+    for (old, new) in SPLIT_SOULS {
+        if let Some(n) = words.remove(old) {
+            for item in new {
+                words.entry(item.word()).or_insert_with(|| n.clone());
+            }
+        }
+    }
     let old = words.get(HEARTS).and_then(serde_json::Value::as_i64);
     if let Some(hearts) = old.filter(|&h| h > i64::from(CONTAINERS)) {
         let past = hearts - i64::from(BASE_HEARTS);
@@ -671,6 +685,19 @@ mod tests {
         let mut old = serde_json::json!({ "goron-ruby": 1, "spirit-medallion": 1, "hookshot": 1 });
         upgrade(&mut old);
         assert_eq!(old, serde_json::json!({ "hookshot": 1 }));
+    }
+
+    #[test]
+    fn a_soul_split_up_since_is_each_it_was_split_into() {
+        for (old, new) in SPLIT_SOULS {
+            let mut start = serde_json::json!({ old: 1, "hookshot": 1 });
+            upgrade(&mut start);
+            let mut want = serde_json::json!({ "hookshot": 1 });
+            for item in new {
+                want[item.word()] = 1.into();
+            }
+            assert_eq!(start, want, "{old}");
+        }
     }
 
     /// None of an item is none of what comes below it either.

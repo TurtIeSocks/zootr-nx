@@ -96,10 +96,10 @@ impl Rests {
 
 /// Everyone with a soul, in the order the tracker lists them: setting by
 /// setting.
-pub const NPCS: [Npc; 64] = {
-    let quests: [Npc; 32] = joined(&story::PEOPLE, &quests::PEOPLE);
-    let games: [Npc; 39] = joined(&quests, &games::PEOPLE);
-    let merchants: [Npc; 51] = joined(&games, &merchants::PEOPLE);
+pub const NPCS: [Npc; 65] = {
+    let quests: [Npc; 33] = joined(&story::PEOPLE, &quests::PEOPLE);
+    let games: [Npc; 40] = joined(&quests, &games::PEOPLE);
+    let merchants: [Npc; 52] = joined(&games, &merchants::PEOPLE);
     joined(&merchants, &crowds::PEOPLE)
 };
 
@@ -137,7 +137,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert!(picked(&[]).is_empty());
-        for (setting, count) in SETTINGS.into_iter().zip([13, 19, 7, 12, 13]) {
+        for (setting, count) in SETTINGS.into_iter().zip([13, 20, 7, 12, 13]) {
             assert_eq!(picked(&[setting]), vec![setting; count]);
         }
         let apart = picked(&[Setting::NpcSoulsStory, Setting::NpcSoulsMerchants]);
