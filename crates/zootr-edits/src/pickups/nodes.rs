@@ -248,8 +248,10 @@ fn wire(f: &mut File, node: usize, tail: &str, donor: &(File, usize)) -> Result<
 }
 
 /// Has each node of `graph`, `f` before its copies, that reads `node` read
-/// `copy` too. No OR joins two numbers, so what reads one gets a copy of
-/// its own that reads `copy`'s, and is shared in turn.
+/// `copy` too. An OR reads it beside `node` at the input it reads several
+/// by ([`MULTI`]): a module named like an OR has none. No OR joins two
+/// numbers, so what reads one gets a copy of its own that reads `copy`'s,
+/// and is shared in turn.
 fn share(
     f: &mut File,
     graph: &Graph,
@@ -279,7 +281,7 @@ fn share(
                 s.output,
                 input.ty
             );
-            if reader.name.starts_with(&**field::OPERATE_OR) {
+            if input.name == MULTI && reader.name.starts_with(&**field::OPERATE_OR) {
                 f.add_source(r, &input.name, copy, &s.output)?;
                 continue;
             }
@@ -601,6 +603,15 @@ mod tests {
             ounce_formats::ainb::check(&bytes).unwrap_or_else(|e| panic!("{rel}: {e:#}"));
             let after = Graph::parse(&bytes).unwrap();
             let name = |n: usize| after.nodes[n].str(field::INSTANCE_NAME).map(str::to_owned);
+            // Only an input made for several gains a source. With two on the
+            // truth spinner's latch, a fall never voided Link out (played
+            // 2026-12-28).
+            for (n, (was, is)) in before.nodes.iter().zip(&after.nodes).enumerate() {
+                for (i, j) in was.inputs.iter().zip(&is.inputs) {
+                    let same = i.sources.len() == j.sources.len();
+                    assert!(same || j.name == MULTI, "{rel}: {n}.{}", j.name);
+                }
+            }
             for &node in nodes {
                 let copies: Vec<usize> = (0..after.nodes.len())
                     .filter(|&n| {
