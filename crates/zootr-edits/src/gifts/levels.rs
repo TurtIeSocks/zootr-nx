@@ -152,7 +152,15 @@ pub(super) fn by_level(
     let talks = lines::talks(flow, item).into_iter();
     named.extend(talks.filter(|&at| led_to(flow, at)).map(|at| (at, 1)));
     for (at, after) in named {
-        chain(flow, model, &ladder, at, after.min(next), item)?;
+        chain(
+            flow,
+            model,
+            &ladder,
+            at,
+            after.min(next),
+            item,
+            renamed(item),
+        )?;
     }
     Ok(())
 }
@@ -166,8 +174,21 @@ pub(crate) fn by_level_at(
     at: u16,
     lines: Lines,
 ) -> Result<()> {
+    by_level_with(flow, model, item, at, lines, renamed(item))
+}
+
+/// [`by_level_at`] for an event that shows `item` some other way than by
+/// naming it to a grant: `name` has a copy of it show another level.
+pub(super) fn by_level_with(
+    flow: &mut Flowchart,
+    model: &Asks,
+    item: &ItemName,
+    at: u16,
+    lines: Lines,
+    name: impl Fn(&mut Flowchart, u16, &ItemName) -> Result<()>,
+) -> Result<()> {
     let (ladder, next) = ladder(item, lines).with_context(|| format!("{item} gives by nothing"))?;
-    chain(flow, model, &ladder, at, next, item)
+    chain(flow, model, &ladder, at, next, item, name)
 }
 
 /// Put a chain in front of each talk of `flow` saying `says`, a line's copy
@@ -191,7 +212,7 @@ pub(super) fn talks_by_level(
         if !led_to(flow, at) {
             continue;
         }
-        chain(flow, model, &ladder, at, past, item)?;
+        chain(flow, model, &ladder, at, past, item, renamed(item))?;
     }
     Ok(())
 }
@@ -223,7 +244,8 @@ fn led_to(flow: &Flowchart, at: u16) -> bool {
 }
 
 /// Send whatever led to event `at` through the pouch questions instead.
-/// `at` itself stays as the lowest level's branch.
+/// `at` itself stays as the lowest level's branch. `name` has an event name
+/// another level than `item`.
 fn chain(
     flow: &mut Flowchart,
     model: &Asks,
@@ -231,6 +253,7 @@ fn chain(
     at: u16,
     after: usize,
     item: &ItemName,
+    name: impl Fn(&mut Flowchart, u16, &ItemName) -> Result<()>,
 ) -> Result<()> {
     let links = flow.links_to(at);
     let top = line.len() - 1;
@@ -241,16 +264,21 @@ fn chain(
             0 => at,
             _ => {
                 let copy = flow.push(flow.events[at as usize].kind.clone());
-                rename(flow, copy, item, line[give].0)?;
+                name(flow, copy, line[give].0)?;
                 copy
             }
         };
         head = model.ask(flow, pouch, yes, head)?;
     }
     if item != line[0].0.get() {
-        rename(flow, at, item, line[0].0)?;
+        name(flow, at, line[0].0)?;
     }
     rewrite::relink(flow, at, links, head)
+}
+
+/// [`rename`] from `item`, for a [`chain`].
+fn renamed(item: &ItemName) -> impl Fn(&mut Flowchart, u16, &ItemName) -> Result<()> {
+    move |flow, at, to| rename(flow, at, item, to)
 }
 
 /// Name `to` wherever event `at` names `from` as its item.
