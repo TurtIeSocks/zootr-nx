@@ -5,6 +5,7 @@
 //! textures that no triangle used ([`mesh`]), and [`look`] says where it
 //! goes on each model. Spec: enemy drops (2026-12-28).
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
@@ -48,6 +49,14 @@ pub fn marked(actor: &str) -> Option<String> {
 /// How the marked copy of every actor's name in [`marked`] begins, and no
 /// other actor's.
 pub const PREFIX: &str = WORDS[0].1;
+
+/// The enemy `actor` is, when it's a marked copy, and `actor` when it isn't.
+pub fn plain(actor: &str) -> Cow<'_, str> {
+    match actor.strip_prefix(PREFIX) {
+        Some(kind) => format!("{}{kind}", WORDS[0].0).into(),
+        None => actor.into(),
+    }
+}
 
 /// The model `template` shows, and where its piece goes.
 fn look_of(template: &ActorPack) -> Result<&'static Look> {
@@ -189,6 +198,8 @@ mod tests {
         for actor in foes::FOES.iter().flat_map(|k| k.actors) {
             let copy = marked(actor).unwrap();
             assert!(copy.starts_with(PREFIX), "{copy}");
+            assert_eq!(plain(&copy), actor.get());
+            assert_eq!(plain(actor), actor.get());
             assert_eq!(copy.len(), actor.get().len());
             look_of(&ActorPack::load(&romfs, actor).unwrap()).unwrap();
             assert!(seen.insert(copy));
