@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent } from "react";
 import { commands, type MapPaintOutline, type MapShown } from "@/bindings";
+import { atWork } from "@/features/map-view/at-work";
 import { draftsOf, draftsShown, onMap } from "@/features/map-view/drafts";
 import { useGameRooms } from "@/features/map-view/game-rooms-data";
 import { offerUndo } from "@/features/map-view/logic-edits";
@@ -71,7 +72,9 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
     setPaint({ drafts: undefined });
     const cut = { step, swum: shore, zones: apart ? othersOf(zones) : [] };
     const read = async () => {
-      const { at, each } = await call(commands.mapDrafts(area, shown, cut));
+      const { at, each } = await atWork("Drafting zones", () =>
+        call(commands.mapDrafts(area, shown, cut)),
+      );
       const drafts = draftsOf(each, await readBody(at));
       const drawn = picture && (await drawnOn(picture, frame));
       if (live) setPaint({ drafts: drawn ? onMap(drafts, drawn) : drafts });

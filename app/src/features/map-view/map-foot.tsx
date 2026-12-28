@@ -4,6 +4,7 @@ import { GLASS } from "@/features/map-view/glass";
 import { MapPickHint } from "@/features/map-view/map-pick-hint";
 import { PenHint } from "@/features/map-view/pen-hint";
 import { useClock } from "@/features/map-view/use-clock";
+import { WorkChip } from "@/features/map-view/work-chip";
 import { hhmm, isDay } from "@/lib/clock";
 import { cn } from "@/lib/utils";
 import type { MapPlace } from "@/stores/moments-pages";
@@ -19,7 +20,7 @@ interface MapFootProps {
   clock?: boolean;
 }
 
-/** The map's bottom edge: how to use the pen while it's out, what a card
+/** The map's bottom edge: what it's busy with, how to use the pen while it's out, what a card
  * asks for on the map, the game's clock, and a note about its art. */
 export const MapFoot = memo(function MapFoot({
   place,
@@ -29,6 +30,7 @@ export const MapFoot = memo(function MapFoot({
 }: MapFootProps) {
   return (
     <div className="map-control absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2">
+      <WorkChip />
       <PenHint />
       <MapPickHint />
       {clock && <Clock />}

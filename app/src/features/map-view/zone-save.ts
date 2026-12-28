@@ -128,7 +128,10 @@ export async function drawZones(panel: Panel, fresh: NewZone[]) {
     at,
   }));
   const both = useUi.getState().mapBothAges;
-  const sorted = await inTurn(() => call(commands.devDrawZones(zones, both)));
+  const sorted = await inTurn(
+    () => call(commands.devDrawZones(zones, both)),
+    `Saving ${zones.length} zones`,
+  );
   await settled(panel, sorted.version);
   showZones();
   return sorted;

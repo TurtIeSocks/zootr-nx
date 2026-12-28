@@ -6,6 +6,7 @@ import {
   type MapState,
   type PlandoPins,
 } from "@/bindings";
+import { atWork } from "@/features/map-view/at-work";
 import { useDevLogic } from "@/features/map-view/dev-logic";
 import { drawMap, withError } from "@/features/map-view/dev-view";
 import { useStepped } from "@/features/map-view/use-stepped";
@@ -22,7 +23,9 @@ const loadPins = (on: boolean): Promise<PlandoPins | null> =>
 /** Every part of the map a warp lands in, asked for in dev mode and again
  * for each version of its logic (`null` while off). */
 const loadParts = (version: number | null): Promise<MapPart[] | null> =>
-  version === null ? Promise.resolve(null) : call(commands.devMapParts());
+  version === null
+    ? Promise.resolve(null)
+    : atWork("Reading the zones", () => call(commands.devMapParts()));
 
 /** Every shortcut, under its area, asked for only once dev mode is on. */
 const loadShortcuts = (on: boolean): Promise<MapShortcut[] | null> =>

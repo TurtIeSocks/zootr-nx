@@ -32,6 +32,15 @@ export interface SaveMoments {
   open?: boolean;
 }
 
+/** Something the map's backend is busy with. */
+export interface Work {
+  id: number;
+  /** What it's doing, in words. */
+  what: string;
+  /** When it began, as `Date.now()` has it. */
+  since: number;
+}
+
 /** The map view's moments in one place it is drawn. */
 export interface MapViewMoments {
   /** What is typed in the area search. */
@@ -228,6 +237,8 @@ export type PagesMoments = {
   clearing?: Clearing;
   /** The map's ruler is out, taking its clicks. */
   ruler?: boolean;
+  /** What the map's backend is busy with, the oldest first. */
+  working?: Work[];
   /** The 3D map's paint is out, taking its clicks. */
   paint?: PaintMoments;
   /** The Summed up step of a check's card. */

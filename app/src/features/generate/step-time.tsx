@@ -1,5 +1,5 @@
 import { seconds } from "@/features/generate/seconds";
-import { useNow } from "@/features/generate/use-now";
+import { useNow } from "@/lib/use-now";
 import type { StepRow } from "@/stores/seeds";
 
 /** Props for {@link StepTime}. */
