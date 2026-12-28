@@ -7,8 +7,10 @@
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use anyhow::{Context, Result, bail, ensure};
+use zootr_game::lock;
 
 use super::edit::{LinkAt, room_at};
 use super::tree::DRAWN;
@@ -233,8 +235,25 @@ fn with_its_comment(lines: &[String], range: Range<usize>) -> Range<usize> {
 /// The tree under `dir` and the book it loads.
 pub fn load(dir: &Path) -> Result<(Files, Book)> {
     let files = data::read(dir)?;
-    let book = Book::from_tree(&data::pairs(&files))?;
+    let book = parsed(&files)?;
     Ok((files, book))
+}
+
+/// The tree last parsed, with its book.
+static LAST: Mutex<Option<(Files, Book)>> = Mutex::new(None);
+
+/// The book `files` load. The last one is kept: a save of many zones asks
+/// for the tree it just wrote before each next edit, and a parse takes far
+/// longer than telling the files are the same.
+pub(in crate::rules) fn parsed(files: &[(String, String)]) -> Result<Book> {
+    if let Some((had, book)) = &*lock(&LAST)
+        && had == files
+    {
+        return Ok(book.clone());
+    }
+    let book = Book::from_tree(&data::pairs(files))?;
+    *lock(&LAST) = Some((files.to_vec(), book.clone()));
+    Ok(book)
 }
 
 /// `needs` as `room`'s files keep it: each switch named by its hash.

@@ -1,7 +1,7 @@
 //! Undoing and redoing the map editor's saves of the logic, in turn.
 
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Mutex, TryLockError};
 
 use serde::Serialize;
 use specta::Type;
@@ -83,6 +83,13 @@ impl Turns {
 #[derive(Default)]
 pub(crate) struct Edits(Mutex<Turns>);
 
+impl Edits {
+    /// A save, an undo or a redo is writing files now.
+    pub(super) fn busy(&self) -> bool {
+        matches!(self.0.try_lock(), Err(TryLockError::WouldBlock))
+    }
+}
+
 /// Makes `edit` in the checkout's logic, kept to undo as `what`. Returns
 /// its id with what it gives.
 pub(super) fn saved<T>(
@@ -135,6 +142,16 @@ mod tests {
     use zootr_logic::rules::rooms::write::deku_scratch;
 
     use super::*;
+
+    /// It's busy while a save writes its files, and not once it's done.
+    #[test]
+    fn a_save_is_busy_until_its_done() {
+        let edits = Edits::default();
+        let turns = lock(&edits.0);
+        assert!(edits.busy());
+        drop(turns);
+        assert!(!edits.busy());
+    }
 
     /// Saves undo from the last back and redo from the first on, and a new
     /// save ends the redo.

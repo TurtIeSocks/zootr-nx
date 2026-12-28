@@ -14,6 +14,7 @@ use tauri_specta::Event as _;
 use zootr_logic::rules::data;
 
 use super::on_disk;
+use super::undo::Edits;
 
 /// How often the files are looked at.
 const EVERY: Duration = Duration::from_millis(500);
@@ -80,6 +81,11 @@ fn look(app: &AppHandle, dir: &Path) {
         std::thread::sleep(EVERY);
         if !app.state::<Watched>().wanted(app) {
             return;
+        }
+        // A save of many zones writes a file for each: it's one change, once
+        // it's done.
+        if app.state::<Edits>().busy() {
+            continue;
         }
         // A folder that can't be read is a change too, once.
         let now = data::look(dir).ok();
