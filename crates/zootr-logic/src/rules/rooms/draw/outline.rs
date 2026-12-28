@@ -31,6 +31,10 @@ pub struct Stands {
 
 /// What the map says of its ground and of what stands on it.
 pub trait OnMap {
+    /// Whether a save sorts the entries of `part`. The rest stay in theirs.
+    fn sorts(&self, _part: Key) -> bool {
+        true
+    }
     /// Where an entry stands: none for one with no position.
     fn stands(&self, thing: Thing) -> Option<Stands>;
     /// How high each floor at (x, z) is, the highest first.
@@ -40,6 +44,7 @@ pub trait OnMap {
 }
 
 /// A zone's outline as drawn.
+#[derive(Clone)]
 pub struct Outline {
     /// A ring round each stretch of it and each hole, by corners, x and z.
     pub rings: Rings,
@@ -274,7 +279,7 @@ pub(super) fn outlined(
         moved.push((o.clone(), to));
         Ok(())
     };
-    for (thing, part, origin, table, name) in entries {
+    for (thing, part, origin, table, name) in entries.filter(|e| map.sorts(part_of(e.1))) {
         let Some(s) = map.stands(thing) else {
             unplaced.push(name.clone());
             continue;
@@ -368,7 +373,7 @@ pub(in crate::rules::rooms::draw) mod tests {
     #[derive(Default)]
     pub struct Fake {
         floors: Vec<f32>,
-        stands: Vec<(Thing, [f32; 3])>,
+        pub stands: Vec<(Thing, [f32; 3])>,
         /// An area's map, which has no floors by name.
         area: bool,
     }

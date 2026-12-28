@@ -163,7 +163,7 @@ impl Homes<'_> {
 
 /// Leaves `hot` as the parts the files over `leaf` call hot, and no line
 /// with none.
-fn set_hot(files: &mut Files, leaf: &str, hot: &BTreeSet<Key>) {
+pub(super) fn set_hot(files: &mut Files, leaf: &str, hot: &BTreeSet<Key>) {
     let hot: Vec<String> = hot.iter().map(|p| quote(&p.to_string())).collect();
     for (path, text) in files {
         let over = (path.rsplit_once('/')).is_some_and(|(dir, _)| Path::new(leaf).starts_with(dir));

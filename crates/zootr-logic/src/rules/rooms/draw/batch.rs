@@ -68,8 +68,20 @@ impl Batch {
         }
     }
 
+    /// Makes `edits` too, worked out on the book as it is.
+    pub(super) fn also(&mut self, edits: Edits) {
+        self.edits.extend(edits);
+    }
+
+    /// Changes the files by hand, and reads them again.
+    pub(super) fn rewrite(&mut self, change: impl FnOnce(&mut Files)) -> Result<()> {
+        change(&mut self.files);
+        self.book = parsed(&self.files)?;
+        Ok(())
+    }
+
     /// Makes every edit in the files, and reads them again.
-    fn make(&mut self) -> Result<()> {
+    pub(super) fn make(&mut self) -> Result<()> {
         self.added = false;
         let files = std::mem::take(&mut self.files);
         self.files = std::mem::take(&mut self.edits).apply(files)?;
