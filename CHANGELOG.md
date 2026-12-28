@@ -5,6 +5,8 @@ What changed in each release of zootr-nx, newest first. Releases before
 
 ## [0.44.0] - 2026-12-28
 
+Archipelago games started on v0.43.0 can't carry on in this release: the AP contract went from 14 to 15.
+
 ### Added
 
 - The mini-bosses wait for their souls
