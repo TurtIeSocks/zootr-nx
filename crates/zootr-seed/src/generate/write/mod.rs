@@ -542,7 +542,7 @@ pub fn write_mod(
     crate::difficulty::write(&mut builder, new_game.difficulty)?;
     // Once every copy of a breakable's pack is made.
     let chus = new_game.on.has(Setting::BombchuDrops);
-    crate::drops::write(&mut builder, &new_game.drops, chus)?;
+    crate::drops::write(&mut builder, &new_game.drops, chus, Lines::of(new_game))?;
     // After the seed's own files, which win over every mod, and before the
     // looks, which apply on top of the mods.
     let laid = crate::overlay::write(romfs, &mut builder, &new_game.overlays)?;

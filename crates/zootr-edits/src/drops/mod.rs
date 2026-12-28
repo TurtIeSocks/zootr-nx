@@ -14,10 +14,12 @@ use roead::sarc::{Sarc, SarcWriter};
 
 use crate::known::{ActorName, Name, field, item};
 use crate::packs::Packs;
+use crate::progressive::Lines;
 use crate::settings::{DropPick, Drops, Sizes, Source};
 use packs::Family;
 use table::{Kind, reference};
 
+pub mod bags;
 pub mod bombchus;
 mod packs;
 mod table;
@@ -30,6 +32,8 @@ pub const GLOBALS: &str = "GameParameter/DropGlobalParam/Default.game__drop__Dro
 struct Pass<'a> {
     drops: &'a Drops,
     bombchus: bool,
+    /// Which bags the seed shuffles.
+    lines: Lines,
 }
 
 impl Pass<'_> {
@@ -102,6 +106,7 @@ impl Pass<'_> {
         if self.bombchus {
             bombchus::levels(lottery)?;
         }
+        bags::lock(lottery, self.lines)?;
         if self.sized() {
             // Some enemies leave a bundle of five, which no count of threes makes.
             let small = part(lottery, field::ARROW_ACTOR)?.clone();
@@ -216,21 +221,24 @@ fn pieces(sizes: &Packs, kind: Kind) -> Option<i32> {
 /// Makes the seed's drops, in the game's packs and in each copy of one the
 /// seed made: whichever pack loads first serves its table to all. Runs
 /// after everything that copies a breakable's or an enemy's pack.
-pub fn write(builder: &mut ModBuilder, drops: &Drops, bombchus: bool) -> Result<()> {
-    let pass = Pass { drops, bombchus };
-    let mut packs: BTreeSet<String> = pass.packs().map(|p| pack_file(p)).collect();
-    if packs.is_empty() {
-        return Ok(());
-    }
-    let made = (builder.written().iter()).filter(|rel| pack_of(rel).is_some());
-    packs.extend(made.cloned());
-
+pub fn write(builder: &mut ModBuilder, drops: &Drops, bombchus: bool, lines: Lines) -> Result<()> {
+    let pass = Pass {
+        drops,
+        bombchus,
+        lines,
+    };
     let globals = builder.read(GLOBALS)?;
     let new = pass.globals(&globals)?;
     if new != globals {
         builder.scale(GLOBALS, globals.len(), new.len())?;
         builder.write(GLOBALS, &new)?;
     }
+    let mut packs: BTreeSet<String> = pass.packs().map(|p| pack_file(p)).collect();
+    if packs.is_empty() {
+        return Ok(());
+    }
+    let made = (builder.written().iter()).filter(|rel| pack_of(rel).is_some());
+    packs.extend(made.cloned());
     let mut sized = BTreeSet::new();
     for rel in packs {
         let sarc = Sarc::new(builder.read(&rel)?).with_context(|| format!("reading {rel}"))?;
@@ -325,7 +333,7 @@ mod tests {
     ) -> Vec<Vec<(String, BymlMap)>> {
         let dir = scratch::dir(name);
         let mut builder = ModBuilder::new(romfs, &dir).unwrap();
-        write(&mut builder, drops, false).unwrap();
+        write(&mut builder, drops, false, Lines::default()).unwrap();
         builder.finish().unwrap();
         let all = (rels.iter()).map(|rel| tables(&pack(romfs, &dir, rel)));
         all.collect()
@@ -337,9 +345,16 @@ mod tests {
         let pass = |bombchus| Pass {
             drops: &vanilla,
             bombchus,
+            lines: Lines::default(),
         };
         assert_eq!(pass(false).packs().count(), 0);
         assert_eq!(pass(true).packs().count(), packs::BREAKABLES.len());
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        // Written only where it changed, so it has to come back byte for byte.
+        let globals = romfs.read(GLOBALS).unwrap();
+        assert!(pass(false).globals(&globals).unwrap() == globals);
     }
 
     #[test]
@@ -355,7 +370,7 @@ mod tests {
         builder
             .add(&copy, &romfs.read(&pot).unwrap(), &pot)
             .unwrap();
-        write(&mut builder, &Drops::default(), true).unwrap();
+        write(&mut builder, &Drops::default(), true, Lines::default()).unwrap();
         builder.finish().unwrap();
         let own = packs::BREAKABLES
             .iter()
@@ -389,7 +404,8 @@ mod tests {
         for pick in [DropPick::AsNeeded, DropPick::Custom] {
             let dir = scratch::dir("zootr-drop-memory");
             let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-            write(&mut builder, &drops(pick, pick, Sizes::Vanilla), false).unwrap();
+            let drops = drops(pick, pick, Sizes::Vanilla);
+            write(&mut builder, &drops, false, Lines::default()).unwrap();
             builder.finish().unwrap();
             let sized = Restbl::parse(&read_built(&romfs, &dir, &restbl)).unwrap();
             let mut grew = 0;
@@ -503,6 +519,7 @@ mod tests {
             let pass = Pass {
                 drops: &drops,
                 bombchus: false,
+                lines: Lines::default(),
             };
             let doc = BymlDoc::parse(&pass.globals(&globals).unwrap()).unwrap();
             let rows = &doc.root.as_map().unwrap()[field::SHARE_PRE_LOAD_ACTOR_LIST.get()];
@@ -557,6 +574,7 @@ mod tests {
             let pass = Pass {
                 drops: &drops,
                 bombchus: false,
+                lines: Lines::default(),
             };
             let doc = BymlDoc::parse(&pass.globals(&globals).unwrap()).unwrap();
             let root = doc.root.as_map().unwrap();
