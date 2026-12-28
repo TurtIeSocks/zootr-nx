@@ -59,13 +59,15 @@ pub enum At {
     /// A label whose own text stays, whole and in every language: our pages
     /// come after it.
     After(&'static str),
-    /// The label's own part. A cutscene names each of its lines for the
-    /// cutscene, so its file's name goes in front.
-    Scene(&'static str),
-    /// A cutscene's timed subtitle, named as [`At::Scene`]. It shows for its
-    /// voice's length and never turns a page, so only its first page is
-    /// ever seen: its frame is one page.
-    Subtitle(&'static str),
+}
+
+impl At {
+    /// The label the line's text lives under.
+    pub fn label(self) -> &'static str {
+        match self {
+            At::Label(label) | At::After(label) => label,
+        }
+    }
 }
 
 /// One line a hint takes over: what it answers and how we say it.
@@ -78,8 +80,7 @@ pub struct Line {
     pub home: Option<&'static str>,
     /// Our English wording, `{item}` and `{where}` filled in. `{where}` is
     /// the place with its own preposition, as [`whereabouts`] says it. A
-    /// blank line starts a page, so a hint never splits across two. A
-    /// subtitle has one page only.
+    /// blank line starts a page, so a hint never splits across two.
     pub frame: &'static str,
 }
 
@@ -589,7 +590,7 @@ mod tests {
 
     /// The Light Arrows and the ocarina, each placed away from the check its
     /// line sits at.
-    pub(super) fn reveal() -> Vec<Spot> {
+    pub(super) fn quest_items() -> Vec<Spot> {
         vec![
             Spot {
                 hash: 200,
@@ -609,7 +610,7 @@ mod tests {
     }
 
     /// Their hints' setting ids.
-    pub(super) fn reveal_settings() -> Words {
+    pub(super) fn quest_settings() -> Words {
         Words::of([Setting::SheikLightArrowsHint, Setting::OcarinaOfTimeHint])
     }
 
@@ -619,10 +620,10 @@ mod tests {
     }
 
     #[test]
-    fn the_reveal_hints_name_where_this_seeds_items_are() {
-        let spots = reveal();
-        let answered = dedicated(&spots, &reveal_settings());
-        assert_eq!(answered.len(), 2);
+    fn the_arrows_and_ocarina_hints_name_where_this_seeds_items_are() {
+        let spots = quest_items();
+        let answered = dedicated(&spots, &quest_settings());
+        assert_eq!(answered.len(), 4);
         for hint in &answered {
             let want = if hint.item == item::ARROW_LIGHT.get() {
                 area::SPIRIT_TEMPLE.get()
@@ -637,7 +638,7 @@ mod tests {
             item: item::HAMMER.to_string(),
             ..spots[0].clone()
         };
-        assert!(dedicated(&[none], &reveal_settings()).is_empty());
+        assert!(dedicated(&[none], &quest_settings()).is_empty());
         // Each one keeps its check off the stones.
         assert_eq!(named(&answered), BTreeSet::from([200, 201]));
     }
@@ -661,7 +662,7 @@ mod tests {
         let climbing =
             |spots: &[Spot]| super::dedicated(spots, &on, None, &[], Lines::climbing(), &plain());
         let answered = climbing(std::slice::from_ref(&fairy));
-        assert_eq!(answered.len(), 1, "the ocarina line's first level answers");
+        assert_eq!(answered.len(), 3, "the ocarina line's first level answers");
         assert_eq!(answered[0].item, item::OCARINA_FAIRY.get());
         assert_eq!(answered[0].area(), area::WATER_TEMPLE.get());
         assert_eq!(named(&answered), BTreeSet::from([202]));
@@ -688,7 +689,7 @@ mod tests {
     /// A hint whose item is already at the check its own line sits at says
     /// nothing: the game's line is the true one there.
     #[test]
-    fn a_reveal_hint_at_its_own_check_says_nothing() {
+    fn the_ocarina_hint_at_its_own_check_says_nothing() {
         let on = Words::of([Setting::OcarinaOfTimeHint]);
         let mut spot = Spot {
             hash: 301,
@@ -700,7 +701,7 @@ mod tests {
         assert!(dedicated(std::slice::from_ref(&spot), &on).is_empty());
         // Away from home, the same seed speaks.
         spot.holder = "Gerudo Fortress: Bridge".to_string();
-        assert_eq!(dedicated(&[spot], &on).len(), 1);
+        assert_eq!(dedicated(&[spot], &on).len(), 3);
     }
 
     /// The two swords a hint can name, each away from its own check.

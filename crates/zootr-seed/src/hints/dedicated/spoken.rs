@@ -9,7 +9,7 @@ use ounce_formats::{Msbt, Part, messages, replace_file};
 use roead::sarc::Sarc;
 
 use super::super::Place;
-use super::super::{PAGE, door, fits, item_word, paged, word};
+use super::super::{PAGE, door, item_word, paged, word};
 use super::{At, Dedicated, Line, Names};
 use crate::known::{ItemName, Name, area, field};
 use crate::names::{AREAS, ITEMS, pretty};
@@ -46,13 +46,13 @@ pub(crate) fn spoken(
                 .map(|h| reads(h, (&pouch, &areas), labels, text::is_english(rel)))
                 .collect::<Vec<_>>()
                 .join("\n\n");
-            let at = label(file, hints[0].line.at);
-            let (mut parts, rest) = match hints[0].line.at {
-                At::After(_) => (whole(&msbt, &at)?, line),
-                _ => kept(&msbt, &at, &line)?,
+            let at = hints[0].line.at;
+            let (mut parts, rest) = match at {
+                At::After(label) => (whole(&msbt, label)?, line),
+                At::Label(label) => kept(&msbt, label, &line)?,
             };
             parts.extend(paged(&msbt, &rest));
-            msbt.set(&at, &parts)?;
+            msbt.set(at.label(), &parts)?;
         }
         data = replace_file(&data, &path, &msbt.to_binary())?;
     }
@@ -97,14 +97,6 @@ fn opening(parts: &[Part]) -> Vec<Part> {
         .take_while(|p| matches!(p, Part::Tag(_)))
         .cloned()
         .collect()
-}
-
-/// The label a line's text lives under in `file`'s message file.
-fn label(file: &Name, at: At) -> String {
-    match at {
-        At::Label(label) | At::After(label) => label.to_owned(),
-        At::Scene(part) | At::Subtitle(part) => format!("{file}_{part}"),
-    }
 }
 
 /// A dedicated hint's message file, in an archive.
@@ -189,13 +181,7 @@ fn reads(
         (Place::Words(words), true) => format!("at {words}"),
         (Place::Words(words), false) => words.clone(),
     };
-    let said = voiced(hint.line, &item, &place, english);
-    // A subtitle never turns its page, and another world's place can be long:
-    // then it's the names alone, on both its lines.
-    match (hint.line.at, &hint.place) {
-        (At::Subtitle(_), Place::Words(words)) if !fits(&said) => format!("{item}: {words}"),
-        _ => said,
-    }
+    voiced(hint.line, &item, &place, english)
 }
 
 /// The line a dedicated hint reads: our frame filled in for an English
@@ -295,44 +281,9 @@ mod tests {
         let place = "in the Gerudo Proving Grounds";
         for line in SPECS.iter().flat_map(|s| s.lines) {
             let text = voiced(line, "Shadow Medallion", place, true);
-            if matches!(line.at, At::Subtitle(_)) {
-                assert!(
-                    !text.contains("\n\n"),
-                    "a subtitle shows one page: {text:?}"
-                );
-            }
             for page in text.split("\n\n") {
                 let lines: Vec<_> = page.lines().flat_map(crate::hints::wrapped).collect();
                 assert!(lines.len() <= crate::hints::PER_PAGE, "{text:?}");
-            }
-        }
-    }
-
-    /// A subtitle never turns its page, and another world's place may be
-    /// longer than its frame leaves room for.
-    #[test]
-    fn a_subtitle_shows_a_long_place_whole() {
-        let place = "Gerudo Training Ground Red Rupee (20) Chest 2 (Fake Player)";
-        let none = (&HashMap::new(), &HashMap::new());
-        for spec in SPECS {
-            for line in spec.lines {
-                let hint = Dedicated {
-                    spec,
-                    line,
-                    item: *item::ARROW_LIGHT,
-                    named: Some("Progressive Ocarina".into()),
-                    place: Place::Words(place.into()),
-                    hash: None,
-                };
-                for english in [true, false] {
-                    let said = reads(&hint, none, &HashMap::new(), english);
-                    if !matches!(line.at, At::Subtitle(_)) {
-                        continue;
-                    }
-                    assert!(crate::hints::fits(&said), "{said:?}");
-                    assert!(said.contains(place), "{said:?}");
-                    assert!(said.contains("Progressive Ocarina"), "{said:?}");
-                }
             }
         }
     }
@@ -397,8 +348,8 @@ mod tests {
                     panic!("{rel} has no readable {path}");
                 };
                 for line in spec.lines {
-                    let name = label(spec.file, line.at);
-                    assert!(msbt.get(&name).unwrap().is_some(), "{rel} has no {name}");
+                    let name = line.at.label();
+                    assert!(msbt.get(name).unwrap().is_some(), "{rel} has no {name}");
                 }
             }
         }
@@ -442,12 +393,12 @@ mod tests {
         let want = voiced(&SPECS[0].lines[0], "Hookshot", "in Kokiri Forest", true);
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
-            let took = label(SPECS[0].file, SPECS[0].lines[0].at);
-            let before = said(&data, DIARY, &took);
+            let took = SPECS[0].lines[0].at.label();
+            let before = said(&data, DIARY, took);
             let after = said(
                 &spoken(&data, &rel, &answered, &labels).unwrap(),
                 DIARY,
-                &took,
+                took,
             );
             assert_ne!(after, before, "{rel}");
             if text::is_english(&rel) {
@@ -492,7 +443,7 @@ mod tests {
     }
 
     #[test]
-    fn the_reveal_frames_keep_the_speaker_s_own_line() {
+    fn the_arrows_and_ocarina_frames_say_where_they_wait() {
         let sheik = &spec(Setting::SheikLightArrowsHint).lines[0];
         assert_eq!(
             voiced(sheik, "Light Arrows", "in the Spirit Temple", true),
@@ -501,7 +452,7 @@ mod tests {
         let oot = &spec(Setting::OcarinaOfTimeHint).lines[0];
         assert_eq!(
             voiced(oot, "Ocarina of Time", "in the Forest Temple", true),
-            "I meant to entrust the Ocarina of Time to you.\nIt waits in the Forest Temple."
+            "The ocarina was entrusted to the royal family of\nHyrule by the ancient sage.\n\nIt waits in the Forest Temple."
         );
         // A language we can't write names the item and the place.
         assert_eq!(
@@ -510,35 +461,20 @@ mod tests {
         );
     }
 
-    /// The ocarina's line is one the game wrote, so the hint lands on the talk
-    /// we read it in.
-    #[test]
-    fn the_ocarina_hint_takes_the_line_we_read_it_in() {
-        let Some(romfs) = dev_dump() else { return };
-        let rel = (text::archives(&romfs).unwrap().into_iter())
-            .find(|r| r.contains("USen"))
-            .unwrap();
-        let data = romfs.read(&rel).unwrap();
-        let file = spec(Setting::OcarinaOfTimeHint).file;
-        assert_eq!(
-            said(&data, file, &label(file, At::Subtitle("Text_001_b"))),
-            "In that moment, I knew I had to\nentrust the Ocarina of Time to you."
-        );
-    }
-
     /// Sheik's line and the ocarina's, in every language.
     #[test]
-    fn the_reveal_hints_speak_in_every_language() {
+    fn the_arrows_and_ocarina_hints_speak_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
-        let answered = dedicated(&reveal(), &reveal_settings());
-        assert_eq!(answered.len(), 2);
+        let answered = dedicated(&quest_items(), &quest_settings());
+        // Sheik's one, Zelda's one and the soldier's two.
+        assert_eq!(answered.len(), 4);
         for rel in text::archives(&romfs).unwrap() {
             let data = with_ours(&romfs, &rel);
             let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
             for hint in &answered {
-                let took = label(hint.spec.file, hint.line.at);
-                let before = said(&data, hint.spec.file, &took);
-                let now = said(&after, hint.spec.file, &took);
+                let took = hint.line.at.label();
+                let before = said(&data, hint.spec.file, took);
+                let now = said(&after, hint.spec.file, took);
                 assert_ne!(now, before, "{rel} {took}");
                 if text::is_english(&rel) {
                     assert!(now.replace('\n', " ").contains(" in "), "{now}");
@@ -585,15 +521,15 @@ mod tests {
         // with the breaks taken back out.
         let flat = |s: &str| s.replace(['\n', ' '], "");
         let mido = spec(Setting::MidoHint).file;
-        let took = label(mido, At::Label("Talk_00"));
+        let took = "Talk_00";
         assert!(
-            flat(&said(&data, mido, &took)).starts_with("Stoprightthere,Mr.NoFairy!"),
+            flat(&said(&data, mido, took)).starts_with("Stoprightthere,Mr.NoFairy!"),
             "{took}"
         );
         let biggoron = spec(Setting::BiggoronHint).file;
-        let took = label(biggoron, At::Label("Talk_312"));
+        let took = "Talk_312";
         assert!(
-            flat(&said(&data, biggoron, &took)).starts_with("Itmightbealittlebigforyouuu"),
+            flat(&said(&data, biggoron, took)).starts_with("Itmightbealittlebigforyouuu"),
             "{took}"
         );
     }
@@ -611,7 +547,7 @@ mod tests {
             .into_iter()
             .chain(altar_held())
             .chain(diary().0)
-            .chain(reveal())
+            .chain(quest_items())
             .chain(swords())
             .chain(theater())
             .chain(sun())
@@ -647,10 +583,10 @@ mod tests {
         let (pouch, areas) = worded(&data, &rel).unwrap();
         let flat = |s: &str| s.replace(['\n', ' '], "");
         for hint in &answered {
-            let took = label(hint.spec.file, hint.line.at);
+            let took = hint.line.at.label();
             let want = reads(hint, (&pouch, &areas), &labels, true);
-            let before = said(&data, hint.spec.file, &took);
-            let now = said(&after, hint.spec.file, &took);
+            let before = said(&data, hint.spec.file, took);
+            let now = said(&after, hint.spec.file, took);
             // Wrapping and the page breaks split the frame's lines, so it's
             // read with the breaks taken back out.
             assert_ne!(now, before, "{}", hint.spec.id);
@@ -683,40 +619,40 @@ mod tests {
         assert_eq!(tags(&after), tags(&data));
     }
 
-    /// Mido's first page is the game's own, so "Mr. No Fairy" keeps its
-    /// colour, and our answer follows on the next page.
+    /// A first page that's the game's own keeps its colors and pauses
+    /// (Mido's "Mr. No Fairy"), and our answer follows on the next page.
     #[test]
-    fn mido_keeps_the_game_s_first_page_whole() {
+    fn a_hint_keeps_the_game_s_first_page_whole() {
         let Some(romfs) = dev_dump() else { return };
         let rel = (text::archives(&romfs).unwrap().into_iter())
             .find(|r| r.contains("USen"))
             .unwrap();
         let data = romfs.read(&rel).unwrap();
-        let mut on = token_settings();
-        on.insert(Setting::MidoHint);
-        let answered = dedicated(&swords(), &on);
+        let on = Words::of([Setting::MidoHint, Setting::OcarinaOfTimeHint]);
+        let spots = [swords(), quest_items()].concat();
+        let answered = dedicated(&spots, &on);
         let after = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
-        let mido = spec(Setting::MidoHint).file;
-        let parts = |data: &[u8]| {
-            let sarc = Sarc::new(data).unwrap();
-            let msbt = Msbt::parse(sarc.get_data(&message(mido)).unwrap()).unwrap();
-            let page = msbt.tag(PAGE.0, PAGE.1);
-            let parts = msbt.get("Talk_00").unwrap().unwrap();
-            let at = parts.iter().position(|p| *p == page).unwrap();
-            (parts[..at].to_vec(), parts[at + 1..].to_vec())
-        };
-        let (game, _) = parts(&data);
-        let (ours, answer) = parts(&after);
-        let tags = |p: &[Part]| p.iter().filter(|p| matches!(p, Part::Tag(_))).count();
-        assert!(
-            tags(&game) > opening(&game).len(),
-            "the game colours a word"
-        );
-        assert_eq!(ours, game);
-        assert!(
-            matches!(&answer[..], [Part::Text(t)] if t.starts_with("The ")),
-            "{answer:?}"
-        );
+        for (who, label, next) in [
+            (actor::NPC_KOKIRI_MIDO_CHILD, "Talk_00", "The "),
+            (actor::NPC_HYLIA_ZELDA_CHILD, "Talk_11", "It waits "),
+            (actor::NPC_HYLIA_SOLDIER_004_CHILD, "Talk_01", "Princess "),
+        ] {
+            let parts = |data: &[u8]| {
+                let sarc = Sarc::new(data).unwrap();
+                let msbt = Msbt::parse(sarc.get_data(&message(who.name())).unwrap()).unwrap();
+                let page = msbt.tag(PAGE.0, PAGE.1);
+                let parts = msbt.get(label).unwrap().unwrap();
+                let at = parts.iter().position(|p| *p == page).unwrap();
+                (parts[..at].to_vec(), parts[at + 1..].to_vec())
+            };
+            let (game, _) = parts(&data);
+            let (ours, answer) = parts(&after);
+            assert_eq!(ours, game, "{who}");
+            assert!(
+                matches!(&answer[0], Part::Text(t) if t.starts_with(next)),
+                "{who}: {answer:?}"
+            );
+        }
     }
 
     /// The mask shop's sign holds both theater rewards, a page each, in every
@@ -773,9 +709,9 @@ mod tests {
                 (msbt.get(label).unwrap().unwrap(), page)
             };
             for line in bird.lines {
-                let took = label(bird.file, line.at);
-                let (game, page) = parts(&data, &took);
-                let (now, _) = parts(&after, &took);
+                let took = line.at.label();
+                let (game, page) = parts(&data, took);
+                let (now, _) = parts(&after, took);
                 assert_ne!(now, game, "{rel} {took}");
                 if !text::is_english(&rel) {
                     continue;
@@ -784,7 +720,7 @@ mod tests {
                 assert!(tags(&game) > 0, "the game colours the hour");
                 let at = now.iter().position(|p| *p == page).unwrap();
                 assert_eq!(now[..at], game[..], "{took}");
-                let answer = flat(&said(&after, bird.file, &took));
+                let answer = flat(&said(&after, bird.file, took));
                 let want = flat("The Sun's Song waits in the Fire Temple.");
                 assert!(answer.ends_with(&want), "{answer}");
             }
@@ -820,12 +756,12 @@ mod tests {
     /// share it, a page each, and then they stand together.
     #[test]
     fn no_two_dedicated_hints_take_the_same_line() {
-        let taken: Vec<(&Name, String)> = SPECS
+        let taken: Vec<(&Name, &str)> = SPECS
             .iter()
             .flat_map(|s| {
                 s.lines
                     .chunk_by(|a, b| a.at == b.at)
-                    .map(|l| (s.file, label(s.file, l[0].at)))
+                    .map(|l| (s.file, l[0].at.label()))
             })
             .collect();
         for (file, name) in &taken {

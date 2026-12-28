@@ -148,9 +148,9 @@ pub fn area(name: &str) -> Option<Skip> {
         .map(|a| a.0)
 }
 
-/// Whether `name` is in an area `skips` covers, and not a scene a hint keeps.
-fn covered(name: &str, area: Option<Skip>, skips: &Skips) -> bool {
-    area.is_some_and(|a| skips.areas.contains(&a)) && !among(name, &[&skips.kept])
+/// Whether `area` is one `skips` covers.
+fn covered(area: Option<Skip>, skips: &Skips) -> bool {
+    area.is_some_and(|a| skips.areas.contains(&a))
 }
 
 /// Whether `rest`, a name past `Dm_`, starts with one of `prefixes` and
