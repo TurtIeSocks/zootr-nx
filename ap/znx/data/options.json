@@ -35,7 +35,7 @@
     "description": "The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start",
     "id": "kakariko-gate",
     "kind": "toggle",
-    "label": "Open Kakariko Gate"
+    "label": "Kakariko Gate Open"
   },
   {
     "default": false,
@@ -57,7 +57,7 @@
     "description": "How the Door of Time opens, so Link can grow up. Closed: as in the game, once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",
     "id": "door-of-time",
     "kind": "choice",
-    "label": "Open the Door of Time",
+    "label": "Door of Time",
     "options": [
       {
         "forces": [],
@@ -362,7 +362,7 @@
     "description": "On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with",
     "id": "beans",
     "kind": "choice",
-    "label": "Shuffle Beans",
+    "label": "Beans",
     "options": [
       {
         "forces": [],
@@ -1597,7 +1597,7 @@
     "id": "shuffle-masks",
     "joint": 3,
     "kind": "toggle",
-    "label": "Shuffle Masks"
+    "label": "Masks"
   },
   {
     "default": "vanilla",
@@ -2247,7 +2247,7 @@
     "id": "shuffle-nut-bag",
     "joint": 2,
     "kind": "toggle",
-    "label": "Shuffle the Nut Bag"
+    "label": "Nut Bag"
   },
   {
     "default": false,
@@ -2255,21 +2255,21 @@
     "id": "shuffle-stick-bag",
     "joint": 2,
     "kind": "toggle",
-    "label": "Shuffle the Stick Bag"
+    "label": "Stick Bag"
   },
   {
     "default": false,
     "description": "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
     "id": "beggar",
     "kind": "toggle",
-    "label": "Shuffle the Beggar"
+    "label": "Beggar"
   },
   {
     "default": false,
     "description": "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
     "id": "fishermans-hat",
     "kind": "toggle",
-    "label": "Shuffle the Fisherman's Hat"
+    "label": "Fisherman's Hat"
   },
   {
     "default": false,
@@ -2277,7 +2277,7 @@
     "id": "shuffle-kokiri-wallet",
     "joint": 2,
     "kind": "toggle",
-    "label": "Shuffle the Kokiri Wallet"
+    "label": "Kokiri Wallet"
   },
   {
     "default": false,
@@ -2292,7 +2292,7 @@
     "id": "shuffle-lift",
     "joint": 2,
     "kind": "toggle",
-    "label": "Shuffle lifting (Power Bracelet)"
+    "label": "Lifting (Power Bracelet)"
   },
   {
     "default": false,
@@ -2300,14 +2300,14 @@
     "id": "shuffle-swim",
     "joint": 2,
     "kind": "toggle",
-    "label": "Shuffle swimming (Bronze Scale)"
+    "label": "Swimming (Bronze Scale)"
   },
   {
     "default": false,
     "description": "Kokiri's Feather and Roc's Feather are items in the pool, worn on Link's cap from the Equipment page. With none on, he can't jump, backflip, side hop or jump attack, whichever button does it. Either brings those moves, and Roc's Feather lets him jump again in midair. Running off a ledge still drops him. Off, he has the four moves from the start, as in the remake",
     "id": "shuffle-jump",
     "kind": "toggle",
-    "label": "Shuffle jumping (Progressive Feather)"
+    "label": "Jumping (Progressive Feather)"
   },
   {
     "default": false,
@@ -2315,7 +2315,7 @@
     "id": "shuffle-magic-meter",
     "joint": 2,
     "kind": "toggle",
-    "label": "Shuffle the Magic Meter"
+    "label": "Magic Meter"
   },
   {
     "default": "glitchless",
@@ -2545,14 +2545,14 @@
     "description": "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
     "id": "shuffle-boss-souls",
     "kind": "toggle",
-    "label": "Shuffle Boss Souls"
+    "label": "Boss Souls"
   },
   {
     "default": false,
     "description": "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
     "id": "shuffle-ganons-soul",
     "kind": "toggle",
-    "label": "Shuffle Ganon's Soul"
+    "label": "Ganon's Soul"
   },
   {
     "default": false,

@@ -3,7 +3,7 @@
 //!
 //! Showing the letter sets [`SHOWN`], moves the Stone of Fire quest on, which
 //! is what the gate itself reads, and opens the Mask Shop. Here a new game
-//! starts that quest past the gate, as Open Kakariko Gate does, and all
+//! starts that quest past the gate, as Kakariko Gate Open does, and all
 //! that read either read [`letter`]: the gate, the guards, the market and
 //! the Mask Shop. Showing it still works, and changes nothing more.
 
@@ -69,7 +69,7 @@ fn letter() -> String {
     got_flag(item::ZELDA_LETTER)
 }
 
-/// Whether the letter decides the gate: with Open Kakariko Gate on as well
+/// Whether the letter decides the gate: with Kakariko Gate Open on as well
 /// it stands open from the start.
 pub fn decides(on: &Words) -> bool {
     on.has(Setting::KakarikoGateLetter) && !on.has(Setting::KakarikoGate)

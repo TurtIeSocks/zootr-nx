@@ -20,7 +20,7 @@ pub(super) fn preset_defs() -> Vec<SettingDef> {
         toggle(
             Setting::KakarikoGate,
             place::AREA_ACCESS,
-            "Open Kakariko Gate",
+            "Kakariko Gate Open",
             "The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start",
         ),
         toggle(

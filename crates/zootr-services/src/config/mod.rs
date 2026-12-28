@@ -714,7 +714,7 @@ pub(crate) mod tests {
         assert_eq!(Config::parse(&saved).unwrap(), old);
         let new = br#"{"settings_version": 2, "settings": {"chests": true}}"#;
         let new = Config::parse(new).unwrap();
-        // Saved before Shuffle the Magic Meter, which its unsaid default
+        // Saved before Magic Meter, which its unsaid default
         // pooled the meter as, and before the comforts and Biggoron's
         // missing wait, which every seed had.
         let mut chests = zootr_ids::settings::Settings::from([

@@ -127,13 +127,13 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
         toggle(
             Setting::Beggar,
             place::PEOPLE,
-            "Shuffle the Beggar",
+            "Beggar",
             "The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game",
         ),
         toggle(
             Setting::FishermansHat,
             place::PEOPLE,
-            "Shuffle the Fisherman's Hat",
+            "Fisherman's Hat",
             "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
         ),
     ]

@@ -130,13 +130,13 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         toggle(
             Setting::ShuffleBossSouls,
             place::BOSS_SOULS,
-            "Shuffle Boss Souls",
+            "Boss Souls",
             "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
         ),
         toggle(
             Setting::ShuffleGanonsSoul,
             place::BOSS_SOULS,
-            "Shuffle Ganon's Soul",
+            "Ganon's Soul",
             "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
         ),
         toggle(
@@ -211,7 +211,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             choice(
                 Setting::DoorOfTime,
                 place::AREA_ACCESS,
-                "Open the Door of Time",
+                "Door of Time",
                 "How the Door of Time opens, so Link can grow up. Closed: as in the game, once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",
                 DoorOfTime::label,
             ),
