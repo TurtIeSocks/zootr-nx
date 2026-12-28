@@ -13,7 +13,7 @@ use zootr_logic::rules::kinds::Kind as Derived;
 use zootr_seed::map::shown::State;
 
 use super::paint::CELL;
-use super::{Edge, Ground, Paint};
+use super::{Edge, Ground, Holes, Paint};
 use crate::map::objects::{Kind, kind_of};
 use crate::map::room_links::crossings;
 use crate::nav;
@@ -53,6 +53,8 @@ pub struct Drafts<'a> {
     pub edge: Edge<'a>,
     /// The part of the map to cut: from (x, z) to (x, z), in m.
     pub within: [[f32; 2]; 2],
+    /// Which holes in them are filled.
+    pub holes: Holes<'a>,
     /// Set, the work ends early with an error.
     pub stop: &'a AtomicBool,
 }
@@ -152,7 +154,7 @@ impl Ground {
         ensure!(!stopped(), "stopped");
         let made = self.patches(drafts.within, &drafts.edge, keep, state);
         ensure!(!stopped(), "stopped");
-        Ok(par_map(&made, |squares| {
+        let made = par_map(&made, |squares| {
             let some = squares.iter().step_by(1 + squares.len() / ASKED);
             let wet = some.clone().filter(|p| afloat(p.at).is_some()).count();
             let water = wet * 2 > some.count();
@@ -170,6 +172,7 @@ impl Ground {
                 holds: things.iter().filter(|t| holds(t)).count(),
                 squares: squares.clone(),
             }
-        }))
+        });
+        Ok(self.mended(made, drafts.edge.zones, &drafts.holes, state))
     }
 }

@@ -38,6 +38,7 @@ const FRESH: Omit<PaintMoments, "tool"> = {
   apart: true,
   least: 20,
   wide: 3,
+  fill: 20,
   full: true,
   painted: NO_PAINT,
   past: [],

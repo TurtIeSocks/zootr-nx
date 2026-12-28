@@ -162,6 +162,11 @@ test("nothing is drafted until Draft is pressed, nor when a setting changes", as
   expect(paintNow()?.drafts).toHaveLength(2);
   expect(button("Draft").disabled).toBe(false);
   expect(calls.drafts).toHaveBeenCalledTimes(1);
+  // So does how big a hole they fill.
+  act(() => setPaint({ step: 1 }));
+  expect(button("Draft").disabled).toBe(true);
+  act(() => setPaint({ fill: 5 }));
+  expect(button("Draft").disabled).toBe(false);
   // Nothing was left to stop.
   expect(calls.stop).not.toHaveBeenCalled();
 });

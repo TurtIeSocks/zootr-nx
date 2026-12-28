@@ -89,16 +89,17 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
   const read = useEffectEvent(async (id: number) => {
     const now = paintNow();
     if (!now || rooms.status !== "ok") return null;
-    const { step, shore, apart } = cutOf(now);
-    const zones = apart ? othersOf(rooms.data.rooms) : [];
+    const cut = cutOf(now);
+    const { step, shore: swum, fill } = cut;
+    const zones = cut.apart ? othersOf(rooms.data.rooms) : [];
     const { at, each } = await atWork("Drafting zones", () =>
-      call(commands.mapDrafts(area, shown, { step, swum: shore, zones }, id)),
+      call(commands.mapDrafts(area, shown, { step, swum, fill, zones }, id)),
     );
     const drafts = draftsOf(each, await readBody(at));
     const drawn = picture && (await drawnOn(picture, frame));
     return {
       drafts: drawn ? onMap(drafts, drawn) : drafts,
-      cut: { step, shore, apart },
+      cut,
       // Those picked were of the drafts before.
       painted: NO_PAINT,
       past: [],

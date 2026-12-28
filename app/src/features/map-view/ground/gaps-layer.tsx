@@ -65,6 +65,7 @@ const zonesOn = (rooms: DevRoom[], floor: string | null) =>
  * change. */
 function Read({ area, map, floor, shown }: Omit<GapsLayerProps, "mesh">) {
   const wide = useShell((s) => s.pages?.paint?.wide) ?? 0;
+  const fill = useShell((s) => s.pages?.paint?.fill) ?? 0;
 
   const rooms = useRooms(map);
 
@@ -81,7 +82,7 @@ function Read({ area, map, floor, shown }: Omit<GapsLayerProps, "mesh">) {
         grows: zone.drawn,
       }));
       const { at, each, outlines } = await atWork("Finding gaps", () =>
-        call(commands.mapGaps(area, shown, asked, wide)),
+        call(commands.mapGaps(area, shown, asked, wide, fill)),
       );
       const body = await readBody(at);
       let from = 0;
@@ -101,7 +102,7 @@ function Read({ area, map, floor, shown }: Omit<GapsLayerProps, "mesh">) {
       live = false;
       clearTimeout(soon);
     };
-  }, [area, floor, shown, wide, all]);
+  }, [area, floor, shown, wide, fill, all]);
 
   return null;
 }

@@ -256,6 +256,18 @@ impl Placed {
     }
 }
 
+/// Where every check, switch and exit of map `map` stands.
+pub(crate) fn standing(app: &AppHandle, map: &str) -> anyhow::Result<Vec<[f32; 3]>> {
+    let placed = Placed::of(app, map)?;
+    let checks = (placed.pins.pins.iter())
+        .filter(|p| p.map == map)
+        .map(|p| p.at);
+    Ok(checks
+        .chain(placed.switches.values().copied())
+        .chain(placed.exits.values().copied())
+        .collect())
+}
+
 impl OnMap for Sorter {
     /// A check stands by its pin, a switch by what sets it, an exit by
     /// where Link lands beside it, else its trigger.

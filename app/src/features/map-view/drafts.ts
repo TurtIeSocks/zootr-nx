@@ -30,15 +30,19 @@ export function draftsOf(each: MapDrafts["each"], body: Float32Array): Draft[] {
 }
 
 /** How `paint` would cut drafts now. */
-export const cutOf = ({ step, shore, apart }: PaintMoments): DraftCut => ({
+export const cutOf = ({
   step,
   shore,
   apart,
-});
+  fill,
+}: PaintMoments): DraftCut => ({ step, shore, apart, fill });
 
 /** Whether drafts cut now would come out as the ones there are. */
-export const draftsFresh = ({ cut, step, shore, apart }: PaintMoments) =>
-  cut?.step === step && cut.shore === shore && cut.apart === apart;
+export const draftsFresh = ({ cut, ...now }: PaintMoments) =>
+  cut?.step === now.step &&
+  cut.shore === now.shore &&
+  cut.apart === now.apart &&
+  cut.fill === now.fill;
 
 /** Drops the drafts, and stops any being worked out: they're of another
  * ground. */

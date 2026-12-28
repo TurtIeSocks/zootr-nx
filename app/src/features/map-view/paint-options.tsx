@@ -23,6 +23,7 @@ export function PaintOptions() {
       <>
         <How />
         <Length of="wide" label="Closes gaps up to" min={1} max={10} step={1} />
+        <Filled />
         <GapOptions />
       </>
     );
@@ -51,6 +52,7 @@ export function PaintOptions() {
       <Choice of="apart" label="Stays out of other zones" />
       {tool === "auto" && (
         <>
+          <Filled />
           <Choice of="full" label="Leaves out ground with nothing on it" />
           <DraftOptions />
         </>
@@ -62,6 +64,20 @@ export function PaintOptions() {
 /** How far the brush or the eraser reaches. */
 function Reach() {
   return <Length of="size" label="Size" {...REACH} />;
+}
+
+/** How big a hole in a zone may be and be filled. */
+function Filled() {
+  return (
+    <Length
+      of="fill"
+      label="Fills holes under"
+      min={0}
+      max={50}
+      step={1}
+      unit="m²"
+    />
+  );
 }
 
 /** What a click or a drag does. */
@@ -103,20 +119,21 @@ function Choice({ of, label }: ChoiceProps) {
 /** Props for {@link Length}. */
 interface LengthProps {
   /** Which of the paint's lengths it is. */
-  of: "size" | "step" | "wide";
+  of: "size" | "step" | "wide" | "fill";
   label: string;
   min: number;
   max: number;
   step: number;
+  unit?: string;
 }
 
-/** One of the paint's lengths picked on a slider, in m. */
-function Length({ of, label, ...range }: LengthProps) {
+/** One of the paint's lengths picked on a slider, in m, or a size in m². */
+function Length({ of, label, unit = "m", ...range }: LengthProps) {
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="shrink-0">{label}</span>
       <LengthSlider of={of} label={label} {...range} />
-      <LengthSaid of={of} />
+      <LengthSaid of={of} unit={unit} />
     </div>
   );
 }
@@ -124,7 +141,7 @@ function Length({ of, label, ...range }: LengthProps) {
 const useLength = (of: LengthProps["of"]) =>
   useShell((s) => s.pages?.paint?.[of]) ?? 0;
 
-function LengthSlider({ of, label, ...range }: LengthProps) {
+function LengthSlider({ of, label, ...range }: Omit<LengthProps, "unit">) {
   const value = useLength(of);
 
   return (
@@ -137,12 +154,12 @@ function LengthSlider({ of, label, ...range }: LengthProps) {
   );
 }
 
-function LengthSaid({ of }: Pick<LengthProps, "of">) {
+function LengthSaid({ of, unit }: Pick<LengthProps, "of" | "unit">) {
   const value = useLength(of);
 
   return (
     <span className="w-10 shrink-0 text-right tabular-nums">
-      {value.toFixed(1)} m
+      {unit === "m" ? value.toFixed(1) : value} {unit}
     </span>
   );
 }

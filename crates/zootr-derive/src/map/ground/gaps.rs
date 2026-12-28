@@ -8,7 +8,7 @@ use zootr_seed::map::shown::State;
 
 use super::outline::{Cells, Painted, WAYS, cells_in, far, step};
 use super::paint::{CELL, Place, middle};
-use super::{Ground, Level, Outline, Paint, Zone};
+use super::{Ground, Holes, Level, Outline, Paint, Zone};
 
 /// How far off the line from one zone to the next a square lies at most, in
 /// m, to be between them: under a square, or a gap would swell at its ends.
@@ -148,9 +148,15 @@ fn pockets(near: &Nearest, taken: &Cells, wide: f32) -> Vec<Vec<Place>> {
 
 impl Ground {
     /// What each of `zones` takes to close the gaps up to `wide` m across,
-    /// whatever lies between them. Ground wider than that stays free, and an
-    /// edge that faces none stays as it is.
-    pub fn gaps(&self, zones: &[Grower], wide: f32, state: &(impl State + Sync)) -> Vec<Gap> {
+    /// whatever lies between them, and to fill its own `holes`. Ground wider
+    /// than that stays free, and an edge that faces none stays as it is.
+    pub fn gaps(
+        &self,
+        zones: &[Grower],
+        wide: f32,
+        holes: &Holes,
+        state: &(impl State + Sync),
+    ) -> Vec<Gap> {
         let theirs: Vec<Cells> = zones.iter().map(|z| cells_in(&z.zone.0)).collect();
         let taken: Cells = theirs.iter().flatten().copied().collect();
         let painted: Vec<Painted> = zones.iter().map(|z| self.heights(&z.zone, state)).collect();
@@ -177,7 +183,11 @@ impl Ground {
         }
         for pocket in pockets(&near, &taken, wide) {
             let round = pocket.iter().flat_map(|at| &near[at]).map(|n| n.zone);
-            if let Some(whose) = grower(&mut round.collect::<HashSet<_>>().into_iter()) {
+            let round: HashSet<usize> = round.collect();
+            // One zone all round has a hole there, not a gap.
+            if round.len() > 1
+                && let Some(whose) = grower(&mut round.into_iter())
+            {
                 for at in pocket {
                     won.entry(at).or_insert(whose);
                 }
@@ -192,6 +202,14 @@ impl Ground {
                 .unwrap_or(&known[0])
                 .y;
             out[whose].squares.push(self.laid(at, y, state));
+        }
+        for (i, zone) in zones.iter().enumerate().filter(|(_, z)| z.grows) {
+            let y = |at: Place| match &zone.zone.1 {
+                Level::Corners(c) => (painted[i].get(&at).copied()).or(Some(c.at(middle(at)))),
+                _ => painted[i].get(&at).copied(),
+            };
+            let made = self.filled(&theirs[i], y, |at| taken.contains(at), holes, state);
+            out[i].squares.extend(made);
         }
         let mut owners: HashMap<Place, Vec<usize>> = HashMap::new();
         for (i, cells) in theirs.iter().enumerate() {
@@ -215,7 +233,7 @@ impl Ground {
     }
 
     /// A square of paint near `y`, flat where no floor is.
-    fn laid(&self, at: Place, y: f32, state: &(impl State + Sync)) -> Paint {
+    pub(super) fn laid(&self, at: Place, y: f32, state: &(impl State + Sync)) -> Paint {
         let [x, z] = middle(at);
         let floors = self.meant([x, z], &Level::Near(y), state);
         match floors
@@ -265,6 +283,11 @@ mod tests {
     use super::*;
 
     const ALWAYS: fn(Option<&Presence>) -> bool = |_| true;
+    const NONE: Holes = Holes {
+        under: 0.0,
+        things: &[],
+        float: 1.0,
+    };
 
     /// The zones of a 10 m square that `rings` draw, once gaps of `wide` are
     /// closed.
@@ -274,7 +297,7 @@ mod tests {
             zone: (rings, Level::Near(0.0)),
             grows,
         });
-        g.closed(&zones, &g.gaps(&zones, wide, &ALWAYS), &ALWAYS)
+        g.closed(&zones, &g.gaps(&zones, wide, &NONE, &ALWAYS), &ALWAYS)
     }
 
     /// From one side of the square to the other.
@@ -333,14 +356,5 @@ mod tests {
     fn zones_that_meet_stay() {
         let made = grown([(strip(0.0, 4.0), true), (strip(4.0, 10.0), true)], 3.0);
         assert_eq!(made, [None, None]);
-    }
-
-    /// A hole no wider than a gap fills up.
-    #[test]
-    fn a_small_hole_fills() {
-        let mut rings = strip(0.0, 6.0);
-        rings.push(vec![[2.0, 4.0], [4.0, 4.0], [4.0, 6.0], [2.0, 6.0]]);
-        let made = grown([(rings, true), (strip(6.0, 10.0), true)], 3.0);
-        assert_eq!(made[0].as_ref().unwrap().rings.len(), 1);
     }
 }

@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{
-    Dab, Drafts, Edge, Grower, Level, Outline, Paint, Patch, Wet, Zone,
+    Dab, Drafts, Edge, Grower, Holes, Level, Outline, Paint, Patch, Wet, Zone,
 };
 use zootr_derive::nav::water::float;
 use zootr_logic::shape::{Corners, Heights, Rings};
@@ -18,6 +18,7 @@ use zootr_seed::map::shown::Shown;
 use super::drape::{Drapes, MapLevel, MapShape, PATH, meant};
 use super::{ground, on};
 use crate::map::Maps;
+use crate::map_dev::outline::standing;
 use crate::{Res, blocking};
 
 /// One go of paint.
@@ -106,6 +107,8 @@ pub(crate) struct MapCut {
     step: f32,
     /// One stops where Link starts to swim.
     swum: bool,
+    /// Holes in them smaller than this, in m², are filled.
+    fill: f32,
     /// The zones they stay out of.
     zones: Vec<MapShape>,
 }
@@ -192,6 +195,11 @@ pub(crate) async fn map_drafts(
                 area: &|at| areas?.at(at),
             },
             within: [[left, top], [left + width, top + depth]],
+            holes: Holes {
+                under: cut.fill,
+                things: &standing(&app, on.map.get())?,
+                float: float(state.child),
+            },
             stop: &stop,
         };
         let mut made = ground.drafts(&on.romfs, &on.map, &drafts, &state)?;
@@ -268,7 +276,7 @@ pub(crate) struct MapGaps {
 }
 
 /// Closes the gaps up to `wide` m across between `zones` on area `area` in
-/// `state`. Nothing is saved.
+/// `state`, and the holes in each smaller than `fill` m². Nothing is saved.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_gaps(
@@ -277,6 +285,7 @@ pub(crate) async fn map_gaps(
     state: Shown,
     zones: Vec<MapGrower>,
     wide: f32,
+    fill: f32,
 ) -> Res<MapGaps> {
     blocking(move || {
         let level = meant(&app, &area, state.child)?;
@@ -287,7 +296,12 @@ pub(crate) async fn map_gaps(
             })
             .collect();
         let ground = ground(&app, &area, &state)?;
-        let gaps = ground.gaps(&zones, wide, &state);
+        let holes = Holes {
+            under: fill,
+            things: &standing(&app, on(&app, &area, &state)?.map.get())?,
+            float: float(state.child),
+        };
+        let gaps = ground.gaps(&zones, wide, &holes, &state);
         let outlines = ground.closed(&zones, &gaps, &state);
         let squares: Vec<Paint> = gaps.iter().flat_map(|g| &g.squares).copied().collect();
         Ok(MapGaps {

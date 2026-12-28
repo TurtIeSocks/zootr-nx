@@ -71,7 +71,7 @@ export interface Draft {
 }
 
 /** How draft zones are cut: the paint's own choices, as they were then. */
-export type DraftCut = Pick<PaintMoments, "step" | "shore" | "apart">;
+export type DraftCut = Pick<PaintMoments, "step" | "shore" | "apart" | "fill">;
 
 /** What the 3D map's paint does with a click or a drag. */
 export type PaintTool = "auto" | "gaps" | "bucket" | "brush" | "eraser";
@@ -108,6 +108,8 @@ export interface PaintMoments {
   least: number;
   /** How wide a gap between zones is closed, in m. */
   wide: number;
+  /** Holes in a zone smaller than this are filled, in m². */
+  fill: number;
   /** What each zone takes to close them, once that's read. */
   gaps?: Gap[];
   /** The drafts, or the gaps, are being saved. */

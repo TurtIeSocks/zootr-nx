@@ -432,7 +432,9 @@ impl Ground {
             let floors: Vec<(f32, ())> = (self.stood(p, state, |_, _| false).iter())
                 .map(|f| (f.0, ()))
                 .collect();
-            (floors.len() > 1 && encloses(&rings, p)).then_some((p, *y, floors))
+            // What's painted over a hole may be on none.
+            let on = floors.iter().any(|f| (f.0 - y).abs() <= SAME);
+            (on && floors.len() > 1 && encloses(&rings, p)).then_some((p, *y, floors))
         });
         let several: Vec<_> = floors.into_iter().flatten().collect();
         let wrong = |rings: &Rings, heights: &Heights| -> Option<Vec<([f32; 2], f32)>> {

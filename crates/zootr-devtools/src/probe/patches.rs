@@ -6,7 +6,7 @@ use std::sync::atomic::AtomicBool;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use zootr_derive::map::drawn::areas;
-use zootr_derive::map::ground::{Clip, Drafts, Edge, Ground, Patch, Wet};
+use zootr_derive::map::ground::{Clip, Drafts, Edge, Ground, Holes, Patch, Wet};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
@@ -17,6 +17,8 @@ use zootr_seed::map::shown::Shown;
 
 /// A patch smaller than this, in m2, is left out: a rock's top, a trough.
 const LEAST: f32 = 10.0;
+/// Holes smaller than this, in m2, are filled, as the app starts out.
+const HOLES: f32 = 20.0;
 /// How big a square of paint is, in m2.
 const SQUARE: f32 = 0.25;
 
@@ -50,6 +52,11 @@ pub fn patches(romfs: &Romfs, map: &MapName, step: f32) -> Result<()> {
             area: &|at| regions.as_ref()?.at(at),
         },
         within: [[left, top], [left + width, top + depth]],
+        holes: Holes {
+            under: HOLES,
+            things: &[],
+            float: float(child),
+        },
         stop: &AtomicBool::new(false),
     };
     let all = ground.drafts(romfs, map, &drafts, &state)?;

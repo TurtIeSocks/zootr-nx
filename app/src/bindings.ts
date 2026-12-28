@@ -427,9 +427,9 @@ export const commands = {
 	mapDraftsStop: (id: number) => __TAURI_INVOKE<void>("map_drafts_stop", { id }),
 	/**
 	 *  Closes the gaps up to `wide` m across between `zones` on area `area` in
-	 *  `state`. Nothing is saved.
+	 *  `state`, and the holes in each smaller than `fill` m². Nothing is saved.
 	 */
-	mapGaps: (area: string, state: MapShown, zones: MapGrower[], wide: number | null) => typedError<MapGaps, string>(__TAURI_INVOKE("map_gaps", { area, state, zones, wide })),
+	mapGaps: (area: string, state: MapShown, zones: MapGrower[], wide: number | null, fill: number | null) => typedError<MapGaps, string>(__TAURI_INVOKE("map_gaps", { area, state, zones, wide, fill })),
 	/**
 	 *  Where the map's scheme serves the squares `paint` covers on area `area` in
 	 *  `state`, once: x, y and z of each one's middle, then its corners' heights.
@@ -2684,6 +2684,8 @@ export type MapCut = {
 	step: number | null,
 	/**  One stops where Link starts to swim. */
 	swum: boolean,
+	/**  Holes in them smaller than this, in m², are filled. */
+	fill: number | null,
 	/**  The zones they stay out of. */
 	zones: MapShape[],
 };
