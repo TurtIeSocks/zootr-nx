@@ -2,7 +2,7 @@
 //! file spell them out.
 
 /// The Temple of Time's Triforce relief: three gold triangles, brushed.
-pub(super) const RELIEF: &str = "Tex/toki_try_01_Alb.bntx.zs";
+pub(crate) const RELIEF: &str = "Tex/toki_try_01_Alb.bntx.zs";
 /// The Light Medallion's base, which takes the piece's mesh, and its glass,
 /// hidden.
 pub(super) const BASE: &str = "Medal_Base__Mt_Item_Medal_Light";

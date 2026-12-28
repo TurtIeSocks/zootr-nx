@@ -23,7 +23,7 @@ const STEPS: usize = 4;
 const DOME: f32 = 0.35;
 /// The relief's top triangle in its albedo, top corner first, then left
 /// and right as it faces the viewer.
-const RELIEF_UVS: [[f32; 2]; 3] = [[0.3358, 0.0052], [0.0412, 0.4962], [0.6304, 0.4962]];
+pub(crate) const RELIEF_UVS: [[f32; 2]; 3] = [[0.3358, 0.0052], [0.0412, 0.4962], [0.6304, 0.4962]];
 /// How far each corner's UV is drawn toward the middle, off the gray
 /// around the gold.
 const INSET: f32 = 0.9;
@@ -50,7 +50,7 @@ pub(super) fn mesh(host: &[u8]) -> Result<Vec<u8>> {
 /// An upright equilateral triangle `height` tall, centred at `mid`, made a
 /// prism with rounded edges. Each face and each side has corners of its
 /// own, so the sides meet in a crisp line.
-fn prism(height: f32, mid: f32, normal_w: f32, skin: &[(String, f32)]) -> SkinnedLod {
+pub(crate) fn prism(height: f32, mid: f32, normal_w: f32, skin: &[(String, f32)]) -> SkinnedLod {
     let share = height / HEIGHT;
     let (z, bevel) = (share * DEPTH / 2.0, share * BEVEL);
     // About the triangle's own middle, a third of the way up.

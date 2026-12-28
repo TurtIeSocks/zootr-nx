@@ -52,6 +52,11 @@ pub(super) fn drop_of(actor: &str) -> Option<&'static ItemName> {
     Some(item)
 }
 
+/// Whether the enemy `actor` is of a kind that can be a check.
+pub fn is_foe(actor: &str) -> bool {
+    FOES.iter().any(|k| k.places(actor))
+}
+
 /// Whether `check` is an enemy's.
 pub fn holds(check: &ItemCheck) -> bool {
     FOES.iter().any(|k| k.holds(check))

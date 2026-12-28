@@ -8,6 +8,7 @@
 //! them, so a kind the shuffle leaves out stays vanilla. A cow holding a
 //! check shows the marked cow ([`COW`]), which `cows` points its copies at.
 
+pub mod foes;
 mod lifted;
 mod paint;
 mod shrubs;
@@ -384,10 +385,10 @@ pub fn marked(name: &str) -> Result<String> {
 const MARK: char = 'Z';
 
 /// The marked copy `actor` stands as while it holds a check, if it's a
-/// breakable that's marked.
+/// breakable or an enemy that's marked.
 pub fn marked_actor(actor: &str) -> Option<String> {
     let found = MARKED.iter().any(|(a, _)| *a == actor) || SHRUBS.iter().any(|a| *a == actor);
-    found.then(|| marked(actor).ok()).flatten()
+    (found.then(|| marked(actor).ok()).flatten()).or_else(|| foes::marked(actor))
 }
 
 /// The breakables an eager gate crashes. It keeps an actor that's off
@@ -566,7 +567,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
         std::fs::write(&path, crate::pictures::png(&canvas.texture)?)?;
         println!("{}", path.display());
     }
-    Ok(())
+    foes::preview(romfs, out)
 }
 
 /// Each marked model, once: the breakables' in [`MARKED`]'s order, then
