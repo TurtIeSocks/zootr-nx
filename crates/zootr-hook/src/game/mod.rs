@@ -7,6 +7,7 @@ use crate::layout::actor::{Actor, Component, EquipmentUser, Node};
 use crate::layout::chest::{PouchContent, WindowNode};
 use crate::layout::data::{GameData, Key};
 use crate::layout::menu::Status;
+use crate::layout::pouch::Pouch;
 use crate::layout::{At, InRows, step as at};
 use crate::saved::Saved;
 use crate::{
@@ -24,6 +25,7 @@ mod counts;
 mod cursor;
 mod dev;
 mod dream;
+mod fairy;
 mod feather;
 mod fish;
 mod freeze;
@@ -725,18 +727,30 @@ unsafe extern "C" fn chest_made(node: usize) {
 /// [`picked`] also handles the pickup window. The Hall of Fallen Foes' swap
 /// adds its loadout and puts Link's pouch back through here too, which
 /// credits nothing; a Dream World check's get also goes to Link's own
-/// pouch ([`dream`]).
+/// pouch ([`dream`]). A Fairy heals or goes in a bottle ([`fairy`]).
 ///
 /// # Safety
 /// Only the hooked function's entry calls this.
 #[unsafe(no_mangle)]
-unsafe extern "C" fn granted(_: usize, added: *const *const u8, _: usize, count: i32, reason: u32) {
+unsafe extern "C" fn granted(
+    pouch: At<Pouch>,
+    named: *const *const u8,
+    category: u32,
+    count: i32,
+    reason: u32,
+    _: u32,
+    _: u32,
+    during_get: u32,
+) {
     hooked(|main, table| unsafe {
-        if let Some(added) = name(*added) {
+        if let Some(added) = name(*named) {
             break_together(main, table);
             dream::granted(main, table, added, count, reason);
             if !crate::dream::swapping(reason) {
                 credit(main, table, added, false);
+                if count > 0 {
+                    fairy::given(main, table, pouch, named, category, during_get & 1 == 1);
+                }
             }
             recreate(main, table, added);
             menu::granted(main, table, added);
@@ -910,6 +924,7 @@ unsafe extern "C" fn link_update(actor: At<Actor>) {
             && dev::playing(main, table.offsets) == Some(false)
         {
             taken::mark_due(main, &table);
+            fairy::forget(main);
             if shared(main).with(List::idle) {
                 weapon_bags::repair_missing(main, &table);
                 low::granted(main, &table);

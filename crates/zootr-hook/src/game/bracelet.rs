@@ -111,7 +111,7 @@ unsafe extern "C" fn bracelet_worn(gd: At<GameData>, out: *mut u8, of: usize, me
         }
         shared(main)
             .bracelet_forced
-            .store(u32::from(forced), Relaxed);
+            .store(u16::from(forced), Relaxed);
         got
     }
 }

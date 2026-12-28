@@ -51,6 +51,31 @@ impl Fixed {
     }
 }
 
+/// What [`Funcs::fill_bottle`] reads of the event node that asks it.
+#[repr(C)]
+pub struct FillBottle {
+    _node: [u64; 3],
+    state: u64,
+    content: *const u32,
+    /// Whether only the bottle in hand will do.
+    selected: *const u8,
+    /// The Big Poe it's for, under 0 for none.
+    big_poe: *const i32,
+}
+
+impl FillBottle {
+    /// `content` for any empty bottle.
+    pub fn with(content: &'static u32) -> Self {
+        Self {
+            _node: [0; 3],
+            state: 0,
+            content,
+            selected: &0,
+            big_poe: &-1,
+        }
+    }
+}
+
 /// A message the lookup fills: its text, its length, and a word the
 /// game starts at -1.
 #[derive(Clone, Copy)]
@@ -248,6 +273,12 @@ typed! {
         delete_actor(actor: At<Actor>, _: u32);
         /// Starts one of Link's clips by name, as his jump does with 15.
         play_clip(link: At<PlayerComponent>, _: u32, clip: Name, _: u32, _: u32);
+        /// Heals Link by what the named item cures, `count` times over, as
+        /// the pouch add does for a pickup.
+        cure(pouch: At<Pouch>, item: Name, count: u32);
+        /// Puts something in the first empty bottle, and nothing without
+        /// one: what `OneShotPushToEmptyBottle` runs.
+        fill_bottle(ask: *mut FillBottle);
     }
 }
 

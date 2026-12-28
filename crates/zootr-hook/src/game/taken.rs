@@ -1,7 +1,7 @@
 //! A pickup Link takes: the flag of the twinned holder it dropped from.
 
 use super::start::current_banc;
-use super::{break_together, dev, dream, hooked, key_entries, pickup, pot, shared};
+use super::{break_together, dev, dream, fairy, hooked, key_entries, pickup, pot, shared};
 use crate::layout::At;
 use crate::layout::actor::Actor;
 use crate::layout::chest::PouchContent;
@@ -19,7 +19,8 @@ use crate::{List, Spot, Table, keys, nearest};
 unsafe extern "C" fn taken(pouched: usize) {
     hooked(|main, table| unsafe {
         shared(main).with(List::inventory_changed);
-        mark_spot(main, table, pouched);
+        let spot = mark_spot(main, table, pouched);
+        fairy::taken(main, pouched, spot);
         pot::taken(main, table, pouched);
     })
 }
@@ -50,23 +51,20 @@ const WINDOW_TOOK: u32 = 1 << 26;
 /// ([`mark_due`]): a step copy's gate reads the flag, and lazily, so it
 /// would take the pickup away under its own get, which then never ends.
 /// Its twin is held at once ([`hold_twin`]): a stand-in's own Bool, which
-/// the get sets, would stand the twin up before the event ends.
+/// the get sets, would stand the twin up before the event ends. Returns
+/// the spot.
 ///
 /// # Safety
 /// `pouched` is a live pickup's pouch content.
-unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
+unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) -> Option<Spot> {
     unsafe {
         if table.spots == 0 {
-            return;
+            return None;
         }
-        let Some((actor, name)) = pickup(pouched) else {
-            return;
-        };
+        let (actor, name) = pickup(pouched)?;
         let lies = actor.get(Actor::POSITION);
         break_together(main, table);
-        let Some(gd) = dev::single(main, table.offsets.gamedata) else {
-            return;
-        };
+        let gd = dev::single(main, table.offsets.gamedata)?;
         // A flag missing from GameData counts as picked, so nothing sets it.
         let picked = |flag| dev::get_bool(main, table.offsets, gd, Saved::at(flag)) != Some(false);
         // A key missing from GameData counts as broken, as before keys
@@ -74,9 +72,7 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         let whole = |placed| key_entries(gd).and_then(|e| keys::value(e, placed)) == Some(0);
         let here = current_banc(gd).map_or(0, Spot::map_hash);
         let spots = (0..table.spots).map_while(|i| dev::spot(main, table.offsets, gd, i));
-        let Some((i, spot)) = nearest(spots, name, lies, here, picked, whole) else {
-            return;
-        };
+        let (i, spot) = nearest(spots, name, lies, here, picked, whole)?;
         hold_twin(main, table, gd, &spot);
         dream::picked(main, table.offsets, i);
         let now = match dev::playing(main, table.offsets) {
@@ -86,6 +82,7 @@ unsafe fn mark_spot(main: usize, table: &Table, pouched: usize) {
         if let Some(now) = now {
             mark(main, table, gd, now);
         }
+        Some(spot)
     }
 }
 

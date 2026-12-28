@@ -250,6 +250,8 @@ rows! {
         put_on: Code,
         delete_actor: Code,
         play_clip: Code,
+        cure: Code,
+        fill_bottle: Code,
     }
     calls: Calls {
         content1: Code,
