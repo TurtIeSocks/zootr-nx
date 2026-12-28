@@ -3,6 +3,50 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.45.0] - 2026-12-28
+
+### Added
+
+- Auto paint drafts zones for the whole map
+- Auto paint splits water where Link starts to swim
+- The map says what it's busy with, and for how long
+- How solid the zones are is a slider in the Debug menu
+- Close gaps makes the zones meet edge to edge
+- Auto paint drafts when Draft is pressed, and stops on Stop
+- Close gaps and Auto paint fill the holes in a zone
+- A zone's tint and line follow the ground round it
+- A dungeon's drafts keep to the floor picked
+- Zones of one room can be joined into one of them
+- The ground of several zones as one outline
+- Shift-clicked zones join into one
+- Zones picked to join stand out, and the card says how to pick
+- The ground cuts a zone in two along a line
+- A zone cut in two keeps everything it had
+- The map's editor can cut a zone in two
+- Split makes two zones of one on the 3D map
+
+### Fixed
+
+- A start with no way out gets seven more tries, not three
+- Save all reads each map once and holds the drafts still
+- A clear takes the shape of a zone it has to keep
+- Zones stay on the 3D map through a reshuffle
+- Reshuffles asked for while one runs are one
+- A zone on another floor doesn't keep a hole open
+- A press on Draft before the map is ready is kept
+- A room with no arrival of its own is drafted
+- An older seed with a crate that's no check any more reinstalls
+- A retired crate's last heart or rupee doesn't refuse the seed
+- The water's sparkle lets the item show through
+- Nuts and sticks wait for their shuffled bag
+
+### Faster
+
+- Drafting no longer works out a map's floor zones
+- A save of many zones is one change
+- Save all and Close gaps read and write the files once
+- Drafting a map again skips reading its navmesh
+
 ## [0.44.0] - 2026-12-28
 
 Archipelago games started on v0.43.0 can't carry on in this release: the AP contract went from 14 to 15.
