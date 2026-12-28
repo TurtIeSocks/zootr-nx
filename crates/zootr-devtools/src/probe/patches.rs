@@ -5,8 +5,9 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 use zootr_derive::map::drawn::areas;
-use zootr_derive::map::ground::{Clip, Drafts, Edge, Ground, Patch};
+use zootr_derive::map::ground::{Clip, Drafts, Edge, Ground, Patch, Wet};
 use zootr_derive::nav::bounds::rooms_on;
+use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
 use zootr_logic::area_volumes::Regions;
 use zootr_logic::rules::Book;
@@ -22,8 +23,8 @@ fn size(squares: usize) -> f32 {
     squares as f32 * SQUARE
 }
 
-/// Prints how the drafts of map `map`, cut at steps over `step` m and at the
-/// water's edge, match its zones drawn by hand.
+/// Prints how the drafts of map `map`, cut at steps over `step` m and where
+/// Link starts to swim, match its zones drawn by hand.
 pub fn patches(romfs: &Romfs, map: &MapName, step: f32) -> Result<()> {
     let areas = areas(romfs)?;
     let (area, child) = (areas.iter())
@@ -43,7 +44,7 @@ pub fn patches(romfs: &Romfs, map: &MapName, step: f32) -> Result<()> {
     let drafts = Drafts {
         edge: Edge {
             step,
-            shore: true,
+            wet: Wet::Swum(float(child)),
             zones: &[],
             area: &|at| regions.as_ref()?.at(at),
         },

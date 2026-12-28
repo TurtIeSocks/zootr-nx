@@ -29,7 +29,14 @@ export function PaintOptions() {
         step={0.1}
       />
       {tool !== "brush" && (
-        <Choice of="shore" label="Stops at the water's edge" />
+        <Choice
+          of="shore"
+          label={
+            tool === "auto"
+              ? "Splits where Link starts to swim"
+              : "Stops at the water's edge"
+          }
+        />
       )}
       <Choice of="apart" label="Stays out of other zones" />
       {tool === "auto" && (

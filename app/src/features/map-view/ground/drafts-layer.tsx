@@ -69,7 +69,7 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
     if (!zones || paintNow()?.savingAll) return;
     let live = true;
     setPaint({ drafts: undefined });
-    const cut = { step, shore, zones: apart ? othersOf(zones) : [] };
+    const cut = { step, swum: shore, zones: apart ? othersOf(zones) : [] };
     const read = async () => {
       const { at, each } = await call(commands.mapDrafts(area, shown, cut));
       const drafts = draftsOf(each, await readBody(at));

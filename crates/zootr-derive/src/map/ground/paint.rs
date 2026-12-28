@@ -25,12 +25,23 @@ pub(super) const SAME: f32 = 0.05;
 const OVER: f32 = 0.1;
 const LOW: f32 = 0.3;
 
+/// Which water stops paint.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Wet {
+    /// None does.
+    Crossed,
+    /// Any, where it starts or ends.
+    Shore,
+    /// Water this deep, in m, where Link starts to swim: wading is walking.
+    Swum(f32),
+}
+
 /// What stops paint.
 pub struct Edge<'a> {
     /// The highest ledge it crosses, up or down, in m.
     pub step: f32,
-    /// It stops where water starts or ends.
-    pub shore: bool,
+    /// The water it stops at.
+    pub wet: Wet,
     /// The zones it stays out of, but for those it starts in.
     pub zones: &'a [(Rings, Level)],
     /// The area a spot is in, where its map holds several: it stays in the
@@ -257,11 +268,16 @@ impl Ground {
         let half = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0];
         // Each floor followed to where they meet: a slope is no ledge.
         let meets = |s: &Spot| height(&self.mesh.triangle(s.triangle), half);
-        let ([low, high], ledge) = match (a.surface, b.surface) {
+        // The surface that counts: a wader's on the bed.
+        let on = |s: &Spot| match edge.wet {
+            Wet::Swum(deep) => s.surface.filter(|top| top - s.y >= deep),
+            _ => s.surface,
+        };
+        let ([low, high], ledge) = match (on(a), on(b)) {
             // Afloat, the bed doesn't matter.
             (Some(m), Some(n)) => ([m, n], (m - n).abs()),
             (None, None) => ([a.y, b.y], (meets(a) - meets(b)).abs()),
-            _ if edge.shore => return false,
+            _ if edge.wet != Wet::Crossed => return false,
             _ => ([a.y, b.y], (meets(a) - meets(b)).abs()),
         };
         let up = edge.step.max(LOW) + OVER;
@@ -314,7 +330,7 @@ mod tests {
     const fn plain(zones: &[(Rings, Level)]) -> Edge<'_> {
         Edge {
             step: 0.5,
-            shore: true,
+            wet: Wet::Shore,
             zones,
             area: &|_| None,
         }
@@ -387,11 +403,11 @@ mod tests {
             }],
         );
         assert_eq!(painted(&g, &PLAIN, None), 100.0);
-        let on = Edge {
-            shore: false,
-            ..PLAIN
-        };
-        assert_eq!(painted(&g, &on, None), 200.0);
+        let to = |wet| painted(&g, &Edge { wet, ..PLAIN }, None);
+        assert_eq!(to(Wet::Crossed), 200.0);
+        // 0.3 m deep: waded, or for one who floats that shallow, swum.
+        assert_eq!(to(Wet::Swum(0.8)), 200.0);
+        assert_eq!(to(Wet::Swum(0.2)), 100.0);
     }
 
     #[test]

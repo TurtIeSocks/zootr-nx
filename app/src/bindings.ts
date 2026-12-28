@@ -2670,8 +2670,8 @@ export type Looking = {
 export type MapCut = {
 	/**  The highest ledge a draft crosses, in m. */
 	step: number | null,
-	/**  One stops at a water's edge. */
-	shore: boolean,
+	/**  One stops where Link starts to swim. */
+	swum: boolean,
 	/**  The zones they stay out of. */
 	zones: MapShape[],
 };

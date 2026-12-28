@@ -429,7 +429,7 @@ mod tests {
     use zootr_game::world::Presence;
 
     use super::super::tests::{ground, slab};
-    use super::super::{Dab, Edge};
+    use super::super::{Dab, Edge, Wet};
     use super::*;
     use crate::nav::mesh::Wall;
 
@@ -438,7 +438,7 @@ mod tests {
     fn fill(g: &Ground, from: [f32; 3], zones: &[Zone], dab: Option<Dab>) -> Vec<[f32; 3]> {
         let edge = Edge {
             step: 0.5,
-            shore: true,
+            wet: Wet::Shore,
             zones,
             area: &|_| None,
         };
@@ -608,7 +608,7 @@ mod tests {
         zones.retain(|z| !encloses(&z.0, [-10.3, 4.0]));
         let edge = Edge {
             step: 0.5,
-            shore: true,
+            wet: Wet::Shore,
             zones: &zones,
             area: &|_| None,
         };

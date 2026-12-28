@@ -5,7 +5,8 @@ use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Dab, Drafts, Edge, Level, Outline, Paint, Patch, Zone};
+use zootr_derive::map::ground::{Dab, Drafts, Edge, Level, Outline, Paint, Patch, Wet, Zone};
+use zootr_derive::nav::water::float;
 use zootr_logic::shape::{Corners, Heights, Rings};
 use zootr_seed::map::shown::Shown;
 
@@ -49,7 +50,10 @@ pub(crate) async fn map_paint(
         let areas = drawn.regions.get(map.get());
         let edge = Edge {
             step: paint.step,
-            shore: paint.shore,
+            wet: match paint.shore {
+                true => Wet::Shore,
+                false => Wet::Crossed,
+            },
             zones: &zones,
             area: &|at| areas?.at(at),
         };
@@ -95,8 +99,8 @@ pub(crate) async fn map_painted(
 pub(crate) struct MapCut {
     /// The highest ledge a draft crosses, in m.
     step: f32,
-    /// One stops at a water's edge.
-    shore: bool,
+    /// One stops where Link starts to swim.
+    swum: bool,
     /// The zones they stay out of.
     zones: Vec<MapShape>,
 }
@@ -143,7 +147,10 @@ pub(crate) async fn map_drafts(
         let drafts = Drafts {
             edge: Edge {
                 step: cut.step,
-                shore: cut.shore,
+                wet: match cut.swum {
+                    true => Wet::Swum(float(state.child)),
+                    false => Wet::Crossed,
+                },
                 zones: &zones,
                 area: &|at| areas?.at(at),
             },
