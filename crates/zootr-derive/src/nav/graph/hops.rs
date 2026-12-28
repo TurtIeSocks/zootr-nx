@@ -458,7 +458,7 @@ fn pull_stop(hand: [f32; 3], at: [f32; 3], far: f32) -> [f32; 3] {
 
 #[cfg(test)]
 mod tests {
-    use super::super::step_up;
+    use super::super::{RADIUS, step_up};
     use super::*;
     use crate::nav::fixture::{mesh, quad};
     use crate::nav::mesh::{Wall, Walls};
@@ -507,6 +507,23 @@ mod tests {
         assert!(g.gaps(2.0).is_empty());
         let g = Graph::build(&m, &[], step_up()).with_walls(&lip);
         assert!(!g.gaps(2.0).is_empty());
+    }
+
+    /// A wall in his way squeezes him out, one just beside the line too: his
+    /// body is as wide as it is. One further off, or a lip, doesn't.
+    #[test]
+    fn a_wall_by_the_line_squeezes_link_out() {
+        let m = mesh(&[quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let squeezed = |walls: &Walls, z: f32| {
+            let g = Graph::build(&m, &[], step_up()).with_walls(walls);
+            g.squeezed([1.0, 0.0, z], [3.0, 0.0, z])
+        };
+        let (wall, lip) = (wall_at(2.0, 3.0), wall_at(2.0, 0.4));
+        assert!(squeezed(&wall, 2.0));
+        assert!(!squeezed(&lip, 2.0));
+        // It ends at 3 m.
+        assert!(squeezed(&wall, 3.0 + RADIUS / 2.0));
+        assert!(!squeezed(&wall, 3.0 + RADIUS * 2.0));
     }
 
     /// A floor from `x0` to `x1` at height `y`, 4 m deep.

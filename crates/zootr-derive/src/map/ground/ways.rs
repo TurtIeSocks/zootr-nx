@@ -241,15 +241,23 @@ impl Ground {
                     _ => 0.0,
                 };
                 let mut asks = asked(c, far, &jumps)?;
+                let path = [graph.centers[c.from], c.leave, c.land, graph.centers[c.to]];
+                let legs = || path.windows(2);
+                // The mesh keeps his body's room off a wall. Floor read off
+                // the collision doesn't, and runs on under a slab stood on it,
+                // as does a gap that's none.
+                let made = c.from >= first && c.to >= first && c.via == Via::Walk;
+                let none = (hops(c) || c.pulls()) && asks.is_empty();
+                if (made || none) && legs().any(|l| graph.squeezed(l[0], l[1])) {
+                    return None;
+                }
                 if bottoms[c.to] && !bottoms[c.from] {
                     asks.push(Ask::Bed);
                 }
                 if deep[c.to] && !deep[c.from] {
                     asks.push(Ask::Swim);
                 }
-                let path = [graph.centers[c.from], c.leave, c.land, graph.centers[c.to]];
                 asks.extend((floor.on_way(&path).iter()).map(|(h, _)| Ask::Clear(index[h])));
-                let legs = || path.windows(2);
                 let shut = |w: &&AirBox| legs().any(|l| w.stops(l[0], l[1]));
                 asks.extend(gates.iter().filter(shut).filter_map(gated).map(Ask::Clear));
                 Some((asks, far))
@@ -265,8 +273,7 @@ impl Ground {
                 })
                 .collect()
         };
-        let (hops, walks): (Vec<_>, Vec<_>) =
-            (all.into_iter()).partition(|c| matches!(c.via, Via::Jump | Via::Hover) || c.pulls());
+        let (hops, walks): (Vec<_>, Vec<_>) = (all.into_iter()).partition(|c| hops(c) || c.pulls());
         let mut steps = read(walks);
         // The pieces of floor he walks all over, within one zone.
         let mut pieces = Pieces::new(of.len());
@@ -379,11 +386,16 @@ impl Ground {
     }
 }
 
+/// Whether `c` is a gap jumped or floated over.
+fn hops(c: &Crossing) -> bool {
+    matches!(c.via, Via::Jump | Via::Hover)
+}
+
 /// What crossing `c`, `far` across, asks by its kind. None for one further
 /// than he gets.
 fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
     let fall = c.leave[1] - c.land[1];
-    let hops = matches!(c.via, Via::Jump | Via::Hover) || c.pulls();
+    let hops = hops(c) || c.pulls();
     Some(match c.via {
         _ if hops && far <= if c.pulls() { PULL } else { SEAM } => vec![],
         _ if hops => {
