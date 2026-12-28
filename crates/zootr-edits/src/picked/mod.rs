@@ -70,7 +70,7 @@ use crate::world::Presence;
 
 mod spots;
 
-use spots::FLYING_REACH;
+use spots::{ROAMING, ROAMING_REACH};
 pub use spots::{alone, chain, entries, spots, walkups};
 
 /// Pickups lying in place, which stand until picked only when dealt what
@@ -288,17 +288,13 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
             !keeps_token(SKULLTULAS.holds(c), &c.item, item)
         })
         .map(|c| {
-            let far = if FLYING_POTS.holds(c) {
-                FLYING_REACH
-            } else {
-                0
-            };
+            let roams = ROAMING.iter().any(|k| k.holds(c));
             let holder = Holder {
                 hash: c.hash,
                 check: links.main(c.hash),
                 shared: links.merges(c.hash),
                 after: after(c),
-                far,
+                far: if roams { ROAMING_REACH } else { 0 },
                 keyed: !BUTTERFLIES.holds(c),
                 stays: TREES.holds(c),
             };
