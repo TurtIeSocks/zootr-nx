@@ -3,7 +3,7 @@
 
 mod table;
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use anyhow::{Result, ensure};
 use ounce_formats::{Event, EventKind, Flowchart, Params};
@@ -212,13 +212,16 @@ pub(super) struct Leveled<'a> {
 }
 
 /// The dealt checks' lines whose item gives by what Link owns, each to be
-/// put behind a chain of pouch questions. A gift's lines go with its grant.
-pub(super) fn leveled(
-    drops: &HashMap<u64, Dropped>,
+/// put behind a chain of pouch questions. A gift's lines go with its grant,
+/// but those of a gift in `apart`, whose grant is in another flow.
+pub(super) fn leveled<'a>(
+    drops: &'a HashMap<u64, Dropped>,
+    apart: &BTreeSet<u64>,
     progressive: progressive::Lines,
-) -> Vec<Leveled<'_>> {
+) -> Vec<Leveled<'a>> {
     dealt(drops)
-        .filter(|d| d.gift.is_none() && levels::asks(d.item, progressive))
+        .filter(|d| d.gift.is_none_or(|g| apart.contains(&g.hash())))
+        .filter(|d| levels::asks(d.item, progressive))
         .map(|d| Leveled {
             flow: d.flow,
             item: d.item,
@@ -429,6 +432,32 @@ mod tests {
     /// Dampe's message file.
     fn dampes() -> String {
         format!("{}/{}", field::EVENT_FLOW_MSG, actor::NPC_HYLIA_DAMPE_002)
+    }
+
+    /// Her letter's grant moves out to the flow that starts her scene, and
+    /// her line, said in the scene, still names the level it gives.
+    #[test]
+    fn zelda_names_the_level_she_hands_over() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let scene = crate::known::scene::HRL_CASTLE_0050;
+        let hash = first_of(scene).unwrap().hash();
+        let (_, flow) = flow_after(scene, hash, item::HOOKSHOT, true);
+        let asked = flow.matching(
+            |e| matches!(e, EventKind::Switch { params, .. } if param(params, flows::ACTOR) == Some(item::HOOKSHOT.get())),
+        );
+        let said = asked.into_iter().find_map(|at| {
+            let kind = &flow.events[at as usize].kind;
+            let says = |case| match &flow.events[kind.case(case)? as usize].kind {
+                EventKind::Action { params, .. } => param(params, MESSAGE),
+                _ => None,
+            };
+            Some((says(EventKind::NO)?, says(EventKind::YES)?))
+        });
+        let (file, line) = copy_of(said.unwrap().0, item::HOOKSHOT).unwrap();
+        let [hook, long] = [item::HOOKSHOT, item::LONGSHOT].map(|i| copy(file, line, i));
+        assert_eq!(said, Some((&hook[..], &long[..])));
     }
 
     #[test]

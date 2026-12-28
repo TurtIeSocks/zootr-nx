@@ -152,6 +152,9 @@ pub fn give_all(
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.
     let mut by_level = BTreeSet::new();
+    // The gifts by level whose grant moved out of the scene that speaks of
+    // them.
+    let mut apart = BTreeSet::new();
     // Each gift its scene holds up, and whether it's by level.
     let mut held_up = Vec::new();
     // The events each flow's gifts took so far, so a flow-mate dealt one's
@@ -219,6 +222,9 @@ pub fn give_all(
         if leveled && !pocket && !shop {
             // The grant moved to the caller when its scene can't play.
             let at = given.then(|| moved_to(gift, placement)).flatten();
+            if at.is_some() && placement == GrantAt::Scene {
+                apart.insert(gift.hash());
+            }
             // Talon's wake grants Weird Egg ✅ too, outside what Malon took.
             let only = (at.is_none() && !took.is_empty() && !is_weird_egg(gift)).then_some(took);
             by_level.insert((at.unwrap_or(gift.flow), item, only));
@@ -253,7 +259,7 @@ pub fn give_all(
         lessons::settle(rewrites, drops, rules.randomized)?;
     }
     lines::retalk(rewrites, drops)?;
-    let talks = lines::leveled(drops, lines);
+    let talks = lines::leveled(drops, &apart, lines);
     if !by_level.is_empty() || !talks.is_empty() {
         let model = levels::model(flows)?;
         for (flow, item, only) in by_level {
