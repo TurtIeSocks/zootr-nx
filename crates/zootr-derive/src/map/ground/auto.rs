@@ -22,6 +22,7 @@ use crate::nav::air::{AirBox, air_boxes};
 use crate::nav::bounds::rooms_on;
 use crate::nav::graph::Graph;
 use crate::nav::limits::{Jumps, limits};
+use crate::nav::mesh::facing_up;
 
 /// How near the navmesh a square is on it, across and up, in m.
 const BESIDE: f32 = 1.0;
@@ -79,40 +80,20 @@ impl AirBox {
     }
 }
 
-/// Each way Link has across `graph` that no wall or `air` stops: walking,
-/// climbing, swimming, jumping, falling and floating on the Hover Boots.
-pub(crate) fn open_ways(graph: &Graph, air: &[AirBox], jumps: &Jumps) -> Vec<Crossing> {
-    let floats = graph
-        .floats(jumps)
-        .into_iter()
-        .map(Crossing::hop(Via::Hover));
-    (crossings(graph, jumps).into_iter().chain(floats))
-        .filter(|w| {
-            let [from, to] = [w.from, w.to].map(|f| graph.centers[f]);
-            let path = match w.leave == w.land {
-                true => vec![from, w.leave, to],
-                false => vec![w.leave, w.land],
-            };
-            !(path.windows(2))
-                .any(|p| air.iter().any(|w| w.stops(p[0], p[1])) || graph.walled(p[0], p[1]))
-        })
-        .collect()
-}
-
 /// Which faces of `graph` Link gets to on `level` from its arrivals, the
-/// checks `held` and the map's `marks`: walking, climbing, swimming, jumping,
-/// falling and floating on the Hover Boots. Some rooms have none but a mark: the fountain past Hyrule
-/// Castle's garden has no arrival, and its gift isn't placed.
+/// checks `held` and the map's `marks`, by the ways `open` to him: walking,
+/// climbing, swimming, jumping, falling and floating on the Hover Boots. Some
+/// rooms have none but a mark: the fountain past Hyrule Castle's garden has no
+/// arrival, and its gift isn't placed.
 fn reached(
     level: &nav::Level,
     graph: &Graph,
     held: &BTreeSet<u64>,
     marks: &[[f32; 3]],
-    air: &[AirBox],
-    jumps: &Jumps,
+    open: Vec<Crossing>,
 ) -> Vec<bool> {
     let mut ways = vec![vec![]; graph.centers.len()];
-    for w in open_ways(graph, air, jumps) {
+    for w in open {
         ways[w.from].push(w.to);
     }
     let from = (level.placed.iter())
@@ -136,6 +117,50 @@ fn tells(kind: Kind) -> bool {
 }
 
 impl Ground {
+    /// Each way Link has across `graph` in `state` that no wall, ground or
+    /// `air` stops: walking, climbing, swimming, jumping, falling and floating
+    /// on the Hover Boots.
+    pub(super) fn open_ways(
+        &self,
+        graph: &Graph,
+        air: &[AirBox],
+        jumps: &Jumps,
+        state: &(impl State + Sync),
+    ) -> Vec<Crossing> {
+        let floats = graph
+            .floats(jumps)
+            .into_iter()
+            .map(Crossing::hop(Via::Hover));
+        let ways: Vec<Crossing> = crossings(graph, jumps).into_iter().chain(floats).collect();
+        let open = par_map(&ways, |w| {
+            let [from, to] = [w.from, w.to].map(|f| graph.centers[f]);
+            let path = match w.leave == w.land {
+                true => vec![from, w.leave, to],
+                false => vec![w.leave, w.land],
+            };
+            let falls = matches!(w.via, Via::Drop | Via::Jump | Via::Hover);
+            !(path.windows(2))
+                .any(|p| air.iter().any(|w| w.stops(p[0], p[1])) || graph.walled(p[0], p[1]))
+                && !(falls && self.lands_over(w.leave[1], [w.land, to], state))
+        });
+        (ways.into_iter().zip(open))
+            .filter_map(|(w, open)| open.then_some(w))
+            .collect()
+    }
+
+    /// Whether ground lies over both `spots` that Link falls to from height
+    /// `top`: he lands on that. Over one alone it's the ledge he leaves.
+    fn lands_over(&self, top: f32, spots: [[f32; 3]; 2], state: &impl State) -> bool {
+        spots.into_iter().all(|[x, y, z]| {
+            (self.mesh.column(x, z).into_iter()).any(|(over, i, piece)| {
+                (y + self.room..top + LEVEL).contains(&over)
+                    && piece.kind != super::Kind::Unseen
+                    && facing_up(&self.mesh.triangle(i))
+                    && state.there(piece.placed, piece.presence.as_ref())
+            })
+        })
+    }
+
     /// `map`'s patches cut as `drafts` says in `state`, the largest first.
     /// Link gets to all of each.
     pub fn drafts(
@@ -180,7 +205,8 @@ impl Ground {
             .chain(mouths)
             .collect();
         let jumps = limits().measured(drafts.jumps);
-        let reached = reached(&level, &graph, &held, marks, &air, &jumps);
+        let open = self.open_ways(&graph, &air, &jumps, state);
+        let reached = reached(&level, &graph, &held, marks, open);
         let on = |[x, y, z]: [f32; 3]| {
             graph
                 .locate_where([x, y, z], |f| reached[f])
@@ -224,9 +250,33 @@ impl Ground {
 mod tests {
     use zootr_seed::map::shown::Shown;
 
+    use zootr_game::world::Presence;
+
     use super::super::Wet;
+    use super::super::tests::{ground, slab};
     use super::*;
     use crate::nav::water::float;
+
+    /// Zora's River's cliffs have floor of their own inside, under the ground
+    /// they're sunk into.
+    #[test]
+    fn a_fall_stops_at_the_first_ground() {
+        let made = ground(
+            vec![slab("inside", 100.0, None), slab("ground", 104.0, None)],
+            vec![],
+        );
+        let state = |_: Option<&Presence>| true;
+        let [under, out] = [[4.0, 100.0, 3.0], [12.0, 100.0, 3.0]];
+        assert!(made.lands_over(104.5, [under, under], &state));
+        assert!(
+            !made.lands_over(104.5, [under, out], &state),
+            "off its edge"
+        );
+        assert!(
+            !made.lands_over(101.0, [under, under], &state),
+            "from under it"
+        );
+    }
 
     /// Nothing on the castle's map says Link gets to the fountain past the
     /// garden but the gift's own mark.

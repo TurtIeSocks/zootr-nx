@@ -17,7 +17,6 @@ use zootr_logic::rules::{ALWAYS, Book};
 use zootr_logic::shape::{Corners, encloses};
 use zootr_seed::map::shown::State;
 
-use super::auto::open_ways;
 use super::{Ground, Level, Zone};
 use crate::derive::rooms::area_floor;
 use crate::map::room_links::Crossing;
@@ -262,7 +261,7 @@ impl Ground {
             false => &limits().adult,
         };
         going()?;
-        let found = open_ways(&graph, &air, &jumps.padded(SHORT));
+        let found = self.open_ways(&graph, &air, &jumps.padded(SHORT), state);
         going()?;
         // He pulls himself up a ledge the mesh only lets him down from.
         let up = found.iter().filter_map(|c| c.up(reach.step_up.value));
