@@ -6,6 +6,7 @@ import {
   joinDrafts,
 } from "@/features/map-view/drafts";
 import { setPaint } from "@/features/map-view/paint-tool";
+import { count } from "@/lib/format";
 import { useShell } from "@/stores/shell";
 
 /** Which drafts are shown, and what's done with them. */
@@ -84,11 +85,11 @@ const useCount = () =>
 function Count() {
   const busy = useShell((s) => s.pages?.paint?.drafting) ?? false;
 
-  const count = useCount();
+  const drafts = useCount();
 
   return (
     <span className="mr-auto tabular-nums">
-      {busy ? "Drafting…" : `${count ?? "No"} drafts`}
+      {busy ? "Drafting…" : drafts ? count(drafts, "draft") : "No drafts"}
     </span>
   );
 }
@@ -114,12 +115,12 @@ function Picked({ label, run }: PickedProps) {
 function SaveAll() {
   const busy = useShell((s) => s.pages?.paint?.savingAll) ?? false;
 
-  const count = useCount();
+  const drafts = useCount();
 
   return (
     <Button
       size="sm"
-      disabled={busy || !count}
+      disabled={busy || !drafts}
       onClick={() => setPaint({ savingAll: true })}
     >
       {busy ? "Saving…" : "Save all"}

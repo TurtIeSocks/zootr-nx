@@ -68,6 +68,8 @@ export interface Draft {
   squares: Painted;
   /** How many things are placed on it. */
   holds: number;
+  /** The dungeon floor most of it is on, none off a dungeon. */
+  floor: string | null;
 }
 
 /** How draft zones are cut: the paint's own choices, as they were then. */
@@ -98,6 +100,8 @@ export interface PaintMoments {
   base?: Painted;
   /** Draft zones of the whole map, once they're worked out. */
   drafts?: Draft[];
+  /** The dungeon floor whose drafts are shown and saved, none for all. */
+  floor?: string | null;
   /** How those were cut: none once a zone they stay out of changed. */
   cut?: DraftCut;
   /** They're being worked out. */

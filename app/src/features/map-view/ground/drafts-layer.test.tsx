@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Area, DevLogic, MapShown } from "@/bindings";
 import { OFF } from "@/features/map-view/dev-view";
 import { DraftOptions } from "@/features/map-view/draft-options";
-import { pickDraft } from "@/features/map-view/drafts";
+import { draftsShown, pickDraft } from "@/features/map-view/drafts";
 import { mapShown, state } from "@/features/map-view/fixture";
 import {
   closePaint,
@@ -21,6 +21,7 @@ import {
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { type View3d, View3dContext } from "@/features/map-view/view-3d";
 import { toast, toasts } from "@/lib/toast";
+import type { PaintMoments } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 import { fakeStage } from "@/test/fake-stage";
 import { PaintLayer } from "./paint-layer";
@@ -77,7 +78,8 @@ const body = (...at: [number, number, number][]) =>
   new Float32Array(at.flatMap(([x, y, z]) => [x, y, z, y, y, y, y]));
 
 /** The paint and the auto paint's options on the keep's first floor. Returns
- * what draws them in another state. */
+ * what draws them in another state, or on another floor. Its second is 5 m
+ * up. */
 const show = async () => {
   const panel = createPanel({
     state: state(),
@@ -85,9 +87,12 @@ const show = async () => {
     dev: { ...OFF, on: true, logic: { version } as DevLogic },
   });
   const keep = panel.getState().state.areas.find((a) => a.name === "FakeKeep");
-  const view = { floorAt: () => "1F" } as unknown as View3d;
+  const view = {
+    floorAt: (y: number) => (y < 5 ? "1F" : "2F"),
+    footing: () => [1, 1, 1],
+  } as unknown as View3d;
   const { stage } = fakeStage();
-  const layer = (shown: MapShown) => (
+  const layer = (shown: MapShown, floor = "1F") => (
     <PanelContext value={panel}>
       <View3dContext value={view}>
         <DraftOptions />
@@ -95,7 +100,7 @@ const show = async () => {
           <PaintLayer
             stage={stage}
             area={keep as Area}
-            level={{ area: "FakeKeep", age: 0, floor: "1F" }}
+            level={{ area: "FakeKeep", age: 0, floor }}
             frame={[0, 0, 100, 100]}
             shown={shown}
           />
@@ -106,7 +111,7 @@ const show = async () => {
   const { rerender } = render(layer(mapShown()));
   // Its rooms are read.
   await act(async () => {});
-  return (shown: MapShown) => rerender(layer(shown));
+  return (shown: MapShown, floor?: string) => rerender(layer(shown, floor));
 };
 
 const button = (name: string) =>
@@ -236,4 +241,39 @@ test("Save all saves the drafts shown as one save", async () => {
   expect(calls.draw).toHaveBeenCalledTimes(1);
   expect(calls.draw.mock.calls[0]?.[0]).toHaveLength(1);
   expect(toasts()[0]?.text).toContain("Saved 1 new zone. Left out 1");
+});
+
+test("only the drafts of the floor picked are shown, picked and saved", async () => {
+  vi.stubGlobal("fetch", async () => ({
+    ok: true,
+    arrayBuffer: async () => body([1, 1, 1], [2, 1, 1], [9, 6, 9]).buffer,
+  }));
+  const shown = mapShown();
+  const to = await show();
+  to(shown);
+  await drafted();
+  const now = () => paintNow() as PaintMoments;
+  const floors = () => draftsShown(now()).map((d) => d.floor);
+  expect(floors()).toEqual(["1F"]);
+  screen.getByText("1 draft");
+  expect(pickDraft([9, 6, 9])).toBe(false);
+  act(() => void pickDraft([1, 1, 1]));
+  expect(now().painted.size).toBe(2);
+  // Another floor has its own, with none picked and nothing worked out anew.
+  to(shown, "2F");
+  expect(floors()).toEqual(["2F"]);
+  expect(now().painted.size).toBe(0);
+  act(() => useShell.setPath("pages.allFloors", true));
+  expect(floors()).toEqual(["1F", "2F"]);
+  expect(calls.drafts).toHaveBeenCalledTimes(1);
+});
+
+test("a shift-click picks a draft as a click does", async () => {
+  await show();
+  await drafted();
+  const ground = document.querySelector("[data-paint-surface]") as Element;
+  fireEvent.click(ground, { shiftKey: true });
+  expect(paintNow()?.painted.size).toBe(2);
+  fireEvent.click(ground);
+  expect(paintNow()?.painted.size).toBe(0);
 });

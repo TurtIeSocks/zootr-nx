@@ -4,6 +4,7 @@ import { atWork } from "@/features/map-view/at-work";
 import {
   cutOf,
   draftsOf,
+  draftsOn,
   draftsShown,
   dropDrafts,
   onMap,
@@ -20,6 +21,7 @@ import {
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { homeAt } from "@/features/map-view/room-under";
 import { useRooms } from "@/features/map-view/rooms-data";
+import { useAllFloors } from "@/features/map-view/shown-levels";
 import { floorOn, useView3d } from "@/features/map-view/view-3d";
 import { drawZones, type NewZone } from "@/features/map-view/zone-save";
 import { call } from "@/lib/api";
@@ -71,6 +73,7 @@ export function DraftsLayer(props: DraftsLayerProps) {
   return (
     <>
       <Read {...props} />
+      <OnFloor floor={props.floor} />
       <Drawn mesh={props.mesh} />
       <SaveAll {...props} />
     </>
@@ -86,6 +89,8 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
 
   const rooms = useRooms(map);
 
+  const view = useView3d();
+
   const read = useEffectEvent(async (id: number) => {
     const now = paintNow();
     if (!now || rooms.status !== "ok") return null;
@@ -95,7 +100,7 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
     const { at, each } = await atWork("Drafting zones", () =>
       call(commands.mapDrafts(area, shown, { step, swum, fill, zones }, id)),
     );
-    const drafts = draftsOf(each, await readBody(at));
+    const drafts = draftsOf(each, await readBody(at), view?.floorAt);
     const drawn = picture && (await drawnOn(picture, frame));
     return {
       drafts: drawn ? onMap(drafts, drawn) : drafts,
@@ -131,18 +136,27 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
   return null;
 }
 
+/** Keeps to the drafts of the dungeon floor picked, or with every floor
+ * shown to none of them. */
+function OnFloor({ floor }: Pick<DraftsLayerProps, "floor">) {
+  const all = useAllFloors();
+
+  useEffect(() => draftsOn(all ? null : floor), [all, floor]);
+
+  return null;
+}
+
 /** Draws them. */
 function Drawn({ mesh }: Pick<DraftsLayerProps, "mesh">) {
   const drafts = useShell((s) => s.pages?.paint?.drafts);
-  const least = useShell((s) => s.pages?.paint?.least);
-  const full = useShell((s) => s.pages?.paint?.full);
+  const least = useShell((s) => s.pages?.paint?.least) ?? 0;
+  const full = useShell((s) => s.pages?.paint?.full) ?? false;
+  const floor = useShell((s) => s.pages?.paint?.floor);
 
   useEffect(() => {
-    const now = paintNow();
-    // The three say when to draw them again.
-    const some = drafts && least !== undefined && full !== undefined;
-    mesh.drafts(some && now ? draftsShown(now).map((d) => d.squares) : []);
-  }, [mesh, drafts, least, full]);
+    const shown = draftsShown({ drafts, least, full, floor });
+    mesh.drafts(shown.map((d) => d.squares));
+  }, [mesh, drafts, least, full, floor]);
 
   useEffect(() => () => mesh.drafts([]), [mesh]);
 
