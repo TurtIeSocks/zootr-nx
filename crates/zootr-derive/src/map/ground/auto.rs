@@ -73,9 +73,17 @@ fn stopped(air: &[AirBox], a: [f32; 3], b: [f32; 3]) -> bool {
     })
 }
 
-/// Which faces of `graph` Link gets to on `level` from its arrivals and the
-/// checks `held`: walking, climbing, swimming, jumping and falling.
-fn reached(level: &nav::Level, graph: &Graph, held: &BTreeSet<u64>, air: &[AirBox]) -> Vec<bool> {
+/// Which faces of `graph` Link gets to on `level` from its arrivals, the
+/// checks `held` and the map's `marks`: walking, climbing, swimming, jumping
+/// and falling. Some rooms have none but a mark: the fountain past Hyrule
+/// Castle's garden has no arrival, and its gift isn't placed.
+fn reached(
+    level: &nav::Level,
+    graph: &Graph,
+    held: &BTreeSet<u64>,
+    marks: &[[f32; 3]],
+    air: &[AirBox],
+) -> Vec<bool> {
     let mut ways = vec![vec![]; graph.centers.len()];
     for way in crossings(graph) {
         let [from, to] = [way.from, way.to].map(|f| graph.centers[f]);
@@ -90,11 +98,11 @@ fn reached(level: &nav::Level, graph: &Graph, held: &BTreeSet<u64>, air: &[AirBo
         ways[way.from].push(way.to);
     }
     let from = (level.placed.iter())
-        .filter(|p| p.name == actor::START_POS.get() || p.hash.is_some_and(|h| held.contains(&h)));
+        .filter(|p| p.name == actor::START_POS.get() || p.hash.is_some_and(|h| held.contains(&h)))
+        .map(|p| p.pose.at)
+        .chain(marks.iter().copied());
     let mut on = vec![false; ways.len()];
-    let mut next: VecDeque<usize> = from
-        .filter_map(|p| Some(graph.locate(p.pose.at)?.face))
-        .collect();
+    let mut next: VecDeque<usize> = from.filter_map(|at| Some(graph.locate(at)?.face)).collect();
     while let Some(f) = next.pop_front() {
         if !std::mem::replace(&mut on[f], true) {
             next.extend(ways[f].iter().filter(|to| !on[**to]));
@@ -130,14 +138,20 @@ impl Ground {
         let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
         // By name alone: `objects` works out the map's floor zones too, which
         // took most of the time and 5 GB on Zora River.
-        let things: Vec<[f32; 3]> = (level.placed.iter())
+        let objects: Vec<[f32; 3]> = (level.placed.iter())
             .filter(|p| {
                 let kind = kind_of(&p.name, derived.get(&murmur3(&p.name)).copied());
                 p.name == actor::START_POS.get() || kind.is_some_and(tells)
             })
             .map(|p| p.pose.at)
             .collect();
-        let reached = reached(&level, &graph, &held, &air);
+        let marks = drafts.holes.things;
+        // Most marks are an object's, which counts already.
+        let alone = marks
+            .iter()
+            .filter(|m| (objects.iter()).all(|o| (0..3).any(|i| (o[i] - m[i]).abs() > BESIDE)));
+        let things: Vec<[f32; 3]> = objects.iter().chain(alone).copied().collect();
+        let reached = reached(&level, &graph, &held, marks, &air);
         let on = |[x, y, z]: [f32; 3]| {
             graph
                 .locate_where([x, y, z], |f| reached[f])
@@ -174,5 +188,53 @@ impl Ground {
             }
         });
         Ok(self.mended(made, drafts.edge.zones, &drafts.holes, state))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use zootr_seed::map::shown::Shown;
+
+    use super::super::Wet;
+    use super::*;
+    use crate::nav::water::float;
+
+    /// Nothing on the castle's map says Link gets to the fountain past the
+    /// garden but the gift's own mark.
+    #[test]
+    fn a_room_with_only_a_mark_is_drafted_from_it() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let castle = zootr_game::known::map::HYRULE_CASTLE;
+        let ground = Ground::of(&romfs, castle, None).unwrap();
+        let state = Shown::new_file(true);
+        let gift = [118.5, 108.8, -76.8];
+        let drafted = |things: &[[f32; 3]]| {
+            let drafts = Drafts {
+                edge: Edge {
+                    step: 0.5,
+                    wet: Wet::Swum(float(true)),
+                    zones: &[],
+                    area: &|_| None,
+                },
+                within: [[73.0, -96.0], [139.0, -59.0]],
+                holes: Holes {
+                    under: 20.0,
+                    things,
+                    float: float(true),
+                },
+                stop: &AtomicBool::new(false),
+            };
+            ground.drafts(&romfs, castle, &drafts, &state).unwrap()
+        };
+        // Under it, or by it: other ground of the map lies over the room.
+        let at_gift = |p: &&Patch| {
+            (p.squares.iter()).any(|s| (0..3).all(|i| (s.at[i] - gift[i]).abs() <= BESIDE))
+        };
+        assert!(!drafted(&[]).iter().any(|p| at_gift(&p)));
+        let made = drafted(&[gift]);
+        let on = made.iter().find(at_gift).unwrap();
+        assert!(on.holds > 0 && on.size() > 20.0, "{}", on.size());
     }
 }
