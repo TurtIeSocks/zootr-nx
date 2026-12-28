@@ -254,7 +254,7 @@ impl Ground {
                 if bottoms[c.to] && !bottoms[c.from] {
                     asks.push(Ask::Bed);
                 }
-                if deep[c.to] && !deep[c.from] {
+                if deep[c.to] || deep[c.from] {
                     asks.push(Ask::Swim);
                 }
                 asks.extend((floor.on_way(&path).iter()).map(|(h, _)| Ask::Clear(index[h])));
@@ -410,6 +410,7 @@ fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
             }
         }
         Via::Crawl => vec![Ask::Crawl],
+        Via::Swim => vec![Ask::Swim],
         _ => vec![],
     })
 }
@@ -683,6 +684,16 @@ mod tests {
         assert_eq!(ask(level, 0.5), Some(vec![Ask::Hover]));
         assert_eq!(ask(jumps.hover(), 0.0), Some(vec![Ask::Hover]));
         assert_eq!(ask(jumps.hover() + 0.1, 0.0), None);
+    }
+
+    /// A swim takes the swim.
+    #[test]
+    fn a_swim_asks_for_the_swim() {
+        let c = over(0, 1, Via::Swim, 4.0, 0.0);
+        assert_eq!(
+            asked(&c, 4.0, &limits().measured(1.0)),
+            Some(vec![Ask::Swim])
+        );
     }
 
     /// Only the shortest hops between two pieces of floor are looked at, and
