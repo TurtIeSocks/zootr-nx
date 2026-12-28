@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use zootr_logic::shape::{Corners, Rings, on_border};
 use zootr_seed::map::shown::State;
 
+use super::holes::Floor;
 use super::outline::{Cells, Painted, WAYS, cells_in, far, step};
 use super::paint::{CELL, Place, middle};
 use super::{Ground, Holes, Level, Outline, Paint, Zone};
@@ -27,7 +28,9 @@ pub struct Gap {
     pub squares: Vec<Paint>,
     /// Its own squares and the others' where they touch: what's between
     /// those is less than a square wide.
-    touching: Cells,
+    pub(super) touching: Cells,
+    /// Those of its squares that fill holes in it.
+    pub(super) filled: Cells,
 }
 
 /// The nearest square of a zone to a free one, and how high it is.
@@ -208,8 +211,15 @@ impl Ground {
                 Level::Corners(c) => (painted[i].get(&at).copied()).or(Some(c.at(middle(at)))),
                 _ => painted[i].get(&at).copied(),
             };
-            let made = self.filled(&theirs[i], y, |at| taken.contains(at), holes, state);
-            out[i].squares.extend(made);
+            let others = |at: Place, floor: Floor| {
+                let mut ys = (painted.iter().enumerate()).filter(|(j, _)| *j != i);
+                ys.any(|(_, of)| of.get(&at).is_some_and(|y| floor.shares(*y)))
+            };
+            for (paint, _) in self.filled(&theirs[i], y, others, holes, state) {
+                let at = [paint.at[0], paint.at[2]].map(|v| (v / CELL).floor() as i32);
+                out[i].filled.insert(at);
+                out[i].squares.push(paint);
+            }
         }
         let mut owners: HashMap<Place, Vec<usize>> = HashMap::new();
         for (i, cells) in theirs.iter().enumerate() {
@@ -264,7 +274,7 @@ impl Ground {
                     .filter(|(j, _)| *j != i)
                     .map(|(_, z)| &z.0)
                     .collect();
-                let made = self.grown(&now[i], &gap.squares, &gap.touching, &others, state)?;
+                let made = self.grown(&now[i], gap, &others, state)?;
                 if let Some(corners) = Corners::of(&made.rings, &made.heights) {
                     now[i] = (made.rings.clone(), Level::Corners(corners));
                 }

@@ -6,15 +6,34 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use zootr_seed::map::shown::State;
 
 use super::auto::Patch;
-use super::outline::{Cells, SPECK, STEP, WAYS, cells_in, step};
-use super::paint::{CELL, Paint, Place, middle};
-use super::{Ground, Zone};
+use super::outline::{Cells, SPECK, STEP, WAYS, step};
+use super::paint::{CELL, Paint, Place, SAME, middle};
+use super::{Ground, Level, Zone};
 
 /// How far over a thing its floor may be, in m: some are sunk in it.
 const SUNK: f32 = 0.5;
 
 /// A square, and how high the zone is there.
 type High = (Place, f32);
+
+/// The ground of a hole's square.
+#[derive(Clone, Copy)]
+pub(super) struct Floor {
+    /// How high the zone is there.
+    y: f32,
+    /// The floor it takes there.
+    on: Option<f32>,
+}
+
+impl Floor {
+    /// Whether a zone `y` high there is on the same one.
+    pub(super) fn shares(self, y: f32) -> bool {
+        match self.on {
+            Some(on) => (on - y).abs() <= SAME,
+            None => (self.y - y).abs() <= STEP,
+        }
+    }
+}
 
 /// Which holes are filled.
 #[derive(Clone, Copy)]
@@ -68,55 +87,85 @@ fn enclosed(cells: &Cells) -> Vec<Vec<Place>> {
         .collect()
 }
 
+/// Whether another zone lies in the hole of the squares `high`, as `taken`
+/// says of each: anywhere on its own level, and on a floor over or under
+/// that by a speck or half of it. Less is the edge of a zone far below.
+fn held(high: &[(Place, Floor)], taken: &impl Fn(Place, Floor) -> bool) -> bool {
+    let of = || (high.iter()).filter(|(at, floor)| taken(*at, *floor));
+    let level = |f: &Floor| f.on.is_none_or(|on| (on - f.y).abs() <= STEP);
+    let count = of().count();
+    of().any(|(_, f)| level(f))
+        || count as f32 * CELL * CELL >= SPECK
+        || count > 0 && count * 2 >= high.len()
+}
+
 impl Ground {
     /// The ground of the holes in a zone on `cells` that `holes` says to
-    /// fill, as high as the zone is round them: `y` gives that. One that
-    /// holds a square `taken` stays.
+    /// fill, as high as the zone is round them: `y` gives that. One with a
+    /// square stays where `taken` says another zone has the floor this one
+    /// would take there, by its height, or the height itself where it would
+    /// take none. Each square with that floor's.
     pub(super) fn filled(
         &self,
         cells: &Cells,
         y: impl Fn(Place) -> Option<f32>,
-        taken: impl Fn(&Place) -> bool,
+        taken: impl Fn(Place, Floor) -> bool,
         holes: &Holes,
         state: &(impl State + Sync),
-    ) -> Vec<Paint> {
+    ) -> Vec<(Paint, Floor)> {
         let most = (holes.under / (CELL * CELL)).ceil() as usize;
         (enclosed(cells).into_iter())
-            .filter(|hole| hole.len() < most && !hole.iter().any(&taken))
+            .filter(|hole| hole.len() < most)
             .filter_map(|hole| {
                 let (round, high) = levels(&hole, cells, &y);
-                (!round.is_empty() && self.fills(&round, &high, holes, state)).then_some(high)
+                let high: Vec<(Place, Floor)> = (high.into_iter())
+                    .map(|(at, y)| {
+                        let floors = self.meant(middle(at), &Level::Near(y), state);
+                        let on = floors.first().map(|f| f.0);
+                        (at, Floor { y, on })
+                    })
+                    .collect();
+                let fills = !round.is_empty()
+                    && !held(&high, &taken)
+                    && self.fills(&round, &high, holes, state);
+                fills.then_some(high)
             })
             .flatten()
-            .map(|(at, y)| self.laid(at, y, state))
+            .map(|(at, floor)| (self.laid(at, floor.y, state), floor))
             .collect()
     }
 
     /// Whether the hole of the squares `high`, by how high the zone is
     /// there, is the zone's: `round` it are the zone's own.
-    fn fills(&self, round: &[High], high: &[High], holes: &Holes, state: &impl State) -> bool {
+    fn fills(
+        &self,
+        round: &[High],
+        high: &[(Place, Floor)],
+        holes: &Holes,
+        state: &impl State,
+    ) -> bool {
         let deep = |[x, z]: [f32; 2], y: f32| {
             (self.over([x, y, z], state).first()).map_or(0.0, |w| w.deep)
         };
         let swims = |(at, y): &High| deep(middle(*at), *y) >= holes.float;
         let afloat = round.iter().filter(|r| swims(r)).count() * 2 > round.len();
-        // Swum where the zone is walked, or the other way round.
-        let other = |(at, y): &&High| {
+        // Swum where the zone is walked, or the other way round. Over a bed
+        // it's any rock that counts, and on land only the zone's own floor:
+        // there may be water in a cave under it.
+        let other = |(at, floor): &&(Place, Floor)| {
             let p = middle(*at);
-            self.stood(p, state, |_, _| false).iter().any(|(f, ..)| {
-                let deep = deep(p, *f);
-                match afloat {
-                    true => *f >= y - STEP && deep < holes.float,
-                    false => deep >= holes.float && (f + deep - y).abs() <= STEP,
-                }
-            })
+            match afloat {
+                true => (self.stood(p, state, |_, _| false).iter())
+                    .any(|(f, ..)| *f >= floor.y - STEP && deep(p, *f) < holes.float),
+                false => floor.on.is_some_and(|f| deep(p, f) >= holes.float),
+            }
         };
         let odd = high.iter().filter(other).count();
         if odd as f32 * CELL * CELL >= SPECK {
             return false;
         }
         let place = |[x, _, z]: &[f32; 3]| [*x, *z].map(|v| (v / CELL).floor() as i32);
-        let level: HashMap<Place, f32> = high.iter().copied().collect();
+        let level: HashMap<Place, f32> = high.iter().map(|(at, f)| (*at, f.y)).collect();
         !holes.things.iter().any(|thing| {
             let Some(y) = level.get(&place(thing)) else {
                 return false;
@@ -138,11 +187,14 @@ impl Ground {
         state: &(impl State + Sync),
     ) -> Vec<Patch> {
         let place = |p: &Paint| [p.at[0], p.at[2]].map(|v| (v / CELL).floor() as i32);
-        let drawn: Cells = zones.iter().flat_map(|z| cells_in(&z.0)).collect();
-        let mut on: HashMap<Place, Vec<usize>> = HashMap::new();
+        let mut drawn: HashMap<Place, Vec<f32>> = HashMap::new();
+        for (at, y) in zones.iter().flat_map(|z| self.heights(z, state)) {
+            drawn.entry(at).or_default().push(y);
+        }
+        let mut on: HashMap<Place, Vec<(usize, f32)>> = HashMap::new();
         for (i, p) in patches.iter().enumerate() {
             for square in &p.squares {
-                on.entry(place(square)).or_default().push(i);
+                on.entry(place(square)).or_default().push((i, square.at[1]));
             }
         }
         let mut gone = vec![false; patches.len()];
@@ -154,19 +206,22 @@ impl Ground {
                 .map(|p| (place(p), p.at[1]))
                 .collect();
             let cells: Cells = high.keys().copied().collect();
-            let others = |at: &Place| on.get(at).into_iter().flatten().filter(|j| !gone[**j]);
-            let taken =
-                |at: &Place| drawn.contains(at) || others(at).any(|j| patches[*j].holds > 0);
+            let there = |at: Place| on.get(&at).into_iter().flatten().filter(|(j, _)| !gone[*j]);
+            let taken = |at: Place, floor: Floor| {
+                (drawn.get(&at).into_iter().flatten()).any(|y| floor.shares(*y))
+                    || there(at).any(|(j, y)| patches[*j].holds > 0 && floor.shares(*y))
+            };
             let made = self.filled(&cells, |at| high.get(&at).copied(), taken, holes, state);
-            let filled: Cells = made.iter().map(place).collect();
-            let within: HashSet<usize> = filled.iter().flat_map(others).copied().collect();
+            let filled: HashMap<Place, Floor> = made.iter().map(|(p, f)| (place(p), *f)).collect();
+            let within: HashSet<usize> = (filled.iter())
+                .flat_map(|(at, floor)| there(*at).filter(|(_, y)| floor.shares(*y)))
+                .map(|(j, _)| *j)
+                .collect();
             for j in within {
-                gone[j] = patches[j]
-                    .squares
-                    .iter()
-                    .all(|p| filled.contains(&place(p)));
+                let in_it = |p: &Paint| filled.get(&place(p)).is_some_and(|f| f.shares(p.at[1]));
+                gone[j] = patches[j].squares.iter().all(in_it);
             }
-            patches[i].squares.extend(made);
+            patches[i].squares.extend(made.into_iter().map(|m| m.0));
         }
         let mut gone = gone.into_iter();
         patches.retain(|_| !gone.next().unwrap_or(false));
@@ -225,6 +280,25 @@ mod tests {
         vec![square([0.0, 0.0], 10.0), square([4.0, 4.0], 2.0)]
     }
 
+    /// The floor round that hole, with none in it.
+    fn round() -> Wall {
+        let part = |[left, top]: [f32; 2], [right, bottom]: [f32; 2]| {
+            let mut w = bed();
+            for p in w.triangles.iter_mut().flatten() {
+                p[0] = left + p[0] / 10.0 * (right - left);
+                p[2] = top + p[2] / 10.0 * (bottom - top);
+            }
+            w.triangles
+        };
+        let parts = [
+            part([0.0, 0.0], [10.0, 4.0]),
+            part([0.0, 6.0], [10.0, 10.0]),
+            part([0.0, 4.0], [4.0, 6.0]),
+            part([6.0, 4.0], [10.0, 6.0]),
+        ];
+        Wall::new("round", parts.concat())
+    }
+
     /// `w`, a slab, but only from 4 to 6 on both axes.
     fn small(mut w: Wall) -> Wall {
         for p in w.triangles.iter_mut().flatten() {
@@ -243,16 +317,16 @@ mod tests {
 
     /// Whether the hole in [`holed`] on `g` is filled, one `under` 10 m2
     /// being so, with `things` on the map and zone `other` beside it.
-    fn closes(g: &Ground, under: f32, things: &[[f32; 3]], other: Option<Rings>) -> bool {
+    fn closes(g: &Ground, under: f32, things: &[[f32; 3]], other: Option<(Rings, f32)>) -> bool {
         let holes = Holes {
             under,
             things,
             float: 1.0,
         };
-        let zones: Vec<Grower> = ([holed()].into_iter().chain(other))
+        let zones: Vec<Grower> = ([(holed(), 100.0)].into_iter().chain(other))
             .enumerate()
-            .map(|(i, rings)| Grower {
-                zone: (rings, Level::Near(100.0)),
+            .map(|(i, (rings, y))| Grower {
+                zone: (rings, Level::Near(y)),
                 grows: i == 0,
             })
             .collect();
@@ -280,8 +354,23 @@ mod tests {
     fn a_hole_with_a_zone_in_it_stays() {
         let g = ground(vec![bed()], vec![]);
         let within = vec![square([4.5, 4.5], 1.0)];
-        assert!(!closes(&g, 10.0, &[], Some(within)));
-        assert!(closes(&g, 10.0, &[], Some(vec![square([20.0, 0.0], 5.0)])));
+        assert!(!closes(&g, 10.0, &[], Some((within.clone(), 100.0))));
+        let beside = vec![square([20.0, 0.0], 5.0)];
+        assert!(closes(&g, 10.0, &[], Some((beside, 100.0))));
+        // The only floor there is the rock's top, and that's the other's.
+        let top = small(slab("top", 104.0, None));
+        let rock = ground(vec![top], vec![]);
+        assert!(!closes(&rock, 10.0, &[], Some((within.clone(), 104.0))));
+        // Nor is a corner of one far under it enough.
+        let deep = ground(vec![round(), small(slab("deep", 60.0, None))], vec![]);
+        let [corner, half] = [0.5, 1.5].map(|size| vec![square([4.0, 4.0], size)]);
+        assert!(closes(&deep, 10.0, &[], Some((corner, 60.0))));
+        assert!(!closes(&deep, 10.0, &[], Some((half, 60.0))));
+        // One over it or under it isn't in it.
+        for y in [96.0, 104.0] {
+            let g = ground(vec![bed(), slab("other", y, None)], vec![]);
+            assert!(closes(&g, 10.0, &[], Some((within.clone(), y))), "{y}");
+        }
     }
 
     /// A thing on the zone's own floor joins it. One on a ledge keeps the
@@ -299,8 +388,12 @@ mod tests {
     #[test]
     fn a_hole_of_the_other_kind_stays() {
         let bottom = small(slab("bottom", 97.0, None));
-        let pond = ground(vec![bed(), bottom], vec![pool(100.0)]);
+        let pond = ground(vec![round(), bottom], vec![pool(100.0)]);
         assert!(!closes(&pond, 10.0, &[], None));
+        // One in a cave under the zone's floor is no matter.
+        let cave = small(slab("cave", 97.0, None));
+        let over = ground(vec![bed(), cave], vec![pool(99.5)]);
+        assert!(closes(&over, 10.0, &[], None));
         let rock = small(slab("rock", 102.0, None));
         let lake = ground(vec![bed(), rock], vec![water(102.0, None)]);
         assert!(!closes(&lake, 10.0, &[], None));
@@ -325,24 +418,26 @@ mod tests {
     }
 
     /// A draft takes one with nothing on it in its hole, and leaves one that
-    /// holds something.
+    /// holds something. One on a floor over its own stays too, and the hole
+    /// fills under it.
     #[test]
     fn a_draft_takes_an_empty_one_in_its_hole() {
-        let g = ground(vec![bed(), small(slab("top", 104.0, None))], vec![]);
+        let top = || small(slab("top", 104.0, None));
         let holes = Holes {
             under: 10.0,
             things: &[],
             float: 1.0,
         };
         let all = || (0..20).flat_map(|z| (0..20).map(move |x| [x, z]));
-        let top = |[x, z]: &Place| (8..12).contains(x) && (8..12).contains(z);
-        let of = |holds: usize| {
-            let round = patch(all().filter(|at| !top(at)), 100.0, 1);
-            let made = vec![round, patch(all().filter(top), 104.0, holds)];
+        let within = |[x, z]: &Place| (8..12).contains(x) && (8..12).contains(z);
+        let of = |g: Ground, holds: usize| {
+            let round = patch(all().filter(|at| !within(at)), 100.0, 1);
+            let made = vec![round, patch(all().filter(within), 104.0, holds)];
             let made = g.mended(made, &[], &holes, &ALWAYS);
             made.iter().map(|p| p.squares.len()).collect::<Vec<_>>()
         };
-        assert_eq!(of(0), [400]);
-        assert_eq!(of(2), [384, 16]);
+        assert_eq!(of(ground(vec![round(), top()], vec![]), 0), [400]);
+        assert_eq!(of(ground(vec![round(), top()], vec![]), 2), [384, 16]);
+        assert_eq!(of(ground(vec![bed(), top()], vec![]), 2), [400, 16]);
     }
 }

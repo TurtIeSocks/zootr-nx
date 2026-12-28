@@ -12,6 +12,7 @@ use zootr_logic::shape::{Corners, Heights, Rings, area, crossings, encloses, nea
 use zootr_seed::map::rooms::{GameRoom, Mask};
 use zootr_seed::map::shown::State;
 
+use super::gaps::Gap;
 use super::paint::{CELL, Paint, Place, SAME, middle};
 use super::{Ground, Level};
 
@@ -336,21 +337,20 @@ impl Ground {
         made.iter().map(|p| (place(p.at), p.at[1])).collect()
     }
 
-    /// The outline of `had` with `squares` too, right up to `others`' own
-    /// lines there and by the squares `touching` them. None if that's what it
-    /// was.
+    /// The outline of `had` with what `gap` gives it, right up to `others`'
+    /// own lines there. A hole is filled whole: a zone that lies in one is on
+    /// another floor. None if that's what it was.
     pub(super) fn grown(
         &self,
         had: &Zone,
-        squares: &[Paint],
-        touching: &Cells,
+        gap: &Gap,
         others: &[&Rings],
         state: &(impl State + Sync),
     ) -> Option<Outline> {
         let own = &had.0;
         let place = |[x, _, z]: [f32; 3]| [x, z].map(|v| (v / CELL).floor() as i32);
-        let added: Cells = squares.iter().map(|p| place(p.at)).collect();
-        let from = &added | touching;
+        let added: Cells = gap.squares.iter().map(|p| place(p.at)).collect();
+        let from = &added | &gap.touching;
         if from.is_empty() {
             return None;
         }
@@ -365,7 +365,11 @@ impl Ground {
                 met.push(*rings);
             }
         }
-        let blob = (met.iter()).fold(traced(&blob), |blob, cut| without(&blob, cut));
+        let mut blob = (met.iter()).fold(traced(&blob), |blob, cut| without(&blob, cut));
+        if !gap.filled.is_empty() {
+            let whole = &gap.filled | &under(&gap.filled, |at| inside.contains(at));
+            blob = with(&blob, &traced(&whole));
+        }
         let more: f32 = (overlay(&blob, own, OverlayRule::Difference).iter())
             .map(|s| area(&s[0]) - s[1..].iter().map(|r| area(r)).sum::<f32>())
             .sum();
@@ -373,9 +377,13 @@ impl Ground {
             return None;
         }
         let known = Known { own, others: met };
-        let rings = known.tidied(overlay(own, &blob, OverlayRule::Union));
+        let mut rings = known.tidied(overlay(own, &blob, OverlayRule::Union));
+        if !gap.filled.is_empty() {
+            // What's left of a hole between its line and the squares.
+            rings.retain(|r| area(r) >= CELL * CELL);
+        }
         let mut painted = self.heights(had, state);
-        painted.extend(squares.iter().map(|p| (place(p.at), p.at[1])));
+        painted.extend(gap.squares.iter().map(|p| (place(p.at), p.at[1])));
         self.stood_on(&painted, rings, Some(had), state)
     }
 
