@@ -27,6 +27,7 @@ mod batch;
 mod checks;
 mod clear;
 mod cut;
+mod drafts;
 mod heights;
 mod homes;
 mod join;
@@ -43,6 +44,7 @@ pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
 pub use cut::Half;
+pub use drafts::{DraftLink, linked};
 pub use heights::Known;
 pub use join::{joinable, links_between, zone_name};
 pub use outline::{OnMap, Outline, Sorted, Stands, Thing, outline_zone};
@@ -108,6 +110,8 @@ pub enum LinkEdit<'a> {
     /// Where its arrow is on the map, and that of the link back while the
     /// two are a pair, or none, where the map picks.
     Place(LinkAt<'a>, Option<Ends>),
+    /// Drafts of one map, each a guess: at least one.
+    Draft(&'a [DraftLink<'a>]),
 }
 
 impl LinkEdit<'_> {
@@ -115,6 +119,7 @@ impl LinkEdit<'_> {
     pub fn room<'b>(&self, book: &'b Book) -> Result<&'b Room> {
         let at = match self {
             LinkEdit::Add(new) => &new.at,
+            LinkEdit::Draft(new) => &new.first().context("no drafts")?.at,
             LinkEdit::Change(at, _)
             | LinkEdit::Both(at, _)
             | LinkEdit::Ages(at, _)
@@ -352,12 +357,16 @@ fn link_lines(from: Key, to: u32, to_part: Key, via: Via, needs: &str, why: &str
 /// age's map too for a link of both.
 pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
     let new = match edit {
-        LinkEdit::Add(new) => Some(LinkEdit::Add(its_way(book, new)?)),
+        LinkEdit::Add(new) => Some(LinkEdit::Add(NewLink {
+            at: its_way(book, &new.at, new.needs)?,
+            ..*new
+        })),
         _ => None,
     };
     let edit = new.as_ref().unwrap_or(edit);
     let edits = match edit {
-        LinkEdit::Add(new) => add_link(book, new),
+        LinkEdit::Add(new) => add_link(book, &new.at, new.needs, new.why, new.both),
+        LinkEdit::Draft(new) => drafts::draft_links(book, new),
         LinkEdit::Change(at, change) => change_link(book, at, change),
         LinkEdit::Both(at, both) => set_both(book, at, *both),
         LinkEdit::Delete(at) => delete_link(book, at),
@@ -371,12 +380,11 @@ pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
     edits.apply(files)
 }
 
-/// `new` going the way its rule says.
-fn its_way<'a>(book: &Book, new: &NewLink<'a>) -> Result<NewLink<'a>> {
-    let needs = rule_of(&kept(book, drawn(book, new.at.leaf)?, new.needs)?)?;
-    let via = new.at.via.after(&needs, &needs);
-    let at = LinkAt { via, ..new.at };
-    Ok(NewLink { at, ..*new })
+/// New link `at` going the way its rule `needs` says.
+fn its_way<'a>(book: &Book, at: &LinkAt<'a>, needs: &str) -> Result<LinkAt<'a>> {
+    let needs = rule_of(&kept(book, drawn(book, at.leaf)?, needs)?)?;
+    let via = at.via.after(&needs, &needs);
+    Ok(LinkAt { via, ..*at })
 }
 
 /// Refuses a second link of `room` between the same two parts by the same
@@ -390,8 +398,9 @@ fn only(room: &Room, from: Key, (to, to_part): (u32, Key), via: Via) -> Result<(
     Ok(())
 }
 
-fn add_link(book: &Book, new: &NewLink) -> Result<Edits> {
-    let at = &new.at;
+/// Adds link `at` by the rule `needs` and its note, and with `both` the link
+/// back.
+fn add_link(book: &Book, at: &LinkAt, needs: &str, why: &str, both: bool) -> Result<Edits> {
     let room = drawn(book, at.leaf)?;
     ensure!(
         room.file.parts().contains(&at.from),
@@ -412,15 +421,15 @@ fn add_link(book: &Book, new: &NewLink) -> Result<Edits> {
         "a link leads somewhere else"
     );
     only(room, at.from, (at.to, at.to_part), at.via)?;
-    let needs = &kept(book, room, new.needs)?;
+    let needs = &kept(book, room, needs)?;
     let mut edits = Edits::default();
-    let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, new.why);
+    let lines = link_lines(at.from, at.to, at.to_part, at.via, needs, why);
     edits.add(at.leaf, "links", "[[link]]", lines);
-    if new.both {
+    if both {
         match far.file.link((at.to_part, n, at.from, at.via)) {
-            Some(b) => edits.change(&b.origin, "[[link]]", rule(needs, new.why), saved(&[])),
+            Some(b) => edits.change(&b.origin, "[[link]]", rule(needs, why), saved(&[])),
             None => {
-                let lines = link_lines(at.to_part, n, at.from, at.via, needs, new.why);
+                let lines = link_lines(at.to_part, n, at.from, at.via, needs, why);
                 edits.add(&far.leaf, "links", "[[link]]", lines);
             }
         }

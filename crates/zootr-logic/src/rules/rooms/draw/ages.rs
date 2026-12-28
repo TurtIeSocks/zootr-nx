@@ -11,8 +11,8 @@ use anyhow::{Context, Result, ensure};
 
 use super::zones::new_zone;
 use super::{
-    Edits, LinkEdit, NewLink, Outline, add_link, back, change_link, delete_link, drawn, link,
-    link_lines, load, place, rule, saved, set_both,
+    Edits, LinkEdit, Outline, add_link, back, change_link, delete_link, drawn, link, link_lines,
+    load, place, rule, saved, set_both,
 };
 use crate::rules::Book;
 use crate::rules::rooms::edit::{LinkAt, room_at};
@@ -216,7 +216,7 @@ pub(super) fn too(book: &Book, edit: &LinkEdit) -> Result<Option<Edits>> {
         | LinkEdit::Both(at, _)
         | LinkEdit::Place(at, _)
         | LinkEdit::Delete(at) => at,
-        LinkEdit::Ages(..) => return Ok(None),
+        LinkEdit::Ages(..) | LinkEdit::Draft(_) => return Ok(None),
     };
     let Some((other, their)) = there(book, room, at) else {
         return Ok(None);
@@ -229,12 +229,8 @@ pub(super) fn too(book: &Book, edit: &LinkEdit) -> Result<Option<Edits>> {
             return Ok(None);
         }
         let back = f.link((their.to_part, their.to, their.from, their.via));
-        let new = NewLink {
-            at: their,
-            both: new.both && back.is_none(),
-            ..*new
-        };
-        return add_link(book, &new).map(Some);
+        let both = new.both && back.is_none();
+        return add_link(book, &their, new.needs, new.why, both).map(Some);
     }
     if link_both_ages(book, room, link(room, at)?) != Some(true) {
         return Ok(None);
@@ -307,7 +303,9 @@ mod tests {
     use oot_api::Area;
 
     use super::super::outline::tests::Fake;
-    use super::super::{Back, LinkChange, add_zone, delete_zone, outline_zone, relink, save};
+    use super::super::{
+        Back, LinkChange, NewLink, add_zone, delete_zone, outline_zone, relink, save,
+    };
     use super::*;
     use crate::known::map;
     use crate::rules::rooms::write::deku_scratch;
