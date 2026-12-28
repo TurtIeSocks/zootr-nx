@@ -24,7 +24,10 @@ mod edit;
 mod schema;
 mod tree;
 
-pub use edit::{NewText, Place, add_part, add_text, anim_targets, key_pane, move_pane};
+pub use edit::{
+    NewPicture, NewText, Place, add_part, add_picture, add_text, anim_targets, key_pane, move_pane,
+    pane_at,
+};
 pub use tree::{Named, Obj, Slot, Tree};
 
 /// Where the palette's header is.

@@ -1,5 +1,5 @@
-//! Edits to a layout's tree: a new part or text box copied from another,
-//! and a pane moved.
+//! Edits to a layout's tree: a new part, text box or picture copied from
+//! another, and a pane moved.
 //!
 //! Panes are in pre-order: each record names its parent (+0x28) and the
 //! end of its subtree (+0x34, exclusive), by index. A new pane goes in
@@ -10,7 +10,7 @@
 
 use anyhow::{Context, Result, bail, ensure};
 
-use super::schema::{ANIMS, CAPTURES, LISTS, MATERIALS, PANES, PARTS, PASSES, TEXTS};
+use super::schema::{ANIMS, CAPTURES, LISTS, MATERIALS, PANES, PARTS, PASSES, PICTURES, TEXTS};
 use super::tree::{Named, Obj, Slot, Tree};
 use crate::reader::Reader;
 
@@ -28,9 +28,18 @@ const TEXT_MATERIAL: usize = 0x88;
 /// their count, which the root keeps beside its pointer.
 const MATERIAL_WORDS: usize = 0x208;
 const MATERIAL_WORD_COUNT: usize = 0x210;
-/// A material's first draw pass, and how many a text box's material has.
+/// A material's first draw pass, and how many a text box's and a plain
+/// picture's have.
 const FIRST_PASS: usize = 0x14;
 const TEXT_PASSES: usize = 5;
+const PICTURE_PASSES: usize = 1;
+/// A material's white and black palette indices, a picture record's
+/// material, and a pass's texture corners: (u, v) for the top left, top
+/// right, bottom left and bottom right.
+const WHITE: usize = super::WHITE;
+const BLACK: usize = 0x2c;
+const PICTURE_MATERIAL: usize = 0x10;
+const PASS_CORNERS: usize = 0x30;
 /// A text record's key (`@NAME`: the code fills it; empty: the message
 /// file's line named by its pane's path does), where its text sits in its
 /// box, and its own pane index.
@@ -59,6 +68,24 @@ pub fn move_pane(tree: &mut Tree, name: &str, at: [f32; 2]) -> Result<()> {
     let pane = tree.dict(PANES)?[find(tree, PANES, name)?].obj;
     place(tree.buf_mut(pane)?, at);
     Ok(())
+}
+
+/// Where pane `name` is in the root (x, y; y up): its place in its parent
+/// and each parent's in its own. No parent is turned or scaled in the
+/// layouts this is for.
+pub fn pane_at(tree: &Tree, name: &str) -> Result<[f32; 2]> {
+    let panes = tree.dict(PANES)?;
+    let mut at = [0.0; 2];
+    let mut next = find(tree, PANES, name)?;
+    while next != 0 {
+        let r = Reader(tree.buf(panes[next].obj)?);
+        let [x, y] = r.f32s(TRANSLATE)?;
+        at = [at[0] + x, at[1] + y];
+        let up = r.offset(PARENT)?;
+        ensure!(up < next, "a pane before its parent");
+        next = up;
+    }
+    Ok(at)
 }
 
 fn place(buf: &mut [u8], at: [f32; 2]) {
@@ -188,79 +215,172 @@ pub struct NewText<'a> {
     pub key: &'a str,
 }
 
-/// Add `text` as the root's last child, so last of all panes: no pane
+/// Add `text` as the root's last child, so last of all panes.
+pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
+    let from = tree.dict(TEXTS)?[find(tree, TEXTS, text.source)?].obj;
+    let record = tree.copy(from);
+    let source = Reader(tree.buf(record)?).offset(TEXT_MATERIAL)?;
+    let material = copy_material(tree, source, TEXT_PASSES)?;
+    let key = tree.intern(text.key);
+    tree.set_slot(record, TEXT_KEY, Slot::Pool(key))?;
+    let index = tree.dict(PANES)?.len();
+    let buf = tree.buf_mut(record)?;
+    set_u32(buf, TEXT_PLACE, text.place as u32);
+    set_u32(buf, TEXT_PANE, index as u32);
+    set_u32(buf, TEXT_MATERIAL, material.obj_index as u32);
+    let new = Last {
+        source: text.source,
+        name: text.name,
+        at: text.at,
+        size: text.size,
+        kind: TEXTS,
+        record,
+        material,
+    };
+    add_last(tree, new)
+}
+
+/// A picture to add: a copy of picture pane `source`, one plain texture,
+/// named `name`, at `at` in the root (x, y; y up) and `size` big. `flip`
+/// turns its texture left to right. `color` is the palette entry it takes
+/// whole, white and black.
+pub struct NewPicture<'a> {
+    pub source: &'a str,
+    pub name: &'a str,
+    pub at: [f32; 2],
+    pub size: [f32; 2],
+    pub flip: bool,
+    pub color: u32,
+}
+
+/// Add `picture` as the root's last child, so last of all panes.
+pub fn add_picture(tree: &mut Tree, picture: &NewPicture) -> Result<()> {
+    let from = tree.dict(PICTURES)?[find(tree, PICTURES, picture.source)?].obj;
+    let record = tree.copy(from);
+    let source = Reader(tree.buf(record)?).offset(PICTURE_MATERIAL)?;
+    let material = copy_material(tree, source, PICTURE_PASSES)?;
+    set_u32(
+        tree.buf_mut(record)?,
+        PICTURE_MATERIAL,
+        material.obj_index as u32,
+    );
+    let buf = tree.buf_mut(material.obj)?;
+    set_u32(buf, WHITE, picture.color);
+    set_u32(buf, BLACK, picture.color);
+    if picture.flip {
+        flip(tree, material.first_pass)?;
+    }
+    let new = Last {
+        source: picture.source,
+        name: picture.name,
+        at: picture.at,
+        size: picture.size,
+        kind: PICTURES,
+        record,
+        material,
+    };
+    add_last(tree, new)
+}
+
+/// Turn the textures of the root's pass `pass` left to right: the left
+/// corners and the right ones trade places.
+fn flip(tree: &mut Tree, pass: usize) -> Result<()> {
+    let Slot::Obj(passes) = tree.slot(0, PASSES) else {
+        bail!("a layout without passes");
+    };
+    let Some(&Slot::Obj(pass)) = tree.items(passes).get(pass) else {
+        bail!("a picture without its pass");
+    };
+    let corners = owned(tree, pass, PASS_CORNERS)?;
+    ensure!(!corners.is_empty(), "a picture's pass without its corners");
+    for corner in corners {
+        let Slot::Obj(corner) = corner else {
+            bail!("a picture's pass without its corners");
+        };
+        let buf = tree.buf_mut(corner)?;
+        ensure!(buf.len() >= 32, "a texture without its four corners");
+        for row in buf[..32].as_chunks_mut::<16>().0 {
+            let (left, right) = row.split_at_mut(8);
+            left.swap_with_slice(right);
+        }
+    }
+    Ok(())
+}
+
+/// A pane to add with its record of `kind` (the root's dictionary of its
+/// type) and its material, neither yet in a dictionary.
+struct Last<'a> {
+    source: &'a str,
+    name: &'a str,
+    at: [f32; 2],
+    size: [f32; 2],
+    kind: usize,
+    record: usize,
+    material: NewMaterial,
+}
+
+/// Add `new` as the root's last child, so last of all panes: no pane
 /// moves, and only the root's end and the new record name its index.
-/// It gets its own copy of the source's material and that material's
+/// It has its own copy of the source's material and that material's
 /// passes, as every pane has its own: text boxes sharing one draw where
 /// one of them is.
-pub fn add_text(tree: &mut Tree, text: &NewText) -> Result<()> {
+fn add_last(tree: &mut Tree, new: Last) -> Result<()> {
     ensure!(
-        find(tree, PANES, text.name).is_err(),
+        find(tree, PANES, new.name).is_err(),
         "{} is already a pane",
-        text.name
+        new.name
     );
-    let panes: Vec<usize> = tree.dict(PANES)?.iter().map(|n| n.obj).collect();
+    let panes = tree.dict(PANES)?;
     let index = panes.len();
-    let root = *panes.first().context("a layout without panes")?;
+    let root = panes.first().context("a layout without panes")?.obj;
     ensure!(
         Reader(tree.buf(root)?).offset(END)? == index,
         "the root doesn't end the panes"
     );
-    let texts = tree.dict(TEXTS)?.len();
-    let from = tree.dict(TEXTS)?[find(tree, TEXTS, text.source)?].obj;
-    let record = tree.copy(from);
-    let material = copy_material(tree, Reader(tree.buf(record)?).offset(TEXT_MATERIAL)?)?;
-    let key = tree.intern(text.key);
-    tree.set_slot(record, TEXT_KEY, Slot::Pool(key))?;
-    {
-        let buf = tree.buf_mut(record)?;
-        set_u32(buf, TEXT_PLACE, text.place as u32);
-        set_u32(buf, TEXT_PANE, index as u32);
-        set_u32(buf, TEXT_MATERIAL, material.obj_index as u32);
-    }
-
-    let pane = copy_pane(tree, text.source, 0, index, texts, text.at)?;
+    let typed = tree.dict(new.kind)?.len();
+    let pane = copy_pane(tree, new.source, 0, index, typed, new.at)?;
     let buf = tree.buf_mut(pane)?;
     let kept = Reader(buf).u32(PANE_MATERIAL)? & !0xffff;
-    set_u32(buf, PANE_MATERIAL, kept | material.obj_index as u32);
-    buf[SIZE..SIZE + 4].copy_from_slice(&text.size[0].to_le_bytes());
-    buf[SIZE + 4..SIZE + 8].copy_from_slice(&text.size[1].to_le_bytes());
+    set_u32(buf, PANE_MATERIAL, kept | new.material.obj_index as u32);
+    buf[SIZE..SIZE + 4].copy_from_slice(&new.size[0].to_le_bytes());
+    buf[SIZE + 4..SIZE + 8].copy_from_slice(&new.size[1].to_le_bytes());
     set_u32(tree.buf_mut(root)?, END, index as u32 + 1);
 
-    let name = tree.intern(text.name);
+    let name = tree.intern(new.name);
     let named = |obj| Named {
         name,
         obj,
         hash: None,
     };
     tree.dict_mut(PANES)?.push(named(pane));
-    tree.dict_mut(TEXTS)?.push(named(record));
-    tree.dict_mut(MATERIALS)?.push(named(material.obj));
+    tree.dict_mut(new.kind)?.push(named(new.record));
+    tree.dict_mut(MATERIALS)?.push(named(new.material.obj));
     Ok(())
 }
 
-/// A text material's copy, not yet in the dictionary: its object and the
-/// index it will have.
+/// A material's copy, not yet in the dictionary: its object, the index it
+/// will have and its first pass.
 struct NewMaterial {
     obj: usize,
     obj_index: usize,
+    first_pass: usize,
 }
 
-/// A copy of text material `source`, its passes copied to the end of the
-/// root's passes.
-fn copy_material(tree: &mut Tree, source: usize) -> Result<NewMaterial> {
+/// A copy of material `source`, its `count` passes copied to the end of
+/// the root's passes.
+fn copy_material(tree: &mut Tree, source: usize, count: usize) -> Result<NewMaterial> {
     let materials = tree.dict(MATERIALS)?;
     let obj_index = materials.len();
     let from = materials
         .get(source)
-        .context("a text without its material")?
+        .context("a pane without its material")?
         .obj;
     let first = Reader(tree.buf(from)?).offset(FIRST_PASS)?;
     let Slot::Obj(passes) = tree.slot(0, PASSES) else {
         bail!("a layout without passes");
     };
-    let copied: Vec<Slot> = (tree.items(passes).get(first..first + TEXT_PASSES))
-        .context("a text material without its passes")?
+    let copied: Vec<Slot> = (tree.items(passes).get(first..first + count))
+        .context("a material without its passes")?
         .to_vec();
     let copied: Vec<Slot> = copied
         .into_iter()
@@ -269,10 +389,10 @@ fn copy_material(tree: &mut Tree, source: usize) -> Result<NewMaterial> {
             other => other,
         })
         .collect();
-    let start = tree.items(passes).len();
+    let first_pass = tree.items(passes).len();
     tree.items_mut(passes)?.extend(copied);
     let obj = tree.copy(from);
-    set_u32(tree.buf_mut(obj)?, FIRST_PASS, start as u32);
+    set_u32(tree.buf_mut(obj)?, FIRST_PASS, first_pass as u32);
     // The material's word: the game reads one per material, by the count.
     let Slot::Obj(words) = tree.slot(0, MATERIAL_WORDS) else {
         bail!("a layout without its material words");
@@ -284,7 +404,11 @@ fn copy_material(tree: &mut Tree, source: usize) -> Result<NewMaterial> {
     );
     set_u32(root, MATERIAL_WORD_COUNT, obj_index as u32 + 1);
     tree.buf_mut(words)?.extend([0; 4]);
-    Ok(NewMaterial { obj, obj_index })
+    Ok(NewMaterial {
+        obj,
+        obj_index,
+        first_pass,
+    })
 }
 
 /// What object `id`'s array at `slot` holds; a typed extra holds its

@@ -114,9 +114,9 @@ pub use mailbox::{
     Notice, Outcome, RETURN_EVENT, play_event, rotation,
 };
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
-pub use slots::Slot;
 #[cfg(not(target_os = "none"))]
 pub use slots::SlotSpec;
+pub use slots::{ARROWS, Slot};
 pub use spots::{ANYWHERE, REACH, Spot, break_together, look_range, nearest};
 pub use switches::SWITCHES;
 pub use table::{

@@ -63,6 +63,10 @@ const ON_BUTTON: f32 = 2.0;
 /// The border while Link cycles the slot, and as the game draws it.
 const CYCLING: [f32; 4] = [0.2, 0.6, 1.0, 1.0];
 const PLAIN: [f32; 4] = [1.0; 4];
+/// An arrow's shadow, and an arrow or its shadow while Link isn't cycling,
+/// as the seed's layout has them.
+const SHADOW: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
+const CLEAR: [f32; 4] = [0.0; 4];
 
 /// Called after each of the controller device's `GetNpadStates` calls,
 /// with the states it wrote and their count, which it hands back. The
@@ -185,6 +189,11 @@ extern "C" fn ui_update() {
             // SAFETY: the table's offsets are this build's.
             unsafe { show(main, table, i) };
         }
+        let slots = table.slots.map(|s| s.map(|s| s.actors));
+        if let Some(says) = shared(main).ui.with(|s| s.prompt(&slots)) {
+            // SAFETY: the table's offsets are this build's.
+            unsafe { super::footer::pick(main, &table.offsets, says) };
+        }
         // SAFETY: the table's offsets are this build's.
         unsafe {
             super::znx::page(main, &table.offsets);
@@ -252,7 +261,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
             }
             Page::Equipment => None,
         };
-        let (want, cycling, fresh) = ui.with(|s| {
+        let (want, cycling, nudged, fresh) = ui.with(|s| {
             let state = &mut s.slots[i];
             state.seen = seen;
             if let Some(worn) = worn.filter(|_| !state.cycling()) {
@@ -264,11 +273,19 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
             }
             let fresh = state.redraws > 0;
             state.redraws = state.redraws.saturating_sub(1);
-            (state.showing(&slot.actors), state.cycling(), fresh)
+            (
+                state.showing(&slot.actors),
+                state.cycling(),
+                state.nudged(),
+                fresh,
+            )
         });
         for &cell in cells {
-            tint(cell, l.cursor_line, if cycling { CYCLING } else { PLAIN })?;
+            let border = if cycling { CYCLING } else { PLAIN };
+            let panes = cell.to(Cell::LAYOUT)?.to(CellLayout::PANES)?;
+            tint(pane(panes, l.cursor_line)?, border)?;
         }
+        arrows(main, o, page, slot.arrows, cycling, nudged)?;
         let (actor, kind) = slot.actor(want?)?;
         // A page build draws each cell its own row's way, over the pane,
         // for a few frames: the cells redraw through those, and again off
@@ -382,16 +399,55 @@ unsafe fn seek(
     Some(())
 }
 
-/// Tint the cell's cursor border, unless it's that color.
+/// Shows or hides a slot's four arrow panes on `page`, which start
+/// `from_end` before its last: each side's shadow, then its arrow, which
+/// sits `nudged` that far right of it.
 ///
 /// # Safety
-/// `cell` is a page's cell.
-unsafe fn tint(cell: At<Cell>, cursor_line: usize, color: [f32; 4]) -> Option<()> {
+/// `page` is a page of the menu, and the offsets are this build's.
+unsafe fn arrows(
+    main: usize,
+    o: &crate::Offsets,
+    page: At<MenuPage>,
+    from_end: u8,
+    shown: bool,
+    nudged: [f32; 2],
+) -> Option<()> {
     unsafe {
-        let panes = cell.to(Cell::LAYOUT)?.to(CellLayout::PANES)?;
-        (usize::from(panes.get(Panes::COUNT)) > cursor_line).then_some(())?;
-        let line = panes.to(Panes::LIST)?.nth(cursor_line);
-        let now = line.to(Pane::MATERIAL)?.within(Material::COLOR).ptr();
+        let panes = page.to(MenuPage::LAYOUT)?.to(CellLayout::PANES)?;
+        let first = usize::from(panes.get(Panes::COUNT)).checked_sub(from_end.into())?;
+        for (side, by) in nudged.into_iter().enumerate() {
+            let shadow = pane(panes, first + 2 * side)?;
+            let arrow = pane(panes, first + 2 * side + 1)?;
+            // The shadow keeps the arrow's place, so it's clear while the
+            // arrow is out.
+            tint(shadow, if shown && by == 0.0 { SHADOW } else { CLEAR })?;
+            tint(arrow, if shown { PLAIN } else { CLEAR })?;
+            let [x, y] = shadow.get(Pane::PLACE);
+            o.pane_move.of(main)(arrow, x + by, y, 0.0);
+        }
+    }
+    Some(())
+}
+
+/// Pane `i` of a layout's.
+///
+/// # Safety
+/// `panes` is a page's or a cell's.
+unsafe fn pane(panes: At<Panes>, i: usize) -> Option<At<Pane>> {
+    unsafe {
+        (i < usize::from(panes.get(Panes::COUNT))).then_some(())?;
+        Some(panes.to(Panes::LIST)?.nth(i))
+    }
+}
+
+/// Tint a pane, unless it's that color.
+///
+/// # Safety
+/// `pane` is a layout's.
+unsafe fn tint(pane: At<Pane>, color: [f32; 4]) -> Option<()> {
+    unsafe {
+        let now = pane.to(Pane::MATERIAL)?.within(Material::COLOR).ptr();
         if *now != color {
             *now = color;
         }

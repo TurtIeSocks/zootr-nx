@@ -11,7 +11,7 @@ use crate::layout::chest::{HolderSlot, Owner};
 use crate::layout::data::GameData;
 use crate::layout::menu::{
     Animation, Button, Cell, ChallengeLog, Guide, ItemList, LayoutRoot, ListedItem, MessageLookup,
-    Overlay, Picture, PouchMenu, Tab,
+    Overlay, Pane, Picture, PouchMenu, Tab,
 };
 use crate::layout::pouch::Pouch;
 use crate::layout::world::{ConditionSensors, EventManager, EventRequest, Systems, World};
@@ -166,6 +166,9 @@ typed! {
         /// Seeks a layout animation to a frame, which colors an Items page
         /// cell's icon: usable, or on a button.
         anim_frame(animation: At<Animation>, frame: f32);
+        /// Moves a pane in its parent, y up. The z is only for a pane with
+        /// depth, which none of ours has.
+        pane_move(pane: At<Pane>, x: f32, y: f32, z: f32);
         /// The item kind on ZR for an age, -1 for none. The hook asks with 1
         /// last.
         equipped(pouch: At<Pouch>, child: u8, _: u32) -> i32;

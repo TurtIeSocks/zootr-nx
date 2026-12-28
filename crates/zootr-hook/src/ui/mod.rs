@@ -5,6 +5,7 @@
 
 pub mod cycle;
 pub mod input;
+pub mod picker;
 pub mod slots;
 pub mod songs;
 pub mod start;

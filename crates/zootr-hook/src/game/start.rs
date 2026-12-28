@@ -41,16 +41,15 @@ const _: () = assert!(ASK.0 == crate::ui::Buttons::Y.0);
 unsafe extern "C" fn guides_set(_: usize, overlay: At<Overlay>) {
     super::hooked(|main, table| unsafe {
         let o = table.offsets;
+        // SAFETY: only the UI thread runs this.
+        let page = shared(main).znx.get();
+        page.overlay = overlay.0;
+        shared(main).ui.with(|s| s.guides_set());
         let guides = match (overlay.get(Overlay::STATE), super::znx::shown(overlay)) {
             (SYSTEM, _) if table.flags & WARP != 0 => {
                 &[(A, SELECT), (B, BACK), (Y, WARP_GUIDE)][..]
             }
-            (_, true) => {
-                // SAFETY: only the UI thread runs this.
-                let page = shared(main).znx.get();
-                page.overlay = overlay.0;
-                return super::znx::guides(main, &o, page);
-            }
+            (_, true) => return super::znx::guides(main, &o, page),
             _ => return,
         };
         let count = o.guide_count.of(main);

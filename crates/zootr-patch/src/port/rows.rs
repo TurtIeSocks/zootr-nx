@@ -204,6 +204,7 @@ rows! {
         unfocus: Code,
         focus: Code,
         anim_frame: Code,
+        pane_move: Code,
         equipped: Code,
         worn: Code,
         equip: Code,
