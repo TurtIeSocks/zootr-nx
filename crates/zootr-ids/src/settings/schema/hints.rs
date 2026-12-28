@@ -45,7 +45,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
                 0,
             ),
         ),
-        experimental(and_unless(
+        and_unless(
             HintDistribution::TheWay,
             any_of(
                 &[
@@ -61,7 +61,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
                     0,
                 ),
             ),
-        )),
+        ),
         toggle(
             Setting::TenTokenHint,
             place::REWARD_HINTS,

@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use super::{Bombchus, DoorOfTime, DungeonEntrances, Scrubs, Settings};
+use super::{Bombchus, BossEntrances, DoorOfTime, DungeonEntrances, Scrubs, Settings};
 use crate::settings::{Setting, Skip};
 use crate::starting;
 use crate::vocab::Item;
@@ -115,7 +115,8 @@ fn total_entrances() -> Settings {
     let mut settings = randomizer();
     settings.lay(on(&[
         Setting::ShuffleOverworldEntrances,
-        Setting::ShuffleBossEntrances,
+        Setting::ShuffleInteriorEntrances,
+        Setting::ShuffleGrottoEntrances,
         Setting::ShuffleSpawns,
         Setting::ShuffleWarpSongs,
         Setting::ShuffleOwlDrops,
@@ -123,6 +124,7 @@ fn total_entrances() -> Settings {
         Setting::DecoupledEntrances,
     ]));
     settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::OnGanon);
+    settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
     settings
 }
 
@@ -221,12 +223,23 @@ mod tests {
     }
 
     #[test]
-    fn every_built_in_value_is_a_setting() {
+    fn every_built_in_value_is_one_its_setting_takes() {
         let schema = schema();
         for b in built_in() {
-            for (id, _) in b.settings.iter() {
-                let known = schema.iter().any(|d| d.id.word() == id);
-                assert!(known, "{}: {id}", b.name);
+            for (id, value) in b.settings.iter() {
+                let def = schema.iter().find(|d| d.id.word() == id);
+                let def = def.unwrap_or_else(|| panic!("{}: no setting {id}", b.name));
+                // A value of the wrong kind reads as the default.
+                let taken = match &def.kind {
+                    Kind::Toggle { .. } => value.is_boolean(),
+                    Kind::Choice { options, .. } => {
+                        options.iter().any(|o| value.as_str() == Some(&*o.id))
+                    }
+                    Kind::Number { .. } => value.is_i64(),
+                    Kind::Goal { .. } => value.is_string(),
+                    Kind::Inventory { .. } => true,
+                };
+                assert!(taken, "{}: {id} doesn't take {value}", b.name);
             }
         }
     }
