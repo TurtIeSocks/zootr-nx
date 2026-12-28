@@ -1,8 +1,6 @@
-import { act, cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { Area, DevLogic, MapShown } from "@/bindings";
-import { OFF } from "@/features/map-view/dev-view";
-import { mapShown, state } from "@/features/map-view/fixture";
+import { mapShown } from "@/features/map-view/fixture";
 import {
   askSave,
   beginPaint,
@@ -11,17 +9,14 @@ import {
   setPaint,
   withSquares,
 } from "@/features/map-view/paint-tool";
-import { createPanel, PanelContext } from "@/features/map-view/panel-store";
 import { openPart, roomKey } from "@/features/map-view/rooms-data";
-import { type View3d, View3dContext } from "@/features/map-view/view-3d";
 import { toast, toasts } from "@/lib/toast";
 import { useChecks } from "@/stores/checks";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 import { EditKeys } from "@/test/edit-keys";
-import { fakeStage } from "@/test/fake-stage";
 import { press } from "@/test/map-points";
-import { PaintLayer } from "./paint-layer";
+import { showPaint } from "@/test/paint-map";
 
 const calls = vi.hoisted(() => ({
   rooms: vi.fn(),
@@ -96,38 +91,8 @@ const paint = (...at: [number, number, number][]) =>
     });
   });
 
-/** The paint's layer on the keep's first floor. Returns what draws it in
- * another state. */
-const show = async () => {
-  const panel = createPanel({
-    state: state(),
-    level: { area: "FakeKeep", age: 0, floor: "1F" },
-    dev: { ...OFF, on: true, logic: { version } as DevLogic },
-  });
-  const keep = panel.getState().state.areas.find((a) => a.name === "FakeKeep");
-  const view = { floorAt: () => "1F" } as unknown as View3d;
-  const { stage } = fakeStage();
-  const layer = (shown: MapShown) => (
-    <PanelContext value={panel}>
-      <EditKeys />
-      <View3dContext value={view}>
-        <svg role="presentation">
-          <PaintLayer
-            stage={stage}
-            area={keep as Area}
-            level={{ area: "FakeKeep", age: 0, floor: "1F" }}
-            frame={[0, 0, 100, 100]}
-            shown={shown}
-          />
-        </svg>
-      </View3dContext>
-    </PanelContext>
-  );
-  const { rerender } = render(layer(mapShown()));
-  // Its rooms are read.
-  await act(async () => {});
-  return (shown: MapShown) => rerender(layer(shown));
-};
+/** The paint, and the keys that undo it ({@link showPaint}). */
+const show = async () => showPaint({ version, beside: <EditKeys /> });
 
 beforeEach(() => {
   version++;

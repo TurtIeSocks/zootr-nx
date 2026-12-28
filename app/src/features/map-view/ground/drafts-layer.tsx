@@ -215,8 +215,8 @@ function SaveAll({ area, map, floor, dungeon, shown }: DraftsLayerProps) {
     const zones = rooms.data.rooms;
     const squares = squaresShown(paint);
     const others = paint.apart ? othersOf(zones) : [];
-    const made = await call(
-      commands.mapDraftOutlines(area, shown, squares, others),
+    const made = await atWork("Shaping zones", () =>
+      call(commands.mapDraftOutlines(area, shown, squares, others)),
     );
     const rings = dungeon ? drawn.data : null;
     const { fresh, nowhere } = housed(made, (at) =>
