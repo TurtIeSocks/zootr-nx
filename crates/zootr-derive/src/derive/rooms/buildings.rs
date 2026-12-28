@@ -14,14 +14,15 @@ use super::reach::REACH_MAX;
 use super::{HOLDER_NEAR, Parts};
 use crate::nav::graph::{Cross, Graph, Via};
 use crate::nav::shape::{self, Solid};
-use zootr_content::door_keys::front_door;
+use zootr_content::door_keys::hung;
 use zootr_game::placed::{Placement, Pose};
 use zootr_game::warp::{self, Side};
 use zootr_ids::buildings as lockable;
 use zootr_logic::rules::rooms::{self, Point};
 
 /// How far along its own X a building's door has its middle from its
-/// hinge, in m: every one is 1.45 m wide, its handle the negative way.
+/// hinge, in m: they are 1.45 m wide, or 1.7 m in Kokiri Forest, their
+/// handles the negative way.
 const MIDDLE: f32 = -0.72;
 
 /// How far either side of a doorway its link's ends are looked for, in m:
@@ -33,15 +34,13 @@ const OFF_WALL: f32 = 0.4;
 
 /// Each lockable building's door among `placed`, posed as a doorway: its
 /// middle, facing the way its model does. The game places these doors by
-/// their hinge. Impa's front doorway stands open in the game's own map, and
-/// has the door a seed hangs there.
+/// their hinge. Impa's front doorway and the Kokiri's stand open in the
+/// game's own maps, and have the doors a seed hangs there.
 pub(crate) fn doors(placed: &[Placement]) -> Vec<Placement> {
-    (placed.iter().chain(&front_door(placed)))
-        .filter(|p| p.hash.is_some_and(|h| lockable::need(h).is_some()))
-        .map(|p| {
-            let turn = shape::rotation(p.pose.rotate);
-            let [x, y, z] = p.pose.at;
-            let mut door = p.clone();
+    (hung(placed).into_iter())
+        .map(|mut door| {
+            let turn = shape::rotation(door.pose.rotate);
+            let [x, y, z] = door.pose.at;
             door.pose.at = [x + turn[0][0] * MIDDLE, y, z + turn[2][0] * MIDDLE];
             // `warp` reads a turn about Y the other way round.
             door.pose.rotate = [0.0, (-turn[0][2]).atan2(turn[2][2]), 0.0];

@@ -35,7 +35,7 @@ pub struct Building {
 pub const COUNT: usize = BUILDINGS.len();
 
 /// Each building a key opens, in the order the tracker lists them.
-pub const BUILDINGS: [Building; 23] = [
+pub const BUILDINGS: [Building; 29] = [
     Building {
         item: Item::GuardHouseKey,
         actor: name::KEY_GUARD_HOUSE,
@@ -285,6 +285,78 @@ pub const BUILDINGS: [Building; 23] = [
         doors: &[
             Placement::LHFishingHoleChildDoor,
             Placement::LHFishingHoleAdultDoor,
+        ],
+        shut: &[],
+        added: &[],
+    },
+    Building {
+        item: Item::LinksHouseKey,
+        actor: name::KEY_LINKS_HOUSE,
+        english: "Link's House Key",
+        unlocks: "Link's house in Kokiri Forest",
+        doors: &[
+            Placement::KFLinksHouseChildDoor,
+            Placement::KFLinksHouseAdultDoor,
+        ],
+        shut: &[],
+        added: &[],
+    },
+    Building {
+        item: Item::MidosHouseKey,
+        actor: name::KEY_MIDOS_HOUSE,
+        english: "Mido's House Key",
+        unlocks: "Mido's house in Kokiri Forest",
+        doors: &[
+            Placement::KFMidosHouseChildDoor,
+            Placement::KFMidosHouseAdultDoor,
+        ],
+        shut: &[],
+        added: &[],
+    },
+    Building {
+        item: Item::KokiriShopKey,
+        actor: name::KEY_KOKIRI_SHOP,
+        english: "Kokiri Shop Key",
+        unlocks: "the shop in Kokiri Forest",
+        doors: &[
+            Placement::KFKokiriShopChildDoor,
+            Placement::KFKokiriShopAdultDoor,
+        ],
+        shut: &[],
+        added: &[],
+    },
+    Building {
+        item: Item::SariasHouseKey,
+        actor: name::KEY_SARIAS_HOUSE,
+        english: "Saria's House Key",
+        unlocks: "Saria's house in Kokiri Forest",
+        doors: &[
+            Placement::KFSariasHouseChildDoor,
+            Placement::KFSariasHouseAdultDoor,
+        ],
+        shut: &[],
+        added: &[],
+    },
+    Building {
+        item: Item::KnowItAllBrothersHouseKey,
+        actor: name::KEY_KNOW_IT_ALL_HOUSE,
+        english: "Know-It-All Brothers' House Key",
+        unlocks: "the Know-It-All Brothers' house in Kokiri Forest",
+        doors: &[
+            Placement::KFKnowItAllBrothersHouseChildDoor,
+            Placement::KFKnowItAllBrothersHouseAdultDoor,
+        ],
+        shut: &[],
+        added: &[],
+    },
+    Building {
+        item: Item::TwinsHouseKey,
+        actor: name::KEY_TWINS_HOUSE,
+        english: "Twins' House Key",
+        unlocks: "the Twins' house in Kokiri Forest",
+        doors: &[
+            Placement::KFTwinsHouseChildDoor,
+            Placement::KFTwinsHouseAdultDoor,
         ],
         shut: &[],
         added: &[],

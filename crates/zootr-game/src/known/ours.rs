@@ -174,6 +174,12 @@ ours! {
     KEY_STABLES = "Item_Rando_KeyStables",
     KEY_HYLIA_LAB = "Item_Rando_KeyHyliaLab",
     KEY_FISHING_HOLE = "Item_Rando_KeyFishingHole",
+    KEY_LINKS_HOUSE = "Item_Rando_KeyLinksHouse",
+    KEY_MIDOS_HOUSE = "Item_Rando_KeyMidosHouse",
+    KEY_KOKIRI_SHOP = "Item_Rando_KeyKokiriShop",
+    KEY_SARIAS_HOUSE = "Item_Rando_KeySariasHouse",
+    KEY_KNOW_IT_ALL_HOUSE = "Item_Rando_KeyKnowItAllHouse",
+    KEY_TWINS_HOUSE = "Item_Rando_KeyTwinsHouse",
 }
 
 /// [`OURS`] by [`hash`], hashed as the crate compiles: every lookup asks

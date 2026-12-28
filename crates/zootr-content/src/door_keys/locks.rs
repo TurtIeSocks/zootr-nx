@@ -12,9 +12,9 @@ use oot_api::{Holds, Placement};
 use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::front;
 use super::lines;
 use super::logic::{POTION_BACK_GRAPH, graph_of};
+use super::{front, kokiri};
 use crate::actors;
 use crate::actors::{PARENT, Tables, actor_path, work};
 use crate::buildings::{ADDED, Building, building_of};
@@ -35,7 +35,13 @@ pub(super) const POTION_BACK: Placement = Placement::KakPotionShopBackChildDoor;
 /// The doors given a graph of their own: those the game wired nothing to,
 /// and the adult's at Talon's, whose graph asks questions only the child's
 /// map answers. Unanswered they let him in, but not beside a key's.
-const OWN: [Placement; 10] = [
+const OWN: [Placement; 16] = [
+    Placement::KFMidosHouseChildDoor,
+    Placement::KFKokiriShopChildDoor,
+    Placement::KFKokiriShopAdultDoor,
+    Placement::KFSariasHouseChildDoor,
+    Placement::KFKnowItAllBrothersHouseChildDoor,
+    Placement::KFTwinsHouseChildDoor,
     Placement::MarketGuardHouseAdultDoor,
     Placement::KakImpasHouseChildDoor,
     Placement::KakImpasHouseBurnedDoor,
@@ -59,7 +65,8 @@ const BACK_GROUP: u64 = 9453754480408278967;
 
 /// Each kind of door that can't be locked, and a lockable door hinged on
 /// the same side.
-const KINDS: [(&ActorName, &ActorName); 10] = [
+const KINDS: [(&ActorName, &ActorName); 11] = [
+    (kokiri::DOOR, RIGHT),
     (actor::OBJ_DOOR_PODS_ROOM, RIGHT),
     (actor::OBJ_DOOR_A_02, RIGHT),
     (actor::OBJ_DOOR_NPC_HOUSE_A, RIGHT),
@@ -148,7 +155,7 @@ fn take_lock(param: &mut BymlMap, lender: &ActorPack) -> Result<()> {
 /// Locks each building door in `root`, the map `rel`. Returns whether it
 /// changed.
 pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
-    let mut changed = false;
+    let mut changed = kokiri::hang(root)?;
     let mut alone = Vec::new();
     if is_dynamic(rel) {
         changed |= leave(root)?;
@@ -158,7 +165,8 @@ pub(super) fn place(romfs: &Romfs, rel: &str, root: &mut Byml) -> Result<bool> {
         front::hang(root)?;
         let other = twin(rel);
         if romfs.has(&other) {
-            let doc = checks::load_banc(romfs, &other)?;
+            let mut doc = checks::load_banc(romfs, &other)?;
+            kokiri::hang(&mut doc.root)?;
             let moved: Vec<Byml> = (checks::actors(&doc.root)?.iter())
                 .filter(|a| alone_door(a).is_some())
                 .cloned()
@@ -450,8 +458,9 @@ mod tests {
             named.extend(parts.values().map(|v| v.as_string().unwrap().to_string()));
             for path in named {
                 let path = ounce_romfs::pack_path(&path);
-                // The lab's door reads one the game keeps outside packs.
-                let outside = path.starts_with("ActorSystem/");
+                // The lab's door and the Kokiri's each read one the game
+                // keeps outside packs.
+                let outside = path.starts_with("ActorSystem/") || romfs.has(&format!("{path}.zs"));
                 assert!(outside || files.contains(&path), "{kind} lacks {path}");
             }
         }

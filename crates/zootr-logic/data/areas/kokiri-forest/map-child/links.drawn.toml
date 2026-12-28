@@ -14,42 +14,42 @@ guess = true
 
 [[link]]
 to = "2aj"
-needs = "always"
+needs = "door-links-house"
 via = "door"
 why = "door 5691960718026108504, 7087424149745737902"
 guess = true
 
 [[link]]
 to = "2ak"
-needs = "always"
+needs = "door-midos-house"
 via = "door"
 why = "door 5297260056723171008"
 guess = true
 
 [[link]]
 to = "2al"
-needs = "always"
+needs = "door-kokiri-shop"
 via = "door"
 why = "door 14053229709434555159"
 guess = true
 
 [[link]]
 to = "2am"
-needs = "always"
+needs = "door-sarias-house"
 via = "door"
 why = "door 6548351885308204914"
 guess = true
 
 [[link]]
 to = "2an"
-needs = "always"
+needs = "door-know-it-all-brothers-house"
 via = "door"
 why = "door 10071344228448375507"
 guess = true
 
 [[link]]
 to = "2ao"
-needs = "always"
+needs = "door-twins-house"
 via = "door"
 why = "door 1919956585512979390"
 guess = true
