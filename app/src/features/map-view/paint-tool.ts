@@ -1,8 +1,14 @@
 import { showZones } from "@/features/map-view/debug-layers";
 import { closeRuler, NO_TOOL } from "@/features/map-view/ruler-tool";
 import { GIVE } from "@/features/map-view/view-3d";
-import type { Painted, PaintMoments, PaintTool } from "@/stores/moments-pages";
+import type {
+  Painted,
+  PaintMoments,
+  PaintPicks,
+  PaintTool,
+} from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
+import { useUi } from "@/stores/ui";
 
 /** The 3D map's bucket, brush and eraser: what they paint is a new zone's
  * ground, or a change to the zone picked (map in 3D spec, 4). */
@@ -35,19 +41,6 @@ export const NO_PAINT: Painted = new Map();
  * a join fills too. */
 export const GAP = 3;
 
-const FRESH: Omit<PaintMoments, "tool"> = {
-  size: 2,
-  step: 0.5,
-  shore: true,
-  apart: true,
-  least: 20,
-  wide: GAP,
-  fill: 20,
-  full: true,
-  painted: NO_PAINT,
-  past: [],
-};
-
 /** The paint, while one of its tools is out. */
 export const paintNow = () => useShell.getState().pages?.paint;
 
@@ -56,12 +49,17 @@ export const paintNow = () => useShell.getState().pages?.paint;
 export function openPaint(tool: PaintTool) {
   if (paintNow() && tool !== "gaps")
     return setPaint({ tool, drafting: undefined });
-  take({ ...FRESH, tool });
+  take({ ...useUi.getState().mapPaint, tool, painted: NO_PAINT, past: [] });
 }
 
-/** Takes `paint` up again after an undo of its save. */
+/** Takes `paint` up again after an undo of its save, as the card is set now. */
 export const reopenPaint = (paint: PaintMoments) =>
-  take({ ...paint, saving: undefined, undone: true });
+  take({
+    ...paint,
+    ...useUi.getState().mapPaint,
+    saving: undefined,
+    undone: true,
+  });
 
 function take(paint: PaintMoments) {
   closeRuler();
@@ -83,6 +81,12 @@ export function closePaint() {
 export function setPaint(to: Partial<PaintMoments>) {
   const now = paintNow();
   if (now) useShell.setPath("pages.paint", { ...now, ...to });
+}
+
+/** Changes what's picked on the card, for the next tool taken out too. */
+export function pickPaint(to: Partial<PaintPicks>) {
+  useUi.setPath("mapPaint", { ...useUi.getState().mapPaint, ...to });
+  setPaint(to);
 }
 
 /** Whether `paint` is anything to save: a new zone's ground, or a change to

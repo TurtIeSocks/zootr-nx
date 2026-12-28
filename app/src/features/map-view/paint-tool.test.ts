@@ -8,6 +8,8 @@ import {
   openPaint,
   paintChanged,
   paintNow,
+  pickPaint,
+  reopenPaint,
   setBase,
   setPaint,
   undoPaint,
@@ -86,4 +88,26 @@ test("Close gaps starts over, whatever was painted", () => {
   setPaint(withSquares(new Map(), body(square(1, 0, 1))));
   openPaint("gaps");
   expect(paintNow()).toMatchObject({ tool: "gaps", painted: new Map() });
+});
+
+test("what's picked on the card is there when a tool is next taken out", () => {
+  openPaint("auto");
+  pickPaint({ least: 4, full: false });
+  closePaint();
+  openPaint("gaps");
+  pickPaint({ wide: 6 });
+  closePaint();
+  openPaint("brush");
+  expect(paintNow()).toMatchObject({ least: 4, full: false, wide: 6 });
+  const { size, painted } = paintNow() as PaintMoments;
+  expect([size, painted.size]).toEqual([2, 0]);
+});
+
+test("an undone save comes back with the card as it's set now", () => {
+  openPaint("brush");
+  const saved = paintNow() as PaintMoments;
+  pickPaint({ size: 5 });
+  closePaint();
+  reopenPaint(saved);
+  expect(paintNow()).toMatchObject({ size: 5, undone: true });
 });

@@ -27,8 +27,9 @@ fn size(squares: usize) -> f32 {
 }
 
 /// Prints how the drafts of map `map`, cut at steps over `step` m and where
-/// Link starts to swim, match its zones drawn by hand.
-pub fn patches(romfs: &Romfs, map: &MapName, step: f32) -> Result<()> {
+/// Link starts to swim, match its zones drawn by hand. He is counted on to
+/// make `jumps` % of his longest jump.
+pub fn patches(romfs: &Romfs, map: &MapName, step: f32, jumps: f32) -> Result<()> {
     let areas = areas(romfs)?;
     let (area, child) = (areas.iter())
         .filter(|a| a.host.is_none())
@@ -57,6 +58,7 @@ pub fn patches(romfs: &Romfs, map: &MapName, step: f32) -> Result<()> {
             things: &[],
             float: float(child),
         },
+        jumps: jumps / 100.0,
         stop: &AtomicBool::new(false),
     };
     let all = ground.drafts(romfs, map, &drafts, &state)?;

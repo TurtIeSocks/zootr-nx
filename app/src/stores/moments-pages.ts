@@ -74,7 +74,24 @@ export interface Draft {
 }
 
 /** How draft zones are cut: the paint's own choices, as they were then. */
-export type DraftCut = Pick<PaintMoments, "step" | "shore" | "apart" | "fill">;
+export type DraftCut = Pick<
+  PaintMoments,
+  "step" | "shore" | "apart" | "fill" | "jumps"
+>;
+
+/** What's picked on the paint card, kept from one opening to the next. */
+export type PaintPicks = Pick<
+  PaintMoments,
+  | "size"
+  | "step"
+  | "shore"
+  | "apart"
+  | "least"
+  | "wide"
+  | "fill"
+  | "jumps"
+  | "full"
+>;
 
 /** What the 3D map's paint does with a click or a drag. */
 export type PaintTool = "auto" | "gaps" | "bucket" | "brush" | "eraser";
@@ -115,6 +132,8 @@ export interface PaintMoments {
   wide: number;
   /** Holes in a zone smaller than this are filled, in m². */
   fill: number;
+  /** How much of his longest jump drafts count on Link to make, in %. */
+  jumps: number;
   /** What each zone takes to close them, once that's read. */
   gaps?: Gap[];
   /** The drafts, or the gaps, are being saved. */

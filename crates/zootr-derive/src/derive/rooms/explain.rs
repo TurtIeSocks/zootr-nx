@@ -434,9 +434,9 @@ mod tests {
                 .map(|(f, a)| (f, a.to))
                 .collect();
             assert!(walks.is_empty(), "{walks:?}");
-            let jump = crate::nav::limits::limits().level_jump();
-            let jumps: Vec<(usize, usize)> = (graph.gaps(jump).into_iter())
-                .chain(graph.leaps())
+            let reach = crate::nav::limits::limits().jumps();
+            let jumps: Vec<(usize, usize)> = (graph.gaps(reach.level()).into_iter())
+                .chain(graph.leaps(&reach))
                 .filter(|h| lava_to_hammer(h.from, h.to) && floor.on(h.leave, h.land).is_empty())
                 .map(|h| (h.from, h.to))
                 .collect();

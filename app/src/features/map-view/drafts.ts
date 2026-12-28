@@ -50,14 +50,16 @@ export const cutOf = ({
   shore,
   apart,
   fill,
-}: PaintMoments): DraftCut => ({ step, shore, apart, fill });
+  jumps,
+}: PaintMoments): DraftCut => ({ step, shore, apart, fill, jumps });
 
 /** Whether drafts cut now would come out as the ones there are. */
 export const draftsFresh = ({ cut, ...now }: PaintMoments) =>
   cut?.step === now.step &&
   cut.shore === now.shore &&
   cut.apart === now.apart &&
-  cut.fill === now.fill;
+  cut.fill === now.fill &&
+  cut.jumps === now.jumps;
 
 /** Drops the drafts, and stops any being worked out: they're of another
  * ground. */

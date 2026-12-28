@@ -10,8 +10,8 @@ import {
   PAINTS,
   paintChanged,
   paintNow,
+  pickPaint,
   REACH,
-  setPaint,
   undoPaint,
   wipePaint,
 } from "@/features/map-view/paint-tool";
@@ -41,7 +41,7 @@ function OpenCard() {
       const now = paintNow();
       if (!by || !now || typing(e)) return;
       const size = Math.min(Math.max(now.size + by, REACH.min), REACH.max);
-      setPaint({ size });
+      pickPaint({ size });
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
