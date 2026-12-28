@@ -242,7 +242,11 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         for &cell in cells {
             on_slot |= focused(cell.to(l.button)?);
             if slot.page == Page::Equipment {
-                takes_off |= frame(cell, Cell::EQUIPMENT_PROMPT).is_some_and(|f| f != 0.0);
+                // A feather is ours, so the game has no prompt for one.
+                let name = cell.to(l.name)?.0 as *const u8;
+                takes_off |= feather::on_cap(&name).unwrap_or_else(|| {
+                    frame(cell, Cell::EQUIPMENT_PROMPT).is_some_and(|f| f != 0.0)
+                });
             }
         }
         let owns = chests::owned(main, o)?;

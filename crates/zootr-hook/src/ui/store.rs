@@ -20,7 +20,7 @@ pub struct Seen {
     pub child: bool,
     /// Which of the slot's actors Link holds, one bit each by table index.
     pub held: u32,
-    /// The game says A takes off what the slot shows.
+    /// Link has on what the slot shows, so A takes it off.
     pub worn: bool,
 }
 

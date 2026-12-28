@@ -92,6 +92,16 @@ pub unsafe extern "C" fn cell_equip(menu: At<PouchMenu>, cell: Name, a: u32, b: 
     }
 }
 
+/// Whether Link wears the feather a menu cell named `cell` shows, `None`
+/// for a cell that shows none.
+///
+/// # Safety
+/// `cell` points at a name.
+pub(super) unsafe fn on_cap(cell: Name) -> Option<bool> {
+    let (_, _, shown, worn) = unsafe { in_cell(cell) }?;
+    Some(worn.stage() == Some(shown))
+}
+
 /// Called in place of the game's test of whether Link wears what a cell
 /// shows, with its arguments, and by the hook's own drawing of one.
 ///
@@ -100,8 +110,8 @@ pub unsafe extern "C" fn cell_equip(menu: At<PouchMenu>, cell: Name, a: u32, b: 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cell_worn(menu: At<PouchMenu>, cell: Name) -> bool {
     unsafe {
-        match in_cell(cell) {
-            Some((_, _, shown, worn)) => worn.stage() == Some(shown),
+        match on_cap(cell) {
+            Some(worn) => worn,
             None => returned(OFFSETS.funcs.worn.of(main())(menu, cell)),
         }
     }
