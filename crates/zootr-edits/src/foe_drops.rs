@@ -40,6 +40,9 @@ struct Foe {
     dies: &'static Name,
     /// The flag that takes it away, set once its defeat has played out.
     won: &'static FlagName,
+    /// Where its item lies when Link can't take it where the enemy was
+    /// placed.
+    lies: Option<[f32; 3]>,
 }
 
 const fn foe(check: Check, graph: &'static ModuleName, node: usize, won: &'static FlagName) -> Foe {
@@ -49,6 +52,16 @@ const fn foe(check: Check, graph: &'static ModuleName, node: usize, won: &'stati
         node,
         dies: field::DEAD,
         won,
+        lies: None,
+    }
+}
+
+impl Foe {
+    const fn lying(self, at: [f32; 3]) -> Foe {
+        Foe {
+            lies: Some(at),
+            ..self
+        }
     }
 }
 
@@ -61,48 +74,60 @@ const FOES: [Foe; 10] = [
         7,
         flag::BOTTOM_OF_THE_WELL_LEVEL_ROOM_06_BOSS_DEFEAT,
     ),
+    // Placed behind where the chest comes up.
     foe(
         Check::ShadowTempleB1DeadHand,
         module::SHADOW_TEMPLE_LEVEL_ROOM_B1_F_D_PREFAB_8CE8,
         13,
         flag::SHADOW_TEMPLE_LEVEL_ROOM_B1_F_D_DEFEAT_DEAD_HAND,
-    ),
+    )
+    .lying([-71.0, 90.4, -7.0]),
+    // Placed on the brazier, where a chest stands afterwards.
     foe(
         Check::FireTemple1FFlareDancer,
         module::FIRE_TEMPLE_LEVEL_ROOM_03_PREFAB_DF07,
         6,
         flag::GIMMICK_DEFEAT_ENEMY_OPEN_FIRE_TEMPLE_03,
-    ),
+    )
+    .lying([-7.0, 100.0, -28.5]),
+    // Placed on the brazier, which burns.
     foe(
         Check::FireTemple3FFlareDancer,
         module::FIRE_TEMPLE_LEVEL_ROOM_24_PREFAB_44C0,
         4,
         flag::GIMMICK_DEFEAT_ENEMY_OPEN_FIRE_TEMPLE_01,
-    ),
+    )
+    .lying([-67.5, 148.0, 2.4]),
     foe(
         Check::ForestTemple2FRedPoe,
         module::FOREST_TEMPLE_LEVEL_ROOM_12_PREFAB_5266,
         2,
         flag::FOREST_TEMPLE_ROOM_12_APPEAR_TREASURE_CHEST,
     ),
+    // Placed over the floor.
     foe(
         Check::ForestTemple2FBluePoe,
         module::FOREST_TEMPLE_LEVEL_ROOM_13_PREFAB_48CB,
         0,
         flag::FOREST_TEMPLE_ROOM_13_APPEAR_TREASURE_CHEST,
-    ),
+    )
+    .lying([19.8, 114.6, -61.2]),
+    // Placed among the puzzle's blocks.
     foe(
         Check::ForestTemple1FGreenPoe,
         module::FOREST_TEMPLE_LEVEL_ROOM_16_PREFAB_90D8,
         3,
         flag::FOREST_TEMPLE_DEFEAT_AMY,
-    ),
+    )
+    .lying([55.0, 103.95, 3.5]),
+    // Placed on the elevator.
     foe(
         Check::ForestTemple1FPurplePoe,
         module::FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182,
         8,
         flag::FOREST_TEMPLE_DEFEAT_MEG,
-    ),
+    )
+    .lying([0.0, 100.0, 1.5]),
     // Its room never asks whether it's dead, only for its last scene.
     Foe {
         check: Check::JabuB1BigOcto,
@@ -110,6 +135,7 @@ const FOES: [Foe; 10] = [
         node: 0,
         dies: field::IS_DEATH_EVENT_PLAY,
         won: flag::GET_STONE_OF_WATER_BIG_OCTO_DEFEAT,
+        lies: None,
     },
     foe(
         Check::WaterTemple3FDarkLink,
@@ -234,20 +260,22 @@ pub fn exps(holders: &[Holder]) -> Vec<(String, Vec<Op>)> {
     gone(holders).map(program).collect()
 }
 
-/// Lay each item where its enemy stands in `root`, a Banc file's doc. Run
-/// once the fields are written, which name the item. Whether it changed.
+/// Lay each item where its enemy stands in `root`, a Banc file's doc, or by
+/// it. Run once the fields are written, which name the item. Whether it
+/// changed.
 pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
-    let gone: HashMap<u64, &Holder> = gone(holders).map(|(h, _)| (h.hash, h)).collect();
+    let gone: HashMap<u64, &Foe> = gone(holders).map(|(h, foe)| (h.hash, foe)).collect();
     let mut laid = Vec::new();
     for actor in checks::actors(root)? {
-        let Some(hash) = hash_of(actor).filter(|h| gone.contains_key(h)) else {
+        let Some((hash, foe)) = hash_of(actor).and_then(|h| Some((h, gone.get(&h)?))) else {
             continue;
         };
         let drop = marks::dropped(actor).with_context(|| format!("{hash} drops nothing"))?;
         let at = actor.as_map()?.get(TRANSLATE);
         let at = at.with_context(|| format!("{hash} stands nowhere"))?;
+        let at = foe.lies.map_or_else(|| at.clone(), checks::triple);
         let turn = checks::triple([0.0; 3]);
-        let mut item = checks::placement(drop, lain(hash), at.clone(), turn, vec![]);
+        let mut item = checks::placement(drop, lain(hash), at, turn, vec![]);
         checks::gate(&mut item, &lies(hash), false)?;
         laid.push(item);
     }
