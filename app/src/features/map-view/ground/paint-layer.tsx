@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Area, MapShown } from "@/bindings";
+import { pickDraft } from "@/features/map-view/drafts";
 import { dungeonOf } from "@/features/map-view/game-rooms-data";
 import { paintNow } from "@/features/map-view/paint-tool";
 import { roomsWhere } from "@/features/map-view/rooms";
@@ -7,6 +8,7 @@ import { useRooms } from "@/features/map-view/rooms-data";
 import { useView3d } from "@/features/map-view/view-3d";
 import type { Box, Level, Point } from "@/lib/map/levels";
 import { useShell } from "@/stores/shell";
+import { DraftsLayer } from "./drafts-layer";
 import { openPaintMesh, type PaintMesh } from "./paint-mesh";
 import { PaintSave } from "./paint-save";
 import type { Stage } from "./stage";
@@ -39,6 +41,8 @@ export function PaintLayer({ area, level, frame, ...props }: PaintLayerProps) {
       map={where.map}
       floor={where.floor}
       dungeon={dungeonOf(area)}
+      picture={area.dungeon ? null : (area.pictures[level.age] ?? null)}
+      frame={frame}
     />
   );
 }
@@ -50,11 +54,22 @@ interface PaintProps extends Pick<PaintLayerProps, "stage" | "shown"> {
   floor: string | null;
   /** The dungeon shown, by its picture, or empty off a dungeon. */
   dungeon: string;
+  /** The area's picture, none in a dungeon, and where it reaches. */
+  picture: string | null;
+  frame: Box;
 }
 
 /** The paint, gone with the map it's on. Subscribes to the map's zones,
  * which it stays out of. */
-function Paint({ stage, area, map, shown, ...home }: PaintProps) {
+function Paint({
+  stage,
+  area,
+  map,
+  shown,
+  picture,
+  frame,
+  ...home
+}: PaintProps) {
   const rooms = useRooms(map);
   const zones = useEffectEvent(() =>
     rooms.status === "ok" ? othersOf(rooms.data.rooms) : [],
@@ -85,6 +100,15 @@ function Paint({ stage, area, map, shown, ...home }: PaintProps) {
       <Shown mesh={open.mesh} />
       <Surface {...open} />
       <PaintSave area={area} map={map} shown={shown} {...home} />
+      <DraftsLayer
+        mesh={open.mesh}
+        area={area}
+        map={map}
+        shown={shown}
+        picture={picture}
+        frame={frame}
+        {...home}
+      />
     </>
   );
 }
@@ -101,7 +125,7 @@ function Shown({ mesh }: { mesh: PaintMesh }) {
 }
 
 /** Whether a drag is the tool's, and not the map's. */
-const drags = () => (paintNow()?.tool ?? "bucket") !== "bucket";
+const drags = () => ["brush", "eraser"].includes(paintNow()?.tool ?? "");
 
 /** The map under the paint's clicks and drags. A drag of the bucket, and one
  * with the right button, still moves the map. */
@@ -155,7 +179,8 @@ function Surface({ mesh, strokes }: { mesh: PaintMesh; strokes: Strokes }) {
       className="pointer-events-auto cursor-crosshair"
       onClick={(e) => {
         const at = drags() ? null : spot(e);
-        if (at) void strokes.fill(at);
+        if (at && paintNow()?.tool === "auto") pickDraft(at);
+        else if (at) void strokes.fill(at);
       }}
       onPointerDown={down}
       onPointerMove={move}

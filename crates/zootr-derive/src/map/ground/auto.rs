@@ -1,0 +1,165 @@
+//! Draft zones for a whole map at once: each patch of floor a bucket would
+//! fill that Link gets to.
+
+use std::collections::{BTreeSet, VecDeque};
+
+use anyhow::Result;
+use ounce_formats::par_map;
+use ounce_romfs::Romfs;
+use zootr_game::known::{MapName, actor};
+use zootr_logic::rules::Book;
+use zootr_seed::map::shown::State;
+
+use super::paint::CELL;
+use super::{Edge, Ground, Paint};
+use crate::map::objects::{Kind, objects};
+use crate::map::room_links::crossings;
+use crate::nav;
+use crate::nav::air::{AirBox, air_boxes};
+use crate::nav::bounds::rooms_on;
+use crate::nav::graph::Graph;
+
+/// How near the navmesh a square is on it, across and up, in m.
+const BESIDE: f32 = 1.0;
+const LEVEL: f32 = 1.0;
+/// How far off a patch's floor, up or down, a thing on it is, in m, and how
+/// far over the bed one in water.
+const STANDS: f32 = 2.0;
+const DEEP: f32 = 30.0;
+/// How many squares of a patch say whether it's water.
+const ASKED: usize = 100;
+
+/// A patch of floor.
+#[derive(Clone, Debug)]
+pub struct Patch {
+    pub squares: Vec<Paint>,
+    /// It's water he swims in.
+    pub water: bool,
+    /// How many things are placed on it: enemies, chests, rocks, ways in.
+    pub holds: usize,
+}
+
+impl Patch {
+    /// How big it is, in m².
+    pub fn size(&self) -> f32 {
+        self.squares.len() as f32 * CELL * CELL
+    }
+}
+
+/// How a map is cut into drafts.
+pub struct Drafts<'a> {
+    pub edge: Edge<'a>,
+    /// The part of the map to cut: from (x, z) to (x, z), in m.
+    pub within: [[f32; 2]; 2],
+}
+
+/// How high over the floor Link's waist is, in m.
+const WAIST: f32 = 0.6;
+
+/// Whether one of `air` stops Link on foot between `a` and `b`.
+fn stopped(air: &[AirBox], a: [f32; 3], b: [f32; 3]) -> bool {
+    let [low, high] = [a[1].min(b[1]), a[1].max(b[1])].map(|y| y + WAIST);
+    (air.iter()).any(|w| {
+        w.touch.on_foot
+            && w.solid.low <= high
+            && w.solid.high >= low
+            && w.solid.over([a[0], a[2]], [b[0], b[2]]).is_some()
+    })
+}
+
+/// Which faces of `graph` Link gets to on `level` from its arrivals and the
+/// checks `held`: walking, climbing, swimming, jumping and falling.
+fn reached(level: &nav::Level, graph: &Graph, held: &BTreeSet<u64>, air: &[AirBox]) -> Vec<bool> {
+    let mut ways = vec![vec![]; graph.centers.len()];
+    for way in crossings(graph) {
+        let [from, to] = [way.from, way.to].map(|f| graph.centers[f]);
+        let walks = way.leave == way.land;
+        let path = match walks {
+            true => vec![from, way.leave, to],
+            false => vec![way.leave, way.land],
+        };
+        if (path.windows(2)).any(|p| stopped(air, p[0], p[1]) || graph.walled(p[0], p[1])) {
+            continue;
+        }
+        ways[way.from].push(way.to);
+    }
+    let from = (level.placed.iter())
+        .filter(|p| p.name == actor::START_POS.get() || p.hash.is_some_and(|h| held.contains(&h)));
+    let mut on = vec![false; ways.len()];
+    let mut next: VecDeque<usize> = from
+        .filter_map(|p| Some(graph.locate(p.pose.at)?.face))
+        .collect();
+    while let Some(f) = next.pop_front() {
+        if !std::mem::replace(&mut on[f], true) {
+            next.extend(ways[f].iter().filter(|to| !on[**to]));
+        }
+    }
+    on
+}
+
+/// Whether an object of kind `kind` says Link goes where it is: a tree or a
+/// wall stands on scenery too.
+fn tells(kind: Kind) -> bool {
+    !matches!(kind, Kind::Wall | Kind::Tree | Kind::Climb | Kind::Other)
+}
+
+impl Ground {
+    /// `map`'s patches cut as `drafts` says in `state`, the largest first.
+    /// Link gets to all of each.
+    pub fn drafts(
+        &self,
+        romfs: &Romfs,
+        map: &MapName,
+        drafts: &Drafts,
+        state: &(impl State + Sync),
+    ) -> Result<Vec<Patch>> {
+        let level = nav::Level::of(romfs, map)?;
+        let graph = level.graph();
+        let air = air_boxes(romfs, &level.placed)?;
+        let held: BTreeSet<u64> = (rooms_on(&Book::load()?, map).iter())
+            .flat_map(|r| r.file.check.iter().map(|c| c.hash))
+            .collect();
+        let starts = (level.placed.iter())
+            .filter(|p| p.name == actor::START_POS.get())
+            .map(|p| p.pose.at);
+        let things: Vec<[f32; 3]> = (objects(romfs, map)?.0.into_iter())
+            .filter(|o| tells(o.kind))
+            .map(|o| o.at)
+            .chain(starts)
+            .collect();
+        let reached = reached(&level, &graph, &held, &air);
+        let on = |[x, y, z]: [f32; 3]| {
+            graph
+                .locate_where([x, y, z], |f| reached[f])
+                .is_some_and(|s| {
+                    (s.at[0] - x).hypot(s.at[2] - z) < BESIDE && (s.at[1] - y).abs() < LEVEL
+                })
+        };
+        // Afloat, he's on the surface.
+        let afloat = |[x, y, z]: [f32; 3]| {
+            let deep = self.over([x, y, z], state).first()?.deep;
+            (deep >= graph.float).then_some([x, y + deep - graph.float, z])
+        };
+        let keep = |at| on(at) || afloat(at).is_some_and(on);
+        let made = self.patches(drafts.within, &drafts.edge, keep, state);
+        Ok(par_map(&made, |squares| {
+            let some = squares.iter().step_by(1 + squares.len() / ASKED);
+            let wet = some.clone().filter(|p| afloat(p.at).is_some()).count();
+            let water = wet * 2 > some.count();
+            // What swims or floats is anywhere over the bed.
+            let up = if water { DEEP } else { STANDS };
+            let holds = |[x, y, z]: &[f32; 3]| {
+                (squares.iter()).any(|p| {
+                    (p.at[0] - x).abs() < BESIDE
+                        && (p.at[2] - z).abs() < BESIDE
+                        && (-STANDS..up).contains(&(y - p.at[1]))
+                })
+            };
+            Patch {
+                water,
+                holds: things.iter().filter(|t| holds(t)).count(),
+                squares: squares.clone(),
+            }
+        }))
+    }
+}

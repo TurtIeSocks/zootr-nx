@@ -15,6 +15,7 @@ export const REACH = { min: 0.5, max: 8, step: 0.5 };
 
 /** Each tool's name, and what it's for. */
 export const PAINTS: Record<PaintTool, { label: string; tip: string }> = {
+  auto: { label: "Auto paint", tip: "Draft zones over the whole map" },
   bucket: {
     label: "Bucket",
     tip: "Fill the ground clicked to make a zone of it",
@@ -31,6 +32,8 @@ const FRESH: Omit<PaintMoments, "tool"> = {
   step: 0.5,
   shore: true,
   apart: true,
+  least: 20,
+  full: false,
   painted: NONE,
   past: [],
 };

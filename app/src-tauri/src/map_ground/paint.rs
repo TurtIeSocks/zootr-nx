@@ -1,11 +1,12 @@
-//! A bucket's fill or a brush's stroke on the 3D map's ground.
+//! A bucket's fill, a brush's stroke or a whole map's drafts on the 3D map's
+//! ground.
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Dab, Edge, Level, Outline, Paint, Zone};
-use zootr_logic::shape::{Heights, Rings};
+use zootr_derive::map::ground::{Dab, Drafts, Edge, Level, Outline, Paint, Patch, Zone};
+use zootr_logic::shape::{Corners, Heights, Rings};
 use zootr_seed::map::shown::Shown;
 
 use super::drape::{Drapes, MapLevel, MapShape, PATH, meant};
@@ -89,6 +90,118 @@ pub(crate) async fn map_painted(
     .await
 }
 
+/// How a map is cut into drafts.
+#[derive(Deserialize, Type)]
+pub(crate) struct MapCut {
+    /// The highest ledge a draft crosses, in m.
+    step: f32,
+    /// One stops at a water's edge.
+    shore: bool,
+    /// The zones they stay out of.
+    zones: Vec<MapShape>,
+}
+
+/// A map's draft zones.
+#[derive(Serialize, Type)]
+pub(crate) struct MapDrafts {
+    /// Where the map's scheme serves their squares as [`map_paint`]'s, once,
+    /// a draft after the other.
+    at: String,
+    /// Each one, the largest first.
+    each: Vec<MapDraft>,
+}
+
+/// A draft zone.
+#[derive(Serialize, Type)]
+pub(crate) struct MapDraft {
+    /// How many squares it has.
+    size: u32,
+    /// How many things are placed on it.
+    holds: u32,
+}
+
+/// The smallest draft worth showing, in m².
+const LEAST: f32 = 2.0;
+
+/// Draft zones of all the ground Link gets to on area `area` in `state`.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_drafts(
+    app: AppHandle,
+    area: String,
+    state: Shown,
+    cut: MapCut,
+) -> Res<MapDrafts> {
+    blocking(move || {
+        let level = meant(&app, &area, state.child)?;
+        let ground = ground(&app, &area, &state)?;
+        let zones: Vec<_> = cut.zones.into_iter().map(|s| zone(s, &level)).collect();
+        let on = on(&app, &area, &state)?;
+        let drawn = app.state::<Maps>().drawn(&app)?.2;
+        let areas = drawn.regions.get(on.map.get());
+        let [left, top, width, depth] = on.clip.frame;
+        let drafts = Drafts {
+            edge: Edge {
+                step: cut.step,
+                shore: cut.shore,
+                zones: &zones,
+                area: &|at| areas?.at(at),
+            },
+            within: [[left, top], [left + width, top + depth]],
+        };
+        let mut made = ground.drafts(&on.romfs, &on.map, &drafts, &state)?;
+        // A map of several areas is cut in this one alone.
+        let here = |p: &Patch| {
+            let Some(areas) = areas.filter(|a| a.sizes().any(|(name, _)| name == area)) else {
+                return true;
+            };
+            areas.at(p.squares[0].at) == Some(&area)
+        };
+        made.retain(|p| p.size() >= LEAST && here(p));
+        let each = (made.iter())
+            .map(|p| MapDraft {
+                size: p.squares.len() as u32,
+                holds: p.holds as u32,
+            })
+            .collect();
+        let all: Vec<Paint> = made.into_iter().flat_map(|p| p.squares).collect();
+        Ok(MapDrafts {
+            at: served(&app, &all),
+            each,
+        })
+    })
+    .await
+}
+
+/// The outline of each of `drafts` on area `area` in `state`, by its squares'
+/// middles, meeting the ones before it and `others`. None for one too small.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_draft_outlines(
+    app: AppHandle,
+    area: String,
+    state: Shown,
+    drafts: Vec<Vec<[f32; 3]>>,
+    others: Vec<MapShape>,
+) -> Res<Vec<Option<MapPaintOutline>>> {
+    blocking(move || {
+        let level = meant(&app, &area, state.child)?;
+        let mut others: Vec<_> = others.into_iter().map(|s| zone(s, &level)).collect();
+        let ground = ground(&app, &area, &state)?;
+        Ok(drafts
+            .iter()
+            .map(|squares| {
+                let made = ground.outline(squares, None, &others, &state)?;
+                if let Some(corners) = Corners::of(&made.rings, &made.heights) {
+                    others.push((made.rings.clone(), Level::Corners(corners)));
+                }
+                Some(made.into())
+            })
+            .collect())
+    })
+    .await
+}
+
 /// Paint to save.
 #[derive(Deserialize, Type)]
 pub(crate) struct MapPaintDone {
@@ -111,6 +224,17 @@ pub(crate) struct MapPaintOutline {
     off: u32,
 }
 
+impl From<Outline> for MapPaintOutline {
+    fn from(made: Outline) -> Self {
+        Self {
+            rings: made.rings,
+            heights: made.heights,
+            at: made.at,
+            off: made.off as u32,
+        }
+    }
+}
+
 /// The outline of `paint` on area `area` in `state`.
 #[tauri::command]
 #[specta::specta]
@@ -126,18 +250,9 @@ pub(crate) async fn map_paint_outline(
         let others: Vec<_> = paint.others.into_iter().map(|s| zone(s, &level)).collect();
         let ground = ground(&app, &area, &state)?;
         let made = ground.outline(&paint.squares, had.as_ref(), &others, &state);
-        let Outline {
-            rings,
-            heights,
-            at,
-            off,
-        } = made.context("too little ground is painted to outline")?;
-        Ok(MapPaintOutline {
-            rings,
-            heights,
-            at,
-            off: off as u32,
-        })
+        Ok(made
+            .context("too little ground is painted to outline")?
+            .into())
     })
     .await
 }

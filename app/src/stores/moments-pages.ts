@@ -48,8 +48,15 @@ export interface MapViewMoments {
  * above: x, y and z of its middle, then how high its corners are. */
 export type Painted = ReadonlyMap<string, Float32Array>;
 
+/** A draft zone. */
+export interface Draft {
+  squares: Painted;
+  /** How many things are placed on it. */
+  holds: number;
+}
+
 /** What the 3D map's paint does with a click or a drag. */
-export type PaintTool = "bucket" | "brush" | "eraser";
+export type PaintTool = "auto" | "bucket" | "brush" | "eraser";
 
 /** The 3D map's paint, while one of its tools is out. */
 export interface PaintMoments {
@@ -71,6 +78,14 @@ export interface PaintMoments {
   zone?: PaintedZone;
   /** The zone's ground as it was, once that's read. */
   base?: Painted;
+  /** Draft zones of the whole map, once they're read. */
+  drafts?: Draft[];
+  /** Drafts with nothing placed on them are left out. */
+  full: boolean;
+  /** The smallest draft shown and saved, in m². */
+  least: number;
+  /** The drafts are being saved. */
+  savingAll?: boolean;
   /** It's being saved. */
   saving?: boolean;
   /** An undo took back its save, which a redo makes again. */

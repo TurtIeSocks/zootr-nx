@@ -367,18 +367,56 @@ pub(crate) async fn dev_draw_zone(
 ) -> Res<DevDrawn> {
     blocking(move || {
         let ((zone, sorted), edit) = saved(&app, "new zone", |dir| {
-            let zone = draw::add_zone(dir, &outline.leaf, &name, Point(at))?;
-            let sorted = outline.save(&app, dir, zone)?;
-            // A dungeon has one map for both.
-            if both && draw::has_other_age(dir, &outline.leaf)? {
-                share(&app, dir, &outline.leaf, zone)?;
-            }
-            Ok((zone, sorted))
+            let new = DevNewZone { outline, name, at };
+            new.save(&app, dir, both)
         })?;
         Ok(DevDrawn {
             zone: zone.to_string(),
             sorted: DevSorted::of(&app, sorted, edit)?,
         })
+    })
+    .await
+}
+
+/// A zone to add.
+#[derive(Deserialize, Type)]
+pub(crate) struct DevNewZone {
+    outline: DevOutline,
+    name: String,
+    /// Its spot, which moves inside.
+    at: [f32; 3],
+}
+
+impl DevNewZone {
+    /// Adds it in `dir`, on the other age's map too when it's of `both`.
+    fn save(&self, app: &AppHandle, dir: &Path, both: bool) -> anyhow::Result<(Key, Sorted)> {
+        let leaf = &self.outline.leaf;
+        let zone = draw::add_zone(dir, leaf, &self.name, Point(self.at))?;
+        let sorted = self.outline.save(app, dir, zone)?;
+        // A dungeon has one map for both.
+        if both && draw::has_other_age(dir, leaf)? {
+            share(app, dir, leaf, zone)?;
+        }
+        Ok((zone, sorted))
+    }
+}
+
+/// Adds each of `zones` as [`dev_draw_zone`] does, all of them or none, kept
+/// to undo as one.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_draw_zones(
+    app: AppHandle,
+    zones: Vec<DevNewZone>,
+    both: bool,
+) -> Res<DevSorted> {
+    blocking(move || {
+        let (sorted, edit) = saved(&app, "new zones", |dir| {
+            (zones.iter())
+                .map(|z| Ok(z.save(&app, dir, both)?.1))
+                .collect()
+        })?;
+        DevSorted::of(&app, together(sorted), edit)
     })
     .await
 }

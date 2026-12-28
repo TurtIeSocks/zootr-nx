@@ -1,5 +1,6 @@
 import { SwitchField } from "@/components/toggle-field";
 import { Slider } from "@/components/ui/slider";
+import { DraftOptions } from "@/features/map-view/draft-options";
 import { REACH, setPaint } from "@/features/map-view/paint-tool";
 import type { PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -27,10 +28,16 @@ export function PaintOptions() {
         max={3}
         step={0.1}
       />
-      {tool === "bucket" && (
+      {tool !== "brush" && (
         <Choice of="shore" label="Stops at the water's edge" />
       )}
       <Choice of="apart" label="Stays out of other zones" />
+      {tool === "auto" && (
+        <>
+          <Choice of="full" label="Leaves out ground with nothing on it" />
+          <DraftOptions />
+        </>
+      )}
     </>
   );
 }
@@ -48,6 +55,7 @@ function How() {
 }
 
 const HOW: Record<PaintTool, string> = {
+  auto: "Click drafts to pick them, then join, drop or save them",
   bucket: "Click the ground to fill it",
   brush: "Drag to paint, right-drag to turn",
   eraser: "Drag over paint to rub it off, right-drag to turn",
@@ -56,7 +64,7 @@ const HOW: Record<PaintTool, string> = {
 /** Props for {@link Choice}. */
 interface ChoiceProps {
   /** Which of the paint's choices it is. */
-  of: "shore" | "apart";
+  of: "shore" | "apart" | "full";
   label: string;
 }
 

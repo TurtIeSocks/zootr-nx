@@ -1,4 +1,4 @@
-import { Brush, Eraser, PaintBucket } from "lucide-react";
+import { Brush, Eraser, PaintBucket, WandSparkles } from "lucide-react";
 import { TipButton } from "@/components/tip-button";
 import { closePaint, openPaint, PAINTS } from "@/features/map-view/paint-tool";
 import type { PaintTool } from "@/stores/moments-pages";
@@ -11,7 +11,12 @@ interface PaintButtonProps {
   off: boolean;
 }
 
-const ICONS = { bucket: PaintBucket, brush: Brush, eraser: Eraser };
+const ICONS = {
+  auto: WandSparkles,
+  bucket: PaintBucket,
+  brush: Brush,
+  eraser: Eraser,
+};
 
 /** Takes one of the paint's tools out or puts it away, lit while it's
  * out. */

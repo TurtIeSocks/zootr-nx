@@ -28,18 +28,22 @@ const CORNERS = [
 const FACES = [0, 2, 1, 1, 2, 3];
 
 /** The corners of `painted`'s triangles. */
-function trianglesOf(painted: Painted) {
+function trianglesOf(painted: Painted, lift = LIFT) {
   const at = new Float32Array(painted.size * FACES.length * 3);
   let i = 0;
   for (const square of painted.values())
     for (const k of FACES) {
       const [dx, dz] = CORNERS[k] ?? [0, 0];
       at[i++] = (square[0] ?? 0) + dx;
-      at[i++] = (square[3 + k] ?? 0) + LIFT;
+      at[i++] = (square[3 + k] ?? 0) + lift;
       at[i++] = (square[2] ?? 0) + dz;
     }
   return at;
 }
+
+/** The `i`th draft's colour, far from the ones before it. */
+const colorAt = (i: number) =>
+  new THREE.Color().setHSL((i * 0.381966) % 1, 0.85, i % 2 ? 0.45 : 0.6);
 
 /** Paint on `stage`'s ground, and the ring that shows the brush. */
 export function openPaintMesh(stage: Stage) {
@@ -56,6 +60,11 @@ export function openPaintMesh(stage: Stage) {
     clippingPlanes: [stage.cut],
   });
   const paint = new THREE.Mesh(new THREE.BufferGeometry(), fill);
+  const many = fill.clone();
+  many.color.set("#ffffff");
+  many.vertexColors = true;
+  many.clippingPlanes = [stage.cut];
+  const drafts = new THREE.Mesh(new THREE.BufferGeometry(), many);
   const line = new THREE.LineBasicMaterial({ color: COLOR, depthTest: false });
   const circle = Array.from({ length: ROUND }, (_, i) => {
     const turn = (i / ROUND) * Math.PI * 2;
@@ -66,13 +75,13 @@ export function openPaintMesh(stage: Stage) {
     line,
   );
   ring.visible = false;
-  for (const drawn of [paint, ring]) {
+  for (const drawn of [drafts, paint, ring]) {
     drawn.layers.set(CLEAR);
     drawn.frustumCulled = false;
     // Over every tint.
     drawn.renderOrder = 1e6;
   }
-  over.add(paint, ring);
+  over.add(drafts, paint, ring);
   stage.scene.add(over);
 
   return {
@@ -86,6 +95,26 @@ export function openPaintMesh(stage: Stage) {
       );
       stage.repaint();
     },
+    /** Draws `all`, each in a colour of its own, in place of the last. */
+    drafts(all: Painted[]) {
+      const each = all.map((d) => trianglesOf(d, LIFT / 2));
+      const long = each.reduce((n, at) => n + at.length, 0);
+      const [at, colors] = [new Float32Array(long), new Float32Array(long)];
+      let from = 0;
+      for (const [i, some] of each.entries()) {
+        at.set(some, from);
+        const { r, g, b } = colorAt(i);
+        for (let k = 0; k < some.length; k += 3)
+          colors.set([r, g, b], from + k);
+        from += some.length;
+      }
+      drafts.geometry.dispose();
+      drafts.geometry = new THREE.BufferGeometry();
+      const { geometry } = drafts;
+      geometry.setAttribute("position", new THREE.BufferAttribute(at, 3));
+      geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+      stage.repaint();
+    },
     /** Puts the brush's ring at `at`, or takes it off. */
     aim(at: Point | null, size: number) {
       ring.visible = at !== null;
@@ -95,8 +124,10 @@ export function openPaintMesh(stage: Stage) {
     },
     close() {
       stage.scene.remove(over);
+      drafts.geometry.dispose();
       paint.geometry.dispose();
       ring.geometry.dispose();
+      many.dispose();
       fill.dispose();
       line.dispose();
       stage.repaint();
