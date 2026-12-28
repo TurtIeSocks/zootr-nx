@@ -20,6 +20,7 @@ use crate::nav;
 use crate::nav::air::{AirBox, air_boxes};
 use crate::nav::bounds::rooms_on;
 use crate::nav::graph::Graph;
+use crate::nav::limits::{Jumps, limits};
 
 /// How near the navmesh a square is on it, across and up, in m.
 const BESIDE: f32 = 1.0;
@@ -57,6 +58,8 @@ pub struct Drafts<'a> {
     pub within: [[f32; 2]; 2],
     /// Which holes in them are filled.
     pub holes: Holes<'a>,
+    /// The share of Link's measured jumps he's counted on to make.
+    pub jumps: f32,
     /// Set, the work ends early with an error.
     pub stop: &'a AtomicBool,
 }
@@ -85,11 +88,12 @@ fn reached(
     held: &BTreeSet<u64>,
     marks: &[[f32; 3]],
     air: &[AirBox],
+    jumps: &Jumps,
 ) -> Vec<bool> {
     let mut ways = vec![vec![]; graph.centers.len()];
-    let known = crossings(graph).into_iter();
+    let known = crossings(graph, jumps).into_iter();
     let known = known.map(|w| (w.from, w.to, w.leave, w.land));
-    let floats = graph.floats().into_iter();
+    let floats = graph.floats(jumps).into_iter();
     for (a, b, leave, land) in known.chain(floats.map(|h| (h.from, h.to, h.leave, h.land))) {
         let [from, to] = [a, b].map(|f| graph.centers[f]);
         let path = match leave == land {
@@ -165,7 +169,8 @@ impl Ground {
             .map(|at| (*at, BESIDE))
             .chain(mouths)
             .collect();
-        let reached = reached(&level, &graph, &held, marks, &air);
+        let jumps = limits().measured(drafts.jumps);
+        let reached = reached(&level, &graph, &held, marks, &air, &jumps);
         let on = |[x, y, z]: [f32; 3]| {
             graph
                 .locate_where([x, y, z], |f| reached[f])
@@ -238,6 +243,7 @@ mod tests {
                     things,
                     float: float(true),
                 },
+                jumps: 1.0,
                 stop: &AtomicBool::new(false),
             };
             ground.drafts(&romfs, castle, &drafts, &state).unwrap()
@@ -253,45 +259,49 @@ mod tests {
     }
 
     /// Two of Zora's River's islands: a ledge 3 m from the grottos' cliff, and
-    /// a pillar as far from it and 3 m lower. Only the Hover Boots get there.
+    /// a pillar further from it and 3 m lower. Link jumps to both.
     #[test]
-    fn an_island_the_hover_boots_reach_is_drafted() {
+    fn an_island_is_drafted_when_link_is_counted_on_to_jump_that_far() {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
         let river = zootr_game::known::map::ZORA_RIVER_CHILD;
         let ground = Ground::of(&romfs, river, None).unwrap();
-        let drafts = Drafts {
-            edge: Edge {
-                step: 0.5,
-                wet: Wet::Swum(float(true)),
-                zones: &[],
-                area: &|_| None,
-            },
-            within: [[-40.0, -45.0], [20.0, 22.0]],
-            holes: Holes {
-                under: 20.0,
-                things: &[],
-                float: float(true),
-            },
-            stop: &AtomicBool::new(false),
-        };
         let state = Shown::new_file(true);
-        let made = ground.drafts(&romfs, river, &drafts, &state).unwrap();
-        for (island, at) in [
-            ("ledge", [-21.5, 115.2, 12.0]),
-            ("pillar", [7.0, 108.4, -36.0]),
-        ] {
+        let drafted = |jumps: f32| {
+            let drafts = Drafts {
+                edge: Edge {
+                    step: 0.5,
+                    wet: Wet::Swum(float(true)),
+                    zones: &[],
+                    area: &|_| None,
+                },
+                within: [[-40.0, -45.0], [20.0, 22.0]],
+                holes: Holes {
+                    under: 20.0,
+                    things: &[],
+                    float: float(true),
+                },
+                jumps,
+                stop: &AtomicBool::new(false),
+            };
+            ground.drafts(&romfs, river, &drafts, &state).unwrap()
+        };
+        // How big the draft at `at` is, and how much is on it.
+        let there = |made: &[Patch], at: [f32; 3]| {
             let on = |p: &&Patch| {
                 (p.squares.iter()).any(|s| (0..3).all(|i| (s.at[i] - at[i]).abs() <= BESIDE))
             };
-            let found = made.iter().find(on).map(|p| (p.size(), p.holds));
-            assert!(
-                found.is_some_and(|(m2, _)| m2 > 10.0),
-                "{island}: {found:?}"
-            );
+            made.iter().find(on).map(|p| (p.size(), p.holds))
+        };
+        let [ledge, pillar] = [[-21.5, 115.2, 12.0], [7.0, 108.4, -36.0]];
+        let made = drafted(1.0);
+        for at in [ledge, pillar] {
+            let (m2, holds) = there(&made, at).unwrap();
+            assert!(m2 > 10.0, "{at:?}: {m2}");
             // The ledge's open grotto is on it, the pillar is bare.
-            assert_eq!(found.unwrap().1 > 0, island == "ledge");
+            assert_eq!(holds > 0, at == ledge);
         }
+        assert_eq!(there(&drafted(0.4), pillar), None);
     }
 }

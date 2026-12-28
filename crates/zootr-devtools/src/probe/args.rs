@@ -702,6 +702,10 @@ pub enum Probe {
         /// this, in m, beside the zones drawn by hand.
         #[arg(long)]
         patches: Option<f32>,
+        /// How much of his longest jump Link is counted on to make for them,
+        /// in %.
+        #[arg(long, requires = "patches", default_value_t = 100.0)]
+        jumps: f32,
     },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.

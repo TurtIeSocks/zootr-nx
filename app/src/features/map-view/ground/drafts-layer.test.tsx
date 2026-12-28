@@ -119,7 +119,10 @@ test("nothing is drafted until Draft is pressed, nor when a setting changes", as
   expect(calls.drafts).not.toHaveBeenCalled();
   await drafted();
   expect(calls.drafts).toHaveBeenCalledTimes(1);
-  expect(calls.drafts.mock.calls[0]?.[2]).toMatchObject({ step: 1 });
+  expect(calls.drafts.mock.calls[0]?.[2]).toMatchObject({
+    step: 1,
+    jumps: 100,
+  });
   expect(paintNow()?.drafts).toHaveLength(2);
   expect(button("Draft").disabled).toBe(true);
   // A setting changed keeps them, and Draft can be pressed again.
@@ -131,6 +134,11 @@ test("nothing is drafted until Draft is pressed, nor when a setting changes", as
   act(() => setPaint({ step: 1 }));
   expect(button("Draft").disabled).toBe(true);
   act(() => setPaint({ fill: 5 }));
+  expect(button("Draft").disabled).toBe(false);
+  // And how far Link is counted on to jump.
+  act(() => setPaint({ fill: 20 }));
+  expect(button("Draft").disabled).toBe(true);
+  act(() => setPaint({ jumps: 85 }));
   expect(button("Draft").disabled).toBe(false);
   // Nothing was left to stop.
   expect(calls.stop).not.toHaveBeenCalled();

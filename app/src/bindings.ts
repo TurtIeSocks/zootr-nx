@@ -2745,6 +2745,8 @@ export type MapCut = {
 	swum: boolean,
 	/**  Holes in them smaller than this, in m², are filled. */
 	fill: number | null,
+	/**  How much of his longest jump Link is counted on to make, in %. */
+	jumps: number | null,
 	/**  The zones they stay out of. */
 	zones: MapShape[],
 };

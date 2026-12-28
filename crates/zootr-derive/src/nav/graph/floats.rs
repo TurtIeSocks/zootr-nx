@@ -4,24 +4,23 @@
 use ounce_formats::par_map;
 
 use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP};
-use crate::nav::limits::limits;
+use crate::nav::limits::{Jumps, limits};
 
 impl Graph<'_> {
     /// Each gap the Hover Boots carry Link over, onto level floor either way
     /// or onto floor no more than a drop below. Derive reads its own from
     /// [`Graph::gaps`]: this says what he may get to at all.
-    pub fn floats(&self) -> Vec<Hop> {
-        let level =
-            (self.gaps(limits().hover()).into_iter()).filter(|h| !self.risen(h.leave, h.land));
-        let down = par_map(&self.borders(), |b| self.floats_down(b));
+    pub fn floats(&self, jumps: &Jumps) -> Vec<Hop> {
+        let level = (self.gaps(jumps.hover()).into_iter()).filter(|h| !self.risen(h.leave, h.land));
+        let down = par_map(&self.borders(), |b| self.floats_down(b, jumps.hover()));
         level.chain(down.into_iter().flatten()).collect()
     }
 
     /// Those down off border edge `b`, and down onto it: a small floor's
     /// edge sees a wide one that never looks its way. Every floor in reach
     /// counts, as he drops where he likes.
-    fn floats_down(&self, b: &Border) -> Vec<Hop> {
-        let (hover, drop) = (limits().hover(), limits().drop());
+    fn floats_down(&self, b: &Border, hover: f32) -> Vec<Hop> {
+        let drop = limits().drop();
         let mut found: Vec<Hop> = vec![];
         let steps = (hover / STEP) as usize;
         for d in (1..=steps).map(|i| i as f32 * STEP).filter(|d| *d > LOOK) {
@@ -75,7 +74,11 @@ mod tests {
         let m = mesh(&[quad(0.0, 0.0, 2.0, 2.0, 10.0), quad(x, 0.0, 8.0, 2.0, y)]);
         let walls = Walls::solid_only(vec![slab(0.0, 2.0, 10.0), slab(x, 8.0, y)]);
         let g = Graph::build(&m, &[], step_up()).with_walls(&walls);
-        let mut ways: Vec<_> = g.floats().iter().map(|h| (h.from, h.to)).collect();
+        let mut ways: Vec<_> = g
+            .floats(&limits().jumps())
+            .iter()
+            .map(|h| (h.from, h.to))
+            .collect();
         ways.sort_unstable();
         ways.dedup();
         ways

@@ -365,6 +365,7 @@ const INITIAL: Ui = {
     least: 20,
     wide: 3,
     fill: 20,
+    jumps: 100,
     full: true,
   },
   mapLinks: true,

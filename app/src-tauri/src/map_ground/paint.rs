@@ -109,6 +109,8 @@ pub(crate) struct MapCut {
     swum: bool,
     /// Holes in them smaller than this, in m², are filled.
     fill: f32,
+    /// How much of his longest jump Link is counted on to make, in %.
+    jumps: f32,
     /// The zones they stay out of.
     zones: Vec<MapShape>,
 }
@@ -200,6 +202,7 @@ pub(crate) async fn map_drafts(
                 things: &standing(&app, on.map.get())?,
                 float: float(state.child),
             },
+            jumps: cut.jumps / 100.0,
             stop: &stop,
         };
         let mut made = ground.drafts(&on.romfs, &on.map, &drafts, &state)?;

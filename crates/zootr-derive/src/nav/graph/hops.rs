@@ -9,7 +9,7 @@ use ounce_formats::vec3::{dist, flat};
 
 use super::{Border, DROP_MIN, Graph, Hop, LOOK, STEP, Snap};
 use crate::nav::lens;
-use crate::nav::limits::limits;
+use crate::nav::limits::{Jumps, limits};
 
 /// The widest gap in the navmesh read as unknown floor, in m: a doorway's
 /// strip the bake left out (Jabu-Jabu's corridors, 3 to 4.5 m).
@@ -111,13 +111,12 @@ impl<'a> Graph<'a> {
     /// Each gap Link clears by running off an edge onto floor below it,
     /// further out than a plain drop lands: the first floor under his path
     /// within a drop's fall, no further out than a running jump carries
-    /// him for that fall (`Limits::leap`). Both ends stand
+    /// him for that fall ([`Jumps::leap`]). Both ends stand
     /// on the level's collision: floor with none under it (terrain, not read
     /// yet) has no walls to stop a leap either.
-    pub fn leaps(&self) -> Vec<Hop> {
-        let l = limits();
-        let (rise, fall) = (self.step_up, l.drop());
-        let far = l.leap(fall);
+    pub fn leaps(&self, jumps: &Jumps) -> Vec<Hop> {
+        let (rise, fall) = (self.step_up, limits().drop());
+        let far = jumps.leap(fall);
         // The highest floor under `p`, from a step over it to a fall under.
         let under = |p: [f32; 3]| {
             (self.faces_over(p[0], p[2]))
@@ -143,7 +142,7 @@ impl<'a> Graph<'a> {
                         land,
                     };
                     let low = mid[1] - h >= DROP_MIN;
-                    let far_enough = d <= l.leap(mid[1] - h);
+                    let far_enough = d <= jumps.leap(mid[1] - h);
                     let known = self.solid_under(mid) && self.solid_under(land);
                     let clear = low && floor != face && far_enough && known;
                     return (clear && !self.leap_walled(mid, land)).then_some(hop);
@@ -636,7 +635,10 @@ mod tests {
                 Some(w) => g.with_walls(w),
                 None => g,
             };
-            g.leaps().iter().map(|h| (h.from, h.to)).collect::<Vec<_>>()
+            g.leaps(&limits().jumps())
+                .iter()
+                .map(|h| (h.from, h.to))
+                .collect::<Vec<_>>()
         };
         assert_eq!(leaps(3.5, Some(floors(3.5))), [(0, 1)]);
         assert!(leaps(3.5, None).is_empty());

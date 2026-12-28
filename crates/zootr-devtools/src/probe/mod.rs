@@ -156,8 +156,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Ground {
             map,
             patches: Some(step),
+            jumps,
             ..
-        } => patches::patches(romfs, &map, step),
+        } => patches::patches(romfs, &map, step, jumps),
         Probe::Ground { map, at, .. } => ground::ground(romfs, &map, &at),
         Probe::Water {
             map,

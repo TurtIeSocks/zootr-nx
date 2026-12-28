@@ -295,16 +295,36 @@ impl Limits {
         today::STEP_UP
     }
 
-    /// The widest level gap glitchless logic links: `margin` of
-    /// [`today`]'s level jump.
-    pub fn level_jump(&self) -> f32 {
-        today::LEVEL_JUMP * self.margin
+    /// The jumps glitchless logic links: `margin` of [`today`]'s.
+    pub fn jumps(&self) -> Jumps {
+        self.jumps_of(today::LEVEL_JUMP, today::HOVER, self.margin)
     }
 
-    /// The widest level gap glitchless logic links for the Hover Boots:
-    /// `margin` of [`today`]'s hover.
+    /// `share` of the jumps a child was measured to land. An adult's go
+    /// further.
+    pub fn measured(&self, share: f32) -> Jumps {
+        let row = |l: &Option<Limit>| l.as_ref().map_or(0.0, |l| l.value);
+        self.jumps_of(row(&self.child.level_jump), row(&self.child.hover), share)
+    }
+
+    fn jumps_of(&self, level: f32, hover: f32, share: f32) -> Jumps {
+        let edge = self.child.edge_jump.as_ref();
+        Jumps {
+            level,
+            hover,
+            edge: edge.and_then(|e| Some((e.value, e.drop.filter(|d| *d > 0.0)?))),
+            share,
+        }
+    }
+
+    /// The widest level gap glitchless logic links.
+    pub fn level_jump(&self) -> f32 {
+        self.jumps().level()
+    }
+
+    /// The widest level gap glitchless logic links for the Hover Boots.
     pub fn hover(&self) -> f32 {
-        today::HOVER * self.margin
+        self.jumps().hover()
     }
 
     /// How far from Link's hand the Hookshot (or with `long`, the
@@ -335,21 +355,44 @@ impl Limits {
         today::DROP
     }
 
-    /// How far past an edge a running jump lands for a fall of `h` m,
-    /// within `margin`: the arc d(h) = L/2 (1 + sqrt(1 + h/u)) through
-    /// [`today`]'s level jump (L at h = 0) and the child's edge jump (at
-    /// its drop). 0 without the edge jump.
+    /// How far past an edge a running jump lands for a fall of `h` m, as
+    /// glitchless logic links it ([`Jumps::leap`]).
     pub fn leap(&self, h: f32) -> f32 {
-        let level = today::LEVEL_JUMP;
-        let Some(edge) = &self.child.edge_jump else {
+        self.jumps().leap(h)
+    }
+}
+
+/// How far Link jumps and floats, each counted up to a share of its limit.
+#[derive(Clone, Copy, Debug)]
+pub struct Jumps {
+    level: f32,
+    hover: f32,
+    /// How far the edge jump goes, and how far down it lands.
+    edge: Option<(f32, f32)>,
+    share: f32,
+}
+
+impl Jumps {
+    /// The widest level gap he jumps, in m.
+    pub fn level(&self) -> f32 {
+        self.level * self.share
+    }
+
+    /// The widest level gap the Hover Boots carry him over, in m.
+    pub fn hover(&self) -> f32 {
+        self.hover * self.share
+    }
+
+    /// How far past an edge a running jump lands for a fall of `h` m: the
+    /// arc d(h) = L/2 (1 + sqrt(1 + h/u)) through the level jump (L at
+    /// h = 0) and the edge jump (at its drop). 0 without the edge jump.
+    pub fn leap(&self, h: f32) -> f32 {
+        let Some((far, drop)) = self.edge else {
             return 0.0;
         };
-        let Some(drop) = edge.drop.filter(|d| *d > 0.0) else {
-            return 0.0;
-        };
-        let ratio = 2.0 * edge.value / level - 1.0;
+        let ratio = 2.0 * far / self.level - 1.0;
         let apex = drop / (ratio * ratio - 1.0);
-        level / 2.0 * (1.0 + (1.0 + h.max(0.0) / apex).sqrt()) * self.margin
+        self.level / 2.0 * (1.0 + (1.0 + h.max(0.0) / apex).sqrt()) * self.share
     }
 }
 
@@ -405,6 +448,21 @@ mod tests {
         }
         assert_eq!(graph(&l), before);
         assert!(l.drop() >= 4.65, "a child lands a measured 4.65 m drop");
+    }
+
+    #[test]
+    fn a_share_of_the_measured_jumps_counts_from_the_rows() {
+        let l = limits();
+        let row = |r: &Option<Limit>| r.as_ref().unwrap().value;
+        let (level, hover) = (row(&l.child.level_jump), row(&l.child.hover));
+        let edge = l.child.edge_jump.as_ref().unwrap();
+        let all = l.measured(1.0);
+        assert_eq!((all.level(), all.hover()), (level, hover));
+        assert_eq!(all.leap(0.0), level);
+        assert!((all.leap(edge.drop.unwrap()) - edge.value).abs() < 0.01);
+        assert_eq!(l.measured(0.5).leap(3.0), all.leap(3.0) * 0.5);
+        // An adult is counted on for no more than he does.
+        assert!(row(&l.adult.level_jump) >= level && row(&l.adult.hover) >= hover);
     }
 
     #[test]

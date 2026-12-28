@@ -456,7 +456,12 @@ pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
             .into_iter()
             .filter(open)
             .map(|g| (g, false));
-        for (hop, leap) in gaps.chain(graph.leaps().into_iter().map(|g| (g, true))) {
+        for (hop, leap) in gaps.chain(
+            graph
+                .leaps(&limits().jumps())
+                .into_iter()
+                .map(|g| (g, true)),
+        ) {
             let Hop {
                 from: a,
                 to: b,

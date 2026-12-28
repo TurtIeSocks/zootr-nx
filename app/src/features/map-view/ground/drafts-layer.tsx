@@ -97,10 +97,12 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
     if (rooms.status === "error") throw new Error(rooms.error);
     if (!now || rooms.status !== "ok") return null;
     const cut = cutOf(now);
-    const { step, shore: swum, fill } = cut;
+    const { step, shore: swum, fill, jumps } = cut;
     const zones = cut.apart ? othersOf(rooms.data.rooms) : [];
     const { at, each } = await atWork("Drafting zones", () =>
-      call(commands.mapDrafts(area, shown, { step, swum, fill, zones }, id)),
+      call(
+        commands.mapDrafts(area, shown, { step, swum, fill, jumps, zones }, id),
+      ),
     );
     const drafts = draftsOf(each, await readBody(at), view?.floorAt);
     const drawn = picture && (await drawnOn(picture, frame));

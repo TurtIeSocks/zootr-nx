@@ -53,6 +53,14 @@ export function PaintOptions() {
       {tool === "auto" && (
         <>
           <Filled />
+          <Length
+            of="jumps"
+            label="How far Link jumps"
+            min={50}
+            max={100}
+            step={5}
+            unit="%"
+          />
           <Choice of="full" label="Leaves out ground with nothing on it" />
           <DraftOptions />
         </>
@@ -119,7 +127,7 @@ function Choice({ of, label }: ChoiceProps) {
 /** Props for {@link Length}. */
 interface LengthProps {
   /** Which of the paint's lengths it is. */
-  of: "size" | "step" | "wide" | "fill";
+  of: "size" | "step" | "wide" | "fill" | "jumps";
   label: string;
   min: number;
   max: number;
@@ -127,7 +135,8 @@ interface LengthProps {
   unit?: string;
 }
 
-/** One of the paint's lengths picked on a slider, in m, or a size in m². */
+/** One of the paint's lengths picked on a slider, in m, or a size in m², or
+ * a share in %. */
 function Length({ of, label, unit = "m", ...range }: LengthProps) {
   return (
     <div className="flex items-center gap-2 text-xs">
