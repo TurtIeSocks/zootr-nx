@@ -7,6 +7,7 @@ pub mod egg;
 mod found;
 mod frogs;
 mod granny;
+mod held_up;
 mod kokiri_shop;
 mod later;
 mod lessons;
@@ -151,6 +152,8 @@ pub fn give_all(
     // Chained once every gift is renamed: a chain names other levels, maybe
     // another gift's own item in the same flow.
     let mut by_level = BTreeSet::new();
+    // Each gift its scene holds up, and whether it's by level.
+    let mut held_up = Vec::new();
     // The events each flow's gifts took so far, so a flow-mate dealt one's
     // item never renames or chains the other's.
     let mut taken: HashMap<&str, BTreeSet<u16>> = HashMap::new();
@@ -223,6 +226,10 @@ pub fn give_all(
                 by_level.extend(also.iter().map(|flow| (flow.get(), item, None)));
             }
         }
+        let shown = placement == GrantAt::Scene && held_up::holds_up(gift);
+        if shown && (item != gift.item || leveled) {
+            held_up.push((gift, item, leveled));
+        }
         if item == gift.item {
             continue;
         }
@@ -263,6 +270,14 @@ pub fn give_all(
                 })
                 .with_context(|| format!("{} naming {} by level", t.flow, t.item))?;
         }
+    }
+    for (gift, item, leveled) in held_up {
+        let by = leveled.then(|| held_up::ByLevel::load(flows)).transpose()?;
+        rewrites
+            .edit(gift.flow, |f| {
+                held_up::show(f, gift.item, item, by.as_ref(), lines)
+            })
+            .with_context(|| format!("{} holding up {item}", gift.flow))?;
     }
     pedestal::swords(rewrites, rules)?;
     if on.has(Setting::NpcGifts) {
