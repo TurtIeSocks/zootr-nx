@@ -31,13 +31,7 @@ GanonFirstHalf = 6419752995561535374
 GanonSecondHalf = 17036659268350394533
 GanonBox = 4702981707390979947
 
-# Mini-bosses who keep Link in with them.
-DarkLink = 5292890785803316934
-BigOcto = 16747964780562462032
-FireTempleLowerFlareDancer = 16988850121550021009
-FireTempleUpperFlareDancer = 17630461387392231276
-ShadowTempleDeadHand = 6614608200124951059
-WellDeadHand = 10792357661756255471
+# A mini-boss who keeps Link in with her.
 NabooruIronKnuckle = 13896477304897230149
 
 # Kokiri Forest

@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use anyhow::Result;
-use oot_api::Placement;
+use oot_api::{Check, Placement};
 use ounce_formats::{Byml, murmur3};
 
 use super::event_box::EventBox;
@@ -69,7 +69,7 @@ const ROOMS: [Room; 33] = [
         [18.0, 5.0, 22.0],
     ),
     room(
-        Foe(Placement::BigOcto),
+        Foe(Check::JabuB1BigOcto.hash()),
         (area::INSIDE_JABU_JABU_BELLY, map::INSIDE_JABU_JABU_BELLY),
         [-33.0, 84.9, -90.0],
         [15.0, 5.0, 20.0],
@@ -105,13 +105,13 @@ const ROOMS: [Room; 33] = [
         [14.0, 5.0, 14.0],
     ),
     room(
-        Foe(Placement::FireTempleLowerFlareDancer),
+        Foe(Check::FireTemple1FFlareDancer.hash()),
         (area::FIRE_TEMPLE, map::FIRE_TEMPLE),
         [-7.0, 100.0, -33.3],
         [18.0, 5.0, 20.0],
     ),
     room(
-        Foe(Placement::FireTempleUpperFlareDancer),
+        Foe(Check::FireTemple3FFlareDancer.hash()),
         (area::FIRE_TEMPLE, map::FIRE_TEMPLE),
         [-71.9, 148.0, 2.4],
         [14.0, 5.0, 14.0],
@@ -123,7 +123,7 @@ const ROOMS: [Room; 33] = [
         [14.0, 5.0, 14.0],
     ),
     room(
-        Foe(Placement::DarkLink),
+        Foe(Check::WaterTemple3FDarkLink.hash()),
         (area::WATER_TEMPLE, map::WATER_TEMPLE),
         [-77.9, 125.5, -61.8],
         [44.0, 5.0, 47.0],
@@ -135,7 +135,7 @@ const ROOMS: [Room; 33] = [
         [12.0, 5.0, 14.0],
     ),
     room(
-        Foe(Placement::ShadowTempleDeadHand),
+        Foe(Check::ShadowTempleB1DeadHand.hash()),
         (area::SHADOW_TEMPLE, map::SHADOW_TEMPLE),
         [-73.0, 90.4, -10.2],
         [19.0, 5.0, 20.0],
@@ -183,14 +183,14 @@ const ROOMS: [Room; 33] = [
         [16.0, 5.0, 20.0],
     ),
     room(
-        Foe(Placement::NabooruIronKnuckle),
+        Foe(Placement::NabooruIronKnuckle.hash()),
         (area::SPIRIT_TEMPLE, map::SPIRIT_TEMPLE),
         [0.0, 135.0, -89.0],
         [22.0, 5.0, 22.0],
     ),
     // Up to the balcony he walks in on, ten over the floor.
     room(
-        Foe(Placement::WellDeadHand),
+        Foe(Check::BotWB2DeadHand.hash()),
         (area::BOTTOM_OF_THE_WELL, map::BOTTOM_OF_THE_WELL),
         [0.0, 92.3, -101.0],
         [18.0, 13.0, 21.0],
@@ -255,7 +255,7 @@ impl Room {
     /// The BoolExp its card shows on.
     fn missing(&self) -> String {
         let fight = match self.fight {
-            Foe(foe) => foe.hash(),
+            Foe(foe) => foe,
             Flag(flag) => murmur3(flag.get()).into(),
         };
         format!("Rando_SoulLocked_{}_{fight}", self.map)

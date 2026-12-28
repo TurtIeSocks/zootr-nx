@@ -167,6 +167,12 @@ pub mod place {
         "Breakables",
         "Things Link breaks, cuts or bonks that give a check once",
     );
+    pub const ENEMY_DROPS: Place = rows(
+        Shuffles,
+        group::SHUFFLES,
+        "Enemy Drops",
+        "Whose first defeat gives a check. A Triforce piece floats over an enemy that holds one until Link picks up what it dropped",
+    );
     pub const DUNGEONS: Place = rows(
         Shuffles,
         group::SHUFFLES,
@@ -332,7 +338,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 35] = [
+    pub const ALL: [Place; 36] = [
         LOGIC,
         WIN_CONDITION,
         BOTH_AGES,
@@ -341,6 +347,7 @@ pub mod place {
         WORLD,
         PEOPLE,
         BREAKABLES,
+        ENEMY_DROPS,
         DUNGEONS,
         DREAM_WORLD,
         POOL,
@@ -458,12 +465,13 @@ mod tests {
                 .map(|d| d.id)
                 .collect::<Vec<_>>()
         };
-        // Both Ages and the souls: every toggle off.
+        // Both Ages, the souls and the enemies' drops: every toggle off.
         let toggles = [
             place::BOTH_AGES,
             place::BOSS_SOULS,
             place::NPC_SOULS,
             place::ENEMY_SOULS,
+            place::ENEMY_DROPS,
         ]
         .map(rows)
         .concat();
@@ -559,6 +567,7 @@ mod tests {
                 Setting::Hives
             ]
         );
+        assert_eq!(rows(place::ENEMY_DROPS), [Setting::EnemyDropsMiniBosses]);
         assert_eq!(
             rows(place::DREAM_WORLD),
             [Setting::BossRushChests, Setting::DreamBreakables]

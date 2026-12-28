@@ -16,6 +16,7 @@ use crate::holders::{pickups, scrubs, shops};
 use crate::keys;
 use crate::npcs::{self, Npc, Rests};
 use crate::prices::{self, Seller};
+use crate::rules::defeat::DEFEAT;
 use crate::rules::{ALWAYS, Book, CheckEntry, Ctx, Need, SourceRule, Takes, silver};
 
 /// One thing the solver adds to a check.
@@ -233,13 +234,18 @@ pub fn price_word(hash: u64, tier: usize) -> String {
 /// Its kind's need as rule text, whatever its room measured: a scrub's
 /// `stun-scrub`, what breaks a pot, a crate, a small rock, grass or a bush
 /// (its kind row, from the damage model), else its pickup kind's word
-/// (a beehive's, a tree's). With the code that works it out. `None` for a
+/// (a beehive's, a tree's), an enemy's what beats it. With the code that works it out. `None` for a
 /// kind that asks nothing past reaching it. Logic, `logic show` and the
 /// map's card all read a check's kind need here (hand-owned places spec,
 /// A1).
 pub fn kind_need(book: &Book, check: &ItemCheck) -> Option<(String, &'static str)> {
     let (word, code) = match scrubs::of(check) {
         Some(_) => (Some(Ability::StunScrub.to_string()), "holders::scrubs::of"),
+        // Whichever kind the seed drew there, and its soul.
+        None if pickups::foes::holds(check) => (
+            Some(format!("{DEFEAT}:{}", check.placement())),
+            "rules::defeat",
+        ),
         None if derived_kind(check) => {
             let hash = murmur3(&check.holder);
             let row = book.kinds.iter().find(|k| k.hash == hash);
@@ -266,8 +272,8 @@ fn derived_kind(check: &ItemCheck) -> bool {
 /// Elsewhere, a room rule measured what breaks a pot, a crate, a small
 /// rock or grass from where Link stands and what hits a gold skulltula,
 /// which the kind's blanket word would only narrow. It measures reaching
-/// a boulder, a beehive or a butterfly, not lifting, knocking it down or
-/// turning it, so their words stand, as a scrub's does.
+/// a boulder, a beehive, a butterfly or an enemy, not lifting, knocking it
+/// down, turning it or beating it, so their words stand, as a scrub's does.
 pub fn kind(
     book: &Book,
     ctx: &Ctx,
@@ -281,6 +287,7 @@ pub fn kind(
             && (derived_kind(check) || !pickups::lifted(check))
             && !pickups::HIVES.holds(check)
             && !pickups::BUTTERFLIES.holds(check)
+            && !pickups::foes::holds(check)
     };
     let takes = match rule {
         Some(r) if r.takes == Takes::Own => false,

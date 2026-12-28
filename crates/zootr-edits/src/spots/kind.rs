@@ -36,6 +36,8 @@ pub enum CheckKind {
     /// A heart piece lying in the world.
     Heart,
     BossHeart,
+    /// An enemy whose first defeat drops what it holds.
+    Enemy,
     Skulltula,
     SilverRupee,
     /// A small key lying in the world, or a thief's.
@@ -82,6 +84,7 @@ pub fn of(c: &ItemCheck) -> CheckKind {
             k if *k == TREES => CheckKind::Tree,
             k if *k == HIVES => CheckKind::Hive,
             k if *k == BUTTERFLIES => CheckKind::Butterfly,
+            k if foes::FOES.contains(&k) => CheckKind::Enemy,
             k if *k == SKULLTULAS => CheckKind::Skulltula,
             k if *k == FREESTANDING => CheckKind::Heart,
             k if *k == BOSS_HEARTS => CheckKind::BossHeart,
@@ -146,6 +149,7 @@ mod tests {
             CheckKind::Tree,
             CheckKind::Hive,
             CheckKind::Butterfly,
+            CheckKind::Enemy,
             CheckKind::Fairy,
             CheckKind::Cow,
             CheckKind::Sign,

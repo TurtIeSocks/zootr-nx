@@ -1,0 +1,6 @@
+# The mini-boss (enemy-drops-mini-bosses setting).
+# Meg fights in the hall once Joelle, Beth and Amy are beaten.
+[[check]]
+hash = 15753608770233591832
+name = "Forest Temple 1F Purple Poe"
+needs = "flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38 and defeat"
