@@ -15,7 +15,7 @@ export function DraftOptions() {
     <>
       <DraftButton />
       <div className="flex items-center gap-2 text-xs">
-        <span className="shrink-0">Leaves out under</span>
+        <span className="shrink-0">Ignore areas under</span>
         <LeastSlider />
         <LeastSaid />
       </div>
@@ -57,7 +57,7 @@ function LeastSlider() {
 
   return (
     <Slider
-      aria-label="Leaves out under"
+      aria-label="Ignore areas under"
       min={2}
       max={200}
       step={2}
