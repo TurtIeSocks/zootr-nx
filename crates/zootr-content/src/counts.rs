@@ -107,7 +107,7 @@ mod tests {
             .chain([Setting::LockOverworldDoors])
             .collect();
         for (on, totals) in [
-            (&every[..], [9, 64, 46, buildings::COUNT as i32]),
+            (&every[..], [9, 65, 46, buildings::COUNT as i32]),
             (&[Setting::ShuffleGanonsSoul][..], [1, 0, 0, 0]),
             (&[Setting::EnemySoulsSmall][..], [0, 0, 22, 0]),
         ] {
