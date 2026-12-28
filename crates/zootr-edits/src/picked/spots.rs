@@ -11,13 +11,19 @@ use zootr_hook::Spot;
 use super::{After, Holder, LYING, flag, known_flag};
 use crate::checks::{self, GYAML, ItemCheck, TRANSLATE, hash_of, str_field, vec3};
 use crate::known::MapName;
+use crate::pickups::{FLYING_POTS, GRASS, Kind, POTS, ROCKS};
 
-/// How far, in metres, a flying pot's drop may lie from where it stood
-/// ([`Spot::far`]), when its name is shared and [`alone`] can't let it
-/// reach anywhere. It flies at Link and breaks where it hits him: in the
-/// Spirit Temple's lobby that's up to 20 m from its stand, by the door,
-/// and further when it misses him and flies on to the wall.
-pub(super) const FLYING_REACH: u16 = 32;
+/// How far, in metres, a [`ROAMING`] holder's drop may lie from where it
+/// stood ([`Spot::far`]), when its name is shared and [`alone`] can't let
+/// it reach anywhere. A flying pot flies at Link and breaks where it hits
+/// him: in the Spirit Temple's lobby that's up to 20 m from its stand, by
+/// the door, and further when it misses him and flies on to the wall. A
+/// rock carried a few steps and thrown downhill lands over 9 m from it.
+pub(super) const ROAMING_REACH: u16 = 32;
+
+/// The holders that can break away from where they stood: the pots that fly
+/// at Link, and what he can carry off.
+pub(super) const ROAMING: [&Kind; 4] = [&FLYING_POTS, &POTS, &ROCKS, &GRASS];
 
 /// Each of `holders` placed in `root`, a Banc file's doc, as the hook's
 /// table lists it: by what it drops, or what it is when it drops nothing
@@ -203,7 +209,7 @@ mod tests {
     use crate::checks::DROP_ACTOR;
     use crate::game::dev_dump;
     use crate::holders::links::Links;
-    use crate::pickups::{BUTTERFLIES, FLYING_POTS, LOOSE_KEYS, POTS, ROCKS};
+    use crate::pickups::{BUTTERFLIES, CRATES, LOOSE_KEYS};
 
     #[test]
     fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
@@ -236,6 +242,7 @@ mod tests {
         let rock_holder = holders.iter().find(|h| h.hash == rock.hash).unwrap();
         assert_eq!(After::Twin(mine.twin), rock_holder.after);
         assert_eq!(mine.placed, rock.hash);
+        assert_eq!(mine.far, ROAMING_REACH);
         // Only a take on its own map is its.
         assert_eq!(mine.map, Spot::map_hash(b"FakeHill_Child"));
         assert!(!mine.open);
@@ -285,20 +292,22 @@ mod tests {
     }
 
     #[test]
-    fn a_flying_pot_reaches_further_than_a_pot_beside_it() {
+    fn a_holder_that_breaks_off_its_spot_reaches_further_than_one_that_stays() {
         let Some(_) = dev_dump() else { return };
-        let (romfs, pieces) = pool();
+        let (_, pieces) = pool();
         let holders = holders(&pieces, &moved(&pieces), Links::apart());
-        let flying = pieces.iter().find(|c| FLYING_POTS.holds(c)).unwrap();
-        let mut doc = checks::load_banc(&romfs, &flying.file).unwrap();
-        place(&mut doc.root, &holders).unwrap();
-        let spots = spots(&MapName::of("FakeHill_Child"), &doc.root, &holders, &[]).unwrap();
-        let far = |hash| spots.iter().find(|s| s.placed == hash).unwrap().far;
-        assert_eq!(far(flying.hash), FLYING_REACH);
-        let pot = (pieces.iter())
-            .find(|c| POTS.holds(c) && c.file == flying.file)
-            .unwrap();
-        assert_eq!(far(pot.hash), 0);
+        let far = |kind: &Kind| -> BTreeSet<u16> {
+            let of: HashSet<u64> = (pieces.iter().filter(|c| kind.holds(c)))
+                .map(|c| c.hash)
+                .collect();
+            (holders.iter().filter(|h| of.contains(&h.hash)))
+                .map(|h| h.far)
+                .collect()
+        };
+        for kind in [&FLYING_POTS, &POTS, &ROCKS, &GRASS] {
+            assert_eq!(far(kind), [ROAMING_REACH].into());
+        }
+        assert_eq!(far(&CRATES), [0].into());
     }
 
     #[test]
@@ -317,17 +326,17 @@ mod tests {
             map: 0,
         };
         let mut spots = [
-            spot(1, "Obj_FakeStandIn_001", FLYING_REACH),
+            spot(1, "Obj_FakeStandIn_001", ROAMING_REACH),
             spot(2, "Obj_FakeStandIn_002", 0),
             spot(3, "Obj_FakeStandIn_002", 0),
-            spot(4, "Obj_FakeGreen", FLYING_REACH),
+            spot(4, "Obj_FakeGreen", ROAMING_REACH),
         ];
         let stand_ins = ["Obj_FakeStandIn_001", "Obj_FakeStandIn_002"].map(|a| (9, a.into()));
         alone(&mut spots, &stand_ins);
         let far: Vec<u16> = spots.iter().map(|s| s.far).collect();
         // Two spots sharing a name keep their reach, and a vanilla drop
         // only one spot holds can still drop elsewhere.
-        assert_eq!(far, [zootr_hook::ANYWHERE, 0, 0, FLYING_REACH]);
+        assert_eq!(far, [zootr_hook::ANYWHERE, 0, 0, ROAMING_REACH]);
     }
 
     #[test]
