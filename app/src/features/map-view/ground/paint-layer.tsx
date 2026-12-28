@@ -9,6 +9,7 @@ import { useView3d } from "@/features/map-view/view-3d";
 import type { Box, Level, Point } from "@/lib/map/levels";
 import { useShell } from "@/stores/shell";
 import { DraftsLayer } from "./drafts-layer";
+import { GapsLayer } from "./gaps-layer";
 import { openPaintMesh, type PaintMesh } from "./paint-mesh";
 import { PaintSave } from "./paint-save";
 import type { Stage } from "./stage";
@@ -100,6 +101,13 @@ function Paint({
       <Shown mesh={open.mesh} />
       <Surface {...open} />
       <PaintSave area={area} map={map} shown={shown} {...home} />
+      <GapsLayer
+        mesh={open.mesh}
+        area={area}
+        map={map}
+        floor={home.floor}
+        shown={shown}
+      />
       <DraftsLayer
         mesh={open.mesh}
         area={area}
@@ -179,8 +187,10 @@ function Surface({ mesh, strokes }: { mesh: PaintMesh; strokes: Strokes }) {
       className="pointer-events-auto cursor-crosshair"
       onClick={(e) => {
         const at = drags() ? null : spot(e);
-        if (at && paintNow()?.tool === "auto") pickDraft(at);
-        else if (at) void strokes.fill(at);
+        const tool = paintNow()?.tool;
+        if (!at || tool === "gaps") return;
+        if (tool === "auto") pickDraft(at);
+        else void strokes.fill(at);
       }}
       onPointerDown={down}
       onPointerMove={move}

@@ -22,6 +22,7 @@ use crate::nav::sheets::{self, Sheet};
 
 pub use self::auto::{Drafts, Patch};
 pub use self::drape::{Drape, Level};
+pub use self::gaps::Grower;
 pub use self::indoors::Indoors;
 pub use self::mesh::{Kind, Mesh, Piece};
 pub use self::outline::{Outline, Zone};
@@ -34,6 +35,7 @@ mod auto;
 mod cover;
 mod drape;
 mod file;
+mod gaps;
 mod indoors;
 mod mesh;
 mod moved;

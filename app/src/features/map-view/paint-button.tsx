@@ -1,4 +1,10 @@
-import { Brush, Eraser, PaintBucket, WandSparkles } from "lucide-react";
+import {
+  Brush,
+  Eraser,
+  FoldHorizontal,
+  PaintBucket,
+  WandSparkles,
+} from "lucide-react";
 import { TipButton } from "@/components/tip-button";
 import { closePaint, openPaint, PAINTS } from "@/features/map-view/paint-tool";
 import type { PaintTool } from "@/stores/moments-pages";
@@ -13,6 +19,7 @@ interface PaintButtonProps {
 
 const ICONS = {
   auto: WandSparkles,
+  gaps: FoldHorizontal,
   bucket: PaintBucket,
   brush: Brush,
   eraser: Eraser,

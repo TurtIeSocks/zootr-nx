@@ -1,6 +1,7 @@
 import { SwitchField } from "@/components/toggle-field";
 import { Slider } from "@/components/ui/slider";
 import { DraftOptions } from "@/features/map-view/draft-options";
+import { GapOptions } from "@/features/map-view/gap-options";
 import { REACH, setPaint } from "@/features/map-view/paint-tool";
 import type { PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -14,6 +15,15 @@ export function PaintOptions() {
       <>
         <How />
         <Reach />
+      </>
+    );
+
+  if (tool === "gaps")
+    return (
+      <>
+        <How />
+        <Length of="wide" label="Closes gaps up to" min={1} max={10} step={1} />
+        <GapOptions />
       </>
     );
 
@@ -63,6 +73,7 @@ function How() {
 
 const HOW: Record<PaintTool, string> = {
   auto: "Click drafts to pick them, then join, drop or save them",
+  gaps: "The colors are the ground each zone would take",
   bucket: "Click the ground to fill it",
   brush: "Drag to paint, right-drag to turn",
   eraser: "Drag over paint to rub it off, right-drag to turn",
@@ -92,7 +103,7 @@ function Choice({ of, label }: ChoiceProps) {
 /** Props for {@link Length}. */
 interface LengthProps {
   /** Which of the paint's lengths it is. */
-  of: "size" | "step";
+  of: "size" | "step" | "wide";
   label: string;
   min: number;
   max: number;

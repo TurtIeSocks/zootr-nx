@@ -421,6 +421,11 @@ export const commands = {
 	/**  Draft zones of all the ground Link gets to on area `area` in `state`. */
 	mapDrafts: (area: string, state: MapShown, cut: MapCut) => typedError<MapDrafts, string>(__TAURI_INVOKE("map_drafts", { area, state, cut })),
 	/**
+	 *  Closes the gaps up to `wide` m across between `zones` on area `area` in
+	 *  `state`. Nothing is saved.
+	 */
+	mapGaps: (area: string, state: MapShown, zones: MapGrower[], wide: number | null) => typedError<MapGaps, string>(__TAURI_INVOKE("map_gaps", { area, state, zones, wide })),
+	/**
 	 *  Where the map's scheme serves the squares `paint` covers on area `area` in
 	 *  `state`, once: x, y and z of each one's middle, then its corners' heights.
 	 */
@@ -2725,6 +2730,19 @@ export type MapFloor = {
 	water: number | null,
 };
 
+/**  What closes the gaps between a map's zones. */
+export type MapGaps = {
+	/**
+	 *  Where the map's scheme serves the ground the zones take, as
+	 *  [`map_paint`]'s squares, once, a zone after the other.
+	 */
+	at: string,
+	/**  How many squares each zone takes. */
+	each: number[],
+	/**  Each one's outline with them, none for one that takes none. */
+	outlines: (MapPaintOutline | null)[],
+};
+
 /**  An area's ground, all but its triangles. */
 export type MapGround = {
 	/**  Where the map's scheme serves its triangles. */
@@ -2747,6 +2765,13 @@ export type MapGround = {
 	floors: GroundFloor[],
 	/**  Where each of them is. */
 	plans: GroundPlans | null,
+};
+
+/**  A zone whose gaps are closed. */
+export type MapGrower = {
+	shape: MapShape,
+	/**  It may grow, and isn't only met. */
+	grows: boolean,
 };
 
 /**

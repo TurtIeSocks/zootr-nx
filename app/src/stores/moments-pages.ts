@@ -1,4 +1,10 @@
-import type { DevClears, DoorEnd, SaveEdit, SlotRow } from "@/bindings";
+import type {
+  DevClears,
+  DevRoom,
+  DoorEnd,
+  SaveEdit,
+  SlotRow,
+} from "@/bindings";
 import type { Ends } from "@/lib/map/arrows";
 import type { Level } from "@/lib/map/levels";
 import type { Corner, Rings } from "@/lib/map/rings";
@@ -65,7 +71,7 @@ export interface Draft {
 }
 
 /** What the 3D map's paint does with a click or a drag. */
-export type PaintTool = "auto" | "bucket" | "brush" | "eraser";
+export type PaintTool = "auto" | "gaps" | "bucket" | "brush" | "eraser";
 
 /** The 3D map's paint, while one of its tools is out. */
 export interface PaintMoments {
@@ -93,12 +99,24 @@ export interface PaintMoments {
   full: boolean;
   /** The smallest draft shown and saved, in m². */
   least: number;
-  /** The drafts are being saved. */
+  /** How wide a gap between zones is closed, in m. */
+  wide: number;
+  /** What each zone takes to close them, once that's read. */
+  gaps?: Gap[];
+  /** The drafts, or the gaps, are being saved. */
   savingAll?: boolean;
   /** It's being saved. */
   saving?: boolean;
   /** An undo took back its save, which a redo makes again. */
   undone?: boolean;
+}
+
+/** The ground a zone takes to meet those beside it. */
+export interface Gap {
+  zone: DevRoom;
+  squares: Painted;
+  /** Its outline with it. */
+  rings: Rings;
 }
 
 /** A zone whose ground is painted, and what it's called. */

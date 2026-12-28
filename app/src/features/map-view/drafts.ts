@@ -1,5 +1,6 @@
 import type { MapDrafts } from "@/bindings";
 import {
+  NO_PAINT,
   paintNow,
   setPaint,
   withSquares,
@@ -7,9 +8,6 @@ import {
 import type { Draft, Painted, PaintMoments } from "@/stores/moments-pages";
 
 /** The 3D map's draft zones: the whole map's ground, cut up. */
-
-/** No paint, one map so nothing redraws for it. */
-const NONE: Painted = new Map();
 
 /** How many numbers a square is, and how many squares are in 1 m². */
 const SQUARE = 7;
@@ -20,7 +18,7 @@ export function draftsOf(each: MapDrafts["each"], body: Float32Array): Draft[] {
   let from = 0;
   return each.map(({ size, holds }) => {
     const to = from + size * SQUARE;
-    const { painted } = withSquares(NONE, body.slice(from, to));
+    const { painted } = withSquares(NO_PAINT, body.slice(from, to));
     from = to;
     return { squares: painted, holds };
   });
@@ -84,5 +82,5 @@ export function joinDrafts(drop = false) {
   // What's joined by hand is kept whatever's on it.
   const joined = { squares: now.painted, holds: 1 };
   const drafts = drop ? rest : [joined, ...rest];
-  setPaint({ drafts, painted: NONE, past: [] });
+  setPaint({ drafts, painted: NO_PAINT, past: [] });
 }

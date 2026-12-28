@@ -30,7 +30,9 @@ const ON: f32 = 0.01;
 const CROWD: f32 = 0.15;
 /// How far the ground may rise or fall by a corner, in m, and be the paint's
 /// floor.
-const STEP: f32 = 1.5;
+pub(super) const STEP: f32 = 1.5;
+/// Less than this, in m², an outline doesn't grow by.
+const NOTHING: f32 = 0.05;
 /// How many corners are tried at most to keep a zone on its paint's floor.
 const MORE: usize = 16;
 
@@ -51,9 +53,9 @@ pub struct Outline {
 pub(super) type Cells = HashSet<Place>;
 
 /// The four ways from a square to the next.
-const WAYS: [Place; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+pub(super) const WAYS: [Place; 4] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-fn step(at: Place, by: Place, times: i32) -> Place {
+pub(super) fn step(at: Place, by: Place, times: i32) -> Place {
     [0, 1].map(|k| at[k] + by[k] * times)
 }
 
@@ -119,7 +121,7 @@ fn without(a: &Rings, b: &Rings) -> Rings {
     overlay(a, b, OverlayRule::Difference).concat()
 }
 
-fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
+pub(super) fn far(a: [f32; 2], b: [f32; 2]) -> f32 {
     (a[0] - b[0]).hypot(a[1] - b[1])
 }
 
@@ -212,7 +214,7 @@ impl Known<'_> {
 }
 
 /// Paint by its squares: how high each is.
-type Painted = HashMap<Place, f32>;
+pub(super) type Painted = HashMap<Place, f32>;
 
 /// The height of the square of `painted` nearest `p`.
 fn beside(painted: &Painted, p: [f32; 2]) -> Option<(Place, f32)> {
@@ -324,6 +326,70 @@ impl Ground {
         let none = vec![];
         let own = had.map_or(&none, |h| &h.0);
         let rings = rings_of(&painted, was.as_ref(), own, others);
+        self.stood_on(&painted, rings, had, state)
+    }
+
+    /// How high each square of `zone` is, by its place.
+    pub(super) fn heights(&self, (rings, level): &Zone, state: &(impl State + Sync)) -> Painted {
+        let place = |[x, _, z]: [f32; 3]| [x, z].map(|v| (v / CELL).floor() as i32);
+        let made = self.painted(rings, level, state);
+        made.iter().map(|p| (place(p.at), p.at[1])).collect()
+    }
+
+    /// The outline of `had` with `squares` too, right up to `others`' own
+    /// lines there and by the squares `touching` them. None if that's what it
+    /// was.
+    pub(super) fn grown(
+        &self,
+        had: &Zone,
+        squares: &[Paint],
+        touching: &Cells,
+        others: &[&Rings],
+        state: &(impl State + Sync),
+    ) -> Option<Outline> {
+        let own = &had.0;
+        let place = |[x, _, z]: [f32; 3]| [x, z].map(|v| (v / CELL).floor() as i32);
+        let added: Cells = squares.iter().map(|p| place(p.at)).collect();
+        let from = &added | touching;
+        if from.is_empty() {
+            return None;
+        }
+        let inside = cells_in(own);
+        let mut blob = &from | &under(&from, |at| inside.contains(at));
+        let mut met = vec![];
+        for rings in others {
+            let theirs = cells_in(rings);
+            let meets = under(&from, |at| theirs.contains(at));
+            if !meets.is_empty() || !from.is_disjoint(&theirs) {
+                blob.extend(meets);
+                met.push(*rings);
+            }
+        }
+        let blob = (met.iter()).fold(traced(&blob), |blob, cut| without(&blob, cut));
+        let more: f32 = (overlay(&blob, own, OverlayRule::Difference).iter())
+            .map(|s| area(&s[0]) - s[1..].iter().map(|r| area(r)).sum::<f32>())
+            .sum();
+        if more < NOTHING {
+            return None;
+        }
+        let known = Known { own, others: met };
+        let rings = known.tidied(overlay(own, &blob, OverlayRule::Union));
+        let mut painted = self.heights(had, state);
+        painted.extend(squares.iter().map(|p| (place(p.at), p.at[1])));
+        self.stood_on(&painted, rings, Some(had), state)
+    }
+
+    /// `rings` round `painted` as an outline, on its floor. They were zone
+    /// `had` before.
+    fn stood_on(
+        &self,
+        painted: &Painted,
+        rings: Rings,
+        had: Option<&Zone>,
+        state: &(impl State + Sync),
+    ) -> Option<Outline> {
+        let none = vec![];
+        let own = had.map_or(&none, |h| &h.0);
         let height = |p: [f32; 2]| {
             if let Some((_, level)) = had.filter(|_| on_line(own, p)) {
                 return Some(match level {
@@ -331,7 +397,7 @@ impl Ground {
                     _ => self.stand(p, level, state),
                 });
             }
-            let (_, y) = beside(&painted, p)?;
+            let (_, y) = beside(painted, p)?;
             let floors = self.meant(p, &Level::Near(y), state);
             let floor = floors.first().filter(|f| (f.0 - y).abs() <= STEP);
             Some(floor.map_or(y, |f| f.0))
@@ -339,9 +405,9 @@ impl Ground {
         let heights = (rings.iter())
             .map(|r| r.iter().map(|p| height(*p)).collect())
             .collect::<Option<Heights>>()?;
-        let (rings, heights, off) = self.steadied(&painted, rings, heights, state)?;
+        let (rings, heights, off) = self.steadied(painted, rings, heights, state)?;
         let cells: Cells = painted.keys().copied().collect();
-        let (at, y) = beside(&painted, drawn(&cells)?.label)?;
+        let (at, y) = beside(painted, drawn(&cells)?.label)?;
         let [x, z] = middle(at);
         Some(Outline {
             rings,

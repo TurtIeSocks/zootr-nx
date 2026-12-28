@@ -5,7 +5,9 @@ use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Dab, Drafts, Edge, Level, Outline, Paint, Patch, Wet, Zone};
+use zootr_derive::map::ground::{
+    Dab, Drafts, Edge, Grower, Level, Outline, Paint, Patch, Wet, Zone,
+};
 use zootr_derive::nav::water::float;
 use zootr_logic::shape::{Corners, Heights, Rings};
 use zootr_seed::map::shown::Shown;
@@ -205,6 +207,58 @@ pub(crate) async fn map_draft_outlines(
                 Some(made.into())
             })
             .collect())
+    })
+    .await
+}
+
+/// A zone whose gaps are closed.
+#[derive(Deserialize, Type)]
+pub(crate) struct MapGrower {
+    shape: MapShape,
+    /// It may grow, and isn't only met.
+    grows: bool,
+}
+
+/// What closes the gaps between a map's zones.
+#[derive(Serialize, Type)]
+pub(crate) struct MapGaps {
+    /// Where the map's scheme serves the ground the zones take, as
+    /// [`map_paint`]'s squares, once, a zone after the other.
+    at: String,
+    /// How many squares each zone takes.
+    each: Vec<u32>,
+    /// Each one's outline with them, none for one that takes none.
+    outlines: Vec<Option<MapPaintOutline>>,
+}
+
+/// Closes the gaps up to `wide` m across between `zones` on area `area` in
+/// `state`. Nothing is saved.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_gaps(
+    app: AppHandle,
+    area: String,
+    state: Shown,
+    zones: Vec<MapGrower>,
+    wide: f32,
+) -> Res<MapGaps> {
+    blocking(move || {
+        let level = meant(&app, &area, state.child)?;
+        let zones: Vec<Grower> = (zones.into_iter())
+            .map(|z| Grower {
+                zone: zone(z.shape, &level),
+                grows: z.grows,
+            })
+            .collect();
+        let ground = ground(&app, &area, &state)?;
+        let gaps = ground.gaps(&zones, wide, &state);
+        let outlines = ground.closed(&zones, &gaps, &state);
+        let squares: Vec<Paint> = gaps.iter().flat_map(|g| &g.squares).copied().collect();
+        Ok(MapGaps {
+            each: gaps.iter().map(|g| g.squares.len() as u32).collect(),
+            at: served(&app, &squares),
+            outlines: outlines.into_iter().map(|o| o.map(Into::into)).collect(),
+        })
     })
     .await
 }
