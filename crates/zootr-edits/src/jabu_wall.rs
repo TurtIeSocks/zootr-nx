@@ -32,9 +32,6 @@ const AHEAD: f32 = 10.0;
 const HEIGHT: [f32; 2] = [-2.0, 10.2];
 const SIDE: f32 = 9.3;
 
-/// Marks a placement whose collision is in its map's baked tiles.
-const BAKED: &str = "Bakeable";
-
 /// The BoolExp the wall stands on under After Morpha: Jabu is there, and
 /// his mouth is shut. A Presence names one flag, and this is two.
 pub const SHUT: &str = "ZootrJabuMouthShut";
@@ -69,7 +66,7 @@ pub fn stand_in(wall: &mut Byml) -> Result<()> {
         checks::triple([0.0, turn + FRAC_PI_4, 0.0]),
     );
     map.insert(checks::SCALE.into(), checks::triple(size));
-    map.remove(BAKED);
+    map.remove(checks::BAKED);
     Ok(())
 }
 
@@ -117,7 +114,7 @@ mod tests {
                     checks::ROTATE.into(),
                     checks::triple([0.0, std::f32::consts::FRAC_PI_2, 0.0]),
                 ),
-                (BAKED.into(), Byml::Bool(true)),
+                (checks::BAKED.into(), Byml::Bool(true)),
             ]
             .into_iter()
             .collect(),
@@ -130,7 +127,7 @@ mod tests {
             .zip([20.0, 98.0, 20.0])
             .map(|(a, b)| (a - b).abs());
         assert!(off.fold(0.0, f32::max) < 1e-4, "{at:?}");
-        assert!(!wall.as_map().unwrap().contains_key(BAKED));
+        assert!(!wall.as_map().unwrap().contains_key(checks::BAKED));
     }
 
     #[test]

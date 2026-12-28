@@ -1,6 +1,8 @@
 //! One placed actor's fields, changed or made anew. Reading them is
 //! `zootr-raw`'s.
 
+use std::collections::HashMap;
+
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap};
 pub use zootr_raw::placement::*;
@@ -14,6 +16,9 @@ pub const NEVER: &str = "ZootrNever";
 
 /// The field a placement waits in to stand.
 pub const PRESENCE: &str = "Presence";
+
+/// Marks a placement whose collision is in its map's baked tiles.
+pub const BAKED: &str = "Bakeable";
 
 /// A logic group's entry: placement `hash` as its graph's node `id` at
 /// `path`.
@@ -54,20 +59,21 @@ pub fn references_mut(root: &mut Byml) -> Result<impl Iterator<Item = &mut Vec<B
 /// group names with the rest of its group, and one left out hangs the map's
 /// load.
 pub fn stand_together(root: &mut Byml, with: u64, new: u64) -> Result<()> {
-    let root = root.as_mut_map()?;
-    for key in [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS] {
-        let Some(Byml::Array(lists)) = root.get_mut(key.get()) else {
-            continue;
-        };
-        for list in lists {
-            let Byml::Array(list) = list else { continue };
-            let at = |h: u64| list.binary_search_by_key(&h, |b| b.as_int().unwrap_or(0));
-            if let (Ok(_), Err(to)) = (at(with), at(new)) {
-                list.insert(to, Byml::U64(new));
-            }
+    for list in together_mut(root)? {
+        let at = |h: u64| list.binary_search_by_key(&h, |b| b.as_int().unwrap_or(0));
+        if let (Ok(_), Err(to)) = (at(with), at(new)) {
+            list.insert(to, Byml::U64(new));
         }
     }
     Ok(())
+}
+
+/// `root`'s lists of placements that come and go together, each sorted.
+fn together_mut(root: &mut Byml) -> Result<impl Iterator<Item = &mut Vec<Byml>>> {
+    let keys = [field::SIMULTANEOUS_GROUPS, field::FAR_DELETE_GROUPS].map(|k| k.get());
+    let lists = (root.as_mut_map()?.iter_mut()).filter(move |(k, _)| keys.contains(&k.as_str()));
+    let lists = lists.filter_map(|(_, v)| v.as_mut_array().ok()).flatten();
+    Ok(lists.filter_map(|l| l.as_mut_array().ok()))
 }
 
 /// `root`'s list `key`, made if it has none.
@@ -127,6 +133,28 @@ pub fn rehash(actor: &mut Byml, hash: u64) -> Result<()> {
     let placement = phive.and_then(|p| p.get_mut("Placement")?.as_mut_map().ok());
     if let Some(p) = placement.filter(|p| p.contains_key("ID")) {
         p.insert("ID".into(), Byml::U64(hash));
+    }
+    Ok(())
+}
+
+/// Swap each hash `to` names for its new one, wherever `root`, a map's doc,
+/// holds it: the placement, what links to it, and the logic groups and
+/// sorted lists that name it.
+pub fn rename(root: &mut Byml, to: &HashMap<u64, u64>) -> Result<()> {
+    fn walk(b: &mut Byml, to: &HashMap<u64, u64>) {
+        match b {
+            Byml::U64(h) => *h = to.get(h).copied().unwrap_or(*h),
+            Byml::Map(m) => m.values_mut().for_each(|v| walk(v, to)),
+            Byml::Array(a) => a.iter_mut().for_each(|v| walk(v, to)),
+            _ => {}
+        }
+    }
+    if to.is_empty() {
+        return Ok(());
+    }
+    walk(root, to);
+    for list in together_mut(root)? {
+        list.sort_by_key(|b| b.as_int().unwrap_or(0));
     }
     Ok(())
 }

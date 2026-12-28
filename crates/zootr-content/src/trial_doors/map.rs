@@ -80,7 +80,7 @@ fn bar(root: &mut Byml, trial: &Trial, like: &str) -> Result<()> {
 fn hung(name: &Name, hash: u64, pose: &Pose, side: Side, room: u32) -> Byml {
     let index = field::DEFAULT_DUNGEON_ROOM_INDEX.get();
     let more = vec![
-        ("Bakeable", Byml::Bool(true)),
+        (checks::BAKED, Byml::Bool(true)),
         (DYNAMIC, Byml::from_iter([(index, Byml::I32(room as i32))])),
         (LABEL, name.get().into()),
     ];

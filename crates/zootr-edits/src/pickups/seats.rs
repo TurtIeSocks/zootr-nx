@@ -144,7 +144,7 @@ impl Seats {
             let mut seat = boulder.clone();
             rehash(&mut seat, hash)?;
             let map = seat.as_mut_map()?;
-            for key in [DYNAMIC, "Scale", "Bakeable"] {
+            for key in [DYNAMIC, "Scale", checks::BAKED] {
                 map.remove(key);
             }
             if let Some(gate) = self.gates.get(&hash) {
@@ -242,7 +242,7 @@ mod tests {
             lies.as_map().unwrap()[TRANSLATE],
             boulder.as_map().unwrap()[TRANSLATE]
         );
-        for key in [DYNAMIC, "Scale", "Bakeable"] {
+        for key in [DYNAMIC, "Scale", checks::BAKED] {
             assert!(!lies.as_map().unwrap().contains_key(key), "{key}");
         }
         assert!(
