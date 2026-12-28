@@ -98,10 +98,6 @@ hyrule-field	HF Storms Grotto Entrance Adult Grass 3	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 4	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 6	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 8	adult	1
-hyrule-field	HF Tektite Grotto Adult Tree 1	adult	1
-hyrule-field	HF Tektite Grotto Adult Tree 2	adult	1
-hyrule-field	HF Tektite Grotto Child Tree 1	child	2
-hyrule-field	HF Tektite Grotto Child Tree 2	child	2
 hyrule-field	HF West Grass	adult	1
 hyrule-field	LH Island Adult Grass 1	adult	1
 hyrule-field	LH Island Adult Grass 2	adult	1
@@ -373,23 +369,3 @@ zora-fountain	ZF Near Jabu Pot 1	child	2
 zora-fountain	ZF Near Jabu Pot 2	child	2
 zora-fountain	ZF Near Jabu Pot 3	child	2
 zora-fountain	ZF Near Jabu Pot 4	child	2
-zora-river	ZR Below Raised Grottos Blue Rupee 1	adult	1au
-zora-river	ZR Below Raised Grottos Blue Rupee 2	adult	1au
-zora-river	ZR Below Raised Grottos Blue Rupee 3	adult	1au
-zora-river	ZR Below Raised Grottos Green Rupee 1	adult	1au
-zora-river	ZR Below Raised Grottos Green Rupee 2	adult	1au
-zora-river	ZR Below Raised Grottos Green Rupee 3	adult	1au
-zora-river	ZR Below Raised Grottos Green Rupee 4	adult	1au
-zora-river	ZR Below Raised Grottos Green Rupee 5	adult	1au
-zora-river	ZR Middle Waterfall Green Rupee 1	adult	1av
-zora-river	ZR Middle Waterfall Green Rupee 2	adult	1av
-zora-river	ZR Pillar Green Rupee 1	adult	1au
-zora-river	ZR Pillar Green Rupee 2	adult	1au
-zora-river	ZR Pillar Green Rupee 3	adult	1au
-zora-river	ZR Under Lower Bridge Green Rupee 1	adult	1at
-zora-river	ZR Under Lower Bridge Green Rupee 2	adult	1at
-zora-river	ZR Under Upper Bridge Green Rupee 1	adult	1av
-zora-river	ZR Under Upper Bridge Green Rupee 2	adult	1av
-zora-river	ZR Under Upper Bridge Green Rupee 3	adult	1av
-zora-river	ZR Under Upper Bridge Green Rupee 4	adult	1av
-zora-river	ZR Under Upper Bridge Green Rupee 5	adult	1av
