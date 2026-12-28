@@ -129,7 +129,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             Setting::OcarinaOfTimeHint,
             place::ITEM_HINTS,
             "Ocarina of Time Hint",
-            "Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip Cutscenes leaves the scene in while this is on. Off, she speaks as in the game",
+            "Zelda names where this seed's Ocarina of Time is when Link asks her about it in the castle courtyard. Once she has fled, the wounded soldier in the Market does. Off, both speak as in the game",
         ),
         toggle(
             Setting::MidoHint,

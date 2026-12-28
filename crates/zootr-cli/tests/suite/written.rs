@@ -239,8 +239,6 @@ fn everything(romfs: &Romfs) -> (Settings, Extras) {
     ] {
         settings.set(on, true);
     }
-    // It keeps the reveal in the Temple of Time, whose cut a test reads.
-    settings.set(Setting::OcarinaOfTimeHint, false);
     settings.set(Setting::Hints, StoneHints::Always);
     // A key more than locks in two temples: every count of keys meets it,
     // and the stones name barren areas over a pool with copies to spare.

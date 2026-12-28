@@ -19,11 +19,11 @@ use zootr_seed::places;
 /// Each dedicated hint that names where an item waits, by its setting: for
 /// each of its lines, both names the item may go by in a pool, its own and
 /// its upgrade line's, which every level goes by with progressive items on.
-/// The world finds our copy of one in the multiworld.
+/// The world finds our copy of one in the multiworld. Two who tell one hint
+/// (the Ocarina of Time's) ask for it once.
 pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
-    let mut out = BTreeMap::new();
+    let mut out: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for spec in zootr_seed::hints::SPECS {
-        let mut lines = Vec::new();
         for line in spec.lines {
             let Some(wanted) = line.names.item() else {
                 continue;
@@ -33,12 +33,10 @@ pub fn asked() -> Result<BTreeMap<&'static str, Vec<BTreeSet<&'static str>>>> {
                 Some(ring) => BTreeSet::from([ring]),
                 None => BTreeSet::from([item(&wanted, false)?, item(&wanted, true)?]),
             };
+            let lines = out.entry(spec.id.word()).or_default();
             if !lines.contains(&names) {
                 lines.push(names);
             }
-        }
-        if !lines.is_empty() {
-            out.insert(spec.id.word(), lines);
         }
     }
     Ok(out)
@@ -308,6 +306,8 @@ mod tests {
         let ocarina = names(Setting::OcarinaOfTimeHint);
         assert_eq!(ocarina, ["Ocarina of Time", "Progressive Ocarina"].into());
         assert_eq!(asked[Setting::SheikLightArrowsHint.word()].len(), 1);
+        // Zelda and the soldier.
+        assert_eq!(asked[Setting::OcarinaOfTimeHint.word()].len(), 1);
         assert_eq!(asked[Setting::AltarHint.word()].len(), 9);
         // The stone bird's eight hours all ask for the Sun's Song: one ask.
         assert_eq!(asked[Setting::StoneBirdHint.word()].len(), 1);

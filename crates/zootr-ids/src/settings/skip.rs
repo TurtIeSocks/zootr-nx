@@ -1,10 +1,9 @@
 //! What a new game skips with [`Setting::SkipCutscenes`] on: a few cutscenes
-//! by name, and each area's, less the scenes a hint is told in.
+//! by name, and each area's.
 
 use std::collections::BTreeSet;
 
 use super::{Setting, Words};
-use crate::known::{FlowName, scene};
 use crate::typed::words;
 
 words! {
@@ -54,19 +53,6 @@ impl Skip {
         name.expect("a skip's word starts so")
     }
 }
-
-/// Zelda's reveal in the Temple of Time, up to Ganondorf's last word. One
-/// chain, so it's kept or cut whole.
-const REVEAL: &[&FlowName] = &[
-    scene::TIME_TEMPLE_0110,
-    scene::TIME_TEMPLE_0115,
-    scene::TIME_TEMPLE_0125,
-    scene::TIME_TEMPLE_0130,
-    scene::TIME_TEMPLE_0135,
-];
-
-/// The hints told in the reveal, which keep it.
-const TOLD: [Setting; 1] = [Setting::OcarinaOfTimeHint];
 
 /// Each area's skip, and the name prefixes after `Dm_`. `SY` (system
 /// events) and `Title` (title screen demos) aren't areas.
@@ -122,24 +108,14 @@ pub struct Skips {
     pub arrivals: bool,
     /// The areas skipped.
     pub areas: BTreeSet<Skip>,
-    /// The scenes that play in a skipped area, for a hint told there.
-    pub kept: Vec<&'static FlowName>,
 }
 
 impl Skips {
-    /// What a new game with `on` on skips: nothing, or everything but the
-    /// scenes a hint is told in.
+    /// What a new game with `on` on skips: everything or nothing.
     pub fn read(on: &Words) -> Self {
-        if !on.has(Setting::SkipCutscenes) {
-            return Self::default();
-        }
-        let kept = match TOLD.iter().any(|hint| on.has(*hint)) {
-            true => REVEAL.to_vec(),
-            false => Vec::new(),
-        };
-        Self {
-            kept,
-            ..Self::every()
+        match on.has(Setting::SkipCutscenes) {
+            true => Self::every(),
+            false => Self::default(),
         }
     }
 
@@ -167,7 +143,6 @@ impl Skips {
             great_deku: true,
             arrivals: true,
             areas: AREAS.iter().map(|a| a.0).collect(),
-            kept: Vec::new(),
         }
     }
 }
@@ -176,36 +151,18 @@ impl Skips {
 mod tests {
     use super::*;
 
-    /// What `on` skips, with Skip Cutscenes on too.
-    fn with(on: &[Setting]) -> Skips {
-        Skips::read(&Words::of(
-            on.iter().copied().chain([Setting::SkipCutscenes]),
-        ))
-    }
-
+    /// No hint is told in a scene, so none keeps one.
     #[test]
-    fn off_skips_nothing_whatever_hint_is_on() {
-        assert_eq!(
-            Skips::read(&Words::of([Setting::OcarinaOfTimeHint])),
-            Skips::default()
-        );
-        assert_eq!(with(&[]), Skips::every());
-    }
-
-    #[test]
-    fn a_hint_keeps_the_scenes_it_s_told_in_and_no_others() {
-        let kept = |scenes: &[&'static FlowName]| Skips {
-            kept: scenes.to_vec(),
-            ..Skips::every()
-        };
-        assert_eq!(with(&[Setting::OcarinaOfTimeHint]), kept(REVEAL));
-        for talked in [
+    fn skip_cutscenes_alone_decides_whatever_hints_are_on() {
+        let hints = [
             Setting::AltarHint,
             Setting::SheikLightArrowsHint,
+            Setting::OcarinaOfTimeHint,
             Setting::MidoHint,
             Setting::BiggoronHint,
-        ] {
-            assert_eq!(with(&[talked]), Skips::every(), "{talked}");
-        }
+        ];
+        assert_eq!(Skips::read(&Words::of(hints)), Skips::default());
+        let on = hints.into_iter().chain([Setting::SkipCutscenes]);
+        assert_eq!(Skips::read(&Words::of(on)), Skips::every());
     }
 }

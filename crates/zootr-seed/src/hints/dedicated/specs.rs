@@ -8,7 +8,7 @@ use crate::boss_doors;
 use crate::castle_sheik;
 use crate::check_point;
 use crate::dungeon::Dungeon;
-use crate::known::{actor, field, flow, item};
+use crate::known::{actor, flow, item};
 use crate::mido;
 use crate::settings::Setting;
 use crate::trial_doors;
@@ -182,13 +182,35 @@ pub const SPECS: &[Spec] = &[
     },
     Spec {
         id: Setting::OcarinaOfTimeHint,
-        file: field::TIME_TEMPLE_0120,
+        file: actor::NPC_HYLIA_ZELDA_CHILD.name(),
+        // The ocarina among what she says Link needs, until she flees.
         lines: &[Line {
-            at: At::Subtitle("Text_001_b"),
+            at: At::Label("Talk_11"),
             names: Names::Where(item::OCARINA_TIME),
             home: Some("Zelda"),
-            frame: "I meant to entrust the Ocarina of Time to you.\nIt waits {where}.",
+            frame: "The ocarina was entrusted to the royal family of\nHyrule by the ancient sage.\n\nIt waits {where}.",
         }],
+    },
+    // The soldier hurt as she fled, who lies in the Market after it.
+    Spec {
+        id: Setting::OcarinaOfTimeHint,
+        file: actor::NPC_HYLIA_SOLDIER_004_CHILD.name(),
+        lines: &[
+            // His first talk.
+            Line {
+                at: At::Label("Talk_01"),
+                names: Names::Where(item::OCARINA_TIME),
+                home: Some("Zelda"),
+                frame: "That green tunic... You're the...boy from the\nforest, aren't you?\n\nPrincess Zelda wanted you to have the Ocarina of Time...\n\nIt waits {where}.",
+            },
+            // The end of every other one.
+            Line {
+                at: At::Label("Talk_05"),
+                names: Names::Where(item::OCARINA_TIME),
+                home: Some("Zelda"),
+                frame: "Princess Zelda wanted you to have the Ocarina of Time...\n\nIt waits {where}.",
+            },
+        ],
     },
     Spec {
         id: Setting::MidoHint,
