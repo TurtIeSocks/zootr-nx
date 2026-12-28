@@ -43,6 +43,15 @@ const COLORS: [(Setting, Color); 8] = [
     (Setting::EnemySoulsMiniBosses, [214, 40, 40]),
 ];
 
+/// What the ghosts of the souls `setting` shuffles glow in: their color, but
+/// a dimmer white, since a bright one hides a pale face's mouth.
+fn glow(setting: Setting) -> Color {
+    match setting {
+        Setting::NpcSoulsOthers => [106, 109, 115],
+        _ => color(setting),
+    }
+}
+
 /// The souls `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> impl Iterator<Item = &'static ItemName> + use<'_> {
     living::waiting(new_game).map(|s| s.actor)
@@ -66,7 +75,7 @@ fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
 /// `soul`'s model, made from the dump.
 fn model(romfs: &Romfs, soul: &Soul) -> Result<ghost::Ghost> {
     let face = face::face(romfs, soul)?;
-    ghost::ghost(romfs, face::number(soul), &face, color(soul.setting))
+    ghost::ghost(romfs, face::number(soul), &face, glow(soul.setting))
 }
 
 /// `soul`'s copy, showing `model`.
