@@ -594,3 +594,96 @@ fn spread(
     }
     best
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A crossing of `far` m from face `from` to `to`, `rise` m up.
+    fn over(from: usize, to: usize, via: Via, far: f32, rise: f32) -> Crossing {
+        Crossing {
+            from,
+            to,
+            leave: [0.0; 3],
+            land: [far, rise, 0.0],
+            via,
+            by: None,
+        }
+    }
+
+    fn step(from: usize, to: usize, via: Via, asks: &[Ask]) -> Step {
+        Step {
+            crossing: over(from, to, via, 1.0, 0.0),
+            asks: asks.to_vec(),
+            far: 0.0,
+        }
+    }
+
+    /// The step that gets from face 0 into face `to`'s zone, and what the way
+    /// there asks.
+    fn way(
+        steps: &[Step],
+        of: &[usize],
+        to: usize,
+        ban: fn(Ask) -> bool,
+    ) -> Option<(usize, usize)> {
+        let mut out = vec![vec![]; of.len()];
+        for (i, s) in steps.iter().enumerate() {
+            out[s.crossing.from].push(i);
+        }
+        let of: Vec<_> = of.iter().map(|z| Some(*z)).collect();
+        let got = spread(steps, &out, &of, &[0], ban)[to].clone()?;
+        Some((got.into?, got.asks.len()))
+    }
+
+    /// However far round the walk is, and however short the hop.
+    #[test]
+    fn a_walk_wins_over_a_jump() {
+        let steps = [
+            step(0, 3, Via::Jump, &[Ask::Jump]),
+            step(0, 1, Via::Walk, &[]),
+            step(1, 2, Via::Walk, &[]),
+            step(2, 3, Via::Walk, &[]),
+        ];
+        let of = [0, 0, 0, 1];
+        assert_eq!(way(&steps, &of, 3, |_| false), Some((3, 0)));
+        assert_eq!(way(&steps[..3], &of, 3, |_| false), Some((0, 1)));
+        assert_eq!(way(&steps[..3], &of, 3, |a| a == Ask::Jump), None);
+    }
+
+    /// A link goes straight from a zone to the next, never by a third.
+    #[test]
+    fn a_way_crosses_one_border() {
+        let steps = [step(0, 1, Via::Walk, &[]), step(1, 2, Via::Walk, &[])];
+        assert_eq!(way(&steps, &[0, 1, 2], 1, |_| false), Some((0, 0)));
+        assert_eq!(way(&steps, &[0, 1, 2], 2, |_| false), None);
+    }
+
+    /// A seam is walked, and a gap asks for what gets him that far: less far
+    /// where he lands higher.
+    #[test]
+    fn a_gap_asks_for_what_crosses_it() {
+        let jumps = limits().measured(1.0);
+        let level = jumps.level();
+        let ask = |far: f32, rise: f32| asked(&over(0, 1, Via::Jump, far, rise), far, &jumps);
+        assert_eq!(ask(SEAM, 0.0), Some(vec![]));
+        assert_eq!(ask(level, 0.0), Some(vec![Ask::Jump]));
+        assert_eq!(ask(level, 0.5), Some(vec![Ask::Hover]));
+        assert_eq!(ask(jumps.hover(), 0.0), Some(vec![Ask::Hover]));
+        assert_eq!(ask(jumps.hover() + 0.1, 0.0), None);
+    }
+
+    /// Only the shortest hops between two pieces of floor are looked at, and
+    /// none within one.
+    #[test]
+    fn the_shortest_hops_between_two_pieces_are_kept() {
+        let far = |i: usize| (HOPS * 2 - i) as f32;
+        let mut hops: Vec<_> = (0..HOPS * 2)
+            .map(|i| over(0, 1, Via::Jump, far(i), 0.0))
+            .collect();
+        hops.push(over(0, 2, Via::Jump, 0.5, 0.0));
+        let kept = nearest(hops, &[0, 1, 0]);
+        assert_eq!(kept.len(), HOPS);
+        assert!(kept.iter().all(|h| h.to == 1 && h.land[0] <= HOPS as f32));
+    }
+}
