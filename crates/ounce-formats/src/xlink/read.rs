@@ -85,6 +85,26 @@ impl Record {
         Ok(())
     }
 
+    /// Which of its words the field `bit` is, or would be.
+    fn place(&self, bit: u32) -> usize {
+        (self.mask & ((1 << bit) - 1)).count_ones() as usize
+    }
+
+    /// The word of the field `bit`, if it's set.
+    pub(super) fn get(&self, bit: u32) -> Option<u32> {
+        (self.mask & (1 << bit) != 0).then(|| self.words[self.place(bit)])
+    }
+
+    /// Sets the field `bit` to `word`.
+    pub(super) fn set(&mut self, bit: u32, word: u32) {
+        let place = self.place(bit);
+        match self.get(bit) {
+            Some(_) => self.words[place] = word,
+            None => self.words.insert(place, word),
+        }
+        self.mask |= 1 << bit;
+    }
+
     /// How many bytes it takes.
     pub(super) fn size(&self) -> usize {
         8 + 4 * self.words.len()

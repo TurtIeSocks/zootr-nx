@@ -1,16 +1,17 @@
 //! What a check lying in water shimmers with, so it's seen from above: the
-//! Piece of Heart's sparkle. An item that shows nothing of its own takes it
-//! as it is, and a rupee in its own color. A rupee's effects tell the two
+//! Piece of Heart's sparkle, small and faint enough that the item shows
+//! through it. An item that shows nothing of its own takes it in the Piece
+//! of Heart's color, and a rupee in its own. A rupee's effects tell the two
 //! apart by the placement property the game lights Zora's River's with,
 //! whose own glint hardly shows from the surface.
 
 use std::collections::{BTreeSet, HashSet};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Error, Result, ensure};
 use oot_api::Check;
 use ounce_formats::xlink::{self, Tint};
 use ounce_formats::{BymlDoc, Fields};
-use ounce_romfs::ModBuilder;
+use ounce_romfs::{ActorPack, ModBuilder};
 
 use super::moves::Moved;
 use super::{kind_of, placed};
@@ -18,6 +19,7 @@ use crate::actors::{Tables, row};
 use crate::checks::{GYAML, ItemCheck};
 use crate::known::{EFFECTS, ItemName, field, item};
 use crate::paths::{EFFECT_FILES, EFFECT_INDEX};
+use crate::standins::Glint;
 
 /// Every pickup lying in the open that some water covers, at any level the
 /// water is set to and in either age. The derive checks it against the
@@ -130,7 +132,13 @@ const DULL: [&ItemName; 19] = [
 ];
 
 /// Whose sparkle an item with none of its own takes.
-pub(super) const SPARKLE: &ItemName = item::OBJ_HEART_PIECE;
+const SPARKLE: &ItemName = item::OBJ_HEART_PIECE;
+/// The effect user that has it in water, so a Piece of Heart keeps its own.
+const SOFT: &str = "Rando_Water_Sparkle";
+/// How opaque and how big the sparkle is in water, against a Piece of
+/// Heart's. As bright and big as that, it hid the item.
+const ALPHA: f32 = 0.4;
+const SCALE: f32 = 0.5;
 
 /// The rupees whose effects read the river's property.
 const RIVER: [&ItemName; 2] = [item::OBJ_RUPEE_GREEN, item::OBJ_RUPEE_BLUE];
@@ -172,9 +180,18 @@ pub(super) fn shines(effects: &[u8], tables: &Tables, actor: &str) -> Result<boo
     xlink::plays(effects, &user, field::WAIT, BLANK).with_context(|| format!("{actor}'s effects"))
 }
 
+/// The sparkle for a stand-in whose item shows nothing as it lies.
+pub(super) fn glint(load: impl FnOnce(&str) -> Result<ActorPack>) -> Result<Glint> {
+    Ok(Glint {
+        user: SOFT,
+        like: load(SPARKLE)?,
+    })
+}
+
 /// The placement fields that light up the rupees lying in water, moved
-/// there or in `checks` and left as they were. With any there, writes the
-/// rupees' sparkle, and has them load the particles it's made of.
+/// there or in `checks` and left as they were. With any there, or a
+/// stand-in that takes the [`glint`], writes the sparkle, and has whatever
+/// plays it load the particles it's made of.
 pub(super) fn light(
     builder: &mut ModBuilder,
     tables: &Tables,
@@ -196,11 +213,15 @@ pub(super) fn light(
             lit.insert(hash);
         }
     }
-    if !lit.is_empty() {
-        let file = sparkle(&builder.read(EFFECTS)?).context("the rupees' sparkle")?;
+    let soft = |m: &Moved| -> Result<bool> {
+        Ok(m.built() && user(tables, &m.actor)?.as_deref() == Some(SOFT))
+    };
+    let soft = (moved.iter()).try_fold(false, |any, m| Ok::<_, Error>(any || soft(m)?))?;
+    if soft || !lit.is_empty() {
+        let file = sparkle(&builder.read(EFFECTS)?).context("the water's sparkle")?;
         builder.write(EFFECTS, &file)?;
         let index = builder.read(EFFECT_INDEX)?;
-        let (index, had, has) = load(&index).context("the rupees' particles")?;
+        let (index, had, has) = load(&index).context("the sparkle's particles")?;
         // By rows: each costs the game more than its bytes.
         builder.scale(EFFECT_INDEX, had, has)?;
         builder.write(EFFECT_INDEX, &index)?;
@@ -209,8 +230,9 @@ pub(super) fn light(
     Ok(lit.into_iter().map(on).collect())
 }
 
-/// The effect file `file` with each rupee sparkling in the river as the
-/// Piece of Heart does, in its own color.
+/// The effect file `file` with a sparkle for water, the Piece of Heart's
+/// made small and faint: [`SOFT`]'s, and each rupee's in the river, in its
+/// own color.
 fn sparkle(file: &[u8]) -> Result<Vec<u8>> {
     let green = item::OBJ_RUPEE_GREEN;
     let (river, case) = (field::IS_IN_ZORA_RIVER, field::WAIT_01);
@@ -223,12 +245,24 @@ fn sparkle(file: &[u8]) -> Result<Vec<u8>> {
         user: rupee,
         call: field::WAIT_01_00,
         rgb,
+        alpha: Some(ALPHA),
+        scale: Some(SCALE),
     });
-    xlink::recast_calls(&file, SPARKLE, field::WAIT, &tints)
+    let file = xlink::recast_calls(&file, SPARKLE, field::WAIT, &tints)?;
+    let file = xlink::copy_user(&file, SPARKLE, SOFT)?;
+    let own = Tint {
+        user: SOFT,
+        call: field::WAIT,
+        rgb: [1.0; 3],
+        alpha: Some(ALPHA),
+        scale: Some(SCALE),
+    };
+    xlink::tint_calls(&file, &[own])
 }
 
-/// The particle index `index` with each rupee loading the Piece of Heart's
-/// file, and how many rows it had and has. The game lists none for a rupee.
+/// The particle index `index` with [`SOFT`] and each rupee loading the Piece
+/// of Heart's file, and how many rows it had and has. The game lists none
+/// for a rupee.
 fn load(index: &[u8]) -> Result<(Vec<u8>, usize, usize)> {
     let mut doc = BymlDoc::parse(index)?;
     let files = (doc.root.as_mut_map()?)
@@ -237,9 +271,9 @@ fn load(index: &[u8]) -> Result<(Vec<u8>, usize, usize)> {
         .as_mut_map()?;
     let had = files.len();
     let file = files.get(SPARKLE.get()).context("no sparkle")?.clone();
-    for (rupee, _) in COLORS {
-        let old = files.insert(rupee.get().into(), file.clone());
-        ensure!(old.is_none(), "{rupee} has a file of its own");
+    for user in COLORS.iter().map(|(rupee, _)| rupee.get()).chain([SOFT]) {
+        let old = files.insert(user.into(), file.clone());
+        ensure!(old.is_none(), "{user} has a file of its own");
     }
     let has = files.len();
     Ok((doc.to_binary(), had, has))
@@ -249,10 +283,8 @@ fn load(index: &[u8]) -> Result<(Vec<u8>, usize, usize)> {
 mod tests {
     use std::collections::HashMap;
 
-    use ounce_romfs::ActorPack;
-
     use super::*;
-    use crate::actors::component;
+    use crate::actors::{path_of, resolved};
     use crate::checks::Dropped;
     use crate::english::ITEMS;
     use crate::game::{dev_dump, read_built};
@@ -282,7 +314,7 @@ mod tests {
 
     /// Lake Hylia's floor and Zora's Fountain's: a rupee left there or dealt
     /// there sparkles in its color, and an item with nothing to show takes
-    /// the Piece of Heart's sparkle, its own pickup or not.
+    /// the soft sparkle, its own pickup or not.
     #[test]
     fn what_lies_in_water_shimmers() {
         let Some(romfs) = dev_dump() else { return };
@@ -336,25 +368,14 @@ mod tests {
             fields.iter().find_map(|f| f.strip_prefix(&prefix)).unwrap()
         };
         assert_eq!(placed(heart), item::OBJ_HEART.get());
-        let piece = ActorPack::load(&romfs, SPARKLE).unwrap();
-        let sparkle = component(&piece.param().unwrap(), field::E_LINK_REF);
         for name in [boots, shield, tunic].map(placed) {
             assert!(name.starts_with(NEW), "{name}");
             let data = read_built(&romfs, &dir, &ounce_romfs::pack_file(name));
             let pack = ActorPack::from_bytes(name, data).unwrap();
-            assert_eq!(
-                component(&pack.param().unwrap(), field::E_LINK_REF),
-                sparkle
-            );
-            assert_eq!(
-                user(&tables, name).unwrap(),
-                user(&tables, SPARKLE).unwrap()
-            );
-            assert!(
-                pack.resolve(&ounce_romfs::pack_path(sparkle.as_ref().unwrap()))
-                    .unwrap()
-                    .is_some()
-            );
+            let effects = path_of(&pack, field::E_LINK_REF).unwrap();
+            let effects = resolved(&pack, &effects).unwrap();
+            assert_eq!(effects.text(field::USER_NAME), Some(SOFT));
+            assert_eq!(user(&tables, name).unwrap().as_deref(), Some(SOFT));
         }
     }
 
@@ -391,15 +412,34 @@ mod tests {
     }
 
     #[test]
-    fn every_rupee_loads_the_sparkle() {
+    fn the_sparkle_is_soft_in_water_alone() {
+        let Some(romfs) = dev_dump() else { return };
+        let before = romfs.read(EFFECTS).unwrap();
+        let file = sparkle(&before).unwrap();
+        let soft = |user: &str, call: &str| xlink::softness_of(&file, user, call).unwrap();
+        for (rupee, _) in COLORS {
+            assert_eq!(soft(rupee, field::WAIT_01_00), (Some(ALPHA), Some(SCALE)));
+        }
+        assert_eq!(soft(SOFT, field::WAIT), (Some(ALPHA), Some(SCALE)));
+        // A Piece of Heart's own, on land or in water, is the game's.
+        assert_eq!(soft(SPARKLE, field::WAIT), (None, None));
+        let played = |file: &[u8]| -> Vec<u32> {
+            let calls = xlink::calls(file, SPARKLE).unwrap();
+            calls.iter().map(|call| call.param).collect()
+        };
+        assert_eq!(played(&file), played(&before));
+    }
+
+    #[test]
+    fn what_plays_the_sparkle_loads_it() {
         let Some(romfs) = dev_dump() else { return };
         let (index, had, has) = load(&romfs.read(EFFECT_INDEX).unwrap()).unwrap();
-        assert_eq!(has, had + COLORS.len());
+        assert_eq!(has, had + COLORS.len() + 1);
         let doc = BymlDoc::parse(&index).unwrap();
         let root = doc.root.as_map().unwrap();
         let files = root[EFFECT_FILES].as_map().unwrap();
-        for (rupee, _) in COLORS {
-            assert_eq!(files[rupee.get()], files[SPARKLE.get()]);
+        for user in COLORS.iter().map(|(rupee, _)| rupee.get()).chain([SOFT]) {
+            assert_eq!(files[user], files[SPARKLE.get()]);
         }
     }
 }

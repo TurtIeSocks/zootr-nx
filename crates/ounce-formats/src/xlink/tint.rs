@@ -1,5 +1,5 @@
 //! An asset call in a color: its effect multiplied by a red, a green and a
-//! blue its asset params give it.
+//! blue its asset params give it, and by an opacity and a size if they do.
 
 use super::read::{Record, direct_values_at};
 use super::*;
@@ -8,6 +8,10 @@ use super::*;
 /// record's mask.
 const RGB: std::ops::Range<u32> = 20..23;
 const RGB_MASK: u64 = 0b111 << RGB.start;
+/// The fields that hold how big and how opaque an effect is drawn, 1 being
+/// as it is by itself.
+const SCALE: u32 = 13;
+const ALPHA: u32 = 23;
 /// The trigger overwrite params: a u32 mask, then a u32 per field set.
 const OVERWRITES: usize = 0x18;
 const NUM_OVERWRITES: usize = 0x14;
@@ -18,6 +22,9 @@ pub struct Tint<'a> {
     pub user: &'a str,
     pub call: &'a str,
     pub rgb: [f32; 3],
+    /// How opaque and how big it is, each as the call has it without one.
+    pub alpha: Option<f32>,
+    pub scale: Option<f32>,
 }
 
 /// `file` with each of `tints`' calls playing a copy of its asset params
@@ -55,13 +62,12 @@ fn paint(file: &[u8], tints: &[Tint], params: impl Fn(&Tint) -> Result<Record>) 
     let mut records = Vec::new();
     for tint in tints {
         let mut record = params(tint)?;
-        let before = (record.mask & ((1 << RGB.start) - 1)).count_ones() as usize;
-        let had = (record.mask & RGB_MASK).count_ones() as usize;
-        record.words.drain(before..before + had);
-        for (i, v) in tint.rgb.into_iter().enumerate() {
-            record.words.insert(before + i, values.index(v, &mut out)?);
+        let rgb = RGB.zip(tint.rgb.map(Some));
+        for (bit, value) in rgb.chain([(SCALE, tint.scale), (ALPHA, tint.alpha)]) {
+            if let Some(value) = value {
+                record.set(bit, values.index(value, &mut out)?);
+            }
         }
-        record.mask |= RGB_MASK;
         records.push(record);
     }
     // The tables after the records hold u64s, so they move by whole ones:
@@ -82,18 +88,34 @@ fn paint(file: &[u8], tints: &[Tint], params: impl Fn(&Tint) -> Result<Record>) 
 
 /// The tint on `user_name`'s asset call `call`, if it has one.
 pub fn tint_of(file: &[u8], user_name: &str, call: &str) -> Result<Option<[f32; 3]>> {
-    let Record { mask, words } = record(file, user_name, call)?;
-    if mask & RGB_MASK != RGB_MASK {
-        return Ok(None);
-    }
-    let before = (mask & ((1 << RGB.start) - 1)).count_ones() as usize;
-    let values = direct_values(file)?;
+    let record = record(file, user_name, call)?;
     let mut rgb = [0.0; 3];
-    for (channel, &word) in rgb.iter_mut().zip(&words[before..]) {
-        let value = values.get(word as usize);
-        *channel = f32::from_bits(*value.context("a tint that's no direct value")?);
+    for (channel, bit) in rgb.iter_mut().zip(RGB) {
+        let Some(value) = value(file, &record, bit)? else {
+            return Ok(None);
+        };
+        *channel = value;
     }
     Ok(Some(rgb))
+}
+
+/// The opacity and the size `user_name`'s asset call `call` gives its
+/// effect, where it gives one.
+pub fn softness_of(file: &[u8], user_name: &str, call: &str) -> Result<(Option<f32>, Option<f32>)> {
+    let record = record(file, user_name, call)?;
+    Ok((value(file, &record, ALPHA)?, value(file, &record, SCALE)?))
+}
+
+/// The number `record`'s field `bit` holds, if it's set.
+fn value(file: &[u8], record: &Record, bit: u32) -> Result<Option<f32>> {
+    let Some(word) = record.get(bit) else {
+        return Ok(None);
+    };
+    let values = direct_values(file)?;
+    let value = values.get(word as usize);
+    Ok(Some(f32::from_bits(
+        *value.context("a field that's no direct value")?,
+    )))
 }
 
 /// The asset params of `user_name`'s call `call`.
@@ -252,6 +274,8 @@ mod tests {
             user,
             call: "Swing",
             rgb,
+            alpha: None,
+            scale: None,
         }
     }
 
@@ -297,6 +321,22 @@ mod tests {
             assert_eq!(tint_of(&both, t.user, t.call).unwrap(), Some(t.rgb));
         }
         assert!(tint_calls(&file(2), &[swing("Fake0", [4.0, 0.5, 0.25])]).is_err());
+    }
+
+    #[test]
+    fn a_tint_fades_and_shrinks_its_call() {
+        let old = file(3);
+        let faint = Tint {
+            alpha: Some(0.5),
+            scale: Some(0.25),
+            ..swing("Fake0", [1.0, 1.0, 4.0])
+        };
+        let new = tint_calls(&old, &[faint]).unwrap();
+        let tint = tint_of(&new, "Fake0", "Swing").unwrap();
+        assert_eq!(tint, Some([1.0, 1.0, 4.0]));
+        let soft = |file: &[u8], user| softness_of(file, user, "Swing").unwrap();
+        assert_eq!(soft(&new, "Fake0"), (Some(0.5), Some(0.25)));
+        assert_eq!(soft(&new, "Fake1"), (None, None));
     }
 
     #[test]
