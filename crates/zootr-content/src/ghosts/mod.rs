@@ -159,6 +159,7 @@ mod tests {
     use crate::actors::MODEL;
     use crate::copies::MADE;
     use crate::game::dev_dump;
+    use crate::known::ours::name;
     use crate::known::{field, is_ours};
     use crate::made::made_pack;
     use crate::settings::Settings;
@@ -225,7 +226,8 @@ mod tests {
         let dir = scratch::dir("zootr-ghosts");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        let soul = &SOULS[0];
+        // The model quickest to make.
+        let soul = living::soul_of(name::SOUL_TORCH_SLUG).unwrap();
         write(&romfs, &mut builder, &mut tables, &[*soul.actor]).unwrap();
         builder.finish().unwrap();
         let pack = made_pack(&romfs, soul.actor, &KeyModes::default()).unwrap();
