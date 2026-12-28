@@ -9,7 +9,8 @@ use zootr_logic::shape::{Heights, Rings};
 use zootr_seed::map::shown::Shown;
 
 use super::drape::{Drapes, MapLevel, MapShape, PATH, meant};
-use super::ground;
+use super::{ground, on};
+use crate::map::Maps;
 use crate::{Res, blocking};
 
 /// One go of paint.
@@ -42,10 +43,14 @@ pub(crate) async fn map_paint(
         let level = meant(&app, &area, state.child)?;
         let ground = ground(&app, &area, &state)?;
         let zones: Vec<_> = paint.zones.into_iter().map(|s| zone(s, &level)).collect();
+        let drawn = app.state::<Maps>().drawn(&app)?.2;
+        let map = on(&app, &area, &state)?.map;
+        let areas = drawn.regions.get(map.get());
         let edge = Edge {
             step: paint.step,
             shore: paint.shore,
             zones: &zones,
+            area: &|at| areas?.at(at),
         };
         let dab = paint.to.map(|(to, radius)| Dab { to, radius });
         let made = ground.paint(paint.from, &edge, dab, &state);

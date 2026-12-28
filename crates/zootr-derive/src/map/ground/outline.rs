@@ -440,6 +440,7 @@ mod tests {
             step: 0.5,
             shore: true,
             zones,
+            area: &|_| None,
         };
         let made = g.paint(from, &edge, dab, &ALWAYS);
         made.into_iter().map(|p| p.at).collect()
@@ -609,6 +610,7 @@ mod tests {
             step: 0.5,
             shore: true,
             zones: &zones,
+            area: &|_| None,
         };
         let made = g.paint([-10.3, 100.5, 4.0], &edge, None, &state);
         let squares: Vec<[f32; 3]> = made.iter().map(|p| p.at).collect();

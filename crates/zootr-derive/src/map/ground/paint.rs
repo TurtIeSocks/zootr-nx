@@ -32,6 +32,9 @@ pub struct Edge<'a> {
     pub shore: bool,
     /// The zones it stays out of, but for those it starts in.
     pub zones: &'a [(Rings, Level)],
+    /// The area a spot is in, where its map holds several: it stays in the
+    /// one it starts in.
+    pub area: &'a dyn Fn([f32; 3]) -> Option<&'a str>,
 }
 
 /// The part of the map one move of a brush covers.
@@ -114,9 +117,15 @@ impl Ground {
         let others: Vec<_> = (edge.zones.iter())
             .filter(|z| !within(z, middle(first.0), &first.1))
             .collect();
+        let area = |at: Place, s: &Spot| {
+            let [x, z] = middle(at);
+            (edge.area)([x, s.y, z])
+        };
+        let home = area(first.0, &first.1);
         let covers = |at: Place, s: &Spot| {
             let p = middle(at);
             dab.is_none_or(|d| off(p, start, d.to) <= d.radius)
+                && area(at, s) == home
                 && !others.iter().any(|z| within(z, p, s))
         };
         let mut done = HashSet::from([(first.0, first.1.triangle)]);
@@ -226,11 +235,16 @@ mod tests {
     use crate::nav::mesh::Wall;
 
     const ALWAYS: fn(Option<&Presence>) -> bool = |_| true;
-    const PLAIN: Edge = Edge {
-        step: 0.5,
-        shore: true,
-        zones: &[],
-    };
+    const PLAIN: Edge = plain(&[]);
+
+    const fn plain(zones: &[(Rings, Level)]) -> Edge<'_> {
+        Edge {
+            step: 0.5,
+            shore: true,
+            zones,
+            area: &|_| None,
+        }
+    }
 
     /// `w` moved by `by` along x.
     fn beside(w: Wall, by: f32) -> Wall {
@@ -318,9 +332,21 @@ mod tests {
             [(vec![ring], Level::Near(100.0))]
         };
         let floor = || vec![slab("floor", 100.0, None)];
-        let of = |zones: &[(Rings, Level)]| area(floor(), &Edge { zones, ..PLAIN });
+        let of = |zones: &[(Rings, Level)]| area(floor(), &plain(zones));
         assert_eq!(of(&half(5.0)), 50.0);
         assert_eq!(of(&half(0.0)), 100.0);
+    }
+
+    #[test]
+    fn it_stays_in_the_area_it_starts_in() {
+        let split = |[x, ..]: [f32; 3]| Some(if x < 4.0 { "FakeLake" } else { "FakeField" });
+        let g = ground(vec![slab("floor", 100.0, None)], vec![]);
+        let edge = Edge {
+            area: &split,
+            ..PLAIN
+        };
+        let from = |x| g.paint([x, 100.0, 5.2], &edge, None, &ALWAYS).len();
+        assert_eq!([from(1.2), from(8.2)], [160, 240]);
     }
 
     #[test]
