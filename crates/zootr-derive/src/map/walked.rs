@@ -88,7 +88,12 @@ pub fn walked(romfs: &Romfs) -> Result<Vec<Past>> {
         // Rooms by the graph the walk takes: a crawl or a climb the room
         // plan's navmesh doesn't know can join two floors.
         let joins = rooms::joined(&graph, &rooms::locked_doors(&level.placed));
-        let outside = |f: usize| !room_plans::inside(frame, graph.centers[f]);
+        // A face over the picture's edge is floor past it too: the Temple of
+        // Time's altar joins the rest of its hall only by such faces.
+        let outside = |f: usize| {
+            let corners = level.mesh.ring(f);
+            (corners.iter()).any(|e| !room_plans::inside(frame, level.mesh.vertices[e.a]))
+        };
         numbered(&mut out[walked..], |p| {
             let start = graph.nearest_floor(p.from, ONTO_MESH, |_| true);
             room_plans::spread(&joins, start.map(|s| s.face), outside)
