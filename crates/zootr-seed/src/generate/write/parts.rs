@@ -474,10 +474,7 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        let high = [Setting::Trees, Setting::Hives]
-            .iter()
-            .any(|s| new_game.on.has(*s));
-        pickups::shared::write(romfs, builder, self.steps.need, high)?;
+        pickups::shared::write(romfs, builder, self.steps.need)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);
