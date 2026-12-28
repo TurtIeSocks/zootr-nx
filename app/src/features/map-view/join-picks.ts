@@ -65,8 +65,9 @@ export function dropsSaid({ links, asks }: DevJoins) {
   if (links === 0) return null;
   const between = `${count(links, "link")} between them`;
   if (asks.length === 0) return between;
+  const who = asks.length === links ? "which" : asks.length;
   const verb = asks.length === 1 ? "asks" : "ask";
-  return `${between}, ${asks.length} ${verb} for ${[...new Set(asks)].join(", ")}`;
+  return `${between}, ${who} ${verb} for ${[...new Set(asks)].join(", ")}`;
 }
 
 /** Joins `zones` of `map` into `keep`, one of them, saved at once, and opens

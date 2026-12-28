@@ -219,6 +219,8 @@ test.each([
   [0, [], null],
   [1, [], "1 link between them"],
   [2, ["bow"], "2 links between them, 1 asks for bow"],
+  [1, ["bow"], "1 link between them, which asks for bow"],
+  [2, ["bow", "bow"], "2 links between them, which ask for bow"],
   [4, ["bow", "bow", "bombs"], "4 links between them, 3 ask for bow, bombs"],
 ])("%i links that ask for %j go as %j", (links, asks, said) => {
   expect(dropsSaid({ ...does, links, asks })).toBe(said);

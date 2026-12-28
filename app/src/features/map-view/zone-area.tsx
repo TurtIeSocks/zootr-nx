@@ -32,7 +32,7 @@ interface ZoneAreaProps {
 
 /** A zone's floor, in its tint, as solid as the Debug menu says, which opens its card, and moves the zone
  * on a drag while every zone is edited. Brighter while its
- * card is open, and in the focus colour while it's picked to join.
+ * card is open, and white while it's picked to join.
  * Subscribes to both, and to
  * its outline while a change to it is saved. Memoized: a map's rooms
  * read again redraw only the zone that changed. */
@@ -65,10 +65,10 @@ export const ZoneArea = memo(function ZoneArea({
   const look = {
     "data-zone": `${room}:${part}`,
     "data-joins": joins || undefined,
-    color: joins ? "var(--color-focus)" : tint(room, part),
-    fillOpacity: lit || joins ? fill + 0.18 : fill,
+    color: joins ? "var(--color-ink)" : tint(room, part),
+    fillOpacity: joins ? 0.65 : lit ? fill + 0.18 : fill,
     lift: fill + 0.12,
-    strokeWidth: r * (lit || joins ? 0.3 : 0.18),
+    strokeWidth: r * (joins ? 0.45 : lit ? 0.3 : 0.18),
     className: "pointer-events-auto cursor-pointer",
     ...grip,
   };
