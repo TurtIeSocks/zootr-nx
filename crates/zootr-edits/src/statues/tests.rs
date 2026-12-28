@@ -91,19 +91,22 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
             continue;
         }
         let actors = checks::actors(&doc.root).unwrap();
+        let mut by_hash: HashMap<u64, Vec<&Byml>> = HashMap::new();
+        for a in actors {
+            by_hash.entry(hash_of(a).unwrap()).or_default().push(a);
+        }
+        let with = |hash: u64| by_hash.get(&hash).map_or(&[][..], Vec::as_slice);
         let on = |a: &Byml| presence_of(a).map(|p| (p.flag, p.negated));
         let (mut stones, mut partners) = (0, 0);
         for p in &people {
-            let Some(real) = actors.iter().find(|a| hash_of(a) == Some(p.hash)) else {
+            let Some(real) = with(p.hash).first() else {
                 continue;
             };
             left.remove(&p.hash);
             assert_eq!(on(real), Some((p.gate(), false)), "{rel}");
             assert_eq!(str_field(real, checks::GYAML), Some(&*p.actor));
             for (n, (at, turn)) in p.spots.iter().enumerate() {
-                let hash = known::hash(&p.stone_gate(n));
-                let stone = actors.iter().filter(|a| hash_of(a) == Some(hash));
-                let [stone] = stone.collect::<Vec<_>>()[..] else {
+                let [stone] = with(known::hash(&p.stone_gate(n))) else {
                     panic!("{rel}: {} at spot {n}", p.actor);
                 };
                 assert_eq!(on(stone), Some((p.stone_gate(n), false)));
@@ -114,8 +117,7 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
                 let Some(partner) = p.partner() else {
                     continue;
                 };
-                let hash = known::hash(&p.partner_stone(n));
-                let hers = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+                let hers = with(known::hash(&p.partner_stone(n)))[0];
                 assert_eq!(on(hers), on(stone));
                 assert_eq!(hers.look(checks::TRANSLATE), Some(at));
                 assert_eq!(
