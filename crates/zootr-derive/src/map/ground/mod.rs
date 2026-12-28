@@ -32,7 +32,7 @@ pub use self::paint::{Dab, Edge, Paint, Wet};
 pub use self::skins::{SIDE, Skins};
 pub use self::walked::Plans;
 use self::walked::Walked;
-pub use self::ways::{Place, Search, Way};
+pub use self::ways::{Past, Place, Search, Way};
 
 mod auto;
 mod cover;

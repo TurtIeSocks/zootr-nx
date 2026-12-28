@@ -54,7 +54,8 @@ fn links(drafts: &[DevLinkDraft]) -> anyhow::Result<Vec<DraftLink<'_>>> {
         .collect()
 }
 
-/// `way`'s note: its kind, how far across and how far up or down it is.
+/// `way`'s note: its kind, how far across and how far up or down it is, and
+/// what's in it.
 fn said(way: &Way) -> String {
     let rise = way.land[1] - way.leave[1];
     let far = (way.far > 0.0).then(|| format!("{:.1} m across", way.far));
@@ -62,7 +63,12 @@ fn said(way: &Way) -> String {
         let to = if rise > 0.0 { "up" } else { "down" };
         format!("{:.1} m {to}", rise.abs())
     });
-    let sizes: Vec<String> = far.into_iter().chain(high).collect();
+    let past = (way.past.iter()).map(|p| match p.wall {
+        true => format!("past the invisible wall that goes with {}", p.name),
+        false => format!("past {}", p.name),
+    });
+    let mut sizes: Vec<String> = far.into_iter().chain(high).chain(past).collect();
+    sizes.dedup();
     match sizes.is_empty() {
         true => format!("Drafted: {}", way.via.word()),
         false => format!("Drafted: {}, {}", way.via.word(), sizes.join(", ")),
@@ -190,6 +196,7 @@ pub(crate) async fn dev_save_drafts(app: AppHandle, drafts: Vec<DevLinkDraft>) -
 
 #[cfg(test)]
 mod tests {
+    use zootr_derive::map::ground::Past;
     use zootr_logic::rules::rooms::{MAIN, Point};
 
     use super::*;
@@ -223,6 +230,7 @@ mod tests {
             land,
             far,
             needs: "always".into(),
+            past: vec![],
         }
     }
 
@@ -236,5 +244,24 @@ mod tests {
         let jump = way([10.0, 0.0, 5.0], [14.0, -1.0, 5.0], 4.0);
         assert_eq!(ends(&jump, &a, &b), [[10.0, 5.0], [14.0, 5.0]]);
         assert_eq!(said(&jump), "Drafted: jump, 4.0 m across, 1.0 m down");
+    }
+
+    /// What a rule clears is named: an invisible wall can't be seen.
+    #[test]
+    fn a_note_names_what_is_in_the_way() {
+        let past = |wall| Past {
+            hash: 1,
+            name: "Rock".into(),
+            wall,
+        };
+        let walk = Way {
+            via: Via::Walk,
+            past: vec![past(false), past(true)],
+            ..way([0.0; 3], [0.0; 3], 0.0)
+        };
+        assert_eq!(
+            said(&walk),
+            "Drafted: walk, past Rock, past the invisible wall that goes with Rock"
+        );
     }
 }

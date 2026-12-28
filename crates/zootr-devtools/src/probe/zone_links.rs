@@ -11,6 +11,7 @@ use zootr_derive::map::ground::{Clip, Ground, Place, Search, Way};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::known::MapName;
 use zootr_game::world::Era;
+use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{Setting, Words};
 use zootr_logic::engine::Need;
 use zootr_logic::rules::{Book, Ctx};
@@ -123,6 +124,7 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>)
     println!("{} zones, {out} links with an end in none", zones.len());
     // Nothing's given: a jump and a swim are items.
     let mut ctx = Ctx::for_checks();
+    ctx.lines = Lines::widest(ctx.progressive);
     ctx.on = Words::of([
         Setting::ShuffleSwim,
         Setting::ShuffleJump,
@@ -156,8 +158,14 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>)
         let way = way.map_or("-".to_owned(), |w| {
             let [x, y, z] = w.leave;
             let up = w.land[1] - w.leave[1];
+            let past: String = (w.past.iter())
+                .map(|p| {
+                    let wall = if p.wall { "the wall of " } else { "" };
+                    format!(" past {wall}{} #{:016x}", p.name, p.hash)
+                })
+                .collect();
             format!(
-                "{} [{}] {:.1} across {up:+.1} at {x:.0},{y:.0},{z:.0}",
+                "{} [{}] {:.1} across {up:+.1} at {x:.0},{y:.0},{z:.0}{past}",
                 w.via.word(),
                 w.needs,
                 w.far

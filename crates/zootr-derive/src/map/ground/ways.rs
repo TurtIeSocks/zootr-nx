@@ -24,6 +24,7 @@ use crate::map::room_links::Crossing;
 use crate::nav::air::{AirBox, air_boxes};
 use crate::nav::graph::{Cross, Graph};
 use crate::nav::limits::{Jumps, limits};
+use crate::nav::water::{SHEET, float};
 
 /// How much wider than it is a gap may read on the navmesh, in m: it stops
 /// short of each ledge.
@@ -42,6 +43,9 @@ const PULL: f32 = 0.6;
 const DROP: f32 = 0.5;
 /// How far off a zone's height the floor in it may be, in m.
 const OFF: f32 = 4.0;
+/// Floor no further than this off a zone's height, in m, is its own. Further,
+/// it's the zone's it runs on from, if one does: a ledge over a zone's edge.
+const LEVEL: f32 = 1.0;
 
 /// How far past its outline a zone's floor runs on, in m, where no zone has
 /// it.
@@ -92,6 +96,8 @@ enum Ask {
     Jump,
     /// An obstacle out of the way, by its place in the list.
     Clear(usize),
+    /// An invisible wall out of the way, which goes with that obstacle.
+    Wall(usize),
     Hover,
     /// The bed of deep water walked on.
     Bed,
@@ -104,7 +110,7 @@ impl Ask {
             Self::Swim => 10,
             Self::Crawl => 15,
             Self::Jump => 20,
-            Self::Clear(_) => 40,
+            Self::Clear(_) | Self::Wall(_) => 40,
             Self::Hover => 80,
             Self::Bed => 160,
         }
@@ -112,7 +118,18 @@ impl Ask {
 
     /// Whether what meets it meets `other` too.
     fn does(self, other: Self) -> bool {
-        self == other || (self == Self::Hover && other == Self::Jump)
+        match (self, other) {
+            (Self::Hover, Self::Jump) => true,
+            _ => self == other || self.breaks().is_some_and(|i| other.breaks() == Some(i)),
+        }
+    }
+
+    /// The obstacle it takes out of the way.
+    fn breaks(self) -> Option<usize> {
+        match self {
+            Self::Clear(i) | Self::Wall(i) => Some(i),
+            _ => None,
+        }
     }
 }
 
@@ -129,6 +146,19 @@ pub struct Way {
     pub far: f32,
     /// The rule: what this way asks, or another that asks something else.
     pub needs: String,
+    /// The obstacles in this way.
+    pub past: Vec<Past>,
+}
+
+/// An obstacle in a way.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Past {
+    /// Its placement.
+    pub hash: u64,
+    /// Its kind's name.
+    pub name: String,
+    /// Whether what stops Link is an invisible wall that goes with it.
+    pub wall: bool,
 }
 
 /// One step of a way: from a face to another, by a crossing.
@@ -218,8 +248,14 @@ impl Ground {
         let (own, of) = faces_of(&graph, places, first);
         let jumps = limits().measured(search.jumps);
         let bottoms = graph.bottoms();
+        // The ground's waters: the navmesh knows none of a river's that is
+        // built into its terrain.
+        let afloat = float(floor.level.child) - SHEET;
         let deep: Vec<bool> = (0..of.len())
-            .map(|f| !bottoms[f] && graph.deep(graph.centers[f]))
+            .map(|f| {
+                let over = || self.over(graph.centers[f], state);
+                !bottoms[f] && of[f].is_some() && over().iter().any(|w| w.deep >= afloat)
+            })
             .collect();
         let reach = match floor.level.child {
             true => &limits().child,
@@ -259,7 +295,7 @@ impl Ground {
                 }
                 asks.extend((floor.on_way(&path).iter()).map(|(h, _)| Ask::Clear(index[h])));
                 let shut = |w: &&AirBox| legs().any(|l| w.stops(l[0], l[1]));
-                asks.extend(gates.iter().filter(shut).filter_map(gated).map(Ask::Clear));
+                asks.extend(gates.iter().filter(shut).filter_map(gated).map(Ask::Wall));
                 Some((asks, far))
             });
             (all.into_iter().zip(read))
@@ -275,11 +311,14 @@ impl Ground {
         };
         let (hops, walks): (Vec<_>, Vec<_>) = (all.into_iter()).partition(|c| hops(c) || c.pulls());
         let mut steps = read(walks);
-        // The pieces of floor he walks all over, within one zone.
+        // The pieces of floor he walks all over, or of water he swims all
+        // over, within one zone.
         let mut pieces = Pieces::new(of.len());
         for s in &steps {
             let c = &s.crossing;
-            if c.via == Via::Walk && s.asks.is_empty() && of[c.from] == of[c.to] {
+            let swum = deep[c.from] && deep[c.to] && s.asks.iter().all(|a| *a == Ask::Swim);
+            let all_over = c.via == Via::Walk && (s.asks.is_empty() || swum);
+            if all_over && of[c.from] == of[c.to] {
                 pieces.join(c.from, c.to);
             }
         }
@@ -292,7 +331,7 @@ impl Ground {
             out[s.crossing.from].push(i);
         }
         let mains: Vec<Vec<usize>> = (places.iter().enumerate())
-            .map(|(i, p)| mains(&graph, &own, &piece, i, p, first))
+            .map(|(i, p)| mains(&graph, &own, &piece, (&deep, &bottoms), i, p, first))
             .collect();
         let rule = |ask: Ask| match ask {
             Ask::Swim => parse("swim"),
@@ -300,14 +339,14 @@ impl Ground {
             Ask::Jump => parse("hover-jump"),
             Ask::Hover => parse("hover-boots"),
             Ask::Bed => parse("iron-boots"),
-            Ask::Clear(i) => parse(&floor.obstacles[i].1.needs),
+            Ask::Clear(i) | Ask::Wall(i) => parse(&floor.obstacles[i].1.needs),
         };
         let bans: [fn(Ask) -> bool; 5] = [
             |_| false,
             |a| a == Ask::Swim,
             |a| matches!(a, Ask::Jump | Ask::Hover),
-            |a| matches!(a, Ask::Clear(_)),
-            |a| matches!(a, Ask::Clear(_) | Ask::Swim),
+            |a| a.breaks().is_some(),
+            |a| a.breaks().is_some() || a == Ask::Swim,
         ];
         let from: Vec<usize> = (0..places.len()).collect();
         let found = par_map(&from, |&a| -> Result<Vec<Way>> {
@@ -341,14 +380,28 @@ impl Ground {
                 let free = sets.iter().any(|s| s.is_empty());
                 let needs = (!free).then(|| Expr::Any(either).simplified()).flatten();
                 let step = &steps[into];
+                let via = match step.via() {
+                    Via::Walk if best.asks.contains(&Ask::Swim) => Via::Swim,
+                    via => via,
+                };
                 ways.push(Way {
                     from: a,
                     to: b,
-                    via: step.via(),
+                    via,
                     leave: step.crossing.leave,
                     land: step.crossing.land,
                     far: step.far,
                     needs: needs.map_or_else(|| ALWAYS.to_owned(), |n| n.to_string()),
+                    past: (best.asks.iter())
+                        .filter_map(|a| {
+                            let (hash, kind, _) = &floor.obstacles[a.breaks()?];
+                            Some(Past {
+                                hash: *hash,
+                                name: kind.name.clone(),
+                                wall: matches!(a, Ask::Wall(_)),
+                            })
+                        })
+                        .collect(),
                 });
             }
             Ok(ways)
@@ -417,7 +470,8 @@ fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
 
 /// The place each face of `graph` is in: the one whose outline has it, at
 /// its height where that's known. Then the same with the faces a walk of
-/// [`ROUND`] m from one gets to, where the outlines leave a strip between.
+/// [`ROUND`] m from one gets to, where the outlines leave a strip between, or
+/// one's edge lies over another's.
 fn faces_of(
     graph: &Graph,
     places: &[Place],
@@ -434,7 +488,7 @@ fn faces_of(
         level @ Level::Corners(_) => (level.middle([x, z]) - y).abs(),
         _ => OFF,
     };
-    let own: Vec<Option<usize>> = (graph.centers.iter().enumerate())
+    let held: Vec<Option<(f32, usize)>> = (graph.centers.iter().enumerate())
         .map(|(f, &at)| {
             (places.iter().enumerate())
                 .filter(|(_, p)| encloses(&p.zone.0, [at[0], at[2]]))
@@ -442,10 +496,26 @@ fn faces_of(
                 .map(|(i, p)| (off(p, at), i))
                 .filter(|(off, _)| *off <= OFF)
                 .min_by(|a, b| a.0.total_cmp(&b.0))
-                .map(|(_, i)| i)
         })
         .collect();
-    let mut of = own.clone();
+    let level = |(off, i): (f32, usize)| {
+        (off <= LEVEL || !matches!(places[i].zone.1, Level::Corners(_))).then_some(i)
+    };
+    let mut of: Vec<Option<usize>> = held.iter().map(|h| h.and_then(level)).collect();
+    run_on(graph, &mut of);
+    let own: Vec<Option<usize>> = (held.iter().zip(&of))
+        .map(|(h, of)| h.map(|(_, i)| i).filter(|i| of.is_none_or(|of| of == *i)))
+        .collect();
+    of.iter_mut()
+        .zip(&own)
+        .for_each(|(of, own)| *of = of.or(*own));
+    run_on(graph, &mut of);
+    (own, of)
+}
+
+/// Gives the faces in no place that a walk of [`ROUND`] m from one gets to
+/// the place it's in.
+fn run_on(graph: &Graph, of: &mut [Option<usize>]) {
     let mut next: VecDeque<(usize, usize)> = (0..of.len())
         .filter(|&f| of[f].is_some())
         .map(|f| (f, f))
@@ -459,7 +529,6 @@ fn faces_of(
             }
         }
     }
-    (own, of)
 }
 
 /// Faces in groups, each joined to the others.
@@ -518,11 +587,13 @@ fn area_of(graph: &Graph, f: usize) -> f32 {
 /// highest there for a zone that doesn't say how high it is), and one of
 /// each other big piece of its floor, for a zone another's drawn across.
 /// The floors made from collision, from face `first` on, are a cliff's top
-/// over it as often as not: only for a zone with no others.
+/// over it as often as not: only for a zone with no others. The rim he wades
+/// round deep water is none of it, nor a pool of the land round it.
 fn mains(
     graph: &Graph,
     own: &[Option<usize>],
     piece: &[usize],
+    (deep, bottoms): (&[bool], &[bool]),
     i: usize,
     p: &Place,
     first: usize,
@@ -533,6 +604,9 @@ fn mains(
         .filter(|f| known || *f < first)
         .collect();
     let faces = if read.is_empty() { faces } else { read };
+    // He floats over a bed.
+    let afloat: Vec<usize> = (faces.iter().copied()).filter(|f| !bottoms[*f]).collect();
+    let faces = if afloat.is_empty() { faces } else { afloat };
     let mut size: BTreeMap<usize, (f32, usize)> = BTreeMap::new();
     for &f in &faces {
         let (area, _) = size.entry(piece[f]).or_insert((0.0, f));
@@ -551,7 +625,7 @@ fn mains(
     let Some(home) = home else { return vec![] };
     let least = size.values().map(|(a, _)| *a).fold(0.0, f32::max) * PIECE;
     let others = (size.iter())
-        .filter(|(p, (area, _))| **p != piece[home] && *area >= least)
+        .filter(|(p, (area, f))| **p != piece[home] && *area >= least && deep[*f] == deep[home])
         .map(|(_, (_, f))| *f);
     std::iter::once(home).chain(others).collect()
 }
@@ -611,6 +685,8 @@ fn spread(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::nav::fixture::{mesh, quad};
+    use crate::nav::graph::step_up;
 
     /// A crossing of `far` m from face `from` to `to`, `rise` m up.
     fn over(from: usize, to: usize, via: Via, far: f32, rise: f32) -> Crossing {
@@ -708,5 +784,66 @@ mod tests {
         let kept = nearest(hops, &[0, 1, 0]);
         assert_eq!(kept.len(), HOPS);
         assert!(kept.iter().all(|h| h.to == 1 && h.land[0] <= HOPS as f32));
+    }
+
+    /// The zone of `rect`'s outline, its floor at `y`.
+    fn zone([x0, z0, x1, z1]: [f32; 4], y: f32) -> Place {
+        let ring = vec![vec![[x0, z0], [x1, z0], [x1, z1], [x0, z1]]];
+        let corners = Corners::of(&ring, &vec![vec![y; 4]]).unwrap();
+        Place {
+            at: [(x0 + x1) / 2.0, y, (z0 + z1) / 2.0],
+            zone: (ring, Level::Corners(corners)),
+        }
+    }
+
+    /// Zora's River's grotto ledge runs a little out over the slab below it.
+    #[test]
+    fn a_ledge_over_a_zones_edge_stays_its_own() {
+        let floors = [
+            quad(-4.0, 0.0, 0.0, 4.0, 3.0),
+            quad(0.0, 0.0, 1.0, 4.0, 3.0),
+            quad(1.0, 0.0, 9.0, 4.0, 0.0),
+        ];
+        let floors = mesh(&floors);
+        let graph = Graph::build(&floors, &[], step_up());
+        let places = [
+            zone([-4.0, 0.0, 0.0, 4.0], 3.0),
+            zone([0.0, 0.0, 9.0, 4.0], 0.0),
+        ];
+        let (own, of) = faces_of(&graph, &places, usize::MAX);
+        assert_eq!(of, [Some(0), Some(0), Some(1)]);
+        assert_eq!(own, [Some(0), None, Some(1)]);
+    }
+
+    /// Water swum is gone to where it's swum: neither on its bed nor on the
+    /// rim he wades round it.
+    #[test]
+    fn deep_water_is_gone_to_afloat() {
+        let floors = [
+            quad(0.0, 0.0, 4.0, 4.0, 0.2),
+            quad(4.0, 0.0, 6.0, 4.0, 0.5),
+            quad(0.0, 0.0, 4.0, 4.1, 0.0),
+        ];
+        let floors = mesh(&floors);
+        let graph = Graph::build(&floors, &[], step_up());
+        let place = zone([0.0, 0.0, 4.0, 4.0], 0.0);
+        let (deep, bed) = ([true, false, false], [false, false, true]);
+        let to = mains(
+            &graph,
+            &[Some(0); 3],
+            &[0, 1, 2],
+            (&deep, &bed),
+            0,
+            &place,
+            9,
+        );
+        assert_eq!(to, [0]);
+    }
+
+    /// Breaking the rocks takes the invisible wall by them away too.
+    #[test]
+    fn what_breaks_an_obstacle_takes_its_wall() {
+        assert!(Ask::Clear(1).does(Ask::Wall(1)) && Ask::Wall(1).does(Ask::Clear(1)));
+        assert!(!Ask::Clear(1).does(Ask::Wall(2)) && !Ask::Swim.does(Ask::Wall(1)));
     }
 }
