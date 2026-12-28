@@ -6,3 +6,9 @@ hash = 3433400840978782007
 needs = "(flag:#fa3b4acc) and (flag:#16282cdb)"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #fa3b4acc; its graph waits on flag #16282cdb"
 guess = true
+
+[[check]]
+hash = 1318515348456036528
+needs = "flag:#16282cdb"
+why = "Joelle sleeps in her painting until an arrow calls her out"
+guess = true

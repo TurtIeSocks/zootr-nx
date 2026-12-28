@@ -1,6 +1,3 @@
-# Beth sleeps in her painting until an arrow calls her out.
 [[check]]
 hash = 1402453324411801014
 name = "Forest Temple 2F Blue Poe"
-needs = "flag:#71ac9d84 and defeat"
-setting = "enemy-drops-mini-bosses"

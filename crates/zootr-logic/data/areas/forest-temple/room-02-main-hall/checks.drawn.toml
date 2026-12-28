@@ -28,3 +28,9 @@ guess = true
 [[check]]
 hash = 17612196129225973969
 guess = true
+
+[[check]]
+hash = 15753608770233591832
+needs = "flag:#fa3b4acc and flag:#a2befb49 and flag:#93ac8a38"
+why = "Meg fights in the hall once Joelle, Beth and Amy are beaten"
+guess = true
