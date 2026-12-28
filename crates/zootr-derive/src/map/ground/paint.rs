@@ -2,6 +2,7 @@
 //! walk on to, a small square at a time, until something stops it.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use ounce_formats::par_map;
 use zootr_logic::shape::{Rings, encloses};
@@ -141,18 +142,24 @@ impl Ground {
 
     /// Every patch of the floor from `lo` to `hi` (x, z) that `keep` keeps,
     /// each as far as paint would spread up to `edge`, the largest first.
+    /// Set, `stop` ends it early, with what it has.
     pub fn patches(
         &self,
         [lo, hi]: [[f32; 2]; 2],
         edge: &Edge,
         keep: impl Fn([f32; 3]) -> bool + Sync,
         state: &(impl State + Sync),
+        stop: &AtomicBool,
     ) -> Vec<Vec<Paint>> {
+        let stopped = || stop.load(Ordering::Relaxed);
         let cell = |v: f32| (v / CELL).floor() as i32;
         let places: Vec<Place> = (cell(lo[1])..=cell(hi[1]))
             .flat_map(|z| (cell(lo[0])..=cell(hi[0])).map(move |x| [x, z]))
             .collect();
         let spots = par_map(&places, |at| {
+            if stopped() {
+                return vec![];
+            }
             let [x, z] = middle(*at);
             let mut spots = self.spots(*at, state);
             spots.retain(|s| {
@@ -180,7 +187,8 @@ impl Ground {
                 let home = area(*at, &spot);
                 let covers = |to: Place, s: &Spot| {
                     let [x, z] = middle(to);
-                    (lo[0]..=hi[0]).contains(&x)
+                    !stopped()
+                        && (lo[0]..=hi[0]).contains(&x)
                         && (lo[1]..=hi[1]).contains(&z)
                         && area(to, s) == home
                         && !done.contains(&(to, s.y.to_bits()))

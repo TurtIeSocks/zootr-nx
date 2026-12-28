@@ -128,8 +128,11 @@ impl Ground {
         state: &(impl State + Sync),
     ) -> Result<Vec<Patch>> {
         let stopped = || drafts.stop.load(Ordering::Relaxed);
-        let level = nav::Level::of(romfs, map)?;
+        // Each takes seconds on a big map, the first time.
+        let level = nav::kept::bare(romfs, map)?;
+        ensure!(!stopped(), "stopped");
         let graph = level.graph();
+        ensure!(!stopped(), "stopped");
         let air = air_boxes(romfs, &level.placed)?;
         let book = Book::load()?;
         let held: BTreeSet<u64> = (rooms_on(&book, map).iter())
@@ -164,9 +167,9 @@ impl Ground {
             let deep = self.over([x, y, z], state).first()?.deep;
             (deep >= graph.float).then_some([x, y + deep - graph.float, z])
         };
-        let keep = |at| !stopped() && (on(at) || afloat(at).is_some_and(on));
+        let keep = |at| on(at) || afloat(at).is_some_and(on);
         ensure!(!stopped(), "stopped");
-        let made = self.patches(drafts.within, &drafts.edge, keep, state);
+        let made = self.patches(drafts.within, &drafts.edge, keep, state, drafts.stop);
         ensure!(!stopped(), "stopped");
         let made = par_map(&made, |squares| {
             let some = squares.iter().step_by(1 + squares.len() / ASKED);

@@ -114,6 +114,15 @@ pub fn floored(
     })
 }
 
+/// The last map's level, without its collision floors.
+static BARE: Kept<(PathBuf, MapName), Level> = Kept::new(1);
+
+/// [`Level::of`] `map`, kept while it's the last one asked for: the map's
+/// drafts are cut again and again, each time from the same one.
+pub fn bare(romfs: &Romfs, map: &MapName) -> Result<Arc<Level>> {
+    BARE.get((romfs.root().into(), *map), || Level::of(romfs, map))
+}
+
 /// [`floored`] for `map` as a child or not, every water flag taken as not
 /// set: what a probe reads with no game running.
 pub fn floored_off(romfs: &Romfs, map: &MapName, child: bool) -> Result<Arc<Level>> {
