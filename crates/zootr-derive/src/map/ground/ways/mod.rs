@@ -199,7 +199,8 @@ impl Ground {
         going()?;
         // He pulls himself up a ledge the mesh only lets him down from.
         let own_up = reach.step_up.value;
-        let up = found.iter().filter_map(|c| c.up(own_up + SLOPES));
+        let jumped = jumps.padded(SHORT).level();
+        let up = found.iter().filter_map(|c| c.up(own_up + SLOPES, jumped));
         let up: Vec<Crossing> = up.collect();
         let all: Vec<Crossing> = (found.into_iter().chain(up))
             .filter(|c| of[c.from].is_some() && of[c.to].is_some())

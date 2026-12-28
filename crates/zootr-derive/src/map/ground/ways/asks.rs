@@ -71,11 +71,13 @@ impl Crossing {
     }
 
     /// The way back up this fall, where it's no higher than the `most` he
-    /// pulls himself up.
-    pub fn up(&self, most: f32) -> Option<Self> {
+    /// pulls himself up, and he leaves from no further out than `reach`: past
+    /// that he'd cross something to get to its foot.
+    pub fn up(&self, most: f32, reach: f32) -> Option<Self> {
         let rise = self.leave[1] - self.land[1];
         let falls = matches!(self.via, Via::Drop | Via::Jump | Via::Hover);
-        (falls && rise > DROP && rise <= most).then_some(Self {
+        let near = flat(self.leave, self.land) <= reach;
+        (falls && near && rise > DROP && rise <= most).then_some(Self {
             from: self.to,
             to: self.from,
             leave: self.land,
@@ -115,7 +117,7 @@ pub fn asked(c: &Crossing, far: f32, jumps: &Jumps) -> Option<Vec<Ask>> {
             match far {
                 _ if far <= jumped => vec![Ask::Jump],
                 // The boots carry him level, never up.
-                _ if far <= jumps.hover() && !c.pulls() => vec![Ask::Hover],
+                _ if far <= jumps.floats(fall) && !c.pulls() => vec![Ask::Hover],
                 _ => return None,
             }
         }
@@ -153,6 +155,8 @@ pub mod tests {
         assert_eq!(ask(level, 0.5), Some(vec![Ask::Hover]));
         assert_eq!(ask(jumps.hover(), 0.0), Some(vec![Ask::Hover]));
         assert_eq!(ask(jumps.hover() + 0.1, 0.0), None);
+        assert_eq!(ask(jumps.hover() + 0.1, -1.0), Some(vec![Ask::Hover]));
+        assert_eq!(ask(jumps.floats(1.0) + 0.1, -1.0), None);
         let up = asked(&over(0, 1, Via::Climb, level, 0.5), level, &jumps);
         assert_eq!(up, None, "the boots don't lift him");
     }
@@ -185,6 +189,13 @@ pub mod tests {
     fn what_breaks_an_obstacle_takes_its_wall() {
         assert!(Ask::Clear(1).does(Ask::Wall(1)) && Ask::Wall(1).does(Ask::Clear(1)));
         assert!(!Ask::Clear(1).does(Ask::Wall(2)) && !Ask::Swim.does(Ask::Wall(1)));
+    }
+
+    /// A fall is climbed back up from its foot, not from the far bank.
+    #[test]
+    fn a_ledge_is_climbed_from_right_under_it() {
+        let up = |far: f32| over(0, 1, Via::Hover, far, -1.5).up(2.0, 4.7).is_some();
+        assert!(up(4.7) && !up(4.8));
     }
 
     /// Up a ledge he goes straight on from its edge, by his body's width.

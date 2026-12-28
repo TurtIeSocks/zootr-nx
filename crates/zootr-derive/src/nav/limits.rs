@@ -110,6 +110,8 @@ pub struct Reach {
     pub edge_jump: Option<Limit>,
     /// The widest level gap the Hover Boots carry him across, in m.
     pub hover: Option<Limit>,
+    /// How much further he gets onto a floor `drop` m lower, in m.
+    pub hover_fall: Option<Limit>,
     /// How deep water is before he floats in it, in m: shallower, he
     /// wades on the floor.
     pub float: Limit,
@@ -228,6 +230,7 @@ impl Limits {
                 reach.double_jump.as_ref(),
                 reach.edge_jump.as_ref(),
                 reach.hover.as_ref(),
+                reach.hover_fall.as_ref(),
             ];
             ensure!(
                 (all.into_iter().chain(reach.hand.all()))
@@ -242,6 +245,10 @@ impl Limits {
                     "a {age} jump hangs no further than it lands"
                 );
             }
+            ensure!(
+                (reach.hover_fall.iter()).all(|f| f.drop.is_some_and(|d| d > 0.0)),
+                "the {age} fall off the boots has no drop"
+            );
             // A leap's arc runs through both jumps: it needs a level jump
             // with some length, and an edge jump further at a real drop.
             if let Some(level) = &reach.level_jump {
@@ -304,7 +311,12 @@ impl Limits {
     /// further.
     pub fn measured(&self, share: f32) -> Jumps {
         let row = |l: &Option<Limit>| l.as_ref().map_or(0.0, |l| l.value);
-        self.jumps_of(row(&self.child.level_jump), row(&self.child.hover), share)
+        let jumps = self.jumps_of(row(&self.child.level_jump), row(&self.child.hover), share);
+        let sink = self.child.hover_fall.as_ref();
+        Jumps {
+            sink: sink.and_then(|f| Some((f.value, f.drop?))),
+            ..jumps
+        }
     }
 
     fn jumps_of(&self, level: f32, hover: f32, share: f32) -> Jumps {
@@ -313,6 +325,7 @@ impl Limits {
             level,
             hover,
             edge: edge.and_then(|e| Some((e.value, e.drop.filter(|d| *d > 0.0)?))),
+            sink: None,
             share,
             pad: 0.0,
         }
@@ -370,6 +383,9 @@ pub struct Jumps {
     hover: f32,
     /// How far the edge jump goes, and how far down it lands.
     edge: Option<(f32, f32)>,
+    /// How much further a float goes that lands lower, and how far down that
+    /// is.
+    sink: Option<(f32, f32)>,
     share: f32,
     /// How much further than he goes to look, in m.
     pad: f32,
@@ -389,6 +405,13 @@ impl Jumps {
     /// The widest level gap the Hover Boots carry him over, in m.
     pub fn hover(&self) -> f32 {
         self.hover * self.share + self.pad
+    }
+
+    /// How far the Hover Boots carry him onto floor `h` m lower, in m: he
+    /// goes on as he falls, for as long as a fall of `h` takes.
+    pub fn floats(&self, h: f32) -> f32 {
+        let sinks = |(far, drop): (f32, f32)| far * (h.max(0.0) / drop).sqrt();
+        self.hover() + self.sink.map_or(0.0, sinks) * self.share
     }
 
     /// How far past an edge a running jump lands for a fall of `h` m: the
@@ -466,6 +489,10 @@ mod tests {
         let edge = l.child.edge_jump.as_ref().unwrap();
         let all = l.measured(1.0);
         assert_eq!((all.level(), all.hover()), (level, hover));
+        let sink = l.child.hover_fall.as_ref().unwrap();
+        assert_eq!(all.floats(-1.0), hover);
+        assert_eq!(all.floats(sink.drop.unwrap()), hover + sink.value);
+        assert_eq!(l.jumps().floats(3.0), l.hover(), "derive's stays level");
         assert_eq!(all.leap(0.0), level);
         assert!((all.leap(edge.drop.unwrap()) - edge.value).abs() < 0.01);
         assert_eq!(l.measured(0.5).leap(3.0), all.leap(3.0) * 0.5);

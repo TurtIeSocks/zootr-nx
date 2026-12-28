@@ -164,6 +164,17 @@ evidence = [
     "measured: Shadow Temple first pit, run off its edge at x 17.4 at the boots' 4.5 m/s, level to x 23.2, then starts to sink (a slot, 2026-11-29, four runs, two with X at the edge)",
 ]
 
+# How much further than that he still gets while he sinks, once the boots
+# let him go, in m, onto floor `drop` m lower. Traced by script on the test
+# course's deck, 2026-12-28 (seed "Rolled boots course").
+[child.hover-fall]
+value = 1.3
+drop = 2.0
+evidence = [
+    "measured: 0.70 to 0.79 m further at 0.5 m down, 0.99 to 1.13 at 1 m and 1.29 to 1.59 at 2 m, over four floats with none to two rolls",
+    "measured: Zora's River's upper path to the ledge 3 m under it, 3 tries of 3 with two rolls and a turn at the end, short with none (a slot, 2026-12-28)",
+]
+
 # How far past a ledge's edge a running jump lands, in m, for a drop of
 # `drop` m.
 [child.edge-jump]

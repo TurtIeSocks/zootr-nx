@@ -148,6 +148,17 @@
           ],
           "description": "The widest level gap the Hover Boots carry him across, in m."
         },
+        "hover-fall": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much further he gets onto a floor `drop` m lower, in m."
+        },
         "level-jump": {
           "anyOf": [
             {
