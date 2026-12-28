@@ -71,6 +71,13 @@ fn look_of(template: &ActorPack) -> Result<&'static Look> {
     (LOOKS.iter().find(|l| l.model.get() == model)).with_context(|| format!("no piece for {model}"))
 }
 
+/// Where the piece floats over the enemy `actor`: how high its foot is, and
+/// how tall it is, in metres.
+pub fn floats(romfs: &Romfs, actor: &str) -> Result<(f32, f32)> {
+    let look = look_of(&ActorPack::load(romfs, actor)?)?;
+    Ok((look.foot, look.height))
+}
+
 /// A marked model: its data under its host's names, and each texture the
 /// piece draws from, painted, by its host's name.
 struct Made {

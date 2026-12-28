@@ -126,7 +126,9 @@ impl Reads {
             fairies = fairies::find(romfs)?;
             (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
         }
+        let pieces = pickups::dealt(romfs, new_game)?;
         let mut people = crate::statues::find(romfs, new_game)?;
+        crate::statues::mark(romfs, &mut people, &pieces)?;
         let castle_sheik = hints::says(spoken, Setting::SheikLightArrowsHint);
         if castle_sheik {
             people.extend(crate::castle_sheik::person(new_game));
@@ -141,7 +143,7 @@ impl Reads {
             fish,
             signs,
             fairies,
-            pieces: pickups::dealt(romfs, new_game)?,
+            pieces,
             links,
             levels: levels(romfs, drops, new_game, &twins)?,
             twins,

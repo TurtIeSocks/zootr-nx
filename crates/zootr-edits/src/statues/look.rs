@@ -14,9 +14,11 @@ use super::foes::{FLYING, HANGING};
 use super::{PARTNERS, Person, schedule};
 use crate::actors::{
     self, ANIMATION, ANIMATIONS, ARCHIVE, COMPONENTS, MODEL, PHYSICS, Tables, lend, reference,
-    resolved,
+    resolved, write_clone,
 };
+use crate::copies::pointed;
 use crate::foes::soul_of;
+use crate::hunt::piece;
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, Name, actor, field, texture};
 use crate::paths::{anim_file, model_file};
@@ -112,6 +114,9 @@ pub fn write(
         return Ok(());
     }
     let frozen = ActorPack::load(romfs, actor::NPC_ZORA_004_FROZEN.get())?;
+    if people.iter().any(|p| p.mark.is_some()) {
+        piece(romfs, builder, tables, &frozen)?;
+    }
     for (name, solid) in names {
         let person = ActorPack::load(romfs, name)?;
         (Statue::new(romfs, &frozen, &person, name, solid))
@@ -119,6 +124,42 @@ pub fn write(
             .with_context(|| format!("{name}'s statue"))?;
     }
     Ok(())
+}
+
+/// The Triforce piece over a statue: the frozen Zora with the hunt's piece
+/// for a model, no body and nothing to play.
+pub(super) const PIECE: &str = "Obj_RandoMark";
+
+/// Write [`PIECE`].
+fn piece(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    frozen: &ActorPack,
+) -> Result<()> {
+    let model = piece::write_model(romfs, builder)?;
+    let [mut actor, info] = pointed(frozen, PIECE, &model)?;
+    let mut param = frozen.param()?;
+    let mut parts = param[COMPONENTS].as_map()?.clone();
+    for part in [PHYSICS, field::AS_REF, field::AS_INFO_REF, ANIMATION] {
+        parts.remove(part.get());
+    }
+    parts.insert(MODEL.get().into(), reference(&info.path));
+    param.insert(COMPONENTS.into(), Byml::Map(parts));
+    actor.doc = actors::doc(param, &actor.doc);
+    actor.like = fullest(frozen)?;
+    write_clone(builder, frozen, PIECE, [actor, info])?;
+    let zora = actor::NPC_ZORA_004_FROZEN.get();
+    tables.copy(PIECE, zora)?;
+    tables.point_at(PIECE, &model, &model)
+}
+
+/// The biggest of `pack`'s actor params: the one with most of its parts.
+fn fullest(pack: &ActorPack) -> Result<String> {
+    let size = |f: &String| pack.raw(f).map_or(0, <[u8]>::len);
+    let files = pack.files().into_iter();
+    let full = files.filter(|f| f.starts_with("Actor/")).max_by_key(size);
+    full.context("no actor param")
 }
 
 /// What a statue holds: a state of its graph, and a frame of it if not the
@@ -218,10 +259,7 @@ impl<'a> Statue<'a> {
         // It holds every part itself, where the person's own file inherits
         // most. Sized like that one the game runs out of room for the parts
         // and crashes, so it's sized like the file they come from.
-        let size = |f: &String| self.person.raw(f).map_or(0, <[u8]>::len);
-        let files = self.person.files().into_iter();
-        let full = files.filter(|f| f.starts_with("Actor/")).max_by_key(size);
-        let full = full.context("no actor param")?;
+        let full = fullest(self.person)?;
         builder.add_entry(&actor_path(&self.name), &full, bytes.len(), bytes.len())?;
         writer.add_file(actor_path(&self.name), bytes);
         let pack = writer.to_binary();
