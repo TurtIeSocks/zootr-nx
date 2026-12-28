@@ -3,6 +3,216 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.44.0] - 2026-12-28
+
+Archipelago games started on v0.43.0 can't carry on in this release: the AP contract went from 14 to 15.
+
+### Added
+
+- The mini-bosses wait for their souls
+- The key calculator takes keys where they lie
+- Rows that keep keys in their own dungeon
+- Rings lie as one find, and keys kept inside open Fire's loop
+- Keys kept in their own dungeon land inside it
+- The boss door's small keys, and what lies past it
+- Keys kept in their own dungeon, in a world
+- Spare Small Keys gives two temples a key over their locks
+- The key panel's total counts a dungeon's spare key
+- Logic keys --spots counts where each dungeon's keys may lie
+- The world deals the spare keys
+- The Tough Enemies wait for their souls
+- Paler, flat stone for kinds that are stone or metal already
+- Logic keys --vanilla tries each dungeon's vanilla small keys
+- Hyrule Castle's overworld gates, from its baseline sheet
+- Ganon's Castle grounds, from the baseline sheet
+- The Small Enemies' souls
+- A pool short of room starts Link with the idle enemy souls
+- Kokiri Forest's overworld gates, from its baseline sheet
+- The Lost Woods' overworld gates, from its baseline sheet
+- The Sacred Forest Meadow's overworld gates, from its baseline sheet
+- Kakariko Village's overworld gates, from its baseline sheet
+- The Graveyard's overworld gates, from its baseline sheet
+- Death Mountain Trail's overworld gates, from its baseline sheet
+- Goron City's overworld gates, from its baseline sheet
+- Death Mountain Crater's overworld gates, from its baseline sheet
+- Zora's Domain's overworld gates, from its baseline sheet
+- Zora's Fountain's overworld gates, from its baseline sheet
+- The Market's overworld gates, from its baseline sheet
+- NPC Souls and Enemy Souls are toggle rows
+- Read a model's meshes even when they come in several parts
+- Keep bytes per dump, and say what a new file shows
+- A map's ground as triangles, with its real water
+- The map in 3D, its ground and a tip on it
+- Lay shapes and spots over the ground they mean
+- The 3D map shows everything the 2D one does
+- Zones know their floor
+- Draw and edit zones on the 3D map
+- The ruler, box select and Pick on the 3D map
+- A dungeon's 3D ground is only what's in its rooms
+- The floor picker cuts the 3D map, and has All
+- The 3D map shows a dungeon's ground in the state picked
+- A terrain's holes, as its .mate marks them
+- The 3D map moves what the game's code moves
+- Where Link is and how the camera looks at him, in one read
+- The 3D map turns with the game's camera
+- Generate Again is now Regenerate
+- A seed's goals sit behind one flag on the Play page
+- The Play card names its target up top and shares by the seed
+- Own dungeon is a pick of Small Keys, and key rings a row
+- Logic clear and logic zone do the dev map's writes
+- A section's count, All and None take in every setting
+- Gerudo Valley and the Fortress's overworld gates, from their baseline sheets
+- The Haunted Wasteland's overworld gates, from its baseline sheet
+- Desert Colossus's overworld gates, from its baseline sheet
+- Hyrule Field, Lake Hylia and Lon Lon Ranch's overworld gates, from their baseline sheets
+- A thicker, polished Triforce piece
+- The ammo counter shows the pieces needed
+- The ammo counter shows how many keys a place has
+- A soul counts up beside its icon, out of all the seed shuffles
+- The ammo counter shows a puzzle's five silver rupees
+- A silver rupee's name is short, its puzzle below it
+- The camera button's first click turns and tilts
+- A floor of the 3D map leaves out tall rooms under it
+- Draw a dungeon's walls in the game's own pictures
+- A layer for the Dream World's checks
+- The search for a door layout is one step with a count
+- A check in a named zone says the zone and what enters it
+- Kill-underwater-enemy, and the lab's crate Skulltula asks for it
+- Ten panels, sorted by what you're deciding
+- Every entrance shuffle ships, and Entrance Hints with them
+- Try a bucket and a brush on the 3D map
+- The bucket, the brush and an eraser each get a button
+- What's painted on the ground becomes a zone's outline
+- Paint on the 3D map saves as a zone
+- Clicks on the 3D map go through trees
+- The 2D map shows where a zone lies under another floor
+- One Skip Cutscenes toggle, and a hint keeps its scene
+- A setting for each House of Skulltula reward
+- In a dungeon, Warp (N64) offers the age's start too
+
+### Fixed
+
+- A rule asks to beat the enemy the seed put there
+- The Flare Dancer's soul shows her face
+- The Missing Soul card shows, and mini-boss statues are stone
+- The missing-soul card shows on foot, and Fire's doors bring no one
+- Plain Link's model goes by his actor's name
+- A placed key copy takes its stand-in, not a real item
+- A place's key rule is read at its own water level
+- A layout's rules bar the age that never stands in a part
+- A laid key's spot is a check before the boss door
+- A draw tries every layout where a dungeon has few
+- No more keys lie inside a dungeon than its seed deals
+- A key lying inside is taken at its door's age, for all its check asks
+- A stuck dungeon whose keys lie inside says so
+- Every build of a seed's world reads its exclusion list
+- A layout's spots are the pick's, in reach and asking no more than their rule
+- A key set outside its dungeon is refused before a layout is drawn
+- Stop lands while a seed's layouts are drawn
+- The export checks every layout a world may draw
+- A key set by plando in a kept dungeon is refused by name
+- A failed fill or roll says what had no room
+- A door roll leaves room inside for the keys kept there
+- The all-on bench preset leaves the child's Hookshot out
+- The worst key spender waits for a fight as logic does
+- The export tries more seeds for a rare door roll
+- Barren areas Link can't skip together lose the later one
+- Barren areas a player can't skip together lose the later one
+- A placed item a setting adds takes junk, not its check's item
+- A lone barren area is checked for skipping too
+- The always list follows Zora's River's drawn zones
+- The Tough souls' snapshots, the Spirit Temple's keys and the suite's seed
+- Ground the other age walks to is not a dungeon's own
+- The narrow spots are measured in a developer build alone
+- The Shabom's ghost shows its swirls
+- The app makes the room an Archipelago world made
+- The export's option mixes all have room for their souls
+- The Biri's soul is one Link can start with
+- The cow in Link's house asks Epona's Song by name
+- Sacred Forest Meadow's grottos have no way back out
+- Sacred Forest Meadow's Wolfos are asked by placement
+- The Meadow's wall-top gaps ask a jump or the Hover Boots
+- Kakariko's grottos and back yard keep no way round a door
+- The check lock has Man on Roof on the child's map too
+- The graveyard's tomb asks to beat the enemies placed there
+- The graveyard's graves are dead ends
+- The royal tomb's song is on both ages' maps
+- The Graveyard keeps the links the maintainer had reviewed
+- The check lock has the trail's Great Fairy on both ages' maps
+- Death Mountain Trail keeps the links the maintainer had reviewed
+- Goron City's upper boulders ask for a blast again
+- The audits drop Goron City's old zones
+- Goron City keeps the links the maintainer had reviewed
+- Death Mountain Crater's grottos have no way back out
+- The crater's Dinolfos are asked at their chest, by placement
+- The crater's No Goron Tunic text names Goron City's side
+- Death Mountain Crater keeps the links the maintainer had reviewed
+- The checks open at the start count what the first events open
+- Drop the bypass row for King Zora's ice
+- The hidden cave's Skulltula is beaten by its placement
+- The lock gives Zora's Fountain's Great Fairy both maps
+- The chest game's two prizes keep main's text
+- A Tailpasaran without its soul never appears
+- Six Zora's Fountain silver rocks stand on dry ground
+- The 3D map tints ground under a second water
+- The lobby's north and south pools had each other's names
+- A dungeon's art lies on its floors in 3D
+- The table matches the soul statues again
+- Logic zone builds against the outline with heights
+- A drop table's memory grows with its rows
+- The Valley's and the Fortress's grottos have no way back out
+- The Wasteland is no back way to the Valley's fortress side
+- A child off the Valley's river lands on the lake's shore
+- The Haunted Wasteland's reviewed links keep their review
+- The Desert Colossus's grotto has no way back out
+- The check lock has the Colossus Great Fairy on the child's map too
+- The Desert Colossus keeps the links the maintainer had reviewed
+- Hyrule Field's grottos have no way back out
+- The marsh grotto's Skulltula is asked by placement
+- The table holds the 22 Small souls' ghosts
+- The Shadow Temple's Keese room lets Link back in
+- A shelf shows how many of an item Link holds
+- A take marks the holder on Link's map, not the other age's
+- A Fairy from a tree comes down to Link
+- Every counted item shows the ammo counter when Link gets it
+- The thicker Triforce piece's hull
+- A server caught loading its program still counts as running
+- Jabu-Jabu's wobbling rooms have their walls
+- A dungeon's floor in 3D shows only its own rooms
+- The 3D map's walls leave out the invisible ones
+- Two rooms ask what beats their enemy on the way in
+- An adult beats the forest's scrub brothers with no shield
+- The Crater's ledge by Goron City asks no Goron Tunic
+- The storms hole's ring of shrubs stands before the song
+- Every shelf slot shows what it sells, and its cursor can pick it
+- A shelf's old goods leave no effect under the item in their slot
+- The lab's dive gift is there for both ages
+- An adult gets the lab pool's rupees as a child does
+- A counted item reads as its level, never as "Scale Silver*2"
+- King Dodongo's gift, defeat and stone count for an adult
+- An item stands on a shelf in the pose the game gives it
+- Tilting an item on a shelf no longer shrinks it
+- The crate that replaces a Gold Skulltula's crate is no check
+- Goron City's maze Skulltula asks for its crate broken
+- The always list skips a placement that's no check
+- The Total entrances favorite shuffles every entrance
+- Paint outlives a switch of floor or water level
+- Paint stays in the area it starts in
+- Zelda's reveal holds up what the check gives
+- A song in a sectioned slot plays whole, once and to its end
+- Five more scenes show the item their check gives
+- Zelda names the level she hands over
+- Saria's farewell shows the dealt item from its first shot
+- The Dream World's two settings have a section of their own
+- Both banks beside the castle ask for a dive
+- An adult breaks the boulders at Zora's River's mouth too
+- The always list drops the castle banks and the river
+
+### Faster
+
+- Lay a whole map's floors over its ground in half a second
+- A seed's next door layout keeps what no door changes
+
 ## [0.43.0] - 2026-12-27
 
 ### Added
