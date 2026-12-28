@@ -9,12 +9,9 @@ use crate::dungeon::Dungeon;
 use crate::foreign::{Foreign, Owner};
 use crate::generate::Spot;
 use crate::keys::{KeyModes, boss_copy, ring};
-use crate::known::{FlowName, ItemName, Name, actor};
+use crate::known::{EntryName, FlowName, ItemName, Name};
 use crate::progressive::Lines;
 use crate::settings::{BossKeys, Setting, Words};
-
-/// The diary whose page describes the gravekeeper's keepsake.
-const DIARY: &FlowName = actor::DIARY_HYLIA_DAMPE_ADULT.flow();
 
 /// What one line answers.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -70,13 +67,23 @@ impl At {
     }
 }
 
+/// Where a flow says a spec's lines.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Said {
+    /// In this flow's talks, each naming its line.
+    In(&'static FlowName),
+    /// At this entry of the flow, whose talk names its placement's own line.
+    At(&'static FlowName, &'static EntryName),
+}
+
 /// One line a hint takes over: what it answers and how we say it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Line {
+    pub by: Teller,
     pub at: At,
     pub names: Names,
-    /// The giver whose own check this line sits at. A hint whose answer is
-    /// already at that check says nothing: the game's line is the true one.
+    /// The giver whose own check this line sits at. Where the answer is
+    /// already at that check, the game's line is the true one and stays.
     pub home: Option<&'static str>,
     /// Our English wording, `{item}` and `{where}` filled in. `{where}` is
     /// the place with its own preposition, as [`whereabouts`] says it. A
@@ -93,6 +100,7 @@ pub struct Spec {
     /// The message file it takes its lines from, named by its flow or by
     /// the actor or cutscene that speaks them.
     pub file: &'static Name,
+    pub said: Said,
     /// The lines it takes over. Lines at one label share it, a page each,
     /// in this order.
     pub lines: &'static [Line],
@@ -110,6 +118,9 @@ pub struct Dedicated {
     pub place: Place,
     /// The spot holding it, when it's in this seed.
     pub hash: Option<u64>,
+    /// Whether it's at the line's own check ([`Line::home`]), so the game's
+    /// line stays.
+    pub home: bool,
 }
 
 /// Each dedicated hint whose setting is on, answered by `spots`. An
@@ -188,12 +199,7 @@ fn answer(
             .find(|s| s.hash == hash)
             .map(|s| s.holder.as_str())
     };
-    if line
-        .home
-        .is_some_and(|home| hash.and_then(holder) == Some(home))
-    {
-        return None;
-    }
+    let home = (line.home).is_some_and(|home| hash.and_then(holder) == Some(home));
     let (item, named) = shown(foreign, item);
     // A line's level gives whichever one Link lacks, so it goes by the
     // line, a name the game has no word for.
@@ -205,6 +211,7 @@ fn answer(
         named,
         place,
         hash,
+        home,
     })
 }
 
@@ -220,9 +227,11 @@ fn shown(foreign: &[Foreign], item: ItemName) -> (ItemName, Option<String>) {
 
 /// The checks a dedicated hint already placed an item at, which no stone
 /// names again. Another copy is still news. A hint naming what a check
-/// holds says no place, so it leaves its check for the stones.
+/// holds says no place, so it leaves its check for the stones, and so does
+/// one that keeps the game's line.
 pub fn named(hints: &[Dedicated]) -> BTreeSet<u64> {
     (hints.iter())
+        .filter(|h| !h.home)
         .filter(|h| !matches!(h.line.names, Names::What(_)))
         .filter_map(|h| h.hash)
         .collect()
@@ -232,10 +241,14 @@ pub fn named(hints: &[Dedicated]) -> BTreeSet<u64> {
 pub fn says(hints: &[Dedicated], id: Setting) -> bool {
     hints.iter().any(|h| h.spec.id == id)
 }
+mod heard;
 mod specs;
 mod spoken;
+mod tellers;
+pub use heard::{flags, mark};
 pub use specs::SPECS;
 pub(crate) use spoken::{article, phrase, spoken, whereabouts};
+pub use tellers::Teller;
 
 #[cfg(test)]
 mod tests {
@@ -417,7 +430,9 @@ mod tests {
     fn the_diary_hint_follows_the_hookshot_and_its_own_setting() {
         needs_names!();
         let (spots, answered) = diary();
-        assert_eq!(answered.len(), 1);
+        // Each age's diary says the same.
+        assert_eq!(answered.len(), 2);
+        assert_ne!(answered[0].spec.file, answered[1].spec.file);
         assert_eq!(answered[0].item, item::HOOKSHOT.get());
         assert_eq!(
             answered[0].place,
@@ -686,10 +701,10 @@ mod tests {
         assert_eq!(dedicated(&spots, &on)[0].hash, Some(8));
     }
 
-    /// A hint whose item is already at the check its own line sits at says
-    /// nothing: the game's line is the true one there.
+    /// A hint whose item is already at the check its own line sits at keeps
+    /// the game's line: it's the true one there.
     #[test]
-    fn the_ocarina_hint_at_its_own_check_says_nothing() {
+    fn the_ocarina_hint_at_its_own_check_keeps_the_games_line() {
         let on = Words::of([Setting::OcarinaOfTimeHint]);
         let mut spot = Spot {
             hash: 301,
@@ -698,10 +713,15 @@ mod tests {
             item: item::OCARINA_TIME.to_string(),
             ..Default::default()
         };
-        assert!(dedicated(std::slice::from_ref(&spot), &on).is_empty());
+        let home = dedicated(std::slice::from_ref(&spot), &on);
+        assert_eq!(home.len(), 3);
+        assert!(home.iter().all(|h| h.home));
+        assert!(named(&home).is_empty(), "a stone may still name it");
         // Away from home, the same seed speaks.
         spot.holder = "Gerudo Fortress: Bridge".to_string();
-        assert_eq!(dedicated(&[spot], &on).len(), 3);
+        let away = dedicated(&[spot], &on);
+        assert_eq!(away.len(), 3);
+        assert!(away.iter().all(|h| !h.home));
     }
 
     /// The two swords a hint can name, each away from its own check.
@@ -766,14 +786,14 @@ mod tests {
             .unwrap();
         assert_eq!(biggoron.item, item::SWORD_BIGGORON.get());
         assert_eq!(biggoron.area(), area::GANON_CASTLE.get());
-        // His own handover is the sword's check, so there he says nothing.
+        // His own handover is the sword's check, so there he keeps his line.
         let home = Spot {
             holder: "Biggoron".to_string(),
             area: area::DEATH_MOUNTAIN_TRAIL.to_string(),
             ..spots[1].clone()
         };
         let on = Words::of([Setting::BiggoronHint]);
-        assert!(dedicated(&[home], &on).is_empty());
+        assert!(dedicated(&[home], &on)[0].home);
     }
 
     /// An Archipelago seed's answer to the diary: the Hookshot, wherever
@@ -821,7 +841,7 @@ mod tests {
     }
 
     #[test]
-    fn a_given_answer_at_the_lines_own_check_says_nothing() {
+    fn a_given_answer_at_the_lines_own_check_keeps_the_games_line() {
         let spots = swords();
         let on = Words::of([Setting::BiggoronHint]);
         let home = Spot {
@@ -837,23 +857,13 @@ mod tests {
             }]
         };
         let given = at(Some(home.hash));
-        assert!(
-            super::dedicated(
-                std::slice::from_ref(&home),
-                &on,
-                Some(&given),
-                &[],
-                Lines::default(),
-                &plain()
-            )
-            .is_empty()
-        );
+        let answered = |given: &[Hint]| {
+            let spots = std::slice::from_ref(&home);
+            super::dedicated(spots, &on, Some(given), &[], Lines::default(), &plain())
+        };
+        assert!(answered(&given)[0].home);
         // In another world, it's never his own.
-        let away = at(None);
-        assert_eq!(
-            super::dedicated(&[home], &on, Some(&away), &[], Lines::default(), &plain()).len(),
-            1
-        );
+        assert!(!answered(&at(None))[0].home);
     }
 
     #[test]

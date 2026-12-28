@@ -10,7 +10,6 @@ use ounce_romfs::{ActorPack, Romfs};
 use roead::sarc::Sarc;
 
 use crate::flows::{self, Rewrites};
-use crate::generate::{StoneHint, StoneWay};
 use crate::known::{ActorName, EntryName, FlowName, ItemName, actor, entry, field, flow, item};
 use crate::names::{AREAS, ITEMS, RUTOS_LETTER, pretty};
 use crate::progressive::Lines;
@@ -22,10 +21,14 @@ pub mod barren;
 mod dedicated;
 pub mod door;
 mod pick;
+mod told;
 
-pub use dedicated::{Dedicated, Line, Names, SPECS, Spec, dedicated, named, says};
+pub use dedicated::{
+    Dedicated, Line, Names, SPECS, Said, Spec, Teller, dedicated, flags, mark, named, says,
+};
 pub(crate) use dedicated::{article, phrase, whereabouts};
 pub use pick::{Given, Pick, given};
+pub use told::{on_stones, special, told};
 
 /// The stones' message file, without `.msbt`.
 pub const FILE: &str = "EventFlowMsg/GossipStone";
@@ -49,8 +52,8 @@ const WHICH: (&ActorName, &EntryName) = (
     entry::EVENT_QUERY_GOSSIP_STONE_CHECK_INSTANCE_NAME,
 );
 
-/// The Bool set once stone `name` is read in the game. A stone in both
-/// ages' maps has one.
+/// The Bool set once stone `name` is read in the game, or teller `name` of a
+/// dedicated hint is heard. A stone in both ages' maps has one.
 pub fn read_flag(name: &str) -> String {
     format!("ReadGossipStone.{name}")
 }
@@ -129,47 +132,6 @@ pub fn names(romfs: &Romfs) -> Result<Vec<String>> {
         .into_iter()
         .map(str::to_owned)
         .collect())
-}
-
-/// Each of the stones `names` with the hint it reads, as [`language`]
-/// hands them out: in turn, repeating when there are fewer. `area` and
-/// `item` name an area and an item.
-pub fn on_stones(
-    names: &[String],
-    hints: &[Hint],
-    area: impl Fn(&str) -> String,
-    item: impl Fn(&ItemName) -> String,
-) -> Vec<StoneHint> {
-    (names.iter().zip(hints.iter().cycle()))
-        .map(|(name, hint)| {
-            let (id, area_name) = match (&hint.place, hint.place.area()) {
-                (_, Some(a)) => (a.to_owned(), area(a)),
-                (Place::Words(words), _) => (words.clone(), words.clone()),
-                (_, None) => Default::default(),
-            };
-            StoneHint {
-                kind: hint.kind,
-                name: name.clone(),
-                area: id,
-                area_name,
-                place: match &hint.place {
-                    Place::Check { name, .. } => name.clone(),
-                    _ => String::new(),
-                },
-                item: hint.item.map_or_else(String::new, |i| i.to_string()),
-                item_name: hint.item.as_ref().map_or_else(String::new, &item),
-                hash: hint.hash,
-                way: match &hint.place {
-                    Place::Way(way) => Some(StoneWay {
-                        vanilla_name: area(&way.vanilla),
-                        to_name: area(&way.to),
-                        way: way.clone(),
-                    }),
-                    _ => None,
-                },
-            }
-        })
-        .collect()
 }
 
 /// [`names`], checked against the answers of the stones' own query which

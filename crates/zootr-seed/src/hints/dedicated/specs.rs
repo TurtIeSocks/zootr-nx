@@ -2,7 +2,8 @@
 //! the line it takes over. See
 //! `docs/superpowers/specs/2026-12-03-dedicated-hints-design.md`.
 
-use super::{At, DIARY, Line, Names, Spec};
+use super::tellers;
+use super::{At, Line, Names, Said, Spec};
 use crate::altar;
 use crate::boss_doors;
 use crate::castle_sheik;
@@ -19,6 +20,7 @@ use crate::trial_doors;
 macro_rules! hour {
     ($label:literal, $said:literal) => {
         Line {
+            by: tellers::STONE_BIRD,
             at: At::Label($label),
             names: Names::Where(item::MELODY_SUN_SONG),
             home: None,
@@ -30,8 +32,9 @@ macro_rules! hour {
 /// A page the Temple of Time's altar adds to its line at `label`: where this
 /// seed's `item` is.
 macro_rules! altar {
-    ($label:expr, $item:expr) => {
+    ($by:ident, $label:expr, $item:expr) => {
         Line {
+            by: tellers::$by,
             at: At::After($label),
             names: Names::Where($item),
             home: None,
@@ -43,8 +46,9 @@ macro_rules! altar {
 /// What A at a trial's bars says: the medallion that opens them, then where
 /// this seed's is.
 macro_rules! barred {
-    ($label:expr, $medallion:expr) => {
+    ($by:ident, $label:expr, $medallion:expr) => {
         Line {
+            by: tellers::$by,
             at: At::Label($label),
             names: Names::Where($medallion),
             home: None,
@@ -56,21 +60,65 @@ macro_rules! barred {
 /// What A at a chained boss door says of a key: which opens it (`$says`, as
 /// `boss_doors` has it), then where this seed's waits, or the ring it's on.
 macro_rules! chained {
-    ($label:expr, $dungeon:ident, $says:literal) => {
+    ($by:ident, $label:expr, $dungeon:ident, $says:literal) => {
         [
             Line {
+                by: tellers::$by,
                 at: At::Label($label),
                 names: Names::BossKey(Dungeon::$dungeon),
                 home: None,
                 frame: concat!($says, "\n\nIt waits {where}."),
             },
             Line {
+                by: tellers::$by,
                 at: At::Label($label),
                 names: Names::BossKeyRing(Dungeon::$dungeon),
                 home: None,
                 frame: concat!($says, "\n\nIt's on the {item}, which waits {where}."),
             },
         ]
+    };
+}
+
+/// The gravekeeper's diary as one age reads it: its second entry, which tells
+/// adult Link of the keepsake and child Link of the tour's new spots.
+macro_rules! diary {
+    ($diary:expr) => {
+        Spec {
+            id: Setting::DampesDiary,
+            file: $diary.name(),
+            said: Said::In($diary.flow()),
+            lines: &[Line {
+                by: tellers::DIARY,
+                at: At::Label("Talk_02"),
+                names: Names::Where(item::HOOKSHOT),
+                home: None,
+                frame: "Whoever reads this: my {item}\nwaits {where}. --Dampé",
+            }],
+        }
+    };
+}
+
+/// What a cursed son says while cursed: what his family gives for `$count`
+/// tokens.
+macro_rules! cursed {
+    ($id:ident, $by:ident, $son:expr, $count:literal) => {
+        Spec {
+            id: Setting::$id,
+            file: $son.name(),
+            said: Said::In($son.flow()),
+            lines: &[Line {
+                by: tellers::$by,
+                at: At::Label("Talk_00"),
+                names: Names::What(concat!("House of Skulltula: ", $count)),
+                home: None,
+                frame: concat!(
+                    "Yeaaarrgh! I'm cursed!\n\nMy family's gift for ",
+                    $count,
+                    " tokens:\n{item}."
+                ),
+            }],
+        }
     };
 }
 
@@ -85,70 +133,39 @@ macro_rules! chained {
 /// The stone bird at Hyrule Castle tells the hour, one line for each of
 /// its eight, and each keeps the hour as its first page.
 pub const SPECS: &[Spec] = &[
-    Spec {
-        id: Setting::DampesDiary,
-        file: DIARY.name(),
-        lines: &[Line {
-            at: At::Label("Talk_02"),
-            names: Names::Where(item::HOOKSHOT),
-            home: None,
-            frame: "Whoever reads this: my {item}\nwaits {where}. --Dampé",
-        }],
-    },
-    Spec {
-        id: Setting::TenTokenHint,
-        file: actor::NPC_SKULL_CHILD_005.name(),
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 10"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: Setting::TwentyTokenHint,
-        file: actor::NPC_SKULL_CHILD_004.name(),
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 20"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 20 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: Setting::ThirtyTokenHint,
-        file: actor::NPC_SKULL_CHILD_003.name(),
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 30"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 30 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: Setting::FortyTokenHint,
-        file: actor::NPC_SKULL_CHILD_002.name(),
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 40"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 40 tokens:\n{item}.",
-        }],
-    },
-    Spec {
-        id: Setting::FiftyTokenHint,
-        file: actor::NPC_SKULL_CHILD_001.name(),
-        lines: &[Line {
-            at: At::Label("Talk_00"),
-            names: Names::What("House of Skulltula: 50"),
-            home: None,
-            frame: "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 50 tokens:\n{item}.",
-        }],
-    },
+    diary!(actor::DIARY_HYLIA_DAMPE_ADULT),
+    diary!(actor::DIARY_HYLIA_DAMPE_CHILD),
+    cursed!(TenTokenHint, TEN_TOKENS, actor::NPC_SKULL_CHILD_005, "10"),
+    cursed!(
+        TwentyTokenHint,
+        TWENTY_TOKENS,
+        actor::NPC_SKULL_CHILD_004,
+        "20"
+    ),
+    cursed!(
+        ThirtyTokenHint,
+        THIRTY_TOKENS,
+        actor::NPC_SKULL_CHILD_003,
+        "30"
+    ),
+    cursed!(
+        FortyTokenHint,
+        FORTY_TOKENS,
+        actor::NPC_SKULL_CHILD_002,
+        "40"
+    ),
+    cursed!(
+        FiftyTokenHint,
+        FIFTY_TOKENS,
+        actor::NPC_SKULL_CHILD_001,
+        "50"
+    ),
     Spec {
         id: Setting::HundredTokenHint,
         file: actor::NPC_SKULL_DAD.name(),
+        said: Said::In(flow::GATHERING_TOKEN_GOLD),
         lines: &[Line {
+            by: tellers::HUNDRED_TOKENS,
             at: At::Label("Talk_405"),
             names: Names::What("House of Skulltula: 100"),
             home: None,
@@ -158,22 +175,25 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::AltarHint,
         file: altar::FILE.name(),
+        said: Said::In(altar::FLOW),
         lines: &[
-            altar!(altar::STONES, item::STONE_FOREST),
-            altar!(altar::STONES, item::STONE_FIRE),
-            altar!(altar::STONES, item::STONE_WATER),
-            altar!(altar::MEDALLIONS, item::MEDAL_LIGHT),
-            altar!(altar::MEDALLIONS, item::MEDAL_FOREST),
-            altar!(altar::MEDALLIONS, item::MEDAL_FIRE),
-            altar!(altar::MEDALLIONS, item::MEDAL_WATER),
-            altar!(altar::MEDALLIONS, item::MEDAL_SHADOW),
-            altar!(altar::MEDALLIONS, item::MEDAL_SPIRIT),
+            altar!(ALTAR_CHILD, altar::STONES, item::STONE_FOREST),
+            altar!(ALTAR_CHILD, altar::STONES, item::STONE_FIRE),
+            altar!(ALTAR_CHILD, altar::STONES, item::STONE_WATER),
+            altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_LIGHT),
+            altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_FOREST),
+            altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_FIRE),
+            altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_WATER),
+            altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_SHADOW),
+            altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_SPIRIT),
         ],
     },
     Spec {
         id: Setting::SheikLightArrowsHint,
         file: check_point::FILE.name(),
+        said: Said::In(castle_sheik::FLOW),
         lines: &[Line {
+            by: tellers::SHEIK,
             at: At::Label(castle_sheik::HINT),
             names: Names::Where(item::ARROW_LIGHT),
             home: None,
@@ -183,8 +203,10 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::OcarinaOfTimeHint,
         file: actor::NPC_HYLIA_ZELDA_CHILD.name(),
+        said: Said::In(actor::NPC_HYLIA_ZELDA_CHILD.flow()),
         // The ocarina among what she says Link needs, until she flees.
         lines: &[Line {
+            by: tellers::OCARINA,
             at: At::Label("Talk_11"),
             names: Names::Where(item::OCARINA_TIME),
             home: Some("Zelda"),
@@ -195,9 +217,11 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::OcarinaOfTimeHint,
         file: actor::NPC_HYLIA_SOLDIER_004_CHILD.name(),
+        said: Said::In(actor::NPC_HYLIA_SOLDIER_004_CHILD.flow()),
         lines: &[
             // His first talk.
             Line {
+                by: tellers::OCARINA,
                 at: At::Label("Talk_01"),
                 names: Names::Where(item::OCARINA_TIME),
                 home: Some("Zelda"),
@@ -205,6 +229,7 @@ pub const SPECS: &[Spec] = &[
             },
             // The end of every other one.
             Line {
+                by: tellers::OCARINA,
                 at: At::Label("Talk_05"),
                 names: Names::Where(item::OCARINA_TIME),
                 home: Some("Zelda"),
@@ -215,11 +240,13 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::MidoHint,
         file: actor::NPC_KOKIRI_MIDO_CHILD.name(),
+        said: Said::In(actor::NPC_KOKIRI_MIDO_CHILD.flow()),
         // The sword's own check is a chest in the forest, so his lines never
         // sit at it.
         lines: &[
             // His first talk, as he blocks the way in.
             Line {
+                by: tellers::MIDO,
                 at: At::Label("Talk_00"),
                 names: Names::Where(item::SWORD_KOKIRI),
                 home: None,
@@ -227,6 +254,7 @@ pub const SPECS: &[Spec] = &[
             },
             // Every other one.
             Line {
+                by: tellers::MIDO,
                 at: At::Label(mido::HINT),
                 names: Names::Where(item::SWORD_KOKIRI),
                 home: None,
@@ -237,7 +265,9 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::BiggoronHint,
         file: actor::NPC_GORON_BIGGORON_ADULT.name(),
+        said: Said::In(actor::NPC_GORON_BIGGORON_ADULT.flow()),
         lines: &[Line {
+            by: tellers::BIGGORON,
             at: At::Label("Talk_312"),
             names: Names::Where(item::SWORD_BIGGORON),
             home: Some("Biggoron"),
@@ -247,14 +277,20 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::MaskShopHint,
         file: flow::SIGNBOARD_WOOD.name(),
+        said: Said::At(
+            flow::SUB_EVENT_MASK_SALESMAN,
+            flow::SIGNBOARD_CHECK_MASK_SALESMAN_HRL_CITY_001.entry(),
+        ),
         lines: &[
             Line {
+                by: tellers::MASK_SHOP,
                 at: At::Label("HrlCity_001"),
                 names: Names::What("Deku Theater: Skull Mask"),
                 home: None,
                 frame: "Deku Theater prize for the Skull Mask:\n{item}.",
             },
             Line {
+                by: tellers::MASK_SHOP,
                 at: At::Label("HrlCity_001"),
                 names: Names::What("Deku Theater: Mask of Truth"),
                 home: None,
@@ -265,6 +301,7 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::StoneBirdHint,
         file: flow::STONE_BIRD_STATUE.name(),
+        said: Said::In(flow::STONE_BIRD_STATUE),
         lines: &[
             hour!("Talk_01", "Soon it will be morning."),
             hour!("Talk_02", "It is now morning."),
@@ -279,18 +316,20 @@ pub const SPECS: &[Spec] = &[
     Spec {
         id: Setting::TrialsNeedMedallions,
         file: check_point::FILE.name(),
+        said: Said::In(check_point::FLOW),
         lines: &[
-            barred!(trial_doors::FOREST, item::MEDAL_FOREST),
-            barred!(trial_doors::FIRE, item::MEDAL_FIRE),
-            barred!(trial_doors::WATER, item::MEDAL_WATER),
-            barred!(trial_doors::SPIRIT, item::MEDAL_SPIRIT),
-            barred!(trial_doors::SHADOW, item::MEDAL_SHADOW),
-            barred!(trial_doors::LIGHT, item::MEDAL_LIGHT),
+            barred!(FOREST_TRIAL, trial_doors::FOREST, item::MEDAL_FOREST),
+            barred!(FIRE_TRIAL, trial_doors::FIRE, item::MEDAL_FIRE),
+            barred!(WATER_TRIAL, trial_doors::WATER, item::MEDAL_WATER),
+            barred!(SPIRIT_TRIAL, trial_doors::SPIRIT, item::MEDAL_SPIRIT),
+            barred!(SHADOW_TRIAL, trial_doors::SHADOW, item::MEDAL_SHADOW),
+            barred!(LIGHT_TRIAL, trial_doors::LIGHT, item::MEDAL_LIGHT),
         ],
     },
     Spec {
         id: Setting::BossDoorHints,
         file: check_point::FILE.name(),
+        said: Said::In(check_point::FLOW),
         lines: CHAINED.as_flattened(),
     },
 ];
@@ -298,31 +337,37 @@ pub const SPECS: &[Spec] = &[
 /// The chained boss doors' lines, each door's two together.
 const CHAINED: &[[Line; 2]] = &[
     chained!(
+        FOREST_DOOR,
         boss_doors::FOREST,
         ForestTemple,
         "Only the Forest Temple's Boss Key opens this door."
     ),
     chained!(
+        FIRE_DOOR,
         boss_doors::FIRE,
         FireTemple,
         "Only the Fire Temple's Boss Key opens this door."
     ),
     chained!(
+        WATER_DOOR,
         boss_doors::WATER,
         WaterTemple,
         "Only the Water Temple's Boss Key opens this door."
     ),
     chained!(
+        SHADOW_DOOR,
         boss_doors::SHADOW,
         ShadowTemple,
         "Only the Shadow Temple's Boss Key opens this door."
     ),
     chained!(
+        SPIRIT_DOOR,
         boss_doors::SPIRIT,
         SpiritTemple,
         "Only the Spirit Temple's Boss Key opens this door."
     ),
     chained!(
+        CASTLE_DOOR,
         boss_doors::CASTLE,
         GanonsCastle,
         // One letter too long for a hint's line, so it breaks here.

@@ -24,7 +24,8 @@ const SOURCE: &Name = field::TEMPLE_OF_TIME_000;
 pub const FILE: &FlowName = flow::SIGNBOARD_WOOD;
 static TEXT: LazyLock<String> = LazyLock::new(|| format!("EventFlowMsg/{FILE}"));
 
-const FLOW: &FlowName = flow::DOOR_OF_TIME;
+/// The flow that reads it.
+pub const FLOW: &FlowName = flow::DOOR_OF_TIME;
 const READ: (&ActorName, &EntryName) = (actor::SIGN_BOARD_EVENT_STARTER, entry::EVENT_TALK);
 
 /// Each read of the altar asks Link's age and says that age's line. Before

@@ -6,13 +6,14 @@ use std::collections::{BTreeSet, HashMap};
 use ounce_formats::{Msbt, Part};
 use roead::sarc::Sarc;
 use zootr_content::text::{self, fixture::split};
+use zootr_game::flows::{self, GAME_DATA, SET_BOOL};
 use zootr_game::known::flow;
 use zootr_game::names;
 use zootr_logic::holders::roster;
 use zootr_logic::logic::{World, held};
 use zootr_logic::rules::{Book, Ctx};
 use zootr_seed::generate::StoneHint;
-use zootr_seed::hints::{self, Kind, area, barren};
+use zootr_seed::hints::{self, Kind, SPECS, Said, area, barren};
 
 use crate::written::{self, Mod};
 
@@ -191,5 +192,44 @@ fn a_check_s_name_fits_the_bubble_in_every_language() {
             let all = pages.join(" ").replace('\n', " ");
             assert!(all.contains(&stone.place), "{rel}: {all}");
         }
+    }
+}
+
+/// Every teller of a seed's hints sets a Bool the seed adds, and the report
+/// lists each once.
+#[test]
+fn each_teller_is_heard_only_with_its_option() {
+    let mut most = 0;
+    for seed in [written::every(), written::ways(), written::off()]
+        .into_iter()
+        .flatten()
+    {
+        let special = &seed.report.special;
+        let names: BTreeSet<&str> = special.iter().map(|h| h.name.as_str()).collect();
+        assert_eq!(names.len(), special.len(), "each teller once");
+        let gd = seed.game_data();
+        let sets: BTreeSet<String> = (SPECS.iter())
+            .map(|s| match s.said {
+                Said::In(flow) | Said::At(flow, _) => flow,
+            })
+            .flat_map(|flow| {
+                let flow = seed.flow(flow);
+                let sets = flows::events(&flow, SET_BOOL);
+                (sets.iter())
+                    .filter_map(|(_, p)| flows::param(p, GAME_DATA.get()).map(str::to_owned))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        for line in SPECS.iter().flat_map(|s| s.lines) {
+            let (name, flag) = (line.by.name, hints::read_flag(line.by.name));
+            let told = names.contains(name);
+            assert_eq!(gd.kind_of(&flag) == Some("Bool"), told, "{name}");
+            assert_eq!(sets.contains(&flag), told, "{name}");
+        }
+        most = most.max(special.len());
+    }
+    if let Some(off) = written::off() {
+        assert!(off.report.special.is_empty());
+        assert!(most > 15, "{most}");
     }
 }

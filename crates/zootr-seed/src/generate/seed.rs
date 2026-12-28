@@ -132,15 +132,7 @@ fn shuffle(
     let written = write_mod(
         romfs, mod_dir, &drops, new_game, &hints, &dedicated, &spots, run,
     )?;
-    let stones = match hints.is_empty() {
-        true => vec![],
-        false => hints::on_stones(
-            &hints::names(romfs)?,
-            &hints,
-            |a| names.area(a),
-            |i| names.dealt(i),
-        ),
-    };
+    let (stones, special) = hints::told(romfs, &hints, &dedicated, &spots, &names)?;
     crate::pickups::taken::put(&mut spots, &written.stand_ins);
     Ok(Report {
         seed,
@@ -160,6 +152,7 @@ fn shuffle(
         key_rings: key_rings(new_game, &names),
         silver_pouches: silver_pouches(new_game)?,
         stones,
+        special,
         return_to: crate::return_start::spoiler(&new_game.entrances.spawns),
         spawns: new_game.entrances.spawns.clone(),
         warps: new_game.entrances.warps.clone(),

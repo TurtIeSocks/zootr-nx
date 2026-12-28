@@ -70,6 +70,9 @@ struct Reads {
     /// With hints on, the stones in the order the read flow takes them,
     /// each setting its read Bool (`hints::cases`).
     stones: Vec<String>,
+    /// The hints people, signs and doors tell, each setting its read Bool
+    /// too.
+    spoken: Vec<Dedicated>,
 }
 
 /// What shuffled entrances write.
@@ -147,6 +150,7 @@ impl Reads {
                 true => hints::cases(romfs)?,
                 false => Vec::new(),
             },
+            spoken: spoken.to_vec(),
         })
     }
 }
@@ -361,6 +365,15 @@ fn deals(
         cows::give(rewrites, &reads.cows, drops, level)?;
     }
     fish::give(rewrites, &reads.fish, drops, level)?;
+    if hints::says(&reads.spoken, Setting::MidoHint) {
+        crate::mido::ask(rewrites)?;
+    }
+    if reads.castle_sheik {
+        crate::castle_sheik::ask(rewrites)?;
+    }
+    // Once every hint's line is in its flow, and before the signs, which run
+    // copies of the altar's read and the mask shop's.
+    hints::mark(rewrites, &reads.spoken)?;
     crate::signs::give(rewrites, &reads.signs, drops, level)?;
     let calls = fairies::call::calls(&reads.fairies, drops);
     fairies::call::give(rewrites, &calls)?;
@@ -459,13 +472,7 @@ pub fn write_mod(
     let reads = Reads::load(romfs, drops, new_game, spoken)?;
     let expanded = reads.links.drops(&reads.pieces, drops);
     let drops = &expanded;
-    let (mut rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
-    if hints::says(spoken, Setting::MidoHint) {
-        crate::mido::ask(&mut rewrites)?;
-    }
-    if reads.castle_sheik {
-        crate::castle_sheik::ask(&mut rewrites)?;
-    }
+    let (rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
     for (rel, data) in rewrites.iter() {
         for to in crate::flows::copies(romfs, rel) {
             builder.write(&to, data)?;
@@ -492,7 +499,7 @@ pub fn write_mod(
             &dealt,
             new_game,
             &new_game.entrances,
-            hints,
+            (hints, spoken),
         )?),
         false => None,
     };

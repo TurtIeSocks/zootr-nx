@@ -10,7 +10,7 @@ use crate::check_point;
 use crate::checks::{actor_list, placement, triple};
 use crate::flows::{self, Model, Rewrites, string};
 use crate::gamedata::got_flag;
-use crate::known::{ActorName, EntryName, actor, entry, field, hash, item, map, ours};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, hash, item, map, ours};
 use crate::placed::is_static;
 use crate::settings::NewGame;
 use crate::statues::{self, Person};
@@ -24,6 +24,8 @@ pub const HINT: &str = "Rando_CastleSheik";
 const HAS: &str = "Rando_CastleSheikHasArrows";
 
 const SHEIK: &ActorName = actor::NPC_HYLIA_SHEIK_ADULT;
+/// The flow his lines are said in.
+pub const FLOW: &FlowName = SHEIK.flow();
 const TALK: (&ActorName, &EntryName) = (actor::NPC_EVENT_STARTER, entry::EVENT_TALK);
 /// Asks whether the map Link is in has an actor.
 const EXISTS: (&ActorName, &EntryName) = (actor::GAME_SYSTEM_ACTOR, entry::EVENT_QUERY_EXIST_ACTOR);
@@ -40,7 +42,7 @@ const TURN: [f32; 3] = [0.0, -0.28, 0.0];
 /// done, and the Temple's goes on as before.
 pub fn ask(rewrites: &mut Rewrites) -> Result<()> {
     let exists = Model::first(&rewrites.flow(ASKS.flow().get())?, EXISTS)?;
-    rewrites.edit(SHEIK.flow(), |f| tell(f, &exists))
+    rewrites.edit(FLOW, |f| tell(f, &exists))
 }
 
 fn tell(f: &mut Flowchart, exists: &Model) -> Result<()> {

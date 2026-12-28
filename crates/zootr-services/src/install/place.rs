@@ -472,6 +472,7 @@ mod tests {
             key_rings: vec![],
             silver_pouches: vec![],
             stones: vec![],
+            special: vec![],
             return_to: vec![],
             spawns: Default::default(),
             warps: Default::default(),
