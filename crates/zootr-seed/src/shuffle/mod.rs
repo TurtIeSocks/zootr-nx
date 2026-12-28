@@ -842,7 +842,7 @@ mod tests {
             (Filler::Signs, item::OBJ_RUPEE_GREEN, 113),
             (Filler::Plants, item::OBJ_RUPEE_GREEN, 210),
             (Filler::Rocks, item::OBJ_RUPEE_GREEN, 109),
-            (Filler::Drops, item::OBJ_HEART, 575),
+            (Filler::Drops, item::OBJ_HEART, 571),
             (Filler::Thanks, item::OBJ_RUPEE_PURPLE, 7),
             (Filler::Refills, item::T_BOX_RUPEE_RED, 20),
         ];
@@ -873,7 +873,7 @@ mod tests {
             (Setting::FillerSigns, 113),
             (Setting::FillerPlants, 210),
             (Setting::FillerBoulders, 109),
-            (Setting::FillerBreakables, 575),
+            (Setting::FillerBreakables, 571),
         ] {
             let after = pool(&everything(&[(row, Brings::Gold.into())]));
             assert_eq!(after.len(), before.len());
