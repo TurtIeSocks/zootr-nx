@@ -15,28 +15,15 @@ use crate::known::{Name, field, pane};
 use crate::layouts::edit_layout;
 use crate::paths::COMMON_UI;
 
-/// How a page's arrows sit: how far from the slot's middle, and their size,
-/// in the layout's units (a 3840 by 2160 screen).
-struct Look {
-    layout: &'static Name,
-    away: f32,
-    size: f32,
-}
+/// An arrow's width and height, in the layout's units (a 3840 by 2160
+/// screen), most of it the texture's clear border.
+const SIZE: f32 = 230.0;
 
-/// The cells of a page touch, so an arrow sits across its slot's edge, half
-/// over the next cell, as the Quick Swap wheel's do.
-fn look(page: Page) -> Look {
+/// A page's layout.
+fn layout(page: Page) -> &'static Name {
     match page {
-        Page::Items => Look {
-            layout: pane::PA_ITEM_MENU_00,
-            away: 170.0,
-            size: 160.0,
-        },
-        Page::Equipment => Look {
-            layout: pane::PA_EQUIPMENT_MENU_00,
-            away: 220.0,
-            size: 220.0,
-        },
+        Page::Items => pane::PA_ITEM_MENU_00,
+        Page::Equipment => pane::PA_EQUIPMENT_MENU_00,
     }
 }
 
@@ -50,16 +37,16 @@ pub(super) fn write(builder: &mut ModBuilder, cycled: &Cycled, table: &Byml) -> 
     for page in Page::ALL {
         let buttons = buttons(cycled, page, table)?;
         if !buttons.is_empty() {
-            let file = format!("{}.buil", look(page).layout.get());
-            archive = edit_layout(&archive, &file, |layout| add(layout, page, &buttons))?;
+            let file = format!("{}.buil", layout(page).get());
+            archive = edit_layout(&archive, &file, |layout| add(layout, &buttons))?;
         }
     }
     builder.write(COMMON_UI, &archive)
 }
 
-/// The layout part each of `cycled`'s slots on `page` is drawn in, in the
-/// slots' order.
-fn buttons(cycled: &Cycled, page: Page, table: &Byml) -> Result<Vec<String>> {
+/// The layout part each of `cycled`'s slots on `page` is drawn in, with how
+/// far its arrows are from it, in the slots' order.
+fn buttons(cycled: &Cycled, page: Page, table: &Byml) -> Result<Vec<(String, f32)>> {
     let slots = cycled.slots.iter().filter(|s| s.page == page);
     slots
         .map(|slot| {
@@ -67,22 +54,21 @@ fn buttons(cycled: &Cycled, page: Page, table: &Byml) -> Result<Vec<String>> {
                 .and_then(|l| l.as_array().ok())
                 .and_then(|l| l.get(usize::from(cycled.cell(slot))));
             let button = row.and_then(|r| r.text(field::BTN_NAME));
-            Ok(button.context("the slot's button")?.to_owned())
+            Ok((button.context("the slot's button")?.to_owned(), slot.arrow))
         })
         .collect()
 }
 
-/// `layout`, `page`'s, with the arrows of the slots drawn in `buttons`.
-fn add(layout: &[u8], page: Page, buttons: &[String]) -> Result<Vec<u8>> {
+/// `layout` with the arrows of its slots' `buttons`.
+fn add(layout: &[u8], buttons: &[(String, f32)]) -> Result<Vec<u8>> {
     let clear = (palette(layout)?.iter())
         .position(|c| c.rgba == [0.0; 4])
         .context("a palette with no clear color")? as u32;
     let mut tree = Tree::parse(layout)?;
-    let look = look(page);
     let mut n = 0;
-    for button in buttons {
+    for (button, away) in buttons {
         let [x, y] = pane_at(&tree, button)?;
-        for (away, flip) in [(-look.away, false), (look.away, true)] {
+        for (away, flip) in [(-away, false), (*away, true)] {
             for source in [pane::P_ARROW_SH_00, pane::P_ARROW_00] {
                 add_picture(
                     &mut tree,
@@ -90,7 +76,7 @@ fn add(layout: &[u8], page: Page, buttons: &[String]) -> Result<Vec<u8>> {
                         source: source.get(),
                         name: &format!("ZnxArrow{n:02}"),
                         at: [x + away, y],
-                        size: [look.size; 2],
+                        size: [SIZE; 2],
                         flip,
                         color: clear,
                     },
@@ -124,10 +110,14 @@ mod tests {
         f32::from_le_bytes(b[o..o + 4].try_into().unwrap())
     }
 
+    /// A page, the parts its slots are drawn in with their arrows'
+    /// distance, and its layout before the arrows and with them.
+    type Written = (Page, Vec<(String, f32)>, Vec<u8>, Vec<u8>);
+
     /// Each page's layout before its slots' arrows, the feathers' cell on
     /// it, and with them, with the parts the slots are drawn in. Each test
     /// writes through a scratch folder `dir` of its own.
-    fn pages(dir: &str) -> Vec<(Page, Vec<String>, Vec<u8>, Vec<u8>)> {
+    fn pages(dir: &str) -> Vec<Written> {
         let Some(romfs) = dev_dump() else {
             return vec![];
         };
@@ -141,13 +131,13 @@ mod tests {
         let table = BymlDoc::parse(&builder.read(POUCH_TABLE).unwrap()).unwrap();
         (Page::ALL.into_iter())
             .map(|page| {
-                let file = format!("{}.buil", look(page).layout.get());
-                let layout = |archive: &[u8]| {
+                let file = format!("{}.buil", layout(page).get());
+                let read = |archive: &[u8]| {
                     let copy = ounce_formats::copies(archive, &file).unwrap()[0].clone();
                     archive[copy].to_vec()
                 };
                 let buttons = buttons(&cycled, page, &table.root).unwrap();
-                (page, buttons, layout(&before), layout(&after))
+                (page, buttons, read(&before), read(&after))
             })
             .collect()
     }
@@ -167,7 +157,7 @@ mod tests {
             },
         )
         .unwrap();
-        assert!(!builder.written().iter().any(|p| p.to_string() == COMMON_UI));
+        assert!(!builder.written().iter().any(|p| p == COMMON_UI));
     }
 
     #[test]
@@ -184,13 +174,12 @@ mod tests {
             };
             assert_eq!(names(&new)[..old.len()], names(&old), "no pane moves");
             assert_eq!(u32_at(&after[new[0].1..], 0x34), new.len(), "the root");
-            for (button, four) in buttons.iter().zip(new[old.len()..].chunks(4)) {
+            for ((button, away), four) in buttons.iter().zip(new[old.len()..].chunks(4)) {
                 let [x, y] = pane_at(&tree, button).unwrap();
                 let at = |i: usize| {
                     let b = &after[four[i].1..];
                     [f32_at(b, 0x1c), f32_at(b, 0x20)]
                 };
-                let away = look(page).away;
                 assert_eq!([at(0), at(1)], [[x - away, y]; 2], "{button}");
                 assert_eq!([at(2), at(3)], [[x + away, y]; 2], "{button}");
             }

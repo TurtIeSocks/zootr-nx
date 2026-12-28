@@ -299,7 +299,7 @@ fn flip(tree: &mut Tree, pass: usize) -> Result<()> {
         };
         let buf = tree.buf_mut(corner)?;
         ensure!(buf.len() >= 32, "a texture without its four corners");
-        for row in buf[..32].chunks_exact_mut(16) {
+        for row in buf[..32].as_chunks_mut::<16>().0 {
             let (left, right) = row.split_at_mut(8);
             left.swap_with_slice(right);
         }

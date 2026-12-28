@@ -49,6 +49,9 @@ pub struct MenuSlot {
     /// What the page draws the item at table position `i` by, see
     /// [`zootr_hook::Slot`].
     kind: fn(usize) -> u8,
+    /// How far each arrow is from the slot's middle, in the layout's units:
+    /// just outside its border, which the layout doesn't record.
+    arrow: f32,
 }
 
 /// The trade slot, latest in each chain first, as the table lists them.
@@ -78,6 +81,7 @@ const TRADE: MenuSlot = MenuSlot {
         (item::WEIRD_EGG, CHILD),
     ],
     kind: |i| 44 - i as u8,
+    arrow: 180.0,
 };
 
 /// The mask slot. Each mask's icon frame is its place in the Equipment
@@ -100,6 +104,7 @@ const MASKS: MenuSlot = MenuSlot {
         (item::ARMOR_CHILD_MASK_KEATON, BOTH),
     ],
     kind: |i| [16, 17, 18, 19, 15, 14, 13, 12][i],
+    arrow: 225.0,
 };
 
 /// The Hookshot slot, with Hookshot Select: the Longshot first, as the
@@ -115,6 +120,7 @@ const HOOKSHOT: MenuSlot = MenuSlot {
     split: true,
     items: &[(item::LONGSHOT, ADULT), (item::HOOKSHOT, ADULT)],
     kind: |i| 6 - i as u8,
+    arrow: 250.0,
 };
 
 /// The feathers' slot, on the row the seed adds after the game's. Both
@@ -131,6 +137,7 @@ const FEATHERS: MenuSlot = MenuSlot {
         (crate::feathers::KOKIRIS, BOTH),
     ],
     kind: |_| 25,
+    arrow: 205.0,
 };
 
 /// Every shared slot, in the table's order.
