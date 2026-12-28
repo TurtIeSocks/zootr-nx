@@ -25,7 +25,7 @@ use crate::progressive::Lines;
 use crate::rsdb::{self, Events, Runs};
 
 /// The chest flows.
-const FLOWS: [&FlowName; 2] = [scene::SY_TREASUREBOX, scene::SY_TREASUREBOX_SMALL];
+pub(crate) const FLOWS: [&FlowName; 2] = [scene::SY_TREASUREBOX, scene::SY_TREASUREBOX_SMALL];
 
 /// The event, and the entry it runs, standing in for `base` to give `item`
 /// by level.

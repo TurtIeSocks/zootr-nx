@@ -3,7 +3,8 @@
 //! rupees the pouch answers "only some" with the wallet far from full, so
 //! the keeper said the bag was full on every rupee a check slot sold. A
 //! rupee sale skips the question. Past the wallet's cap the excess is lost,
-//! as with any rupee Link picks up.
+//! as with any rupee Link picks up. So does a Fairy's, which the pouch has
+//! no room for at full health: the hook then puts it in an empty bottle.
 
 use anyhow::{Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Fields, Flowchart};
@@ -11,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use crate::actors::{POUCH_ACTOR_INFO, row_id};
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, EntryName, ItemName, actor, entry, field, flow};
+use crate::known::{ActorName, EntryName, ItemName, actor, entry, field, flow, item};
 
 /// Whether the item a shop sale gives fits Link's pouch.
 const FITS: (&ActorName, &EntryName) = (
@@ -36,19 +37,21 @@ fn rupees(romfs: &Romfs) -> Result<Vec<ItemName>> {
     Ok(rupees)
 }
 
-/// Has every pouch question in the shop flow pass a rupee as fitting.
+/// Has every pouch question in the shop flow pass a rupee or a Fairy as
+/// fitting.
 pub fn write(rewrites: &mut Rewrites) -> Result<()> {
-    let rupees = rupees(rewrites.romfs())?;
-    rewrites.edit(flow::DISPLAY_SHOP, |flow| skip(flow, &rupees))
+    let mut goods = rupees(rewrites.romfs())?;
+    goods.push(*item::OBJ_FAIRY);
+    rewrites.edit(flow::DISPLAY_SHOP, |flow| skip(flow, &goods))
 }
 
-fn skip(flow: &mut Flowchart, rupees: &[ItemName]) -> Result<()> {
+fn skip(flow: &mut Flowchart, goods: &[ItemName]) -> Result<()> {
     let asks = flows::running(flow, FITS);
     ensure!(!asks.is_empty(), "the shop flow asks no pouch question");
     for ask in asks {
         let fits = flow.case(ask, EventKind::YES)?;
         let into = flow.links_to(ask);
-        let goods = rupees.iter().map(|rupee| (rupee, fits));
+        let goods = goods.iter().map(|good| (good, fits));
         let first = super::selected(flow, goods, ask)?;
         flow.link_all(into, Some(first))?;
     }
@@ -60,13 +63,13 @@ mod tests {
     use super::*;
     use crate::flows::param;
     use crate::game::dev_dump;
-    use crate::known::item;
 
     #[test]
-    fn a_rupee_sale_passes_the_pouch_question_as_fitting() {
+    fn a_rupee_or_fairy_sale_passes_the_pouch_question_as_fitting() {
         let Some(romfs) = dev_dump() else { return };
-        let rupees = rupees(&romfs).unwrap();
-        assert!(rupees.contains(item::OBJ_RUPEE_RED));
+        let mut goods = rupees(&romfs).unwrap();
+        assert!(goods.contains(item::OBJ_RUPEE_RED));
+        goods.push(*item::OBJ_FAIRY);
         let mut rewrites = Rewrites::new(&romfs);
         write(&mut rewrites).unwrap();
         let flow = rewrites.flow(flow::DISPLAY_SHOP).unwrap();
@@ -74,7 +77,7 @@ mod tests {
         assert!(!asks.is_empty());
         for ask in asks {
             let fits = flow.case(ask, EventKind::YES).unwrap();
-            // Whatever came to the question first asks each rupee by name,
+            // Whatever came to the question first asks each good by name,
             // each going on to where the question's yes goes.
             let mut seen = Vec::new();
             let mut at = flow.links_to(ask);
@@ -82,15 +85,15 @@ mod tests {
                 let EventKind::Switch { params, cases, .. } = &flow.events[e as usize].kind else {
                     break;
                 };
-                let Some(rupee) = param(params, field::VALUE) else {
+                let Some(good) = param(params, field::VALUE) else {
                     break;
                 };
-                assert_eq!(cases[0].1, fits, "{rupee}");
-                seen.push(rupee.to_owned());
+                assert_eq!(cases[0].1, fits, "{good}");
+                seen.push(good.to_owned());
                 at = flow.links_to(e);
             }
             seen.reverse();
-            assert_eq!(seen, rupees, "pouch question {ask}");
+            assert_eq!(seen, goods, "pouch question {ask}");
         }
     }
 }
