@@ -21,6 +21,7 @@ use table::{Kind, reference};
 
 pub mod bags;
 pub mod bombchus;
+pub mod lent;
 mod packs;
 mod table;
 
