@@ -5,6 +5,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { MapShape } from "@/bindings";
 import type { Laid, Look } from "@/features/map-view/view-3d";
 import type { Point } from "@/lib/map/levels";
+import { toast } from "@/lib/toast";
 import { covers, type Draped } from "./drapes";
 import { CLEAR } from "./geometry";
 import type { Stage } from "./stage";
@@ -86,8 +87,7 @@ export function openTints(
     if (fresh.length > 0)
       lay(fresh.flatMap((t) => t.shape ?? []))
         .then((made) => live && add(fresh, made))
-        // The ground's own load says what's wrong.
-        .catch(() => {})
+        .catch((e) => live && toast.error(e))
         .finally(() => {
           for (const t of fresh) t.busy = false;
           for (const t of fresh.filter((t) => t.stale)) ask(t);
