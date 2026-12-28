@@ -37,6 +37,7 @@
 #![cfg_attr(target_os = "none", no_std, no_main)]
 
 mod build;
+pub mod counted;
 mod cursors;
 pub mod dream;
 pub mod entry;
@@ -60,7 +61,6 @@ pub mod saved;
 mod shared;
 mod slots;
 pub mod small_keys;
-pub mod souls;
 mod spots;
 pub mod start_card;
 pub mod starts;

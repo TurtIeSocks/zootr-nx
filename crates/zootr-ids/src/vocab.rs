@@ -317,6 +317,12 @@ words! {
         StablesKey = "stables-key": both ours::KEY_STABLES;
         HyliaLabKey = "hylia-lab-key": both ours::KEY_HYLIA_LAB;
         FishingHoleKey = "fishing-hole-key": both ours::KEY_FISHING_HOLE;
+        LinksHouseKey = "links-house-key": both ours::KEY_LINKS_HOUSE;
+        MidosHouseKey = "midos-house-key": both ours::KEY_MIDOS_HOUSE;
+        KokiriShopKey = "kokiri-shop-key": both ours::KEY_KOKIRI_SHOP;
+        SariasHouseKey = "sarias-house-key": both ours::KEY_SARIAS_HOUSE;
+        KnowItAllBrothersHouseKey = "know-it-all-brothers-house-key": both ours::KEY_KNOW_IT_ALL_HOUSE;
+        TwinsHouseKey = "twins-house-key": both ours::KEY_TWINS_HOUSE;
         BombchusLarge = "bombchus-large": held item::BOMBCHU_BUNDLE_LARGE;
         BombchusMedium = "bombchus-medium": held item::BOMBCHU_BUNDLE_MEDIUM;
         BombchusSmall = "bombchus-small": held item::BOMBCHU_BUNDLE_SMALL;

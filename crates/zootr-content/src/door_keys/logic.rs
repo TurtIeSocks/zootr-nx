@@ -114,7 +114,9 @@ impl Parts {
         let mut f = File::parse(module)?;
         let graph = f.graph()?;
         let node = graph.nodes.get(at).context("no such door")?;
-        if node.name == field::ACTOR_LOGIC_DOOR.get() {
+        // Link's house shows a leaf where it needs a door.
+        let plain = [field::ACTOR_LOGIC_DOOR, field::ACTOR_LOGIC_SIMPLE_ACTOR];
+        if plain.iter().any(|p| node.name == p.get()) {
             return self.swapped(module, at, actor, &self.door);
         }
         let key = self.asks.held(&mut f, actor)?;
@@ -151,7 +153,20 @@ impl Parts {
         let door = f.copy_node(lockable, 0)?;
         f.set_property(door, instance, &Value::String(name.into()))?;
         f.set_property(at, instance, &Value::String(UNMADE.into()))?;
-        f.set_input(at, field::LOGIC_CREATE, &Value::Bool(false))?;
+        let create: &str = field::LOGIC_CREATE;
+        let never = Value::Bool(false);
+        let when = graph.nodes[at]
+            .input(create)
+            .context("a door always there")?;
+        match &when.sources[..] {
+            [] => f.set_input(at, create, &never)?,
+            // It comes when the plain one did.
+            [when] => {
+                f.unlink(at, create, &never)?;
+                f.link(door, create, when.node, &when.output)?;
+            }
+            many => anyhow::bail!("a door made on {} questions", many.len()),
+        }
         let copied = f.graph()?;
         for input in [field::ENABLE_OPEN_INDOOR, field::DO_SEND_ATTENTION] {
             // The graveyard's has no question from inside.

@@ -6,12 +6,11 @@
 //! grant sets, says Link holds it, and the doors' level logic reads that.
 
 use anyhow::Result;
-pub use front::door as front_door;
 use ounce_formats::{Byml, Texture, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::buildings::{ACTORS, BUILDINGS, is_key};
+use crate::buildings::{ACTORS, BUILDINGS, is_key, need};
 use crate::copies::{self, AnswersTo};
 use crate::gamedata;
 use crate::key_tints::SMALL_LOOK;
@@ -19,12 +18,14 @@ use crate::keys::SMALL;
 use crate::known::ItemName;
 use crate::made::Made;
 use crate::paint::{self, Color, Host, Look};
+use crate::placed::Placement;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
 
 mod files;
 mod front;
+mod kokiri;
 pub mod lines;
 mod locks;
 mod logic;
@@ -126,6 +127,18 @@ pub fn write_doors(
 /// locked. Returns whether it changed.
 pub fn place(romfs: &Romfs, rel: &str, root: &mut Byml, new_game: &NewGame) -> Result<bool> {
     Ok(locked(new_game) && locks::place(romfs, rel, root)?)
+}
+
+/// The doors a key locks among `placed`, a map's placements as the game has
+/// them, each posed as a seed hangs it, and the ones a seed adds.
+pub fn hung(placed: &[Placement]) -> Vec<Placement> {
+    let mut doors: Vec<Placement> = (placed.iter())
+        .filter(|p| p.hash.is_some_and(|h| need(h).is_some()))
+        .cloned()
+        .collect();
+    kokiri::shut(&mut doors, placed);
+    doors.extend(front::door(placed));
+    doors
 }
 
 /// The text each of `keys` shows, in the small key's lines' places.
