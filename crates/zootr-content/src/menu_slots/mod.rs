@@ -339,7 +339,8 @@ fn split(root: &mut Byml, cycled: &Cycled) -> Result<()> {
 /// The words the hook writes over the footer's guides on a slot holding
 /// several, and the path to a guide's text, in the overlay's message file.
 pub fn captions() -> Copies<'static> {
-    let words = [picker::CHOOSE, picker::CANCEL].map(|(l, says)| (l.to_owned(), says.to_owned()));
+    let words = [picker::CHOOSE, picker::CANCEL, picker::UNEQUIP]
+        .map(|(l, says)| (l.to_owned(), says.to_owned()));
     let new = (words.into_iter().chain([guide_pane()]))
         .map(|(label, says)| CopyLine {
             label,

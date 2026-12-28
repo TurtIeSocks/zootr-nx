@@ -20,6 +20,8 @@ pub struct Seen {
     pub child: bool,
     /// Which of the slot's actors Link holds, one bit each by table index.
     pub held: u32,
+    /// Link has on what the slot shows, so A takes it off.
+    pub worn: bool,
 }
 
 impl Seen {
@@ -82,7 +84,12 @@ impl SlotState {
             shown: self.showing(slot),
         };
         let age = self.seen.age();
+        let was = self.cycling();
         let out = self.cycle.step(frame, slot, age, self.seen.held());
+        if !was && self.cycling() {
+            // The game shows its Unequip prompt as a cell is drawn.
+            self.redraws = self.redraws.max(1);
+        }
         if out.sound == Some(Sound::Step) {
             let right = pressed.any(Buttons::RIGHT);
             self.nudge = if right { NUDGE } else { -NUDGE };
@@ -130,10 +137,11 @@ impl SlotState {
     }
 
     /// What the footer says with the cursor on the slot, `None` off it.
-    pub(super) fn prompt(&self, slot: &MultiSlot) -> Option<Prompt> {
+    pub fn prompt(&self, slot: &MultiSlot) -> Option<Prompt> {
         self.seen.on_slot.then(|| {
             let several = slot.count(self.seen.age(), self.seen.held()) > 1;
             match (self.cycling(), several) {
+                (true, _) if self.seen.worn => Prompt::TakeOff,
                 (true, _) => Prompt::Pick,
                 (_, true) => Prompt::Choose,
                 _ => Prompt::Plain,
@@ -224,6 +232,7 @@ mod tests {
             on_slot: true,
             child: false,
             held: held.iter().map(|i| 1 << i).sum(),
+            worn: false,
         };
         store
     }
