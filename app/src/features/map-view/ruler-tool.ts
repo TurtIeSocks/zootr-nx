@@ -1,21 +1,28 @@
 import type { Area } from "@/bindings";
 import { isDungeon, isRoom, type Level } from "@/lib/map/levels";
 import { putAway, type Sheet } from "@/stores/measure";
+import type { PagesMoments } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
 /** The ruler (measuring tools spec, part 3): while it's out, two clicks on
  * the map measure between them. */
+
+/** What takes the map's clicks but the ruler, put away. */
+export const NO_TOOL = {
+  outline: undefined,
+  joins: undefined,
+  pen: undefined,
+  mapPick: undefined,
+  paint: undefined,
+  split: undefined,
+} as const satisfies PagesMoments;
 
 /** Takes the ruler out. The Draw button's pen, an outline being drawn
  * and a card's ask take the map's clicks too, so they go. */
 export const openRuler = () =>
   useShell.setPath("pages", (pages) => ({
     ...pages,
-    outline: undefined,
-    joins: undefined,
-    pen: undefined,
-    mapPick: undefined,
-    paint: undefined,
+    ...NO_TOOL,
     ruler: true,
   }));
 

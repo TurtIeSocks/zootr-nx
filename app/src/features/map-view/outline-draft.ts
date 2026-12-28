@@ -1,6 +1,6 @@
 import { showZones } from "@/features/map-view/debug-layers";
 import { roomOf } from "@/features/map-view/rooms-data";
-import { closeRuler } from "@/features/map-view/ruler-tool";
+import { closeRuler, NO_TOOL } from "@/features/map-view/ruler-tool";
 import { type Corner, movedIn, splitIn } from "@/lib/map/rings";
 import { useChecks } from "@/stores/checks";
 import type { OutlineDraft } from "@/stores/moments-pages";
@@ -29,11 +29,8 @@ export function openPen() {
   showZones();
   useShell.setPath("pages", (pages) => ({
     ...pages,
-    outline: undefined,
+    ...NO_TOOL,
     picks: undefined,
-    joins: undefined,
-    mapPick: undefined,
-    paint: undefined,
     pen: true,
   }));
 }
@@ -55,12 +52,9 @@ export function startOutline(
   showZones();
   useShell.setPath("pages", (pages) => ({
     ...pages,
-    outline: { ring: [], ...d },
+    ...NO_TOOL,
     picks: undefined,
-    joins: undefined,
-    pen: undefined,
-    mapPick: undefined,
-    paint: undefined,
+    outline: { ring: [], ...d },
   }));
 }
 

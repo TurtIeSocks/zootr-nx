@@ -1,4 +1,4 @@
-import { closeRuler } from "@/features/map-view/ruler-tool";
+import { closeRuler, NO_TOOL } from "@/features/map-view/ruler-tool";
 import type { MapPick } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
@@ -11,10 +11,8 @@ export function askMap(pick: MapPick) {
   closeRuler();
   useShell.setPath("pages", (pages) => ({
     ...pages,
-    outline: undefined,
+    ...NO_TOOL,
     picks: undefined,
-    pen: undefined,
-    paint: undefined,
     mapPick: pick,
   }));
 }

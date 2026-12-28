@@ -10,12 +10,11 @@ type OnMap = (p: Corner, e: React.MouseEvent<SVGRectElement>) => void;
 /** Props for {@link MapSurface}. */
 interface MapSurfaceProps {
   /** Whose clicks it takes, as its `data-…-surface` names it. */
-  tool: "ruler" | "outline" | "pen" | "switch" | "part";
+  tool: "ruler" | "outline" | "pen" | "split" | "switch" | "part";
   frame: Box;
   /** A click at `p`. */
   onPoint: OnMap;
-  /** A double-click's second click, where one resets the view: what the
-   * first did is taken back. */
+  /** A double-click's second click, in place of another point. */
   onTwice?: () => void;
   /** The pointer goes over `p`. */
   onAim?: OnMap;

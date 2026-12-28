@@ -16,9 +16,9 @@ import { useShell } from "@/stores/shell";
 
 /** Whether a tool that takes the map's clicks is out. */
 export function toolOut() {
-  const { pen, outline, paint, ruler, mapPick } =
+  const { pen, outline, paint, ruler, mapPick, split } =
     useShell.getState().pages ?? {};
-  return !!(pen || outline || paint || ruler || mapPick);
+  return !!(pen || outline || paint || ruler || mapPick || split);
 }
 
 /** Picks zone `at`, or drops it if it's picked. One of another map starts

@@ -3,6 +3,7 @@ import type { DevRoom, MapShape } from "@/bindings";
 import { FlatZone } from "@/features/map-view/flat-zone";
 import { Patch } from "@/features/map-view/patch";
 import { roomKey, tint } from "@/features/map-view/rooms-data";
+import { halvesOf, splits } from "@/features/map-view/split-tool";
 import { useCovered } from "@/features/map-view/use-covered";
 import { useZoneGrip } from "@/features/map-view/use-zone-grip";
 import { useView3d, zoneFloor } from "@/features/map-view/view-3d";
@@ -57,6 +58,11 @@ export const ZoneArea = memo(function ZoneArea({
 
   const joins = useShell((s) => s.pages?.joins?.zones.includes(roomKey(at)));
 
+  // Its halves show in its place.
+  const halved = useShell(
+    ({ pages }) => halvesOf(pages?.split).length > 0 && splits(pages, at),
+  );
+
   const edited = useEdited(roomKey(at));
 
   const grip = useZoneGrip(at, drawn);
@@ -66,7 +72,7 @@ export const ZoneArea = memo(function ZoneArea({
     "data-zone": `${room}:${part}`,
     "data-joins": joins || undefined,
     color: joins ? "var(--color-ink)" : tint(room, part),
-    fillOpacity: joins ? 0.65 : lit ? fill + 0.18 : fill,
+    fillOpacity: halved ? 0 : joins ? 0.65 : lit ? fill + 0.18 : fill,
     lift: fill + 0.12,
     strokeWidth: r * (joins ? 0.45 : lit ? 0.3 : 0.18),
     className: "pointer-events-auto cursor-pointer",

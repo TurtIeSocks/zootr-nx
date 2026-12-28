@@ -9,6 +9,7 @@ import { ShownLevels, useAllFloors } from "@/features/map-view/shown-levels";
 import { View3dContext } from "@/features/map-view/view-3d";
 import { type Box, stacked } from "@/lib/map/levels";
 import { PaintLayer } from "./paint-layer";
+import { SplitLayer } from "./split-layer";
 import type { Stage } from "./stage";
 import { type OpenView, openView } from "./view";
 
@@ -93,6 +94,7 @@ function Marks(props: MarksProps) {
         <MapMarks key={level.floor} {...props} level={level} r={PIN} />
       ))}
       <MapEdits {...where} />
+      <SplitLayer {...where} />
       <RulerLayer {...where} />
       <MapPickLayer {...where} />
     </ShownLevels>

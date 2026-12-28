@@ -1,5 +1,5 @@
 import { showZones } from "@/features/map-view/debug-layers";
-import { closeRuler } from "@/features/map-view/ruler-tool";
+import { closeRuler, NO_TOOL } from "@/features/map-view/ruler-tool";
 import { GIVE } from "@/features/map-view/view-3d";
 import type { Painted, PaintMoments, PaintTool } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -68,11 +68,8 @@ function take(paint: PaintMoments) {
   showZones();
   useShell.setPath("pages", (pages) => ({
     ...pages,
-    outline: undefined,
+    ...NO_TOOL,
     picks: undefined,
-    joins: undefined,
-    pen: undefined,
-    mapPick: undefined,
     paint,
   }));
 }

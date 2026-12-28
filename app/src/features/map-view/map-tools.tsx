@@ -13,6 +13,7 @@ import { RulerButton } from "@/features/map-view/ruler-button";
 import { RulerCard } from "@/features/map-view/ruler-card";
 import { closeRuler } from "@/features/map-view/ruler-tool";
 import { SelectionCard } from "@/features/map-view/selection-card";
+import { closeSplit } from "@/features/map-view/split-tool";
 import { useEditKeys } from "@/features/map-view/use-edit-keys";
 
 /** The editing tools at the map's right edge while debug is on (map debug
@@ -28,6 +29,7 @@ export function MapTools() {
     closeRuler();
     closePaint();
     dropJoins();
+    closeSplit();
   }, [debug]);
 
   if (!debug) return null;
