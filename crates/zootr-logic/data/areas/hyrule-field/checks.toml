@@ -1682,3 +1682,14 @@ name = "HF Suns Song Adult Fairy"
 [[check]]
 hash = 175315830416949323
 name = "HF Suns Song Child Fairy"
+
+# The stone tablet on Lake Hylia's island (signs setting).
+
+[[check]]
+hash = 2377922920393899692
+name = "LH Island Adult Sign"
+
+[[check]]
+hash = 13556940169421399969
+name = "LH Island Child Sign"
+impossible = "The child's copy of the stone tablet on the island. The game gives it no prompt while Link is a child, so he can't read it. The adult's copy stays a check."

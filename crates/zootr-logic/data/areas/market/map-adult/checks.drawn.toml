@@ -53,3 +53,9 @@ guess = true
 hash = 7521824399864207059
 part = "m"
 guess = true
+
+[[check]]
+hash = 433111495078071306
+needs = "always"
+why = "the altar before the Door of Time"
+guess = true

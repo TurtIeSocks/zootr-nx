@@ -48,3 +48,15 @@ guess = true
 [[check]]
 hash = 17681039064778216430
 guess = true
+
+[[check]]
+hash = 18187786437330334158
+needs = "always"
+why = "the stone tablet east of the lobby's stairs"
+guess = true
+
+[[check]]
+hash = 5736156836202147083
+needs = "always"
+why = "the stone tablet west of the lobby's stairs"
+guess = true

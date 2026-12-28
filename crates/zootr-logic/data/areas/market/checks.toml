@@ -544,3 +544,13 @@ name = "Market Gossip Stone 4 Adult Fairy"
 [[check]]
 hash = 12451392883677722314
 name = "Market Gossip Stone 4 Child Fairy"
+
+# The Temple of Time's altar (signs setting).
+
+[[check]]
+hash = 433111495078071306
+name = "Market ToT Adult Sign"
+
+[[check]]
+hash = 15955260055312345707
+name = "Market ToT Child Sign"

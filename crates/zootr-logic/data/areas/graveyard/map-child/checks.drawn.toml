@@ -130,3 +130,11 @@ evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 guess = true
+
+[[check]]
+hash = 10361282667478606543
+needs = "always"
+why = "the big stone by the path up from the gate"
+evidence = [
+    "guides (raw/zeldacentral/graveyard.md:23): the plaque is on the way up the stone path",
+]

@@ -9,7 +9,8 @@
 //! actor its Presence keeps out reads not dead (research: upgrades off
 //! chests, loud watchers). So whatever read the holder's node reads any of
 //! them: an OR gains the copy's output, and anything else reads an OR of the
-//! holder's and its copies'.
+//! holder's and its copies'. A number has no OR, so what compares one gets a
+//! copy of its own per copy, whose answers are joined the same way.
 //!
 //! A copy whose holder's own gate a GameData program can read stands on that
 //! gate instead ([`gates`]), named by nothing and with no node of its own:
@@ -36,7 +37,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::ainb::{File, ParamType, Value};
+use ounce_formats::ainb::{File, Graph, ParamType, Value};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs, files_with_suffix};
 
@@ -149,12 +150,13 @@ impl Wiring {
     }
 }
 
-/// Each loud holder's creating nodes, by its hash: graph and node.
-pub fn creators(romfs: &Romfs) -> Result<HashMap<u64, Vec<(String, usize)>>> {
+/// The creating nodes of each loud holder and of each of `also`, by its
+/// hash: graph and node.
+pub fn creators(romfs: &Romfs, also: &[u64]) -> Result<HashMap<u64, Vec<(String, usize)>>> {
     let mut out: HashMap<u64, Vec<(String, usize)>> = HashMap::new();
     for c in crate::gates::creators(romfs)?
         .into_iter()
-        .filter(|c| !c.quiet)
+        .filter(|c| !c.quiet || also.contains(&c.hash))
     {
         out.entry(c.hash).or_default().push((c.graph, c.node));
     }
@@ -234,7 +236,7 @@ fn donor(romfs: &Romfs) -> Result<(File, usize)> {
 
 /// Duplicates `node` under its name plus `tail`, and has whatever reads it
 /// read the copy too.
-fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> Result<()> {
+fn wire(f: &mut File, node: usize, tail: &str, donor: &(File, usize)) -> Result<()> {
     let graph = f.graph()?;
     let name = graph.nodes[node]
         .str(field::INSTANCE_NAME)
@@ -242,24 +244,49 @@ fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> R
     let name = format!("{name}{tail}");
     let copy = f.duplicate(node)?;
     f.set_property(copy, field::INSTANCE_NAME, &Value::String(name))?;
+    share(f, &graph, node, copy, donor)
+}
+
+/// Has each node of `graph`, `f` before its copies, that reads `node` read
+/// `copy` too. No OR joins two numbers, so what reads one gets a copy of
+/// its own that reads `copy`'s, and is shared in turn.
+fn share(
+    f: &mut File,
+    graph: &Graph,
+    node: usize,
+    copy: usize,
+    donor: &(File, usize),
+) -> Result<()> {
     for (r, reader) in graph.nodes.iter().enumerate() {
-        for input in &reader.inputs {
-            for s in input.sources.iter().filter(|s| s.node == node) {
-                ensure!(
-                    input.ty == ParamType::Bool,
-                    "node {r} reads {} as {:?}",
-                    s.output,
-                    input.ty
-                );
-                if reader.name.starts_with(&**field::OPERATE_OR) {
-                    f.add_source(r, &input.name, copy, &s.output)?;
-                    continue;
-                }
-                let either = f.copy_node(donor, *or)?;
-                f.add_source(either, MULTI, node, &s.output)?;
-                f.add_source(either, MULTI, copy, &s.output)?;
-                f.swap_source(r, &input.name, (node, &s.output), (either, TRUE))?;
+        let read: Vec<_> = (reader.inputs.iter())
+            .flat_map(|i| i.sources.iter().map(move |s| (i, s)))
+            .filter(|(_, s)| s.node == node)
+            .collect();
+        if read.iter().any(|(i, _)| i.ty == ParamType::Int) {
+            ensure!(
+                reader.name.starts_with(field::OPERATE_COMPARE_INT.get()),
+                "node {r}, a {}, reads a number of node {node}'s",
+                reader.name
+            );
+            let twin = f.duplicate_reading(r, (node, copy))?;
+            share(f, graph, r, twin, donor)?;
+            continue;
+        }
+        for (input, s) in read {
+            ensure!(
+                input.ty == ParamType::Bool,
+                "node {r} reads {} as {:?}",
+                s.output,
+                input.ty
+            );
+            if reader.name.starts_with(&**field::OPERATE_OR) {
+                f.add_source(r, &input.name, copy, &s.output)?;
+                continue;
             }
+            let either = f.copy_node(&donor.0, donor.1)?;
+            f.add_source(either, MULTI, node, &s.output)?;
+            f.add_source(either, MULTI, copy, &s.output)?;
+            f.swap_source(r, &input.name, (node, &s.output), (either, TRUE))?;
         }
     }
     Ok(())
@@ -268,7 +295,6 @@ fn wire(f: &mut File, node: usize, tail: &str, (donor, or): &(File, usize)) -> R
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
-    use ounce_formats::ainb::Graph;
     use ounce_formats::{Fields, murmur3};
 
     use super::*;
@@ -505,7 +531,7 @@ mod tests {
             .map(|c| c.hash)
             .collect();
         let mut by_graph: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
-        let creators = creators(&romfs).unwrap();
+        let creators = creators(&romfs, &[]).unwrap();
         for nodes in loud.iter().filter_map(|h| creators.get(h)).cloned() {
             for (graph, node) in nodes {
                 by_graph.entry(graph).or_default().insert(node);
@@ -520,8 +546,48 @@ mod tests {
         // Twenty-one break in the Dream World: twelve pots and six grass a
         // boss's own module makes, and three grass the Wolfos' room's does.
         assert_eq!((loud.len(), by_graph.len()), (205, 37));
-        let donor = donor(&romfs).unwrap();
-        for (graph, nodes) in &by_graph {
+        take_copies(&romfs, &by_graph);
+    }
+
+    /// The signs a module drives are the ones [`crate::signs::driven`]
+    /// names, and each one's graph takes its twin.
+    #[test]
+    fn every_driven_sign_s_graph_takes_its_twin() {
+        let Some(romfs) = dev_dump() else { return };
+        let signs = crate::signs::find(&romfs).unwrap();
+        let hashes: Vec<u64> = signs.iter().map(|s| s.hash).collect();
+        let mut driven = BTreeSet::new();
+        let mut by_graph: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
+        let creators = creators(&romfs, &hashes).unwrap();
+        for hash in hashes {
+            for (graph, node) in creators.get(&hash).cloned().unwrap_or_default() {
+                let bytes = romfs.read(&crate::gates::path(&graph)).unwrap();
+                let nodes = Graph::parse(&bytes).unwrap().nodes;
+                // A signpost's module cuts and mends the marked copy alone.
+                if nodes[node].name == field::ACTOR_LOGIC_CUTTABLE_SIGN_BOARD.get() {
+                    continue;
+                }
+                // One a module only makes feeds nothing and is told nothing.
+                let told = nodes[node].inputs.iter().any(|i| !i.sources.is_empty());
+                let read = (nodes.iter().flat_map(|n| &n.inputs))
+                    .any(|i| i.sources.iter().any(|s| s.node == node));
+                if told || read {
+                    driven.insert(hash);
+                    by_graph.entry(graph).or_default().insert(node);
+                }
+            }
+        }
+        let named: BTreeSet<u64> = crate::signs::driven(&signs).map(|(sign, _)| sign).collect();
+        assert_eq!(driven, named);
+        assert_eq!((driven.len(), by_graph.len()), (6, 4));
+        take_copies(&romfs, &by_graph);
+    }
+
+    /// Gives each of `by_graph`'s nodes two copies, and holds each graph to
+    /// the writer's check and to its readers reading every copy.
+    fn take_copies(romfs: &Romfs, by_graph: &BTreeMap<String, BTreeSet<usize>>) {
+        let donor = donor(romfs).unwrap();
+        for (graph, nodes) in by_graph {
             let rel = crate::gates::path(graph);
             let mut f = File::parse(&romfs.read(&rel).unwrap()).unwrap();
             let before = f.graph().unwrap();

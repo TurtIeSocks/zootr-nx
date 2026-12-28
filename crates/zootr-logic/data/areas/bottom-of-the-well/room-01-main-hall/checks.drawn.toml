@@ -255,3 +255,12 @@ evidence = [
     "playtest 2026-11-29, a slot: an Obj Token Gold appears at the skulltula's own spot and stays there (checked 3 s and 9 s after the kill) at 3.00, 103.8, -30.5, 3.8 m above the floor Link stands on (y 100)",
     "both references take this skulltula with the Boomerang alone (Archipelago and Ship: Bottom of the Well GS East Inner Room on Boomerang, in a dungeon only the child enters)",
 ]
+
+[[check]]
+hash = 8627587539995045420
+needs = "lens"
+why = "the plaque by the Fire Keese room's door has pits round it that only the Lens shows"
+evidence = [
+    "guides (raw/ign/bottom-of-the-well.md:142): use the Lens around the plaque to avoid the pits by the door to the east",
+]
+guess = true

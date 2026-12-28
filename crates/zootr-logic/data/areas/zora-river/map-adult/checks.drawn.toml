@@ -318,3 +318,10 @@ guess = true
 hash = 4189391771527808272
 guess = true
 part = "an"
+
+[[check]]
+hash = 11689154369030174045
+part = "aj"
+needs = "always"
+why = "the stone where Link plays to the waterfall"
+guess = true

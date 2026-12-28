@@ -894,3 +894,9 @@ guess = true
 hash = 12334051181793794980
 part = "da"
 guess = true
+
+[[check]]
+hash = 2377922920393899692
+needs = "always"
+why = "the stone tablet on the island, where Link shoots the sunrise"
+guess = true

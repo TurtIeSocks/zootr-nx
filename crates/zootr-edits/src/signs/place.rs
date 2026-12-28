@@ -3,6 +3,7 @@
 //! under a new hash, stands from then, from the next load. A sign a quest
 //! puts up or takes down does so in either look, but for those that would
 //! be missed for good ([`TAKEN_DOWN`]), which stay up until they're read.
+//! One a logic module drives ([`DRIVEN`]) swaps with its twin at once.
 
 use std::collections::HashMap;
 
@@ -13,6 +14,7 @@ use ounce_formats::{Byml, BymlMap};
 use super::{OWN_ROW, Sign, USE_OWN};
 use crate::checks::{self, DYNAMIC, hash_of};
 use crate::gamedata::{GameData, Op};
+use crate::known::{ActorName, actor};
 use crate::shows;
 
 /// The signs a quest takes down for good, each on a door it opens. Each
@@ -22,6 +24,27 @@ pub(super) const TAKEN_DOWN: [Check; 2] = [Check::LLRSign, Check::MarketBombchuB
 /// Whether `sign` is one of [`TAKEN_DOWN`].
 fn taken_down(sign: &Sign) -> bool {
     TAKEN_DOWN.iter().any(|c| *c == sign.hash)
+}
+
+/// The signs a logic module does more to than make: it turns their prompt
+/// on, or reads where Link pushed them. Their twins need the module too
+/// ([`driven`]), and two at one spot couldn't be pushed.
+const DRIVEN: [&ActorName; 4] = [
+    actor::OBJ_LAKE_HRL_STONE_TABLET_A_01,
+    actor::OBJ_SHADOW_TEMPLE_STATUE_A_01,
+    actor::OBJ_TIME_TEMPLE_SPIRIT_STONE_BASE_A_01,
+    actor::OBJ_TOMBSTONE_A_02,
+];
+
+fn is_driven(sign: &Sign) -> bool {
+    DRIVEN.iter().any(|a| **a == sign.actor)
+}
+
+/// Each driven sign's hash and its twin's, for the modules to run both
+/// ([`crate::pickups::nodes`]).
+pub fn driven(signs: &[Sign]) -> impl Iterator<Item = (u64, u64)> {
+    let driven = signs.iter().filter(|s| is_driven(s));
+    driven.map(|s| (s.hash, twin(s)))
 }
 
 /// The BoolExp the twin of a sign with a gate of its own stands by.
@@ -94,14 +117,15 @@ pub fn place(root: &mut Byml, signs: &HashMap<u64, &Sign>) -> Result<usize> {
             continue;
         };
         changed += 1;
-        let down = taken_down(sign);
+        let at_once = taken_down(sign) || is_driven(sign);
         let gated = actor.as_mut_map()?.remove("Presence").is_some();
         let mut copy = actor.clone();
         crate::checks::rehash(&mut copy, twin(sign))?;
         let read = if gated { plain(sign) } else { sign.flag() };
         checks::gate_eager(&mut copy, &read, false)?;
-        match (gated, down) {
-            // Eager, so a read one leaves its door without a load.
+        match (gated, at_once) {
+            // Eager, so a read one leaves its door, or its twin the room to
+            // move, without a load.
             (_, true) => checks::gate_eager(actor, &sign.flag(), true)?,
             (true, false) => checks::gate(actor, &shown(sign.hash), false)?,
             (false, false) => checks::gate(actor, &sign.flag(), true)?,

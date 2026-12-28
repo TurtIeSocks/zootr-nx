@@ -1,0 +1,10 @@
+# The room's checks (hand-owned places spec).
+
+[[check]]
+hash = 12197166001414091952
+needs = "defeat:5185217564453369603"
+why = "the plaque in the floor before the first fake wall, past the Skulltula that hangs in the corridor"
+evidence = [
+    "guides (raw/nintendolife/bottom-of-the-well.md:39): defeat the Skulltula first; the plaque on the ground follows",
+    "game data: the Skulltula hangs at 0.0, 103.6, 19.5, 2.5 m before the plaque",
+]

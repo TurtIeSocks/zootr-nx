@@ -206,3 +206,17 @@ evidence = [
     "game data: the leaf rises to 107.0 and the ledge is at 107.2 to 106.8, a step of about 0.3 m from the leaf's top (probe rails, probe collision)",
 ]
 guess = true
+
+[[check]]
+hash = 15342827664555099022
+needs = "always"
+why = "the big stone by the path up from the gate"
+evidence = [
+    "guides (raw/zeldacentral/graveyard.md:23): the plaque is on the way up the stone path",
+]
+
+[[check]]
+hash = 5311975875436508504
+needs = "always"
+why = "Dampe's tombstone, read where Link stands to pull it"
+guess = true

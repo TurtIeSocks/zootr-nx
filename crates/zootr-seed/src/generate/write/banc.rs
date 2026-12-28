@@ -35,7 +35,8 @@ pub(super) struct Banc<'p, 'a> {
     /// Each copy of a holder quiet groups make or watch, its steps' and its
     /// picked twin, by the holder: the groups run it too.
     ran: Vec<(u64, u64)>,
-    /// A loud holder's copies, which get nodes of their own instead.
+    /// A loud holder's copies and a driven sign's twin, which get nodes of
+    /// their own instead.
     loud: Vec<(u64, u64)>,
     creators: HashMap<u64, Vec<(String, usize)>>,
     /// The dealt signs, by hash.
@@ -84,13 +85,18 @@ impl<'p, 'a> Banc<'p, 'a> {
             .collect();
         let mut ran = picked::pairs(&parts.picked);
         ran.extend(steps.copies.iter().copied());
+        let driven: Vec<(u64, u64)> = crate::signs::driven(&parts.reads.signs).collect();
         let loud: Vec<(u64, u64)> = (ran.iter().copied())
             .filter(|(of, _)| (pieces.iter()).any(|p| p.hash == *of && p.watched == Watched::Loud))
+            .chain(driven.iter().copied())
             .collect();
         ran.retain(|(of, _)| quiet.contains(of));
         let creators = match loud.is_empty() {
             true => HashMap::new(),
-            false => pickups::nodes::creators(romfs)?,
+            false => {
+                let driven: Vec<u64> = driven.iter().map(|(sign, _)| *sign).collect();
+                pickups::nodes::creators(romfs, &driven)?
+            }
         };
         // A copy of a holder that lies until picked, whose module's gate a
         // program can read, stands by that gate: naming it in the module's

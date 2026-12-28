@@ -70,3 +70,9 @@ evidence = [
     "guides (raw/ign/shadow-temple.md:136): the block is pulled on west past the second spike trap and climbed to the ledge above",
 ]
 guess = true
+
+[[check]]
+hash = 12114158290353260120
+needs = "always"
+why = "the plaque in the floor by the lower chest"
+guess = true

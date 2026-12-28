@@ -45,7 +45,7 @@ const KINDS: [&Kind; 13] = [
 /// Copies their own age never gets, whatever the settings: each is
 /// `impossible` for good, so it keeps its own item and the other age's
 /// stays a check alone. One a Both Ages setting brings back does fold.
-const NEVER: [Check; 15] = [
+const NEVER: [Check; 16] = [
     Check::GVNearBridgeChildRock,
     Check::GVNearTentChildRock1,
     Check::GVNearTentChildRock2,
@@ -61,6 +61,7 @@ const NEVER: [Check; 15] = [
     Check::KFAdultBoulderMazeLedgeBush1,
     Check::KFAdultBoulderMazeLedgeBush2,
     Check::KFAdultBoulderMazeSign,
+    Check::LHIslandChildSign,
 ];
 
 /// Each copy the list has, and its main check.

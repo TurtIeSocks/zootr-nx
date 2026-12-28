@@ -16,3 +16,9 @@ guess = true
 [[check]]
 hash = 17689953228344661448
 guess = true
+
+[[check]]
+hash = 18018608232065164265
+needs = "always"
+why = "the plaque in the floor of the first hall"
+guess = true

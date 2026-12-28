@@ -901,3 +901,11 @@ guess = true
 hash = 2104658804090987961
 part = "di"
 guess = true
+
+[[check]]
+hash = 13556940169421399969
+needs = "never"
+why = "the tablet gives a child no prompt to read it"
+evidence = [
+    "game data: Hyrule Field's logic module turns the tablet's prompt on by the bool that says Link is grown (probe ainb)",
+]

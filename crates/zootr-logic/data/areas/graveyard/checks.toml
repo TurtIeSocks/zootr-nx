@@ -204,3 +204,17 @@ name = "Graveyard Suns Song Adult Fairy"
 [[check]]
 hash = 13193950866862303824
 name = "Graveyard Suns Song Child Fairy"
+
+# The Sheikah's monument and Dampe's tombstone (signs setting).
+
+[[check]]
+hash = 15342827664555099022
+name = "Graveyard Monument Adult Sign"
+
+[[check]]
+hash = 10361282667478606543
+name = "Graveyard Monument Child Sign"
+
+[[check]]
+hash = 5311975875436508504
+name = "Graveyard Dampes Tomb Sign"

@@ -866,3 +866,7 @@ SacredForestMeadowMoblin4 = 8312165389736108972
 SacredForestMeadowMoblin5 = 13921095958860508168
 SacredForestMeadowClubMoblinSteps = 5487248306309496729
 SacredForestMeadowClubMoblinEnd = 6132897961131359367
+
+# The Temple of Time's altar, a second copy out in the child's Hyrule Field
+# sky, where Link never reads it.
+HFLooseTempleOfTimeAltar = 5424590259249436202
