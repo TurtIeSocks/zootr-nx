@@ -419,7 +419,9 @@ unsafe fn arrows(
         for (side, by) in nudged.into_iter().enumerate() {
             let shadow = pane(panes, first + 2 * side)?;
             let arrow = pane(panes, first + 2 * side + 1)?;
-            tint(shadow, if shown { SHADOW } else { CLEAR })?;
+            // The shadow keeps the arrow's place, so it's clear while the
+            // arrow is out.
+            tint(shadow, if shown && by == 0.0 { SHADOW } else { CLEAR })?;
             tint(arrow, if shown { PLAIN } else { CLEAR })?;
             let [x, y] = shadow.get(Pane::PLACE);
             o.pane_move.of(main)(arrow, x + by, y, 0.0);
