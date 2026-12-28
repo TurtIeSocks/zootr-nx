@@ -167,9 +167,23 @@ impl Known<'_> {
         {
             out.pop();
         }
-        let next = out.iter().cycle().skip(1);
-        (out.iter().zip(next))
-            .flat_map(|((a, _), (b, _))| self.along(*a, *b))
+        self.passed(out.into_iter().map(|(p, _)| p).collect())
+    }
+
+    /// `ring` with each corner that is one of these on it exactly, those its
+    /// lines pass over put back, and its own all kept.
+    pub fn exact(&self, ring: &[[f32; 2]]) -> Vec<[f32; 2]> {
+        let known = |p: &[f32; 2]| self.all().find(|k| far(*k, *p) <= ON).unwrap_or(*p);
+        let mut out: Vec<[f32; 2]> = ring.iter().map(known).collect();
+        out.dedup();
+        self.passed(out)
+    }
+
+    /// `ring` with the corners its lines pass over put back.
+    fn passed(&self, ring: Vec<[f32; 2]>) -> Vec<[f32; 2]> {
+        let next = ring.iter().cycle().skip(1);
+        (ring.iter().zip(next))
+            .flat_map(|(a, b)| self.along(*a, *b))
             .collect()
     }
 
