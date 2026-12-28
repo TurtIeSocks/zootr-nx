@@ -61,7 +61,7 @@ const SOURCES: [&[&str]; TIERS] = [
 const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
-const MODELS: [&Name; 23] = [
+const MODELS: [&Name; 24] = [
     actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
@@ -88,6 +88,7 @@ const MODELS: [&Name; 23] = [
     // What a marked enemy's piece is drawn with.
     actor::ENEMY_MIDDLE_BOSS_BIG_OCTO.name(),
     field::PLAYER_ADULT_DARK,
+    actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER.name(),
 ];
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which

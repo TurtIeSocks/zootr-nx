@@ -8,13 +8,14 @@
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{
-    BymlDoc, Fields, Texture, materials, rename, rename_whole, repaint, shapes_of, top_level,
+    Byml, BymlDoc, Fields, Texture, materials, rename, rename_whole, repaint, retexture, shapes_of,
+    top_level,
 };
-use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{MODEL, Tables, path_of, raw, write_clone};
+use crate::actors::{CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, write_clone};
 use crate::copies::pointed_at;
 use crate::holders::pickups::foes;
 use crate::known::{ActorName, field};
@@ -22,7 +23,7 @@ use crate::paint::{GOLD, sample};
 use crate::paths::model_file;
 use crate::rsdb::Tags;
 use crate::textures;
-use look::{LOOKS, Look, MAPS, WORDS};
+use look::{BALL, LOOKS, Look, MAPS, WORDS, WORN};
 use mesh::{Patch, relief_at};
 
 mod look;
@@ -43,7 +44,14 @@ fn copy_name(name: &str) -> Result<String> {
 /// The marked copy the enemy `actor` stands as while it holds a check, if
 /// it's of a kind that can.
 pub fn marked(actor: &str) -> Option<String> {
-    foes::is_foe(actor).then(|| copy_name(actor).ok()).flatten()
+    let marks = foes::is_foe(actor) || WORN.iter().any(|(_, body)| actor == body.get());
+    marks.then(|| copy_name(actor).ok()).flatten()
+}
+
+/// The actor that hides the enemy `foe`, if one does. Its marked copy goes
+/// with the enemy's.
+pub fn worn(foe: &ActorName) -> Option<&'static ActorName> {
+    WORN.iter().find(|(core, _)| *core == foe).map(|w| w.1)
 }
 
 /// How the marked copy of every actor's name in [`marked`] begins, and no
@@ -83,6 +91,9 @@ pub fn floats(romfs: &Romfs, actor: &str) -> Result<(f32, f32)> {
 struct Made {
     model: Vec<u8>,
     textures: Vec<(String, Vec<u8>)>,
+    /// The gold ball of a [`Look::balled`] model, by the black one's name.
+    /// The model names its copy already.
+    ball: Option<(String, Vec<u8>)>,
 }
 
 /// `look`'s model with the piece over it, and its textures.
@@ -120,8 +131,30 @@ fn made(romfs: &Romfs, look: &Look) -> Result<Made> {
             Ok((name.clone(), data))
         })
         .collect::<Result<_>>()?;
-    let model = mesh::with_piece(&model, &host.name, look, patch)?;
-    Ok(Made { model, textures })
+    let mut model = mesh::with_piece(&model, &host.name, look, patch)?;
+    let mut ball = None;
+    if look.balled {
+        let of = mats[host.material].samplers.iter().position(|s| s == BALL);
+        let was = &drawn[of.with_context(|| format!("{} has no ball", look.material))?];
+        model = retexture(&model, look.material, BALL, &copy_name(was)?)?;
+        let data = repaint(&romfs.read(&textures::path(was))?, |_, t| gild(t))?;
+        ball = Some((was.clone(), data));
+    }
+    Ok(Made {
+        model,
+        textures,
+        ball,
+    })
+}
+
+/// `texture` as a ball of the marks' gold, lit from above.
+fn gild(texture: &mut Texture) {
+    let (w, h) = (texture.width, texture.height);
+    for (i, px) in texture.rgba.chunks_mut(4).enumerate() {
+        let down = ((i / w) as f32 + 0.5) / h as f32;
+        let [r, g, b] = GOLD.map(|c| (c as f32 * (0.95 - 0.45 * down)) as u8);
+        px.copy_from_slice(&[r, g, b, 255]);
+    }
 }
 
 /// `patch` of `texture` painted for the piece: all `fill`, or the relief in
@@ -151,7 +184,8 @@ pub fn write<'a>(
     kinds: impl IntoIterator<Item = &'a &'a ActorName>,
 ) -> Result<()> {
     let mut models = BTreeSet::new();
-    for host in kinds {
+    let bodied = kinds.into_iter().flat_map(|k| [Some(*k), worn(k)]);
+    for host in bodied.flatten() {
         let template = ActorPack::load(romfs, host)?;
         let look = look_of(&template)?;
         let model = copy_name(look.model)?;
@@ -159,17 +193,68 @@ pub fn write<'a>(
             write_model(romfs, builder, look, &model)?;
         }
         let name = copy_name(host)?;
-        write_clone(
-            builder,
-            &template,
-            &name,
-            pointed_at(&template, &name, &model, &model)?,
-        )?;
+        let [mut actor, info] = pointed_at(&template, &name, &model, &model)?;
+        let holder = worn(host).map(|body| wearing(&template, &name, &copy_name(body)?));
+        let holder = holder.transpose()?;
+        if let Some(holder) = &holder {
+            let own = actor.doc.root.as_map()?;
+            actor.doc.root = Byml::Map(with_ref(own, field::ACTOR_HOLDER_REF, &holder.path)?);
+        }
+        let files = [Some(actor), Some(info), holder];
+        write_clone(builder, &template, &name, files.into_iter().flatten())?;
         tables.copy(&name, host)?;
         tables.point_at(&name, &model, &model)?;
         tags.copy(&name, host)?;
     }
     Ok(())
+}
+
+/// Bring the marked copies of `kinds` up to their enemies as the seed has
+/// them by now. The two share files, which the game loads once for both, so
+/// an edit made to the enemy's since [`write`] goes in the copy's.
+pub fn keep_up<'a>(
+    builder: &mut ModBuilder,
+    kinds: impl IntoIterator<Item = &'a ActorName>,
+) -> Result<()> {
+    let bodied = kinds.into_iter().flat_map(|k| [Some(k), worn(k)]);
+    for host in bodied.flatten() {
+        let (own, copy) = (builder.pack(host)?, builder.pack(&copy_name(host)?)?);
+        let mut writer = copy.writer();
+        let mut stale = false;
+        for path in copy.files() {
+            if let Some(now) = own.raw(&path).filter(|now| copy.raw(&path) != Some(*now)) {
+                writer.add_file(path, now.to_vec());
+                stale = true;
+            }
+        }
+        if stale {
+            builder.write(&pack_file(&copy.name), &writer.to_binary())?;
+        }
+    }
+    Ok(())
+}
+
+/// `name`'s own holder param: `template`'s, spawning `body`.
+fn wearing(template: &ActorPack, name: &str, body: &str) -> Result<CopyFile> {
+    let like = path_of(template, field::ACTOR_HOLDER_REF)?;
+    let mut doc = BymlDoc::parse(&raw(template, &like)?)?;
+    let held = (doc.root.as_mut_map()?).get_mut(field::ACTOR_HOLD_SETTINGS.get());
+    let Some(Byml::Map(held)) = held else {
+        bail!("{name} holds nothing");
+    };
+    for one in held.values_mut() {
+        let Byml::Map(one) = one else {
+            bail!("{name} holds no actor");
+        };
+        let was = one.text(field::ACTOR).context("it holds no actor")?;
+        let now = renamed(was, body);
+        one.insert(field::ACTOR.get().into(), Byml::String(now.into()));
+    }
+    Ok(CopyFile {
+        path: renamed(&like, name),
+        doc,
+        like,
+    })
 }
 
 /// Writes `look`'s marked model as `name`, and its textures.
@@ -178,9 +263,11 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, name: &str)
     let whole = |n: &str| format!("{n}.{n}");
     let mut model = rename_whole(&made.model, &whole(look.model), &whole(name))?;
     model = rename_whole(&model, look.model, name)?;
-    for (host, data) in made.textures {
+    for (host, _) in &made.textures {
+        model = rename_whole(&model, host, &copy_name(host)?)?;
+    }
+    for (host, data) in made.textures.into_iter().chain(made.ball) {
         let to = copy_name(&host)?;
-        model = rename_whole(&model, &host, &to)?;
         let data = rename(&data, &host, &to)?;
         builder.add(&textures::path(&to), &data, &textures::path(&host))?;
     }
@@ -202,7 +289,8 @@ mod tests {
     fn every_enemy_has_a_marked_copy_of_its_own() {
         let Some(romfs) = dev_dump() else { return };
         let mut seen = BTreeSet::new();
-        for actor in foes::FOES.iter().flat_map(|k| k.actors) {
+        let bodies = WORN.iter().map(|(_, body)| body);
+        for actor in foes::FOES.iter().flat_map(|k| k.actors).chain(bodies) {
             let copy = marked(actor).unwrap();
             assert!(copy.starts_with(PREFIX), "{copy}");
             assert_eq!(plain(&copy), actor.get());
@@ -212,6 +300,40 @@ mod tests {
             assert!(seen.insert(copy));
         }
         assert_eq!(marked(crate::known::actor::OBJ_POT_A_01), None);
+    }
+
+    /// The Flare Dancer's marked core spawns the marked fire body.
+    #[test]
+    fn a_marked_core_wears_the_marked_body() {
+        let Some(romfs) = dev_dump() else { return };
+        for (core, body) in &WORN {
+            let template = ActorPack::load(&romfs, core).unwrap();
+            let to = copy_name(body).unwrap();
+            let file = wearing(&template, &copy_name(core).unwrap(), &to).unwrap();
+            let text = format!("{:?}", file.doc.root);
+            assert!(text.contains(&to), "{text}");
+            assert!(!text.contains(body.get()), "{text}");
+        }
+    }
+
+    /// Only the piece on Dark Link reads the gold ball.
+    #[test]
+    fn a_gold_ball_is_the_piece_alone() {
+        let Some(romfs) = dev_dump() else { return };
+        for look in LOOKS.iter().filter(|l| l.balled) {
+            let was = romfs.read(&model_file(look.model, look.model)).unwrap();
+            let made = made(&romfs, look).unwrap();
+            let (ball, _) = made.ball.unwrap();
+            let gold = copy_name(&ball).unwrap();
+            let reads = |m: &&ounce_formats::ModelMaterial| m.textures.contains(&gold);
+            let now = materials(&made.model).unwrap();
+            let names: Vec<&str> = (now.iter().filter(reads)).map(|m| &*m.name).collect();
+            assert_eq!(names, [look.material.get()]);
+            for (was, now) in materials(&was).unwrap().iter().zip(&now) {
+                let changed = was.name == look.material.get();
+                assert_eq!(was.textures != now.textures, changed, "{}", was.name);
+            }
+        }
     }
 
     /// The piece clears whatever of its enemy is under it, as it stands.
@@ -229,6 +351,9 @@ mod tests {
             }
             let gap = look.foot - top;
             assert!((0.05..=0.6).contains(&gap), "{} by {gap}", look.model);
+            for (host, _) in made(&romfs, look).unwrap().textures {
+                copy_name(&host).unwrap();
+            }
         }
     }
 }

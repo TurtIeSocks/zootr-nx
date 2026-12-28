@@ -154,9 +154,14 @@ pub fn scenes(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
         return Ok(());
     }
     for (flow, foe) in CALLS {
-        let copy = marked(foe)?;
+        let called = [Some(foe), marks::foes::worn(foe)];
         rewrites.edit(flow, |f| {
-            ensure!(flows::recast(f, foe, &copy), "it doesn't call {foe}");
+            for foe in called.into_iter().flatten() {
+                ensure!(
+                    flows::recast(f, foe, &marked(foe)?),
+                    "it doesn't call {foe}"
+                );
+            }
             Ok(())
         })?;
     }
@@ -292,6 +297,12 @@ pub fn copies(
     lent::write(romfs, builder, names.flatten(), false)
 }
 
+/// Bring the marked copies [`copies`] wrote up to their enemies, once every
+/// other edit of an enemy's or Link's files is in.
+pub fn keep_up(builder: &mut ModBuilder, pieces: &[ItemCheck]) -> Result<()> {
+    marks::foes::keep_up(builder, kinds(pieces))
+}
+
 /// Each room hears its enemy die: that sets [`fought`], and marks the check
 /// known, since not every kind has a death record the hook could read.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
@@ -414,8 +425,8 @@ mod tests {
         let mut seen = 0;
         for foe in kinds(&pieces) {
             let own = members[&murmur3(foe)];
-            assert_eq!(members[&murmur3(&marked(foe).unwrap())], own, "{foe}");
-            let beaten = gd.exp_inputs(murmur3(&format!("HaveDefeatedEnemy_{foe}")));
+            assert_eq!(members[&murmur3(marked(foe).unwrap())], own, "{foe}");
+            let beaten = gd.exp_inputs(murmur3(format!("HaveDefeatedEnemy_{foe}")));
             assert_eq!(beaten, [own], "{foe}");
             seen += 1;
         }

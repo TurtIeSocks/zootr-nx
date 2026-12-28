@@ -3,7 +3,7 @@
 
 use anyhow::{Context, Result, ensure};
 
-use crate::bfres::{find_magic, name_at, put_floats};
+use crate::bfres::{find_magic, name_at, name_slots, put_floats};
 use crate::reader::Reader;
 
 const MAGIC: &[u8; 4] = b"FMAT";
@@ -105,6 +105,23 @@ fn read(data: &[u8], material: usize) -> Result<ModelMaterial> {
         cut_out: mode == Some(CUT_OUT),
         see_through: mode.is_some_and(|m| BLENDED.iter().any(|b| b.as_bytes() == m)),
     })
+}
+
+/// `data` with every material named `name` reading `texture` through
+/// `sampler`, whatever the others read there.
+pub fn retexture(data: &[u8], name: &str, sampler: &str, texture: &str) -> Result<Vec<u8>> {
+    let r = Reader(data);
+    let mut slots = Vec::new();
+    for material in starts(data) {
+        let read = read(data, material)?;
+        if read.name == name {
+            let i = read.samplers.iter().position(|s| s == sampler);
+            let i = i.with_context(|| format!("{name} has no {sampler}"))?;
+            slots.push(r.ptr(material + TEXTURES)? + 8 * i);
+        }
+    }
+    ensure!(!slots.is_empty(), "no material {name}");
+    name_slots(data, &slots, texture)
 }
 
 struct Entry {

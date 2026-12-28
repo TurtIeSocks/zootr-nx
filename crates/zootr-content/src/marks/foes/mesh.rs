@@ -169,12 +169,16 @@ fn rooted(model: &[u8]) -> Result<Vec<u8>> {
 }
 
 /// `model` with the piece added to its shape `host` as `look` has it, drawn
-/// from `patch`.
+/// from `patch`, or in the shape's place where the look is a ball's.
 pub(super) fn with_piece(model: &[u8], host: &str, look: &Look, patch: Patch) -> Result<Vec<u8>> {
     let model = rooted(model)?;
     let extra = piece(look, patch);
     let mut lods = skinned_lods(&model, host)?;
     for lod in &mut lods {
+        if look.balled {
+            lod.vertices.clear();
+            lod.indices.clear();
+        }
         let from = u16::try_from(lod.vertices.len()).context("too many vertices")?;
         lod.vertices.extend(extra.vertices.iter().cloned());
         lod.indices.extend(extra.indices.iter().map(|i| i + from));

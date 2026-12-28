@@ -121,6 +121,27 @@ pub fn add_bones(data: &[u8], new: &[NewBone]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// `data` with the pointer at each of `slots` naming `name`, a string of its
+/// own at the end of what comes before the memory pool.
+pub(crate) fn name_slots(data: &[u8], slots: &[usize], name: &str) -> Result<Vec<u8>> {
+    let start = Pool::read(data)?.start;
+    ensure!(slots.iter().all(|s| s + 8 <= start), "a slot in the pool");
+    let long = u16::try_from(name.len()).context("a long name")?;
+    let mut word = [&long.to_le_bytes(), name.as_bytes(), &[0]].concat();
+    let end = start + word.len();
+    pad(&mut word, POOL_ALIGN);
+    let mut out = [&data[..start], &word, &data[start..]].concat();
+    let len = out.len();
+    put(&mut out, FILE_SIZE, len)?;
+    relocate(&mut out, start, word.len().try_into()?)?;
+    grow_blocks(&mut out, start, word.len().try_into()?)?;
+    for &slot in slots {
+        stretch(&mut out, slot, end)?;
+        out[slot..slot + 8].copy_from_slice(&(start as u64).to_le_bytes());
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

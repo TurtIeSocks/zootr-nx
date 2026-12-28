@@ -1,6 +1,6 @@
 //! Where the Triforce piece goes on each enemy's model.
 
-use crate::known::{Name, actor, field};
+use crate::known::{ActorName, Name, actor, field};
 
 /// An enemy's model, and the piece over it.
 pub(super) struct Look {
@@ -14,6 +14,10 @@ pub(super) struct Look {
     pub(super) foot: f32,
     /// How tall the piece is, in metres.
     pub(super) height: f32,
+    /// Whether each of its materials is colored by a picture of a ball, by
+    /// the way its surface faces, whatever its albedo: Dark Link's black.
+    /// The piece takes its host's shape whole, and a gold ball of its own.
+    pub(super) balled: bool,
 }
 
 const fn over(model: &'static Name, material: &'static Name, foot: f32, height: f32) -> Look {
@@ -22,11 +26,16 @@ const fn over(model: &'static Name, material: &'static Name, foot: f32, height: 
         material,
         foot,
         height,
+        balled: false,
     }
 }
 
-pub(super) const LOOKS: [Look; 8] = [
-    over(field::PLAYER_ADULT_DARK, field::MT_HAND, 1.95, 0.4),
+pub(super) const LOOKS: [Look; 9] = [
+    // His teeth: he never shows them.
+    Look {
+        balled: true,
+        ..over(field::PLAYER_ADULT_DARK, field::MT_TEETH, 1.95, 0.4)
+    },
     over(
         actor::ENEMY_MIDDLE_BOSS_BIG_OCTO.name(),
         field::MT_FUR,
@@ -38,6 +47,12 @@ pub(super) const LOOKS: [Look; 8] = [
         field::MT_BODY,
         1.45,
         0.4,
+    ),
+    over(
+        actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER.name(),
+        field::MT_BUSTINN,
+        4.3,
+        0.6,
     ),
     over(actor::ENEMY_DEAD_HAND.name(), field::MT_BODY, 3.8, 0.7),
     over(actor::ENEMY_POE_JOELLE.name(), field::MT_BODY, 1.95, 0.35),
@@ -51,12 +66,27 @@ pub(super) const LOOKS: [Look; 8] = [
     ),
 ];
 
+/// Each enemy another actor hides until Link knocks it off, and that actor,
+/// which the enemy's holder param spawns: a Flare Dancer's body of fire.
+pub(super) const WORN: [(&ActorName, &ActorName); 1] = [(
+    actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER,
+    actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
+)];
+
 /// The bone the piece hangs from, upright whatever the enemy does.
 pub(super) const ROOT: &str = "Root";
 
 /// Each word a marked copy of an enemy's name takes in place of the one
 /// there, as long, as a model's rename needs.
-pub(super) const WORDS: [(&str, &str); 2] = [("Enemy_", "EnemZ_"), ("Player_", "PlayeZ_")];
+pub(super) const WORDS: [(&str, &str); 3] = [
+    ("Enemy_", "EnemZ_"),
+    ("Player_", "PlayeZ_"),
+    // Dark Link's teeth draw everyone's.
+    ("CmnTex_", "CmnTeZ_"),
+];
+
+/// The sampler of a [`Look::balled`] material's picture of a ball.
+pub(super) const BALL: &str = "_ec0";
 
 /// What a map of the material holds where the piece is drawn, by the end of
 /// its name.
