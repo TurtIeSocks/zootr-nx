@@ -1648,7 +1648,6 @@
       "all"
     ],
     "full-wallets": "toggle",
-    "ganondorf-hint": "toggle",
     "ganons-boss-key": [
       "keys",
       "six-medallions",
@@ -1961,6 +1960,7 @@
       "one-time",
       "all"
     ],
+    "sheik-light-arrows-hint": "toggle",
     "shop-price-fixed": {
       "max": 1000,
       "min": 0,
@@ -2105,7 +2105,6 @@
       "defeat-ganon",
       "triforce-hunt"
     ],
-    "zelda-light-arrows-hint": "toggle",
     "zoras-domain-thawed": "toggle"
   },
   "save": {

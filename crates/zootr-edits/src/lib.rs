@@ -12,10 +12,10 @@
 extern crate zootr_game;
 
 use zootr_content::{
-    ageless, ageless_items, beans, bombchu_bags, bronze_scale, door_keys, feathers, foreign,
-    ghosts, grant, heights, hunt, ice_traps, key_tints, made, magic, map_copies, marks, menu_slots,
-    notes, opening, paint, power_bracelet, seed_names, silver_items, souls, standins, starter_bags,
-    text,
+    ageless, ageless_items, beans, bombchu_bags, bronze_scale, check_point, door_keys, feathers,
+    foreign, ghosts, grant, heights, hunt, ice_traps, key_tints, made, magic, map_copies, marks,
+    menu_slots, notes, opening, paint, power_bracelet, seed_names, silver_items, souls, standins,
+    starter_bags, text,
 };
 use zootr_game::{
     actors, banks, checks, copies, events, flags, flows, foliage, game, gamedata, graphs, known,
@@ -45,6 +45,7 @@ pub mod bow_ring;
 pub mod bridge;
 pub mod bushes;
 pub mod carpenters;
+pub mod castle_sheik;
 pub mod chest_fairies;
 pub mod chest_levels;
 pub mod chest_looks;

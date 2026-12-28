@@ -50,6 +50,8 @@ use crate::{
 struct Reads {
     /// The people who wait for their souls.
     people: Vec<crate::statues::Person>,
+    /// Whether Sheik stands in Ganon's Castle, with a hint to say.
+    castle_sheik: bool,
     /// The cows, when they give what's dealt.
     cows: Vec<cows::Cow>,
     /// The pond's fish, when they give what's dealt.
@@ -83,7 +85,12 @@ struct Doors {
 }
 
 impl Reads {
-    fn load(romfs: &Romfs, drops: &HashMap<u64, Dropped>, new_game: &Rolled) -> Result<Self> {
+    fn load(
+        romfs: &Romfs,
+        drops: &HashMap<u64, Dropped>,
+        new_game: &Rolled,
+        spoken: &[Dedicated],
+    ) -> Result<Self> {
         // Any shuffle rewrites doors, and each target it lists reveals.
         let shuffle = entrances::Shuffle::of(new_game);
         let doors = match shuffle.any() {
@@ -116,8 +123,14 @@ impl Reads {
             fairies = fairies::find(romfs)?;
             (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
         }
+        let mut people = crate::statues::find(romfs, new_game)?;
+        let castle_sheik = hints::says(spoken, Setting::SheikLightArrowsHint);
+        if castle_sheik {
+            people.extend(crate::castle_sheik::person(new_game));
+        }
         Ok(Self {
-            people: crate::statues::find(romfs, new_game)?,
+            people,
+            castle_sheik,
             cows: match new_game.on.has(Setting::Cows) {
                 true => cows::find(romfs)?,
                 false => Vec::new(),
@@ -161,7 +174,7 @@ pub(super) fn flows_alone<'a>(
     new_game: &Rolled,
     drops: &HashMap<u64, Dropped>,
 ) -> Result<(Rewrites<'a>, Vec<String>)> {
-    let reads = Reads::load(romfs, drops, new_game)?;
+    let reads = Reads::load(romfs, drops, new_game, &[])?;
     flows(romfs, all, new_game, drops, &reads)
 }
 
@@ -441,12 +454,15 @@ pub fn write_mod(
     check_drops(romfs, drops)?;
     let mut builder = ModBuilder::new(romfs, mod_dir)?;
     let all = Flows::shared(romfs)?;
-    let reads = Reads::load(romfs, drops, new_game)?;
+    let reads = Reads::load(romfs, drops, new_game, spoken)?;
     let expanded = reads.links.drops(&reads.pieces, drops);
     let drops = &expanded;
     let (mut rewrites, flags) = flows(romfs, &all, new_game, drops, &reads)?;
     if hints::says(spoken, Setting::MidoHint) {
         crate::mido::ask(&mut rewrites)?;
+    }
+    if reads.castle_sheik {
+        crate::castle_sheik::ask(&mut rewrites)?;
     }
     for (rel, data) in rewrites.iter() {
         for to in crate::flows::copies(romfs, rel) {
@@ -697,6 +713,9 @@ fn write_text(
     }
     if crate::hints::says(spoken, Setting::MidoHint) {
         copies.push(crate::mido::captions());
+    }
+    if crate::hints::says(spoken, Setting::SheikLightArrowsHint) {
+        copies.push(crate::castle_sheik::captions());
     }
     copies.extend(crate::return_prompt::captions(
         &new_game.entrances.spawns,

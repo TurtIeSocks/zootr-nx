@@ -188,8 +188,7 @@ words! {
         FiftyTokenHint = "fifty-token-hint";
         HundredTokenHint = "hundred-token-hint";
         AltarHint = "altar-hint";
-        ZeldaLightArrowsHint = "zelda-light-arrows-hint";
-        GanondorfHint = "ganondorf-hint";
+        SheikLightArrowsHint = "sheik-light-arrows-hint";
         OcarinaOfTimeHint = "ocarina-of-time-hint";
         MidoHint = "mido-hint";
         BiggoronHint = "biggoron-hint";

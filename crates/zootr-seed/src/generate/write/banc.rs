@@ -172,6 +172,10 @@ impl<'p, 'a> Banc<'p, 'a> {
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
         edited |= crate::cows::place(root, &parts.reads.cows)?;
+        // Before the statues: Sheik waits for a soul too.
+        if parts.reads.castle_sheik {
+            edited |= crate::castle_sheik::place(&rel, root)?;
+        }
         edited |= crate::statues::place(root, &parts.reads.people)?;
         edited |= crate::statues::spawns::place(&rel, root, new_game)?;
         edited |= crate::statues::serenade::place(&rel, root, new_game)?;

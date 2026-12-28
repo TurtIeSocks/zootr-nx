@@ -214,6 +214,28 @@ impl Person {
     }
 }
 
+/// A spot for whoever has only one.
+const ONE: &[Spot] = &[Spot::first(&[])];
+
+/// A person of `soul` we place ourselves as `hash`, `at` a spot and turned
+/// `turn`, if `new_game` puts them away. Theirs has no gate of its own.
+pub fn placed(
+    new_game: &NewGame,
+    hash: u64,
+    (who, soul): (&ActorName, &'static ItemName),
+    (at, turn): ([f32; 3], [f32; 3]),
+) -> Option<Person> {
+    waits(new_game, soul).then(|| Person {
+        hash,
+        soul,
+        stands: ONE,
+        actor: who.to_string(),
+        own: None,
+        spots: vec![(checks::triple(at), Some(checks::triple(turn)))],
+        solid: true,
+    })
+}
+
 /// The people `new_game` puts away, as the game places them.
 pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
     let mut wanted: HashMap<u64, Standing> = standing()

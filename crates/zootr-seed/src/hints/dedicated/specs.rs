@@ -5,9 +5,10 @@
 use super::{At, DIARY, Line, Names, Spec};
 use crate::altar;
 use crate::boss_doors;
+use crate::castle_sheik;
 use crate::check_point;
 use crate::dungeon::Dungeon;
-use crate::known::{actor, field, flow, item, scene};
+use crate::known::{actor, field, flow, item};
 use crate::mido;
 use crate::settings::Setting;
 use crate::trial_doors;
@@ -170,23 +171,13 @@ pub const SPECS: &[Spec] = &[
         ],
     },
     Spec {
-        id: Setting::ZeldaLightArrowsHint,
-        file: scene::TIME_TEMPLE_0125.name(),
+        id: Setting::SheikLightArrowsHint,
+        file: check_point::FILE.name(),
         lines: &[Line {
-            at: At::Subtitle("Text_014_b"),
+            at: At::Label(castle_sheik::HINT),
             names: Names::Where(item::ARROW_LIGHT),
-            home: Some("Light Arrows"),
-            frame: "The sacred light arrows are not mine to give.\nThey wait {where}.",
-        }],
-    },
-    Spec {
-        id: Setting::GanondorfHint,
-        file: scene::TIME_TEMPLE_0135.name(),
-        lines: &[Line {
-            at: At::Subtitle("Text_028_b"),
-            names: Names::Where(item::ARROW_LIGHT),
-            home: Some("Light Arrows"),
-            frame: "Prepare yourself, child. The light arrows\n{where} will not save you.",
+            home: None,
+            frame: "Only the Light Arrows can stop Ganondorf.\n\nThey wait {where}.",
         }],
     },
     Spec {
