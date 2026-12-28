@@ -1607,6 +1607,13 @@
   },
   {
     "default": false,
+    "description": "Dark Link, Big Octo, the two Flare Dancers, the two Dead Hands and the four Poe Sisters",
+    "id": "enemy-drops-mini-bosses",
+    "kind": "toggle",
+    "label": "Enemy Drops: Mini-Bosses"
+  },
+  {
+    "default": false,
     "description": "Each fairy is a check: the loose ones, those at fairy fountains, and those a song calls from a Gossip Stone, a song spot or a bean sprout. It wears the item it holds, and Link gets it by touching it",
     "id": "fairies",
     "kind": "toggle",
