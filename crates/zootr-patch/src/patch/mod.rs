@@ -6,7 +6,7 @@
 
 use anyhow::{Result, ensure};
 pub use zootr_hook::OFFSETS;
-use zootr_hook::{Build, DEV, MENU_CYCLE, Spot, TableSpec, V65536, V131072, encode};
+use zootr_hook::{Build, DEV, LAYOUT, MENU_CYCLE, Spot, TableSpec, V65536, V131072, encode};
 
 use crate::game::Release;
 use crate::gamedata::heap::BREAKABLES_MB;
@@ -177,6 +177,14 @@ impl Hook {
     /// point, a call.
     pub fn site(&self, at: u32) -> Option<Vec<u8>> {
         self.sites().find(|p| p.at == at).map(|p| p.bytes)
+    }
+
+    /// The word that names how the hook lays out its memory ([`LAYOUT`]).
+    pub fn layout(&self) -> Patch {
+        Patch {
+            at: self.build.regions.layout(),
+            bytes: LAYOUT.to_le_bytes().to_vec(),
+        }
     }
 
     /// The skips, the hook, its far code and every call site: the same for
@@ -366,9 +374,9 @@ mod tests {
         assert_eq!(b.build.regions.cave, OFFSETS.regions.cave);
     }
 
-    /// Where the table's two writes start in `patches`: after the skips and
-    /// the hook's rooms.
-    pub(super) const TABLE_AT: usize = skips(&OFFSETS).len() + OFFSETS.regions.rooms().len();
+    /// Where the table's two writes start in `patches`: after the
+    /// layout's word, the skips and the hook's rooms.
+    pub(super) const TABLE_AT: usize = 1 + skips(&OFFSETS).len() + OFFSETS.regions.rooms().len();
     /// Where the sites start in `patches`, after the table.
     pub(super) const SITES_AT: usize = TABLE_AT + 2;
 
@@ -701,7 +709,7 @@ mod tests {
             0xe2f0_6f38,
             0xf17a_3eb0,
             0x1b58_386f,
-            0xc0b0_5996,
+            0xce82_4c36,
         ];
         let got = r
             .rooms()
@@ -712,6 +720,8 @@ mod tests {
             want,
             "each room's words, as the dump has them"
         );
+        let word = room(r.layout(), r.layout() + 4);
+        assert_eq!(word, [0; 4], "the layout's word, in a seed without one");
         let sites = (skips(b).into_iter())
             .chain(calls(b))
             .chain(npad_calls(b))
@@ -729,7 +739,7 @@ mod tests {
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))
             .chain(shelf_total(b).map(|(at, _)| at))
-            .chain([r.table, r.table + 4, b.sizes.breakables])
+            .chain([r.layout(), r.table, r.table + 4, b.sizes.breakables])
             .collect();
         for p in h.plain(0, &[]).unwrap() {
             assert!(

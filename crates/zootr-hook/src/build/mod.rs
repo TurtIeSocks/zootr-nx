@@ -441,8 +441,15 @@ impl Regions {
             room("far16", self.far16, self.far16_end),
             room("far17", self.far17, self.far17_end),
             room("far18", self.far18, self.far18_end),
-            room("far19", self.far19, self.far19_end),
+            room("far19", self.far19, self.layout()),
         ]
+    }
+
+    /// Where the patch writes [`LAYOUT`](crate::LAYOUT): the rooms' last
+    /// word, kept out of them. It stays put from version to version, so any
+    /// app can read which hook the game runs.
+    pub const fn layout(&self) -> u32 {
+        self.far19_end - 4
     }
 }
 

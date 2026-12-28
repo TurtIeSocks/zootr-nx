@@ -35,7 +35,8 @@ fn rooms_are_the_dumps(release: Release) {
     let r = &Hook::of(release).build.regions;
     let rooms = (r.rooms().into_iter())
         .map(|r| (r.name, r.at..r.end))
-        .chain([("table", r.table..r.table_end)]);
+        .chain([("table", r.table..r.table_end)])
+        .chain([("layout", r.layout()..r.layout() + 4)]);
     for (name, room) in rooms {
         let room = room.start as usize..room.end as usize;
         assert!(pc[room.clone()] == dumped[room], "{name}");

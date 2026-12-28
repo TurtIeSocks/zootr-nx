@@ -109,8 +109,8 @@ impl Memory for Game {
     }
 }
 
-/// The OS refused to let this build read the game. The one attach error
-/// that waiting for the game won't fix.
+/// The OS refused to let this build read the game. Waiting for the game
+/// won't fix it.
 #[derive(Debug)]
 pub struct NotSigned {
     pub pid: i32,
@@ -131,6 +131,23 @@ impl std::fmt::Display for NotSigned {
 }
 
 impl std::error::Error for NotSigned {}
+
+/// The game's hook keeps its memory another way than this build's
+/// ([`zootr_hook::LAYOUT`]): the seed was made by another version. Waiting
+/// won't fix it, and reading or writing there would hit something else.
+#[derive(Debug)]
+pub struct OtherHook;
+
+impl std::fmt::Display for OtherHook {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(
+            "the seed in this game was made by another version of zootr, so this one \
+             leaves the game alone. Reinstall the seed, then restart the game",
+        )
+    }
+}
+
+impl std::error::Error for OtherHook {}
 
 /// Live reads need macOS, or a target with a bridge. Like [`NotSigned`],
 /// waiting won't fix it.
@@ -311,10 +328,10 @@ impl Game {
 }
 
 /// Whether an attach that failed with `e` always will: a build that isn't
-/// signed for it, or a target with no way in. Any other failure may pass
-/// once the game is further on.
+/// signed for it, a target with no way in, or another version's hook. Any
+/// other failure may pass once the game is further on.
 pub fn never_attaches(e: &anyhow::Error) -> bool {
-    e.is::<NotSigned>() || e.is::<Unsupported>()
+    e.is::<NotSigned>() || e.is::<Unsupported>() || e.is::<OtherHook>()
 }
 
 #[cfg(test)]

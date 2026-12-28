@@ -75,7 +75,9 @@ impl Hook {
         Ok(rooms)
     }
 
-    /// The skips and the hook's rooms.
+    /// The layout's word, the skips and the hook's rooms. The word goes
+    /// first: a cheat writes these into a running game, and a tool that
+    /// finds the hook there must find its layout too.
     pub(super) fn code(&self) -> Result<Vec<Patch>> {
         let skips = skips(&self.build).map(|(at, to)| Patch {
             at,
@@ -86,7 +88,11 @@ impl Hook {
         let rooms = (self.rooms()?.into_iter())
             .map(|(room, bytes)| fit(room.at, bytes, room.end, self.release, room.name))
             .collect::<Result<Vec<_>>>()?;
-        Ok(skips.into_iter().chain(rooms).collect())
+        Ok([self.layout()]
+            .into_iter()
+            .chain(skips)
+            .chain(rooms)
+            .collect())
     }
 }
 

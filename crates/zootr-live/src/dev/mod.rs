@@ -175,6 +175,11 @@ impl<M: Memory> Dev<M> {
             "the dev panel's hook isn't in this {} game. Reinstall the seed, then restart the game",
             release.name()
         );
+        let layout = hook.layout();
+        ensure!(
+            game.read(main.at(layout.at), layout.bytes.len())? == layout.bytes,
+            live::OtherHook
+        );
         Ok(Self::unchecked(game, main))
     }
 
@@ -792,7 +797,11 @@ pub(crate) mod tests {
         if !hooked {
             site.fill(0);
         }
-        let fake = Fake::new(vec![(main.at(at), site)]);
+        let layout = hook.layout();
+        let fake = Fake::new(vec![
+            (main.at(at), site),
+            (main.at(layout.at), layout.bytes),
+        ]);
         (fake, main.at(hook.build.got.gamedata.at()))
     }
 
@@ -815,6 +824,21 @@ pub(crate) mod tests {
         let (fake, global) = with_hook(Release::V100, false);
         let err = Dev::with(fake, global, Release::V100).err().unwrap();
         assert!(err.to_string().contains("in this 1.0.0 game"), "{err}");
+    }
+
+    /// The Items page crash: an app writing where its own hook keeps its
+    /// switches, into a game whose hook keeps that page's pointer there.
+    #[test]
+    fn a_game_whose_hook_lays_its_memory_out_another_way_is_refused() {
+        for release in [Release::V100, Release::V111] {
+            let (fake, global) = with_hook(release, true);
+            let layout = patch::Hook::of(release).layout();
+            let at = fake_main(release).at(layout.at);
+            fake.write(at, &[0; 4]).unwrap();
+            let err = Dev::with(fake, global, release).err().unwrap();
+            assert!(live::never_attaches(&err), "{err}");
+            assert!(err.to_string().contains("Reinstall the seed"), "{err}");
+        }
     }
 
     /// A grant the hook ran, whose wait for its event fails after (here,
