@@ -158,11 +158,34 @@ pub fn holding(call: &EventKind, item: &ItemName, next: Option<u16>) -> Result<E
     Ok(call)
 }
 
-/// Every flow a call to [`GET`] runs, its own included: an event binds
-/// each flow it calls into, however deep.
+/// [`GET`] with Link turned, where something stands before him, to the side
+/// the camera has room on: a person's gift. Bound by [`turned_binds`].
+const TURNED: &EntryName = entry::GET_IN_EVENT;
+
+/// [`held`], [`TURNED`].
+pub fn turned(romfs: &Romfs) -> Result<EventKind> {
+    let mut call = held(romfs)?;
+    if let EventKind::SubFlow { entry_point, .. } = &mut call {
+        *entry_point = TURNED.to_string();
+    }
+    Ok(call)
+}
+
+/// Every flow a call to [`GET`] runs ([`binds`]).
 pub fn held_binds(romfs: &Romfs) -> Result<Vec<String>> {
+    binds(romfs, GET)
+}
+
+/// Every flow a call to [`TURNED`] runs ([`binds`]).
+pub fn turned_binds(romfs: &Romfs) -> Result<Vec<String>> {
+    binds(romfs, TURNED)
+}
+
+/// Every flow a call to `get`, one of [`GETS`]' entries, runs, its own
+/// included: an event binds each flow it calls into, however deep.
+fn binds(romfs: &Romfs, get: &EntryName) -> Result<Vec<String>> {
     let mut seen = BTreeSet::from([GETS.to_string()]);
-    let mut todo = vec![(GETS.to_string(), GET.to_string())];
+    let mut todo = vec![(GETS.to_string(), get.to_string())];
     let mut done = BTreeSet::new();
     while let Some((name, entry)) = todo.pop() {
         if !done.insert((name.clone(), entry.clone())) {

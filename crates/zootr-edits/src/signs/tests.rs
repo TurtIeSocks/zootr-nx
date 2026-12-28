@@ -51,7 +51,7 @@ fn gets(flow: &Flowchart, entry: &str) -> Vec<String> {
                 entry_point,
                 params,
                 ..
-            } if entry_point == crate::known::entry::GET_IN_EVENT_NOT_TURN_NOT_NPC.get() => {
+            } if entry_point == crate::known::entry::GET_IN_EVENT.get() => {
                 param(params, field::ACTOR_NAME).map(str::to_owned)
             }
             _ => None,

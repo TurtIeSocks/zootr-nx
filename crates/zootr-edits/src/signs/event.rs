@@ -200,7 +200,7 @@ pub fn give(
     }
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS))?)?;
     let by_flow = plan(rewrites, &events, signs)?;
-    let held = grant::held(romfs)?;
+    let held = grant::turned(romfs)?;
     let wood = Bools::load(&rewrites.flow(WOOD)?)?;
     for (name, copies) in by_flow {
         rewrites.edit(&name, |flow| {
@@ -258,7 +258,7 @@ pub fn rows(romfs: &Romfs, events: &mut rsdb::Events, signs: &[Sign]) -> Result<
     if signs.is_empty() {
         return Ok(());
     }
-    let binds = grant::held_binds(romfs)?;
+    let binds = grant::turned_binds(romfs)?;
     signs
         .iter()
         .try_for_each(|s| events.copy_binding(&s.event(), &s.row, &binds, &[]))
