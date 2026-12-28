@@ -336,7 +336,6 @@ Which places and things in the world give a check.
 | Setting | What it does |
 |---|---|
 | Chests | Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds the Starting Item Filler |
-| Boss Rush Chests | With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always |
 | Freestanding Heart Pieces | The fourteen heart pieces lying out in the world are checks. One that holds something else shows it, spinning where the piece was |
 | Loose Items | Every rupee and Recovery Heart lying loose in the world is a check, and so are the Deku Nut, Seed and Stick on Lake Hylia's bed. Each is taken once, as in the game. One that holds something else shows it where the rupee or heart was |
 | Cows | Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle |
@@ -384,6 +383,15 @@ What bosses and dungeons give, and where keys can land.
 | Boss Keys | The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Vanilla each stays in the chest that held it. With Start with them Link holds them from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon. With Anywhere each turns up at any check, its own dungeon's included. With On Keyrings, which waits on Key Rings at On or Random, a dungeon's key ring holds its boss key too. With Key Rings at Random, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key lands on its own where Small Keys says. With any pick but Vanilla the five chests that held them become checks, with Start with them each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key |
 | Fortress Keys | One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks |
 | Silver Rupees | With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch. With Shuffled or Pouches, each puzzle rolls its own from the seed: its 5 rupees come one at a time, or in one pouch |
+
+#### Dream World
+
+The Hall of Fallen Foes and its Boss Rush, a side area only the remake has.
+
+| Setting | What it does |
+|---|---|
+| Boss Rush Chests | With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always |
+| Dream World Breakables | The pots, crates and grass in the Dream World's rematch rooms are checks too, each kind while its own setting is on. Logic asks for a bed once Zelda is met and Sheik has taught the Prelude, and for the enemy beaten once outside. The rooms of the Wolfos, Lizalfos and Gerudo Thief rematches drop items, which they never do otherwise. The 12 pots before Ganondorf come only after the seed ends, and one of the Gerudo Thief's stands in a locked cell, so those 13 hold nothing the seed needs |
 
 ### Item Pool
 

@@ -16,7 +16,7 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             Setting::Chests,
             toggle(
                 Setting::BossRushChests,
-                place::WORLD,
+                place::DREAM_WORLD,
                 "Boss Rush Chests",
                 "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always",
             ),
@@ -192,7 +192,7 @@ pub(super) fn breakable_defs() -> Vec<SettingDef> {
             ],
             toggle(
                 Setting::DreamBreakables,
-                place::BREAKABLES,
+                place::DREAM_WORLD,
                 "Dream World Breakables",
                 "The pots, crates and grass in the Dream World's rematch rooms are checks too, each kind while its own setting is on. Logic asks for a bed once Zelda is met and Sheik has taught the Prelude, and for the enemy beaten once outside. The rooms of the Wolfos, Lizalfos and Gerudo Thief rematches drop items, which they never do otherwise. The 12 pots before Ganondorf come only after the seed ends, and one of the Gerudo Thief's stands in a locked cell, so those 13 hold nothing the seed needs",
             ),
