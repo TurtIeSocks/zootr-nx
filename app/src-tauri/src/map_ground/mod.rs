@@ -9,7 +9,7 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Clip, Ground, Kind, Piece};
+use zootr_derive::map::ground::{Clip, Ground, Kind, Outline, Piece, Zone};
 use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
@@ -200,6 +200,16 @@ impl Under {
     pub(crate) fn floors(&self, [x, z]: [f32; 2]) -> Vec<f32> {
         let floors = self.ground.floors_when(x, z, &self.state);
         floors.into_iter().map(|f| f.y).collect()
+    }
+
+    /// Two of `zones` by their places, the first over the other.
+    pub(crate) fn stacked(&self, zones: &[Zone]) -> Option<[usize; 2]> {
+        self.ground.stacked(zones, &self.state)
+    }
+
+    /// The outline of `zones` as one, as [`Ground::joined`] says.
+    pub(crate) fn joined(&self, zones: Vec<Zone>, others: &[Zone], wide: f32) -> Option<Outline> {
+        self.ground.joined(zones, others, wide, &self.state)
     }
 }
 

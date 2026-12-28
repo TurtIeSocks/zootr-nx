@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { pickJoin, toolOut } from "@/features/map-view/join-picks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import {
   floorOf,
@@ -14,7 +15,7 @@ import { zoneSlide } from "@/features/map-view/zone-edit";
 import { useShell } from "@/stores/shell";
 
 /** The pointer on zone `at`, for its floor and its name: a click opens its
- * card, and while every zone is edited a drag moves it, if it's `drawn` in
+ * card, a shift click picks it to join, and while every zone is edited a drag moves it, if it's `drawn` in
  * a hand-owned place. A shift drag stays the map's, which picks checks. */
 export function useZoneGrip(at: RoomAt, drawn: boolean) {
   const edits = useShell((s) => s.pages?.editZones) ?? false;
@@ -34,7 +35,13 @@ export function useZoneGrip(at: RoomAt, drawn: boolean) {
     level: true,
   });
 
-  if (!edits || !drawn) return { onClick: () => openPart(at) };
+  const onClick = (e: React.MouseEvent) => {
+    if (dragged.current) return;
+    if (e.shiftKey && !toolOut()) pickJoin(at);
+    else openPart(at);
+  };
+
+  if (!edits || !drawn) return { onClick };
 
   const grab = async () => {
     held.current = null;
@@ -47,9 +54,7 @@ export function useZoneGrip(at: RoomAt, drawn: boolean) {
 
   return {
     ...handlers,
-    onClick: () => {
-      if (!dragged.current) openPart(at);
-    },
+    onClick,
     onPointerDown: (e: React.PointerEvent<SVGElement>) => {
       dragged.current = false;
       if (e.shiftKey) return;

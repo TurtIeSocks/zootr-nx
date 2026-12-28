@@ -12,6 +12,7 @@ export const openRuler = () =>
   useShell.setPath("pages", (pages) => ({
     ...pages,
     outline: undefined,
+    joins: undefined,
     pen: undefined,
     mapPick: undefined,
     paint: undefined,

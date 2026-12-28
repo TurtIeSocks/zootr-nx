@@ -31,13 +31,17 @@ export const PAINTS: Record<PaintTool, { label: string; tip: string }> = {
 /** No paint, one map so nothing redraws for it. */
 export const NO_PAINT: Painted = new Map();
 
+/** How wide a gap between zones is closed until the slider says, in m: what
+ * a join fills too. */
+export const GAP = 3;
+
 const FRESH: Omit<PaintMoments, "tool"> = {
   size: 2,
   step: 0.5,
   shore: true,
   apart: true,
   least: 20,
-  wide: 3,
+  wide: GAP,
   fill: 20,
   full: true,
   painted: NO_PAINT,
@@ -66,6 +70,7 @@ function take(paint: PaintMoments) {
     ...pages,
     outline: undefined,
     picks: undefined,
+    joins: undefined,
     pen: undefined,
     mapPick: undefined,
     paint,

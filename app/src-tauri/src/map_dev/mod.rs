@@ -29,6 +29,7 @@ use crate::{Res, blocking, editor, held};
 
 pub(crate) mod clear;
 pub(crate) mod draw;
+pub(crate) mod join;
 pub(crate) mod outline;
 pub(crate) mod parts;
 pub(crate) mod rooms;

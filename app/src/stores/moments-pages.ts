@@ -173,6 +173,15 @@ export interface ZonePicks {
   ids: number[];
 }
 
+/** The zones picked to join into one (auto paint spec, 3). */
+export interface JoinPicks {
+  map: string;
+  /** Each by its pick, the first picked first. */
+  zones: string[];
+  /** The one kept, by its pick: the first until the card's list says. */
+  keep?: string;
+}
+
 /** A map a clear takes, with what it takes away. */
 export interface ClearedMap {
   map: string;
@@ -262,6 +271,8 @@ export type PagesMoments = {
   cardFolds?: Partial<Record<CardFoldId, boolean>>;
   /** The floor zones picked, while their room's card is open. */
   picks?: ZonePicks;
+  /** The zones picked to join. */
+  joins?: JoinPicks;
   /** What the card open asks for on the map. */
   mapPick?: MapPick;
   /** The clear of a map being asked about. */
