@@ -131,6 +131,7 @@ why = "level gap 2.3 m: within a running jump (2.7 m); no jump: over the seam th
 guess = true
 
 [[link]]
+from = "dm"
 to = "1y"
 needs = "smash"
 via = "fall"
@@ -206,6 +207,7 @@ why = "walk, 14 edges; Inside The Deku Tree Spider Web A 02 15704559602069592420
 guess = true
 
 [[link]]
+from = "dl"
 to = "1bc"
 needs = "song-of-storms"
 via = "fall"
@@ -514,3 +516,35 @@ needs = "swim"
 via = "swim"
 why = "with the boots off Link floats up to the surface and swims to the lab's floor"
 guess = true
+
+[[link]]
+to = "dl"
+needs = "dive"
+via = "swim"
+why = "the water round the bank west of the castle"
+evidence = [
+    "the maintainer, 2026-12-27: both banks by the castle are reached only by `dive`",
+]
+
+[[link]]
+from = "dl"
+to = "a"
+needs = "dive"
+via = "swim"
+why = "back over the water from the bank west of the castle"
+
+[[link]]
+to = "dm"
+needs = "dive"
+via = "swim"
+why = "the water round the bank east of the castle"
+evidence = [
+    "the maintainer, 2026-12-27: both banks by the castle are reached only by `dive`",
+]
+
+[[link]]
+from = "dm"
+to = "a"
+needs = "dive"
+via = "swim"
+why = "back over the water from the bank east of the castle"

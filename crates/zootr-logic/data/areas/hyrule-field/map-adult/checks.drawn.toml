@@ -356,8 +356,9 @@ guess = true
 
 [[check]]
 hash = 9436671947768854950
+part = "dl"
 needs = "always"
-why = "in reach from its room"
+why = "in reach from its bank"
 guess = true
 
 [[check]]
@@ -498,8 +499,9 @@ guess = true
 
 [[check]]
 hash = 13625730132309156416
+part = "dl"
 needs = "always"
-why = "in reach from its room"
+why = "in reach from its bank"
 guess = true
 
 # Tektite Grotto Crate 1, on the floor of the grotto's pond.
