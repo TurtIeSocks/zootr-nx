@@ -467,7 +467,9 @@ fn grows_up(boss_moat: bool, lacks: &[&str]) -> bool {
     let world = world_of(&new_game);
     let mut have = all_of(&new_game, &dealt(&new_game));
     // Each boss holds his own stone here, and one found elsewhere counts too.
-    [STONE_FOREST, STONE_FIRE, STONE_WATER].map(|s| have.add(s.get()));
+    for stone in [STONE_FOREST, STONE_FIRE, STONE_WATER] {
+        have.add(stone.get());
+    }
     have.items.retain(|item, _| !lacks.contains(&item.as_ref()));
     let kept = |s: &Source| !lacks.contains(&s.item.as_ref());
     let play = world.play_in(&[world.start], &|_| true, &kept, &have, &HashMap::new());
