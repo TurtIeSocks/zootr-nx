@@ -14,6 +14,7 @@ use crate::layout::menu::{
     Panes,
 };
 use crate::layout::{At, Field, Pointers};
+use crate::ui::picker::Prompt;
 use crate::ui::{Buttons, MAX_SLOTS, Page, PageUp, Seen};
 use core::sync::atomic::Ordering::Relaxed;
 
@@ -237,9 +238,12 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         } else {
             &[last, first]
         };
-        let mut on_slot = false;
+        let (mut on_slot, mut takes_off) = (false, false);
         for &cell in cells {
             on_slot |= focused(cell.to(l.button)?);
+            if slot.page == Page::Equipment {
+                takes_off |= frame(cell, Cell::EQUIPMENT_PROMPT).is_some_and(|f| f != 0.0);
+            }
         }
         let owns = chests::owned(main, o)?;
         let held = (0..slot.actors.ages.len())
@@ -251,6 +255,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
             on_slot,
             child,
             held,
+            worn: takes_off,
         };
         // The wheel equips a trade item without the page: it's the pick.
         let worn = match slot.page {
@@ -261,7 +266,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
             }
             Page::Equipment => None,
         };
-        let (want, cycling, nudged, fresh) = ui.with(|s| {
+        let (want, cycling, nudged, fresh, says) = ui.with(|s| {
             let state = &mut s.slots[i];
             state.seen = seen;
             if let Some(worn) = worn.filter(|_| !state.cycling()) {
@@ -278,6 +283,7 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
                 state.cycling(),
                 state.nudged(),
                 fresh,
+                state.prompt(&slot.actors),
             )
         });
         for &cell in cells {
@@ -297,6 +303,12 @@ unsafe fn show(main: usize, table: &Table, i: usize) -> Option<()> {
         if off {
             for &cell in cells {
                 draw(main, o, slot.page, cell, actor, kind, child);
+            }
+        }
+        if slot.page == Page::Equipment && says == Some(Prompt::Choose) {
+            // A opens the picker there, so it doesn't take anything off.
+            for &cell in cells {
+                seek(main, o, cell, Cell::EQUIPMENT_PROMPT, 0.0);
             }
         }
     }
@@ -379,7 +391,18 @@ unsafe fn draw(
     Some(())
 }
 
-/// Seek the cell's animation at `anim` to `frame`, unless it's there.
+/// The frame the cell's animation at `anim` is on.
+///
+/// # Safety
+/// `cell` is a page's cell.
+unsafe fn frame(cell: At<Cell>, anim: Field<Cell, At<Animation>>) -> Option<f32> {
+    unsafe {
+        let control = cell.to(anim)?.to(Animation::CONTROL)?;
+        Some(control.get(AnimationControl::FRAME))
+    }
+}
+
+/// Seek the cell's animation at `anim` to `to`, unless it's there.
 ///
 /// # Safety
 /// `cell` is a page's cell, and the offsets are this build's.
@@ -388,12 +411,11 @@ unsafe fn seek(
     o: &crate::Offsets,
     cell: At<Cell>,
     anim: Field<Cell, At<Animation>>,
-    frame: f32,
+    to: f32,
 ) -> Option<()> {
     unsafe {
-        let anim = cell.to(anim)?;
-        if anim.to(Animation::CONTROL)?.get(AnimationControl::FRAME) != frame {
-            o.anim_frame.of(main)(anim, frame);
+        if frame(cell, anim)? != to {
+            o.anim_frame.of(main)(cell.to(anim)?, to);
         }
     }
     Some(())

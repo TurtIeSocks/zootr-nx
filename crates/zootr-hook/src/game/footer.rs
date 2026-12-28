@@ -7,7 +7,7 @@ use super::znx::{bytes, line, put_text};
 use crate::Offsets;
 use crate::layout::At;
 use crate::layout::menu::Overlay;
-use crate::ui::picker::{CANCEL, CHOOSE, Prompt};
+use crate::ui::picker::{CANCEL, CHOOSE, Prompt, UNEQUIP};
 use crate::ui::znx::{GUIDE_PANE, Label};
 
 /// The pause overlay's states on the Equipment and Items pages, and what
@@ -49,7 +49,7 @@ pub(super) unsafe fn word(
 }
 
 /// Makes the footer say `says` on the Items or Equipment page: the game's
-/// own guides, then our word over the one that changes.
+/// own guides, then our words over the ones that change.
 ///
 /// # Safety
 /// The offsets are this build's, and one of the two pages is up.
@@ -71,10 +71,13 @@ pub(super) unsafe fn pick(main: usize, o: &Offsets, says: Prompt) {
         let (slot, label) = match says {
             Prompt::Plain => return,
             Prompt::Choose => (1, CHOOSE.0),
-            Prompt::Pick => (2, CANCEL.0),
+            Prompt::Pick | Prompt::TakeOff => (2, CANCEL.0),
         };
         // The header's message file, where the seed's lines are.
         let file = (main + o.tab_file as usize) as *const u8;
         word(main, o, overlay, file, slot, label);
+        if says == Prompt::TakeOff {
+            word(main, o, overlay, file, 1, UNEQUIP.0);
+        }
     }
 }

@@ -26,6 +26,9 @@ super::layout! {
         ITEM_STATE: At<Animation> = 0x48,
         /// Its frame is the item's place in the page's icon list.
         EQUIPMENT_ICON: At<Animation> = 0x58,
+        /// Shows the Unequip prompt under the cell, off on frame 0: the game
+        /// turns it on with the cursor on what Link has on.
+        EQUIPMENT_PROMPT: At<Animation> = 0x60,
         /// The texture panes the game's `icon` loads by name.
         EQUIPMENT_PICTURE: At<Picture> = 0x80,
         /// The cell's copy of its actor's name.

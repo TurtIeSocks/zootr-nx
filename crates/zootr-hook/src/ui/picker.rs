@@ -1,12 +1,17 @@
 //! What the pause menu's footer says about a slot Link can pick from
 //! (slot picker arrows spec): `Choose` on A with several held, since A
-//! opens the picker there, and `Cancel` on B while it's open.
+//! opens the picker there, and `Cancel` on B while it's open. On what Link
+//! has on, the game's own prompt under the cell says A takes it off: true
+//! with the picker open, when the footer says so too, and hidden before.
 
 use super::{MAX_SLOTS, MultiSlot, Store};
 
 /// The words the hook writes over the game's guides, as (label, text).
 pub const CHOOSE: (&str, &str) = ("PickChoose", "Choose");
 pub const CANCEL: (&str, &str) = ("PickCancel", "Cancel");
+/// Over A's guide while the picker is open on what Link has on, as the
+/// prompt under the cell says it.
+pub const UNEQUIP: (&str, &str) = ("PickUnequip", "Unequip");
 
 /// What the footer's A and B say. All zeros is `Plain`, as the game's
 /// memory starts.
@@ -20,6 +25,8 @@ pub enum Prompt {
     Choose,
     /// The picker is open: A equips, as the game says, and B cancels.
     Pick,
+    /// The picker is open on what Link has on: A takes it off.
+    TakeOff,
 }
 
 impl Store {
@@ -57,6 +64,7 @@ mod tests {
             on_slot: true,
             child: false,
             held,
+            worn: false,
         };
         store
     }
@@ -80,6 +88,24 @@ mod tests {
         assert_eq!(store.prompt(&ONE), Some(Prompt::Pick));
         press(&mut store, Buttons::B);
         assert_eq!(store.prompt(&ONE), Some(Prompt::Choose));
+    }
+
+    #[test]
+    fn unequip_is_said_only_with_the_picker_open_on_what_he_has_on() {
+        let mut store = on_slot(1 << 1 | 1 << 2);
+        store.slots[0].seen.worn = true;
+        assert_eq!(store.prompt(&ONE), Some(Prompt::Choose));
+        press(&mut store, Buttons::A);
+        assert_eq!(store.prompt(&ONE), Some(Prompt::TakeOff));
+        store.slots[0].seen.worn = false;
+        assert_eq!(store.prompt(&ONE), Some(Prompt::Pick), "a step off it");
+    }
+
+    #[test]
+    fn opening_the_picker_draws_the_cell_again() {
+        let mut store = on_slot(1 << 1 | 1 << 2);
+        press(&mut store, Buttons::A);
+        assert_eq!(store.slots[0].redraws, 1);
     }
 
     #[test]
