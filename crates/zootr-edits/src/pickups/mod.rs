@@ -7,7 +7,6 @@ pub use crate::holders::pickups::*;
 use crate::known::{ItemName, item};
 
 mod drops;
-mod fairy_drop;
 mod first_bag;
 pub mod groups;
 mod moves;

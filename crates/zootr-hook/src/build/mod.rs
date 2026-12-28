@@ -14,7 +14,7 @@ mod globals;
 mod typed;
 
 #[cfg(target_os = "none")]
-pub use funcs::{Fixed, Message, Name, Payload, To, get_bool as Getter};
+pub use funcs::{FillBottle, Fixed, Message, Name, Payload, To, get_bool as Getter};
 pub use funcs::{Funcs, ResidentCreate};
 pub use globals::{Bss, Got};
 pub use typed::{Func, Global};
@@ -668,6 +668,8 @@ pub const V131072: Build = Build {
         put_on: Func::new(0x101_3f20),
         delete_actor: Func::new(0xce_feb0),
         play_clip: Func::new(0x93_3270),
+        cure: Func::new(0x33a_84f0),
+        fill_bottle: Func::new(0x291_64c0),
     },
     calls: Calls {
         content1: 0x2ae_0828,

@@ -14,6 +14,10 @@ pub(super) const DROPPED: &ItemName = item::OBJ_SHIELD_DEKU;
 /// Pickups the game only places, never drops. They have no contact with
 /// the ground, so a holder drops a stand-in for them.
 pub(super) const PLACED_ONLY: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
+/// A pickup that flies: placed inside a rock it left it unbroken, and
+/// Link took it (played 2026-12-28). A stand-in for it stays put, and the
+/// hook tells its get from a wild fairy's.
+pub(super) const FLIES: &ItemName = item::OBJ_FAIRY;
 /// World pickups already, which a holder gives as they are.
 const PICKUP: &str = "Obj_";
 /// A chest's rupee, which a holder drops as the floor rupee of its color:
@@ -25,13 +29,15 @@ const FLOOR_RUPEE: &str = "Obj_Rupee_";
 pub(super) const LANDS: &str = "Phive/ContactCollectionEntityParam/HitOnlyGroundAndObject";
 
 /// The pickup a holder places for `item` as it is, when there is one that
-/// shows where it's put: one that lands, when the holder `dropped` it.
+/// shows where it's put: one that stays there, and lands when the holder
+/// `dropped` it.
 pub fn pickup_for(item: &ItemName, dropped: bool) -> Option<String> {
     let pickup = match item.strip_prefix(CHEST_RUPEE) {
         Some(color) => format!("{FLOOR_RUPEE}{color}"),
         None => item.starts_with(PICKUP).then(|| item.to_string())?,
     };
-    (!dropped || !PLACED_ONLY.iter().any(|p| **p == *pickup)).then_some(pickup)
+    let falls = !PLACED_ONLY.iter().any(|p| **p == *pickup);
+    (*FLIES != *pickup && (falls || !dropped)).then_some(pickup)
 }
 
 /// The pickup a stand-in for what `field` names is built on.
@@ -60,6 +66,13 @@ mod tests {
             Some(item::OBJ_HEART_PIECE.get())
         );
         assert_eq!(pickup_for(item::SHIELD_MIRROR, false), None);
+    }
+
+    #[test]
+    fn a_fairy_is_a_stand_in_that_stays_put() {
+        needs_names!();
+        assert_eq!(pickup_for(item::OBJ_FAIRY, true), None);
+        assert_eq!(pickup_for(item::OBJ_FAIRY, false), None);
     }
 
     #[test]

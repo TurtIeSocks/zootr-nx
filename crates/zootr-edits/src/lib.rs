@@ -44,6 +44,7 @@ pub mod bow_ring;
 pub mod bridge;
 pub mod bushes;
 pub mod carpenters;
+pub mod chest_fairies;
 pub mod chest_levels;
 pub mod chest_looks;
 pub mod chest_size;

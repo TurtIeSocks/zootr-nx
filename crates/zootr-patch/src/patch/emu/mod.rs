@@ -863,6 +863,7 @@ fn without_a_table_the_pause_menu_greys_a_childs_tunics_in_w1_alone() {
 
 mod arrows;
 mod counts;
+mod fairy;
 mod feather;
 mod goron_pot;
 mod low;

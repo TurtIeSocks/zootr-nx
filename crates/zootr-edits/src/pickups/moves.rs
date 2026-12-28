@@ -7,7 +7,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use anyhow::{Context, Result};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use super::drops::{pickup_for, template_for};
+use super::drops::{FLIES, pickup_for, template_for};
 use super::{DROP, Kind, NEW, SILVER, SKULLTULAS, kind_of, placed, seats, stale, steps, water};
 use crate::actors::Tables;
 use crate::ammo;
@@ -100,7 +100,8 @@ fn key(field: &'static str, holder: &str) -> &'static str {
 /// item always lies in its seat, and a silver rupee's spot always gets a
 /// stand-in: the rupee placed there gives nothing of its own, even when
 /// its puzzle's copy (its check's own item) lands back on it. So does an
-/// item in water with nothing to show there ([`water`]). A boulder's copy
+/// item in water with nothing to show there ([`water`]), and a Fairy, which
+/// would fly off ([`FLIES`]). A boulder's copy
 /// lies in its check's own seat, so it's left out.
 pub fn moved<'a>(
     checks: &'a [ItemCheck],
@@ -130,7 +131,8 @@ pub fn moved<'a>(
     {
         let item = checks::item_at(drops, of, vanilla);
         let unseen = |item: &str| field == GYAML && water::covers(of) && water::dull(item);
-        let lies_as_is = item == vanilla && !seated && !silver && !unseen(item);
+        let flies = *item == *FLIES;
+        let lies_as_is = item == vanilla && !seated && !silver && !flies && !unseen(item);
         if lies_as_is && ammo::need(item, progressive).is_none() {
             continue;
         }
@@ -298,8 +300,8 @@ pub fn write(
     }
     fields.extend(water::light(builder, tables, checks, &moved)?);
     // A holder keeping its own drop needs a fixed drop because its table
-    // goes (`tabled`), and a butterfly because its table's fairy isn't the
-    // pool's. Ammo's drops were already written as steps above.
+    // goes (`tabled`). Ammo's drops were already written as steps above, and
+    // a Fairy's as a stand-in.
     for c in kept(checks, drops, lines) {
         fields.push(format!("{}.{}={}", c.hash, key(DROP, placed(c)), c.item));
     }
@@ -313,8 +315,8 @@ pub fn write(
     Ok(fields)
 }
 
-/// The holders in `checks` keeping their own drop, a tree's or a
-/// butterfly's, as a fixed one ([`Kind::fixes_drop`]).
+/// The holders in `checks` keeping their own drop as a fixed one
+/// ([`Kind::fixes_drop`]), but for a Fairy, which [`moved`] has.
 fn kept<'a>(
     checks: &'a [ItemCheck],
     drops: &'a HashMap<u64, Dropped>,
@@ -495,7 +497,7 @@ mod tests {
     }
 
     #[test]
-    fn a_butterfly_drops_the_pools_fairy_or_what_it_was_dealt() {
+    fn a_butterfly_drops_a_fairy_that_stays_or_what_it_was_dealt() {
         let Some(romfs) = dev_dump() else { return };
         let checks = BUTTERFLIES.checks(&romfs).unwrap();
         assert!(checks.iter().all(|c| c.item == item::OBJ_FAIRY.get()));
@@ -515,9 +517,9 @@ mod tests {
         )
         .unwrap();
         // Its table's fairy heals and is gone, so even one keeping its
-        // Fairy drops the pool's, a pickup like a pot's.
-        let fairy = format!("{kept}.{DROP}={}", item::OBJ_FAIRY.get());
-        assert!(fields.contains(&fairy), "{fields:?}");
+        // Fairy drops a stand-in for the pool's.
+        let fairy = format!("{kept}.{DROP}={NEW}");
+        assert!(fields.iter().any(|f| f.starts_with(&fairy)), "{fields:?}");
         let swapped = |h: u64| {
             fields
                 .iter()

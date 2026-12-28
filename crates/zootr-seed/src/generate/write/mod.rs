@@ -37,12 +37,12 @@ use crate::settings::{Scrubs, Setting, SilverModes};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
-    adult_jabu, ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_levels,
-    chest_twins, cows, cutscenes, dampe, day_skulltulas, dig, door, entrances, fairies, fish,
-    foreign, gamedata, gifts, goron_door, goron_pot, held, hints, hook_event, ice_traps, jabu_mood,
-    jabu_mouth, jabu_wall, key_tints, keys, map_copies, navi, notes, notice, opening, patch,
-    picked, pickups, presets, retry, rsdb, scrubs, sheik_crater, shops, spawn, starting, text,
-    trade_chain, trap_chests, twins, woods_tunnel,
+    adult_jabu, ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_fairies,
+    chest_levels, chest_twins, cows, cutscenes, dampe, day_skulltulas, dig, door, entrances,
+    fairies, fish, foreign, gamedata, gifts, goron_door, goron_pot, held, hints, hook_event,
+    ice_traps, jabu_mood, jabu_mouth, jabu_wall, key_tints, keys, map_copies, navi, notes, notice,
+    opening, patch, picked, pickups, presets, retry, rsdb, scrubs, sheik_crater, shops, spawn,
+    starting, text, trade_chain, trap_chests, twins, woods_tunnel,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -304,6 +304,7 @@ fn deals(
     crate::fountain::prices::write(rewrites, &new_game.asking(new_game.prices.fairies))?;
     reads.twins.write_moved(rewrites)?;
     reads.levels.give(all, rewrites)?;
+    chest_fairies::write(rewrites, drops)?;
     let [sticks, nuts] =
         [Setting::ShuffleStickBag, Setting::ShuffleNutBag].map(|bag| new_game.on.has(bag));
     if new_game.shop_slots.is_some() {

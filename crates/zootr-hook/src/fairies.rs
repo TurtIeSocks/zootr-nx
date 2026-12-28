@@ -8,3 +8,14 @@
 /// The seed's event that gives each touched fairy's item, in the map
 /// change flow.
 pub const EVENT: &[u8] = b"Rando_FairyGive\0";
+
+/// The Fairy's name, hashed, and its length.
+pub const FAIRY: u32 = 0x95a6_1ae4;
+const LEN: usize = 9;
+
+/// Whether `name` is a fairy's, wild ones included: each starts with the
+/// Fairy's.
+pub fn is_fairy(name: &[u8]) -> bool {
+    name.get(..LEN)
+        .is_some_and(|start| crate::fnv(start) == FAIRY)
+}

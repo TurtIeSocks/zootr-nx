@@ -108,6 +108,8 @@ pub const V65536: Build = Build {
         put_on: Func::new(0xb1_5580),
         delete_actor: Func::new(0xca_30d0),
         play_clip: Func::new(0x92_0810),
+        cure: Func::new(0x334_8c30),
+        fill_bottle: Func::new(0x28c_4240),
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
