@@ -1,7 +1,8 @@
 //! The faces of a map's navmesh as a graph. Faces that share an edge are
 //! linked both ways. A door, a climb, a drop and a step up add links the
 //! mesh alone doesn't have, and a route keeps each as a waypoint. `hops` finds
-//! the jumps and falls, and `walls` the walls that stop them.
+//! the jumps and falls, `floats` the Hover Boots' gaps, and `walls` the walls
+//! that stop them.
 
 use std::fmt;
 
@@ -23,6 +24,7 @@ use zootr_game::placed::Placement;
 use zootr_game::warp::{self, Side};
 
 mod doorways;
+mod floats;
 mod hops;
 pub use hops::HAND;
 mod walls;

@@ -28,6 +28,8 @@ const LEVEL: f32 = 1.0;
 /// far over the bed one in water.
 const STANDS: f32 = 2.0;
 const DEEP: f32 = 30.0;
+/// How far a grotto's mouth is from the ground round its hole, in m.
+const MOUTH: f32 = 3.0;
 /// How many squares of a patch say whether it's water.
 const ASKED: usize = 100;
 
@@ -74,8 +76,8 @@ fn stopped(air: &[AirBox], a: [f32; 3], b: [f32; 3]) -> bool {
 }
 
 /// Which faces of `graph` Link gets to on `level` from its arrivals, the
-/// checks `held` and the map's `marks`: walking, climbing, swimming, jumping
-/// and falling. Some rooms have none but a mark: the fountain past Hyrule
+/// checks `held` and the map's `marks`: walking, climbing, swimming, jumping,
+/// falling and floating on the Hover Boots. Some rooms have none but a mark: the fountain past Hyrule
 /// Castle's garden has no arrival, and its gift isn't placed.
 fn reached(
     level: &nav::Level,
@@ -85,17 +87,19 @@ fn reached(
     air: &[AirBox],
 ) -> Vec<bool> {
     let mut ways = vec![vec![]; graph.centers.len()];
-    for way in crossings(graph) {
-        let [from, to] = [way.from, way.to].map(|f| graph.centers[f]);
-        let walks = way.leave == way.land;
-        let path = match walks {
-            true => vec![from, way.leave, to],
-            false => vec![way.leave, way.land],
+    let known = crossings(graph).into_iter();
+    let known = known.map(|w| (w.from, w.to, w.leave, w.land));
+    let floats = graph.floats().into_iter();
+    for (a, b, leave, land) in known.chain(floats.map(|h| (h.from, h.to, h.leave, h.land))) {
+        let [from, to] = [a, b].map(|f| graph.centers[f]);
+        let path = match leave == land {
+            true => vec![from, leave, to],
+            false => vec![leave, land],
         };
         if (path.windows(2)).any(|p| stopped(air, p[0], p[1]) || graph.walled(p[0], p[1])) {
             continue;
         }
-        ways[way.from].push(way.to);
+        ways[a].push(b);
     }
     let from = (level.placed.iter())
         .filter(|p| p.name == actor::START_POS.get() || p.hash.is_some_and(|h| held.contains(&h)))
@@ -153,7 +157,14 @@ impl Ground {
         let alone = marks
             .iter()
             .filter(|m| (objects.iter()).all(|o| (0..3).any(|i| (o[i] - m[i]).abs() > BESIDE)));
-        let things: Vec<[f32; 3]> = objects.iter().chain(alone).copied().collect();
+        let mouths = (level.placed.iter())
+            .filter(|p| p.name == **actor::LOOK_ATTENTION_ACTOR_HIDING_HOLE_ENTRANCE)
+            .map(|p| (p.pose.at, MOUTH));
+        // Each with how far from it the ground it's on may be.
+        let things: Vec<([f32; 3], f32)> = (objects.iter().chain(alone))
+            .map(|at| (*at, BESIDE))
+            .chain(mouths)
+            .collect();
         let reached = reached(&level, &graph, &held, marks, &air);
         let on = |[x, y, z]: [f32; 3]| {
             graph
@@ -177,10 +188,10 @@ impl Ground {
             let water = wet * 2 > some.count();
             // What swims or floats is anywhere over the bed.
             let up = if water { DEEP } else { STANDS };
-            let holds = |[x, y, z]: &[f32; 3]| {
+            let holds = |([x, y, z], beside): &([f32; 3], f32)| {
                 (squares.iter()).any(|p| {
-                    (p.at[0] - x).abs() < BESIDE
-                        && (p.at[2] - z).abs() < BESIDE
+                    (p.at[0] - x).abs() < *beside
+                        && (p.at[2] - z).abs() < *beside
                         && (-STANDS..up).contains(&(y - p.at[1]))
                 })
             };
@@ -239,5 +250,48 @@ mod tests {
         let made = drafted(&[gift]);
         let on = made.iter().find(at_gift).unwrap();
         assert!(on.holds > 0 && on.size() > 20.0, "{}", on.size());
+    }
+
+    /// Two of Zora's River's islands: a ledge 3 m from the grottos' cliff, and
+    /// a pillar as far from it and 3 m lower. Only the Hover Boots get there.
+    #[test]
+    fn an_island_the_hover_boots_reach_is_drafted() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let river = zootr_game::known::map::ZORA_RIVER_CHILD;
+        let ground = Ground::of(&romfs, river, None).unwrap();
+        let drafts = Drafts {
+            edge: Edge {
+                step: 0.5,
+                wet: Wet::Swum(float(true)),
+                zones: &[],
+                area: &|_| None,
+            },
+            within: [[-40.0, -45.0], [20.0, 22.0]],
+            holes: Holes {
+                under: 20.0,
+                things: &[],
+                float: float(true),
+            },
+            stop: &AtomicBool::new(false),
+        };
+        let state = Shown::new_file(true);
+        let made = ground.drafts(&romfs, river, &drafts, &state).unwrap();
+        for (island, at) in [
+            ("ledge", [-21.5, 115.2, 12.0]),
+            ("pillar", [7.0, 108.4, -36.0]),
+        ] {
+            let on = |p: &&Patch| {
+                (p.squares.iter()).any(|s| (0..3).all(|i| (s.at[i] - at[i]).abs() <= BESIDE))
+            };
+            let found = made.iter().find(on).map(|p| (p.size(), p.holds));
+            assert!(
+                found.is_some_and(|(m2, _)| m2 > 10.0),
+                "{island}: {found:?}"
+            );
+            // The ledge's open grotto is on it, the pillar is bare.
+            assert_eq!(found.unwrap().1 > 0, island == "ledge");
+        }
     }
 }
