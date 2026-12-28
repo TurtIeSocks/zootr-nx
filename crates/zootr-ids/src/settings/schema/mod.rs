@@ -52,7 +52,6 @@ fn defs() -> Vec<SettingDef> {
     all.extend(difficulty_defs());
     all.push(start_def());
     all.push(pocket_def());
-    all.extend(cutscene_defs());
     all.extend(tricks::ITEMS.iter().flat_map(spared_defs));
     all.extend(trick_defs());
     for d in &mut all {
@@ -573,71 +572,6 @@ fn pocket_def() -> SettingDef {
         randomizes: true,
         ..picks_need(def, &rewards, LinksPocket::is_reward)
     }
-}
-
-/// A cutscene skip, which Skip All turns on.
-fn cutscene(
-    skip: Skip,
-    place: Place,
-    label: &'static str,
-    description: &'static str,
-) -> SettingDef {
-    SettingDef {
-        parent: Some(Setting::Skip(Skip::All)),
-        ..toggle(Setting::Skip(skip), place, label, description)
-    }
-}
-
-/// Skip All, then each skip by name, then each area's.
-fn cutscene_defs() -> Vec<SettingDef> {
-    let mut defs = vec![
-        toggle(
-            Setting::Skip(Skip::All),
-            place::CUTSCENES,
-            "Skip All Cutscenes",
-            "Turns on every skip below. Cutscenes that give an item, set a flag or move Link still play",
-        ),
-        cutscene(
-            Skip::Intro,
-            place::CUTSCENES,
-            "Skip the Intro",
-            "A new game starts with Link in control, without the opening movie and Navi's wake-up",
-        ),
-        cutscene(
-            Skip::Saria,
-            place::CUTSCENES,
-            "Skip Saria's Greeting",
-            "Link leaves his house without the forest pan or Saria running up to greet him",
-        ),
-        cutscene(
-            Skip::Owl,
-            place::CUTSCENES,
-            "Skip Kaepora Gaebora",
-            "The owl never stops Link to talk, and his flights are cut. His rides still take Link where he offers",
-        ),
-        cutscene(
-            Skip::GreatDeku,
-            place::CUTSCENES,
-            "Skip Meeting the Great Deku Tree",
-            "His mouth is open from the start, and the forest quest is where his talk leaves it",
-        ),
-        cutscene(
-            Skip::Arrivals,
-            place::CUTSCENES,
-            "Skip Area Intros",
-            "Reaching an area for the first time skips its camera pan. Any quest step the arrival sets still happens",
-        ),
-    ];
-    let areas = AREAS.iter().map(|&(area, label, _)| {
-        cutscene(
-            area,
-            place::CUTSCENE_AREAS,
-            label,
-            place::CUTSCENE_AREAS.about,
-        )
-    });
-    defs.extend(areas);
-    defs
 }
 
 #[cfg(test)]

@@ -88,6 +88,12 @@ pub(super) fn preset_defs() -> Vec<SettingDef> {
             )
         },
         toggle(
+            Setting::SkipCutscenes,
+            place::COMFORT,
+            "Skip Cutscenes",
+            "Skips every cutscene that only plays, from the opening movie to each area's first look, and Kaepora Gaebora's talks. His rides still take Link where he offers. One that gives an item, sets a flag or moves Link still plays, and so does one that tells a hint that's on",
+        ),
+        toggle(
             Setting::Menus,
             place::COMFORT,
             "Menus Open",

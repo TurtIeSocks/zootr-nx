@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::settings::difficulty::Percent;
-use crate::settings::{Bombchus, DoorOfTime, Scrubs, Setting, Settings, Skip};
+use crate::settings::{Bombchus, DoorOfTime, Scrubs, Setting, Settings};
 use crate::starting::Start;
 use crate::vocab::Item;
 
@@ -41,7 +41,9 @@ impl SettingsVersion {
     pub const FOREST_BY_AGE: Self = Self(11);
     /// A randomizer's ammo comes in packs of one size ([`Setting::PackSizes`]).
     pub const PACKS: Self = Self(12);
-    pub const CURRENT: Self = Self::PACKS;
+    /// Each cutscene's own skip became [`Setting::SkipCutscenes`].
+    pub const CUTSCENES: Self = Self(13);
+    pub const CURRENT: Self = Self::CUTSCENES;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -76,8 +78,6 @@ pub(super) fn randomizer_defaults() -> Settings {
         (Setting::Scrubs, Scrubs::All.into()),
         (Setting::ProgressiveItems, true.into()),
         (Setting::QuietNavi, true.into()),
-        (Setting::Skip(Skip::Intro), true.into()),
-        (Setting::Skip(Skip::Arrivals), true.into()),
         (Setting::Menus, true.into()),
         (Setting::NoTutorials, true.into()),
         (Setting::NoPickupTexts, true.into()),
@@ -102,8 +102,8 @@ mod tests {
             (Setting::Scrubs, Scrubs::All.into()),
             (Setting::ProgressiveItems, true.into()),
             (Setting::QuietNavi, true.into()),
-            (Setting::Skip(Skip::Intro), true.into()),
-            (Setting::Skip(Skip::Arrivals), true.into()),
+            // The intro and the area intros were, each a setting then.
+            (Setting::SkipCutscenes, true.into()),
             (Setting::Menus, true.into()),
             (Setting::NoTutorials, true.into()),
             (Setting::NoPickupTexts, true.into()),

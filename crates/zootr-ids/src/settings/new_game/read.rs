@@ -68,17 +68,8 @@ impl NewGame {
         // With nothing to plant from, Plant Beans does nothing.
         let plant_beans =
             on(Setting::PlantBeans) && (beans == Beans::Shuffled || start.holds(Item::MagicBeans));
-        let skips = Skips {
-            intro: on(Setting::Skip(Skip::Intro)),
-            saria: on(Setting::Skip(Skip::Saria)),
-            owl: on(Setting::Skip(Skip::Owl)),
-            great_deku: on(Setting::Skip(Skip::GreatDeku)),
-            arrivals: on(Setting::Skip(Skip::Arrivals)),
-            areas: (AREAS.iter().map(|a| a.0))
-                .filter(|&a| on(Setting::Skip(a)))
-                .collect(),
-        };
         let words = words_on(settings);
+        let skips = Skips::read(&words);
         Ok(Self {
             defaults: start.defaults(),
             skips,
@@ -384,20 +375,5 @@ mod tests {
                 assert!(made.is_ok(), "{keys:?} {carpenters:?}");
             }
         }
-    }
-
-    #[test]
-    fn skip_all_turns_on_every_cutscene_setting() {
-        let settings = Settings::from([
-            (Setting::Skip(Skip::All), true.into()),
-            (Setting::Skip(Skip::Intro), false.into()),
-        ]);
-        let skips = NewGame::from_settings(&settings).unwrap().skips;
-        assert!(skips.intro && skips.saria && skips.owl && skips.great_deku);
-        assert_eq!(skips.areas.len(), AREAS.len());
-        let one = Settings::from([(Setting::Skip(Skip::Kokiri), true.into())]);
-        let skips = NewGame::from_settings(&one).unwrap().skips;
-        assert_eq!(skips.areas, [Skip::Kokiri].into());
-        assert!(!skips.owl);
     }
 }

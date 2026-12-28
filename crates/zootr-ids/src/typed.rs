@@ -9,7 +9,7 @@
 /// holds and the rules ask for, `slot` its place on the inventory screen,
 /// and `both` one name that is the two.
 ///
-/// Rows with only a word are fine too, and `and { Skip(Skip); }` after them
+/// Rows with only a word are fine too, and `and { Price(Price); }` after them
 /// adds the words of another such type.
 macro_rules! words {
     (@held both $name:expr) => { Some($name) };

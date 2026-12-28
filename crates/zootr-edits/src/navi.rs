@@ -322,14 +322,7 @@ mod tests {
             return;
         };
         let flows = crate::events::Flows::shared(&romfs).unwrap();
-        let skips = crate::settings::Skips {
-            intro: true,
-            saria: true,
-            owl: true,
-            great_deku: true,
-            arrivals: true,
-            areas: crate::settings::skip::AREAS.iter().map(|a| a.0).collect(),
-        };
+        let skips = crate::settings::Skips::every();
         let (mut rewrites, _) = crate::cutscenes::skip(&romfs, &flows, &skips).unwrap();
         quiet(&mut rewrites).unwrap();
     }

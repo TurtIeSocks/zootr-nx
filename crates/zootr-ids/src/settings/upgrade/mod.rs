@@ -1,5 +1,6 @@
 //! Settings saved by older versions, read as the current ones.
 
+mod cutscenes;
 mod keys;
 mod souls;
 mod version;
@@ -17,6 +18,7 @@ use crate::settings::Setting;
 use crate::starting::{self, Start};
 use crate::vocab::Item;
 
+pub use cutscenes::old_skips;
 pub use keys::old_keys;
 pub use version::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]
@@ -327,6 +329,7 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::MAGIC_METER && settings.old(MAGIC_WITH_FIRST_ITEM).is_none() {
         settings.or_set(Setting::ShuffleMagicMeter, true);
     }
+    old_skips(settings, from);
     old_toggles(settings);
     old_keys(settings);
     souls::groups(settings);

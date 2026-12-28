@@ -169,8 +169,8 @@ export const GROUP_HELP: Record<string, Topic> = {
   Enhancements: {
     title: "Enhancements",
     body: [
-      "Comfort, cutscene skips and changes to how Link plays. Nothing here shuffles items or opens areas.",
-      "Cutscenes that give an item or move Link always play.",
+      "Comfort, time savers and changes to how Link plays. Nothing here shuffles items or opens areas.",
+      "Skip Cutscenes leaves in the ones that give an item, move Link or tell a hint that's on.",
     ],
   },
   Logic: {

@@ -293,18 +293,6 @@ pub mod place {
         "Resource Drops",
         "What pots, grass and the like drop, in any game",
     );
-    pub const CUTSCENES: Place = rows(
-        Extras,
-        group::ENHANCEMENTS,
-        "Cutscenes",
-        "Skip the cutscenes that only play, all at once or by name",
-    );
-    pub const CUTSCENE_AREAS: Place = list(
-        Extras,
-        group::ENHANCEMENTS,
-        "Cutscenes by Area",
-        "Every cutscene in an area that only plays, changing nothing",
-    );
     /// The grid, which draws on its own rather than as a section.
     pub const START: Place = rows(
         Extras,
@@ -338,7 +326,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 36] = [
+    pub const ALL: [Place; 34] = [
         LOGIC,
         WIN_CONDITION,
         BOTH_AGES,
@@ -368,8 +356,6 @@ pub mod place {
         TIME_SAVERS,
         GAMEPLAY,
         RESOURCE_DROPS,
-        CUTSCENES,
-        CUTSCENE_AREAS,
         START,
         LENS_OF_TRUTH,
         GORON_TUNIC,
@@ -415,7 +401,7 @@ mod tests {
     use super::*;
     use crate::prices::{Part, Seller};
     use crate::settings::tricks::{self, TrickAt};
-    use crate::settings::{Kind, Skip, def, favorites, schema};
+    use crate::settings::{Kind, def, favorites, schema};
 
     #[test]
     fn the_schema_lists_each_panel_once_in_panel_order() {
@@ -450,7 +436,7 @@ mod tests {
         assert_eq!(at(Setting::StartInventory), is(place::START));
         assert_eq!(at(Setting::BunnyHoodSpeed), is(place::GAMEPLAY));
         assert_eq!(at(Setting::BlueFireArrows), is(place::GAMEPLAY));
-        assert_eq!(at(Setting::Skip(Skip::All)), is(place::CUTSCENES));
+        assert_eq!(at(Setting::SkipCutscenes), is(place::COMFORT));
         assert_eq!(at(Setting::TrickDeku3fNoRange), is(place::TRICKS));
         assert_eq!(at(Setting::TrickReverseMirageDesert), is(place::TRICKS));
         assert_eq!(at(Setting::TrickLakeBeanHover), is(place::TRICKS));
@@ -724,8 +710,6 @@ mod tests {
                 "Time Savers",
                 "Gameplay",
                 "Resource Drops",
-                "Cutscenes",
-                "Cutscenes by Area",
                 "Starting Inventory",
                 "Lens of Truth",
                 "Goron Tunic",

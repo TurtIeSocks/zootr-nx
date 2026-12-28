@@ -7,7 +7,7 @@ use clap::{CommandFactory, Parser};
 
 use crate::config::{Config, favorites};
 use zootr_game::savefile;
-use zootr_ids::settings::{Setting, Settings, Skip};
+use zootr_ids::settings::{Setting, Settings};
 use zootr_ids::{settings, starting};
 
 pub mod parsers;
@@ -15,7 +15,7 @@ mod seed;
 
 pub use seed::SeedArgs;
 
-/// How a new save starts: GameData defaults, and the cutscenes skipped.
+/// How a new save starts: its settings, and GameData defaults.
 #[derive(Clone, Debug, Default, clap::Args)]
 pub struct Asked {
     /// Start from a favorite's settings, built in (`randomizer`,
@@ -30,13 +30,12 @@ pub struct Asked {
     /// `IsGet.ITEM=true`. Repeatable.
     #[arg(long = "default", value_name = "NAME=VALUE")]
     pub edits: Vec<String>,
-    /// Play the opening movie and Navi's wake-up cutscene, as a new game
-    /// does by default. Over a favorite that skips them, this keeps them.
-    #[arg(long)]
-    pub keep_intro: bool,
-    /// Cutscenes to skip: `all`, or a name or area. Repeatable.
-    #[arg(long = "skip", value_name = "NAME", value_parser = parsers::skip())]
-    pub skips: Vec<Skip>,
+    /// Gone, and says what took its place.
+    #[arg(long, hide = true, num_args = 0..=1, default_missing_value = "", value_parser = parsers::keep_intro)]
+    keep_intro: Option<String>,
+    /// Gone, and says what took its place.
+    #[arg(long, hide = true, value_parser = parsers::skip)]
+    skip: Vec<String>,
     /// How big each chest is.
     #[arg(long, value_parser = parsers::worded::<settings::ChestSize>())]
     pub chest_size: Option<settings::ChestSize>,
@@ -126,13 +125,9 @@ impl Asked {
         // By name, as an old one is still taken.
         let presets = self.presets.iter().map(|p| (p.clone(), true.into()));
         out.lay(Settings::spelled(presets));
-        if self.keep_intro {
-            out.set(Setting::Skip(Skip::Intro), false);
-        }
         if let Some(size) = self.chest_size {
             out.set(Setting::ChestSize, size);
         }
-        out.extend((self.skips.iter()).map(|&s| (Setting::Skip(s), true.into())));
         let mut start = starting::Start::default();
         (start.add_words(&self.start)).expect("--start checks its words");
         if !self.start.is_empty() {
@@ -163,7 +158,7 @@ pub fn list_names<T: clap::Args>() -> Vec<String> {
 
 fn longs<T: clap::Args>(keep: impl Fn(&clap::Arg) -> bool) -> Vec<String> {
     let command = Line::<T>::command();
-    let args = command.get_arguments().filter(|a| keep(a));
+    let args = (command.get_arguments()).filter(|a| !a.is_hide_set() && keep(a));
     args.filter_map(|a| a.get_long())
         .map(str::to_owned)
         .collect()
@@ -251,17 +246,12 @@ mod tests {
         let asked = read(&[
             ("preset", Setting::OpenForest.word()),
             ("start", "bombs=20"),
-            ("keep-intro", "true"),
-            ("skip", "owl"),
             ("default", "FakeFlag=1"),
         ])
         .unwrap();
         assert_eq!(asked.presets, [Setting::OpenForest.word()]);
         assert_eq!(asked.start, [("bombs".to_string(), 20)]);
-        assert!(asked.keep_intro);
-        assert_eq!(asked.skips, [Skip::Owl]);
         assert_eq!(asked.edits, ["FakeFlag=1"]);
-        assert!(!read(&[("keep-intro", "false")]).unwrap().keep_intro);
     }
 
     #[test]
@@ -275,15 +265,20 @@ mod tests {
         let bad = read(&[
             ("preset", "open-forrest"),
             ("start", "hookshoot"),
-            ("keep-intro", "maybe"),
+            ("keep-intro", "true"),
+            ("skip", "all"),
             ("presets", Setting::OpenForest.word()),
         ])
         .unwrap_err();
-        assert_eq!(bad.len(), 4, "{bad:#?}");
+        assert_eq!(bad.len(), 5, "{bad:#?}");
         assert!(bad[0].contains(Setting::OpenForest.word()), "{}", bad[0]);
         assert!(bad[1].contains("Nearest: hookshot"), "{}", bad[1]);
-        assert!(bad[2].contains("true or false"), "{}", bad[2]);
-        assert!(bad[3].contains("preset, default, keep-intro"), "{}", bad[3]);
+        assert!(bad[2].contains("skip-cutscenes=false"), "{}", bad[2]);
+        assert!(bad[3].contains("skip-cutscenes=true"), "{}", bad[3]);
+        assert!(bad[4].contains("preset, default, chest-size"), "{}", bad[4]);
+        let bad = read_options::<SeedArgs>(&[("vanilla".into(), "maybe".into())]);
+        let bad = bad.err().unwrap();
+        assert!(bad[0].contains("true or false"), "{}", bad[0]);
     }
 
     /// A command taking only the new game's flags.

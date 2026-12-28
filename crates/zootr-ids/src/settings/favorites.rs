@@ -4,7 +4,7 @@
 use serde::Serialize;
 
 use super::{Bombchus, BossEntrances, DoorOfTime, DungeonEntrances, Scrubs, Settings};
-use crate::settings::{Setting, Skip};
+use crate::settings::Setting;
 use crate::starting;
 use crate::vocab::Item;
 
@@ -30,8 +30,7 @@ pub fn randomizer() -> Settings {
         Setting::ProgressiveItems,
         Setting::ShuffleMagicMeter,
         Setting::QuietNavi,
-        Setting::Skip(Skip::Intro),
-        Setting::Skip(Skip::Arrivals),
+        Setting::SkipCutscenes,
         Setting::EarlyGranny,
         Setting::Menus,
         Setting::NoTutorials,
@@ -97,7 +96,7 @@ pub const COMFORTS: [Setting; 5] = [
 /// Nothing shuffled, with the comfort enhancements and time savers on.
 pub fn vanilla_plus() -> Settings {
     let mut settings = on(&[
-        Setting::Skip(Skip::All),
+        Setting::SkipCutscenes,
         Setting::QuietNavi,
         Setting::Menus,
         Setting::NoTutorials,

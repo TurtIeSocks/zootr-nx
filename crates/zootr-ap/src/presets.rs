@@ -170,8 +170,6 @@ mod tests {
     #[test]
     fn a_set_goes_by_its_settings_labels() {
         let lines = options("all-on").unwrap();
-        let line = r#"skipped_cutscenes: ["Skip the Intro", "Kokiri Forest"]"#;
-        assert!(lines.contains(&line.to_owned()), "{lines:?}");
         let line = r#"no_lens_of_truth_in: ["Shadow Temple", "Bottom of the Well"]"#;
         assert!(lines.contains(&line.to_owned()), "{lines:?}");
     }

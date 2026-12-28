@@ -308,7 +308,7 @@ impl Install {
 mod tests {
     use super::*;
     use zootr_game::known::{field, item, map};
-    use zootr_ids::settings::{ChestSize, Setting, Settings, Skip};
+    use zootr_ids::settings::{ChestSize, Setting, Settings};
 
     #[test]
     fn start_none_starts_with_nothing_and_no_start_leaves_the_default() {
@@ -375,11 +375,6 @@ mod tests {
             "longshot",
             "--start",
             "bombs=20",
-            "--keep-intro",
-            "--skip",
-            "owl",
-            "--skip",
-            "all",
             "--default",
             "A=1",
             "--chest-size",
@@ -402,9 +397,6 @@ mod tests {
                     Setting::StartInventory,
                     serde_json::json!({ "hookshot": 1, "longshot": 1, "bombs": 20 }),
                 ),
-                (Setting::Skip(Skip::Intro), false.into()),
-                (Setting::Skip(Skip::Owl), true.into()),
-                (Setting::Skip(Skip::All), true.into()),
                 (Setting::ChestSize, ChestSize::Small.into()),
             ])
         );

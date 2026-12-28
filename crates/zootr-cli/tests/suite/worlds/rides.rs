@@ -1,7 +1,7 @@
 use zootr_game::known::{item, map};
 use zootr_game::rng::Rng;
 use zootr_game::world::Era;
-use zootr_ids::settings::{At, NewGame, Setting, Skip};
+use zootr_ids::settings::{At, NewGame, Setting};
 use zootr_logic::entrances::{Entrances, Shuffle, Warps, fixture};
 use zootr_logic::logic::regions::map_of;
 use zootr_logic::logic::{Edge, World};
@@ -42,7 +42,7 @@ fn the_summit_owl_flies_a_child_holding_dins_fire_to_kakariko() {
         ride.need.clone()
     };
     let nothing = Have::default();
-    for on in [&[][..], &[At::On(Setting::Skip(Skip::Owl))]] {
+    for on in [&[][..], &[At::On(Setting::SkipCutscenes)]] {
         let need = ride(on);
         assert!(need.met(&din, Era::Child) && !need.met(&nothing, Era::Child));
     }
