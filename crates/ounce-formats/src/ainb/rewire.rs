@@ -12,7 +12,7 @@
 use anyhow::{Context, Result, ensure};
 
 use super::file::{File, set_word, word};
-use super::layout::{GENERIC, MULTI, MULTI_COUNT, SOURCE_LEN, Table, UNLINKED, source_bytes};
+use super::layout::{GENERIC, INTS, MULTI, MULTI_COUNT, SOURCE_LEN, Table, UNLINKED, source_bytes};
 use super::{ParamType, TYPES};
 
 /// A multi-source entry.
@@ -27,15 +27,41 @@ impl File {
     /// reads, and gives the copy's index. Its child plugs point nowhere
     /// until `set_child` points them, or `to_bytes` refuses.
     pub fn duplicate(&mut self, node: usize) -> Result<usize> {
+        self.duplicate_reading(node, (node, node))
+    }
+
+    /// [`File::duplicate`], reading `now` wherever `node` reads `was`.
+    pub fn duplicate_reading(&mut self, node: usize, (was, now): (usize, usize)) -> Result<usize> {
         let graph = self.graph()?;
         let reads = &graph.nodes.get(node).context("no such node")?.inputs;
         let copy = self.copy_own(node)?;
         for input in reads {
             for s in &input.sources {
-                self.add_source(copy, &input.name, s.node, &s.output)?;
+                let source = if s.node == was { now } else { s.node };
+                match input.ty {
+                    ParamType::Int => {
+                        let plug = self.int_plug(node, &input.name, s.node);
+                        self.feed(copy, &input.name, source, &s.output)?;
+                        if let Some(mut plug) = plug {
+                            set_word(&mut plug, 0, source as u32);
+                            self.nodes[copy].plugs[INTS].push(plug);
+                        }
+                    }
+                    _ => self.add_source(copy, &input.name, source, &s.output)?,
+                }
             }
         }
         Ok(copy)
+    }
+
+    /// The plug `node`'s int `input` hangs on `source` by, if it has one: no
+    /// one rule says which do, so a copy's is its original's.
+    fn int_plug(&mut self, node: usize, input: &str, source: usize) -> Option<Vec<u8>> {
+        let name = self.intern(input);
+        let mut plugs = self.nodes[node].plugs[INTS].iter();
+        plugs
+            .find(|r| word(r, 4) == name && word(r, 0) == source as u32)
+            .cloned()
     }
 
     /// Adds `source`'s `output` to what feeds `reader`'s bool `input`:

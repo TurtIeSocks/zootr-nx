@@ -242,10 +242,22 @@ impl File {
     /// Feeds `reader`'s `input` from `source`'s `output`. One that reads
     /// another output keeps it: [`File::swap_source`] moves it.
     pub fn link(&mut self, reader: usize, input: &str, source: usize, output: &str) -> Result<()> {
+        let (t, _) = self.input(reader, input)?;
+        let plug = self.link_plug(reader, TYPES[t], input, source, output)?;
+        self.feed(reader, input, source, output)?;
+        self.add_plug(plug)
+    }
+
+    /// [`File::link`], but for its plug.
+    pub(super) fn feed(
+        &mut self,
+        reader: usize,
+        input: &str,
+        source: usize,
+        output: &str,
+    ) -> Result<()> {
         let (t, i) = self.input(reader, input)?;
-        let ty = TYPES[t];
         let (k, _) = self.output(source, t, output)?;
-        let plug = self.link_plug(reader, ty, input, source, output)?;
         let from = i16::try_from(source)?;
         let was = self.source_of(t, i)?;
         ensure!(
@@ -254,10 +266,10 @@ impl File {
         );
         let k = self.mark_read(reader, t, source, output)?;
         self.set_source_of(t, i, from, k)?;
-        let (_, flags, _) = ty.input_fields();
+        let (_, flags, _) = TYPES[t].input_fields();
         let e = self.entry_mut(Table::Input, t, i)?;
         set_word(e, flags, word(e, flags) & !USES_DEFAULT);
-        self.add_plug(plug)
+        Ok(())
     }
 
     /// Points `parent`'s child plug on `from` at `to` instead.
