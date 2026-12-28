@@ -27,6 +27,7 @@ mod batch;
 mod checks;
 mod clear;
 mod heights;
+mod homes;
 mod outline;
 mod place;
 mod save;
