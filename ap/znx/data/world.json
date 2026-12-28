@@ -12326,10 +12326,8 @@
       "area": "hyrule-field",
       "at": [
         {
-          "place": "hyrule-field-child",
-          "rule": {
-            "ref": 495
-          }
+          "place": "hyrule-field-room-02dq-child",
+          "rule": true
         }
       ],
       "forbid": [],
@@ -18837,13 +18835,13 @@
       "area": "hyrule-field",
       "at": [
         {
-          "place": "hyrule-field-adult",
+          "place": "hyrule-field-room-01dl-adult",
           "rule": {
             "ref": 5
           }
         },
         {
-          "place": "hyrule-field-child",
+          "place": "hyrule-field-room-02dq-child",
           "rule": true
         }
       ],
@@ -22799,13 +22797,13 @@
       "area": "hyrule-field",
       "at": [
         {
-          "place": "hyrule-field-adult",
+          "place": "hyrule-field-room-01dl-adult",
           "rule": {
             "ref": 5
           }
         },
         {
-          "place": "hyrule-field-child",
+          "place": "hyrule-field-room-02dq-child",
           "rule": true
         }
       ],
@@ -28158,7 +28156,7 @@
       "area": "hyrule-field",
       "at": [
         {
-          "place": "hyrule-field-adult",
+          "place": "hyrule-field-room-01dl-adult",
           "rule": true
         }
       ],
@@ -41361,7 +41359,7 @@
       "area": "hyrule-field",
       "at": [
         {
-          "place": "hyrule-field-adult",
+          "place": "hyrule-field-room-01dl-adult",
           "rule": true
         }
       ],
@@ -56521,13 +56519,13 @@
         "adult": [
           {
             "rule": true,
-            "to": "hyrule-field-adult"
+            "to": "hyrule-field-room-01dm-adult"
           }
         ],
         "child": [
           {
             "rule": true,
-            "to": "hyrule-field-child"
+            "to": "hyrule-field-room-02dr-child"
           }
         ]
       },
@@ -58307,7 +58305,7 @@
       "leaves": {
         "adult": [
           {
-            "from": "hyrule-field-adult",
+            "from": "hyrule-field-room-01dm-adult",
             "rule": {
               "ref": 1065
             }
@@ -58315,7 +58313,7 @@
         ],
         "child": [
           {
-            "from": "hyrule-field-child",
+            "from": "hyrule-field-room-02dr-child",
             "rule": {
               "ref": 1116
             }
@@ -58325,14 +58323,14 @@
       "pair": "drawbridge-grotto>hyrule-field",
       "vanilla": [
         {
-          "from": "hyrule-field-adult",
+          "from": "hyrule-field-room-01dm-adult",
           "rule": {
             "ref": 1065
           },
           "to": "hyrule-field-room-01y-adult"
         },
         {
-          "from": "hyrule-field-child",
+          "from": "hyrule-field-room-02dr-child",
           "rule": {
             "ref": 1116
           },
@@ -59128,7 +59126,7 @@
       "leaves": {
         "adult": [
           {
-            "from": "hyrule-field-adult",
+            "from": "hyrule-field-room-01dl-adult",
             "rule": {
               "ref": 269
             }
@@ -59136,7 +59134,7 @@
         ],
         "child": [
           {
-            "from": "hyrule-field-child",
+            "from": "hyrule-field-room-02dq-child",
             "rule": {
               "ref": 269
             }
@@ -59146,14 +59144,14 @@
       "pair": "tektite-grotto>hyrule-field",
       "vanilla": [
         {
-          "from": "hyrule-field-adult",
+          "from": "hyrule-field-room-01dl-adult",
           "rule": {
             "ref": 269
           },
           "to": "hyrule-field-room-01bc-adult"
         },
         {
-          "from": "hyrule-field-child",
+          "from": "hyrule-field-room-02dq-child",
           "rule": {
             "ref": 269
           },
@@ -63868,13 +63866,13 @@
         "adult": [
           {
             "rule": true,
-            "to": "hyrule-field-adult"
+            "to": "hyrule-field-room-01dl-adult"
           }
         ],
         "child": [
           {
             "rule": true,
-            "to": "hyrule-field-child"
+            "to": "hyrule-field-room-02dq-child"
           }
         ]
       },
@@ -68659,7 +68657,9 @@
       "at": [
         {
           "place": "hyrule-field-adult",
-          "rule": true
+          "rule": {
+            "ref": 625
+          }
         }
       ],
       "name": "Have Read Hrl Field Note 07"
@@ -83306,6 +83306,20 @@
       "to": "hyrule-field-room-01dk-adult"
     },
     {
+      "from": "hyrule-field-adult",
+      "rule": {
+        "ref": 625
+      },
+      "to": "hyrule-field-room-01dl-adult"
+    },
+    {
+      "from": "hyrule-field-adult",
+      "rule": {
+        "ref": 625
+      },
+      "to": "hyrule-field-room-01dm-adult"
+    },
+    {
       "from": "hyrule-field-child",
       "rule": true,
       "to": "anywhere-child"
@@ -83351,6 +83365,20 @@
         "ref": 269
       },
       "to": "hyrule-field-room-02dp-child"
+    },
+    {
+      "from": "hyrule-field-child",
+      "rule": {
+        "ref": 740
+      },
+      "to": "hyrule-field-room-02dq-child"
+    },
+    {
+      "from": "hyrule-field-child",
+      "rule": {
+        "ref": 740
+      },
+      "to": "hyrule-field-room-02dr-child"
     },
     {
       "from": "hyrule-field-room-01ai-adult",
@@ -83587,6 +83615,30 @@
     {
       "from": "hyrule-field-room-01dk-adult",
       "rule": true,
+      "to": "hyrule-field-adult"
+    },
+    {
+      "from": "hyrule-field-room-01dl-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "hyrule-field-room-01dl-adult",
+      "rule": {
+        "ref": 625
+      },
+      "to": "hyrule-field-adult"
+    },
+    {
+      "from": "hyrule-field-room-01dm-adult",
+      "rule": true,
+      "to": "anywhere-adult"
+    },
+    {
+      "from": "hyrule-field-room-01dm-adult",
+      "rule": {
+        "ref": 625
+      },
       "to": "hyrule-field-adult"
     },
     {
@@ -83870,6 +83922,30 @@
     {
       "from": "hyrule-field-room-02dp-child",
       "rule": true,
+      "to": "hyrule-field-child"
+    },
+    {
+      "from": "hyrule-field-room-02dq-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "hyrule-field-room-02dq-child",
+      "rule": {
+        "ref": 740
+      },
+      "to": "hyrule-field-child"
+    },
+    {
+      "from": "hyrule-field-room-02dr-child",
+      "rule": true,
+      "to": "anywhere-child"
+    },
+    {
+      "from": "hyrule-field-room-02dr-child",
+      "rule": {
+        "ref": 740
+      },
       "to": "hyrule-field-child"
     },
     {
@@ -92364,7 +92440,9 @@
     },
     {
       "from": "zora-river-adult",
-      "rule": true,
+      "rule": {
+        "ref": 1065
+      },
       "to": "zora-river-room-01ag-adult"
     },
     {
@@ -92391,7 +92469,9 @@
     },
     {
       "from": "zora-river-room-01ag-adult",
-      "rule": true,
+      "rule": {
+        "ref": 1065
+      },
       "to": "zora-river-adult"
     },
     {
@@ -92712,11 +92792,6 @@
       "from": "zora-river-room-01at-adult",
       "rule": true,
       "to": "anywhere-adult"
-    },
-    {
-      "from": "zora-river-room-01at-adult",
-      "rule": true,
-      "to": "zora-river-adult"
     },
     {
       "from": "zora-river-room-01at-adult",
@@ -93104,11 +93179,6 @@
       "from": "zora-river-room-02aq-child",
       "rule": true,
       "to": "anywhere-child"
-    },
-    {
-      "from": "zora-river-room-02aq-child",
-      "rule": true,
-      "to": "zora-river-child"
     },
     {
       "from": "zora-river-room-02aq-child",
@@ -104205,6 +104275,8 @@
     "hyrule-field-room-01dg-adult",
     "hyrule-field-room-01dj-adult",
     "hyrule-field-room-01dk-adult",
+    "hyrule-field-room-01dl-adult",
+    "hyrule-field-room-01dm-adult",
     "hyrule-field-room-02h-child",
     "hyrule-field-room-02t-child",
     "hyrule-field-room-02ad-child",
@@ -104231,6 +104303,8 @@
     "hyrule-field-room-02dm-child",
     "hyrule-field-room-02dn-child",
     "hyrule-field-room-02dp-child",
+    "hyrule-field-room-02dq-child",
+    "hyrule-field-room-02dr-child",
     "ice-cavern-room-01-adult",
     "ice-cavern-room-02-adult",
     "ice-cavern-room-03-adult",
