@@ -91,11 +91,13 @@ class TestAStartNoDoorLayoutBeatsRollsAgain(ZnxTestBase):
     does once it leads to one."""
 
     options = {"shuffle_spawns": True, "shuffle_dungeon_entrances": "on_ganon", "door_of_time": "closed"}
+    # How often the start comes up before another does.
+    times = 1
 
     def world_setup(self, *args, **kwargs) -> None:
         desert = next(s for s in TABLE["starts"] if s["age"] == "child" and s["area"] == "desert-colossus")
         self.hopeless = {"child": desert, "adult": spawns.vanilla(TABLE)["adult"]}
-        real, rolls = spawns.roll, iter([self.hopeless])
+        real, rolls = spawns.roll, iter([self.hopeless] * self.times)
 
         def roll(table, random):
             return next(rolls, None) or real(table, random)
@@ -121,6 +123,13 @@ class TestDoorsThatTakeTurnsRollAgain(TestAStartNoDoorLayoutBeatsRollsAgain):
 
         with patch.object(doors.Doors, "place", stuck):
             super().world_setup(*args, **kwargs)
+
+
+class TestAStartThatKeepsComingUpRollsAgain(TestDoorsThatTakeTurnsRollAgain):
+    """The desert came up three times running for a seed or two in 450, and
+    the generation gave up after its fourth start."""
+
+    times = 6
 
 
 class TestRoomy(ZnxTestBase):

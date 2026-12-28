@@ -37,8 +37,10 @@ MIXED = "mixed-entrance-pools"
 DECOUPLED = "decoupled-entrances"
 # Rolls before the generation gives up. With every door in one pool a roll
 # takes up to about a second, and one in ten or so finds a layout
-# (2026-12-26).
-TRIES = 100
+# (2026-12-26). They leave time for seven more starts (`START_TRIES`): one
+# with no way out, as the desert's, can come up again, and with three more it
+# did every time for 2 seeds in 450 that began there (2026-12-27).
+TRIES = 200
 # Rolls from the same starts before new ones are rolled. Of 434 seeds from
 # the desert, those that rolled took 15 at most (2026-12-26).
 START_TRIES = 25
