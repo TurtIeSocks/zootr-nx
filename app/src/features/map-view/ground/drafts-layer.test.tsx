@@ -28,6 +28,7 @@ import { PaintLayer } from "./paint-layer";
 
 const calls = vi.hoisted(() => ({
   drafts: vi.fn(),
+  rooms: vi.fn(),
   stop: vi.fn(),
   outlines: vi.fn(),
   draw: vi.fn(),
@@ -35,10 +36,7 @@ const calls = vi.hoisted(() => ({
 
 vi.mock("@/bindings", () => ({
   commands: {
-    devMapRooms: async () => ({
-      status: "ok",
-      data: { rooms: [ROOM], links: [] },
-    }),
+    devMapRooms: calls.rooms,
     mapGameRooms: async () => ({ status: "ok", data: { "1F": [HALL] } }),
     mapDrafts: calls.drafts,
     mapDraftsStop: calls.stop,
@@ -80,7 +78,7 @@ const body = (...at: [number, number, number][]) =>
 /** The paint and the auto paint's options on the keep's first floor. Returns
  * what draws them in another state, or on another floor. Its second is 5 m
  * up. */
-const show = async () => {
+const show = async ({ strict = false } = {}) => {
   const panel = createPanel({
     state: state(),
     level: { area: "FakeKeep", age: 0, floor: "1F" },
@@ -108,7 +106,7 @@ const show = async () => {
       </View3dContext>
     </PanelContext>
   );
-  const { rerender } = render(layer(mapShown()));
+  const { rerender } = render(layer(mapShown()), { reactStrictMode: strict });
   // Its rooms are read.
   await act(async () => {});
   return (shown: MapShown, floor?: string) => rerender(layer(shown, floor));
@@ -127,6 +125,7 @@ const drafted = async () => {
 
 beforeEach(() => {
   version++;
+  calls.rooms.mockResolvedValue(ok({ rooms: [ROOM], links: [] }));
   calls.drafts.mockResolvedValue(
     ok({
       at: "drafts",
@@ -276,4 +275,25 @@ test("a shift-click picks a draft as a click does", async () => {
   expect(paintNow()?.painted.size).toBe(2);
   fireEvent.click(ground);
   expect(paintNow()?.painted.size).toBe(0);
+});
+
+test("a press before the map's zones are read waits for them", async () => {
+  let read = (_: unknown) => {};
+  calls.rooms.mockReturnValueOnce(new Promise((done) => (read = done)));
+  await show();
+  click("Draft");
+  await act(async () => {});
+  expect(button("Stop").disabled).toBe(false);
+  expect(calls.drafts).not.toHaveBeenCalled();
+  read(ok({ rooms: [ROOM], links: [] }));
+  await waitFor(() => expect(paintNow()?.drafts).toHaveLength(2));
+  expect(calls.drafts.mock.calls[0]?.[2].zones).toHaveLength(0);
+});
+
+test("a press before the map is drawn is kept, as a debug build draws it", async () => {
+  setPaint({ drafting: true });
+  await show({ strict: true });
+  await waitFor(() => expect(paintNow()?.drafts).toHaveLength(2));
+  expect(calls.drafts).toHaveBeenCalledTimes(1);
+  expect(calls.stop).not.toHaveBeenCalled();
 });

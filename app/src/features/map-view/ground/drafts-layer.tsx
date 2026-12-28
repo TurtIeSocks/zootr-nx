@@ -83,7 +83,8 @@ export function DraftsLayer(props: DraftsLayerProps) {
 /** The next drafting's id, which a stop names. */
 let next = 0;
 
-/** Works the drafts out, until it's told to stop or put away. */
+/** Works the drafts out, until it's told to stop or put away. One asked for
+ * before the map's zones are read waits for them. */
 function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
   const asked = useShell((s) => s.pages?.paint?.drafting);
 
@@ -93,6 +94,7 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
 
   const read = useEffectEvent(async (id: number) => {
     const now = paintNow();
+    if (rooms.status === "error") throw new Error(rooms.error);
     if (!now || rooms.status !== "ok") return null;
     const cut = cutOf(now);
     const { step, shore: swum, fill } = cut;
@@ -111,27 +113,34 @@ function Read({ area, map, shown, picture, frame }: DraftsLayerProps) {
     };
   });
 
+  const ready = rooms.status !== "loading";
+
   useEffect(() => {
-    if (!asked) return;
+    if (!asked || !ready) return;
     const id = next++;
-    let live = true;
-    read(id)
-      .then((made) => live && made && setPaint(made))
-      .catch((e) => live && toast.error(e))
-      .finally(() => {
-        if (!live) return;
-        // It's done, so there's nothing to stop.
-        live = false;
-        setPaint({ drafting: undefined });
-      });
+    let live = false;
+    // Put away before it starts, it's still asked for.
+    const start = setTimeout(() => {
+      live = true;
+      read(id)
+        .then((made) => live && made && setPaint(made))
+        .catch((e) => live && toast.error(e))
+        .finally(() => {
+          if (!live) return;
+          // It's done, so there's nothing to stop.
+          live = false;
+          setPaint({ drafting: undefined });
+        });
+    });
     return () => {
+      clearTimeout(start);
       if (!live) return;
       live = false;
       void commands.mapDraftsStop(id);
       // Another tool taken out stops it too.
       setPaint({ drafting: undefined });
     };
-  }, [asked]);
+  }, [asked, ready]);
 
   return null;
 }

@@ -50,7 +50,8 @@ export const paintNow = () => useShell.getState().pages?.paint;
 /** Takes `tool` out, over what the others painted. What else takes the map's
  * clicks is put away. Close gaps is about every zone, so it starts over. */
 export function openPaint(tool: PaintTool) {
-  if (paintNow() && tool !== "gaps") return setPaint({ tool });
+  if (paintNow() && tool !== "gaps")
+    return setPaint({ tool, drafting: undefined });
   take({ ...FRESH, tool });
 }
 

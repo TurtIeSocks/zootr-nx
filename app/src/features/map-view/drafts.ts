@@ -61,8 +61,7 @@ export const draftsFresh = ({ cut, ...now }: PaintMoments) =>
 
 /** Drops the drafts, and stops any being worked out: they're of another
  * ground. */
-export const dropDrafts = () =>
-  setPaint({ drafts: undefined, cut: undefined, drafting: undefined });
+export const dropDrafts = () => setPaint({ drafts: undefined, cut: undefined });
 
 /** Marks the drafts as cut round zones that have changed since. */
 export function staleDrafts() {
