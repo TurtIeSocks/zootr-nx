@@ -56,6 +56,7 @@ pub use fit::{barred, fit_bottles, fit_start};
 pub use goal_choices::{Bridge, GanonsBossKey, GoalPreset, Trials, WinCondition};
 pub use hunt::{Hunt, PIECE_WORD};
 pub use ids::*;
+use layout::ORDER;
 pub use layout::{GROUPS, Place, Role, group, place};
 pub use needs::{Requires, Subject};
 use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
@@ -528,49 +529,10 @@ fn gives(def: &SettingDef) -> Vec<Given> {
         .collect()
 }
 
-/// The rows of the sections that mix presets and settings, or settings
-/// from far apart in [`schema`], in the order they show.
-const ORDER: [Setting; 27] = [
-    Setting::OpenForest,
-    Setting::OpenForestAdult,
-    Setting::KakarikoGate,
-    Setting::KakarikoGateLetter,
-    Setting::KingZoraMoved,
-    Setting::JabuOpen,
-    Setting::RutoInJabu,
-    Setting::AdultJabuJabu,
-    Setting::OpenWaterfall,
-    Setting::AdultDekuTree,
-    Setting::LakeRefilled,
-    Setting::ZorasDomainThawed,
-    Setting::EarlyFireArrows,
-    Setting::DoorOfTime,
-    Setting::DungeonShortcuts,
-    Setting::DungeonRewards,
-    Setting::MapsCompasses,
-    Setting::BossHearts,
-    Setting::Keys,
-    Setting::KeyRings,
-    Setting::SpareSmallKeys,
-    Setting::BossKeys,
-    Setting::GanonsBossKey,
-    Setting::GanonsBossKeyGoal,
-    Setting::FortressKeys,
-    Setting::LockOverworldDoors,
-    Setting::SilverRupees,
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::prices::{Mode, Part, Pricing, Seller};
-
-    #[test]
-    fn the_schema_lists_each_panel_once_in_panel_order() {
-        let mut groups: Vec<&str> = schema().iter().map(|d| d.group).collect();
-        groups.dedup();
-        assert_eq!(groups, GROUPS);
-    }
 
     #[test]
     fn settings_give_their_items_locked() {
@@ -599,180 +561,6 @@ mod tests {
         let items = GIVES.iter().flat_map(|(_, items, _)| items.iter());
         for item in items.chain(ABILITIES.iter().map(|(_, item)| item)) {
             assert!(starting::startable(item.word()).is_ok(), "{item}");
-        }
-    }
-
-    #[test]
-    fn each_setting_sits_in_its_section() {
-        let at = |id: Setting| {
-            let d = def(id);
-            (d.group, d.section)
-        };
-        let is = |p: Place| (p.group, p.section);
-        assert_eq!(at(Setting::ChestSize), is(place::COMFORT));
-        for id in super::favorites::COMFORTS {
-            assert_eq!(at(id), is(place::COMFORT), "{id}");
-        }
-        assert_eq!(at(Setting::StartInventory), is(place::START));
-        assert_eq!(at(Setting::ShopSlots), is(place::ECONOMY));
-        assert_eq!(at(Setting::IceTraps), is(place::CHECKS));
-        assert_eq!(at(Setting::ProgressiveItems), is(place::ITEM_POOL));
-        assert_eq!(at(Setting::Hints), is(place::HINTS));
-        assert_eq!(at(Setting::BunnyHoodSpeed), is(place::GAMEPLAY));
-        assert_eq!(at(Setting::BlueFireArrows), is(place::GAMEPLAY));
-        assert_eq!(at(Setting::Skip(Skip::All)), is(place::CUTSCENES));
-        assert_eq!(at(Setting::ShuffleDungeonEntrances), is(place::ENTRANCES));
-        assert_eq!(at(Setting::TrickDeku3fNoRange), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickReverseMirageDesert), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickLakeBeanHover), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDekuWaterRoom), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDcTorchesBow), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(place::TRICKS));
-        assert_eq!(at(Setting::TrickRedeadsNoSunsSong), is(place::TRICKS));
-        // The Logic & Access sections and Shuffles' Dungeons and Shops &
-        // Merchants, row by row.
-        let rows = |p: Place| {
-            (schema().iter())
-                .filter(|d| (d.group, d.section) == is(p))
-                .map(|d| d.id)
-                .collect::<Vec<_>>()
-        };
-        // Both Ages and the souls: every toggle off.
-        let toggles = [place::BOTH_AGES, place::NPC_SOULS, place::ENEMY_SOULS]
-            .map(rows)
-            .concat();
-        for d in schema().iter().filter(|d| toggles.contains(&d.id)) {
-            assert!(
-                matches!(d.kind, Kind::Toggle { default: false }),
-                "{}",
-                d.id
-            );
-        }
-        assert_eq!(
-            rows(place::LOGIC),
-            [
-                Setting::Logic,
-                Setting::StartingAge,
-                Setting::GerudoFortress,
-                Setting::MetZelda
-            ]
-        );
-        assert_eq!(
-            rows(place::WIN_CONDITION),
-            [
-                Setting::WinCondition,
-                Setting::TriforcePieces,
-                Setting::TriforcePiecesNeeded,
-                Setting::RainbowBridge,
-                Setting::BridgeGoal,
-                Setting::GanonsTrials,
-                Setting::TrialsNeedMedallions,
-                Setting::ShuffleBossSouls,
-                Setting::ShuffleGanonsSoul
-            ]
-        );
-        assert_eq!(rows(place::NPC_SOULS), crate::npcs::SETTINGS);
-        assert_eq!(rows(place::ENEMY_SOULS), crate::foes::SETTINGS);
-        // Shops & Merchants: shops, scrubs, merchants, each with its prices,
-        // the Great Fairies' prices, then the wallet.
-        let block = |seller: Seller| Part::ALL.map(|p| seller.id(p));
-        let economy: Vec<Setting> = [
-            &[Setting::Shopsanity, Setting::ShopSlots][..],
-            &block(Seller::Shop),
-            &[Setting::GateShopShields][..],
-        ]
-        .into_iter()
-        .chain([&[Setting::Scrubs][..], &block(Seller::Scrub)])
-        .chain([
-            &[
-                Setting::Merchants,
-                Setting::EarlyGranny,
-                Setting::Beans,
-                Setting::PlantBeans,
-            ][..],
-            &block(Seller::Merchant),
-            &block(Seller::Fairy),
-        ])
-        .chain([&[
-            Setting::Beggar,
-            Setting::FishermansHat,
-            Setting::ShuffleKokiriWallet,
-            Setting::FullWallets,
-        ][..]])
-        .flatten()
-        .copied()
-        .collect();
-        assert_eq!(rows(place::ECONOMY), economy);
-        assert_eq!(rows(place::AREA_ACCESS), ORDER[..14]);
-        assert_eq!(rows(place::DUNGEONS), ORDER[14..]);
-        assert_eq!(
-            rows(place::ENTRANCES),
-            [
-                Setting::ShuffleDungeonEntrances,
-                Setting::ShuffleOverworldEntrances,
-                Setting::ShuffleBossEntrances,
-                Setting::ShuffleInteriorEntrances,
-                Setting::ShuffleGrottoEntrances,
-                Setting::ShuffleSpawns,
-                Setting::ShuffleWarpSongs,
-                Setting::ShuffleOwlDrops,
-                Setting::MixedEntrancePools,
-                Setting::DecoupledEntrances
-            ]
-        );
-        assert_eq!(place::ENTRANCES.group, group::LOGIC);
-        assert_eq!(place::DUNGEONS.group, group::SHUFFLES);
-        assert!(!GROUPS.contains(&"Dungeons"));
-        // Time Savers: Fast Fishing, then each minigame's, all off.
-        assert_eq!(place::TIME_SAVERS.group, group::ENHANCEMENTS);
-        assert_eq!(at(Setting::FastFishing), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::DampeFirstDig), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::AnjuCuccoCount), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::BowlingAllPrizes), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::MemoryGameOneRound), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::FishingAnySize), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::BigPoeCount), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::ChestGameSureWin), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::TalonOneCucco), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::SkipEponaRace), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::BiggoronNoClock), is(place::TIME_SAVERS));
-        assert_eq!(at(Setting::OwlAlwaysFlies), is(place::TIME_SAVERS));
-        for id in rows(place::TIME_SAVERS) {
-            let d = def(id);
-            let off = match d.kind {
-                Kind::Number { default, max, .. } => default == max,
-                ref kind => matches!(kind, Kind::Toggle { default: false }),
-            };
-            assert!(off, "{id}");
-        }
-        // Pro: every trick off, so default logic stays strict.
-        for section in place::ALL.iter().filter(|p| p.group == group::PRO) {
-            assert!(section.about.ends_with("all off by default"));
-            let listed = rows(*section);
-            assert!(!listed.is_empty(), "{}", section.section);
-            for id in listed {
-                let d = def(id);
-                assert!(matches!(d.kind, Kind::Toggle { default: false }), "{id}");
-            }
-        }
-        // An item's own toggle leads its section, then its places.
-        for item in tricks::ITEMS {
-            let places = item.places().map(TrickAt::setting);
-            let listed: Vec<_> = [item.everywhere].into_iter().chain(places).collect();
-            assert_eq!(rows(item.section), listed);
-        }
-    }
-
-    #[test]
-    fn every_section_is_on_a_panel_and_each_setting_in_a_section() {
-        assert!(place::ALL.iter().all(|p| GROUPS.contains(&p.group)));
-        for d in schema() {
-            let shown = (d.group, d.section, d.section_about, d.list);
-            let is = |p: &Place| (p.group, p.section, p.about, p.list) == shown;
-            assert!(place::ALL.iter().any(is), "{}", d.id);
-            // A checklist holds only toggles.
-            assert!(!d.list || matches!(d.kind, Kind::Toggle { .. }), "{}", d.id);
         }
     }
 

@@ -8,18 +8,17 @@ mod all_picks;
 mod both_ages;
 mod checks;
 mod difficulty;
-mod economy;
 mod enemies;
 mod entrances;
 mod hints;
 mod logic;
 mod presets;
 mod resources;
+mod shops;
 use all_picks::all_pick;
 use both_ages::both_ages_defs;
 use checks::{breakable_defs, check_defs};
 use difficulty::difficulty_defs;
-use economy::economy_defs;
 pub use enemies::ENEMY_KINDS;
 use enemies::enemy_defs;
 use entrances::entrance_defs;
@@ -27,6 +26,7 @@ use hints::hint_defs;
 use logic::logic_defs;
 use presets::preset_defs;
 use resources::resource_defs;
+use shops::shop_defs;
 
 /// Every setting, each panel's sections in the order they show. Built once.
 pub fn schema() -> &'static [SettingDef] {
@@ -40,12 +40,11 @@ fn defs() -> Vec<SettingDef> {
     all.extend(logic_defs());
     all.extend(entrance_defs());
     all.extend(check_defs());
-    all.extend(economy_defs());
+    all.extend(shop_defs());
     all.extend(breakable_defs());
     all.extend(pool_defs());
     all.extend(dungeon_defs());
     all.extend(hint_defs());
-    all.extend(dream_world_defs());
     all.extend(enemy_defs());
     all.extend(enhancement_defs());
     all.extend(both_ages_defs());
@@ -85,19 +84,20 @@ fn base<T: Worded>(mut def: SettingDef, pick: T) -> SettingDef {
     def
 }
 
-/// The items that join the pool or change how it gives them.
+/// The items that join the pool or change how it gives them, and what Link
+/// does or carries only once he finds it.
 fn pool_defs() -> Vec<SettingDef> {
     vec![
         toggle(
             Setting::ProgressiveItems,
-            place::ITEM_POOL,
+            place::POOL,
             "Progressive Items",
             "Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size",
         ),
         base(
             choice(
                 Setting::Bombchus,
-                place::ITEM_POOL,
+                place::POOL,
                 "Bombchus",
                 "What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first",
                 Bombchus::label,
@@ -105,44 +105,73 @@ fn pool_defs() -> Vec<SettingDef> {
             Bombchus::BombBag,
         ),
         toggle(
+            Setting::ShuffleMasks,
+            place::POOL,
+            "Shuffle Masks",
+            "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
+        ),
+        choice(
+            Setting::IceTraps,
+            place::POOL,
+            "Ice Traps",
+            "Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him",
+            IceTraps::label,
+        ),
+        unless(
+            IceTraps::Off,
+            choice(
+                Setting::IceTrapNames,
+                place::POOL,
+                "Ice Trap Names",
+                "What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook); Misspelled changes one vowel; Identical keeps its disguise's name; Revealed says Ice Trap",
+                IceTrapNames::label,
+            ),
+        ),
+        toggle(
             Setting::ShuffleNutBag,
-            place::ITEM_POOL,
+            place::ABILITIES,
             "Shuffle the Nut Bag",
             "The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game",
         ),
         toggle(
             Setting::ShuffleStickBag,
-            place::ITEM_POOL,
+            place::ABILITIES,
             "Shuffle the Stick Bag",
             "The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game",
         ),
         toggle(
+            Setting::ShuffleKokiriWallet,
+            place::ABILITIES,
+            "Shuffle the Kokiri Wallet",
+            "The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game",
+        ),
+        toggle(
+            Setting::FullWallets,
+            place::ABILITIES,
+            "Full Wallets",
+            "A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full",
+        ),
+        toggle(
             Setting::ShuffleLift,
-            place::ITEM_POOL,
+            place::ABILITIES,
             "Shuffle lifting (Power Bracelet)",
             "The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game",
         ),
         toggle(
             Setting::ShuffleSwim,
-            place::ITEM_POOL,
+            place::ABILITIES,
             "Shuffle swimming (Bronze Scale)",
             "The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game",
         ),
         toggle(
             Setting::ShuffleJump,
-            place::ITEM_POOL,
+            place::ABILITIES,
             "Shuffle jumping (Progressive Feather)",
             "Kokiri's Feather and Roc's Feather are items in the pool, worn on Link's cap from the Equipment page. With none on, he can't jump, backflip, side hop or jump attack, whichever button does it. Either brings those moves, and Roc's Feather lets him jump again in midair. Running off a ledge still drops him. Off, he has the four moves from the start, as in the remake",
         ),
         toggle(
-            Setting::ShuffleMasks,
-            place::ITEM_POOL,
-            "Shuffle Masks",
-            "The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop is sold out, its keeper gone. Off, the shop lends them in order, as in the game",
-        ),
-        toggle(
             Setting::ShuffleMagicMeter,
-            place::ITEM_POOL,
+            place::ABILITIES,
             "Shuffle the Magic Meter",
             "A Magic Meter is an item in the pool, and only it or Doubled Magic turns the magic meter on. Off, the first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns it on, as in the game. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double",
         ),
@@ -197,26 +226,6 @@ fn dungeon_defs() -> Vec<SettingDef> {
             "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
         ),
         boss_keys_def(),
-        base(
-            choice(
-                Setting::GanonsBossKey,
-                place::DUNGEONS,
-                "Ganon's Boss Key",
-                "With Keys, Ganon's Castle's boss key goes as Small Keys deal it. Every other option is a goal: the key leaves the pool, and Link gets it the moment the goal is met, wherever he is, as Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens) say. Random rolls one of those four from the seed. Its chest becomes a check. With Custom, the key waits on a goal of your own",
-                GanonsBossKey::label,
-            ),
-            GanonsBossKey::Keys,
-        ),
-        any_of(
-            &[Requires::is(GanonsBossKey::Custom)],
-            goal(
-                Setting::GanonsBossKeyGoal,
-                place::DUNGEONS,
-                "Ganon's Boss Key Goal",
-                "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
-                GoalPreset::SIX_MEDALLIONS,
-            ),
-        ),
         unless(
             GerudoFortress::Freed,
             choice(
@@ -242,35 +251,6 @@ fn dungeon_defs() -> Vec<SettingDef> {
             place::DUNGEONS,
             "Boss Heart Containers",
             "The heart container each of the eight bosses leaves behind is a check",
-        ),
-    ]
-}
-
-/// The Dream World: the Hall of Fallen Foes' checks, each beside its kind's
-/// own toggle.
-fn dream_world_defs() -> Vec<SettingDef> {
-    vec![
-        requires(
-            Setting::Chests,
-            toggle(
-                Setting::BossRushChests,
-                place::DREAM_WORLD,
-                "Boss Rush Chests",
-                "With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always",
-            ),
-        ),
-        any_of(
-            &[
-                Requires::on(Setting::Pots),
-                Requires::on(Setting::Crates),
-                Requires::on(Setting::Grass),
-            ],
-            toggle(
-                Setting::DreamBreakables,
-                place::DREAM_WORLD,
-                "Dream World Breakables",
-                "The pots, crates and grass in the Dream World's rematch rooms are checks too, each kind while its own setting is on. Logic asks for a bed once Zelda is met and Sheik has taught the Prelude, and for the enemy beaten once outside. The rooms of the Wolfos, Lizalfos and Gerudo Thief rematches drop items, which they never do otherwise. The 12 pots before Ganondorf come only after the seed ends, and one of the Gerudo Thief's stands in a locked cell, so those 13 hold nothing the seed needs",
-            ),
         ),
     ]
 }

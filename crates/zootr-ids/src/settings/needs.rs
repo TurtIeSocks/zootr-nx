@@ -328,6 +328,10 @@ mod tests {
                     Requires::is(WinCondition::TriforceHunt)
                 ),
                 (Setting::BridgeGoal, Requires::is(Bridge::Custom)),
+                (
+                    Setting::GanonsBossKeyGoal,
+                    Requires::is(GanonsBossKey::Custom)
+                ),
                 (Setting::MixedEntrancePools, shuffled[0]),
                 (Setting::MixedEntrancePools, shuffled[1]),
                 (Setting::MixedEntrancePools, shuffled[2]),
@@ -338,25 +342,21 @@ mod tests {
                 (Setting::DecoupledEntrances, shuffled[2]),
                 (Setting::DecoupledEntrances, shuffled[3]),
                 (Setting::DecoupledEntrances, shuffled[4]),
-                (Setting::IceTrapNames, Requires::not(IceTraps::Off)),
+                (Setting::BossRushChests, Requires::on(Setting::Chests)),
                 (Setting::HundredTokenReward, Requires::on(Setting::NpcGifts)),
-                (Setting::ShopSlots, Requires::on(Setting::Shopsanity)),
-                (Setting::EarlyGranny, Requires::on(Setting::Merchants)),
-                (Setting::PlantBeans, Requires::not(Beans::Vanilla)),
-                (Setting::PlantBeans, Requires::holds(Item::MagicBeans)),
+                (Setting::DreamBreakables, Requires::on(Setting::Pots)),
+                (Setting::DreamBreakables, Requires::on(Setting::Crates)),
+                (Setting::DreamBreakables, Requires::on(Setting::Grass)),
                 (Setting::KeyRings, Requires::is(DungeonKeys::OwnDungeon)),
                 (Setting::KeyRings, Requires::is(DungeonKeys::Anywhere)),
                 (Setting::SpareSmallKeys, Requires::is(KeyRings::Off)),
                 (Setting::SpareSmallKeys, Requires::is(KeyRings::Random)),
-                (
-                    Setting::GanonsBossKeyGoal,
-                    Requires::is(GanonsBossKey::Custom)
-                ),
                 (Setting::FortressKeys, Requires::not(GerudoFortress::Freed)),
-                (Setting::BossRushChests, Requires::on(Setting::Chests)),
-                (Setting::DreamBreakables, Requires::on(Setting::Pots)),
-                (Setting::DreamBreakables, Requires::on(Setting::Crates)),
-                (Setting::DreamBreakables, Requires::on(Setting::Grass)),
+                (Setting::IceTrapNames, Requires::not(IceTraps::Off)),
+                (Setting::ShopSlots, Requires::on(Setting::Shopsanity)),
+                (Setting::EarlyGranny, Requires::on(Setting::Merchants)),
+                (Setting::PlantBeans, Requires::not(Beans::Vanilla)),
+                (Setting::PlantBeans, Requires::holds(Item::MagicBeans)),
                 (Setting::HintDistribution, Requires::not(StoneHints::Off)),
                 (Setting::HintClarity, Requires::not(StoneHints::Off)),
                 (
@@ -365,8 +365,8 @@ mod tests {
                 ),
                 (Setting::EntranceHints, shuffled[0]),
                 (Setting::EntranceHints, shuffled[1]),
-                (Setting::AltarHint, Requires::is(DoorOfTime::Closed)),
                 (Setting::MaskShopHint, Requires::on(Setting::NpcGifts)),
+                (Setting::AltarHint, Requires::is(DoorOfTime::Closed)),
                 (Setting::StoneBirdHint, Requires::on(Setting::Songs)),
             ]
         );

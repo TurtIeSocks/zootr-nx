@@ -26,7 +26,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         base(
             choice(
                 Setting::GerudoFortress,
-                place::LOGIC,
+                place::AREA_ACCESS,
                 "Gerudo Fortress",
                 "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
                 GerudoFortress::label,
@@ -35,7 +35,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         toggle(
             Setting::MetZelda,
-            place::LOGIC,
+            place::AREA_ACCESS,
             "Met Zelda",
             "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
         ),
@@ -107,15 +107,35 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "Trials Need Medallions",
             "Each trial's door in Ganon's Castle is barred until Link holds that trial's medallion. A at the bars says which medallion opens them and where it waits. With the Rainbow Bridge on six medallions this adds nothing, since Link has them all by then. Off, the trials are open from the lobby, as in the game",
         ),
+        base(
+            choice(
+                Setting::GanonsBossKey,
+                place::WIN_CONDITION,
+                "Ganon's Boss Key",
+                "With Keys, Ganon's Castle's boss key goes as Small Keys deal it. Every other option is a goal: the key leaves the pool, and Link gets it the moment the goal is met, wherever he is, as Six Medallions, Stones and Medallions (all nine), Every Boss (the eight dungeon bosses) or Skulltula Hunt (50 Gold Skulltula tokens) say. Random rolls one of those four from the seed. Its chest becomes a check. With Custom, the key waits on a goal of your own",
+                GanonsBossKey::label,
+            ),
+            GanonsBossKey::Keys,
+        ),
+        any_of(
+            &[Requires::is(GanonsBossKey::Custom)],
+            goal(
+                Setting::GanonsBossKeyGoal,
+                place::WIN_CONDITION,
+                "Ganon's Boss Key Goal",
+                "The goal that gives Ganon's Boss Key with Custom, in the words Bridge Goal takes",
+                GoalPreset::SIX_MEDALLIONS,
+            ),
+        ),
         toggle(
             Setting::ShuffleBossSouls,
-            place::WIN_CONDITION,
+            place::BOSS_SOULS,
             "Shuffle Boss Souls",
             "A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game",
         ),
         toggle(
             Setting::ShuffleGanonsSoul,
-            place::WIN_CONDITION,
+            place::BOSS_SOULS,
             "Shuffle Ganon's Soul",
             "Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game",
         ),

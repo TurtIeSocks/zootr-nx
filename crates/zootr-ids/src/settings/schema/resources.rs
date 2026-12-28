@@ -230,11 +230,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_resources_are_enhancements_and_never_make_a_randomizer() {
+    fn the_resources_never_make_a_randomizer() {
         let ids = |place: Place| {
             let defs = schema().iter().filter(|d| d.section == place.section);
             defs.map(|d| {
-                assert_eq!(d.group, group::ENHANCEMENTS, "{}", d.id);
                 assert!(!d.randomizes, "{}", d.id);
                 d.id
             })

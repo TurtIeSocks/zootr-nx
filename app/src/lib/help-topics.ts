@@ -173,10 +173,16 @@ export const GROUP_HELP: Record<string, Topic> = {
       "Cutscenes that give an item or move Link always play.",
     ],
   },
-  "Logic & Access": {
-    title: "Logic & Access",
+  Logic: {
+    title: "Logic",
     body: [
-      "How items are placed, where Link's story starts, what stands open from the start, where doors, warps and spawns lead and which items either Link can use.",
+      "How items are placed, how old Link starts, what he needs before Ganondorf and which items either Link can use.",
+    ],
+  },
+  Access: {
+    title: "Access",
+    body: [
+      "What stands open from the start, and where doors, warps and spawns lead.",
     ],
   },
   Inventory: {
@@ -189,8 +195,30 @@ export const GROUP_HELP: Record<string, Topic> = {
   Shuffles: {
     title: "Shuffles",
     body: [
-      "Which places become checks, what the item pool holds, what dungeons give and where their keys go, and hints.",
+      "Which places, people and things become checks, and what dungeons give and where their keys go.",
     ],
+  },
+  "Item Pool": {
+    title: "Item Pool",
+    body: [
+      "What the pool holds: the moves, bags and souls Link has to find, ice traps, and how much ammo a check gives.",
+    ],
+  },
+  Shops: {
+    title: "Shops",
+    body: [
+      "Which shops, scrubs and merchants sell a check, and what they and the Great Fairies ask.",
+    ],
+  },
+  Hints: {
+    title: "Hints",
+    body: [
+      "Who tells Link where items are and what rewards hold: gossip stones, people and signs.",
+    ],
+  },
+  Enemies: {
+    title: "Enemies",
+    body: ["Which enemies stand where, and how hard they fight."],
   },
   Pro: {
     title: "Pro",

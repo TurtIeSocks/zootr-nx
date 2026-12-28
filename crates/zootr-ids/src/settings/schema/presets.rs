@@ -77,12 +77,16 @@ pub(super) fn preset_defs() -> Vec<SettingDef> {
             "Early Fire Arrows",
             "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
         ),
-        toggle(
-            Setting::DungeonShortcuts,
-            place::DUNGEONS,
-            "Dungeon Shortcuts Open",
-            "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
-        ),
+        // Opens the way, as its section says, and is on with every shuffle.
+        SettingDef {
+            shuffles: true,
+            ..toggle(
+                Setting::DungeonShortcuts,
+                place::AREA_ACCESS,
+                "Dungeon Shortcuts Open",
+                "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
+            )
+        },
         toggle(
             Setting::Menus,
             place::COMFORT,

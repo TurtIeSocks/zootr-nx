@@ -1,0 +1,195 @@
+//! The Shops panel: shops, scrubs, merchants and Great Fairies, and their
+//! prices.
+
+use super::*;
+use crate::prices::{MOST, Mode, Part, Seller};
+
+/// What shops, scrubs and merchants sell, and what it costs. Each seller's
+/// prices follow the rows they wait on.
+pub(super) fn shop_defs() -> Vec<SettingDef> {
+    [
+        vec![
+            toggle(
+                Setting::Shopsanity,
+                place::SHOPS,
+                "Shopsanity",
+                "Shelf slots in the eight shops sell checks, each once, at the price Shop Prices says. One over 200 rupees needs a bigger wallet in logic",
+            ),
+            requires(
+                Setting::Shopsanity,
+                choice(
+                    Setting::ShopSlots,
+                    place::SHOPS,
+                    "Shop Slots",
+                    "How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed",
+                    ShopSlots::label,
+                ),
+            ),
+        ],
+        price_block(Seller::Shop),
+        vec![
+            toggle(
+                Setting::GateShopShields,
+                place::SHOPS,
+                "Gate Shop Shields & Tunics",
+                "A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else",
+            ),
+            base(
+                choice(
+                    Setting::Scrubs,
+                    place::SCRUBS,
+                    "Business Scrubs",
+                    "Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave",
+                    Scrubs::label,
+                ),
+                Scrubs::Off,
+            ),
+        ],
+        price_block(Seller::Scrub),
+        vec![
+            toggle(
+                Setting::Merchants,
+                place::MERCHANTS,
+                "Merchants",
+                "People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that",
+            ),
+            requires(
+                Setting::Merchants,
+                toggle(
+                    Setting::EarlyGranny,
+                    place::MERCHANTS,
+                    "Early Granny's Shop",
+                    "Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder",
+                ),
+            ),
+            base(
+                choice(
+                    Setting::Beans,
+                    place::MERCHANTS,
+                    "Shuffle Beans",
+                    "On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with",
+                    Beans::label,
+                ),
+                Beans::Vanilla,
+            ),
+            any_of(
+                &[
+                    Requires::not(Beans::Vanilla),
+                    Requires::holds(Item::MagicBeans),
+                ],
+                toggle(
+                    Setting::PlantBeans,
+                    place::MERCHANTS,
+                    "Plant Beans",
+                    "Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his",
+                ),
+            ),
+        ],
+        price_block(Seller::Merchant),
+        price_block(Seller::Fairy),
+    ]
+    .concat()
+}
+
+/// What each seller's checks ask while it sells them, and the mode each
+/// starts at: shops their roll from before the blocks, scrubs 40 each,
+/// merchants and Great Fairies their own. A Great Fairy asks hers whether
+/// her gift is a check or not, so her block needs no setting on.
+fn price_block(seller: Seller) -> Vec<SettingDef> {
+    let (label, description, default, sells): (_, _, _, &[Requires]) = match seller {
+        Seller::Shop => (
+            "Shop Prices",
+            "What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for",
+            Mode::Balanced,
+            &[Requires::on(Setting::Shopsanity)],
+        ),
+        Seller::Scrub => (
+            "Scrub Prices",
+            "What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first",
+            Mode::Fixed,
+            &[Requires::not(Scrubs::Off)],
+        ),
+        Seller::Merchant => (
+            "Merchant Prices",
+            "What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price",
+            Mode::Vanilla,
+            &[
+                Requires::on(Setting::Merchants),
+                Requires::not(Beans::Vanilla),
+            ],
+        ),
+        Seller::Fairy => (
+            "Great Fairy Prices",
+            "What each Great Fairy's offering asks, whether her gift is a check or her own. Vanilla asks her own: 25 to 500 rupees",
+            Mode::Vanilla,
+            &[],
+        ),
+    };
+    let place = match seller {
+        Seller::Shop => place::SHOPS,
+        Seller::Scrub => place::SCRUBS,
+        Seller::Merchant => place::MERCHANTS,
+        Seller::Fairy => place::GREAT_FAIRIES,
+    };
+    let id = |part| seller.id(part);
+    let at = |mode: Mode| Requires::is(Pick(id(Part::Mode), mode.word()));
+    let price = |part, label, description, default| {
+        number(id(part), place, label, description, (0, MOST, 5), default)
+    };
+    let mode = choice(id(Part::Mode), place, label, description, Mode::label);
+    let mut block = vec![
+        any_of(sells, starting_at(mode, default)),
+        any_of(
+            &[at(Mode::Fixed)],
+            price(Part::Fixed, "Fixed Price", "What every check asks", 40),
+        ),
+        any_of(
+            &[at(Mode::Range)],
+            price(Part::Low, "Lowest Price", "The cheapest a check can ask", 0),
+        ),
+        any_of(
+            &[at(Mode::Range)],
+            price(
+                Part::High,
+                "Highest Price",
+                "The dearest a check can ask. Either end can be the higher",
+                100,
+            ),
+        ),
+    ];
+    for (part, (label, description)) in Part::WEIGHTS.into_iter().zip(WEIGHTS) {
+        let weight = number(id(part), place, label, description, (0, 100, 1), 25);
+        block.push(any_of(&[at(Mode::ByWallet)], weight));
+    }
+    let rolled: Vec<Requires> = (Mode::ALL.iter())
+        .filter(|m| m.rolls())
+        .map(|&m| at(m))
+        .collect();
+    block.push(any_of(
+        &rolled,
+        toggle(
+            id(Part::Affordable),
+            place,
+            "Affordable",
+            "A rolled price drops to the cheapest its wallet holds beyond the last: free stays free, then 5, 205 or 505 rupees. Leaves Vanilla and Fixed alone",
+        ),
+    ));
+    block
+}
+
+/// Set By Wallet's weights, each tier's label and what it weighs.
+const WEIGHTS: [(&str, &str); 4] = [
+    ("Free Weight", "How often Set By Wallet makes a check free"),
+    (
+        "Kokiri Wallet Weight",
+        "How often it picks a price the Kokiri Wallet holds: 5 to 200",
+    ),
+    (
+        "Adult's Wallet Weight",
+        "How often it picks a price only the Adult's Wallet holds: 205 to 500",
+    ),
+    (
+        "Giant's Wallet Weight",
+        "How often it picks a price only the Giant's Wallet holds: 505 to 1000. With every weight at 0, any price from 0 to 1000",
+    ),
+];

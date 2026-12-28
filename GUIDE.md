@@ -29,7 +29,7 @@ The builds aren't signed yet, so macOS and Windows warn the first time:
 
 | Step | What happens |
 |---|---|
-| Shuffle | Moves items to new places, from chests out to whatever the Shuffles settings add, with glitchless logic so the seed can be beaten |
+| Shuffle | Moves items to new places, from chests out to whatever Shuffles, Item Pool and Shops add, with glitchless logic so the seed can be beaten |
 | Generate | Writes a mod folder with only the game files it changed, a code patch for progressive items, and a spoiler log |
 | Install | Writes the mod into the playthrough's target, plus any settings lines the target needs to load it |
 | Track | Ticks off checks and items as Link finds them, from the running game on a target zootr can read (see `bridge`), or from the playthrough's save |
@@ -255,7 +255,7 @@ does. Every setting starts at the game's own behavior, so a new seed with
 nothing changed is the game as it is. The Randomizer favorite turns on the
 usual setup. Plando, Mods, Colors and Audio have their own sections.
 
-### Logic & Access
+### Logic
 
 #### Logic
 
@@ -265,8 +265,6 @@ How items are placed and where Link's story starts.
 |---|---|
 | Logic | Glitchless places each item where Link can reach it without that item, so a seed can always be beaten. No logic places items anywhere, so a seed may not be |
 | Starting Age | How old Link is on a new file. Adult wakes in the Temple of Time, and opens the Door of Time and the forest, so he can go back to child and walk out. He holds the Master Sword only when the start inventory does: otherwise the pedestal gives its check on his first pull back to adult. Random rolls one from the seed, and opens the door and the forest whichever it rolls |
-| Gerudo Fortress | How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks |
-| Met Zelda | Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool |
 
 #### Win Condition
 
@@ -276,30 +274,6 @@ What stands between Link and Ganondorf.
 |---|---|
 | Rainbow Bridge | What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start |
 | Skip Ganon's Trials | Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start |
-
-#### Area Access
-
-What stands open from the start, and at which age.
-
-| Setting | What it does |
-|---|---|
-| Open Forest | Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link |
-| Open Forest (Adult) | Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song |
-| Open Kakariko Gate | The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start |
-| King Zora Moved | King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake |
-| Jabu-Jabu Open | Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish |
-| Adult Jabu-Jabu | Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link |
-| Zora's River Waterfall Open | The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby |
-| Adult Deku Tree | The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out |
-| Open the Door of Time | On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time |
-
-#### Entrances
-
-Where doors, warps and spawns lead.
-
-| Setting | What it does |
-|---|---|
-| Dungeon Entrances | Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age |
 
 #### Both Ages
 
@@ -316,52 +290,176 @@ use each one turned on.
 The Mirror Shield reflects light only for adult Link. Blue Fire has no toggle:
 either Link can use it in the game.
 
-### Shuffles
+### Access
 
-#### Checks
+#### Area Access
 
-Which places and people give a check.
+What stands open from the start, and at which age.
 
 | Setting | What it does |
 |---|---|
-| Ice Traps | Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him |
-| Ice Trap Names | What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook). Misspelled changes one vowel. Identical keeps its disguise's name. Revealed says Ice Trap |
+| Open Forest | Mido in front of the Great Deku Tree and the Kokiri at the forest's exit stop blocking child Link |
+| Open Forest (Adult) | Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song |
+| Met Zelda | Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool |
+| Open Kakariko Gate | The Kakariko gate guard has already seen Zelda's letter, so the Death Mountain trail is open from the start |
+| King Zora Moved | King Zora has read Ruto's letter and stands aside for child Link, as he does once he's shown it. Ruto's Letter becomes an empty bottle, shuffled from its spot at the bottom of the lake |
+| Jabu-Jabu Open | Jabu-Jabu's mouth is open, so child Link walks in without giving him a fish |
+| Adult Jabu-Jabu | Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link |
+| Zora's River Waterfall Open | The waterfall at the end of Zora's River already stands split, so Link reaches Zora's Domain without Zelda's Lullaby |
+| Adult Deku Tree | The debris in front of the Deku Tree's mouth is gone, so adult Link walks in and out |
+| Open the Door of Time | On, the Door of Time stands open from the start, so Link can grow up without the stones or the Song of Time. Zelda and Impa stay until he's met them. He skips Rauru, whose gift comes at the start, and can put the sword back any time. Off, it opens as in the game: once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time |
+| Gerudo Fortress | How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks |
+
+#### Entrances
+
+Where doors, warps and spawns lead.
+
+| Setting | What it does |
+|---|---|
+| Dungeon Entrances | Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age |
+
+### Shuffles
+
+#### World
+
+Which places and things in the world give a check.
+
+| Setting | What it does |
+|---|---|
 | Chests | Each chest is a check, Dampe's race and the Treasure Chest Game's prize included. Off, a chest holds what it always does and the other checks shuffle among themselves, though a starting item's chest holds the Starting Item Filler |
-| NPC Gifts | What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades |
-| 100-Token Reward | With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100 |
-| Songs | Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is |
+| Boss Rush Chests | With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always |
 | Freestanding Heart Pieces | The fourteen heart pieces lying out in the world are checks. One that holds something else shows it, spinning where the piece was |
 | Loose Items | Every rupee and Recovery Heart lying loose in the world is a check, and so are the Deku Nut, Seed and Stick on Lake Hylia's bed. Each is taken once, as in the game. One that holds something else shows it where the rupee or heart was |
 | Cows | Each of the eight cows gives a check once, for Epona's Song. After that it gives milk, which still needs a bottle |
 | Fishsanity | Each of the fishing pond's 19 fish is a check at each age, 38 in all: the first time Link lands that fish, kept or let go. After that it bites as before, and the size prizes stay as they are |
-| Adult Trade Quest | Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg |
 | Master Sword | The pedestal holds an item from the pool, and the Master Sword can turn up anywhere. Pulling or returning the sword still travels through time without it. Adult Link without it has no sword |
-| Running Man's Race | The running man's prize for Link's first win becomes a check. Later wins still pay a Red Rupee. Logic expects it only with Gerudo Fortress Freed, since he offers the race once the valley bridge is fixed |
 | Gold Skulltulas | Each of the 100 Gold Skulltulas drops a check when killed. A token for each goes in the pool, so the House of Skulltula still counts them. Logic wants the Boomerang or Hookshot for every one |
 
-#### Shops & Merchants
+#### People & Quests
 
-What shops, scrubs and merchants sell, and what they and the Great
-Fairies ask.
+What people hand over, teach and pay that becomes a check.
 
 | Setting | What it does |
 |---|---|
-| Shopsanity | Shelf slots in the eight shops sell checks, each once, at the price Shop Prices says. One over 200 rupees needs a bigger wallet in logic |
-| Shop Slots | How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed |
-| Shop Prices | What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for |
-| Gate Shop Shields & Tunics | A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else |
-| Business Scrubs | Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave |
-| Scrub Prices | What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first |
-| Merchants | People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that |
-| Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder |
-| Shuffle Beans | On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with |
-| Plant Beans | Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his |
-| Merchant Prices | What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price |
-| Great Fairy Prices | What each Great Fairy's offering asks, whether her gift is a check or her own. Vanilla asks her own: 25 to 500 rupees |
+| NPC Gifts | What people hand over becomes a check: their gifts, minigame prizes, the House of Skulltula's rewards and the Great Fairies' upgrades |
+| 100-Token Reward | With NPC gifts on, the House of Skulltula's reward for all 100 tokens is a check too. Off, it pays its Gold Rupee as always, and logic never sends Link for all 100 |
+| Songs | Twelve songs become checks, given without the lesson: Zelda's Lullaby, Epona's Song, Saria's Song, the Sun's Song, the Song of Time, the Song of Storms and Sheik's six. The Scarecrow's Song stays where it is |
+| Adult Trade Quest | Each trade on the way to Biggoron's sword becomes a check, from Anju's Pocket Egg to Biggoron's Claim Check, and the ten trade items join the pool. Showing an item to the one who wants it gives that check, whatever order Link finds them in. Grog or Fado waits at the stump by which item Link holds. The Pocket Cucco still hatches from the egg |
+| Running Man's Race | The running man's prize for Link's first win becomes a check. Later wins still pay a Red Rupee. Logic expects it only with Gerudo Fortress Freed, since he offers the race once the valley bridge is fixed |
 | Shuffle the Beggar | The first bottled bug, fish or Blue Fire Link sells the Beggar, in the Market or Kakariko, also gives a check. Off, he only pays, as in the game |
 | Shuffle the Fisherman's Hat | Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game |
+
+#### Breakables
+
+Things Link breaks, cuts or bonks that give a check once.
+
+| Setting | What it does |
+|---|---|
+| Pots | Each pot is a check, flying pots included. One placed with no drop of its own brings a Recovery Heart, a Deku Stick and the like to the pool. Its item stays until Link picks it up. After that the pot drops what it always did |
+| Crates | Each wooden crate is a check. Link breaks a big one by rolling into it |
+| Rocks | Each small rock is a check. Link lifts and throws one to break it |
+| Grass | Each grass shrub Link can cut or lift is a check, like those outside Saria's house |
+| Beehives | Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down |
+
+#### Dungeons
+
+What bosses and dungeons give, and where keys can land.
+
+| Setting | What it does |
+|---|---|
+| Dungeon Rewards | The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru |
+| Maps and Compasses | Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks |
+| Boss Heart Containers | The heart container each of the eight bosses leaves behind is a check |
+| Small Keys | Where each dungeon's small keys are. With Vanilla each stays in the chest that held it. With Start with them Link holds every dungeon's from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon, and every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. With Anywhere each turns up at any check, its own dungeon's included. With any pick but Vanilla the chests that held them become checks, with Start with them each adding the Key Filler to the pool. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with the small keys, its chest included, unless a Ganon's Boss Key goal gives it |
+| Key Rings | With On, each dungeon's small keys come as one ring that opens all its small-key doors, and one of the chests that held them brings it. With Off, each small key comes on its own. With Random, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings land where Small Keys says, which has to be Own Dungeon or Anywhere |
+| Boss Keys | The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Vanilla each stays in the chest that held it. With Start with them Link holds them from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon. With Anywhere each turns up at any check, its own dungeon's included. With On Keyrings, which waits on Key Rings at On or Random, a dungeon's key ring holds its boss key too. With Key Rings at Random, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key lands on its own where Small Keys says. With any pick but Vanilla the five chests that held them become checks, with Start with them each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key |
+| Fortress Keys | One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks |
+| Silver Rupees | With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch. With Shuffled or Pouches, each puzzle rolls its own from the seed: its 5 rupees come one at a time, or in one pouch |
+
+### Item Pool
+
+#### Pool
+
+Items that join the pool or change how it gives them.
+
+| Setting | What it does |
+|---|---|
+| Progressive Items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size |
+| Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first |
+| Shuffle Masks | The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game |
+| Ice Traps | Swaps junk (rupees, ammo, recovery hearts) for ice traps. Each looks like an item logic needs until Link gets it, then says FOOL! and freezes him |
+| Ice Trap Names | What a disguised trap is called on a shop's shelf and in a scrub's offer. Similar swaps one word for a look-alike from the game's own text (Hoot for Hook). Misspelled changes one vowel. Identical keeps its disguise's name. Revealed says Ice Trap |
+
+#### Abilities & Bags
+
+What Link does or carries only once he finds it.
+
+| Setting | What it does |
+|---|---|
+| Shuffle the Nut Bag | The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game |
+| Shuffle the Stick Bag | The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game |
 | Shuffle the Kokiri Wallet | The Kokiri Wallet is an item in the pool, and Link holds no rupees until he finds it. Off, a new game starts with it, as in the game |
 | Full Wallets | A new game starts with as many rupees as its wallet holds, and each wallet Link gets arrives full |
+| Shuffle lifting (Power Bracelet) | The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game |
+| Shuffle swimming (Bronze Scale) | The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game |
+| Shuffle jumping (Roc's Feather) | Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake |
+| Magic Comes with the First Magic Item | The first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns the magic meter on, as in the game. Off, only a Magic Meter or Doubled Magic does, and a Magic Meter joins the pool. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double |
+
+#### Boss Souls
+
+Whose souls are in the pool. A boss isn't there to fight until Link holds its
+soul.
+
+| Setting | What it does |
+|---|---|
+| Shuffle Boss Souls | A dungeon's boss isn't in its room until Link holds its soul, and the eight souls are in the pool. Twinrova's covers Koume and Kotake. Off, every boss waits in its room, as in the game |
+| Shuffle Ganon's Soul | Ganondorf and Ganon aren't there to fight until Link holds Ganon's soul, which is in the pool. Off, they wait for him, as in the game |
+
+#### NPC Souls
+
+Whose souls are in the pool. A person is a grey stone statue until Link holds
+theirs: no talk, no trade, no gift.
+
+| Setting | What it does |
+|---|---|
+| NPC Souls: Story | Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man |
+| NPC Souls: Quests | The Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru |
+| NPC Souls: Games | The shooting gallery man, the Bombchu Bowling lady, the Treasure Chest Shop's man, the diving game Zora, Dampé, the horseback archery Gerudo and the fishing pond's owner |
+| NPC Souls: Merchants | The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs, who fight but won't sell |
+| NPC Souls: Everyone Else | The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs |
+
+#### Enemy Souls
+
+Whose souls are in the pool. Until Link holds its soul, an enemy is a grey
+stone statue, or not there at all. Whatever waits on beating it waits for the
+soul.
+
+| Setting | What it does |
+|---|---|
+| Enemy Souls: Small Enemies | The Keese, Guays, Skulltulas, Skullwalltulas, Gold Skulltulas, Tektites, Deku Babas, Deku Scrubs that fight, Leevers, Octoroks, Shaboms, Bubbles, Stalchildren, Poes, Spikes, Shell Blades, Stingers, Biri, Bari, Tailpasarans, Baby Dodongos and Parasitic Tentacles. They're small in a fight, not in the seed: Skulltulas and Keese hold back the most checks of any enemy |
+| Enemy Souls: Tough Enemies | The Stalfos, Wolfos, Lizalfos, Dinolfos, ReDeads, Gibdos, Like Likes, Iron Knuckles, Freezards, Torch Slugs, Dodongos, Peahats, Moblins, Wallmasters, Floormasters, Armos, Anubis and Beamos. Nabooru's Iron Knuckle waits for Nabooru's soul instead |
+| Enemy Souls: Mini-Bosses | Dark Link, Big Octo, the Flare Dancers, Dead Hand, the Poe Sisters and the Gerudo thieves. No thief comes to a carpenter's cell without theirs, so the cell stays locked |
+
+#### Resource Pool
+
+The ammo and rupees a randomizer's checks hold.
+
+| Setting | What it does |
+|---|---|
+| Pack Sizes | How much ammo one check gives, by the table below. Vanilla leaves each check what the game has there, and Custom takes a number for each kind of ammo |
+| Unusable Ammo Gives | What a check gives while it holds ammo Link can't use yet. As Needed gives the supply he's lowest on, or the Stand-in Rupee with him full on them all. Rupees always gives the Stand-in Rupee |
+| Stand-in Rupee | The rupee that stands in for ammo Link can't use yet |
+
+| Pack Sizes | Sparse | Normal | Plentiful |
+|---|---|---|---|
+| Bombs, Bombchus | 1 | 3 | 5 |
+| Arrows, Deku Seeds | 3 | 6 | 9 |
+| Deku Nuts, Deku Sticks | 1 | 2 | 3 |
+| Magic jars | small | small | large |
+
+An unshuffled shop or Business Scrub keeps selling the game's own bundles.
+
+### Shops
 
 Shop Prices, Scrub Prices, Merchant Prices and Great Fairy Prices take
 the same picks.
@@ -379,73 +477,78 @@ Affordable drops a rolled price to the cheapest its wallet holds beyond
 the last: free stays free, then 5, 205 or 505 rupees. Logic counts the
 wallet each price needs.
 
-#### Breakables
+#### Shops
 
-Things Link breaks or cuts that give a check once.
-
-| Setting | What it does |
-|---|---|
-| Pots | Each pot is a check, flying pots included. One placed with no drop of its own brings a Recovery Heart, a Deku Stick and the like to the pool. Its item stays until Link picks it up. After that the pot drops what it always did |
-| Crates | Each wooden crate is a check. Link breaks a big one by rolling into it |
-| Rocks | Each small rock is a check. Link lifts and throws one to break it |
-| Grass | Each grass shrub Link can cut or lift is a check, like those outside Saria's house |
-| Beehives | Each of Kakariko's beehives is a check. Anything thrown or shot but a slingshot seed knocks one down |
-
-#### Item Pool
-
-Items that join the pool or change how it gives them.
+What the eight shops sell and ask.
 
 | Setting | What it does |
 |---|---|
-| Progressive Items | Upgrade chests and gifts give the next level Link doesn't have: Hookshot then Longshot, the Goron Bracelet then Silver and Gold Gauntlets, Silver then Gold Scale, Fairy Ocarina then Time, and each bag, quiver and wallet up a size |
-| Bombchus | What caps the Bombchus Link holds. The bomb bag's, as in the game. Their own cap of 40, so they open the same checks bombs do without waiting on the bag. Or three Bombchu Bags in the pool, holding 20, 30 and 40, and none until the first |
-| Shuffle the Nut Bag | The Small Nut Bag is an item in the pool, and Link holds no Deku Nuts until he finds it. Off, the first nut he picks up brings it, as in the game |
-| Shuffle the Stick Bag | The Small Stick Bag is an item in the pool, and Link holds no Deku Sticks until he finds it. Off, the first stick he picks up brings it, as in the game |
-| Shuffle lifting (Power Bracelet) | The Power Bracelet is an item in the pool, and Link lifts nothing (pots, rocks, crates, bombs) until he finds it or a higher bracelet. Off, he lifts them from the start, as in the game |
-| Shuffle swimming (Bronze Scale) | The Bronze Scale is an item in the pool, and Link voids out of deep water until he finds it or a higher scale. Iron Boots on, he sinks and walks as usual. Off, he swims from the start, as in the game |
-| Shuffle jumping (Roc's Feather) | Roc's Feather is an item in the pool, and Link can't jump until he finds it, whichever button jumps. Running off a ledge still drops him. Off, he jumps from the start, as in the remake |
-| Shuffle Masks | The eight masks are items in the pool, less any Link starts with, and the Happy Mask Shop lends none. Off, the shop lends them in order, as in the game |
-| Magic Comes with the First Magic Item | The first spell, magic arrow, Lens of Truth or Improved Spin Link finds turns the magic meter on, as in the game. Off, only a Magic Meter or Doubled Magic does, and a Magic Meter joins the pool. With Progressive Items on a Magic Meter joins the pool either way, so the meter always comes before the double |
+| Shopsanity | Shelf slots in the eight shops sell checks, each once, at the price Shop Prices says. One over 200 rupees needs a bigger wallet in logic |
+| Shop Slots | How many slots of each shop sell a check with Shopsanity on. The rest sell what they always did. Random rolls 1 to 8 for each shop from the seed |
+| Shop Prices | What each shop slot's check asks, with Shopsanity on. Vanilla asks what the slot sold for |
+| Gate Shop Shields & Tunics | A shop's own Deku Shield, Hylian Shield, Goron Tunic and Zora Tunic stay off sale until Link holds that item from somewhere else |
 
-#### Dungeons
+#### Scrubs
 
-What bosses and dungeons give, and where keys can land.
+What Business Scrubs sell and ask.
 
 | Setting | What it does |
 |---|---|
-| Dungeon Rewards | The Spiritual Stones and five medallions become checks, given by the scene after each boss. Light stays with Rauru |
-| Maps and Compasses | Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks |
-| Boss Heart Containers | The heart container each of the eight bosses leaves behind is a check |
-| Small Keys | Where each dungeon's small keys are. With Vanilla each stays in the chest that held it. With Start with them Link holds every dungeon's from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon, and every check there stays in reach whatever order Link spends the keys in. A dungeon's checks are the ones only its entrance reaches, so the two chests on the Colossus's hands are the Spirit Temple's. With Anywhere each turns up at any check, its own dungeon's included. With any pick but Vanilla the chests that held them become checks, with Start with them each adding the Key Filler to the pool. The two keys lying in the open stay where they are. Ganon's Castle's boss key goes with the small keys, its chest included, unless a Ganon's Boss Key goal gives it |
-| Key Rings | With On, each dungeon's small keys come as one ring that opens all its small-key doors, and one of the chests that held them brings it. With Off, each small key comes on its own. With Random, each dungeon rolls its own from the seed: its small keys come as one ring, or one at a time. Rings land where Small Keys says, which has to be Own Dungeon or Anywhere |
-| Boss Keys | The boss keys of the Forest, Fire, Water, Shadow and Spirit Temples. With Vanilla each stays in the chest that held it. With Start with them Link holds them from the start. With Own Dungeon, which waits on Chests, each turns up at a check inside its own dungeon. With Anywhere each turns up at any check, its own dungeon's included. With On Keyrings, which waits on Key Rings at On or Random, a dungeon's key ring holds its boss key too. With Key Rings at Random, a boss key might not be on a key ring: a dungeon whose small keys come one at a time has no ring, so its boss key lands on its own where Small Keys says. With any pick but Vanilla the five chests that held them become checks, with Start with them each adding the Key Filler to the pool. Ganon's Castle's boss key has a row of its own, Ganon's Boss Key |
-| Fortress Keys | One Gerudo Fortress key for each cell left jailed: four with Normal, one with Fast, none with Freed. With Start, Link holds them from the start, so every cell opens whatever the thieves drop. With Key rings, one ring opens every jailed cell. With Keysanity, each key comes on its own. With Rings or Keysanity, the seed rolls which. The ring or keys turn up at a random check, anywhere. Except with Vanilla, the keys the thieves carry become checks |
-| Silver Rupees | With Shuffled, each of the 85 silver rupees is an item in the pool, and the spot where one lay holds whatever the seed puts there. A puzzle's door opens once Link holds all 5 of its rupees, wherever he found them. With Pouches, each puzzle's 5 rupees come together in one pouch. With Shuffled or Pouches, each puzzle rolls its own from the seed: its 5 rupees come one at a time, or in one pouch |
+| Business Scrubs | Which Business Scrubs outside the Dream World sell a check once. One-Time Only: the ones that sell once in the vanilla game, the bag upgrades and the heart pieces. All: every one, and those that sold ammo on repeat sell their one item and leave |
+| Scrub Prices | What each Business Scrub's check asks, with Business Scrubs on. Vanilla asks what the scrub sold first |
 
-#### Dream World
+#### Merchants
 
-The Hall of Fallen Foes and its Boss Rush, a side area only the remake has.
+What people who sell one thing sell and ask.
 
 | Setting | What it does |
 |---|---|
-| Boss Rush Chests | With chests on, the ten chests in the Boss Rush's rest room are checks too. Logic reaches the first eight through a bed once Zelda is met and Sheik has taught the Prelude, each after its rush's monument shows. Off, each holds its Gold Rupee as always |
+| Merchants | People who sell one thing sell a check once: Medigoron's Giant's Knife, the carpet merchant's Bombchus and Granny's Blue Potion. Granny's check needs no bottle. Bombchus and Blue Potions stay on sale after that |
+| Early Granny's Shop | Granny's shop opens from the start. Off, it opens as in the game, once Fado takes the Odd Powder |
+| Shuffle Beans | On, the bean seller's first sale is a check and a pack of ten Magic Beans is in the pool. He's sold out after it. Off, he sells them one at a time, less any Link starts with |
+| Plant Beans | Every soft soil is planted for Link: once he gets the pack with Beans shuffled, else from the start with starting beans. The beans he holds stay his |
+| Merchant Prices | What each merchant's check asks. Vanilla asks his own price. Later sales keep his own price |
 
-#### Hints
+#### Great Fairies
+
+What the Great Fairies ask.
+
+| Setting | What it does |
+|---|---|
+| Great Fairy Prices | What each Great Fairy's offering asks, whether her gift is a check or her own. Vanilla asks her own: 25 to 500 rupees |
+
+### Hints
+
+#### Gossip Stones
 
 What gossip stones tell Link.
 
 | Setting | What it does |
 |---|---|
 | Gossip Stone Hints | What each gossip stone tells Link when he reads it. With a pick other than Off, its line names where an item Link needs is, with no first-read talk and no closing rumor. Off, the stones read as in the game: the Mask of Truth, then small talk |
-| Dampe's Diary Hint | The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game |
+
+#### Reward Hints
+
+Who says what a reward is before Link earns it.
+
+| Setting | What it does |
+|---|---|
 | Token Reward Hints | The cursed sons freed at 10, 20, 30, 40 and 50 tokens, and the rich man at 100, each name what this seed's reward is. One toggle each. Off, they read as in the game |
+| Mask Shop Hint | The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game |
+
+#### Item Hints
+
+Who says where an item is.
+
+| Setting | What it does |
+|---|---|
+| Dampe's Diary Hint | The page of the gravekeeper's diary that describes his keepsake names where this seed's Hookshot is, in every age. Off, the page reads as in the game |
 | Altar Legend Hint | Each line of the Temple of Time legend names where this seed's medallion for that sage is. Sheik tells the legend in Link's first adult scene, which an open Door of Time skips, so the hint needs the door closed. Skip All Cutscenes cuts it too. Off, the legend reads as in the game |
 | Zelda's Light Arrows Hint | Zelda's offer in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, she offers them as in the game |
 | Ganondorf Hint | Ganondorf's last word in the Temple of Time names where this seed's Light Arrows are. Skip All Cutscenes cuts the scene, and the hint with it. Off, he speaks as in the game |
 | Ocarina of Time Hint | Zelda's memory in the Temple of Time names where this seed's Ocarina of Time is. Skip All Cutscenes cuts the scene, and the hint with it. Off, she speaks as in the game |
 | Mido's Kokiri Sword Hint | Mido's block at the Deku Tree names where this seed's Kokiri Sword is. He says it once, the first time Link talks to him, and Skip Meeting the Great Deku Tree skips it. Off, he blocks as in the game |
 | Biggoron Hint | Biggoron's handover at the summit names where this seed's Biggoron Sword is. Off, he hands it over as in the game |
-| Mask Shop Hint | The sign in the Happy Mask Shop names what this seed's two Deku Theater rewards are, the Skull Mask's and the Mask of Truth's. Off, it reads as in the game |
 | Stone Bird Hint | The stone bird over Hyrule Castle's gate tells the hour, then names where this seed's Sun's Song is. Off, it only tells the hour, as in the game |
 | Boss Door Hints | A chained boss door Link has no key for can be checked. It names the boss key that opens it, then where this seed's waits, or the key ring it's on. Off, the doors say nothing, as in the game |
 
@@ -504,25 +607,6 @@ What pots, grass and the like drop, in any game.
 |---|---|
 | Bombchu Drops | Pots, crates, rocks, grass and trees that can drop bombs can drop Bombchus too, once Link has found some. Always on in a randomizer, where he can need more |
 | Breakables Respawn | Pots, crates, rocks, grass and beehives come back every time Link enters an area, as on the N64. Off, they come back on the game's own timer, about a quarter hour of play after Link first leaves the area |
-
-#### Resource Pool
-
-The ammo and rupees a randomizer's checks hold.
-
-| Setting | What it does |
-|---|---|
-| Pack Sizes | How much ammo one check gives, by the table below. Vanilla leaves each check what the game has there, and Custom takes a number for each kind of ammo |
-| Unusable Ammo Gives | What a check gives while it holds ammo Link can't use yet. As Needed gives the supply he's lowest on, or the Stand-in Rupee with him full on them all. Rupees always gives the Stand-in Rupee |
-| Stand-in Rupee | The rupee that stands in for ammo Link can't use yet |
-
-| Pack Sizes | Sparse | Normal | Plentiful |
-|---|---|---|---|
-| Bombs, Bombchus | 1 | 3 | 5 |
-| Arrows, Deku Seeds | 3 | 6 | 9 |
-| Deku Nuts, Deku Sticks | 1 | 2 | 3 |
-| Magic jars | small | small | large |
-
-An unshuffled shop or Business Scrub keeps selling the game's own bundles.
 
 #### Cutscenes
 

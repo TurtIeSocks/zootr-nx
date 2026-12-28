@@ -2,7 +2,6 @@ import { ArrowRight } from "lucide-react";
 import { type ReactNode, use } from "react";
 import { PANE_OF, type Pane, type PaneChange } from "@/lib/drift";
 import type { Change } from "@/lib/settings";
-import { useConfig } from "@/stores/config";
 import {
   PaneNamesContext,
   type RowProps,
@@ -21,13 +20,13 @@ interface ChangeListProps {
  * panes' entries under each pane, each as "Name  old → new" with the old
  * value struck through. */
 export function ChangeList({ changes, panes = [] }: ChangeListProps) {
-  const groups = useConfig((s) => s.groups);
+  // The changes' own groups: one the app hides can hold a change too.
+  const groups = [...new Set(changes.map((c) => c.def.group))];
 
   return (
     <ul className="flex flex-col gap-0.5 text-[12.5px]">
-      {groups.flatMap(({ name }) => {
+      {groups.flatMap((name) => {
         const mine = changes.filter((c) => c.def.group === name);
-        if (mine.length === 0) return [];
         return [
           <Overline key={`group:${name}`}>{name}</Overline>,
           ...mine.map(({ def, before, after }) => (
@@ -37,7 +36,16 @@ export function ChangeList({ changes, panes = [] }: ChangeListProps) {
       })}
       {panes.length > 0 && (
         <PaneNames changes={panes}>
-          <PaneRows changes={panes} />
+          {PANES.flatMap(([pane, title]) => {
+            const mine = panes.filter((c) => PANE_OF[c.kind] === pane);
+            if (mine.length === 0) return [];
+            return [
+              <Overline key={`pane:${pane}`}>{title}</Overline>,
+              ...mine.map((c) => (
+                <NamedRow key={`${c.kind}:${c.key}`} change={c} />
+              )),
+            ];
+          })}
         </PaneNames>
       )}
     </ul>
@@ -82,19 +90,6 @@ function PaneNames({
       {children}
     </PaneNamesContext>
   );
-}
-
-/** Each pane's changes under its title, named by id until the catalogs are
- * read. */
-function PaneRows({ changes }: { changes: PaneChange[] }) {
-  return PANES.flatMap(([pane, title]) => {
-    const mine = changes.filter((c) => PANE_OF[c.kind] === pane);
-    if (mine.length === 0) return [];
-    return [
-      <Overline key={`pane:${pane}`}>{title}</Overline>,
-      ...mine.map((c) => <NamedRow key={`${c.kind}:${c.key}`} change={c} />),
-    ];
-  });
 }
 
 /** One pane change, in the words the pane around it names it with. */
