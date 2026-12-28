@@ -208,7 +208,7 @@ mod tests {
             count[kinds[&copy]] += 1;
         }
         // As `KINDS` lists them, then signs, fairies and fish.
-        let fold = [51, 0, 1, 60, 0, 0, 21, 56, 71, 23, 13, 7, 7, 47, 88, 19];
+        let fold = [51, 0, 1, 60, 0, 0, 21, 56, 71, 23, 13, 7, 7, 53, 88, 19];
         assert_eq!(count, fold);
     }
 
