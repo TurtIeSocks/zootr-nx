@@ -45,6 +45,7 @@ mod join;
 mod mesh;
 mod moved;
 mod outline;
+mod owned;
 mod paint;
 mod skins;
 mod walked;

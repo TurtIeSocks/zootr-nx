@@ -7,6 +7,7 @@ use zootr_logic::shape::{Corners, Rings, nearest};
 use zootr_seed::map::shown::State;
 
 use super::outline::STEP;
+use super::owned::Owned;
 use super::{Ground, Kind};
 use crate::nav::floors::Tri;
 use crate::nav::mesh::{facing_up, floor_normal};
@@ -66,7 +67,7 @@ impl Level {
 
     /// The height nearest which it lies at `spot`: a band open at one end's
     /// is its other end.
-    fn middle(&self, spot: Spot) -> f32 {
+    pub(super) fn middle(&self, spot: Spot) -> f32 {
         match self {
             Self::Near(y) => *y,
             Self::Corners(c) => c.at(spot),
@@ -128,6 +129,7 @@ impl Ground {
             let found = self.mesh.around([lo[0], lo[2]], [hi[0], hi[2]]);
             Some((Edges::of(rings, lo[0], hi[0]), found))
         });
+        let owned = par_map(shapes, |shape| self.owned(shape, state));
         // By handfuls of ground and not by shape: one shape can be most of
         // a map.
         let parts: Vec<_> = (under.iter().enumerate())
@@ -135,7 +137,7 @@ impl Ground {
             .flat_map(|(s, (edges, found))| found.chunks(HANDFUL).map(move |some| (s, edges, some)))
             .collect();
         let tints = par_map(&parts, |(s, edges, some)| {
-            self.tint(some, edges, &shapes[*s].1, state)
+            self.tint(some, edges, &shapes[*s].1, &owned[*s], state)
         });
         let rings: Vec<_> = (shapes.iter().enumerate())
             .flat_map(|(s, (rings, level))| rings.iter().map(move |r| (s, r, level)))
@@ -153,8 +155,16 @@ impl Ground {
 
     /// What of triangles `some` lies in the shape of `edges`, on the floors
     /// `level` means. One floor's takes the ground on top up to [`STEP`] over
-    /// or under it as well: a bank too steep to stand on, a rock.
-    fn tint(&self, some: &[usize], edges: &Edges, level: &Level, state: &impl State) -> Vec<Tri> {
+    /// or under it as well: a bank too steep to stand on, a rock. A floor not `owned` is
+    /// another's.
+    fn tint(
+        &self,
+        some: &[usize],
+        edges: &Edges,
+        level: &Level,
+        owned: &Owned,
+        state: &impl State,
+    ) -> Vec<Tri> {
         let mut out = vec![];
         for &i in some {
             let t = self.mesh.triangle(i);
@@ -172,7 +182,8 @@ impl Ground {
             }
             let lies = |p: Spot| {
                 let y = height(&t, p);
-                let floors = self.meant(p, level, state);
+                let mut floors = self.meant(p, level, state);
+                floors.retain(|f| owned.has(level, p, f.0));
                 let same = |(at, by): &(f32, usize)| *by == i || (at - y).abs() < SAME;
                 if floors.iter().any(same) || !level.one() {
                     return floors.iter().any(same);
