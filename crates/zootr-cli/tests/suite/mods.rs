@@ -165,8 +165,9 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
             }
         }
     }
-    // The mask shop's eight masks and keeper, and the Water Temple's wall.
-    assert_eq!(out, 10);
+    // The mask shop's eight masks and keeper, the Water Temple's wall, and
+    // the open doors of five Kokiri houses.
+    assert_eq!(out, 15);
     assert!(unknown.is_empty(), "{unknown:#?}");
 }
 

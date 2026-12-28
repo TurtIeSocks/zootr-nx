@@ -2,6 +2,7 @@
 
 import random
 import unittest
+from itertools import chain, repeat
 from unittest.mock import patch
 
 from BaseClasses import CollectionState, LocationProgressType
@@ -96,17 +97,14 @@ class TestAStartNoDoorLayoutBeatsRollsAgain(ZnxTestBase):
 
     def world_setup(self, *args, **kwargs) -> None:
         desert = next(s for s in TABLE["starts"] if s["age"] == "child" and s["area"] == "desert-colossus")
-        self.hopeless = {"child": desert, "adult": spawns.vanilla(TABLE)["adult"]}
-        real, rolls = spawns.roll, iter([self.hopeless] * self.times)
-
-        def roll(table, random):
-            return next(rolls, None) or real(table, random)
-
-        with patch.object(spawns, "roll", roll):
+        vanilla = spawns.vanilla(TABLE)
+        self.hopeless = {"child": desert, "adult": vanilla["adult"]}
+        # Rolled, the starts after it could be hopeless too, until none is left.
+        rolls = chain(repeat(self.hopeless, self.times), repeat(vanilla))
+        with patch.object(spawns, "roll", lambda table, random: next(rolls)):
             super().world_setup(*args, **kwargs)
 
     def test_the_seed_is_beaten_from_the_new_starts(self) -> None:
-        # The desert can come up again, and be beaten beside another start.
         self.assertNotEqual(self.world.starts, self.hopeless)
         self.assertTrue(self.multiworld.get_all_state().has(VICTORY, self.player))
 
