@@ -1,7 +1,8 @@
-import type { DevLinkDraft, DevRooms } from "@/bindings";
+import { commands, type DevLinkDraft, type DevRooms } from "@/bindings";
 import { showZones } from "@/features/map-view/debug-layers";
 import { isPart } from "@/features/map-view/rooms-data";
 import { closeRuler, NO_TOOL } from "@/features/map-view/ruler-tool";
+import { call } from "@/lib/api";
 import type { LinkDrafts, LinkPair } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
@@ -35,11 +36,12 @@ export function setDrafts(to: Partial<LinkDrafts>) {
 
 const from = (d: DevLinkDraft) => `${d.room}:${d.at.from}`;
 const to = (d: DevLinkDraft) => `${d.at.to}:${d.at.to_part}`;
+const keyOf = (d: DevLinkDraft) => `${from(d)}>${to(d)}`;
 
 /** `drafts` as they're listed and drawn: one way and the way back as one
  * where they ask the same. */
 export function pairsOf(drafts: DevLinkDraft[]): LinkPair[] {
-  const by = new Map(drafts.map((d) => [`${from(d)}>${to(d)}`, d]));
+  const by = new Map(drafts.map((d) => [keyOf(d), d]));
   const paired = new Set<DevLinkDraft>();
   return drafts.flatMap((d) => {
     if (paired.has(d)) return [];
@@ -47,14 +49,18 @@ export function pairsOf(drafts: DevLinkDraft[]): LinkPair[] {
     const both =
       back && back.needs === d.needs && back.at.via === d.at.via ? back : null;
     if (both) paired.add(both);
-    return [{ key: `${from(d)}>${to(d)}`, there: d, back: both }];
+    return [{ key: keyOf(d), there: d, back: both }];
   });
 }
 
-/** Those of `pairs` whose zones are on the map still, with no link of
+/** The drafts of `pair`. */
+export const waysOf = ({ there, back }: LinkPair) =>
+  back ? [there, back] : [there];
+
+/** Those of `drafts` whose zones are on the map still, with no link of
  * their own by now. */
-export const stillOpen = (pairs: LinkPair[], { rooms, links }: DevRooms) =>
-  pairs.filter(({ there: d }) => {
+export const stillOpen = (drafts: DevLinkDraft[], { rooms, links }: DevRooms) =>
+  drafts.filter((d) => {
     const on = (room: number, part: string) =>
       rooms.some((r) => isPart(r, { room, part }));
     const linked = links.some(
@@ -67,27 +73,39 @@ export const stillOpen = (pairs: LinkPair[], { rooms, links }: DevRooms) =>
     return on(d.room, d.at.from) && on(d.at.to, d.at.to_part) && !linked;
   });
 
-/** Shows the draft `key` picked, or none if it was. */
+/** Those of `drafts` that the map's links and the rest of them cover, by
+ * their keys: undefined while a rule being typed doesn't read. */
+export async function coveredIn(drafts: DevLinkDraft[]) {
+  const covered = await call(commands.devCoveredDrafts(drafts));
+  return covered
+    ? drafts.filter((_, i) => covered[i]).map(keyOf)
+    : draftsNow()?.covered;
+}
+
+/** `drafts` without those of `covered`. */
+export const uncovered = (drafts: DevLinkDraft[], covered: string[] = []) =>
+  drafts.filter((d) => !covered.includes(keyOf(d)));
+
+/** Shows the pair `key` picked, or none if it was. */
 export const pickDraft = (key: string) =>
   setDrafts({ picked: draftsNow()?.picked === key ? undefined : key });
 
-/** Drops the draft `key`: it isn't saved. */
-export const dropDraft = (key: string) =>
+/** Drops `pair`: it isn't saved. */
+export function dropDraft(pair: LinkPair) {
+  const gone = waysOf(pair).map(keyOf);
   setDrafts({
-    pairs: draftsNow()?.pairs?.filter((p) => p.key !== key),
+    found: draftsNow()?.found?.filter((d) => !gone.includes(keyOf(d))),
     picked: undefined,
   });
+}
 
-/** Has the draft `key` ask for `needs`, both ways where it goes both. */
-export const ruleDraft = (key: string, needs: string) =>
+/** Has `pair` ask for `needs`, both ways where it goes both. It's listed
+ * from then on, whatever covers it. */
+export function ruleDraft(pair: LinkPair, needs: string) {
+  const changed = waysOf(pair).map(keyOf);
   setDrafts({
-    pairs: draftsNow()?.pairs?.map((p) =>
-      p.key === key
-        ? {
-            ...p,
-            there: { ...p.there, needs },
-            back: p.back && { ...p.back, needs },
-          }
-        : p,
+    found: draftsNow()?.found?.map((d) =>
+      changed.includes(keyOf(d)) ? { ...d, needs, kept: true } : d,
     ),
   });
+}

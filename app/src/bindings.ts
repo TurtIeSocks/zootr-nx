@@ -395,6 +395,12 @@ export const commands = {
 	 *  stops it by. Nothing is saved.
 	 */
 	mapLinkDrafts: (area: string, state: MapShown, jumps: number | null, id: number) => typedError<DevLinkDraft[], string>(__TAURI_INVOKE("map_link_drafts", { area, state, jumps, id })),
+	/**
+	 *  Which of `drafts`, all of one map, its links and the rest of them cover:
+	 *  Link gets from the one end to the other without it, for no more. None
+	 *  while a rule changed by hand doesn't read.
+	 */
+	devCoveredDrafts: (drafts: DevLinkDraft[]) => typedError<boolean[] | null, string>(__TAURI_INVOKE("dev_covered_drafts", { drafts })),
 	/**  Saves `drafts`, each a guess until it's reviewed, kept to undo as one. */
 	devSaveDrafts: (drafts: DevLinkDraft[]) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_save_drafts", { drafts })),
 	/**
@@ -1572,6 +1578,8 @@ export type DevLinkDraft = {
 	/**  Where its arrow starts and stops, x and z, and how high each is. */
 	ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])],
 	heights: [(number | null), (number | null)],
+	/**  Its rule was changed by hand, so it's listed whatever covers it. */
+	kept: boolean,
 };
 
 /**  The logic dev mode draws from. */

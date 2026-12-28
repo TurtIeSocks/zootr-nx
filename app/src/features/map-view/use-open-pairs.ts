@@ -1,13 +1,11 @@
-import { stillOpen } from "@/features/map-view/link-drafts";
-import { useRooms } from "@/features/map-view/rooms-data";
+import { pairsOf, uncovered } from "@/features/map-view/link-drafts";
+import { useOpenDrafts } from "@/features/map-view/use-open-drafts";
 import type { LinkPair } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
-/** The drafts on `map` still worth saving. */
+/** The drafts on `map` still worth saving, those the rest cover left out. */
 export function useOpenPairs(map: string): LinkPair[] {
-  const pairs = useShell((s) => s.pages?.linkDrafts?.pairs);
+  const covered = useShell((s) => s.pages?.linkDrafts?.covered);
 
-  const rooms = useRooms(map);
-
-  return pairs && rooms.status === "ok" ? stillOpen(pairs, rooms.data) : [];
+  return pairsOf(uncovered(useOpenDrafts(map), covered));
 }

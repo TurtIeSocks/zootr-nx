@@ -7,8 +7,9 @@ use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{Place, Way};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_logic::lang::parse;
-use zootr_logic::rules::rooms::draw::{DraftLink, LinkEdit, linked};
-use zootr_logic::rules::rooms::{Ends, Part, Room, Via};
+use zootr_logic::rules::rooms::draw::{DraftLink, LinkEdit, covered, linked};
+use zootr_logic::rules::rooms::{Ends, Part, Room, Via, place_folder};
+use zootr_logic::rules::rule_box;
 use zootr_logic::shape::nearest_in;
 use zootr_seed::map::shown::Shown;
 
@@ -35,6 +36,22 @@ pub(crate) struct DevLinkDraft {
     /// Where its arrow starts and stops, x and z, and how high each is.
     ends: Ends,
     heights: [f32; 2],
+    /// Its rule was changed by hand, so it's listed whatever covers it.
+    kept: bool,
+}
+
+/// `drafts` as the logic takes them.
+fn links(drafts: &[DevLinkDraft]) -> anyhow::Result<Vec<DraftLink<'_>>> {
+    (drafts.iter())
+        .map(|d| {
+            Ok(DraftLink {
+                at: d.at.at()?,
+                needs: d.needs.trim(),
+                why: &d.why,
+                ends: d.ends,
+            })
+        })
+        .collect()
 }
 
 /// `way`'s note: its kind, how far across and how far up or down it is.
@@ -132,9 +149,34 @@ pub(crate) async fn map_link_drafts(
                 why: said(way),
                 ends: ends(way, from, to),
                 heights: [way.leave[1], way.land[1]],
+                kept: false,
             });
         }
         Ok(drafts)
+    })
+    .await
+}
+
+/// Which of `drafts`, all of one map, its links and the rest of them cover:
+/// Link gets from the one end to the other without it, for no more. None
+/// while a rule changed by hand doesn't read.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn dev_covered_drafts(
+    app: AppHandle,
+    mut drafts: Vec<DevLinkDraft>,
+) -> Res<Option<Vec<bool>>> {
+    blocking(move || {
+        let logic = app.state::<DevLogics>().book()?;
+        for d in drafts.iter_mut().filter(|d| d.kept) {
+            let place = place_folder(&d.at.leaf).unwrap_or_default();
+            let Ok(needs) = rule_box::check(&logic.book, place, &d.needs) else {
+                return Ok(None);
+            };
+            d.needs = needs;
+        }
+        let kept: Vec<bool> = drafts.iter().map(|d| d.kept).collect();
+        Ok(Some(covered(&logic.book, &links(&drafts)?, &kept)?))
     })
     .await
 }
@@ -143,20 +185,7 @@ pub(crate) async fn map_link_drafts(
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_save_drafts(app: AppHandle, drafts: Vec<DevLinkDraft>) -> Res<DevTurn> {
-    blocking(move || {
-        let links = (drafts.iter())
-            .map(|d| {
-                Ok(DraftLink {
-                    at: d.at.at()?,
-                    needs: d.needs.trim(),
-                    why: &d.why,
-                    ends: d.ends,
-                })
-            })
-            .collect::<anyhow::Result<Vec<_>>>()?;
-        relink(&app, &LinkEdit::Draft(&links))
-    })
-    .await
+    blocking(move || relink(&app, &LinkEdit::Draft(&links(&drafts)?))).await
 }
 
 #[cfg(test)]

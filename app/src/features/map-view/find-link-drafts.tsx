@@ -3,7 +3,7 @@ import { commands } from "@/bindings";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { atWork } from "@/features/map-view/at-work";
-import { pairsOf, setDrafts } from "@/features/map-view/link-drafts";
+import { coveredIn, setDrafts } from "@/features/map-view/link-drafts";
 import { pickPaint } from "@/features/map-view/paint-tool";
 import { usePanel } from "@/features/map-view/panel-store";
 import { useMapShown } from "@/features/map-view/use-map-shown";
@@ -87,7 +87,7 @@ function Find() {
     const found = await atWork("Drafting links", () =>
       call(commands.mapLinkDrafts(level.area ?? "", shown, jumps, id)),
     );
-    return pairsOf(found);
+    return { found, covered: await coveredIn(found) };
   });
 
   useEffect(() => {
@@ -98,7 +98,7 @@ function Find() {
     const start = setTimeout(() => {
       live = true;
       find(id)
-        .then((pairs) => live && setDrafts({ pairs, picked: undefined }))
+        .then((drafts) => live && setDrafts({ ...drafts, picked: undefined }))
         .catch((e) => live && toast.error(e))
         .finally(() => {
           if (!live) return;

@@ -216,8 +216,10 @@ export interface LinkDrafts {
   /** They're being found. */
   finding?: boolean;
   /** Those found, the ones dropped left out. */
-  pairs?: LinkPair[];
-  /** The one picked, by its key. */
+  found?: DevLinkDraft[];
+  /** Those of them the rest cover, by their keys: not shown, nor saved. */
+  covered?: string[];
+  /** The pair picked, by its key. */
   picked?: string;
 }
 

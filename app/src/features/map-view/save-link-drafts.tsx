@@ -1,8 +1,14 @@
-import { commands, type DevLinkDraft } from "@/bindings";
+import { commands } from "@/bindings";
 import { Button } from "@/components/ui/button";
-import { closeLinkDrafts } from "@/features/map-view/link-drafts";
+import {
+  closeLinkDrafts,
+  coveredIn,
+  uncovered,
+  waysOf,
+} from "@/features/map-view/link-drafts";
 import { inTurn, offerUndo, settled } from "@/features/map-view/logic-edits";
 import { usePanelStore } from "@/features/map-view/panel-store";
+import { useOpenDrafts } from "@/features/map-view/use-open-drafts";
 import { useOpenPairs } from "@/features/map-view/use-open-pairs";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
@@ -23,29 +29,30 @@ export function SaveLinkDrafts({ map }: { map: string }) {
 function SaveAll({ map }: { map: string }) {
   const pairs = useOpenPairs(map);
 
-  const drafts = pairs.flatMap((p) => (p.back ? [p.there, p.back] : [p.there]));
+  const links = pairs.flatMap(waysOf).length;
 
-  if (drafts.length === 0) return null;
+  if (links === 0) return null;
 
   return (
     <footer className="flex items-center gap-2">
-      <span className="mr-auto tabular-nums">
-        {count(drafts.length, "link")}
-      </span>
-      <SaveButton drafts={drafts} />
+      <span className="mr-auto tabular-nums">{count(links, "link")}</span>
+      <SaveButton map={map} />
     </footer>
   );
 }
 
-/** Saves `drafts`, and puts them away. */
-function SaveButton({ drafts }: { drafts: DevLinkDraft[] }) {
+/** Saves the drafts the rest don't cover, as they are now, and puts
+ * them away. */
+function SaveButton({ map }: { map: string }) {
+  const open = useOpenDrafts(map);
+
   const panel = usePanelStore();
   const busy = useBusy();
   const run = useRun();
 
-  const links = count(drafts.length, "link");
-
   const save = async () => {
+    const drafts = uncovered(open, await coveredIn(open));
+    const links = count(drafts.length, "link");
     const { version } = await inTurn(
       () => call(commands.devSaveDrafts(drafts)),
       `Saving ${links}`,

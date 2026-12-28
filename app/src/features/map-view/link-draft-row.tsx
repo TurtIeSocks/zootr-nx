@@ -72,7 +72,7 @@ export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
           variant="ghost"
           className="size-6"
           aria-label={`Drop ${name}`}
-          onClick={() => dropDraft(pair.key)}
+          onClick={() => dropDraft(pair)}
         >
           <X />
         </Button>
@@ -90,7 +90,9 @@ interface DraftRuleProps {
 }
 
 /** The rule of the draft picked, to change, and what it's drafted by. */
-function DraftRule({ place, pair: { key, there }, name }: DraftRuleProps) {
+function DraftRule({ place, pair, name }: DraftRuleProps) {
+  const { there } = pair;
+
   const refused = useRuleCheck(place, there.needs);
 
   return (
@@ -101,7 +103,7 @@ function DraftRule({ place, pair: { key, there }, name }: DraftRuleProps) {
       <RuleBox
         place={place}
         value={there.needs}
-        onChange={(needs) => ruleDraft(key, needs)}
+        onChange={(needs) => ruleDraft(pair, needs)}
         label={`Needs of ${name}`}
       />
       <p

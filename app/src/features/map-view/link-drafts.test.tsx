@@ -26,6 +26,7 @@ const calls = vi.hoisted(() => ({
   find: vi.fn(),
   stop: vi.fn(),
   save: vi.fn(),
+  covered: vi.fn(),
 }));
 
 vi.mock("@/bindings", () => ({
@@ -34,6 +35,7 @@ vi.mock("@/bindings", () => ({
     mapLinkDrafts: calls.find,
     mapDraftsStop: calls.stop,
     devSaveDrafts: calls.save,
+    devCoveredDrafts: calls.covered,
     devRuleWords: async () => ({ status: "ok", data: [] }),
     devRuleCheck: async () => ({ status: "ok", data: null }),
   },
@@ -73,6 +75,7 @@ const draft = (from: string, to: string, needs = "always"): DevLinkDraft => ({
     [55, 20],
   ],
   heights: [1, 1],
+  kept: false,
 });
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
@@ -115,6 +118,9 @@ beforeEach(() => {
   );
   calls.find.mockResolvedValue(ok(both));
   calls.stop.mockResolvedValue(null);
+  calls.covered.mockImplementation(async (all: DevLinkDraft[]) =>
+    ok(all.map(() => false)),
+  );
   calls.save.mockImplementation(async () => ok({ edit: 1, version }));
 });
 
@@ -162,13 +168,38 @@ test("Save all saves those left, as they were changed", async () => {
   click("Save all");
   await waitFor(() => expect(calls.save).toHaveBeenCalled());
   expect(calls.save.mock.calls[0]?.[0]).toEqual([
-    draft("b", "c", "bow"),
-    draft("c", "b", "bow"),
+    { ...draft("b", "c", "bow"), kept: true },
+    { ...draft("c", "b", "bow"), kept: true },
   ]);
   await waitFor(() =>
     expect(toasts()[0]?.text).toBe("Saved 2 links to review"),
   );
   expect(useShell.getState().pages?.linkDrafts).toBeUndefined();
+});
+
+test("a draft the rest cover is left out until one it leaned on goes", async () => {
+  calls.covered.mockImplementation(async (all: DevLinkDraft[]) =>
+    ok(all.map((d) => d.at.to_part === "d" && all.length === 3)),
+  );
+  await show();
+  await find();
+  expect(rows()).toHaveLength(1);
+  expect(arrows()).toBe(1);
+  expect(screen.getByText(/^1 more left out/)).toBeTruthy();
+  click("Drop Fake b ↔ Fake c");
+  await waitFor(() => expect(rows()[0]).toContain("Fake c → Fake d"));
+  expect(screen.queryByText(/more left out/)).toBeNull();
+});
+
+test("Save all asks again what's covered, for a change just made", async () => {
+  await show();
+  await find();
+  calls.covered.mockImplementation(async (all: DevLinkDraft[]) =>
+    ok(all.map((d) => d.at.to_part === "d")),
+  );
+  click("Save all");
+  await waitFor(() => expect(calls.save).toHaveBeenCalled());
+  expect(calls.save.mock.calls[0]?.[0]).toEqual(both.slice(0, 2));
 });
 
 test("a draft goes once its zones have a link", async () => {
