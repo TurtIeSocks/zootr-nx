@@ -5,7 +5,7 @@ import { LetterBadge } from "@/features/map-view/letter-badge";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { Placed } from "@/features/map-view/placed";
-import { VIA_COLOR } from "@/features/map-view/rooms";
+import { viaColor } from "@/features/map-view/rooms";
 import type { Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
@@ -97,7 +97,7 @@ function LinkDot({ mark, map, r, level, onLevel }: LinkDotProps) {
           r={r}
           fill="var(--color-surface)"
           fillOpacity={0.9}
-          stroke={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+          stroke={viaColor(mark.via)}
           strokeWidth={r * 0.3}
         />
         <Glyph glyph={mark.glyph} size={r * 1.1} />
@@ -107,7 +107,7 @@ function LinkDot({ mark, map, r, level, onLevel }: LinkDotProps) {
             x={r * 0.85}
             y={-r * 0.85}
             r={r * 0.6}
-            color={VIA_COLOR[mark.via] ?? "var(--color-ink-muted)"}
+            color={viaColor(mark.via)}
           />
         )}
       </Placed>

@@ -1,6 +1,6 @@
 import { ArrowPath, type ArrowPathProps } from "@/features/map-view/arrow-path";
 import { pickDraft } from "@/features/map-view/link-drafts";
-import { VIA_COLOR } from "@/features/map-view/rooms";
+import { viaColor } from "@/features/map-view/rooms";
 import type { Corner } from "@/lib/map/rings";
 import type { LinkPair } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
@@ -20,7 +20,7 @@ export function LinkDraftArrow({ pair, r }: LinkDraftArrowProps) {
   if (!a || !b) return null;
 
   const { via } = there.at;
-  const colour = VIA_COLOR[via] ?? "var(--color-ink-muted)";
+  const colour = viaColor(via);
   const [from, to] = there.heights;
   const path = {
     run: { ends: [a, b], bow: 0 },

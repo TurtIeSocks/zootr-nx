@@ -1,6 +1,6 @@
 /** Each way a link goes by, as its arrow's colour: the common ones apart,
  * the rest the ink's. */
-export const VIA_COLOR: Record<string, string> = {
+const VIA_COLOR: Record<string, string> = {
   walk: "var(--color-ink-muted)",
   door: "hsl(275 55% 55%)",
   drop: "hsl(210 70% 50%)",
@@ -13,3 +13,7 @@ export const VIA_COLOR: Record<string, string> = {
   hookshot: "hsl(350 65% 50%)",
   longshot: "hsl(350 65% 50%)",
 };
+
+/** The colour of a link that goes by `via`. */
+export const viaColor = (via: string) =>
+  VIA_COLOR[via] ?? "var(--color-ink-muted)";

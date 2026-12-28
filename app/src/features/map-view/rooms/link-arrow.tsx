@@ -4,7 +4,7 @@ import { ArrowPath, type ArrowPathProps } from "@/features/map-view/arrow-path";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { type ShownArrow, useRun } from "@/features/map-view/rooms/use-arrows";
-import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
+import { viaColor } from "@/features/map-view/rooms/via-color";
 import { openPart, roomKey, roomOf } from "@/features/map-view/rooms-data";
 import { useMetres } from "@/features/map-view/view-3d";
 import { useChecks } from "@/stores/checks";
@@ -41,7 +41,7 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
   const { from, to, ways, back, key } = arrow;
 
   const l = lead(ways);
-  const colour = VIA_COLOR[l.via] ?? "var(--color-ink-muted)";
+  const colour = viaColor(l.via);
   const width = r * (shade === "lit" ? 0.36 : 0.28);
   const pin = markKey({ kind: "link", map: from.map, id: key });
 

@@ -6,7 +6,7 @@ import {
   pickDraft,
   ruleDraft,
 } from "@/features/map-view/link-drafts";
-import { VIA_COLOR } from "@/features/map-view/rooms";
+import { viaColor } from "@/features/map-view/rooms";
 import { isPart, partLabel, useRooms } from "@/features/map-view/rooms-data";
 import { RuleBox } from "@/features/map-view/rule-box";
 import { useRuleCheck } from "@/features/map-view/use-rule-check";
@@ -61,7 +61,7 @@ export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
             <span
               aria-hidden
               className="size-2 shrink-0 rounded-full"
-              style={{ background: VIA_COLOR[there.at.via] }}
+              style={{ background: viaColor(there.at.via) }}
             />
             {there.at.via}
             <code className="truncate">{there.needs}</code>
