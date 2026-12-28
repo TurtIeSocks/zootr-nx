@@ -264,7 +264,7 @@ pub fn write(
                 name: &m.actor,
                 template: load(m.template)?,
                 item: items.pack(romfs, m.item)?,
-                glint: dark.then(|| load(water::SPARKLE)).transpose()?,
+                glint: dark.then(|| water::glint(&mut load)).transpose()?,
                 price: None,
                 stand: goods.map_or(Stand::Body, Stand::Placed),
                 display: false,

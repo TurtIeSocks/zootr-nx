@@ -65,8 +65,8 @@ pub struct StandIn<'a> {
     pub template: ActorPack,
     /// The seed's item's pack.
     pub item: ActorPack,
-    /// The pickup whose effects it shows idle in place of the item's.
-    pub glint: Option<ActorPack>,
+    /// The effects it shows idle in place of the item's.
+    pub glint: Option<Glint>,
     /// What a shop sells it for. Without one it keeps the item's own table.
     pub price: Option<i32>,
     /// Where it stands, which sets how high it shows.
@@ -75,6 +75,13 @@ pub struct StandIn<'a> {
     /// take to catch it by. A gift's display prop, which the quest hands
     /// the item over itself, is one of these (the potion shop's).
     pub display: bool,
+}
+
+/// Effects of a mod's own: the effect user that has them, and the pickup
+/// that user was copied from.
+pub struct Glint {
+    pub user: &'static str,
+    pub like: ActorPack,
 }
 
 /// Where a stand-in stands. Its item reaches down to where the goods the
@@ -269,7 +276,20 @@ impl StandIn<'_> {
             refs.remove(EFFECTS.0.get());
         }
         if let Some(glint) = &self.glint {
-            lend(&mut writer, &mut refs, EFFECTS.0, glint)?;
+            let theirs = path_of(&glint.like, EFFECTS.0)?;
+            let mut param = resolved(&glint.like, &theirs)?;
+            param.insert(
+                field::USER_NAME.get().into(),
+                Byml::String(glint.user.into()),
+            );
+            let path = renamed(&theirs, name);
+            refs.insert(EFFECTS.0.get().into(), reference(&path));
+            new_files.push(NewFile {
+                path,
+                data: doc(param, &like).to_binary(),
+                like_pack: &glint.like,
+                like: theirs,
+            });
         }
         if let Some(drop_ai) = drop_ai {
             lend(&mut writer, &mut refs, field::AI_INFO_REF, drop_ai)?;
@@ -343,7 +363,10 @@ impl StandIn<'_> {
             })?;
         }
         if let Some(glint) = &self.glint {
-            tables.take(name, &glint.name, &[EFFECTS.1])?;
+            tables.take(name, &glint.like.name, &[EFFECTS.1])?;
+            tables.edit(name, |actor, _| {
+                actor.insert(EFFECTS.1.get().into(), Byml::String(glint.user.into()));
+            })?;
         }
         if drop_ai.is_some() {
             // The hovering body and the reward's own parameters are both

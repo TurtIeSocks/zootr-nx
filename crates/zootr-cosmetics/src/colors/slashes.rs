@@ -22,6 +22,8 @@ pub(super) fn paint_calls(file: &[u8], jobs: &[Job]) -> Result<Vec<u8>> {
             user: user.get(),
             call: call.get(),
             rgb: [r, g, b],
+            alpha: None,
+            scale: None,
         })
     });
     xlink::tint_calls(file, &tints.collect::<Result<Vec<_>>>()?)

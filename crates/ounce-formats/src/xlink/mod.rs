@@ -32,7 +32,7 @@ pub use read::{
     Call, asset_names, asset_params, call_children, call_names, calls, child_names, direct_values,
     plays, tree_names, trigger_names,
 };
-pub use tint::{Tint, recast_calls, tint_calls, tint_of};
+pub use tint::{Tint, recast_calls, softness_of, tint_calls, tint_of};
 use user::*;
 
 const VERSION: u32 = 0x22;
