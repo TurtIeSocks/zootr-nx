@@ -1,5 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
+use oot_api::SubEventGetSwordBigGoron;
 use ounce_formats::BymlDoc;
 
 use super::*;
@@ -141,6 +142,37 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
             assert!(asks, "{} at spot {n}", p.actor);
         }
     }
+}
+
+/// Grog and Fado take turns at the adult Skull Kid's stump.
+#[test]
+fn the_stumps_skull_kid_has_no_statue_while_grog_and_fado_keep_it() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let gd = GameData::load(&romfs).unwrap();
+    let hash = Placement::LWSkullKidOnStumpAdult.hash();
+    let stump = |new_game: &NewGame| {
+        let people = find(&romfs, new_game).unwrap();
+        people.into_iter().find(|p| p.hash == hash).unwrap()
+    };
+    let quests = |more: &[Setting]| NewGame {
+        on: Words::of([Setting::NpcSoulsQuests].iter().chain(more).copied()),
+        ..Default::default()
+    };
+    let kept = stump(&quests(&[Setting::TradeChain]));
+    assert!(kept.spots.is_empty());
+    let vanilla = quests(&[]);
+    let alone = stump(&vanilla);
+    let gate = alone.stone_gate(0);
+    let exps = exps(&[alone], &gd, &vanilla).unwrap();
+    let (_, program) = exps.iter().find(|(name, _)| *name == gate).unwrap();
+    let past = |step| vec![Op::read(&gd, &steps::past(step)).unwrap()];
+    let grog_came = past(SubEventGetSwordBigGoron::Step02);
+    let fado_left = past(SubEventGetSwordBigGoron::Step06);
+    let turns = shows::or(shows::not(grog_came), fado_left);
+    let missing = shows::not(shows::owned(known::ours::name::SOUL_SKULL_KIDS.get()));
+    assert_eq!(*program, shows::and(missing, turns));
 }
 
 /// Talon links an anchor to walk to as well, over the moat.

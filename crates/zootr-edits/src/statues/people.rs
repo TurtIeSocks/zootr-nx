@@ -1,13 +1,13 @@
 //! Every person with a soul, by where they're placed, and what's there
 //! while the soul is missing.
 
-use oot_api::Placement;
+use oot_api::{Placement, SubEventGetSwordBigGoron};
 
 use super::{Spot, Stand, Standing, Term, crowds};
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, actor, flag, flow};
 use crate::settings::Setting;
-use Term::{Fewer, Off, On, Played, Set, Tokens, Unplayed};
+use Term::{Fewer, Off, On, Past, Played, Set, Tokens, Unplayed};
 
 const fn at(placement: Placement, soul: &'static ItemName, stand: Stand) -> Standing {
     Standing {
@@ -30,7 +30,7 @@ const ASLEEP: Stand = Stand::Stone(&[Spot::asleep(&[])]);
 ///
 /// A statue keeps the person's own gate, but knows nothing of what their
 /// map's logic makes them on: each says that here.
-const STANDING: [Standing; 104] = [
+const STANDING: [Standing; 107] = [
     at(
         Placement::KFSariaChild,
         name::SOUL_SARIA,
@@ -197,6 +197,30 @@ const STANDING: [Standing; 104] = [
     ),
     at(
         Placement::LWMemoryGameSkullKid2,
+        name::SOUL_SKULL_KIDS,
+        STONE,
+    ),
+    // The adult's are enemies, awake to fight. The first has the stump to
+    // himself before Grog's turn there and after Fado's, and never while the
+    // seed keeps those two at it.
+    at(
+        Placement::LWSkullKidOnStumpAdult,
+        name::SOUL_SKULL_KIDS,
+        Stand::StoneUnless(
+            Setting::TradeChain,
+            &[Spot::first(&[&[
+                Off(flag::SUB_EVENT_GET_SWORD_BIG_GORON_IS_AFTER_STEP02_EXP),
+                Past(SubEventGetSwordBigGoron::Step06),
+            ]])],
+        ),
+    ),
+    at(
+        Placement::LWSkullKidPairAdult1,
+        name::SOUL_SKULL_KIDS,
+        STONE,
+    ),
+    at(
+        Placement::LWSkullKidPairAdult2,
         name::SOUL_SKULL_KIDS,
         STONE,
     ),

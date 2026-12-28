@@ -154,6 +154,10 @@ LWMemoryGameSkullKid1 = 13944949556307164076
 LWMemoryGameSkullKid2 = 4412275389339230202
 LWMemoryGameSongSpot = 15112038347036838307
 LWMemoryGameTalkSpot = 10352721713563393112
+# The adult's, at the same stumps. They fight, and give nothing.
+LWSkullKidOnStumpAdult = 10854362429972047231
+LWSkullKidPairAdult1 = 834225114873599303
+LWSkullKidPairAdult2 = 4501558930342531191
 
 # Sacred Forest Meadow
 SFMPierreMarker = 10439607860043865459

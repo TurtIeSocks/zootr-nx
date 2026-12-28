@@ -116,6 +116,12 @@ pub fn saved(challenge: impl std::fmt::Display) -> String {
     format!("{SAVED}{challenge}")
 }
 
+/// The BoolExp that holds once `step`'s quest is past it. The game has one
+/// for most steps, though few of its files name them.
+pub fn past(step: Step) -> String {
+    format!("{}_IsAfter_{}_Exp", quest(step), step.name())
+}
+
 /// The edit that saves quest `challenge` at `step`.
 pub fn at(challenge: impl std::fmt::Display, step: impl std::fmt::Display) -> String {
     format!("{}={step}", saved(challenge))

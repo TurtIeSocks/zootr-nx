@@ -14,7 +14,7 @@
 use std::collections::HashMap;
 
 use anyhow::{Context, Result, bail, ensure};
-use oot_api::Placement;
+use oot_api::{Placement, Step};
 use ounce_formats::{Byml, Fields, murmur3};
 use ounce_romfs::Romfs;
 
@@ -25,6 +25,7 @@ use crate::gamedata::{self, GameData, Op};
 use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
 use crate::settings::{NewGame, Setting};
 use crate::shows;
+use crate::steps;
 use crate::world::{Presence, presence_of};
 use crate::{known, living, thaw};
 
@@ -61,6 +62,8 @@ struct Standing {
 enum Stand {
     /// A statue, at whichever spot they'd be.
     Stone(&'static [Spot]),
+    /// The same, or nobody with this setting on.
+    StoneUnless(Setting, &'static [Spot]),
     /// Nobody.
     Away,
 }
@@ -115,6 +118,8 @@ const PARTNERS: [(&ActorName, &ActorName); 3] = [
 enum Term {
     On(&'static FlagName),
     Off(&'static FlagName),
+    /// The quest is past this step.
+    Past(Step),
     /// This scene has played.
     Played(&'static FlowName),
     Unplayed(&'static FlowName),
@@ -131,6 +136,7 @@ impl Term {
         match self {
             Self::On(flag) => read(flag),
             Self::Off(flag) => Ok(shows::not(read(flag)?)),
+            Self::Past(step) => read(&steps::past(*step)),
             Self::Played(scene) => read(&played_flag(scene)),
             Self::Unplayed(scene) => Ok(shows::not(read(&played_flag(scene))?)),
             Self::Tokens(n) => Ok(vec![tokens(*n)]),
@@ -226,7 +232,7 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
         let actors = checks::actors(&doc.root)?;
         for a in actors {
             if let Some(s) = hash_of(a).and_then(|h| wanted.remove(&h)) {
-                let mut person = person(s, a, actors)?;
+                let mut person = person(s, a, actors, new_game)?;
                 if let Some(own) = person.own.as_mut().filter(|_| thawed) {
                     thaw::gate(&rel, &mut own.flag);
                 }
@@ -245,7 +251,7 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
     Ok(out)
 }
 
-fn person(standing: Standing, placed: &Byml, map: &[Byml]) -> Result<Person> {
+fn person(standing: Standing, placed: &Byml, map: &[Byml], new_game: &NewGame) -> Result<Person> {
     let actor = str_field(placed, checks::GYAML).context("a person with no actor")?;
     let ends: Vec<u64> = checks::links(placed)
         .iter()
@@ -257,7 +263,8 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml]) -> Result<Person> {
             .find(|b| str_field(b, checks::GYAML) == Some(anchor.get()))
     };
     let stands = match standing.stand {
-        Stand::Stone(spots) => spots,
+        Stand::StoneUnless(setting, _) if new_game.on.has(setting) => &[],
+        Stand::Stone(spots) | Stand::StoneUnless(_, spots) => spots,
         Stand::Away => &[],
     };
     let spots = (stands.iter())
