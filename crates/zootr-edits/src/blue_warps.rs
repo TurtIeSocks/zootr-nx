@@ -15,7 +15,7 @@ use crate::placed::{ADULT, CHILD};
 pub const FLOW: &FlowName = scene::SY_BANC_CHANGE_ESCAPE_DUNGEON;
 
 /// The age query, as Dodongo's warp asks it. Case 0 is child.
-const IS_CHILD: (&ActorName, &EntryName) =
+pub(crate) const IS_CHILD: (&ActorName, &EntryName) =
     (actor::PLAYER_EVENT, entry::EVENT_QUERY_PLAYER_IS_CHILD);
 
 /// Arrival points only one era's copy of a map has, each with where the
