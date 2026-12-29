@@ -467,6 +467,9 @@ impl<'a> Parts<'a> {
         if new_game.returns() {
             crate::start_card::write(romfs, builder, new_game)?;
         }
+        if crate::story_mutes::lifted(new_game) {
+            crate::story_mutes::write(romfs, builder)?;
+        }
         if new_game.on.has(Setting::KeepProgress) {
             retry::write(romfs, builder)?;
         }

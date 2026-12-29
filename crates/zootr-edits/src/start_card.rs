@@ -4,14 +4,14 @@
 //! without the game's own "has this guide shown" check, so No Tutorials
 //! leaves them on.
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Flowchart, Value, murmur3};
 use ounce_romfs::{ModBuilder, Romfs};
-use roead::sarc::{Sarc, SarcWriter};
 use zootr_hook::start_card::EVENT;
 
+use crate::boot_pack;
 use crate::flows::{self, Model};
-use crate::known::{self, ActorName, EntryName, Name, actor, entry, field, flow};
+use crate::known::{ActorName, EntryName, Name, actor, entry, field, flow};
 use crate::rsdb;
 use crate::saved::WARP_CARD_SHOWN;
 use crate::settings::NewGame;
@@ -52,6 +52,9 @@ pub const MISSING_SOUL: Card = Card {
 const TEXT: &str = "LayoutMsg/ActionGuide_00";
 const LIKE: &str = "Save";
 const BUTTON: &str = "System Menu";
+
+/// The guides' table, by the key only it has.
+const GUIDES: &Name = field::ACTION_GUIDE_SET_ARRAY;
 
 const OPEN: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
@@ -111,7 +114,7 @@ pub(crate) fn captions(cards: &[&Card]) -> Copies<'static> {
 fn with_rows(table: &[u8], cards: &[&Card]) -> Result<(Vec<u8>, usize)> {
     let mut doc = BymlDoc::parse(table)?;
     let rows = (doc.root.as_mut_map()?)
-        .get_mut(field::ACTION_GUIDE_SET_ARRAY.get())
+        .get_mut(GUIDES.get())
         .context("no guides in the table")?
         .as_mut_array()?;
     let before = rows.len();
@@ -130,35 +133,23 @@ fn with_rows(table: &[u8], cards: &[&Card]) -> Result<(Vec<u8>, usize)> {
 /// the game boots from.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, new_game: &NewGame) -> Result<()> {
     let cards = cards(new_game);
-    let packs = romfs.files(known::BOOTUP)?;
-    ensure!(!packs.is_empty(), "no boot pack to hold the cards");
-    for rel in packs {
-        let sarc = Sarc::new(builder.read(&rel)?).with_context(|| format!("reading {rel}"))?;
-        let (table, old) = table(&sarc).with_context(|| format!("no guide table in {rel}"))?;
-        let (new, rows) = with_rows(&old, &cards)?;
+    boot_pack::edit(romfs, builder, GUIDES, |builder, table, old| {
+        let (new, rows) = with_rows(old, &cards)?;
         // The table's heap grows with its rows. Grown by its bytes, the Mac
         // build ran out of it loading the table and crashed at the title.
-        builder.scale(&table, rows, rows + cards.len())?;
-        let mut packed = SarcWriter::from_sarc(&sarc).with_file(table, new);
-        builder.write(&rel, &packed.to_binary())?;
-    }
-    Ok(())
-}
-
-/// The guides' table in the boot pack, by the key only it has.
-fn table(pack: &Sarc) -> Option<(String, Vec<u8>)> {
-    let key = field::ACTION_GUIDE_SET_ARRAY.get().as_bytes();
-    (pack.files())
-        .find(|f| memchr::memmem::find(f.data(), key).is_some())
-        .and_then(|f| Some((f.name()?.to_owned(), f.data().to_vec())))
+        builder.scale(table, rows, rows + cards.len())?;
+        Ok(new)
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use ounce_formats::Restbl;
+    use roead::sarc::Sarc;
 
     use super::*;
     use crate::game::dev_dump;
+    use crate::known;
 
     #[test]
     fn each_card_takes_a_guide_the_game_never_shows() {
@@ -166,10 +157,10 @@ mod tests {
         let path = &romfs.files(known::BOOTUP).unwrap()[0];
         let pack = romfs.read(path).unwrap();
         let pack = Sarc::new(pack).unwrap();
-        let (_, old) = table(&pack).unwrap();
+        let (_, old) = boot_pack::table(&pack, GUIDES).unwrap();
         let kinds = |data: &[u8]| -> Vec<Option<u32>> {
             let doc = BymlDoc::parse(data).unwrap();
-            let rows = doc.root.as_map().unwrap()[field::ACTION_GUIDE_SET_ARRAY.get()].clone();
+            let rows = doc.root.as_map().unwrap()[GUIDES.get()].clone();
             let kind = |r: &Byml| match r.as_map().unwrap().get(field::TYPE.get()) {
                 Some(Byml::U32(n)) => Some(*n),
                 _ => None,
@@ -192,7 +183,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let path = &romfs.files(known::BOOTUP).unwrap()[0];
         let pack = Sarc::new(romfs.read(path).unwrap()).unwrap();
-        let (name, old) = table(&pack).unwrap();
+        let (name, old) = boot_pack::table(&pack, GUIDES).unwrap();
         let (_, rows) = with_rows(&old, &[&WARP]).unwrap();
         let dir = scratch::dir("start-card");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
