@@ -40,10 +40,11 @@ pub(super) fn nav(
     let Some(p) = at else { return Ok(()) };
     match mesh.footing(p, 3.0) {
         Some(f) => println!(
-            "{} stands on face {}, floor {:+.1}",
+            "{} stands on face {}, floor {:+.1}, ground {:x?}",
             xyz(p),
             f.face,
-            f.height - p[1]
+            f.height - p[1],
+            NavMesh::face_data(&bytes)?.get(f.face)
         ),
         None => println!("{} has no face within 3 of its height", xyz(p)),
     }

@@ -93,6 +93,16 @@ impl NavMesh {
         Ok((Self::read(&mesh)?, connections(&mesh)?))
     }
 
+    /// What a Phive navmesh file says of each face's ground, a row a face.
+    pub fn face_data(bytes: &[u8]) -> Result<Vec<Vec<i32>>> {
+        let file = Tagfile::parse(bytes)?;
+        let mesh = root(&file)?;
+        let wide = index(mesh, "faceDataStriding")?.max(1) as usize;
+        let data = mesh.array("faceData")?;
+        let data: Vec<i32> = data.iter().map(|d| d.i32()).collect::<Result<_>>()?;
+        Ok(data.chunks(wide).map(<[i32]>::to_vec).collect())
+    }
+
     fn read(mesh: &Obj) -> Result<Self> {
         let up: [f32; 4] = mesh.field("up")?.field("up")?.floats()?;
         ensure!(
