@@ -128,7 +128,7 @@ pub const ITEMS: &[TrickItem] = &[
             TrickScope::Area(Area::WaterTemple), "water-temple", "Water Temple",
                 "The whole temple: every check inside asks the tunic";
             TrickScope::Area(Area::ZoraFountain), "zora-fountain", "Zora's Fountain",
-                "The lakebed: its heart piece and rupees";
+                "The lakebed: its heart piece, its rupees and what its Octoroks drop";
             TrickScope::LakeHylia, "lake-hylia", "Lake Hylia",
                 "The dive to the Water Temple's door, and the rupees by it once Lake Refilled is on";
             TrickScope::Area(Area::ForestTemple), "forest-temple", "Forest Temple",
