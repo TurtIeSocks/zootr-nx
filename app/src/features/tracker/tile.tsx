@@ -5,8 +5,9 @@ import { BADGE } from "@/lib/items/layout";
 import { cn } from "@/lib/utils";
 
 /** The sections whose progressive items show their tier as pips: the
- * upgrades, and the Magic Meter and Doubled Magic in Quest. */
-const PIPPED: Section[] = ["Upgrades", "Quest"];
+ * upgrades, the Magic Meter and Doubled Magic in Quest, and the Giant's
+ * Knife and Biggoron's Sword in Equipment. */
+const PIPPED: Section[] = ["Upgrades", "Quest", "Equipment"];
 
 /** Props for {@link Tile}. */
 export interface TileProps {
