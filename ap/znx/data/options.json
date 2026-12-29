@@ -1454,7 +1454,7 @@
   },
   {
     "default": false,
-    "description": "Win the first session for the prize",
+    "description": "Repeat one round of notes for the prize",
     "id": "memory-game-one-round",
     "kind": "toggle",
     "label": "One Round of Skull Kid's Game"
