@@ -248,7 +248,7 @@ fn icon(romfs: &Romfs, item: &ItemName) -> Result<Texture> {
 }
 
 /// A soul's icon in `color`.
-pub(crate) fn spirit_icon(romfs: &Romfs, color: Color) -> Result<Texture> {
+pub fn spirit_icon(romfs: &Romfs, color: Color) -> Result<Texture> {
     let bottled = top_level(&romfs.read(ICON)?).context("the bottled Poe's icon")?;
     Ok(unbottled(&bottled, color))
 }

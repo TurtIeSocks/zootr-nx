@@ -2,8 +2,9 @@
 //! holds an item the seed needs, the boss key chest when it holds a boss
 //! key or a key ring with one, and small otherwise. Keys and tokens stay small whatever logic
 //! says: a seed holds many of each, and big chests for all of them would
-//! hide the hint. With Chest Looks on, a Spiritual Stone or a medallion
-//! takes the boss key chest at every setting: its own look is made of it.
+//! hide the hint. With Chest Looks on, a Spiritual Stone, a medallion or a
+//! boss's soul takes the boss key chest at every setting: its own look is
+//! made of it.
 
 use crate::beans;
 use crate::checks::{self, Size};
@@ -13,10 +14,11 @@ use crate::gifts::is_dungeon_reward;
 use crate::keys::{self, KeyModes};
 use crate::known::{ItemName, item};
 use crate::settings::{ChestSize, NewGame, Setting};
+use crate::souls;
 
 /// The size a chest of `size` dropping `drop` takes in `new_game`'s seed.
 pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &ItemName) -> Size {
-    if new_game.on.has(Setting::ChestLooks) && is_reward(foreign, drop) {
+    if new_game.on.has(Setting::ChestLooks) && is_ornate(foreign, drop) {
         return Size::Boss;
     }
     match new_game.chest_size {
@@ -30,10 +32,11 @@ pub fn resized(new_game: &NewGame, foreign: &[Foreign], size: Size, drop: &ItemN
     }
 }
 
-/// Whether `drop` is a Spiritual Stone, a medallion or a trap passing for
-/// one.
-fn is_reward(foreign: &[Foreign], drop: &ItemName) -> bool {
-    matches!(standing(foreign, drop), Standing::Own(item) if is_dungeon_reward(item))
+/// Whether `drop` is a Spiritual Stone, a medallion, a boss's soul or a
+/// trap passing for one.
+fn is_ornate(foreign: &[Foreign], drop: &ItemName) -> bool {
+    let ornate = |item| is_dungeon_reward(item) || souls::is_soul(item);
+    matches!(standing(foreign, drop), Standing::Own(item) if ornate(item))
 }
 
 /// Whose item a chest holds, as its looks and size tell.
@@ -88,6 +91,8 @@ mod tests {
     use crate::copies::chest_drop;
     use crate::dungeon::Dungeon;
     use crate::foreign::Foreign;
+    use crate::known::ours::name;
+    use crate::living;
     use crate::settings::{BossKeys, DungeonKeys, KeyRings, Words};
 
     fn copy(actor: &str, shows: &ItemName, owner: Owner) -> Foreign {
@@ -217,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn a_reward_takes_the_boss_key_chest_at_every_size_with_looks_on() {
+    fn a_reward_or_a_boss_s_soul_takes_the_boss_key_chest_at_every_size_with_looks_on() {
         needs_names!();
         let trap = Owner::Trap {
             label: "Fake".into(),
@@ -239,13 +244,15 @@ mod tests {
                 on: Words::of([Setting::ChestLooks]),
                 ..off.clone()
             };
-            for drop in [chest_drop(item::STONE_WATER), trap] {
+            for drop in [chest_drop(item::STONE_WATER), trap, *name::SOUL_GOHMA] {
                 let size = |new_game| resized(new_game, &foreign, Size::Small, &drop);
                 assert_eq!(size(&on), Size::Boss, "{drop}");
                 assert_ne!(size(&off), Size::Boss, "{drop}");
             }
-            let junk = resized(&on, &foreign, Size::Small, item::T_BOX_RUPEE_RED);
-            assert_ne!(junk, Size::Boss);
+            for drop in [item::T_BOX_RUPEE_RED, living::SOULS[0].actor] {
+                let size = |new_game| resized(new_game, &foreign, Size::Small, drop);
+                assert_eq!(size(&on), size(&off), "{drop}");
+            }
         }
     }
 

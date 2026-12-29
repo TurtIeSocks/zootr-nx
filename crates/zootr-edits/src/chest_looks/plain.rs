@@ -22,6 +22,10 @@ const SKULL_STAIN: Color = [48, 40, 36];
 const HEART_TINT: Color = [235, 120, 150];
 /// The reward look's wood.
 const PEARL: Color = [255, 250, 242];
+/// The soul look's wood, metal and spirit.
+const MIDNIGHT: Color = [62, 68, 158];
+const SILVER: Color = [236, 245, 255];
+const SPIRIT: Color = [110, 235, 240];
 
 /// The part of a chest a look paints.
 #[derive(Clone, Copy)]
@@ -35,6 +39,7 @@ impl Look {
     fn parts(self) -> Result<Vec<(Part, Color)>> {
         Ok(vec![match self {
             Look::Reward => return Ok(vec![(Part::Metal, GOLD), (Part::Wood, PEARL)]),
+            Look::Soul => return Ok(vec![(Part::Metal, SILVER), (Part::Wood, MIDNIGHT)]),
             Look::Gold => (Part::Metal, GOLD),
             Look::Key(place) => {
                 let color = key_tints::key_color(place);
@@ -91,11 +96,13 @@ impl Lid {
     }
 }
 
-/// The emblems the skull and heart looks lay on a lid: the Gold Skulltula
-/// token's pouch icon, and the crystal heart the heart piece screen shows.
+/// The emblems the skull, heart and soul looks lay on a lid: the Gold
+/// Skulltula token's pouch icon, the crystal heart the heart piece screen
+/// shows, and a soul's own icon.
 struct Emblems {
     token: Texture,
     heart: Texture,
+    spirit: Texture,
 }
 
 impl Emblems {
@@ -107,6 +114,7 @@ impl Emblems {
             token: top_level(&romfs.read(&token)?)?,
             heart: (textures_named(&layout, |n| n == heart.get())?.pop())
                 .with_context(|| format!("no {heart} in the layout"))?,
+            spirit: crate::souls::spirit_icon(romfs, SPIRIT)?,
         })
     }
 
@@ -114,6 +122,7 @@ impl Emblems {
         match look {
             Look::Skull => Some(&self.token),
             Look::Heart => Some(&self.heart),
+            Look::Soul => Some(&self.spirit),
             _ => None,
         }
     }

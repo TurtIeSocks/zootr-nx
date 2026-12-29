@@ -5,11 +5,11 @@
 //! metal map says) gold or a key's dungeon color, or the wood stained.
 //! Every seed writes the same copies, and only chests whose contents have
 //! a look name one. The small and the big chest are painted in [`plain`],
-//! the boss key chest in [`reward`].
+//! the boss key chest in [`ornate`].
 
 mod cache;
+mod ornate;
 mod plain;
-mod reward;
 
 use std::collections::BTreeSet;
 
@@ -29,8 +29,10 @@ use crate::gifts::is_dungeon_reward;
 use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{ActorName, ItemName, Name, field, item};
+use crate::living;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
+use crate::souls;
 
 /// A chest's look, by what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,13 +48,17 @@ pub enum Look {
     /// on the lid.
     Heart,
     /// A Spiritual Stone or a medallion: the boss key chest in pearl and
-    /// gold ([`reward`]), or where a chest has no other size, its own with
+    /// gold ([`ornate`]), or where a chest has no other size, its own with
     /// the wood pearl and the metal gold.
     Reward,
+    /// A soul: the wood midnight blue, the metal silver, its spirit on the
+    /// lid. A boss's soul takes the boss key chest, in the same colors.
+    Soul,
 }
 
-// Three, each dungeon's with keys, the Fortress's, and the rewards'.
-const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1 + 1);
+// Three, each dungeon's with keys, the Fortress's, the rewards' and the
+// souls'.
+const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1 + 2);
 
 /// What the heart look holds.
 const HEARTS: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
@@ -64,20 +70,27 @@ impl Look {
             Look::Skull => LOOKS[1],
             Look::Heart => LOOKS[2],
             Look::Key(place) => LOOKS[2 + place.number()],
-            Look::Reward => LOOKS[LOOKS.len() - 1],
+            Look::Reward => LOOKS[LOOKS.len() - 2],
+            Look::Soul => LOOKS[LOOKS.len() - 1],
         }
     }
 
     fn all() -> impl Iterator<Item = Look> {
         let keys = KeyPlace::all().map(Look::Key);
-        [Look::Gold, Look::Skull, Look::Heart, Look::Reward]
-            .into_iter()
-            .chain(keys)
+        [
+            Look::Gold,
+            Look::Skull,
+            Look::Heart,
+            Look::Reward,
+            Look::Soul,
+        ]
+        .into_iter()
+        .chain(keys)
     }
 }
 
 /// Each chest that takes every look, and its model in [`plain::MODELS`]. The boss
-/// key chest has a model of its own, and takes only the reward's.
+/// key chest has a model of its own, and takes only the [`ornate`] ones.
 const HOSTS: [(&ActorName, usize); 6] = [
     (LOOKED[0], 0),
     (LOOKED[1], 0),
@@ -93,7 +106,8 @@ fn copies() -> impl Iterator<Item = (&'static ActorName, [&'static Name; 2], Loo
     let own = (HOSTS.iter()).flat_map(|&(host, model)| {
         Look::all().map(move |look| (host, [plain::PROJECT, plain::MODELS[model].fmdb], look))
     });
-    let ornate = reward::HOSTS.map(|host| (host, [reward::MODEL; 2], Look::Reward));
+    let ornate = (ornate::HOSTS.into_iter())
+        .flat_map(|host| (ornate::ALL.iter()).map(move |o| (host, [ornate::MODEL; 2], o.look)));
     own.chain(ornate)
 }
 
@@ -124,6 +138,8 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName, rel: &str) -
     }
     if is_dungeon_reward(item) {
         Some(Look::Reward)
+    } else if souls::is_soul(item) || living::is_soul(item) {
+        Some(Look::Soul)
     } else if item == item::TOKEN_GOLD {
         Some(Look::Skull)
     } else if HEARTS.contains(&item) {
@@ -187,7 +203,7 @@ pub fn write(
 /// model, then each host's copy. It reads the dump alone, never the seed.
 fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
     let mut files = plain::files(romfs)?;
-    files.extend(reward::files(romfs)?);
+    files.extend(ornate::files(romfs)?);
     for (host, model, look) in copies() {
         let template = ActorPack::load(romfs, host)?;
         let [name, project, fmdb] = host_copy(host, model, look)?;
@@ -248,7 +264,7 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
         Ok(())
     };
     let pictures = plain::pictures(romfs)?.into_iter();
-    for (name, texture) in pictures.chain(reward::pictures(romfs)?) {
+    for (name, texture) in pictures.chain(ornate::pictures(romfs)?) {
         write(name, &texture)?;
     }
     Ok(())
@@ -261,6 +277,7 @@ mod tests {
     use crate::dungeon::Dungeon;
     use crate::foreign::Owner;
     use crate::known::actor;
+    use crate::known::ours::name;
     use crate::paint::{Color, GOLD};
     use crate::settings::Words;
 
@@ -295,6 +312,7 @@ mod tests {
             trap(item::HOOKSHOT),
             trap(item::TOKEN_GOLD),
             trap(item::MEDAL_FIRE),
+            trap(name::SOUL_GOHMA),
             player(true),
             player(false),
         ];
@@ -327,8 +345,10 @@ mod tests {
         assert!(checks::is_big(&big));
         let small = copy(actor::OBJ_T_BOX_A_01, Look::Skull).unwrap();
         assert_eq!(checks::size_of(&small), Some(checks::Size::Small));
-        let reward = copy(actor::OBJ_T_BOX_A_03, Look::Reward).unwrap();
-        assert_eq!(checks::size_of(&reward), Some(checks::Size::Boss));
+        for look in [Look::Reward, Look::Soul] {
+            let ornate = copy(actor::OBJ_T_BOX_A_03, look).unwrap();
+            assert_eq!(checks::size_of(&ornate), Some(checks::Size::Boss));
+        }
     }
 
     #[test]
@@ -357,6 +377,9 @@ mod tests {
         assert_eq!(look(&sword), Some(Look::Gold), "dropped as its get copy");
         for item in [item::STONE_FIRE, item::MEDAL_SHADOW] {
             assert_eq!(look(&chest_drop(item)), Some(Look::Reward), "{item}");
+        }
+        for soul in [name::SOUL_GOHMA, name::SOUL_GANON, living::SOULS[0].actor] {
+            assert_eq!(look(soul), Some(Look::Soul), "{soul}, needed or not");
         }
         let key = |d: Dungeon| Some(Look::Key(d.into()));
         assert_eq!(
@@ -398,6 +421,8 @@ mod tests {
         assert_eq!(look(&ItemName::of(&token)), Some(Look::Skull));
         let medal = format!("FakeTrap_{}", item::MEDAL_FIRE.get());
         assert_eq!(look(&ItemName::of(&medal)), Some(Look::Reward));
+        let soul = format!("FakeTrap_{}", name::SOUL_GOHMA.get());
+        assert_eq!(look(&ItemName::of(&soul)), Some(Look::Soul));
         assert_eq!(look(&ItemName::of("FakeCopy_true")), Some(Look::Gold));
         assert_eq!(look(&ItemName::of("FakeCopy_false")), None);
     }

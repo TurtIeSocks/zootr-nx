@@ -57,6 +57,7 @@ pub const OBJ_SPIRIT_TEMPLE_STONE_TABLET_A_03_ALB: &Name = &n!(0x1d4c8cf4fe704ff
 pub const OBJ_TREE_A_BILLBOARD_01_ALB: &Name = &n!(0x4694f95d117c3815);
 pub const OBJ_T_BOX_A_03_BODY_ALB: &Name = &n!(0xda8164cde80f17d1);
 pub const OBJ_T_BOX_A_03_BODY_EMC: &Name = &n!(0xb675dfcdd33ea5fb);
+pub const OBJ_T_BOX_A_03_PANEL_ALB: &Name = &n!(0xf805bdc89f8ee941);
 pub const PLANT_KOKIRI_FERN_OSMUND_A_01_ALB: &Name = &n!(0x50d9cb03fe640cfa);
 pub const PLANT_KOKIRI_FERN_OSMUND_A_03_ALB: &Name = &n!(0xcf39a26cff57e087);
 pub const PLANT_LIFT_GRASS_A_02_ALB: &Name = &n!(0xc71f9302892015d9);
