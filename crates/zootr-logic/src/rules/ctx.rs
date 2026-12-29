@@ -15,6 +15,7 @@ use crate::settings::{
 };
 use crate::world::Era;
 use zootr_game::worded::Worded;
+use zootr_ids::dogs::Spots;
 
 /// What a seed's rules resolve against.
 #[derive(Clone)]
@@ -69,6 +70,8 @@ pub struct Ctx {
     pub silver: SilverModes,
     /// What the seed's enemy draw reads.
     pub draw: Draw,
+    /// Where each dog that can be anywhere is ([`crate::dog_spots::roaming`]).
+    pub dogs: Spots,
     /// The kinds the draw left standing, read by `defeat`. Unread, as a
     /// tool or the load check has it, `defeat` is always met: a world
     /// ([`crate::logic::World::from_data`]) reads them before it resolves.
@@ -146,6 +149,7 @@ impl Ctx {
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
             silver: SilverModes::of(new_game),
             draw: Draw::of(new_game),
+            dogs: crate::dog_spots::roaming(new_game),
             defeats: None,
             water: None,
         }
@@ -182,6 +186,7 @@ impl Ctx {
             ganon_goal: None,
             silver: SilverModes::default(),
             draw: Draw::default(),
+            dogs: Spots::default(),
             defeats: None,
             water: None,
         }

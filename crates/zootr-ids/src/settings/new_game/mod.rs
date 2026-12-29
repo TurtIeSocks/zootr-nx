@@ -107,6 +107,11 @@ pub struct NewGame {
     pub enemies: Enemies,
     /// How Shuffled enemies weigh the kinds they draw.
     pub enemy_odds: EnemyOdds,
+    /// Where the dogs are.
+    pub dogs: super::Dogs,
+    /// Where each moved dog is, when a seed's report says it. Empty, they're
+    /// drawn from the seed.
+    pub kept_dogs: crate::dogs::Spots,
     /// How hard Link is hit, and how tough and fast enemies are.
     pub difficulty: Difficulty,
     /// How many cuccos Anju wants in her pen, when not all of them.
@@ -191,6 +196,12 @@ impl NewGame {
     pub fn spare_keys(&self) -> bool {
         let singles = self.keys.copies() && self.key_rings != KeyRings::On;
         self.on.has(Setting::SpareSmallKeys) && singles && !self.vanilla
+    }
+
+    /// Whether dogs moved anywhere can be in dungeons
+    /// ([`Setting::DogsInDungeons`]).
+    pub fn dogs_in_dungeons(&self) -> bool {
+        self.dogs == super::Dogs::Anywhere && self.on.has(Setting::DogsInDungeons)
     }
 
     /// Whether a seed fills with logic: items shuffle and logic is on.

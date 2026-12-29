@@ -1,0 +1,6551 @@
+# Written by `zootr logic derive --dog-spots`: never edited by hand.
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 0.8
+stands = [
+    { map = "death-mountain-crater-adult", part = "1", at = [20.00, 133.39, 66.00] },
+    { map = "death-mountain-crater-child", part = "2", at = [20.00, 133.39, 66.00] },
+]
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 1.8
+stands = [
+    { map = "death-mountain-crater-adult", part = "1b", at = [-4.00, 111.72, -6.00] },
+    { map = "death-mountain-crater-child", part = "2b", at = [-4.00, 111.69, -6.00] },
+]
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 1.8
+stands = [
+    { map = "death-mountain-crater-adult", part = "1b", at = [4.00, 111.16, -6.00] },
+    { map = "death-mountain-crater-child", part = "2b", at = [4.00, 111.27, -6.00] },
+]
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 1.8
+stands = [
+    { map = "death-mountain-crater-adult", part = "1c", at = [-44.00, 117.96, -10.00] },
+]
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 1.8
+stands = [
+    { map = "death-mountain-crater-adult", part = "1al", at = [-68.00, 120.63, 42.00] },
+]
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 0.8
+stands = [
+    { map = "death-mountain-crater-adult", part = "1al", at = [-75.43, 122.26, 49.40] },
+]
+
+[[spot]]
+area = "Death Mountain Crater"
+loops = 1.8
+stands = [
+    { map = "death-mountain-crater-child", part = "2ah", at = [-20.00, 119.35, 36.00] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 1.8
+stands = [
+    { map = "death-mountain-trail-adult", part = "1b", at = [-46.00, 110.34, -8.00] },
+    { map = "death-mountain-trail-child", part = "2b", at = [-46.00, 110.35, -8.00] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 1.8
+stands = [
+    { map = "death-mountain-trail-adult", part = "1e", at = [4.00, 207.60, -132.00] },
+    { map = "death-mountain-trail-child", part = "2e", at = [4.00, 207.50, -132.00] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 0.8
+stands = [
+    { map = "death-mountain-trail-adult", part = "1f", at = [-18.38, 210.20, -145.98] },
+    { map = "death-mountain-trail-child", part = "2f", at = [-18.38, 210.20, -145.98] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 0.8
+stands = [
+    { map = "death-mountain-trail-adult", part = "1j", at = [-16.00, 63.78, -10.00] },
+    { map = "death-mountain-trail-child", part = "2j", at = [-16.00, 63.77, -10.00] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 0.8
+stands = [
+    { map = "death-mountain-trail-adult", part = "1b", at = [1.12, 120.07, -21.95] },
+    { map = "death-mountain-trail-child", part = "2b", at = [1.12, 120.01, -21.95] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 0.8
+stands = [
+    { map = "death-mountain-trail-child", part = "2d", at = [2.00, 187.80, -120.00] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 0.8
+stands = [
+    { map = "death-mountain-trail-child", part = "2h", at = [-56.00, 105.17, 12.00] },
+]
+
+[[spot]]
+area = "Death Mountain Trail"
+loops = 0.8
+stands = [
+    { map = "death-mountain-trail-child", part = "2h", at = [-60.00, 101.08, 24.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-8.00, 100.02, -6.00] },
+    { map = "desert-colossus-child", part = "2", at = [-8.00, 100.02, -6.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-118.00, 93.72, 20.00] },
+    { map = "desert-colossus-child", part = "2", at = [-118.00, 93.74, 20.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-124.00, 93.71, 20.00] },
+    { map = "desert-colossus-child", part = "2", at = [-124.00, 93.71, 20.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-120.00, 93.96, 28.00] },
+    { map = "desert-colossus-child", part = "2", at = [-120.00, 93.98, 28.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-8.00, 99.93, 2.00] },
+    { map = "desert-colossus-child", part = "2", at = [-8.00, 99.93, 2.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-130.72, 94.22, 7.75] },
+    { map = "desert-colossus-child", part = "2", at = [-130.72, 94.22, 7.75] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-116.00, 94.16, 32.00] },
+    { map = "desert-colossus-child", part = "2", at = [-116.00, 94.20, 32.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-128.00, 94.08, 16.00] },
+    { map = "desert-colossus-child", part = "2", at = [-128.00, 94.08, 16.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-154.00, 95.49, 10.00] },
+    { map = "desert-colossus-child", part = "2", at = [-154.00, 95.40, 10.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-122.00, 93.97, 34.00] },
+    { map = "desert-colossus-child", part = "2", at = [-122.00, 93.98, 34.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-144.00, 94.90, 10.00] },
+    { map = "desert-colossus-child", part = "2", at = [-144.00, 94.90, 10.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-126.00, 93.80, 4.00] },
+    { map = "desert-colossus-child", part = "2", at = [-126.00, 93.80, 4.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-126.00, 93.89, 28.00] },
+    { map = "desert-colossus-child", part = "2", at = [-126.00, 93.89, 28.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-132.04, 94.38, 19.97] },
+    { map = "desert-colossus-child", part = "2", at = [-132.04, 94.38, 19.97] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 3.0
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-118.00, 94.06, 38.00] },
+    { map = "desert-colossus-child", part = "2", at = [-118.00, 94.07, 38.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 1.8
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-0.72, 99.99, -4.35] },
+    { map = "desert-colossus-child", part = "2", at = [-0.72, 99.99, -4.35] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 1.8
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-136.00, 94.51, 10.00] },
+    { map = "desert-colossus-child", part = "2", at = [-136.00, 94.51, 10.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 1.8
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-12.00, 100.09, 6.00] },
+    { map = "desert-colossus-child", part = "2", at = [-12.00, 100.09, 6.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [-114.00, 93.91, 24.00] },
+    { map = "desert-colossus-child", part = "2", at = [-114.00, 93.95, 24.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1h", at = [-170.00, 109.04, -34.00] },
+    { map = "desert-colossus-child", part = "2h", at = [-170.00, 109.04, -34.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1l", at = [-48.00, 99.91, -66.00] },
+    { map = "desert-colossus-child", part = "2l", at = [-48.00, 99.87, -66.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1l", at = [-51.35, 101.41, -77.64] },
+    { map = "desert-colossus-child", part = "2l", at = [-51.35, 101.43, -77.64] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1l", at = [-44.57, 101.45, -78.90] },
+    { map = "desert-colossus-child", part = "2l", at = [-44.57, 101.45, -78.90] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1", at = [3.22, 100.05, -1.11] },
+    { map = "desert-colossus-child", part = "2", at = [3.22, 100.05, -1.11] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
+    { map = "desert-colossus-adult", part = "1k", at = [-121.45, 76.95, -30.76] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [36.00, 98.65, 198.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [42.00, 98.16, 248.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [48.00, 96.77, 258.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [40.00, 98.67, 218.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [42.00, 98.73, 234.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [50.00, 96.97, 264.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [47.73, 98.70, 225.68] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [50.00, 97.98, 248.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [40.00, 98.65, 226.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1b", at = [36.00, 98.65, 204.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "ganons-castle", part = "1c", at = [130.00, 83.52, 314.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1c", at = [140.82, 85.06, 316.28] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1c", at = [140.00, 85.11, 308.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1c", at = [110.71, 83.95, 316.83] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1c", at = [102.00, 84.04, 318.00] },
+]
+
+[[spot]]
+area = "Outside Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "ganons-castle", part = "1c", at = [116.00, 83.86, 316.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 3.0
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [-16.00, 106.74, -40.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 3.0
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [14.96, 110.24, -1.34] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 3.0
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [12.00, 110.23, -6.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 3.0
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [20.00, 110.48, 2.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 1.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [-23.74, 106.82, -28.80] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 1.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [-20.00, 106.78, -34.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 1.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [-12.00, 106.58, -44.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [36.00, 112.94, 12.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [24.67, 111.10, 5.50] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [30.00, 111.01, 2.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [38.00, 112.25, 2.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [-34.08, 105.44, -14.42] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [32.00, 111.99, 8.00] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1", at = [13.88, 110.37, 4.83] },
+]
+
+[[spot]]
+area = "Gerudo's Fortress"
+loops = 0.8
+stands = [
+    { map = "gerudo-fortress-adult", part = "1ax", at = [30.16, 89.14, -68.39] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1am", at = [-10.00, 47.57, -8.00] },
+    { map = "gerudo-valley-child", part = "2af", at = [-10.00, 47.52, -8.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 1.8
+stands = [
+    { map = "gerudo-valley-adult", part = "1am", at = [-14.00, 46.75, -18.00] },
+    { map = "gerudo-valley-child", part = "2af", at = [-14.00, 46.81, -18.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 0.8
+stands = [
+    { map = "gerudo-valley-adult", part = "1am", at = [-8.00, 46.92, -18.00] },
+    { map = "gerudo-valley-child", part = "2af", at = [-8.00, 47.04, -18.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 0.8
+stands = [
+    { map = "gerudo-valley-adult", part = "1am", at = [-6.99, 47.24, -13.04] },
+    { map = "gerudo-valley-child", part = "2af", at = [-6.99, 47.21, -13.04] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 1.8
+stands = [
+    { map = "gerudo-valley-adult", part = "1ap", at = [-7.60, 90.34, 29.79] },
+    { map = "gerudo-valley-child", part = "2ai", at = [-7.60, 90.35, 29.79] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-208.00, 143.58, -36.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-130.00, 132.27, -4.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-184.17, 142.65, -15.11] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-178.00, 142.53, -10.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-218.00, 143.95, -34.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-168.00, 142.71, -8.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-136.00, 132.52, -16.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-200.00, 143.37, -38.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-98.00, 132.74, 14.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-114.00, 132.32, 2.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-118.00, 132.29, -4.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-226.00, 144.59, -38.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-202.00, 142.87, -24.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-96.00, 132.83, 4.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-116.00, 132.33, 8.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-212.00, 143.94, -40.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-222.00, 144.02, -24.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-224.00, 144.33, -32.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-126.00, 132.30, 8.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-228.00, 144.40, -22.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-108.00, 132.40, 2.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-104.00, 132.49, 10.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-136.00, 132.35, -6.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-194.00, 142.81, -22.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-122.00, 132.30, 4.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-220.00, 144.27, -40.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-124.00, 132.30, -6.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-216.00, 143.56, -22.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-154.00, 143.61, -16.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-132.00, 132.28, 6.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-230.00, 144.51, -34.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-126.00, 132.42, -12.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-210.00, 143.23, -26.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-236.00, 144.12, -28.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-238.00, 144.05, -34.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-190.00, 142.70, -18.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-134.00, 132.19, 0.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-194.00, 143.21, -40.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-216.00, 143.69, -28.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-adult", part = "1b", at = [-92.00, 133.07, 8.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [628.00, 50.46, 822.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [186.00, 50.33, 712.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [516.00, 49.97, 160.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-62.00, 49.42, 726.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [456.00, 50.20, 156.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-116.00, 7.98, 172.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-64.00, 49.81, 500.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [414.00, 50.04, 144.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [70.00, 59.68, 574.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-306.00, 0.36, 90.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-74.00, 7.54, -190.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [306.00, 0.48, -306.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [734.00, 59.39, 332.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [404.00, 99.81, 472.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-70.00, 49.49, 640.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [172.00, 59.86, 876.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [36.00, 49.96, 706.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-254.00, 49.15, 916.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-146.00, 49.02, 730.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-116.00, 7.69, -158.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [360.00, 49.82, 654.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [678.00, 58.80, 660.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [44.00, 8.15, -144.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-102.00, 49.20, 626.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [106.00, 8.14, 122.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [440.00, 50.35, 134.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-54.00, 50.00, 450.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [456.00, 65.22, 942.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [662.00, 49.91, 114.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-26.00, 33.32, 372.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-100.00, 7.91, 84.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [702.00, 60.02, 720.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-162.00, 49.89, 852.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [940.00, 58.91, 444.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [318.00, 49.89, 648.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [-96.00, 10.26, -20.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [648.00, 60.61, 892.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [578.00, 50.22, -8.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [642.00, 50.21, 0.00] },
+]
+
+[[spot]]
+area = "Gerudo Valley"
+loops = 3.0
+stands = [
+    { map = "gerudo-valley-child", part = "2", at = [0.00, 8.46, -240.00] },
+]
+
+[[spot]]
+area = "Goron City"
+loops = 0.8
+stands = [
+    { map = "goron-city-adult", part = "1m", at = [-13.38, 97.98, -20.20] },
+    { map = "goron-city-child", part = "2l", at = [-13.38, 97.99, -20.20] },
+]
+
+[[spot]]
+area = "Goron City"
+loops = 0.8
+stands = [
+    { map = "goron-city-adult", part = "1p", at = [36.00, 115.79, 12.00] },
+    { map = "goron-city-child", part = "2o", at = [36.00, 115.78, 12.00] },
+]
+
+[[spot]]
+area = "Goron City"
+loops = 0.8
+stands = [
+    { map = "goron-city-child", part = "2c", at = [0.00, 102.00, 22.00] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1", at = [-66.00, 91.31, 8.00] },
+    { map = "graveyard-child", part = "2", at = [-66.00, 91.27, 8.00] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1", at = [-53.34, 93.71, 8.16] },
+    { map = "graveyard-child", part = "2", at = [-53.34, 93.54, 8.16] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1", at = [-31.70, 97.98, 4.29] },
+    { map = "graveyard-child", part = "2", at = [-31.70, 98.10, 4.29] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1", at = [-70.00, 90.67, 12.00] },
+    { map = "graveyard-child", part = "2", at = [-70.00, 90.59, 12.00] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1ay", at = [3.85, 84.23, 29.36] },
+    { map = "graveyard-child", part = "2ag", at = [3.85, 84.23, 29.36] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1bg", at = [62.00, 108.68, 0.00] },
+    { map = "graveyard-child", part = "2bc", at = [62.00, 108.64, 0.00] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1bh", at = [132.00, 97.23, 6.00] },
+    { map = "graveyard-child", part = "2bd", at = [132.00, 97.23, 6.00] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-adult", part = "1", at = [-60.80, 92.34, 9.00] },
+    { map = "graveyard-child", part = "2", at = [-60.80, 92.13, 9.00] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-child", part = "2h", at = [22.21, 85.41, 34.93] },
+]
+
+[[spot]]
+area = "Graveyard"
+loops = 0.8
+stands = [
+    { map = "graveyard-child", part = "2n", at = [32.56, 85.91, 8.72] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-adult", part = "1b", at = [98.00, 91.94, 48.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-adult", part = "1b", at = [120.00, 95.79, 54.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-adult", part = "1b", at = [104.00, 92.42, 42.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-adult", part = "1b", at = [102.00, 92.80, 52.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-adult", part = "1b", at = [98.00, 91.57, 42.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-144.00, 101.13, -58.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-121.69, 99.17, -46.82] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-108.00, 98.57, -28.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-120.00, 99.05, -70.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-113.04, 98.58, -56.73] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-138.00, 100.63, -60.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-122.00, 99.01, -54.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-112.00, 98.53, -40.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-130.61, 99.79, -51.68] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-116.00, 98.70, -74.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-104.00, 98.78, -24.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-98.00, 99.10, -62.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-132.00, 100.06, -60.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 3.0
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-136.00, 100.29, -50.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-116.00, 98.87, -80.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-140.00, 100.74, -54.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-126.00, 99.42, -58.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-120.00, 98.90, -62.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-120.00, 99.08, -34.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-108.00, 98.64, -60.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-114.00, 98.71, -46.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-114.00, 98.55, -30.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-118.00, 99.01, -42.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-108.00, 98.54, -34.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-126.00, 99.76, -38.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-96.00, 99.25, -56.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-106.00, 98.60, -84.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-126.00, 99.54, -64.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 1.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-99.05, 98.81, -50.01] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-98.00, 98.83, -68.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-154.00, 106.66, -40.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-88.00, 100.87, -62.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-100.00, 98.61, -76.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-98.00, 98.52, -40.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-116.00, 98.59, -66.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-84.00, 101.59, -54.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-94.00, 99.87, -74.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-158.00, 105.19, -46.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-94.00, 99.40, -50.00] },
+]
+
+[[spot]]
+area = "Haunted Wasteland"
+loops = 0.8
+stands = [
+    { map = "haunted-wasteland-child", part = "2c", at = [-109.09, 98.74, -67.90] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 3.0
+stands = [
+    { map = "hyrule-castle", part = "1", at = [12.00, 105.37, -20.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 3.0
+stands = [
+    { map = "hyrule-castle", part = "1", at = [8.00, 105.57, -24.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [8.00, 105.18, -16.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [-2.00, 101.91, 2.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [2.00, 102.72, -2.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [14.00, 105.08, -10.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [8.00, 104.18, -6.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [4.00, 105.83, -28.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1", at = [16.00, 105.30, -16.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1b", at = [25.30, 111.65, -28.47] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1c", at = [42.00, 108.86, -64.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1c", at = [48.00, 109.53, -66.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1c", at = [54.00, 109.81, -68.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1c", at = [50.00, 112.67, -86.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [108.00, 107.15, -74.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [80.00, 107.72, -66.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [86.00, 107.72, -68.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [118.00, 108.76, -80.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [120.69, 108.75, -72.63] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [92.00, 107.48, -70.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [100.00, 107.32, -72.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1g", at = [32.00, 96.83, -106.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 3.0
+stands = [
+    { map = "hyrule-castle", part = "1h", at = [-22.00, 119.64, -98.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 0.8
+stands = [
+    { map = "hyrule-castle", part = "1h", at = [-24.97, 119.63, -114.08] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-16.00, 148.88, 108.00] },
+    { map = "hyrule-field-child", part = "2", at = [-16.00, 148.97, 108.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-6.68, 148.69, 100.60] },
+    { map = "hyrule-field-child", part = "2", at = [-6.68, 148.93, 100.60] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-14.00, 148.79, 92.00] },
+    { map = "hyrule-field-child", part = "2", at = [-14.00, 148.60, 92.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-8.00, 148.94, 84.00] },
+    { map = "hyrule-field-child", part = "2", at = [-8.00, 148.97, 84.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [10.00, 149.29, 98.00] },
+    { map = "hyrule-field-child", part = "2", at = [10.00, 149.30, 98.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-2.00, 148.60, 120.00] },
+    { map = "hyrule-field-child", part = "2", at = [-2.00, 148.91, 120.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-8.00, 148.60, 118.00] },
+    { map = "hyrule-field-child", part = "2", at = [-8.00, 148.66, 118.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-14.00, 148.78, 84.00] },
+    { map = "hyrule-field-child", part = "2", at = [-14.00, 148.62, 84.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-10.00, 149.25, 76.00] },
+    { map = "hyrule-field-child", part = "2", at = [-10.00, 149.26, 76.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-28.00, 148.85, 100.00] },
+    { map = "hyrule-field-child", part = "2", at = [-28.00, 148.78, 100.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [14.00, 149.24, 126.00] },
+    { map = "hyrule-field-child", part = "2", at = [14.00, 149.33, 126.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [18.00, 149.67, 120.00] },
+    { map = "hyrule-field-child", part = "2", at = [18.00, 149.62, 120.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-22.00, 148.62, 90.00] },
+    { map = "hyrule-field-child", part = "2", at = [-22.00, 148.69, 90.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-12.00, 148.79, 98.00] },
+    { map = "hyrule-field-child", part = "2", at = [-12.00, 148.86, 98.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [6.00, 149.39, 112.00] },
+    { map = "hyrule-field-child", part = "2", at = [6.00, 149.12, 112.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-32.00, 148.71, 90.00] },
+    { map = "hyrule-field-child", part = "2", at = [-32.00, 148.89, 90.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-18.00, 148.76, 100.00] },
+    { map = "hyrule-field-child", part = "2", at = [-18.00, 148.85, 100.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [6.00, 148.86, 124.00] },
+    { map = "hyrule-field-child", part = "2", at = [6.00, 149.13, 124.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [12.00, 149.55, 114.00] },
+    { map = "hyrule-field-child", part = "2", at = [12.00, 149.38, 114.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-2.00, 148.91, 88.00] },
+    { map = "hyrule-field-child", part = "2", at = [-2.00, 149.03, 88.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [4.00, 149.23, 102.00] },
+    { map = "hyrule-field-child", part = "2", at = [4.00, 149.17, 102.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [14.00, 149.51, 108.00] },
+    { map = "hyrule-field-child", part = "2", at = [14.00, 149.66, 108.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [2.00, 149.02, 116.00] },
+    { map = "hyrule-field-child", part = "2", at = [2.00, 149.02, 116.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-6.00, 148.89, 109.74] },
+    { map = "hyrule-field-child", part = "2", at = [-6.00, 148.67, 109.74] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-32.00, 148.81, 96.00] },
+    { map = "hyrule-field-child", part = "2", at = [-32.00, 148.70, 96.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [16.00, 149.16, 132.00] },
+    { map = "hyrule-field-child", part = "2", at = [16.00, 149.39, 132.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-6.00, 148.63, 92.00] },
+    { map = "hyrule-field-child", part = "2", at = [-6.00, 148.68, 92.00] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-196.96, 131.39, 508.86] },
+    { map = "hyrule-field-child", part = "2", at = [-196.96, 131.48, 508.86] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-4.00, 149.22, 80.00] },
+    { map = "hyrule-field-child", part = "2", at = [-4.00, 149.41, 80.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [20.00, 149.52, 128.00] },
+    { map = "hyrule-field-child", part = "2", at = [20.00, 149.55, 128.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-12.00, 148.39, 122.00] },
+    { map = "hyrule-field-child", part = "2", at = [-12.00, 148.53, 122.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-12.00, 148.82, 104.00] },
+    { map = "hyrule-field-child", part = "2", at = [-12.00, 148.94, 104.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [8.00, 149.22, 118.00] },
+    { map = "hyrule-field-child", part = "2", at = [8.00, 149.18, 118.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-24.00, 148.54, 84.00] },
+    { map = "hyrule-field-child", part = "2", at = [-24.00, 148.62, 84.00] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-192.48, 131.33, 504.25] },
+    { map = "hyrule-field-child", part = "2", at = [-192.48, 131.32, 504.25] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-24.00, 148.88, 104.00] },
+    { map = "hyrule-field-child", part = "2", at = [-24.00, 148.86, 104.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-24.00, 148.74, 96.00] },
+    { map = "hyrule-field-child", part = "2", at = [-24.00, 148.75, 96.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [8.00, 149.37, 106.00] },
+    { map = "hyrule-field-child", part = "2", at = [8.00, 149.32, 106.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-322.00, 138.87, 158.00] },
+    { map = "hyrule-field-child", part = "2", at = [-322.00, 138.87, 158.00] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-adult", part = "1", at = [-200.85, 131.32, 505.64] },
+    { map = "hyrule-field-child", part = "2", at = [-200.85, 131.33, 505.64] },
+]
+
+[[spot]]
+area = "Lon Lon Ranch"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1g", at = [-66.00, 150.50, 210.00] },
+    { map = "hyrule-field-child", part = "2h", at = [-66.00, 150.61, 210.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1y", at = [38.12, 130.86, 24.01] },
+    { map = "hyrule-field-child", part = "2ae", at = [38.12, 130.83, 24.01] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1ai", at = [-208.00, 98.41, 456.00] },
+    { map = "hyrule-field-child", part = "2cl", at = [-208.00, 98.42, 456.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1bc", at = [-94.00, 128.97, 16.00] },
+    { map = "hyrule-field-child", part = "2bc", at = [-94.00, 128.97, 16.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-adult", part = "1bh", at = [-150.00, 123.47, 326.00] },
+    { map = "hyrule-field-child", part = "2bf", at = [-150.00, 123.48, 326.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1cu", at = [-258.46, 120.39, 134.07] },
+    { map = "hyrule-field-child", part = "2cv", at = [-258.46, 120.41, 134.07] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dl", at = [-90.00, 146.09, 20.00] },
+    { map = "hyrule-field-child", part = "2dq", at = [-90.00, 146.28, 20.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dl", at = [-82.00, 146.09, 22.00] },
+    { map = "hyrule-field-child", part = "2dq", at = [-82.00, 146.17, 22.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dl", at = [-86.00, 146.55, 26.00] },
+    { map = "hyrule-field-child", part = "2dq", at = [-86.00, 146.51, 26.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dl", at = [-92.00, 146.14, 12.00] },
+    { map = "hyrule-field-child", part = "2dq", at = [-92.00, 146.22, 12.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dl", at = [-93.20, 146.26, 28.08] },
+    { map = "hyrule-field-child", part = "2dq", at = [-93.20, 146.19, 28.08] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [39.97, 148.28, 26.24] },
+    { map = "hyrule-field-child", part = "2dr", at = [39.97, 148.27, 26.24] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [36.00, 148.46, 34.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [36.00, 148.37, 34.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [44.00, 148.38, 20.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [44.00, 148.26, 20.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [46.00, 148.57, 26.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [46.00, 148.55, 26.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [58.00, 147.90, 14.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [58.00, 147.88, 14.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [50.00, 148.60, 22.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [50.00, 148.65, 22.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [42.00, 148.30, 32.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [42.00, 148.37, 32.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [30.67, 148.71, 35.37] },
+    { map = "hyrule-field-child", part = "2dr", at = [30.67, 148.75, 35.37] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dm", at = [54.00, 148.09, 18.00] },
+    { map = "hyrule-field-child", part = "2dr", at = [54.00, 148.15, 18.00] },
+]
+
+[[spot]]
+area = "Lon Lon Ranch"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-adult", part = "1g", at = [-66.00, 150.51, 200.00] },
+    { map = "hyrule-field-child", part = "2h", at = [-66.00, 150.59, 200.00] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1df", at = [-228.63, 131.63, 579.87] },
+    { map = "hyrule-field-child", part = "2dl", at = [-228.63, 131.60, 579.87] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1ao", at = [54.33, 126.18, 341.88] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dd", at = [-171.83, 146.67, 419.00] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-adult", part = "1de", at = [-214.00, 131.21, 528.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-adult", part = "1dk", at = [164.53, 155.72, 27.61] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-child", part = "2t", at = [-256.00, 120.38, 142.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-child", part = "2ad", at = [180.19, 139.16, 187.35] },
+]
+
+[[spot]]
+area = "Lon Lon Ranch"
+loops = 0.8
+stands = [
+    { map = "hyrule-field-child", part = "2ao", at = [-36.00, 133.16, 294.00] },
+]
+
+[[spot]]
+area = "Lake Hylia"
+loops = 1.8
+stands = [
+    { map = "hyrule-field-child", part = "2dn", at = [-290.00, 130.99, 596.00] },
+]
+
+[[spot]]
+area = "Hyrule Field"
+loops = 3.0
+stands = [
+    { map = "hyrule-field-child", part = "2dp", at = [164.31, 155.75, 26.84] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 0.8
+stands = [
+    { map = "kakariko-village-adult", part = "1al", at = [-44.78, 105.54, 102.86] },
+    { map = "kakariko-village-adult-alternative", part = "2ak", at = [-44.78, 105.54, 102.86] },
+    { map = "kakariko-village-child", part = "3ah", at = [-44.78, 105.54, 102.86] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 1.8
+stands = [
+    { map = "kakariko-village-adult", part = "1am", at = [-27.56, 102.88, 71.22] },
+    { map = "kakariko-village-adult-alternative", part = "2al", at = [-27.56, 102.88, 71.22] },
+    { map = "kakariko-village-child", part = "3aj", at = [-27.56, 102.88, 71.22] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 0.8
+stands = [
+    { map = "kakariko-village-adult", part = "1am", at = [-28.53, 102.88, 77.92] },
+    { map = "kakariko-village-adult-alternative", part = "2al", at = [-28.53, 102.88, 77.92] },
+    { map = "kakariko-village-child", part = "3aj", at = [-28.53, 102.88, 77.92] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 0.8
+stands = [
+    { map = "kakariko-village-adult", part = "1aq", at = [-39.13, 107.40, 6.85] },
+    { map = "kakariko-village-adult-alternative", part = "2ap", at = [-39.13, 107.40, 6.85] },
+    { map = "kakariko-village-child", part = "3ao", at = [-39.13, 107.29, 6.85] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 0.8
+stands = [
+    { map = "kakariko-village-adult", part = "1as", at = [-71.26, 104.22, 6.98] },
+    { map = "kakariko-village-adult-alternative", part = "2ar", at = [-71.26, 104.22, 6.98] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 0.8
+stands = [
+    { map = "kakariko-village-adult", part = "1at", at = [-26.00, 105.31, 12.00] },
+    { map = "kakariko-village-adult-alternative", part = "2as", at = [-26.00, 105.31, 12.00] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 1.8
+stands = [
+    { map = "kakariko-village-adult", part = "1au", at = [-49.96, 104.85, 109.51] },
+    { map = "kakariko-village-adult-alternative", part = "2at", at = [-49.96, 104.85, 109.51] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 1.8
+stands = [
+    { map = "kakariko-village-adult", part = "1au", at = [-42.00, 104.83, 108.00] },
+    { map = "kakariko-village-adult-alternative", part = "2at", at = [-42.00, 104.83, 108.00] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 1.8
+stands = [
+    { map = "kakariko-village-adult", part = "1ax", at = [0.20, 124.34, 44.44] },
+    { map = "kakariko-village-adult-alternative", part = "2aw", at = [0.20, 124.34, 44.44] },
+]
+
+[[spot]]
+area = "Kakariko Village"
+loops = 0.8
+stands = [
+    { map = "kakariko-village-child", part = "3aq", at = [-42.00, 115.48, 104.00] },
+]
+
+[[spot]]
+area = "Kokiri Forest"
+loops = 0.8
+stands = [
+    { map = "kokiri-forest-adult", part = "1", at = [64.00, 113.07, -28.00] },
+    { map = "kokiri-forest-child", part = "2ap", at = [64.00, 113.05, -28.00] },
+]
+
+[[spot]]
+area = "Kokiri Forest"
+loops = 0.8
+stands = [
+    { map = "kokiri-forest-adult", part = "1", at = [55.89, 113.74, -23.06] },
+    { map = "kokiri-forest-child", part = "2ap", at = [55.89, 113.73, -23.06] },
+]
+
+[[spot]]
+area = "Kokiri Forest"
+loops = 0.8
+stands = [
+    { map = "kokiri-forest-adult", part = "1am", at = [-2.00, 110.20, -22.00] },
+    { map = "kokiri-forest-child", part = "2al", at = [-2.00, 110.20, -22.00] },
+]
+
+[[spot]]
+area = "Kokiri Forest"
+loops = 0.8
+stands = [
+    { map = "kokiri-forest-child", part = "2h", at = [-54.60, 104.07, -60.23] },
+]
+
+[[spot]]
+area = "Kokiri Forest"
+loops = 0.8
+stands = [
+    { map = "kokiri-forest-child", part = "2ar", at = [-85.84, 118.75, 29.85] },
+]
+
+[[spot]]
+area = "Kokiri Forest"
+loops = 0.8
+stands = [
+    { map = "kokiri-forest-child", part = "2at", at = [-80.00, 121.88, 34.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 1.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [51.23, 100.04, -24.41] },
+    { map = "lost-woods-child", part = "2", at = [51.23, 100.14, -24.41] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 1.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [24.00, 100.10, 2.00] },
+    { map = "lost-woods-child", part = "2", at = [24.00, 100.08, 2.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [-2.00, 100.16, -2.00] },
+    { map = "lost-woods-child", part = "2", at = [-2.00, 100.23, -2.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [50.00, 100.21, -50.00] },
+    { map = "lost-woods-child", part = "2", at = [50.00, 100.18, -50.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [57.37, 99.64, -25.05] },
+    { map = "lost-woods-child", part = "2", at = [57.37, 99.66, -25.05] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [46.00, 100.09, -24.00] },
+    { map = "lost-woods-child", part = "2", at = [46.00, 100.11, -24.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [22.00, 100.06, -26.00] },
+    { map = "lost-woods-child", part = "2", at = [22.00, 100.01, -26.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1h", at = [18.00, 82.90, -78.00] },
+    { map = "lost-woods-child", part = "2i", at = [18.00, 82.89, -78.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [50.90, 100.16, -71.17] },
+    { map = "lost-woods-child", part = "2", at = [50.90, 100.10, -71.17] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1", at = [20.69, 100.12, -71.04] },
+    { map = "lost-woods-child", part = "2", at = [20.69, 100.07, -71.04] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1j", at = [1.06, 82.93, -49.41] },
+    { map = "lost-woods-child", part = "2f", at = [1.06, 82.94, -49.41] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-adult", part = "1k", at = [24.00, 100.47, -82.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-child", part = "2h", at = [30.00, 82.99, -32.00] },
+]
+
+[[spot]]
+area = "Lost Woods"
+loops = 0.8
+stands = [
+    { map = "lost-woods-child", part = "2h", at = [32.00, 82.89, -38.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-adult", part = "1", at = [88.00, 103.94, -30.00] },
+    { map = "market-child", part = "2", at = [88.00, 103.94, -30.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-adult", part = "1", at = [88.00, 103.94, -38.00] },
+    { map = "market-child", part = "2", at = [88.00, 103.94, -38.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-adult", part = "1", at = [70.00, 103.94, -34.00] },
+    { map = "market-child", part = "2", at = [70.00, 103.93, -34.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-adult", part = "1", at = [80.00, 103.94, -30.00] },
+    { map = "market-child", part = "2", at = [80.00, 103.94, -30.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-adult", part = "1", at = [80.00, 103.94, -38.00] },
+    { map = "market-child", part = "2", at = [80.00, 103.94, -38.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [1.15, 102.27, 57.37] },
+    { map = "market-child", part = "2", at = [1.15, 102.12, 57.37] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-24.00, 100.72, -32.00] },
+    { map = "market-child", part = "2", at = [-24.00, 100.46, -32.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [78.00, 103.94, -22.00] },
+    { map = "market-child", part = "2", at = [78.00, 103.94, -22.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [-0.77, 104.49, -67.69] },
+    { map = "market-child", part = "2", at = [-0.77, 104.32, -67.69] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [84.89, 103.94, -20.70] },
+    { map = "market-child", part = "2", at = [84.89, 103.94, -20.70] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [-24.00, 101.89, -46.00] },
+    { map = "market-child", part = "2", at = [-24.00, 101.91, -46.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [85.03, 103.94, -47.38] },
+    { map = "market-child", part = "2", at = [85.03, 103.94, -47.38] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [76.00, 103.94, -34.00] },
+    { map = "market-child", part = "2", at = [76.00, 103.94, -34.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [6.00, 100.18, -6.00] },
+    { map = "market-child", part = "2", at = [6.00, 100.05, -6.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-24.00, 101.13, -38.00] },
+    { map = "market-child", part = "2", at = [-24.00, 101.06, -38.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-2.00, 100.40, -6.00] },
+    { map = "market-child", part = "2", at = [-2.00, 100.06, -6.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [78.00, 103.94, -46.00] },
+    { map = "market-child", part = "2", at = [78.00, 103.94, -46.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [12.00, 100.10, -6.00] },
+    { map = "market-child", part = "2", at = [12.00, 100.06, -6.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [-24.00, 102.52, -52.00] },
+    { map = "market-child", part = "2", at = [-24.00, 102.56, -52.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [92.00, 103.94, -22.00] },
+    { map = "market-child", part = "2", at = [92.00, 103.94, -22.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-3.48, 100.46, -29.86] },
+    { map = "market-child", part = "2", at = [-3.48, 100.36, -29.86] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [92.22, 103.94, -47.34] },
+    { map = "market-child", part = "2", at = [92.22, 103.94, -47.34] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [8.00, 101.39, -42.00] },
+    { map = "market-child", part = "2", at = [8.00, 101.36, -42.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-2.00, 100.58, -22.00] },
+    { map = "market-child", part = "2", at = [-2.00, 100.33, -22.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [0.00, 101.26, -40.00] },
+    { map = "market-child", part = "2", at = [0.00, 101.23, -40.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-adult", part = "1", at = [0.57, 105.22, -78.02] },
+    { map = "market-child", part = "2", at = [0.57, 105.23, -78.02] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-5.58, 100.28, 0.15] },
+    { map = "market-child", part = "2", at = [-5.58, 100.07, 0.15] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [-20.64, 105.01, -75.19] },
+    { map = "market-child", part = "2", at = [-20.64, 105.00, -75.19] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [-22.00, 104.56, -70.00] },
+    { map = "market-child", part = "2", at = [-22.00, 104.51, -70.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [64.00, 103.93, -34.00] },
+    { map = "market-child", part = "2", at = [64.00, 103.93, -34.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [70.00, 103.94, -40.00] },
+    { map = "market-child", part = "2", at = [70.00, 103.94, -40.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [-2.00, 102.19, 88.00] },
+    { map = "market-child", part = "2", at = [-2.00, 102.12, 88.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [84.00, 103.94, -42.00] },
+    { map = "market-child", part = "2", at = [84.00, 103.94, -42.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-2.00, 101.56, 50.00] },
+    { map = "market-child", part = "2", at = [-2.00, 101.40, 50.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [70.00, 103.94, -28.00] },
+    { map = "market-child", part = "2", at = [70.00, 103.94, -28.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [2.00, 100.36, 0.00] },
+    { map = "market-child", part = "2", at = [2.00, 100.08, 0.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-2.00, 102.24, 62.00] },
+    { map = "market-child", part = "2", at = [-2.00, 102.12, 62.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [-21.97, 105.59, -85.95] },
+    { map = "market-child", part = "2", at = [-21.97, 105.38, -85.95] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+street = true
+stands = [
+    { map = "market-adult", part = "1", at = [-1.41, 102.52, 69.55] },
+    { map = "market-child", part = "2", at = [-1.41, 102.12, 69.55] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-adult", part = "1", at = [-22.00, 103.27, -58.00] },
+    { map = "market-child", part = "2", at = [-22.00, 103.20, -58.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-child", part = "2x", at = [-56.00, 97.94, 26.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-child", part = "2z", at = [10.00, 100.27, -16.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [144.00, 105.12, -26.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [136.48, 105.17, -42.65] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [148.00, 105.15, -32.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [136.00, 105.11, -24.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [144.00, 105.29, -38.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [126.00, 105.07, -36.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [130.00, 105.07, -42.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [142.00, 105.09, -44.00] },
+]
+
+[[spot]]
+area = "Temple of Time"
+loops = 3.0
+stands = [
+    { map = "market-child", part = "2ah", at = [130.19, 105.11, -28.38] },
+]
+
+[[spot]]
+area = "Market"
+loops = 1.8
+stands = [
+    { map = "market-child", part = "2ah", at = [148.00, 105.01, -42.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-child", part = "2ah", at = [140.00, 105.48, -30.00] },
+]
+
+[[spot]]
+area = "Market"
+loops = 0.8
+stands = [
+    { map = "market-child", part = "2ah", at = [134.00, 105.66, -34.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 1.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1", at = [-7.10, 100.06, 64.88] },
+    { map = "sacred-forest-meadow-child", part = "2", at = [-7.10, 100.08, 64.88] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 3.0
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1aa", at = [-4.00, 114.58, -90.00] },
+    { map = "sacred-forest-meadow-child", part = "2aa", at = [-4.00, 114.63, -90.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 3.0
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1aa", at = [-10.00, 114.66, -90.00] },
+    { map = "sacred-forest-meadow-child", part = "2aa", at = [-10.00, 114.58, -90.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 1.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1aa", at = [-8.00, 114.51, -100.00] },
+    { map = "sacred-forest-meadow-child", part = "2aa", at = [-8.00, 114.79, -100.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1aa", at = [0.67, 114.38, -86.34] },
+    { map = "sacred-forest-meadow-child", part = "2aa", at = [0.67, 114.38, -86.34] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1aa", at = [0.00, 114.52, -104.00] },
+    { map = "sacred-forest-meadow-child", part = "2aa", at = [0.00, 114.57, -104.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1aa", at = [-2.00, 114.57, -98.00] },
+    { map = "sacred-forest-meadow-child", part = "2aa", at = [-2.00, 114.64, -98.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 1.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1ab", at = [-12.00, 104.49, 18.00] },
+    { map = "sacred-forest-meadow-child", part = "2ab", at = [-12.00, 104.54, 18.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1ab", at = [4.00, 104.60, 18.00] },
+    { map = "sacred-forest-meadow-child", part = "2ab", at = [4.00, 104.69, 18.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 1.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1ac", at = [-4.18, 104.54, 39.14] },
+    { map = "sacred-forest-meadow-child", part = "2ac", at = [-4.18, 104.52, 39.14] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1ac", at = [0.80, 104.52, 37.41] },
+    { map = "sacred-forest-meadow-child", part = "2ac", at = [0.80, 104.54, 37.41] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1v", at = [-4.00, 84.30, 14.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-adult", part = "1v", at = [-4.00, 84.65, 6.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-child", part = "2w", at = [4.00, 96.76, -84.00] },
+]
+
+[[spot]]
+area = "Sacred Forest Meadow"
+loops = 0.8
+stands = [
+    { map = "sacred-forest-meadow-child", part = "2z", at = [0.27, 100.03, 42.00] },
+]
+
+[[spot]]
+area = "Zora's Domain"
+loops = 1.8
+stands = [
+    { map = "zora-domain-child", part = "3", at = [4.00, 104.03, -32.00] },
+]
+
+[[spot]]
+area = "Zora's Domain"
+loops = 0.8
+stands = [
+    { map = "zora-domain-child", part = "3", at = [3.70, 103.64, -54.45] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 0.8
+stands = [
+    { map = "zora-fountain-adult", part = "1b", at = [58.19, 104.09, 100.50] },
+    { map = "zora-fountain-child", part = "2b", at = [58.19, 104.19, 100.50] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 0.8
+stands = [
+    { map = "zora-fountain-adult", part = "1b", at = [62.00, 102.67, 92.00] },
+    { map = "zora-fountain-child", part = "2b", at = [62.00, 102.54, 92.00] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 0.8
+stands = [
+    { map = "zora-fountain-adult", part = "1b", at = [67.20, 104.23, 100.51] },
+    { map = "zora-fountain-child", part = "2b", at = [67.20, 104.23, 100.51] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 1.8
+stands = [
+    { map = "zora-fountain-adult", part = "1d", at = [74.00, 125.69, 8.00] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 1.8
+stands = [
+    { map = "zora-fountain-adult", part = "1d", at = [82.00, 126.04, 14.00] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 0.8
+stands = [
+    { map = "zora-fountain-adult", part = "1e", at = [46.00, 107.85, -68.00] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 0.8
+stands = [
+    { map = "zora-fountain-adult", part = "1f", at = [86.00, 103.45, -32.00] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 1.8
+stands = [
+    { map = "zora-fountain-child", part = "2", at = [6.00, 102.72, -24.00] },
+]
+
+[[spot]]
+area = "Zora's Fountain"
+loops = 0.8
+stands = [
+    { map = "zora-fountain-child", part = "2", at = [18.00, 102.77, -26.00] },
+]
+
+[[spot]]
+area = "Zora's River"
+loops = 0.8
+stands = [
+    { map = "zora-river-adult", part = "1af", at = [-100.00, 95.78, 26.00] },
+    { map = "zora-river-child", part = "2ac", at = [-100.00, 95.74, 26.00] },
+]
+
+[[spot]]
+area = "Zora's River"
+loops = 0.8
+stands = [
+    { map = "zora-river-adult", part = "1af", at = [-82.00, 96.10, 22.00] },
+    { map = "zora-river-child", part = "2ac", at = [-82.00, 96.05, 22.00] },
+]
+
+[[spot]]
+area = "Zora's River"
+loops = 0.8
+stands = [
+    { map = "zora-river-adult", part = "1af", at = [-87.95, 96.06, 22.99] },
+    { map = "zora-river-child", part = "2ac", at = [-87.95, 96.12, 22.99] },
+]
+
+[[spot]]
+area = "Zora's River"
+loops = 0.8
+stands = [
+    { map = "zora-river-adult", part = "1af", at = [-93.48, 95.86, 24.93] },
+    { map = "zora-river-child", part = "2ac", at = [-93.48, 95.95, 24.93] },
+]
+
+[[spot]]
+area = "Zora's River"
+loops = 0.8
+stands = [
+    { map = "zora-river-child", part = "2v", at = [-78.00, 81.98, -22.00] },
+]
+
+[[spot]]
+area = "Zora's River"
+loops = 0.8
+stands = [
+    { map = "zora-river-child", part = "2w", at = [-15.91, 74.55, 18.69] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "0", at = [0.00, 106.01, 54.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "3", at = [-52.00, 100.03, -18.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "3", at = [-46.00, 100.00, -18.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "3", at = [-58.00, 100.00, -10.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "3", at = [-60.00, 100.04, -26.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "3", at = [-45.58, 100.00, -10.66] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "3", at = [-44.00, 100.01, -24.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "6", at = [23.99, 100.00, -30.76] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 3.0
+stands = [
+    { map = "bottom-of-the-well", part = "7", at = [26.00, 100.00, -14.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "8", at = [-2.00, 92.33, -102.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "8", at = [-4.00, 92.33, -108.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 1.8
+stands = [
+    { map = "bottom-of-the-well", part = "8", at = [4.00, 92.33, -108.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "8", at = [-6.02, 92.33, -98.10] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [0.00, 87.48, 4.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [-14.00, 87.63, -16.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [-12.00, 87.50, -8.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [-2.00, 87.42, -6.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [4.00, 87.42, -24.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [18.00, 88.20, -6.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [16.00, 87.40, 4.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [-22.00, 86.00, -28.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [26.00, 88.06, -16.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "12", at = [0.00, 96.26, -78.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 0.8
+stands = [
+    { map = "deku-tree", part = "0", at = [2.00, 100.36, 8.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 3.0
+stands = [
+    { map = "deku-tree", part = "1", at = [-16.45, 109.30, 9.38] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 1.8
+stands = [
+    { map = "deku-tree", part = "3", at = [-18.00, 119.48, 0.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 0.8
+stands = [
+    { map = "deku-tree", part = "4", at = [-14.48, 77.80, 11.05] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 1.8
+stands = [
+    { map = "deku-tree", part = "5", at = [-12.00, 78.39, 28.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 0.8
+stands = [
+    { map = "deku-tree", part = "7", at = [-59.90, 82.35, 42.56] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 3.0
+stands = [
+    { map = "deku-tree", part = "8", at = [-62.00, 82.27, 14.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 1.8
+stands = [
+    { map = "deku-tree", part = "8", at = [-66.00, 82.28, 18.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 1.8
+stands = [
+    { map = "deku-tree", part = "8", at = [-66.03, 82.26, 10.68] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 0.8
+stands = [
+    { map = "deku-tree", part = "8", at = [-59.43, 82.26, 19.11] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 0.8
+stands = [
+    { map = "deku-tree", part = "8", at = [-56.00, 82.30, 12.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 3.0
+stands = [
+    { map = "deku-tree", part = "9", at = [-26.00, 53.13, 32.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 3.0
+stands = [
+    { map = "deku-tree", part = "9", at = [-32.00, 53.06, 34.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 3.0
+stands = [
+    { map = "deku-tree", part = "9", at = [-22.00, 53.24, 36.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 1.8
+stands = [
+    { map = "deku-tree", part = "9", at = [-28.00, 53.02, 38.00] },
+]
+
+[[spot]]
+area = "Deku Tree"
+loops = 1.8
+stands = [
+    { map = "deku-tree", part = "10", at = [8.00, 47.02, 72.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 0.8
+stands = [
+    { map = "dodongos-cavern", part = "5", at = [82.00, 100.50, -58.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [34.00, 100.02, -46.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [46.00, 99.95, -48.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [33.09, 100.02, -37.78] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [44.00, 100.00, -38.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [44.99, 100.01, -70.38] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [53.97, 99.99, -64.77] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [52.00, 99.99, -58.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "8", at = [38.23, 99.99, -56.07] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "15", at = [95.58, 115.24, -7.55] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 1.8
+stands = [
+    { map = "dodongos-cavern", part = "16", at = [110.00, 116.16, -20.00] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 0.8
+stands = [
+    { map = "dodongos-cavern", part = "21", at = [27.36, 92.36, -81.58] },
+]
+
+[[spot]]
+area = "Dodongo's Cavern"
+loops = 3.0
+stands = [
+    { map = "dodongos-cavern", part = "22", at = [14.00, 73.70, -76.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "0", at = [6.00, 100.00, 18.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "0", at = [-6.00, 100.13, 24.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "0", at = [0.00, 100.03, 20.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "0", at = [0.00, 98.37, 46.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "1", at = [34.00, 105.27, -34.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "1b", at = [56.52, 104.33, 11.42] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "5", at = [58.00, 147.05, 22.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "5", at = [58.98, 147.01, 13.07] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [48.72, 147.05, -29.82] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [58.00, 147.04, -24.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [58.00, 147.10, 32.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [50.00, 147.02, 16.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [52.00, 147.03, -8.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [46.00, 147.25, 28.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [68.00, 147.02, -6.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [60.00, 147.01, -18.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [67.64, 147.04, 9.69] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [49.65, 147.02, 23.87] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "5", at = [51.86, 147.09, 5.99] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "10", at = [-18.00, 147.10, 0.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "10", at = [-36.00, 147.01, 24.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "10", at = [-20.00, 147.05, 8.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "10", at = [-38.00, 147.01, 18.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "10", at = [-32.00, 147.03, 20.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-22.00, 147.02, -12.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-26.00, 146.96, 6.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-37.98, 147.03, 12.05] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-20.00, 146.95, -6.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-50.00, 147.01, 14.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-1.14, 150.59, -0.32] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-32.00, 147.00, 8.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-24.37, 147.06, 13.36] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-54.00, 147.07, 26.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-44.17, 146.99, 20.25] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-29.37, 146.99, -5.34] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-44.58, 146.99, 26.93] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "10", at = [-27.11, 146.99, -12.80] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "12", at = [-70.00, 182.15, 10.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "13", at = [-34.00, 195.84, -12.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "14", at = [-36.00, 166.96, -12.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "14", at = [-32.00, 166.96, -8.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "18", at = [12.00, 100.02, -26.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "18", at = [10.00, 100.00, -38.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "18", at = [8.00, 100.01, -30.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "19", at = [64.00, 113.80, -46.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "19", at = [50.00, 113.80, -46.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "21", at = [114.00, 116.77, -6.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "22", at = [39.51, 105.39, 42.96] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 0.8
+stands = [
+    { map = "fire-temple", part = "22", at = [39.31, 105.20, 34.82] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "24", at = [-66.00, 148.00, 4.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 1.8
+stands = [
+    { map = "fire-temple", part = "27", at = [-58.00, 179.50, -20.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-70.00, 102.48, 12.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-70.00, 102.48, -12.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-72.00, 102.46, -6.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-81.27, 102.36, 13.73] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-76.00, 102.49, 12.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-66.00, 102.48, -8.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-79.59, 102.41, 7.65] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-68.00, 102.45, 4.00] },
+]
+
+[[spot]]
+area = "Fire Temple"
+loops = 3.0
+stands = [
+    { map = "fire-temple", part = "33", at = [-73.60, 102.43, 4.57] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "2", at = [-4.00, 103.50, 18.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "4", at = [2.00, 105.50, -54.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "4", at = [-4.00, 105.50, -56.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "7", at = [-68.00, 109.50, 2.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "9", at = [-54.00, 125.48, 4.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "9", at = [-62.00, 125.50, 2.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "9", at = [-50.00, 125.25, -4.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "9", at = [-48.67, 125.47, 1.92] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "9", at = [-62.00, 125.35, -4.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "9", at = [-56.18, 125.50, 14.83] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "11", at = [-52.13, 118.66, -64.18] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "11", at = [-54.00, 118.69, -56.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "12b", at = [-22.00, 88.02, -40.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "12d", at = [-50.00, 107.00, -18.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "12e", at = [-34.00, 99.34, -14.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "12e", at = [-30.00, 99.86, -8.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "14", at = [30.00, 99.14, -12.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "14", at = [26.00, 99.26, -26.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "14", at = [22.00, 99.01, -32.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "14", at = [22.00, 99.02, -42.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "14", at = [34.00, 99.30, -8.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "14", at = [34.00, 99.02, -18.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "14", at = [30.00, 99.04, -22.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "14", at = [18.00, 99.02, -36.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "15", at = [6.00, 88.02, -40.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "16", at = [-24.00, 114.45, -60.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "16", at = [-42.00, 124.51, -62.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "16", at = [-27.26, 124.51, -61.30] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "17", at = [4.00, 114.65, -66.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "17", at = [10.00, 114.50, -60.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "17", at = [0.00, 114.50, -52.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "17", at = [-5.36, 114.50, -54.74] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "18", at = [24.00, 114.47, -62.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "18", at = [20.00, 114.55, -58.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "18", at = [26.00, 124.53, -62.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "21", at = [-57.88, 105.18, -65.11] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "21", at = [-62.00, 105.15, -56.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "22", at = [-64.00, 107.00, -26.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "23", at = [56.00, 123.60, 10.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "23", at = [56.00, 124.50, -4.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "24", at = [56.00, 104.00, -42.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "24", at = [54.00, 104.00, -32.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "24", at = [56.00, 104.00, -50.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "24", at = [58.00, 104.00, -18.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "24", at = [58.00, 104.00, -28.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "24", at = [58.00, 104.00, -36.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "24", at = [52.00, 104.00, -20.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "25", at = [56.00, 104.05, -6.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "25", at = [54.00, 104.09, 0.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "27", at = [0.00, 59.50, -48.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "29", at = [4.00, 74.70, -58.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "29", at = [-4.00, 74.70, -60.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "29", at = [4.00, 74.70, -64.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 3.0
+stands = [
+    { map = "forest-temple", part = "29", at = [0.00, 74.70, -68.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "29", at = [-4.00, 74.70, -54.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 0.8
+stands = [
+    { map = "forest-temple", part = "29", at = [10.00, 74.70, -62.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 3.0
+stands = [
+    { map = "gerudo-training-ground", part = "0", at = [-4.00, 99.41, -8.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "0", at = [2.53, 99.36, 3.95] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "1", at = [-48.00, 97.85, -14.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 3.0
+stands = [
+    { map = "gerudo-training-ground", part = "3", at = [-48.00, 103.99, -76.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "3", at = [-40.00, 103.99, -82.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "3", at = [-46.00, 103.99, -82.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "3", at = [-44.00, 104.02, -92.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "3", at = [-40.00, 104.00, -88.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 3.0
+stands = [
+    { map = "gerudo-training-ground", part = "5", at = [42.00, 98.18, -78.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "5", at = [42.00, 98.00, -86.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "5", at = [48.00, 98.17, -78.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "5", at = [48.00, 98.17, -86.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "5", at = [36.00, 97.99, -90.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "6", at = [44.00, 93.63, -32.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 3.0
+stands = [
+    { map = "gerudo-training-ground", part = "7", at = [44.00, 98.01, -10.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 3.0
+stands = [
+    { map = "gerudo-training-ground", part = "7", at = [38.00, 98.01, -6.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 3.0
+stands = [
+    { map = "gerudo-training-ground", part = "7", at = [46.00, 98.00, 0.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "7", at = [50.00, 98.00, -4.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "7", at = [32.00, 98.00, -6.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "8b", at = [-2.00, 105.76, -56.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 0.8
+stands = [
+    { map = "gerudo-training-ground", part = "9", at = [68.96, 94.04, -48.47] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "10", at = [-50.00, 103.73, -130.00] },
+]
+
+[[spot]]
+area = "Gerudo Training Ground"
+loops = 1.8
+stands = [
+    { map = "gerudo-training-ground", part = "10", at = [-46.00, 103.50, -140.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "1", at = [0.00, 99.72, 34.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "1", at = [5.61, 99.72, 33.54] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "1", at = [2.00, 99.72, 28.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "1", at = [-8.00, 99.81, 32.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "2", at = [7.66, 102.05, -2.21] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "2", at = [6.33, 103.04, 11.97] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "3", at = [20.00, 104.36, -14.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "4", at = [34.00, 103.70, 6.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "4", at = [49.35, 103.70, 9.47] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "4", at = [46.00, 103.70, 4.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [10.00, 103.16, -70.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [8.00, 103.16, -60.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [6.00, 103.16, -50.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [10.00, 103.17, -40.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [14.00, 103.16, -74.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [20.00, 103.17, -42.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 3.0
+stands = [
+    { map = "ice-cavern", part = "5", at = [6.00, 103.16, -66.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "5", at = [18.00, 103.16, -56.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "5", at = [26.00, 103.16, -58.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "5", at = [26.00, 103.16, -68.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "5", at = [6.00, 103.16, -44.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "5", at = [20.00, 103.16, -74.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "5", at = [24.03, 103.17, -46.32] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 1.8
+stands = [
+    { map = "ice-cavern", part = "7", at = [-12.00, 99.76, -16.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "9", at = [-39.81, 106.14, 8.28] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "11", at = [-54.00, 108.38, 64.00] },
+]
+
+[[spot]]
+area = "Ice Cavern"
+loops = 0.8
+stands = [
+    { map = "ice-cavern", part = "11", at = [-52.00, 108.64, 58.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [-2.00, 110.24, 84.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [4.00, 110.24, 86.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [0.00, 110.25, 100.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [0.00, 110.25, 126.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [0.00, 110.25, 112.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [-0.39, 110.25, 117.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "0", at = [-4.00, 110.24, 90.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [14.00, 103.79, 2.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [12.00, 99.19, -4.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [0.01, 104.96, -15.21] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [-9.32, 99.25, -4.55] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [4.00, 107.32, -26.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [0.00, 97.22, -2.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [0.00, 104.90, -10.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "1", at = [-14.00, 103.86, 6.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "2", at = [28.00, 102.90, 28.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "2", at = [16.00, 102.90, 20.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "4", at = [48.00, 102.90, 62.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "5", at = [26.43, 99.76, -22.60] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "5", at = [42.90, 99.52, -21.06] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "5", at = [56.62, 99.49, -22.44] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "5", at = [46.43, 99.49, -16.88] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "5", at = [26.00, 99.83, -16.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "6", at = [72.27, 97.74, -18.81] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "6", at = [78.66, 97.74, -22.62] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "6", at = [84.00, 97.74, -20.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "6", at = [78.65, 97.74, -15.93] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "7", at = [99.82, 100.04, -20.50] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "8", at = [14.00, 103.77, -44.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "8", at = [4.00, 103.80, -48.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "9", at = [66.00, 105.40, -138.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "11", at = [-54.00, 103.98, -106.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "12", at = [-40.00, 99.74, -24.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "12", at = [-42.00, 99.74, -18.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "13", at = [-53.66, 99.93, -17.89] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "15", at = [-84.00, 99.75, -22.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "16", at = [-16.00, 103.90, 12.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "16", at = [-26.00, 103.90, 18.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "16", at = [-24.00, 103.90, 24.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "16", at = [-20.00, 103.90, 18.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "18", at = [-38.00, 105.01, 52.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 0.8
+stands = [
+    { map = "inside-ganons-castle", part = "19", at = [-8.00, 130.92, -6.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "20", at = [-2.00, 136.25, -28.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "20", at = [-4.00, 136.25, -22.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "20", at = [8.00, 136.25, -24.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "20", at = [2.00, 136.25, -24.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "22", at = [4.00, 142.95, -28.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "22", at = [-2.00, 142.95, -26.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "22", at = [-6.00, 142.95, -22.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "24", at = [4.00, 149.68, -28.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 3.0
+stands = [
+    { map = "inside-ganons-castle", part = "24", at = [2.00, 149.68, -20.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "24", at = [-4.00, 149.72, -24.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "24", at = [8.00, 149.66, -24.00] },
+]
+
+[[spot]]
+area = "Ganon's Castle"
+loops = 1.8
+stands = [
+    { map = "inside-ganons-castle", part = "24", at = [-2.00, 149.70, -30.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "0", at = [0.00, 90.26, -6.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "1", at = [-3.52, 91.00, -42.03] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "2", at = [4.00, 90.80, -74.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "2", at = [-4.46, 90.76, -79.39] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 1.8
+stands = [
+    { map = "jabu-jabu", part = "2", at = [-2.55, 91.04, -86.76] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 1.8
+stands = [
+    { map = "jabu-jabu", part = "2", at = [-6.00, 91.03, -92.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "2", at = [2.21, 90.99, -91.65] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "2", at = [6.18, 91.06, -87.51] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "2", at = [4.00, 91.01, -80.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "2", at = [-1.12, 91.09, -69.24] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 1.8
+stands = [
+    { map = "jabu-jabu", part = "3", at = [-22.00, 82.54, -62.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "3", at = [-0.93, 79.82, -80.06] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "5", at = [39.57, 99.51, -62.89] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "7", at = [-4.00, 92.04, -144.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "7", at = [-0.71, 92.15, -128.15] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "8", at = [2.00, 91.95, -192.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "9", at = [-28.36, 92.29, -129.89] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "10", at = [34.00, 91.87, -142.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 1.8
+stands = [
+    { map = "jabu-jabu", part = "10", at = [34.22, 91.94, -136.95] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "11", at = [-30.00, 92.12, -184.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 1.8
+stands = [
+    { map = "jabu-jabu", part = "11", at = [-26.00, 92.03, -180.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "12", at = [24.06, 92.26, -173.19] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "15", at = [34.00, 102.01, -100.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "15", at = [34.00, 102.01, -106.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 3.0
+stands = [
+    { map = "jabu-jabu", part = "15", at = [40.00, 102.00, -104.00] },
+]
+
+[[spot]]
+area = "Jabu-Jabu's Belly"
+loops = 0.8
+stands = [
+    { map = "jabu-jabu", part = "16", at = [48.00, 101.82, -84.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "1", at = [34.00, 90.46, 4.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "1", at = [46.00, 90.47, 4.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "1", at = [45.31, 90.46, -2.85] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "1", at = [34.00, 90.45, -6.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "1", at = [40.00, 90.46, 8.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "3", at = [2.00, 90.41, -22.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "3", at = [6.00, 90.45, -28.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "4", at = [-70.00, 90.44, -2.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "4", at = [-78.00, 90.44, -4.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "4", at = [-68.00, 90.43, -18.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "4", at = [-66.00, 90.42, -10.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "4", at = [-74.00, 90.43, -18.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "4", at = [-80.00, 90.44, -10.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "5", at = [86.00, 87.19, 4.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "5", at = [81.86, 87.20, 0.42] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "5", at = [66.00, 90.36, 2.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "6", at = [80.00, 87.22, -34.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "6", at = [88.00, 87.23, -28.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "6", at = [76.00, 87.20, -30.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "6", at = [82.00, 87.21, -22.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "6", at = [86.00, 87.23, -36.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "6", at = [76.00, 87.21, -22.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "6", at = [92.00, 87.20, -20.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "6", at = [92.00, 87.19, -38.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "7", at = [88.00, 87.20, 24.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "7", at = [82.00, 87.28, 26.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "8", at = [94.63, 75.43, 38.80] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "8", at = [105.83, 75.45, 38.22] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "9b", at = [118.95, 61.40, 92.24] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "10", at = [140.00, 61.42, 88.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "10", at = [140.00, 61.42, 106.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "10", at = [150.00, 61.42, 106.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "10", at = [150.00, 61.42, 88.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [130.72, 61.42, 96.93] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [152.00, 61.42, 94.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [152.00, 61.42, 100.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [138.00, 61.42, 94.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [146.00, 61.42, 94.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [138.00, 61.42, 100.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "10", at = [132.00, 61.42, 92.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "11", at = [28.00, 56.42, 96.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "11", at = [24.00, 56.42, 92.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "11", at = [38.00, 56.49, 92.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "11", at = [12.00, 56.40, 90.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "11", at = [40.00, 56.52, 80.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "11", at = [16.00, 56.40, 98.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "12", at = [52.00, 52.49, 38.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "12", at = [62.00, 52.49, 38.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "12", at = [60.04, 52.49, 32.51] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "13", at = [31.96, 52.62, 36.18] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "13", at = [38.74, 52.50, 33.56] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "13", at = [32.00, 52.58, 30.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "15", at = [127.14, 52.00, 7.38] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "16", at = [110.00, 52.05, -16.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "16", at = [108.00, 52.03, -22.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "16", at = [114.00, 52.02, -20.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "17c", at = [136.00, 46.27, -64.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "17c", at = [134.00, 46.27, -56.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "17c", at = [130.00, 46.27, -66.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "18", at = [-174.48, 41.29, -36.09] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "19", at = [-181.74, 41.29, -67.08] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "19", at = [-176.00, 41.29, -64.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "20", at = [-210.00, 41.27, -52.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "20", at = [-206.37, 41.38, -39.86] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "20", at = [-206.00, 41.35, -48.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "20", at = [-228.00, 47.77, -42.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "20", at = [-210.00, 41.35, -34.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "20", at = [-220.00, 41.42, -48.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "20", at = [-228.00, 47.81, -50.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "20", at = [-228.00, 47.66, -36.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "20", at = [-220.00, 41.44, -40.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "21", at = [-178.00, 41.29, -16.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "21", at = [-186.00, 41.27, -22.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-148.00, -11.45, 28.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-144.00, -11.45, 32.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-130.00, -11.45, 34.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-132.00, -11.46, 24.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-138.00, -11.45, 40.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-144.00, -11.46, 24.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-134.00, -11.45, 30.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "24", at = [-128.00, -11.45, 28.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "24", at = [-148.00, -11.45, 36.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "24", at = [-138.00, -11.45, 34.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "24", at = [-140.00, -11.45, 18.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "24", at = [-144.00, -11.45, 40.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "24", at = [-134.00, -11.46, 18.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "24", at = [-140.00, -11.45, 28.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 0.8
+stands = [
+    { map = "shadow-temple", part = "26", at = [-46.00, 90.42, -10.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "30", at = [14.00, 90.42, 14.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 3.0
+stands = [
+    { map = "shadow-temple", part = "30", at = [14.00, 90.42, 20.00] },
+]
+
+[[spot]]
+area = "Shadow Temple"
+loops = 1.8
+stands = [
+    { map = "shadow-temple", part = "31", at = [174.00, 60.91, 96.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "1", at = [-36.00, 104.75, -28.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "1", at = [-30.00, 104.75, -28.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "2", at = [-49.27, 104.75, -42.18] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "2", at = [-52.00, 104.75, -62.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "3", at = [-33.32, 104.78, -78.87] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "4", at = [-19.90, 104.78, -46.84] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "5", at = [-33.60, 105.90, -52.54] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "6", at = [-36.00, 119.15, -44.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "6", at = [-26.00, 119.15, -48.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "7", at = [1.00, 114.18, -53.46] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "7", at = [-10.00, 114.15, -58.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "7", at = [4.00, 114.20, -60.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "7", at = [-11.69, 114.16, -68.37] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "8", at = [-26.00, 129.99, -28.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "9", at = [-52.00, 130.05, -22.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "9", at = [-42.96, 130.00, -19.03] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "9", at = [-50.00, 130.03, -30.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "9", at = [-56.00, 130.00, -12.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "10", at = [-55.36, 132.10, 5.35] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "11", at = [-60.00, 132.10, 30.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "11", at = [-52.00, 132.10, 28.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "11", at = [-56.00, 132.10, 20.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "11", at = [-56.00, 132.10, 12.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "11", at = [-50.00, 132.10, 12.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "13", at = [36.00, 113.00, -16.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "13", at = [44.00, 113.00, -30.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "13", at = [46.00, 113.00, -22.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "13", at = [36.00, 113.00, -28.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "14", at = [16.00, 104.75, -40.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "15", at = [50.00, 100.30, -58.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "15", at = [48.00, 100.43, -46.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "16", at = [46.00, 100.25, -76.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "16", at = [50.00, 100.25, -82.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "17", at = [34.00, 104.75, -48.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "18", at = [34.00, 119.15, -42.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "18", at = [30.00, 119.15, -48.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "18", at = [40.00, 119.15, -50.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "18", at = [42.00, 119.15, -44.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "18", at = [36.00, 119.15, -56.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "19", at = [2.00, 114.15, -46.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "20", at = [18.00, 129.15, -36.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "21", at = [32.00, 130.01, -18.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "22", at = [56.79, 130.00, -18.34] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "23", at = [55.79, 132.10, 6.02] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "24", at = [60.33, 132.11, 15.46] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "24", at = [54.00, 132.10, 16.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "24", at = [52.00, 132.10, 30.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "24", at = [60.00, 132.10, 28.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "24", at = [54.00, 132.10, 22.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "27", at = [20.48, 151.00, -37.71] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "29", at = [24.00, 151.00, -70.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "29", at = [15.23, 151.00, -60.94] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "29", at = [14.00, 151.00, -66.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "29", at = [18.00, 151.00, -70.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "29", at = [24.00, 151.00, -60.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "30", at = [10.00, 156.74, -48.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "31", at = [-22.00, 157.81, -46.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [4.00, 157.17, -30.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [-16.00, 157.08, -26.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [4.00, 157.16, -24.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [-20.00, 157.09, -34.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [-26.00, 157.12, -24.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [-2.00, 156.98, -34.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "31", at = [-4.00, 157.13, -24.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "32", at = [0.00, 135.00, -90.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "32", at = [-4.00, 135.00, -94.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 1.8
+stands = [
+    { map = "spirit-temple", part = "32", at = [4.00, 135.00, -94.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 0.8
+stands = [
+    { map = "spirit-temple", part = "32", at = [8.00, 135.00, -98.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "33", at = [-4.05, 135.00, -125.53] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "33", at = [-4.00, 135.00, -134.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "33", at = [-8.00, 135.00, -138.00] },
+]
+
+[[spot]]
+area = "Spirit Temple"
+loops = 3.0
+stands = [
+    { map = "spirit-temple", part = "33", at = [0.00, 135.00, -130.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 3.0
+stands = [
+    { map = "water-temple", part = "3", at = [-62.00, 104.28, 20.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "3", at = [-56.00, 104.26, 18.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "4", at = [56.73, 117.50, -18.52] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "6", at = [-78.00, 125.18, -28.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "7", at = [-78.00, 126.03, -94.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "11", at = [-4.00, 131.34, -66.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "12", at = [-4.00, 100.01, -88.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "14", at = [-6.00, 96.50, -124.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "14", at = [-6.00, 96.50, -104.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "22", at = [-78.00, 126.08, -60.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 3.0
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -106.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 3.0
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -78.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [4.00, 131.31, -106.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -98.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [4.00, 131.30, -76.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [-8.00, 131.31, -106.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -84.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [-2.07, 131.29, -107.08] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -90.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "23", at = [-6.00, 131.33, -78.00] },
+]

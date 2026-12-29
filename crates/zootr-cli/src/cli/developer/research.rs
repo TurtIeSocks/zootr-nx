@@ -476,6 +476,7 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
         LogicCommand::Derive {
             kinds,
             map_pins,
+            dog_spots,
             areas,
             dungeons,
             all,
@@ -483,7 +484,12 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
             dir,
         } => {
             let scopes = derive_rooms::Scope::asked(romfs, &areas, dungeons, all)?;
-            derive(romfs, kinds, map_pins, &scopes, at_once, &dir)?;
+            anyhow::ensure!(
+                kinds || map_pins || dog_spots.is_some() || !scopes.is_empty(),
+                "name a dungeon or an area, `--dungeons`, `--all`, `--kinds`, `--map-pins` or `--dog-spots`"
+            );
+            derive_flat(romfs, kinds, map_pins, dog_spots.as_deref(), &dir)?;
+            derive(romfs, &scopes, at_once, &dir)?;
         }
         LogicCommand::SetExit {
             from,
@@ -591,22 +597,15 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
     Ok(())
 }
 
-/// `zootr logic derive`: the object kinds, the map's walked pins, the room
-/// files of `scopes`, or any of them. The scopes derive in one run,
-/// `at_once` of its overworld areas at a time, and each prints its own
-/// lines whole, in `scopes`' order.
-fn derive(
+/// `zootr logic derive`'s files that belong to no place: the object
+/// kinds, the map's walked pins and the dogs' spots.
+fn derive_flat(
     romfs: &Romfs,
     kinds: bool,
     map_pins: bool,
-    scopes: &[derive_rooms::Scope],
-    at_once: usize,
+    dog_spots: Option<&str>,
     dir: &Path,
 ) -> Result<()> {
-    anyhow::ensure!(
-        kinds || map_pins || !scopes.is_empty(),
-        "name a dungeon or an area, `--dungeons`, `--all`, `--kinds` or `--map-pins`"
-    );
     if kinds {
         let (count, guesses) = zootr_derive::derive::kinds(romfs, dir)?;
         println!(
@@ -627,6 +626,24 @@ fn derive(
         )?;
         println!("{n} pins walked: {}", zootr_seed::map::past::FILE);
     }
+    if let Some(place) = dog_spots {
+        let only = Some(place).filter(|p| !p.is_empty());
+        let spots = zootr_derive::map::dog_spots::found(romfs, only)?;
+        let text = zootr_logic::dog_spots::file(&spots);
+        if only.is_some() {
+            println!("{text}\n{} spots", spots.len());
+        } else {
+            zootr_game::durable::replace(zootr_logic::dog_spots::FILE.as_ref(), text)?;
+            println!("{} spots: {}", spots.len(), zootr_logic::dog_spots::FILE);
+        }
+    }
+    Ok(())
+}
+
+/// `zootr logic derive`: the room files of `scopes`. They derive in one
+/// run, `at_once` of its overworld areas at a time, and each prints its own
+/// lines whole, in `scopes`' order.
+fn derive(romfs: &Romfs, scopes: &[derive_rooms::Scope], at_once: usize, dir: &Path) -> Result<()> {
     if scopes.is_empty() {
         return Ok(());
     }

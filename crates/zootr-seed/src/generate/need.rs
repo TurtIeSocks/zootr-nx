@@ -121,7 +121,6 @@ mod tests {
     use oot_api::Check;
 
     use super::*;
-    use crate::entrances::Spawns;
     use crate::generate::Extras;
     use crate::generate::seed::{known_game, world_of};
     use crate::settings::Settings;
@@ -136,8 +135,8 @@ mod tests {
         };
         let settings = crate::settings::favorites::randomizer_and(Settings::new());
         let extras = Extras::default();
-        let spawns = Spawns::default();
-        let new_game = known_game(&romfs, 1, &settings, &extras, &[], &spawns).unwrap();
+        let (spawns, dogs) = Default::default();
+        let new_game = known_game(&romfs, 1, &settings, &extras, &[], &spawns, &dogs).unwrap();
         let (world, words) = world_of(&romfs, &new_game, &Default::default()).unwrap();
         // The Dragon Chest at the low water alone.
         let (text, items, said) = need(&world, &words, Check::WaterTemple1FDragonChest.hash());

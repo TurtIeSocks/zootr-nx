@@ -39,9 +39,6 @@ pub use crate::holders::goron_pot::*;
 
 /// The scene that drops the piece, binding it by name.
 const DROP: &FlowName = scene::GORON_0045;
-/// How a scene finds an actor it names, and the way that uses the one in
-/// the world and makes none, as it finds Link's ocarina, whichever he has.
-const IF_THERE: i32 = 3;
 /// A flow asking a Bool, as the scene's gates are asked.
 const ASKS: &FlowName = crate::steps::BANC;
 /// The pot's own parameters, and how far off the scene's spot it lays a
@@ -185,11 +182,7 @@ fn bind(flow: &mut Flowchart, asks: &Model, rises: &[f32]) -> Result<()> {
     let mut head = first;
     if rises.len() > 1 {
         // Only one step's is there, and the scene would make the others.
-        flows::set(
-            &mut flow.actors[piece].params,
-            field::EVENT_MEMBER_CREATE_METHOD.get(),
-            Value::Int(vec![IF_THERE]),
-        )?;
+        flows::only_if_there(&mut flow.actors[piece])?;
     }
     for (k, &rise) in rises.iter().enumerate().skip(1) {
         // Its own actor, with the piece's actions, which the copies name
@@ -388,7 +381,7 @@ mod tests {
             assert_eq!(bound(&flow, flow.entry_points[0].main), all, "{item}");
             for a in flow.actors.iter().filter(|a| a.name.starts_with(NEW)) {
                 let made = flows::int(&a.params, field::EVENT_MEMBER_CREATE_METHOD.get());
-                assert_eq!(made, Some(IF_THERE), "{}", a.name);
+                assert_eq!(made, Some(flows::IF_THERE), "{}", a.name);
             }
             // Every action a copy names is one its own actor has.
             for e in &flow.events {

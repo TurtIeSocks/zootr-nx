@@ -107,6 +107,17 @@ impl Shown {
         }
     }
 
+    /// How high the water placed as `placed` ever stands, in m: none where
+    /// it never rises.
+    pub fn highest(placed: Option<u64>) -> Option<f32> {
+        let water = Some(LEVELS.len() as u32);
+        let full = Self {
+            water,
+            ..Self::default()
+        };
+        full.height(placed)
+    }
+
     /// Whether the flag `set` is, none where no switch says.
     fn sets(&self, set: &str) -> Option<bool> {
         if AFTER.iter().any(|f| *f == set) {
@@ -248,6 +259,8 @@ mod tests {
             }
         }
         assert_eq!(Shown::default().height(pool), None);
+        assert_eq!(Shown::highest(pool), Some(118.9));
+        assert_eq!(Shown::highest(Some(1)), None);
     }
 
     #[test]

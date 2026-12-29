@@ -1,12 +1,29 @@
 //! What a flow's event holds under a key, set. Reading it is `zootr-raw`'s.
 
 use anyhow::{Context, Result};
-use ounce_formats::{EventKind, Params, Value};
+use ounce_formats::{Actor, EventKind, Params, Value};
+
+use crate::known::field;
 
 /// Set `params`' existing `key`.
 pub fn set(params: &mut Params, key: &str, value: Value) -> Result<()> {
     *held_mut(params, key).with_context(|| format!("no {key} param"))? = value;
     Ok(())
+}
+
+/// How a flow finds an actor it names: it uses the one in the world and makes
+/// none, as it finds Link's ocarina, whichever he has.
+pub const IF_THERE: i32 = 3;
+
+/// Have a flow go without `actor` where it isn't in the world. The game makes
+/// most of them beside Link otherwise, for as long as the flow runs.
+pub fn only_if_there(actor: &mut Actor) -> Result<()> {
+    let method = Value::Int(vec![IF_THERE]);
+    set(
+        &mut actor.params,
+        field::EVENT_MEMBER_CREATE_METHOD.get(),
+        method,
+    )
 }
 
 /// A one-string param value.

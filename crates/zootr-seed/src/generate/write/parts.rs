@@ -39,6 +39,7 @@ pub(super) struct Parts<'a> {
     pub(super) enemies: crate::enemies::shuffle::EnemyMap,
     /// What breaks in the Dream World.
     pub(super) dream: crate::dream::Breakables,
+    pub(super) dogs: crate::dogs::Dogs,
 }
 
 /// Each holder whose step copies can stand by its module's own gate instead
@@ -123,6 +124,7 @@ impl<'a> Parts<'a> {
             rupees: ammo::copies(drops.values().map(|d| &d.item)),
             enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
             dream,
+            dogs: super::dogs(new_game),
         })
     }
 
@@ -165,6 +167,7 @@ impl<'a> Parts<'a> {
         bools.extend(scrubs::flags(self.drops, new_game.scrubs));
         bools.extend(self.reads.stones.iter().map(|s| hints::read_flag(s)));
         bools.extend(hints::flags(&self.reads.spoken));
+        bools.extend(self.dogs.flags());
         bools
     }
 
@@ -206,6 +209,7 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(crate::moat::exps(self.new_game, gd)?);
+        exps.extend(self.dogs.exps(gd)?);
         let goal = |gate: Gate| gate.program(ours, self.new_game);
         exps.push((
             crate::saved::GANONS_BOSS_KEY_DUE.name().into(),
@@ -400,7 +404,7 @@ impl<'a> Parts<'a> {
         if !new_game.skips.saria {
             gifts::farewell::write(builder, &mut events, drops, Lines::of(new_game))?;
         }
-        fields.extend(crate::dogs::fields(&crate::colors::dogs(&new_game.colors)));
+        fields.extend(self.dogs.fields());
         events.write(builder)?;
         let mut cursors = Vec::new();
         if new_game.shop_slots.is_some() {
@@ -564,12 +568,7 @@ impl<'a> Parts<'a> {
         }
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
         crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
-        crate::dogs::write(
-            builder,
-            tables,
-            &mut tags,
-            &crate::colors::dogs(&new_game.colors),
-        )?;
+        self.dogs.write(builder, tables, &mut tags)?;
         tags.write(builder)?;
         foreign::write(
             romfs,

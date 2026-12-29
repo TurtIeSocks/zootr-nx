@@ -165,6 +165,25 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "Fisherman's Hat",
             "Handing the fishing pond owner back the hat Link snagged gives a check. Off, he only thanks Link, as in the game",
         ),
+        base(
+            choice(
+                Setting::Dogs,
+                place::DOGS,
+                "Dogs",
+                "Where the game's 12 dogs are: Richard and the Market's 11 strays. With Within Market, each has a new spot in its streets, for child Link at night, as in the game. With Anywhere, each is somewhere in the overworld, a house, a shop or a grotto, for either Link, day and night. Greeted there, Richard runs home: from then on he is in the Market at night, for Link to bring to his owner",
+                Dogs::label,
+            ),
+            Dogs::Vanilla,
+        ),
+        any_of(
+            &[Requires::is(Dogs::Anywhere)],
+            toggle(
+                Setting::DogsInDungeons,
+                place::DOGS,
+                "Dogs in Dungeons",
+                "With Dogs set to Anywhere, they can be in dungeons too. No dog is in a boss's room",
+            ),
+        ),
     ]);
     defs
 }

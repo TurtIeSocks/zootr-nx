@@ -476,6 +476,7 @@ mod tests {
             return_to: vec![],
             spawns: Default::default(),
             warps: Default::default(),
+            dogs: Default::default(),
             goals: vec![],
         };
         let put = Put {

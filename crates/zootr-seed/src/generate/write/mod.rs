@@ -277,7 +277,7 @@ pub(super) fn opening<'a>(
     crate::statues::doors::plain(&mut rewrites, new_game)?;
     crate::statues::thieves::stay_away(&mut rewrites, new_game)?;
     crate::statues::serenade::split(&mut rewrites, new_game)?;
-    crate::dogs::flows(&mut rewrites, &crate::colors::dogs(&new_game.colors))?;
+    dogs(new_game).flows(&mut rewrites)?;
     crate::foe_drops::scenes(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, &new_game.entrances.spawns, new_game)?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
@@ -299,6 +299,11 @@ pub(super) fn opening<'a>(
         )?);
     }
     Ok((rewrites, flags))
+}
+
+/// What `new_game` does to the dogs.
+fn dogs(new_game: &Rolled) -> crate::dogs::Dogs {
+    crate::dogs::Dogs::of(crate::colors::dogs(&new_game.colors), new_game)
 }
 
 /// Rewrite the flows that give what `drops` dealt, and those the settings

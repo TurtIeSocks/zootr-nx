@@ -16,8 +16,10 @@ use zootr_game::gamedata::{self, GameData};
 use zootr_game::known::{MapName, actor, area, field, flag, flow, map, scene};
 use zootr_game::placed::dynamic_file;
 use zootr_game::{actors, checks, flows, world};
+use zootr_ids::dogs::Stand;
 use zootr_ids::keys;
 use zootr_logic::check_names;
+use zootr_logic::dog_spots;
 use zootr_logic::holders::links::Links;
 use zootr_logic::holders::pickups::scrub_drops;
 use zootr_logic::holders::{cows, fairies, fish, gifts, pickups, roster, scrubs};
@@ -165,9 +167,14 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
             }
         }
     }
+    let stays = |s: &Stand| dog_spots::place(s).is_ok_and(|(map, _)| map == *map::MARKET_CHILD);
+    let left = (dog_spots::drawn(&every.new_game).iter())
+        .filter(|(dog, spot)| dog.stray().is_some() && !spot.stands.iter().any(stays))
+        .count();
     // The mask shop's eight masks and keeper, the Water Temple's wall, and
-    // the open doors of five Kokiri houses.
-    assert_eq!(out, 15);
+    // the open doors of five Kokiri houses, then the strays that left the
+    // Market.
+    assert_eq!(out, 15 + left);
     assert!(unknown.is_empty(), "{unknown:#?}");
 }
 

@@ -64,7 +64,8 @@ impl Seed {
         let doors: Vec<(&str, &str)> = (report.entrances.iter())
             .map(|d| (d.id.as_str(), d.dungeon.as_str()))
             .collect();
-        let new_game = known_game(romfs, report.seed, settings, extras, &doors, &report.spawns)?;
+        let (spawns, dogs) = (&report.spawns, &report.dogs);
+        let new_game = known_game(romfs, report.seed, settings, extras, &doors, spawns, dogs)?;
         Ok(Self {
             label: Some(label),
             new_game,

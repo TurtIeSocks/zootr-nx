@@ -39,8 +39,8 @@ use zootr_ids::{
     settings, starting, steps, vocab,
 };
 use zootr_logic::{
-    area_volumes, check_names, entrances, gates, goals, holders, impossible, key_rooms, keys,
-    logic, return_start, rules,
+    area_volumes, check_names, dog_spots, entrances, gates, goals, holders, impossible, key_rooms,
+    keys, logic, return_start, rules,
 };
 use zootr_patch::patch;
 // What only the tests ask.

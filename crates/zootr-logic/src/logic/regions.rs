@@ -37,7 +37,7 @@ pub(crate) fn copies_of(word: &str) -> Vec<(String, Era)> {
 /// The word rule files name `node`'s map by: its place word without the
 /// era, `gerudo-valley` for either copy of Gerudo Valley. A made-up node
 /// with no place word goes by its folder in kebab case.
-pub(crate) fn map_word(node: &str) -> String {
+pub fn map_word(node: &str) -> String {
     match vocab::Place::from_name(node).map(vocab::Place::word) {
         Some(word) => bare_map(word).to_owned(),
         None => kebab(folder(node)),

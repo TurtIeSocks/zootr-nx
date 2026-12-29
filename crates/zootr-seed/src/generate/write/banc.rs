@@ -176,6 +176,7 @@ impl<'p, 'a> Banc<'p, 'a> {
         if parts.reads.castle_sheik {
             edited |= crate::castle_sheik::place(&rel, root)?;
         }
+        edited |= parts.dogs.place(&rel, root)?;
         edited |= crate::statues::place(root, &parts.reads.people)?;
         edited |= crate::statues::spawns::place(&rel, root, new_game)?;
         edited |= crate::statues::serenade::place(&rel, root, new_game)?;

@@ -24,7 +24,7 @@ use crate::{ice_traps, keys, layouts, packs, prices};
 use zootr_ids::foes::FOES;
 use zootr_ids::living::Soul;
 
-/// Pin `new_game`'s doors, starts, stone hints and started souls to `report`'s. Prices
+/// Pin `new_game`'s doors, starts, dogs, stone hints and started souls to `report`'s. Prices
 /// roll from the seed as they always did: reports don't keep them.
 pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Result<()> {
     let shuffle = Shuffle::of(new_game);
@@ -54,6 +54,7 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Resu
     if shuffle.warps() {
         new_game.warp_pins = Some(report.warps.pins());
     }
+    new_game.kept_dogs = report.dogs.clone();
     if new_game.stone_hints.on() {
         match report.stones.is_empty() {
             true => log::info!(

@@ -594,6 +594,19 @@ picks! {
 }
 
 picks! {
+    /// Where Richard and the Market's strays are.
+    Dogs for Setting::Dogs {
+        /// Where the game has them
+        #[default]
+        Vanilla = "vanilla": "Vanilla";
+        /// Each at a spot of the Market's streets
+        Market = "market": "Within Market";
+        /// Each at a spot anywhere, at both ages, day and night
+        Anywhere = "anywhere": "Anywhere";
+    }
+}
+
+picks! {
     /// How Shuffled enemies weigh the kinds they draw.
     EnemyOdds for Setting::EnemyOdds {
         /// Each kind as often as the game places it

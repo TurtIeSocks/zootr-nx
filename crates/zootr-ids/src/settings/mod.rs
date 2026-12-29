@@ -41,7 +41,7 @@ pub use access::{AdultJabu, CELLS, DoorOfTime, GerudoFortress, OpenForest};
 pub use ammo::{Sizes, StandInRupee, UnusableAmmo};
 pub use archipelago::Archipelago;
 pub use choices::{
-    Beans, Bombchus, BossEntrances, BossKeys, ChestSize, DungeonEntrances, DungeonKeys,
+    Beans, Bombchus, BossEntrances, BossKeys, ChestSize, Dogs, DungeonEntrances, DungeonKeys,
     DungeonRewards, Enemies, EnemyOdds, FortressKeys, Frogs, HintClarity, HintDistribution,
     IceTrapNames, IceTraps, KEYED, KeyMode, KeyRings, LinksPocket, Logic, MapsCompasses, SHOPS,
     Scrubs, ShopSlots, SilverRupees, StartingAge, StoneHints,

@@ -338,8 +338,8 @@ pub(super) fn small_keys(
     })
 }
 
-/// What its dungeon's quests ask: the carpenters' quest, a puzzle's
-/// silver rupees.
+/// What its quests ask: the carpenters' quest, a puzzle's silver rupees,
+/// Richard found.
 pub(super) fn quests(book: &Book, ctx: &Ctx, check: &ItemCheck) -> Result<Vec<Added>> {
     let carpenters = super::carpenters::check_need(book, ctx, check.hash, &check.item)?.map(|n| {
         added!(
@@ -351,7 +351,9 @@ pub(super) fn quests(book: &Book, ctx: &Ctx, check: &ItemCheck) -> Result<Vec<Ad
     });
     let silver = silver::need_behind(|p| p.behind(check), ctx)
         .map(|n| added!("silver rupees", "rules::silver::need_behind", None, n));
-    Ok([carpenters, silver].into_iter().flatten().collect())
+    let dog = crate::dog_spots::check_need(ctx, check.hash)
+        .map(|n| added!("the lost dog", "dog_spots::check_need", None, n));
+    Ok([carpenters, silver, dog].into_iter().flatten().collect())
 }
 
 #[cfg(test)]

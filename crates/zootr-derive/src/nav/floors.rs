@@ -221,6 +221,23 @@ impl<'w> Round<'w> {
         self.solid.any(a, b, Self::cut(a, b))
     }
 
+    /// How high the highest solid thing over or under `p` is, no more than
+    /// `reach` from it.
+    pub fn solid_at(&self, [x, y, z]: [f32; 3], reach: f32) -> Option<f32> {
+        let (from, to) = ([x, y + reach, z], [x, y - reach, z]);
+        let mut top: Option<f32> = None;
+        self.solid.any(from, to, |_, t| {
+            if through(from, to, t) {
+                top = [top, height_in(t, x, z)]
+                    .into_iter()
+                    .flatten()
+                    .reduce(f32::max);
+            }
+            false
+        });
+        top
+    }
+
     /// Whether any of `lines` [`crosses`](Self::crosses) a solid wall:
     /// the walls near them all are found once.
     pub fn crosses_any(&self, lines: &[[[f32; 3]; 2]]) -> bool {

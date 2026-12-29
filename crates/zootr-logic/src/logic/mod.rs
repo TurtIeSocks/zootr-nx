@@ -278,6 +278,7 @@ impl World {
                 let locations = b.locations(checks, tools)?;
                 let mut sources = b.sources(checks)?;
                 sources.extend(b.room_flags()?);
+                sources.extend(b.dogs()?);
                 sources.extend(b.tokens(tools)?);
                 (locations, sources)
             }

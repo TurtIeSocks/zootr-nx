@@ -133,6 +133,7 @@ impl Tracking {
             &entry.extras,
             &known,
             &self.report.spawns,
+            &self.report.dogs,
             &self.report.spots,
             gd,
         )

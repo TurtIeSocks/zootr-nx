@@ -1,6 +1,9 @@
 //! The dogs: Richard, and the Market's strays by the names a seed gives them.
 
+use std::collections::BTreeMap;
+
 use oot_api::Placement;
+use serde::{Deserialize, Deserializer, Serialize, de};
 
 use crate::known::{ActorName, Name, actor, field, flow};
 use crate::paths::model_file;
@@ -23,6 +26,42 @@ words! {
         Richard = "richard";
     }
 }
+
+impl<'de> Deserialize<'de> for Dog {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+        let word = String::deserialize(from)?;
+        Self::from_word(&word).ok_or_else(|| de::Error::custom(format!("no dog is `{word}`")))
+    }
+}
+
+/// A dog standing on one map at its spot.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stand {
+    /// The map, by its place word.
+    pub map: String,
+    /// The part of the logic Link greets it from, as a room file names it.
+    pub part: String,
+    pub at: [f32; 3],
+}
+
+/// Where a moved dog can be: the same place on each map that shows it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Spot {
+    /// The pause map's area it lies in, or the dungeon, as the player reads
+    /// it: `Lake Hylia`.
+    pub area: String,
+    /// How far from it a dog's own path can run, in m.
+    pub loops: f32,
+    /// Whether it's in the Market's streets.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub street: bool,
+    pub stands: Vec<Stand>,
+}
+
+/// Each moved dog's spot. Empty with the dogs left where the game has them.
+pub type Spots = BTreeMap<Dog, Spot>;
 
 /// A stray as the game has it: several share an actor, told apart by instance.
 #[derive(Clone, Copy)]
@@ -123,6 +162,18 @@ impl Dog {
             ),
             Dog::Richard => (b'R', None),
         }
+    }
+
+    /// Its name, as the player reads it.
+    pub fn name(self) -> String {
+        let word = self.word();
+        word[..1].to_uppercase() + &word[1..]
+    }
+
+    /// The Bool a seed that moves the dogs keeps in the save: whether Link
+    /// has greeted this one.
+    pub fn found(self) -> String {
+        format!("Zootr{}Found", self.name())
     }
 
     /// The letter its own model and coat are marked with.

@@ -125,6 +125,10 @@ words! {
         HookshotSelect = "hookshot-select";
         Enemies = "enemies";
         EnemyOdds = "enemy-odds";
+        /// Where Richard and the Market's strays are.
+        Dogs = "dogs";
+        /// Dogs moved anywhere can be in dungeons too.
+        DogsInDungeons = "dogs-in-dungeons";
         OneHitKo = "one-hit-ko";
         DamageMultiplier = "damage-multiplier";
         EnemyHealth = "enemy-health";
