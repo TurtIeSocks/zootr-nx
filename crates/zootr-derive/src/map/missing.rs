@@ -119,7 +119,7 @@ fn on(
         });
         out.push(Missing {
             check: check.clone(),
-            map: map.clone(),
+            map: *map,
             at,
             stands,
             off: floor.map_or(f32::INFINITY, |s| dist(s.at, at)),
