@@ -1,4 +1,4 @@
-//! The people and enemies whose souls are shuffled: what stays out of
+//! The people, enemies and dogs whose souls are shuffled: what stays out of
 //! Link's reach with all else in his bags.
 
 use std::collections::HashSet;
@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use oot_api::Check;
 use zootr_edits::pool;
 use zootr_game::known::{ItemName, item};
+use zootr_ids::dogs::Dog;
 use zootr_ids::living::{self, SOULS, Soul};
 use zootr_ids::npcs::{NPCS, What};
 use zootr_ids::settings::{
@@ -15,8 +16,9 @@ use zootr_ids::vocab::Item;
 
 use super::*;
 
-/// A check behind each person who stands in a way, and each enemy.
-const BEHIND: [(Item, Check); 45] = [
+/// A check behind each person who stands in a way, each enemy, and the lost
+/// dog.
+const BEHIND: [(Item, Check); 46] = [
     (Item::RutoSoul, Check::Jabu1FCompassChest),
     (Item::MidoSoul, Check::DekuTree2FMapChest),
     (Item::KingZoraSoul, Check::JabuB1MapChest),
@@ -77,6 +79,7 @@ const BEHIND: [(Item, Check); 45] = [
     (Item::SpikeSoul, Check::WaterTemple1FTorchesChest),
     (Item::StingerSoul, Check::Jabu1FBoomerangChest),
     (Item::ParasiticTentacleSoul, Check::Jabu2FBarinadeHeart),
+    (Item::RichardSoul, Check::MarketLostDog),
 ];
 
 #[test]
@@ -121,7 +124,10 @@ fn each_soul_alone_keeps_back_all_that_rests_on_it() {
     let all = got(None);
     // Rules ask for these two under other settings.
     let idle = [Item::KaeporaSoul, Item::BabyDodongoSoul];
-    let idle = [&living::IDLE[..], &idle].concat();
+    // Only a Dog Hunt asks for a stray's.
+    let strays = Dog::ALL.iter().filter(|d| d.stray().is_some());
+    let strays: Vec<Item> = strays.map(|d| d.soul().item).collect();
+    let idle = [&living::IDLE[..], &idle, &strays].concat();
     let mut wrong = Vec::new();
     for soul in &SOULS {
         let without = got(Some(soul));
