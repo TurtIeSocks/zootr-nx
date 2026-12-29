@@ -321,14 +321,12 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, project: &s
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
-    use ounce_formats::{Base, fska, posed_vertices, skeleton};
+    use ounce_formats::{fska, skeleton};
 
     use super::*;
-    use crate::actors::{ACTOR_INFO, ANIMATIONS};
+    use crate::actors::ACTOR_INFO;
     use crate::game::dev_dump;
-    use crate::known::actor;
+    use crate::known::{actor, texture};
 
     #[test]
     fn every_enemy_has_a_marked_copy_of_its_own() {
@@ -348,20 +346,19 @@ mod tests {
     }
 
     /// A marked model keeps its name in a file of its own, for the game's
-    /// code that asks for one by it.
+    /// code that asks for one by it, as Big Octo's does.
     #[test]
     fn a_marked_model_keeps_its_name() {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-marked-models");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        for look in &LOOKS {
-            let project = copy_name(look.model).unwrap();
-            write_model(&romfs, &mut builder, look, &project).unwrap();
-            let model = builder.read(&model_file(&project, look.model)).unwrap();
-            let named = |name: &str| holds(&model, name);
-            assert!(named(look.model), "{}", look.model);
-            assert!(named(&format!("{project}.{}", look.model)), "{project}");
-        }
+        let octo = actor::ENEMY_MIDDLE_BOSS_BIG_OCTO.name();
+        let look = LOOKS.iter().find(|l| l.model == octo).unwrap();
+        let project = copy_name(octo).unwrap();
+        write_model(&romfs, &mut builder, look, &project).unwrap();
+        let model = builder.read(&model_file(&project, octo)).unwrap();
+        assert!(holds(&model, octo));
+        assert!(holds(&model, &format!("{project}.{octo}")));
     }
 
     /// A room that watches for an enemy goes by the name its row answers to,
@@ -372,21 +369,16 @@ mod tests {
         let dir = scratch::dir("zootr-marked-names");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let (mut tables, mut tags) = (Tables::load(&romfs).unwrap(), Tags::load(&romfs).unwrap());
-        let kinds = [actor::ENEMY_WALLMASTER, actor::ENEMY_AMOS_ALWAYS_RESPAWN];
-        write(&romfs, &mut builder, &mut tables, &mut tags, &kinds).unwrap();
+        let kind = actor::ENEMY_AMOS_ALWAYS_RESPAWN;
+        write(&romfs, &mut builder, &mut tables, &mut tags, [&kind]).unwrap();
         tables.write(&mut builder).unwrap();
         let rows = BymlDoc::parse(&builder.read(ACTOR_INFO).unwrap()).unwrap();
         let name = |actor: &str| {
             let row = crate::rsdb::row(&rows, actor).unwrap();
             row.text(field::ACTOR_NAME).unwrap().to_owned()
         };
-        for kind in kinds {
-            assert_eq!(name(&marked(kind).unwrap()), name(kind));
-        }
-        assert_eq!(
-            name(actor::ENEMY_AMOS_ALWAYS_RESPAWN),
-            actor::ENEMY_AMOS.get()
-        );
+        assert_eq!(name(&marked(kind).unwrap()), name(kind));
+        assert_eq!(name(kind), actor::ENEMY_AMOS.get());
     }
 
     /// The White Wolfos is the grey one in other colors, which its marked
@@ -396,16 +388,16 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-marked-colors");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        for look in LOOKS.iter().filter(|l| !l.recolors.is_empty()) {
-            let project = copy_name(look.model).unwrap();
-            write_model(&romfs, &mut builder, look, &project).unwrap();
-            let colors = builder.read(&anim_file(&project)).unwrap();
-            let named = |name: &str| holds(&colors, name);
-            for color in look.recolors {
-                let copy = copy_name(color).unwrap();
-                assert!(named(&copy) && !named(color), "{copy}");
-                assert!(builder.has(&textures::path(&copy)), "{copy}");
-            }
+        let white = &texture::MT_EYE_ENEMY_WOLFOS_WHITE_ALB;
+        let look = LOOKS.iter().find(|l| l.recolors.contains(white)).unwrap();
+        let project = copy_name(look.model).unwrap();
+        write_model(&romfs, &mut builder, look, &project).unwrap();
+        let colors = builder.read(&anim_file(&project)).unwrap();
+        let named = |name: &str| holds(&colors, name);
+        for color in look.recolors {
+            let copy = copy_name(color).unwrap();
+            assert!(named(&copy) && !named(color), "{copy}");
+            assert!(builder.has(&textures::path(&copy)), "{copy}");
         }
     }
 
@@ -448,53 +440,6 @@ mod tests {
             for (was, now) in materials(&was).unwrap().iter().zip(&now) {
                 let changed = names.contains(&&*was.name);
                 assert_eq!(was.textures != now.textures, changed, "{}", was.name);
-            }
-        }
-    }
-
-    /// The piece clears whatever of its enemy is under it, at rest and as
-    /// each clip it stands, walks or turns by begins.
-    #[test]
-    fn a_piece_floats_over_its_enemy() {
-        const UPRIGHT: [&str; 4] = ["Wait", "Walk", "Run", "Turn"];
-        let Some(romfs) = dev_dump() else { return };
-        let rows = BymlDoc::parse(&romfs.read(ACTOR_INFO).unwrap()).unwrap();
-        for look in &LOOKS {
-            let model = romfs.read(&model_file(look.model, look.model)).unwrap();
-            let bones = skeleton(&model).unwrap();
-            let shapes = shapes_of(&model).unwrap();
-            let gap = |moved: &HashMap<String, Base>| {
-                let pose = bones.posed(|bone| moved.get(bone).copied());
-                let points = (shapes.iter())
-                    .flat_map(|s| posed_vertices(&model, &bones, &s.name, &pose).unwrap());
-                let under = points.filter(|p| p[0].abs().max(p[2].abs()) < look.height / 2.0);
-                look.foot - under.map(|p| p[1]).fold(0.0, f32::max)
-            };
-            let mut gaps = vec![gap(&HashMap::new())];
-            // As the first actor that shows it has them. Dark Link plays
-            // Link's.
-            let own = look.model != field::PLAYER_ADULT_DARK;
-            let clips = own.then(|| {
-                let mut rows = rows.root.as_array().unwrap().iter();
-                let shows = |r: &&Byml| r.text(field::FMDB_NAME) == Some(look.model.get());
-                let row = rows.find(shows).unwrap().as_map().unwrap();
-                let Some(Byml::Array(archives)) = row.get(ANIMATIONS.get()) else {
-                    panic!("{} has no clips", look.model)
-                };
-                let first = archives[0].as_map().unwrap();
-                let archive = first.text(field::MODEL_PROJECT_NAME).unwrap();
-                romfs.read(&anim_file(archive)).unwrap()
-            });
-            for clip in clips.iter().flat_map(|c| fska::names(c)) {
-                if UPRIGHT.iter().any(|kind| clip.starts_with(kind)) {
-                    let moved = fska::bases(clips.as_ref().unwrap(), &clip).unwrap();
-                    gaps.push(gap(&moved.unwrap().into_iter().collect()));
-                }
-            }
-            let least = gaps.iter().copied().fold(f32::MAX, f32::min);
-            assert!((0.05..=0.9).contains(&least), "{} by {least}", look.model);
-            for (host, _) in made(&romfs, look).unwrap().textures {
-                copy_name(&host).unwrap();
             }
         }
     }

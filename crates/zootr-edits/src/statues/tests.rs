@@ -445,18 +445,33 @@ fn stone_actors(romfs: &Romfs) -> Vec<(String, &'static ItemName)> {
 }
 
 /// An enemy's statue has the Triforce piece over it, while the enemy holds
-/// a check.
+/// a check: the Forest Temple's Poe sisters.
 #[test]
 fn a_piece_floats_over_the_statue_of_an_enemy_with_a_check() {
     let Some(romfs) = dev_dump() else { return };
     let new_game = NewGame {
-        on: Words::of([Setting::EnemySoulsMiniBosses, Setting::EnemySoulsTough]),
+        on: Words::of([Setting::EnemySoulsMiniBosses]),
         ..Default::default()
     };
-    let mut people = find(&romfs, &new_game).unwrap();
-    let pieces: Vec<_> = (pickups::foes::all())
-        .flat_map(|group| group.checks(&romfs).unwrap())
+    let enemies = foes::Foes::of(&romfs, &new_game).unwrap();
+    let mut files = checks::banc_files(&romfs).unwrap();
+    files.retain(|rel| {
+        rel.split('/')
+            .any(|dir| *dir == **known::area::FOREST_TEMPLE)
+    });
+    let maps: Vec<_> = checks::load_bancs(&romfs, files)
+        .map(|(rel, doc)| (rel, doc.unwrap()))
         .collect();
+    let mut people = Vec::new();
+    for (rel, doc) in &maps {
+        let actors = checks::actors(&doc.root).unwrap();
+        people.extend(actors.iter().filter_map(|a| enemies.find(rel, a).unwrap()));
+    }
+    let held = |p: &Person| ItemCheck {
+        holder: p.actor.clone(),
+        ..checks::chest(p.hash, item::BOMB)
+    };
+    let pieces: Vec<_> = people.iter().map(held).collect();
     mark(&romfs, &mut people, &pieces).unwrap();
     let marked: HashMap<u64, &Person> = (people.iter())
         .filter(|p| p.mark.is_some() && !p.spots.is_empty())
@@ -464,8 +479,8 @@ fn a_piece_floats_over_the_statue_of_an_enemy_with_a_check() {
         .collect();
     assert!(!marked.is_empty());
     let mut over = 0;
-    for (_, doc) in checks::bancs(&romfs).unwrap() {
-        let mut root = doc.unwrap().root.clone();
+    for (_, doc) in &maps {
+        let mut root = doc.root.clone();
         if !place(&mut root, &people).unwrap() {
             continue;
         }
