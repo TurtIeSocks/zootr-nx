@@ -300,6 +300,9 @@ pub struct Vtables {
     pub heap_list: u32,
     pub heap_unit: u32,
     pub heap_general: u32,
+    /// What draws an actor, and the list of looks its model is made with.
+    pub shape: u32,
+    pub looks: u32,
 }
 
 /// Where our pieces go in `main`, and where the room for each ends. The
@@ -565,6 +568,9 @@ offsets! {
     systems = got.systems,
     condition_sensors = funcs.condition_sensors,
     take_sensor = funcs.take_sensor,
+    set_colors = funcs.set_colors,
+    shape_vtable = vtables.shape,
+    looks_vtable = vtables.looks,
 }
 
 mod v65536;
@@ -679,6 +685,7 @@ pub const V131072: Build = Build {
         play_clip: Func::new(0x93_3270),
         cure: Func::new(0x33a_84f0),
         fill_bottle: Func::new(0x291_64c0),
+        set_colors: Func::new(0x3b1_9600),
     },
     calls: Calls {
         content1: 0x2ae_0828,
@@ -779,6 +786,8 @@ pub const V131072: Build = Build {
         heap_list: 0x4bf_72c8,
         heap_unit: 0x4bf_77a8,
         heap_general: 0x4bf_79e8,
+        shape: 0x4c6_1020,
+        looks: 0x4c6_16b8,
     },
     regions: Regions {
         cave: 0x17f_1680,

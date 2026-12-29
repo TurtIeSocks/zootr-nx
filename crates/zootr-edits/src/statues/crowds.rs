@@ -343,6 +343,7 @@ const MUTED: [(&ItemName, &[&ActorName]); 6] = [
             actor::NPC_GERUDO_016,
             actor::NPC_GERUDO_017,
             actor::NPC_GERUDO_018,
+            actor::NPC_GERUDO_020,
         ],
     ),
     // One opens the castle's gate, one runs to the well and one is talked

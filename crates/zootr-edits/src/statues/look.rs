@@ -281,17 +281,12 @@ impl<'a> Statue<'a> {
 
     /// Their model's stone look, written once for everyone who shares it.
     fn stone(&self, builder: &mut ModBuilder, info: &BymlMap) -> Result<Look> {
-        let project = info.text(ARCHIVE).context("no project")?;
-        let fmdb = info.text(field::FMDB_NAME).context("no fmdb")?;
-        let look = Look::of(fmdb);
-        if !builder.has(&anim_file(&look.name)) {
+        let look = Look::of(info.text(field::FMDB_NAME).context("no fmdb")?);
+        look.write(builder, || {
             let pale = soul_of(self.of).is_some_and(|s| PALE.contains(&s.actor));
             let pale = pale || self.of == SEATED.get();
-            let paints = stone(&self.romfs.read(&model_file(project, fmdb))?, pale)?;
-            let bytes = paint(&format!("{}.anim", look.name), &look.color, &paints)?;
-            let like = anim_file(field::CMN_TEX_CHARA_NPC_KOKIRI_WC_001);
-            builder.add(&anim_file(&look.name), &bytes, &like)?;
-        }
+            stone(&model(self.romfs, info)?, pale)
+        })?;
         Ok(look)
     }
 
@@ -386,11 +381,19 @@ impl<'a> Statue<'a> {
     }
 }
 
-/// The color animation that turns one model to stone.
-struct Look {
+/// The file of the model `info` names.
+pub(super) fn model(romfs: &Romfs, info: &BymlMap) -> Result<Vec<u8>> {
+    let project = info.text(ARCHIVE).context("no project")?;
+    let fmdb = info.text(field::FMDB_NAME).context("no fmdb")?;
+    romfs.read(&model_file(project, fmdb))
+}
+
+/// A color animation of ours for one model, like the one that turns it to
+/// stone.
+pub(super) struct Look {
     /// The archive that holds it.
-    name: String,
-    color: String,
+    pub name: String,
+    pub color: String,
 }
 
 impl Look {
@@ -402,8 +405,23 @@ impl Look {
         }
     }
 
-    /// Play it over `model` in place of the colors it would.
-    fn wear(&self, model: &mut BymlMap) -> Result<()> {
+    /// Write its archive, unless someone who shares it has.
+    pub fn write(
+        &self,
+        builder: &mut ModBuilder,
+        paints: impl FnOnce() -> Result<Vec<Paint>>,
+    ) -> Result<()> {
+        let file = anim_file(&self.name);
+        if builder.has(&file) {
+            return Ok(());
+        }
+        let bytes = paint(&format!("{}.anim", self.name), &self.color, &paints()?)?;
+        let like = anim_file(field::CMN_TEX_CHARA_NPC_KOKIRI_WC_001);
+        builder.add(&file, &bytes, &like)
+    }
+
+    /// Its line in the list of what a model plays from the start.
+    pub fn played(&self) -> Byml {
         let Self { name, color } = self;
         let [chara, npc] = [field::CMN_TEX_CHARA, field::CMN_TEX_CHARA_NPC];
         let fmab = format!("Work/Model/CmnTex/{chara}/{npc}/{name}/output/{color}.fmab");
@@ -412,7 +430,12 @@ impl Look {
             (field::FRAME, Byml::I32(0)),
             (field::IS_PLAY, Byml::Bool(true)),
         ];
-        let mut anims = vec![Byml::from_iter(own.map(|(k, v)| (k.get(), v)))];
+        Byml::from_iter(own.map(|(k, v)| (k.get(), v)))
+    }
+
+    /// Play it over `model` in place of the colors it would.
+    fn wear(&self, model: &mut BymlMap) -> Result<()> {
+        let mut anims = vec![self.played()];
         let key = field::MODEL_VARIATION_ANIMS.get();
         if let Some(vanilla) = model.get(key) {
             let color = |a: &&Byml| {
@@ -426,7 +449,7 @@ impl Look {
     }
 
     /// Add its archive to those `list` loads.
-    fn carry(&self, list: &mut BymlMap) -> Result<()> {
+    pub fn carry(&self, list: &mut BymlMap) -> Result<()> {
         let archives = list.get_mut(&**ANIMATIONS).context("no archives")?;
         let own = [(ARCHIVE.get(), text(self.name.as_str()))];
         archives.as_mut_array()?.push(Byml::from_iter(own));
@@ -447,7 +470,7 @@ fn undarken(doc: &mut BymlMap) -> Result<()> {
 
 /// What turns each material of `model` to stone, a [`PALE`] one's or the
 /// usual. Its see-through ones keep their textures.
-fn stone(model: &[u8], pale: bool) -> Result<Vec<Paint>> {
+pub(super) fn stone(model: &[u8], pale: bool) -> Result<Vec<Paint>> {
     let mut out: Vec<Paint> = Vec::new();
     for m in materials(model)? {
         if out.iter().any(|p| p.material == m.name) {
@@ -565,13 +588,14 @@ mod tests {
         assert!(!dark.is_empty() && dark.is_subset(&plain));
     }
 
-    /// Each of `kinds` has the parts and the pose a statue copies.
-    fn turn_to_stone(kinds: impl Iterator<Item = &'static ActorName>) {
+    /// Each of `kinds` has the parts and the pose a statue copies. Tests run
+    /// side by side, so each writes to a folder `at` of its own.
+    fn turn_to_stone(at: &str, kinds: impl Iterator<Item = &'static ActorName>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
-        let dir = scratch::dir("zootr-stone");
+        let dir = scratch::dir(at);
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         for kind in kinds {
@@ -594,7 +618,7 @@ mod tests {
 
     #[test]
     fn every_small_enemy_turns_to_stone() {
-        turn_to_stone(foes(true));
+        turn_to_stone("zootr-stone-small", foes(true));
     }
 
     #[test]
@@ -604,6 +628,6 @@ mod tests {
             actor::ENEMY_SKULL_KID,
         ];
         let held = PARTNERS.iter().map(|(_, p)| *p);
-        turn_to_stone(foes(false).chain(of_people).chain(held));
+        turn_to_stone("zootr-stone-big", foes(false).chain(of_people).chain(held));
     }
 }

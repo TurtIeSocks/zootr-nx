@@ -47,6 +47,7 @@ mod feather;
 mod game;
 mod gear;
 pub mod goal_key;
+pub mod gray;
 pub mod ground;
 pub mod hunt;
 pub mod keys;

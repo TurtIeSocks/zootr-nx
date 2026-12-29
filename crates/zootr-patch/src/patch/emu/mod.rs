@@ -866,6 +866,7 @@ mod counts;
 mod fairy;
 mod feather;
 mod goron_pot;
+mod gray;
 mod low;
 mod minimap;
 mod progressive_pickups;
