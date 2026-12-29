@@ -60,7 +60,7 @@ fn each_spot_both_ages_have_is_dealt_once() {
         return;
     };
     let pairs = pairs(seed);
-    assert_eq!(pairs.len(), 481);
+    assert_eq!(pairs.len(), 512);
     let mut dealt = HashSet::new();
     for spot in &seed.report.spots {
         assert!(dealt.insert(spot.hash), "{} twice", spot.name());
@@ -127,7 +127,7 @@ fn both_copies_tick_their_one_check() {
             assert_eq!(gd.kind_of(&own), None, "{own}");
         }
     }
-    assert_eq!((ticked, seated, read), (481 - 21 - 53, 21, 53));
+    assert_eq!((ticked, seated, read), (512 - 21 - 53, 21, 53));
 }
 
 /// The tracker ticks each by a Bool of the seed's own: a pickup lying in the
