@@ -550,6 +550,8 @@ impl<'a> Parts<'a> {
             self.reads.links,
         );
         crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
+        // After the marks, whose copies it edits too.
+        crate::signs::see_past(builder, &self.reads.signs)?;
         crate::foe_drops::copies(romfs, builder, tables, &mut tags, &self.reads.pieces)?;
         // After the marks: a bush's marked copy takes its edit too.
         if new_game.on.has(Setting::Bushes) {

@@ -7,14 +7,17 @@
 //! entry is a copy of the vanilla one with a grant after each read (`event`).
 //! Goron City's cut-the-right-signs puzzle stays as it is. Until its item
 //! is taken, a dealt sign stands as its marked copy, and its vanilla twin
-//! from the load after (`place`).
+//! from the load after (`place`). One that never moves reads past its own
+//! solid part (`prompt`).
 
 mod event;
 mod place;
+mod prompt;
 #[cfg(test)]
 mod tests;
 
 pub use event::{give, rows};
 pub use place::{SUNK, driven, exps, leave_solid, marked, place, shown};
+pub use prompt::write as see_past;
 
 pub use crate::holders::signs::*;
