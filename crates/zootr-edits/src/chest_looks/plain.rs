@@ -26,6 +26,8 @@ const PEARL: Color = [255, 250, 242];
 const MIDNIGHT: Color = [62, 68, 158];
 const SILVER: Color = [236, 245, 255];
 const SPIRIT: Color = [110, 235, 240];
+/// Its eyes and mouth.
+const EYES: Color = [14, 18, 58];
 
 /// The part of a chest a look paints.
 #[derive(Clone, Copy)]
@@ -114,18 +116,41 @@ impl Emblems {
             token: top_level(&romfs.read(&token)?)?,
             heart: (textures_named(&layout, |n| n == heart.get())?.pop())
                 .with_context(|| format!("no {heart} in the layout"))?,
-            spirit: crate::souls::spirit_icon(romfs, SPIRIT)?,
+            spirit: faced(crate::souls::spirit_icon(romfs, SPIRIT)?),
         })
     }
 
-    fn of(&self, look: Look) -> Option<&Texture> {
+    /// `look`'s emblem, and its size beside the token's and the heart's.
+    fn of(&self, look: Look) -> Option<(&Texture, f32)> {
         match look {
-            Look::Skull => Some(&self.token),
-            Look::Heart => Some(&self.heart),
-            Look::Soul => Some(&self.spirit),
+            Look::Skull => Some((&self.token, 1.0)),
+            Look::Heart => Some((&self.heart, 1.0)),
+            Look::Soul => Some((&self.spirit, 1.25)),
             _ => None,
         }
     }
+}
+
+/// `spirit`, a soul's icon, with its eyes and mouth drawn over dark and the
+/// face round them solid, so a face still shows at a lid's few texels.
+fn faced(mut spirit: Texture) -> Texture {
+    let (width, height) = (spirit.width, spirit.height);
+    for (i, px) in spirit.rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        // From the middle of the face, in parts of the icon. Its two halves
+        // mirror each other.
+        let x = ((i % width) as f32 + 0.5) / width as f32 - 0.5;
+        let y = ((i / width) as f32 + 0.5) / height as f32 - 0.6;
+        let (side, slope) = (x.abs() - 0.095, 0.35);
+        let eye = (side / 0.085).hypot((y + 0.03 - side * slope) / 0.05) < 1.0;
+        let mouth = x.abs() < 0.16 && (y - 0.11 - 1.6 * x * x).abs() < 0.022;
+        if eye || mouth {
+            px[..3].copy_from_slice(&EYES);
+        }
+        if eye || mouth || (x / 0.2).hypot(y / 0.16) < 1.0 {
+            px[3] = 255;
+        }
+    }
+    spirit
 }
 
 /// Both chest models' project.
@@ -242,10 +267,10 @@ fn paint(
             }
         });
     }
-    if let Some(icon) = emblems.of(look) {
+    if let Some((icon, size)) = emblems.of(look) {
         let lid = &model.lid;
         for (at, rows) in lid.pieces() {
-            canvas.decal(icon, at, lid.height, lid.stretch, rows);
+            canvas.decal(icon, at, lid.height * size, lid.stretch, rows);
         }
     }
     Ok(())
@@ -281,6 +306,28 @@ mod tests {
             paint(&mut canvas, model, &metal, &emblems, look).unwrap();
             assert!(canvas.is_painted(painted.0, painted.1), "{look:?}");
             assert!(!canvas.is_painted(left.0, left.1), "{look:?}");
+        }
+    }
+
+    #[test]
+    fn the_spirit_on_a_lid_has_dark_eyes_and_mouth_in_a_solid_face() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let spirit = Emblems::load(&romfs).unwrap().spirit;
+        let at = |[x, y]: [f32; 2]| {
+            let (x, y) = (x * spirit.width as f32, y * spirit.height as f32);
+            &spirit.rgba[(y as usize * spirit.width + x as usize) * 4..][..4]
+        };
+        for (part, spot) in [
+            ("left eye", [0.41, 0.57]),
+            ("right eye", [0.59, 0.57]),
+            ("mouth", [0.5, 0.71]),
+        ] {
+            assert_eq!(at(spot)[..3], EYES, "{part}");
+        }
+        for (part, spot) in [("nose", [0.5, 0.58]), ("brow", [0.5, 0.48])] {
+            assert!(at(spot)[1] > 200 && at(spot)[3] == 255, "{part}");
         }
     }
 
