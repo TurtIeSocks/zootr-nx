@@ -3,6 +3,7 @@ import { dotPath } from "zustand-dot";
 import {
   type Cell,
   commands,
+  type DogLine,
   events,
   type Gate,
   type GoalLine,
@@ -49,6 +50,8 @@ interface Items {
   /** Each gate's goal and how far Link is, by gate. A gate that waits on
    * no goal has none. */
   goals: Goals;
+  /** Each dog of a seed that lists them, by name, in the list's order. */
+  dogs: Record<string, DogLine>;
   /** Size, background and the sections' layout. */
   options: Options;
   /** Hidden sections, in a fixed order so a chip never moves while you
@@ -68,6 +71,7 @@ export const useItems = create<Items>()(
       run: null,
       cells: [],
       goals: {},
+      dogs: {},
       options: fullOptions({}),
       hidden: [],
       art: "fallback",
@@ -129,7 +133,7 @@ const keepOptions = (prev: Options, next: Options): Options =>
 export const AWAITS: Record<Gate, string> = {
   Bridge: "The bridge awaits",
   GanonsBossKey: "Ganon's Boss Key awaits",
-  Win: "The Triforce is whole",
+  Win: "The hunt is won",
 };
 
 /** Each gate's goal line, by gate. */
@@ -149,7 +153,7 @@ function toastMet(prev: Items, run: string | null, next: GoalLine[]) {
 
 /** Takes the backend's whole state. The first one clears why loading
  * failed before it. */
-function put({ run, cells, goals, options, game_art }: ItemsState) {
+function put({ run, cells, goals, dogs, options, game_art }: ItemsState) {
   toastMet(useItems.getState(), run, goals);
   useItems.setState((s) => ({
     ...s,
@@ -159,6 +163,7 @@ function put({ run, cells, goals, options, game_art }: ItemsState) {
     goals: keep<Goals>(
       Object.fromEntries(goals.map((line) => [line.gate, line])),
     )(s.goals),
+    dogs: keep(Object.fromEntries(dogs.map((dog) => [dog.name, dog])))(s.dogs),
     options: keepOptions(s.options, fullOptions(options)),
     error: s.loaded ? s.error : undefined,
   }));

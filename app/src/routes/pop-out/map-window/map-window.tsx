@@ -4,6 +4,7 @@ import { useMapDevKey } from "@/lib/map/dev-mode";
 import { cn } from "@/lib/utils";
 import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useDevTools } from "@/stores/config";
+import { init as initItems } from "@/stores/items";
 import { init as initMap, useMap } from "@/stores/map";
 import { init as initSeeds } from "@/stores/seeds";
 
@@ -21,6 +22,8 @@ export function MapWindow({ bare = false }: { bare?: boolean }) {
     void initSeeds();
     void initChecks();
     void initMap();
+    // Which dogs Link has found, for their pins.
+    void initItems();
   }, []);
 
   if (!state) return null;

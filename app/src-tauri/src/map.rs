@@ -28,6 +28,7 @@ use zootr_logic::area_volumes::Regions;
 use zootr_seed::generate::DoorKind;
 use zootr_seed::generate::plando::{self, PlandoPins};
 use zootr_seed::map::art::{Area, Floor};
+use zootr_seed::map::dogs;
 use zootr_seed::map::links::Link;
 use zootr_seed::map::nearby::{self, Near, Way};
 use zootr_seed::map::pins::{self, Floors, FrontDoor, HintPin, Pin};
@@ -72,6 +73,9 @@ pub(crate) struct MapState {
     pins: Vec<Pin>,
     /// Where each of its hints is told: gossip stones and tellers.
     hints: Vec<HintPin>,
+    /// Where each of its dogs stands, found or not, in a seed that lists
+    /// them.
+    dogs: Vec<HintPin>,
     /// Its seed fills Lake Hylia from the start.
     refilled: bool,
     /// The areas the Water Temple's end changes for an adult, by name, and
@@ -79,8 +83,8 @@ pub(crate) struct MapState {
     thaws: BTreeMap<String, bool>,
 }
 
-/// A seed's checks and hints where they stand.
-type Pins = (Vec<Pin>, Vec<HintPin>);
+/// A seed's checks, hints and dogs where they stand.
+type Pins = (Vec<Pin>, Vec<HintPin>, Vec<HintPin>);
 
 /// A dump, and a seed's number.
 type Seed = (PathBuf, u32);
@@ -127,7 +131,7 @@ impl Maps {
     fn state(&self, app: &AppHandle, source: &Source) -> anyhow::Result<MapState> {
         let dump = self.dump(app)?;
         let refills = |s: &Settings| s.has(Setting::LakeRefilled);
-        let (id, refilled, (mut pins, hints)) = match source {
+        let (id, refilled, (mut pins, hints, dogs)) = match source {
             Source::Bench => {
                 let held = app.state::<Benches>().held();
                 let refilled = held.is_some_and(|b| refills(&b.settings));
@@ -138,11 +142,12 @@ impl Maps {
                 let id = tracked::tracked(app, source, &history)?.and_then(|t| t.seed);
                 let pins = match id {
                     Some(id) => {
-                        let (mut pins, hints) = self.pins(id, &history, &dump)?.as_ref().clone();
+                        let (mut pins, hints, dogs) =
+                            self.pins(id, &history, &dump)?.as_ref().clone();
                         pins.extend(self.unshuffled(app, &pins)?);
-                        (pins, hints)
+                        (pins, hints, dogs)
                     }
-                    None => (vec![], vec![]),
+                    None => Pins::default(),
                 };
                 let entry = id.and_then(|id| history.get(id).ok());
                 (id, entry.is_some_and(|e| refills(&e.settings)), pins)
@@ -159,6 +164,7 @@ impl Maps {
             links: drawn.links.clone(),
             pins,
             hints,
+            dogs,
             refilled,
             thaws: (drawn.areas.iter().filter(|a| shown::thaws(a)))
                 .map(|a| (a.name.clone(), shown::second_map(a)))
@@ -199,6 +205,7 @@ impl Maps {
             Ok((
                 pins::pins_on(&romfs, heights, &report.spots)?,
                 pins::hints(&romfs, heights, &report)?,
+                dogs::pins(&romfs, heights, &dump.drawn.areas, &report)?,
             ))
         })
     }
@@ -207,14 +214,14 @@ impl Maps {
     /// shuffle.
     fn bench_pins(&self, app: &AppHandle, dump: &Dump) -> anyhow::Result<Pins> {
         let Some(benched) = app.state::<Benches>().held() else {
-            return Ok((vec![], vec![]));
+            return Ok(Pins::default());
         };
         let seed = (dump.game.clone(), benched.version);
         let pins = held(&self.bench, seed, || {
             let heights = &dump.drawn.heights;
             pins::pins_on(&dump.config.romfs()?, heights, &benched.bench.spots)
         })?;
-        Ok((pins.as_ref().clone(), vec![]))
+        Ok((pins.as_ref().clone(), vec![], vec![]))
     }
 
     /// The pause map's areas, and how each map holding several splits
@@ -637,7 +644,7 @@ pub(crate) async fn checks_nearby(
             });
         };
         let held = maps.pins(id, &history, &dump)?;
-        let (pins, _) = held.as_ref();
+        let (pins, ..) = held.as_ref();
         let ways: Vec<Way> = (doors.iter())
             .map(|d| Way {
                 id: &d.id,

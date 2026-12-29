@@ -2,6 +2,7 @@
 //! lies in the world, and the floor plans drawn where there's no art.
 
 pub mod art;
+pub mod dogs;
 pub mod fit;
 pub mod givers;
 pub mod grottos;

@@ -107,6 +107,7 @@ fn shuffle(
             barren: new_game.barren_hints,
             skips: &|checks| fill::skips(world, &have, filled, checks),
             doors: doors()?,
+            dogs: hints::dog::hunted(new_game)?,
             from: new_game.hint_distribution,
             clarity: new_game.hint_clarity,
             seed,

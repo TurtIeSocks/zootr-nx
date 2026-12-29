@@ -15,10 +15,12 @@ use crate::names::{AREAS, ITEMS, RUTOS_LETTER, pretty};
 use crate::progressive::Lines;
 use crate::settings::StoneHints;
 use crate::text;
+use zootr_ids::dogs::Dog;
 
 pub mod area;
 pub mod barren;
 mod dedicated;
+pub mod dog;
 pub mod door;
 mod pick;
 mod told;
@@ -72,6 +74,9 @@ pub enum Kind {
     /// Where a shuffled way leads ([`door`]). It carries the way and no
     /// item.
     Door,
+    /// The area a dog Link hunts is in ([`dog`]). It carries the dog and
+    /// no item.
+    Dog,
 }
 
 impl Kind {
@@ -107,13 +112,15 @@ pub enum Place {
     /// A way and where it leads, for a [`Kind::Door`] hint. Its area is
     /// the one it stands in.
     Way(door::Way),
+    /// A dog and the area it's in, for a [`Kind::Dog`] hint.
+    Dog { dog: Dog, area: String },
 }
 
 impl Place {
     /// The area it's in, of this world's.
     pub fn area(&self) -> Option<&str> {
         match self {
-            Place::Area(area) | Place::Check { area, .. } => Some(area),
+            Place::Area(area) | Place::Check { area, .. } | Place::Dog { area, .. } => Some(area),
             Place::Way(way) => Some(&way.from),
             Place::Words(_) => None,
         }
@@ -344,6 +351,9 @@ pub(crate) fn language(
             }
             (Place::Area(a) | Place::Check { area: a, .. }, Kind::Barren) => {
                 barren::line(rel, a, &named(a))
+            }
+            (Place::Dog { dog, area }, _) => {
+                line(rel, &subject(rel, area, &named(area)), &dog.name())
             }
             (Place::Check { area, name }, _) => {
                 place_line(rel, (area, &named(area)), name, &item())

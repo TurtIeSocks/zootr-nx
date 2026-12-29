@@ -32,6 +32,7 @@ ours! {
     KOKIRIS_FEATHER = "Item_Rando_KokirisFeather",
     ROCS_FEATHER = "Item_Rando_RocsFeather",
     TRIFORCE_PIECE = "Item_Rando_TriforcePiece",
+    DOG_FOUND = "Item_Rando_DogFound",
     SOUL_GOHMA = "Item_Rando_SoulGohma",
     SOUL_KING_DODONGO = "Item_Rando_SoulKingDodongo",
     SOUL_BARINADE = "Item_Rando_SoulBarinade",

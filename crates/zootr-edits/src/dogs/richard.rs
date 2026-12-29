@@ -3,30 +3,24 @@
 //! has him, for Link to lead to his owner.
 
 use anyhow::{Context, Result};
-use oot_api::Placement;
 use ounce_formats::ainb::{File, Value as Input};
 use ounce_formats::{Flowchart, Link, Value, murmur3};
 use ounce_romfs::ModBuilder;
 use zootr_ids::dogs::{Dog, Spot};
 
-use crate::flows::{self, GAME_DATA, IS_EXP, Model, Rewrites, SET_BOOL, string};
+use super::greet::Counts;
+use crate::flows::{self, GAME_DATA, IS_EXP, Model, Rewrites, string};
 use crate::gamedata::{GameData, Op};
-use crate::graphs::{link_from, logic, node};
+use crate::graphs::{link_from, logic, node, nodes_made};
 use crate::known::{
-    ActorName, EntryName, FlagName, ModuleName, actor, entry, field, flag, flow, module, scene,
+    ActorName, EntryName, FlagName, ModuleName, Name, actor, entry, field, flag, flow, module,
+    scene,
 };
 
 /// The BoolExp true while he's missing and Link hasn't found him.
-pub(super) const ROAMS: &str = "Rando_RichardRoams";
+pub(super) const MISSING: &str = "Rando_RichardMissing";
 
-/// Where the game has him in the Market while he's missing, by which of
-/// [`APPEARS`] it drew.
-pub(super) const MISSING: [Placement; 3] = [
-    Placement::MarketRichardFirst,
-    Placement::MarketRichardSecond,
-    Placement::MarketRichardThird,
-];
-
+/// What says which of [`zootr_ids::dogs::RICHARDS_PLACES`] the game drew.
 const APPEARS: [&FlagName; 3] = [
     flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_01,
     flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_02,
@@ -64,19 +58,43 @@ const FADES: i32 = 4;
 /// His run's speed, as his owner's scene has it.
 const GEAR: i32 = 1;
 
-/// [`ROAMS`]: `gate` is open, and Link hasn't found him.
-pub(super) fn roams(gd: &GameData, gate: &str) -> Result<(String, Vec<Op>)> {
+/// The strays the game leaves out while he has their place, by their nodes
+/// in [`DOGS`].
+const GIVES_WAY: [&Name; 3] = [
+    field::ANIMAL_DOG_BROWN_F406,
+    field::ANIMAL_DOG_WHITE_12B3,
+    field::ANIMAL_DOG_WHITE_FCEC,
+];
+
+/// [`MISSING`]: `gate` is open, and Link hasn't found him.
+pub(super) fn missing(gd: &GameData, gate: &str) -> Result<(String, Vec<Op>)> {
     let found = Op::Bool(murmur3(Dog::Richard.found()));
     let program = vec![Op::read(gd, gate)?, found, Op::Not, Op::And];
-    Ok((ROAMS.into(), program))
+    Ok((MISSING.into(), program))
 }
 
 /// The Market has him only once Link has found him, and until then the stray
 /// whose place he'd take.
-pub(super) fn write(builder: &mut ModBuilder) -> Result<()> {
+pub(super) fn waits(builder: &mut ModBuilder) -> Result<()> {
+    edit_dogs(builder, once_found)
+}
+
+/// Each stray is out beside him while he's missing too: the game leaves out
+/// whichever one's place he takes.
+pub(super) fn moves_nobody(builder: &mut ModBuilder) -> Result<()> {
+    edit_dogs(builder, strays_stay)
+}
+
+fn edit_dogs(builder: &mut ModBuilder, edit: fn(&[u8]) -> Result<Vec<u8>>) -> Result<()> {
     let rel = logic(DOGS);
-    let new = once_found(&builder.read(&rel)?).with_context(|| rel.clone())?;
+    let new = edit(&builder.read(&rel)?).with_context(|| rel.clone())?;
     builder.write(&rel, &new)
+}
+
+fn strays_stay(module: &[u8]) -> Result<Vec<u8>> {
+    let inputs = [field::LOGIC_CREATE, field::LOGIC_DELETE];
+    let out = GIVES_WAY.map(|stray| (stray, true));
+    nodes_made(module, field::ACTOR_LOGIC_ANIMAL_DOG, inputs, &out)
 }
 
 fn once_found(module: &[u8]) -> Result<Vec<u8>> {
@@ -114,7 +132,6 @@ struct Borrowed {
     /// him, one of them is a way off.
     runs: [Model; 2],
     fade: Model,
-    mark: Model,
 }
 
 /// Greeted away from the Market, a dog's flow makes his owner beside Link,
@@ -127,7 +144,7 @@ fn owner_stays_home(flow: &mut Flowchart) -> Result<()> {
 
 /// Greeted while he roams, he answers Link, runs home from `spot` and counts
 /// as found. His owner stays home, whichever dog Link greets.
-pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot) -> Result<()> {
+pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot, counts: &Counts) -> Result<()> {
     let faint = (
         actor::NPC_HYLIA_DAMPE_002,
         entry::EVENT_TRIGGER_SET_MODEL_ALPHA,
@@ -153,15 +170,14 @@ pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot) -> Result<()> {
         picks,
         runs: [to(spot.loops)?, to(-spot.loops)?],
         fade,
-        mark: Model::first(&rewrites.flow(flow::SUB_EVENT_FIND_RICHARD)?, SET_BOOL)?,
     };
     rewrites.edit(flow::ANIMAL_DOG, |flow| {
         owner_stays_home(flow)?;
-        goes_home(flow, &borrowed)
+        goes_home(flow, &borrowed, counts)
     })
 }
 
-fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
+fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed, counts: &Counts) -> Result<()> {
     let greeting = entry::CORRECT;
     // He takes the greeting's friendly side with no question about the
     // quest: its other side has his owner scold Link, and she isn't here.
@@ -178,8 +194,8 @@ fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
     let wait = Model::first(flow, WAIT)?;
     let speak = Model::first(flow, SPEAK)?;
     let frames = |n: i32| [(field::FRAMES, Value::Int(vec![n]))];
-    let found = string(&Dog::Richard.found());
-    let mut next = borrowed.mark.mark(flow, found, None)?;
+    // Only once he's out of sight: found, he's gone from his spot.
+    let mut next = counts.mark(flow, Dog::Richard)?;
     for step in 0..FAINTER {
         next = wait.push(flow, frames(FADES), Some(next))?;
         let alpha = f32::from(step) / f32::from(FAINTER);
@@ -200,16 +216,18 @@ fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
     next = speak.push(flow, stands, Some(next))?;
     next = borrowed.picks.push(flow, [], Some(next))?;
     next = wait.push(flow, frames(ANSWERS), Some(next))?;
-    let roams = || [(GAME_DATA, string(ROAMS))];
-    let home = is.ask(flow, roams(), next, ends)?;
+    let missing = || [(GAME_DATA, string(MISSING))];
+    let home = is.ask(flow, missing(), next, ends)?;
     flow.link(Link::Next(barks), Some(home))?;
-    let first = is.ask(flow, roams(), friendly, asks)?;
+    let first = is.ask(flow, missing(), friendly, asks)?;
     flow.set_start(greeting, Some(first))
 }
 
 #[cfg(test)]
 mod tests {
     use ounce_formats::ainb::{Graph, check};
+
+    use zootr_ids::dogs::RICHARDS_PLACES;
 
     use super::*;
     use crate::game::dev_dump;
@@ -234,6 +252,43 @@ mod tests {
         }
     }
 
+    /// Each stray is out with each of his places drawn, and he still is.
+    #[test]
+    fn in_a_hunt_he_takes_no_strays_place() {
+        let Some(romfs) = dev_dump() else { return };
+        let was = romfs.read(&logic(DOGS)).unwrap();
+        let module = strays_stay(&was).unwrap();
+        check(&module).unwrap();
+        let dogs = |module: &[u8]| -> Vec<(String, bool)> {
+            let g = Graph::parse(module).unwrap();
+            let dogs = (g.nodes.iter()).filter(|n| n.name == field::ACTOR_LOGIC_ANIMAL_DOG);
+            let made = |n: &ounce_formats::ainb::Node| {
+                let create = n.input(field::LOGIC_CREATE).unwrap();
+                (
+                    n.str(field::INSTANCE_NAME).unwrap().to_owned(),
+                    create.sources.is_empty(),
+                )
+            };
+            dogs.map(made).collect()
+        };
+        // Only his own three places still wait on a flag.
+        let wait = |module: &[u8]| {
+            let waits = dogs(module).into_iter().filter(|(_, always)| !always);
+            let mut names: Vec<String> = waits.map(|(name, _)| name).collect();
+            names.sort();
+            names
+        };
+        let his = wait(&module);
+        assert_eq!(his.len(), RICHARDS_PLACES.len());
+        let mut both = [his, GIVES_WAY.map(|n| n.to_string()).to_vec()].concat();
+        both.sort();
+        assert_eq!(wait(&was), both);
+        assert_eq!(
+            dogs(&module).len(),
+            Dog::ALL.len() - 1 + RICHARDS_PLACES.len()
+        );
+    }
+
     #[test]
     fn greeted_he_runs_home_and_counts_as_found() {
         let Some(romfs) = dev_dump() else { return };
@@ -248,7 +303,8 @@ mod tests {
                 at: [1.0, 5.0, 3.0],
             }],
         };
-        flows(&mut rewrites, &spot).unwrap();
+        let counts = Counts::load(&rewrites, None).unwrap();
+        flows(&mut rewrites, &spot, &counts).unwrap();
         let flow = rewrites.flow(flow::ANIMAL_DOG).unwrap();
         let was = flows::load(&romfs, flow::ANIMAL_DOG).unwrap().unwrap();
         let first = flow.start(entry::CORRECT).unwrap();
@@ -277,16 +333,16 @@ mod tests {
         let actors = |f: &Flowchart| f.actors.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
         assert_eq!(actors(&flow), actors(&was));
         assert!(run.iter().all(|r| said.contains(r)));
-        let marks = flows::running_on(&flow, SET_BOOL, GAME_DATA, &Dog::Richard.found());
+        let marks = flows::running_on(&flow, flows::SET_BOOL, GAME_DATA, &Dog::Richard.found());
         assert_eq!(said.last(), marks.first());
     }
 
     #[test]
-    fn he_roams_while_the_gate_is_open_and_nobody_found_him() {
+    fn he_is_missing_while_the_gate_is_open_and_nobody_found_him() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let (name, program) = roams(&gd, flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN).unwrap();
-        assert_eq!(name, ROAMS);
+        let (name, program) = missing(&gd, flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN).unwrap();
+        assert_eq!(name, MISSING);
         assert_eq!(program.len(), 4);
     }
 }

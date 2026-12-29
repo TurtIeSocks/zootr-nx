@@ -4,6 +4,7 @@ import { AreaWarps } from "@/features/map-view/area-warps";
 import { ChainLayer } from "@/features/map-view/chain-layer";
 import { CheckPins } from "@/features/map-view/check-pins";
 import { DerivedPieces } from "@/features/map-view/derived-pieces";
+import { DogMarks } from "@/features/map-view/dog-marks";
 import { DoorBadges } from "@/features/map-view/door-badges";
 import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FloorZones } from "@/features/map-view/floor-zones";
@@ -105,6 +106,7 @@ export function MapMarks({
         onHover={onHover}
         art={art}
       />
+      <DogMarks state={state} level={level} r={r} />
       <ChainLayer
         state={state}
         level={level}

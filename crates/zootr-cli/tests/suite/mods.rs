@@ -15,14 +15,16 @@ use zootr_game::events::Flows;
 use zootr_game::gamedata::{self, GameData};
 use zootr_game::known::{MapName, actor, area, field, flag, flow, map, scene};
 use zootr_game::placed::dynamic_file;
+use zootr_game::saved::TRIFORCE_DUE;
 use zootr_game::{actors, checks, flows, world};
-use zootr_ids::dogs::Stand;
+use zootr_ids::dogs::{Dog, Stand};
 use zootr_ids::keys;
 use zootr_logic::check_names;
 use zootr_logic::dog_spots;
 use zootr_logic::holders::links::Links;
 use zootr_logic::holders::pickups::scrub_drops;
 use zootr_logic::holders::{cows, fairies, fish, gifts, pickups, roster, scrubs};
+use zootr_seed::hints::Kind;
 
 use crate::written::{self, Mod, placed};
 
@@ -176,6 +178,36 @@ fn a_written_placement_waits_only_on_flags_the_seed_has() {
     // Market.
     assert_eq!(out, 15 + left);
     assert!(unknown.is_empty(), "{unknown:#?}");
+}
+
+/// A Dog Hunt's win reads each dog's Bool, which the dog's own greeting
+/// sets, and none of it is written without one.
+#[test]
+fn a_dog_hunt_writes_a_greeting_for_each_dog_and_the_win() {
+    let (Some(every), Some(off)) = (written::every(), written::off()) else {
+        return;
+    };
+    let name = flow::ANIMAL_DOG;
+    assert!(every.wrote_flow(name) && !off.wrote_flow(name));
+    let gd = every.game_data();
+    let won = gd.expr(TRIFORCE_DUE.name()).unwrap().unwrap();
+    let talks = every.flow(name);
+    for dog in Dog::ALL {
+        let found = dog.found();
+        assert_eq!(gd.kind_of(&found), Some("Bool"), "{dog}");
+        let read = format!("#{:08x}", murmur3(&found));
+        assert!(won.contains(&read), "{dog}: {won}");
+        let marks = flows::running_on(&talks, flows::SET_BOOL, flows::GAME_DATA, &found);
+        assert_eq!(marks.len(), 1, "{dog}");
+        assert!(every.wrote(&pack(&dog.copy())), "{dog}");
+    }
+    // Every dog told has one stone.
+    let stones = every.report.stones.iter();
+    let told: Vec<&str> = (stones.filter(|s| s.kind == Kind::Dog))
+        .map(|s| s.item.as_str())
+        .collect();
+    let once: HashSet<&&str> = told.iter().collect();
+    assert_eq!(once.len(), told.len(), "{told:?}");
 }
 
 /// Without a key of its own, a step's copy forgets it was broken or taken.

@@ -184,7 +184,7 @@ pub fn senders(players: &BTreeMap<u32, String>) -> Copies<'static> {
     Copies::of_items(new)
 }
 
-pub(crate) const POPUP: (&ActorName, &EntryName) = (
+pub const POPUP: (&ActorName, &EntryName) = (
     actor::UI_SYSTEM_ACTOR,
     entry::EVENT_TRIGGER_REQUEST_OPEN_PICK_UP_WINDOW,
 );

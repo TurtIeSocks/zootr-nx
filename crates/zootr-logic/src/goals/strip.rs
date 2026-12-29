@@ -4,13 +4,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use super::{Goal, GoalProgress, Term, never, terms};
 use crate::gamedata::{GameData, Op};
 use crate::savefile::Change;
-use crate::settings::{Bridge, GanonsBossKey, Hunt, NewGame, Setting};
+use crate::settings::{Bridge, GanonsBossKey, NewGame, Setting};
 
 /// What a seed's goal opens.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,7 +30,11 @@ pub fn check_custom(new_game: &NewGame) -> Result<()> {
         (key, Setting::GanonsBossKeyGoal, &new_game.key_custom),
     ] {
         if custom {
-            Goal::parse(text).with_context(|| format!("{id}: `{text}`"))?;
+            let goal = Goal::parse(text).with_context(|| format!("{id}: `{text}`"))?;
+            ensure!(
+                !goal.finds_dogs(),
+                "{id}: `{text}` counts dogs, which only Dog Hunt does"
+            );
         }
     }
     Ok(())
@@ -52,7 +56,7 @@ impl Gate {
         match self {
             Self::Bridge => new_game.bridge.goal_text(&new_game.bridge_custom, seed),
             Self::GanonsBossKey => (new_game.ganons_boss_key).goal_text(&new_game.key_custom, seed),
-            Self::Win => new_game.hunt.map(Hunt::text),
+            Self::Win => new_game.win(),
         }
         .map(|t| asked(&t))
     }
@@ -184,7 +188,10 @@ impl Strip {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::{Bridge, Setting, Settings, WinCondition};
+    use ounce_formats::murmur3;
+    use zootr_ids::dogs::Dog;
+
+    use crate::settings::{Bridge, Hunt, Setting, Settings, WinCondition};
 
     fn hunted(pieces: Option<(u32, u32)>) -> Result<NewGame> {
         let mut settings =
@@ -217,6 +224,42 @@ mod tests {
             Gate::Bridge.goal(&game),
             Some(asked("item:triforce-piece*20"))
         );
+    }
+
+    #[test]
+    fn a_dog_hunt_is_won_by_finding_every_dog() {
+        let settings = Settings::from([(Setting::WinCondition, WinCondition::DogHunt.into())]);
+        let game = NewGame::from_settings(&settings).unwrap();
+        assert_eq!(game.hunt, None);
+        let goal = Gate::Win.goal(&game).unwrap();
+        let words: Vec<String> = (Dog::ALL.iter())
+            .map(|dog| format!("dog:{}", dog.word()))
+            .collect();
+        let found = |dog: &Dog| Term {
+            hash: murmur3(dog.found()),
+            above: None,
+        };
+        let terms = words.iter().zip(Dog::ALL);
+        let terms = terms.map(|(w, dog)| (w.clone(), Ok(vec![found(dog)])));
+        let mut s = Strip::of(vec![(Gate::Win, goal)], terms.collect());
+        let last = murmur3(Dog::Richard.found());
+        s.load(|h| Some((h != last).into()));
+        assert!(!s.lines()[0].progress.met);
+        s.load(|_| Some(1));
+        assert!(s.lines()[0].progress.met);
+    }
+
+    #[test]
+    fn a_custom_goal_counts_no_dogs() {
+        for text in ["12 of dogs", "dog:richard"] {
+            let settings = Settings::from([
+                (Setting::RainbowBridge, Bridge::Custom.into()),
+                (Setting::BridgeGoal, text.into()),
+            ]);
+            let game = NewGame::from_settings(&settings).unwrap();
+            let err = format!("{:#}", check_custom(&game).unwrap_err());
+            assert!(err.contains("which only Dog Hunt does"), "{err}");
+        }
     }
 
     #[test]

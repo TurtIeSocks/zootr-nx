@@ -60,7 +60,7 @@ pub struct Ctx {
     /// What raises the rainbow bridge, as goal text, read by the word
     /// `rainbow-bridge`. `None` stands open.
     pub bridge: Option<String>,
-    /// The win's goal with Triforce Hunt, as goal text. `None`: Link wins
+    /// The win's goal with a hunt, as goal text. `None`: Link wins
     /// in Ganondorf's stage.
     pub win: Option<String>,
     /// The goal that gives Ganon's Boss Key, read by `ganons-boss-key`.
@@ -72,6 +72,8 @@ pub struct Ctx {
     pub draw: Draw,
     /// Where each dog that can be anywhere is ([`crate::dog_spots::roaming`]).
     pub dogs: Spots,
+    /// Whether Link wins by finding every dog, so logic finds each one.
+    pub dog_hunt: bool,
     /// The kinds the draw left standing, read by `defeat`. Unread, as a
     /// tool or the load check has it, `defeat` is always met: a world
     /// ([`crate::logic::World::from_data`]) reads them before it resolves.
@@ -145,11 +147,12 @@ impl Ctx {
             adult_jabu: new_game.adult_jabu,
             boss_moat: new_game.boss_moat,
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
-            win: new_game.hunt.map(crate::settings::Hunt::text),
+            win: new_game.win(),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
             silver: SilverModes::of(new_game),
             draw: Draw::of(new_game),
             dogs: crate::dog_spots::roaming(new_game),
+            dog_hunt: new_game.dog_hunt,
             defeats: None,
             water: None,
         }
@@ -187,6 +190,7 @@ impl Ctx {
             silver: SilverModes::default(),
             draw: Draw::default(),
             dogs: Spots::default(),
+            dog_hunt: false,
             defeats: None,
             water: None,
         }

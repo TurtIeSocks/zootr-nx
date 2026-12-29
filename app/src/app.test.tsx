@@ -118,7 +118,7 @@ vi.mock("@/bindings", () => ({
     itemsState: () =>
       Promise.resolve({
         status: "ok",
-        data: { cells: [], goals: [], options: { sections: [] } },
+        data: { cells: [], goals: [], dogs: [], options: { sections: [] } },
       }),
     itemsIcons: () => Promise.resolve({ status: "ok", data: null }),
     devPopOut: vi.fn(() => Promise.resolve({ status: "ok", data: null })),

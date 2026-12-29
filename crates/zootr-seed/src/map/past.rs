@@ -92,6 +92,15 @@ pub fn past() -> Result<&'static [Past]> {
     Ok(PAST.get_or_init(|| read.pin))
 }
 
+/// The room past `map`'s picture whose check stands nearest `at`: for what
+/// stands past it and is no check.
+pub fn nearest(map: &MapName, at: [f32; 3]) -> Result<Option<String>> {
+    let far = |p: &Past| (0..3).map(|i| (p.from[i] - at[i]).powi(2)).sum::<f32>();
+    let here = past()?.iter().filter(|p| p.map == *map);
+    let near = here.min_by(|a, b| far(a).total_cmp(&far(b)));
+    Ok(near.map(|p| room_id(map, p.room)))
+}
+
 /// Each of `pins` that `past` walked from where it stands, put in its
 /// room's plan, where it stands. A pin whose check has moved since is in
 /// no room.

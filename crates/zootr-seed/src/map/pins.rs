@@ -81,11 +81,12 @@ impl Pin {
     }
 }
 
-/// A gossip stone, or a teller of a dedicated hint, where it stands.
+/// A gossip stone, a teller of a dedicated hint, or a dog, where it stands.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct HintPin {
-    /// A stone's instance name, which picks its line, or a teller's name.
+    /// A stone's instance name, which picks its line, or a teller's name, or
+    /// a dog's.
     pub name: String,
     /// The map placing it, by Banc param name, and the Banc folder it's in.
     pub map: String,

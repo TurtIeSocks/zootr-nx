@@ -7,13 +7,20 @@ use zootr_ids::dogs::Dog;
 use super::oklch::{self, Lch};
 use super::paint::Color;
 use super::pick::{Colors, Picked, hex, parse_hex};
-use super::{Palette, catalog};
+use super::{PALETTES, Palette, catalog};
 use crate::rng::Rng;
 
 /// The dogs `colors` changes.
 pub fn dogs(colors: &Colors) -> Vec<Dog> {
     let ids = colors.keys().filter_map(|id| catalog::dogs::dog(id));
     ids.collect()
+}
+
+/// `dog`'s own palette: its coat, then its face.
+pub fn dog_palette(dog: Dog) -> &'static Palette {
+    let mut dogs = PALETTES.iter();
+    let own = dogs.find(|p| catalog::dogs::dog(p.id) == Some(dog));
+    own.expect("every dog has a palette")
 }
 
 /// How many coats each dog is drawn from: the one furthest from every coat

@@ -13,6 +13,7 @@ use zootr_ids::grid::Section;
 use zootr_live::live::Baseline;
 use zootr_logic::goals::GoalLine;
 use zootr_seed::carried::Carried;
+use zootr_seed::dog_list::DogLine;
 use zootr_services::config::Config;
 use zootr_services::history::History;
 use zootr_services::playthroughs::Tracked;
@@ -30,6 +31,8 @@ pub(crate) struct ItemsState {
     cells: Vec<Cell>,
     /// Each gate's goal and how far Link is, above the grid.
     goals: Vec<GoalLine>,
+    /// Each dog, in a seed that lists them, above the grid too.
+    dogs: Vec<DogLine>,
     options: TrackerOptions,
     /// The icons come from the dump: game assets are on and a dump is set.
     game_art: bool,
@@ -74,14 +77,17 @@ impl Grid {
     ) -> anyhow::Result<Self> {
         let gd = app.state::<Live>().gamedata(config)?;
         let seed = tracked.and_then(|t| t.seed);
-        let report = seed.map(|id| History::load()?.report(id)).transpose()?;
+        let history = History::load()?;
+        let report = seed.map(|id| history.report(id)).transpose()?;
+        let colors = seed.and_then(|id| history.get(id).ok());
+        let colors = colors.map(|e| e.extras.colors.clone()).unwrap_or_default();
         let save = tracked.map(Tracked::last_save).transpose()?.flatten();
         let save = save.as_ref().map(|(_, save)| save);
         Ok(Self {
             run: tracked.map(|t| t.run.clone()),
             seed,
             from,
-            carried: Carried::new(&config.romfs()?, &gd, report.as_ref(), save)?,
+            carried: Carried::new(&config.romfs()?, &gd, report.as_ref(), &colors, save)?,
         })
     }
 
@@ -90,6 +96,7 @@ impl Grid {
             run: self.run.clone(),
             cells: self.carried.cells(),
             goals: self.carried.goals(),
+            dogs: self.carried.dogs(),
             game_art: game_art(config),
             options: config.tracker.clone().tidy(),
         }

@@ -107,6 +107,7 @@ pub const ITEMS: &[(&ItemName, &str)] = &[
     (ours::name::KOKIRIS_FEATHER, "Kokiri's Feather"),
     (ours::name::ROCS_FEATHER, "Roc's Feather"),
     (ours::name::TRIFORCE_PIECE, "Triforce Piece"),
+    (ours::name::DOG_FOUND, "Found Dog"),
     (ours::name::BRONZE_SCALE, "Bronze Scale"),
     (item::SCALE_SILVER, "Silver Scale"),
     (item::SCALE_GOLD, "Golden Scale"),

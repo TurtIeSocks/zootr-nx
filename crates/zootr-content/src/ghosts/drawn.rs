@@ -9,10 +9,16 @@ use ounce_romfs::Romfs;
 
 use super::ghost::{Corner, Part, standing, texel};
 use super::{color, face};
+use crate::known::field;
 use crate::living::Soul;
+use crate::shown::Shown;
+use crate::small::{Face, small};
 
 /// Behind both pictures.
 const BACK: [f32; 3] = [28.0, 30.0, 38.0];
+
+/// How many times larger a [`portrait`] is drawn, each way.
+const SMOOTH: usize = 3;
 
 /// What one pixel shows: its own color, and which way it faces.
 #[derive(Clone, Copy)]
@@ -40,6 +46,48 @@ pub fn drawn(romfs: &Romfs, soul: &Soul, side: usize) -> Result<Texture> {
         name: soul.item.word().to_owned(),
         width: side * 2,
         height: side,
+        rgba,
+    })
+}
+
+/// The head of what `shown` shows, in its own colors with nothing behind it,
+/// `width` by `height` texels.
+pub(crate) fn portrait(
+    romfs: &Romfs,
+    shown: &Shown,
+    (width, height): (usize, usize),
+) -> Result<Texture> {
+    let head = Face {
+        on: field::HEAD,
+        loose: &[],
+    };
+    let name = shown.project.clone();
+    let head = small(romfs, shown, name.clone(), Some(head), None)?;
+    let side = width.min(height);
+    // Drawn larger and averaged, so its edge is smooth.
+    let seen = front(&standing(romfs, &head)?, side * SMOOTH);
+    let mut rgba = vec![0; width * height * 4];
+    let (left, top) = ((width - side) / 2, (height - side) / 2);
+    for (y, x) in (0..side).flat_map(|y| (0..side).map(move |x| (y, x))) {
+        let block = (0..SMOOTH * SMOOTH).filter_map(|i| {
+            let (down, along) = (y * SMOOTH + i / SMOOTH, x * SMOOTH + i % SMOOTH);
+            seen[down * side * SMOOTH + along]
+        });
+        let block: Vec<[f32; 3]> = block.map(|s| lit(&s)).collect();
+        if block.is_empty() {
+            continue;
+        }
+        let share = block.len() as f32;
+        let at = ((top + y) * width + left + x) * 4;
+        for k in 0..3 {
+            rgba[at + k] = (block.iter().map(|c| c[k]).sum::<f32>() / share) as u8;
+        }
+        rgba[at + 3] = (share / (SMOOTH * SMOOTH) as f32 * 255.0) as u8;
+    }
+    Ok(Texture {
+        name,
+        width,
+        height,
         rgba,
     })
 }

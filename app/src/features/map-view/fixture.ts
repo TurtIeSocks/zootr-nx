@@ -112,6 +112,7 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     pin("4", "FakeKeep", 5, 5, "B1"),
   ],
   hints: [],
+  dogs: [],
   refilled: false,
   thaws: {},
   ...patch,

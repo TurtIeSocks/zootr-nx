@@ -123,6 +123,8 @@ pub struct NewGame {
     pub bunny_hood: Percent,
     /// Triforce Hunt's pieces, when it's the win condition.
     pub hunt: Option<Hunt>,
+    /// Whether Link wins by finding every dog.
+    pub dog_hunt: bool,
     /// What raises the rainbow bridge.
     pub bridge: Bridge,
     /// The bridge's goal with Custom (`bridge-goal`).
@@ -196,6 +198,18 @@ impl NewGame {
     pub fn spare_keys(&self) -> bool {
         let singles = self.keys.copies() && self.key_rings != KeyRings::On;
         self.on.has(Setting::SpareSmallKeys) && singles && !self.vanilla
+    }
+
+    /// The goal that wins the seed, in the goals' words. `None`: Link wins
+    /// by beating Ganon.
+    pub fn win(&self) -> Option<String> {
+        let dogs = self.dog_hunt.then(|| crate::dogs::HUNTED.to_owned());
+        self.hunt.map(Hunt::text).or(dogs)
+    }
+
+    /// Whether the save keeps which dogs Link has found.
+    pub fn finds_dogs(&self) -> bool {
+        self.dog_hunt || self.dogs != super::Dogs::Vanilla
     }
 
     /// Whether dogs moved anywhere can be in dungeons

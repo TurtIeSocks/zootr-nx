@@ -131,6 +131,7 @@ const EMPTY: MapState = {
   links: [],
   pins: [],
   hints: [],
+  dogs: [],
   refilled: false,
   thaws: {},
 };

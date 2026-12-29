@@ -7,7 +7,7 @@ use std::f32::consts::SQRT_2;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields, murmur3};
 use ounce_romfs::ModBuilder;
-use zootr_ids::dogs::{Dog, Stand};
+use zootr_ids::dogs::{Dog, RICHARDS_PLACES, Stand};
 use zootr_logic::dog_spots;
 
 use super::{Dogs, richard};
@@ -57,11 +57,15 @@ impl Dogs {
     /// its spots is. In the Market, a stray is the game's own, which the
     /// map's logic makes and his owner's talk asks about. Whether it changed.
     pub fn place(&self, rel: &str, root: &mut Byml) -> Result<bool> {
-        if self.spots.is_empty() || !placed::is_static(rel) {
+        if !placed::is_static(rel) {
             return Ok(false);
         }
         let here = world::node_of(rel).0;
         let market = here == *map::MARKET_CHILD;
+        if self.spots.is_empty() {
+            let shares = self.hunt && market;
+            return if shares { apart(root) } else { Ok(false) };
+        }
         let mut changed = false;
         for (&dog, spot) in &self.spots {
             let on = |s: &&Stand| dog_spots::place(s).is_ok_and(|(m, _)| m == here);
@@ -70,7 +74,7 @@ impl Dogs {
             let own = match dog.stray() {
                 Some(stray) => vec![stray.placed.hash()],
                 None if self.roam => vec![],
-                None => richard::MISSING.map(|p| p.hash()).to_vec(),
+                None => RICHARDS_PLACES.map(|p| p.hash()).to_vec(),
             };
             match stand {
                 _ if !self.roam && !market => continue,
@@ -101,7 +105,7 @@ impl Dogs {
                         ],
                     );
                     if dog == Dog::Richard {
-                        checks::gate_eager(&mut new, richard::ROAMS, false)?;
+                        checks::gate_eager(&mut new, richard::MISSING, false)?;
                     }
                     let list = checks::actor_list(root)?.context("no actors")?;
                     list.push(new);
@@ -118,6 +122,60 @@ impl Dogs {
         }
         Ok(changed)
     }
+}
+
+/// Each place the game has Richard in shares its path with the stray that
+/// gives way to him. A dog sets off from its path's first point wherever
+/// it's placed, so with both out they'd walk as one dog. The stray gets the
+/// path as its own, from halfway round.
+fn apart(root: &mut Byml) -> Result<bool> {
+    let walked = |root: &Byml, hash: u64| -> Result<u64> {
+        let all = checks::actors(root)?;
+        let dog = all.iter().find(|a| checks::hash_of(a) == Some(hash));
+        let rails = dog.and_then(|d| d.look(field::RAILS.get()));
+        let first = rails.context("a dog with no path")?.as_array()?.first();
+        let to = first.and_then(|r| r.look("Dst"));
+        Ok(to.context("a dog with no path")?.as_int()?)
+    };
+    let his = (RICHARDS_PLACES.iter())
+        .map(|p| walked(root, p.hash()))
+        .collect::<Result<Vec<_>>>()?;
+    let mut moved = 0;
+    for dog in Dog::ALL {
+        let Some(stray) = dog.stray() else { continue };
+        let stray = stray.placed.hash();
+        let shared = walked(root, stray)?;
+        if !his.contains(&shared) {
+            continue;
+        }
+        let name = format!("Rando_DogPath_{dog}");
+        let paths = checks::list_mut(root, field::RAILS)?;
+        let path = paths.iter().find(|p| checks::hash_of(p) == Some(shared));
+        let mut path = path.context("no such path")?.clone();
+        let hash = known::hash(&name);
+        let fields = path.as_mut_map()?;
+        fields.insert("Hash".into(), Byml::U64(hash));
+        let points = fields.get_mut(field::POINTS.get()).context("no points")?;
+        let points = points.as_mut_array()?;
+        let half = points.len() / 2;
+        points.rotate_left(half);
+        for (i, point) in points.iter_mut().enumerate() {
+            let own = Byml::U64(known::hash(&format!("{name}_{i}")));
+            point.as_mut_map()?.insert("Hash".into(), own);
+        }
+        paths.push(path);
+        each(root, &[stray], |a| {
+            a.as_mut_map()?
+                .insert(field::RAILS.get().into(), follows(hash));
+            Ok(())
+        })?;
+        moved += 1;
+    }
+    ensure!(
+        moved == his.len(),
+        "{moved} strays share a path with Richard"
+    );
+    Ok(true)
 }
 
 /// Runs `edit` on each placement of `hashes`, all of which `root` has.
@@ -240,11 +298,10 @@ mod tests {
         let [(_, root)] = &docs[..] else {
             panic!("{} files changed", docs.len());
         };
-        assert!(dogs.copies().next().is_none());
         for (dog, spot) in &dogs.spots {
             let own = match dog.stray() {
                 Some(stray) => vec![stray.placed.hash()],
-                None => richard::MISSING.map(|p| p.hash()).to_vec(),
+                None => RICHARDS_PLACES.map(|p| p.hash()).to_vec(),
             };
             let child = |s: &&Stand| dog_spots::place(s).unwrap().0 == *map::MARKET_CHILD;
             let stand = spot.stands.iter().find(child).unwrap();
@@ -293,6 +350,55 @@ mod tests {
             let placed = at(root, stray.placed.hash());
             assert_eq!(placed.look(checks::PRESENCE).is_none(), stays, "{dog}");
         }
+    }
+
+    /// The first point of the path `hash` walks, where it sets off from.
+    fn sets_off(root: &Byml, hash: u64) -> Byml {
+        let on = at(root, hash).look(field::RAILS.get()).unwrap();
+        let to = on.as_array().unwrap()[0].look("Dst").unwrap();
+        let paths = root.look(field::RAILS.get()).unwrap().as_array().unwrap();
+        let path = paths.iter().find(|p| p.look("Hash") == Some(to)).unwrap();
+        let points = path.look(field::POINTS.get()).unwrap();
+        points.as_array().unwrap()[0]
+            .look(TRANSLATE)
+            .unwrap()
+            .clone()
+    }
+
+    #[test]
+    fn in_a_hunt_no_stray_walks_in_richards_steps() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let hunt = NewGame {
+            dog_hunt: true,
+            ..NewGame::default()
+        };
+        let dogs = Dogs::of(vec![], &hunt);
+        let mut moved = 0;
+        for rel in placed::files_of(&romfs, map::MARKET_CHILD).unwrap() {
+            let mut root = BymlDoc::parse(&romfs.read(&rel).unwrap()).unwrap().root;
+            let was = root.clone();
+            if !dogs.place(&rel, &mut root).unwrap() {
+                continue;
+            }
+            let strays: Vec<u64> = (Dog::ALL.iter())
+                .filter_map(|d| Some(d.stray()?.placed.hash()))
+                .collect();
+            for his in RICHARDS_PLACES.map(|p| p.hash()) {
+                let start = sets_off(&root, his);
+                assert_eq!(start, sets_off(&was, his));
+                let with = |root: &Byml| {
+                    strays
+                        .iter()
+                        .filter(|&&s| sets_off(root, s) == start)
+                        .count()
+                };
+                assert_eq!((with(&was), with(&root)), (1, 0));
+            }
+            moved += 1;
+        }
+        assert_eq!(moved, 1);
     }
 
     #[test]

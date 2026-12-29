@@ -50,7 +50,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 Setting::WinCondition,
                 place::WIN_CONDITION,
                 "Win Condition",
-                "How Link wins. With Defeat Ganon, he wins by beating Ganon, as in the game. With Triforce Hunt, Triforce pieces join the pool in place of junk, and the ending plays the moment he holds enough of them, wherever he is. His file saves as won first, and loads again past the ending. Beating Ganon still plays the ending too",
+                "How Link wins. With Defeat Ganon, he wins by beating Ganon, as in the game. With Triforce Hunt, Triforce pieces join the pool in place of junk, and the ending plays the moment he holds enough of them, wherever he is. His file saves as won first, and loads again past the ending. With Dog Hunt, Link greets all 12 dogs instead, and the ending plays after the last. Richard counts once he's missing, which takes the Kakariko gate open, and the Market's dogs are out at night. Beating Ganon still plays the ending too",
                 WinCondition::label,
             ),
             WinCondition::DefeatGanon,

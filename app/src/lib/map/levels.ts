@@ -149,6 +149,17 @@ export function hintsOn(state: MapState, level: Level): HintPin[] {
   );
 }
 
+/** The dogs standing on `level`, found or not. */
+export function dogsOn(state: MapState, level: Level): HintPin[] {
+  const area = areaOf(state, level);
+  if (!area) return [];
+  return state.dogs.filter(
+    (p) =>
+      shows(state, area, level.age, p) &&
+      (!isDungeon(area) || p.floor === level.floor),
+  );
+}
+
 /** The pins `level` draws. */
 export function pinsOn(state: MapState, level: Level): Pin[] {
   const area = areaOf(state, level);

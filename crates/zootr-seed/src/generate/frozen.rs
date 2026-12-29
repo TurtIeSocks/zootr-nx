@@ -12,7 +12,7 @@ use super::{Extras, Report, Rolled, Spot, StoneHint};
 use crate::checks::ItemCheck;
 use crate::entrances::{Entrances, Shuffle, Table};
 use crate::fill::Filled;
-use crate::hints::{Hint, Place};
+use crate::hints::{Hint, Kind, Place};
 use crate::known::ItemName;
 use crate::logic::spend::Sim;
 use crate::logic::{Data, World, held};
@@ -21,6 +21,7 @@ use crate::rules::{Book, Have};
 use crate::settings::{NewGame, Settings};
 use crate::shuffle::{self, Placement};
 use crate::{ice_traps, keys, layouts, packs, prices};
+use zootr_ids::dogs::Dog;
 use zootr_ids::foes::FOES;
 use zootr_ids::living::Soul;
 
@@ -91,6 +92,13 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
             kind: s.kind,
             place: match (&s.way, s.place.as_str()) {
                 (Some(said), _) => Place::Way(said.way.clone()),
+                (None, _) if s.kind == Kind::Dog => match Dog::from_word(&s.item) {
+                    Some(dog) => Place::Dog {
+                        dog,
+                        area: s.area.clone(),
+                    },
+                    None => Place::Area(s.area.clone()),
+                },
                 (None, "") if is_words(s) => Place::Words(s.area.clone()),
                 (None, "") => Place::Area(s.area.clone()),
                 (None, name) => Place::Check {
@@ -98,7 +106,7 @@ fn hints(stones: &[StoneHint]) -> Vec<Hint> {
                     name: name.to_owned(),
                 },
             },
-            item: (!s.item.is_empty()).then(|| ItemName::of(&s.item)),
+            item: (s.kind.is_item() && !s.item.is_empty()).then(|| ItemName::of(&s.item)),
             hash: s.hash,
         })
         .collect()
@@ -255,7 +263,6 @@ mod tests {
     use super::*;
     use crate::checks::chest;
     use crate::generate::Held;
-    use crate::hints::Kind;
     use crate::settings::{Setting, Words};
     use crate::starting::Start;
     use crate::vocab::Item;
@@ -470,6 +477,14 @@ mod tests {
         assert_eq!(stones[0].kind, Kind::Door);
         assert_eq!(stones[0].area, "FakeHill");
         assert_eq!(stones[0].way.as_ref().unwrap().to_name, "Fake Field");
+        assert_eq!(hints(&stones), [hint]);
+    }
+
+    #[test]
+    fn frozen_keeps_dog_hints() {
+        let hint = crate::hints::dog::hint(Dog::Richard, "FakeLake".into());
+        let stones = kept(&hint);
+        assert_eq!(stones[0].item_name, "Richard");
         assert_eq!(hints(&stones), [hint]);
     }
 

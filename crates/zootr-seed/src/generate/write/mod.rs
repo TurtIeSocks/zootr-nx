@@ -283,7 +283,7 @@ pub(super) fn opening<'a>(
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(&mut rewrites)?;
     }
-    if new_game.hunt.is_some() {
+    if new_game.win().is_some() {
         crate::hunt::ending::entry(&mut rewrites)?;
     }
     if let Some((spawn, adult)) = boot(new_game) {
@@ -567,6 +567,7 @@ pub fn write_mod(
     gamedata::add_bools(&mut data.root, &pickups::taken::flags(builder.written()))?;
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     gamedata::add_valued_ints(&mut data.root, &crate::hunt::piece::ints(new_game.hunt))?;
+    gamedata::add_valued_ints(&mut data.root, &crate::hunt::dog::ints(new_game.dog_hunt))?;
     let low = crate::low::rule(Lines::of(new_game), &new_game.on);
     gamedata::add_valued_ints(&mut data.root, &low)?;
     if new_game.christmas_lights {
@@ -833,6 +834,7 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> Vec<(ItemName, crat
     }
     sets.extend(crate::silver_items::sets(&SilverModes::of(new_game)));
     sets.extend(crate::hunt::piece::sets(new_game.hunt));
+    sets.extend(crate::hunt::dog::sets(new_game.dog_hunt));
     sets
 }
 

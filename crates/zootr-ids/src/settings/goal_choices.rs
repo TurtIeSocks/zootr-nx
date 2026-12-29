@@ -99,6 +99,8 @@ picks! {
         DefeatGanon = "defeat-ganon": "Defeat Ganon";
         /// By holding enough Triforce pieces
         TriforceHunt = "triforce-hunt": "Triforce Hunt";
+        /// By greeting every dog
+        DogHunt = "dog-hunt": "Dog Hunt";
     }
 }
 

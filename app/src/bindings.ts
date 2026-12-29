@@ -1886,6 +1886,19 @@ export type DevZoneOutline = {
 /**  The side of the game a pop out docks to. */
 export type DockSide = "left" | "right" | "top" | "bottom";
 
+/**  One dog of the list. */
+export type DogLine = {
+	name: string,
+	/**  Its coat and its face, as `#rrggbb`. */
+	coat: string,
+	face: string,
+	/**
+	 *  The area Link found it in. `None` until he has, so the list never
+	 *  tells where a dog is.
+	 */
+	found: string | null,
+};
+
 /**
  *  A shuffled door and what's behind it: a dungeon door and its dungeon,
  *  or any other way and the arrival it takes.
@@ -2565,9 +2578,12 @@ export type HintKind =
 /**  A teller of a dedicated hint ([`crate::hints::Teller`]). */
 "special";
 
-/**  A gossip stone, or a teller of a dedicated hint, where it stands. */
+/**  A gossip stone, a teller of a dedicated hint, or a dog, where it stands. */
 export type HintPin = {
-	/**  A stone's instance name, which picks its line, or a teller's name. */
+	/**
+	 *  A stone's instance name, which picks its line, or a teller's name, or
+	 *  a dog's.
+	 */
 	name: string,
 	/**  The map placing it, by Banc param name, and the Banc folder it's in. */
 	map: string,
@@ -2681,6 +2697,8 @@ export type ItemsState = {
 	cells: Cell[],
 	/**  Each gate's goal and how far Link is, above the grid. */
 	goals: GoalLine[],
+	/**  Each dog, in a seed that lists them, above the grid too. */
+	dogs: DogLine[],
 	options: TrackerOptions,
 	/**  The icons come from the dump: game assets are on and a dump is set. */
 	game_art: boolean,
@@ -3205,6 +3223,11 @@ export type MapState = {
 	pins: Pin[],
 	/**  Where each of its hints is told: gossip stones and tellers. */
 	hints: HintPin[],
+	/**
+	 *  Where each of its dogs stands, found or not, in a seed that lists
+	 *  them.
+	 */
+	dogs: HintPin[],
 	/**  Its seed fills Lake Hylia from the start. */
 	refilled: boolean,
 	/**

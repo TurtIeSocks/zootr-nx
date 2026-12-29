@@ -73,6 +73,7 @@ const state = (goals: GoalLine[]): ItemsState => ({
   run: "run-1",
   cells: [],
   goals,
+  dogs: [],
   options: { sections: [] },
   game_art: false,
 });

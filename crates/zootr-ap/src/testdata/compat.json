@@ -2104,7 +2104,8 @@
     ],
     "win-condition": [
       "defeat-ganon",
-      "triforce-hunt"
+      "triforce-hunt",
+      "dog-hunt"
     ],
     "zoras-domain-thawed": "toggle"
   },

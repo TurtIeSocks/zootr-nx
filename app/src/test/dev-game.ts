@@ -329,6 +329,7 @@ export const bindings = {
         cells: [],
         options: { size: "Medium", background: "#000000", sections: [] },
         goals: [],
+        dogs: [],
         game_art: true,
       }),
     itemsIcons: () => ok(null),

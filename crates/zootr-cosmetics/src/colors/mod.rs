@@ -30,7 +30,7 @@ use crate::paint::{self, Band, Color, Part};
 pub(crate) use crate::textures::{marked, marked_kind, name, unvaried};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
-pub use dogs::dogs;
+pub use dogs::{dog_palette, dogs};
 pub use effects::in_esets;
 use effects::{check_vfx, paint_bundle};
 use files::Tex;

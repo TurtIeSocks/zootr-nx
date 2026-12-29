@@ -96,7 +96,7 @@ pub(crate) type Painted = (&'static Look, Option<usize>);
 
 /// Every item of our own, in the order a seed's game data and text list
 /// them: both files keep the order they're added in.
-pub static OURS: [&Made; 11] = [
+pub static OURS: [&Made; 12] = [
     &bombchu_bags::OURS,
     &magic::meter::OURS,
     &beans::OURS,
@@ -106,6 +106,7 @@ pub static OURS: [&Made; 11] = [
     &feathers::OURS,
     &souls::OURS,
     &hunt::piece::OURS,
+    &hunt::dog::OURS,
     &door_keys::OURS,
     &ghosts::OURS,
 ];

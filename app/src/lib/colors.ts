@@ -128,3 +128,24 @@ export function albedoUrl(id: string, name: string, picked: Picked | null) {
   const query = withColors(new URLSearchParams({ a: name }), picked);
   return colorsUrl(`${id}.png?${query}`);
 }
+
+/** A `#rrggbb` color's WCAG relative luminance, 0 for black to 1 for
+ * white, or null for anything else. A `#rrggbbaa` one reads as its color:
+ * what shows through it can't be known. */
+export function luminance(color: string): number | null {
+  const hex = /^#([0-9a-f]{6})(?:[0-9a-f]{2})?$/i.exec(color)?.[1];
+  if (!hex) return null;
+  const linear = (i: number) => {
+    const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(0) + 0.7152 * linear(2) + 0.0722 * linear(4);
+}
+
+/** Whether a background wants dark ink: black contrasts with it more than
+ * white does, by WCAG's contrast ratio. Anything unreadable gets white. */
+export function isLight(background: string): boolean {
+  const l = luminance(background);
+  if (l === null) return false;
+  return (l + 0.05) / 0.05 > 1.05 / (l + 0.05);
+}
