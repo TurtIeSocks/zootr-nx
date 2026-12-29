@@ -14,6 +14,8 @@ pub(super) struct Look {
     pub(super) foot: f32,
     /// How tall the piece is, in metres.
     pub(super) height: f32,
+    /// The bone it hangs from: the root, upright whatever the enemy does.
+    pub(super) bone: &'static Name,
     /// Whether each of its materials is colored by a picture of a ball, by
     /// the way its surface faces, whatever its albedo: Dark Link's black.
     /// The piece takes its host's shape whole, a lit ball of its own and the
@@ -27,6 +29,7 @@ const fn over(model: &'static Name, material: &'static Name, foot: f32, height: 
         material,
         foot,
         height,
+        bone: field::ROOT,
         balled: false,
     }
 }
@@ -55,7 +58,11 @@ pub(super) const LOOKS: [Look; 9] = [
         4.3,
         0.6,
     ),
-    over(actor::ENEMY_DEAD_HAND.name(), field::MT_BODY, 3.8, 0.7),
+    // His root stays where he burrows. His body's bone takes the piece down.
+    Look {
+        bone: field::SKL_ROOT,
+        ..over(actor::ENEMY_DEAD_HAND.name(), field::MT_BODY, 3.8, 0.7)
+    },
     over(actor::ENEMY_POE_JOELLE.name(), field::MT_BODY, 1.95, 0.35),
     over(actor::ENEMY_POE_BETH.name(), field::MT_BODY, 1.75, 0.35),
     over(actor::ENEMY_POE_AMY.name(), field::MT_BODY, 1.85, 0.35),
@@ -73,9 +80,6 @@ pub(super) const WORN: [(&ActorName, &ActorName); 1] = [(
     actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER,
     actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
 )];
-
-/// The bone the piece hangs from, upright whatever the enemy does.
-pub(super) const ROOT: &str = "Root";
 
 /// Each word a marked copy of an enemy's name takes in place of the one
 /// there, as long, as a model's rename needs.

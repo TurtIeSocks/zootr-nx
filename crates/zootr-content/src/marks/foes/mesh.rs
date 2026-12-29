@@ -8,7 +8,7 @@ use ounce_formats::{
     skinned_lods,
 };
 
-use super::look::{Look, ROOT};
+use super::look::Look;
 use crate::hunt::model::{RELIEF_UVS, prism};
 
 /// A square of a texture: its middle and half its side, as fractions.
@@ -117,7 +117,7 @@ pub(super) fn relief_at((mid, half): Patch, at: [f32; 2]) -> Option<[f32; 2]> {
 
 /// The hunt's piece as `look` has it, drawn from `patch`.
 fn piece(look: &Look, (mid, half): Patch) -> SkinnedLod {
-    let skin = [(ROOT.to_owned(), 1.0)];
+    let skin = [(look.bone.get().to_owned(), 1.0)];
     let mut lod = prism(look.height, look.foot + look.height / 2.0, 0.0, &skin);
     let crop = crop();
     for v in &mut lod.vertices {
@@ -127,10 +127,10 @@ fn piece(look: &Look, (mid, half): Patch) -> SkinnedLod {
     lod
 }
 
-/// `model` with the root's matrix in place of the least of its bones': one
+/// `model` with `hanger`'s matrix in place of the least of its bones': one
 /// with none under it, whose vertices go to its parent. The piece hangs from
-/// the root, which has none of its own.
-fn rooted(model: &[u8]) -> Result<Vec<u8>> {
+/// `hanger`, which has none of its own.
+fn hung(model: &[u8], hanger: &str) -> Result<Vec<u8>> {
     let bones = skeleton(model)?;
     let smooth = &bones.matrices[..bones.smooth];
     let mut shapes = Vec::new();
@@ -165,13 +165,13 @@ fn rooted(model: &[u8]) -> Result<Vec<u8>> {
             out = replace_mesh_skinned(&out, &name, &lods)?;
         }
     }
-    move_smooth_matrix(&out, slot, ROOT)
+    move_smooth_matrix(&out, slot, hanger)
 }
 
 /// `model` with the piece added to its shape `host` as `look` has it, drawn
 /// from `patch`, or in the shape's place where the look is a ball's.
 pub(super) fn with_piece(model: &[u8], host: &str, look: &Look, patch: Patch) -> Result<Vec<u8>> {
-    let model = rooted(model)?;
+    let model = hung(model, look.bone.get())?;
     let extra = piece(look, patch);
     let mut lods = skinned_lods(&model, host)?;
     for lod in &mut lods {

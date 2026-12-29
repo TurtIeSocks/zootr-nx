@@ -50,8 +50,8 @@ pub fn marked(actor: &str) -> Option<String> {
 
 /// The actor that hides the enemy `foe`, if one does. Its marked copy goes
 /// with the enemy's.
-pub fn worn(foe: &ActorName) -> Option<&'static ActorName> {
-    WORN.iter().find(|(core, _)| *core == foe).map(|w| w.1)
+pub fn worn(foe: &str) -> Option<&'static ActorName> {
+    WORN.iter().find(|(core, _)| core.get() == foe).map(|w| w.1)
 }
 
 /// How the marked copy of every actor's name in [`marked`] begins, and no
@@ -80,9 +80,10 @@ fn look_of(template: &ActorPack) -> Result<&'static Look> {
 }
 
 /// Where the piece floats over the enemy `actor`: how high its foot is, and
-/// how tall it is, in metres.
+/// how tall it is, in metres. One hidden in another's body has it over that.
 pub fn floats(romfs: &Romfs, actor: &str) -> Result<(f32, f32)> {
-    let look = look_of(&ActorPack::load(romfs, actor)?)?;
+    let seen = worn(actor).map_or(actor, |body| body.get());
+    let look = look_of(&ActorPack::load(romfs, seen)?)?;
     Ok((look.foot, look.height))
 }
 
@@ -283,10 +284,12 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, name: &str)
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::skinned_lods;
+    use ounce_formats::{fska, skeleton, skinned_lods};
 
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::actor;
+    use crate::paths::anim_file;
 
     #[test]
     fn every_enemy_has_a_marked_copy_of_its_own() {
@@ -302,7 +305,7 @@ mod tests {
             look_of(&ActorPack::load(&romfs, actor).unwrap()).unwrap();
             assert!(seen.insert(copy));
         }
-        assert_eq!(marked(crate::known::actor::OBJ_POT_A_01), None);
+        assert_eq!(marked(actor::OBJ_POT_A_01), None);
     }
 
     /// The Flare Dancer's marked core spawns the marked fire body.
@@ -357,6 +360,33 @@ mod tests {
             for (host, _) in made(&romfs, look).unwrap().textures {
                 copy_name(&host).unwrap();
             }
+        }
+    }
+
+    /// Dead Hand's piece is under the floor once he has burrowed.
+    #[test]
+    fn a_burrowed_enemy_takes_its_piece_down() {
+        let Some(romfs) = dev_dump() else { return };
+        let host = actor::ENEMY_DEAD_HAND;
+        let look = LOOKS.iter().find(|l| l.model == host.name()).unwrap();
+        let model = romfs.read(&model_file(look.model, look.model)).unwrap();
+        let bones = skeleton(&model).unwrap();
+        let hanger = bones.bone(look.bone.get()).unwrap();
+        let clips = romfs.read(&anim_file(format!("{host}_Animation"))).unwrap();
+        let frames = fska::frames(&clips, "Disappear", look.bone.get()).unwrap();
+        let end = frames.unwrap().pop().unwrap();
+        let (sunk, pitch) = (end.translate.unwrap()[1], end.rotate.unwrap()[0]);
+        let top = look.foot + look.height - bones.bones[hanger][1][3];
+        assert!(sunk + top * pitch.cos() < -0.2);
+    }
+
+    /// The statue of one hidden in another's body has the piece over that.
+    #[test]
+    fn a_hidden_enemy_is_marked_over_its_body() {
+        let Some(romfs) = dev_dump() else { return };
+        for (core, body) in &WORN {
+            let over = floats(&romfs, core).unwrap();
+            assert_eq!(over, floats(&romfs, body).unwrap());
         }
     }
 }
