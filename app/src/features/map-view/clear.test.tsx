@@ -42,6 +42,7 @@ const TAKES: DevClears = {
   drawn: 4,
   links: 19,
   reviewed: 2,
+  drafts: 0,
   locks: 3,
   shapes: 0,
   grottos: 0,
@@ -54,6 +55,7 @@ const CHILD: DevClears = {
   drawn: 1,
   links: 9,
   reviewed: 0,
+  drafts: 0,
   locks: 0,
   shapes: 0,
   grottos: 3,
@@ -139,6 +141,9 @@ test("what goes, in words", () => {
   );
   expect(taken([of({ ...TAKES, zones: 1, drawn: 0, reviewed: 0 })])).toBe(
     "1 zone and 19 links inside them",
+  );
+  expect(taken([of({ ...TAKES, drafts: 3 })])).toBe(
+    "36 zones, 4 of them drawn, and 19 links inside them, 2 reviewed, 3 more unreviewed drafts",
   );
   expect(taken([of({ ...TAKES, reviewed: 0, shapes: 2 })])).toBe(
     "36 zones, 4 of them drawn, and 19 links inside them, and the shapes of 2 that stay",

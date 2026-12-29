@@ -90,7 +90,7 @@ pub(super) fn joined(book: &Book, kept: &AgeZone, gone: &[Key], files: Files) ->
     let homes = Homes {
         rooms: map_rooms(book, &kept.map)?,
         homes: gone.iter().map(|key| ((n, *key), (n, kept.key))).collect(),
-        asks: false,
+        clears: false,
     };
     homes.send(book, Edits::default(), files)
 }

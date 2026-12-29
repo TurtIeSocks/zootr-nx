@@ -7,7 +7,7 @@ use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{Place, Way};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_logic::lang::parse;
-use zootr_logic::rules::rooms::draw::{DraftLink, LinkEdit, covered, linked};
+use zootr_logic::rules::rooms::draw::{DRAFTED, DraftLink, LinkEdit, covered, linked};
 use zootr_logic::rules::rooms::{Ends, Part, Room, Via, place_folder};
 use zootr_logic::rules::rule_box;
 use zootr_logic::shape::nearest_in;
@@ -74,8 +74,8 @@ fn said(way: &Way) -> String {
     let mut sizes: Vec<String> = far.into_iter().chain(high).chain(past).collect();
     sizes.dedup();
     match sizes.is_empty() {
-        true => format!("Drafted: {}", way.via.word()),
-        false => format!("Drafted: {}, {}", way.via.word(), sizes.join(", ")),
+        true => format!("{DRAFTED}{}", way.via.word()),
+        false => format!("{DRAFTED}{}, {}", way.via.word(), sizes.join(", ")),
     }
 }
 

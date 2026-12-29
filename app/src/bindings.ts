@@ -1478,6 +1478,8 @@ export type DevClears = {
 	links: number,
 	/**  How many of them were reviewed. */
 	reviewed: number,
+	/**  The other drafts no one has reviewed, as between two rooms. */
+	drafts: number,
 	/**  The small-key doors inside one room, which open with its zones gone. */
 	locks: number,
 	/**  How many of the zones that stay lose their shape. */

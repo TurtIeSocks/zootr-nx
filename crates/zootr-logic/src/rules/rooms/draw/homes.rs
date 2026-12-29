@@ -9,6 +9,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result, ensure};
 
+use super::drafts::unread;
 use super::zones::{CHECK, in_file};
 use super::{Edits, Fields, Files, drawn, far_end, standing};
 use crate::lang::FLAG;
@@ -25,9 +26,10 @@ pub(super) struct Homes<'b> {
     pub rooms: Vec<&'b Room>,
     /// Each part that isn't its own home, with where it goes.
     pub homes: BTreeMap<Part, Part>,
-    /// A small key or a switch asked on the way from a zone to its home is
-    /// asked by the links that leave it from there.
-    pub asks: bool,
+    /// The map is cleared, not some of its zones joined. A small key or a
+    /// switch asked on the way from a zone to its home is then asked by the
+    /// links that leave it from there.
+    pub clears: bool,
 }
 
 /// The rooms of map `node`, all of them moved.
@@ -49,16 +51,24 @@ impl<'b> Homes<'b> {
         (self.home((n, l.from)), self.home((l.to, l.to_part)))
     }
 
-    /// Whether link `l` of room `n` goes with the zones it joins.
+    /// Whether link `l` of room `n` ends up inside one part.
     pub fn within(&self, n: u32, l: &Link) -> bool {
         let (from, to) = self.ends(n, l);
         from == to
     }
 
+    /// Whether link `l` of room `n` goes with the zones it joins. A draft
+    /// no one has read says how to cross between two of them, so a clear
+    /// takes it even between two rooms: sent home, it would loosen the rule
+    /// of the door there.
+    fn goes(&self, n: u32, l: &Link) -> bool {
+        self.within(n, l) || (self.clears && unread(l))
+    }
+
     /// The small keys and switches that stood between link `l` of `room`
     /// and where its two ends go, and that its own rule doesn't ask.
     fn asked(&self, room: &'b Room, l: &'b Link) -> BTreeSet<&'b str> {
-        if !self.asks {
+        if !self.clears {
             return BTreeSet::new();
         }
         let (from, to) = self.ends(room.file.room, l);
@@ -75,7 +85,7 @@ impl<'b> Homes<'b> {
 /// part `to` asks for. The game's data puts a door's lock on such a link
 /// where a zone stands in its doorway.
 fn asked(room: &Room, from: Key, to: Key) -> BTreeSet<&str> {
-    let own = |l: &&Link| l.to == room.file.room && !shut(l);
+    let own = |l: &&Link| l.to == room.file.room && !shut(l) && !unread(l);
     let mut at = BTreeMap::from([(from, BTreeSet::new())]);
     loop {
         let mut moved = false;
@@ -234,7 +244,7 @@ impl<'b> Joined<'b> {
                     needs,
                     why: &l.why,
                     // Zones joined by hand: reviewed only if each of them was.
-                    guess: l.guess || (!map.asks && self.links.iter().any(|l| l.guess)),
+                    guess: l.guess || (!map.clears && self.links.iter().any(|l| l.guess)),
                     evidence: &l.evidence,
                 });
                 joined(rules)
@@ -252,7 +262,7 @@ impl<'b> Homes<'b> {
         let mut between: BTreeMap<(Part, Part), Vec<&Link>> = BTreeMap::new();
         let mut gone = vec![];
         for l in &room.file.link {
-            match self.within(n, l) {
+            match self.goes(n, l) {
                 true => gone.push(l),
                 false => between.entry(self.ends(n, l)).or_default().push(l),
             }
