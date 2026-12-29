@@ -1,6 +1,6 @@
 import * as THREE from "three";
+import { loadPicture, readDrawn } from "@/features/map-view/picture";
 import type { Box } from "@/lib/map/levels";
-import { schemeUrl } from "@/lib/platform";
 
 /** How far past the map's art its ground still shows, in m: Link climbs
  * the foot of what's around it. */
@@ -38,14 +38,6 @@ function grown(img: HTMLImageElement, [, , w, d]: Box) {
   return canvas;
 }
 
-/** Picture `name`. */
-const load = (name: string): Promise<HTMLImageElement> =>
-  // The webview would take a picture it holds from the 2D map's, which was
-  // asked for with no leave to read its pixels.
-  new THREE.ImageLoader().loadAsync(
-    `${schemeUrl("zootr-map", `${name}.png`)}?ground`,
-  );
-
 /** `texture`, whose picture starts at the top as the map's z does. */
 function upright<T extends THREE.Texture>(texture: T) {
   texture.flipY = false;
@@ -65,7 +57,7 @@ function colors(made: HTMLImageElement | HTMLCanvasElement) {
 
 /** An area's picture `name`, over `frame`. */
 export async function areaArt(name: string, frame: Box): Promise<Art> {
-  const img = await load(name);
+  const img = await loadPicture(name);
   const mask = upright(new THREE.CanvasTexture(grown(img, frame)));
   // A ridge seen edge-on would read the smallest copy, which is part map
   // all over.
@@ -77,18 +69,9 @@ export async function areaArt(name: string, frame: Box): Promise<Art> {
 /** Whether an area's picture `name`, over `frame`, draws anything at a spot
  * (x, z). */
 export async function drawnOn(name: string, [left, top, w, d]: Box) {
-  const img = await load(name);
-  const canvas = document.createElement("canvas");
-  canvas.width = WIDE;
-  canvas.height = Math.round((WIDE * d) / w);
-  const on = canvas.getContext("2d", { willReadFrequently: true });
-  on?.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const all = on?.getImageData(0, 0, canvas.width, canvas.height).data;
-  return (x: number, z: number) => {
-    const u = Math.floor(((x - left) / w) * canvas.width);
-    const v = Math.floor(((z - top) / d) * canvas.height);
-    return (all?.[(v * canvas.width + u) * 4 + 3] ?? 0) > 127;
-  };
+  const { wide, tall, at } = readDrawn([await loadPicture(name)]);
+  return (x: number, z: number) =>
+    at(Math.floor(((x - left) / w) * wide), Math.floor(((z - top) / d) * tall));
 }
 
 /** A dungeon's: the pictures of each floor of `floors`, the lowest first,
@@ -97,7 +80,7 @@ export async function drawnOn(name: string, [left, top, w, d]: Box) {
 export async function dungeonArt(floors: string[][]): Promise<Art | null> {
   const got = await Promise.all(
     floors.map((names) =>
-      Promise.all(names.map((name) => load(name).catch(() => null))),
+      Promise.all(names.map((name) => loadPicture(name).catch(() => null))),
     ),
   );
   const sizes = got.flat().flatMap((img) => img ?? []);

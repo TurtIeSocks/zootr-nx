@@ -160,6 +160,9 @@ export interface Ui {
   mapFound: boolean;
   /** The color the maps draw on, or null for the theme's own surface. */
   mapBackground: string | null;
+  /** Shared: each map opens zoomed to fill the view with what it paints. The
+   * minimap always does. */
+  mapFill: boolean;
   /** Shared: how big the map's check pins are, against the radius the map
    * picks for its own view. 1 is that radius. */
   mapPinSize: number;
@@ -347,6 +350,7 @@ const INITIAL: Ui = {
   mapAuto: true,
   mapFound: true,
   mapBackground: null,
+  mapFill: false,
   mapPinSize: 1,
   mapHintSize: 1,
   mapRoomSize: 1,
@@ -431,6 +435,7 @@ const SHARED = [
   "mapAuto",
   "mapFound",
   "mapBackground",
+  "mapFill",
   "mapPinSize",
   "mapHintSize",
   "mapRoomSize",
@@ -451,6 +456,7 @@ const SHARED = [
  * switch for every map. The marks are picked on the dev panel's card too. */
 const ANY_WINDOW = [
   "warpSpot",
+  "mapFill",
   "mapPinSize",
   "mapHintSize",
   "mapRoomSize",

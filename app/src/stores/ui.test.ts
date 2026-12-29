@@ -260,6 +260,7 @@ test("the backend keeps the theme in the shared part and lays it over the window
     mapAuto: true,
     mapFound: true,
     mapBackground: null,
+    mapFill: false,
     mapPinSize: 1,
     mapHintSize: 1,
     mapRoomSize: 1,
@@ -307,6 +308,7 @@ test("a pop out sends only the shared keys any window sets", async () => {
   const [own, shared] = backendFile.uiSave.mock.calls.at(-1) ?? [];
   expect(shared).toEqual({
     warpSpot: "top",
+    mapFill: false,
     mapPinSize: 1.5,
     mapHintSize: 1,
     mapRoomSize: 1,

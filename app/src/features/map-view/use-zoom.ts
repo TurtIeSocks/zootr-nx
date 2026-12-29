@@ -1,18 +1,35 @@
-import {
-  type SetStateAction,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { BoxPick } from "@/features/map-view/box-select";
 import { drawing } from "@/features/map-view/outline-draft";
-import { type Box, between } from "@/lib/map/levels";
+import { EDGE } from "@/features/map-view/painted";
+import {
+  type Box,
+  between,
+  holding,
+  inside,
+  type Point,
+  spanOf,
+} from "@/lib/map/levels";
 
-/** What a map shows: `box`, over the frame `whole`. */
+/** What a map shows, over the frame `whole`. */
 interface View {
   whole: Box;
-  box: Box;
+  /** The map it fills the view with, by its pictures: empty when it opens
+   * whole. */
+  map: string;
+  /** Where it was moved to by hand, or to keep Link in view. None at home,
+   * where it opened. */
+  box: Box | null;
+  /** Where Link stands past what fills the view, which home reaches out
+   * to. */
+  out?: readonly [number, number];
+}
+
+/** The box `view` shows, with `home` where it opened. */
+function boxOf({ whole, box, out }: View, home: Box): Box {
+  if (box) return box;
+  if (!out) return home;
+  return holding(home, [out], spanOf(home, whole) * EDGE);
 }
 
 /** The map's point under screen point (`cx`, `cy`) on `svg`, none before
@@ -37,26 +54,37 @@ const kept = new Map<string, View>();
 // that can't pass re-renders the map forever.
 const sameBox = (a: Box, b: Box) => a.every((n, i) => Object.is(n, b[i]));
 
+/** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
+function near([left, top, w, d]: Box, x: number, z: number) {
+  return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
+}
+
 /** Wheel zoom about the pointer, drag to pan and double-click to reset
- * (not while drawing, where it's two clicks), over `whole`, telling `onMove` of each. A press that doesn't move still
- * clicks what's under it. A new frame starts whole, and with `keep` the
- * view comes back as last left on the same frame. Where `onBox` gives a
+ * (not while drawing, where it's two clicks), over `whole`, opening on
+ * `home`, telling `onMove` of each. A press that doesn't move still
+ * clicks what's under it. A new frame starts at home, as a new `map` does
+ * (the one `home` fills the view with, empty when it's all of `whole`), and
+ * with `keep` the view comes back as last left on the same one. Where `onBox` gives a
  * handler, a shift drag draws a box (`marquee`) and hands it over in
  * place of panning. `onGround` is told of a click on the map itself, with
  * nothing there and no drag. */
 export function useZoom(
   whole: Box,
+  home: Box,
+  map: string,
   onMove?: () => void,
   keep?: string,
   onBox?: BoxPick,
   onGround?: () => void,
 ) {
+  const sameMap = (v: View) => v.map === map && sameBox(v.whole, whole);
+
   const [view, setView] = useState((): View => {
     const last = keep ? kept.get(keep) : undefined;
-    return last && sameBox(last.whole, whole) ? last : { whole, box: whole };
+    return last && sameMap(last) ? last : { whole, map, box: null };
   });
 
-  if (!sameBox(view.whole, whole)) setView({ whole, box: whole });
+  if (!sameMap(view)) setView({ whole, map, box: null });
 
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{
@@ -74,26 +102,24 @@ export function useZoom(
 
   const [marquee, setMarquee] = useState<Box | null>(null);
 
-  const { box } = view;
+  const box = boxOf(view, home);
   const world = (cx: number, cy: number) => toWorld(svg.current, cx, cy);
 
   const setBox = useCallback(
-    (next: SetStateAction<Box>) =>
-      setView((v) => ({
-        ...v,
-        box: typeof next === "function" ? next(v.box) : next,
-      })),
-    [],
+    (next: (box: Box) => Box) =>
+      setView((v) => ({ ...v, box: next(boxOf(v, home)) })),
+    [home],
   );
 
   /** Zooms by `k` about `at`, within 40 times in and twice out. */
   const scale = (k: number, at?: readonly [number, number]) =>
     setBox(([x, z, w, d]) => {
       const [ax, az] = at ?? [x + w / 2, z + d / 2];
-      const nw = Math.min(Math.max(w * k, whole[2] / 40), whole[2] * 2);
-      const s = nw / w;
-      return [ax - (ax - x) * s, az - (az - z) * s, nw, d * s];
+      const now = spanOf([x, z, w, d], whole);
+      const s = Math.min(Math.max(now * k, whole[2] / 40), whole[2] * 2) / now;
+      return [ax - (ax - x) * s, az - (az - z) * s, w * s, d * s];
     });
+
   const handlers = {
     // On the way down, before a mark that keeps its press from the map.
     onPointerDownCapture: (e: React.PointerEvent<SVGSVGElement>) => {
@@ -150,9 +176,31 @@ export function useZoom(
     onDoubleClick: () => {
       if (drawing()) return;
       onMove?.();
-      setBox(whole);
+      setView((v) => ({ ...v, box: null }));
     },
   };
+
+  /** Moves the map over to a point it doesn't show well, `wide` m across at
+   * most. A map filling the view stays put, and reaches out to a point past
+   * what it fills it with. */
+  const bring = useCallback(
+    ([x, , z]: Point, wide?: number) => {
+      // Off the picture there's nothing to see round it.
+      if (!inside(whole, x, z)) return;
+      setView((v) => {
+        if (map && !wide && !v.box) {
+          if (!inside(home, x, z)) return { ...v, out: [x, z] };
+          return v.out ? { ...v, out: undefined } : v;
+        }
+        const now = boxOf(v, home);
+        const k = wide ? Math.min(1, wide / spanOf(now, whole)) : 1;
+        if (k === 1 && near(now, x, z)) return v;
+        const [w, d] = [now[2] * k, now[3] * k];
+        return { ...v, box: [x - w / 2, z - d / 2, w, d] };
+      });
+    },
+    [whole, home, map],
+  );
 
   useEffect(() => {
     if (keep) kept.set(keep, view);
@@ -176,7 +224,7 @@ export function useZoom(
   // following, so they don't stop it as the wheel does.
   return {
     box,
-    setBox,
+    bring,
     svg,
     handlers,
     zoom: (k: number) => scale(k),

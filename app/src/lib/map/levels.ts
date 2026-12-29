@@ -54,6 +54,33 @@ export type Box = [number, number, number, number];
 export const inside = ([left, top, w, d]: Box, x: number, z: number) =>
   x >= left && x <= left + w && z >= top && z <= top + d;
 
+/** `box` with `by` more on every side. */
+export const grown = ([x, z, w, d]: Box, by: number): Box => [
+  x - by,
+  z - by,
+  w + 2 * by,
+  d + 2 * by,
+];
+
+/** `box` stretched to hold the points `spots` too, with `by` round each. */
+export function holding(
+  [x, z, w, d]: Box,
+  spots: (readonly [number, number])[],
+  by: number,
+): Box {
+  const xs = spots.flatMap(([px]) => [px - by, px + by]);
+  const zs = spots.flatMap(([, pz]) => [pz - by, pz + by]);
+  return between(
+    [Math.min(x, ...xs), Math.min(z, ...zs)],
+    [Math.max(x + w, ...xs), Math.max(z + d, ...zs)],
+  );
+}
+
+/** How wide the frame `whole` would be shrunk to just hold `box`: a mark's
+ * size goes by it, so a tall box's marks don't shrink with its width. */
+export const spanOf = ([, , w, d]: Box, whole: Box) =>
+  Math.max(w, (d * whole[2]) / whole[3]);
+
 /** The box with `a` and `b` for its corners. */
 export const between = (
   [ax, ay]: readonly [number, number],
@@ -358,6 +385,26 @@ export function exitsOn(state: MapState, level: Level): Exit[] {
         inside(frame, ...xz(link));
     return link.map === map && to && here ? [{ link, to }] : [];
   });
+}
+
+/** Where `level` stands its marks, on its picture: its pins, its doors and
+ * grottos, and its ways out. None on the world map. */
+export function spotsOn(state: MapState, level: Level) {
+  const area = areaOf(state, level);
+  const frame = area?.frame as Box | null | undefined;
+  if (!area || !frame) return [];
+  const doors = isDungeon(area)
+    ? []
+    : [
+        ...state.doors.filter((d) => d.map === area.maps[level.age]),
+        ...roomsOf(state, area, level.age).flatMap(({ door }) =>
+          door ? { at: door } : [],
+        ),
+      ];
+  const exits = exitsOn(state, level).map(({ link }) => link);
+  return [...pinsOn(state, level), ...doors, ...exits]
+    .map(xz)
+    .filter(([x, z]) => inside(frame, x, z));
 }
 
 /** The level that draws `pin`, at `age` where both ages do: its area's, on
