@@ -26,7 +26,7 @@ use serde::Deserialize;
 use crate::check_names::holds_names;
 use crate::rules::data::{Lines, Origin};
 #[cfg(any(test, feature = "fixture"))]
-use crate::settings::{Beans, Frogs, Setting};
+use crate::settings::{Beans, Frogs, Scrubs, Setting};
 
 /// What this module reads of a checks file.
 #[derive(Deserialize)]
@@ -158,7 +158,6 @@ pub fn every_kind() -> crate::settings::Settings {
         Setting::Pots,
         Setting::Rocks,
         Setting::RunningRace,
-        Setting::Scrubs,
         Setting::Shopsanity,
         Setting::Signs,
         Setting::Songs,
@@ -168,6 +167,7 @@ pub fn every_kind() -> crate::settings::Settings {
         (KINDS.iter()).map(|&id| (id, true.into())).collect();
     settings.set(Setting::Beans, Beans::Shuffled);
     settings.set(Setting::Frogs, Frogs::All);
+    settings.set(Setting::Scrubs, Scrubs::All);
     settings
 }
 
