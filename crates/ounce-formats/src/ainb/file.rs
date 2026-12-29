@@ -209,7 +209,7 @@ impl Node {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Attachments {
     /// Where the section sat when read, when it holds anything: offsets
-    /// inside it point there, so it can't move.
+    /// inside it point there.
     pub(super) was: Option<usize>,
     /// The attachment list's offset from the section's start.
     pub(super) list: usize,
@@ -389,16 +389,14 @@ impl File {
         }
 
         let slots = out.len();
-        if let Some(was) = self.attachments.was {
-            ensure!(was == slots, "can't move this graph's attachments");
-        }
+        let attachments = self.attachments.at(slots)?;
         put(&mut out, slot::ATTACHMENT_SLOTS, slots);
         put(
             &mut out,
             slot::ATTACHMENT_LIST,
             slots + self.attachments.list,
         );
-        out.extend(&self.attachments.data);
+        out.extend(&attachments);
 
         here(&mut out, slot::PROPERTIES);
         table(&mut out, self.properties.iter());
@@ -551,6 +549,36 @@ impl Attachments {
             list: list - slots,
             data,
         })
+    }
+
+    /// The section's bytes with its offsets moved to `slots`. The list has a
+    /// record for each attachment, which points at its block, and the blocks
+    /// follow. One without parameters worked out as the graph runs points at
+    /// the section's end for each type of them. Any other can't move.
+    fn at(&self, slots: usize) -> Result<Vec<u8>> {
+        const RECORD: usize = 0x10;
+        const BLOCK: usize = 0x64;
+        const TYPES: std::ops::Range<usize> = 0..6;
+        let mut data = self.data.clone();
+        let Some(was) = self.was.filter(|was| *was != slots) else {
+            return Ok(data);
+        };
+        let held = data.len() - self.list;
+        let count = held / (RECORD + BLOCK);
+        let mut fits = held == count * (RECORD + BLOCK);
+        for n in 0..count {
+            let block = self.list + count * RECORD + n * BLOCK;
+            let ends = TYPES.map(|t| (block + 0x38 + 8 * t, self.data.len()));
+            let record = self.list + n * RECORD + 4;
+            for (at, to) in std::iter::once((record, block)).chain(ends) {
+                fits = fits && word(&data, at) as usize == was + to;
+                if fits {
+                    put(&mut data, at, slots + to);
+                }
+            }
+        }
+        ensure!(fits, "can't move this graph's attachments");
+        Ok(data)
     }
 }
 
@@ -803,6 +831,38 @@ pub(super) mod tests {
         assert!(parsed(|f| f.jumps = vec![vec![0; 2]]).is_err(), "no kind");
         assert!(parsed(|f| f.jumps = vec![le(&[0])]).is_err(), "no command");
         assert!(parsed(|f| f.nodes[0].plugs[2].push(vec![0; 10])).is_err());
+    }
+
+    #[test]
+    fn attachments_move_with_the_offsets_inside_them() {
+        let was = 0x100;
+        let (list, record, block) = (4, 0x10, 0x64);
+        let mut data = vec![0; list + 2 * (record + block)];
+        let end = data.len();
+        for n in 0..2 {
+            let at = list + 2 * record + n * block;
+            put(&mut data, list + n * record + 4, was + at);
+            for t in 0..6 {
+                put(&mut data, at + 0x38 + 8 * t, was + end);
+            }
+        }
+        let was = Some(was);
+        let held = Attachments { was, list, data };
+        assert_eq!(held.at(0x100).unwrap(), held.data);
+        let moved = held.at(0x180).unwrap();
+        assert_eq!(word(&moved, list + 4) as usize, 0x180 + list + 2 * record);
+        assert_eq!(word(&moved, end - 4) as usize, 0x180 + end);
+        let back = Attachments {
+            was: Some(0x180),
+            list,
+            data: moved,
+        };
+        assert_eq!(back.at(0x100).unwrap(), held.data);
+
+        let mut odd = held.clone();
+        put(&mut odd.data, end - 4, 0x100);
+        assert!(odd.at(0x180).is_err());
+        assert_eq!(odd.at(0x100).unwrap(), odd.data);
     }
 
     #[test]
