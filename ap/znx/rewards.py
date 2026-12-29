@@ -33,11 +33,14 @@ def seats(world) -> tuple[list[Location], list[Location]]:
 def fit(world) -> bool:
     """Whether the rewards go in as the doors and starts lead now: a bridge
     that waits on all nine leaves none for a boss past it. Placed as `place`
-    does, then taken back."""
+    does, then taken back. `place` lays the same deal: with fewer seats than
+    rewards, another draw may hold two stones where only one boss takes one."""
     pool = world.multiworld.itempool
     was = pool.copy()
+    world.dealt_rewards = []
     try:
-        place(world)
+        deal(world)
+        world.dealt_rewards = [(item.location, item) for item in was if item.location]
     except FillError:
         return False
     finally:
@@ -50,6 +53,19 @@ def fit(world) -> bool:
 
 
 def place(world) -> None:
+    """The rewards as `fit` last dealt them, or a new deal where nothing asked
+    it or a seat or a reward has gone since."""
+    pool = world.multiworld.itempool
+    held = world.dealt_rewards
+    if not held or not all(location.item is None and item in pool for location, item in held):
+        deal(world)
+        return
+    for location, item in held:
+        pool.remove(item)
+        location.place_locked_item(item)
+
+
+def deal(world) -> None:
     """Each reward a seat takes, out of the item pool and locked there. A
     reward past the last seat stays in the pool, and so does one the player
     keeps out of this world. A seat past the last reward takes any item."""
