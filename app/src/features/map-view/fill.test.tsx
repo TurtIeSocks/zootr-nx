@@ -62,7 +62,7 @@ vi.mock("@/features/map-view/picture", () => ({
 }));
 
 import { MapPanel } from "@/features/map-view";
-import { field, state } from "@/features/map-view/fixture";
+import { field, roomed, state } from "@/features/map-view/fixture";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
@@ -169,4 +169,28 @@ test("the minimap always fills, with no button for it, and reaches out to Link",
   // And back on it, it fills as before.
   game.here = onField(40, 36);
   await waitFor(async () => expect(await shown(FIELD)).toEqual(FILLED));
+});
+
+test("the minimap draws a grotto's badge twice the size", async () => {
+  useUi.setPath("map.follow", {
+    mode: "on",
+    level: { area: "FakeField", age: 0, floor: null },
+  });
+  useUi.setPath("mapFill", true);
+  // A pin of its own stands left of the paint.
+  const HELD = [7, 0, 56, 72];
+  /** The grotto badge's radius. */
+  const radius = async () =>
+    Number(
+      (await screen.findByRole("button", { name: /^Fake Field grotto/ }))
+        .querySelector("circle")
+        ?.getAttribute("r"),
+    );
+  render(<MapPanel state={roomed()} filter="map.filter" follow="on" />);
+  await waitFor(async () => expect(await shown(FIELD)).toEqual(HELD));
+  const big = await radius();
+  cleanup();
+  minimap(roomed());
+  await waitFor(async () => expect(await shown(FIELD)).toEqual(HELD));
+  expect(await radius()).toBeCloseTo(big * 2);
 });
