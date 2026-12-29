@@ -713,8 +713,19 @@ pub enum Probe {
         patches: Option<f32>,
         /// How much of his longest jump Link is counted on to make for them,
         /// in %.
-        #[arg(long, requires = "patches", default_value_t = 100.0)]
+        #[arg(long, default_value_t = 100.0)]
         jumps: f32,
+        /// The smallest patch to list, in m2.
+        #[arg(long, requires = "patches", default_value_t = 10.0)]
+        least: f32,
+        /// The ways between the zones drawn by hand, beside the links drawn
+        /// by hand.
+        #[arg(long, conflicts_with = "patches")]
+        links: bool,
+        /// A folder of logic data to read the zones from, in place of the
+        /// data built in.
+        #[arg(long, requires = "links")]
+        data: Option<std::path::PathBuf>,
     },
     /// A map's waters: each body's planes, its stretches of shore and the
     /// swims a route takes between them.

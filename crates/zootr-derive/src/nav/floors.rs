@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::disjoint::DisjointSet;
 use super::graph::{BODY, Cross, Graph, LOOK, RADIUS, STEP_MIN, Via, body_lines};
-use super::mesh::{Walls, facing_up, floor_normal, height_in, moller, through};
+use super::mesh::{Walls, facing_up, floor_normal, height_in, level, moller, through};
 use super::near::Near;
 use super::shape::Solid;
 use super::water::Water;
@@ -26,6 +26,8 @@ const PATCH_MIN: f32 = 0.25;
 /// How far over a floor a ceiling starts to count, in m: past the floor's
 /// own seams and lips.
 const CEILING_OVER: f32 = 0.1;
+/// The longest edge of a piece of a water's bed, in m.
+const BED_CUT: f32 = 1.0;
 /// Corners this near are one, in m.
 const SAME: f32 = 0.01;
 /// The size of the cells triangles and faces are looked up by, in m.
@@ -256,6 +258,8 @@ pub struct Keep<'a> {
     /// Every placed shape, which terrain may not run under either: a
     /// door's frame stands on it.
     pub shapes: &'a [Solid],
+    /// The bed of that water instead, up to this many degrees from level.
+    pub bed: Option<f32>,
 }
 
 /// How far over or under an obstacle a floor still runs under it, in m.
@@ -315,6 +319,7 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         height,
         under: obstacles,
         shapes,
+        bed,
     } = *keep;
     let faces = Grid::faces(mesh, CELL);
     let navmesh_has = |[x, y, z]: [f32; 3]| {
@@ -329,8 +334,13 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             |_, t: &Tri| height_in(t, x, z).is_some_and(|h| h > y + CEILING_OVER && h < y + height);
         walls.solid.near().any(low, high, over) || walls.air.near().any(low, high, over)
     };
-    let wet =
-        |[x, y, z]: [f32; 3]| (waters.iter()).any(|w| w.covers(x, z) && w.surface - y >= float);
+    let wet = |p: [f32; 3]| {
+        let over = |w: &Water| match bed {
+            Some(_) => w.floors(p),
+            None => w.covers(p[0], p[2]),
+        };
+        waters.iter().any(|w| over(w) && w.surface - p[1] >= float)
+    };
     let round = Round::of(walls);
     // Stairs stand twice, as their slope and their steps: the slope until
     // a live check says which Link's controller stands on (rule 7).
@@ -341,6 +351,10 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         let [p, q, r] = t.map(|v| [v[0], v[1] + WAIST, v[2]]);
         round.crosses_any(&[[p, q], [q, r], [r, p]])
     };
+    let stood = |t: &Tri| match bed {
+        Some(steep) => level(t) >= steep.to_radians().cos(),
+        None => floor_normal(t),
+    };
     let flat: Vec<(Tri, bool)> = (walls.solid.iter())
         .filter(|w| w.ridable && !w.name.ends_with(&step))
         .flat_map(|w| {
@@ -348,15 +362,27 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             w.triangles.iter().map(move |t| (*t, terrain))
         })
         .filter(|(t, _)| whole(t))
-        .filter(|(t, _)| floor_normal(t) && facing_up(t))
+        .filter(|(t, _)| stood(t) && facing_up(t))
         .collect();
+    let flat = match bed {
+        Some(_) => {
+            let cuts = par_map(&flat, |&(t, terrain)| {
+                let deep = t.iter().any(|v| wet(*v));
+                let cut = if deep { cut(t) } else { vec![] };
+                let cut = cut.into_iter().filter(|t| wet(middle(t)));
+                cut.map(|t| (t, terrain)).collect::<Vec<_>>()
+            });
+            cuts.concat()
+        }
+        None => flat,
+    };
     // What's on, round and over each triangle is the slow part, and one
     // triangle's answer hangs on no other's: over the cores.
     let open = par_map(&flat, |(t, terrain)| {
         let m = middle(t);
         !obstacles.iter().any(|o| under(o, t))
             && !navmesh_has(m)
-            && !wet(m)
+            && (bed.is_some() || !wet(m))
             && !roofed(m)
             && !round.inside(m)
             && !(*terrain && (walled(t) || obstacles.iter().chain(shapes).any(|o| beside(o, t))))
@@ -387,6 +413,25 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
         at(a).cmp(&at(b))
     });
     out
+}
+
+/// `t` cut until no edge of it is longer than [`BED_CUT`], so a bank runs up
+/// to where the water is shallow.
+fn cut(t: Tri) -> Vec<Tri> {
+    let long = |i: usize| {
+        let d = sub(t[(i + 1) % 3], t[i]);
+        dot(d, d).sqrt()
+    };
+    let i = (0..3).max_by(|a, b| long(*a).total_cmp(&long(*b))).unwrap();
+    if long(i) <= BED_CUT {
+        return vec![t];
+    }
+    let [a, b, c] = [t[i], t[(i + 1) % 3], t[(i + 2) % 3]];
+    let half = std::array::from_fn(|k| (a[k] + b[k]) / 2.0);
+    [[a, half, c], [half, b, c]]
+        .into_iter()
+        .flat_map(cut)
+        .collect()
 }
 
 /// Which of `patches`' triangles, in their order, are terrain's: the
@@ -626,6 +671,7 @@ mod tests {
         height: 1.17,
         under: &[],
         shapes: &[],
+        bed: None,
     };
 
     fn empty() -> NavMesh {

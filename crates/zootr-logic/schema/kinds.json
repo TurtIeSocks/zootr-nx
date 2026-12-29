@@ -5,6 +5,11 @@
     "Kind": {
       "additionalProperties": false,
       "properties": {
+        "bridges": {
+          "default": false,
+          "description": "Whether what opens it also lays a way over the gap it stands in, like\na ledge that slides out.",
+          "type": "boolean"
+        },
         "evidence": {
           "default": [],
           "items": {
@@ -1060,6 +1065,7 @@
         3443397023,
         3450790618,
         3451154740,
+        3454809103,
         3459912554,
         3465032567,
         3469041691,
@@ -2294,6 +2300,7 @@
             "0xcd3e119f Graveyard Switch Shutter A 03 (obstacles)",
             "0xcdaee2da Inside Ganon Castle Elevated Floor A 01 (terrain)",
             "0xcdb47134 Gerudo Switch Shutter A 02 (obstacles)",
+            "0xcdec340f Land Zora River Water Fall Big A 01 (obstacles)",
             "0xce3a136a Enemy Skullwalltula Dictionary (enemies)",
             "0xce883377 TBox Pedestal A 02 (scenery)",
             "0xcec5601b Enemy Ghost Picture Performer Poe Amy (enemies)",

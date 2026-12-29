@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -13,11 +14,12 @@ use zootr_derive::map::outlines::{RoomOutlines, outlines};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::checks::ItemCheck;
 use zootr_game::known::MapName;
+use zootr_game::world::exits;
 use zootr_logic::logic::added;
 use zootr_logic::rules::chips::Chip;
 use zootr_logic::rules::rooms::draw::{self, stays};
 use zootr_logic::rules::rooms::edit::{self, CheckEdit};
-use zootr_logic::rules::rooms::{Key, Part, Room, part_of, room_part};
+use zootr_logic::rules::rooms::{Key, Part, Room, part_of, room_part, spot};
 use zootr_logic::rules::switches::Switches;
 use zootr_logic::rules::waterfall::{LinkLine, links_of};
 use zootr_logic::rules::{Book, parse, tricks};
@@ -113,6 +115,8 @@ pub(crate) struct DevSwitch {
 pub(crate) struct DevExit {
     hash: u32,
     name: String,
+    /// The map it leads to, none where the game isn't read.
+    to: Option<String>,
 }
 
 /// A map's parts and every room link between them.
@@ -172,8 +176,14 @@ impl KeptOutlines {
 }
 
 /// Each part of `room`, with its checks and key rules from `book`, and
-/// each check's kind need from `game`'s, where it's read.
-fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom> {
+/// each check's kind need from `game`'s, where it's read. `out` has the map
+/// each exit leads to.
+fn parts_of(
+    book: &Book,
+    game: Option<&[ItemCheck]>,
+    out: &HashMap<u32, MapName>,
+    room: &Room,
+) -> Vec<DevRoom> {
     let n = room.file.room;
     let names = room.file.part_names();
     let place = book.places.iter().find(|p| p.holds(&room.node));
@@ -241,6 +251,7 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
                     .map(|e| DevExit {
                         hash: e.hash,
                         name: e.name.clone(),
+                        to: out.get(&e.hash).map(|to| to.to_string()),
                     })
                     .collect(),
                 outline: zone.map(|p| p.outline.clone()).unwrap_or_default(),
@@ -258,6 +269,14 @@ fn parts_of(book: &Book, game: Option<&[ItemCheck]>, room: &Room) -> Vec<DevRoom
         .collect()
 }
 
+/// The map each exit of `map` leads to, by its spot's key.
+fn ways_out(romfs: &Romfs, map: &MapName) -> anyhow::Result<HashMap<u32, MapName>> {
+    Ok((exits(romfs)?.iter())
+        .filter(|e| e.from == *map)
+        .map(|e| (spot(&e.to, &e.to_start), e.to))
+        .collect())
+}
+
 /// Map `map`'s rooms' parts and the links between them, from the logic
 /// dev mode reads.
 #[tauri::command]
@@ -269,10 +288,15 @@ pub(crate) async fn dev_map_rooms(app: AppHandle, map: String) -> Res<DevRooms> 
         // Without the dump, a check's card shows no kind need.
         let game = state.game().ok();
         let checks = game.as_deref().map(|g| g.checks.as_slice());
-        let rooms = rooms_on(&logic.book, &MapName::of(&map));
+        let name = MapName::of(&map);
+        let rooms = rooms_on(&logic.book, &name);
+        let out = match Config::load()?.romfs() {
+            Ok(romfs) => ways_out(&romfs, &name)?,
+            Err(_) => HashMap::new(),
+        };
         Ok(DevRooms {
             rooms: (rooms.iter())
-                .flat_map(|r| parts_of(&logic.book, checks, r))
+                .flat_map(|r| parts_of(&logic.book, checks, &out, r))
                 .collect(),
             links: links_of(&logic.book, &rooms),
         })
@@ -405,7 +429,7 @@ mod tests {
         let kept = (book.places.iter()).flat_map(|p| &p.keys);
         assert!(kept.into_iter().any(|k| scoped(&k.needs)));
         let parts: Vec<DevRoom> = (book.rooms.iter())
-            .flat_map(|r| parts_of(book, None, r))
+            .flat_map(|r| parts_of(book, None, &HashMap::new(), r))
             .collect();
         assert!(!parts.iter().flat_map(|p| &p.keys).any(|k| scoped(k)));
         assert!((parts.iter().flat_map(|p| &p.rules)).any(|r| scoped(&r.needs)));

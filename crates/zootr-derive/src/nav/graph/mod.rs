@@ -464,7 +464,7 @@ impl<'a> Graph<'a> {
 
     /// The faces that may have floor at (x, z), in order: those of its
     /// cell whose span holds it.
-    fn faces_over(&self, x: f32, z: f32) -> impl Iterator<Item = usize> + '_ {
+    pub(crate) fn faces_over(&self, x: f32, z: f32) -> impl Iterator<Item = usize> + '_ {
         let holds = move |f: &usize| {
             let [lo, hi] = self.spans[*f];
             x >= lo[0] && x <= hi[0] && z >= lo[1] && z <= hi[1]
@@ -498,7 +498,7 @@ impl<'a> Graph<'a> {
 
     /// The spot of the mesh's edges nearest `p` within `reach`, among
     /// those `keep` allows by face and spot.
-    fn nearest(
+    pub(crate) fn nearest(
         &self,
         p: [f32; 3],
         reach: f32,

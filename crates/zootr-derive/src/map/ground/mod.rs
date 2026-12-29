@@ -32,6 +32,7 @@ pub use self::paint::{Dab, Edge, Paint, Wet};
 pub use self::skins::{SIDE, Skins};
 pub use self::walked::Plans;
 use self::walked::Walked;
+pub use self::ways::{Past, Place, Search, Way};
 
 mod auto;
 mod cover;
@@ -49,6 +50,7 @@ mod owned;
 mod paint;
 mod skins;
 mod walked;
+mod ways;
 
 /// What an invisible wall's mesh has in its name, one among the solid ones
 /// too.

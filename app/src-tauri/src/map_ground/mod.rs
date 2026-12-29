@@ -2,6 +2,7 @@
 //! there in the state shown, and the floors at a spot of it.
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use anyhow::Context;
@@ -9,10 +10,13 @@ use ounce_romfs::Romfs;
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
-use zootr_derive::map::ground::{Clip, Ground, Kind, Outline, Piece, Uncut, Zone};
+use zootr_derive::map::ground::{
+    Clip, Ground, Kind, Outline, Piece, Place, Search, Uncut, Way, Zone,
+};
 use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
 use zootr_game::known::MapName;
+use zootr_logic::rules::Book;
 use zootr_logic::shape::Rings;
 use zootr_seed::map::art::Area;
 use zootr_seed::map::pins::Floors;
@@ -176,6 +180,28 @@ fn floors(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Option<Flo
         Some(own) => Some(own),
         None => maps.heights(app, map)?,
     })
+}
+
+/// The easiest way from each of `places` on area `area` to each other one in
+/// `state`, as [`Ground::ways`] finds them by `book`.
+pub(crate) fn ways(
+    app: &AppHandle,
+    (area, state): (&str, &Shown),
+    book: &Book,
+    jumps: f32,
+    places: impl FnOnce(&MapName) -> Vec<Place>,
+    stop: &AtomicBool,
+) -> anyhow::Result<Vec<Way>> {
+    let ground = ground(app, area, state)?;
+    let on = on(app, area, state)?;
+    let places = places(&on.map);
+    let search = Search {
+        book,
+        places: &places,
+        jumps,
+        stop,
+    };
+    ground.ways(&on.romfs, &on.map, &search, state)
 }
 
 /// The ground under an outline, as its map's age finds it on a new file.

@@ -1,6 +1,7 @@
 import { memo } from "react";
 import type { Area, DevRoom } from "@/bindings";
 import { useDebugLayer } from "@/features/map-view/debug-layers";
+import { ExitNames } from "@/features/map-view/exit-names";
 import { MapText } from "@/features/map-view/map-text";
 import { OnFloor } from "@/features/map-view/on-floor";
 import { type RoomsWhere, roomsWhere } from "@/features/map-view/rooms";
@@ -127,6 +128,7 @@ function ZoneName({ map, zone, x, z, r }: ZoneNameProps) {
         <MapText r={r} fill={tint(zone.room, zone.part)}>
           {count > 0 ? `${name} · ${count}` : name}
         </MapText>
+        {zone.exits.length > 0 && <ExitNames map={map} zone={zone} r={r} />}
       </OnFloor>
     </g>
   );

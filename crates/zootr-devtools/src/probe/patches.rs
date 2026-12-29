@@ -15,8 +15,6 @@ use zootr_logic::rules::Book;
 use zootr_logic::shape::encloses;
 use zootr_seed::map::shown::Shown;
 
-/// A patch smaller than this, in m2, is left out: a rock's top, a trough.
-const LEAST: f32 = 10.0;
 /// Holes smaller than this, in m2, are filled, as the app starts out.
 const HOLES: f32 = 20.0;
 /// How big a square of paint is, in m2.
@@ -28,8 +26,9 @@ fn size(squares: usize) -> f32 {
 
 /// Prints how the drafts of map `map`, cut at steps over `step` m and where
 /// Link starts to swim, match its zones drawn by hand. He is counted on to
-/// make `jumps` % of his longest jump.
-pub fn patches(romfs: &Romfs, map: &MapName, step: f32, jumps: f32) -> Result<()> {
+/// make `jumps` % of his longest jump. A patch under `least` m2 is left out: a
+/// rock's top, a trough.
+pub fn patches(romfs: &Romfs, map: &MapName, step: f32, jumps: f32, least: f32) -> Result<()> {
     let areas = areas(romfs)?;
     let (area, child) = (areas.iter())
         .filter(|a| a.host.is_none())
@@ -62,9 +61,9 @@ pub fn patches(romfs: &Romfs, map: &MapName, step: f32, jumps: f32) -> Result<()
         stop: &AtomicBool::new(false),
     };
     let all = ground.drafts(romfs, map, &drafts, &state)?;
-    let got: Vec<&Patch> = all.iter().filter(|p| p.size() >= LEAST).collect();
+    let got: Vec<&Patch> = all.iter().filter(|p| p.size() >= least).collect();
     println!(
-        "{} drafts of {LEAST} m2 or more, of {}",
+        "{} drafts of {least} m2 or more, of {}",
         got.len(),
         all.len()
     );

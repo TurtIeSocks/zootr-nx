@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { mapShown } from "@/features/map-view/fixture";
 import type { Point } from "@/lib/map/levels";
 import { fakeStage } from "@/test/fake-stage";
+import { HALF } from "./sight";
 import { openView } from "./view";
 
 const SHOWN = mapShown();
@@ -23,6 +24,16 @@ test("the view comes along only as what it follows nears its edge", () => {
   view.bring([100, 200, 50]);
   expect(turn).toHaveBeenLastCalledWith({ ...sight, at: [100, 200, 50] });
   turn.mockClear();
+  // In to 4 m from top to bottom, and not back out to 40.
+  view.bring([100, 5, 50], 4);
+  expect(turn).toHaveBeenLastCalledWith({
+    ...sight,
+    at: [100, 5, 50],
+    far: 2 / HALF,
+  });
+  turn.mockClear();
+  view.bring([100, 5, 50], 40);
+  expect(turn).not.toHaveBeenCalled();
   // Off the map's picture, as in another place's room.
   view.bring([900, 5, 50]);
   expect(turn).not.toHaveBeenCalled();

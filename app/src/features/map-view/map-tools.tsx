@@ -4,11 +4,15 @@ import { ClearButton } from "@/features/map-view/clear-button";
 import { EditZonesButton } from "@/features/map-view/edit-zones-button";
 import { JoinCard } from "@/features/map-view/join-card";
 import { dropJoins } from "@/features/map-view/join-picks";
+import { closeLinkDrafts } from "@/features/map-view/link-drafts";
+import { LinkDraftsButton } from "@/features/map-view/link-drafts-button";
+import { LinkDraftsCard } from "@/features/map-view/link-drafts-card";
 import { PaintButtons } from "@/features/map-view/paint-buttons";
 import { PaintCard } from "@/features/map-view/paint-card";
 import { closePaint } from "@/features/map-view/paint-tool";
 import { usePanel } from "@/features/map-view/panel-store";
 import { PenButton } from "@/features/map-view/pen-button";
+import { ReviewButton } from "@/features/map-view/review-button";
 import { RulerButton } from "@/features/map-view/ruler-button";
 import { RulerCard } from "@/features/map-view/ruler-card";
 import { closeRuler } from "@/features/map-view/ruler-tool";
@@ -30,6 +34,7 @@ export function MapTools() {
     closePaint();
     dropJoins();
     closeSplit();
+    closeLinkDrafts();
   }, [debug]);
 
   if (!debug) return null;
@@ -39,6 +44,8 @@ export function MapTools() {
       <AreaButton />
       <PenButton />
       <PaintButtons />
+      <LinkDraftsButton />
+      <ReviewButton />
       <EditZonesButton />
       <RulerButton />
       <ClearButton />
@@ -46,6 +53,7 @@ export function MapTools() {
        * wheel and drags go through it: `!` over the tools' own auto. */}
       <div className="pointer-events-none! absolute inset-y-0 right-full mr-2 flex w-80 flex-col justify-center gap-2 *:pointer-events-auto">
         <PaintCard />
+        <LinkDraftsCard />
         <RulerCard />
         <SelectionCard />
         <JoinCard />

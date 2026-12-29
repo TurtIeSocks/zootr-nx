@@ -140,6 +140,17 @@ impl<'a> Graph<'a> {
         walls_hit(self.walls, &[a, b], &BODY)
     }
 
+    /// Whether a wall Link sees stands in his body's way from floor `a` to
+    /// floor `b`: in the middle of it or to either side.
+    pub fn squeezed(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let (dx, dz) = (b[0] - a[0], b[2] - a[2]);
+        let len = dx.hypot(dz).max(1e-6);
+        [-RADIUS, 0.0, RADIUS].iter().any(|off| {
+            let beside = |p: [f32; 3]| [p[0] - dz / len * off, p[1], p[2] + dx / len * off];
+            walls_hit(self.solid, &[beside(a), beside(b)], &BODY)
+        })
+    }
+
     /// Whether a jump or a fall from floor `a` to floor `b` hits a wall,
     /// seen or not. A jump goes level with the higher floor. A fall goes
     /// out to `b` or past the real ledge (the mesh stops short of it),

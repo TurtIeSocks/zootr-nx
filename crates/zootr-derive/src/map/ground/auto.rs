@@ -10,17 +10,19 @@ use ounce_romfs::Romfs;
 use zootr_game::known::{MapName, actor};
 use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::Kind as Derived;
+use zootr_logic::rules::rooms::Via;
 use zootr_seed::map::shown::State;
 
 use super::paint::CELL;
 use super::{Edge, Ground, Holes, Paint};
 use crate::map::objects::{Kind, kind_of};
-use crate::map::room_links::crossings;
+use crate::map::room_links::{Crossing, crossings};
 use crate::nav;
 use crate::nav::air::{AirBox, air_boxes};
 use crate::nav::bounds::rooms_on;
 use crate::nav::graph::Graph;
 use crate::nav::limits::{Jumps, limits};
+use crate::nav::mesh::facing_up;
 
 /// How near the navmesh a square is on it, across and up, in m.
 const BESIDE: f32 = 1.0;
@@ -67,43 +69,32 @@ pub struct Drafts<'a> {
 /// How high over the floor Link's waist is, in m.
 const WAIST: f32 = 0.6;
 
-/// Whether one of `air` stops Link on foot between `a` and `b`.
-fn stopped(air: &[AirBox], a: [f32; 3], b: [f32; 3]) -> bool {
-    let [low, high] = [a[1].min(b[1]), a[1].max(b[1])].map(|y| y + WAIST);
-    (air.iter()).any(|w| {
-        w.touch.on_foot
-            && w.solid.low <= high
-            && w.solid.high >= low
-            && w.solid.over([a[0], a[2]], [b[0], b[2]]).is_some()
-    })
+impl AirBox {
+    /// Whether it stops Link on foot between `a` and `b`.
+    pub(crate) fn stops(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let [low, high] = [a[1].min(b[1]), a[1].max(b[1])].map(|y| y + WAIST);
+        self.touch.on_foot
+            && self.solid.low <= high
+            && self.solid.high >= low
+            && self.solid.over([a[0], a[2]], [b[0], b[2]]).is_some()
+    }
 }
 
 /// Which faces of `graph` Link gets to on `level` from its arrivals, the
-/// checks `held` and the map's `marks`: walking, climbing, swimming, jumping,
-/// falling and floating on the Hover Boots. Some rooms have none but a mark: the fountain past Hyrule
-/// Castle's garden has no arrival, and its gift isn't placed.
+/// checks `held` and the map's `marks`, by the ways `open` to him: walking,
+/// climbing, swimming, jumping, falling and floating on the Hover Boots. Some
+/// rooms have none but a mark: the fountain past Hyrule Castle's garden has no
+/// arrival, and its gift isn't placed.
 fn reached(
     level: &nav::Level,
     graph: &Graph,
     held: &BTreeSet<u64>,
     marks: &[[f32; 3]],
-    air: &[AirBox],
-    jumps: &Jumps,
+    open: Vec<Crossing>,
 ) -> Vec<bool> {
     let mut ways = vec![vec![]; graph.centers.len()];
-    let known = crossings(graph, jumps).into_iter();
-    let known = known.map(|w| (w.from, w.to, w.leave, w.land));
-    let floats = graph.floats(jumps).into_iter();
-    for (a, b, leave, land) in known.chain(floats.map(|h| (h.from, h.to, h.leave, h.land))) {
-        let [from, to] = [a, b].map(|f| graph.centers[f]);
-        let path = match leave == land {
-            true => vec![from, leave, to],
-            false => vec![leave, land],
-        };
-        if (path.windows(2)).any(|p| stopped(air, p[0], p[1]) || graph.walled(p[0], p[1])) {
-            continue;
-        }
-        ways[a].push(b);
+    for w in open {
+        ways[w.from].push(w.to);
     }
     let from = (level.placed.iter())
         .filter(|p| p.name == actor::START_POS.get() || p.hash.is_some_and(|h| held.contains(&h)))
@@ -119,6 +110,36 @@ fn reached(
     on
 }
 
+/// Which faces of `graph`, a level's with its collision floors from face
+/// `first` on, are ledges the navmesh leaves out that Link climbs up to from
+/// the navmesh faces he `reached`, or walks or hops on to level with one. Only
+/// from a climb: the rest of what the navmesh leaves out is mostly the tops of
+/// rocks and roots.
+fn ledges(graph: &Graph, first: usize, reached: &[bool], open: &[Crossing]) -> Vec<bool> {
+    let mut on = vec![false; graph.centers.len()];
+    on[..first].copy_from_slice(reached);
+    let onto = |w: &Crossing| {
+        let rise = w.land[1] - w.leave[1];
+        match w.via {
+            Via::Climb if w.by.is_some() => rise > LEVEL,
+            _ => w.from >= first && (w.via == Via::Walk || rise.abs() < LEVEL),
+        }
+    };
+    let mut ways = vec![vec![]; on.len()];
+    for w in open.iter().filter(|w| w.to >= first && onto(w)) {
+        ways[w.from].push(w.to);
+    }
+    let mut next: VecDeque<usize> = (0..first).filter(|f| on[*f]).collect();
+    while let Some(f) = next.pop_front() {
+        for &to in &ways[f] {
+            if !std::mem::replace(&mut on[to], true) {
+                next.push_back(to);
+            }
+        }
+    }
+    on
+}
+
 /// Whether an object of kind `kind` says Link goes where it is: a tree or a
 /// wall stands on scenery too.
 fn tells(kind: Kind) -> bool {
@@ -126,6 +147,62 @@ fn tells(kind: Kind) -> bool {
 }
 
 impl Ground {
+    /// Each way Link has across `graph` in `state` that no wall, ground or
+    /// `air` stops: walking, climbing, swimming, jumping, falling and floating
+    /// on the Hover Boots.
+    pub(super) fn open_ways(
+        &self,
+        graph: &Graph,
+        air: &[AirBox],
+        jumps: &Jumps,
+        state: &(impl State + Sync),
+    ) -> Vec<Crossing> {
+        let floats = graph
+            .floats(jumps)
+            .into_iter()
+            .map(Crossing::hop(Via::Hover));
+        let ways = crossings(graph, jumps).into_iter().chain(floats).collect();
+        self.unblocked(graph, air, ways, state)
+    }
+
+    /// Those of `ways` no invisible wall of `air` stops and no ground lies
+    /// over in `state`.
+    pub(super) fn unblocked(
+        &self,
+        graph: &Graph,
+        air: &[AirBox],
+        ways: Vec<Crossing>,
+        state: &(impl State + Sync),
+    ) -> Vec<Crossing> {
+        let open = par_map(&ways, |w| {
+            let [from, to] = [w.from, w.to].map(|f| graph.centers[f]);
+            let path = match w.leave == w.land {
+                true => vec![from, w.leave, to],
+                false => vec![w.leave, w.land],
+            };
+            let falls = matches!(w.via, Via::Drop | Via::Jump | Via::Hover);
+            !(path.windows(2))
+                .any(|p| air.iter().any(|w| w.stops(p[0], p[1])) || graph.walled(p[0], p[1]))
+                && !(falls && self.lands_over(w.leave[1], [w.land, to], state))
+        });
+        (ways.into_iter().zip(open))
+            .filter_map(|(w, open)| open.then_some(w))
+            .collect()
+    }
+
+    /// Whether ground lies over both `spots` that Link falls to from height
+    /// `top`: he lands on that. Over one alone it's the ledge he leaves.
+    fn lands_over(&self, top: f32, spots: [[f32; 3]; 2], state: &impl State) -> bool {
+        spots.into_iter().all(|[x, y, z]| {
+            (self.mesh.column(x, z).into_iter()).any(|(over, i, piece)| {
+                (y + self.room..top + LEVEL).contains(&over)
+                    && piece.kind != super::Kind::Unseen
+                    && facing_up(&self.mesh.triangle(i))
+                    && state.there(piece.placed, piece.presence.as_ref())
+            })
+        })
+    }
+
     /// `map`'s patches cut as `drafts` says in `state`, the largest first.
     /// Link gets to all of each.
     pub fn drafts(
@@ -170,9 +247,23 @@ impl Ground {
             .chain(mouths)
             .collect();
         let jumps = limits().measured(drafts.jumps);
-        let reached = reached(&level, &graph, &held, marks, &air, &jumps);
+        let open = self.open_ways(&graph, &air, &jumps, state);
+        let reached = reached(&level, &graph, &held, marks, open);
+        ensure!(!stopped(), "stopped");
+        let floored = nav::kept::floored_off(romfs, map, level.child)?;
+        let whole = floored.graph();
+        let first = floored.floors.unwrap_or(whole.centers.len());
+        ensure!(
+            first == reached.len(),
+            "{map}: its floors aren't after its navmesh"
+        );
+        let onto = crossings(&whole, &jumps)
+            .into_iter()
+            .filter(|w| w.to >= first);
+        let onto = self.unblocked(&whole, &air, onto.collect(), state);
+        let reached = ledges(&whole, first, &reached, &onto);
         let on = |[x, y, z]: [f32; 3]| {
-            graph
+            whole
                 .locate_where([x, y, z], |f| reached[f])
                 .is_some_and(|s| {
                     (s.at[0] - x).hypot(s.at[2] - z) < BESIDE && (s.at[1] - y).abs() < LEVEL
@@ -214,9 +305,33 @@ impl Ground {
 mod tests {
     use zootr_seed::map::shown::Shown;
 
+    use zootr_game::world::Presence;
+
     use super::super::Wet;
+    use super::super::tests::{ground, slab};
     use super::*;
     use crate::nav::water::float;
+
+    /// Zora's River's cliffs have floor of their own inside, under the ground
+    /// they're sunk into.
+    #[test]
+    fn a_fall_stops_at_the_first_ground() {
+        let made = ground(
+            vec![slab("inside", 100.0, None), slab("ground", 104.0, None)],
+            vec![],
+        );
+        let state = |_: Option<&Presence>| true;
+        let [under, out] = [[4.0, 100.0, 3.0], [12.0, 100.0, 3.0]];
+        assert!(made.lands_over(104.5, [under, under], &state));
+        assert!(
+            !made.lands_over(104.5, [under, out], &state),
+            "off its edge"
+        );
+        assert!(
+            !made.lands_over(101.0, [under, under], &state),
+            "from under it"
+        );
+    }
 
     /// Nothing on the castle's map says Link gets to the fountain past the
     /// garden but the gift's own mark.
@@ -303,5 +418,42 @@ mod tests {
             assert_eq!(holds > 0, at == ledge);
         }
         assert_eq!(there(&drafted(0.4), pillar), None);
+    }
+
+    /// The Deku Tree's first vines go up to a ledge the navmesh leaves out,
+    /// and a hop on from it is another.
+    #[test]
+    fn a_ledge_at_a_climbs_top_is_drafted() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let tree = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
+        let ground = Ground::of(&romfs, tree, None).unwrap();
+        let drafts = Drafts {
+            edge: Edge {
+                step: 0.5,
+                wet: Wet::Swum(float(true)),
+                zones: &[],
+                area: &|_| None,
+            },
+            within: [[-8.0, -13.0], [6.0, -5.0]],
+            holes: Holes {
+                under: 20.0,
+                things: &[],
+                float: float(true),
+            },
+            jumps: 1.0,
+            stop: &AtomicBool::new(false),
+        };
+        let made = ground
+            .drafts(&romfs, tree, &drafts, &Shown::new_file(true))
+            .unwrap();
+        for at in [[-1.5, 107.0, -8.4], [3.2, 107.1, -8.2]] {
+            let on = |p: &&Patch| {
+                (p.squares.iter()).any(|s| (0..3).all(|i| (s.at[i] - at[i]).abs() <= 0.5))
+            };
+            let m2 = made.iter().find(on).map(Patch::size);
+            assert!(m2.is_some_and(|m2| m2 > 10.0), "{at:?}: {m2:?}");
+        }
     }
 }

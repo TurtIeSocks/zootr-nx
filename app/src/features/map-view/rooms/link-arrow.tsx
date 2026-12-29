@@ -1,13 +1,15 @@
 import { memo } from "react";
 import type { LinkLine } from "@/bindings";
+import { ArrowPath, type ArrowPathProps } from "@/features/map-view/arrow-path";
+import { NO_GUESS } from "@/features/map-view/dev-picks";
+import { among, guessShown, showGuess } from "@/features/map-view/guesses";
+import { linkKey } from "@/features/map-view/links";
 import { markKey } from "@/features/map-view/marks";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { type ShownArrow, useRun } from "@/features/map-view/rooms/use-arrows";
-import { VIA_COLOR } from "@/features/map-view/rooms/via-color";
+import { viaColor } from "@/features/map-view/rooms/via-color";
 import { openPart, roomKey, roomOf } from "@/features/map-view/rooms-data";
-import { Track } from "@/features/map-view/track";
-import { near, useMetres, useStood } from "@/features/map-view/view-3d";
-import { pathsOf, throughOf } from "@/lib/map/arrows";
+import { useMetres } from "@/features/map-view/view-3d";
 import { useChecks } from "@/stores/checks";
 
 /** The way an arrow draws: a free one if any, else its first. */
@@ -15,8 +17,11 @@ const lead = (ways: LinkLine[]) =>
   ways.find((w) => w.line.needs === "always") ?? (ways[0] as LinkLine);
 
 /** How an arrow shows while `picked`'s card is open: its own part's stand
- * out, and the rest fade. */
-function shadeOf({ from, to }: ShownArrow, picked: string | null) {
+ * out, and the rest fade, as they do for the guess shown. */
+function shadeOf({ from, to, ways }: ShownArrow, picked: string | null) {
+  const guess = guessShown(picked, from.map);
+  if (guess === NO_GUESS) return "plain";
+  if (guess) return among(ways, guess) ? "lit" : "faded";
   if (picked === roomKey(from) || picked === roomKey(to)) return "lit";
   return picked && roomOf(picked) ? "faded" : "plain";
 }
@@ -31,7 +36,8 @@ interface LinkArrowProps {
  * links go both ways. Its colour is its way (walk, drop, climb…), a free
  * one's where it has one, dashed where every way needs something, its ways
  * in its hover card. While a part's card is open its own links stand out
- * and the rest fade. A click opens the card of the part it leads into, or
+ * and the rest fade. While the guesses are listed a click shows the one it
+ * is. Else it opens the card of the part it leads into, or
  * where that's open and it goes both ways the other's. Memoized: a map's
  * rooms read again are the same arrows but for what changed. */
 export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
@@ -42,12 +48,16 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
   const { from, to, ways, back, key } = arrow;
 
   const l = lead(ways);
-  const colour = VIA_COLOR[l.via] ?? "var(--color-ink-muted)";
+  const colour = viaColor(l.via);
   const width = r * (shade === "lit" ? 0.36 : 0.28);
   const pin = markKey({ kind: "link", map: from.map, id: key });
 
   const open = () => {
-    const there = useChecks.getState().picked === roomKey(to);
+    const { picked } = useChecks.getState();
+    const guess = ways.find((w) => w.line.guess);
+    if (guess && guessShown(picked, from.map))
+      return showGuess(from.map, linkKey(guess));
+    const there = picked === roomKey(to);
     openPart(back && there ? from : to);
   };
 
@@ -99,35 +109,21 @@ export const LinkArrow = memo(function LinkArrow({ arrow, r }: LinkArrowProps) {
 
 /** Props for {@link RunPath}. */
 interface RunPathProps
-  extends Omit<React.ComponentProps<typeof Track>, "through" | "draw"> {
+  extends Omit<ArrowPathProps, "run" | "heights" | "both"> {
   arrow: ShownArrow;
-  size: number;
-  /** Which of the arrow's paths it is. */
-  draw: (paths: ReturnType<typeof pathsOf>) => string;
 }
 
-/** One of an arrow's paths, where it runs, floor to floor, which a drag
- * moves: it subscribes to that. */
-function RunPath({ arrow, size, draw, ...look }: RunPathProps) {
-  const [a, b, by] = throughOf(useRun(arrow, useMetres(size)));
-
-  const from = useStood(a, near(arrow.from.y));
-  const to = useStood(b, near(arrow.to.y));
-
-  const heads = { size, both: arrow.back !== null };
+/** One of an arrow's paths, where it runs, which a drag moves: it subscribes
+ * to that. */
+function RunPath({ arrow, ...path }: RunPathProps) {
+  const { heights, ...run } = useRun(arrow, useMetres(path.size));
 
   return (
-    <Track
-      fill="none"
-      through={[
-        [a[0], from, a[1]],
-        [b[0], to, b[1]],
-        [by[0], (from + to) / 2, by[1]],
-      ]}
-      draw={([a, b, by]) =>
-        a && b && by ? draw(pathsOf([a, b, by], heads)) : ""
-      }
-      {...look}
+    <ArrowPath
+      run={run}
+      heights={heights}
+      both={arrow.back !== null}
+      {...path}
     />
   );
 }

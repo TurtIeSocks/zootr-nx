@@ -20,7 +20,7 @@ use crate::{Res, blocking};
 
 /// A link as the front end names it: the room at `leaf`, the part it
 /// leaves from, the room and part it goes to, and its way.
-#[derive(Deserialize, Type)]
+#[derive(Clone, Deserialize, Serialize, Type)]
 pub(crate) struct DevLinkAt {
     pub(super) leaf: String,
     pub(super) from: String,
@@ -107,8 +107,11 @@ pub(crate) struct DevLinkChange {
 }
 
 /// Saves `edit` in the checkout, kept to undo.
-fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<DevTurn> {
-    let what = "link change";
+pub(super) fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<DevTurn> {
+    let what = match edit {
+        LinkEdit::Draft(_) => "new links",
+        _ => "link change",
+    };
     let (_, id) = saved(app, what, |dir| {
         links::save(dir, edit, || Config::load()?.romfs())
     })?;

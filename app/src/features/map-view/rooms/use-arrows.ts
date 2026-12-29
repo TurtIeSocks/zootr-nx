@@ -21,7 +21,7 @@ import { useEdited } from "@/features/map-view/zone-edit";
 import { type Ends, type Run, runOf, type Stand } from "@/lib/map/arrows";
 import { xz } from "@/lib/map/levels";
 import { type Corner, ringsOf, slideOf } from "@/lib/map/rings";
-import { nearestIn } from "@/lib/map/snap";
+import { heightAt, nearestIn } from "@/lib/map/snap";
 import { useShell } from "@/stores/shell";
 import { useUi } from "@/stores/ui";
 
@@ -72,7 +72,7 @@ export function useArrows({ map, floor, frame }: RoomsWhere): ShownArrow[] {
         part,
         at: [...xz({ at })],
         y: at[1] ?? 0,
-        rings: ringsOf(zone?.outline ?? []),
+        rings: ringsOf(zone?.outline ?? [], zone?.heights),
         drawn: zone?.drawn ?? false,
         name: partLabel(data.rooms, room, part),
       };
@@ -105,10 +105,15 @@ function useSide(side: ArrowSide) {
   };
 }
 
+/** An arrow as it's drawn, and about how high its two ends are. */
+interface HighRun extends Run {
+  heights: [number, number];
+}
+
 /** Arrow `arrow` as it draws now: where its ends were placed, or are being
  * dragged, or else where the map picks. Subscribes to that and to its
  * sides' outlines. */
-export function useRun(arrow: ShownArrow, r: number): Run {
+export function useRun(arrow: ShownArrow, r: number): HighRun {
   const { from, to, lane, ways, key } = arrow;
 
   const dragged = useShell((s) => s.pages?.linkEnds?.[`${from.map} ${key}`]);
@@ -118,12 +123,23 @@ export function useRun(arrow: ShownArrow, r: number): Run {
 
   const saved = ways.find((l) => l.ends)?.ends;
 
-  if (dragged) return { ends: dragged, bow: 0 };
+  // A zone may be a hill: an end is as high as the border by it, not as the
+  // zone's label.
+  const placed = (ends: Ends): HighRun => ({
+    ends,
+    bow: 0,
+    heights: [
+      heightAt(a.stand.rings, ends[0]) ?? from.y,
+      heightAt(b.stand.rings, ends[1]) ?? to.y,
+    ],
+  });
 
-  if (!saved) return runOf(a.stand, b.stand, lane, r);
+  if (dragged) return placed(dragged);
+
+  if (!saved)
+    return { ...runOf(a.stand, b.stand, lane, r), heights: [from.y, to.y] };
 
   const [[sx, sz], [ex, ez]] = saved;
-  const ends: Ends = [a.end([sx ?? 0, sz ?? 0]), b.end([ex ?? 0, ez ?? 0])];
 
-  return { ends, bow: 0 };
+  return placed([a.end([sx ?? 0, sz ?? 0]), b.end([ex ?? 0, ez ?? 0])]);
 }

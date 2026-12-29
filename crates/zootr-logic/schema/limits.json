@@ -129,6 +129,17 @@
           ],
           "description": "How deep water is before he floats in it, in m: shallower, he\nwades on the floor."
         },
+        "glide": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How far out a Cucco carries him onto a floor `drop` m lower, in m."
+        },
         "hand": {
           "allOf": [
             {
@@ -148,6 +159,17 @@
           ],
           "description": "The widest level gap the Hover Boots carry him across, in m."
         },
+        "hover-fall": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How much further he gets onto a floor `drop` m lower, in m."
+        },
         "level-jump": {
           "anyOf": [
             {
@@ -160,10 +182,28 @@
         },
         "step-up": {
           "$ref": "#/definitions/Limit"
+        },
+        "sunk-slope": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            }
+          ],
+          "description": "The steepest bed he walks up in them, in degrees from level."
+        },
+        "sunk-step-up": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/Limit"
+            }
+          ],
+          "description": "The highest ledge he gets onto from a water's bed in the Iron\nBoots, in m."
         }
       },
       "required": [
         "step-up",
+        "sunk-step-up",
+        "sunk-slope",
         "drop",
         "float",
         "climb-out"

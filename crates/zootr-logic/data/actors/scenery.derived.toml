@@ -2593,6 +2593,13 @@ sets = "none"
 why = "no obstacle"
 
 [[kind]]
+hash = 0xcdec340f
+name = "Land Zora River Water Fall Big A 01"
+needs = "always"
+sets = "none"
+why = "no obstacle"
+
+[[kind]]
 hash = 0xdce7140c
 name = "Lon Lon Door A 01"
 needs = "always"

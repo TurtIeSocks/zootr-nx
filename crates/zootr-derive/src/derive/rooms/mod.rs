@@ -55,7 +55,9 @@ mod spots;
 mod tuning;
 mod walks;
 
+pub(crate) use floor::area_floor;
 pub(crate) use label::via_of;
+pub(crate) use ride::Off;
 pub(crate) use spots::exit_markers;
 
 use entries::{past_shutters, past_shutters_from};
@@ -565,7 +567,7 @@ pub fn derive<G: Borrow<zootr_logic::flagmap::Graph> + Send>(
             let Some((a, ra)) = on_floor(ride.from).and_then(|a| Some((a, room[a.face]?))) else {
                 continue;
             };
-            let (offs, decks) = beans::offs(romfs, level, &graph, &ride)?;
+            let (offs, decks) = beans::offs(romfs, level, &graph, &ride, &limits().jumps())?;
             stops.extend(decks.into_iter().map(|at| beans::Stop {
                 from: ra,
                 plant: ride.plant,

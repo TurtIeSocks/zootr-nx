@@ -10,6 +10,7 @@ import { FloorZones } from "@/features/map-view/floor-zones";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { GameRoomMarks } from "@/features/map-view/game-room-marks";
 import { GameRooms } from "@/features/map-view/game-rooms";
+import { GuessInView } from "@/features/map-view/guess-in-view";
 import { HintMarks } from "@/features/map-view/hint-marks";
 import { MapHooks } from "@/features/map-view/map-hooks";
 import { MapObjects } from "@/features/map-view/map-objects";
@@ -34,8 +35,9 @@ interface MapMarksProps
   /** A pin's radius at the size setting's 1, as the view around it
    * measures. */
   r: number;
-  /** Keeps a point in view, moving the map over to it. */
-  bring: (at: Point) => void;
+  /** Keeps a point in view, moving the map over to it, and in to `wide` m
+   * where it shows more. */
+  bring: (at: Point, wide?: number) => void;
 }
 
 /** Everything on the level's picture, in order: the floors' tints, the
@@ -171,6 +173,7 @@ export function MapMarks({
       ) : (
         over
       )}
+      <GuessInView level={level} onLevel={onLevel} bring={bring} />
       <FollowedLink
         state={state}
         level={level}

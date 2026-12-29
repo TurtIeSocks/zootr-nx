@@ -1,18 +1,22 @@
 import { useChecks } from "@/stores/checks";
 
 /** What dev mode's docked card can show (draw the logic spec, 2, 6 and 7):
- * a room, an area or a zone, a door, or a switch. */
-export type PickKind = "room" | "door" | "switch";
+ * a room, an area or a zone, a door, a switch, or the map's guesses. */
+export type PickKind = "room" | "door" | "switch" | "guesses";
 
 /** One of them picked, on map `map`. */
 export interface DevPick {
   kind: PickKind;
   map: string;
-  /** A part's `<room>:<part>`, a door's placement or a switch's flag. */
+  /** A part's `<room>:<part>`, a door's placement, a switch's flag, or the
+   * guess shown, {@link NO_GUESS} for none. */
   id: string;
 }
 
-const SHAPE = /^(room|door|switch):(.+)#([^#]+)$/;
+/** The guesses' id while none of them is shown. */
+export const NO_GUESS = "none";
+
+const SHAPE = /^(room|door|switch|guesses):(.+)#([^#]+)$/;
 
 /** The pick that opens a card, as the Checks tab's pick keeps it. */
 export const pickKey = ({ kind, map, id }: DevPick) => `${kind}:${map}#${id}`;
@@ -31,7 +35,9 @@ export const openPick = (pick: DevPick) =>
 export const closeCard = () => useChecks.setPath("picked", null);
 
 /** Closes dev mode's card, if one is open. A check's or a hint's closes
- * itself. */
+ * itself. The guesses' stays, to go on down the list. */
 export function deselect() {
-  if (pickOf(useChecks.getState().picked)) closeCard();
+  const pick = pickOf(useChecks.getState().picked);
+  if (pick?.kind === "guesses") openPick({ ...pick, id: NO_GUESS });
+  else if (pick) closeCard();
 }

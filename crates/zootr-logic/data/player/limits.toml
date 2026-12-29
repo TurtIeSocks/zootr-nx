@@ -49,6 +49,38 @@ evidence = [
     "measured: the maintainer, by hand on a ladder of 0.10 m rungs, five rungs over his step up",
 ]
 
+# The same out of deep water, off its bed in the Iron Boots, where his jump
+# is his heavy one. Played by script on stone blocks sunk in Lake Hylia,
+# 2026-12-28.
+[child.sunk-step-up]
+value = 2.1
+evidence = [
+    "static: StartJumpCliffHoldHeavy 2.01, StartJumpCliffHoldLimitHeavy 2.51",
+    "measured: gets onto 0.8, 1.0, 1.21, 1.5, 1.7, 1.9 and 2.1, not onto 2.3, one try each",
+]
+
+[adult.sunk-step-up]
+value = 2.5
+evidence = [
+    "static: StartJumpCliffHoldLimitHeavy 2.51",
+    "measured: on dry land in the Iron Boots he gets onto 2.50 (adult.step-up). Not played under water",
+]
+
+# The steepest bed Link walks up in the Iron Boots, in degrees from level.
+# On dry land he slides from 49. Played by script on stone slabs sunk in
+# Lake Hylia, 2.5 m from foot to top, 2026-12-28.
+[child.sunk-slope]
+value = 66.0
+evidence = [
+    "measured: walks up 40 to 66 degrees, 3 tries of 3 at 66",
+    "measured: slides off 69 before he takes a step, and off 72 to 86",
+    "played by the maintainer: he walks out of the Deku Tree's pool under the web this way",
+]
+
+[adult.sunk-slope]
+value = 66.0
+evidence = ["the child's: no value of Link's own differs by age, and it isn't played"]
+
 # The deepest drop that costs Link no hearts, in m. A hard landing costs
 # nothing in play (the maintainer's call, 2026-12-18): damage starts
 # past these. Played letting go of Kakariko's watchtower ladder, ground
@@ -162,6 +194,30 @@ evidence = [
     "static: HoverBootsFloatingTime 84 frames, 1.4 s at 60 fps (probe arsenal)",
     "measured: tops 7.45 and 7.5, hangs at 9.0, falls at 9.5",
     "measured: Shadow Temple first pit, run off its edge at x 17.4 at the boots' 4.5 m/s, level to x 23.2, then starts to sink (a slot, 2026-11-29, four runs, two with X at the edge)",
+]
+
+# How much further than that he still gets while he sinks, once the boots
+# let him go, in m, onto floor `drop` m lower. Traced by script on the test
+# course's deck, 2026-12-28 (seed "Rolled boots course").
+[child.hover-fall]
+value = 1.3
+drop = 2.0
+evidence = [
+    "measured: 0.70 to 0.79 m further at 0.5 m down, 0.99 to 1.13 at 1 m and 1.29 to 1.59 at 2 m, over four floats with none to two rolls",
+    "measured: Zora's River's upper path to the ledge 3 m under it, 3 tries of 3 with two rolls and a turn at the end, short with none (a slot, 2026-12-28)",
+]
+
+# How far out a Cucco held overhead carries him, run off an edge onto floor
+# `drop` m lower, in m: as much again for each such drop. A running jump
+# first (X, the Cucco still in hand) adds its own length. Traced by script on
+# the test course's deck, 2026-12-28 (seed "Glide course").
+[child.glide]
+value = 5.0
+drop = 2.0
+evidence = [
+    "measured: 1.2 m out at 0.5 m down, 2.5 at 1 m, 3.9 at 1.5 m, 5.4 at 2 m and 6.6 to 6.7 at 2.4 m, 4 runs of 4 within 5 cm",
+    "measured: with a jump at the edge 3.2 m out as he comes level again, 4.7 at 0.5 m down and 6.2 at 1 m, 4 jumps left at -0.5 to 0.2 m",
+    "static: PlayerCucco MaxFallSpeed 1.7 and MaxSpeed 5.5 m/s, 3.2 m out a metre down at most (probe arsenal)",
 ]
 
 # How far past a ledge's edge a running jump lands, in m, for a drop of

@@ -13,6 +13,7 @@ import {
   commands,
   type DevRooms,
   type Landmark,
+  type LinkLine,
   type RoomOutlines,
   type RuleLine,
 } from "@/bindings";
@@ -21,6 +22,7 @@ import { DerivedPieces } from "@/features/map-view/derived-pieces";
 import type { DevView } from "@/features/map-view/dev-view";
 import { field, keep, state } from "@/features/map-view/fixture";
 import { FlatCards } from "@/features/map-view/flat-cards";
+import { showGuess } from "@/features/map-view/guesses";
 import { MarkCard } from "@/features/map-view/mark-card";
 import { OutlinedZones } from "@/features/map-view/outlined-zones";
 import {
@@ -311,6 +313,27 @@ const FIELD = {
   r: 1,
   onLevel: () => {},
 } satisfies React.ComponentProps<typeof Rooms>;
+
+test("a click on a link while the guesses are listed shows it, and fades the rest", async () => {
+  mock();
+  const [walk, drop] = ROOMS.links as [LinkLine, LinkLine];
+  vi.spyOn(commands, "devMapRooms").mockImplementation(() =>
+    ok({
+      rooms: ROOMS.rooms.map((r) => ({ ...r, drawn: true })),
+      links: [{ ...walk, line: { ...walk.line, guess: true } }, drop],
+    }),
+  );
+  useUi.setState({ mapDerived: true });
+  drawn(51, <Rooms {...FIELD} />);
+  const up = await screen.findByRole("button", { name: /to Fake Ledge$/ });
+  const down = screen.getByRole("button", { name: /from Fake Ledge/ });
+  act(() => showGuess(MAP));
+  expect(up.getAttribute("opacity")).toBe("0.9");
+  fireEvent.click(up);
+  expect(useChecks.getState().picked).toBe(`guesses:${MAP}#0:a>0:t:walk`);
+  expect(up.getAttribute("opacity")).toBe("1");
+  expect(down.getAttribute("opacity")).toBe("0.15");
+});
 
 test("a click on a link opens the card of the part it leads to, and an open part's links stand out", async () => {
   mock();

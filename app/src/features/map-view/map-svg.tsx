@@ -84,12 +84,15 @@ export function MapSvg({
   const r = box[2] / 110;
 
   const bring = useCallback(
-    ([x, , z]: Point) => {
+    ([x, , z]: Point, wide?: number) => {
       // Off the picture there's nothing to see round it.
       if (!inside(whole, x, z)) return;
-      setBox((b) =>
-        near(b, x, z) ? b : [x - b[2] / 2, z - b[3] / 2, b[2], b[3]],
-      );
+      setBox((b) => {
+        const k = wide ? Math.min(1, wide / b[2]) : 1;
+        if (k === 1 && near(b, x, z)) return b;
+        const [w, d] = [b[2] * k, b[3] * k];
+        return [x - w / 2, z - d / 2, w, d];
+      });
     },
     [whole, setBox],
   );

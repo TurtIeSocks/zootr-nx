@@ -8,7 +8,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Fields};
 use ounce_romfs::Romfs;
-use zootr_raw::placement::{list, vec3};
+use zootr_raw::placement::{list, reference, references, vec3};
 pub use zootr_raw::{maps::*, placement::LABEL, pose::*};
 
 use crate::checks::{self, GYAML, actors, banc_area, banc_files, hash_of, load_banc, str_field};
@@ -153,6 +153,15 @@ impl Map {
             _ => checks::dst(link),
         };
         checks::links(actor).iter().filter_map(to).collect()
+    }
+
+    /// The placements each of its logic graphs runs, by hash: a graph takes
+    /// a wall away once the rocks it runs too are broken.
+    pub fn grouped(&self) -> Vec<Vec<u64>> {
+        (self.files.iter())
+            .flat_map(|(_, doc)| list(&doc.root, field::AI_GROUPS.get()))
+            .map(|group| references(group).iter().filter_map(reference).collect())
+            .collect()
     }
 
     /// The dungeon room each placement names, by hash, for those that name

@@ -5,6 +5,7 @@ import {
   type DevPick,
   pickKey,
 } from "@/features/map-view/dev-picks";
+import { showGuess } from "@/features/map-view/guesses";
 import {
   type PanelState,
   usePanelStore,
@@ -32,6 +33,7 @@ function namesake(pick: DevPick, from: DevRoom[], to: DevRoom[]) {
 async function carry(s: PanelState, pick: DevPick, live: () => boolean) {
   const map = mapOf(s);
   if (!map) return;
+  if (pick.kind === "guesses") return showGuess(map);
   const [from, to] = await Promise.all(
     [pick.map, map].map((m) =>
       roomsOf(s, m).then(

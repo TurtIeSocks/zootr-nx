@@ -67,7 +67,7 @@ const TRIES: usize = 64;
 /// he swims with his head above it.
 const IN: f32 = 1.0;
 /// How far off Link's float depth the navmesh's swim sheet may lie, in m.
-const SHEET: f32 = 0.05;
+pub const SHEET: f32 = 0.05;
 
 /// A placed water plane, in the world.
 #[derive(Clone, Debug, PartialEq)]

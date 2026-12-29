@@ -6,6 +6,7 @@ import { dropWithCard } from "@/features/map-view/outline-draft";
 import { numberOf } from "@/features/map-view/part-title";
 import { CardHead } from "@/features/map-view/room-card/card-head";
 import { DoorCard } from "@/features/map-view/room-card/door-card";
+import { GuessesCard } from "@/features/map-view/room-card/guesses-card";
 import { PartCard } from "@/features/map-view/room-card/part-card";
 import { SwitchCard } from "@/features/map-view/room-card/switch-card";
 import { partOf, useRooms } from "@/features/map-view/rooms-data";
@@ -18,7 +19,8 @@ interface RoomCardProps {
 }
 
 /** The dev mode card docked beside the map (draw the logic spec, 2), of a
- * room, an area or a zone, a door between two, or a switch in one. Its
+ * room, an area or a zone, a door between two, a switch in one, or the
+ * map's guesses. Its
  * writes' failures show in it, as does a map's logic that can't be read.
  * An outline being drawn and the floor zones picked go with a room's. */
 export function RoomCard({ pick, onClose }: RoomCardProps) {
@@ -52,6 +54,7 @@ export function RoomCard({ pick, onClose }: RoomCardProps) {
 function headingOf(pick: DevPick) {
   const at = partOf(pick);
   if (at) return numberOf(at);
+  if (pick.kind === "guesses") return "Guesses to review";
   return pick.kind === "door" ? "Door" : "Switch";
 }
 
@@ -65,6 +68,8 @@ function CardOf({ pick, ...card }: CardOfProps) {
   const at = partOf(pick);
 
   if (at) return <PartCard at={at} {...card} />;
+
+  if (pick.kind === "guesses") return <GuessesCard map={pick.map} {...card} />;
 
   if (pick.kind === "door")
     return <DoorCard key={pick.id} map={pick.map} id={pick.id} {...card} />;
