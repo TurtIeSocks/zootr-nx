@@ -25,6 +25,7 @@ use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
     Archipelago, Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes, def,
 };
+use zootr_logic::holders::silver;
 use zootr_logic::keys::{self, KeyModes};
 use zootr_seed::ap_seed::options::archipelago;
 
@@ -294,6 +295,10 @@ impl<'s> Counted<'s> {
             }
             if key.junk {
                 row["junk"] = true.into();
+            }
+            // Dealt after the trade, in any Red Rupee's place.
+            if !added && (keys::is_copy(actor) || silver::is_copy(actor)) {
+                row["copy"] = true.into();
             }
             if let Some(source) = key.source {
                 row["source"] = json!(FILLERS[source as usize]);

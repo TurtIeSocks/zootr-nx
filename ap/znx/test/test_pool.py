@@ -173,6 +173,19 @@ class TestTradePastTheRupees(unittest.TestCase):
         with self.assertRaisesRegex(OptionError, "for Fake Bag:"):
             traded(rows)
 
+    def test_a_cow_s_rupee_frees_a_key_copy_s(self) -> None:
+        """The copy comes in after the cow's rupee, so it takes that one and
+        leaves its own to the added item. With no copy the rupee is too late."""
+        rows = [
+            {"item": JUNK[2], "count": 2, "source": "filler-keys"},
+            {"item": "Fake Key", "count": 1, "copy": True},
+            {"item": "Fake Bag", "count": 1, "added": True},
+        ]
+        self.assertEqual(named(rows), Counter({JUNK[2]: 1, "Fake Key": 1, "Fake Bag": 1}))
+        rows[-1]["count"] = 2
+        with self.assertRaisesRegex(OptionError, "for Fake Bag:"):
+            traded(rows)
+
     def test_a_filler_source_s_rupee_goes_after_a_chest_s(self) -> None:
         """Its pick is still to come."""
         rows = [

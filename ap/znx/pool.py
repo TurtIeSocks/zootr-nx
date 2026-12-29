@@ -14,6 +14,8 @@ from .exported import JUNK, LINES, OPTIONS, POOL, TRAP, TRAPPABLE, TURNS
 # as a row's `source` names it), and the share of the rupees traded for ammo.
 SIZES = "pack-sizes"
 TRADED = "rupees-for-ammo"
+# The source of the rupees that come in for keys, and for a cow's bottle.
+KEYS = "filler-keys"
 # How to make room for what settings add, in the app's words.
 NEEDS_ROOM = "turn on Chests, whose rupees make room for what settings add"
 USUAL = {entry["id"]: entry["default"] for entry in OPTIONS}
@@ -74,10 +76,12 @@ def traded(rows, size: str = "vanilla") -> Counter:
     """The slots `rows` hold at Pack Sizes `size`, each its item and the
     source that filled it: each `added` item in place of the cheapest rupee
     left among the `junk` rows (a chest's, not a pot's), in row order, or
-    of what the pool can `spare`. One that finds neither refuses the seed,
-    as the app's deal does."""
-    slots, junk = Counter(), Counter()
-    added = []
+    of what the pool can `spare`. A cow's rupee comes in after the trade, so
+    it's no junk, but a key's `copy` comes later still and can take it: last
+    of all, an added item takes the rupee that copy would have. One that
+    finds none refuses the seed, as the app's deal does."""
+    slots, junk, late = Counter(), Counter(), Counter()
+    added, copies = [], 0
     for row in rows:
         item, count = sized(row["item"], size), row["count"]
         if row.get("added"):
@@ -86,6 +90,9 @@ def traded(rows, size: str = "vanilla") -> Counter:
         slots[item, row.get("source")] += count
         if row.get("junk"):
             junk[item, row.get("source")] += count
+        elif row.get("source") == KEYS:
+            late[item, KEYS] += count
+        copies += count if row.get("copy") else 0
     left = []
     for item in added:
         slot = rupee(junk)
@@ -93,6 +100,9 @@ def traded(rows, size: str = "vanilla") -> Counter:
             junk[slot] -= 1
         else:
             slot = spare(slots)
+        if slot is None and copies and (slot := rupee(late)):
+            late[slot] -= 1
+            copies -= 1
         if slot is None:
             left.append(item)
             continue
