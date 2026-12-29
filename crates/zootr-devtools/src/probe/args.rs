@@ -82,8 +82,8 @@ pub enum Probe {
     /// song. Then each pool's median RMS and loudest peak, which custom
     /// songs are levelled to.
     Loudness { prefix: String },
-    /// The stretches of the story the game keeps an area's music off for:
-    /// what starts each, what ends it, and the tracks it silences.
+    /// The stretches of the story that change an area's music: what starts
+    /// each, what ends it, and the tracks it stops, starts or changes.
     Music,
     /// The audio in an N64 ROM of the game: its build, each font's
     /// instruments, drums and effects, and each sequence's size and fonts.
