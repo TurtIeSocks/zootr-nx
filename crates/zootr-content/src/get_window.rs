@@ -3,6 +3,8 @@
 //! whether the window names an item it's to say less for, and steps over
 //! what it leaves out. That covers `GetPouchContent`'s default window and
 //! every inline grant a setting copied into its own flow ([`crate::grant`]).
+//!
+//! Junk lying on the ground isn't even held up ([`no_hold`]).
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Value};
@@ -12,7 +14,11 @@ use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
 use crate::ice_traps::JUNK;
 use crate::items::{self, Category, Item};
-use crate::known::{FlagName, FlowName, ItemName, field, flag, flow, item};
+use crate::known::{
+    ActorName, EntryName, FlagName, FlowName, ItemName, actor, entry, field, flag, flow, item,
+    scene,
+};
+use crate::notice::POPUP;
 
 /// A vanilla flow that asks [`IS_STRING`], to copy.
 const ASKS: &FlowName = flow::DISPLAY_SHOP;
@@ -22,6 +28,33 @@ const NAMED: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 /// How many frames Link holds junk up: with one, the item was gone before it
 /// showed (played 2026-12-28).
 const HOLD: i32 = 40;
+
+/// The get of a pickup lying in the world.
+const PICKUP: &FlowName = scene::SY_GET;
+/// What that get asks of the pickup, in the order a loose drop's take does
+/// it: a first bag, the pouch, the counter, the heal and its end.
+const NAME: (&ActorName, &EntryName) = pickup(entry::EVENT_TRIGGER_SET_OWN_NAME_TO_MESSAGE);
+const FIRST_BAG: (&ActorName, &EntryName) =
+    pickup(entry::EVENT_TRIGGER_GET_FIRST_EXPANSION_MAX_NUM_ACTOR);
+const ADD: (&ActorName, &EntryName) = pickup(entry::EVENT_TRIGGER_ADD_OWN_TO_POUCH);
+const CURES: (&ActorName, &EntryName) = (
+    actor::POUCH_SYSTEM_ACTOR,
+    entry::EVENT_QUERY_IS_RECOVER_HEART_OR_MP_ACTOR,
+);
+const HEAL: (&ActorName, &EntryName) = (
+    actor::POUCH_SYSTEM_ACTOR,
+    entry::EVENT_TRIGGER_RECOVER_BY_CURE_ITEM,
+);
+const LEAVE: (&ActorName, &EntryName) = pickup(entry::EVENT_TRIGGER_REQUEST_DEATH);
+/// Why a loose drop leaves as Link takes it, which has its own sound. The
+/// get's reason has none.
+const TAKEN: i32 = 4;
+
+/// The pickup's own `does`, as its get runs it.
+const fn pickup(does: &'static EntryName) -> (&'static ActorName, &'static EntryName) {
+    (actor::POUCH_CONTENT_GUEST_PERFORMER, does)
+}
+
 /// How the name of an item that brings several of another reads.
 const BUNDLE: &str = "Bundle";
 /// How a menu slot's name starts, which no get ever names.
@@ -159,6 +192,34 @@ pub fn no_page(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
     each_window(rewrites, junk, skip_both)
 }
 
+/// Has Link take each of `junk` off the ground as he takes a loose drop,
+/// with no pose, camera or wait. It's still an event, since only that marks
+/// a check he takes with no room for its item ([`crate::standins`]).
+pub fn no_hold(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
+    let models = Models::load(rewrites.romfs())?;
+    rewrites.edit(PICKUP, |flow| {
+        let get = flow.start(PICKUP)?;
+        let [name, bag, add, count, heal, leave] =
+            [NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE].map(|what| Model::first(flow, what));
+        let cures = Model::first(flow, CURES)?;
+
+        let reason = [(field::DEATH_REASON, Value::Int(vec![TAKEN]))];
+        let leave = leave?.push(flow, reason, None)?;
+        let heal = heal?.push(flow, [], Some(leave))?;
+        let cures = cures.ask(flow, [], heal, leave)?;
+        let count = count?.push(flow, [], Some(cures))?;
+        let add = add?.push(flow, [], Some(count))?;
+        let take = bag?.push(flow, [], Some(add))?;
+
+        let junk = junk.iter().map(|item| (item.get(), take));
+        let first = (models.is_string).match_string(flow, NAMED, junk, get)?;
+        // Named a frame late, as in a window ([`skip_both`]).
+        let named = models.wait.push(flow, [], Some(first))?;
+        let name = name?.push(flow, [], Some(named))?;
+        flow.set_start(PICKUP, Some(name))
+    })
+}
+
 /// Steps over some of a window, given as its two lines, for the names given.
 type Skip = fn(&mut Flowchart, &Models, &[ItemName], (u16, u16)) -> Result<()>;
 
@@ -233,6 +294,59 @@ mod tests {
             };
         }
         out
+    }
+
+    /// What the pickup's get runs for `item`, up to the vanilla get's start
+    /// (`None`) or its own end.
+    fn taken(
+        flow: &Flowchart,
+        get: u16,
+        item: &ItemName,
+        cures: bool,
+    ) -> Option<Vec<&'static str>> {
+        let mut out = vec![];
+        let mut at = Some(flow.start(PICKUP).unwrap());
+        while let Some(e) = at.filter(|&e| e != get) {
+            let is = |what| flows::running(flow, what).contains(&e);
+            at = match &flow.events[e as usize].kind {
+                EventKind::Action { next, .. } => {
+                    let runs = [NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE];
+                    out.extend(runs.into_iter().filter(|&w| is(w)).map(|w| w.1.get()));
+                    *next
+                }
+                kind @ EventKind::Switch { params, .. } => {
+                    let yes = match is(CURES) {
+                        true => cures,
+                        false => param(params, field::VALUE) == Some(item.get()),
+                    };
+                    kind.case(if yes { EventKind::YES } else { EventKind::NO })
+                }
+                other => panic!("unexpected event {other:?}"),
+            };
+        }
+        at.is_none().then_some(out)
+    }
+
+    #[test]
+    fn junk_on_the_ground_is_added_with_no_hold_and_the_rest_get_the_game_s_own() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        let get = flows::timeline(&romfs, PICKUP).unwrap();
+        let get = get.start(PICKUP).unwrap();
+        no_hold(&mut rewrites, &fake_junk()).unwrap();
+        let flow = rewrites.flow(PICKUP).unwrap();
+        let runs = |what: &[(&ActorName, &EntryName)]| -> Vec<_> {
+            what.iter().map(|w| flows::said(*w).1).collect()
+        };
+        for junk in fake_junk() {
+            let took = |cures| taken(&flow, get, &junk, cures).unwrap();
+            assert_eq!(took(false), runs(&[NAME, FIRST_BAG, ADD, POPUP, LEAVE]));
+            assert_eq!(
+                took(true),
+                runs(&[NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE])
+            );
+        }
+        assert_eq!(taken(&flow, get, item::HOOKSHOT, false), None);
     }
 
     fn default_window(flow: &Flowchart) -> u16 {
