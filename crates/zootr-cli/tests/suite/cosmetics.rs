@@ -5,17 +5,20 @@
 use std::collections::{BTreeSet, HashSet};
 
 use ounce_formats::terrain;
-use ounce_romfs::pack_file;
+use ounce_romfs::{ModBuilder, pack_file};
+use zootr_content::{dog_coat, ghosts};
 use zootr_cosmetics::audio::heard::Heard;
 use zootr_cosmetics::colors::shown::Painted;
-use zootr_cosmetics::colors::{self, PALETTES, files};
+use zootr_cosmetics::colors::{self, Colors, PALETTES, Picked, dog_palette, files};
 use zootr_cosmetics::lights;
 use zootr_cosmetics::season::fixture::{LITTER, PINES, SNOW, laid, places};
-use zootr_game::actors::{ACTOR_INFO, GAME_ACTOR_INFO, row};
+use zootr_game::actors::{ACTOR_INFO, GAME_ACTOR_INFO, Tables, row};
 use zootr_game::checks;
 use zootr_game::game::dev_dump;
-use zootr_game::known::{SKY_PACK, map};
+use zootr_game::known::{SKY_PACK, flow, map};
+use zootr_game::paths::model_file;
 use zootr_game::textures;
+use zootr_ids::dogs::Dog;
 
 use crate::written::{self, Shared};
 
@@ -127,4 +130,28 @@ fn every_town_is_lit() {
             assert_eq!(rigs.iter().any(|r| r.contains(&actor)), casts, "{banc}");
         }
     }
+}
+
+#[test]
+fn a_painted_dogs_soul_is_drawn_in_its_coat() {
+    let Some(romfs) = dev_dump() else { return };
+    let dir = scratch::dir("zootr-dog-souls");
+    let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+    let mut tables = Tables::load(&romfs).unwrap();
+    let souls = [Dog::Biscuit, Dog::Richard].map(|dog| *dog.soul().actor);
+    (ghosts::OURS.write)(&romfs, &mut builder, &mut tables, &souls).unwrap();
+    let game = model_file(flow::ANIMAL_DOG, flow::ANIMAL_DOG);
+    let his = dog_coat::brown(&builder.read(&game).unwrap()).unwrap();
+    builder.add(&Dog::Biscuit.model(), &his, &game).unwrap();
+    let maps = |builder: &ModBuilder, dog: Dog| ghosts::maps(builder, dog.soul()).unwrap();
+    let was = [Dog::Biscuit, Dog::Richard].map(|dog| maps(&builder, dog));
+    // A coat as dark as its face is light, the other way round from his.
+    let picked = Picked {
+        hex: "#14143c".to_owned(),
+        split: vec!["#faf0c8".to_owned()],
+    };
+    let colors = Colors::from([(dog_palette(Dog::Biscuit).id.to_owned(), picked)]);
+    colors::write(&mut builder, &colors, &[]).unwrap();
+    assert_ne!(maps(&builder, Dog::Biscuit), was[0]);
+    assert_eq!(maps(&builder, Dog::Richard), was[1]);
 }

@@ -1,23 +1,28 @@
 //! How every item looks where a shop or the app shows it. How one is fitted
 //! or painted is tested beside the code that does it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use ounce_formats::vec3::bounds;
-use ounce_formats::{Fields, posed_vertices, shapes_of, skeleton, triangles};
+use ounce_formats::{
+    Base, Byml, BymlDoc, Fields, fska, par_map, posed_vertices, shapes_of, skeleton, triangles,
+};
 use ounce_romfs::ActorPack;
 use zootr_content::heights::{self, Role};
 use zootr_content::held::fixture::{held_up, turns};
+use zootr_content::marks::foes::{floats, worn};
 use zootr_content::souls::SOULS;
 use zootr_content::standins::fit::{MIN_SCALE, SHELF_BOX, TILTED_HEIGHT, fit, wide};
 use zootr_edits::{inventory, masks, shops, sprites};
-use zootr_game::actors::{ACTOR_INFO, COMPONENTS, MODEL, PHYSICS, Tables, path_of, resolved};
+use zootr_game::actors::{
+    ACTOR_INFO, ANIMATIONS, COMPONENTS, MODEL, PHYSICS, Tables, path_of, resolved,
+};
 use zootr_game::copies::chest_drop;
 use zootr_game::game::dev_dump;
 use zootr_game::known::{ItemName, actor, field, item};
-use zootr_game::paths::{icon_path, model_path};
+use zootr_game::paths::{anim_file, icon_path, model_path};
 use zootr_ids::living;
-use zootr_logic::holders::roster;
+use zootr_logic::holders::{pickups::foes, roster};
 
 use crate::written;
 
@@ -180,4 +185,58 @@ fn every_grid_icon_is_built() {
         .filter(|i| !out.join(format!("{i}.png")).exists())
         .collect();
     assert!(missing.is_empty(), "no icon for {missing:?}");
+}
+
+/// The Triforce piece clears whatever of its enemy is under it, at rest and
+/// as each clip it stands, walks or turns by begins.
+#[test]
+fn a_piece_floats_over_its_enemy() {
+    const UPRIGHT: [&str; 4] = ["Wait", "Walk", "Run", "Turn"];
+    let Some(romfs) = dev_dump() else { return };
+    let rows = BymlDoc::parse(&romfs.read(ACTOR_INFO).unwrap()).unwrap();
+    let rows = rows.root.as_array().unwrap();
+    let mut models = BTreeSet::new();
+    let mut shown = Vec::new();
+    for foe in foes::all().flat_map(|kind| kind.actors) {
+        let seen = worn(foe).unwrap_or(foe);
+        let pack = ActorPack::load(&romfs, seen).unwrap();
+        let info = resolved(&pack, &path_of(&pack, MODEL).unwrap()).unwrap();
+        let model = info.text(field::FMDB_NAME).unwrap().to_owned();
+        if models.insert(model.clone()) {
+            shown.push((foe, model));
+        }
+    }
+    par_map(&shown, |(foe, name)| {
+        let (foot, height) = floats(&romfs, foe).unwrap();
+        let model = romfs.read(&model_path(name)).unwrap();
+        let bones = skeleton(&model).unwrap();
+        let shapes = shapes_of(&model).unwrap();
+        let gap = |moved: &HashMap<String, Base>| {
+            let pose = bones.posed(|bone| moved.get(bone).copied());
+            let points = (shapes.iter())
+                .flat_map(|s| posed_vertices(&model, &bones, &s.name, &pose).unwrap());
+            let under = points.filter(|p| p[0].abs().max(p[2].abs()) < height / 2.0);
+            foot - under.map(|p| p[1]).fold(0.0, f32::max)
+        };
+        let mut gaps = vec![gap(&HashMap::new())];
+        // As the first actor that shows it has them. Dark Link plays Link's.
+        if name != field::PLAYER_ADULT_DARK.get() {
+            let shows = |r: &&Byml| r.text(field::FMDB_NAME) == Some(name);
+            let row = rows.iter().find(shows).unwrap().as_map().unwrap();
+            let Some(Byml::Array(archives)) = row.get(ANIMATIONS.get()) else {
+                panic!("{name} has no clips")
+            };
+            let first = archives[0].as_map().unwrap();
+            let archive = first.text(field::MODEL_PROJECT_NAME).unwrap();
+            let clips = romfs.read(&anim_file(archive)).unwrap();
+            for clip in fska::names(&clips) {
+                if UPRIGHT.iter().any(|kind| clip.starts_with(kind)) {
+                    let moved = fska::bases(&clips, &clip).unwrap();
+                    gaps.push(gap(&moved.unwrap().into_iter().collect()));
+                }
+            }
+        }
+        let least = gaps.iter().copied().fold(f32::MAX, f32::min);
+        assert!((0.05..=0.9).contains(&least), "{name} by {least}");
+    });
 }

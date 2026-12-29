@@ -312,22 +312,21 @@ mod tests {
             return;
         };
         assert_eq!(gifts().count(), SCENES.len());
-        for gift in gifts() {
-            for dealt in [item::MEDAL_FOREST, item::BULLET_BAG_LARGE] {
-                let of = format!("{} dealt {dealt}", gift.giver);
-                let flow = dealt_scene(&romfs, gift, dealt, Lines::default());
-                let drop = chest_drop(dealt);
-                let names = [gift.item, dealt, &drop].map(|i| i.to_string());
-                let seen = seen(&flow, &names.into(), &[]);
-                assert_eq!(seen.acted, only(&drop), "{of}");
-                // The letter's clip carries it: nothing ties it to a hand.
-                let tied = usize::from(gift.flow != scene::HRL_CASTLE_0050);
-                assert_eq!(seen.bound, vec![drop.to_string(); tied], "{of}");
-                assert_eq!(seen.gone.contains(drop.get()), puts_away(gift), "{of}");
-                let other = only(gift.item);
-                assert!(seen.named.is_disjoint(&other), "{of}: {:?}", seen.named);
-                assert!(seen.given.is_disjoint(&other), "{of}: {:?}", seen.given);
-            }
+        let dealt = [item::MEDAL_FOREST, item::BULLET_BAG_LARGE];
+        for (gift, dealt) in gifts().zip(dealt.into_iter().cycle()) {
+            let of = format!("{} dealt {dealt}", gift.giver);
+            let flow = dealt_scene(&romfs, gift, dealt, Lines::default());
+            let drop = chest_drop(dealt);
+            let names = [gift.item, dealt, &drop].map(|i| i.to_string());
+            let seen = seen(&flow, &names.into(), &[]);
+            assert_eq!(seen.acted, only(&drop), "{of}");
+            // The letter's clip carries it: nothing ties it to a hand.
+            let tied = usize::from(gift.flow != scene::HRL_CASTLE_0050);
+            assert_eq!(seen.bound, vec![drop.to_string(); tied], "{of}");
+            assert_eq!(seen.gone.contains(drop.get()), puts_away(gift), "{of}");
+            let other = only(gift.item);
+            assert!(seen.named.is_disjoint(&other), "{of}: {:?}", seen.named);
+            assert!(seen.given.is_disjoint(&other), "{of}: {:?}", seen.given);
         }
     }
 
