@@ -1607,6 +1607,13 @@
   },
   {
     "default": false,
+    "description": "Anubises, Armos, Beamos, Dinolfos, Dodongos, Floormasters, Freezards, Gibdos, Iron Knuckles, Like Likes, Lizalfos, Moblins, Peahats, ReDeads, Stalfos, Torch Slugs, Wallmasters and Wolfos",
+    "id": "enemy-drops-tough",
+    "kind": "toggle",
+    "label": "Enemy Drops: Tough"
+  },
+  {
+    "default": false,
     "description": "Dark Link, Big Octo, the two Flare Dancers, the two Dead Hands and the four Poe Sisters",
     "id": "enemy-drops-mini-bosses",
     "kind": "toggle",
