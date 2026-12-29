@@ -31,6 +31,12 @@ export const APP_FIELDS = {
     description:
       "Asks GitHub for the latest release at launch and every 6 hours, and the sidebar says when a newer one is out. Off, the app never contacts GitHub.",
   },
+  quickReports: {
+    id: "quick-reports",
+    label: "Quick Reports",
+    description:
+      "Click the left stick twice, quickly, while you play to save a bug report: a picture of the game, where Link is, his latest checks, the save and the logs. Two beeps say it's saved, and you play on. Nothing is sent anywhere, and the zip holds the spoiler but not the picture.",
+  },
   devTools: {
     id: "dev-tools",
     label: "Developer Tools",

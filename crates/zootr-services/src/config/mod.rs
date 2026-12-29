@@ -116,6 +116,8 @@ pub struct Config {
     /// Don't ask GitHub for a newer release. Inverted so the derived
     /// `Default` leaves checks on.
     pub no_update_check: bool,
+    /// Two quick left stick clicks save a quick report of the running game.
+    pub quick_reports: bool,
     /// Fields a newer build wrote, kept for it.
     #[serde(flatten)]
     #[cfg_attr(feature = "specta", specta(skip))]
@@ -771,6 +773,7 @@ pub(crate) mod tests {
             "dev_tools": true,
             "game_assets": false,
             "no_update_check": false,
+            "quick_reports": false,
             "no_randomizer_tab": true,
         });
         let config = Config::parse(&serde_json::to_vec(&file).unwrap()).unwrap();

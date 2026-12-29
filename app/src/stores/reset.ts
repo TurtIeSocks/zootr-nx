@@ -8,6 +8,7 @@ import * as dev from "@/stores/dev";
 import { useRunDrafts } from "@/stores/draft";
 import * as items from "@/stores/items";
 import * as live from "@/stores/live";
+import * as quickReport from "@/stores/quick-report";
 import * as runs from "@/stores/runs";
 import * as seeds from "@/stores/seeds";
 import { useShell } from "@/stores/shell";
@@ -40,6 +41,7 @@ const RESETS = [
   reset(ap.useAp, ap.stop),
   reset(appLog.useAppLog, appLog.stop),
   reset(update.useUpdate, update.stop),
+  quickReport.stop,
   toast.clear,
 ];
 

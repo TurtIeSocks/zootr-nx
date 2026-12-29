@@ -50,6 +50,8 @@ pub struct Input {
     /// The page the player was on.
     pub page: String,
     pub note: String,
+    /// A quick report's: where the game was, a line each.
+    pub moment: Vec<String>,
     /// Replaced by `~` in every text the zip holds.
     pub home: Option<PathBuf>,
     pub logs: PathBuf,
@@ -221,6 +223,21 @@ pub fn file_name(seed: Option<&str>) -> String {
     format!("zootr-report-{name}-{time}.zip")
 }
 
+/// A new folder for a quick report about `name`, `reports/<time>-<name>`
+/// beside the config.
+pub fn quick_folder(name: Option<&str>) -> Result<PathBuf> {
+    let name = slug(name.unwrap_or_default(), "app");
+    let time = jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S");
+    let folder = quick_reports()?.join(format!("{time}-{name}"));
+    std::fs::create_dir_all(&folder).with_context(|| format!("creating {}", folder.display()))?;
+    Ok(folder)
+}
+
+/// Where quick reports go, beside the config.
+pub fn quick_reports() -> Result<PathBuf> {
+    Ok(zootr_game::platform::config_file()?.with_file_name("reports"))
+}
+
 /// `zootr-<run's name>-<what>-<time>.<ext>`: what a run's Share menu
 /// saves, `what` being `mod`, `save` or `spoiler`.
 pub fn export_file_name(run: &str, what: &str, ext: &str) -> String {
@@ -308,6 +325,10 @@ fn summary(input: &Input, problems: &[String]) -> String {
     }
     lines.extend(["".into(), "## What happened".into(), "".into()]);
     lines.push(input.note.clone());
+    if !input.moment.is_empty() {
+        lines.extend(["".into(), "## At that moment".into(), "".into()]);
+        lines.extend(input.moment.iter().map(|line| format!("- {line}")));
+    }
     scrub(&lines.join("\n"), input.home.as_deref())
 }
 
@@ -659,7 +680,22 @@ mod tests {
         assert!(md.contains("Target: Main, game 1.1.1"));
         assert!(md.contains("Share: ZR2-abc"));
         assert!(md.contains("It broke"));
+        assert!(!md.contains("At that moment"));
         assert!(read(&out, "settings.json").contains("\"a\": 1"));
+    }
+
+    #[test]
+    fn a_quick_report_says_where_the_game_was() {
+        let root = scratch::dir("zootr-report-moment");
+        let mut input = input(&root);
+        input.moment = vec!["Map: FakeMap".into(), "Age: child".into()];
+        let out = root.join("out.zip");
+        write(&input, &out).unwrap();
+        let md = read(&out, "report.md");
+        assert!(
+            md.ends_with("It broke\n\n## At that moment\n\n- Map: FakeMap\n- Age: child"),
+            "{md}"
+        );
     }
 
     #[test]

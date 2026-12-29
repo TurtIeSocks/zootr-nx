@@ -23,6 +23,7 @@ export function AppSettings() {
       </Card>
       <GameAssets />
       <UpdateCheck />
+      <QuickReports />
       <DevTools />
       <EditorCommand />
     </>
@@ -50,6 +51,19 @@ function GameAssets() {
       checked={checked}
       change={(on) => ({ game_assets: on })}
       blocked={dump ? undefined : "Set the game dump first"}
+    />
+  );
+}
+
+/** Whether two left stick clicks save a report of the running game. */
+function QuickReports() {
+  const checked = useConfig((s) => s.config.quick_reports);
+
+  return (
+    <SwitchRow
+      field={APP_FIELDS.quickReports}
+      checked={checked}
+      change={(on) => ({ quick_reports: on })}
     />
   );
 }
