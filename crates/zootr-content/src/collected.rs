@@ -162,6 +162,22 @@ mod tests {
     }
 
     #[test]
+    fn a_shop_shows_each_count() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let hides = |tables: &Tables, item: &ItemName| {
+            let row = crate::rsdb::row(&tables.pouch, item).unwrap();
+            row.contains_key(field::IS_NOT_OPEN_STOCK_NUM_DISPLAY.get())
+        };
+        let mut tables = Tables::load(&romfs).unwrap();
+        assert!(hearts().all(|(heart, _)| hides(&tables, heart)));
+        count_to_all(&mut tables).unwrap();
+        let mut counted = hearts().map(|(heart, _)| heart).chain(TOKENS);
+        assert!(!counted.any(|item| hides(&tables, item)));
+    }
+
+    #[test]
     fn a_randomizer_counts_hearts_from_what_a_file_starts_with() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;

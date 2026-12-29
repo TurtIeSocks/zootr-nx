@@ -581,6 +581,7 @@ pub const IS_NOT_CHAIN: &Name = &n!(0x4cdd85f7ccbccbf7);
 pub const IS_NOT_EQUAL: &Name = &n!(0x592309e13d54f3ce);
 pub const IS_NOT_HIT: &Name = &n!(0xacbba160635d7dbb);
 pub const IS_NOT_OPEN_IF_SKIPED_MOST_RECENT: &Name = &n!(0xb978f17f5c1a9b1b);
+pub const IS_NOT_OPEN_STOCK_NUM_DISPLAY: &Name = &n!(0x10dd3a7023d47cca);
 pub const IS_NO_PLAY_ANIME: &Name = &n!(0x30579bb8fc219594);
 pub const IS_OPEN_ACTION_GUIDE: &Name = &n!(0xb377c428deec8201);
 pub const IS_OPEN_DOOR: &Name = &n!(0xc4ab2db6387d9ea5);
