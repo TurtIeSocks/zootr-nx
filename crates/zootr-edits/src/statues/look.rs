@@ -588,13 +588,14 @@ mod tests {
         assert!(!dark.is_empty() && dark.is_subset(&plain));
     }
 
-    /// Each of `kinds` has the parts and the pose a statue copies.
-    fn turn_to_stone(kinds: impl Iterator<Item = &'static ActorName>) {
+    /// Each of `kinds` has the parts and the pose a statue copies. Tests run
+    /// side by side, so each writes to a folder `at` of its own.
+    fn turn_to_stone(at: &str, kinds: impl Iterator<Item = &'static ActorName>) {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let frozen = ActorPack::load(&romfs, actor::NPC_ZORA_004_FROZEN.get()).unwrap();
-        let dir = scratch::dir("zootr-stone");
+        let dir = scratch::dir(at);
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
         for kind in kinds {
@@ -617,7 +618,7 @@ mod tests {
 
     #[test]
     fn every_small_enemy_turns_to_stone() {
-        turn_to_stone(foes(true));
+        turn_to_stone("zootr-stone-small", foes(true));
     }
 
     #[test]
@@ -627,6 +628,6 @@ mod tests {
             actor::ENEMY_SKULL_KID,
         ];
         let held = PARTNERS.iter().map(|(_, p)| *p);
-        turn_to_stone(foes(false).chain(of_people).chain(held));
+        turn_to_stone("zootr-stone-big", foes(false).chain(of_people).chain(held));
     }
 }
