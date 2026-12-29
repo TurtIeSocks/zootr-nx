@@ -211,6 +211,9 @@ export interface Ui {
   /** Dev mode's Landmarks layer: what on the map asks a skill of Link,
    * with the links through each. */
   mapLandmarks: boolean;
+  /** Debug's Not mapped layer: a warning sign on each puzzle no rule names
+   * and each zone no link leads into. */
+  mapSigns: boolean;
   /** Debug's Rooms layer: each dungeon floor's rooms as the game's map
    * draws them, tinted, outlined and named. A click opens one's card. */
   mapGameRooms: boolean;
@@ -372,6 +375,7 @@ const INITIAL: Ui = {
   mapDerived: false,
   mapDoors: true,
   mapLandmarks: false,
+  mapSigns: false,
   mapGameRooms: true,
   mapFloorZones: false,
   mapObjects: false,

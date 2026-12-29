@@ -76,6 +76,7 @@ test("the menu holds every debug layer and says what each pin colour means, and 
     "Objects",
     "Derived pieces",
     "Hookshot reach",
+    "Not mapped",
   ]);
   expect(kinds).toBeGreaterThan(names.length);
   for (const look of Object.values(RULE_LOOKS))

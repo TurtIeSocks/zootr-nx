@@ -10,12 +10,12 @@ import {
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { Placed } from "@/features/map-view/placed";
 import { Padlock } from "@/features/map-view/rooms/padlock";
+import { PickRing } from "@/features/map-view/rooms/pick-ring";
 import { doorsOn } from "@/features/map-view/rooms/room-spots";
 import { useOutlines, useRooms } from "@/features/map-view/rooms-data";
 import { SwitchGlyph } from "@/features/map-view/switch-glyph";
 import { usePlace } from "@/features/map-view/use-spread";
 import type { Box } from "@/lib/map/levels";
-import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
 
 /** Props for {@link Doors}. */
@@ -98,7 +98,7 @@ function DoorMark({ door, hold, name, map, r }: DoorMarkProps) {
         openPick({ kind: "door", map, id: door.id });
       }}
     >
-      <DoorRing pick={pickKey({ kind: "door", map, id: door.id })} r={r} />
+      <PickRing pick={pickKey({ kind: "door", map, id: door.id })} r={r} />
       {(hold === "key" || hold === "boss") && (
         <Padlock r={hold === "boss" ? r * 1.25 : r} />
       )}
@@ -146,27 +146,5 @@ function SizedDoor({ r, ...mark }: DoorMarkProps) {
     <Placed at={at}>
       <DoorMark {...mark} r={r * size} />
     </Placed>
-  );
-}
-
-/** Props for {@link DoorRing}. */
-interface DoorRingProps {
-  /** The pick that opens the door's card. */
-  pick: string;
-  r: number;
-}
-
-/** The ring round a door whose card is open, and otherwise only where its
- * mark takes the pointer. */
-function DoorRing({ pick, r }: DoorRingProps) {
-  const lit = useChecks((s) => s.picked === pick);
-
-  return (
-    <circle
-      r={r * 1.35}
-      fill="transparent"
-      stroke={lit ? "var(--color-focus)" : "none"}
-      strokeWidth={r * 0.25}
-    />
   );
 }

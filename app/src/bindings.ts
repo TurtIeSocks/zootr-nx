@@ -676,6 +676,13 @@ export const commands = {
 	 *  did.
 	 */
 	devTakeShortcut: (label: string) => typedError<Applied, string>(__TAURI_INVOKE("dev_take_shortcut", { label })),
+	/**  Map `map`'s warning signs, by the logic dev mode reads. */
+	devMapSigns: (map: string) => typedError<Warning[], string>(__TAURI_INVOKE("dev_map_signs", { map })),
+	/**
+	 *  Notes in the room at `leaf` that the logic covers the puzzle of `graph`,
+	 *  and `why`.
+	 */
+	devSetMapped: (leaf: string, graph: number, why: string) => typedError<null, string>(__TAURI_INVOKE("dev_set_mapped", { leaf, graph, why })),
 	/**
 	 *  Undoes the editor's last save, or with `redo` makes the last one undone
 	 *  again. None where there's none. Refused once a file of it changed since.
@@ -3439,6 +3446,17 @@ export type Picked = {
 	split?: string[],
 };
 
+/**  One thing a puzzle moves. */
+export type Piece = {
+	/**  Its placement's hash, as text: past what a JS number holds. */
+	hash: string,
+	/**  What it is in a word (`switch`), else its actor's name. */
+	what: string,
+	at: [(number | null), (number | null), (number | null)],
+	/**  The floor it stands on. None off a dungeon. */
+	floor: string | null,
+};
+
 /**  A check where it sits. */
 export type Pin = {
 	hash: string,
@@ -4732,6 +4750,17 @@ export type UiParts = {
 /**  The shared part changed, so every window follows it. */
 export type UiShared = Value;
 
+/**  A puzzle no rule names. */
+export type Unnamed = {
+	graph: number,
+	/**  Its graph's name. */
+	name: string,
+	/**  What it moves here. */
+	pieces: Piece[],
+	/**  The flags it reads and sets, each as a rule writes it. */
+	flags: string[],
+};
+
 /**  Seeds this build can't read, kept for the build that can. */
 export type Unread = {
 	/**  How many. */
@@ -4777,6 +4806,21 @@ export type View = {
 
 /**  Link arrived in a map the playing seed's timeline hadn't just had. */
 export type VisitEvent = string;
+
+/**  One sign. */
+export type Warning = {
+	/**  Its graph's hash (`1a2b3c4d`), or its zone's room and part (`12b`). */
+	id: string,
+	at: [(number | null), (number | null), (number | null)],
+	/**  The floor it stands on, as pins name it. None off a dungeon. */
+	floor: string | null,
+	/**  Its room's name, where the logic has the room. */
+	room: string | null,
+	/**  The leaf of its room, where a note on it is written. */
+	leaf: string | null,
+	/**  None for a zone no link leads into. */
+	puzzle: Unnamed | null,
+};
 
 /**
  *  A [`Spot`] by its word, as the app names it: `Spot` crosses to the app

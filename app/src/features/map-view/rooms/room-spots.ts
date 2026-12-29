@@ -5,11 +5,13 @@ import type {
   Landmark,
   RoomDoor,
   RoomShape,
+  Warning,
 } from "@/bindings";
 import { fanOut, type Spot } from "@/features/map-view/fan";
 import { landmarkId, markKey } from "@/features/map-view/marks";
 import { usePanel } from "@/features/map-view/panel-store";
 import { useOutlines } from "@/features/map-view/rooms-data";
+import { useSigns } from "@/features/map-view/signs-data";
 import { type Box, inside, isDungeon, type Level, xz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
@@ -88,7 +90,14 @@ export const landmarksOn = (
   frame: Box | null,
 ) => landmarks.filter((l) => l.sort !== "door" && on(l, floor, frame));
 
-/** The spots of the doors and landmarks drawn on `level`, at their
+/** The signs the Not mapped layer draws. */
+export const signsOn = (
+  signs: Warning[],
+  floor: string | null,
+  frame: Box | null,
+) => signs.filter((s) => on(s, floor, frame));
+
+/** The spots of the doors, landmarks and signs drawn on `level`, at their
  * size setting's radius, for the spread: none unless dev mode and their
  * layer are on. */
 export function useRoomSpots(
@@ -99,25 +108,30 @@ export function useRoomSpots(
 ): Spot[] {
   const doors = useUi((s) => s.mapDoors);
   const landmarks = useUi((s) => s.mapLandmarks);
+  const signs = useUi((s) => s.mapSigns);
   const size = useUi((s) => s.mapRoomSize);
 
   const dev = usePanel((s) => s.dev.on);
 
   const where =
-    dev && (doors || landmarks) ? roomsWhere(area, level, frame) : null;
+    dev && (doors || landmarks || signs)
+      ? roomsWhere(area, level, frame)
+      : null;
   const map = where?.map ?? null;
 
   const outlines = useOutlines(map);
+  const warnings = useSigns(signs ? map : null);
 
   const floor = where?.floor ?? null;
   const within = where?.frame ?? null;
   const data = outlines.status === "ok" ? outlines.data : null;
+  const left = warnings.status === "ok" ? warnings.data : null;
 
   // Kept: the spread compares it, and the map redraws on a poll.
   return useMemo(() => {
     if (!map || !data) return [];
     const spot = (
-      kind: "door" | "landmark",
+      kind: "door" | "landmark" | "sign",
       id: string,
       p: { at: (number | null)[] },
     ) => {
@@ -133,6 +147,9 @@ export function useRoomSpots(
             spot("landmark", landmarkId(l), l),
           )
         : []),
+      ...(signs && left
+        ? signsOn(left, floor, within).map((s) => spot("sign", s.id, s))
+        : []),
     ];
-  }, [map, data, floor, within, doors, landmarks, r, size]);
+  }, [map, data, left, floor, within, doors, landmarks, signs, r, size]);
 }

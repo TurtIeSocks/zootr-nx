@@ -36,6 +36,7 @@ pub(crate) mod outline;
 pub(crate) mod parts;
 pub(crate) mod rooms;
 pub(crate) mod shortcuts;
+pub(crate) mod signs;
 pub(crate) mod undo;
 pub(crate) mod watch;
 

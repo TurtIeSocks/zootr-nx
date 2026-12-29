@@ -13,6 +13,7 @@ export type DebugLayer = Extract<
   | "mapLinks"
   | "mapDerived"
   | "mapHooks"
+  | "mapSigns"
 >;
 
 /** Turns the Zones layer on, for a tool that draws or edits them. */

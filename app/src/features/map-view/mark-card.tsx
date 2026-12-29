@@ -38,6 +38,7 @@ const TITLE = {
   zone: "Floor zone",
   object: "Object",
   hook: "Hookshot target",
+  sign: "Not mapped",
 };
 
 /** The card of a layer's mark (a landmark, a door, a switch, a link), beside

@@ -11,7 +11,7 @@ import { partLabel } from "@/features/map-view/rooms-data";
 
 /** The layers' marks a hover card names: the dev layers', the switches a
  * card's lines and its ask draw, the game rooms' link dots, the floor
- * zones, the objects and the hookshot targets. */
+ * zones, the objects, the hookshot targets and the warning signs. */
 export type MarkKind =
   | "landmark"
   | "door"
@@ -20,7 +20,8 @@ export type MarkKind =
   | "game-link"
   | "zone"
   | "object"
-  | "hook";
+  | "hook"
+  | "sign";
 
 /** A mark the hover names, on map `map`. */
 export interface Mark {

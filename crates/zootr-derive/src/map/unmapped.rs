@@ -25,7 +25,7 @@ use zootr_seed::map::rooms::Lookup;
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Warning {
-    /// Its graph's hash (`#1a2b3c4d`), or its zone's room and part (`12b`).
+    /// Its graph's hash (`1a2b3c4d`), or its zone's room and part (`12b`).
     pub id: String,
     pub at: [f32; 3],
     /// The floor it stands on, as pins name it. None off a dungeon.
@@ -89,8 +89,9 @@ pub fn unmapped(
     };
     let here: HashMap<u64, &Placement> =
         (placed.iter()).filter_map(|p| Some((p.hash?, p))).collect();
+    let mapped = mapped(book, &rooms);
     let mut out = vec![];
-    for puzzle in left(&puzzles(romfs)?, &here, &book.names(), &rooms) {
+    for puzzle in left(&puzzles(romfs)?, &here, &book.names(), &mapped) {
         let things: Vec<(u64, &Placement)> = (puzzle.moves.keys())
             .filter_map(|h| Some((*h, *here.get(h)?)))
             .collect();
@@ -104,7 +105,7 @@ pub fn unmapped(
         };
         let graph = murmur3(&puzzle.graph);
         out.push(Warning {
-            id: format!("#{graph:08x}"),
+            id: format!("{graph:08x}"),
             at,
             floor: floor(at[1]),
             room: room.map(|r| r.file.name.clone()),
@@ -121,17 +122,24 @@ pub fn unmapped(
     Ok(out)
 }
 
+/// The graphs a room of the places `rooms` stand in says are mapped: one
+/// note does for both ages' maps, which run the same graph.
+fn mapped(book: &Book, rooms: &[&Room]) -> HashSet<u32> {
+    let places: HashSet<&str> = rooms.iter().map(|r| r.folder.as_str()).collect();
+    (book.rooms.iter())
+        .filter(|r| places.contains(r.folder.as_str()))
+        .flat_map(|r| r.file.mapped.iter().map(|m| m.graph))
+        .collect()
+}
+
 /// The puzzles that move something `here` and that no rule names a flag or
-/// a piece of, but for those `rooms` say are mapped.
+/// a piece of, but for those `mapped`, by graph.
 fn left<'p>(
     puzzles: &'p [Puzzle],
     here: &HashMap<u64, &Placement>,
     named: &Named,
-    rooms: &[&Room],
+    mapped: &HashSet<u32>,
 ) -> Vec<&'p Puzzle> {
-    let mapped: HashSet<u32> = (rooms.iter())
-        .flat_map(|r| r.file.mapped.iter().map(|m| m.graph))
-        .collect();
     (puzzles.iter())
         .filter(|p| p.moves.keys().any(|h| here.contains_key(h)))
         .filter(|p| !p.moves.keys().any(|h| named.placements.contains(h)))
@@ -232,6 +240,25 @@ mod tests {
         let left = signs(&romfs, &dir);
         assert!(lifts(&left).is_none());
         assert_eq!(left.len(), all.len() - 1);
+    }
+
+    /// A note in one age's room speaks for the other age's map, and for no
+    /// other place's.
+    #[test]
+    fn a_mapped_note_does_for_both_ages() {
+        needs_names!();
+        let mut book = Book::load().unwrap();
+        let folder = book.rooms[0].folder.clone();
+        let other = book.rooms.iter().position(|r| r.folder != folder).unwrap();
+        let mut twin = book.rooms[0].clone();
+        twin.file.mapped = vec![zootr_logic::rules::rooms::Mapped {
+            graph: 7,
+            why: "a fake reason".into(),
+            origin: Default::default(),
+        }];
+        book.rooms.push(twin);
+        assert!(mapped(&book, &[&book.rooms[0]]).contains(&7));
+        assert!(!mapped(&book, &[&book.rooms[other]]).contains(&7));
     }
 
     /// A zone drawn by hand has a sign until a link leads into it.
