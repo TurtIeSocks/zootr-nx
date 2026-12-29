@@ -10,7 +10,7 @@ use crate::rules::rooms::{Key, Link, Via};
 use crate::rules::{ALWAYS, Book, Expr, NEVER, parse};
 
 /// A zone: its room and its part.
-type Zone = (u32, Key);
+pub type Zone = (u32, Key);
 
 /// A way from a zone to another, and what it asks.
 struct Edge<'a> {
@@ -62,6 +62,33 @@ fn gets(book: &Book, edges: &[&Edge], from: Zone, to: Zone, held: &BTreeSet<&str
     seen.contains(&to)
 }
 
+/// The links of `node`'s rooms Link may take.
+fn edges<'a>(book: &'a Book, node: &str) -> Vec<Edge<'a>> {
+    let on = |l: &&Link| !l.off && l.needs != NEVER;
+    (book.rooms.iter())
+        .filter(|r| r.node == *node)
+        .flat_map(|r| r.file.link.iter().filter(on).map(|l| (r.file.room, l)))
+        .map(|(room, l)| Edge {
+            from: (room, l.from),
+            to: (l.to, l.to_part),
+            needs: &l.expr,
+        })
+        .collect()
+}
+
+/// Whether `node`'s links get Link from zone `from` to `to` with nothing but
+/// what `word` names.
+pub fn leads(book: &Book, node: &str, from: Zone, to: Zone, word: &str) -> bool {
+    let edges = edges(book, node);
+    gets(
+        book,
+        &edges.iter().collect::<Vec<_>>(),
+        from,
+        to,
+        &BTreeSet::from([word]),
+    )
+}
+
 /// How late a way is taken, so how soon it's left out.
 fn rank(via: Via) -> u8 {
     match via {
@@ -83,16 +110,7 @@ pub fn covered(book: &Book, drafts: &[DraftLink], kept: &[bool]) -> Result<Vec<b
         return Ok(vec![]);
     };
     let node = &room_at(book, first.at.leaf)?.node;
-    let on = |l: &&Link| !l.off && l.needs != NEVER;
-    let there: Vec<Edge> = (book.rooms.iter())
-        .filter(|r| r.node == *node)
-        .flat_map(|r| r.file.link.iter().filter(on).map(|l| (r.file.room, l)))
-        .map(|(room, l)| Edge {
-            from: (room, l.from),
-            to: (l.to, l.to_part),
-            needs: &l.expr,
-        })
-        .collect();
+    let there = edges(book, node);
     let rules: Vec<Option<Expr>> = drafts.iter().map(|d| parse(d.needs).ok()).collect();
     let new = (drafts.iter().zip(&rules))
         .map(|(d, rule)| {

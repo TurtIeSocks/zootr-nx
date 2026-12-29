@@ -645,6 +645,12 @@ pub enum Probe {
         /// A map, by its Banc param name.
         #[arg(value_parser = map_name)]
         map: MapName,
+        /// The checks he brings to him, by zone, instead.
+        #[arg(long)]
+        checks: bool,
+        /// With `--checks`, the logic data to read, not what's built in.
+        #[arg(long, requires = "checks")]
+        data: Option<PathBuf>,
     },
     /// A map's logic parts as the map's Rooms layer draws them, its links
     /// by need, and the parts left once those joined both ways with no

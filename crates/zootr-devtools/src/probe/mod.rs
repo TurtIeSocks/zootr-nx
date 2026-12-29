@@ -24,6 +24,7 @@ mod depths;
 mod door_events;
 mod doors;
 mod exefs;
+mod fetches;
 mod filter;
 mod formats;
 mod gamedata;
@@ -146,7 +147,12 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Rooms { map } => rooms::rooms(romfs, &map),
         Probe::Zones { map, rings } => zones::zones_of(romfs, &map, &rings),
         Probe::Objects { map } => objects::objects_of(romfs, &map),
-        Probe::Hooks { map } => hooks::hooks_of(romfs, &map),
+        Probe::Hooks {
+            map,
+            checks: true,
+            data,
+        } => fetches::fetches(romfs, &map, data.as_deref()),
+        Probe::Hooks { map, .. } => hooks::hooks_of(romfs, &map),
         Probe::Parts { map, rings } => parts::parts(romfs, &map, &rings),
         Probe::Landmarks { map } => landmarks::landmarks_of(romfs, map.as_ref()),
         Probe::Names { area } => names::draft(romfs, &area),

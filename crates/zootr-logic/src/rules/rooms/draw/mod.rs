@@ -44,7 +44,7 @@ pub use batch::Batch;
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
-pub use covered::covered;
+pub use covered::{covered, leads};
 pub use cut::Half;
 pub use drafts::{DRAFTED, DraftLink, linked};
 pub use heights::Known;
