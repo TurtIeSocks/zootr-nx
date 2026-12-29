@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use ounce_formats::{Byml, BymlDoc, Restbl, par_map};
-use ounce_romfs::{pack_file, pack_of};
+use ounce_romfs::{PACKS, actor_memory, pack_file, pack_of};
 use roead::sarc::Sarc;
 use zootr_content::marks::foes::{PREFIX, plain};
 
@@ -116,6 +116,61 @@ fn every_table_with_more_rows_has_the_memory_for_them() {
         let Some(seed) = seed() else { return };
         let (asked, short) = short(seed);
         assert!(asked > 20, "only {asked} tables gained rows");
+        assert!(
+            short.is_empty(),
+            "{} short: {:#?}",
+            short.len(),
+            &short[..short.len().min(40)]
+        );
+    }
+}
+
+/// Each actor file in the pack `data` whose entry in `table` isn't as `fits`
+/// has it, given what it is and what the file needs.
+fn actors_off(data: &[u8], table: &Restbl, fits: fn(u32, u32) -> bool) -> Vec<String> {
+    let pack = Sarc::new(data).unwrap();
+    let actors = pack.files().filter_map(|f| {
+        let name = f.name.filter(|name| name.starts_with("Actor/"))?;
+        let (is, needs) = (table.get(name)?, actor_memory(f.data).unwrap());
+        (!fits(is, needs)).then(|| format!("{name}: {is} of {needs}"))
+    });
+    actors.collect()
+}
+
+/// What an actor file needs is a rule read off the game's own.
+#[test]
+fn every_actor_file_of_the_games_has_the_memory_the_rule_gives() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let table = Restbl::parse(&romfs.read(&romfs.restbl_rel().unwrap()).unwrap()).unwrap();
+    let packs = romfs.files(PACKS.0).unwrap();
+    assert!(packs.len() > 1000, "only {} packs", packs.len());
+    let off = par_map(&packs, |rel| {
+        actors_off(&romfs.read(rel).unwrap(), &table, |is, needs| is == needs)
+    });
+    let off = off.concat();
+    assert!(
+        off.is_empty(),
+        "{} off: {:#?}",
+        off.len(),
+        &off[..off.len().min(40)]
+    );
+}
+
+/// Components are a map, which the count of rows above passes over: Talon's
+/// file named two more in a seed that test passed, and the child's Market
+/// crashed the game.
+#[test]
+fn every_actor_file_has_the_memory_for_its_components() {
+    for seed in [written::every, written::comforts, written::ways] {
+        let Some(seed) = seed() else { return };
+        let table = Restbl::parse(&seed.read(&seed.romfs.restbl_rel().unwrap())).unwrap();
+        let packs: Vec<&str> = seed.paths().filter(|rel| pack_of(rel).is_some()).collect();
+        let short = par_map(&packs, |rel| {
+            actors_off(&seed.read(rel), &table, |is, needs| is >= needs)
+        });
+        let short = short.concat();
         assert!(
             short.is_empty(),
             "{} short: {:#?}",

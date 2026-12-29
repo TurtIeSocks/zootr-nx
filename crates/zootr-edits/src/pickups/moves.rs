@@ -383,7 +383,7 @@ mod tests {
     use crate::checks::GYAML;
     use crate::game::dev_dump;
     use crate::known::{Name, field, item};
-    use crate::settings::{NewGame, Setting, Words};
+    use crate::settings::NewGame;
     use crate::standins::touch::UNASKED_TAKE;
 
     /// The fields that swap an actor or a drop, not the rises that seat it.
@@ -655,42 +655,6 @@ mod tests {
         }
         assert_eq!(next(rock[rock.len() - 1]), None, "the top drops nothing");
         assert!(of(lies).count() > 1 && of(lies).all(|m| next(m).is_none()));
-    }
-
-    #[test]
-    fn a_steps_drop_is_charged_in_its_actors_restbl_entry() {
-        let Some(romfs) = dev_dump() else { return };
-        let checks = ROCKS.checks(&romfs).unwrap();
-        let rock = checks[0].hash;
-        let drops = HashMap::from([(rock, Dropped::from(item::BOMB_BAG_SMALL))]);
-        let dir = scratch::dir("zootr-step-entry");
-        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let mut tables = Tables::load(&romfs).unwrap();
-        let new_game = NewGame {
-            on: Words::of([Setting::ProgressiveItems]),
-            ..NewGame::rings()
-        };
-        write(
-            &romfs,
-            &mut builder,
-            &mut tables,
-            &checks,
-            &drops,
-            &Items::new(&new_game, &[]),
-            Links::apart(),
-        )
-        .unwrap();
-        let lines = crate::progressive::Lines::of(&new_game);
-        let moved = moved(&checks, &drops, lines, Links::apart());
-        let steps: Vec<_> = moved.iter().filter(|m| m.of == rock).collect();
-        let entry = |m: &Moved| {
-            let path = crate::actors::actor_path(&m.actor);
-            builder.entry(&path).expect("an entry")
-        };
-        let (first, top) = (entry(steps[0]), entry(steps[steps.len() - 1]));
-        // Bytes alone grew the chained step's entry by about half this,
-        // and the Mac build crashed parsing it.
-        assert!(first >= top + 256, "{first} against {top}");
     }
 
     #[test]

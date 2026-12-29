@@ -8,7 +8,8 @@ use ounce_formats::{Restbl, par_map};
 use roead::sarc::{Sarc, SarcWriter};
 
 use crate::mod_dir::{stage, swap_in};
-use crate::{ActorPack, Romfs, pack_file};
+use crate::pack::actors_memory;
+use crate::{ActorPack, Romfs, pack_file, pack_of};
 
 /// How much a mod holds uncompressed before compressing it: enough files
 /// to keep every core busy, few enough to keep memory down.
@@ -29,6 +30,8 @@ pub struct ModBuilder<'a> {
     /// Files to compress and write, a batch at a time, in order.
     pending: Vec<(String, Vec<u8>)>,
     pending_bytes: usize,
+    /// The least memory each actor file written so far needs.
+    actors: Vec<(String, u32)>,
 }
 
 /// Where a mod has a file's contents so far.
@@ -58,6 +61,7 @@ impl<'a> ModBuilder<'a> {
             written: Vec::new(),
             pending: Vec::new(),
             pending_bytes: 0,
+            actors: Vec::new(),
         })
     }
 
@@ -129,21 +133,6 @@ impl<'a> ModBuilder<'a> {
         self.put(rel, contents)
     }
 
-    /// Write a changed file that took on parts of `like`, a shipped file of
-    /// its type `like_size` bytes: its entry grows by its bytes, and to at
-    /// least `like`'s at its new size, since each part costs the game more
-    /// than its bytes.
-    pub fn write_like(
-        &mut self,
-        rel: &str,
-        contents: &[u8],
-        like: &str,
-        like_size: usize,
-    ) -> Result<()> {
-        self.write(rel, contents)?;
-        self.floor(rel, like, like_size, contents.len())
-    }
-
     /// Write a file whose own size isn't to go by: its RESTBL entry is
     /// raised to what a new file of its size needs, sized from `like`,
     /// which is `like_size` bytes (see [`Self::add`]), never lowered.
@@ -184,7 +173,8 @@ impl<'a> ModBuilder<'a> {
     }
 
     /// Account for a file inside a changed pack, which has its own RESTBL
-    /// entry. Like every call on an existing entry, a stamped name sizes the
+    /// entry. An actor file's components are counted in [`Self::finish`].
+    /// Like every call on an existing entry, a stamped name sizes the
     /// game's own stamp ([`stamped`](crate::stamped)), as [`Self::write`] does.
     pub fn resize(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
         let path = self.romfs.resolve(path);
@@ -196,22 +186,6 @@ impl<'a> ModBuilder<'a> {
     pub fn scale(&mut self, path: &str, old_size: usize, new_size: usize) -> Result<()> {
         let path = self.romfs.resolve(path);
         self.restbl.scale(&path, old_size, new_size)
-    }
-
-    /// Account for a file inside a changed pack that took on parts of
-    /// `like`, a shipped file of its type `like_size` bytes: its entry
-    /// grows by its bytes, and to at least `like`'s at its new size, since
-    /// each part costs the game more than its bytes.
-    pub fn resize_like(
-        &mut self,
-        path: &str,
-        old_size: usize,
-        new_size: usize,
-        like: &str,
-        like_size: usize,
-    ) -> Result<()> {
-        self.resize(path, old_size, new_size)?;
-        self.floor(path, like, like_size, new_size)
     }
 
     /// Raise `path`'s entry to at least what `like`, `like_size` bytes,
@@ -307,24 +281,36 @@ impl<'a> ModBuilder<'a> {
     }
 
     /// Compress and write every pending file at once, each on the core
-    /// that compressed it.
+    /// that compressed it, and note what memory its actor files need.
     fn flush(&mut self) -> Result<()> {
         let dicts = self.romfs.dicts();
         let pending = std::mem::take(&mut self.pending);
         self.pending_bytes = 0;
         let root = self.staging.join("romfs");
-        let write = |(rel, contents): &&(String, Vec<u8>)| -> Result<()> {
+        let write = |(rel, contents): &&(String, Vec<u8>)| -> Result<Vec<(String, u32)>> {
             let path = root.join(rel);
             std::fs::create_dir_all(path.parent().expect("romfs paths have a parent"))?;
             std::fs::write(&path, dicts.compress(rel, contents)?)
-                .with_context(|| format!("writing {}", path.display()))
+                .with_context(|| format!("writing {}", path.display()))?;
+            Ok(pack_of(rel).map_or_else(Vec::new, |_| actors_memory(contents)))
         };
-        par_map(&latest(&pending), write).into_iter().collect()
+        for actors in par_map(&latest(&pending), write) {
+            self.actors.extend(actors?);
+        }
+        Ok(())
     }
 
     /// Write the RESTBL, swap the new mod in and return the romfs paths
-    /// written, RESTBL included.
+    /// written, RESTBL included. Each actor file has the memory its
+    /// components need, however its entry was sized.
     pub fn finish(mut self) -> Result<Vec<String>> {
+        self.flush()?;
+        for (path, size) in std::mem::take(&mut self.actors) {
+            // Another mod's file the table leaves out needs none.
+            if self.restbl.get(&path).is_some() {
+                self.restbl.raise(&path, size)?;
+            }
+        }
         let restbl_rel = std::mem::take(&mut self.restbl_rel);
         self.put(&restbl_rel, &self.restbl.to_binary())?;
         self.flush()?;

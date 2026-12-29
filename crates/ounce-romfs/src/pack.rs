@@ -3,7 +3,7 @@
 //! inside the pack.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::Fields;
+use ounce_formats::{BymlDoc, Fields};
 use roead::byml::{Byml, Map};
 use roead::sarc::{Sarc, SarcWriter};
 
@@ -11,6 +11,8 @@ use crate::Romfs;
 
 /// The key a param file names the file it inherits from by.
 pub const PARENT: &str = "$parent";
+/// An actor file's map of its components, each naming a file of its own.
+pub const COMPONENTS: &str = "Components";
 
 pub struct ActorPack {
     pub name: String,
@@ -82,6 +84,35 @@ pub fn pack_file(name: &str) -> String {
 /// The actor whose pack `rel` is, [`pack_file`] undone.
 pub fn pack_of(rel: &str) -> Option<&str> {
     (rel.strip_prefix(PACKS.0)?.strip_prefix('/')?).strip_suffix(PACKS.1)
+}
+
+/// What the game sets aside for an actor file with no components, over its
+/// bytes.
+const ACTOR_MEMORY: usize = 5144;
+/// What each component costs it more. It reads them into a map of its own,
+/// and one with no room left crashes the Mac build, and no other.
+const COMPONENT_MEMORY: usize = 48;
+
+/// The RESTBL size of an actor's own file, which holds for every one the
+/// game ships. `None` if `data` isn't one.
+pub fn actor_memory(data: &[u8]) -> Option<u32> {
+    let doc = BymlDoc::parse(data).ok()?;
+    let parts = doc.root.as_map().ok()?.get(COMPONENTS);
+    let parts = parts.map_or(Some(0), |p| Some(p.as_map().ok()?.len()))?;
+    let size = data.len().next_multiple_of(32) + ACTOR_MEMORY + parts * COMPONENT_MEMORY;
+    u32::try_from(size).ok()
+}
+
+/// Each actor file in the pack `data`, with its [`actor_memory`].
+pub(crate) fn actors_memory(data: &[u8]) -> Vec<(String, u32)> {
+    let Ok(pack) = Sarc::new(data) else {
+        return Vec::new();
+    };
+    let actors = pack.files().filter_map(|f| {
+        let name = f.name.filter(|name| name.starts_with("Actor/"))?;
+        Some((name.to_owned(), actor_memory(f.data)?))
+    });
+    actors.collect()
 }
 
 impl ActorPack {
@@ -273,5 +304,23 @@ mod tests {
             ("b.bgyml", 2, Some("a.bgyml")),
         ]);
         assert!(pack.resolve("a.bgyml").is_err());
+    }
+
+    /// Two parts more, as Talon's gray adds, cost 96 bytes over the file's
+    /// own: without them the child's Market crashed.
+    #[test]
+    fn an_actor_file_costs_its_bytes_and_each_component() {
+        let file = |parts: usize| {
+            let parts = (0..parts).map(|i| (format!("Fake{i}").into(), Byml::Null));
+            let root = [(COMPONENTS.into(), Byml::Map(parts.collect()))];
+            Byml::Map(root.into_iter().collect()).to_binary(roead::Endian::Little)
+        };
+        let over = |parts| {
+            let data = file(parts);
+            actor_memory(&data).unwrap() as usize - data.len().next_multiple_of(32)
+        };
+        assert_eq!(over(3), 5288);
+        assert_eq!(over(5), over(3) + 96);
+        assert_eq!(actor_memory(b"Fake"), None);
     }
 }

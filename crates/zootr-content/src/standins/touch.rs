@@ -10,7 +10,6 @@ use ounce_formats::{Byml, BymlDoc, BymlMap};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::SarcWriter;
 
-use super::PART_COST;
 use crate::actors::{
     COMPONENTS, PHYSICS, POUCH, actor_path, bytes, component, component_path, components, doc,
     lend, path_of, raw, reference, resolved,
@@ -269,7 +268,7 @@ fn edit(romfs: &Romfs, builder: &mut ModBuilder, waits: &Waits) -> Result<()> {
     builder.write(&pack_file(name), &writer.to_binary())
 }
 
-/// Edit the components `pack`'s own ActorParam names, sized as a stand-in's.
+/// Edit the components `pack`'s own ActorParam names.
 pub fn param(
     builder: &mut ModBuilder,
     pack: &ActorPack,
@@ -281,24 +280,12 @@ pub fn param(
     let like = BymlDoc::parse(old)?;
     let mut actor = like.root.as_map()?.clone();
     let mut refs = components(&actor)?;
-    let had = parts(&refs);
     edit(&mut refs)?;
-    let added = parts(&refs).saturating_sub(had);
     actor.insert(COMPONENTS.into(), Byml::Map(refs));
     let new = doc(actor, &like).to_binary();
-    let fetched = ActorPack::load(builder.romfs(), FETCHED)?;
-    let like = actor_path(FETCHED);
-    let like_size = bytes(&fetched, &like)?.len();
-    let charged = new.len() + added * PART_COST;
-    builder.resize_like(&at, old.len(), charged, &like, like_size)?;
+    builder.resize(&at, old.len(), new.len())?;
     writer.add_file(at, new);
     Ok(())
-}
-
-/// How many components `refs` names, an empty one being none.
-pub(super) fn parts(refs: &BymlMap) -> usize {
-    let empty = |r: &Byml| r.as_string().is_ok_and(|r| r.is_empty());
-    refs.values().filter(|r| !empty(r)).count()
 }
 
 #[cfg(test)]

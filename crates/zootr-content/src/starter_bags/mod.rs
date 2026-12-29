@@ -131,12 +131,7 @@ fn take_get(
     let scene = path_of(medium, SCENE)?;
     writer.add_file(scene.clone(), raw(medium, &scene)?);
     let actor = doc(actor, &actor_doc).to_binary();
-    // Each component costs the game more than its bytes: sized by its
-    // bytes alone, the param's table didn't fit and the game crashed
-    // loading a chest holding the bag. The Medium's has the same parts.
-    let like = actor_path(&medium.name);
-    let like_size = raw(medium, &like)?.len();
-    builder.resize_like(&actor_at, actor_raw.len(), actor.len(), &like, like_size)?;
+    builder.resize(&actor_at, actor_raw.len(), actor.len())?;
     writer.add_file(actor_at.clone(), actor.clone());
     builder.write(&pack_file(&small.name), &writer.to_binary())?;
     for heir in [medium, large] {

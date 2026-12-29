@@ -333,7 +333,7 @@ pub fn write<'a>(
     for ((name, model), (_, song)) in notes.iter().zip(songs()) {
         builder.add(&model_path(name), model, &host_model)?;
         let pack = ActorPack::load(romfs, song)?;
-        rewrite_pack(builder, &pack, &lenders, &spinner)?;
+        rewrite_pack(builder, &pack, &lenders)?;
         tables.show(song, LIKE, name)?;
         tables.take(song, MENU_HOST, &[field::ANIMATION_RESOURCES])?;
         tables.add_heaps(song, SPINNER)?;
@@ -342,13 +342,11 @@ pub fn write<'a>(
 }
 
 /// A song's pack showing its note, and taking each component of `lenders`
-/// from the pack lending it, the file it names too. Its actor file is
-/// sized like `spinner`'s.
+/// from the pack lending it, the file it names too.
 fn rewrite_pack(
     builder: &mut ModBuilder,
     pack: &ActorPack,
     lenders: &[(&str, &ActorPack)],
-    spinner: &ActorPack,
 ) -> Result<()> {
     let mut writer = pack.writer();
     let info = model_info(pack)?;
@@ -369,9 +367,7 @@ fn rewrite_pack(
         .insert(COMPONENTS.into(), Byml::Map(refs));
     let new_actor = actor.to_binary();
     let old_actor = actor_raw.len();
-    let like = actors::actor_path(&spinner.name);
-    let like_size = actors::raw(spinner, &like)?.len();
-    builder.resize_like(&actor_path, old_actor, new_actor.len(), &like, like_size)?;
+    builder.resize(&actor_path, old_actor, new_actor.len())?;
     writer.add_file(actor_path, new_actor);
     builder.write(&ounce_romfs::pack_file(&pack.name), &writer.to_binary())
 }
