@@ -139,7 +139,7 @@ impl<'l> Ground<'l> {
         Some((self.sure.parts[foot.face]?, foot.height))
     }
 
-    /// Whether water ever covers the floor there, however deep: a dog doesn't
+    /// Whether water ever covers solid floor there, however deep: a dog doesn't
     /// swim. Past the water's own depth, a floor with something solid
     /// between them is dry.
     fn wet(&self, [x, y, z]: [f32; 3]) -> bool {
@@ -154,10 +154,11 @@ impl<'l> Ground<'l> {
         })
     }
 
-    /// Whether something solid is under the navmesh there. The Water
-    /// Temple's runs on under its river's bed, where a dog falls.
-    fn solid(&self, [x, y, z]: [f32; 3]) -> bool {
-        self.walls.crosses([x, y + NEAR, z], [x, y - NEAR, z])
+    /// The solid floor by the navmesh there, a few cm off it. The Water
+    /// Temple's navmesh runs on under its river's bed, where a dog falls, and
+    /// the well's lies just over its bog, where a dog wades.
+    fn solid(&self, p: [f32; 3]) -> Option<[f32; 3]> {
+        Some([p[0], self.walls.solid_at(p, NEAR)?, p[2]])
     }
 
     /// The part a dog at `at` with a path `loops` round it stands in, and
@@ -185,8 +186,7 @@ impl<'l> Ground<'l> {
             let elsewhere = self.sure.parts[foot.face].is_some_and(|on| on != part);
             let p = [p[0], foot.height, p[2]];
             if elsewhere
-                || !self.solid(p)
-                || self.wet(p)
+                || self.solid(p).is_none_or(|floor| self.wet(floor))
                 || standing_in(self.graph(), p, |_| false).is_some()
             {
                 return None;
@@ -438,9 +438,15 @@ mod tests {
         let level = Level::of(&romfs, map::WATER_TEMPLE).unwrap();
         let ground = Ground::of(&romfs, &level, &book).unwrap();
         let (river, east) = ([-80.0, 101.6, -100.0], [40.0, 100.0, -8.0]);
-        assert!(!ground.solid(river));
-        assert!(ground.solid(east) && ground.wet(east));
+        assert!(ground.solid(river).is_none());
+        assert!(ground.solid(east).is_some_and(|p| ground.wet(p)));
         let dry = [-78.0, 126.03, -94.0];
         assert!(ground.stand(dry, LOOPS[1]).is_some());
+
+        let level = Level::of(&romfs, map::BOTTOM_OF_THE_WELL).unwrap();
+        let ground = Ground::of(&romfs, &level, &book).unwrap();
+        let bog = [-9.0, 87.34, 1.4];
+        assert!(ground.solid(bog).is_some_and(|p| ground.wet(p)));
+        assert!(ground.stand(bog, LOOPS[2]).is_none());
     }
 }

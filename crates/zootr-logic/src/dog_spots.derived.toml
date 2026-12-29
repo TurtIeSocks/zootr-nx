@@ -277,6 +277,14 @@ stands = [
 area = "Desert Colossus"
 loops = 0.8
 stands = [
+    { map = "desert-colossus-adult", part = "1l", at = [-48.00, 99.91, -66.00] },
+    { map = "desert-colossus-child", part = "2l", at = [-48.00, 99.87, -66.00] },
+]
+
+[[spot]]
+area = "Desert Colossus"
+loops = 0.8
+stands = [
     { map = "desert-colossus-adult", part = "1l", at = [-51.35, 101.41, -77.64] },
     { map = "desert-colossus-child", part = "2l", at = [-51.35, 101.43, -77.64] },
 ]
@@ -287,14 +295,6 @@ loops = 0.8
 stands = [
     { map = "desert-colossus-adult", part = "1l", at = [-44.57, 101.45, -78.90] },
     { map = "desert-colossus-child", part = "2l", at = [-44.57, 101.45, -78.90] },
-]
-
-[[spot]]
-area = "Desert Colossus"
-loops = 0.8
-stands = [
-    { map = "desert-colossus-adult", part = "1l", at = [-50.00, 100.04, -70.00] },
-    { map = "desert-colossus-child", part = "2l", at = [-50.00, 100.03, -70.00] },
 ]
 
 [[spot]]
@@ -1202,18 +1202,10 @@ stands = [
 
 [[spot]]
 area = "Graveyard"
-loops = 1.8
-stands = [
-    { map = "graveyard-adult", part = "1bh", at = [144.00, 97.14, 12.00] },
-    { map = "graveyard-child", part = "2bd", at = [144.00, 97.18, 12.00] },
-]
-
-[[spot]]
-area = "Graveyard"
 loops = 0.8
 stands = [
-    { map = "graveyard-adult", part = "1bh", at = [138.00, 97.14, 12.00] },
-    { map = "graveyard-child", part = "2bd", at = [138.00, 97.15, 12.00] },
+    { map = "graveyard-adult", part = "1bh", at = [132.00, 97.23, 6.00] },
+    { map = "graveyard-child", part = "2bd", at = [132.00, 97.23, 6.00] },
 ]
 
 [[spot]]
@@ -1649,6 +1641,13 @@ area = "Hyrule Castle"
 loops = 0.8
 stands = [
     { map = "hyrule-castle", part = "1c", at = [50.00, 112.67, -86.00] },
+]
+
+[[spot]]
+area = "Hyrule Castle"
+loops = 1.8
+stands = [
+    { map = "hyrule-castle", part = "1f", at = [108.00, 107.15, -74.00] },
 ]
 
 [[spot]]
@@ -2358,26 +2357,10 @@ stands = [
 
 [[spot]]
 area = "Kokiri Forest"
-loops = 1.8
-stands = [
-    { map = "kokiri-forest-adult", part = "1", at = [67.27, 112.01, -17.55] },
-    { map = "kokiri-forest-child", part = "2ap", at = [67.27, 111.98, -17.55] },
-]
-
-[[spot]]
-area = "Kokiri Forest"
 loops = 0.8
 stands = [
     { map = "kokiri-forest-adult", part = "1", at = [64.00, 113.07, -28.00] },
     { map = "kokiri-forest-child", part = "2ap", at = [64.00, 113.05, -28.00] },
-]
-
-[[spot]]
-area = "Kokiri Forest"
-loops = 0.8
-stands = [
-    { map = "kokiri-forest-adult", part = "1", at = [62.91, 112.32, -14.45] },
-    { map = "kokiri-forest-child", part = "2ap", at = [62.91, 112.14, -14.45] },
 ]
 
 [[spot]]
@@ -2812,18 +2795,18 @@ stands = [
 [[spot]]
 area = "Market"
 loops = 0.8
-street = true
 stands = [
-    { map = "market-adult", part = "1", at = [4.00, 100.35, 0.00] },
-    { map = "market-child", part = "2", at = [4.00, 100.08, 0.00] },
+    { map = "market-adult", part = "1", at = [70.00, 103.94, -28.00] },
+    { map = "market-child", part = "2", at = [70.00, 103.94, -28.00] },
 ]
 
 [[spot]]
 area = "Market"
 loops = 0.8
+street = true
 stands = [
-    { map = "market-adult", part = "1", at = [70.00, 103.94, -28.00] },
-    { map = "market-child", part = "2", at = [70.00, 103.94, -28.00] },
+    { map = "market-adult", part = "1", at = [2.00, 100.36, 0.00] },
+    { map = "market-child", part = "2", at = [2.00, 100.08, 0.00] },
 ]
 
 [[spot]]
@@ -3114,13 +3097,6 @@ stands = [
 
 [[spot]]
 area = "Zora's Fountain"
-loops = 0.8
-stands = [
-    { map = "zora-fountain-adult", part = "1c", at = [79.64, 103.16, 40.93] },
-]
-
-[[spot]]
-area = "Zora's Fountain"
 loops = 1.8
 stands = [
     { map = "zora-fountain-adult", part = "1d", at = [74.00, 125.69, 8.00] },
@@ -3158,7 +3134,7 @@ stands = [
 area = "Zora's Fountain"
 loops = 0.8
 stands = [
-    { map = "zora-fountain-child", part = "2", at = [16.00, 102.98, -26.00] },
+    { map = "zora-fountain-child", part = "2", at = [18.00, 102.77, -26.00] },
 ]
 
 [[spot]]
@@ -3300,37 +3276,9 @@ stands = [
 
 [[spot]]
 area = "Bottom of the Well"
-loops = 1.8
-stands = [
-    { map = "bottom-of-the-well", part = "9", at = [-2.23, 87.39, 2.53] },
-]
-
-[[spot]]
-area = "Bottom of the Well"
-loops = 1.8
-stands = [
-    { map = "bottom-of-the-well", part = "9", at = [-4.00, 87.43, -6.00] },
-]
-
-[[spot]]
-area = "Bottom of the Well"
-loops = 1.8
-stands = [
-    { map = "bottom-of-the-well", part = "9", at = [-10.00, 87.35, -6.00] },
-]
-
-[[spot]]
-area = "Bottom of the Well"
 loops = 0.8
 stands = [
-    { map = "bottom-of-the-well", part = "9", at = [11.39, 87.36, 4.91] },
-]
-
-[[spot]]
-area = "Bottom of the Well"
-loops = 0.8
-stands = [
-    { map = "bottom-of-the-well", part = "9", at = [-8.99, 87.34, 1.37] },
+    { map = "bottom-of-the-well", part = "9", at = [0.00, 87.48, 4.00] },
 ]
 
 [[spot]]
@@ -3338,6 +3286,20 @@ area = "Bottom of the Well"
 loops = 0.8
 stands = [
     { map = "bottom-of-the-well", part = "9", at = [-14.00, 87.63, -16.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [-12.00, 87.50, -8.00] },
+]
+
+[[spot]]
+area = "Bottom of the Well"
+loops = 0.8
+stands = [
+    { map = "bottom-of-the-well", part = "9", at = [-2.00, 87.42, -6.00] },
 ]
 
 [[spot]]
@@ -3358,14 +3320,14 @@ stands = [
 area = "Bottom of the Well"
 loops = 0.8
 stands = [
-    { map = "bottom-of-the-well", part = "9", at = [-22.00, 86.00, -28.00] },
+    { map = "bottom-of-the-well", part = "9", at = [16.00, 87.40, 4.00] },
 ]
 
 [[spot]]
 area = "Bottom of the Well"
 loops = 0.8
 stands = [
-    { map = "bottom-of-the-well", part = "9", at = [16.00, 87.34, 2.00] },
+    { map = "bottom-of-the-well", part = "9", at = [-22.00, 86.00, -28.00] },
 ]
 
 [[spot]]
@@ -4203,23 +4165,9 @@ stands = [
 
 [[spot]]
 area = "Forest Temple"
-loops = 3.0
-stands = [
-    { map = "forest-temple", part = "17", at = [4.00, 114.58, -64.00] },
-]
-
-[[spot]]
-area = "Forest Temple"
-loops = 3.0
-stands = [
-    { map = "forest-temple", part = "17", at = [-4.00, 114.49, -60.00] },
-]
-
-[[spot]]
-area = "Forest Temple"
 loops = 1.8
 stands = [
-    { map = "forest-temple", part = "17", at = [4.00, 114.49, -58.00] },
+    { map = "forest-temple", part = "17", at = [4.00, 114.65, -66.00] },
 ]
 
 [[spot]]
@@ -4227,6 +4175,20 @@ area = "Forest Temple"
 loops = 1.8
 stands = [
     { map = "forest-temple", part = "17", at = [10.00, 114.50, -60.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "17", at = [0.00, 114.50, -52.00] },
+]
+
+[[spot]]
+area = "Forest Temple"
+loops = 1.8
+stands = [
+    { map = "forest-temple", part = "17", at = [-5.36, 114.50, -54.74] },
 ]
 
 [[spot]]
@@ -6473,6 +6435,13 @@ stands = [
 area = "Water Temple"
 loops = 1.8
 stands = [
+    { map = "water-temple", part = "6", at = [-78.00, 125.18, -28.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
     { map = "water-temple", part = "7", at = [-78.00, 126.03, -94.00] },
 ]
 
@@ -6506,7 +6475,77 @@ stands = [
 
 [[spot]]
 area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "22", at = [-78.00, 126.08, -60.00] },
+]
+
+[[spot]]
+area = "Water Temple"
 loops = 3.0
 stands = [
-    { map = "water-temple", part = "22", at = [-77.91, 125.60, -48.47] },
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -106.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 3.0
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -78.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [4.00, 131.31, -106.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -98.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [4.00, 131.30, -76.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [-8.00, 131.31, -106.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -84.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [-2.07, 131.29, -107.08] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 1.8
+stands = [
+    { map = "water-temple", part = "23", at = [10.00, 131.31, -90.00] },
+]
+
+[[spot]]
+area = "Water Temple"
+loops = 0.8
+stands = [
+    { map = "water-temple", part = "23", at = [-6.00, 131.33, -78.00] },
 ]
