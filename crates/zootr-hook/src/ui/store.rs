@@ -192,11 +192,11 @@ impl Store {
         let cycles = (self.slots.iter_mut().zip(slots))
             .filter_map(|(state, slot)| Some(state.step(pressed, slot.as_ref()?)))
             .fold(Buttons::NONE, |all, s| all | s);
-        let book = ms.map(|ms| songs::Frame {
-            book: self.book.at(ms),
+        let frame = ms.map(|ms| songs::Frame {
+            seen: self.book,
             ms,
         });
-        let song = self.songs.step(pressed, book);
+        let song = self.songs.step(pressed, frame);
         let start = self.start.step(pressed, self.system_ms, clock);
         Pads {
             hide: self.input.hide(cycles | song.hide | start.hide),
@@ -348,61 +348,85 @@ mod tests {
         assert_eq!(store.slots[1].showing(&FAKE), Some(2));
     }
 
+    /// A game with the songbook open on `notes` and ZL held, from the frame
+    /// Link taps the song to the one the hook is done. Frame `i` takes
+    /// `frame(i)` ms, reads the controller once, then runs the ocarina's
+    /// input. Gives the store, the notes the game heard and the ms it took.
+    fn tap_song(notes: songs::Notes, frame: impl Fn(usize) -> u64) -> (Store, Vec<Buttons>, u64) {
+        use songs::Book;
+        let mut store = fresh(&[]);
+        let (mut ms, mut last, mut heard) = (0, Buttons::NONE, Vec::new());
+        store.book.update(Book::Open(Some(notes)), ms);
+        for i in 0.. {
+            ms += frame(i);
+            let tap = if i == 0 { songs::TAP } else { Buttons::NONE };
+            let pads = store.read(Buttons::ZL | tap, &[None; MAX_SLOTS], Some(ms), ms);
+            assert_eq!(pads.hide, Buttons::ZL | tap, "frame {i}");
+            if store.songs == OneTap::Idle {
+                break;
+            }
+            if pads.press != last && pads.press != Buttons::NONE {
+                heard.push(pads.press);
+            }
+            last = pads.press;
+            store.book.update(Book::Shut, ms);
+        }
+        (store, heard, ms)
+    }
+
     #[test]
     fn a_tap_keeps_zl_from_the_game_until_it_s_let_go_after_the_song() {
-        use songs::{Book, GAP_MS, HOLD_MS, SETTLE_MS, Seen, Song};
-        let mut store = fresh(&[]);
         let none = [None; MAX_SLOTS];
-        store.book = Seen {
-            book: Book::Open(Song::ZeldasLullaby.notes()),
-            ms: 0,
-        };
-        store.read(Buttons::ZL, &none, Some(0), 0);
-        let tap = store.read(Buttons::ZL | songs::TAP, &none, Some(1), 1);
-        assert_eq!(tap.hide, Buttons::ZL | songs::TAP);
-        // The ocarina's input sees the book shut.
-        store.book = Seen {
-            book: Book::Shut,
-            ms: 2,
-        };
-        store.read(Buttons::ZL, &none, Some(2), 2);
-        let first = store.read(
-            Buttons::ZL | Buttons::B,
-            &none,
-            Some(2 + SETTLE_MS),
-            2 + SETTLE_MS,
-        );
-        assert_eq!(
-            first,
-            Pads {
-                hide: Buttons::ZL | Buttons::B,
-                press: Buttons::Y
+        let (mut store, _, ms) = tap_song(songs::Song::ZeldasLullaby.notes().unwrap(), |_| 16);
+        let mut hide = |now, ms| store.read(now, &none, Some(ms), ms).hide;
+        assert_eq!(hide(Buttons::ZL, ms + 1), Buttons::ZL, "still held");
+        assert_eq!(hide(Buttons::NONE, ms + 2), Buttons::NONE);
+        let again = hide(Buttons::ZL, ms + 3);
+        assert_eq!(again, Buttons::NONE, "a new ZL is the game's");
+    }
+
+    /// Every note is heard once, in order, at any frame rate and with one
+    /// slow frame anywhere.
+    #[test]
+    fn a_tapped_song_is_heard_whole_however_slow_the_frames() {
+        for song in (0..12).filter_map(songs::Song::from_index) {
+            let notes = song.notes().unwrap();
+            let want: Vec<_> = (0..songs::MAX_NOTES)
+                .map_while(|i| Some(notes.get(i)?.button()))
+                .collect();
+            for ms in [8, 16, 33, 50, 99, 101, 150, 250, 400] {
+                assert_eq!(tap_song(notes, |_| ms).1, want, "{song:?}, {ms} ms frames");
             }
-        );
-        let after = 2 + SETTLE_MS + 6 * (HOLD_MS + GAP_MS);
-        let done = store.read(Buttons::ZL, &none, Some(after), after);
-        assert_eq!(done.hide, Buttons::ZL, "held through the song");
-        assert_eq!(
-            store
-                .read(Buttons::NONE, &none, Some(after + 1), after + 1)
-                .hide,
-            Buttons::NONE
-        );
-        let fresh_zl = store.read(Buttons::ZL, &none, Some(after + 2), after + 2);
-        assert_eq!(fresh_zl.hide, Buttons::NONE, "a new ZL is the game's");
+            for slow in [130, 200, 400] {
+                for at in 0..60 {
+                    let heard = tap_song(notes, |i| if i == at { slow } else { 33 }).1;
+                    assert_eq!(heard, want, "{song:?}, {slow} ms at frame {at}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_song_keeps_its_pace_at_any_frame_rate() {
+        use songs::{GAP_MS, HOLD_MS, SETTLE_MS};
+        let song = SETTLE_MS + 6 * (HOLD_MS + GAP_MS);
+        for ms in [8, 16, 33, 50] {
+            let took = tap_song(songs::Song::ZeldasLullaby.notes().unwrap(), |_| ms).2;
+            // The tap, the book closing and the last stage's end.
+            assert!((song..=song + 4 * ms).contains(&took), "{ms} ms: {took}");
+        }
     }
 
     #[test]
     fn a_book_last_seen_long_ago_reads_shut() {
-        use songs::{Book, FRESH_MS, Seen, Song};
+        use songs::{Book, FRESH_MS, Song};
         let mut store = fresh(&[]);
         let none = [None; MAX_SLOTS];
         // The ocarina was put away with the book open.
-        store.book = Seen {
-            book: Book::Open(Song::ZeldasLullaby.notes()),
-            ms: 0,
-        };
-        let tap = store.read(Buttons::A, &none, Some(FRESH_MS + 1), FRESH_MS + 1);
-        assert_eq!(tap, Pads::default(), "A is the game's");
+        store
+            .book
+            .update(Book::Open(Song::ZeldasLullaby.notes()), 0);
+        let tap = store.read(songs::TAP, &none, Some(FRESH_MS + 1), FRESH_MS + 1);
+        assert_eq!(tap, Pads::default(), "Y is the game's");
     }
 }

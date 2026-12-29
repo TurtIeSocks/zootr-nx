@@ -19,8 +19,8 @@ use crate::layout::data::{Array, BINARY, Binary, GameData, UINT_ARRAY};
 use crate::layout::menu::{Ocarina, OcarinaScreen};
 use crate::saved::{HOVERED_SONG, SCARECROW_MELODY, SCARECROW_TAKE};
 use crate::ui::songs::{
-    Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, Seen, Song, TAKE_BYTES,
-    TAP, fill_take,
+    Book, GIVEN_MELODY, GIVEN_TAKE, GUIDE, GUIDE_FILE, MAX_NOTES, Notes, Song, TAKE_BYTES, TAP,
+    fill_take,
 };
 use crate::{ONE_TAP_SONGS, Table};
 
@@ -48,8 +48,8 @@ extern "C" fn ocarina_input(ocarina: At<Ocarina>) {
         }
         // SAFETY: the game hands its live ocarina.
         let book = unsafe { book(main, table, ocarina) };
-        let seen = Seen { book, ms: now() };
-        shared(main).ui.with(|s| s.book = seen);
+        let ms = now();
+        shared(main).ui.with(|s| s.book.update(book, ms));
     })
 }
 

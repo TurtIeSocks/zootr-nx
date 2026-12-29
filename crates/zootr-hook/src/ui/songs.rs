@@ -228,15 +228,27 @@ pub enum Book {
 #[repr(C)]
 pub struct Seen {
     pub book: Book,
+    /// How many times the ocarina's input has run: once a frame it's out.
+    pub updates: u32,
     pub ms: u64,
 }
 
-/// How old a sighting may be and still count.
-pub const FRESH_MS: u64 = 100;
+/// How old a sighting may be for a tap to count: a slow frame, not an
+/// ocarina put away.
+pub const FRESH_MS: u64 = 500;
 
 impl Seen {
+    /// The ocarina's input ran at `ms` and saw `book`.
+    pub fn update(&mut self, book: Book, ms: u64) {
+        *self = Self {
+            book,
+            updates: self.updates.wrapping_add(1),
+            ms,
+        };
+    }
+
     /// The book at `ms`: as seen if that's recent, else shut.
-    pub fn at(&self, ms: u64) -> Book {
+    fn at(&self, ms: u64) -> Book {
         if ms.saturating_sub(self.ms) <= FRESH_MS {
             self.book
         } else {
@@ -248,7 +260,7 @@ impl Seen {
 /// What the hook tells the one-tap songs this frame, with the setting on.
 #[derive(Clone, Copy, Debug)]
 pub struct Frame {
-    pub book: Book,
+    pub seen: Seen,
     /// The system clock, in milliseconds.
     pub ms: u64,
 }
@@ -258,14 +270,24 @@ pub const SETTLE_MS: u64 = 150;
 /// How long each note is held, then let go.
 pub const HOLD_MS: u64 = 100;
 pub const GAP_MS: u64 = 100;
+/// How many times the ocarina's input runs before a note goes in or is let
+/// go, however long that takes: a slow frame would skip one otherwise. The
+/// first run may still hold the controller as it was before.
+const UPDATES: u32 = 2;
+/// The most a stage makes up for the one before it ending late, so notes
+/// keep their pace at any frame rate and don't rush after a slow frame.
+const LATE_MS: u64 = 50;
 /// How long the book may take to close before the hook gives up.
 const CLOSE_MS: u64 = 1000;
+/// How long without the ocarina's input before a song under way is dropped:
+/// it was put away.
+pub const AWAY_MS: u64 = 1000;
 
 /// Every button: none reaches the game while the notes go in.
 const ALL: Buttons = Buttons(u32::MAX);
 
 /// Waiting for a press, waiting for the book to close since `since`, or
-/// entering `notes`, the first at `start`. All zeros is `Idle`.
+/// entering `notes`. All zeros is `Idle`.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[repr(C, u8)]
 pub enum OneTap {
@@ -275,9 +297,13 @@ pub enum OneTap {
         notes: Notes,
         since: u64,
     },
+    /// At `stage`: 0 settles, then each note has one held and one let go.
+    /// It began at `since`, with the ocarina's input at `updates` runs.
     Playing {
         notes: Notes,
-        start: u64,
+        stage: u8,
+        updates: u32,
+        since: u64,
     },
 }
 
@@ -285,13 +311,13 @@ impl OneTap {
     /// Moves on one controller read, with this read's `pressed` buttons
     /// and the `frame`, or `None` with the setting off.
     pub fn step(&mut self, pressed: Buttons, frame: Option<Frame>) -> Pads {
-        let Some(Frame { book, ms }) = frame else {
+        let Some(Frame { seen, ms }) = frame else {
             *self = Self::Idle;
             return Pads::default();
         };
         match *self {
             Self::Idle => {
-                let Book::Open(hovered) = book else {
+                let Book::Open(hovered) = seen.at(ms) else {
                     return Pads::default();
                 };
                 if !pressed.any(TAP) {
@@ -310,9 +336,13 @@ impl OneTap {
                 }
             }
             Self::Closing { notes, since } => {
-                if book == Book::Shut {
-                    let start = ms + SETTLE_MS;
-                    *self = Self::Playing { notes, start };
+                if seen.book == Book::Shut {
+                    *self = Self::Playing {
+                        notes,
+                        stage: 0,
+                        updates: seen.updates,
+                        since: ms,
+                    };
                 } else if ms.saturating_sub(since) > CLOSE_MS {
                     *self = Self::Idle;
                 }
@@ -321,21 +351,39 @@ impl OneTap {
                     ..Pads::default()
                 }
             }
-            Self::Playing { notes, start } => {
-                let Some(t) = ms.checked_sub(start) else {
+            Self::Playing {
+                notes,
+                mut stage,
+                updates,
+                since,
+            } => {
+                let wait = match stage {
+                    0 => SETTLE_MS,
+                    s if s % 2 == 1 => HOLD_MS,
+                    _ => GAP_MS,
+                };
+                let late = ms.saturating_sub(since).checked_sub(wait);
+                if let Some(late) = late
+                    && seen.updates.wrapping_sub(updates) >= UPDATES
+                {
+                    stage += 1;
+                    *self = Self::Playing {
+                        notes,
+                        stage,
+                        updates: seen.updates,
+                        since: ms - late.min(LATE_MS),
+                    };
+                }
+                let held = stage % 2 == 1;
+                let note = notes.get(usize::from(stage / 2));
+                if (held && note.is_none()) || ms.saturating_sub(seen.ms) > AWAY_MS {
+                    *self = Self::Idle;
                     return Pads {
                         hide: ALL,
                         ..Pads::default()
                     };
-                };
-                let period = HOLD_MS + GAP_MS;
-                let note = usize::try_from(t / period).ok().and_then(|i| notes.get(i));
-                if note.is_none() {
-                    *self = Self::Idle;
                 }
-                let press = note
-                    .filter(|_| t % period < HOLD_MS)
-                    .map_or(Buttons::NONE, Note::button);
+                let press = note.filter(|_| held).map_or(Buttons::NONE, Note::button);
                 Pads { hide: ALL, press }
             }
         }
@@ -378,21 +426,29 @@ mod tests {
         None => panic!(),
     };
 
+    /// A read at `ms`, just after the ocarina's input ran, as it does
+    /// each millisecond here.
     fn at(book: Book, ms: u64) -> Option<Frame> {
-        Some(Frame { book, ms })
+        let seen = Seen {
+            book,
+            updates: ms as u32,
+            ms,
+        };
+        Some(Frame { seen, ms })
     }
 
-    /// A tap on the Lullaby at 0 ms, the book shut at 50 ms.
-    fn tapped() -> OneTap {
+    /// A tap on `notes` at 0 ms, the book shut at 50 ms.
+    fn tapped(notes: Notes) -> OneTap {
         let mut tap = OneTap::default();
-        tap.step(TAP, at(Book::Open(Some(LULLABY)), 0));
+        tap.step(TAP, at(Book::Open(Some(notes)), 0));
         tap.step(Buttons::NONE, at(Book::Shut, 50));
         tap
     }
 
-    /// What's pressed for the game at `ms`.
-    fn press(tap: &mut OneTap, ms: u64) -> Buttons {
-        tap.step(Buttons::NONE, at(Book::Shut, ms)).press
+    /// What's pressed for the game at each of `ms`.
+    fn presses(tap: &mut OneTap, ms: core::ops::Range<u64>) -> Vec<Buttons> {
+        ms.map(|ms| tap.step(Buttons::NONE, at(Book::Shut, ms)).press)
+            .collect()
     }
 
     #[test]
@@ -422,59 +478,73 @@ mod tests {
 
     #[test]
     fn the_notes_go_in_one_by_one_after_the_book_closes() {
-        let mut tap = tapped();
-        assert_eq!(
-            press(&mut tap, 50 + SETTLE_MS - 1),
-            Buttons::NONE,
-            "settling"
-        );
-        let start = 50 + SETTLE_MS;
-        let period = HOLD_MS + GAP_MS;
-        let heard: Vec<Buttons> = (0..6)
-            .map(|i| press(&mut tap, start + i * period))
-            .collect();
-        let lullaby: Vec<Buttons> = (0..6).map(|i| LULLABY.get(i).unwrap().button()).collect();
-        assert_eq!(heard, lullaby);
-        assert_eq!(
-            press(&mut tap, start + HOLD_MS),
-            Buttons::NONE,
-            "let go between notes"
-        );
-    }
-
-    #[test]
-    fn a_repeated_note_is_let_go_between_its_presses() {
-        let serenade = Song::Serenade.notes().unwrap();
-        let mut tap = OneTap::default();
-        tap.step(TAP, at(Book::Open(Some(serenade)), 0));
-        tap.step(Buttons::NONE, at(Book::Shut, 0));
-        let third = SETTLE_MS + 2 * (HOLD_MS + GAP_MS);
-        assert_eq!(press(&mut tap, third), Buttons::A);
-        assert_eq!(press(&mut tap, third + HOLD_MS), Buttons::NONE);
-        assert_eq!(press(&mut tap, third + HOLD_MS + GAP_MS), Buttons::A);
+        // The Serenade plays one note twice in a row.
+        for song in [Song::ZeldasLullaby, Song::Serenade] {
+            let notes = song.notes().unwrap();
+            let mut tap = tapped(notes);
+            let start = 50 + SETTLE_MS;
+            let settling = presses(&mut tap, 51..start);
+            assert!(settling.iter().all(|&b| b == Buttons::NONE), "settling");
+            for (i, note) in (0..).zip((0..MAX_NOTES).map_while(|i| notes.get(i))) {
+                let on = start + i * (HOLD_MS + GAP_MS);
+                let off = on + HOLD_MS;
+                let held = presses(&mut tap, on..off);
+                assert!(held.iter().all(|&b| b == note.button()), "{song:?} {i}");
+                let let_go = presses(&mut tap, off..off + GAP_MS);
+                assert!(let_go.iter().all(|&b| b == Buttons::NONE), "{song:?} {i}");
+            }
+        }
     }
 
     #[test]
     fn every_real_button_is_kept_while_the_notes_go_in_then_the_tap_ends() {
-        let mut tap = tapped();
-        let out = tap.step(Buttons::B, at(Book::Shut, 60));
-        assert_eq!(out.hide, ALL);
+        let mut tap = tapped(LULLABY);
         let end = 50 + SETTLE_MS + 6 * (HOLD_MS + GAP_MS);
-        let out = tap.step(Buttons::NONE, at(Book::Shut, end));
-        assert_eq!(
-            out,
-            Pads {
-                hide: ALL,
-                press: Buttons::NONE
-            }
-        );
+        for ms in 51..=end {
+            assert_ne!(tap, OneTap::Idle);
+            assert_eq!(tap.step(Buttons::B, at(Book::Shut, ms)).hide, ALL);
+        }
         assert_eq!(tap, OneTap::Idle);
-        assert_eq!(press(&mut tap, end + 1), Buttons::NONE);
         assert_eq!(
-            tap.step(TAP, at(Book::Shut, end + 2)),
+            tap.step(TAP, at(Book::Shut, end + 1)),
             Pads::default(),
             "Y is the game's again"
         );
+    }
+
+    #[test]
+    fn a_note_waits_for_the_ocarina_s_input_however_late() {
+        let mut tap = tapped(LULLABY);
+        let start = 50 + SETTLE_MS;
+        presses(&mut tap, 51..start + 1);
+        let frame = |updates, ms| {
+            let book = Book::Shut;
+            Some(Frame {
+                seen: Seen { book, updates, ms },
+                ms,
+            })
+        };
+        let updates = start as u32;
+        let late = start + 3 * HOLD_MS;
+        let first = LULLABY.get(0).unwrap().button();
+        for runs in 0..UPDATES {
+            let out = tap.step(Buttons::NONE, frame(updates + runs, late));
+            assert_eq!(out.press, first, "{runs} runs");
+        }
+        let out = tap.step(Buttons::NONE, frame(updates + UPDATES, late));
+        assert_eq!(out.press, Buttons::NONE, "let go");
+    }
+
+    #[test]
+    fn an_ocarina_put_away_gives_the_buttons_back() {
+        let mut tap = tapped(LULLABY);
+        let gone = 60;
+        let seen = at(Book::Shut, gone).unwrap().seen;
+        let step = |tap: &mut OneTap, ms| tap.step(Buttons::B, Some(Frame { seen, ms }));
+        assert_eq!(step(&mut tap, gone + AWAY_MS).hide, ALL);
+        step(&mut tap, gone + AWAY_MS + 1);
+        assert_eq!(tap, OneTap::Idle);
+        assert_eq!(step(&mut tap, gone + AWAY_MS + 2), Pads::default());
     }
 
     #[test]
@@ -521,7 +591,7 @@ mod tests {
     fn with_the_setting_off_nothing_is_kept_or_pressed() {
         let mut tap = OneTap::default();
         assert_eq!(tap.step(TAP, None), Pads::default());
-        let mut tap = tapped();
+        let mut tap = tapped(LULLABY);
         assert_eq!(tap.step(Buttons::NONE, None), Pads::default());
         assert_eq!(tap, OneTap::Idle, "a tap under way stops");
     }
@@ -546,10 +616,8 @@ mod tests {
 
     #[test]
     fn a_sighting_of_the_book_goes_stale() {
-        let seen = Seen {
-            book: Book::Open(None),
-            ms: 1000,
-        };
+        let mut seen = Seen::default();
+        seen.update(Book::Open(None), 1000);
         assert_eq!(seen.at(1000 + FRESH_MS), Book::Open(None));
         assert_eq!(seen.at(1001 + FRESH_MS), Book::Shut);
         assert_eq!(seen.at(999), Book::Open(None), "a read racing the sighting");
