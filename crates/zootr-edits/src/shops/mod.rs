@@ -35,6 +35,7 @@ use crate::made::Items;
 use crate::standins::{Stand, StandIn};
 
 pub use crate::holders::shops::*;
+pub use boards::facing;
 pub use captions::captions;
 pub use gaps::gaps;
 pub use steps::Shelves;

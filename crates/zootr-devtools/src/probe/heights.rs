@@ -12,6 +12,7 @@ use zootr_content::heights::{self, Frame, IDENTITY, Kind, Role, Shown};
 use zootr_content::made::{OURS, Wanted};
 use zootr_content::notes;
 use zootr_content::standins::{self};
+use zootr_edits::shops::{Slot, facing};
 use zootr_game::actors::Tables;
 use zootr_game::known::{ItemName, field, hash, item};
 use zootr_ids::progressive;
@@ -334,16 +335,16 @@ pub(super) fn heights(romfs: &Romfs) -> Result<()> {
         println!("    (n!({key:#018x}), &[{}]),", each.join(","));
     }
     println!("];");
-    let planks = planks(&floors(romfs, &zootr_edits::shops::slots(romfs)?)?);
+    let planks = planks(romfs, &zootr_edits::shops::slots(romfs)?)?;
     println!();
     println!("{PLANKS_DOC}");
     println!("#[rustfmt::skip]");
     println!(
-        "pub(super) const PLANKS: [(u64, f32); {}] = [",
+        "pub(super) const PLANKS: [(u64, f32, f32); {}] = [",
         planks.len()
     );
-    for (slot, plank) in &planks {
-        println!("    ({slot:#018x}, {plank:.4}),");
+    for (slot, (rise, front)) in &planks {
+        println!("    ({slot:#018x}, {rise:.4}, {front:.3}),");
     }
     println!("];");
     Ok(())
@@ -359,14 +360,23 @@ const PLANK_ABOVE: f32 = 0.1;
 /// reach, so the one above shows.
 const SHELF_REACH: f32 = 0.6;
 
-/// The collision floors near each shop slot, by its hash, as heights off
-/// the slot, low to high: its plank and whatever else stands within a
-/// shelf's reach. A slot no map places has none.
-fn floors(romfs: &Romfs, slots: &[zootr_edits::shops::Slot]) -> Result<HashMap<u64, Vec<f32>>> {
+/// How far apart two floors may be and still be one plank.
+const SAME_PLANK: f32 = 0.05;
+/// How finely a plank's front is looked for.
+const FRONT_STEP: f32 = 0.005;
+
+/// What `read` makes of each shop slot, by its hash: given the slot and the
+/// heights off it, low to high, of the collision floors a way in front of
+/// it. A slot no map places has none.
+fn at_slots<T>(
+    romfs: &Romfs,
+    slots: &[Slot],
+    read: impl Fn(&dyn Fn(f32) -> Vec<f32>) -> T,
+) -> Result<HashMap<u64, T>> {
     let maps = zootr_game::placed::placed_by_map(romfs, |_| true)?;
-    let mut floors = HashMap::new();
+    let mut at = HashMap::new();
     for (map, placed) in &maps {
-        let here: Vec<&zootr_edits::shops::Slot> = (slots.iter())
+        let here: Vec<&Slot> = (slots.iter())
             .filter(|s| placed.iter().any(|p| p.hash == Some(s.hash())))
             .collect();
         if here.is_empty() {
@@ -375,26 +385,40 @@ fn floors(romfs: &Romfs, slots: &[zootr_edits::shops::Slot]) -> Result<HashMap<u
         let walls = zootr_derive::nav::mesh::walls(romfs, map, placed)?;
         for slot in here {
             let [x, y, z] = slot.pos;
-            let mut near: Vec<f32> = (walls.solid.iter().chain(&walls.air))
-                .flat_map(|wall| wall.floors_at(x, z))
-                .map(|f| f - y)
-                .filter(|f| (PLANK_BELOW..SHELF_REACH).contains(f))
-                .collect();
-            near.sort_by(f32::total_cmp);
-            floors.insert(slot.hash(), near);
+            let (sin, cos) = facing(slot, slots).sin_cos();
+            let floors = |out: f32| {
+                let mut near: Vec<f32> = (walls.solid.iter().chain(&walls.air))
+                    .flat_map(|wall| wall.floors_at(x + out * sin, z + out * cos))
+                    .map(|f| f - y)
+                    .filter(|f| (PLANK_BELOW..SHELF_REACH).contains(f))
+                    .collect();
+                near.sort_by(f32::total_cmp);
+                near
+            };
+            at.insert(slot.hash(), read(&floors));
         }
     }
-    Ok(floors)
+    Ok(at)
 }
 
-/// Each slot's plank, by its hash: the highest floor under it.
-fn planks(floors: &HashMap<u64, Vec<f32>>) -> BTreeMap<u64, f32> {
-    (floors.iter())
-        .filter_map(|(slot, near)| {
-            let plank = near.iter().rev().find(|&&f| f <= PLANK_ABOVE)?;
-            Some((*slot, *plank))
-        })
-        .collect()
+/// The collision floors near each shop slot: its plank and whatever else
+/// stands within a shelf's reach.
+fn floors(romfs: &Romfs, slots: &[Slot]) -> Result<HashMap<u64, Vec<f32>>> {
+    at_slots(romfs, slots, |floors| floors(0.0))
+}
+
+/// Each slot's plank, by its hash: the height of the highest floor under
+/// it, and how far in front of it that floor ends.
+fn planks(romfs: &Romfs, slots: &[Slot]) -> Result<BTreeMap<u64, (f32, f32)>> {
+    let planks = at_slots(romfs, slots, |floors| {
+        let plank = (floors(0.0).into_iter().rev()).find(|&f| f <= PLANK_ABOVE)?;
+        let on = |out: &f32| floors(*out).iter().any(|f| (f - plank).abs() < SAME_PLANK);
+        let steps = (1..).map(|n| n as f32 * FRONT_STEP);
+        Some((plank, steps.take_while(on).last().unwrap_or_default()))
+    })?;
+    Ok((planks.into_iter())
+        .filter_map(|(slot, plank)| Some((slot, plank?)))
+        .collect())
 }
 
 const HEADER: &str = "\
@@ -414,8 +438,8 @@ use crate::n;
 
 const PLANKS_DOC: &str = "\
 /// Each shop slot's plank, by its placement's hash, in hash order: how far
-/// the shop's collision floor under it sits from it. A slot with none
-/// isn't listed.";
+/// the shop's collision floor under it sits from it, and how far in front
+/// of it that floor ends. A slot with none isn't listed.";
 
 const POSES_DOC: &str = "\
 /// Each pose's root transform at every frame of its clip, by its key's
@@ -650,12 +674,13 @@ mod tests {
     fn every_shop_slot_sits_on_the_plank_its_collision_has() {
         let Some(romfs) = dev_dump() else { return };
         let slots = zootr_edits::shops::slots(&romfs).unwrap();
-        let fresh = planks(&floors(&romfs, &slots).unwrap());
+        let fresh = planks(&romfs, &slots).unwrap();
         assert_eq!(fresh.len(), slots.len() - 8);
         for slot in &slots {
-            let (want, have) = (fresh.get(&slot.hash()), heights::plank(slot.hash()));
+            let want = fresh.get(&slot.hash()).copied();
+            let have = heights::plank(slot.hash()).zip(heights::plank_front(slot.hash()));
             let same = match (want, have) {
-                (Some(w), Some(h)) => (w - h).abs() < 1e-4,
+                (Some(w), Some(h)) => (w.0 - h.0).abs() < 1e-4 && (w.1 - h.1).abs() < 1e-3,
                 (w, h) => w.is_none() && h.is_none(),
             };
             assert!(same, "{} {}: {want:?} vs {have:?}", slot.shop, slot.number);

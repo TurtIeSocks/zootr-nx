@@ -154,8 +154,18 @@ fn model_row(key: u64) -> Option<(Kind, Frame, &'static [[i16; 3]])> {
 /// from the slot, read from the shop's collision. `None` where no
 /// collision stands under it: the Zora Shop's shelves have none.
 pub fn plank(slot: u64) -> Option<f32> {
-    let at = PLANKS.binary_search_by_key(&slot, |(s, _)| *s).ok()?;
-    Some(PLANKS[at].1)
+    plank_row(slot).map(|(_, rise, _)| rise)
+}
+
+/// How far in front of shop slot `slot` its [`plank`] ends, the way its
+/// shelf faces.
+pub fn plank_front(slot: u64) -> Option<f32> {
+    plank_row(slot).map(|(_, _, front)| front)
+}
+
+fn plank_row(slot: u64) -> Option<(u64, f32, f32)> {
+    let at = PLANKS.binary_search_by_key(&slot, |(s, ..)| *s).ok()?;
+    Some(PLANKS[at])
 }
 
 fn pose_row(key: u64) -> Option<&'static [Frame]> {

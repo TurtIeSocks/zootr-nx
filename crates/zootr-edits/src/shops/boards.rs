@@ -30,6 +30,9 @@ use crate::shape::rotation;
 /// How far behind its goods a board stands, in metres: what the vanilla
 /// game leaves behind its bottles, the least it leaves anywhere.
 const BEHIND: f32 = 0.17;
+/// How far behind its plank's front a count sign stands, in metres: each
+/// vanilla one is within 4 cm of it.
+const SIGN_BEHIND: f32 = 0.455;
 /// The "step" a board's hash is made by, past any slot's real steps.
 const STEP: usize = 64;
 
@@ -60,26 +63,37 @@ pub(super) fn behind(slot: &Slot, slots: &[Slot]) -> Vec<(u64, Board)> {
 }
 
 /// The count sign behind a placement of `slot` that has no vanilla one:
-/// as far back as the nearest vanilla sign in its shop hangs, one on its own
-/// row first, so it hangs off the same plank. The potion shops have none.
+/// as far back as another of its placements has it, else [`SIGN_BEHIND`] its
+/// plank's front edge, so the plank doesn't hide it.
 pub(super) fn sign(slot: &Slot, slots: &[Slot]) -> Board {
+    let front = heights::plank_front(slot.hash());
+    let behind = (slot.sign_behind)
+        .or_else(|| Some(SIGN_BEHIND - front?))
+        .or_else(|| nearest_sign(slot, slots))
+        .unwrap_or(BEHIND);
+    Board::at(slot, slots, ANY_SIGN, behind)
+}
+
+/// How far back the nearest vanilla sign in `slot`'s shop stands, one on
+/// its own row first: all there is to go by in the Zora Shop, whose shelves
+/// have no collision.
+fn nearest_sign(slot: &Slot, slots: &[Slot]) -> Option<f32> {
     let far = |s: &Slot| {
         let row = (s.pos[1] - slot.pos[1]).abs() < ROW;
         (!row, flat(s.pos, slot.pos))
     };
-    let nearest = (slots.iter())
+    (slots.iter())
         .filter(|s| s.shop == slot.shop)
         .filter_map(|s| Some((far(s), s.sign_behind?)))
-        .min_by(|((a, x), _), ((b, y), _)| a.cmp(b).then(x.total_cmp(y)));
-    let behind = nearest.map_or(BEHIND, |(_, behind)| behind);
-    Board::at(slot, slots, ANY_SIGN, behind)
+        .min_by(|((a, x), _), ((b, y), _)| a.cmp(b).then(x.total_cmp(y)))
+        .map(|(_, behind)| behind)
 }
 
 /// The way `slot`'s shelf faces, as a turn about the up axis: square to
 /// the line from it to the nearest slot on its row, on the side its goods
 /// face. The goods' own turn is off by up to a radian, as it suits their
 /// model.
-fn facing(slot: &Slot, slots: &[Slot]) -> f32 {
+pub fn facing(slot: &Slot, slots: &[Slot]) -> f32 {
     let turn = rotation(slot.rotate.unwrap_or_default());
     let front = [turn[0][2], turn[2][2]];
     let beside = (slots.iter())
@@ -250,7 +264,11 @@ mod tests {
             let bare = |s: &&mut Slot| s.hash() == slot.hash();
             without.iter_mut().find(bare).unwrap().sign_behind = None;
             let off = (sign(slot, &without).behind - behind).abs();
-            assert!(off < 0.09, "{} {}: {off}", slot.shop, slot.number);
+            let most = match heights::plank_front(slot.hash()) {
+                Some(_) => 0.04,
+                None => 0.08,
+            };
+            assert!(off < most, "{} {}: {off}", slot.shop, slot.number);
             assert_eq!(sign(slot, &slots).behind, behind);
             seen += 1;
         }
