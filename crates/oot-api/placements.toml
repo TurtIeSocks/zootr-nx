@@ -625,8 +625,6 @@ ZFJabuArrival = 578417708135220760
 ZFJabuPreload = 6879349138535148736
 ZFJabuMouthWall = 12260267020908237353
 ZFJabuMouthLookTarget = 7976482752136033709
-ZFOctorokByJabusHead = 3305620433631243129
-ZFOctorokInJabusBody = 10454006740117513252
 ZFPierreSpot = 16974950466916310524
 # The adult's ruined arch, where Jabu's body would be.
 ZFArchPillar1 = 3842539641451415813
@@ -734,10 +732,6 @@ DodongosCavernPierreSpot1 = 10422187470203565558
 DodongosCavernPierreSpot2 = 13490981153750160731
 
 # Jabu-Jabu's Belly
-JabuBoomerangRoomStinger1 = 14165743011612163902
-JabuBoomerangRoomStinger2 = 5129059413688710441
-JabuBoomerangRoomStinger3 = 4039994172559959745
-JabuBoomerangRoomStinger4 = 16597078800886776025
 JabuRuto = 14671420802150937185
 JabuRutoBox = 1799407061344935915
 
@@ -842,35 +836,6 @@ GanonsCastleEscapePot7 = 10448158396041431760
 GanonsCastleEscapePot8 = 1337254747199514230
 GanonsCastleEscapePot9 = 16158747032522515754
 # Enemies on a spot a statue would shut, by their dungeon room.
-WellRoom0Skulltula = 5185217564453369603
-WellRoom2Skulltula = 10331153090289038153
-WellRoom1Skulltula = 1539227032563791801
-DodongosCavernRoom1KeeseFire = 8916018150559954407
-DodongosCavernRoom2BabyDodongo = 10979721331531628523
-FireTempleRoom10KeeseFire = 4532648543287515622
-ForestTempleRoom5BubbleBlue = 6231842766408940914
-ForestTempleRoom3BubbleBlue = 3929721345886703075
-ForestTempleRoom1Skulltula = 13046508257388254562
-ForestTempleRoom20BubbleGreen1 = 18443251294527230194
-ForestTempleRoom20BubbleGreen2 = 4487465733537122923
-JabuJabuRoom7Tailpasaran = 8429443521701251886
-JabuJabuRoom14Bari = 17837057742152368992
-JabuJabuRoom14Stinger = 2970690834488480210
-DekuTreeRoom0Skulltula1 = 10969725418142349412
-DekuTreeRoom8Skulltula = 36363846294697601
-DekuTreeRoom0Skulltula2 = 185722044654914961
-ShadowTempleRoom8Skulltula1 = 3514467139088666653
-ShadowTempleRoom8Skulltula2 = 721636726671791769
-ShadowTempleRoom8Skulltula3 = 11251815024173856582
-ShadowTempleRoom8Skulltula4 = 6509766225957777014
-ShadowTempleRoom14Skulltula = 8308769061816296900
-ShadowTempleRoom13KeeseFire = 16928509803966571765
-WaterTempleRoom0TektiteBlue1 = 14480272055159185594
-WaterTempleRoom0TektiteBlue2 = 6667511049704465421
-WaterTempleRoom3TektiteBlue1 = 2516183860994194498
-WaterTempleRoom3TektiteBlue2 = 11206166510957983096
-WaterTempleRoom3ShellBlade = 9164857587839140499
-WaterTempleRoom24ShellBlade = 1056867803251980485
 # The meadow's Moblins, in the maze's lanes and on its steps.
 
 # The Temple of Time's altar, a second copy out in the child's Hyrule Field
@@ -879,6 +844,14 @@ HFLooseTempleOfTimeAltar = 5424590259249436202
 
 # An enemy the game places again: for the other way into its room, or for
 # another order of the room's switches. It is the check of the name it carries.
+BotWB1MainHallBigGreenBubbleAgain = 1874076312459113709
+DMTAdultRedTektite2Again = 16999850501284588563
+DMTChildRedTektite1Again = 13426589294466078808
+DMTChildRedTektite2Again = 5300468589792834258
+DMTChildRedTektite3Again = 18086480638272018538
+DMTChildRedTektite4Again = 15067626700767133372
+FireTemple3FFlameMazeKeese1Again = 4532648543287515622
+FireTemple3FFlameMazeKeese2Again = 2183785068350873321
 ForestTemple1FFirstRoomWolfos1Again = 2969386227864919380
 ForestTemple1FFirstRoomWolfos2Again = 12127326275628151754
 GanonsCastleForestTrialWolfosAgain = 6278898811611692352
@@ -896,6 +869,31 @@ GerudoTrainingGroundBeforeHeavyBlockWolfos1Again = 5116560407848715706
 GerudoTrainingGroundBeforeHeavyBlockWolfos2Again = 17216215487921589389
 GerudoTrainingGroundStalfos1Again = 12275608568214173935
 GerudoTrainingGroundStalfos2Again = 7021046199117902786
+Jabu1FHoleRoomBiri1Again = 9092633106830646785
+Jabu1FHoleRoomBiri2Again = 12448696656826409301
+LHAdultBlueTektite10Again = 1818874233207340651
+LHAdultBlueTektite11Again = 1250934233238551203
+LHAdultBlueTektite12Again = 4617601782353693993
+LHAdultBlueTektite2Again = 18303415225097058659
+LHAdultBlueTektite4Again = 18297519242089678172
+LHAdultBlueTektite5Again = 3163880194664497771
+LHAdultBlueTektite6Again = 11255800992971280852
+LHAdultBlueTektite8Again = 16754359855680001937
 SFMAdultClubMoblinAgain = 6132897961131359367
+SFMChildMadScrub1Again = 18242099954017178631
+SFMChildMadScrub2Again = 15963878858438541444
+SFMChildMadScrub3Again = 1199406147471060283
+SFMChildMadScrub4Again = 4047070471361536677
+SFMChildMadScrub5Again = 11657176762740109397
+SFMChildMadScrub6Again = 5535388659222846632
 SpiritTemple3FFourArmosRoomArmosAgain = 12982500540225223379
 SpiritTemple3FFourArmosRoomArmosAgain2 = 5770212380184263443
+WaterTemple1FBossKeyRoomBlueTektite1Again = 334928444456362162
+WaterTemple1FNearBossKeyShellBladeAgain = 1056867803251980485
+WaterTemple2FFountainRoomBlueTektiteAgain = 13483976441598249258
+WaterTemple2FFountainRoomBlueTektiteAgain2 = 12527658966245112435
+WaterTemple3FTektiteHallTektite1Again = 9743364653862289163
+WaterTemple3FTektiteHallTektite2Again = 3578925541474850089
+WaterTemple3FTektiteHallTektite3Again = 13865417947995702444
+ZRChildBlueTektite1Again = 5464986351151782553
+ZRChildBlueTektite2Again = 16414806358175555125

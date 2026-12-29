@@ -36,3 +36,27 @@ guess = true
 [[check]]
 hash = 10903301331982103779
 guess = true
+
+[[check]]
+hash = 13969621763380336954
+needs = "(sticks or fire) and defeat"
+why = "they fly out of a coffin once its web burns, as the key's does"
+guess = true
+
+[[check]]
+hash = 13183112623041350546
+needs = "(sticks or fire) and defeat"
+why = "they fly out of a coffin once its web burns, as the key's does"
+guess = true
+
+[[check]]
+hash = 6231967854647984581
+needs = "(sticks or fire) and defeat"
+why = "they fly out of a coffin once its web burns, as the key's does"
+guess = true
+
+[[check]]
+hash = 6751517319236995662
+needs = "(sticks or fire) and defeat"
+why = "they fly out of a coffin once its web burns, as the key's does"
+guess = true

@@ -79,3 +79,15 @@ evidence = [
     "both references: Archipelago Ice Cavern GS Push Block Room on Hookshot or Boomerang; Ship on the Gold Skulltula's Boomerang drop, which the Hookshot meets",
 ]
 guess = true
+
+[[check]]
+hash = 17339457530525256219
+guess = true
+
+[[check]]
+hash = 3643083736566186338
+guess = true
+
+[[check]]
+hash = 15589410650053240928
+guess = true

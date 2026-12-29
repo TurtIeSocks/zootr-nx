@@ -325,3 +325,59 @@ part = "aj"
 needs = "always"
 why = "the stone where Link plays to the waterfall"
 guess = true
+
+[[check]]
+hash = 3792859129385096262
+part = "at"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 9454532934426110570
+part = "at"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 10845886141648758046
+part = "au"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 2307298976204198253
+part = "au"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 5882439930374616248
+part = "au"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 4486804544388544733
+part = "au"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 490922470300017447
+part = "au"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 11420814392959143875
+part = "av"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true

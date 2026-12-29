@@ -22,3 +22,53 @@ evidence = [
     "game data: the chest 16713240760352215634 at 34.1, 147.1, -5.7, beside Switch Shutter A 02 6545418845981059466 and Fire Temple Switch Shutter A 01 14097512838582689444 (33.2 to 33.7, 147.0, 0.1), under Eye Switch A 02 10626901571824694765, which sets the shutters' flag",
     "guides (raw/ign/fire-temple.md:148, raw/game8/fire-temple.md:91, raw/game8/fire-temple.md:263, raw/zeldadungeon/fire-temple.md:90): shoot the eye over the sealed door and enter to get the Compass",
 ]
+
+[[check]]
+hash = 3804006087912937371
+part = "b"
+guess = true
+
+[[check]]
+hash = 5047686034749026454
+part = "b"
+guess = true
+
+[[check]]
+hash = 11461115622882346863
+part = "b"
+guess = true
+
+[[check]]
+hash = 15582237651723015338
+part = "b"
+guess = true
+
+[[check]]
+hash = 7825365662496981426
+part = "b"
+guess = true
+
+[[check]]
+hash = 232543957621209069
+part = "b"
+guess = true
+
+[[check]]
+hash = 14950362047239430246
+part = "b"
+guess = true
+
+[[check]]
+hash = 126999668580708252
+part = "b"
+guess = true
+
+[[check]]
+hash = 15905862986239013162
+part = "b"
+guess = true
+
+[[check]]
+hash = 1745914606336555652
+part = "b"
+guess = true

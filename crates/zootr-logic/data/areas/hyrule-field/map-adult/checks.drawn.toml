@@ -910,3 +910,357 @@ guess = true
 hash = 8165138679036622068
 part = "ar"
 guess = true
+
+[[check]]
+hash = 3360655752014642337
+guess = true
+
+[[check]]
+hash = 10795793270060255322
+guess = true
+
+[[check]]
+hash = 6627818934601646569
+part = "dd"
+guess = true
+
+[[check]]
+hash = 18261117395780934863
+part = "dd"
+guess = true
+
+[[check]]
+hash = 11411103156966219388
+part = "dd"
+guess = true
+
+[[check]]
+hash = 487522637956577391
+guess = true
+
+[[check]]
+hash = 15698794585487566994
+guess = true
+
+[[check]]
+hash = 17098050818951532572
+guess = true
+
+[[check]]
+hash = 11024258587697955840
+guess = true
+
+[[check]]
+hash = 5142458803538009550
+guess = true
+
+[[check]]
+hash = 11870197161512206815
+guess = true
+
+[[check]]
+hash = 10779863977739037905
+guess = true
+
+[[check]]
+hash = 17394477711396203172
+guess = true
+
+[[check]]
+hash = 5155506704448620709
+guess = true
+
+[[check]]
+hash = 17934309292601219545
+part = "dl"
+guess = true
+
+[[check]]
+hash = 1161370125441888636
+guess = true
+
+[[check]]
+hash = 8195565370007632854
+guess = true
+
+[[check]]
+hash = 346973309982912286
+guess = true
+
+[[check]]
+hash = 7516738085820388677
+guess = true
+
+[[check]]
+hash = 6758978342950834778
+guess = true
+
+[[check]]
+hash = 14325225305862096173
+guess = true
+
+[[check]]
+hash = 15233610383794389621
+guess = true
+
+[[check]]
+hash = 12990869095536705973
+guess = true
+
+[[check]]
+hash = 8351999289287570746
+part = "dg"
+guess = true
+
+[[check]]
+hash = 16167994198961272345
+guess = true
+
+[[check]]
+hash = 9196159723397588814
+guess = true
+
+[[check]]
+hash = 8332214911018468855
+guess = true
+
+[[check]]
+hash = 17736182809596384031
+guess = true
+
+[[check]]
+hash = 16629341854879764370
+guess = true
+
+[[check]]
+hash = 12279790757994640880
+guess = true
+
+[[check]]
+hash = 8264031146791328107
+guess = true
+
+[[check]]
+hash = 18197774008797472596
+guess = true
+
+[[check]]
+hash = 16369975093385343843
+guess = true
+
+[[check]]
+hash = 283224688183591862
+guess = true
+
+[[check]]
+hash = 12022255274793823211
+guess = true
+
+[[check]]
+hash = 2648382068542040631
+part = "bc"
+guess = true
+
+[[check]]
+hash = 15062392415681044424
+part = "bj"
+guess = true
+
+[[check]]
+hash = 17651223527644479691
+part = "bh"
+guess = true
+
+[[check]]
+hash = 6716345926359202125
+guess = true
+
+[[check]]
+hash = 5298954870044901234
+guess = true
+
+[[check]]
+hash = 1688055403167708795
+guess = true
+
+[[check]]
+hash = 7824056338186142989
+part = "dg"
+guess = true
+
+[[check]]
+hash = 15372293003801726369
+guess = true
+
+[[check]]
+hash = 16161086405437185479
+guess = true
+
+[[check]]
+hash = 6759147724194592675
+guess = true
+
+[[check]]
+hash = 14057216033654738805
+guess = true
+
+[[check]]
+hash = 5440837582354067782
+guess = true
+
+[[check]]
+hash = 18105201639727415627
+guess = true
+
+[[check]]
+hash = 14450946057863118756
+guess = true
+
+[[check]]
+hash = 15145426582265733288
+guess = true
+
+[[check]]
+hash = 588370042293903042
+guess = true
+
+[[check]]
+hash = 17062001970451212242
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 3265900466216953621
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 1678473494217528635
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 11942482632588488560
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 14243249953385923196
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 8090701722613921954
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 9905882851420639939
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 8804587356294582290
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 13083428023969258779
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 14251224488536515648
+needs = "epona and bow and defeat"
+why = "it comes out as Epona leaps its lantern, and flies off from anything but an arrow"
+guess = true
+
+[[check]]
+hash = 12422547414098488745
+guess = true
+
+[[check]]
+hash = 4539788180328996639
+guess = true
+
+[[check]]
+hash = 8911358778275181769
+guess = true
+
+[[check]]
+hash = 5158654173960467713
+guess = true
+
+[[check]]
+hash = 5833323938344083812
+guess = true
+
+[[check]]
+hash = 5724413885815437038
+guess = true
+
+[[check]]
+hash = 3674195199069371224
+guess = true
+
+[[check]]
+hash = 8191165458609063962
+guess = true
+
+[[check]]
+hash = 16851743918635255242
+guess = true
+
+[[check]]
+hash = 6316909081871373461
+guess = true
+
+[[check]]
+hash = 17580634098053089515
+guess = true
+
+[[check]]
+hash = 17468089056941917070
+part = "ao"
+guess = true
+
+[[check]]
+hash = 1250934233238551203
+guess = true
+
+[[check]]
+hash = 4617601782353693993
+guess = true
+
+[[check]]
+hash = 1818874233207340651
+guess = true
+
+[[check]]
+hash = 16754359855680001937
+guess = true
+
+[[check]]
+hash = 18297519242089678172
+guess = true
+
+[[check]]
+hash = 11255800992971280852
+guess = true
+
+[[check]]
+hash = 3163880194664497771
+guess = true
+
+[[check]]
+hash = 18303415225097058659
+guess = true

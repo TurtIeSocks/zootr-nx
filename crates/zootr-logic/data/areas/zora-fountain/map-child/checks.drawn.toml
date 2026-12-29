@@ -92,3 +92,33 @@ evidence = [
     "game data: the giant Skulltula hangs at 79.0, 134.4, 10.7 in both maps, 2.4 m from the Gold one at 80.0, 133.4, 12.9 (probe actors)",
 ]
 guess = true
+
+[[check]]
+hash = 4311973762775958203
+part = "c"
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 946512388906085591
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 9716825833269514930
+part = "c"
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 18011947490166209306
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 338690849286780169
+guess = true

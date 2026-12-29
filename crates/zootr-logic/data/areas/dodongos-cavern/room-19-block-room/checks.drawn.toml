@@ -20,3 +20,19 @@ guess = true
 [[check]]
 hash = 15723367373502201973
 guess = true
+
+[[check]]
+hash = 8405200584633715800
+guess = true
+
+[[check]]
+hash = 12688889557741385148
+guess = true
+
+[[check]]
+hash = 8263224773619098184
+guess = true
+
+[[check]]
+hash = 10084271346442783619
+guess = true

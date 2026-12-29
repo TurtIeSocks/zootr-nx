@@ -43,3 +43,30 @@ evidence = [
     "game data: the outpost's stairs (Land Desert Main Stairs A 01) climb from its door to the tablet at 15.9, 106.7, -85.3",
 ]
 guess = true
+
+[[check]]
+hash = 6373925416777755042
+guess = true
+
+[[check]]
+hash = 4104874373242717517
+guess = true
+
+[[check]]
+hash = 10272886839598156534
+part = "c"
+guess = true
+
+[[check]]
+hash = 15045364431914667380
+part = "c"
+guess = true
+
+[[check]]
+hash = 16908929648307902639
+part = "c"
+guess = true
+
+[[check]]
+hash = 16271566791569456076
+guess = true

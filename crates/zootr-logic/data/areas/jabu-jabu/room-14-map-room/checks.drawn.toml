@@ -57,3 +57,41 @@ evidence = [
     "guides (raw/ign/jabu-jabu.md:73): stepping on the switch in the middle raises the water, which lets Link reach the chest with the Map on the eastern side",
     "playtest 2026-12-25 (baseline route, question 2): Link stepped on the pad in the middle of the pit, the water rose, and he swam to the chest's ledge, climbed out and opened it. With the water low, running jumps from the entrance floor, the far door's ledge and the chest's ledge all fell into the pit, about 3 m below",
 ]
+
+[[check]]
+hash = 13984251172522497553
+guess = true
+
+[[check]]
+hash = 2970690834488480210
+guess = true
+
+[[check]]
+hash = 5045894030693174941
+needs = "swim and defeat"
+why = "over the pool, raised by its switch"
+guess = true
+
+[[check]]
+hash = 15244221575529164117
+needs = "swim and defeat"
+why = "over the pool, raised by its switch"
+guess = true
+
+[[check]]
+hash = 10502511338900687905
+needs = "swim and defeat"
+why = "over the pool, raised by its switch"
+guess = true
+
+[[check]]
+hash = 6579054626411438948
+needs = "swim and defeat"
+why = "over the pool, raised by its switch"
+guess = true
+
+[[check]]
+hash = 17837057742152368992
+needs = "swim and defeat"
+why = "over the pool, raised by its switch"
+guess = true

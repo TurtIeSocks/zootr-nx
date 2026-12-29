@@ -77,7 +77,7 @@ pub fn hide(root: &mut Byml, kept: &HashSet<u64>) -> Result<Vec<u64>> {
 
 #[cfg(test)]
 mod tests {
-    use oot_api::{Check, Placement};
+    use oot_api::Check;
 
     use super::*;
     use crate::checks::{NEVER, actors, gate, load_banc};
@@ -205,11 +205,11 @@ mod tests {
             return;
         };
         // The room 9 Stingers, whose deaths raise its chest.
-        const STINGERS: [Placement; 4] = [
-            Placement::JabuBoomerangRoomStinger1,
-            Placement::JabuBoomerangRoomStinger2,
-            Placement::JabuBoomerangRoomStinger3,
-            Placement::JabuBoomerangRoomStinger4,
+        const STINGERS: [Check; 4] = [
+            Check::Jabu1FBoomerangRoomStinger1,
+            Check::Jabu1FBoomerangRoomStinger3,
+            Check::Jabu1FBoomerangRoomStinger4,
+            Check::Jabu1FBoomerangRoomStinger2,
         ];
         const CHEST: u64 = Check::Jabu1FBoomerangChest.hash();
         let gate = crate::gates::trace(&romfs).unwrap();

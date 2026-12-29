@@ -95,6 +95,8 @@ pub const ITEMS: &[TrickItem] = &[
                 "The invisible chest in the grotto under the Song of Storms, and the pot past it";
             TrickScope::Area(Area::HauntedWasteland), "haunted-wasteland", "Haunted Wasteland",
                 "Crossing the sand without the Phantom Guide";
+            TrickScope::Area(Area::ZoraFountain), "zora-fountain", "Zora's Fountain",
+                "The unseen Skulltulas in the cave behind the three silver rocks";
             TrickScope::TreasureChestGame, "treasure-chest-game", "Treasure Chest Game",
                 "Guessing the key's chest in each of its five rooms: 1 run in 32 wins";
     },

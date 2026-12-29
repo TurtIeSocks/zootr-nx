@@ -10,3 +10,19 @@ evidence = [
     "the maintainer, 2026-12-25: a Gold Skulltula out of a blade's reach is taken by what kills it and brings its token from afar, or by what kills it from afar and a climb to the token",
 ]
 guess = true
+
+[[check]]
+hash = 10665275484615839184
+guess = true
+
+[[check]]
+hash = 7566157610192614567
+guess = true
+
+[[check]]
+hash = 9058057789711895890
+guess = true
+
+[[check]]
+hash = 8861992384263003819
+guess = true

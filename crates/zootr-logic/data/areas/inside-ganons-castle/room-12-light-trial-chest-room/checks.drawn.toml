@@ -30,3 +30,27 @@ guess = true
 [[check]]
 hash = 17726220643880970879
 guess = true
+
+[[check]]
+hash = 2728970570046451540
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 7784311683591261554
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 13278425263127022303
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 8295711502225959716
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true

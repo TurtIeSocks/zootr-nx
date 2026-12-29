@@ -877,3 +877,28 @@ part = "ak"
 needs = "always"
 why = "the board on the wall inside Mido's house, by his chests"
 guess = true
+
+[[check]]
+hash = 15919908260509921770
+part = "ap"
+guess = true
+
+[[check]]
+hash = 3093965792357988492
+part = "ap"
+guess = true
+
+[[check]]
+hash = 18170081087792387166
+part = "ap"
+guess = true
+
+[[check]]
+hash = 4211617560006087315
+part = "ap"
+guess = true
+
+[[check]]
+hash = 4592302315515944589
+part = "ap"
+guess = true

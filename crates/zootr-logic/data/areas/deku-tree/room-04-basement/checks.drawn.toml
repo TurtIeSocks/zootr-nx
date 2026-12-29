@@ -63,3 +63,22 @@ evidence = [
     "playtest 2026-11-28 (Mac): warped under it, Link swims (Dash, Dive prompts); B does nothing and ZR draws no bomb",
     "dev go finds no floor within 1.5 m of it",
 ]
+
+[[check]]
+hash = 16810836314485519395
+part = "b"
+guess = true
+
+[[check]]
+hash = 13403392897135716099
+part = "b"
+guess = true
+
+[[check]]
+hash = 7442519608222883398
+part = "b"
+guess = true
+
+[[check]]
+hash = 126271820401937
+guess = true

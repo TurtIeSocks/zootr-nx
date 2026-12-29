@@ -4,3 +4,27 @@
 [[check]]
 hash = 16490222392193949581
 guess = true
+
+[[check]]
+hash = 5282903195463324445
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 13670356207137440661
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 4862850638907578322
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 13212627174858197710
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true

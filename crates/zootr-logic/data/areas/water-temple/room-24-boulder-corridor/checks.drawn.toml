@@ -14,3 +14,15 @@ evidence = [
     "both references take this one with the Longshot",
 ]
 guess = true
+
+[[check]]
+hash = 2141780109916090939
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 1056867803251980485
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true

@@ -48,3 +48,31 @@ guess = true
 hash = 18015303210027196984
 part = "d"
 guess = true
+
+[[check]]
+hash = 11579794387854149280
+guess = true
+
+[[check]]
+hash = 2137994654991151348
+guess = true
+
+[[check]]
+hash = 18295090987000075761
+part = "d"
+guess = true
+
+[[check]]
+hash = 7903269011750552339
+part = "d"
+guess = true
+
+[[check]]
+hash = 4532648543287515622
+part = "d"
+guess = true
+
+[[check]]
+hash = 2183785068350873321
+part = "c"
+guess = true

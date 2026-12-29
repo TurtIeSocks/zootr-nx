@@ -61,3 +61,15 @@ name = "BotW B1 GS East Inner Room"
 [[check]]
 hash = 8036750955392752297
 name = "BotW B1 Wallmaster"
+
+[[check]]
+hash = 4728391956873569817
+name = "BotW B1 Main Hall Big Green Bubble"
+
+[[check]]
+hash = 13461457327322148359
+name = "BotW B1 Main Hall Skulltula 1"
+
+[[check]]
+hash = 1539227032563791801
+name = "BotW B1 Main Hall Skulltula 2"

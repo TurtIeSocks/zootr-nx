@@ -140,3 +140,11 @@ setting = "fairies"
 hash = 7042116817046170529
 name = "HC Gossip Stone 3 Fairy"
 setting = "fairies"
+
+[[check]]
+hash = 12986670475511585134
+name = "HC Storms Grotto Skullwalltula 1"
+
+[[check]]
+hash = 713960731573095603
+name = "HC Storms Grotto Skullwalltula 2"

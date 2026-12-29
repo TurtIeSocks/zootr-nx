@@ -370,3 +370,19 @@ impossible = "The child's copy of the grotto's Dinolfos, and only the Megaton Ha
 hash = 17315029842371659800
 name = "DMC Near GC Grotto Child Dinolfos 2"
 impossible = "The child's copy of the grotto's Dinolfos, and only the Megaton Hammer opens the grotto. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back. The adult has its own."
+
+[[check]]
+hash = 8391925717091966546
+name = "DMC Adult Red Bubble 1"
+
+[[check]]
+hash = 13743867276567530378
+name = "DMC Adult Red Bubble 2"
+
+[[check]]
+hash = 15655223391867338331
+name = "DMC Adult Red Bubble 3"
+
+[[check]]
+hash = 10605232443364138712
+name = "DMC Adult Red Bubble 4"

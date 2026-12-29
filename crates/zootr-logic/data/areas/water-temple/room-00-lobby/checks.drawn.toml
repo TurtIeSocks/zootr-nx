@@ -30,3 +30,26 @@ guess = true
 hash = 9614156843162683069
 part = "e"
 guess = true
+
+[[check]]
+hash = 14480272055159185594
+guess = true
+
+[[check]]
+hash = 6667511049704465421
+part = "e"
+guess = true
+
+[[check]]
+hash = 12011346738677394211
+part = "c"
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 9828169845485864412
+part = "c"
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true

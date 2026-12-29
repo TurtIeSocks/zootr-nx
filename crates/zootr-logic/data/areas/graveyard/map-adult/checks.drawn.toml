@@ -263,3 +263,31 @@ guess = true
 hash = 18358951628241136797
 part = "c"
 guess = true
+
+[[check]]
+hash = 10855179075575350661
+guess = true
+
+[[check]]
+hash = 1820641053909198409
+guess = true
+
+[[check]]
+hash = 3893239593240308725
+guess = true
+
+[[check]]
+hash = 12468205951231556872
+guess = true
+
+[[check]]
+hash = 9739756561368789338
+guess = true
+
+[[check]]
+hash = 3193972059216683298
+guess = true
+
+[[check]]
+hash = 9213188893035390530
+guess = true

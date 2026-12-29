@@ -26,3 +26,23 @@ guess = true
 hash = 17001858340376096722
 part = "b"
 guess = true
+
+[[check]]
+hash = 11531782323157814583
+part = "b"
+guess = true
+
+[[check]]
+hash = 10174223385659159513
+part = "b"
+guess = true
+
+[[check]]
+hash = 7653638478285923135
+part = "b"
+guess = true
+
+[[check]]
+hash = 11457124562952553504
+part = "b"
+guess = true

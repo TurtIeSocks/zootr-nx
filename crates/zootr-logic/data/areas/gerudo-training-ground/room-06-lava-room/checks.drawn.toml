@@ -41,3 +41,17 @@ part = "b"
 evidence = [
     "playtest 2026-12-08, the maintainer: rupee 3 needs Hover Boots or Longshot from the south or the west, nothing from the north",
 ]
+
+[[check]]
+hash = 3683379146360673465
+part = "e"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 2095143484954267953
+part = "e"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true

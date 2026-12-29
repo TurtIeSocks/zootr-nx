@@ -170,3 +170,24 @@ evidence = [
     "game data: she stands at -7.9, 47.2, -15.2 on the bank, in the child's map alone (probe actors)",
 ]
 guess = true
+
+[[check]]
+hash = 9878002453240799739
+part = "ae"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 12065290507085606994
+part = "ae"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 12076410732994840806
+part = "ae"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true

@@ -46,3 +46,15 @@ evidence = [
     "playtest 2026-12-25, the maintainer: crossed the room with jumping shuffled and no feather, running across the platforms the floor switch raises; the compass room needs no jump",
     "guides (raw/game8/deku-tree.md:121, raw/zeldadungeon/deku-tree.md:77, raw/polygon/deku-tree.md:63): step on the switch to raise the platforms, then jump to the left to the Skulltula's alcove, a jump her play does without",
 ]
+
+[[check]]
+hash = 16187835170780452374
+guess = true
+
+[[check]]
+hash = 7580568932429889893
+guess = true
+
+[[check]]
+hash = 13944162323302932228
+guess = true

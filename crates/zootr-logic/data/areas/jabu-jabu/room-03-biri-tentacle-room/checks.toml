@@ -1,3 +1,19 @@
 [[check]]
 hash = 13852835165271311030
 name = "Jabu 1F GS Lobby Basement Lower" # guess: only 2 m lower than its neighbour
+
+[[check]]
+hash = 4810168706971976667
+name = "Jabu 1F Lobby Basement Biri 1"
+
+[[check]]
+hash = 17339034082483643115
+name = "Jabu 1F Lobby Basement Biri 2"
+
+[[check]]
+hash = 3953012515133304243
+name = "Jabu 1F Lobby Basement Biri 3"
+
+[[check]]
+hash = 12321692964267650158
+name = "Jabu 1F Lobby Basement Biri 4"

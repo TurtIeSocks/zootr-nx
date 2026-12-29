@@ -161,3 +161,19 @@ guess = true
 hash = 17994273783244561622
 part = "n"
 guess = true
+
+[[check]]
+hash = 13304207075257240653
+guess = true
+
+[[check]]
+hash = 3495987026022822138
+guess = true
+
+[[check]]
+hash = 11198464109964279856
+guess = true
+
+[[check]]
+hash = 7106717097204402161
+guess = true

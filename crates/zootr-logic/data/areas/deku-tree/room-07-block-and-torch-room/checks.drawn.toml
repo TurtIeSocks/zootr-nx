@@ -18,3 +18,19 @@ evidence = [
     "Ship: Deku Tree Basement Torches Grass 1 and 2 stand in the Torch Room and need only a cut",
 ]
 guess = true
+
+[[check]]
+hash = 7918021131557406705
+guess = true
+
+[[check]]
+hash = 8926976762623586979
+guess = true
+
+[[check]]
+hash = 13776784688330890507
+guess = true
+
+[[check]]
+hash = 7565004148254072637
+guess = true

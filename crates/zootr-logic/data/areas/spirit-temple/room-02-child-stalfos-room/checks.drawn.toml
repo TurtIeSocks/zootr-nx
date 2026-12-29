@@ -46,3 +46,15 @@ guess = true
 [[check]]
 hash = 17652168214795957739
 guess = true
+
+[[check]]
+hash = 3464084673464853701
+needs = "boomerang and defeat"
+why = "they come once the mesh bridge falls, lowered by the switch behind it"
+guess = true
+
+[[check]]
+hash = 434474820232027915
+needs = "boomerang and defeat"
+why = "they come once the mesh bridge falls, lowered by the switch behind it"
+guess = true

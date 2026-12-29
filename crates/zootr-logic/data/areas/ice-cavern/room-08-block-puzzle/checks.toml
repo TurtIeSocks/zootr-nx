@@ -5,3 +5,15 @@ name = "Ice Cavern Push Block Room Chest" # guess: new chest, on the Song of Tim
 [[check]]
 hash = 14822647495538506998
 name = "Ice Cavern GS Push Block Room"
+
+[[check]]
+hash = 15589410650053240928
+name = "Ice Cavern Push Block Room Ice Keese 1"
+
+[[check]]
+hash = 17339457530525256219
+name = "Ice Cavern Push Block Room Ice Keese 2"
+
+[[check]]
+hash = 3643083736566186338
+name = "Ice Cavern Push Block Room Ice Keese 3"

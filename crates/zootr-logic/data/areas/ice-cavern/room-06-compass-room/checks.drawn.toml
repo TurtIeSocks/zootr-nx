@@ -50,3 +50,15 @@ evidence = [
     "game data: Pot A 04 at 79.6, 103.0, -1.4 inside Red Ice A 06 5982607659326270053 (79.8, 103.0, -1.7); Blue Fire A 01 1500566488932665284 burns in the room at 82.7, 103.3, 13.0",
     "both references reach these pots only with blue fire",
 ]
+
+[[check]]
+hash = 14187368184390077985
+guess = true
+
+[[check]]
+hash = 9226278655856967506
+guess = true
+
+[[check]]
+hash = 11623246256522999002
+guess = true

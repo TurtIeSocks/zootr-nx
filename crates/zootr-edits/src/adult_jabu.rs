@@ -5,7 +5,7 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result, bail, ensure};
-use oot_api::{Holds, Placement};
+use oot_api::{Check, Holds, Placement};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::{ModBuilder, Romfs};
 
@@ -63,8 +63,8 @@ const INSIDE: [Placement; 20] = [
 /// maintainer picked, each kept at its own height. The fountain keeps all
 /// four.
 const MOVED: [(u64, [f32; 2]); 2] = [
-    (Placement::ZFOctorokByJabusHead.hash(), [36.93, -45.94]),
-    (Placement::ZFOctorokInJabusBody.hash(), [32.06, -8.83]),
+    (Check::ZFAdultOctorok1.hash(), [36.93, -45.94]),
+    (Check::ZFAdultOctorok2.hash(), [32.06, -8.83]),
 ];
 
 /// Where the arch stood, low corner and high corner. The moss, turf, stones

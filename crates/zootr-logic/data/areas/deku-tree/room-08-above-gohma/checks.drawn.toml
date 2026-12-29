@@ -21,3 +21,15 @@ evidence = [
     "game data: the web at -68.6, 82.4, 6.5; Enemy Skulltula 13045411482607856843 at -79.7, 91.2, -5.0; the Gold Skulltula at -81.9, 86.7, -7.4 on Land Ivy Climbable A 01 17900147746153834228 to 2167879372277661154 (-82.1, 85.2 to 91.2, -7.4), 4.3 m over the web's floor",
     "kinds.toml: Spider Web A 02 takes full damage from Bomb and Fire",
 ]
+
+[[check]]
+hash = 1389497610339242575
+guess = true
+
+[[check]]
+hash = 36363846294697601
+guess = true
+
+[[check]]
+hash = 12163008694056182955
+guess = true

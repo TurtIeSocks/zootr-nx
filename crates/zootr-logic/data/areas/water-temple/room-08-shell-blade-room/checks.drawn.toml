@@ -13,3 +13,21 @@ evidence = [
     "both references: the Dragon Chest on the Iron Boots and the Hookshot (Ship's Dragon Room; Archipelago's Dragon Statue from the lowered water levels)",
     "the level: low, read from this entry's own evidence above (the water at another level was the Lullaby before the Water Temple's levels)",
 ]
+
+[[check]]
+hash = 16345352269518090463
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 14558847669970641807
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 18228413518384258054
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true

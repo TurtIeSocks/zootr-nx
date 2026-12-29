@@ -1003,3 +1003,122 @@ guess = true
 [[check]]
 hash = 15979435414095338111
 guess = true
+
+[[check]]
+hash = 7241117654868845960
+guess = true
+
+[[check]]
+hash = 15283180273081085233
+guess = true
+
+[[check]]
+hash = 426220452860271293
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 9183384152345199273
+guess = true
+
+[[check]]
+hash = 5718820953127880621
+guess = true
+
+[[check]]
+hash = 11162279673102334114
+guess = true
+
+[[check]]
+hash = 13754830446224747274
+part = "bc"
+guess = true
+
+[[check]]
+hash = 13780614021471380638
+part = "av"
+guess = true
+
+[[check]]
+hash = 8212213584529621277
+part = "bf"
+guess = true
+
+[[check]]
+hash = 18218752432841923856
+guess = true
+
+[[check]]
+hash = 3491284738539758360
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 9239245984150767266
+guess = true
+
+[[check]]
+hash = 11367289785534308679
+guess = true
+
+[[check]]
+hash = 5229254294240277422
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 7526023828344692411
+guess = true
+
+[[check]]
+hash = 3819742160261808833
+guess = true
+
+[[check]]
+hash = 2368042272356250732
+guess = true
+
+[[check]]
+hash = 113107690016997769
+part = "dm"
+guess = true
+
+[[check]]
+hash = 18104127878894889853
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 960570434774293203
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 9036745403174435342
+guess = true
+
+[[check]]
+hash = 17145662469897296821
+guess = true
+
+[[check]]
+hash = 799299629119277723
+guess = true
+
+[[check]]
+hash = 1835168054473297269
+guess = true
+
+[[check]]
+hash = 11330508296646705167
+guess = true
+
+[[check]]
+hash = 8266046215447170481
+part = "ag"
+guess = true

@@ -13,3 +13,15 @@ name = "Water Temple 1F Near Compass Pot 2"
 [[check]]
 hash = 10981980499166448881
 name = "Water Temple 1F Compass Room Like Like"
+
+[[check]]
+hash = 2516183860994194498
+name = "Water Temple 1F Compass Room Blue Tektite 1"
+
+[[check]]
+hash = 11206166510957983096
+name = "Water Temple 1F Compass Room Blue Tektite 2"
+
+[[check]]
+hash = 9164857587839140499
+name = "Water Temple B1 Below Compass Room Shell Blade"

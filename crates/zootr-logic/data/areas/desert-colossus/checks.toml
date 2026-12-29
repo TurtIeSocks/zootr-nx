@@ -320,3 +320,67 @@ name = "Colossus Grotto Adult Beamos"
 hash = 13278406691113966357
 name = "Colossus Grotto Child Beamos"
 impossible = "The child's copy of the grotto's Beamos, and the grotto lies under a rock only the Silver Gauntlets lift. A child lifts it only with Both Ages' Silver or Golden Gauntlets on, which brings it back. The adult has its own."
+
+[[check]]
+hash = 6355854010138559769
+name = "Colossus Adult Guay 1"
+
+[[check]]
+hash = 2194656045063464529
+name = "Colossus Adult Guay 2"
+
+[[check]]
+hash = 9018512633560551770
+name = "Colossus Adult Guay 3"
+
+[[check]]
+hash = 7833027752492389537
+name = "Colossus Child Guay 1"
+
+[[check]]
+hash = 5725349455557615637
+name = "Colossus Child Guay 2"
+
+[[check]]
+hash = 12577374380542531084
+name = "Colossus Child Guay 3"
+
+[[check]]
+hash = 7832076245636494447
+name = "Colossus Grotto Adult Skullwalltula 1"
+
+[[check]]
+hash = 5060376708357707716
+name = "Colossus Grotto Adult Skullwalltula 2"
+
+[[check]]
+hash = 5415638265601991183
+name = "Colossus Grotto Adult Skullwalltula 3"
+
+[[check]]
+hash = 4226532506368661268
+name = "Colossus Grotto Adult Skullwalltula 4"
+
+[[check]]
+hash = 2285830936906372666
+name = "Colossus Grotto Adult Skullwalltula 5"
+
+[[check]]
+hash = 4553146681015776635
+name = "Colossus Grotto Child Skullwalltula 1"
+
+[[check]]
+hash = 7474321594910972926
+name = "Colossus Grotto Child Skullwalltula 2"
+
+[[check]]
+hash = 7244093041908752288
+name = "Colossus Grotto Child Skullwalltula 3"
+
+[[check]]
+hash = 15220951526505157557
+name = "Colossus Grotto Child Skullwalltula 4"
+
+[[check]]
+hash = 14500303895353345100
+name = "Colossus Grotto Child Skullwalltula 5"

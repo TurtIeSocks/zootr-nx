@@ -133,3 +133,17 @@ guess = true
 hash = 13512404507962685409
 part = "e"
 guess = true
+
+[[check]]
+hash = 12986670475511585134
+part = "g"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 4.3 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 713960731573095603
+part = "g"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.1 m up, past a blade's reach"
+guess = true
