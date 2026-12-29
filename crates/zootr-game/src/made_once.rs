@@ -3,7 +3,7 @@
 //! what it is, what it was made from, the dump and this build of zootr, so
 //! it's never out of date, and two runs or two builds at once leave each
 //! other's alone. The ones used longest ago go once the folder is past
-//! [`MOST`].
+//! `MOST`.
 //!
 //! Keeping is a saving, never a reason for a seed to fail: an entry that
 //! can't be read is made again, and one that can't be written is a warning.
