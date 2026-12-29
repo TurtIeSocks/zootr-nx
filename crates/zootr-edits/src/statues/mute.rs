@@ -30,9 +30,9 @@ const SOURCE: &str = "Talk_00";
 /// The schedules quests swap in.
 const QUESTS: &str = "Pack/AIScheduleParam.pack.zs";
 
-type Muted = (&'static ActorName, &'static ItemName);
+pub(super) type Muted = (&'static ActorName, &'static ItemName);
 
-fn muted(new_game: &NewGame) -> Vec<Muted> {
+pub(super) fn muted(new_game: &NewGame) -> Vec<Muted> {
     (people::muted())
         .filter(|(_, soul)| waits(new_game, soul))
         .collect()
@@ -58,7 +58,7 @@ fn condition(row: &Byml) -> Result<(String, bool)> {
 }
 
 /// The BoolExp the twin of the usual row is on.
-fn missing(soul: &ItemName) -> String {
+pub(super) fn missing(soul: &ItemName) -> String {
     format!("{EVENT}_{soul}")
 }
 

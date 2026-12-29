@@ -4,7 +4,7 @@
 //!
 //! Some are left out until then, since a statue would break the scene
 //! that moves them. Someone other people's scenes need stays, and only
-//! says they aren't themselves ([`mute`]). What a scene does without its
+//! says they aren't themselves ([`mute`]), in gray ([`gray`]). What a scene does without its
 //! people is [`scenes`]' to say.
 //!
 //! Enemies whose souls are shuffled wait the same way ([`foes`]).
@@ -36,6 +36,7 @@ mod crowds;
 pub mod doors;
 mod event_box;
 mod foes;
+pub mod gray;
 pub mod locked;
 mod look;
 pub mod mute;

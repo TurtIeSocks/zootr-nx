@@ -374,6 +374,7 @@ impl<'a> Parts<'a> {
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
         crate::statues::write(romfs, builder, tables, &self.reads.people)?;
         crate::statues::mute::write(romfs, builder, new_game)?;
+        crate::statues::gray::write(romfs, builder, tables, new_game)?;
         crate::statues::mute::event(&mut events, new_game)?;
         crate::statues::serenade::event(&mut events, new_game)?;
         fields.extend(crate::statues::scenes::fields(new_game));

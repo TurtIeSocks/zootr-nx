@@ -33,6 +33,7 @@ mod freeze;
 mod full_wallets;
 mod gamedata;
 mod gear;
+mod gray;
 mod hunt;
 mod known;
 mod landing;
@@ -919,6 +920,7 @@ unsafe extern "C" fn link_update(actor: At<Actor>) {
         swim::drown(main, &table, actor);
         feather::update(main, &table, actor);
         known::watch(main, &table, actor);
+        gray::update(main, &table, actor);
         // Every actor's update comes here, and a Bool written now reads as
         // before until the next frame: each would write them again.
         if dev::is_player(main, table.offsets, actor)

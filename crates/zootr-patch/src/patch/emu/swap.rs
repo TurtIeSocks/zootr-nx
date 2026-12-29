@@ -10,8 +10,8 @@ use std::mem::offset_of;
 use unicorn_engine::RegisterARM64 as R;
 use zootr_hook::layout::Plain;
 use zootr_hook::layout::actor::{
-    Actor, ActorLink, CameraComponent, CameraTarget, Components, Player, Resident, ResidentList,
-    Residents, Resource,
+    Actor, ActorLink, CameraComponent, CameraTarget, Components, Drawn, Player, Resident,
+    ResidentList, Residents, Resource, Shape,
 };
 use zootr_hook::saved;
 use zootr_hook::{Ask, Mailbox, Outcome, Shared, Swap, list};
@@ -71,6 +71,8 @@ pub(super) enum Call {
     /// The manager, where Link wakes, and the part the camera followed
     /// last when the wake came.
     Wake(At<Residents>, [f32; 3], [f32; 9], At<CameraTarget>),
+    /// A model's colors set again, and the drawn one they went to.
+    SetColors(At<Shape>, At<Drawn>),
 }
 
 pub(super) struct Game {
@@ -192,6 +194,10 @@ impl Game {
         }
     }
 
+    pub(super) fn turn(&mut self, id: u32, on: bool) {
+        self.bools.insert(id, on);
+    }
+
     pub(super) fn bool(&self, id: u32) -> bool {
         self.bools.get(&id).copied().unwrap_or(false)
     }
@@ -308,6 +314,10 @@ impl Game {
                 };
                 self.calls
                     .push(Call::Pause(what, String::from_utf8(text).unwrap()));
+                0
+            }
+            _ if offset == o.funcs.set_colors.at() => {
+                self.calls.push(Call::SetColors(x0.into(), x1.into()));
                 0
             }
             // A drawn bow is any word but 0, and its projectile's name one

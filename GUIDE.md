@@ -441,7 +441,9 @@ soul.
 #### NPC Souls
 
 Whose souls are in the pool. A person is a grey stone statue until Link holds
-theirs: no talk, no trade, no gift.
+theirs: no talk, no trade, no gift. A few whom other people's scenes need, like
+the old man in the Market, keep moving instead: they're grey too, and only say
+that their soul is missing.
 
 | Setting | What it does |
 |---|---|

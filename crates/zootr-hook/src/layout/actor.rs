@@ -48,6 +48,7 @@ super::layout! {
     /// What an actor is made of. A part it doesn't have is null.
     Components {
         PLACED: At<Placed> = 0x0,
+        SHAPE: At<Shape> = 0x8,
         /// What it holds for Link: a chest's content.
         HOLDER: At<Holder> = 0x110,
         BAD_CONDITIONS: At<BadConditions> = 0x1b0,
@@ -85,6 +86,29 @@ super::layout! {
         HIDDEN: u8 = 0xe4,
         /// Its low bit tells the game the hide mask crossed zero.
         DIRTY: u8 = 0x120,
+    }
+
+    /// What draws an actor.
+    Shape {
+        VTABLE: usize = 0x0,
+        DRAWN: At<Drawn> = 0x18,
+        LOOKS: At<Looks> = 0x78,
+    }
+
+    /// The model as it's drawn now.
+    Drawn {}
+
+    /// The color animations an actor's model is set to as it's made.
+    Looks {
+        VTABLE: usize = 0x0,
+        COUNT: u32 = 0x10,
+        FIRST: At<Look> = 0x18,
+    }
+
+    Look [0x60] {
+        NAME: At<Text> = 0x0,
+        /// The frame it's held on. Under 0 it's passed over.
+        FRAME: f32 = 0x50,
     }
 
     /// How Link moves. It's part of his player object.

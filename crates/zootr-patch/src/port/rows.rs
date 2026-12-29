@@ -253,6 +253,7 @@ rows! {
         play_clip: Code,
         cure: Code,
         fill_bottle: Code,
+        set_colors: Code,
     }
     calls: Calls {
         content1: Code,
@@ -351,6 +352,8 @@ rows! {
         heap_list: Vtable,
         heap_unit: Vtable,
         heap_general: Vtable,
+        shape: Vtable,
+        looks: Vtable,
     }
     regions: Regions {
         cave: Code,

@@ -1,0 +1,181 @@
+//! The gray of the people who stay while their soul is missing ([`mute`]).
+//!
+//! Each keeps their actor and their model, and gets two looks more: gray,
+//! and their own colors again. The game sets a model's colors once, as it's
+//! made, so the hook has it set them anew when their soul is found. It knows
+//! the gray by its name, which says what they're gray for.
+
+use anyhow::{Context, Result};
+use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, materials, murmur3};
+use ounce_romfs::{ModBuilder, Romfs, actor_path, pack_file, pack_path};
+use zootr_hook::gray::PREFIX;
+
+use super::look::{Look, model, stone};
+use super::mute::{self, Muted};
+use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables, doc, raw, renamed, resolved, with_ref};
+use crate::known::{ItemName, field};
+use crate::settings::NewGame;
+
+/// `fmdb` in gray while `soul` is missing.
+fn gray(fmdb: &str, soul: &ItemName) -> Look {
+    let color = format!("{PREFIX}{:08x}", murmur3(mute::missing(soul)));
+    Look {
+        name: format!("{color}_{fmdb}"),
+        color,
+    }
+}
+
+/// `fmdb` in its own colors.
+fn own(fmdb: &str) -> Look {
+    let name = format!("Rando_Own_{fmdb}");
+    Look {
+        color: format!("{name}_Color"),
+        name,
+    }
+}
+
+/// What gives `model` back what `stone` takes.
+fn restored(model: &[u8], stone: &[Paint]) -> Result<Vec<Paint>> {
+    let all = materials(model)?;
+    let back = |gray: &Paint| {
+        let own = all.iter().find(|m| m.name == gray.material);
+        let own = own.with_context(|| format!("no {}", gray.material))?;
+        let samplers = own.samplers.iter().zip(&own.textures);
+        let textures = samplers.filter(|(s, _)| gray.textures.iter().any(|(g, _)| g == *s));
+        let params = own.params.iter();
+        let params = params.filter(|(hash, _)| gray.params.iter().any(|(g, _)| g == hash));
+        Ok(Paint {
+            material: own.name.clone(),
+            textures: textures.map(|(s, t)| (s.clone(), t.clone())).collect(),
+            params: params.copied().collect(),
+        })
+    };
+    stone.iter().map(back).collect()
+}
+
+/// Play `gray` over the colors `model` has, and those over `own`.
+fn wear(model: &mut BymlMap, gray: &Look, own: &Look) -> Result<()> {
+    let key = field::MODEL_VARIATION_ANIMS.get();
+    let theirs = model.get(key).map(|a| a.as_array().map(<[Byml]>::to_vec));
+    let mut anims = vec![gray.played()];
+    anims.extend(theirs.transpose()?.unwrap_or_default());
+    anims.push(own.played());
+    model.insert(key.into(), Byml::Array(anims));
+    Ok(())
+}
+
+/// Give each silent person their two looks.
+pub fn write(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    new_game: &NewGame,
+) -> Result<()> {
+    for who in mute::muted(new_game) {
+        dye(romfs, builder, tables, who).with_context(|| format!("{}'s gray", who.0))?;
+    }
+    Ok(())
+}
+
+fn dye(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    (actor, soul): Muted,
+) -> Result<()> {
+    let pack = builder.pack(actor.get())?;
+    let refs = pack.param()?[COMPONENTS].as_map()?.clone();
+    let info_at = pack_path(refs.text(MODEL).context("no model")?);
+    let mut info = resolved(&pack, &info_at)?;
+    let fmdb = info.text(field::FMDB_NAME).context("no fmdb")?;
+    let (gray, own) = (gray(fmdb, soul), own(fmdb));
+    let model = model(romfs, &info)?;
+    let paints = stone(&model, false)?;
+    own.write(builder, || restored(&model, &paints))?;
+    gray.write(builder, || Ok(paints))?;
+
+    wear(&mut info, &gray, &own)?;
+    let anim_at = pack_path(refs.text(ANIMATION).context("no animations")?);
+    let mut animation = resolved(&pack, &anim_at)?;
+    for look in [&gray, &own] {
+        look.carry(&mut animation)?;
+    }
+
+    let mut writer = pack.writer();
+    let param_at = actor_path(actor.get());
+    let old = raw(&pack, &param_at)?;
+    let like = BymlDoc::parse(&old)?;
+    let mut param = like.root.as_map()?.clone();
+    // Files of their own: others share these, and the game keeps whichever
+    // it loads first.
+    for (key, at, map) in [(MODEL, info_at, info), (ANIMATION, anim_at, animation)] {
+        let path = renamed(&at, &format!("{actor}_RandoGray"));
+        let theirs = raw(&pack, &at)?;
+        let bytes = doc(map, &BymlDoc::parse(&theirs)?).to_binary();
+        builder.add_scaled_entry(&path, &at, theirs.len(), bytes.len())?;
+        param = with_ref(&param, key.get(), &path)?;
+        writer.add_file(path, bytes);
+    }
+    let new = doc(param, &like).to_binary();
+    builder.resize(&param_at, old.len(), new.len())?;
+    writer.add_file(param_at, new);
+    builder.write(&pack_file(actor.get()), &writer.to_binary())?;
+
+    let mut rows = Ok(());
+    tables.edit(actor.get(), |actor, game| {
+        rows = (gray.carry(actor))
+            .and_then(|()| own.carry(actor))
+            .and_then(|()| wear(game, &gray, &own));
+    })?;
+    rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::known::actor;
+    use crate::statues::people;
+
+    /// Their own colors cover each thing the gray does, as the model has it.
+    #[test]
+    fn whatever_turns_gray_gets_its_color_back() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let pack = ounce_romfs::ActorPack::load(&romfs, actor::NPC_HYLIA_066_CHILD.get()).unwrap();
+        let at = crate::actors::path_of(&pack, MODEL).unwrap();
+        let model = model(&romfs, &resolved(&pack, &at).unwrap()).unwrap();
+        let gray = stone(&model, false).unwrap();
+        let own = restored(&model, &gray).unwrap();
+        assert!(!gray.is_empty());
+        for (g, o) in gray.iter().zip(&own) {
+            assert_eq!(g.material, o.material);
+            assert_eq!(g.textures.len(), o.textures.len());
+            assert_eq!(g.params.len(), o.params.len());
+            assert!(g != o, "{} never changes", g.material);
+        }
+    }
+
+    /// The hook reads a gray's reason out of its name.
+    #[test]
+    fn a_grays_name_says_what_it_is_for() {
+        let (_, soul) = people::muted().next().unwrap();
+        let gray = gray("Fake", soul);
+        let when = zootr_hook::gray::reason(gray.color.as_bytes());
+        assert_eq!(when, Some(murmur3(mute::missing(soul))));
+    }
+
+    #[test]
+    fn every_silent_person_can_turn_gray() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-gray");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        for who in people::muted() {
+            dye(&romfs, &mut builder, &mut tables, who)
+                .unwrap_or_else(|e| panic!("{}: {e:#}", who.0));
+        }
+    }
+}

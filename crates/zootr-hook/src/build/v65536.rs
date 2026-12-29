@@ -111,6 +111,7 @@ pub const V65536: Build = Build {
         play_clip: Func::new(0x92_0810),
         cure: Func::new(0x334_8c30),
         fill_bottle: Func::new(0x28c_4240),
+        set_colors: Func::new(0x3ab_9e60),
     },
     calls: Calls {
         content1: 0x2a8_d7d8,
@@ -209,6 +210,8 @@ pub const V65536: Build = Build {
         heap_list: 0x4b9_16d0,
         heap_unit: 0x4b9_1bb0,
         heap_general: 0x4b9_1df0,
+        shape: 0x4bf_b418,
+        looks: 0x4bf_bab0,
     },
     regions: Regions {
         cave: 0x17a_b980,

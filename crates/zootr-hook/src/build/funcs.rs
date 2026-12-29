@@ -4,8 +4,8 @@
 use super::typed::{Func, typed};
 use crate::layout::At;
 use crate::layout::actor::{
-    Actor, ActorLink, Component, Controller, EquipmentUser, Messenger, MoveState, Node,
-    PlayerComponent, Residents,
+    Actor, ActorLink, Component, Controller, Drawn, EquipmentUser, Messenger, MoveState, Node,
+    PlayerComponent, Residents, Shape,
 };
 use crate::layout::chest::{HolderSlot, Owner};
 use crate::layout::data::GameData;
@@ -282,6 +282,9 @@ typed! {
         /// Puts something in the first empty bottle, and nothing without
         /// one: what `OneShotPushToEmptyBottle` runs.
         fill_bottle(ask: *mut FillBottle);
+        /// Sets a model's colors from its looks, as when it's made: each
+        /// that plays and whose frame isn't under 0.
+        set_colors(shape: At<Shape>, drawn: At<Drawn>);
     }
 }
 
