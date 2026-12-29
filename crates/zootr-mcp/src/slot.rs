@@ -1,5 +1,6 @@
-//! The real world: the turn queue, the slot it grants, and the game on
-//! it, through `zootr-live` the command line uses.
+//! The real world: the turn queue and the slot it grants, or this
+//! machine's own game when no queue is set, and the game on it, through
+//! `zootr-live` the command line uses.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -22,13 +23,13 @@ use zootr_services::build::status;
 use zootr_services::config::{Config, TestSetup};
 use zootr_services::install::{self, Out};
 use zootr_services::turn::held::{self, Kept};
-use zootr_services::turn::{self, Ask, JoinRequest};
+use zootr_services::turn::{self, Ask, JoinRequest, TurnConfig, local};
 
 use crate::build::Build;
 use crate::check::Checked;
 use crate::frame::{Play, Reach};
 use crate::timings::part;
-use crate::world::{Known, Near, Seeded, World};
+use crate::world::{Known, LAPSES, Near, Seeded, World};
 
 /// Why a slot's game reached through a socket can't be played off Linux.
 const OFF_LINUX: &str = "a game reached through a socket is quit through that socket's peer, which \
@@ -58,18 +59,30 @@ impl Slot {
     }
 }
 
-/// The queue, refused without one.
-fn queue() -> Result<turn::TurnConfig> {
-    let turn = Config::load()?.turn;
-    ensure!(
-        turn.remote(),
-        "a run takes its slot from the turn queue: set turn.url in the config"
-    );
-    Ok(turn)
+/// Who hands out the game a run plays.
+enum Turns {
+    Queue(TurnConfig),
+    /// No queue is set: this machine's own game, by the local turn.
+    Local(TurnConfig),
+}
+
+impl Turns {
+    /// A queue that's set decides, whether or not it answers: the local
+    /// turn never stands in for it.
+    fn of(turn: TurnConfig) -> Self {
+        match turn.remote() {
+            true => Turns::Queue(turn),
+            false => Turns::Local(turn),
+        }
+    }
+}
+
+fn turns() -> Result<Turns> {
+    Ok(Turns::of(Config::load()?.turn))
 }
 
 impl Slot {
-    /// Whether this run holds the slot, as the queue says.
+    /// Whether this run holds the slot, as the queue or the local turn says.
     fn held(&self) -> Result<()> {
         held::renewed(&self.session).held()
     }
@@ -88,25 +101,40 @@ impl World for Slot {
     }
 
     fn join(&self, note: &str, on: Option<&str>) -> Result<usize> {
-        let joined = queue()?.ask(Ask::Join(JoinRequest {
+        let on = on.or(self.on.as_deref());
+        let queue = match turns()? {
+            Turns::Queue(queue) => queue,
+            Turns::Local(turn) => {
+                local::take(&turn, &self.session, note, on)?;
+                return Ok(0);
+            }
+        };
+        let joined = queue.ask(Ask::Join(JoinRequest {
             session: self.session.clone(),
             note: note.into(),
             urgent: false,
             both: false,
-            on: on.map(Into::into).or_else(|| self.on.clone()),
+            on: on.map(Into::into),
             patch: None,
         }))?;
         Ok(joined.place.unwrap_or_default())
     }
 
     fn wait(&self) -> Result<String> {
+        let queue = match turns()? {
+            Turns::Queue(queue) => queue,
+            Turns::Local(turn) => return Ok(local::game(&turn).into()),
+        };
         let session = self.session.clone();
-        let granted = queue()?.ask(Ask::Wait { session })?;
+        let granted = queue.ask(Ask::Wait { session })?;
         granted.game.context("the queue granted no game")
     }
 
     fn place(&self) -> Result<Option<usize>> {
-        let status = queue()?.ask(Ask::Status)?;
+        let Turns::Queue(queue) = turns()? else {
+            return Ok(None);
+        };
+        let status = queue.ask(Ask::Status)?;
         let waiting = status.queue.unwrap_or_default().waiting;
         Ok((waiting.iter())
             .position(|w| w.session == self.session)
@@ -118,8 +146,24 @@ impl World for Slot {
     }
 
     fn keep(&self, game: &str) -> Result<Kept> {
-        turn::name_game(game)?;
-        Ok(held::queued(self.session.clone()))
+        let session = self.session.clone();
+        Ok(match turns()? {
+            Turns::Queue(_) => {
+                turn::name_game(game)?;
+                held::queued(session)
+            }
+            Turns::Local(turn) => {
+                turn::name_game(&turn.here)?;
+                held::local(session)
+            }
+        })
+    }
+
+    fn unfreed(&self) -> String {
+        match turns() {
+            Ok(Turns::Local(_)) => format!("once it's quit, `{}` frees the turn", local::FREES),
+            _ => LAPSES.into(),
+        }
     }
 
     fn input(&self) -> Result<Box<dyn Input>> {
@@ -352,6 +396,20 @@ impl Play for Live {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_local_turn_is_gone_by_only_when_no_queue_is_set() {
+        assert!(matches!(Turns::of(TurnConfig::default()), Turns::Local(_)));
+        // Nothing answers there, and it's still the queue that's asked.
+        let set = TurnConfig {
+            url: "127.0.0.1:1".into(),
+            ..TurnConfig::default()
+        };
+        let Turns::Queue(queue) = Turns::of(set) else {
+            panic!("a set queue was passed over");
+        };
+        assert!(queue.ask(Ask::Status).is_err());
+    }
 
     #[test]
     fn only_a_bridged_game_off_linux_is_refused() {

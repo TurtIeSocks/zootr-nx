@@ -18,7 +18,11 @@ use crate::build::Build;
 use crate::check::Checked;
 use crate::frame::Reach;
 
-/// The queue, the slot it grants and the game on it.
+/// What becomes of a turn the queue handed out and a run never gave back.
+pub const LAPSES: &str = "it lapses by itself";
+
+/// The queue, the slot it grants and the game on it. With no queue set,
+/// the local turn and this machine's own game.
 pub trait World: Send + Sync + 'static {
     /// Why no run can start here, when none can.
     fn refuses(&self) -> Option<&'static str> {
@@ -44,6 +48,11 @@ pub trait World: Send + Sync + 'static {
 
     /// Play `game` from now on and keep its hold renewed with the queue.
     fn keep(&self, game: &str) -> Result<Kept>;
+
+    /// What becomes of a turn that's kept because its game may still be up.
+    fn unfreed(&self) -> String {
+        LAPSES.into()
+    }
 
     /// The granted game's input.
     fn input(&self) -> Result<Box<dyn Input>>;

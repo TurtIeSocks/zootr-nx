@@ -17,6 +17,7 @@ pub mod baked;
 pub mod build;
 pub mod held;
 mod identity;
+pub mod local;
 pub mod queue;
 pub mod remote;
 pub mod serve;
