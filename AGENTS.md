@@ -53,6 +53,7 @@ them by itself, read the file.
 | Find out a fact about the game | `.agents/skills/ask-the-game/SKILL.md` |
 | Add a check, or change what one needs | `.agents/skills/add-check/SKILL.md` |
 | Add, rename or remove a setting, preset or skip | `.agents/skills/add-setting/SKILL.md` |
+| See a change in the game, or have it played | `.agents/skills/playtest/SKILL.md` |
 
 ## Always true
 
