@@ -2570,10 +2570,10 @@
   },
   {
     "default": "all-six",
-    "description": "Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start",
+    "description": "How many of Ganon's Castle's six trials stand between Link and the tower. With All Six, he clears each one, as in the game. With Done, all six barriers are down from the start.",
     "id": "ganons-trials",
     "kind": "choice",
-    "label": "Skip Ganon's Trials",
+    "label": "Ganon's Trials",
     "options": [
       {
         "forces": [],
