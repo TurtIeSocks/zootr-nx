@@ -4,11 +4,11 @@
 //! its own holder, and drops it on the heart piece face. Its own code sets
 //! the pot's Bool once that held prize is taken, and stops dropping it
 //! after (`main` 0x26eec90, 0x26ee010). A world pickup in the slot drops,
-//! but is taken by touch, never sets the Bool and comes back on every load
-//! (Mac, 2026-11-21). So the slot holds a stand-in built on the heart
-//! piece's own actor, which keeps its take: live, it set the Bool and
-//! stayed gone after a reload. The drop scene binds the piece by name, so
-//! it names the stand-in too.
+//! but one whose take plays no get never sets the Bool and comes back on
+//! every load (Mac, 2026-11-21). So the slot holds a stand-in built on the
+//! heart piece's own actor, whose every take plays one: taken by a touch, it
+//! set the Bool and stayed gone after a reload (played 2026-12-28). The drop
+//! scene binds the piece by name, so it names the stand-in too.
 //!
 //! An item shown a step at a time has a stand-in per step. The slot names
 //! the first, and the hook holds the one Link would get (`zootr-hook`'s

@@ -563,6 +563,7 @@ pub const IS_OVERRIDE_TRAVERSE_BASE_POS: &Name = &n!(0x2961a73a7b5e5f94);
 pub const IS_PLAY: &Name = &n!(0x8d7e13c237738a53);
 pub const IS_PLAYING_EVENT: &Name = &n!(0xff1ce3fd18466cff);
 pub const IS_PLAY_AS_ALL_SLOT: &Name = &n!(0xdca6dce4ee98ccee);
+pub const IS_PLAY_GET_EVENT_POUCH_MAX: &Name = &n!(0x4f1f253f67cd7bcc);
 pub const IS_POSSIBLE_TO_BOTTLE: &Name = &n!(0x12b9ba9d202d0b23);
 pub const IS_REPLACE: &Name = &n!(0xd1060299e61da293);
 pub const IS_RESPAWN: &Name = &n!(0x61dafd7b5588aa8f);

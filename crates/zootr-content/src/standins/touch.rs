@@ -195,9 +195,17 @@ fn lend_take(
     Ok(())
 }
 
+/// What a pouch says for a touch to take its item, and to play its get when
+/// Link can hold no more of it. Without the second, one he already has goes
+/// with no window, and the Goron pot never learns it was taken (played
+/// 2026-12-28).
+pub const UNASKED_TAKE: [&Name; 2] = [field::DEFAULT_AUTO_GET, field::IS_PLAY_GET_EVENT_POUCH_MAX];
+
 /// Have Link take `pouch`'s item without asking.
 pub(super) fn take(pouch: &mut BymlMap) {
-    pouch.insert(field::DEFAULT_AUTO_GET.get().into(), Byml::Bool(true));
+    for key in UNASKED_TAKE {
+        pouch.insert(key.get().into(), Byml::Bool(true));
+    }
 }
 
 /// Edit the game's own pickups that wait for A.
@@ -319,8 +327,9 @@ mod tests {
             assert_eq!(unasked(&pack).unwrap(), Some(true), "{name}");
             assert!(fetched(&pack).unwrap(), "{name}");
             let pouch = resolved(&pack, &path_of(&pack, POUCH).unwrap()).unwrap();
-            let auto = pouch.get(field::DEFAULT_AUTO_GET.get());
-            assert_eq!(auto, Some(&Byml::Bool(true)), "{name}");
+            for key in UNASKED_TAKE {
+                assert_eq!(pouch.get(key.get()), Some(&Byml::Bool(true)), "{name}");
+            }
             if waits.body {
                 let param = pack.param().unwrap();
                 assert_eq!(component(&param, PHYSICS), body, "{name}");
