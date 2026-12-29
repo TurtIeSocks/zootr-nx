@@ -61,6 +61,7 @@ vi.mock("@/bindings", () => ({
     hintReadEvent: { listen: () => Promise.resolve(() => {}) },
     itemsEvent: { listen: () => Promise.resolve(() => {}) },
     runsChanged: { listen: () => Promise.resolve(() => {}) },
+    quickReport: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
     schema: () =>

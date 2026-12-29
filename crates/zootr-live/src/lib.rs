@@ -19,6 +19,7 @@ pub mod live;
 pub mod look;
 pub mod nav;
 pub mod play;
+pub mod quick_report;
 pub mod recorder;
 pub mod sweep;
 pub mod target;

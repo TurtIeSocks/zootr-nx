@@ -43,6 +43,7 @@ mod map_dev;
 mod map_ground;
 mod measure;
 mod pop_out;
+mod quick_report;
 mod report;
 mod rescue;
 mod run_log;
@@ -407,6 +408,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             reveal_history,
             report::report_name,
             report::report_save,
+            quick_report::reveal_quick_reports,
             export::export_name,
             export::export_save,
             export::share_without_seed,
@@ -593,6 +595,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             checks::HintReadEvent,
             items::ItemsEvent,
             timeline::VisitEvent,
+            quick_report::QuickReport,
             archipelago::ApEvent,
             runs::RunsChanged,
             measure::MeasureChanged,
@@ -748,6 +751,7 @@ pub fn run() -> tauri::Result<()> {
             let handle = app.handle().clone();
             std::thread::spawn(move || runs::check_loans(handle));
             app.manage(Live::new(app.handle().clone()));
+            quick_report::listen(app.handle());
             Ok(app.state::<Live>().watch(app.handle())?)
         })
         .build(context)?

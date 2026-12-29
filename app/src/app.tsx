@@ -28,6 +28,7 @@ import { init as initChecks } from "@/stores/checks";
 import { init as initConfig, useConfig } from "@/stores/config";
 import { init as initItems } from "@/stores/items";
 import { init as initLive } from "@/stores/live";
+import { init as initQuickReports } from "@/stores/quick-report";
 import { init as initRuns, useRuns } from "@/stores/runs";
 import { init as initSeeds, useSeeds } from "@/stores/seeds";
 import { decideSetup, useSetup } from "@/stores/setup";
@@ -79,6 +80,7 @@ function start() {
   void initItems();
   void initConfig();
   void initUpdate();
+  void initQuickReports();
 }
 
 /** Starts the stores and shows the app once the config and history load. */

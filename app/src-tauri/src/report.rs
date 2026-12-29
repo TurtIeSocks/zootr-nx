@@ -15,14 +15,33 @@ use crate::{Res, app_log, blocking};
 #[specta::specta]
 pub(crate) async fn report_name(run: Option<String>) -> String {
     let name = match run {
-        Some(id) => Runs::load()
-            .ok()
-            .and_then(|runs| Some(runs.get(&id).ok()?.name.clone())),
+        Some(id) => run_name(&id),
         None => History::load()
             .ok()
             .and_then(|h| Some(h.installed_entry().ok()?.label.name.clone())),
     };
     report_bundle::file_name(name.as_deref())
+}
+
+/// Run `id`'s name.
+pub(crate) fn run_name(id: &str) -> Option<String> {
+    Some(Runs::load().ok()?.get(id).ok()?.name.clone())
+}
+
+/// What a report made now holds, about run `run` when given.
+pub(crate) fn input(
+    app: &AppHandle,
+    page: String,
+    note: String,
+    run: Option<&str>,
+) -> anyhow::Result<Input> {
+    let version = app.package_info().version.to_string();
+    let commit = env!("ZNX_COMMIT").into();
+    let app_log = app_log::current_file();
+    match run {
+        Some(id) => Input::for_run(version, commit, page, note, app_log, id),
+        None => Input::current(version, commit, page, note, app_log),
+    }
 }
 
 /// Saves the report zip at `path`, about run `run` when given, then shows
@@ -36,14 +55,8 @@ pub(crate) async fn report_save(
     note: String,
     run: Option<String>,
 ) -> Res<()> {
-    let version = app.package_info().version.to_string();
     blocking(move || {
-        let commit = env!("ZNX_COMMIT").into();
-        let app_log = app_log::current_file();
-        let input = match run {
-            Some(id) => Input::for_run(version, commit, page, note, app_log, &id)?,
-            None => Input::current(version, commit, page, note, app_log)?,
-        };
+        let input = input(&app, page, note, run.as_deref())?;
         report_bundle::write(&input, &path)?;
         // The zip is saved: failing to show it isn't a failure to save.
         if let Err(e) = crate::show(&path) {

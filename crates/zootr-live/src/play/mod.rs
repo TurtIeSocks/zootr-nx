@@ -54,6 +54,17 @@ pub fn input(target: &Target, game: Option<&Path>) -> Result<Box<dyn Input + Sen
     })
 }
 
+/// Saves a frame of `target`'s running game at `to`, as the target takes
+/// one. It presses nothing, so any target's game will do, not only a
+/// harness's.
+pub fn frame(target: &Target, to: &Path) -> Result<()> {
+    let app = target.app.clone();
+    match &target.bridge {
+        Some(socket) => Native::new(app, vec![], vec![], socket.clone()).shot(to),
+        None => Mac::new(app, vec![], vec![], target.control.clone()).shot(to),
+    }
+}
+
 /// A run's own folder, `<kind>/<time>-<name>/` beside the app's live
 /// logs.
 pub fn folder(kind: &str, name: &str) -> Result<PathBuf> {

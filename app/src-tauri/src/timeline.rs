@@ -23,12 +23,13 @@ impl tauri_specta::Event for VisitEvent {
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn timeline(app: AppHandle, id: u32) -> Res<Timeline> {
-    blocking(move || {
-        let history = History::load()?;
-        let entry = history.get(id)?;
-        let checked = (app.state::<Checks>().checked(id)).unwrap_or_default();
-        let romfs = Config::load()?.romfs()?;
-        timeline::timeline(entry, &history.report(id)?, &checked, &romfs)
-    })
-    .await
+    blocking(move || of(&app, &History::load()?, id)).await
+}
+
+/// Seed `id` of `history`'s timeline, as [`timeline`] gives it.
+pub(crate) fn of(app: &AppHandle, history: &History, id: u32) -> anyhow::Result<Timeline> {
+    let entry = history.get(id)?;
+    let checked = (app.state::<Checks>().checked(id)).unwrap_or_default();
+    let romfs = Config::load()?.romfs()?;
+    timeline::timeline(entry, &history.report(id)?, &checked, &romfs)
 }

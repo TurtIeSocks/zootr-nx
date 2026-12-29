@@ -231,6 +231,10 @@ Changes the open playthrough's save, without starting a new game.
   logs, the seed's settings and spoiler, and the save's slots (never the
   account), about the open playthrough when there is one. Then it opens
   the issue form.
+- Quick Reports, in the app's Settings, saves one while you play: click the
+  left stick twice, quickly. Two beeps say it's saved. Each is a folder with a
+  picture of the game and that zip, which also says where Link is and his
+  latest checks. Keep the picture out of an issue: it's the game's art.
 - Any part of the window that breaks shows what went wrong, and the rest
   keeps working.
 

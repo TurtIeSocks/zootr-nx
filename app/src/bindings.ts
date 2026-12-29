@@ -192,6 +192,8 @@ export const commands = {
 	 *  it in the file browser.
 	 */
 	reportSave: (path: string, page: string, note: string, run: string | null) => typedError<null, string>(__TAURI_INVOKE("report_save", { path, page, note, run })),
+	/**  Show the quick reports' folder in the system's file browser. */
+	revealQuickReports: () => typedError<null, string>(__TAURI_INVOKE("reveal_quick_reports")),
 	/**  The file name `what` of run `run` is saved under to begin with. */
 	exportName: (run: string, what: Export) => typedError<string, string>(__TAURI_INVOKE("export_name", { run, what })),
 	/**
@@ -862,6 +864,7 @@ export const events = {
 	markEvent: makeEvent<MarkEvent, MarkEvent>("mark-event"),
 	measureChanged: makeEvent<MeasureChanged, MeasureChanged>("measure-changed"),
 	padPressed: makeEvent<PadPressed, PadPressed>("pad-pressed"),
+	quickReport: makeEvent<QuickReport, QuickReport>("quick-report"),
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	runsChanged: makeEvent<RunsChanged, RunsChanged>("runs-changed"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
@@ -1401,6 +1404,8 @@ export type Config = {
 	 *  `Default` leaves checks on.
 	 */
 	no_update_check?: boolean,
+	/**  Two quick left stick clicks save a quick report of the running game. */
+	quick_reports?: boolean,
 } & Draft;
 
 /**  What a check takes. */
@@ -3779,6 +3784,12 @@ export type Progress = {
 	songs: number,
 	/**  Time played in seconds, when the save holds it. */
 	played: number | null,
+};
+
+/**  A quick report was saved in `folder`, or why it wasn't. */
+export type QuickReport = {
+	folder: string | null,
+	error: string | null,
 };
 
 export type Rebuild = {
