@@ -75,6 +75,14 @@ pub fn decides(on: &Words) -> bool {
     on.has(Setting::KakarikoGateLetter) && !on.has(Setting::KakarikoGate)
 }
 
+/// What the game reads for the gate being open.
+pub fn opens(on: &Words) -> String {
+    match decides(on) {
+        true => letter(),
+        false => SHOWN.to_string(),
+    }
+}
+
 /// Every BoolExp on [`SHOWN`] reads the letter: the Mask Shop's.
 pub fn game_data(root: &mut Byml) -> Result<()> {
     let read = gamedata::read_instead(root, SHOWN, &letter())?;

@@ -23,8 +23,8 @@ use zootr_game::{checks, flows};
 use zootr_hook::Spot;
 use zootr_ids::living;
 use zootr_ids::settings::{
-    AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, DropPick, DungeonEntrances, DungeonKeys,
-    GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, KeyRings,
+    AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, Dogs, DropPick, DungeonEntrances,
+    DungeonKeys, GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, KeyRings,
     MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, StoneHints, every_shuffle,
     favorites,
 };
@@ -251,6 +251,8 @@ fn everything(romfs: &Romfs) -> (Settings, Extras) {
     // They edit the pouch table too, and once wrote it over the stand-ins'
     // rows.
     settings.set(Setting::Bombchus, Bombchus::Free);
+    settings.set(Setting::Dogs, Dogs::Anywhere);
+    settings.set(Setting::DogsInDungeons, true);
     let extras = Extras {
         place: chosen(romfs),
         exclude: EXCLUDED
@@ -330,6 +332,7 @@ pub fn ways() -> Option<&'static Mod> {
         settings.set(Setting::ShuffleDungeonEntrances, DungeonEntrances::On);
         settings.set(Setting::ShuffleBossEntrances, BossEntrances::On);
         settings.set(Setting::OpenForest, OpenForest::Open);
+        settings.set(Setting::Dogs, Dogs::Market);
         settings.extend(living::settings().map(|id| (id, true.into())));
         settings.set(Setting::IceTraps, IceTraps::Lots);
         settings.set(Setting::Hints, StoneHints::Always);

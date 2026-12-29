@@ -272,6 +272,10 @@ MarketDogPickle = 10083118742802102802
 MarketDogDumpling = 4311755299472318229
 MarketDogNoodle = 8032573725325455066
 MarketDogWaffles = 56045248516171561
+# Richard while he's missing, by which of the game's three spots it drew.
+MarketRichardFirst = 2049679476173821084
+MarketRichardSecond = 14327379207017884455
+MarketRichardThird = 14347642661140999207
 MarketTreasureChestGameDoor = 5239279566927705040
 MarketTreasureChestGameMissChest1 = 7390716194495618474
 MarketTreasureChestGameMissChest2 = 12114077686306649660
