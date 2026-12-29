@@ -14,11 +14,12 @@ use zootr_game::known::MapName;
 use zootr_logic::lang::{Expr, parse};
 use zootr_logic::rules::rooms::{Part, RoomFile, Via, part_of};
 use zootr_logic::rules::{ALWAYS, Book};
-use zootr_logic::shape::{Corners, Rings, encloses};
+use zootr_logic::shape::{Corners, encloses};
 use zootr_seed::map::shown::State;
 
 mod asks;
 mod carry;
+mod climbs;
 mod dive;
 mod ride;
 
@@ -46,9 +47,6 @@ const OFF: f32 = 4.0;
 /// Floor no further than this off a zone's height, in m, is its own. Further,
 /// it's the zone's it runs on from, if one does: a ledge over a zone's edge.
 const LEVEL: f32 = 1.0;
-
-/// How far past its outline a climb's end is still a zone's, in m.
-const LIP: f32 = 2.0;
 /// How far past its outline a zone's floor runs on, in m, where no zone has
 /// it.
 const ROUND: f32 = 3.0;
@@ -198,9 +196,10 @@ impl Ground {
         let first = floor.level.floors.unwrap_or(usize::MAX);
         let (own, mut of) = faces_of(&graph, places, first);
         let jumps = limits().measured(search.jumps);
-        let found = self.open_ways(&graph, &air, &jumps.padded(SHORT), state);
+        let mut found = self.open_ways(&graph, &air, &jumps.padded(SHORT), state);
         going()?;
-        lips(places, &found, &mut of);
+        climbs::off_slivers(&graph, first, &mut found);
+        climbs::lips(places, &found, &mut of);
         // Beds the navmesh leaves out, after its faces: only a walk along the
         // bottom knows them.
         let shut = floor.obstacles.iter().flat_map(|(_, _, solids)| solids);
@@ -568,44 +567,6 @@ fn faces_of(
     (own, of)
 }
 
-/// Gives each end of a climb among `found` that's in no place the nearest
-/// one level with it, no further than [`LIP`] off: outlines stop short of the
-/// lip a ladder or ivy ends on.
-fn lips(places: &[Place], found: &[Crossing], of: &mut [Option<usize>]) {
-    let climbs = (found.iter()).filter(|c| c.via == Via::Climb && c.by.is_some());
-    for (f, [x, y, z]) in climbs.flat_map(|c| [(c.from, c.leave), (c.to, c.land)]) {
-        if of[f].is_some() {
-            continue;
-        }
-        let off = |p: &Place| {
-            let at = nearest_on(&p.zone.0, [x, z])?;
-            let level = (p.zone.1.middle(at) - y).abs() <= LEVEL;
-            let off = (at[0] - x).hypot(at[1] - z);
-            (level && off <= LIP).then_some(off)
-        };
-        of[f] = (places.iter().enumerate())
-            .filter_map(|(i, p)| Some((off(p)?, i)))
-            .min_by(|a, b| a.0.total_cmp(&b.0))
-            .map(|(_, i)| i);
-    }
-}
-
-/// The spot of `rings`' edges nearest `p`, or `p` itself inside them.
-fn nearest_on(rings: &Rings, p: [f32; 2]) -> Option<[f32; 2]> {
-    if encloses(rings, p) {
-        return Some(p);
-    }
-    let edges = (rings.iter()).flat_map(|r| r.iter().zip(r.iter().cycle().skip(1)));
-    let on = edges.map(|(a, b)| {
-        let d = [b[0] - a[0], b[1] - a[1]];
-        let long = (d[0] * d[0] + d[1] * d[1]).max(f32::EPSILON);
-        let t = (((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / long).clamp(0.0, 1.0);
-        [a[0] + d[0] * t, a[1] + d[1] * t]
-    });
-    let far = |q: &[f32; 2]| (q[0] - p[0]).hypot(q[1] - p[1]);
-    on.min_by(|a, b| far(a).total_cmp(&far(b)))
-}
-
 /// Gives the faces in no place that a walk of [`ROUND`] m from one gets to
 /// the place it's in.
 fn run_on(graph: &Graph, of: &mut [Option<usize>]) {
@@ -888,34 +849,6 @@ pub(super) mod tests {
         let (own, of) = faces_of(&graph, &places, usize::MAX);
         assert_eq!(of, [Some(0), Some(0), Some(1)]);
         assert_eq!(own, [Some(0), None, Some(1)]);
-    }
-
-    /// The ivy by Zora's River's grotto ends on a lip a metre past the zone on
-    /// top.
-    #[test]
-    fn a_climbs_end_just_past_a_zone_is_the_zones() {
-        let places = [
-            zone([-4.0, 0.0, 0.0, 4.0], 6.5),
-            zone([0.5, 0.0, 9.0, 4.0], 3.0),
-        ];
-        let climb = |x: f32| Crossing {
-            leave: [2.0, 3.0, 2.0],
-            land: [x, 6.0, 2.0],
-            by: Some(1),
-            ..over(0, 1, Via::Climb, 0.0, 0.0)
-        };
-        let ends = |c: Crossing| {
-            let mut of = [None; 2];
-            lips(&places, &[c], &mut of);
-            of
-        };
-        assert_eq!(ends(climb(1.0)), [Some(1), Some(0)]);
-        assert_eq!(ends(climb(2.5)), [Some(1), None], "too far off");
-        let ledge = Crossing {
-            by: None,
-            ..climb(1.0)
-        };
-        assert_eq!(ends(ledge), [None, None]);
     }
 
     /// Water swum is gone to where it's swum: neither on its bed nor on the

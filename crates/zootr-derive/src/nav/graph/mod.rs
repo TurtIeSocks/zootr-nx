@@ -498,7 +498,7 @@ impl<'a> Graph<'a> {
 
     /// The spot of the mesh's edges nearest `p` within `reach`, among
     /// those `keep` allows by face and spot.
-    fn nearest(
+    pub(crate) fn nearest(
         &self,
         p: [f32; 3],
         reach: f32,
