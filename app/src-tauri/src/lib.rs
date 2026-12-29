@@ -451,6 +451,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::link_drafts::map_link_drafts,
             map_dev::link_drafts::dev_covered_drafts,
             map_dev::link_drafts::dev_save_drafts,
+            map_dev::fetch_drafts::dev_drop_fetched,
             map_ground::map_ground,
             map_ground::map_shown,
             map_ground::skins::map_skins,

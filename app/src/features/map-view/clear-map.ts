@@ -83,9 +83,12 @@ export function taken(maps: ClearedMap[]) {
   const drafts = sum(maps, (t) => t.drafts);
   const across =
     drafts > 0 ? `, ${count(drafts, "more unreviewed draft")}` : "";
+  const fetched = sum(maps, (t) => t.fetched);
+  const far =
+    fetched > 0 ? `, ${count(fetched, "check")} fetched from afar` : "";
   const shapes = sum(maps, (t) => t.shapes);
   const off = shapes > 0 ? `, and the shapes of ${shapes} that stay` : "";
-  return `${count(zones, "zone")}${hers} and ${links} inside them${read}${across}${off}`;
+  return `${count(zones, "zone")}${hers} and ${links} inside them${read}${across}${far}${off}`;
 }
 
 /** What a clear leaves, and why. */

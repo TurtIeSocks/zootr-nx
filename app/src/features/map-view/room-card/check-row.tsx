@@ -1,5 +1,6 @@
 import { commands, type DevCheckRule, type DevRoom } from "@/bindings";
 import { CheckName } from "@/features/map-view/room-card/check-name";
+import { DropFetched } from "@/features/map-view/room-card/drop-fetched";
 import { LitRow } from "@/features/map-view/room-card/lit-row";
 import { RuleForm } from "@/features/map-view/room-card/rule-form";
 import { Unreviewed } from "@/features/map-view/room-card/unreviewed";
@@ -16,7 +17,8 @@ interface CheckRowProps {
 }
 
 /** A check in a moved place: its own rule over its kind's need, shown in
- * grey until one is typed, its note, and its zone. */
+ * grey until one is typed, its note, and its zone, or a button to delete it
+ * where it's only fetched from here. */
 export function CheckRow({ rule, room, zones }: CheckRowProps) {
   const set = (needs: string, why: string, zone: string) =>
     call(
@@ -47,12 +49,16 @@ export function CheckRow({ rule, room, zones }: CheckRowProps) {
           />
         )}
         <span className="ml-auto">
-          <ZoneSelect
-            zones={zones}
-            value={room.part}
-            what={`check ${rule.hash}`}
-            move={(zone) => set(rule.needs, rule.why, zone)}
-          />
+          {rule.fetched ? (
+            <DropFetched hash={rule.hash} room={room} />
+          ) : (
+            <ZoneSelect
+              zones={zones}
+              value={room.part}
+              what={`check ${rule.hash}`}
+              move={(zone) => set(rule.needs, rule.why, zone)}
+            />
+          )}
         </span>
       </div>
       <RuleForm

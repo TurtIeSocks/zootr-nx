@@ -53,8 +53,9 @@ function OpenCard({ map }: { map: string }) {
         </Button>
       </header>
       <p className="text-ink-faint text-xs">
-        Finds how Link gets between zones that have no link yet. Saved ones stay
-        marked as guesses until you review them
+        Finds how Link gets between zones that have no link yet, and the checks
+        he fetches from afar. Saved ones stay marked as guesses until you review
+        them
       </p>
       <FindLinkDrafts />
       <CoverLinkDrafts map={map} />

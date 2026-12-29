@@ -11,10 +11,11 @@ use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{
-    Clip, Ground, Kind, Outline, Piece, Place, Search, Uncut, Way, Zone,
+    Clip, Fetch, Ground, Kind, Outline, Piece, Place, Search, Uncut, Way, Zone,
 };
 use zootr_derive::nav::mesh::steepest;
 use zootr_derive::nav::water::float;
+use zootr_game::checks::ItemCheck;
 use zootr_game::known::MapName;
 use zootr_logic::rules::Book;
 use zootr_logic::shape::Rings;
@@ -182,16 +183,23 @@ fn floors(app: &AppHandle, area: &str, child: bool) -> anyhow::Result<Option<Flo
     })
 }
 
+/// What a search between zones finds, each by its zones' places.
+pub(crate) struct Found {
+    pub ways: Vec<Way>,
+    pub fetches: Vec<Fetch>,
+}
+
 /// The easiest way from each of `places` on area `area` to each other one in
-/// `state`, as [`Ground::ways`] finds them by `book`.
-pub(crate) fn ways(
+/// `state`, as [`Ground::ways`] finds them by `book`, and which of the checks
+/// `every` Link fetches from one ([`Ground::fetches`]).
+pub(crate) fn found(
     app: &AppHandle,
     (area, state): (&str, &Shown),
-    book: &Book,
+    (book, every): (&Book, &[ItemCheck]),
     jumps: f32,
     places: impl FnOnce(&MapName) -> Vec<Place>,
     stop: &AtomicBool,
-) -> anyhow::Result<Vec<Way>> {
+) -> anyhow::Result<Found> {
     let ground = ground(app, area, state)?;
     let on = on(app, area, state)?;
     let places = places(&on.map);
@@ -201,7 +209,10 @@ pub(crate) fn ways(
         jumps,
         stop,
     };
-    ground.ways(&on.romfs, &on.map, &search, state)
+    Ok(Found {
+        ways: ground.ways(&on.romfs, &on.map, &search, state)?,
+        fetches: ground.fetches(&on.romfs, &on.map, (book, &places), every, state)?,
+    })
 }
 
 /// The ground under an outline, as its map's age finds it on a new file.

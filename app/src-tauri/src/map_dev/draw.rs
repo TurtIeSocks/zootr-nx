@@ -109,7 +109,7 @@ pub(crate) struct DevLinkChange {
 /// Saves `edit` in the checkout, kept to undo.
 pub(super) fn relink(app: &AppHandle, edit: &LinkEdit) -> anyhow::Result<DevTurn> {
     let what = match edit {
-        LinkEdit::Draft(_) => "new links",
+        LinkEdit::Draft(..) => "new links",
         _ => "link change",
     };
     let (_, id) = saved(app, what, |dir| {

@@ -1,5 +1,6 @@
 import type {
   DevClears,
+  DevDrafts,
   DevHalves,
   DevLinkDraft,
   DevRoom,
@@ -203,23 +204,34 @@ export interface JoinPicks {
   keep?: string;
 }
 
-/** A drafted link, and the way back where it asks the same. */
-export interface LinkPair {
+/** A draft as it's listed and drawn: a link, with the way back where it
+ * asks the same, or a check Link fetches. */
+export interface DraftLine {
   key: string;
-  there: DevLinkDraft;
-  back: DevLinkDraft | null;
+  /** The drafts it stands for, by their keys. */
+  keys: string[];
+  /** The zone it leaves. */
+  from: { room: number; part: string };
+  /** The zone a link goes to, or the check's name. */
+  to: { room: number; part: string } | string;
+  /** How a link goes, none for a check. */
+  via: string | null;
+  needs: string;
+  why: string;
+  ends: DevLinkDraft["ends"];
+  heights: DevLinkDraft["heights"];
 }
 
-/** The links drafted between a map's zones, while they're out. */
+/** What's drafted between a map's zones, while it's out. */
 export interface LinkDrafts {
   map: string;
   /** They're being found. */
   finding?: boolean;
   /** Those found, the ones dropped left out. */
-  found?: DevLinkDraft[];
+  found?: DevDrafts;
   /** Those of them the rest cover, by their keys: not shown, nor saved. */
   covered?: string[];
-  /** The pair picked, by its key. */
+  /** The one picked, by its key. */
   picked?: string;
 }
 

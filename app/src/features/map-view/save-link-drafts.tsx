@@ -4,17 +4,18 @@ import { openGuesses } from "@/features/map-view/guesses";
 import {
   closeLinkDrafts,
   coveredIn,
-  uncovered,
-  waysOf,
+  linesOf,
+  without,
 } from "@/features/map-view/link-drafts";
 import { inTurn, offerUndo, settled } from "@/features/map-view/logic-edits";
 import { usePanelStore } from "@/features/map-view/panel-store";
 import { useOpenDrafts } from "@/features/map-view/use-open-drafts";
-import { useOpenPairs } from "@/features/map-view/use-open-pairs";
+import { useOpenLines } from "@/features/map-view/use-open-lines";
 import { call } from "@/lib/api";
 import { count } from "@/lib/format";
 import { useBusy, useRun } from "@/lib/request";
 import { RequestProvider } from "@/lib/request-provider";
+import type { DraftLine } from "@/stores/moments-pages";
 
 /** Saves every draft left as one save. */
 export function SaveLinkDrafts({ map }: { map: string }) {
@@ -25,17 +26,24 @@ export function SaveLinkDrafts({ map }: { map: string }) {
   );
 }
 
-/** How many links there are, and the button that saves them. */
+/** How many links and checks `lines` stand for, in words: "3 links and 1
+ * check". */
+function said(lines: DraftLine[]) {
+  const checks = lines.filter((l) => l.via === null).length;
+  const links = lines.flatMap((l) => l.keys).length - checks;
+  const some = (n: number, what: string) => (n > 0 ? [count(n, what)] : []);
+  return [...some(links, "link"), ...some(checks, "check")].join(" and ");
+}
+
+/** What there is to save, and the button that saves it. */
 function SaveAll({ map }: { map: string }) {
-  const pairs = useOpenPairs(map);
+  const lines = useOpenLines(map);
 
-  const links = pairs.flatMap(waysOf).length;
-
-  if (links === 0) return null;
+  if (lines.length === 0) return null;
 
   return (
     <footer className="flex items-center gap-2">
-      <span className="mr-auto tabular-nums">{count(links, "link")}</span>
+      <span className="mr-auto tabular-nums">{said(lines)}</span>
       <SaveButton map={map} />
     </footer>
   );
@@ -51,14 +59,14 @@ function SaveButton({ map }: { map: string }) {
   const run = useRun();
 
   const save = async () => {
-    const drafts = uncovered(open, await coveredIn(open));
-    const links = count(drafts.length, "link");
+    const drafts = without(open, await coveredIn(open));
+    const all = said(linesOf(drafts));
     const { version } = await inTurn(
       () => call(commands.devSaveDrafts(drafts)),
-      `Saving ${links}`,
+      `Saving ${all}`,
     );
     closeLinkDrafts();
-    offerUndo(panel, `Saved ${links} to review`, version);
+    offerUndo(panel, `Saved ${all} to review`, version);
     await settled(panel, version);
     openGuesses(map);
   };

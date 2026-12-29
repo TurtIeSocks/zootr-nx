@@ -50,7 +50,7 @@ export function GuessesCard({ map, data, onClose }: GuessesCardProps) {
         ))}
         {checks.map(({ room, entry }) => (
           <CheckRow
-            key={`check:${room.leaf}:${entry.hash}`}
+            key={`check:${room.leaf}:${room.part}:${entry.hash}`}
             rule={entry}
             room={room}
             zones={zonesOf(rooms, room)}

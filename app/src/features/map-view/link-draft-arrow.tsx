@@ -1,32 +1,32 @@
 import { ArrowPath, type ArrowPathProps } from "@/features/map-view/arrow-path";
+import { draftColor } from "@/features/map-view/draft-color";
 import { pickDraft } from "@/features/map-view/link-drafts";
-import { viaColor } from "@/features/map-view/rooms";
 import type { Corner } from "@/lib/map/rings";
-import type { LinkPair } from "@/stores/moments-pages";
+import type { DraftLine } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link LinkDraftArrow}. */
 interface LinkDraftArrowProps {
-  pair: LinkPair;
+  line: DraftLine;
   r: number;
 }
 
 /** A draft on the map: dashed, in its kind's colour, over the tint of what's
  * picked. A click picks it on the card. */
-export function LinkDraftArrow({ pair, r }: LinkDraftArrowProps) {
-  const { there, back } = pair;
-  const [a, b] = there.ends.map(([x, z]): Corner => [x ?? 0, z ?? 0]);
+export function LinkDraftArrow({ line, r }: LinkDraftArrowProps) {
+  const { key, needs } = line;
+  const [a, b] = line.ends.map(([x, z]): Corner => [x ?? 0, z ?? 0]);
 
   if (!a || !b) return null;
 
-  const { via } = there.at;
-  const colour = viaColor(via);
-  const [from, to] = there.heights;
+  const via = line.via ?? "check";
+  const colour = draftColor(line);
+  const [from, to] = line.heights;
   const path = {
     run: { ends: [a, b], bow: 0 },
     heights: [from ?? 0, to ?? 0],
     size: r,
-    both: back !== null,
+    both: line.keys.length > 1,
   } satisfies Partial<ArrowPathProps>;
 
   return (
@@ -34,20 +34,20 @@ export function LinkDraftArrow({ pair, r }: LinkDraftArrowProps) {
     <g
       role="button"
       tabIndex={-1}
-      aria-label={`Drafted ${via}, needs ${there.needs}`}
-      data-link-draft={pair.key}
+      aria-label={`Drafted ${via}, needs ${needs}`}
+      data-link-draft={key}
       className="pointer-events-auto cursor-pointer"
-      onClick={() => pickDraft(pair.key)}
+      onClick={() => pickDraft(key)}
     >
-      <title>{`${via}: ${there.needs}`}</title>
+      <title>{`${via}: ${needs}`}</title>
       <ArrowPath
         {...path}
         stroke="transparent"
         strokeWidth={r * 0.9}
         draw={(p) => p.line}
       />
-      <Rim path={path} draft={pair.key} />
-      <Dashes path={path} draft={pair.key} colour={colour} />
+      <Rim path={path} draft={key} />
+      <Dashes path={path} draft={key} colour={colour} />
       <ArrowPath {...path} fill={colour} draw={(p) => p.heads} />
     </g>
   );
