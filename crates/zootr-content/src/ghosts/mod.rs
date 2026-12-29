@@ -280,7 +280,7 @@ mod tests {
         builder.finish().unwrap();
         let counter = |item| {
             let row = crate::rsdb::row(&tables.pouch, item).unwrap();
-            row.get(field::POUCH_STOCKABLE.get()).is_some()
+            row.contains_key(field::POUCH_STOCKABLE.get())
         };
         assert!(counter(soul.actor) && !counter(dog));
         let pack = made_pack(&romfs, soul.actor, &KeyModes::default()).unwrap();
