@@ -383,8 +383,8 @@ fn pool(dump: &Dump, settings: &Settings, open: &Words, draws: u64) -> Result<Ve
     let dealt = dump.deal(settings)?;
     let (new_game, checks) = (&dealt.new_game, &dealt.checks);
     let doors = Entrances::default();
-    let ctx = dump.ctx(new_game, &Words::default(), &doors);
-    let read = dump.ctx(new_game, &keyed(open), &doors);
+    let ctx = dump.ctx(new_game, &Words::default(), &doors)?;
+    let read = dump.ctx(new_game, &keyed(open), &doors)?;
     let mut data = dump.data.only(checks);
     let world = World::from_data(&mut data, &dump.book, &ctx, checks)?;
     let rooms = data.rooms(&dump.book)?;
