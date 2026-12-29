@@ -255,9 +255,10 @@ const STORY_ENDS: [&FlagName; 2] = [
 /// The BoolExp every gate of the holders of the check `hash` reads: its
 /// [`flag`], which the hook sets, or any of its stand-ins' taken Bools,
 /// which the pickup event graph sets without the hook
-/// (`pickups::taken`).
+/// (`pickups::taken`). Not `Rando_Got_`, which for one check has the hash of
+/// an entry of the game's.
 pub fn got(hash: u64) -> String {
-    format!("Rando_Got_{hash}")
+    format!("Rando_Had_{hash}")
 }
 
 /// The BoolExp a gated Gold Skulltula, a gated pickup both ages share, or a

@@ -566,3 +566,25 @@ fn every_known_able_check_gets_one_known_bool() {
     let skulltula = pieces.iter().find(|c| SKULLTULAS.holds(c)).unwrap();
     assert!(!flags.contains(&known_flag(skulltula.hash)));
 }
+
+/// The game finds an entry by its name's hash alone, and one of ours can
+/// land on another's. Any check may be dealt, so all of them are asked.
+#[test]
+fn no_checks_entry_has_anothers_hash() {
+    let Some(romfs) = dev_dump() else { return };
+    let gd = GameData::load(&romfs).unwrap();
+    let mut seen: HashMap<u32, String> = HashMap::new();
+    let mut clash = Vec::new();
+    for check in Check::ALL {
+        for name in [flag, known_flag, held, grown, got, shown].map(|n| n(check.hash())) {
+            let hash = murmur3(&name);
+            if gd.entry(hash).is_some() {
+                clash.push(format!("{name} is one of the game's"));
+            }
+            if let Some(other) = seen.insert(hash, name.clone()) {
+                clash.push(format!("{name} is {other}"));
+            }
+        }
+    }
+    assert!(clash.is_empty(), "{clash:#?}");
+}
