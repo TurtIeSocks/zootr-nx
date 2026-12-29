@@ -258,11 +258,17 @@ pub(super) const WORN: [(&ActorName, &ActorName); 1] = [(
     actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER_FIRE_BODY,
 )];
 
+/// Enemies who carry a lantern, which drops a spirit of its own as they're
+/// beaten. A marked one's drops nothing, as the Big Poe's does.
+pub(super) const LIT: [&ActorName; 2] = [actor::ENEMY_POE, actor::ENEMY_POE_HYRULE];
+pub(super) const LANTERN: &ActorName = actor::WEAPON_POE_CANTERA;
+
 /// Each word a marked copy of an enemy's name takes in place of the one
 /// there, as long, as a model's rename needs.
-pub(super) const WORDS: [(&str, &str); 3] = [
+pub(super) const WORDS: [(&str, &str); 4] = [
     ("Enemy_", "EnemZ_"),
     ("Player_", "PlayeZ_"),
+    ("Weapon_", "WeapoZ_"),
     // Dark Link's teeth draw everyone's.
     ("CmnTex_", "CmnTeZ_"),
 ];

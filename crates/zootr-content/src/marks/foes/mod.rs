@@ -15,7 +15,10 @@ use ounce_formats::{
 };
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{Added, CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, write_clone};
+use crate::actors::{
+    Added, COMPONENTS, CopyFile, MODEL, Tables, actor_path, components, doc, path_of, raw, renamed,
+    with_ref, write_clone,
+};
 use crate::copies::pointed_at;
 use crate::holders::pickups::foes;
 use crate::known::{ActorName, Name, field};
@@ -24,7 +27,7 @@ use crate::paint::{GOLD, sample, to_linear};
 use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
-use look::{BALL, Gold, LOOKS, Look, MAPS, WORDS, WORN};
+use look::{BALL, Gold, LANTERN, LIT, LOOKS, Look, MAPS, WORDS, WORN};
 use mesh::{Patch, relief_at};
 
 mod look;
@@ -53,6 +56,12 @@ pub fn marked(actor: &str) -> Option<String> {
 /// with the enemy's.
 pub fn worn(foe: &str) -> Option<&'static ActorName> {
     WORN.iter().find(|(core, _)| core.get() == foe).map(|w| w.1)
+}
+
+/// What the marked copy of `foe` holds a copy of, in place of its own.
+fn held(foe: &str) -> Option<&'static ActorName> {
+    let lantern = LIT.iter().any(|lit| lit.get() == foe).then_some(LANTERN);
+    worn(foe).or(lantern)
 }
 
 /// How the marked copy of every actor's name in [`marked`] begins, and no
@@ -234,7 +243,11 @@ pub fn write<'a>(
     tags: &mut Tags,
     kinds: impl IntoIterator<Item = &'a &'a ActorName>,
 ) -> Result<()> {
-    let bodied = kinds.into_iter().flat_map(|k| [Some(*k), worn(k)]);
+    let kinds: Vec<&ActorName> = kinds.into_iter().copied().collect();
+    if kinds.iter().any(|k| held(k) == Some(LANTERN)) {
+        unlit(romfs, builder, tables, tags)?;
+    }
+    let bodied = kinds.into_iter().flat_map(|k| [Some(k), worn(k)]);
     let hosts = bodied.flatten().map(|host| {
         let template = ActorPack::load(romfs, host)?;
         let look = look_of(&template)?;
@@ -255,7 +268,7 @@ pub fn write<'a>(
         let project = copy_name(look.model)?;
         let name = copy_name(host)?;
         let [mut actor, info] = pointed_at(&template, &name, &project, look.model)?;
-        let holder = worn(host).map(|body| wearing(&template, &name, &copy_name(body)?));
+        let holder = held(host).map(|body| wearing(&template, &name, &copy_name(body)?));
         let holder = holder.transpose()?;
         if let Some(holder) = &holder {
             let own = actor.doc.root.as_map()?;
@@ -268,6 +281,30 @@ pub fn write<'a>(
         tags.copy(&name, host)?;
     }
     Ok(())
+}
+
+/// Writes a copy of the lantern that drops nothing.
+fn unlit(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    tags: &mut Tags,
+) -> Result<()> {
+    let (template, name) = (ActorPack::load(romfs, LANTERN)?, copy_name(LANTERN)?);
+    let like = actor_path(LANTERN);
+    let own = BymlDoc::parse(&raw(&template, &like)?)?;
+    let mut param = own.root.as_map()?.clone();
+    let mut parts = components(&param)?;
+    parts.insert(field::DROP_REF.get().into(), Byml::String("".into()));
+    param.insert(COMPONENTS.into(), Byml::Map(parts));
+    let copy = CopyFile {
+        path: actor_path(&name),
+        doc: doc(param, &own),
+        like,
+    };
+    write_clone(builder, &template, &name, [copy])?;
+    tables.copy(&name, LANTERN)?;
+    tags.copy(&name, LANTERN)
 }
 
 /// Bring the marked copies of `kinds` up to their enemies as the seed has
@@ -465,6 +502,35 @@ mod tests {
             assert!(text.contains(&to), "{text}");
             assert!(!text.contains(body.get()), "{text}");
         }
+    }
+
+    #[test]
+    fn a_marked_poes_lantern_drops_nothing() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-marked-poe");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let (mut tables, mut tags) = (Tables::load(&romfs).unwrap(), Tags::load(&romfs).unwrap());
+        write(&romfs, &mut builder, &mut tables, &mut tags, &LIT).unwrap();
+        let lantern = copy_name(LANTERN).unwrap();
+        for poe in LIT {
+            let pack = builder.pack(&copy_name(poe).unwrap()).unwrap();
+            let held = path_of(&pack, field::ACTOR_HOLDER_REF).unwrap();
+            let held = BymlDoc::parse(&raw(&pack, &held).unwrap()).unwrap();
+            let held = format!("{:?}", held.root);
+            assert!(
+                held.contains(&actor_path(&lantern).replace(".bgyml", ".gyml")),
+                "{held}"
+            );
+        }
+        let drop = |pack: &ActorPack| {
+            let parts = components(&pack.param().unwrap()).unwrap();
+            parts
+                .get(field::DROP_REF.get())
+                .map(|d| d.as_string().unwrap().is_empty())
+        };
+        let own = ActorPack::load(&romfs, LANTERN).unwrap();
+        assert_eq!(drop(&own), Some(false));
+        assert_eq!(drop(&builder.pack(&lantern).unwrap()), Some(true));
     }
 
     /// Only the piece on Dark Link reads the gold ball.

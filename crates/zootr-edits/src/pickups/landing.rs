@@ -29,11 +29,13 @@ const DOWN: f32 = 100.0;
 const AROUND: f32 = 30.0;
 
 /// The graphs of the shared pack a marked enemy's death runs: nearly every
-/// enemy's, and the Beamos's own.
-pub fn graphs() -> [String; 2] {
+/// enemy's, and the Beamos's, the Keese's and the Guay's own.
+pub fn graphs() -> [String; 4] {
     [
         field::ENEMY_COMMON_COMMON_RAGDOLLDIE_MODULE,
         field::ENEMY_BEAMOS_ROOT,
+        field::KEESE_ACTION_INTERRUPTDIE_MODULE,
+        field::GUAY_ACTION_INTERRUPTDIE_MODULE,
     ]
     .map(|graph| format!("AI/{graph}.ainb"))
 }

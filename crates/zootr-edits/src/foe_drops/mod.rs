@@ -7,6 +7,7 @@
 //! clears it.
 
 pub mod links;
+mod own;
 pub mod scenes;
 mod ship;
 mod spots;
@@ -194,6 +195,7 @@ pub fn copies(
     marks::foes::write(romfs, builder, tables, tags, &kinds)?;
     let names = (kinds.iter()).flat_map(|a| [Some(a.to_string()), marks::marked_actor(a)]);
     lent::write(romfs, builder, names.flatten(), false)?;
+    own::write(romfs, builder, &kinds)?;
     if kinds.contains(&actor::ENEMY_MIDDLE_BOSS_BIG_OCTO) {
         octo_drops(builder)?;
     }

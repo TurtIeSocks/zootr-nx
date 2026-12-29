@@ -91,6 +91,6 @@ mod tests {
             }
         }
         assert!(inside.is_empty(), "{}", inside.join("\n"));
-        assert_eq!(foes.len(), 79);
+        assert_eq!(foes.len(), 139);
     }
 }
