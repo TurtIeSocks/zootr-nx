@@ -10,8 +10,8 @@ use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Check;
-use ounce_formats::Byml;
 use ounce_formats::ainb::File;
+use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::Tables;
@@ -327,7 +327,33 @@ pub fn copies(
     let kinds: Vec<&ActorName> = kinds(pieces).collect();
     marks::foes::write(romfs, builder, tables, tags, &kinds)?;
     let names = (kinds.iter()).flat_map(|a| [Some(a.to_string()), marks::marked_actor(a)]);
-    lent::write(romfs, builder, names.flatten(), false)
+    lent::write(romfs, builder, names.flatten(), false)?;
+    if kinds.contains(&actor::ENEMY_MIDDLE_BOSS_BIG_OCTO) {
+        octo_drops(builder)?;
+    }
+    Ok(())
+}
+
+/// Big Octo's own table of what each way of dying does.
+fn octo_deaths() -> String {
+    let octo = actor::ENEMY_MIDDLE_BOSS_BIG_OCTO;
+    let kind = "pp__CombinationDataTableData";
+    format!(
+        "System/CombinationDataTableData/{octo}_game__death__DeathReasonProcedures.{kind}.bgyml"
+    )
+}
+
+/// Have Big Octo drop something. Out of life he waits for his last scene,
+/// which ends him by request, and in the game that drops nothing.
+fn octo_drops(builder: &mut ModBuilder) -> Result<()> {
+    let path = octo_deaths();
+    let mut doc = BymlDoc::parse(&builder.read(&path)?)?;
+    let cells = doc.root.as_mut_map()?.get_mut(field::CELL_LIST.get());
+    let cells = cells.context("no ways to die")?.as_mut_map()?;
+    let asked = cells.get_mut(field::AI_DATA.get());
+    let asked = asked.context("no scene ends him")?.as_mut_map()?;
+    asked.insert(field::IS_DROP_ITEM.get().into(), Byml::Bool(true));
+    builder.write(&path, &doc.to_binary())
 }
 
 /// Bring the marked copies [`copies`] wrote up to their enemies, once every
@@ -414,6 +440,28 @@ mod tests {
                 (g.nodes.iter()).any(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(foe.won.get()));
             assert!(reads || nested, "{rel} never asks {}", foe.won);
         }
+    }
+
+    /// Big Octo's last scene ends him by request, which now drops his item
+    /// as running out of life does.
+    #[test]
+    fn big_octo_drops_as_his_scene_ends_him() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-octo-drops");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let drops = |builder: &ModBuilder| {
+            let doc = BymlDoc::parse(&builder.read(&octo_deaths()).unwrap()).unwrap();
+            let cells = &doc.root.as_map().unwrap()[field::CELL_LIST.get()];
+            let asked = &cells.as_map().unwrap()[field::AI_DATA.get()];
+            asked
+                .as_map()
+                .unwrap()
+                .get(field::IS_DROP_ITEM.get())
+                .cloned()
+        };
+        assert_eq!(drops(&builder), None);
+        octo_drops(&mut builder).unwrap();
+        assert_eq!(drops(&builder), Some(Byml::Bool(true)));
     }
 
     /// `check` dealt `item`: its map, the hook's spots in it, and its

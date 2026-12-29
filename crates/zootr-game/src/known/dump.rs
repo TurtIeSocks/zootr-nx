@@ -44,6 +44,8 @@ const SOURCES: [&[&str]; TIERS] = [
         // The fields of the sky's color.
         SKY_PACK,
         // The unseen lights actors carry, and their settings.
+        // What each way of dying does, a drop among it.
+        "System/CombinationDataTableData",
         "System/GameGraphics/LocationalLightRigGroupSetting",
         "System/GameGraphics/LocationalLightRigSpotSetting",
         "System/GameGraphics/LocationalLightRigPointSetting",
