@@ -49,11 +49,17 @@ reasoning, ask again for the gap.
 
 ## 3. When nothing answers
 
-Add a subcommand in Rust, not a script: `crates/zootr-devtools/src/probe/`, its
-arguments in `args.rs`, its line in `mod.rs`. A question about what drives what
-is `flagmap`'s, in `crates/zootr-logic`. Read `contributing/names.md` and
-`contributing/crates.md` before you write it, and send it in the pull request
-that needed it.
+Some things are decided in the game's code, with only their names in the data:
+when a sound plays, an animation starts or the screen changes. Say that, and
+what would settle it: watching the value change on a target zootr can read, or
+the code itself, which `zootr probe main` writes out for a disassembler. An
+answer that stops there is a good one.
+
+When the data does hold it and no command shows it, add a subcommand in Rust,
+not a script: `crates/zootr-devtools/src/probe/`, its arguments in `args.rs`,
+its line in `mod.rs`. A question about what drives what is `flagmap`'s, in
+`crates/zootr-logic`. Read `contributing/names.md` and `contributing/crates.md`
+before you write it, and send it in the pull request that needed it.
 
 ## 4. Report it
 

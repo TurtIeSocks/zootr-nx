@@ -34,8 +34,12 @@ Done when you can say which entry is wrong or missing.
 
 Have something behind it before you write it: played, the game's data (the
 `ask-the-game` skill) or a guide's line. If all you have is a guess, write
-`guess = true` beside it and say so in the pull request. Take that mark off an
-entry only when you have what backs it.
+`guess = true` beside it and say so in the pull request.
+
+That mark comes off when every way the need allows is backed for this spot, not
+only for its kind: a word such as `break-rock` says yes to bombs, fire and
+lifting alike, and water, a ledge or a wall can rule one out. While one is in
+doubt the mark stays, and the pull request says which.
 
 Write the need in ability words from
 `crates/zootr-logic/data/player/abilities.toml`. A missing word is a new line
@@ -60,6 +64,8 @@ kind like it does it, end to end, before you start.
 A check nobody can ever reach says `impossible = "reason"`.
 
 ## 4. Bring the made files up to date
+
+These need a dump. Without one, name the ones left to run in the pull request.
 
 | You changed | Run |
 |---|---|

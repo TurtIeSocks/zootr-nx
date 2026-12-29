@@ -9,7 +9,8 @@ Read `contributing/game-design.md` and `contributing/names.md` first. Two rules
 decide the shape of all of it: off plays the game as vanilla does, and a setting
 changes the seed's data, never the hook patch.
 
-`zootr` below is `cargo run -q -p zootr-cli --`.
+`zootr` below is `cargo run -q -p zootr-cli --`. If logic asks for anything new,
+read `contributing/logic.md` too.
 
 ## 1. Name it
 
@@ -47,8 +48,11 @@ edit runs only while it's on.
   `crates/zootr-seed/src/ap_seed/options.rs`, or in `LEFT_OUT` with the reason.
   A test fails while it's in neither. One that's offered also joins `all-on` in
   `ap/bench/presets.toml`. Then `make ap-compat`, which refuses until
-  `AP_COMPAT` goes up if it has to, and `make ap-export` with a dump.
+  `AP_COMPAT` goes up if it has to, and `make ap-export`.
 - `make schema`, so rule files can say `setting:ID`.
+
+The three `make` commands need a dump. Without one, name them in the pull
+request as left to run: never write what they make by hand.
 
 ## 5. Renaming, removing, or a new default
 
