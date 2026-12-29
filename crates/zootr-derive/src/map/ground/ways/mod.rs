@@ -333,8 +333,11 @@ impl Ground {
                 mains(&graph, &own, &piece, wet, i, p, first)
             })
             .collect();
-        for to in &mut mains {
+        for (to, p) in mains.iter_mut().zip(places) {
             let Some(&home) = to.first() else { continue };
+            if below::roofed(&graph, home, p.at) {
+                continue;
+            }
             let mine = |f: usize| of[f] == of[home] && bottoms[f] == bottoms[home];
             let below = below::below(&graph, &piece, home, mine);
             to.retain(|f| !below.contains(&piece[*f]));
