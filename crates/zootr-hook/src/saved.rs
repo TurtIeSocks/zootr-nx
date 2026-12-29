@@ -293,9 +293,6 @@ saved! {
     /// Whether each chest is opened: a member per chest, named by its
     /// placement hash in decimal.
     OPENED_CHESTS: Struct = 0xce0c_4dfe,
-    /// Whether a pickup's get has played: a member per item. A pickup asks by
-    /// its pouch's item, so a heart under water asks by the Recovery Heart.
-    PLAYED_GETS: Struct = 0x41f3_e410,
     /// The pouch's counts: a member per item, naming a Struct of its saved
     /// count. The game's pouch count reads it, and the hook asks that count
     /// whether Link holds each level of a line. An item with none reads as
