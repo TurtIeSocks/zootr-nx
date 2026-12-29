@@ -13,8 +13,9 @@ extern crate zootr_game;
 #[cfg(test)]
 use zootr_game::flags;
 use zootr_game::{
-    actors, checks, copies, events, flows, game, gamedata, graphs, items, known, n, names, nearest,
-    ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures, world,
+    actors, checks, copies, events, flows, game, gamedata, graphs, items, known, made_once, n,
+    names, nearest, ocarina, paths, per_dump, pictures, placed, rng, rsdb, saved, shown, textures,
+    world,
 };
 use zootr_ids::{
     ammo, buildings, dungeon, english, living, npcs, packs, pouch, progressive, settings, starting,

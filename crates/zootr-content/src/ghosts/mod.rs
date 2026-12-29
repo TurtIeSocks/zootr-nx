@@ -5,16 +5,17 @@
 //! ([`ghost`]). The ghost and its icon are in its setting's color.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, Texture};
+use ounce_formats::{Byml, Texture, par_batches};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::Tables;
+use crate::actors::{Added, Tables};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ItemName;
 use crate::living::{self, ACTORS, SOULS, Soul};
 use crate::made::Made;
+use crate::made_once;
 use crate::paint::Color;
 use crate::paths::model_path;
 use crate::settings::{NewGame, Setting};
@@ -75,8 +76,8 @@ fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
         .collect()
 }
 
-/// `soul`'s model, made from the dump.
-fn model(romfs: &Romfs, soul: &Soul) -> Result<ghost::Ghost> {
+/// `soul`'s model and its maps, made from the dump.
+fn model(romfs: &Romfs, soul: &Soul) -> Result<Vec<Added>> {
     let face = face::face(romfs, soul)?;
     ghost::ghost(romfs, face::number(soul), &face, glow(soul.setting))
 }
@@ -93,12 +94,13 @@ pub fn repaint(
         return Ok(());
     }
     let romfs = builder.romfs();
-    let face = face::face(romfs, soul)?;
-    let maps = ghost::repainted(romfs, n, &face, &|path| pictures(builder, path))?;
-    for (path, data, _) in maps {
-        builder.write(&path, &data)?;
-    }
-    Ok(())
+    let what = format!("soul {}, repainted", soul.actor);
+    let read = |path: &str| pictures(builder, path);
+    let maps = made_once::files_from(romfs, &what, &read, |read| {
+        ghost::repainted(romfs, n, &face::face(romfs, soul)?, read)
+    })?;
+    maps.iter()
+        .try_for_each(|map| builder.write(&map.rel, &map.bytes))
 }
 
 /// The maps `soul`'s ghost draws with, as `builder` has them.
@@ -135,12 +137,20 @@ fn write(
     if items.iter().any(living::is_soul) {
         ghost::write_shared(romfs, builder)?;
     }
-    for soul in items.iter().filter_map(living::soul_of) {
-        let model = model(romfs, soul)?.write(builder)?;
+    let souls = items.iter().filter_map(living::soul_of).collect();
+    let made = par_batches(souls, |soul| {
+        made_once::files(romfs, &format!("soul {}", soul.actor), || {
+            let mut files = model(romfs, soul)?;
+            files.push(souls::icon_file(romfs, soul.actor, color(soul.setting))?);
+            Ok(files)
+        })
+    });
+    for (soul, files) in made {
+        (files?.iter()).try_for_each(|file| file.write(builder))?;
+        let model = ghost::name(face::number(soul));
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as its owner's for the model.
         tables.take(soul.actor, soul.shown, &[] as &[&str])?;
-        souls::write_icon(romfs, builder, soul.actor, color(soul.setting))?;
     }
     tables.plain_deal(items)
 }
@@ -149,9 +159,8 @@ fn write(
 fn own_models(romfs: &Romfs) -> Result<Vec<(String, Vec<u8>)>> {
     (SOULS.iter())
         .map(|s| {
-            let ghost = model(romfs, s)?;
-            let (_, model, _) = ghost.files.into_iter().next().context("no model")?;
-            Ok((ghost.name, model))
+            let model = model(romfs, s)?.into_iter().next().context("no model")?;
+            Ok((ghost::name(face::number(s)), model.bytes))
         })
         .collect()
 }

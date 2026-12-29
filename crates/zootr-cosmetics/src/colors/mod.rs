@@ -23,9 +23,10 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{material_param, redraw, rename, set_material_param, top_level};
-use ounce_romfs::ModBuilder;
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::{EFFECTS, SKY_PACK};
+use crate::made_once;
 use crate::paint::{self, Band, Color, Part};
 pub(crate) use crate::textures::{marked, marked_kind, name, unvaried};
 use bodies::{Bodies, Reach};
@@ -85,6 +86,22 @@ impl Job<'_> {
     fn follow(&self, vanilla: Color) -> Color {
         let from = self.palette.vanilla[self.write.slot];
         self.palette.follow(self.to, from, vanilla)
+    }
+
+    /// All that [`paint_jobs`] goes by in it.
+    fn asks(&self) -> String {
+        let kind = match self.write.kind {
+            Kind::Band { part, vanilla, .. } => format!("band {part:?} {vanilla:?}"),
+            Kind::Tint {
+                part,
+                vanilla,
+                lifts,
+                ..
+            } => format!("tint {part:?} {vanilla:?} {lifts}"),
+            _ => unreachable!("a texture's jobs are bands and tints"),
+        };
+        let like = self.write.like;
+        format!("{kind} {like:?} {:?} {}", self.goal, self.by_material)
     }
 }
 
@@ -381,9 +398,7 @@ fn paint_texture(
     reach: &Reach,
 ) -> Result<()> {
     let data = builder.read(texture.path())?;
-    let mut rgba = top_level(&data)?.rgba;
-    paint_jobs(&mut rgba, jobs, checked)?;
-    let drawn = redraw(&data, &rgba, |_, _| false)?;
+    let drawn = painted(builder.romfs(), &data, jobs, checked)?;
     let copy = texture.copy.as_ref();
     let named: Vec<_> = (copy.iter())
         .flat_map(|c| c.names(texture.path()))
@@ -395,9 +410,11 @@ fn paint_texture(
     write_painted(builder, texture.path(), &drawn, names)?;
     if let Some(metal) = texture.metal {
         let data = builder.read(metal)?;
-        let mut rgba = top_level(&data)?.rgba;
-        paint::matte(&mut rgba);
-        let drawn = redraw(&data, &rgba, |_, _| false)?;
+        let drawn = made_once::bytes(builder.romfs(), "matte", &[&data], || {
+            let mut rgba = top_level(&data)?.rgba;
+            paint::matte(&mut rgba);
+            redraw(&data, &rgba, |_, _| false)
+        })?;
         // A copied albedo's metal map is shared too, so it's copied with it.
         let models = copy.map_or(Vec::new(), |c| c.models.paths());
         let names = copy.map(|c| {
@@ -440,6 +457,17 @@ fn write_painted(
         }
     }
     Ok(())
+}
+
+/// The texture file `data` with its `jobs` painted ([`paint_jobs`]).
+fn painted(romfs: &Romfs, data: &[u8], jobs: &[Job], checked: bool) -> Result<Vec<u8>> {
+    let asked: Vec<String> = jobs.iter().map(Job::asks).collect();
+    let what = format!("painted, checked {checked}: {}", asked.join(", "));
+    made_once::bytes(romfs, &what, &[data], || {
+        let mut rgba = top_level(data)?.rgba;
+        paint_jobs(&mut rgba, jobs, checked)?;
+        redraw(data, &rgba, |_, _| false)
+    })
 }
 
 /// Each of one texture's jobs `checked` against what `rgba` holds (not on

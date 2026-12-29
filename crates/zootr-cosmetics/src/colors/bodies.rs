@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::paths::plain_name;
-use ounce_formats::{ModelMaterial, materials, redraw, top_level};
+use ounce_formats::{ModelMaterial, materials};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::files::{self, Tex};
 use super::{
-    Colors, Job, Palette, Write, jobs, marked, name, paint_jobs, palette, unvaried, write_painted,
+    Colors, Job, Palette, Write, jobs, marked, name, painted, palette, unvaried, write_painted,
 };
 use crate::copies::Shows;
 use crate::known::{self, ActorName, Name, actor};
@@ -227,11 +227,9 @@ impl Copied {
 
     /// Its texture's file `data` in its color. Fails for one the build
     /// can't paint or name a copy of.
-    fn drawn(&self, data: &[u8]) -> Result<Vec<u8>> {
-        let mut rgba = top_level(data)?.rgba;
-        paint_jobs(&mut rgba, &self.jobs, false)?;
+    fn drawn(&self, romfs: &Romfs, data: &[u8]) -> Result<Vec<u8>> {
         marked(&self.texture, self.mark)?;
-        redraw(data, &rgba, |_, _| false)
+        painted(romfs, data, &self.jobs, false)
     }
 
     /// Writes `drawn` as its copy, renamed in its models.
@@ -259,7 +257,7 @@ pub(super) fn write(
             skip(&path, anyhow::anyhow!("there's no such texture"));
             continue;
         }
-        match copied.drawn(&builder.read(&path)?) {
+        match copied.drawn(builder.romfs(), &builder.read(&path)?) {
             Ok(drawn) => copied.write(builder, &drawn).with_context(|| path)?,
             Err(e) => skip(&path, e),
         }
@@ -363,6 +361,7 @@ pub fn mark(palette: &Palette) -> Option<u8> {
 
 #[cfg(test)]
 mod tests {
+    use ounce_formats::top_level;
     use std::path::Path;
 
     use super::*;

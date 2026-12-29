@@ -17,8 +17,9 @@ use ounce_formats::{
     hide_shape, invert, materials, posed_vertices, rename_keeping, rename_whole, repose,
     scale_points, shapes_of, skeleton, triangles,
 };
-use ounce_romfs::{ModBuilder, Romfs};
+use ounce_romfs::Romfs;
 
+use crate::actors::Added;
 use crate::known::{Name, field};
 use crate::paths::model_path;
 use crate::shown::{Anim, Shown};
@@ -42,10 +43,9 @@ pub(crate) struct Small {
 }
 
 impl Small {
-    /// Writes it, and gives its name.
-    pub fn write(self, builder: &mut ModBuilder) -> Result<String> {
-        builder.add(&model_path(&self.name), &self.data, &self.like)?;
-        Ok(self.name)
+    /// Its file.
+    pub fn file(self) -> Added {
+        Added::file(model_path(&self.name), &self.like, self.data)
     }
 }
 

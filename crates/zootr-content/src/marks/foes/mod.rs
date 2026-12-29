@@ -10,15 +10,16 @@ use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{
-    BASE_COLOR, Byml, BymlDoc, Fields, Texture, materials, rename, rename_whole, repaint,
-    retexture, set_material_param, shapes_of, top_level,
+    BASE_COLOR, Byml, BymlDoc, Fields, Texture, materials, par_batches, rename, rename_whole,
+    repaint, retexture, set_material_param, shapes_of, top_level,
 };
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, write_clone};
+use crate::actors::{Added, CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, write_clone};
 use crate::copies::pointed_at;
 use crate::holders::pickups::foes;
 use crate::known::{ActorName, Name, field};
+use crate::made_once;
 use crate::paint::{GOLD, sample, to_linear};
 use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
@@ -209,15 +210,25 @@ pub fn write<'a>(
     tags: &mut Tags,
     kinds: impl IntoIterator<Item = &'a &'a ActorName>,
 ) -> Result<()> {
-    let mut models = BTreeSet::new();
     let bodied = kinds.into_iter().flat_map(|k| [Some(*k), worn(k)]);
-    for host in bodied.flatten() {
+    let hosts = bodied.flatten().map(|host| {
         let template = ActorPack::load(romfs, host)?;
         let look = look_of(&template)?;
+        Ok((host, template, look))
+    });
+    let hosts: Vec<_> = hosts.collect::<Result<_>>()?;
+    let mut models = BTreeSet::new();
+    let looks = hosts.iter().map(|(.., look)| *look);
+    let looks = looks.filter(|l| models.insert(l.model.get())).collect();
+    for (_, files) in par_batches(looks, |look| {
+        made_once::files(romfs, &format!("marked {}", look.model), || {
+            model(romfs, look)
+        })
+    }) {
+        (files?.iter()).try_for_each(|file| file.write(builder))?;
+    }
+    for (host, template, look) in hosts {
         let project = copy_name(look.model)?;
-        if models.insert(look.model.get()) {
-            write_model(romfs, builder, look, &project)?;
-        }
         let name = copy_name(host)?;
         let [mut actor, info] = pointed_at(&template, &name, &project, look.model)?;
         let holder = worn(host).map(|body| wearing(&template, &name, &copy_name(body)?));
@@ -283,11 +294,13 @@ fn wearing(template: &ActorPack, name: &str, body: &str) -> Result<CopyFile> {
     })
 }
 
-/// Writes `look`'s marked model in `project`, with its textures and the
+/// `look`'s marked model, in a project of its own, with its textures and the
 /// animations its project keeps beside it: the colors of its other kinds. The
 /// model keeps its name: Big Octo's own code asks for his by it, and crashes
 /// when it's gone.
-fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, project: &str) -> Result<()> {
+fn model(romfs: &Romfs, look: &Look) -> Result<Vec<Added>> {
+    let project = &copy_name(look.model)?;
+    let mut files = Vec::new();
     let made = made(romfs, look).with_context(|| format!("marking {}", look.model))?;
     let copied = |mut data: Vec<u8>| -> Result<Vec<u8>> {
         for (host, _) in &made.textures {
@@ -305,18 +318,23 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, project: &s
     if romfs.has(&beside) {
         let own = |project: &str| format!("{project}.anim");
         let anims = rename_whole(&romfs.read(&beside)?, &own(look.model), &own(project))?;
-        builder.add(&anim_file(project), &copied(anims)?, &beside)?;
+        files.push(Added::file(anim_file(project), &beside, copied(anims)?));
     }
     for (host, data) in made.textures.iter().chain(&made.ball) {
         let to = copy_name(host)?;
         let data = rename(data, host, &to)?;
-        builder.add(&textures::path(&to), &data, &textures::path(host))?;
+        files.push(Added::file(
+            textures::path(&to),
+            &textures::path(host),
+            data,
+        ));
     }
-    builder.add(
-        &model_file(project, look.model),
-        &model,
+    files.push(Added::file(
+        model_file(project, look.model),
         &model_file(look.model, look.model),
-    )
+        model,
+    ));
+    Ok(files)
 }
 
 #[cfg(test)]
@@ -355,7 +373,9 @@ mod tests {
         let octo = actor::ENEMY_MIDDLE_BOSS_BIG_OCTO.name();
         let look = LOOKS.iter().find(|l| l.model == octo).unwrap();
         let project = copy_name(octo).unwrap();
-        write_model(&romfs, &mut builder, look, &project).unwrap();
+        for file in model(&romfs, look).unwrap() {
+            file.write(&mut builder).unwrap();
+        }
         let model = builder.read(&model_file(&project, octo)).unwrap();
         assert!(holds(&model, octo));
         assert!(holds(&model, &format!("{project}.{octo}")));
@@ -391,7 +411,9 @@ mod tests {
         let white = &texture::MT_EYE_ENEMY_WOLFOS_WHITE_ALB;
         let look = LOOKS.iter().find(|l| l.recolors.contains(white)).unwrap();
         let project = copy_name(look.model).unwrap();
-        write_model(&romfs, &mut builder, look, &project).unwrap();
+        for file in model(&romfs, look).unwrap() {
+            file.write(&mut builder).unwrap();
+        }
         let colors = builder.read(&anim_file(&project)).unwrap();
         let named = |name: &str| holds(&colors, name);
         for color in look.recolors {

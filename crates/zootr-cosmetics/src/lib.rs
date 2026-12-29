@@ -3,7 +3,8 @@
 
 use zootr_content::{ageless, paint};
 use zootr_game::{
-    actors, checks, copies, game, known, n, paths, pictures, progress, rng, textures, vision,
+    actors, checks, copies, game, known, made_once, n, paths, pictures, progress, rng, textures,
+    vision,
 };
 
 pub mod audio;

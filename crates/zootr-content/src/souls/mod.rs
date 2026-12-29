@@ -7,16 +7,17 @@
 
 use anyhow::{Context, Result};
 use oot_api::Placement;
-use ounce_formats::{Byml, Texture, top_level};
+use ounce_formats::{Byml, Texture, par_batches, top_level};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::Tables;
+use crate::actors::{Added, Tables};
 use crate::foreign::{Copied, STAND_IN};
 use crate::gamedata;
 use crate::keys::{KeyModes, SMALL};
 use crate::known::ours::name;
 use crate::known::{ActorName, ItemName, actor};
 use crate::made::{self, Made};
+use crate::made_once;
 use crate::paint::{self, Color};
 use crate::settings::{NewGame, Setting};
 use crate::text::{Copies, CopyLine, Says};
@@ -206,12 +207,18 @@ fn write(
     souls: &[ItemName],
 ) -> Result<()> {
     let key = ActorPack::load(romfs, SMALL)?;
-    for (n, soul) in souls.iter().filter_map(numbered) {
-        let model = mini::write(romfs, builder, n)?;
+    let made = par_batches(souls.iter().filter_map(numbered).collect(), |(n, soul)| {
+        made_once::files(romfs, &format!("soul {}", soul.name), || {
+            let icon = icon_file(romfs, soul.name, soul.color)?;
+            Ok(vec![mini::mini(romfs, *n)?.file(), icon])
+        })
+    });
+    for ((n, soul), files) in made {
+        (files?.iter()).try_for_each(|file| file.write(builder))?;
+        let model = mini::name(romfs, n)?;
         copied(soul, &model).write(romfs, builder, tables, &key, &KeyModes::default())?;
         // Heaps as big as the dictionary's for its boss's model.
         tables.take(soul.name, soul.shown, &[] as &[&str])?;
-        write_icon(romfs, builder, soul.name, soul.color)?;
     }
     tables.plain_deal(souls)
 }
@@ -253,14 +260,9 @@ pub fn spirit_icon(romfs: &Romfs, color: Color) -> Result<Texture> {
     Ok(unbottled(&bottled, color))
 }
 
-/// Writes the soul `item`'s icon, in `color`.
-pub(crate) fn write_icon(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    item: &ItemName,
-    color: Color,
-) -> Result<()> {
-    made::write_icon(romfs, builder, item, ICON, |art| {
+/// The soul `item`'s icon's file, in `color`.
+pub(crate) fn icon_file(romfs: &Romfs, item: &ItemName, color: Color) -> Result<Added> {
+    made::icon(romfs, item, ICON, |art| {
         Ok(unbottled(&top_level(art)?, color))
     })
 }
