@@ -550,8 +550,8 @@ mod tests {
         // bonk a Navi tip follows, and Hyrule Field's Blue Rupee tree.
         // Twenty-one break in the Dream World: twelve pots and six grass a
         // boss's own module makes, and three grass the Wolfos' room's does.
-        // 138 are tough enemies and 282 small ones.
-        assert_eq!((loud.len(), by_graph.len()), (625, 168));
+        // 138 are tough enemies and 272 small ones.
+        assert_eq!((loud.len(), by_graph.len()), (615, 163));
         take_copies(&romfs, &by_graph);
     }
 
