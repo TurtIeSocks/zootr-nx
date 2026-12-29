@@ -14,6 +14,8 @@
 //! ```
 //!
 //! An Armos and a Floormaster have no such graph, and drop where they stood.
+//! A Parasitic Tentacle's body answers with the world's origin, so its item
+//! goes by where the Tentacle hangs.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Ground;
@@ -23,7 +25,7 @@ use roead::sarc::Sarc;
 
 use super::shared;
 use crate::known::{Name, actor, field};
-use crate::marks::foes::PREFIX;
+use crate::marks::foes::{PREFIX, marked};
 
 /// Too short for a name of the dump's.
 const POS: &str = "Pos";
@@ -40,6 +42,9 @@ const OVER: f32 = 1.5;
 /// floor's own edge, and the nearest spot to a body off it is on that edge.
 /// Further is past the far side of the narrowest ledges.
 const INWARD: f32 = 0.5;
+/// How far under a Parasitic Tentacle's root its item is dropped from, in
+/// metres: the root is inside the ceiling, 24 m over the floor.
+const HANGS: f32 = 20.0;
 /// The ground it skips.
 const LAVA: Ground = Ground::Damage;
 
@@ -60,6 +65,16 @@ pub fn graphs() -> [String; 8] {
 
 pub(crate) fn path(graph: &Name) -> String {
     format!("AI/{graph}.ainb")
+}
+
+/// How the names of the marked Parasitic Tentacles begin, whatever their
+/// color.
+fn tentacles() -> Result<String> {
+    let [red, blue] = [actor::ENEMY_TENTACLE_RED, actor::ENEMY_TENTACLE_BLUE]
+        .map(|a| marked(a).context("no marked Tentacle"));
+    let (red, blue) = (red?, blue?);
+    let same = red.bytes().zip(blue.bytes()).take_while(|(a, b)| a == b);
+    Ok(red[..same.count()].to_owned())
 }
 
 /// The nodes an enemy dies in, whichever way it goes: at once, in a scene of
@@ -130,13 +145,25 @@ impl<'a> Donors<'a> {
         if ends.is_empty() {
             return f.to_bytes();
         }
-        // An enemy with no body to go limp answers with where it stands.
-        let body = shared::copy(self.pack, &mut f, field::QUERY_RRC_GET_MAIN_BODY_POS.get())?;
+        let body = self.body(&mut f)?;
         let floor = self.floor(&mut f, (body, field::VECTOR.get()))?;
         for end in ends {
             self.beside(&mut f, &vanilla, end, (marked, floor))?;
         }
         f.to_bytes()
+    }
+
+    /// Where the dying enemy is, as `Vector`. One with no body to go limp
+    /// answers with where it stands, but for a Tentacle.
+    fn body(&self, f: &mut File) -> Result<usize> {
+        let limp = shared::copy(self.pack, f, field::QUERY_RRC_GET_MAIN_BODY_POS.get())?;
+        let stands = shared::copy(self.pack, f, field::QUERY_ACTOR_GET_POSITION.get())?;
+        let hangs = shared::copy(self.pack, f, field::QUERY_MATH_ADD_VECTOR3F.get())?;
+        f.link(hangs, field::INPUT_A.get(), stands, field::POSITION.get())?;
+        f.set_value(hangs, field::INPUT_B.get(), Value::Vec3([0.0, -HANGS, 0.0]))?;
+        let (tentacle, _) = shared::starts_with(self.pack, f, &tentacles()?)?;
+        let limp = (limp, field::VECTOR.get());
+        self.pick(f, (tentacle, "Result"), (hangs, "Result"), limp)
     }
 
     /// Have a marked enemy's drop set at `floor` each frame `end` runs.
@@ -241,6 +268,8 @@ impl<'a> Donors<'a> {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    use std::collections::HashSet;
+
     use ounce_formats::ainb::{Graph, check};
 
     use super::*;
@@ -331,8 +360,32 @@ pub(crate) mod tests {
             assert_eq!(set.0, "True");
             assert!(sets(&f, set.1 as usize));
             let body = floor(from(set.1 as usize, POS).0).0;
-            assert_eq!(class(body), field::QUERY_RRC_GET_MAIN_BODY_POS.get());
+            let limp = from(body, "B").0;
+            assert_eq!(class(limp), field::QUERY_RRC_GET_MAIN_BODY_POS.get());
+            let (tentacle, _) = from(body, field::BOOL.get());
+            assert_eq!(g.nodes[tentacle].str("Token"), Some(&*tentacles().unwrap()));
+            let (hangs, _) = from(body, "A");
+            let down = value(hangs, field::INPUT_B);
+            assert_eq!(down, Some(Value::Vec3([0.0, -HANGS, 0.0])));
+            let (stands, _) = from(hangs, field::INPUT_A.get());
+            assert_eq!(class(stands), field::QUERY_ACTOR_GET_POSITION.get());
         }
+    }
+
+    #[test]
+    fn the_tentacles_go_by_one_name_no_other_enemys_begins_with() {
+        if dev_dump().is_none() {
+            return;
+        }
+        let tentacles = tentacles().unwrap();
+        let named = crate::pickups::foes::all().flat_map(|k| k.actors);
+        let named = named.filter(|a| marked(a).is_some_and(|m| m.starts_with(&tentacles)));
+        let all = [
+            actor::ENEMY_TENTACLE_BLUE,
+            actor::ENEMY_TENTACLE_GREEN,
+            actor::ENEMY_TENTACLE_RED,
+        ];
+        assert_eq!(named.copied().collect::<HashSet<_>>(), HashSet::from(all));
     }
 
     #[test]

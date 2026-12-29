@@ -995,6 +995,7 @@ pub const PRICE_OFFSET: &Name = &n!(0xa6d625cc08785e5d);
 pub const PRICE_PARAM: &Name = &n!(0x69fa96a1450978db);
 pub const PRIZE_HEART_PIECE: &Name = &n!(0x565e07537305470e);
 pub const PUSH_AIR_WALL_DOOR_FRONT_6427: &Name = &n!(0xa1f59482de1ba961);
+pub const QUERY_ACTOR_GET_POSITION: &Name = &n!(0x834273e5b8690a57);
 pub const QUERY_COMPARE_GAME_DATA_INT: &Name = &n!(0xf5f0bcebd0854679);
 pub const QUERY_DEATH_IS_DEAD: &Name = &n!(0xe14aa752bb3001fd);
 pub const QUERY_GENERIC_CONCAT_STRING: &Name = &n!(0x47afd07cff25998d);
