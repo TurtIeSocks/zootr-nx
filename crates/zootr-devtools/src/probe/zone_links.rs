@@ -14,6 +14,8 @@ use zootr_game::world::Era;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{Setting, Words};
 use zootr_logic::engine::Need;
+use zootr_logic::lang::parse;
+use zootr_logic::rules::friendly::words;
 use zootr_logic::rules::{Book, Ctx};
 use zootr_seed::map::shown::Shown;
 
@@ -32,6 +34,13 @@ fn leaves(need: &Need, found: &mut Vec<String>) {
             }
         }
     }
+}
+
+/// What `needs` asks, as a rule file writes it.
+fn asked(book: &Book, needs: &str, ctx: &Ctx) -> Result<Need> {
+    let mut rule = parse(needs)?;
+    words(&mut rule)?;
+    book.resolve(rule.to_string(), ctx)
 }
 
 /// Whether `need` is met by those of `all` that `held` has a bit for.
@@ -140,10 +149,10 @@ pub fn zone_links(romfs: &Romfs, map: &MapName, jumps: f32, data: Option<&Path>)
             (Some(ls), Some(w)) => {
                 let any = Need::Any(
                     (ls.iter())
-                        .map(|l| book.resolve(&l.needs, &ctx))
+                        .map(|l| asked(&book, &l.needs, &ctx))
                         .collect::<Result<_>>()?,
                 );
-                beside(&book.resolve(&w.needs, &ctx)?, &any, era)
+                beside(&asked(&book, &w.needs, &ctx)?, &any, era)
             }
             (Some(_), None) => "MISSED",
             (None, _) => "new",
