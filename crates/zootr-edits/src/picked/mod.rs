@@ -438,11 +438,13 @@ fn regate(actor: &mut Byml, flag: &str) -> Result<()> {
 /// plant's lazily), while the holder stands until then, as its marked copy when it's a breakable that's marked
 /// (`marks`). Run before the holder's drop
 /// changes, so the twin keeps the vanilla one. A Gold Skulltula's web goes
-/// with it (`pickups::webs`). Returns how many placements it changed.
+/// with it (`pickups::webs`), and an enemy's links with him ([`foe_drops::links`]).
+/// Returns how many placements it changed.
 pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
     let killed = (holders.iter()).filter(|h| matches!(h.after, After::Killed(_)));
     let killed = killed.map(|h| h.hash).collect();
     let by_hash: HashMap<u64, &Holder> = holders.iter().map(|h| (h.hash, h)).collect();
+    let mut linked = HashMap::new();
     let (mut twins, mut gated) = (Vec::new(), crate::pickups::webs::clear(root, &killed)?);
     for actor in checks::actors_mut(root)? {
         let Some(hash) = hash_of(actor) else {
@@ -497,6 +499,9 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
             }
         };
         let mut twin = actor.clone();
+        if checks::str_field(&twin, checks::GYAML).is_some_and(foes::is_foe) {
+            linked.insert(hash, twin_hash);
+        }
         match h.gate {
             None => checks::gate(actor, &flag, true),
             Some(_) => regate(actor, &shown(hash)),
@@ -528,6 +533,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
         );
     }
     list.extend(twins);
+    foe_drops::links::share(root, &linked)?;
     Ok(changed)
 }
 

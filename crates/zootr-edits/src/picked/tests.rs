@@ -4,6 +4,7 @@ use zootr_hook::Spot;
 
 use super::*;
 use crate::checks::GYAML;
+use crate::foe_drops::links::{DST, LINKS, SRC, end};
 use crate::game::dev_dump;
 use crate::gamedata;
 use crate::known::{ActorName, MapName, actor, item};
@@ -313,6 +314,38 @@ fn an_enemy_with_a_gate_shares_it_with_its_twin() {
             assert_eq!((gate.flag, gate.negated), (by, false));
         }
     }
+}
+
+/// Whatever links a Tough enemy links its twin, and the twin's own links
+/// start at it.
+#[test]
+fn a_twin_is_linked_as_its_enemy_is() {
+    let Some(romfs) = dev_dump() else { return };
+    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let drops = moved(&pieces);
+    let holders = holders(&pieces, &drops, Links::apart());
+    let twins: HashMap<u64, u64> = pairs(&holders).into_iter().collect();
+    let files: BTreeSet<&str> = pieces.iter().map(|c| c.file.as_str()).collect();
+    let mut shared = 0;
+    for file in files {
+        let mut root = checks::load_banc(&romfs, file).unwrap().root;
+        place(&mut root, &holders).unwrap();
+        for actor in checks::actors(&root).unwrap() {
+            let hash = hash_of(actor).unwrap();
+            let Some(Ok(links)) = actor.as_map().unwrap().get(LINKS).map(|l| l.as_array()) else {
+                continue;
+            };
+            let to: Vec<u64> = links.iter().filter_map(|l| end(l, DST)).collect();
+            for link in links {
+                assert_eq!(end(link, SRC), Some(hash), "{file}");
+            }
+            for twin in to.iter().filter_map(|d| twins.get(d)) {
+                assert!(to.contains(twin), "{file}: {hash} doesn't link {twin}");
+                shared += 1;
+            }
+        }
+    }
+    assert!(shared > 60, "{shared}");
 }
 
 /// The Deku Tree's regrowing shrub in its push block room (keyless),

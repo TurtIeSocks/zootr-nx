@@ -6,6 +6,7 @@
 //! lie there while the enemy's own drop may still be about. A map load
 //! clears it.
 
+pub mod links;
 mod ship;
 
 use std::collections::HashSet;
