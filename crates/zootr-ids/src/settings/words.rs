@@ -163,6 +163,20 @@ mod tests {
     use super::*;
     use crate::settings::{ChestSize, DungeonKeys, Enemies};
 
+    /// A randomizer has No Pickup Texts whatever its settings say, and a game
+    /// with nothing shuffled only when they do.
+    #[test]
+    fn a_randomizer_always_has_no_pickup_texts() {
+        let on = |settings: &Settings| words_on(settings).has(Setting::NoPickupTexts);
+        let mut settings = Settings::default();
+        assert!(!on(&settings));
+        settings.set(Setting::NoPickupTexts, true);
+        assert!(on(&settings));
+        settings.set(Setting::NoPickupTexts, false);
+        settings.set(Setting::Chests, true);
+        assert!(on(&settings));
+    }
+
     /// A hidden pick, as the old quiet enemies upgrades to, is no offered
     /// one, and rules still read it.
     #[test]

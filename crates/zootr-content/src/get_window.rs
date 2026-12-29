@@ -1,32 +1,68 @@
-//! A trap's get window: "FOOL!" alone. The window shows its two lines as
-//! two talks, so before each caption talk that follows the get line, the
-//! seed asks whether the window names a trap and steps over the caption
-//! if it does. That covers `GetPouchContent`'s default window and every
-//! inline grant a setting copied into its own flow ([`crate::grant`]).
+//! What the get window says: nothing for junk, and "FOOL!" alone for a trap.
+//! The window shows its two lines as two talks, so before them the seed asks
+//! whether the window names an item it's to say less for, and steps over
+//! what it leaves out. That covers `GetPouchContent`'s default window and
+//! every inline grant a setting copied into its own flow ([`crate::grant`]).
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Link};
+use ounce_formats::{EventKind, Flowchart, Link, Value};
+use ounce_romfs::Romfs;
 
 use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
-use crate::known::{FlagName, FlowName, ItemName, field, flag, flow};
+use crate::ice_traps::JUNK;
+use crate::items::{self, Category, Item};
+use crate::known::{FlagName, FlowName, ItemName, field, flag, flow, item};
 
 /// A vanilla flow that asks [`IS_STRING`], to copy.
 const ASKS: &FlowName = flow::DISPLAY_SHOP;
 /// The item the get window names.
 const NAMED: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 
+/// How many frames Link holds junk up: with one, the item was gone before it
+/// showed (played 2026-12-28).
+const HOLD: i32 = 40;
+/// How the name of an item that brings several of another reads.
+const BUNDLE: &str = "Bundle";
+/// How a menu slot's name starts, which no get ever names.
+const SLOT: &str = "Pouch_";
+
+/// Whether `item`'s get says nothing: it's [`JUNK`], or a refill of what
+/// Link has, which the pouch files as an item. A single bomb, Bombchu, nut
+/// or stick isn't: it can be how he comes by the first.
+fn is_silent(item: &Item) -> bool {
+    let name = item.item;
+    let refill = || {
+        item.category() == Category::Item
+            && (name.contains(BUNDLE) || name == *item::SHOP_DEKU_STICK)
+    };
+    !name.starts_with(SLOT) && (JUNK.contains(&item.category()) || refill())
+}
+
+/// Every item whose get says nothing in a randomizer.
+pub fn silent(romfs: &Romfs) -> Result<Vec<ItemName>> {
+    let all = items::scan(romfs)?;
+    Ok((all.iter().filter(|i| is_silent(i)).map(|i| i.item)).collect())
+}
+
 /// The two calls the check copies.
 struct Models {
     is_string: Model,
+    /// A frame's wait.
     wait: Model,
+    /// [`HOLD`]'s.
+    hold: Model,
 }
 
 impl Models {
-    fn load(romfs: &ounce_romfs::Romfs) -> Result<Self> {
+    fn load(romfs: &Romfs) -> Result<Self> {
+        let wait = grant::frame(&flows::timeline(romfs, POUCH)?)?;
+        let mut hold = wait.clone();
+        flows::set(&mut hold.params, field::FRAMES, Value::Int(vec![HOLD]))?;
         Ok(Self {
             is_string: Model::first(&flows::timeline(romfs, ASKS)?, IS_STRING)?,
-            wait: grant::frame(&flows::timeline(romfs, POUCH)?)?,
+            wait,
+            hold,
         })
     }
 }
@@ -56,28 +92,71 @@ fn windows(flow: &Flowchart) -> Vec<(u16, u16)> {
         .collect()
 }
 
+/// What follows the window's `caption`.
+fn after(flow: &Flowchart, caption: u16) -> Option<u16> {
+    flows::next_of(&flow.events[caption as usize].kind).flatten()
+}
+
 /// Between `line` and `caption`, one question per name in `traps`: a
 /// trap's window waits a frame and goes on past the caption.
-fn step_over(
+fn skip_caption(
     flow: &mut Flowchart,
     models: &Models,
     traps: &[ItemName],
     (line, caption): (u16, u16),
 ) -> Result<()> {
-    let EventKind::Action { next: after, .. } = flow.events[caption as usize].kind else {
-        unreachable!("windows finds actions");
-    };
-    let past = models.wait.push(flow, [], after)?;
+    let past = models.wait.push(flow, [], after(flow, caption))?;
     let traps = traps.iter().map(|trap| (trap.get(), past));
     let first = (models.is_string).match_string(flow, NAMED, traps, caption)?;
     flow.link(Link::Next(line), Some(first))
 }
 
-/// Step over the caption for `traps` in every get window the seed has:
-/// `GetPouchContent`'s and each rewritten flow's inline grants.
+/// In the place of `line`, so all that led to it leads here, one question
+/// per name in `junk`: its window goes on past both lines. `line` itself
+/// moves behind the questions.
+fn skip_both(
+    flow: &mut Flowchart,
+    models: &Models,
+    junk: &[ItemName],
+    (line, caption): (u16, u16),
+) -> Result<()> {
+    // Only the get flow has Link hold the item up: a grant made inline shows
+    // its text alone.
+    let held = match flow.name == POUCH.get() {
+        true => &models.hold,
+        false => &models.wait,
+    };
+    let past = held.push(flow, [], after(flow, caption))?;
+    let moved = u16::try_from(flow.events.len())?;
+    flow.events.push(flow.events[line as usize].clone());
+    let junk = junk.iter().map(|item| (item.get(), past));
+    let first = (models.is_string).match_string(flow, NAMED, junk, moved)?;
+    // A grant right before the window names its item a frame late: asked at
+    // once, a cow's rupee answered for the item got before it.
+    let named = models.wait.push(flow, [], Some(first))?;
+    flow.events[line as usize] = flow.events[named as usize].clone();
+    Ok(())
+}
+
+/// Step over the caption for `traps` in every get window the seed has.
 pub fn one_page(rewrites: &mut Rewrites, traps: &[ItemName]) -> Result<()> {
+    each_window(rewrites, traps, skip_caption)
+}
+
+/// Step over both lines for `junk` in every get window the seed has. Before
+/// [`one_page`], which finds the lines where this moves them.
+pub fn no_page(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
+    each_window(rewrites, junk, skip_both)
+}
+
+/// Steps over some of a window, given as its two lines, for the names given.
+type Skip = fn(&mut Flowchart, &Models, &[ItemName], (u16, u16)) -> Result<()>;
+
+/// Run `skip` for `names` on `GetPouchContent`'s window and each rewritten
+/// flow's inline grants.
+fn each_window(rewrites: &mut Rewrites, names: &[ItemName], skip: Skip) -> Result<()> {
     let romfs = rewrites.romfs();
-    if traps.is_empty() {
+    if names.is_empty() {
         return Ok(());
     }
     let models = Models::load(romfs)?;
@@ -98,8 +177,7 @@ pub fn one_page(rewrites: &mut Rewrites, traps: &[ItemName]) -> Result<()> {
         let sites = windows(&flow);
         default |= *rel == pouch && !sites.is_empty();
         for site in &sites {
-            step_over(&mut flow, &models, traps, *site)
-                .with_context(|| format!("editing {rel}"))?;
+            skip(&mut flow, &models, names, *site).with_context(|| format!("editing {rel}"))?;
         }
         if !sites.is_empty() {
             *data = flow.to_bytes();
@@ -118,6 +196,10 @@ mod tests {
 
     fn fake_traps() -> [ItemName; 2] {
         ["Item_FakeTrap1", "Item_FakeTrap2"].map(ItemName::of)
+    }
+
+    fn fake_junk() -> [ItemName; 3] {
+        ["Item_FakeJunk1", "Item_FakeJunk2", "Item_FakeJunk3"].map(ItemName::of)
     }
 
     /// The messages `flow` shows from `start` when the window names `item`,
@@ -164,7 +246,49 @@ mod tests {
     }
 
     #[test]
-    fn an_inline_grant_shows_one_page_for_a_trap() {
+    fn a_junk_window_shows_nothing_and_a_trap_s_still_one_page() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        no_page(&mut rewrites, &fake_junk()).unwrap();
+        one_page(&mut rewrites, &fake_traps()).unwrap();
+        let flow = Flowchart::parse(&rewrites[&flows::rel(POUCH)])
+            .unwrap()
+            .unwrap();
+        let start = default_window(&flow);
+        for junk in fake_junk() {
+            assert!(shown(&flow, start, &junk).is_empty());
+        }
+        for trap in fake_traps() {
+            assert_eq!(shown(&flow, start, &trap), [GET_LINES[0].clone()]);
+        }
+        assert_eq!(shown(&flow, start, "Item_FakeSword"), GET_LINES.to_vec());
+    }
+
+    #[test]
+    fn what_a_get_is_silent_for() {
+        let Some(romfs) = dev_dump() else { return };
+        let silent = |item: &ItemName| is_silent(&items::get(&romfs, item).unwrap().unwrap());
+        for junk in [
+            item::T_BOX_RUPEE_GREEN,
+            item::OBJ_HEART,
+            item::T_BOX_DEKU_NUT_BUNDLE,
+            item::BOMBCHU_BUNDLE_SMALL,
+            item::SHOP_DEKU_STICK,
+        ] {
+            assert!(silent(junk), "{junk}");
+        }
+        for kept in [
+            item::DEKU_NUT,
+            item::BOMB,
+            item::OBJ_HEART_PIECE,
+            item::HOOKSHOT,
+        ] {
+            assert!(!silent(kept), "{kept}");
+        }
+    }
+
+    #[test]
+    fn an_inline_grant_shows_one_page_for_a_trap_and_none_for_junk() {
         let Some(romfs) = dev_dump() else { return };
         let charts = crate::grant::Models::load(&romfs).unwrap();
         let mut flow = Flowchart::parse(&charts[1].to_bytes()).unwrap().unwrap();
@@ -173,9 +297,11 @@ mod tests {
         let grant = inline.push(&mut flow, string(trap.get()), None).unwrap();
         let mut rewrites = Rewrites::new(&romfs);
         rewrites.insert("Fake.bfevfl".to_owned(), flow.to_bytes());
+        no_page(&mut rewrites, &fake_junk()).unwrap();
         one_page(&mut rewrites, &fake_traps()).unwrap();
         let flow = Flowchart::parse(&rewrites["Fake.bfevfl"]).unwrap().unwrap();
         assert_eq!(shown(&flow, grant, &trap), [GET_LINES[0].clone()]);
+        assert!(shown(&flow, grant, &fake_junk()[0]).is_empty());
         assert_eq!(shown(&flow, grant, "Item_FakeSword"), GET_LINES.to_vec());
     }
 

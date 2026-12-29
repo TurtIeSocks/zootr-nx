@@ -15,7 +15,7 @@ The control card: what each button does in the game.
 - Minus: the second menu: Randomizer, Key Items, Threads of Time, Map.
 - D-pad Left: ocarina out. Up, Right, Down: nothing seen.
 - A box breaks only to a running roll. A beside it climbs it.
-- Rupees, hearts and magic are taken by walking over them. A stand-in for another item lies under "Take" until A.
+- Anything lying in the world is taken by walking over it, in a randomizer. In a vanilla game a heart piece lies under "Take" until A.
 - A drop from cut grass vanishes in a few seconds.
 - Hanging from an edge ("Let Go"): B lets go. The stick doesn't.
 - RS click: camera behind Link, no lock.

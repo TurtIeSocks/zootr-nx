@@ -19,6 +19,7 @@ use crate::notes;
 
 pub mod chain;
 pub mod fit;
+pub mod touch;
 
 pub use fit::fit;
 pub use fit::{given_pose, lean_pose, pose};
@@ -197,6 +198,7 @@ impl StandIn<'_> {
             // ([`crate::pickups::taken`]), whatever Link already has.
             let many = field::PLAY_GET_EVENT_MANY_TIMES.get();
             pouch.insert(many.into(), Byml::Bool(true));
+            touch::take(&mut pouch);
         }
         let new_pouch = component_path(field::POUCH_CONTENT_PARAM, name);
 
@@ -226,6 +228,8 @@ impl StandIn<'_> {
                 like_pack: template,
                 like: path_of(template, field::ATTENTION_SENDER_REF)?,
             });
+        } else if self.is_pickup() {
+            touch::lend_to(builder.romfs(), template, &mut writer, &mut refs)?;
         }
         // Every stand-in plays the spin, then a pose: the item's own list
         // may name neither (a sword's is empty, the bow's lacks the spin).
@@ -307,9 +311,8 @@ impl StandIn<'_> {
             refs.insert(TABLE.get().into(), reference(&new_table));
         }
         chain::add(then, name, &mut refs, &mut writer, builder)?;
-        let added = refs
-            .len()
-            .saturating_sub(components(like.root.as_map()?)?.len());
+        let had = touch::parts(&components(like.root.as_map()?)?);
+        let added = touch::parts(&refs).saturating_sub(had);
         actor.insert(COMPONENTS.into(), Byml::Map(refs));
         let actor = doc(actor, &like).to_binary();
         // Sized by its bytes alone, a part the template lacks (a step's

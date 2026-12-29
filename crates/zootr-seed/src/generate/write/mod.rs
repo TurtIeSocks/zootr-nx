@@ -39,10 +39,10 @@ use crate::world::Era;
 use crate::{
     adult_jabu, ageless, ammo, blue_warps, bombchus, bombs, bridge, carpenters, chest_fairies,
     chest_levels, chest_twins, cows, cutscenes, dampe, day_skulltulas, dig, door, entrances,
-    fairies, fish, foreign, gamedata, gifts, goron_door, goron_pot, held, hints, hook_event,
-    ice_traps, jabu_mood, jabu_mouth, jabu_wall, key_tints, keys, map_copies, navi, notes, notice,
-    opening, patch, picked, pickups, presets, retry, rsdb, scrubs, sheik_crater, shops, spawn,
-    starting, text, trade_chain, trap_chests, twins, woods_tunnel,
+    fairies, fish, foreign, gamedata, get_window, gifts, goron_door, goron_pot, held, hints,
+    hook_event, ice_traps, jabu_mood, jabu_mouth, jabu_wall, key_tints, keys, map_copies, navi,
+    notes, notice, opening, patch, picked, pickups, presets, retry, rsdb, scrubs, sheik_crater,
+    shops, spawn, starting, text, trade_chain, trap_chests, twins, woods_tunnel,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -392,10 +392,13 @@ fn deals(
     }
     let holders = picked::holders(&reads.pieces, drops, reads.links);
     picked::delete_letter(rewrites, &holders)?;
+    if new_game.randomized {
+        get_window::no_page(rewrites, &get_window::silent(rewrites.romfs())?)?;
+    }
     if ice_traps::springs(&new_game.foreign) {
         ice_traps::flow(rewrites)?;
         let traps: Vec<_> = ice_traps::actors(&new_game.foreign).copied().collect();
-        ice_traps::one_page(rewrites, &traps)?;
+        get_window::one_page(rewrites, &traps)?;
     }
     // Shuffled doors turn the adult Deku Tree on, so this covers them too.
     if new_game.on.has(Setting::AdultDekuTree) {

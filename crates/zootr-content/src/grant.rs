@@ -60,7 +60,7 @@ pub(crate) const WAIT: (&ActorName, &EntryName) = (actor::GAME_SYSTEM_ACTOR, ent
 /// `pouch`'s wait, cut to one frame.
 pub fn frame(pouch: &Flowchart) -> Result<Model> {
     let mut wait = Model::first(pouch, WAIT)?;
-    flows::set(&mut wait.params, "Frames", Value::Int(vec![1]))?;
+    flows::set(&mut wait.params, field::FRAMES, Value::Int(vec![1]))?;
     Ok(wait)
 }
 

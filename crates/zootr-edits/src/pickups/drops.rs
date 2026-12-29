@@ -75,28 +75,26 @@ mod tests {
         assert_eq!(pickup_for(item::OBJ_FAIRY, false), None);
     }
 
-    /// A hook or the Boomerang brings back every pickup a check may lie as
-    /// but those the game only places.
+    /// Whatever a check may lie as is taken by a touch and comes back on a
+    /// hook or the Boomerang: the game's own pickup as it is or as
+    /// `touch::write` edits it, or a stand-in, which borrows what its
+    /// template lacks.
     #[test]
-    fn what_comes_back_on_a_hook() {
-        use crate::known::field;
+    fn everything_a_check_lies_as_is_taken_by_a_touch_and_fetched() {
+        use crate::standins::touch::{WAIT, fetched, unasked};
         let Some(romfs) = crate::game::dev_dump() else {
             return;
-        };
-        let stays = |actor: &str| {
-            let pack = ounce_romfs::ActorPack::load(&romfs, actor).unwrap();
-            let param = pack.actor_param().unwrap().unwrap();
-            zootr_game::items::follow(&pack, &param, field::LIFTABLE_REF)
-                .unwrap()
-                .is_none()
         };
         let pool = crate::holders::roster::all(&romfs).unwrap();
         let lying: std::collections::BTreeSet<String> = (pool.iter())
             .filter_map(|c| pickup_for(&c.item, false))
+            .filter(|actor| !WAIT.iter().any(|w| **w.item == **actor))
             .collect();
-        let stay: Vec<&String> = lying.iter().filter(|a| stays(a)).collect();
-        assert_eq!(stay, [item::OBJ_HEART_PIECE.get()], "of {lying:?}");
-        assert!(!stays(TEMPLATE) && !stays(DROPPED) && !stays(item::OBJ_TOKEN_GOLD));
+        for actor in &lying {
+            let pack = ounce_romfs::ActorPack::load(&romfs, actor).unwrap();
+            assert_eq!(unasked(&pack).unwrap(), Some(true), "{actor}");
+            assert!(fetched(&pack).unwrap(), "{actor}");
+        }
     }
 
     #[test]
