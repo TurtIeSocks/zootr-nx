@@ -2,6 +2,22 @@
 
 Read the rules first. A pull request that breaks one can't be merged.
 
+Working with an agent is welcome. It reads [AGENTS.md](AGENTS.md), which holds
+the rules in short and says which file in [contributing/](contributing) to read
+before which work. The files there are for people too:
+
+| Topic | What it covers |
+|---|---|
+| [names](contributing/names.md) | Naming the game's things and ours in code |
+| [crates](contributing/crates.md) | Which crate code goes in |
+| [tests](contributing/tests.md) | What to run, with and without a dump, and what CI checks |
+| [logic](contributing/logic.md) | Writing a rule |
+| [derive](contributing/derive.md) | Logic worked out from the game's rooms |
+| [app](contributing/app.md) | The desktop app's layers, stores and components |
+| [game-design](contributing/game-design.md) | What a shuffle, a setting or a hook must hold to |
+| [research](contributing/research.md) | Asking the game's data |
+| [playtests](contributing/playtests.md) | Seeds for a test, played by a person or an agent |
+
 ## Rules
 
 - No game data in commits. That means no game files, dumps, extracted romfs,
@@ -14,36 +30,12 @@ Read the rules first. A pull request that breaks one can't be merged.
   needs one, say "the target", or "a target with a bridge". A target is
   configured by the user and nothing in the repo knows which one it is.
   Write as if the game runs on its own console.
-- Game names go through `known::*` consts or the logic vocabulary words,
-  never as text. That covers actor, item, flag, map and scene names, in
-  code, comments and tests, and in the app, where a cell draws a glyph the
-  Rust side picks. A test that needs a made-up name uses one like `Item_A`.
-  The guard test in `known/guard.rs` enforces this.
-- The names of the actors, items, maps, areas, flags, flows, entry points,
-  cutscenes and logic modules are made from your dump as the code compiles:
-  `item::BOMB`, with the game's own name on hover. After using a new one, run
-  `zootr api lock` and commit `crates/zootr-game/names.lock`: a machine with
-  no dump has only the names in it. If two branches changed the lock, take
-  either side and run it again. With no dump, keep the lines of both sides:
-  the command then only drops the names no longer used. A name the game has
-  in no file we read is a line in `crates/zootr-game/names.toml`.
-- Any other name (a field, a texture, a menu's) is a const by hand in
-  `crates/zootr-game/src/known/`. `zootr probe hash NAME` prints the
-  `n!(0x…)` to paste.
-- A check goes by its name from `oot-api` (`Check::KFLinksHouseCow` is `KF
-  Links House Cow`), never by its hash. The names come from the
-  `checks.toml` files: rename a check there and the code that uses it has to
-  follow before it compiles.
-- Any other placement goes by its name too (`Placement::GohmaBox`), from
-  `crates/oot-api/placements.toml`. A new one is a line there: its name,
-  then its hash. A test fails on a hash typed as a number where it has a
-  name.
-- A quest step (`DoorOfTime::Step02`) comes from `oot-api` too, checked
-  against the dump as the code compiles. After using a new one, run `zootr
-  api lock` too, and commit `crates/oot-api/oot-api.lock`.
-- What a check holds and the maps it's on (`Check::item`, `Check::maps`) are in
-  `crates/oot-api/checks.lock`. After adding a check, or changing the item or
-  the place of one, run `zootr api lock` and commit it.
+- Game names go through typed consts, never as text, and a check or a
+  placement never goes by its hash. That covers code, comments and tests, and
+  the app, where a cell draws a glyph the Rust side picks. A test that needs a
+  made-up name uses one like `Item_A`. [names](contributing/names.md) says
+  where each kind of name comes from and which lock to commit after using a new
+  one.
 - No help obtaining the game or dumps, in issues or anywhere else.
 - Tests skip without a dump. A test that needs the game gets it from
   `zootr_game::game::dev_dump()` and returns early when that's `None`:
@@ -121,28 +113,21 @@ players need it, and `make clippy-release` checks the CLI without them.
 | `app` | The desktop app: Tauri 2, React and TypeScript |
 | `examples/outside` | A project outside the workspace that uses `oot-api` |
 
-## The gate
+## Before you push
 
-Run all of it before every commit. CI runs the same commands, and
-`make ci` runs them all. `make help` lists every build, test, generator
-and CI step the repo has.
-
-```sh
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings -D clippy::self_named_module_files
-make clippy-release
-cargo test --workspace --lib --bins --tests
-make example
-make doc-check
-```
-
-For changes under `app/`, also:
+Run the format check, clippy and the tests that cover your change, then push and
+open the pull request. CI runs the rest. [tests](contributing/tests.md) says
+which tests go with what.
 
 ```sh
-cd app
-pnpm install
-pnpm typecheck && pnpm lint && pnpm test
+make fmt-check clippy
+cargo test -p CRATE --lib -- module::
 ```
+
+If you have a dump, run the tests that need it for what you touched: CI runs
+those only after the merge. `make ci` runs every check that needs no dump, if
+you'd rather have it all. `make help` lists every build, test, generator and CI
+step the repo has.
 
 - Use `--lib --bins --tests`. It runs the unit tests and the integration
   tests in `crates/*/tests`. A bare `cargo test --workspace` also runs the
@@ -190,6 +175,13 @@ Both commands need an Archipelago checkout with its `.venv`, named by
   `docs: ...`, `ci: ...`, `test(scope): ...`.
 - The body says what changed and why.
 - One change per commit.
+
+## Pull requests
+
+The template asks who wrote it, what you ran, who played it and what they saw.
+A person's playtest and an agent's are worth the same, and "nobody yet" is fine:
+it's played before it merges. If an agent wrote the change, read the whole diff
+before you open it.
 
 ## Design
 
