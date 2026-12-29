@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::area_of;
+use super::{LEVEL, area_of};
 use crate::nav::graph::Graph;
 
 /// How far over a floor another is, in m, when Link walks between them.
@@ -11,6 +11,16 @@ const ROOM: f32 = 2.0;
 /// below it, as a share of it: a third and more in Zora's River, where the
 /// others have under a tenth.
 const HIDDEN: f32 = 0.2;
+
+/// Whether a zone's spot `at` is on a floor under face `home`: `home` is then
+/// what's over the zone, a roof or a ledge. A spot drawn with no height may
+/// be on no floor at all, and tells nothing.
+pub fn roofed(graph: &Graph, home: usize, at: [f32; 3]) -> bool {
+    let [x, y, z] = at;
+    let mut floors = graph.faces_over(x, z);
+    y < graph.centers[home][1] - ROOM
+        && floors.any(|f| (graph.mesh.height_on(f, x, z)).is_some_and(|h| (h - y).abs() <= LEVEL))
+}
 
 /// The pieces of `mine` that run on under face `home`'s, a level below it: a
 /// path under a ledge is walked to from where nothing's over it, so a zone's
@@ -93,6 +103,21 @@ mod tests {
         let to = mains(&graph, &[Some(0); 3], &[0, 1, 2], dry, 0, &place, 9);
         assert_eq!(to, [0, 1, 2]);
         assert_eq!(below(&graph, &[0, 1, 2], 0, |_| true), [1].into());
+    }
+
+    /// The spot of Gerudo Fortress's 1 Torch Jail is on its cell's floor, with
+    /// the roof 19 m over it. Upper Grass Platform's is on none, 17 m under
+    /// its grass.
+    #[test]
+    fn a_zone_under_a_roof_is_told_by_its_spot() {
+        let floors = [
+            quad(0.0, 0.0, 4.0, 4.0, 19.0),
+            quad(1.0, 0.0, 6.0, 4.0, 0.0),
+        ];
+        let floors = mesh(&floors);
+        let graph = Graph::build(&floors, &[], step_up());
+        let roofed = |y| roofed(&graph, 0, [2.0, y, 2.0]);
+        assert_eq!([0.2, 5.0, 19.0].map(roofed), [true, false, false]);
     }
 
     /// The path goes to the zone he walks in from, its far end by the near
