@@ -3,7 +3,7 @@
 //! face a part, the nearest's, so a house's runs out of its door onto the
 //! street and a check's runs down the ledge it stands on. Here a face has
 //! one only where the walk from that part's own spot goes both ways, meets
-//! no door, and is much the shortest.
+//! no door and no way out of the map, and is much the shortest.
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap};
@@ -14,13 +14,14 @@ use ounce_romfs::Romfs;
 
 use super::parts::{self, Far, Part};
 use super::rooms_on;
-use crate::nav::graph::{Cross, Graph, Via};
+use crate::nav::graph::{Arc, Cross, Graph, Via};
+use crate::nav::shape::{Part as Piece, Solid, solid};
 use crate::nav::{Level, kinds};
 use zootr_game::known::actor;
 use zootr_game::placed::Map;
 use zootr_game::world::{Era, eras_of};
 use zootr_ids::dungeon::Dungeon;
-use zootr_logic::rules::rooms::{MAIN, Room, part_of, spot};
+use zootr_logic::rules::rooms::{Key, MAIN, Part as PartEntry, Room, part_of, spot};
 use zootr_logic::rules::{Book, Ctx};
 
 /// How near a door's placement, flat and in height, a step from face to
@@ -29,6 +30,10 @@ const DOORWAY: f32 = 1.5;
 /// How many times further than its own part's spot every other's has to
 /// be for a face to be surely the nearest's.
 const SURELY: f32 = 3.0;
+
+/// An `Area`'s shape before its placement scales it, 1 m wide. The game
+/// gives it one as it's made, so its pack doesn't say where its base is.
+const AREA: ([f32; 3], [f32; 3]) = ([-0.5, -0.5, -0.5], [0.5, 1.0, 0.5]);
 
 /// What says a face is in a part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -55,6 +60,8 @@ pub struct Claim {
 pub struct Sure {
     pub parts: Vec<Option<Part>>,
     pub reached: BTreeMap<Era, BTreeSet<Part>>,
+    /// The boxes that take Link out of the map ([`ways_out`]).
+    pub outs: Vec<Solid>,
 }
 
 impl Sure {
@@ -62,8 +69,9 @@ impl Sure {
     pub fn of(romfs: &Romfs, level: &Level, graph: &Graph, book: &Book) -> Result<Self> {
         let rooms = rooms_on(book, &level.map);
         // Only a dungeon's map numbers its placements' rooms.
+        let map = Map::open(romfs, &level.map)?;
         let numbered = match rooms.iter().any(|r| Dungeon::from_name(&r.node).is_some()) {
-            true => Map::open(romfs, &level.map)?.rooms(),
+            true => map.rooms(),
             false => HashMap::new(),
         };
         let claims = claims(graph, level, &rooms, &numbered);
@@ -77,9 +85,11 @@ impl Sure {
         for era in eras_of(&level.map) {
             reached.insert(era, parts::reached(book, &ctxs, &rooms, &every, era)?);
         }
+        let outs = ways_out(&map);
         Ok(Self {
-            parts: surely(graph, &strolls(graph, &doors), &claims),
+            parts: surely(graph, &strolls(graph, &doors, &outs), &claims),
             reached,
+            outs,
         })
     }
 }
@@ -101,16 +111,14 @@ fn claims(
     };
     for r in rooms {
         let room = r.file.room;
-        for p in &r.file.part {
+        for p in r.file.part.iter().filter(|p| met(graph, level, r, p)) {
             claim(p.at.0, (room, p.key), Says::Spot);
+        }
+        for (at, key) in arrivals(level, r) {
+            claim(at, (room, key), Says::Spot);
         }
         for p in &level.placed {
             let at = p.pose.at;
-            let start = (p.name == actor::START_POS.get()).then_some(p.label.as_deref());
-            let arrival = start.flatten().map(|l| spot(&level.map, l));
-            for a in r.file.arrival.iter().filter(|a| Some(a.hash) == arrival) {
-                claim(at, (room, part_of(a.part)), Says::Spot);
-            }
             let lies = r.file.check.iter().filter(|c| !c.fetched);
             for c in lies.filter(|c| Some(c.hash) == p.hash) {
                 claim(at, (room, part_of(c.part)), Says::Check);
@@ -123,25 +131,95 @@ fn claims(
     out
 }
 
-/// Each face's neighbours Link walks to and back from, no door between.
-fn strolls(graph: &Graph, doors: &[[f32; 3]]) -> Vec<Vec<usize>> {
+/// Where Link arrives in `r`, and the part he's then in.
+fn arrivals<'a>(level: &'a Level, r: &'a Room) -> impl Iterator<Item = ([f32; 3], Key)> + 'a {
+    (level.placed.iter())
+        .filter(|p| p.name == actor::START_POS.get())
+        .filter_map(|p| Some((p.pose.at, spot(&level.map, p.label.as_deref()?))))
+        .flat_map(|(at, hash)| {
+            (r.file.arrival.iter())
+                .filter(move |a| a.hash == hash)
+                .map(move |a| (at, part_of(a.part)))
+        })
+}
+
+/// Whether Link gets to `part`'s own spot from an arrival in it, by any way
+/// the floor has. One drawn on a hill he only sees holds the whole hill. A
+/// part with no arrival has nothing to say.
+fn met(graph: &Graph, level: &Level, r: &Room, part: &PartEntry) -> bool {
+    let from: Vec<usize> = (arrivals(level, r))
+        .filter(|&(_, key)| key == part.key)
+        .filter_map(|(at, _)| Some(graph.locate(at)?.face))
+        .collect();
+    let Some(own) = graph.locate(part.at.0) else {
+        return false;
+    };
+    from.is_empty() || routed(graph, from).contains(&own.face)
+}
+
+/// Every face there's a way to from one of `from`.
+fn routed(graph: &Graph, from: Vec<usize>) -> BTreeSet<usize> {
+    let mut seen: BTreeSet<usize> = from.iter().copied().collect();
+    let mut todo = from;
+    while let Some(f) = todo.pop() {
+        let next = graph.arcs[f].iter().map(|a| a.to);
+        todo.extend(next.filter(|&to| seen.insert(to)));
+    }
+    seen
+}
+
+/// The boxes that take Link out of `map` as he walks into them: the areas
+/// run by one graph with the actor that sends him. The floor goes on past
+/// some, out to scenery he only sees.
+fn ways_out(map: &Map) -> Vec<Solid> {
+    let placed = map.placements();
+    let by: HashMap<u64, _> = (placed.iter()).filter_map(|p| Some((p.hash?, p))).collect();
+    let (min, max) = AREA;
+    let piece = Piece {
+        kind: String::new(),
+        min,
+        max,
+        points: vec![],
+    };
+    let sends = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_ACTOR.get();
+    (map.grouped().iter())
+        .map(|group| group.iter().filter_map(|h| by.get(h)).collect::<Vec<_>>())
+        .filter(|group| group.iter().any(|p| p.name == sends))
+        .flatten()
+        .filter(|p| p.name == actor::AREA.get())
+        .map(|p| solid(&piece, p))
+        .collect()
+}
+
+/// Each face's neighbours Link walks to and back from, no door between and
+/// none of `outs` in the way.
+fn strolls(graph: &Graph, doors: &[[f32; 3]], outs: &[Solid]) -> Vec<Vec<usize>> {
+    let out_by = |a: [f32; 3], b: [f32; 3]| {
+        (outs.iter()).any(|o| {
+            let level = a[1].min(b[1]) <= o.high && a[1].max(b[1]) >= o.low;
+            level && o.over([a[0], a[2]], [b[0], b[2]]).is_some()
+        })
+    };
     let through = |p: [f32; 3]| {
         (doors.iter()).any(|&d| flat(d, p) < DOORWAY && (d[1] - p[1]).abs() < 2.0 * DOORWAY)
     };
-    let open = |cross: &Cross| match cross {
-        Cross::Edge([a, b]) => !through(std::array::from_fn(|k| (a[k] + b[k]) / 2.0)),
-        Cross::Link { via, from, to } => {
+    let open = |f: usize, arc: &Arc| {
+        let (from, to) = match &arc.cross {
+            Cross::Edge([a, b]) => [std::array::from_fn(|k| (a[k] + b[k]) / 2.0); 2].into(),
             // A step up one way and a drop the other is a low ledge.
-            matches!(via, Via::Walk | Via::Step | Via::Drop) && !through(*from) && !through(*to)
-        }
+            Cross::Link {
+                via: Via::Walk | Via::Step | Via::Drop,
+                from,
+                to,
+            } => (*from, *to),
+            Cross::Link { .. } => return false,
+        };
+        let legs = [graph.centers[f], from, to, graph.centers[arc.to]];
+        !through(from) && !through(to) && !legs.windows(2).any(|leg| out_by(leg[0], leg[1]))
     };
     let out: Vec<BTreeSet<usize>> = (graph.arcs.iter())
-        .map(|arcs| {
-            arcs.iter()
-                .filter(|a| open(&a.cross))
-                .map(|a| a.to)
-                .collect()
-        })
+        .enumerate()
+        .map(|(f, arcs)| arcs.iter().filter(|a| open(f, a)).map(|a| a.to).collect())
         .collect();
     (out.iter().enumerate())
         .map(|(f, to)| {
@@ -263,7 +341,6 @@ fn walks(near: &[Vec<usize>]) -> Vec<usize> {
 mod tests {
     use super::*;
     use crate::nav::fixture::{mesh, quad};
-    use zootr_logic::rules::rooms::Key;
 
     const B: Key = Key(1);
 
@@ -287,7 +364,7 @@ mod tests {
         let at = |x: f32| graph.locate([x, 0.0, 2.0]).unwrap().face;
         let faces = [at(5.0), at(15.0), at(25.0)];
         let (street, house) = ((1, MAIN), (1, B));
-        let near = strolls(&graph, &[[20.0, 0.0, 2.0]]);
+        let near = strolls(&graph, &[[20.0, 0.0, 2.0]], &[]);
         let one = [claim(faces[0], street, Says::Spot)];
         let parts = surely(&graph, &near, &one);
         assert_eq!(faces.map(|f| parts[f]), [Some(street), Some(street), None]);
@@ -296,12 +373,34 @@ mod tests {
         assert_eq!(faces.map(|f| parts[f]), [Some(street), None, None]);
     }
 
+    /// The navmesh runs on past the way out, to floor he never stands on.
+    #[test]
+    fn a_part_ends_at_a_way_out_of_the_map() {
+        let m = row();
+        let graph = Graph::build(&m, &[], 0.0);
+        let at = |x: f32| graph.locate([x, 0.0, 2.0]).unwrap().face;
+        let wide = |x: f32, low: f32| Solid {
+            name: String::new(),
+            hash: None,
+            ring: vec![[x, -1.0], [x + 1.0, -1.0], [x + 1.0, 5.0], [x, 5.0]],
+            low,
+            high: low + 3.0,
+        };
+        let street = [claim(at(5.0), (1, MAIN), Says::Spot)];
+        let past = |out: Solid| {
+            let parts = surely(&graph, &strolls(&graph, &[], &[out]), &street);
+            [at(5.0), at(15.0), at(25.0)].map(|f| parts[f].is_some())
+        };
+        assert_eq!(past(wide(17.0, -1.0)), [true, true, false]);
+        assert_eq!(past(wide(17.0, 6.0)), [true; 3], "over his head");
+    }
+
     #[test]
     fn a_numbered_placement_holds_a_walk_only_where_its_room_has_no_spot() {
         let m = row();
         let graph = Graph::build(&m, &[], 0.0);
         let at = |x: f32| graph.locate([x, 0.0, 2.0]).unwrap().face;
-        let near = strolls(&graph, &[[20.0, 0.0, 2.0]]);
+        let near = strolls(&graph, &[[20.0, 0.0, 2.0]], &[]);
         let number = claim(at(5.0), (3, MAIN), Says::Number);
         assert_eq!(surely(&graph, &near, &[number])[at(5.0)], Some((3, MAIN)));
         let spot = claim(at(15.0), (3, B), Says::Spot);

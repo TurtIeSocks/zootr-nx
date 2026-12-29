@@ -1,10 +1,10 @@
 //! `zootr logic derive --dog-spots`: where a moved dog can stand (dogs
 //! spec, Placement), for [`zootr_logic::dog_spots`]. A spot is on the
 //! navmesh and solid floor, dry whatever the flags, level all round its
-//! path, clear of doors, hazards and objects, and in a part of the logic
-//! beyond doubt ([`Sure`]) that Link reaches with every item. The same place
-//! serves both ages where it can. Where none does, a part has spots for the
-//! one age that visits it.
+//! path, clear of doors, ways out of the map, hazards and objects, and in a
+//! part of the logic beyond doubt ([`Sure`]) that Link reaches with every
+//! item. The same place serves both ages where it can. Where none does, a
+//! part has spots for the one age that visits it.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f32::consts::TAU;
@@ -20,6 +20,7 @@ use crate::nav::bounds::{Sight, Under, Verdict};
 use crate::nav::clear::standing_in;
 use crate::nav::floors::Round;
 use crate::nav::graph::Graph;
+use crate::nav::shape::Solid;
 use crate::nav::sheets::{self, Sheet};
 use crate::nav::{Level, kinds};
 use zootr_game::known::{MapName, actor};
@@ -44,8 +45,8 @@ const LOOPS: [f32; 3] = [3.0, 1.8, 0.8];
 const BESIDE: f32 = 0.6;
 /// How much higher or lower than its spot the path may run, in m.
 const LEVEL: f32 = 0.35;
-/// How far past the path's reach a door, an arrival and any other object
-/// is, in m.
+/// How far past the path's reach a door or a way out of the map, an arrival
+/// and any other object is, in m.
 const FROM_DOOR: f32 = 2.0;
 const FROM_ARRIVAL: f32 = 1.5;
 const FROM_THING: f32 = 0.6;
@@ -62,7 +63,7 @@ const MOST: usize = 40;
 /// How far from a stray of the vanilla game the Market's streets go, in m.
 const TOWN: f32 = 40.0;
 /// How far apart the points tried on a face are, in m.
-const GRID: f32 = 2.0;
+const GRID: f32 = 1.0;
 /// How many points of a part are tried for each spot it can have.
 const TRIES: usize = 60;
 
@@ -170,7 +171,10 @@ impl<'l> Ground<'l> {
         let near = |&(t, clear): &([f32; 3], f32)| {
             flat(t, at) < reach + clear && (t[1] - y).abs() < STOREY
         };
-        if self.things.iter().any(near) {
+        let out = |o: &Solid| {
+            o.touches([at[0], at[2]], reach + FROM_DOOR) && (o.low - STOREY..o.high).contains(&y)
+        };
+        if self.things.iter().any(near) || self.sure.outs.iter().any(out) {
             return None;
         }
         let ring = |r: f32| {
@@ -333,6 +337,8 @@ fn on(
                 let most = ((size / EACH) as usize).clamp(1, MOST);
                 let name = format!("{map}#{}{}", part.0, part.1);
                 Rng::named(0, &name).shuffle(&mut points);
+                // The town's streets need a spot for every dog.
+                points.sort_by_cached_key(|&p| !ground.in_town(p));
                 points.truncate(most * TRIES);
                 for loops in LOOPS {
                     for &at in &points {
@@ -448,5 +454,26 @@ mod tests {
         let bog = [-9.0, 87.34, 1.4];
         assert!(ground.solid(bog).is_some_and(|p| ground.wet(p)));
         assert!(ground.stand(bog, LOOPS[2]).is_none());
+    }
+
+    /// The valley's navmesh runs on past its way out to Hyrule Field, over
+    /// scenery Link only sees, and the Market's floor through its own. The
+    /// fortress side's own spot is drawn on a mountain over it.
+    #[test]
+    fn a_dog_stands_where_link_gets_to() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let stands = |map: &MapName, at: [f32; 3]| {
+            let level = Level::of(&romfs, map).unwrap();
+            let ground = Ground::of(&romfs, &level, &book).unwrap();
+            assert!(!ground.sure.outs.is_empty(), "{map}");
+            ground.stand(at, LOOPS[2]).is_some()
+        };
+        assert!(!stands(map::GERUDO_VALLEY_CHILD, [516.0, 49.97, 160.0]));
+        assert!(!stands(map::GERUDO_VALLEY_ADULT, [-208.0, 143.58, -36.0]));
+        assert!(!stands(map::MARKET_CHILD, [-1.41, 102.12, 69.55]));
+        assert!(stands(map::MARKET_CHILD, [-2.0, 100.06, -6.0]));
     }
 }
