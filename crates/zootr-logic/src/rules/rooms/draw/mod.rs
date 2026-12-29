@@ -46,7 +46,7 @@ pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
 pub use covered::covered;
 pub use cut::Half;
-pub use drafts::{DraftLink, linked};
+pub use drafts::{DRAFTED, DraftLink, linked};
 pub use heights::Known;
 pub use join::{joinable, links_between, zone_name};
 pub use outline::{OnMap, Outline, Sorted, Stands, Thing, outline_zone};

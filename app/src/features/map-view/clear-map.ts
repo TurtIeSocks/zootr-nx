@@ -24,8 +24,8 @@ const put = (next: Clearing | undefined) =>
 /** Closes the dialog. */
 export const keepZones = () => put(undefined);
 
-const some = ({ zones, links, shapes }: DevClears) =>
-  zones + links + shapes > 0;
+const some = ({ zones, links, drafts, shapes }: DevClears) =>
+  zones + links + drafts + shapes > 0;
 
 /** Asks about clearing the map panel `s` shows, with what it takes away. */
 export async function askClear(s: PanelState) {
@@ -68,7 +68,8 @@ const sum = (maps: ClearedMap[], of: (takes: DevClears) => number) =>
   maps.reduce((all, m) => all + of(m.takes), 0);
 
 /** What a clear takes: "36 zones, 4 of them drawn, and 19 links inside
- * them, 2 reviewed, and the shapes of 2 that stay". */
+ * them, 2 reviewed, 3 more unreviewed drafts, and the shapes of 2 that
+ * stay". */
 export function taken(maps: ClearedMap[]) {
   const zones = sum(maps, (t) => t.zones);
   const drawn = sum(maps, (t) => t.drawn);
@@ -79,9 +80,12 @@ export function taken(maps: ClearedMap[]) {
     sum(maps, (t) => t.links),
     "link",
   );
+  const drafts = sum(maps, (t) => t.drafts);
+  const across =
+    drafts > 0 ? `, ${count(drafts, "more unreviewed draft")}` : "";
   const shapes = sum(maps, (t) => t.shapes);
   const off = shapes > 0 ? `, and the shapes of ${shapes} that stay` : "";
-  return `${count(zones, "zone")}${hers} and ${links} inside them${read}${off}`;
+  return `${count(zones, "zone")}${hers} and ${links} inside them${read}${across}${off}`;
 }
 
 /** What a clear leaves, and why. */

@@ -22,6 +22,8 @@ pub(crate) struct DevClears {
     links: u32,
     /// How many of them were reviewed.
     reviewed: u32,
+    /// The other drafts no one has reviewed, as between two rooms.
+    drafts: u32,
     /// The small-key doors inside one room, which open with its zones gone.
     locks: u32,
     /// How many of the zones that stay lose their shape.
@@ -44,6 +46,7 @@ pub(crate) async fn dev_clears(app: AppHandle, map: String) -> Res<DevClears> {
             drawn: c.drawn as u32,
             links: c.links as u32,
             reviewed: c.reviewed as u32,
+            drafts: c.drafts as u32,
             locks: c.locks as u32,
             shapes: c.shapes as u32,
             grottos: c.kept.grottos as u32,

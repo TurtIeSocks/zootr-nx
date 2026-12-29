@@ -1,6 +1,7 @@
 //! Clearing a map of its zones (draw the logic spec, part 5): what stands
 //! in one goes back to its room, and its links with it, so a link between
-//! two rooms stays, from room to room. A zone that stands for a place of
+//! two rooms stays, from room to room, unless it's a draft no one has
+//! reviewed. A zone that stands for a place of
 //! its own is kept: a grotto under its hole, a house behind its door, and
 //! any place a rule file names. With none, logic leads the hole nowhere,
 //! and a rule names a place there isn't. A kept one loses its shape, so the
@@ -10,11 +11,12 @@ use std::collections::BTreeSet;
 
 use anyhow::Result;
 
+use super::drafts::unread;
 use super::homes::{Homes, map_rooms};
 use super::{Edits, Files};
 use crate::logic::insides;
 use crate::rules::Book;
-use crate::rules::rooms::{Key, LOCK, MAIN, Room, spots};
+use crate::rules::rooms::{Key, LOCK, Link, MAIN, Room, spots};
 
 /// What clearing a map takes away.
 #[derive(Debug, Default, PartialEq)]
@@ -26,6 +28,8 @@ pub struct Clears {
     pub links: usize,
     /// How many of them were reviewed.
     pub reviewed: usize,
+    /// The other drafts no one has reviewed, as between two rooms.
+    pub drafts: usize,
     /// The small-key doors inside one room, which open with its zones gone.
     pub locks: usize,
     /// How many of the zones kept have an outline, which goes.
@@ -113,6 +117,8 @@ pub fn clears(book: &Book, node: &str) -> Result<Clears> {
             out.links += 1;
             out.reviewed += usize::from(!l.guess);
         }
+        let between = |l: &&Link| unread(l) && !map.within(n, l);
+        out.drafts += r.file.link.iter().filter(between).count();
         had.extend((r.file.link.iter()).flat_map(|l| locks(&l.needs)));
         for j in map.joins(r).0 {
             let (rule, _) = j.rule(&map, r)?;
@@ -139,7 +145,7 @@ fn homes<'b>(book: &'b Book, node: &str) -> Result<Homes<'b>> {
     Ok(Homes {
         rooms,
         homes,
-        asks: true,
+        clears: true,
     })
 }
 
@@ -163,11 +169,12 @@ mod tests {
 
     use oot_api::Area;
 
-    use super::super::{drawn, load};
+    use super::super::drafts::{DRAFTED, DraftLink};
+    use super::super::{LinkAt, LinkEdit, drawn, load, relink};
     use super::*;
-    use crate::rules::data;
     use crate::rules::rooms::part_of;
     use crate::rules::rooms::write::deku_scratch;
+    use crate::rules::{ALWAYS, data};
 
     /// `files` as a book, the small-key counts left out: they name the
     /// parts there were.
@@ -285,6 +292,63 @@ mod tests {
         let gone = clears(&book, &node).unwrap().locks;
         assert_eq!(had.len(), has.len() + gone);
         assert_eq!((has.len(), gone), (7, 1));
+    }
+
+    /// A draft no one has read goes, even between two rooms, and leaves the
+    /// link beside it, by the same way, the rule it had. One reviewed stays.
+    #[test]
+    fn a_draft_between_two_rooms_goes_unread() {
+        needs_names!();
+        let (files, book) = load(&deku_scratch("clear-drafts", &[Area::DekuTree])).unwrap();
+        // A door by a zone's room, with no link of the zone's own there.
+        let (room, door, zone) = (book.rooms.iter())
+            .filter(|r| r.drawn && r.leaf.contains(&format!("/{}/", Area::DekuTree)))
+            .find_map(|r| {
+                let door = |l: &&Link| l.from == MAIN && l.to != r.file.room && l.needs != ALWAYS;
+                let door = r.file.link.iter().find(door)?;
+                let zone = r
+                    .file
+                    .part
+                    .iter()
+                    .map(|p| p.key)
+                    .find(|&key| !stays(r, key))?;
+                Some((r, door, zone))
+            })
+            .unwrap();
+        let ends = [[1.0, 2.0], [3.0, 4.0]];
+        let draft = DraftLink {
+            at: LinkAt {
+                leaf: &room.leaf,
+                from: zone,
+                to: door.to,
+                to_part: door.to_part,
+                via: door.via,
+            },
+            needs: ALWAYS,
+            why: &format!("{DRAFTED}Fake gap"),
+            ends,
+        };
+        let drafted = relink(files.clone(), &book, &LinkEdit::Draft(&[draft])).unwrap();
+        let links = |files: &Files| -> Vec<String> {
+            let after = read(&clear(files.clone(), &read(files), &room.node).unwrap());
+            let rooms = after.rooms.iter().filter(|r| r.node == room.node);
+            (rooms.flat_map(|r| &r.file.link))
+                .map(|l| format!("{l:?}"))
+                .collect()
+        };
+        assert_eq!(links(&drafted), links(&files));
+        let takes = |files: &Files| clears(&read(files), &room.node).unwrap();
+        assert_eq!((takes(&files).drafts, takes(&drafted).drafts), (0, 1));
+
+        // Reviewed, it's no draft: the two become one, by the easier rule.
+        let mut reviewed = drafted;
+        let guess = format!("{}\nguess = true\n", super::super::place::line(ends));
+        let (_, text) = (reviewed.iter_mut())
+            .find(|(_, t)| t.contains(&guess))
+            .unwrap();
+        *text = text.replace(&guess, &guess.replace("guess = true\n", ""));
+        assert_ne!(links(&reviewed), links(&files));
+        assert_eq!(takes(&reviewed).drafts, 0);
     }
 
     /// What stays is told by what keeps it: the river's grottos by their

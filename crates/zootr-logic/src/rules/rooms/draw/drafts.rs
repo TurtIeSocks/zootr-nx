@@ -5,7 +5,10 @@ use anyhow::Result;
 
 use super::{Edits, LinkAt, Room, add_link, its_way, place};
 use crate::rules::Book;
-use crate::rules::rooms::Ends;
+use crate::rules::rooms::{Ends, Link};
+
+/// What a draft's note opens with.
+pub const DRAFTED: &str = "Drafted: ";
 
 /// A drafted link. It's one way, and of its own map's age alone: Link's
 /// jumps differ with his age, so the other age's map has drafts of its own.
@@ -15,6 +18,11 @@ pub struct DraftLink<'a> {
     pub why: &'a str,
     /// Where its arrow is on the map.
     pub ends: Ends,
+}
+
+/// Whether link `l` is a draft no one has reviewed.
+pub fn unread(l: &Link) -> bool {
+    l.guess && l.ends.is_some() && l.why.starts_with(DRAFTED)
 }
 
 /// Whether `room` has a link from one end of `at` to the other already, by
