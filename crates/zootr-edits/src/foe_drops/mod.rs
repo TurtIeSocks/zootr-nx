@@ -6,6 +6,8 @@
 //! lie there while the enemy's own drop may still be about. A map load
 //! clears it.
 
+mod ship;
+
 use std::collections::HashSet;
 
 use anyhow::{Context, Result, ensure};
@@ -301,6 +303,7 @@ pub fn keep_up(builder: &mut ModBuilder, pieces: &[ItemCheck]) -> Result<()> {
 /// its check known too, since not every one has a death record the hook could
 /// read.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
+    ship::write(romfs, builder, holders)?;
     let mut gone = gone(holders).peekable();
     if gone.peek().is_none() {
         return Ok(());
@@ -346,6 +349,11 @@ mod tests {
         checks
     }
 
+    /// Every one of them marked.
+    pub(super) fn holders(romfs: &Romfs) -> Vec<Holder> {
+        picked::holders(&foes_of(romfs), &HashMap::new(), Links::apart())
+    }
+
     #[test]
     fn every_mini_boss_and_some_tough_ones_go_for_good_once_beaten() {
         let Some(romfs) = dev_dump() else { return };
@@ -364,7 +372,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-foe-drops");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let holders = picked::holders(&foes_of(&romfs), &HashMap::new(), Links::apart());
+        let holders = holders(&romfs);
         write(&romfs, &mut builder, &holders).unwrap();
         for (h, room) in gone(&holders) {
             let rel = crate::gates::path(&room.graph);
