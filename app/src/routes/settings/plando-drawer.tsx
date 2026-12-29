@@ -40,6 +40,7 @@ const GROUPS: [Section | null, string][] = [
   ["Souls", "Souls"],
   ["NpcSouls", "NPC Souls"],
   ["EnemySouls", "Enemy Souls"],
+  ["DogSouls", "Dog Souls"],
   ["DoorKeys", "Door Keys"],
   ["Dungeons", "Dungeon items"],
   [null, "Rupees, ammo and refills"],

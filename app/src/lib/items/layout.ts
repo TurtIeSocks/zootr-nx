@@ -21,6 +21,7 @@ export const TITLES: Record<Section, string> = {
   Souls: "Souls",
   NpcSouls: "NPC Souls",
   EnemySouls: "Enemy Souls",
+  DogSouls: "Dog Souls",
   DoorKeys: "Door Keys",
   Dungeons: "Dungeons",
   Bosses: "Bosses",
