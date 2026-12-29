@@ -381,6 +381,7 @@ pub const EXECUTE_DEATH_SIGNAL_DEATH_PROCEDURE: &Name = &n!(0xc5051073d315dccd);
 pub const EXECUTE_DROP_BOUND: &Name = &n!(0x5dc3ca7e81d5cefb);
 pub const EXECUTE_EVENT_SET_QUERY_VALUE: &Name = &n!(0x513eb40ec7fd6c0d);
 pub const EXECUTE_GENERIC_DUMMY_ACTION: &Name = &n!(0xc1add54726edf6a9);
+pub const EXECUTE_GENERIC_SET_RESULT_SUCCESS: &Name = &n!(0xd6d380cdfd9422ad);
 pub const EXECUTE_SKULLTULA_GOLD_EMIT_TIME: &Name = &n!(0x479f17e5455bf5f1);
 pub const EXIST_ROCK: &Name = &n!(0xb60f4c8fe0f1528d);
 pub const EXPANSION_AVILITY: &Name = &n!(0xb0aa723ada635f7c);

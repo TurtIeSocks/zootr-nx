@@ -140,9 +140,12 @@ fn kept(pack: &Sarc, graph: &[u8]) -> Result<Vec<u8>> {
     if let Some(stick) = vanilla.find(stick) {
         let select = vanilla.find_bool_selector().context("no bool selector")?;
         let unless = f.copy_node(&vanilla, select)?;
-        let nothing = shared::copy(pack, &mut f, field::ONESHOT_DO_NOTHING.get())?;
+        // The stick is one step of a sequence, which stops for good at a step
+        // that does nothing.
+        let skip = field::EXECUTE_GENERIC_SET_RESULT_SUCCESS.get();
+        let skip = shared::copy(pack, &mut f, skip)?;
         f.link(unless, "Input", marked, "Result")?;
-        f.set_child(unless, "True", nothing)?;
+        f.set_child(unless, "True", skip)?;
         f.set_child(unless, "False", stick)?;
         let parent = (0..vanilla.graph()?.nodes.len()).find(|n| {
             let children = vanilla.children(*n).unwrap_or_default();
@@ -204,6 +207,10 @@ mod tests {
             };
             assert_eq!(plug, "False");
             asks(*unless, "Input");
+            let skip = f.children(*unless).unwrap();
+            let skip = skip.iter().find(|(plug, _)| plug == "True").unwrap().1 as usize;
+            let done = field::EXECUTE_GENERIC_SET_RESULT_SUCCESS;
+            assert_eq!(g.nodes[skip].name, done.get());
         }
     }
 
