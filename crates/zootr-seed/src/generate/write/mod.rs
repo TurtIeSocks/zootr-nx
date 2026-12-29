@@ -400,7 +400,9 @@ fn deals(
     let holders = picked::holders(&reads.pieces, drops, reads.links);
     picked::delete_letter(rewrites, &holders)?;
     if new_game.randomized {
-        get_window::no_page(rewrites, &get_window::silent(rewrites.romfs())?)?;
+        let junk = get_window::silent(rewrites.romfs())?;
+        get_window::no_page(rewrites, &junk)?;
+        get_window::no_hold(rewrites, &junk)?;
     }
     if ice_traps::springs(&new_game.foreign) {
         ice_traps::flow(rewrites)?;

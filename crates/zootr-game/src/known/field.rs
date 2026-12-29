@@ -229,6 +229,7 @@ pub const DATA_FILE_IMPORTANT_ICON_06: &Name = &n!(0x9ea5db536ddfad91);
 pub const DATA_FILE_IMPORTANT_ICON_07: &Name = &n!(0x9ea5da536ddfabde);
 pub const DATA_FILE_IMPORTANT_ICON_08: &Name = &n!(0x9ea5d5536ddfa35f);
 pub const DEAD: &Name = &n!(0xd049237343c44e47);
+pub const DEATH_REASON: &Name = &n!(0x401e45fa95e0df01);
 pub const DEATH_RESON: &Name = &n!(0x2f1511809bec041c);
 pub const DEFAULT_AUTO_GET: &Name = &n!(0x8d28612124bb66b3);
 pub const DEFAULT_DUNGEON_ROOM_INDEX: &Name = &n!(0x09dc969f9e7ee42d);
