@@ -1077,6 +1077,11 @@ guess = true
 
 [[check]]
 hash = 5298954870044901234
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
@@ -1086,6 +1091,11 @@ guess = true
 [[check]]
 hash = 7824056338186142989
 part = "dg"
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
@@ -1106,6 +1116,11 @@ guess = true
 
 [[check]]
 hash = 5440837582354067782
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
@@ -1235,32 +1250,72 @@ guess = true
 
 [[check]]
 hash = 1250934233238551203
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 4617601782353693993
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 1818874233207340651
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 16754359855680001937
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 18297519242089678172
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 11255800992971280852
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 3163880194664497771
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true
 
 [[check]]
 hash = 18303415225097058659
+needs = "beat:morpha and defeat"
+why = "it's there once Morpha is beaten"
+evidence = [
+    "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+]
 guess = true

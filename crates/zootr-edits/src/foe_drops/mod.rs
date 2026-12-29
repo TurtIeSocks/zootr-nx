@@ -7,6 +7,7 @@
 //! clears it.
 
 mod grotto;
+mod lake;
 pub mod links;
 mod own;
 pub mod scenes;
@@ -262,6 +263,7 @@ fn edit_marked(
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
     ship::write(romfs, builder, holders)?;
     grotto::write(romfs, builder, holders)?;
+    lake::write(romfs, builder, holders)?;
     let mut gone = gone(holders).peekable();
     if gone.peek().is_none() {
         return Ok(());

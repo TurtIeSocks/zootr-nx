@@ -68,15 +68,6 @@ pub const LINKED: &[(Placement, Check)] = &[
     (Placement::WaterTemple2FFountainRoomBlueTektiteAgain2, Check::WaterTemple2FFountainRoomBlueTektite),
     (Placement::Jabu1FHoleRoomBiri2Again, Check::Jabu1FHoleRoomBiri2),
     (Placement::Jabu1FHoleRoomBiri1Again, Check::Jabu1FHoleRoomBiri1),
-    // The lake's Tektites while it's dry, and those it has once it fills again.
-    (Placement::LHAdultBlueTektite11Again, Check::LHAdultBlueTektite11),
-    (Placement::LHAdultBlueTektite12Again, Check::LHAdultBlueTektite12),
-    (Placement::LHAdultBlueTektite10Again, Check::LHAdultBlueTektite10),
-    (Placement::LHAdultBlueTektite8Again, Check::LHAdultBlueTektite8),
-    (Placement::LHAdultBlueTektite4Again, Check::LHAdultBlueTektite4),
-    (Placement::LHAdultBlueTektite6Again, Check::LHAdultBlueTektite6),
-    (Placement::LHAdultBlueTektite5Again, Check::LHAdultBlueTektite5),
-    (Placement::LHAdultBlueTektite2Again, Check::LHAdultBlueTektite2),
     // Fire Keese come for the maze's two Keese once a Flare Dancer falls.
     (Placement::FireTemple3FFlameMazeKeese1Again, Check::FireTemple3FFlameMazeKeese1),
     (Placement::FireTemple3FFlameMazeKeese2Again, Check::FireTemple3FFlameMazeKeese2),
