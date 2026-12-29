@@ -1,6 +1,6 @@
 import { createContext, use } from "react";
 import type { Spoiler } from "@/bindings";
-import { hasLogic, type SpoilerTab } from "@/lib/spoiler/rows";
+import { hasLogic, type SpoilerTab, tabsFor } from "@/lib/spoiler/rows";
 import { useUi } from "@/stores/ui";
 
 /** The loaded spoiler and the check picked in it. */
@@ -25,13 +25,13 @@ export function useSpoiler(): SpoilerState {
 }
 
 /** The tab showing: the one chosen, or All checks for a seed without logic,
- * which has no rounds to show, or Entrances chosen on a seed without them. */
+ * which has no rounds to show, or a tab chosen that this seed doesn't have. */
 export function useShownTab(): SpoilerTab {
   const tab = useUi((s) => s.spoiler.tab);
 
   const { spoiler } = useSpoiler();
 
-  const shown = tab !== "entrances" || spoiler.entrances.length > 0;
+  const shown = tabsFor(spoiler).some((t) => t.id === tab);
 
   return hasLogic(spoiler) && shown ? tab : "checks";
 }

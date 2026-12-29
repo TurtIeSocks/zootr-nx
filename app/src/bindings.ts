@@ -1899,6 +1899,12 @@ export type DogLine = {
 	found: string | null,
 };
 
+/**  A moved dog and the area it's in. */
+export type DogSpot = {
+	name: string,
+	area: string,
+};
+
 /**
  *  A shuffled door and what's behind it: a dungeon door and its dungeon,
  *  or any other way and the arrival it takes.
@@ -4394,6 +4400,7 @@ export type Spoiler = {
 	unprovable: string[],
 	start: Start,
 	entrances: Door[],
+	dogs: DogSpot[],
 };
 
 /**  One check in a seed. */

@@ -8,6 +8,7 @@ import type { SpoilerTab } from "@/lib/spoiler/rows";
 import { useLoad } from "@/lib/use-load";
 import { ChecksTab } from "@/routes/spoiler/checks-tab";
 import { Detail } from "@/routes/spoiler/detail";
+import { DogsTab } from "@/routes/spoiler/dogs-tab";
 import { EntrancesTab } from "@/routes/spoiler/entrances-tab";
 import { HeroTab } from "@/routes/spoiler/hero-tab";
 import { SpheresTab } from "@/routes/spoiler/spheres-tab";
@@ -60,6 +61,7 @@ const PANELS: Record<SpoilerTab, () => React.JSX.Element> = {
   hero: HeroTab,
   checks: ChecksTab,
   entrances: EntrancesTab,
+  dogs: DogsTab,
 };
 
 /** Glowing cards scrolled out of view, as dots on the scroll edges. */

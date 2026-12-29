@@ -307,3 +307,18 @@ test("a kept Entrances tab on a seed without doors presses All Checks", async ()
   await open().findByRole("button", { name: "All Checks" });
   expect(tab("All Checks").getAttribute("aria-pressed")).toBe("true");
 });
+
+test("moved dogs get a tab with each one's area", async () => {
+  await open().findByRole("button", { name: "All Checks" });
+  expect(screen.queryByRole("button", { name: "Dogs" })).toBeNull();
+  cleanup();
+  const sheet = open({
+    ...seed(),
+    dogs: [{ name: "Mochi", area: "Lake Hylia" }],
+  });
+  fireEvent.click(await sheet.findByRole("button", { name: "Dogs" }));
+  const row = within(sheet.getByRole("list", { name: "Dogs" })).getByRole(
+    "listitem",
+  );
+  expect(row.textContent).toBe("MochiLake Hylia");
+});

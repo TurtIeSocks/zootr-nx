@@ -1,7 +1,19 @@
 import type { Door, Held, Spoiler, Spot } from "@/bindings";
 
 /** The spoiler's views. */
-export type SpoilerTab = "spheres" | "hero" | "checks" | "entrances";
+export type SpoilerTab = "spheres" | "hero" | "checks" | "entrances" | "dogs";
+
+/** The tabs a seed with logic shows, in order. Entrances shows only with
+ * shuffled doors, Dogs only with moved dogs. */
+export const tabsFor = (s: Spoiler): { id: SpoilerTab; label: string }[] => [
+  { id: "spheres", label: "Spheres" },
+  { id: "hero", label: "Way of the Hero" },
+  { id: "checks", label: "All Checks" },
+  ...(s.entrances.length
+    ? [{ id: "entrances", label: "Entrances" } as const]
+    : []),
+  ...(s.dogs.length ? [{ id: "dogs", label: "Dogs" } as const] : []),
+];
 
 /** A spot's area by name. History fills the names in for every seed; the
  * ids only satisfy types. */
