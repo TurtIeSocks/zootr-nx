@@ -112,7 +112,7 @@ export const ROOMS: DevRooms = {
           names: [],
         },
       ],
-      exits: [{ hash: 5, name: "To the fake field" }],
+      exits: [{ hash: 5, name: "To the fake field", to: null }],
     }),
     part(2, "b", HALL, { part_name: "Fake Ledge" }),
     part(3, "a", STAIR),

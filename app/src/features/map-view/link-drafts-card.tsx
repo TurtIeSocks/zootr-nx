@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { POPOVER_SURFACE } from "@/components/ui/popover";
 import { CoverLinkDrafts } from "@/features/map-view/cover-link-drafts";
+import { CutOffExits } from "@/features/map-view/cut-off-exits";
 import { FindLinkDrafts } from "@/features/map-view/find-link-drafts";
 import { LinkDraftList } from "@/features/map-view/link-draft-list";
 import { closeLinkDrafts } from "@/features/map-view/link-drafts";
@@ -58,6 +59,7 @@ function OpenCard({ map }: { map: string }) {
       <FindLinkDrafts />
       <CoverLinkDrafts map={map} />
       <LinkDraftList map={map} />
+      <CutOffExits map={map} />
       <SaveLinkDrafts map={map} />
     </section>
   );

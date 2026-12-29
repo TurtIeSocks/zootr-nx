@@ -42,6 +42,7 @@ const zone = (part: string, x: number, drawn: boolean) =>
     floor: "1F",
     label: [x + 20, 20],
     checks: [],
+    exits: [],
     drawn,
   }) as unknown as DevRoom;
 

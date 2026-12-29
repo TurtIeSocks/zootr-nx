@@ -1506,6 +1506,8 @@ export type DevEntry = { kind: "link"; at: DevLinkAt } | { kind: "check"; leaf: 
 export type DevExit = {
 	hash: number,
 	name: string,
+	/**  The map it leads to, none where the game isn't read. */
+	to: string | null,
 };
 
 /**  A half's outline, with how high each corner is. */

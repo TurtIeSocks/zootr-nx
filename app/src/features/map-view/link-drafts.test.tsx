@@ -63,6 +63,7 @@ const zone = (part: string, x: number) =>
     floor: "1F",
     label: [x + 20, 20],
     checks: [],
+    exits: [],
     drawn: true,
   }) as unknown as DevRoom;
 
@@ -206,6 +207,23 @@ test("Save all asks again what's covered, for a change just made", async () => {
   click("Save all");
   await waitFor(() => expect(calls.save).toHaveBeenCalled());
   expect(calls.save.mock.calls[0]?.[0]).toEqual(both.slice(0, 2));
+});
+
+test("an exit that no link or draft leads to is listed, and opens its zone", async () => {
+  const leave = (part: string, x: number) => ({
+    ...zone(part, x),
+    exits: [{ hash: x, name: `Fake exit ${part}`, to: "FakeField_Child" }],
+  });
+  calls.rooms.mockResolvedValue(
+    ok({ rooms: [leave("b", 0), zone("c", 50), leave("d", 100)], links: [] }),
+  );
+  await show();
+  expect(screen.queryByText("No link leads to")).toBeNull();
+  await find();
+  expect(screen.queryByText("No link leads to")).toBeNull();
+  click("Drop Fake c → Fake d");
+  click("Fake d: the exit to Fake Field");
+  expect(useChecks.getState().picked).toBe("room:FakeKeep#3:d");
 });
 
 test("a draft goes once its zones have a link", async () => {
