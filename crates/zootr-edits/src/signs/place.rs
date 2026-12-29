@@ -73,36 +73,22 @@ pub fn exps(signs: &[Sign], gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> {
     Ok(out)
 }
 
-/// The signs that never move but aren't marked [`checks::BAKED`]: their
-/// maps' tiles hold their solid parts all the same.
-const STILL: [&ActorName; 3] = [
-    actor::OBJ_GERUDO_STONE_TABLET_A_01,
-    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_01,
-    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_02,
-];
-
-/// Whether `sign`, placed as `actor`, stands in one look or the other for
-/// good, on a solid part its map's tiles hold.
-fn stays(sign: &Sign, actor: &Byml) -> bool {
-    let baked = actor.as_map().is_ok_and(|a| a.contains_key(checks::BAKED));
-    sign.gate.is_none() && (baked || STILL.iter().any(|a| **a == sign.actor))
-}
-
-/// The hash sign `hash`'s marked look is placed under when it [`stays`].
+/// The hash sign `hash`'s marked look is placed under when it's [`Sign::still`].
 pub fn marked(hash: u64) -> u64 {
     crate::known::hash(&format!("Rando_SignMarked_{hash}"))
 }
 
-/// Leave the solid part of each of `signs` that [`stays`] in `root` for
+/// Leave the solid part of each of `signs` that's [`Sign::still`] in `root` for
 /// both its looks. The part goes by its placement's hash, and goes with it:
 /// the twin alone let Link walk through (played, 2026-12-28). One whose
 /// hash the map places nowhere stays for good (research: entrances), so the
 /// marked look takes a hash of its own too. Run last: every other edit
-/// knows the sign by its own. Returns how many it changed.
+/// knows the sign by its own. Nobody's part also stands in the way of the
+/// sign's prompt, so `prompt` has that look past it. Returns how many it changed.
 pub fn leave_solid(root: &mut Byml, signs: &HashMap<u64, &Sign>) -> Result<usize> {
     let staying: HashMap<u64, u64> = checks::actors(root)?
         .iter()
-        .filter_map(|a| signs.get(&hash_of(a)?).filter(|s| stays(s, a)))
+        .filter_map(|a| signs.get(&hash_of(a)?).filter(|s| s.still))
         .map(|s| (s.hash, marked(s.hash)))
         .collect();
     checks::rename(root, &staying)?;

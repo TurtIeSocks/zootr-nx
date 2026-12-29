@@ -71,6 +71,13 @@ pub const PUZZLE: &FlowName = flow::SIGNBOARD_CHECK_GORON_CITY_SECRET_HOLE_00;
 /// A placement's own row, and the switch saying it's used.
 pub const OWN_ROW: &Name = field::EVENT_NAME_FROM_INSTANCE_PARAM;
 pub const USE_OWN: &Name = field::IS_USE_EVENT_NAME_INSTANCE_PARAM;
+/// The signs that never move but aren't marked [`checks::BAKED`]: their
+/// maps' tiles hold their solid parts all the same.
+const STILL: [&ActorName; 3] = [
+    actor::OBJ_GERUDO_STONE_TABLET_A_01,
+    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_01,
+    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_02,
+];
 /// The pack component naming a sign's row.
 const PARAM: &Name = field::SIGN_BOARD_PARAM;
 
@@ -88,6 +95,8 @@ pub struct Sign {
     pub row: String,
     /// The quest flag it stands by in the vanilla game, if any.
     pub gate: Option<Presence>,
+    /// Whether it stands for good on a solid part its map's tiles hold.
+    pub still: bool,
 }
 
 impl Sign {
@@ -168,14 +177,17 @@ fn read(romfs: &Romfs) -> Result<Vec<Sign>> {
             if row == **PUZZLE || Placement::HFLooseTempleOfTimeAltar == hash {
                 continue;
             }
+            let gate = presence_of(a);
+            let baked = a.look(checks::BAKED).is_some();
             let sign = Sign {
+                still: gate.is_none() && (baked || STILL.iter().any(|s| **s == name)),
                 actor: name.to_owned(),
                 file: file.clone(),
                 hash,
                 check: hash,
                 room: room_of(a),
                 row,
-                gate: presence_of(a),
+                gate,
             };
             match signs.iter_mut().find(|s| s.hash == sign.hash) {
                 Some(s) if is_child(&sign.file) && !is_child(&s.file) => *s = sign,

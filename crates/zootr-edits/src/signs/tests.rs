@@ -122,6 +122,7 @@ fn a_dealt_sign_reads_by_its_own_row_and_its_twin_by_the_vanilla() {
         room: None,
         row: "FakeSignRead".into(),
         gate: None,
+        still: false,
     };
     let placed = Byml::from_iter([
         (GYAML, Byml::String(sign.actor.clone().into())),
