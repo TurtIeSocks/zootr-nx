@@ -1,6 +1,7 @@
 //! What Dog Hunt counts: an item of our own that a dog's first greeting adds
-//! one of, for the ammo counter to show how many Link has found. It's in no
-//! pool. The win reads the dogs' own flags ([`zootr_ids::dogs`]).
+//! one of, for the ammo counter to show how many Link has found. The game's
+//! pouch keeps no count of it, so it's one more on ours ([`DOGS_FOUND`]).
+//! It's in no pool. The win reads the dogs' own flags ([`zootr_ids::dogs`]).
 
 use anyhow::{Context, Result};
 use ounce_formats::{Texture, top_level};
@@ -8,12 +9,13 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_ids::dogs::Dog;
 
 use crate::actors::Tables;
-use crate::copies::{self, AnswersTo};
+use crate::copies::{self, AnswersTo, Sets};
 use crate::ghosts::portrait;
 use crate::keys::SMALL;
 use crate::known::{ItemName, actor, ours};
 use crate::made::{Made, write_icon};
 use crate::paths::icon_path;
+use crate::saved::DOGS_FOUND;
 use crate::settings::NewGame;
 use crate::shown::Shown;
 
@@ -53,6 +55,18 @@ fn in_seed(new_game: &NewGame, _: &[ItemName]) -> Vec<ItemName> {
     new_game.dog_hunt.then_some(*DOG).into_iter().collect()
 }
 
+/// What a found dog sets: one more on the count.
+pub fn sets(hunts: bool) -> Vec<(ItemName, Sets)> {
+    let each = hunts.then(|| (*DOG, Sets::Add(DOGS_FOUND.name().into(), 1)));
+    each.into_iter().collect()
+}
+
+/// The count, at none, when the seed hunts them.
+pub fn ints(hunts: bool) -> Vec<(String, i64)> {
+    let each = hunts.then(|| (DOGS_FOUND.name().to_owned(), 0));
+    each.into_iter().collect()
+}
+
 pub static OURS: Made = Made {
     items: || vec![*DOG],
     in_seed,
@@ -75,6 +89,10 @@ mod tests {
         assert!(in_seed(&new_game, &[*DOG]).is_empty());
         new_game.dog_hunt = true;
         assert_eq!(in_seed(&new_game, &[]), [*DOG]);
+        assert!(sets(false).is_empty() && ints(false).is_empty());
+        let count = DOGS_FOUND.name().to_owned();
+        assert_eq!(sets(true), [(*DOG, Sets::Add(count.clone(), 1))]);
+        assert_eq!(ints(true), [(count, 0)]);
     }
 
     #[test]

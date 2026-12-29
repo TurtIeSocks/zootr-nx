@@ -3,7 +3,7 @@
 //! by an event of its own. Richard has one already.
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc, Flowchart};
+use ounce_formats::{Byml, BymlDoc, EventKind, Flowchart};
 use ounce_romfs::{ActorPack, pack_path};
 use zootr_ids::dogs::Dog;
 
@@ -13,6 +13,9 @@ use crate::grant::Models;
 use crate::hunt::dog::DOG;
 use crate::known::{actor, entry, field, flow};
 use crate::rsdb;
+
+/// Richard's own greeting, for his first one to call.
+const RICHARD: &str = "Rando_RichardGreets";
 
 /// `dog`'s own greeting.
 fn event(dog: Dog) -> String {
@@ -33,13 +36,24 @@ impl<'a> Counts<'a> {
         Ok(Self { bools, models })
     }
 
-    /// `dog` counts as found, then `next`. Returns the first event.
-    pub fn mark(&self, flow: &mut Flowchart, dog: Dog, next: Option<u16>) -> Result<u16> {
-        let counted = match &self.models {
-            Some(models) => Some(models.count(flow, string(DOG), next)?),
-            None => next,
-        };
-        self.bools.set(flow, string(&dog.found()), counted)
+    /// `dog` counts as found. Returns the first event.
+    pub fn mark(&self, flow: &mut Flowchart, dog: Dog) -> Result<u16> {
+        let models = self.models.as_ref();
+        let counted = models.map(|models| models.count(flow, string(DOG), None));
+        self.bools
+            .set(flow, string(&dog.found()), counted.transpose()?)
+    }
+
+    /// A first greeting of `dog`: `greets`, an entry of `flow`, then it
+    /// counts. A greeting hides the counter, so it waits for the end.
+    fn first(&self, flow: &mut Flowchart, dog: Dog, greets: &str) -> Result<u16> {
+        let next = Some(self.mark(flow, dog)?);
+        Ok(flow.push(EventKind::SubFlow {
+            next,
+            params: vec![],
+            flowchart: String::new(),
+            entry_point: greets.into(),
+        }))
     }
 
     /// Each of `dogs` gets its own way into the strays' greeting, which marks
@@ -47,21 +61,22 @@ impl<'a> Counts<'a> {
     pub fn strays(&self, flow: &mut Flowchart, dogs: impl Iterator<Item = Dog>) -> Result<()> {
         let greets = flow.start(entry::INCORRECT)?;
         for dog in dogs {
-            let mark = self.mark(flow, dog, Some(greets))?;
-            let first = (self.bools).ask(flow, string(&dog.found()), greets, mark)?;
+            let first = self.first(flow, dog, entry::INCORRECT)?;
+            let first = (self.bools).ask(flow, string(&dog.found()), greets, first)?;
             flow.add_entry(event(dog), first)?;
         }
         Ok(())
     }
 
-    /// Richard, missing in the Market, counts before his own greeting:
+    /// Richard, missing in the Market, counts after his own greeting:
     /// `missing` is the BoolExp true until then.
     pub fn richard(&self, flow: &mut Flowchart, missing: &str) -> Result<()> {
         let greets = flow.start(entry::CORRECT)?;
-        let mark = self.mark(flow, Dog::Richard, Some(greets))?;
+        flow.add_entry(RICHARD, greets)?;
+        let first = self.first(flow, Dog::Richard, RICHARD)?;
         let is = flows::Model::first(flow, flows::IS_EXP)?;
         let missing = [(flows::GAME_DATA, string(missing))];
-        let first = is.ask(flow, missing, mark, greets)?;
+        let first = is.ask(flow, missing, first, greets)?;
         flow.set_start(entry::CORRECT, Some(first))
     }
 }
@@ -100,8 +115,6 @@ pub(super) fn greets(host: &ActorPack, dog: Dog, own: &mut CopyFile) -> Result<[
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::EventKind;
-
     use super::*;
     use crate::flows::{GAME_DATA, GRANT, SET_BOOL, only, running, running_on};
     use zootr_content::notice::POPUP;
@@ -145,6 +158,7 @@ mod tests {
             return;
         };
         let greets = flow.start(entry::INCORRECT).unwrap();
+        let calls = flows::calls(&flow, entry::INCORRECT);
         for dog in dogs {
             let first = runs(&flow, &event(dog), EventKind::NO);
             let again = runs(&flow, &event(dog), EventKind::YES);
@@ -157,9 +171,17 @@ mod tests {
             assert!(first.contains(&marks) && !again.contains(&marks), "{dog}");
             assert_eq!([GRANT, POPUP].map(|w| count(&first, w)), [1, 1], "{dog}");
             assert_eq!([GRANT, POPUP].map(|w| count(&again, w)), [0, 0], "{dog}");
-            assert!(first.contains(&greets) && again.contains(&greets), "{dog}");
+            // He greets first: the counter is hidden until he has.
+            assert!(calls.contains(&first[1]) && first[2] == marks, "{dog}");
+            assert_eq!(again[1], greets, "{dog}");
         }
         assert_eq!(running(&flow, GRANT).len(), 3);
+        let richard = runs(&flow, entry::CORRECT, EventKind::YES);
+        assert!(flows::calls(&flow, RICHARD).contains(&richard[1]));
+        assert_eq!(
+            runs(&flow, entry::CORRECT, EventKind::NO)[1..],
+            runs(&flow, RICHARD, EventKind::NO)
+        );
     }
 
     #[test]

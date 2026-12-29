@@ -195,7 +195,7 @@ fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed, counts: &Counts) -> Resu
     let speak = Model::first(flow, SPEAK)?;
     let frames = |n: i32| [(field::FRAMES, Value::Int(vec![n]))];
     // Only once he's out of sight: found, he's gone from his spot.
-    let mut next = counts.mark(flow, Dog::Richard, None)?;
+    let mut next = counts.mark(flow, Dog::Richard)?;
     for step in 0..FAINTER {
         next = wait.push(flow, frames(FADES), Some(next))?;
         let alpha = f32::from(step) / f32::from(FAINTER);
