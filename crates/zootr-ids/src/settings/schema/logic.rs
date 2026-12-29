@@ -101,11 +101,22 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             choice(
                 Setting::GanonsTrials,
                 place::WIN_CONDITION,
-                "Skip Ganon's Trials",
-                "Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start",
+                "Ganon's Trials",
+                "How many of Ganon's Castle's six trials stand between Link and the tower. With All Six, he clears each one, as in the game. With Done, all six barriers are down from the start. With Set Number, Trials Standing says how many stay up, and the seed chooses which. With Random, the seed rolls that number from 0 to 6, and chooses which",
                 Trials::label,
             ),
             Trials::AllSix,
+        ),
+        any_of(
+            &[Requires::is(Trials::Number)],
+            number(
+                Setting::GanonsTrialsCount,
+                place::WIN_CONDITION,
+                "Trials Standing",
+                "How many trials stay up with Set Number. The others start cleared. At 6 it plays as All Six, and at 0 as Done",
+                (0, 6, 1),
+                3,
+            ),
         ),
         toggle(
             Setting::TrialsNeedMedallions,

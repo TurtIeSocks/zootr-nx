@@ -1662,7 +1662,9 @@
     "ganons-boss-key-goal": "goal",
     "ganons-trials": [
       "all-six",
-      "done"
+      "done",
+      "number",
+      "random"
     ],
     "gate-shop-shields": "toggle",
     "gerudo-fortress": [

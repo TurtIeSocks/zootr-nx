@@ -32,6 +32,7 @@ mod saved;
 mod schema;
 mod silver;
 pub mod skip;
+mod trials;
 pub mod tricks;
 mod upgrade;
 pub mod words;
@@ -69,6 +70,7 @@ pub use schema::ENEMY_KINDS;
 pub use schema::{def, schema};
 pub use silver::{SILVER_PUZZLES, SilverMode, SilverModes};
 pub use skip::{Skip, Skips};
+pub use trials::Trial;
 pub use tricks::{TrickAt, TrickItem, TrickScope};
 pub use upgrade::SettingsVersion;
 #[cfg(any(test, feature = "fixture"))]

@@ -11,6 +11,7 @@ mod extras;
 #[cfg(any(test, feature = "fixture"))]
 pub mod fixture;
 mod frozen;
+mod listing;
 mod log;
 mod need;
 pub mod plando;

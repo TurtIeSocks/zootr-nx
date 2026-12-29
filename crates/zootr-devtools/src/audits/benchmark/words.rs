@@ -175,7 +175,10 @@ fn word(word: &str) -> Option<Cause> {
         | GoldGauntlets | GoronBracelet => Cause::Blocks,
         PassGerudoGuards | KakarikoGateOpen | TrialsCleared | Courtyard | FortressSide
         | MaskShop | ForestTrialOpen | FireTrialOpen | WaterTrialOpen | SpiritTrialOpen
-        | ShadowTrialOpen | LightTrialOpen => Cause::Events,
+        | ShadowTrialOpen | LightTrialOpen | ForestTrialCleared | FireTrialCleared
+        | WaterTrialCleared | SpiritTrialCleared | ShadowTrialCleared | LightTrialCleared => {
+            Cause::Events
+        }
         Jump | Swim | Dive | SilverScale | CraterGap | ValleyCrossing => Cause::Geometry,
         _ => return None,
     })

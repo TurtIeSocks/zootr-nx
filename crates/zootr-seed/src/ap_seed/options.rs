@@ -7,7 +7,8 @@ use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUnti
 use crate::settings::{
     At, Bridge, Choice, Enemies, FortressKeys, GanonsBossKey, Id, KeyMode, KeyRings, Kind,
     OpenForest, Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots,
-    SilverMode, SilverRupees, Sizes, StartingAge, Subject, WinCondition, Words, def, place, schema,
+    SilverMode, SilverRupees, Sizes, StartingAge, Subject, Trials, WinCondition, Words, def, place,
+    schema,
 };
 use crate::vocab::Item;
 
@@ -372,6 +373,7 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
         ),
     ),
     (Setting::EnemyOdds, Later(ENEMY_SHUFFLE)),
+    (Setting::GanonsTrialsCount, Later(TRIAL_PICK)),
     (Setting::Dogs, Never(NO_DOGS)),
     (Setting::DogsInDungeons, Never(NO_DOGS)),
     (Setting::DogSouls, Never(NO_DOGS)),
@@ -395,6 +397,8 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
 
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
+/// The world's rules can't read which trials a seed chose.
+const TRIAL_PICK: &str = "trial count";
 /// Why no dog setting is offered.
 const NO_DOGS: &str = "Archipelago leaves the dogs as the game has them";
 /// Whether the world offers `def`, alone or in a set. A toggle left out
@@ -468,6 +472,16 @@ const HELD: &[(Pick, &str, Archipelago)] = &[
         Enemies::Shuffled.pick(),
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
         Later(ENEMY_SHUFFLE),
+    ),
+    (
+        Trials::Number.pick(),
+        " With Set Number, Trials Standing says how many stay up, and the seed chooses which.",
+        Later(TRIAL_PICK),
+    ),
+    (
+        Trials::Random.pick(),
+        " With Random, the seed rolls that number from 0 to 6, and chooses which",
+        Later(TRIAL_PICK),
     ),
     (
         WinCondition::DogHunt.pick(),

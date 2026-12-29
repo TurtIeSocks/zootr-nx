@@ -135,6 +135,8 @@ pub struct NewGame {
     pub key_custom: String,
     /// Whether Ganon's trials stand or start done.
     pub trials: Trials,
+    /// How many stay up with Set Number (`ganons-trials-count`).
+    pub trial_count: i32,
     /// What a gossip stone tells Link, if anything.
     pub stone_hints: StoneHints,
     /// Which checks the stones' item hints are drawn from.
@@ -180,6 +182,12 @@ impl NewGame {
             seed: self.seed,
             carried: self.carried_prices.clone(),
         }
+    }
+
+    /// Ganon's trials that start cleared ([`Trials::down`]). It reads
+    /// `seed`, so ask once that's set.
+    pub fn trials_down(&self) -> Vec<Trial> {
+        self.trials.down(self.trial_count, self.seed)
     }
 
     /// Whether Link can warp back to his start ([`Setting::ReturnToStart`]).

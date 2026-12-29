@@ -328,6 +328,7 @@ mod tests {
                     Requires::is(WinCondition::TriforceHunt)
                 ),
                 (Setting::BridgeGoal, Requires::is(Bridge::Custom)),
+                (Setting::GanonsTrialsCount, Requires::is(Trials::Number)),
                 (
                     Setting::GanonsBossKeyGoal,
                     Requires::is(GanonsBossKey::Custom)

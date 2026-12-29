@@ -514,6 +514,7 @@ mod tests {
                 Setting::RainbowBridge,
                 Setting::BridgeGoal,
                 Setting::GanonsTrials,
+                Setting::GanonsTrialsCount,
                 Setting::TrialsNeedMedallions,
                 Setting::GanonsBossKey,
                 Setting::GanonsBossKeyGoal

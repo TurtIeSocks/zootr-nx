@@ -11,7 +11,8 @@ use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
-    AdultJabu, At, DungeonKeys, Id, KeyRings, NewGame, Setting, SilverModes, Words, value_word,
+    AdultJabu, At, DungeonKeys, Id, KeyRings, NewGame, Setting, SilverModes, Trial, Words,
+    value_word,
 };
 use crate::world::Era;
 use zootr_game::worded::Worded;
@@ -68,6 +69,9 @@ pub struct Ctx {
     pub ganon_goal: Option<String>,
     /// How the silver rupees are dealt, read by the words `silver:<slug>`.
     pub silver: SilverModes,
+    /// Ganon's trials that start cleared, read by the words
+    /// `trial-down:<trial>`.
+    pub trials_down: Vec<Trial>,
     /// What the seed's enemy draw reads.
     pub draw: Draw,
     /// Where each dog that can be anywhere is ([`crate::dog_spots::roaming`]).
@@ -150,6 +154,7 @@ impl Ctx {
             win: new_game.win(),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
             silver: SilverModes::of(new_game),
+            trials_down: new_game.trials_down(),
             draw: Draw::of(new_game),
             dogs: crate::dog_spots::roaming(new_game),
             dog_hunt: new_game.dog_hunt,
@@ -188,6 +193,7 @@ impl Ctx {
             win: None,
             ganon_goal: None,
             silver: SilverModes::default(),
+            trials_down: Vec::new(),
             draw: Draw::default(),
             dogs: Spots::default(),
             dog_hunt: false,
