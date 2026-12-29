@@ -50,10 +50,12 @@ const RUN: (&ActorName, &EntryName) = (
 
 /// How long he answers Link, runs, and takes to fade, in frames.
 const ANSWERS: i32 = 60;
-const RUNS: i32 = 20;
-const FADES: i32 = 3;
+const RUNS: i32 = 10;
+const FADES: i32 = 4;
 /// How many times fainter he gets before he's gone.
 const FAINTER: u8 = 8;
+/// The speed he leaves at. 1 is a walk.
+const GEAR: i32 = 2;
 
 /// [`ROAMS`]: `gate` is open, and Link hasn't found him.
 pub(super) fn roams(gd: &GameData, gate: &str) -> Result<(String, Vec<Op>)> {
@@ -104,8 +106,16 @@ struct Borrowed {
     mark: Model,
 }
 
+/// Greeted away from the Market, a dog's flow makes his owner beside Link,
+/// since it names her and she isn't there. She stays home.
+fn owner_stays_home(flow: &mut Flowchart) -> Result<()> {
+    let owner = actor::NPC_HYLIA_052_CHILD.get();
+    let owner = flow.actors.iter_mut().find(|a| a.name == owner);
+    flows::only_if_there(owner.context("the dogs' flow has no owner")?)
+}
+
 /// Greeted while he roams, he answers Link, runs home from `spot` and counts
-/// as found.
+/// as found. His owner stays home, whichever dog Link greets.
 pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot) -> Result<()> {
     let faint = (
         actor::NPC_HYLIA_DAMPE_002,
@@ -127,7 +137,10 @@ pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot) -> Result<()> {
         fade,
         mark: Model::first(&rewrites.flow(flow::SUB_EVENT_FIND_RICHARD)?, SET_BOOL)?,
     };
-    rewrites.edit(flow::ANIMAL_DOG, |flow| goes_home(flow, &borrowed))
+    rewrites.edit(flow::ANIMAL_DOG, |flow| {
+        owner_stays_home(flow)?;
+        goes_home(flow, &borrowed)
+    })
 }
 
 fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
@@ -157,7 +170,7 @@ fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
     next = wait.push(flow, frames(RUNS), Some(next))?;
     let run = [
         (field::AS_NAME, string("Run")),
-        (field::DESIRED_GEAR, Value::Int(vec![1])),
+        (field::DESIRED_GEAR, Value::Int(vec![GEAR])),
     ];
     next = borrowed.run.push(flow, run, Some(next))?;
     next = wait.push(flow, frames(ANSWERS), Some(next))?;
@@ -231,6 +244,10 @@ mod tests {
         }
         let run = flows::running(&flow, RUN);
         assert_eq!(run.len(), 1);
+        let owner = (flow.actors.iter()).find(|a| a.name == actor::NPC_HYLIA_052_CHILD.get());
+        let made = field::EVENT_MEMBER_CREATE_METHOD.get();
+        let made = flows::int(&owner.unwrap().params, made);
+        assert_eq!(made, Some(flows::IF_THERE));
         let actors = |f: &Flowchart| f.actors.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
         assert_eq!(actors(&flow), actors(&was));
         assert!(said.contains(&run[0]));
