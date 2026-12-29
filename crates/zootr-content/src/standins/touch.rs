@@ -136,17 +136,47 @@ fn borrow(
 }
 
 /// Lend `refs`, a new actor's built on `template`, what it lacks to be taken
-/// by a touch and fetched.
+/// by a touch and fetched. Built on a pickup that waits for A, it gets all
+/// that one does.
 pub(super) fn lend_to(
     romfs: &Romfs,
     template: &ActorPack,
     writer: &mut SarcWriter,
     refs: &mut BymlMap,
 ) -> Result<()> {
-    lend_from(romfs, TOUCHED, template, writer, refs)
+    match WAIT.iter().find(|w| *w.item == *template.name) {
+        Some(waits) => waits.lend(romfs, template, writer, refs),
+        None => lend_take(romfs, TOUCHED, template, writer, refs),
+    }
 }
 
-fn lend_from(
+impl Waits {
+    /// Lend `refs` all that `pack`, this pickup's, lacks.
+    fn lend(
+        &self,
+        romfs: &Romfs,
+        pack: &ActorPack,
+        writer: &mut SarcWriter,
+        refs: &mut BymlMap,
+    ) -> Result<()> {
+        lend_take(romfs, self.sender, pack, writer, refs)?;
+        if self.body {
+            let body = ActorPack::load(romfs, FETCHED)?;
+            borrow(writer, refs, &body, PHYSICS, BODY_FILES)?;
+        }
+        if self.mind {
+            let mind = ActorPack::load(romfs, item::OBJ_HEART_CONTAINER)?;
+            for key in MIND {
+                borrow(writer, refs, &mind, key, MIND_FILES)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Lend `refs` a take by touch, from `sender`, and a hook's hold, where
+/// `pack` lacks them.
+fn lend_take(
     romfs: &Romfs,
     sender: &ItemName,
     pack: &ActorPack,
@@ -212,17 +242,7 @@ fn edit(romfs: &Romfs, builder: &mut ModBuilder, waits: &Waits) -> Result<()> {
     let pack = builder.pack(name)?;
     let mut writer = pack.writer();
     let mut lent = BymlMap::default();
-    lend_from(romfs, waits.sender, &pack, &mut writer, &mut lent)?;
-    if waits.body {
-        let body = ActorPack::load(romfs, FETCHED)?;
-        borrow(&mut writer, &mut lent, &body, PHYSICS, BODY_FILES)?;
-    }
-    if waits.mind {
-        let mind = ActorPack::load(romfs, item::OBJ_HEART_CONTAINER)?;
-        for key in MIND {
-            borrow(&mut writer, &mut lent, &mind, key, MIND_FILES)?;
-        }
-    }
+    waits.lend(romfs, &pack, &mut writer, &mut lent)?;
     // A pouch content of its own: other packs hold the game's too.
     let theirs = path_of(&pack, POUCH)?;
     let mut pouch = resolved(&pack, &theirs)?;

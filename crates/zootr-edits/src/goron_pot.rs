@@ -449,6 +449,35 @@ mod tests {
         assert!(flat.abs() < 0.05, "{flat}");
     }
 
+    /// Link stood on a prize with the heart piece's own body, and it stayed
+    /// where it was (played 2026-12-28).
+    #[test]
+    fn the_prize_is_taken_as_a_heart_piece_is() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-goron-pot");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let new_game = climbing();
+        let items = Items::new(&new_game, &[]);
+        let drops = deal(item::BOOMERANG);
+        write(&romfs, &mut builder, &mut tables, &drops, &items).unwrap();
+        standins::touch::write(&romfs, &mut builder).unwrap();
+        let param = |name: &str| builder.pack(name).unwrap().param().unwrap();
+        let (prize, piece) = (param(NEW), param(PIECE));
+        for key in [
+            field::ATTENTION_SENDER_REF,
+            field::LIFTABLE_REF,
+            field::AI_INFO_REF,
+            field::BLACKBOARD_REF,
+            actors::PHYSICS,
+        ] {
+            let taken = actors::component(&piece, key);
+            assert_eq!(actors::component(&prize, key), taken, "{key}");
+        }
+    }
+
     /// The seed's own items too, which have no row until they're written.
     #[test]
     fn every_level_of_every_line_has_a_height_to_rise_by() {
