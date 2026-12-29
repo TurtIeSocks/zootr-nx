@@ -26,6 +26,7 @@ const reach = (weapon: string, range: number, zones: number): MapReach => ({
 
 const hook = (over: Partial<MapHook>): MapHook => ({
   name: "Obj_FakeTarget_A_01",
+  hash: "5",
   label: null,
   at: [1, 2, 3],
   floor: "1F",
@@ -36,9 +37,25 @@ const hook = (over: Partial<MapHook>): MapHook => ({
 
 const HOOKS = [hook({}), hook({ floor: "B1" })];
 
+/** Two checks that come back, the one of them fetched from a zone. */
+const PICKUPS = ["77", "78"].map((hash) =>
+  hook({
+    name: `Fake Perch ${hash}`,
+    hash,
+    lands: null,
+    reach: [reach("fetch", 8.5, 0), reach("longshot", 17, 2)],
+  }),
+);
+const rooms = vi.hoisted(() => ({ fetched: false }));
+
 vi.mock("@/bindings", () => ({
   commands: {
     mapHooks: () => Promise.resolve({ status: "ok", data: HOOKS }),
+    mapPickups: () => Promise.resolve({ status: "ok", data: PICKUPS }),
+    devMapRooms: async () => {
+      const rules = rooms.fetched ? [{ hash: "77", fetched: true }] : [];
+      return { status: "ok", data: { rooms: [{ rules }], links: [] } };
+    },
   },
 }));
 
@@ -49,10 +66,10 @@ afterEach(() => {
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
 
-const drawn = (on: boolean, debug = true) => {
+const drawn = (on: boolean, debug = true, version = 0) => {
   useUi.setState({ mapHooks: on });
   return render(
-    <DebugMap on={debug}>
+    <DebugMap on={debug} version={version}>
       <MapHooks area={keep()} level={level} r={1} />
     </DebugMap>,
   );
@@ -91,4 +108,20 @@ test("a target's card names it, where it lands and each weapon's zones", () => {
     ],
   ]);
   expect(hookSaid(hook({ lands: null }))[0]?.[1]).toBe("lands on no floor");
+});
+
+test("a check fetched from a zone shows beside the targets, and no other pickup", async () => {
+  rooms.fetched = true;
+  drawn(true, true, 1);
+  const check = await screen.findByRole("button", {
+    name: "Fake Perch 77, fetched",
+  });
+  expect(check.querySelector("circle")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Perch 78/ })).toBeNull();
+  const said = PICKUPS[0] && hookSaid(PICKUPS[0], true)[0];
+  expect(said?.slice(1)).toEqual([
+    "comes back to Link",
+    "fetch (8.5 m): 0 zones",
+    "longshot (17.0 m): 2 zones",
+  ]);
 });

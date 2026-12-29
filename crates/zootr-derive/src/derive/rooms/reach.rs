@@ -15,7 +15,7 @@ use zootr_logic::damage::kills::fetches;
 
 /// How far from a gold skulltula derive looks for floor: past the longest
 /// range.
-pub(super) const REACH_MAX: f32 = 30.0;
+pub(crate) const REACH_MAX: f32 = 30.0;
 
 /// Up to this height over its room's floor a blade reaches a switch: the
 /// gold skulltula's playtested 2.0 m.

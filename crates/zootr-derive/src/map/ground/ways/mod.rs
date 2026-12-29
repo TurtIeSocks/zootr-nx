@@ -21,9 +21,11 @@ mod asks;
 mod carry;
 mod climbs;
 mod dive;
+mod fetch;
 mod ride;
 
 use self::asks::{Ask, afloat, asked, glided, hops};
+pub use self::fetch::{Fetch, aimed, comes_back};
 use super::{Ground, Level, Zone};
 use crate::derive::rooms::area_floor;
 use crate::map::room_links::{Crossing, arcs};
@@ -219,13 +221,8 @@ impl Ground {
         dive::surfaces(&beds, &mut of);
         // The ground's waters: the navmesh knows none of a river's that is
         // built into its terrain.
-        let floats = float(floor.level.child) - SHEET;
-        let mut deep: Vec<bool> = (0..of.len())
-            .map(|f| {
-                let over = || self.over(graph.centers[f], state);
-                !bottoms[f] && of[f].is_some() && over().iter().any(|w| w.deep >= floats)
-            })
-            .collect();
+        let mut deep = self.swum(&graph, &of, floor.level.child, state);
+        (deep.iter_mut().zip(&bottoms)).for_each(|(deep, bottom)| *deep &= !bottom);
         beds.iter()
             .for_each(|b| deep[b.over] = of[b.over].is_some());
         // What the navmesh leaves out runs on under the rim he wades on.
@@ -519,6 +516,25 @@ impl Ground {
         let left = ends(Box::new(0..=count), a[1]);
         let lands = ends(Box::new((0..=count).rev()), b[1]);
         lands.saturating_sub(left) as f32 * far / count as f32
+    }
+}
+
+impl Ground {
+    /// Whether he swims on each face of `graph` in a place, by the waters over
+    /// it: a `child` floats in less.
+    fn swum(
+        &self,
+        graph: &Graph,
+        of: &[Option<usize>],
+        child: bool,
+        state: &(impl State + Sync),
+    ) -> Vec<bool> {
+        let floats = float(child) - SHEET;
+        let faces: Vec<usize> = (0..of.len()).collect();
+        par_map(&faces, |&f| {
+            let over = || self.over(graph.centers[f], state);
+            of[f].is_some() && over().iter().any(|w| w.deep >= floats)
+        })
     }
 }
 

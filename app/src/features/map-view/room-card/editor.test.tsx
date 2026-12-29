@@ -89,6 +89,25 @@ test("the rule box offers the place's words, and Tab takes one", async () => {
   expect((needs as HTMLInputElement).value).toBe("bombs or hookshot");
 });
 
+test("a check fetched from the zone has no zone to pick, and a button to delete it", async () => {
+  const rooms = ROOMS.rooms.map((r) => ({
+    ...r,
+    rules: r.rules.map((c) => ({ ...c, fetched: true })),
+  }));
+  mock({ ...ROOMS, rooms });
+  const gone = vi
+    .spyOn(commands, "devDropFetched")
+    .mockImplementation(() => ok(null));
+  card(panel(40));
+  const drop = await screen.findByRole("button", {
+    name: "Delete the fetch of check 1",
+  });
+  expect(screen.queryByRole("combobox", { name: /check 1/ })).toBeNull();
+  fireEvent.click(drop);
+  await waitFor(() => expect(gone).toHaveBeenCalledTimes(1));
+  expect(gone.mock.calls[0]).toEqual([ROOMS.rooms[0]?.leaf, "1", "a"]);
+});
+
 test("a check's box shows its kind's need, and a rule typed with its why replaces it", async () => {
   mock();
   const set = vi

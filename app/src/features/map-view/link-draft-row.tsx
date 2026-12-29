@@ -1,29 +1,30 @@
 import { X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
+import { draftColor } from "@/features/map-view/draft-color";
 import {
   dropDraft,
   pickDraft,
   ruleDraft,
 } from "@/features/map-view/link-drafts";
-import { viaColor } from "@/features/map-view/rooms";
 import { isPart, partLabel, useRooms } from "@/features/map-view/rooms-data";
 import { RuleBox } from "@/features/map-view/rule-box";
 import { useRuleCheck } from "@/features/map-view/use-rule-check";
 import { cn } from "@/lib/utils";
-import type { LinkPair } from "@/stores/moments-pages";
+import type { DraftLine } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link LinkDraftRow}. */
 interface LinkDraftRowProps {
   map: string;
-  pair: LinkPair;
+  line: DraftLine;
 }
 
-/** One draft: its two zones, its kind and rule, and its drop. A click picks
+/** One draft: its two zones, or its zone and the check fetched from it, its
+ * kind and rule, and its drop. A click picks
  * it, on the map too, and opens its rule to change. */
-export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
-  const picked = useShell((s) => s.pages?.linkDrafts?.picked === pair.key);
+export function LinkDraftRow({ map, line }: LinkDraftRowProps) {
+  const picked = useShell((s) => s.pages?.linkDrafts?.picked === line.key);
 
   const rooms = useRooms(map);
 
@@ -36,13 +37,12 @@ export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
 
   if (rooms.status !== "ok") return null;
 
-  const { there, back } = pair;
+  const { from, to } = line;
   const all = rooms.data.rooms;
-  const from = partLabel(all, there.room, there.at.from);
-  const to = partLabel(all, there.at.to, there.at.to_part);
-  const name = `${from} ${back ? "↔" : "→"} ${to}`;
-  const room = { room: there.room, part: there.at.from };
-  const place = all.find((r) => isPart(r, room))?.place ?? "";
+  const label = (z: DraftLine["from"]) => partLabel(all, z.room, z.part);
+  const end = typeof to === "string" ? to : label(to);
+  const name = `${label(from)} ${line.keys.length > 1 ? "↔" : "→"} ${end}`;
+  const place = all.find((r) => isPart(r, from))?.place ?? "";
 
   return (
     <li
@@ -54,17 +54,17 @@ export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
           type="button"
           aria-pressed={picked}
           className="min-w-0 flex-1 text-left"
-          onClick={() => pickDraft(pair.key)}
+          onClick={() => pickDraft(line.key)}
         >
           <span className="block truncate">{name}</span>
           <span className="flex items-center gap-1 text-[11px] text-ink-faint">
             <span
               aria-hidden
               className="size-2 shrink-0 rounded-full"
-              style={{ background: viaColor(there.at.via) }}
+              style={{ background: draftColor(line) }}
             />
-            {there.at.via}
-            <code className="truncate">{there.needs}</code>
+            {line.via ?? "check"}
+            <code className="truncate">{line.needs}</code>
           </span>
         </button>
         <Button
@@ -72,12 +72,12 @@ export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
           variant="ghost"
           className="size-6"
           aria-label={`Drop ${name}`}
-          onClick={() => dropDraft(pair)}
+          onClick={() => dropDraft(line)}
         >
           <X />
         </Button>
       </div>
-      {picked && <DraftRule place={place} pair={pair} name={name} />}
+      {picked && <DraftRule place={place} line={line} name={name} />}
     </li>
   );
 }
@@ -85,15 +85,13 @@ export function LinkDraftRow({ map, pair }: LinkDraftRowProps) {
 /** Props for {@link DraftRule}. */
 interface DraftRuleProps {
   place: string;
-  pair: LinkPair;
+  line: DraftLine;
   name: string;
 }
 
 /** The rule of the draft picked, to change, and what it's drafted by. */
-function DraftRule({ place, pair, name }: DraftRuleProps) {
-  const { there } = pair;
-
-  const refused = useRuleCheck(place, there.needs);
+function DraftRule({ place, line, name }: DraftRuleProps) {
+  const refused = useRuleCheck(place, line.needs);
 
   return (
     <div
@@ -102,8 +100,8 @@ function DraftRule({ place, pair, name }: DraftRuleProps) {
     >
       <RuleBox
         place={place}
-        value={there.needs}
-        onChange={(needs) => ruleDraft(pair, needs)}
+        value={line.needs}
+        onChange={(needs) => ruleDraft(line, needs)}
         label={`Needs of ${name}`}
       />
       <p
@@ -113,7 +111,7 @@ function DraftRule({ place, pair, name }: DraftRuleProps) {
           refused ? "text-danger-ink" : "text-ink-faint",
         )}
       >
-        {refused ?? there.why}
+        {refused ?? line.why}
       </p>
     </div>
   );

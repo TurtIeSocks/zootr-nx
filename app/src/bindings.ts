@@ -391,18 +391,23 @@ export const commands = {
 	mapObjects: (map: string) => typedError<MapObject[], string>(__TAURI_INVOKE("map_objects", { map })),
 	/**
 	 *  Drafts a link for each two zones of area `area` in `state` that have none
-	 *  that way, for `jumps` % of Link's longest jump, by the id `map_drafts_stop`
-	 *  stops it by. Nothing is saved.
+	 *  that way, for `jumps` % of Link's longest jump, and each check he fetches
+	 *  from one, by the id `map_drafts_stop` stops it by. Nothing is saved.
 	 */
-	mapLinkDrafts: (area: string, state: MapShown, jumps: number | null, id: number) => typedError<DevLinkDraft[], string>(__TAURI_INVOKE("map_link_drafts", { area, state, jumps, id })),
+	mapLinkDrafts: (area: string, state: MapShown, jumps: number | null, id: number) => typedError<DevDrafts, string>(__TAURI_INVOKE("map_link_drafts", { area, state, jumps, id })),
 	/**
 	 *  Which of `drafts`, all of one map, its links and the rest of them cover:
-	 *  Link gets from the one end to the other without it, for no more. None
-	 *  while a rule changed by hand doesn't read.
+	 *  Link gets from the one end to the other, or to the check, without it, for no
+	 *  more. None while a rule changed by hand doesn't read.
 	 */
-	devCoveredDrafts: (drafts: DevLinkDraft[]) => typedError<boolean[] | null, string>(__TAURI_INVOKE("dev_covered_drafts", { drafts })),
+	devCoveredDrafts: (drafts: DevDrafts) => typedError<DevCovered | null, string>(__TAURI_INVOKE("dev_covered_drafts", { drafts })),
 	/**  Saves `drafts`, each a guess until it's reviewed, kept to undo as one. */
-	devSaveDrafts: (drafts: DevLinkDraft[]) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_save_drafts", { drafts })),
+	devSaveDrafts: (drafts: DevDrafts) => typedError<DevTurn, string>(__TAURI_INVOKE("dev_save_drafts", { drafts })),
+	/**
+	 *  Removes check `hash` from where it's fetched from, part `part` of the room
+	 *  at `leaf`. It stays where it lies.
+	 */
+	devDropFetched: (leaf: string, hash: string, part: string) => typedError<null, string>(__TAURI_INVOKE("dev_drop_fetched", { leaf, hash, part })),
 	/**
 	 *  Area `area`'s ground as the 3D map draws it, for a child or an adult,
 	 *  `after` the Water Temple or before.
@@ -466,6 +471,12 @@ export const commands = {
 	 *  reach, kept on disk until the dump or the app changes.
 	 */
 	mapHooks: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_hooks", { map })),
+	/**
+	 *  The checks of map `map` that come back on a hook or the Boomerang, each
+	 *  with the floor either weapon fetches it from, then the Longshot's, kept on
+	 *  disk until the dump or the app changes.
+	 */
+	mapPickups: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_pickups", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1460,6 +1471,8 @@ export type DevCheckRule = {
 	needs: string,
 	why: string,
 	guess: boolean,
+	/**  Link stands here and brings it to him: it lies in another zone. */
+	fetched: boolean,
 	/**
 	 *  Its kind's need, shown under an empty rule. None where its kind
 	 *  asks nothing, or the game isn't read.
@@ -1480,6 +1493,8 @@ export type DevClears = {
 	reviewed: number,
 	/**  The other drafts no one has reviewed, as between two rooms. */
 	drafts: number,
+	/**  The checks fetched from a zone that goes, which stay where they lie. */
+	fetched: number,
 	/**  The small-key doors inside one room, which open with its zones gone. */
 	locks: number,
 	/**  How many of the zones that stay lose their shape. */
@@ -1488,6 +1503,12 @@ export type DevClears = {
 	grottos: number,
 	/**  The other places that stay, by name: the rules use them. */
 	regions: string[],
+};
+
+/**  Which of a map's drafts the rest cover. */
+export type DevCovered = {
+	links: boolean[],
+	checks: boolean[],
 };
 
 /**  A zone and the line across it. */
@@ -1499,6 +1520,12 @@ export type DevCut = {
 	zone: string,
 	/**  The points clicked, x and z. Its ends reach past the zone's edge. */
 	line: ([(number | null), (number | null)])[],
+};
+
+/**  All that's drafted on a map. */
+export type DevDrafts = {
+	links: DevLinkDraft[],
+	checks: DevFetchDraft[],
 };
 
 /**  A new zone, drawn and saved. */
@@ -1519,6 +1546,30 @@ export type DevExit = {
 	name: string,
 	/**  The map it leads to, none where the game isn't read. */
 	to: string | null,
+};
+
+/**
+ *  A check drafted into a zone Link brings it to himself from, with the
+ *  Boomerang or a hookshot.
+ */
+export type DevFetchDraft = {
+	leaf: string,
+	/**  The room and the part he stands in. */
+	room: number,
+	part: string,
+	hash: string,
+	name: string,
+	needs: string,
+	/**  How far his hand is from it, in words: its note. */
+	why: string,
+	/**  What its kind needs where it lies. */
+	own: string,
+	far: number | null,
+	/**  Where he stands and where it lies, x and z, and how high each is. */
+	ends: [([(number | null), (number | null)]), ([(number | null), (number | null)])],
+	heights: [(number | null), (number | null)],
+	/**  Its rule was changed by hand, so it's listed whatever covers it. */
+	kept: boolean,
 };
 
 /**  A half's outline, with how high each corner is. */
@@ -1677,7 +1728,7 @@ export type DevRoom = {
 	name: string,
 	/**  The part's own name in words, where one of yours gives it. */
 	part_name: string | null,
-	/**  Its checks, by hash. */
+	/**  The checks that lie in it, by hash. */
 	checks: string[],
 	/**  What its key rules need, each with the age it holds at, if one. */
 	keys: string[],
@@ -1687,7 +1738,7 @@ export type DevRoom = {
 	place: string,
 	/**  Its place is hand-owned: the editor adds and deletes there. */
 	drawn: boolean,
-	/**  Its checks' entries, in the order of `checks`. */
+	/**  The entries of its checks, and of those Link fetches from it. */
 	rules: DevCheckRule[],
 	/**  The switches set here. */
 	switches: DevSwitch[],
@@ -2958,8 +3009,10 @@ export type MapGrower = {
  *  spec, step 6).
  */
 export type MapHook = {
-	/**  Its actor's name. */
+	/**  Its actor's name, or the check's for one that comes back to Link. */
 	name: string,
+	/**  Its placement's hash, when it has one. */
+	hash: string | null,
 	/**  Its placement's own name, when it has one. */
 	label: string | null,
 	/**  Where a pull is aimed: x, y (up), z in m. */
@@ -3069,7 +3122,7 @@ export type MapPart = {
 
 /**  The floor one weapon reaches a target from. */
 export type MapReach = {
-	/**  hookshot or longshot. */
+	/**  hookshot or longshot, or fetch: the Boomerang or either. */
 	weapon: string,
 	/**  How far from Link's hand its tip sticks, in m. */
 	range: number | null,

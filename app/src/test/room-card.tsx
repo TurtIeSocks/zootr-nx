@@ -98,6 +98,7 @@ export const ROOMS: DevRooms = {
           needs: "",
           why: "",
           guess: false,
+          fetched: false,
           kind: "sword",
           names: [],
         },

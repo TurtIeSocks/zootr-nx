@@ -174,6 +174,8 @@ pub(super) struct Outlined {
     pub part: Part,
     /// The entries that change zones, and the zone each goes to.
     pub moved: Vec<(Origin, Key)>,
+    /// The checks no longer fetched from it: they lie in it.
+    pub gone: Vec<Origin>,
     /// The links whose arrows follow it.
     pub ends: Vec<(Origin, Ends)>,
 }
@@ -249,6 +251,7 @@ pub(super) fn outlined(
     }
     let f = &room.file;
     let entries = (f.check.iter())
+        .filter(|c| !c.fetched)
         .map(|c| {
             (
                 Thing::Check(c.hash),
@@ -272,7 +275,7 @@ pub(super) fn outlined(
         );
     let (mut joined, mut left) = (vec![], vec![]);
     let (mut unplaced, mut floorless) = (vec![], vec![]);
-    let mut moved = vec![];
+    let (mut moved, mut gone) = (vec![], vec![]);
     let mut put = |o: &Origin, table: &'static str, to: Key| -> Result<()> {
         let (fields, drop) = zone_at(book, room, o, to, at)?;
         edits.change(o, table, fields, drop);
@@ -294,13 +297,24 @@ pub(super) fn outlined(
             continue;
         }
         put(origin, table, if takes { key } else { MAIN })?;
+        // It lies in the zone now, so it isn't fetched from there.
+        if let Thing::Check(hash) = thing
+            && takes
+            && let Some(c) = f.check(hash, Some(key)).filter(|c| c.fetched)
+        {
+            gone.push(c.origin.clone());
+        }
         if takes { &mut joined } else { &mut left }.push(thing);
         if alone {
             floorless.push(name.clone());
         }
     }
+    for o in &gone {
+        edits.remove(o, "[[check]]")?;
+    }
     Ok(Outlined {
         edits,
+        gone,
         sorted: Sorted {
             joined,
             left,

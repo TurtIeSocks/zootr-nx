@@ -46,7 +46,7 @@ mod inputs;
 mod label;
 mod locks;
 pub mod quests;
-mod reach;
+pub(crate) mod reach;
 mod render;
 mod ride;
 mod seen;

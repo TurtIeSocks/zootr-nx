@@ -44,7 +44,7 @@ pub(crate) struct DevRoom {
     name: String,
     /// The part's own name in words, where one of yours gives it.
     part_name: Option<String>,
-    /// Its checks, by hash.
+    /// The checks that lie in it, by hash.
     checks: Vec<String>,
     /// What its key rules need, each with the age it holds at, if one.
     keys: Vec<String>,
@@ -54,7 +54,7 @@ pub(crate) struct DevRoom {
     place: String,
     /// Its place is hand-owned: the editor adds and deletes there.
     drawn: bool,
-    /// Its checks' entries, in the order of `checks`.
+    /// The entries of its checks, and of those Link fetches from it.
     rules: Vec<DevCheckRule>,
     /// The switches set here.
     switches: Vec<DevSwitch>,
@@ -90,6 +90,8 @@ pub(crate) struct DevCheckRule {
     needs: String,
     why: String,
     guess: bool,
+    /// Link stands here and brings it to him: it lies in another zone.
+    fetched: bool,
     /// Its kind's need, shown under an empty rule. None where its kind
     /// asks nothing, or the game isn't read.
     kind: Option<String>,
@@ -217,7 +219,7 @@ fn parts_of(
                 name: room.file.name.clone(),
                 part_name: names.get(&key).map(|s| (*s).to_owned()),
                 checks: (room.file.check.iter())
-                    .filter(|c| here(c.part))
+                    .filter(|c| here(c.part) && !c.fetched)
                     .map(|c| c.hash.to_string())
                     .collect(),
                 keys,
@@ -231,6 +233,7 @@ fn parts_of(
                         needs: switches.show(&c.needs),
                         why: c.why.clone(),
                         guess: c.guess,
+                        fetched: c.fetched,
                         kind: kind(c.hash),
                         names: names_in(&c.needs).unwrap_or_default(),
                     })

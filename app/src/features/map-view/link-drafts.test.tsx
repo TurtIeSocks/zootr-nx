@@ -7,10 +7,16 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import type { DevLinkDraft, DevLogic, DevRoom } from "@/bindings";
+import type {
+  DevDrafts,
+  DevFetchDraft,
+  DevLinkDraft,
+  DevLogic,
+  DevRoom,
+} from "@/bindings";
 import { OFF } from "@/features/map-view/dev-view";
 import { keep, state } from "@/features/map-view/fixture";
-import { openLinkDrafts, pairsOf } from "@/features/map-view/link-drafts";
+import { linesOf, openLinkDrafts } from "@/features/map-view/link-drafts";
 import { LinkDraftsCard } from "@/features/map-view/link-drafts-card";
 import { LinkDraftsLayer } from "@/features/map-view/link-drafts-layer";
 import { createPanel, PanelContext } from "@/features/map-view/panel-store";
@@ -63,6 +69,7 @@ const zone = (part: string, x: number) =>
     floor: "1F",
     label: [x + 20, 20],
     checks: [],
+    rules: [],
     exits: [],
     drawn: true,
   }) as unknown as DevRoom;
@@ -79,6 +86,37 @@ const draft = (from: string, to: string, needs = "always"): DevLinkDraft => ({
   heights: [1, 1],
   kept: false,
 });
+
+/** A check fetched from zone `part`. */
+const fetched = (part: string, over: Partial<DevFetchDraft> = {}) => ({
+  leaf: "fake-room",
+  room: 3,
+  part,
+  hash: "77",
+  name: "Fake Perch",
+  needs: "longshot",
+  why: "Drafted: 14.7 m from his hand",
+  own: "always",
+  far: 14.7,
+  ends: [
+    [20, 20],
+    [130, 20],
+  ] as DevFetchDraft["ends"],
+  heights: [1, 9] as DevFetchDraft["heights"],
+  kept: false,
+  ...over,
+});
+
+const only = (links: DevLinkDraft[]): DevDrafts => ({ links, checks: [] });
+
+/** Has the links that `covered` picks covered, and no check. */
+const covers = (covered: (d: DevLinkDraft, all: DevDrafts) => boolean) =>
+  calls.covered.mockImplementation(async (all: DevDrafts) =>
+    ok({
+      links: all.links.map((d) => covered(d, all)),
+      checks: all.checks.map(() => false),
+    }),
+  );
 
 const level = { area: "FakeKeep", age: 0 as const, floor: "1F" };
 const both = [draft("b", "c"), draft("c", "b"), draft("c", "d", "bow")];
@@ -118,11 +156,9 @@ beforeEach(() => {
   calls.rooms.mockResolvedValue(
     ok({ rooms: [zone("b", 0), zone("c", 50), zone("d", 100)], links: [] }),
   );
-  calls.find.mockResolvedValue(ok(both));
+  calls.find.mockResolvedValue(ok(only(both)));
   calls.stop.mockResolvedValue(null);
-  calls.covered.mockImplementation(async (all: DevLinkDraft[]) =>
-    ok(all.map(() => false)),
-  );
+  covers(() => false);
   calls.save.mockImplementation(async () => ok({ edit: 1, version }));
 });
 
@@ -136,11 +172,11 @@ afterEach(() => {
 });
 
 test("a way and the way back are one where they ask the same", () => {
-  const pairs = pairsOf([...both, draft("d", "c")]);
-  expect(pairs.map((p) => [p.key, p.back?.at.from])).toEqual([
-    ["3:b>3:c", "c"],
-    ["3:c>3:d", undefined],
-    ["3:d>3:c", undefined],
+  const lines = linesOf(only([...both, draft("d", "c")]));
+  expect(lines.map((l) => l.keys)).toEqual([
+    ["3:b>3:c", "3:c>3:b"],
+    ["3:c>3:d"],
+    ["3:d>3:c"],
   ]);
 });
 
@@ -170,10 +206,12 @@ test("Save all saves those left, as they were changed", async () => {
   );
   click("Save all");
   await waitFor(() => expect(calls.save).toHaveBeenCalled());
-  expect(calls.save.mock.calls[0]?.[0]).toEqual([
-    { ...draft("b", "c", "bow"), kept: true },
-    { ...draft("c", "b", "bow"), kept: true },
-  ]);
+  expect(calls.save.mock.calls[0]?.[0]).toEqual(
+    only([
+      { ...draft("b", "c", "bow"), kept: true },
+      { ...draft("c", "b", "bow"), kept: true },
+    ]),
+  );
   await waitFor(() =>
     expect(toasts()[0]?.text).toBe("Saved 2 links to review"),
   );
@@ -185,9 +223,7 @@ test("Save all saves those left, as they were changed", async () => {
 });
 
 test("a draft the rest cover is left out until one it leaned on goes", async () => {
-  calls.covered.mockImplementation(async (all: DevLinkDraft[]) =>
-    ok(all.map((d) => d.at.to_part === "d" && all.length === 3)),
-  );
+  covers((d, all) => d.at.to_part === "d" && all.links.length === 3);
   await show();
   await find();
   expect(rows()).toHaveLength(1);
@@ -201,12 +237,48 @@ test("a draft the rest cover is left out until one it leaned on goes", async () 
 test("Save all asks again what's covered, for a change just made", async () => {
   await show();
   await find();
-  calls.covered.mockImplementation(async (all: DevLinkDraft[]) =>
-    ok(all.map((d) => d.at.to_part === "d")),
+  covers((d) => d.at.to_part === "d");
+  click("Save all");
+  await waitFor(() => expect(calls.save).toHaveBeenCalled());
+  expect(calls.save.mock.calls[0]?.[0]).toEqual(only(both.slice(0, 2)));
+});
+
+test("a check Link fetches has a row and an arrow, and saves with the links", async () => {
+  const drafts = { links: both.slice(2), checks: [fetched("b")] };
+  calls.find.mockResolvedValue(ok(drafts));
+  await show();
+  await find();
+  expect(rows()[1]).toContain("Fake b → Fake Perch");
+  expect(rows()[1]).toContain("longshot");
+  expect(screen.getByText("1 link and 1 check")).toBeTruthy();
+  fireEvent.click(found('[data-link-draft="3:b>check:77"]'));
+  expect(rows()[1]).toContain("14.7 m from his hand");
+  fireEvent.change(
+    screen.getByRole("textbox", { name: "Needs of Fake b → Fake Perch" }),
+    { target: { value: "fetch" } },
   );
   click("Save all");
   await waitFor(() => expect(calls.save).toHaveBeenCalled());
-  expect(calls.save.mock.calls[0]?.[0]).toEqual(both.slice(0, 2));
+  expect(calls.save.mock.calls[0]?.[0]).toEqual({
+    links: drafts.links,
+    checks: [fetched("b", { needs: "fetch", kept: true })],
+  });
+  await waitFor(() =>
+    expect(toasts()[0]?.text).toBe("Saved 1 link and 1 check to review"),
+  );
+});
+
+test("a drafted check goes once its zone has it", async () => {
+  const rules = [{ hash: "77" }] as DevRoom["rules"];
+  calls.rooms.mockResolvedValue(
+    ok({ rooms: [{ ...zone("b", 0), rules }, zone("c", 50)], links: [] }),
+  );
+  const checks = [fetched("b"), fetched("c")];
+  calls.find.mockResolvedValue(ok({ links: [], checks }));
+  await show();
+  await find();
+  expect(rows()).toHaveLength(1);
+  expect(rows()[0]).toContain("Fake c → Fake Perch");
 });
 
 test("an exit that no link or draft leads to is listed, and opens its zone", async () => {

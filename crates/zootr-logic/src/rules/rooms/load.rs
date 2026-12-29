@@ -195,13 +195,14 @@ pub(in crate::rules) fn load(
         })
         .collect();
     // A check both of an area's age maps place is in each map's room, and
-    // in each part of one it's taken from.
+    // in each part of one it's taken from. One he fetches may lie in another
+    // room of its map.
     let mut checks: BTreeMap<u64, (&Room, &super::Check)> = BTreeMap::new();
     for r in &rooms {
         for c in &r.file.check {
             if let Some((other, o)) = checks.insert(c.hash, (r, c)) {
-                let maps =
-                    other.folder == r.folder && (other.node != r.node || std::ptr::eq(other, r));
+                let apart = other.node != r.node || std::ptr::eq(other, r);
+                let maps = other.folder == r.folder && (apart || o.fetched || c.fetched);
                 ensure!(
                     maps,
                     "check {} is in two rooms, at {} and {}",
@@ -881,6 +882,9 @@ pub(in crate::rules) mod tests {
             .replace("room = 4", "room = 5");
         let err = loaded(&[base(BASE), split(&leaf(5), true, &twice)]).unwrap_err();
         assert!(format!("{err:#}").contains("two rooms"), "{err:#}");
+        // Unless it's only fetched from the one.
+        let far = twice.replace("hash = 1\n", "hash = 1\n        fetched = true\n");
+        loaded(&[base(BASE), split(&leaf(5), true, &far)]).unwrap();
     }
 
     /// Two parts of one map may each ask for something of their own.

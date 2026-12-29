@@ -1,11 +1,11 @@
-import { pairsOf, uncovered } from "@/features/map-view/link-drafts";
+import { linesOf, without } from "@/features/map-view/link-drafts";
 import { useOpenDrafts } from "@/features/map-view/use-open-drafts";
-import type { LinkPair } from "@/stores/moments-pages";
+import type { DraftLine } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
 /** The drafts on `map` still worth saving, those the rest cover left out. */
-export function useOpenPairs(map: string): LinkPair[] {
+export function useOpenLines(map: string): DraftLine[] {
   const covered = useShell((s) => s.pages?.linkDrafts?.covered);
 
-  return pairsOf(uncovered(useOpenDrafts(map), covered));
+  return linesOf(without(useOpenDrafts(map), covered));
 }

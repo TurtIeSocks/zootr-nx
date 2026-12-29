@@ -194,10 +194,18 @@ pub(super) fn set_hot(files: &mut Files, leaf: &str, hot: &BTreeSet<Key>) {
 fn checks(edits: &mut Edits, book: &Book, room: &Room, map: &Homes) -> Result<()> {
     let mut copies: BTreeMap<(u64, Key), Vec<&Check>> = BTreeMap::new();
     for c in &room.file.check {
-        let home = map.home((room.file.room, part_of(c.part))).1;
+        let part = (room.file.room, part_of(c.part));
+        // It says how far a weapon goes from that zone, not from the room.
+        if c.fetched && map.clears && map.homes.contains_key(&part) {
+            edits.remove(in_file(c), CHECK)?;
+            continue;
+        }
+        let home = map.home(part).1;
         copies.entry((c.hash, home)).or_default().push(c);
     }
-    for ((_, home), copies) in copies {
+    for ((_, home), mut copies) in copies {
+        // It lies there now, whatever fetched it before.
+        copies.sort_by_key(|c| c.fetched);
         let (&stay, rest) = copies.split_first().context("a check with no copy")?;
         for c in rest {
             edits.remove(in_file(c), CHECK)?;

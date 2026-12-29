@@ -75,6 +75,30 @@ mod tests {
         assert_eq!(pickup_for(item::OBJ_FAIRY, false), None);
     }
 
+    /// A hook or the Boomerang brings back every pickup a check may lie as
+    /// but those the game only places.
+    #[test]
+    fn what_comes_back_on_a_hook() {
+        use crate::known::field;
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let stays = |actor: &str| {
+            let pack = ounce_romfs::ActorPack::load(&romfs, actor).unwrap();
+            let param = pack.actor_param().unwrap().unwrap();
+            zootr_game::items::follow(&pack, &param, field::LIFTABLE_REF)
+                .unwrap()
+                .is_none()
+        };
+        let pool = crate::holders::roster::all(&romfs).unwrap();
+        let lying: std::collections::BTreeSet<String> = (pool.iter())
+            .filter_map(|c| pickup_for(&c.item, false))
+            .collect();
+        let stay: Vec<&String> = lying.iter().filter(|a| stays(a)).collect();
+        assert_eq!(stay, [item::OBJ_HEART_PIECE.get()], "of {lying:?}");
+        assert!(!stays(TEMPLATE) && !stays(DROPPED) && !stays(item::OBJ_TOKEN_GOLD));
+    }
+
     #[test]
     fn a_heart_piece_a_holder_drops_is_a_stand_in_that_lands() {
         needs_names!();

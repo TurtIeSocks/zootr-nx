@@ -1,5 +1,5 @@
-//! Links drafted between a map's zones: the easiest way from each to each
-//! other it has no link to, and their save.
+//! What's drafted between a map's zones: the easiest way from each to each
+//! other it has no link to, the checks Link fetches from one, and their save.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -7,7 +7,9 @@ use tauri::{AppHandle, Manager};
 use zootr_derive::map::ground::{Place, Way};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_logic::lang::parse;
-use zootr_logic::rules::rooms::draw::{DRAFTED, DraftLink, LinkEdit, covered, linked};
+use zootr_logic::rules::rooms::draw::{
+    DRAFTED, DraftLink, LinkEdit, covered, fetches_covered, linked,
+};
 use zootr_logic::rules::rooms::{Ends, Part, Room, Via, place_folder};
 use zootr_logic::rules::rule_box;
 use zootr_logic::shape::nearest_in;
@@ -15,9 +17,10 @@ use zootr_seed::map::shown::Shown;
 
 use super::DevLogics;
 use super::draw::{DevLinkAt, relink};
+use super::fetch_drafts::{DevFetchDraft, checks};
 use super::undo::DevTurn;
 use crate::map_ground::paint::Drafting;
-use crate::map_ground::ways;
+use crate::map_ground::{Found, found};
 use crate::{Res, blocking};
 
 /// How far an arrow reaches from the middle of its crossing, in m, at
@@ -38,6 +41,20 @@ pub(crate) struct DevLinkDraft {
     heights: [f32; 2],
     /// Its rule was changed by hand, so it's listed whatever covers it.
     kept: bool,
+}
+
+/// All that's drafted on a map.
+#[derive(Clone, Deserialize, Serialize, Type)]
+pub(crate) struct DevDrafts {
+    links: Vec<DevLinkDraft>,
+    checks: Vec<DevFetchDraft>,
+}
+
+/// Which of a map's drafts the rest cover.
+#[derive(Serialize, Type)]
+pub(crate) struct DevCovered {
+    links: Vec<bool>,
+    checks: Vec<bool>,
 }
 
 /// `drafts` as the logic takes them.
@@ -107,8 +124,8 @@ fn ends(way: &Way, from: &Part, to: &Part) -> Ends {
 }
 
 /// Drafts a link for each two zones of area `area` in `state` that have none
-/// that way, for `jumps` % of Link's longest jump, by the id `map_drafts_stop`
-/// stops it by. Nothing is saved.
+/// that way, for `jumps` % of Link's longest jump, and each check he fetches
+/// from one, by the id `map_drafts_stop` stops it by. Nothing is saved.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn map_link_drafts(
@@ -117,16 +134,17 @@ pub(crate) async fn map_link_drafts(
     state: Shown,
     jumps: f32,
     id: u32,
-) -> Res<Vec<DevLinkDraft>> {
+) -> Res<DevDrafts> {
     let stop = app.state::<Drafting>().start(id);
     blocking(move || {
-        let logic = app.state::<DevLogics>().book()?;
+        let devs = app.state::<DevLogics>();
+        let (logic, game) = (devs.book()?, devs.game()?);
         let mut zones: Vec<(&Room, &Part)> = vec![];
         let on = (area.as_str(), &state);
-        let found = ways(
+        let Found { ways, fetches } = found(
             &app,
             on,
-            &logic.book,
+            (&logic.book, &game.checks),
             jumps / 100.0,
             |map| {
                 let parts = (rooms_on(&logic.book, map).into_iter())
@@ -141,7 +159,7 @@ pub(crate) async fn map_link_drafts(
             &stop,
         )?;
         let mut drafts = vec![];
-        for way in &found {
+        for way in &ways {
             let ((room, from), (far, to)) = (zones[way.from], zones[way.to]);
             let needs = parse(&way.needs)?;
             let via: Via = way.via.after(&needs, &needs);
@@ -166,31 +184,50 @@ pub(crate) async fn map_link_drafts(
                 kept: false,
             });
         }
-        Ok(drafts)
+        let checks = (fetches.iter())
+            .filter_map(|f| DevFetchDraft::of(&logic.book, &game.checks, f, zones[f.from]))
+            .collect();
+        Ok(DevDrafts {
+            links: drafts,
+            checks,
+        })
     })
     .await
 }
 
 /// Which of `drafts`, all of one map, its links and the rest of them cover:
-/// Link gets from the one end to the other without it, for no more. None
-/// while a rule changed by hand doesn't read.
+/// Link gets from the one end to the other, or to the check, without it, for no
+/// more. None while a rule changed by hand doesn't read.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn dev_covered_drafts(
     app: AppHandle,
-    mut drafts: Vec<DevLinkDraft>,
-) -> Res<Option<Vec<bool>>> {
+    mut drafts: DevDrafts,
+) -> Res<Option<DevCovered>> {
     blocking(move || {
         let logic = app.state::<DevLogics>().book()?;
-        for d in drafts.iter_mut().filter(|d| d.kept) {
-            let place = place_folder(&d.at.leaf).unwrap_or_default();
-            let Ok(needs) = rule_box::check(&logic.book, place, &d.needs) else {
+        let changed = (drafts.links.iter_mut().filter(|d| d.kept))
+            .map(|d| (d.at.leaf.as_str(), &mut d.needs))
+            .chain(
+                (drafts.checks.iter_mut())
+                    .filter(|d| d.kept)
+                    .map(DevFetchDraft::rule),
+            );
+        for (leaf, needs) in changed {
+            let place = place_folder(leaf).unwrap_or_default();
+            let Ok(read) = rule_box::check(&logic.book, place, needs) else {
                 return Ok(None);
             };
-            d.needs = needs;
+            *needs = read;
         }
-        let kept: Vec<bool> = drafts.iter().map(|d| d.kept).collect();
-        Ok(Some(covered(&logic.book, &links(&drafts)?, &kept)?))
+        let links = links(&drafts.links)?;
+        let kept: Vec<bool> = drafts.links.iter().map(|d| d.kept).collect();
+        let own: Vec<bool> = drafts.checks.iter().map(|d| d.kept).collect();
+        let book = &logic.book;
+        Ok(Some(DevCovered {
+            checks: fetches_covered(book, &links, &checks(&drafts.checks)?, &own)?,
+            links: covered(book, &links, &kept)?,
+        }))
     })
     .await
 }
@@ -198,8 +235,12 @@ pub(crate) async fn dev_covered_drafts(
 /// Saves `drafts`, each a guess until it's reviewed, kept to undo as one.
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn dev_save_drafts(app: AppHandle, drafts: Vec<DevLinkDraft>) -> Res<DevTurn> {
-    blocking(move || relink(&app, &LinkEdit::Draft(&links(&drafts)?))).await
+pub(crate) async fn dev_save_drafts(app: AppHandle, drafts: DevDrafts) -> Res<DevTurn> {
+    blocking(move || {
+        let edit = LinkEdit::Draft(&links(&drafts.links)?, &checks(&drafts.checks)?);
+        relink(&app, &edit)
+    })
+    .await
 }
 
 #[cfg(test)]

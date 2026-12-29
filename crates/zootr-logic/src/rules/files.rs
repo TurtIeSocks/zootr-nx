@@ -232,7 +232,9 @@ impl Book {
             }
         }
         let mut entries = vec![];
-        for (hash, copies) in copies {
+        for (hash, mut copies) in copies {
+            // The one where it lies names it.
+            copies.sort_by_key(|(_, c)| c.fetched);
             let takes = takes(&copies)?;
             // Each room's rules, a rule its parts share once.
             let mut by_room: Vec<(&rooms::Room, Vec<Expr>)> = vec![];

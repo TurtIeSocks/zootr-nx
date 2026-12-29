@@ -148,6 +148,7 @@ impl Batch {
             sorted,
             part,
             moved,
+            gone,
             ends,
         } = outlined(&self.book, leaf, key, outline, map)?;
         self.edits.extend(edits);
@@ -167,6 +168,7 @@ impl Batch {
                 .filter(|p| p.key == key)
                 .for_each(|p| *p = part.clone());
             let to = |o: &Origin| moved.iter().find(|(m, _)| same(m, o)).map(|m| Some(m.1));
+            f.check.retain(|c| !gone.iter().any(|o| same(o, &c.origin)));
             for c in &mut f.check {
                 c.part = to(&c.origin).unwrap_or(c.part);
             }

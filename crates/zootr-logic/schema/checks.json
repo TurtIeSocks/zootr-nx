@@ -12,6 +12,11 @@
           },
           "type": "array"
         },
+        "fetched": {
+          "default": false,
+          "description": "It doesn't lie in `part`: Link stands there and brings it to him with\nthe Boomerang or a hookshot (fetched checks spec).",
+          "type": "boolean"
+        },
         "guess": {
           "default": false,
           "description": "The superset of the tools there, since nothing settled it.",
@@ -6794,6 +6799,11 @@
             },
             {
               "required": [
+                "fetched"
+              ]
+            },
+            {
+              "required": [
                 "guess"
               ]
             },
@@ -6832,6 +6842,11 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "fetched": {
+            "default": false,
+            "description": "It doesn't lie in `part`: Link stands there and brings it to him with\nthe Boomerang or a hookshot (fetched checks spec).",
+            "type": "boolean"
           },
           "gap": {
             "description": "What logic lacks to reach it, read by `impossible`'s test.",

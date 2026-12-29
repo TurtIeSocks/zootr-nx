@@ -30,6 +30,7 @@ use crate::{Res, blocking, editor, held};
 pub(crate) mod clear;
 pub(crate) mod cut;
 pub(crate) mod draw;
+pub(crate) mod fetch_drafts;
 pub(crate) mod join;
 pub(crate) mod link_drafts;
 pub(crate) mod outline;

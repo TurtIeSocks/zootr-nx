@@ -110,8 +110,8 @@ pub(in crate::rules::rooms) fn name_part(
 
 /// Deletes zone `key` of the room at `leaf`: refused while a link names
 /// it, or while it's all there is of a grotto. All that stands in it
-/// goes back to the room, but a check the room holds a copy of already:
-/// the room's stays. Returns the files written.
+/// goes back to the room, but a check the room holds a copy of already,
+/// where the room's stays, and one only fetched from there. Returns the files written.
 pub fn delete_zone(dir: &Path, leaf: &str, key: Key) -> Result<Vec<PathBuf>> {
     let (files, book) = load(dir)?;
     let room = drawn(&book, leaf)?;
@@ -142,7 +142,7 @@ pub fn delete_zone(dir: &Path, leaf: &str, key: Key) -> Result<Vec<PathBuf>> {
     let f = &room.file;
     let twice = |hash: u64| (f.check.iter()).any(|c| c.hash == hash && part_of(c.part) == MAIN);
     for c in f.check.iter().filter(|c| part_of(c.part) == key) {
-        match twice(c.hash) {
+        match c.fetched || twice(c.hash) {
             true => edits.remove(in_file(c), CHECK)?,
             false => edits.stand_check(&book, room, c, MAIN)?,
         }

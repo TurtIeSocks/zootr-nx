@@ -6,7 +6,7 @@ import { isCutOff } from "@/features/map-view/zone-exits";
 /** The zones drawn on `map` with an exit that no link and no draft leads
  * to. */
 export function useCutOff(map: string): DevRoom[] {
-  const drafts = useOpenDrafts(map);
+  const { links: drafts } = useOpenDrafts(map);
   const rooms = useRooms(map);
 
   if (rooms.status !== "ok") return [];

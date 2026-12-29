@@ -2,8 +2,9 @@ import type { Area } from "@/bindings";
 import { LinkDraftArrow } from "@/features/map-view/link-draft-arrow";
 import { isPart, useRooms } from "@/features/map-view/rooms-data";
 import { useFloors } from "@/features/map-view/shown-levels";
-import { useOpenPairs } from "@/features/map-view/use-open-pairs";
+import { useOpenLines } from "@/features/map-view/use-open-lines";
 import { isDungeon, type Level } from "@/lib/map/levels";
+import type { DraftLine } from "@/stores/moments-pages";
 import { useShell } from "@/stores/shell";
 
 /** Props for {@link LinkDraftsLayer}. */
@@ -34,25 +35,22 @@ interface ArrowsProps {
 
 /** An arrow for each draft that leaves a zone on a floor shown. */
 function Arrows({ map, floor, r }: ArrowsProps) {
-  const pairs = useOpenPairs(map);
+  const lines = useOpenLines(map);
   const rooms = useRooms(map);
   const floors = useFloors(floor);
 
   if (rooms.status !== "ok") return null;
 
-  const on = ({ room, at }: (typeof pairs)[number]["there"]) => {
-    const zone = { room, part: at.from };
-    const its = rooms.data.rooms.find((r) => isPart(r, zone))?.floor;
+  const on = ({ from }: DraftLine) => {
+    const its = rooms.data.rooms.find((r) => isPart(r, from))?.floor;
     return floor === null || floors.includes(its ?? null);
   };
 
   return (
     <g data-link-drafts>
-      {pairs
-        .filter((p) => on(p.there))
-        .map((pair) => (
-          <LinkDraftArrow key={pair.key} pair={pair} r={r} />
-        ))}
+      {lines.filter(on).map((line) => (
+        <LinkDraftArrow key={line.key} line={line} r={r} />
+      ))}
     </g>
   );
 }
