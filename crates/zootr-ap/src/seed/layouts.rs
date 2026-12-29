@@ -3,8 +3,9 @@
 //! (`zootr_seed::layouts`), and can't run the worst player to draw a
 //! layout of its own: it picks one of these, drawn as a seed's are.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fmt;
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use zootr_game::checks::ItemCheck;
@@ -22,6 +23,7 @@ use zootr_logic::logic::{
     Data, Place, RoomPlaces, World, boss_door_keys, held, past_boss_door, worst,
 };
 use zootr_logic::rules::{Book, Ctx, Need};
+use zootr_seed::key_counts::Asks;
 use zootr_seed::shuffle::{self, Fixed};
 use zootr_seed::{fill, key_counts, layouts};
 
@@ -135,10 +137,30 @@ impl fmt::Display for Refused {
 
 impl std::error::Error for Refused {}
 
+/// The rules worked out so far, by what they were worked out from. Most
+/// settings change nothing a dungeon's keys ask, so its layouts come out
+/// alike in seed after seed. The seeds share one book and one dump, so its
+/// rooms go by the same names in each.
+#[derive(Default)]
+struct Written(Mutex<HashMap<Asks, Arc<str>>>);
+
+impl Written {
+    fn rules(&self, asks: Asks, rooms: &RoomPlaces) -> Result<Arc<str>> {
+        if let Some(rules) = self.0.lock().unwrap().get(&asks) {
+            return Ok(Arc::clone(rules));
+        }
+        // Worked out with the lock free: other seeds have others to find.
+        let rules: Arc<str> = asks.layout(rooms)?.into();
+        self.0.lock().unwrap().insert(asks, Arc::clone(&rules));
+        Ok(rules)
+    }
+}
+
 /// The layouts the export deals: a pool for each way keys come.
 pub(crate) struct Pools {
     singles: Vec<Layout>,
     rings: Vec<Layout>,
+    written: Written,
 }
 
 /// One seed's pick of the pools: its `n`th case takes each laid dungeon's
@@ -167,7 +189,11 @@ impl Pools {
                 KeyMode::Rings => rings.extend(own),
             }
         }
-        Ok(Self { singles, rings })
+        Ok(Self {
+            singles,
+            rings,
+            written: Written::default(),
+        })
     }
 
     /// Each pool, by the word the world reads how a dungeon's keys come by.
@@ -239,7 +265,8 @@ impl Lay<'_> {
             let mut played = book.clone();
             for (at, layout) in pool.iter().enumerate() {
                 if self.every || at == i {
-                    let held = seed.holds(&rooms, &scope, &mut played, layout);
+                    let held =
+                        seed.holds((&rooms, &self.pools.written), &scope, &mut played, layout);
                     held.with_context(|| format!("{d}: layout {at}"))?;
                 }
             }
@@ -256,11 +283,12 @@ impl Unlaid<'_> {
     /// it. The app reads a seed's layout off where its keys lie and works
     /// its rules out again, by the seed's own settings and doors. A world
     /// plays by the pool's, which mustn't ask less: where one does, the
-    /// dungeon needs a bound ([`BOUNDS`]). `scope` is the dungeon's, and
-    /// `played` a copy of the book to lay it in.
+    /// dungeon needs a bound ([`BOUNDS`]). `written` is what other seeds
+    /// worked out, `scope` the dungeon's, and `played` a copy of the book
+    /// to lay it in.
     fn holds(
         &self,
-        rooms: &RoomPlaces,
+        (rooms, written): (&RoomPlaces, &Written),
         scope: &Scope,
         played: &mut Book,
         layout: &Layout,
@@ -270,9 +298,9 @@ impl Unlaid<'_> {
         } = *self;
         let (d, lying) = (layout.dungeon, &layout.checks);
         let (node, places) = (d.name().get(), layout.parts.iter().map(|(p, _)| p));
-        let own = key_counts::layout(world, rooms, book, ctx, scope, d, lying)?;
+        let own = written.rules(Asks::of(world, book, ctx, scope, d, lying)?, rooms)?;
         // The same rules ask the same.
-        if own == layout.rules {
+        if *own == layout.rules {
             return Ok(());
         }
         let mut read = |rules: &str| -> Result<Asked> {
