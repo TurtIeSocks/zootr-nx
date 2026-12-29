@@ -234,6 +234,8 @@ class ZnxWorld(World):
     # The dungeon with a key kept inside out of reach, where that's what
     # turned the last roll of the starts or the doors down.
     stranded: str | None = None
+    # Each reward's seat, as the last roll that asked dealt them.
+    dealt_rewards: list = []
 
     def generate_early(self) -> None:
         values = {}

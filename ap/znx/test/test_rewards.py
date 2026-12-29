@@ -85,6 +85,12 @@ class TestBossesWithADungeonPastTheBridge(RewardsTestBase):
                 self.assertEqual(set(self.held()), reached)
                 self.assert_dealt_once()
 
+    def test_the_deal_the_doors_were_proven_by_is_laid(self) -> None:
+        for seed in self.worlds():
+            with self.subTest(seed=seed):
+                self.assertTrue(self.world.dealt_rewards)
+                self.assertEqual({p.name: i.name for p, i in self.world.dealt_rewards}, self.held())
+
 
 class TestBossesAndAPocketOfAnything(TestBosses):
     options = {"dungeon_rewards": "bosses", "links_pocket": "anything"}
