@@ -565,13 +565,19 @@ fn watchers(romfs: &Romfs) -> Result<Arc<HashMap<u64, Watched>>> {
 }
 
 /// Mark each of `checks` a logic module makes appear or watches, and each
-/// enemy its room takes away for good.
+/// enemy its room takes away for good. An enemy's copy always gets a node of
+/// its own: its group's other enemies would come twice in a duplicate.
 fn watch(romfs: &Romfs, checks: &mut [ItemCheck]) -> Result<()> {
     let watched = watchers(romfs)?;
     let cleared = crate::gates::cleared(romfs)?;
     for c in checks {
         c.watched = watched.get(&c.hash).copied().unwrap_or_default();
-        c.cleared = (cleared.get(&c.hash).filter(|_| foes::holds(c))).cloned();
+        if foes::holds(c) {
+            c.cleared = cleared.get(&c.hash).cloned();
+            if c.watched == Watched::Quiet {
+                c.watched = Watched::Loud;
+            }
+        }
     }
     Ok(())
 }
