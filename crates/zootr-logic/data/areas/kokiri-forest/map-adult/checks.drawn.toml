@@ -861,6 +861,7 @@ guess = true
 
 [[check]]
 hash = 5264697079947439494
+part = "ao"
 needs = "always"
 why = "the board on the wall inside the Know-It-All Brothers' house"
 guess = true

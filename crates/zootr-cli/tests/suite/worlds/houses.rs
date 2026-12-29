@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use oot_api::Check;
 use zootr_game::known::{Name, map};
 use zootr_game::world::Era;
@@ -5,7 +7,7 @@ use zootr_ids::buildings;
 use zootr_ids::settings::{NewGame, Setting, Settings};
 use zootr_ids::vocab::{Beat, Item};
 use zootr_logic::entrances::Entrances;
-use zootr_logic::logic::World;
+use zootr_logic::logic::{Source, World};
 use zootr_logic::rules::{Ctx, Have};
 
 use super::*;
@@ -93,4 +95,49 @@ fn a_moved_house_in_burning_kakariko_is_entered_inside() {
         .collect();
     assert!(!lands.is_empty(), "no door leads into it");
     assert!(lands.iter().all(|to| *to != burning), "{lands:?}");
+}
+
+/// The boards on the walls of two Kokiri houses: with the overworld's
+/// doors locked, each waits for its house's key, at either age.
+#[test]
+fn a_board_inside_a_locked_house_waits_for_its_key() {
+    if no_names() {
+        return;
+    }
+    let settings = Settings::from([
+        (Setting::LockOverworldDoors, true.into()),
+        (Setting::Signs, true.into()),
+    ]);
+    let new_game = NewGame::from_settings(&settings).unwrap();
+    let checks = dealt(&new_game);
+    let world = built(&Ctx::unrolled(&new_game), &checks);
+    let mut all = all_of(&new_game, &checks);
+    buildings::ACTORS.iter().for_each(|key| all.add(key.get()));
+    let gets = |have: &Have, check: Check| {
+        let sources = |_: &Source| true;
+        let play = world.play_in(&[world.start], &|_| true, &sources, have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter())
+            .filter(|l| l.hash == check.hash() && seen[l.place])
+            .any(|l| l.need.met(&play.have, world.places[l.place].1))
+    };
+    let boards = [
+        (
+            Check::KFKnowItAllHouseChildSign,
+            Item::KnowItAllBrothersHouseKey,
+        ),
+        (
+            Check::KFKnowItAllHouseAdultSign,
+            Item::KnowItAllBrothersHouseKey,
+        ),
+        (Check::KFMidosHouseChildSign, Item::MidosHouseKey),
+        (Check::KFMidosHouseAdultSign, Item::MidosHouseKey),
+    ];
+    for (check, key) in boards {
+        let house = buildings::BUILDINGS.iter().find(|b| b.item == key).unwrap();
+        let mut keyless = all.clone();
+        keyless.items.remove(house.actor.get());
+        assert!(gets(&all, check), "{check:?} with its key");
+        assert!(!gets(&keyless, check), "{check:?} without its key");
+    }
 }
