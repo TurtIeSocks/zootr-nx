@@ -257,18 +257,18 @@ impl File {
         Ok(u16::from_le_bytes(root) as usize)
     }
 
-    /// Puts `node` on the end. A graph some nodes are cut from as it loads
+    /// Puts `node` on the end. A graph whose last nodes are cut as it loads
     /// says how many are left, and the game makes room for no more: a node
     /// past them ran as nothing, and stopped the graph (played: a Deku Baba
-    /// at no life that never died).
+    /// at no life that never died). So the count takes in every node, the cut
+    /// ones too, since they're no longer the last.
     pub(super) fn push_node(&mut self, node: Node) -> Result<()> {
         let left = &mut self.rest[REPLACEMENTS][NODES_LEFT..NODES_LEFT + 2];
-        let count = i16::from_le_bytes([left[0], left[1]]);
-        if count >= 0 {
-            let count = count.checked_add(1).context("too many nodes")?;
+        self.nodes.push(node);
+        if i16::from_le_bytes([left[0], left[1]]) >= 0 {
+            let count = i16::try_from(self.nodes.len()).context("too many nodes")?;
             left.copy_from_slice(&count.to_le_bytes());
         }
-        self.nodes.push(node);
         Ok(())
     }
 
@@ -825,7 +825,7 @@ pub(super) mod tests {
     #[test]
     fn an_added_node_counts_among_those_left() {
         let left = |f: &File| f.rest[REPLACEMENTS][NODES_LEFT..NODES_LEFT + 2].to_vec();
-        for (was, now) in [(-1i16, -1i16), (1, 2)] {
+        for (was, now) in [(-1i16, -1i16), (1, 3)] {
             let mut f = fake(vec![Fake::default(), Fake::default()]);
             f.rest[REPLACEMENTS][NODES_LEFT..NODES_LEFT + 2].copy_from_slice(&was.to_le_bytes());
             let from = f.clone();
