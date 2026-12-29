@@ -274,7 +274,7 @@ mod tests {
     use crate::known::{ItemName, MapName, item};
     use crate::picked::{self, flag as picked_flag};
     use crate::pickups::steps::Steps;
-    use crate::pickups::{Kind, MINI_BOSSES, TOUGH, moved};
+    use crate::pickups::{Kind, MINI_BOSSES, SMALL, TOUGH, moved};
     use crate::progressive::Lines;
     use crate::world::presence_of;
 
@@ -291,14 +291,14 @@ mod tests {
     }
 
     #[test]
-    fn every_mini_boss_and_some_tough_ones_go_for_good_once_beaten() {
+    fn every_mini_boss_and_some_others_go_for_good_once_beaten() {
         let Some(romfs) = dev_dump() else { return };
         let checks = foes_of(&romfs);
         let goes = |kind: &Kind| {
             let kind = checks.iter().filter(|c| kind.holds(c));
             kind.filter(|c| cleared(c).is_some()).count()
         };
-        assert_eq!((goes(&MINI_BOSSES), goes(&TOUGH)), (10, 69));
+        assert_eq!([&MINI_BOSSES, &TOUGH, &SMALL].map(goes), [10, 69, 60]);
     }
 
     /// Each enemy's node says when it dies, in the graph of its own room,
