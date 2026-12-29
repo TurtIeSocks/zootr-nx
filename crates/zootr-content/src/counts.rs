@@ -2,7 +2,7 @@
 //! of its kind Link holds out of those the seed shuffles. The people's
 //! souls, the enemies' and the bosses' (Ganon's among them) count apart, and
 //! so do the keys ([`Kind`]). The dogs' don't count: the hook knows no kind
-//! for them.
+//! for them, so they open no counter ([`Tables::uncounted`]).
 
 use anyhow::Result;
 use zootr_hook::counted::{Counted, Kind};
