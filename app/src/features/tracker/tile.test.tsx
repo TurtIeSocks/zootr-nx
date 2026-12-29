@@ -10,21 +10,22 @@ vi.mock("@/bindings", () => ({
   },
 }));
 
-const sword = (tier: number): Cell => ({
-  section: "Equipment",
-  label: "Biggoron's Sword",
+const cell = (patch: Partial<Cell>): Cell => ({
+  section: "Inventory",
+  label: "Item A",
   icon: "Item_A",
-  glyph: "sword",
-  tier,
+  glyph: "unknown",
+  tier: 1,
   tiers: 2,
   count: null,
   row: null,
   hidden: false,
+  ...patch,
 });
 
 /** How many of the tile's pips are gold, of how many. */
-function pips(tier: number) {
-  render(<Tile cell={sword(tier)} size={40} ink="#fff" />);
+function pips(patch: Partial<Cell>) {
+  render(<Tile cell={cell(patch)} size={40} ink="#fff" />);
   const all = [...screen.getByRole("img").querySelectorAll("i")];
   return [
     all.filter((i) => i.classList.contains("bg-gold")).length,
@@ -35,9 +36,17 @@ function pips(tier: number) {
 afterEach(cleanup);
 
 test.each([
-  [1, [1, 2]],
-  [2, [2, 2]],
-  [0, [0, 0]],
-])("the Biggoron's Sword at tier %i shows its pips", (tier, want) => {
-  expect(pips(tier)).toEqual(want);
-});
+  ["the Giant's Knife", { section: "Equipment", tier: 1 }, [1, 2]],
+  ["the Biggoron's Sword", { section: "Equipment", tier: 2 }, [2, 2]],
+  ["the Hookshot", { tier: 1 }, [1, 2]],
+  ["the Longshot", { tier: 2 }, [2, 2]],
+  ["a missing item", { tier: 0 }, [0, 0]],
+  ["an item with one tier", { tiers: 1 }, [0, 0]],
+  ["ammo, whose bag has a cell", { tiers: 3, count: 20 }, [0, 0]],
+  ["an egg, held or hatched", { section: "Trade" }, [0, 0]],
+] satisfies [string, Partial<Cell>, number[]][])(
+  "%s shows its pips",
+  (_, patch, want) => {
+    expect(pips(patch)).toEqual(want);
+  },
+);

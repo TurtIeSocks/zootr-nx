@@ -4,10 +4,9 @@ import { ItemIcon } from "@/features/tracker/item-icon";
 import { BADGE } from "@/lib/items/layout";
 import { cn } from "@/lib/utils";
 
-/** The sections whose progressive items show their tier as pips: the
- * upgrades, the Magic Meter and Doubled Magic in Quest, and the Giant's
- * Knife and Biggoron's Sword in Equipment. */
-const PIPPED: Section[] = ["Upgrades", "Quest", "Equipment"];
+/** The sections whose progressive items show their tier as pips. Not Trade,
+ * where an egg's cell holds the egg or what hatched, never both. */
+const PIPPED: Section[] = ["Upgrades", "Quest", "Equipment", "Inventory"];
 
 /** Props for {@link Tile}. */
 export interface TileProps {
@@ -44,7 +43,12 @@ export function Tile({
     veil !== undefined && missing
       ? { color: veil, layers: absent ? 2 : 1 }
       : undefined;
-  const pipped = PIPPED.includes(cell.section) && cell.tiers > 1 && !missing;
+  // Ammo's tiers are its bag's, which has a cell of its own.
+  const pipped =
+    PIPPED.includes(cell.section) &&
+    cell.count === null &&
+    cell.tiers > 1 &&
+    !missing;
 
   return (
     <Tip tip={cell.label}>
