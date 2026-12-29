@@ -142,10 +142,9 @@ pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
             continue;
         };
         let drop = marks::dropped(actor).with_context(|| format!("{hash} drops nothing"))?;
-        let at = actor.as_map()?.get(TRANSLATE);
-        let at = at.with_context(|| format!("{hash} stands nowhere"))?;
-        let spot = spots::SPOTS.iter().find(|(check, _)| check.hash() == hash);
-        let at = spot.map_or_else(|| at.clone(), |(_, spot)| checks::triple(*spot));
+        let at =
+            checks::vec3(actor, TRANSLATE).with_context(|| format!("{hash} stands nowhere"))?;
+        let at = checks::triple(spots::moved(hash, at).unwrap_or(at));
         let turn = checks::triple([0.0; 3]);
         let mut item = checks::placement(drop, lain(hash), at, turn, vec![]);
         checks::gate(&mut item, &lies(hash), false)?;

@@ -4,7 +4,7 @@ use oot_api::Check;
 
 /// Where an enemy's item lies when Link can't take it where the enemy was
 /// placed.
-pub(super) const SPOTS: [(Check, [f32; 3]); 19] = [
+const SPOTS: [(Check, [f32; 3]); 38] = [
     // Placed behind where the chest comes up.
     (Check::ShadowTempleB1DeadHand, [-71.0, 90.4, -7.0]),
     // Placed on the brazier, where a chest stands afterwards.
@@ -44,7 +44,119 @@ pub(super) const SPOTS: [(Check, [f32; 3]); 19] = [
     ),
     // Placed just under the platform.
     (Check::DodongosCavern1FLowerLizalfos2, [102.5, 100.5, -55.4]),
+    // Ten placed on the walls.
+    (
+        Check::ColossusGrottoAdultSkullwalltula1,
+        [-132.0, 76.9, -38.8],
+    ),
+    (
+        Check::ColossusGrottoAdultSkullwalltula2,
+        [-132.8, 76.9, -36.8],
+    ),
+    (
+        Check::ColossusGrottoAdultSkullwalltula3,
+        [-132.3, 76.9, -34.3],
+    ),
+    (
+        Check::ColossusGrottoAdultSkullwalltula4,
+        [-130.4, 76.9, -39.6],
+    ),
+    (
+        Check::ColossusGrottoAdultSkullwalltula5,
+        [-128.0, 76.9, -39.0],
+    ),
+    (
+        Check::ColossusGrottoChildSkullwalltula1,
+        [-132.0, 76.9, -38.8],
+    ),
+    (
+        Check::ColossusGrottoChildSkullwalltula2,
+        [-132.8, 76.9, -36.8],
+    ),
+    (
+        Check::ColossusGrottoChildSkullwalltula3,
+        [-132.3, 76.9, -34.3],
+    ),
+    (
+        Check::ColossusGrottoChildSkullwalltula4,
+        [-130.4, 76.9, -39.6],
+    ),
+    (
+        Check::ColossusGrottoChildSkullwalltula5,
+        [-128.0, 76.9, -39.0],
+    ),
+    // Three placed over chests.
+    (
+        Check::GanonsCastleLightTrialInvisibleKeese1,
+        [-43.7, 99.7, -18.0],
+    ),
+    (
+        Check::GanonsCastleLightTrialInvisibleKeese2,
+        [-40.6, 99.7, -25.2],
+    ),
+    (
+        Check::GanonsCastleLightTrialInvisibleKeese3,
+        [-37.4, 99.7, -17.9],
+    ),
+    // Placed over where the chest comes up.
+    (
+        Check::GanonsCastleLightTrialInvisibleSkulltula,
+        [-42.8, 99.7, -21.0],
+    ),
+    // Placed over a pit.
+    (Check::ShadowTempleB1MapChestRoomKeese1, [2.4, 90.4, -32.0]),
+    // Two placed in a wall.
+    (Check::SpiritTemple1FChildHallKeese1, [-34.4, 104.8, -38.0]),
+    (Check::SpiritTemple1FChildHallKeese2, [-32.7, 104.8, -38.0]),
+    // Placed on the fountain.
+    (
+        Check::WaterTemple2FFountainRoomBlueTektite,
+        [-25.9, 111.4, 9.3],
+    ),
+    // Placed by the wall.
+    (Check::Jabu1FBoomerangRoomStinger4, [-32.6, 92.3, -135.6]),
 ];
+
+/// The height of the floor under each enemy placed in the air, where its
+/// item lies.
+const FLOORS: [(Check, f32); 27] = [
+    (Check::FireTemple3FFlameMazeKeese1, 148.2),
+    (Check::FireTemple3FFlameMazeKeese2, 148.2),
+    (Check::GerudoTrainingGroundHammerRoomFireKeese1, 98.0),
+    (Check::GerudoTrainingGroundHammerRoomFireKeese2, 98.0),
+    (Check::HFMarshGrottoAdultSkullwalltula, 126.3),
+    (Check::HFMarshGrottoChildSkullwalltula, 126.3),
+    (Check::Jabu1FGreenTentacle, 92.0),
+    (Check::Jabu1FBlueTentacle, 92.1),
+    (Check::Jabu1FCompassRoomShabom1, 92.2),
+    (Check::Jabu1FCompassRoomShabom2, 92.2),
+    (Check::Jabu1FCompassRoomShabom3, 92.2),
+    (Check::Jabu1FCompassRoomShabom4, 92.3),
+    (Check::Jabu1FCompassRoomShabom5, 92.2),
+    (Check::Jabu1FCompassRoomShabom6, 92.3),
+    (Check::Jabu1FCompassRoomShabom7, 92.2),
+    (Check::Jabu1FCompassRoomShabom8, 92.2),
+    (Check::Jabu1FCompassRoomShabom9, 92.2),
+    (Check::ShadowTempleB1MapChestRoomKeese2, 90.5),
+    (Check::ShadowTempleB3InvisibleBladesFireKeese1, 61.5),
+    (Check::ShadowTempleB3InvisibleBladesFireKeese2, 61.4),
+    (Check::ShadowTempleB3InvisibleBladesFireKeese3, 61.4),
+    (Check::ShadowTempleB3FreestandingKeyRoomKeese1, 59.0),
+    (Check::ShadowTempleB3FreestandingKeyRoomKeese2, 59.0),
+    (Check::ShadowTempleB3FreestandingKeyRoomFireKeese1, 59.0),
+    (Check::ShadowTempleB3FreestandingKeyRoomFireKeese2, 59.0),
+    (Check::SpiritTemple1FChildHallFireKeese1, 104.8),
+    (Check::SpiritTemple1FChildHallFireKeese2, 104.8),
+];
+
+/// Where the item of the enemy placed as `hash` lies, if not where the
+/// enemy was placed, at `at`.
+pub(super) fn moved(hash: u64, at: [f32; 3]) -> Option<[f32; 3]> {
+    let spot = SPOTS.iter().find(|(check, _)| *check == hash);
+    let floor = FLOORS.iter().find(|(check, _)| *check == hash);
+    spot.map(|(_, spot)| *spot)
+        .or_else(|| floor.map(|(_, y)| [at[0], *y, at[2]]))
+}
 
 #[cfg(test)]
 mod tests {
@@ -76,9 +188,8 @@ mod tests {
             let doc = checks::load_banc(&romfs, &foe.file).unwrap();
             let actors = checks::actors(&doc.root).unwrap();
             let own = actors.iter().find(|a| hash_of(a) == Some(foe.hash));
-            let spot = SPOTS.iter().find(|(check, _)| check.hash() == foe.hash);
-            let at = spot.map(|(_, at)| *at);
-            let at = at.or_else(|| checks::vec3(own?, TRANSLATE)).unwrap();
+            let placed = checks::vec3(own.unwrap(), TRANSLATE).unwrap();
+            let at = moved(foe.hash, placed).unwrap_or(placed);
             for a in actors {
                 let name = checks::str_field(a, GYAML).unwrap_or_default();
                 let Some(p) = checks::vec3(a, TRANSLATE) else {
