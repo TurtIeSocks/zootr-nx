@@ -295,16 +295,6 @@ impl Tables {
         Ok(())
     }
 
-    /// `name` opens no ammo counter: the game shows one only for a row the
-    /// pouch stocks.
-    pub fn uncounted(&mut self, name: &ItemName) -> Result<()> {
-        let row =
-            row_mut(&mut self.pouch, name).with_context(|| format!("{name} has no pouch row"))?;
-        row.remove(field::POUCH_STOCKABLE.get());
-        self.dirty = true;
-        Ok(())
-    }
-
     /// `name`'s pouch row wears nothing: no equipment for either age and no
     /// shortcut, so owning it is all it does.
     pub fn wear_nothing(&mut self, name: &ItemName) -> Result<()> {

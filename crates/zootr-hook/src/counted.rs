@@ -18,6 +18,8 @@ pub enum Kind {
     Enemy = 2,
     /// A boss's, Ganon's among them.
     Boss = 3,
+    /// A Market dog's.
+    Dog = 4,
 }
 
 /// One item: the Bool that's true once Link has it, its name by hash, and
@@ -30,7 +32,7 @@ pub struct Counted {
 }
 
 /// Where the kind sits in the word, over the name's hash.
-const KIND: u32 = 30;
+const KIND: u32 = 29;
 
 impl Counted {
     #[cfg(not(target_os = "none"))]
@@ -95,6 +97,8 @@ mod tests {
             item("FakeBeast", 4, Kind::Boss),
             item("FakeBarnKey", 5, Kind::Key),
             item("FakeShedKey", 6, Kind::Key),
+            item("FakePup", 7, Kind::Dog),
+            item("FakeHound", 8, Kind::Dog),
         ];
         let read = items.map(|c| Counted::from_word(c.word()));
         assert_eq!(read, items);
@@ -107,6 +111,8 @@ mod tests {
         assert_eq!(count("FakeBeast", &[2]), Some(0));
         assert_eq!(count("FakeBarnKey", &[2, 3, 6]), Some(1));
         assert_eq!(count("FakeShedKey", &[5, 6]), Some(2));
+        assert_eq!(count("FakePup", &[2, 4, 5, 8]), Some(1));
+        assert_eq!(count("FakeKing", &[7, 8]), Some(0));
         assert_eq!(count("FakeRupee", &[2, 3, 4, 5]), None);
     }
 }
