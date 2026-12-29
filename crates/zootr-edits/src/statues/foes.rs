@@ -7,19 +7,15 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use super::{Person, Spot, When, narrow, place_of, waits};
+use super::{HERE, Person, dreamed, waits};
 use crate::checks::{self, hash_of, str_field};
 use crate::enemies::shuffle::{Dump, EnemyMap, draw};
 use crate::foes::{self, SETTINGS};
 use crate::gates::creators;
 use crate::known::ours::name;
-use crate::known::{ActorName, actor, area};
+use crate::known::{ActorName, actor};
 use crate::rules::Book;
 use crate::settings::NewGame;
-use crate::world::presence_of;
-
-/// Where each is placed, whatever brings the enemy itself in.
-const HERE: &[Spot] = &[Spot::first(&[])];
 
 /// Who has no statue. Nothing waits on the hands buried around Dead Hand or
 /// the little Peahats in the air, and the seed puts neither anywhere else.
@@ -133,27 +129,14 @@ impl<'a> Foes<'a> {
         let Some((kind, soul)) = kind.and_then(|k| Some((k, foes::soul_of(k)?.actor))) else {
             return Ok(None);
         };
-        if !waits(self.new_game, soul) || rel.split('/').any(|dir| *dir == **area::DREAM_WORLD) {
+        if !waits(self.new_game, soul) || dreamed(rel) {
             return Ok(None);
         }
         let stands = match self.stands(hash, kind) {
             true => HERE,
             false => &[],
         };
-        Ok(Some(Person {
-            hash,
-            soul,
-            stands,
-            actor: kind.to_owned(),
-            own: presence_of(placed),
-            spots: stands
-                .iter()
-                .map(|_| place_of(placed).map(Some))
-                .collect::<Result<_>>()?,
-            when: When::default(),
-            solid: !narrow::at(hash),
-            mark: None,
-        }))
+        Person::here(placed, hash, kind, soul, stands).map(Some)
     }
 
     /// Whether the `kind` at `hash` has a statue: in plain sight on the
@@ -170,6 +153,7 @@ impl<'a> Foes<'a> {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
+    use crate::known::area;
     use crate::settings::Words;
 
     /// The enemies a map places that no enemy's soul wakes.
@@ -235,7 +219,7 @@ mod tests {
             on: Words::of(SETTINGS),
             ..Default::default()
         };
-        let found = super::super::find(&romfs, &new_game).unwrap();
+        let found = super::super::find(&romfs, &new_game, &[]).unwrap();
         let met: HashSet<&str> = found.iter().map(|p| &*p.actor).collect();
         for kind in foes::FOES.iter().flat_map(|f| f.kinds) {
             assert!(met.contains(kind.get()), "{kind} is placed nowhere");

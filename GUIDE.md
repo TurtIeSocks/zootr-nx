@@ -459,7 +459,7 @@ that their soul is missing.
 | NPC Souls: Story | Saria, Darunia, Ruto, Nabooru, Zelda, Sheik, Impa, the Great Fairies, Mido, King Zora, Talon, Malon and the windmill man |
 | NPC Souls: Quests | The Happy Mask Salesman, the Poe collector, Grog, Fado, the carpenters' boss, Biggoron, the lake scientist, the rolling Goron, the Skull Kids, the frogs, Anju, Ingo, the man on the roof, the dog lady, the Skulltula family, the running man, Link the Goron, Pierre and Bonooru |
 | NPC Souls: Games | The shooting gallery man, the Bombchu Bowling lady, the Treasure Chest Shop's man, the diving game Zora, Dampé, the horseback archery Gerudo and the fishing pond's owner |
-| NPC Souls: Merchants | The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs, who fight but won't sell |
+| NPC Souls: Merchants | The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs |
 | NPC Souls: Everyone Else | The Hylian guards, the Kokiri, the Gerudo, the Hylians, the Gorons, the Zoras, the four carpenters, Kaepora Gaebora, the know-it-all brothers and Honey and Darling. Guards and Gerudo still catch Link without theirs |
 
 #### Enemy Souls

@@ -219,15 +219,15 @@ pub(super) const PEOPLE: [Npc; 12] = [
         },
         rests: &[check(Check::MarketBeggar)],
     },
-    // They still fight: only their sale waits. The forest's own map shows the
-    // bridge's again, as scenery Link never reaches.
+    // The forest's own map shows the bridge's again, as scenery Link never
+    // reaches.
     Npc {
         soul: Soul {
             item: Item::BusinessScrubsSoul,
             actor: name::SOUL_BUSINESS_SCRUBS,
             shown: actor::ENEMY_SCRUB_BUSINESS,
             english: "Business Scrubs' Soul",
-            wakes: "the Business Scrubs' trade",
+            wakes: "the Business Scrubs",
             setting: Setting::NpcSoulsMerchants,
             word: Ability::SoulBusinessScrubs,
         },

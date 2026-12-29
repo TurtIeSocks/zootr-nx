@@ -178,7 +178,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             Setting::NpcSoulsMerchants,
             place::NPC_SOULS,
             "NPC Souls: Merchants",
-            "The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs, who fight but won't sell",
+            "The Kokiri, potion, bazaar, Goron, Zora and Bombchu shopkeepers, the bean seller, the carpet seller, Medigoron, Granny, the beggar and the Business Scrubs",
         ),
         toggle(
             Setting::NpcSoulsOthers,

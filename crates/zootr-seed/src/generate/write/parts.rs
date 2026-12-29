@@ -104,6 +104,8 @@ impl<'a> Parts<'a> {
             false => Vec::new(),
         };
         let mut gone = scrubs::gone(drops, new_game.scrubs);
+        // One who waits for his soul has both on his gate.
+        gone.retain(|&(hash, _)| !reads.people.iter().any(|p| p.is(hash)));
         gone.extend(gifts::cucco::gone(drops));
         Ok(Self {
             romfs,

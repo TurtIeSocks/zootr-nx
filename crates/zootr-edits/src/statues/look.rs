@@ -89,6 +89,10 @@ const DARK: (&Name, &ActorName) = (field::PLAYER_ADULT_DARK, actor::PLAYER_ADULT
 /// the first frame of getting up.
 const SEATED: &ActorName = actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU;
 
+/// Whose waits have the scrub peeking out. On the first frame of letting
+/// him up, the leaves are shut over him.
+const SHUT: &ActorName = actor::ENEMY_SCRUB_BUSINESS_LEAF;
+
 /// The statue of `person`, `solid` or one Link walks through.
 pub(super) fn statue(person: &str, solid: bool) -> String {
     let body = if solid { "" } else { "_Bodiless" };
@@ -299,8 +303,10 @@ impl<'a> Statue<'a> {
                 names.push(name.as_string()?.to_string());
             }
         }
-        if self.of == SEATED.get() {
-            names.push(field::STAND_UP.get().to_owned());
+        for (who, state) in [(SEATED, field::STAND_UP), (SHUT, field::APPEAR)] {
+            if self.of == who.get() {
+                names.push(state.get().to_owned());
+            }
         }
         names.extend(IDLE.map(|n| n.get().to_owned()));
         let found = names.iter().find(|n| states.contains(&n.as_str()));
@@ -614,6 +620,7 @@ mod tests {
         let of_people = [
             actor::ENEMY_MIDDLE_BOSS_IRON_KNUCKLE_NABOORU,
             actor::ENEMY_SKULL_KID,
+            actor::ENEMY_SCRUB_BUSINESS_LEAF,
         ];
         let held = PARTNERS.iter().map(|(_, p)| *p);
         turn_to_stone("zootr-stone-big", foes(false).chain(of_people).chain(held));
