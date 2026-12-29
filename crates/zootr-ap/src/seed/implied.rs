@@ -81,6 +81,25 @@ fn ways(need: &Need, era: Era) -> Result<Vec<Way>> {
     })
 }
 
+/// Whether `more`'s parts show it asks all of `less`, part held against
+/// part with neither taken apart into its [`ways`]. `false` says only that
+/// the parts don't show it.
+fn shows(more: &Need, less: &Need) -> bool {
+    if more == less {
+        return true;
+    }
+    match (more, less) {
+        (Need::Any(ways), _) => ways.iter().all(|m| shows(m, less)),
+        (_, Need::All(parts)) => parts.iter().all(|l| shows(more, l)),
+        (Need::All(parts), Need::Any(ways)) => {
+            parts.iter().any(|m| shows(m, less)) || ways.iter().any(|l| shows(more, l))
+        }
+        (Need::All(parts), _) => parts.iter().any(|m| shows(m, less)),
+        (_, Need::Any(ways)) => ways.iter().any(|l| shows(more, l)),
+        _ => false,
+    }
+}
+
 /// Whether meeting `more` at `era` always meets `less`: `more` asks at
 /// least what `less` does. No rule asks nothing. Both must be read by one
 /// `Ctx`, so a count names the same actors in each: [`ways`] takes a count
@@ -90,9 +109,9 @@ pub(super) fn asks(more: Option<&Need>, less: Option<&Need>, era: Era) -> Result
     let Some(less) = less else {
         return Ok(true);
     };
-    // The same rule, as most of a pool's are a seed's own: no ways to
-    // take apart.
-    if more == Some(less) {
+    // Most of a pool's rules are a seed's own, or hold its parts: no ways
+    // to take apart.
+    if more.is_some_and(|more| shows(more, less)) {
         return Ok(true);
     }
     let more = more.map_or(Ok(vec![Way::new()]), |n| ways(n, era))?;
@@ -138,6 +157,11 @@ mod tests {
         let pair = |i: u32| Need::Any(vec![item(&format!("A{i}"), 1), item(&format!("B{i}"), 1)]);
         let wide = Need::All((0..15).map(pair).collect());
         assert!(asks(&wide, &wide));
+        // So does one that asks a part more, or gives one way fewer.
+        let more = Need::All(vec![item("Key", 2), wide.clone()]);
+        assert!(asks(&more, &wide));
+        let fewer = Need::All((0..15).map(|i| item(&format!("A{i}"), 1)).collect());
+        assert!(asks(&fewer, &wide));
         // Never asks everything, and nothing asks it.
         assert!(asks(&Need::Never, &both));
         assert!(!asks(&both, &Need::Never));
