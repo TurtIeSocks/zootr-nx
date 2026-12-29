@@ -31,7 +31,7 @@ use crate::keys::KeyModes;
 use crate::known::ItemName;
 use crate::made::Wanted;
 use crate::narrowing::maps_move;
-use crate::progress::Run;
+use crate::progress::{Run, Step};
 use crate::progressive::Lines;
 use crate::settings::{Scrubs, Setting, SilverModes, Trials};
 use crate::starter_bags;
@@ -477,7 +477,7 @@ pub(super) fn read_ahead(romfs: &Romfs) {
 /// Apply `drops` (actor hash -> drop) to every Banc file, `new_game` to
 /// GameData and the cutscenes, `hints` to the gossip stones, and `spoken`
 /// to the lines the game says itself, and write the changed files as a mod.
-/// A stop lands before each Banc file, and leaves the mod as it was.
+/// A stop lands before each step and Banc file, and leaves the mod as it was.
 #[allow(clippy::too_many_arguments)]
 pub fn write_mod(
     romfs: &Romfs,
@@ -515,6 +515,7 @@ pub fn write_mod(
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &parts.stand_ins);
+    run.step(Step::Text)?;
     let page = match new_game.on.has(Setting::RandomizerTab) {
         true => Some(crate::znx_data::page_text(
             romfs,
@@ -552,7 +553,9 @@ pub fn write_mod(
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = gamedata::document(romfs)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
-    let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables)?;
+    run.step(Step::Items)?;
+    let (fields, look, cursors) = parts.assets(&mut builder, &shelves, &mut tables, run)?;
+    run.step(Step::Maps)?;
     let mut maps = banc::Banc::new(&parts, &all, &shelves, &fields)?;
     for (rel, doc) in checks::take_bancs(romfs)? {
         run.check()?;
@@ -617,6 +620,7 @@ pub fn write_mod(
     }
     Enabled::of(&new_game.on).lend(romfs, &mut builder)?;
     adult_jabu::lend_ruto(romfs, &mut builder, new_game)?;
+    run.step(Step::Looks)?;
     // After ageless items, which add to the same sound users.
     let songs = crate::audio::custom::played(&new_game.audio, &new_game.music);
     let due: Vec<_> = (songs.iter())

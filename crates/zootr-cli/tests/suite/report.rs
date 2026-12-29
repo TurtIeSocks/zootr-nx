@@ -33,7 +33,9 @@ fn a_seed_goes_through_its_steps_in_order() {
         return;
     };
     use Step::*;
-    assert_eq!(off.steps, [Checks, Logic, Placing, Writing, Spoiler]);
+    let writing = [Events, Text, Items, Models, Pickups, Maps, Looks];
+    let steps = [&[Checks, Logic, Placing][..], &writing, &[Spoiler]].concat();
+    assert_eq!(off.steps, steps);
 }
 
 #[test]

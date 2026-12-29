@@ -345,6 +345,7 @@ impl<'a> Parts<'a> {
         builder: &mut ModBuilder,
         shelves: &shops::Shelves,
         tables: &mut actors::Tables,
+        run: &Run,
     ) -> Result<(Vec<String>, Option<LookSpec>, Vec<Cursor>)> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         let mut fields = new_game.fields.clone();
@@ -378,7 +379,8 @@ impl<'a> Parts<'a> {
         fields.extend(cows::fields(&self.reads.cows)?);
         fields.extend(crate::souls::gate::fields(new_game));
         fields.extend(crate::time_savers::fields(romfs, new_game)?);
-        self.models(builder, tables)?;
+        self.models(builder, tables, run)?;
+        run.step(Step::Pickups)?;
         cows::write(romfs, builder, tables, &mut events, &self.reads.cows)?;
         crate::statues::write(romfs, builder, tables, &self.reads.people)?;
         crate::statues::mute::write(romfs, builder, new_game)?;
@@ -516,7 +518,12 @@ impl<'a> Parts<'a> {
 
     /// Write the item models the seed changes or adds, and their rows in
     /// `tables`.
-    fn models(&self, builder: &mut ModBuilder, tables: &mut actors::Tables) -> Result<()> {
+    fn models(
+        &self,
+        builder: &mut ModBuilder,
+        tables: &mut actors::Tables,
+        run: &Run,
+    ) -> Result<()> {
         let (romfs, drops, new_game) = (self.romfs, self.drops, self.new_game);
         crate::bow_ring::write(tables)?;
         // Before the stand-ins, so one holding bombchus copies the freed row,
@@ -528,6 +535,7 @@ impl<'a> Parts<'a> {
             crate::magic::strip(tables)?;
         }
         Wanted::in_seed(new_game, given(new_game, drops)).write(romfs, builder, tables)?;
+        run.step(Step::Models)?;
         crate::hunt::piece::count_to_goal(tables, new_game.hunt)?;
         crate::counts::write(tables, new_game)?;
         if new_game.randomized {

@@ -131,7 +131,7 @@ fn shuffle(
         unprovable = report.unprovable.clone();
         excluded = report.excluded.clone();
     }
-    run.step(Step::Writing)?;
+    run.step(Step::Events)?;
     let written = write_mod(
         romfs, mod_dir, &drops, new_game, &hints, &dedicated, &spots, run,
     )?;
