@@ -13,7 +13,8 @@ mod walk;
 pub use builder::ModBuilder;
 pub use mod_dir::{copy_mod, is_generated};
 pub use pack::{
-    ActorPack, PACKS, PARENT, actor_of, actor_path, actor_ref, pack_file, pack_of, pack_path, work,
+    ActorPack, COMPONENTS, PACKS, PARENT, actor_memory, actor_of, actor_path, actor_ref, pack_file,
+    pack_of, pack_path, work,
 };
 pub use romfs::{Package, Romfs, stamped};
 pub use walk::files_with_suffix;

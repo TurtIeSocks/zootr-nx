@@ -147,19 +147,10 @@ fn piece(
     parts.insert(MODEL.get().into(), reference(&info.path));
     param.insert(COMPONENTS.into(), Byml::Map(parts));
     actor.doc = actors::doc(param, &actor.doc);
-    actor.like = fullest(frozen)?;
     write_clone(builder, frozen, PIECE, [actor, info])?;
     let zora = actor::NPC_ZORA_004_FROZEN.get();
     tables.copy(PIECE, zora)?;
     tables.point_at(PIECE, &model, &model)
-}
-
-/// The biggest of `pack`'s actor params: the one with most of its parts.
-pub(super) fn fullest(pack: &ActorPack) -> Result<String> {
-    let size = |f: &String| pack.raw(f).map_or(0, <[u8]>::len);
-    let files = pack.files().into_iter();
-    let full = files.filter(|f| f.starts_with("Actor/")).max_by_key(size);
-    full.context("no actor param")
 }
 
 /// What a statue holds: a state of its graph, and a frame of it if not the
@@ -253,14 +244,11 @@ impl<'a> Statue<'a> {
         }
 
         param.insert(COMPONENTS.into(), Byml::Map(own));
-        let like = actor_path(actor::NPC_ZORA_004_FROZEN.get());
-        let like = BymlDoc::parse(actors::bytes(self.frozen, &like)?)?;
+        let like_at = actor_path(actor::NPC_ZORA_004_FROZEN.get());
+        let like = actors::bytes(self.frozen, &like_at)?;
+        let (like_size, like) = (like.len(), BymlDoc::parse(like)?);
         let bytes = actors::doc(param, &like).to_binary();
-        // It holds every part itself, where the person's own file inherits
-        // most. Sized like that one the game runs out of room for the parts
-        // and crashes, so it's sized like the file they come from.
-        let full = fullest(self.person)?;
-        builder.add_entry(&actor_path(&self.name), &full, bytes.len(), bytes.len())?;
+        builder.add_entry(&actor_path(&self.name), &like_at, like_size, bytes.len())?;
         writer.add_file(actor_path(&self.name), bytes);
         let pack = writer.to_binary();
         builder.add(&pack_file(&self.name), &pack, &pack_file(self.of))?;

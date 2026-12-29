@@ -68,8 +68,6 @@ pub(crate) fn write(
     let lender = ActorPack::load(romfs, LENDER)?;
     let drop = chain::param(field::DROP_DEFAULT.get());
     let files = files(&lender, &drop)?;
-    let like = actor_path(&lender.name);
-    let like_param = raw(&lender, &like)?;
     // Not a file of the pack, so none is lent: the game looks it up by name.
     let setting = field::ACTOR_GAME_DATA_SETTING.get();
     let respawn = path_of(&lender, setting)?;
@@ -94,9 +92,7 @@ pub(crate) fn write(
             new = with_ref(&new, setting, &respawn)?;
         }
         let new = crate::actors::doc(new, &param).to_binary();
-        // A component costs the game more than its bytes: sized like
-        // grass's param, which carries both.
-        builder.resize_like(&at, old.len(), new.len(), &like, like_param.len())?;
+        builder.resize(&at, old.len(), new.len())?;
         edited.push((at, new));
         // A marked copy's pack holds its host's param too, and the game
         // keeps whichever loads first.

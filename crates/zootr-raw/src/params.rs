@@ -6,7 +6,7 @@ use ounce_romfs::ActorPack;
 
 use crate::key::Field;
 
-pub const COMPONENTS: &str = "Components";
+pub use ounce_romfs::COMPONENTS;
 
 /// A value as text, a map or a list as its fields print.
 pub fn scalar(v: &Byml) -> String {

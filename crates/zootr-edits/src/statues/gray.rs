@@ -7,12 +7,14 @@
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, BymlMap, Fields, Paint, materials, murmur3};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, actor_path, pack_file, pack_path};
+use ounce_romfs::{ModBuilder, Romfs, actor_path, pack_file, pack_path};
 use zootr_hook::gray::PREFIX;
 
-use super::look::{Look, fullest, model, stone};
+use super::look::{Look, model, stone};
 use super::mute::{self, Muted};
-use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables, doc, raw, renamed, resolved, with_ref};
+use crate::actors::{
+    ANIMATION, COMPONENTS, MODEL, Tables, doc, raw, renamed, resolved, rewrite, with_ref,
+};
 use crate::known::{ActorName, ItemName, actor, field};
 use crate::settings::NewGame;
 
@@ -121,21 +123,6 @@ fn dress(
     Ok(())
 }
 
-/// Give the actor file at `at` room for the parts it now names itself, where
-/// it took them from another. Each costs the game more than its bytes, so
-/// it's sized like the file in `pack` that holds the most.
-fn room(
-    builder: &mut ModBuilder,
-    pack: &ActorPack,
-    at: &str,
-    had: usize,
-    has: usize,
-) -> Result<()> {
-    let full = fullest(pack)?;
-    let size = raw(pack, &full)?.len();
-    builder.resize_like(at, had, has, &full, size)
-}
-
 /// Have `heir`'s own file name the model and animations they have now.
 fn keep(builder: &mut ModBuilder, heir: &ActorName) -> Result<()> {
     let pack = builder.pack(heir.get())?;
@@ -149,10 +136,7 @@ fn keep(builder: &mut ModBuilder, heir: &ActorName) -> Result<()> {
         param = with_ref(&param, key.get(), &path)?;
     }
     let new = doc(param, &like).to_binary();
-    room(builder, &pack, &at, old.len(), new.len())?;
-    let mut writer = pack.writer();
-    writer.add_file(at, new);
-    builder.write(&pack_file(heir.get()), &writer.to_binary())
+    rewrite(builder, &pack, [(at, old, new)])
 }
 
 fn dye(
@@ -195,7 +179,7 @@ fn dye(
         writer.add_file(path, bytes);
     }
     let new = doc(param, &like).to_binary();
-    room(builder, &pack, &param_at, old.len(), new.len())?;
+    builder.resize(&param_at, old.len(), new.len())?;
     writer.add_file(param_at.as_str(), new.as_slice());
     builder.write(&pack_file(actor.get()), &writer.to_binary())?;
     // The game keeps whichever copy it loads first.
@@ -226,7 +210,7 @@ mod tests {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let pack = ActorPack::load(&romfs, actor::NPC_HYLIA_066_CHILD.get()).unwrap();
+        let pack = ounce_romfs::ActorPack::load(&romfs, actor::NPC_HYLIA_066_CHILD.get()).unwrap();
         let at = crate::actors::path_of(&pack, MODEL).unwrap();
         let model = model(&romfs, &resolved(&pack, &at).unwrap()).unwrap();
         let gray = stone(&model, false).unwrap();
@@ -265,7 +249,7 @@ mod tests {
         everyone.extend(HEIRS.iter().flat_map(|(_, heirs)| *heirs));
         for who in everyone {
             let silent = muted.iter().any(|(actor, _)| *actor == who);
-            let before = ActorPack::load(&romfs, who.get()).unwrap();
+            let before = ounce_romfs::ActorPack::load(&romfs, who.get()).unwrap();
             let after = builder.pack(who.get()).unwrap();
             for key in [MODEL, ANIMATION] {
                 let had = crate::actors::path_of(&before, key).unwrap();
@@ -282,29 +266,6 @@ mod tests {
                 let copy = raw(&builder.pack(heir.get()).unwrap(), &at).unwrap();
                 assert_eq!(copy, theirs, "{heir}'s copy of {from}");
             }
-        }
-    }
-
-    /// Naming a part costs the game more than its bytes: sized by those alone,
-    /// Talon's file ran out of room and the Market crashed as it loaded.
-    #[test]
-    fn a_file_that_names_more_parts_has_room_for_them() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dir = scratch::dir("zootr-gray-room");
-        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let mut tables = Tables::load(&romfs).unwrap();
-        let muted: Vec<_> = people::muted().collect();
-        dress(&romfs, &mut builder, &mut tables, &muted).unwrap();
-        let mut everyone: Vec<_> = muted.iter().map(|(actor, _)| *actor).collect();
-        everyone.extend(HEIRS.iter().flat_map(|(_, heirs)| *heirs));
-        for who in everyone {
-            let pack = ActorPack::load(&romfs, who.get()).unwrap();
-            let at = actor_path(who.get());
-            let full = fullest(&pack).unwrap();
-            let has = builder.entry(&at).unwrap();
-            assert!(has >= builder.entry(&full).unwrap(), "{who} has {has}");
         }
     }
 }

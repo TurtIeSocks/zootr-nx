@@ -112,7 +112,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
             }
         }
         let new = actor.to_binary();
-        builder.resize_like(&path, old.len(), new.len(), &like, lender_actor.len())?;
+        builder.resize(&path, old.len(), new.len())?;
         writer.add_file(path, new);
         builder.write(&pack_file(name), &writer.to_binary())?;
         tables.add_heaps(name, LENDER)?;
@@ -120,8 +120,6 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
     }
     for (unturned, getter) in UNTURNED {
         let item = ActorPack::load(romfs, unturned)?;
-        let like = actors::actor_path(unturned);
-        let size = actors::raw(&item, &like)?.len();
         let name = get_copy(unturned);
         StandIn {
             name: &name,
@@ -134,12 +132,6 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Re
         }
         .build(builder, tables)
         .with_context(|| format!("{unturned}'s get copy"))?;
-        // It has more parts than the copy it's built on (the sword's links,
-        // the pickup's respawn setting): sized by its bytes alone, the game
-        // crashed building its components as Kokiri Forest loaded with the
-        // sword's in a chest (`main+0x668f50`). Sized like the item's own
-        // actor, it loads.
-        builder.resize_like(&actors::actor_path(&name), size, size, &like, size)?;
     }
     Ok(())
 }

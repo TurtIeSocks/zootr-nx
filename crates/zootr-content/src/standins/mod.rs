@@ -25,8 +25,6 @@ pub use fit::fit;
 pub use fit::{given_pose, lean_pose, pose};
 pub use fit::{placed_rise, seat};
 
-/// An ActorParam's RESTBL cost per component, beyond its bytes (shops.md).
-const PART_COST: usize = 256;
 const NAME: &Name = field::ACTOR_NAME_REF;
 /// A shelf stand-in's animations: the spin the goods play when selected,
 /// then a pose on the root bones every item model has ([`pose`]).
@@ -320,15 +318,15 @@ impl StandIn<'_> {
             refs.insert(TABLE.get().into(), reference(&new_table));
         }
         chain::add(then, name, &mut refs, &mut writer, builder)?;
-        let had = touch::parts(&components(like.root.as_map()?)?);
-        let added = touch::parts(&refs).saturating_sub(had);
         actor.insert(COMPONENTS.into(), Byml::Map(refs));
         let actor = doc(actor, &like).to_binary();
-        // Sized by its bytes alone, a part the template lacks (a step's
-        // drop) left the Mac build's parse of the actor short.
-        let charged = actor.len() + added * PART_COST;
         let template_size = bytes(template, &template_actor)?.len();
-        builder.add_entry(&actor_path(name), &template_actor, template_size, charged)?;
+        builder.add_entry(
+            &actor_path(name),
+            &template_actor,
+            template_size,
+            actor.len(),
+        )?;
         writer.add_file(actor_path(name), actor);
         if !self.display {
             new_files.push(NewFile {
