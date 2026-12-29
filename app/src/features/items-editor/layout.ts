@@ -16,13 +16,19 @@ export const MAIN: Section[][] = [
     "Songs",
     "Stones",
     "Medallions",
-    "Souls",
     "NpcSouls",
-    "EnemySouls",
+  ],
+  [
+    "Upgrades",
+    "Quest",
+    "Trade",
+    "Masks",
     "DogSouls",
+    "Bosses",
+    "Souls",
+    "EnemySouls",
     "DoorKeys",
   ],
-  ["Upgrades", "Quest", "Trade", "Masks", "Bosses"],
 ];
 
 /** Tall enough to take a column alone, kept on the right at any width. */
