@@ -110,6 +110,36 @@ fn reached(
     on
 }
 
+/// Which faces of `graph`, a level's with its collision floors from face
+/// `first` on, are ledges the navmesh leaves out that Link climbs up to from
+/// the navmesh faces he `reached`, or walks or hops on to level with one. Only
+/// from a climb: the rest of what the navmesh leaves out is mostly the tops of
+/// rocks and roots.
+fn ledges(graph: &Graph, first: usize, reached: &[bool], open: &[Crossing]) -> Vec<bool> {
+    let mut on = vec![false; graph.centers.len()];
+    on[..first].copy_from_slice(reached);
+    let onto = |w: &Crossing| {
+        let rise = w.land[1] - w.leave[1];
+        match w.via {
+            Via::Climb if w.by.is_some() => rise > LEVEL,
+            _ => w.from >= first && (w.via == Via::Walk || rise.abs() < LEVEL),
+        }
+    };
+    let mut ways = vec![vec![]; on.len()];
+    for w in open.iter().filter(|w| w.to >= first && onto(w)) {
+        ways[w.from].push(w.to);
+    }
+    let mut next: VecDeque<usize> = (0..first).filter(|f| on[*f]).collect();
+    while let Some(f) = next.pop_front() {
+        for &to in &ways[f] {
+            if !std::mem::replace(&mut on[to], true) {
+                next.push_back(to);
+            }
+        }
+    }
+    on
+}
+
 /// Whether an object of kind `kind` says Link goes where it is: a tree or a
 /// wall stands on scenery too.
 fn tells(kind: Kind) -> bool {
@@ -219,8 +249,21 @@ impl Ground {
         let jumps = limits().measured(drafts.jumps);
         let open = self.open_ways(&graph, &air, &jumps, state);
         let reached = reached(&level, &graph, &held, marks, open);
+        ensure!(!stopped(), "stopped");
+        let floored = nav::kept::floored_off(romfs, map, level.child)?;
+        let whole = floored.graph();
+        let first = floored.floors.unwrap_or(whole.centers.len());
+        ensure!(
+            first == reached.len(),
+            "{map}: its floors aren't after its navmesh"
+        );
+        let onto = crossings(&whole, &jumps)
+            .into_iter()
+            .filter(|w| w.to >= first);
+        let onto = self.unblocked(&whole, &air, onto.collect(), state);
+        let reached = ledges(&whole, first, &reached, &onto);
         let on = |[x, y, z]: [f32; 3]| {
-            graph
+            whole
                 .locate_where([x, y, z], |f| reached[f])
                 .is_some_and(|s| {
                     (s.at[0] - x).hypot(s.at[2] - z) < BESIDE && (s.at[1] - y).abs() < LEVEL
@@ -375,5 +418,42 @@ mod tests {
             assert_eq!(holds > 0, at == ledge);
         }
         assert_eq!(there(&drafted(0.4), pillar), None);
+    }
+
+    /// The Deku Tree's first vines go up to a ledge the navmesh leaves out,
+    /// and a hop on from it is another.
+    #[test]
+    fn a_ledge_at_a_climbs_top_is_drafted() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let tree = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
+        let ground = Ground::of(&romfs, tree, None).unwrap();
+        let drafts = Drafts {
+            edge: Edge {
+                step: 0.5,
+                wet: Wet::Swum(float(true)),
+                zones: &[],
+                area: &|_| None,
+            },
+            within: [[-8.0, -13.0], [6.0, -5.0]],
+            holes: Holes {
+                under: 20.0,
+                things: &[],
+                float: float(true),
+            },
+            jumps: 1.0,
+            stop: &AtomicBool::new(false),
+        };
+        let made = ground
+            .drafts(&romfs, tree, &drafts, &Shown::new_file(true))
+            .unwrap();
+        for at in [[-1.5, 107.0, -8.4], [3.2, 107.1, -8.2]] {
+            let on = |p: &&Patch| {
+                (p.squares.iter()).any(|s| (0..3).all(|i| (s.at[i] - at[i]).abs() <= 0.5))
+            };
+            let m2 = made.iter().find(on).map(Patch::size);
+            assert!(m2.is_some_and(|m2| m2 > 10.0), "{at:?}: {m2:?}");
+        }
     }
 }
