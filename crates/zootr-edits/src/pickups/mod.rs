@@ -44,9 +44,10 @@ mod tests {
 
     use super::drops::{DROPPED, LANDS, PLACED_ONLY, TEMPLATE};
     use super::*;
-    use crate::actors::{Tables, model, own_pose};
+    use crate::actors::{Tables, model, own_pose, resolved};
     use crate::game::dev_dump;
     use crate::heights::{self, Role};
+    use crate::jabu_body::{BODIES, MOTION};
     use crate::known::item;
     use crate::marks::{MARKED, SHRUBS};
     use crate::notes;
@@ -63,6 +64,33 @@ mod tests {
         assert!(lands(DROPPED) && lands(item::OBJ_RUPEE_GREEN));
         assert!(!lands(TEMPLATE));
         assert!(PLACED_ONLY.iter().all(|p| !lands(p)));
+    }
+
+    #[test]
+    fn whatever_a_holder_drops_falls() {
+        let Some(romfs) = dev_dump() else { return };
+        let motions = |actor: &str| {
+            let pack = ActorPack::load(&romfs, actor).unwrap();
+            let mut files = pack.files();
+            files.retain(|f| f.starts_with(BODIES));
+            let motion = |f: &String| resolved(&pack, f).unwrap().get(MOTION).cloned();
+            files.iter().map(motion).collect::<Vec<_>>()
+        };
+        let falling = motions(DROPPED).pop().unwrap();
+        let falls = |actor: &str| {
+            let motions = motions(actor);
+            !motions.is_empty() && motions.iter().all(|m| *m == falling)
+        };
+        assert!(PLACED_ONLY.iter().all(|p| !falls(p)));
+        let new_game = crate::start_edits::new_game(&crate::settings::every_shuffle()).unwrap();
+        let dropped: std::collections::BTreeSet<String> = (dealt(&romfs, &new_game).unwrap())
+            .iter()
+            .filter_map(|c| pickup_for(&c.item, true))
+            .collect();
+        assert!(dropped.len() > 5, "{dropped:?}");
+        for actor in &dropped {
+            assert!(falls(actor), "{actor} never falls");
+        }
     }
 
     /// Each pickup lying loose is a check holding itself, dealt only with

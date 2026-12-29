@@ -14,9 +14,9 @@ use crate::known::actor;
 use crate::settings::AdultJabu;
 
 /// Where a pack keeps its bodies' params.
-const BODIES: &str = "Phive/RigidBodyEntityParam/";
+pub(crate) const BODIES: &str = "Phive/RigidBodyEntityParam/";
 /// How a body moves. One without it never does.
-const MOTION: &str = "MotionType";
+pub(crate) const MOTION: &str = "MotionType";
 
 /// Moves each of Jabu's still bodies as his jaw moves, when the setting is
 /// on.
