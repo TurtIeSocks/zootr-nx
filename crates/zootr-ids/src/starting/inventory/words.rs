@@ -141,15 +141,13 @@ pub fn item_of(actor: &ItemName) -> Result<Item> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::ALWAYS;
     use super::*;
 
     #[test]
     fn every_grid_actor_has_one_word_and_every_word_one_actor() {
         for h in grid::held() {
             let n = Item::all_slots().filter(|(_, a)| *a == h.actor).count();
-            let want = if ALWAYS.contains(&h.actor) { 0 } else { 1 };
-            assert_eq!(n, want, "{:?}", h.actor);
+            assert_eq!(n, 1, "{:?}", h.actor);
         }
         let grid: Vec<_> = grid::held().into_iter().map(|h| h.actor).collect();
         for (item, a) in Item::all_slots() {

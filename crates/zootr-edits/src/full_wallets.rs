@@ -6,12 +6,16 @@ use crate::prices::CAPS;
 use crate::starting::Start;
 use crate::vocab::Item;
 
-/// The wallets past the Kokiri Wallet, highest first,
-/// with what each holds.
-const STARTS: [(Item, i32); 2] = [(Item::GiantsWallet, CAPS[2]), (Item::AdultsWallet, CAPS[1])];
+/// The wallets, highest first, with what each holds.
+const STARTS: [(Item, i32); 3] = [
+    (Item::GiantsWallet, CAPS[2]),
+    (Item::AdultsWallet, CAPS[1]),
+    (Item::KokiriWallet, CAPS[0]),
+];
 
 /// Fill `start`'s rupees to the wallet it holds: the Kokiri Wallet's 200
-/// unless it's `shuffled` away. Rupees it names already stay if more.
+/// unless it's `shuffled` away and not in `start`. Rupees it names already
+/// stay if more.
 pub fn fill(start: &mut Start, shuffled: bool) {
     let kokiri = (!shuffled).then_some(CAPS[0]);
     let held = STARTS
@@ -43,6 +47,7 @@ mod tests {
         };
         assert_eq!(filled(&[], false), Some(200));
         assert_eq!(filled(&[], true), None);
+        assert_eq!(filled(&[Item::KokiriWallet], true), Some(200));
         assert_eq!(filled(&[Item::AdultsWallet], true), Some(500));
         assert_eq!(filled(&[Item::GiantsWallet], false), Some(1000));
         let mut rich = Start::of(&[]);

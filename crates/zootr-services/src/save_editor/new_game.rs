@@ -611,6 +611,41 @@ mod tests {
             pouch.bag_cap(zootr_game::known::ours::name::KOKIRI_WALLET),
             Some(200)
         );
+        // It clicks through every tier and none, either way, as a bag does.
+        let rupees = view.cells.iter().position(|c| c.label == "Rupees").unwrap();
+        let shown = |s: &Start| {
+            let view = items(&gd, &inv, &pouch, s, &[], &[]).unwrap();
+            (view.cells[at].tier, view.caps[rupees])
+        };
+        let mut start = Start::default();
+        for (intent, tiers) in [
+            (Intent::Up, [(1, 200), (2, 500), (3, 1000), (0, 0)]),
+            (Intent::Down, [(3, 1000), (2, 500), (1, 200), (0, 0)]),
+        ] {
+            for (tier, cap) in tiers {
+                start = click(&gd, &inv, &pouch, &start, at, intent).unwrap();
+                assert_eq!(shown(&start), (tier, Some(cap)), "{intent:?}");
+                assert_eq!(start.holds(Item::KokiriWallet), tier > 0);
+            }
+            assert_eq!(start, Start::default());
+        }
+    }
+
+    /// Chosen while it was shuffled, it comes back when it's shuffled again.
+    #[test]
+    fn a_chosen_kokiri_wallet_stays_chosen_while_every_game_holds_it() {
+        let Some((gd, inv, pouch)) = layout() else {
+            return;
+        };
+        let chosen = Start::counted(&[(Item::KokiriWallet, 1)]);
+        let view = items(&gd, &inv, &pouch, &chosen, &[], &[]).unwrap();
+        let at = |label: &str| view.cells.iter().position(|c| c.label == label).unwrap();
+        assert_eq!(view.cells[at("Wallet")].tier, 1);
+        let after = click(&gd, &inv, &pouch, &chosen, at("Hookshot"), Intent::Up).unwrap();
+        assert_eq!(
+            after,
+            Start::counted(&[(Item::KokiriWallet, 1), (Item::Hookshot, 1)])
+        );
     }
 
     /// The pouch table as a seed with `new_game` writes it.
