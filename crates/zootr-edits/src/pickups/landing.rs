@@ -2,20 +2,21 @@
 //! wherever that was: over a pit, or up on a ledge. A marked one's goes to
 //! the nearest floor Link walks, set in every graph an enemy dies in: only
 //! some of the game's own say where a drop falls, and only of a limp body.
-//! The nav mesh covers lava too, marked for a Dodongo to keep off, so floor
-//! without that mark comes first.
+//! The nav mesh covers lava too, so that ground is skipped.
 //! Every other enemy's stays as the game has it.
 //!
 //! ```text
 //! place = the body
 //! if there is nav mesh AROUND it, place = the nearest
-//! if some of it within ASIDE has no KEPT_OFF mark, place = the nearest such
+//! if some AROUND what is under it isn't lava, place = the nearest to that
+//! place = INWARD further from the body, on the mesh nearest there
 //! if the enemy's name starts with PREFIX, drop at place, else at the body
 //! ```
 //!
 //! An Armos and a Floormaster have no such graph, and drop where they stood.
 
 use anyhow::{Context, Result, ensure};
+use ounce_formats::Ground;
 use ounce_formats::ainb::{File, Value};
 use ounce_romfs::{Romfs, pack_file};
 use roead::sarc::Sarc;
@@ -32,13 +33,15 @@ const DOWN: f32 = 100.0;
 /// How far to the side, in metres: past the widest pit.
 const AROUND: f32 = 30.0;
 
-/// How far to the side floor a Dodongo may walk is looked for, in metres:
-/// past the widest lava an enemy is over (12 m). The Fortress marks all its
-/// own floor, and the nearest without is 15 m from its Skulltula.
-const ASIDE: f32 = 14.0;
-/// The mark on a nav mesh's lava, by its place in the game's list: ground a
-/// Dodongo keeps off. Lava has no mark of its own.
-const KEPT_OFF: i32 = 11;
+/// How far over it the look down starts, in metres: a Bubble lies up to a
+/// metre under its lava, and a look from there misses the lava's own floor.
+const OVER: f32 = 1.5;
+/// How far in from the mesh's edge, in metres: the mesh reaches past the
+/// floor's own edge, and the nearest spot to a body off it is on that edge.
+/// Further is past the far side of the narrowest ledges.
+const INWARD: f32 = 0.5;
+/// The ground it skips.
+const LAVA: Ground = Ground::Damage;
 
 /// The graphs of the shared pack a marked enemy's death runs.
 pub fn graphs() -> [String; 8] {
@@ -176,26 +179,47 @@ impl<'a> Donors<'a> {
         f.add_child(both, "", end)
     }
 
-    /// The nearest floor to `body`, or `body` with none near, as `Vector`.
+    /// The floor nearest `body`, or `body` with none near, as `Vector`.
     fn floor(&self, f: &mut File, body: (usize, &str)) -> Result<usize> {
-        let mut look = |from: &Sarc, class: &Name, around: f32| -> Result<usize> {
-            let floor = shared::copy(from, f, class.get())?;
-            f.link(floor, field::TARGET_POS.get(), body.0, body.1)?;
-            f.set_input(floor, field::RAY_DISTANCE.get(), &Value::Float(DOWN))?;
-            f.set_input(floor, field::SEARCH_RADIUS.get(), &Value::Float(around))?;
-            Ok(floor)
-        };
-        let any = look(
-            self.pack,
-            field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS,
-            AROUND,
-        )?;
+        let (found, vector) = (field::IS_FOUND.get(), field::VECTOR.get());
+        let class = field::QUERY_GET_CLOSEST_NAV_MESH_POINT;
+        let near = shared::copy(self.pack, f, class.get())?;
+        f.link(near, POS, body.0, body.1)?;
+        f.set_value(near, field::RADIUS_2.get(), AROUND)?;
+        let on = (near, field::OUT_POS.get());
+        let place = self.pick(f, (near, field::IS_FOUND_2.get()), on, body)?;
+        let under = self.under(f, body)?;
+        let place = self.pick(f, (under, found), (under, POS), (place, vector))?;
+
+        let class = field::QUERY_MATH_CALC_DIR_AND_DIST_TO_TARGET;
+        let away = shared::copy(self.pack, f, class.get())?;
+        f.link(away, field::START_POSITION.get(), body.0, body.1)?;
+        f.link(away, field::TARGET_POSITION.get(), place, vector)?;
+        f.set_value(away, field::CALC_ON_XZ_PLANE.get(), true)?;
+        f.set_value(away, field::OUTPUT_ONLY_ON_ENTER.get(), false)?;
+        let class = field::QUERY_MATH_MUL_F32_AND_VECTOR3F;
+        let step = shared::copy(self.pack, f, class.get())?;
+        f.link(step, vector, away, field::TARGET_DIRECTION.get())?;
+        f.set_value(step, "F32", INWARD)?;
+        let inside = shared::copy(self.pack, f, field::QUERY_MATH_ADD_VECTOR3F.get())?;
+        f.link(inside, field::INPUT_A.get(), place, vector)?;
+        f.link(inside, field::INPUT_B.get(), step, vector)?;
+        let inside = self.under(f, (inside, "Result"))?;
+        self.pick(f, (inside, found), (inside, POS), (place, vector))
+    }
+
+    /// A lookup of the floor nearest what is under `at`, but for lava.
+    fn under(&self, f: &mut File, at: (usize, &str)) -> Result<usize> {
+        let over = shared::copy(self.pack, f, field::QUERY_MATH_ADD_VECTOR3F.get())?;
+        f.link(over, field::INPUT_A.get(), at.0, at.1)?;
+        f.set_value(over, field::INPUT_B.get(), Value::Vec3([0.0, OVER, 0.0]))?;
         let class = field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS_EXCEPT_MATERIAL;
-        let safe = look(self.dodongo, class, ASIDE)?;
-        f.set_input(safe, field::NAV_MESH_MATERIALS.get(), &Value::Int(KEPT_OFF))?;
-        let found = field::IS_FOUND.get();
-        let place = self.pick(f, (any, found), (any, POS), body)?;
-        self.pick(f, (safe, found), (safe, POS), (place, field::VECTOR.get()))
+        let under = shared::copy(self.dodongo, f, class.get())?;
+        f.link(under, field::TARGET_POS.get(), over, "Result")?;
+        f.set_value(under, field::RAY_DISTANCE.get(), DOWN)?;
+        f.set_value(under, field::SEARCH_RADIUS.get(), AROUND)?;
+        f.set_value(under, field::NAV_MESH_MATERIALS.get(), LAVA as i32)?;
+        Ok(under)
     }
 
     /// `on` while `by` holds, else `off`, as `Vector`.
@@ -240,22 +264,46 @@ pub(crate) mod tests {
             assert_eq!(class(starts), field::QUERY_GENERIC_STRING_STARTS_WITH.get());
             assert_eq!(g.nodes[starts].str("Token"), Some(PREFIX));
         };
-        // The nearest safe floor, else the nearest of any, else the body.
-        let floor = |by_safe: usize| {
-            let (by_any, _) = from(by_safe, "B");
-            let body = from(by_any, "B");
-            let any = field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS;
-            let safe = field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS_EXCEPT_MATERIAL;
-            for (pick, looks, around) in [(by_safe, safe, ASIDE), (by_any, any, AROUND)] {
-                let floor = from(pick, "A").0;
-                assert_eq!(from(pick, field::BOOL.get()).0, floor);
-                assert_eq!(class(floor), looks.get());
-                assert_eq!(from(floor, field::TARGET_POS.get()), body);
-                let value = |name: &Name| g.nodes[floor].value(name.get());
-                assert_eq!(value(field::SEARCH_RADIUS), Some(&Value::Float(around)));
-                let skips = (pick == by_safe).then_some(&Value::Int(KEPT_OFF));
-                assert_eq!(value(field::NAV_MESH_MATERIALS), skips);
-            }
+        let over = |floor: usize| {
+            let (start, _) = from(floor, field::TARGET_POS.get());
+            assert_eq!(class(start), field::QUERY_MATH_ADD_VECTOR3F.get());
+            let up = g.nodes[start].value(field::INPUT_B.get());
+            assert_eq!(up, Some(&Value::Vec3([0.0, OVER, 0.0])));
+            from(start, field::INPUT_A.get())
+        };
+        let look = |pick: usize, looks: &Name| {
+            let floor = from(pick, "A").0;
+            assert_eq!(from(pick, field::BOOL.get()).0, floor);
+            assert_eq!(class(floor), looks.get());
+            floor
+        };
+        let value = |n: usize, name: &Name| g.nodes[n].value(name.get()).cloned();
+        let under = |pick: usize| {
+            let under = field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS_EXCEPT_MATERIAL;
+            let under = look(pick, under);
+            assert_eq!(value(under, field::SEARCH_RADIUS), Some(AROUND.into()));
+            let skips = value(under, field::NAV_MESH_MATERIALS);
+            assert_eq!(skips, Some((LAVA as i32).into()));
+            over(under)
+        };
+        // A step in from the floor under the body, else from the closest to
+        // it, else from the body.
+        let floor = |inside: usize| {
+            let place = from(inside, "B");
+            let (step, _) = under(inside);
+            assert_eq!(from(step, field::INPUT_A.get()), place);
+            let (step, _) = from(step, field::INPUT_B.get());
+            assert_eq!(g.nodes[step].value("F32"), Some(&INWARD.into()));
+            let (away, _) = from(step, field::VECTOR.get());
+            assert_eq!(value(away, field::CALC_ON_XZ_PLANE), Some(true.into()));
+            assert_eq!(from(away, field::TARGET_POSITION.get()), place);
+            let by_near = from(place.0, "B").0;
+            let near = look(by_near, field::QUERY_GET_CLOSEST_NAV_MESH_POINT);
+            assert_eq!(value(near, field::RADIUS_2), Some(AROUND.into()));
+            let body = from(by_near, "B");
+            assert_eq!(from(near, POS), body);
+            assert_eq!(under(place.0), body);
+            assert_eq!(from(away, field::START_POSITION.get()), body);
             body
         };
         let sets = |f: &File, n: usize| {
