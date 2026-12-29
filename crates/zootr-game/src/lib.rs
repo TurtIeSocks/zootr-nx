@@ -36,6 +36,7 @@ pub mod joined;
 pub mod known;
 pub mod labels;
 pub mod logging;
+pub mod made_once;
 pub mod names;
 pub mod nearest;
 pub mod ocarina;

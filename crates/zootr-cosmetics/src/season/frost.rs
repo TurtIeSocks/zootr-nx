@@ -11,7 +11,7 @@ use ounce_romfs::ModBuilder;
 use super::leaves::{Kind, LEAF, edit_plants, foliage_layers, is_green, kind, scale, stays};
 use super::{Mods, leaves};
 use crate::known::{FOLIAGE_PACK, Name, field, texture};
-use crate::textures;
+use crate::{made_once, textures};
 
 /// The end of the name of the grass texture that gets the frost. No grass
 /// uses it alone, and what does take it is pointed at [`PLAIN_GRASS`].
@@ -75,14 +75,14 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
         let names = list.map(|l| layers.get(l).with_context(|| format!("no layers of {l}")));
         let names = names.transpose()?;
         let stay = |layer: usize| names.and_then(|n| n.get(layer)).is_some_and(|n| stays(n));
-        draw(builder, mods, name, |layer, picture, grain| {
+        draw(builder, mods, name, names, |layer, picture, grain| {
             if !stay(layer) {
                 frost(picture, rime, grain);
             }
         })?;
     }
     for name in leaves::PINES {
-        draw(builder, mods, name, |_, picture, grain| {
+        draw(builder, mods, name, None, |_, picture, grain| {
             frost(picture, &NEEDLES, grain);
         })?;
     }
@@ -94,6 +94,7 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
             builder,
             mods,
             texture::FOLIAGE_TURF_ALB,
+            Some(names),
             |layer, picture, grain| {
                 if layer == ours {
                     blades(picture, grain);
@@ -115,21 +116,27 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
 }
 
 /// Repaints the texture `name`, each layer by its number and with a speckle
-/// of its size, unless a mod has it.
+/// of its size, unless a mod has it. `layers` names them, for a `paint` that
+/// goes by their names.
 fn draw(
     builder: &mut ModBuilder,
     mods: &mut Mods,
     name: &Name,
+    layers: Option<&Vec<String>>,
     paint: impl Fn(usize, &mut Texture, &[f32]) + Sync,
 ) -> Result<()> {
     let path = textures::path(name);
     if mods.have(&path, &path) {
         return Ok(());
     }
-    let speckle = OnceLock::new();
-    let done = repaint(&builder.read(&path)?, |layer, picture| {
-        let speckle = speckle.get_or_init(|| grain(picture.width, picture.height));
-        paint(layer, picture, speckle);
+    let data = builder.read(&path)?;
+    let what = format!("frosted {name} {layers:?}");
+    let done = made_once::bytes(builder.romfs(), &what, &[&data], || {
+        let speckle = OnceLock::new();
+        repaint(&data, |layer, picture| {
+            let speckle = speckle.get_or_init(|| grain(picture.width, picture.height));
+            paint(layer, picture, speckle);
+        })
     });
     builder.write(&path, &done.with_context(|| path.clone())?)
 }

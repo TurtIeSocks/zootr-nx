@@ -11,7 +11,7 @@ use roead::sarc::Sarc;
 
 use super::{Mods, edit_pack};
 use crate::known::{FOLIAGE_PACK, Name, field, texture};
-use crate::textures;
+use crate::{made_once, textures};
 
 /// The foliage's textures, each with the list in its pack that names its
 /// layers. The far view's have none.
@@ -97,7 +97,10 @@ pub(super) fn write(builder: &mut ModBuilder, mods: &mut Mods) -> Result<()> {
                 false => color,
             }
         };
-        let done = recolor(&builder.read(&path)?, turn).with_context(|| path.clone())?;
+        let data = builder.read(&path)?;
+        let what = format!("turned {name} {names:?}");
+        let done = made_once::bytes(builder.romfs(), &what, &[&data], || recolor(&data, turn));
+        let done = done.with_context(|| path.clone())?;
         builder.write(&path, &done)?;
     }
     if mods.have(FOLIAGE_PACK, FOLIAGE_PACK) {

@@ -17,6 +17,7 @@ use ounce_formats::{
 };
 use ounce_romfs::{ModBuilder, Romfs};
 
+use crate::actors::Added;
 use crate::foreign::glowing;
 use crate::known::{ItemName, field, item};
 use crate::paint::{Color, flat, sample};
@@ -335,24 +336,6 @@ fn light(parts: &[Part], cells: &[Cell], size: usize) -> Vec<f32> {
         .collect()
 }
 
-/// A file we make: its path, its data, and the dump's file it's made from.
-pub(super) type Made = (String, Vec<u8>, String);
-
-/// A ghost's files.
-pub(super) struct Ghost {
-    pub name: String,
-    pub files: Vec<Made>,
-}
-
-impl Ghost {
-    pub fn write(self, builder: &mut ModBuilder) -> Result<String> {
-        for (path, data, like) in &self.files {
-            builder.add(path, data, like)?;
-        }
-        Ok(self.name)
-    }
-}
-
 /// Person `n`'s ghost's name.
 pub(super) fn name(n: usize) -> String {
     format!("{GHOST}{n:04}")
@@ -418,8 +401,9 @@ pub(super) fn standing(pictures: Pictures, face: &Small) -> Result<Vec<Part>> {
     Ok(parts)
 }
 
-/// `face`, person `n`'s, as a ghost glowing in `color`.
-pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Result<Ghost> {
+/// `face`, person `n`'s, as a ghost glowing in `color`: its model's file,
+/// then its maps'.
+pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Result<Vec<Added>> {
     let like = model_path(HOST);
     let (name, shared) = (name(n), name(0));
     let parts = standing(&|path| romfs.read(path), face)?;
@@ -441,9 +425,9 @@ pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Resu
     model = rename_whole(&model, skl, &skl.replace(field::ROOT.get(), SOUL))?;
     let model = rename_keeping(&model, HOST, &name, &[&map(HOST, "Gn0")])?;
 
-    let mut files = vec![(model_path(&name), model, like)];
+    let mut files = vec![Added::file(model_path(&name), &like, model)];
     files.extend(maps(romfs, &name, &light(&parts, &cells, size), size)?);
-    Ok(Ghost { name, files })
+    Ok(files)
 }
 
 /// Each of `parts`' cell in a picture `size` a side.
@@ -458,7 +442,7 @@ pub(super) fn repainted(
     n: usize,
     face: &Small,
     pictures: Pictures,
-) -> Result<Vec<Made>> {
+) -> Result<Vec<Added>> {
     let parts = standing(pictures, face)?;
     let size = host_map(romfs, DRAWN[0].0)?.2.width;
     maps(
@@ -470,7 +454,7 @@ pub(super) fn repainted(
 }
 
 /// The maps of the ghost named `name`, by how light its picture is.
-fn maps(romfs: &Romfs, name: &str, light: &[f32], size: usize) -> Result<Vec<Made>> {
+fn maps(romfs: &Romfs, name: &str, light: &[f32], size: usize) -> Result<Vec<Added>> {
     let mut files = vec![];
     for (kind, [dark, bright], by) in DRAWN {
         let (path, data, _) = host_map(romfs, kind)?;
@@ -481,7 +465,7 @@ fn maps(romfs: &Romfs, name: &str, light: &[f32], size: usize) -> Result<Vec<Mad
             })
             .collect();
         let data = redraw(&rename(&data, HOST, name)?, &rgba, |_, _| false)?;
-        files.push((textures::path(&map(name, kind)), data, path));
+        files.push(Added::file(textures::path(&map(name, kind)), &path, data));
     }
     Ok(files)
 }

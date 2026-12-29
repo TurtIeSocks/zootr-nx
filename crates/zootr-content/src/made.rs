@@ -8,7 +8,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlMap, Fields, Texture, redraw};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{COMPONENTS, CopyFile, Tables, components, doc};
+use crate::actors::{Added, COMPONENTS, CopyFile, Tables, components, doc};
 use crate::foreign::Foreign;
 use crate::keys::KeyModes;
 use crate::known::{ItemName, Name};
@@ -229,8 +229,7 @@ pub(crate) fn measured_as(model: &str) -> Option<&'static ItemName> {
         .map(|(look, _)| look.host)
 }
 
-/// Adds `item`'s pouch icon: the file at `like`, holding the texels `paint`
-/// makes of it.
+/// Adds `item`'s [`icon`].
 pub(crate) fn write_icon(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -238,9 +237,20 @@ pub(crate) fn write_icon(
     like: &str,
     paint: impl FnOnce(&[u8]) -> Result<Texture>,
 ) -> Result<()> {
+    icon(romfs, item, like, paint)?.write(builder)
+}
+
+/// `item`'s pouch icon: the file at `like`, holding the texels `paint` makes
+/// of it.
+pub(crate) fn icon(
+    romfs: &Romfs,
+    item: &ItemName,
+    like: &str,
+    paint: impl FnOnce(&[u8]) -> Result<Texture>,
+) -> Result<Added> {
     let data = romfs.read(like)?;
     let drawn = redraw(&data, &paint(&data)?.rgba, |_, _| false)?;
-    builder.add(&paths::icon_path(item), &drawn, like)
+    Ok(Added::file(paths::icon_path(item), like, drawn))
 }
 
 /// The rows of `name`, an item of ours: `like`'s, under its own name and

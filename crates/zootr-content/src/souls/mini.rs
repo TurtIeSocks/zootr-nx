@@ -3,7 +3,7 @@
 //! model and what it plays on it: a pose, and the bones it hides.
 
 use anyhow::Result;
-use ounce_romfs::{ActorPack, ModBuilder, Romfs};
+use ounce_romfs::{ActorPack, Romfs};
 
 use super::SOULS;
 use crate::shown::Shown;
@@ -18,7 +18,7 @@ pub(super) fn shown(romfs: &Romfs, n: usize) -> Result<Shown> {
     Shown::of(&ActorPack::load(romfs, SOULS[n - 1].shown)?)
 }
 
-/// Soul `n`'s mini boss, made from the dump as [`write()`] writes it.
+/// Soul `n`'s mini boss, made from the dump.
 pub(super) fn mini(romfs: &Romfs, n: usize) -> Result<Small> {
     let shown = shown(romfs, n)?;
     small(romfs, &shown, named(n, shown.project.len()), None, None)
@@ -32,11 +32,6 @@ pub(super) fn name(romfs: &Romfs, n: usize) -> Result<String> {
 /// A mini boss's name `len` long: [`MINI`] and soul `n`'s number.
 fn named(n: usize, len: usize) -> String {
     format!("{MINI}{n:0width$}", width = len - MINI.len())
-}
-
-/// Writes soul `n`'s mini boss and gives its model's name.
-pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder, n: usize) -> Result<String> {
-    mini(romfs, n)?.write(builder)
 }
 
 #[cfg(test)]

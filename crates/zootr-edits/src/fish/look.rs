@@ -18,6 +18,7 @@ use ounce_formats::{
 };
 use ounce_romfs::{ActorPack, Romfs};
 
+use crate::actors::Added;
 use crate::bombchu_bags;
 use crate::known::{ActorName, ItemName, Name, actor, field, item};
 use crate::made::Items;
@@ -131,10 +132,6 @@ const FAIRY_KINDS: [(&str, [u8; 4]); 4] = [
 /// the item's color parameter as something else.
 const ALBEDO: &str = "Alb";
 
-/// A file the look writes: its path, its bytes, and the dump file it's
-/// like.
-pub(crate) type File = (String, Vec<u8>, String);
-
 impl Host {
     /// Whether `other` samples maps of the same names, so their looks
     /// share a numbering.
@@ -175,7 +172,7 @@ impl Host {
     /// Look `n`'s files: the host's model drawing `item`'s shapes, and its
     /// maps. The model stays in the host's project, so it plays the host's
     /// animations: without them the fish never bites down on the lure.
-    pub(crate) fn build(&self, read: Read, item: &Shown, n: usize) -> Result<Vec<File>> {
+    pub(crate) fn build(&self, read: Read, item: &Shown, n: usize) -> Result<Vec<Added>> {
         let host = self.model.get();
         let stem = self.stem.get();
         let (name, look) = (self.look_name(n)?, self.look_stem(n)?);
@@ -191,10 +188,10 @@ impl Host {
             .map(|k| format!("{}_{stem}_{k}", self.material))
             .collect();
         let kept: Vec<&str> = kept.iter().map(String::as_str).collect();
-        let mut files = vec![(
+        let mut files = vec![Added::file(
             model_file(host, &name),
+            &model_file(host, host),
             rename_keeping(&model, stem, &look, &kept)?,
-            model_file(host, host),
         )];
         for &(kind, blank) in self.kinds {
             let like = self.texture(stem, kind);
@@ -204,7 +201,7 @@ impl Host {
             let rgba = tiles.paint(&maps, top.width, top.height, blank, kind == ALBEDO);
             let drawn = redraw(&texture, &rgba, |_, _| false)
                 .with_context(|| format!("{name}'s {kind}"))?;
-            files.push((self.texture(&look, kind), drawn, like));
+            files.push(Added::file(self.texture(&look, kind), &like, drawn));
         }
         Ok(files)
     }
@@ -775,8 +772,8 @@ mod tests {
         let files = BASS.build(&|p| romfs.read(p), &shown, 1).unwrap();
         assert_eq!(files.len(), 1 + FISH_KINDS.len());
         // In the bass's project, so it plays the bass's animations.
-        assert_eq!(files[0].0, model_file(BASS.model.get(), &name));
-        let model = &files[0].1;
+        assert_eq!(files[0].rel, model_file(BASS.model.get(), &name));
+        let model = &files[0].bytes;
         let rupee = romfs
             .read(&model_file(&shown.project, &shown.fmdb))
             .unwrap();
@@ -831,7 +828,8 @@ mod tests {
         };
         let shown = shown(&romfs, song, &Items::new(&NewGame::default(), &[])).unwrap();
         let files = BASS.build(&read, &shown, 1).unwrap();
-        let (lo, hi) = bounds(positions(&files[0].1, &BASS.body(&files[0].1).unwrap()).unwrap());
+        let (lo, hi) =
+            bounds(positions(&files[0].bytes, &BASS.body(&files[0].bytes).unwrap()).unwrap());
         let longest = (0..3).map(|a| hi[a] - lo[a]).fold(0.0, f32::max);
         assert!((longest - BASS.size).abs() < 0.01, "{longest}");
     }
@@ -844,9 +842,9 @@ mod tests {
         for (n, host) in [&FAIRY, &SPIRIT].into_iter().enumerate() {
             let files = host.build(&|p| romfs.read(p), &shown, n + 1).unwrap();
             assert_eq!(files.len(), 1 + FAIRY_KINDS.len());
-            let model = &files[0].1;
+            let model = &files[0].bytes;
             assert_eq!(
-                files[0].0,
+                files[0].rel,
                 model_file(host.model.get(), &host.look_name(n + 1).unwrap())
             );
             let (lo, hi) = bounds(positions(model, &host.body(model).unwrap()).unwrap());

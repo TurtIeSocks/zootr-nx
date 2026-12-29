@@ -7,7 +7,6 @@
 //! a look name one. The small and the big chest are painted in [`plain`],
 //! the boss key chest in [`ornate`].
 
-mod cache;
 mod ornate;
 mod plain;
 
@@ -30,6 +29,7 @@ use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{ActorName, ItemName, Name, field, item};
 use crate::living;
+use crate::made_once;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 use crate::souls;
@@ -180,14 +180,14 @@ pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame, foreign: &[Foreign])
 
 /// Writes every look's model, its painted albedo, and each host's copy for
 /// it with the host's rows and tags. The files are painted once per dump
-/// and build ([`cache`]).
+/// and build ([`made_once`]).
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     tags: &mut Tags,
 ) -> Result<()> {
-    for added in cache::painted(romfs)?.iter() {
+    for added in made_once::files(romfs, "chest looks", || paint_all(romfs))? {
         added.write(builder)?;
     }
     for (host, model, look) in copies() {

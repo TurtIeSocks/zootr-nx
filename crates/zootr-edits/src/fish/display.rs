@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
 use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc};
+use ounce_formats::{Byml, BymlDoc, par_map, threads};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_path};
 use zootr_hook::Spot;
 
@@ -28,7 +28,7 @@ use crate::gamedata::Op;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::known::{ActorName, ItemName};
 use crate::made::Items;
-use crate::paths::model_file;
+use crate::made_once;
 use crate::progressive::Lines;
 use crate::shown::Shown;
 use crate::shows::{self, and, by_name, not};
@@ -281,30 +281,29 @@ impl Display {
         builder: &mut ModBuilder,
         tables: &mut Tables,
     ) -> Result<()> {
-        // Each host's pack and model, read once for all its clones.
-        let mut hosts: HashMap<&str, (ActorPack, String, Vec<u8>)> = HashMap::new();
+        // A look draws no other look, so a few are made at once.
+        for some in self.clones.chunks(2 * threads()) {
+            let made = par_map(some, |c| {
+                let what = format!("{} {} as {:?}", c.host.actor, c.look, c.shown);
+                let read = |path: &str| builder.read(path);
+                made_once::files_from(romfs, &what, &read, |read| {
+                    c.host.build(&read, &c.shown, c.look)
+                })
+            });
+            for (c, files) in some.iter().zip(made) {
+                let files =
+                    files.with_context(|| format!("{}'s look ({})", c.actor, c.shown.fmdb))?;
+                (files.iter()).try_for_each(|file| file.write(builder))?;
+            }
+        }
+        // Each host's pack, read once for all its clones.
+        let mut hosts: HashMap<&str, ActorPack> = HashMap::new();
         for c in &self.clones {
             let host = c.host.actor.get();
-            let (template, own, data) = match hosts.entry(host) {
+            let template = match hosts.entry(host) {
                 Entry::Occupied(read) => read.into_mut(),
-                Entry::Vacant(new) => {
-                    let model = c.host.model.get();
-                    let own = model_file(model, model);
-                    let data = builder.read(&own)?;
-                    new.insert((ActorPack::load(romfs, host)?, own, data))
-                }
+                Entry::Vacant(new) => new.insert(ActorPack::load(romfs, host)?),
             };
-            let files = {
-                let read = |p: &str| match p == own {
-                    true => Ok(data.clone()),
-                    false => builder.read(p),
-                };
-                c.host.build(&read, &c.shown, c.look)
-            };
-            let files = files.with_context(|| format!("{}'s look ({})", c.actor, c.shown.fmdb))?;
-            for (path, bytes, like) in files {
-                builder.add(&path, &bytes, &like)?;
-            }
             let (project, model) = (c.host.model.get(), c.host.look_name(c.look)?);
             let mut files = Vec::from(crate::copies::pointed_at(
                 template, &c.actor, project, &model,
