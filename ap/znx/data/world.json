@@ -94513,6 +94513,12 @@
           }
         ]
       },
+      "item:beans-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
       "item:bearded-guy-soul": {
         "counted": true,
         "rules": [
@@ -94756,6 +94762,12 @@
               "Biri's Soul"
             ]
           }
+        ]
+      },
+      "item:biscuit-soul": {
+        "counted": true,
+        "rules": [
+          false
         ]
       },
       "item:bolero-of-fire": {
@@ -95253,6 +95265,12 @@
           }
         ]
       },
+      "item:croissant-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
       "item:cucco": {
         "counted": true,
         "rules": [
@@ -95528,6 +95546,12 @@
               "Drainpipe Man's Friend's Soul"
             ]
           }
+        ]
+      },
+      "item:dumpling-soul": {
+        "counted": true,
+        "rules": [
+          false
         ]
       },
       "item:eponas-song": {
@@ -98137,6 +98161,12 @@
           }
         ]
       },
+      "item:maple-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
       "item:market-bazaar-key": {
         "counted": true,
         "rules": [
@@ -98327,6 +98357,12 @@
           }
         ]
       },
+      "item:mochi-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
       "item:morpha-soul": {
         "counted": true,
         "rules": [
@@ -98369,6 +98405,12 @@
               "Nocturne of Shadow"
             ]
           }
+        ]
+      },
+      "item:noodle-soul": {
+        "counted": true,
+        "rules": [
+          false
         ]
       },
       "item:nut-bag": {
@@ -98504,6 +98546,12 @@
           }
         ]
       },
+      "item:pickle-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
       "item:picky-shopper-soul": {
         "counted": true,
         "rules": [
@@ -98628,6 +98676,18 @@
           }
         ]
       },
+      "item:pretzel-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
+      "item:pudding-soul": {
+        "counted": true,
+        "rules": [
+          false
+        ]
+      },
       "item:quiver": {
         "counted": true,
         "rules": [
@@ -98676,6 +98736,12 @@
               "Retired Soldier's Soul"
             ]
           }
+        ]
+      },
+      "item:richard-soul": {
+        "counted": true,
+        "rules": [
+          false
         ]
       },
       "item:richards-house-key": {
@@ -99371,6 +99437,12 @@
               "Volvagia's Soul"
             ]
           }
+        ]
+      },
+      "item:waffles-soul": {
+        "counted": true,
+        "rules": [
+          false
         ]
       },
       "item:wallmaster-soul": {
