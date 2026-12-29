@@ -168,6 +168,7 @@ fn flows<'a>(
     reads: &Reads,
 ) -> Result<(Rewrites<'a>, Vec<String>)> {
     let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
+    crate::foe_drops::scenes::write(&mut rewrites, new_game, &reads.pieces, reads.links)?;
     deals(all, &mut rewrites, new_game, drops, reads)?;
     crate::wrapper::pass(all, &mut rewrites)?;
     Ok((rewrites, flags))
@@ -279,7 +280,6 @@ pub(super) fn opening<'a>(
     crate::statues::thieves::stay_away(&mut rewrites, new_game)?;
     crate::statues::serenade::split(&mut rewrites, new_game)?;
     dogs(new_game).flows(&mut rewrites)?;
-    crate::foe_drops::scenes(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, &new_game.entrances.spawns, new_game)?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(&mut rewrites)?;

@@ -7,11 +7,12 @@
 //! clears it.
 
 pub mod links;
+pub mod scenes;
 mod ship;
 
 use std::collections::HashSet;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use oot_api::Check;
 use ounce_formats::ainb::File;
 use ounce_formats::{Byml, BymlDoc};
@@ -20,16 +21,12 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::checks::{self, Cleared, ItemCheck, TRANSLATE, hash_of};
 use crate::drops::lent;
-use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
-use crate::known::{
-    ActorName, FlagName, FlowName, ModuleName, Name, actor, field, flag, flow, module, scene,
-};
+use crate::known::{ActorName, FlagName, ModuleName, Name, actor, field, flag, module};
 use crate::marks;
 use crate::picked::{After, Holder, got, known_flag};
 use crate::pickups::{foes, nodes, placed};
 use crate::rsdb::Tags;
-use crate::settings::{NewGame, Setting};
 use crate::shows::{and, by_name, not};
 
 /// Where an enemy's item lies when Link can't take it where the enemy was
@@ -81,55 +78,6 @@ pub fn cleared(check: &ItemCheck) -> Option<Cleared> {
         output: output.to_string(),
     });
     told.or_else(|| check.cleared.clone())
-}
-
-/// Each flow that calls a mini-boss by its actor's name: its scenes, and
-/// the doors that show it.
-const CALLS: [(&FlowName, &ActorName); 14] = [
-    (
-        flow::FIRE_TEMPLE_GIMMICK,
-        actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER,
-    ),
-    (
-        flow::SAGE_OF_WATER_FOCUS_GIMMICK,
-        actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
-    ),
-    (flow::GET_STONE_OF_WATER, actor::ENEMY_MIDDLE_BOSS_BIG_OCTO),
-    (
-        scene::INSIDE_JABU_JABU_0030,
-        actor::ENEMY_MIDDLE_BOSS_BIG_OCTO,
-    ),
-    (scene::FOREST_TEMPLE_0011, actor::ENEMY_POE_BETH),
-    (scene::FOREST_TEMPLE_0012, actor::ENEMY_POE_JOELLE),
-    (scene::FOREST_TEMPLE_0013, actor::ENEMY_POE_AMY),
-    (scene::FOREST_TEMPLE_0014, actor::ENEMY_POE_AMY),
-    (scene::FOREST_TEMPLE_0015, actor::ENEMY_MIDDLE_BOSS_POE_MEG),
-    (scene::FOREST_TEMPLE_0017, actor::ENEMY_MIDDLE_BOSS_POE_MEG),
-    (scene::FOREST_TEMPLE_0021, actor::ENEMY_POE_BETH),
-    (scene::FOREST_TEMPLE_0022, actor::ENEMY_POE_BETH),
-    (scene::FOREST_TEMPLE_0031, actor::ENEMY_POE_JOELLE),
-    (scene::FOREST_TEMPLE_0032, actor::ENEMY_POE_JOELLE),
-];
-
-/// Have each mini-boss's scenes call its marked copy, the only one that
-/// ever stands while its check is dealt.
-pub fn scenes(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
-    if !new_game.on.has(Setting::EnemyDropsMiniBosses) {
-        return Ok(());
-    }
-    for (flow, foe) in CALLS {
-        let called = [Some(foe), marks::foes::worn(foe)];
-        rewrites.edit(flow, |f| {
-            for foe in called.into_iter().flatten() {
-                ensure!(
-                    flows::recast(f, foe, &marked(foe)?),
-                    "it doesn't call {foe}"
-                );
-            }
-            Ok(())
-        })?;
-    }
-    Ok(())
 }
 
 /// The BoolExp the item of the enemy placed as `hash` lies by.
@@ -328,7 +276,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Res
 
 #[cfg(test)]
 mod tests {
-    use std::collections::{BTreeSet, HashMap};
+    use std::collections::HashMap;
 
     use ounce_formats::murmur3;
 
@@ -467,33 +415,6 @@ mod tests {
             seen += 1;
         }
         assert_eq!(seen, 8);
-    }
-
-    /// No flow is left calling a plain mini-boss, but the Dream World's own
-    /// and Navi's hints, which only speak of them.
-    #[test]
-    fn every_scene_calls_the_marked_mini_boss() {
-        let Some(romfs) = dev_dump() else { return };
-        let kinds: Vec<&ActorName> = CALLS.map(|(_, foe)| foe).to_vec();
-        let names = flows::names(&romfs).unwrap();
-        let calling = ounce_formats::par_map(&names, |name| {
-            let mut flow = flows::load(&romfs, name).unwrap()?;
-            let foe = kinds
-                .iter()
-                .find(|foe| flows::recast(&mut flow, foe, "FakeFoe"))?;
-            // A rewrite reaches a flow's 1.1.0 twin too.
-            let name = name.trim_end_matches(".110");
-            Some((name.to_owned(), foe.to_string()))
-        });
-        let calling: BTreeSet<_> = (calling.into_iter().flatten())
-            .filter(|(name, _)| {
-                ![flow::DREAM_BOSS_STAGE, flow::SUB_EVENT_ALL_BOSS_BATTLE]
-                    .iter()
-                    .any(|f| f.get() == name)
-            })
-            .collect();
-        let ours = CALLS.map(|(flow, foe)| (flow.to_string(), foe.to_string()));
-        assert_eq!(calling, ours.into());
     }
 
     fn at(root: &Byml, hash: u64) -> Byml {
