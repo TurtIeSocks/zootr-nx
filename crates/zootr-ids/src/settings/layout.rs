@@ -586,7 +586,11 @@ mod tests {
         );
         assert_eq!(
             rows(place::ENEMY_DROPS),
-            [Setting::EnemyDropsTough, Setting::EnemyDropsMiniBosses]
+            [
+                Setting::EnemyDropsSmall,
+                Setting::EnemyDropsTough,
+                Setting::EnemyDropsMiniBosses
+            ]
         );
         assert_eq!(
             rows(place::DREAM_WORLD),

@@ -127,6 +127,7 @@ const MERGED: &[Setting] = &[
     Setting::LooseItems,
     Setting::Signs,
     Setting::Fishsanity,
+    Setting::EnemyDropsSmall,
     Setting::EnemyDropsTough,
 ];
 

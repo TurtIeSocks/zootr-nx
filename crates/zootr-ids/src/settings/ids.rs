@@ -222,6 +222,7 @@ words! {
         Hives = "hives";
         ButterflyFairies = "butterfly-fairies";
         /// Each group of enemies whose first defeat is a check.
+        EnemyDropsSmall = "enemy-drops-small";
         EnemyDropsTough = "enemy-drops-tough";
         EnemyDropsMiniBosses = "enemy-drops-mini-bosses";
         Fairies = "fairies";

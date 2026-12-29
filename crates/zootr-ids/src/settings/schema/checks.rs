@@ -69,6 +69,12 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy",
         ),
         toggle(
+            Setting::EnemyDropsSmall,
+            place::ENEMY_DROPS,
+            "Enemy Drops: Small",
+            "Baby Dodongos, Baris, Biris, Bubbles, Deku Babas, Guays, Keese, Leevers, Mad Scrubs, Octoroks, Parasitic Tentacles, Poes, Shaboms, Shell Blades, Skulltulas, Skullwalltulas, Spikes, Stingers, Tailpasarans and Tektites",
+        ),
+        toggle(
             Setting::EnemyDropsTough,
             place::ENEMY_DROPS,
             "Enemy Drops: Tough",

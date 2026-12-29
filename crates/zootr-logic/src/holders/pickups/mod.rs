@@ -34,7 +34,7 @@ pub mod trees;
 pub mod variants;
 
 use drops::own_drop;
-pub use foes::{MINI_BOSSES, TOUGH};
+pub use foes::{MINI_BOSSES, SMALL, TOUGH};
 pub use seats::{BOULDERS, GOLD_ROCKS, RED_BOULDERS, SILVER_ROCKS};
 pub use trees::{RUPEE_TREE, TREES};
 
@@ -322,7 +322,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 24] = [
+const KINDS: [&Kind; 25] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -335,6 +335,7 @@ const KINDS: [&Kind; 24] = [
     &FLYING_POTS,
     &HIVES,
     &BUTTERFLIES,
+    &SMALL,
     &TOUGH,
     &MINI_BOSSES,
     &FORTRESS_KEYS,
@@ -683,6 +684,7 @@ mod tests {
             (&FLYING_POTS, 23),
             (&HIVES, 21),
             (&BUTTERFLIES, 22),
+            (&SMALL, 571),
             (&TOUGH, 243),
             (&MINI_BOSSES, 10),
             (&FORTRESS_KEYS, 4),

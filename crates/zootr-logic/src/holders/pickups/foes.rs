@@ -28,6 +28,51 @@ pub const MINI_BOSSES: Kind = Kind {
     named: None,
 };
 
+/// The small ones, less the Gold Skulltulas (checks of their own), the Deku
+/// Tree's scrubs, whose puzzle pays for them, and the piles of leaves some
+/// scrubs hide in.
+pub const SMALL: Kind = Kind {
+    actors: &[
+        actor::ENEMY_BABY_DODONGO,
+        actor::ENEMY_BARI,
+        actor::ENEMY_BIRI,
+        actor::ENEMY_BUBBLE_BLUE,
+        actor::ENEMY_BUBBLE_GREEN,
+        actor::ENEMY_BUBBLE_GREEN_BIG,
+        actor::ENEMY_BUBBLE_RED,
+        actor::ENEMY_BUBBLE_WHITE,
+        actor::ENEMY_DEKUBABA,
+        actor::ENEMY_DEKUBABA_WITHERED,
+        actor::ENEMY_GUAY_FIXED,
+        actor::ENEMY_KEESE,
+        actor::ENEMY_KEESE_FIRE,
+        actor::ENEMY_KEESE_ICE,
+        actor::ENEMY_KEESE_TRUTH,
+        actor::ENEMY_LEEVER_FIXED,
+        actor::ENEMY_OCTOROK,
+        actor::ENEMY_POE,
+        actor::ENEMY_POE_BIG,
+        actor::ENEMY_POE_HYRULE,
+        actor::ENEMY_SCRUB_MAD,
+        actor::ENEMY_SHABOM,
+        actor::ENEMY_SHABOM_ALWAYS_RESPAWN,
+        actor::ENEMY_SHELL_BLADE,
+        actor::ENEMY_SKULLTULA,
+        actor::ENEMY_SKULLTULA_TRUTH,
+        actor::ENEMY_SKULLWALLTULA,
+        actor::ENEMY_SPIKE,
+        actor::ENEMY_STINGER,
+        actor::ENEMY_STINGER_UNDER_WATER,
+        actor::ENEMY_TAILPASARAN,
+        actor::ENEMY_TEKTITE_BLUE,
+        actor::ENEMY_TEKTITE_RED,
+        actor::ENEMY_TENTACLE_BLUE,
+        actor::ENEMY_TENTACLE_GREEN,
+        actor::ENEMY_TENTACLE_RED,
+    ],
+    ..MINI_BOSSES
+};
+
 /// The tough ones, less those a scene brings on: the ReDeads and Stalfos
 /// Link runs from as Ganon's Castle falls.
 pub const TOUGH: Kind = Kind {
@@ -69,7 +114,8 @@ pub const TOUGH: Kind = Kind {
 };
 
 /// Every kind of enemy that's a check, and the setting that makes it one.
-const GROUPS: [(Setting, &Kind); 2] = [
+const GROUPS: [(Setting, &Kind); 3] = [
+    (Setting::EnemyDropsSmall, &SMALL),
     (Setting::EnemyDropsTough, &TOUGH),
     (Setting::EnemyDropsMiniBosses, &MINI_BOSSES),
 ];
@@ -87,9 +133,46 @@ pub fn on(new_game: &NewGame) -> impl Iterator<Item = &'static Kind> {
 
 /// What each enemy leaves most often in the vanilla game, which is what it
 /// brings to the pool. One that leaves nothing brings a Green Rupee: Dark
-/// Link, Dodongo's Cavern's Lizalfos, the Anubises and the Spirit Temple's
-/// returning Armos.
-const DROPS: [(&ActorName, &ItemName); 40] = [
+/// Link, Dodongo's Cavern's Lizalfos, the Anubises, the Spirit Temple's
+/// returning Armos, the Baris and the tentacles. So does a Poe, whose spirit
+/// only fits a bottle.
+const DROPS: [(&ActorName, &ItemName); 76] = [
+    (actor::ENEMY_BABY_DODONGO, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_BARI, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_BIRI, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_BUBBLE_BLUE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_BUBBLE_GREEN, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_BUBBLE_GREEN_BIG, item::OBJ_RUPEE_BLUE),
+    (actor::ENEMY_BUBBLE_RED, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_BUBBLE_WHITE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_DEKUBABA, item::OBJ_DEKU_NUT),
+    (actor::ENEMY_DEKUBABA_WITHERED, item::OBJ_DEKU_NUT),
+    (actor::ENEMY_GUAY_FIXED, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_KEESE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_KEESE_FIRE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_KEESE_ICE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_KEESE_TRUTH, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_LEEVER_FIXED, item::OBJ_MAGIC_JAR_SMALL),
+    (actor::ENEMY_OCTOROK, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_POE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_POE_BIG, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_POE_HYRULE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SCRUB_MAD, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SHABOM, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SHABOM_ALWAYS_RESPAWN, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SHELL_BLADE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SKULLTULA, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SKULLTULA_TRUTH, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SKULLWALLTULA, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_SPIKE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_STINGER, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_STINGER_UNDER_WATER, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_TAILPASARAN, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_TEKTITE_BLUE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_TEKTITE_RED, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_TENTACLE_BLUE, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_TENTACLE_GREEN, item::OBJ_RUPEE_GREEN),
+    (actor::ENEMY_TENTACLE_RED, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_AMOS, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_AMOS_ALWAYS_RESPAWN, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_ANUBIS, item::OBJ_RUPEE_GREEN),
@@ -163,18 +246,24 @@ mod tests {
 
     #[test]
     fn a_group_is_its_souls_enemies_less_the_ones_left_out() {
-        const OUT: [&ActorName; 7] = [
+        const OUT: [&ActorName; 12] = [
             actor::ENEMY_DEAD_HAND_HAND,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_02,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_03,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_04,
             actor::ENEMY_RE_DEAD_CLIMAX_ONLY,
+            actor::ENEMY_SCRUB_DEKU,
+            actor::ENEMY_SCRUB_DEKU_BROTHERS,
+            actor::ENEMY_SCRUB_DEKU_LEAF,
+            actor::ENEMY_SCRUB_MAD_LEAF,
+            actor::ENEMY_SKULLTULA_GOLD,
             actor::ENEMY_STALFOS_ALWAYS_RESPAWN,
         ];
         let names = |of: &[&ActorName]| of.iter().map(|a| a.get()).collect::<BTreeSet<_>>();
         let out = names(&OUT);
         for (kind, souls) in [
+            (&SMALL, Setting::EnemySoulsSmall),
             (&TOUGH, Setting::EnemySoulsTough),
             (&MINI_BOSSES, Setting::EnemySoulsMiniBosses),
         ] {
