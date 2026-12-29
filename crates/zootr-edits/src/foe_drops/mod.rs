@@ -185,8 +185,9 @@ fn marked(foe: &ActorName) -> Result<String> {
     marks::marked_actor(foe).with_context(|| format!("{foe} has no copy"))
 }
 
-/// Write the marked copy of each of `kinds`, and lend a drop param to the
-/// ones with none.
+/// Write the marked copy of each of `kinds`, and lend a drop param to each
+/// copy with none. The enemy itself holds no item, and other packs carry its
+/// param too: the blue and green Tentacles the red one's.
 pub fn copies(
     romfs: &Romfs,
     builder: &mut ModBuilder,
@@ -195,8 +196,8 @@ pub fn copies(
     kinds: &[&ActorName],
 ) -> Result<()> {
     marks::foes::write(romfs, builder, tables, tags, kinds)?;
-    let names = (kinds.iter()).flat_map(|a| [Some(a.to_string()), marks::marked_actor(a)]);
-    lent::write(romfs, builder, names.flatten(), false)?;
+    let copies = kinds.iter().filter_map(|a| marks::marked_actor(a));
+    lent::write(romfs, builder, copies, false)?;
     own::write(romfs, builder, kinds)?;
     if kinds.contains(&actor::ENEMY_MIDDLE_BOSS_BIG_OCTO) {
         octo_drops(builder)?;
