@@ -48,27 +48,31 @@ fn merged(rule: &Map<String, Value>, lined: &BTreeSet<&str>) -> Option<Value> {
 }
 
 /// Each `all` or `any` rule `world` holds twice or more, written once in
-/// `world["rules"]` and held as `{"ref": n}`. Shortest first, so a shared
-/// rule refs only earlier ones.
+/// `world["rules"]` under a name made from what it says, and held as
+/// `{"ref": name}`. A name from its place in a list would change with each
+/// rule added before it, and so would every line that holds it.
 pub(super) fn share(world: &mut Value) {
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     count(world, &mut counts);
-    let mut shared: Vec<String> = (counts.into_iter())
-        .filter(|(key, n)| *n > 1 && key.len() >= SHORTEST)
-        .map(|(key, _)| key)
+    let names: BTreeMap<&str, String> = (counts.iter())
+        .filter(|(key, n)| **n > 1 && key.len() >= SHORTEST)
+        .map(|(key, _)| (key.as_str(), named(key)))
         .collect();
-    shared.sort_by_key(String::len);
-    let index: BTreeMap<&str, usize> = (shared.iter().enumerate())
-        .map(|(i, key)| (key.as_str(), i))
-        .collect();
-    let mut rules = Vec::new();
-    for key in &shared {
+    let mut rules = serde_json::Map::new();
+    for (key, name) in &names {
         let mut rule: Value = serde_json::from_str(key).expect("a rule we wrote");
-        refs(&mut rule, &index);
-        rules.push(rule);
+        refs(&mut rule, &names);
+        let had = rules.insert(name.clone(), rule);
+        assert!(had.is_none(), "two rules are named {name}");
     }
-    refs(world, &index);
-    world["rules"] = Value::Array(rules);
+    refs(world, &names);
+    world["rules"] = Value::Object(rules);
+}
+
+/// A shared rule's name, from its JSON.
+fn named(rule: &str) -> String {
+    let hash = ounce_formats::fnv1a64(rule.as_bytes());
+    format!("{:010x}", hash & 0xff_ffff_ffff)
 }
 
 fn is_rule(value: &Value) -> bool {
@@ -88,16 +92,16 @@ fn count(value: &Value, counts: &mut BTreeMap<String, usize>) {
 }
 
 /// `value`'s shared rules below it as refs.
-fn refs(value: &mut Value, index: &BTreeMap<&str, usize>) {
+fn refs(value: &mut Value, names: &BTreeMap<&str, String>) {
     let children: Box<dyn Iterator<Item = &mut Value>> = match value {
         Value::Array(a) => Box::new(a.iter_mut()),
         Value::Object(o) => Box::new(o.values_mut()),
         _ => return,
     };
     for child in children {
-        match is_rule(child).then(|| index.get(child.to_string().as_str())) {
-            Some(Some(&n)) => *child = json!({ "ref": n }),
-            _ => refs(child, index),
+        match is_rule(child).then(|| names.get(child.to_string().as_str())) {
+            Some(Some(name)) => *child = json!({ "ref": name }),
+            _ => refs(child, names),
         }
     }
 }
@@ -105,26 +109,19 @@ fn refs(value: &mut Value, index: &BTreeMap<&str, usize>) {
 /// `world` with each ref as the rule it names, as the world reads it.
 #[cfg(test)]
 pub(super) fn expand(world: &Value) -> Value {
-    fn resolve(value: &Value, rules: &[Value]) -> Value {
+    fn resolve(value: &Value, rules: &Value) -> Value {
         match value {
-            Value::Object(o) if o.contains_key("ref") => {
-                rules[o["ref"].as_u64().unwrap() as usize].clone()
-            }
-            Value::Object(o) => Value::Object(
-                o.iter()
+            Value::Object(o) => match o.get("ref").and_then(Value::as_str) {
+                Some(name) => resolve(&rules[name], rules),
+                None => (o.iter())
                     .map(|(k, v)| (k.clone(), resolve(v, rules)))
                     .collect(),
-            ),
-            Value::Array(a) => Value::Array(a.iter().map(|v| resolve(v, rules)).collect()),
+            },
+            Value::Array(a) => a.iter().map(|v| resolve(v, rules)).collect(),
             _ => value.clone(),
         }
     }
-    let mut rules: Vec<Value> = Vec::new();
-    for rule in world["rules"].as_array().into_iter().flatten() {
-        let rule = resolve(rule, &rules);
-        rules.push(rule);
-    }
-    let mut out = resolve(world, &rules);
+    let mut out = resolve(world, &world["rules"]);
     out.as_object_mut().unwrap().remove("rules");
     out
 }
@@ -169,10 +166,27 @@ mod tests {
         ] });
         let mut shared = world.clone();
         share(&mut shared);
-        let rules = shared["rules"].as_array().unwrap();
+        let rules = shared["rules"].as_object().unwrap();
         assert_eq!(rules.len(), 2);
-        assert_eq!(shared["exits"][0]["rule"], json!({ "ref": 1 }));
-        assert_eq!(rules[1]["any"][0], json!({ "ref": 0 }));
+        let (inner, whole) = (
+            named(&long("Fake A").to_string()),
+            named(&outer.to_string()),
+        );
+        assert_eq!(shared["exits"][0]["rule"], json!({ "ref": whole }));
+        assert_eq!(rules[&whole]["any"][0], json!({ "ref": inner }));
         assert_eq!(expand(&shared), world);
+    }
+
+    #[test]
+    fn a_rule_added_before_the_others_renames_none() {
+        let long =
+            |n: &str| json!({ "all": [one(&[n]), { "setting": "fake-setting-long-enough" }] });
+        let twice = |n: &str| [json!({ "rule": long(n) }), json!({ "rule": long(n) })];
+        let mut few = json!({ "exits": twice("Fake B") });
+        let both = [twice("Fake A"), twice("Fake B")].concat();
+        let mut more = json!({ "exits": both });
+        share(&mut few);
+        share(&mut more);
+        assert_eq!(few["exits"][0], more["exits"][2]);
     }
 }
