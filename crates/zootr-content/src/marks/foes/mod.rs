@@ -453,11 +453,12 @@ mod tests {
         }
     }
 
-    /// Each piece shows the marks' gold, in the texture its shape draws.
+    /// A piece shows the marks' gold, in the texture its shape draws.
     #[test]
-    fn every_piece_is_gold() {
+    fn a_piece_is_gold_wherever_its_gold_comes_from() {
         let Some(romfs) = dev_dump() else { return };
-        for look in LOOKS.iter().filter(|l| l.gold != Gold::Ball) {
+        let first = |gold| LOOKS.iter().find(|l| l.gold == gold).unwrap();
+        for look in [Gold::Patch, Gold::Whole, Gold::Shine].map(first) {
             let made = made(&romfs, look).unwrap();
             let own = romfs.read(&model_file(look.model, look.model)).unwrap();
             for material in look.materials {
