@@ -1,7 +1,9 @@
 //! The dogs' Random colors: drawn together, so no two dogs of a seed look
 //! alike, each with a face that goes with its coat.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use ounce_romfs::ModBuilder;
+use zootr_content::ghosts;
 use zootr_ids::dogs::Dog;
 
 use super::oklch::{self, Lch};
@@ -9,6 +11,7 @@ use super::paint::Color;
 use super::pick::{Colors, Picked, hex, parse_hex};
 use super::{PALETTES, Palette, catalog};
 use crate::rng::Rng;
+use crate::textures::{self, marked};
 
 /// The dogs `colors` changes.
 pub fn dogs(colors: &Colors) -> Vec<Dog> {
@@ -21,6 +24,25 @@ pub fn dog_palette(dog: Dog) -> &'static Palette {
     let mut dogs = PALETTES.iter();
     let own = dogs.find(|p| catalog::dogs::dog(p.id) == Some(dog));
     own.expect("every dog has a palette")
+}
+
+/// Draws the ghost of each painted dog's soul in its coat, once those are
+/// painted.
+pub(super) fn souls(builder: &mut ModBuilder, colors: &Colors) -> Result<()> {
+    for dog in dogs(colors) {
+        let coat = dog_palette(dog).writes[0].texture();
+        let coat = coat.context("a dog's palette paints its coat")?;
+        let copy = marked(textures::name(coat.path()), dog.mark())?;
+        let copy = textures::path(&copy);
+        // A mod's coat may not take the paint.
+        if !builder.has(&copy) {
+            continue;
+        }
+        ghosts::repaint(builder, dog.soul(), &|builder, path| {
+            builder.read(if path == coat.path() { &copy } else { path })
+        })?;
+    }
+    Ok(())
 }
 
 /// How many coats each dog is drawn from: the one furthest from every coat
@@ -91,8 +113,12 @@ mod tests {
     use super::super::catalog::dogs::PALETTES;
     use std::collections::BTreeSet;
 
+    use zootr_content::dog_coat;
+
     use super::super::pick::{Draft, Mode, Pick, drawn, resolve};
     use super::*;
+    use crate::known::flow;
+    use crate::paths::model_file;
 
     /// How far apart any two dogs of a seed are at least: a glance tells
     /// them apart.
@@ -150,6 +176,32 @@ mod tests {
                 assert!(oklch::apart(coat, face) >= APART, "seed {seed}: {picked:?}");
             }
         }
+    }
+
+    #[test]
+    fn a_painted_dogs_soul_is_drawn_in_its_coat() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-dog-souls");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = zootr_game::actors::Tables::load(&romfs).unwrap();
+        let souls = [Dog::Biscuit, Dog::Richard].map(|dog| *dog.soul().actor);
+        (ghosts::OURS.write)(&romfs, &mut builder, &mut tables, &souls).unwrap();
+        let game = model_file(flow::ANIMAL_DOG, flow::ANIMAL_DOG);
+        let his = dog_coat::brown(&builder.read(&game).unwrap()).unwrap();
+        builder.add(&Dog::Biscuit.model(), &his, &game).unwrap();
+        let maps = |builder: &ModBuilder, dog: Dog| ghosts::maps(builder, dog.soul()).unwrap();
+        let was = [Dog::Biscuit, Dog::Richard].map(|dog| maps(&builder, dog));
+        // A coat as dark as its face is light, the other way round from his.
+        let picked = Picked {
+            hex: hex([20, 20, 60]),
+            split: vec![hex([250, 240, 200])],
+        };
+        let colors = Colors::from([(dog_palette(Dog::Biscuit).id.to_owned(), picked)]);
+        super::super::write(&mut builder, &colors, &[]).unwrap();
+        assert_ne!(maps(&builder, Dog::Biscuit), was[0]);
+        assert_eq!(maps(&builder, Dog::Richard), was[1]);
     }
 
     #[test]
