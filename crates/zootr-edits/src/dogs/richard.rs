@@ -48,13 +48,20 @@ const RUN: (&ActorName, &EntryName) = (
     entry::EVENT_AI_SCHEDULE_MOVE_TO_POS,
 );
 
-/// How long he answers Link, runs, and takes to fade, in frames.
+const PICKS: (&ActorName, &EntryName) = (
+    actor::ANIMAL_DOG_RICHARD_01,
+    entry::EVENT_TRIGGER_AI_SCHEDULE_SELECT_SCHEDULE,
+);
+
+/// How long he answers Link, in frames, 30 a second.
 const ANSWERS: i32 = 60;
-const RUNS: i32 = 28;
-const FADES: i32 = 4;
-/// How many times fainter he gets before he's gone.
+/// How long he has to run to one end of his path, then to turn for the other,
+/// which he fades on the way to.
+const RUNS: [i32; 2] = [45, 16];
+/// How many times fainter he gets before he's gone, and how long each takes.
 const FAINTER: u8 = 8;
-/// His run's speed, as his owner's scene has it. At 2 he only turns.
+const FADES: i32 = 4;
+/// His run's speed, as his owner's scene has it.
 const GEAR: i32 = 1;
 
 /// [`ROAMS`]: `gate` is open, and Link hasn't found him.
@@ -101,7 +108,11 @@ fn once_found(module: &[u8]) -> Result<Vec<u8>> {
 /// What his greeting borrows from the game's other flows, since the dogs'
 /// has none of them.
 struct Borrowed {
-    run: Model,
+    /// Lets go of what he was playing.
+    picks: Model,
+    /// To one end of his path, then the other: wherever on it Link greeted
+    /// him, one of them is a way off.
+    runs: [Model; 2],
     fade: Model,
     mark: Model,
 }
@@ -124,16 +135,23 @@ pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot) -> Result<()> {
     let mut fade = Model::first(&rewrites.flow(flow::GIMMICK_FLOW_GRAVE_YARD)?, faint)?;
     // Every map's stand is the same one, a hand's width apart at most.
     let [x, y, z] = spot.stands.first().context("no stand")?.at;
-    let to = Value::Float(vec![x + spot.loops, y, z]);
-    let mut run = Model::first(&rewrites.flow(scene::GERUDO_0010)?, RUN)?;
-    flows::set(&mut run.params, "Pos", to)?;
+    let run = Model::first(&rewrites.flow(scene::GERUDO_0010)?, RUN)?;
+    let mut picks = Model::first(&rewrites.flow(flow::SUB_EVENT_FIND_RICHARD)?, PICKS)?;
     // An actor of the other flows has none of the settings the game reads as
     // this one starts, and it crashes without them.
     let dog = Model::first(&rewrites.flow(flow::ANIMAL_DOG)?, SPEAK)?.actor;
-    run.actor = dog.clone();
-    fade.actor = dog;
+    fade.actor = dog.clone();
+    picks.actor = dog.clone();
+    let to = |along: f32| -> Result<Model> {
+        let mut run = run.clone();
+        run.actor = dog.clone();
+        let to = Value::Float(vec![x + along, y, z]);
+        flows::set(&mut run.params, "Pos", to)?;
+        Ok(run)
+    };
     let borrowed = Borrowed {
-        run,
+        picks,
+        runs: [to(spot.loops)?, to(-spot.loops)?],
         fade,
         mark: Model::first(&rewrites.flow(flow::SUB_EVENT_FIND_RICHARD)?, SET_BOOL)?,
     };
@@ -158,6 +176,7 @@ fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
 
     let is = Model::first(flow, IS_EXP)?;
     let wait = Model::first(flow, WAIT)?;
+    let speak = Model::first(flow, SPEAK)?;
     let frames = |n: i32| [(field::FRAMES, Value::Int(vec![n]))];
     let found = string(&Dog::Richard.found());
     let mut next = borrowed.mark.mark(flow, found, None)?;
@@ -167,12 +186,19 @@ fn goes_home(flow: &mut Flowchart, borrowed: &Borrowed) -> Result<()> {
         let alpha = [(field::ALPHA, Value::Float(vec![alpha]))];
         next = borrowed.fade.push(flow, alpha, Some(next))?;
     }
-    next = wait.push(flow, frames(RUNS), Some(next))?;
-    let run = [
-        (field::AS_NAME, string("Run")),
-        (field::DESIRED_GEAR, Value::Int(vec![GEAR])),
-    ];
-    next = borrowed.run.push(flow, run, Some(next))?;
+    for (run, long) in borrowed.runs.iter().zip(RUNS).rev() {
+        next = wait.push(flow, frames(long), Some(next))?;
+        let how = [
+            (field::AS_NAME, string("Run")),
+            (field::DESIRED_GEAR, Value::Int(vec![GEAR])),
+        ];
+        next = run.push(flow, how, Some(next))?;
+    }
+    // As his owner's scene has it: straight from his bark he only turns.
+    next = wait.push(flow, frames(1), Some(next))?;
+    let stands = [(field::AS_NAME, string("Wait"))];
+    next = speak.push(flow, stands, Some(next))?;
+    next = borrowed.picks.push(flow, [], Some(next))?;
     next = wait.push(flow, frames(ANSWERS), Some(next))?;
     let roams = || [(GAME_DATA, string(ROAMS))];
     let home = is.ask(flow, roams(), next, ends)?;
@@ -243,14 +269,14 @@ mod tests {
             };
         }
         let run = flows::running(&flow, RUN);
-        assert_eq!(run.len(), 1);
+        assert_eq!(run.len(), 2);
         let owner = (flow.actors.iter()).find(|a| a.name == actor::NPC_HYLIA_052_CHILD.get());
         let made = field::EVENT_MEMBER_CREATE_METHOD.get();
         let made = flows::int(&owner.unwrap().params, made);
         assert_eq!(made, Some(flows::IF_THERE));
         let actors = |f: &Flowchart| f.actors.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
         assert_eq!(actors(&flow), actors(&was));
-        assert!(said.contains(&run[0]));
+        assert!(run.iter().all(|r| said.contains(r)));
         let marks = flows::running_on(&flow, SET_BOOL, GAME_DATA, &Dog::Richard.found());
         assert_eq!(said.last(), marks.first());
     }
