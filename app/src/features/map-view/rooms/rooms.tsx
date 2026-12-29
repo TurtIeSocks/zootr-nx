@@ -7,6 +7,8 @@ import {
   type RoomsWhere,
   roomsWhere,
 } from "@/features/map-view/rooms/room-spots";
+import { SignPieces } from "@/features/map-view/rooms/sign-pieces";
+import { Signs } from "@/features/map-view/rooms/signs";
 import { SwitchLines } from "@/features/map-view/rooms/switch-lines";
 import type { Box, Level } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
@@ -23,8 +25,8 @@ interface RoomsProps {
 
 /** What dev mode draws of the logic over an area's or a dungeon floor's
  * picture (map rooms layer spec, landmark derive spec): its layers, and
- * the lines from the door or the switch whose card is open, whichever
- * layers are on. */
+ * the lines from the door or the switch, or the pieces of the puzzle, whose
+ * card is open, whichever layers are on. */
 export function Rooms({ area, level, frame, r, onLevel }: RoomsProps) {
   const dev = usePanel((s) => s.dev.on);
 
@@ -41,6 +43,7 @@ export function Rooms({ area, level, frame, r, onLevel }: RoomsProps) {
         level={level}
         onLevel={onLevel}
       />
+      <SignPieces map={where.map} floor={where.floor} r={r} />
       <Layers {...where} r={r} />
     </>
   );
@@ -48,13 +51,15 @@ export function Rooms({ area, level, frame, r, onLevel }: RoomsProps) {
 
 /** The layers whose boxes are on: the links between the logic's parts, of
  * yours, derive's or both; the Landmarks layer, what asks
- * a skill of Link; and the Doors layer, each door by what holds it shut. */
+ * a skill of Link; the Doors layer, each door by what holds it shut; and
+ * the Not mapped layer's warning signs. */
 function Layers(props: RoomsWhere & { r: number }) {
   const links = useUi((s) => s.mapLinks || s.mapDerived);
   const doors = useUi((s) => s.mapDoors);
   const landmarks = useUi((s) => s.mapLandmarks);
+  const signs = useUi((s) => s.mapSigns);
 
-  if (!(links || doors || landmarks)) return null;
+  if (!(links || doors || landmarks || signs)) return null;
 
   return (
     <>
@@ -62,6 +67,7 @@ function Layers(props: RoomsWhere & { r: number }) {
       {landmarks && <Landmarks {...props} />}
       {/* Over the landmarks: a door takes clicks, which they don't. */}
       {doors && <Doors {...props} />}
+      {signs && <Signs {...props} />}
     </>
   );
 }

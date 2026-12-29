@@ -116,7 +116,7 @@ fn asks_anything(node: &AinbNode) -> bool {
 /// Each GameData name a node holds, in a property or a constant input,
 /// with the key it's under. A node asking whether a scene has played names
 /// the scene, and reads its played flag.
-fn game_data(node: &AinbNode) -> Vec<(&str, Cow<'_, str>)> {
+pub(super) fn game_data(node: &AinbNode) -> Vec<(&str, Cow<'_, str>)> {
     let props = node.properties.iter().map(|(k, v)| (k, v));
     let inputs = (node.inputs.iter())
         .filter(|i| i.sources.is_empty())

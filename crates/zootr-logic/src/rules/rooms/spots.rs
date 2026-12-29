@@ -66,6 +66,9 @@ pub(in crate::rules) struct RawFile {
     #[schemars(with = "Vec<super::Pushable>")]
     pushable: Vec<Spanned<super::Pushable>>,
     #[serde(default)]
+    #[schemars(with = "Vec<super::Mapped>")]
+    mapped: Vec<Spanned<super::Mapped>>,
+    #[serde(default)]
     #[schemars(with = "Vec<Grotto>")]
     grotto: Vec<Spanned<Grotto>>,
 }
@@ -83,6 +86,7 @@ placed!(
     super::Rupee,
     super::Level,
     super::Pushable,
+    super::Mapped,
     Grotto
 );
 
@@ -311,6 +315,7 @@ impl RawFile {
             ("rupee", self.rupee.is_empty()),
             ("level", self.level.is_empty()),
             ("pushable", self.pushable.is_empty()),
+            ("mapped", self.mapped.is_empty()),
             ("grotto", self.grotto.is_empty()),
         ];
         (held.into_iter())
@@ -390,6 +395,7 @@ impl RoomFile {
             rupee,
             level,
             pushable,
+            mapped,
             grotto,
         } = other;
         self.link.extend(link);
@@ -407,6 +413,7 @@ impl RoomFile {
         self.rupee.extend(rupee);
         self.level.extend(level);
         self.pushable.extend(pushable);
+        self.mapped.extend(mapped);
         self.grotto.extend(grotto);
     }
 
@@ -497,6 +504,7 @@ impl RoomFile {
             rupee: lines.place(raw.rupee),
             level: lines.place(raw.level),
             pushable: lines.place(raw.pushable),
+            mapped: lines.place(raw.mapped),
             grotto: lines.place(raw.grotto),
         };
         let top = Top {

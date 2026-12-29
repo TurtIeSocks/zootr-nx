@@ -1,22 +1,23 @@
 import { useChecks } from "@/stores/checks";
 
 /** What dev mode's docked card can show (draw the logic spec, 2, 6 and 7):
- * a room, an area or a zone, a door, a switch, or the map's guesses. */
-export type PickKind = "room" | "door" | "switch" | "guesses";
+ * a room, an area or a zone, a door, a switch, a warning sign, or the map's
+ * guesses. */
+export type PickKind = "room" | "door" | "switch" | "sign" | "guesses";
 
 /** One of them picked, on map `map`. */
 export interface DevPick {
   kind: PickKind;
   map: string;
-  /** A part's `<room>:<part>`, a door's placement, a switch's flag, or the
-   * guess shown, {@link NO_GUESS} for none. */
+  /** A part's `<room>:<part>`, a door's placement, a switch's flag, a
+   * sign's id, or the guess shown, {@link NO_GUESS} for none. */
   id: string;
 }
 
 /** The guesses' id while none of them is shown. */
 export const NO_GUESS = "none";
 
-const SHAPE = /^(room|door|switch|guesses):(.+)#([^#]+)$/;
+const SHAPE = /^(room|door|switch|sign|guesses):(.+)#([^#]+)$/;
 
 /** The pick that opens a card, as the Checks tab's pick keeps it. */
 export const pickKey = ({ kind, map, id }: DevPick) => `${kind}:${map}#${id}`;

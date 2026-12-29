@@ -1,9 +1,11 @@
 import { Bug } from "lucide-react";
+import type { ReactNode } from "react";
 import { CheckboxField, SwitchField } from "@/components/toggle-field";
 import { CornerPopover } from "@/features/map-view/corner-popover";
 import type { DebugLayer } from "@/features/map-view/debug-layers";
 import { GroundSection } from "@/features/map-view/ground-section";
 import { RULE_LOOKS, RULE_ORDER } from "@/features/map-view/rule-looks";
+import { SignsLabel } from "@/features/map-view/signs-label";
 import { ZoneFill } from "@/features/map-view/zone-fill";
 import { toggleMapDev } from "@/lib/map/dev-mode";
 import { MAC, MOD } from "@/lib/platform";
@@ -15,7 +17,7 @@ import { useUi } from "@/stores/ui";
 const KEY = MAC ? `${MOD}⇧D` : `${MOD}Shift+D`;
 
 /** Each layer the menu lists, in its order. */
-const LAYERS: { layer: DebugLayer; label: string }[] = [
+const LAYERS: { layer: DebugLayer; label: ReactNode }[] = [
   { layer: "mapGameRooms", label: "Rooms" },
   { layer: "mapZones", label: "Zones" },
   { layer: "mapDoors", label: "Doors" },
@@ -25,6 +27,7 @@ const LAYERS: { layer: DebugLayer; label: string }[] = [
   { layer: "mapObjects", label: "Objects" },
   { layer: "mapDerived", label: "Derived pieces" },
   { layer: "mapHooks", label: "Hookshot reach" },
+  { layer: "mapSigns", label: <SignsLabel /> },
 ];
 
 /** The map's Debug menu (map debug tools spec, 1), with Developer Tools on:
@@ -77,7 +80,7 @@ function EnabledSwitch() {
 /** Props for {@link LayerBox}. */
 interface LayerBoxProps {
   layer: DebugLayer;
-  label: string;
+  label: ReactNode;
 }
 
 /** A layer's box, off limits while debug is off. */

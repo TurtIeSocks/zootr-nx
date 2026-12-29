@@ -18,6 +18,7 @@ pub mod room_plans;
 pub mod rooms;
 pub mod sketch;
 pub mod switches;
+pub mod unmapped;
 pub mod walked;
 pub mod with_plans;
 pub mod zones;

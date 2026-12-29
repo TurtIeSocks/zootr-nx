@@ -7,8 +7,8 @@ import { useCarried } from "@/features/map-view/use-carried";
 import { useChecks } from "@/stores/checks";
 
 /** Beside the map (draw the logic spec, 2): in dev mode the card of the
- * room, area, zone, door or switch picked on the map shown, in place of `children`, the
- * checks list. It needs no mark on the map to stand by, so a room opens
+ * room, area, zone, door, switch or warning sign picked on the map shown, in
+ * place of `children`, the checks list. It needs no mark on the map to stand by, so a room opens
  * whichever layers are on, and never covers the map. A change of age
  * takes it to the other age's map. */
 export function PanelSide({ children }: { children?: React.ReactNode }) {

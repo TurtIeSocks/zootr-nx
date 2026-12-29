@@ -28,6 +28,7 @@ pub(crate) use item::{item, names as names_held};
 pub mod kept;
 pub mod kinds;
 pub mod locking;
+mod named;
 pub mod rooms;
 pub mod rule_box;
 pub mod schema;
@@ -51,6 +52,7 @@ pub use check::{CheckEntry, PartRule, Takes};
 pub use ctx::Ctx;
 pub use data::{LOGIC_DIR, Origin};
 pub use files::{ExitRule, PlaceRule, RegionRule, RideRule, SourceRule, settings_read};
+pub use named::Named;
 pub use words::{Words, water_word};
 
 /// Any attack Link has.

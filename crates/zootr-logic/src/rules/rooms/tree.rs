@@ -62,7 +62,7 @@ pub const KINDS: [(&str, &[&str]); 5] = [
             "grotto",
         ],
     ),
-    ("actors", &["pushable", "knowledge"]),
+    ("actors", &["pushable", "knowledge", "mapped"]),
 ];
 
 /// The kind of file `table` is kept in.

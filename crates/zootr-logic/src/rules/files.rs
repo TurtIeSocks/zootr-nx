@@ -976,6 +976,7 @@ mod tests {
             tables.extend(f.part.iter().map(|e| (&e.origin, "[[part]]")));
             tables.extend(f.knowledge.iter().map(|e| (&e.origin, "[[knowledge]]")));
             tables.extend(f.pushable.iter().map(|e| (&e.origin, "[[pushable]]")));
+            tables.extend(f.mapped.iter().map(|e| (&e.origin, "[[mapped]]")));
             tables.extend(s.link.iter().map(|e| (&e.origin, "[[link]]")));
             tables.extend(s.flag.iter().map(|e| (&e.origin, "[[flag]]")));
             tables.extend(s.floor.iter().map(|e| (&e.origin, "[[floor]]")));

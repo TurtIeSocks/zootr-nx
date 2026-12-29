@@ -123,6 +123,11 @@ pub(in crate::rules) fn load(
             "{}: a pushable is yours, recorded by hand",
             leaf.path
         );
+        ensure!(
+            file.mapped.is_empty(),
+            "{}: a puzzle called mapped is yours, noted by hand",
+            leaf.path
+        );
         let number = file.room;
         let twice = (rooms.insert((leaf.node.clone(), number), (file, Spots::default()))).is_some();
         ensure!(!twice, "{}: a second leaf for room {number}", leaf.path);

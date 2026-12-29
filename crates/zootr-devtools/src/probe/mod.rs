@@ -61,6 +61,7 @@ mod text;
 mod unmapped;
 mod uvs;
 mod values;
+mod warnings;
 mod warp_spots;
 mod water;
 mod xlink;

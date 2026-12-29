@@ -25,6 +25,7 @@ mod actors;
 mod effects;
 mod flows;
 mod placed;
+mod puzzles;
 mod query;
 mod quest_gates;
 mod quests;
@@ -35,6 +36,7 @@ mod tables;
 pub use scene::reads as graph_reads;
 
 pub use effects::Effects;
+pub use puzzles::{Puzzle, puzzles};
 pub use query::*;
 pub use quest_gates::QuestGate;
 pub use sides::Sides;

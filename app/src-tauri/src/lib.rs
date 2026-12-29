@@ -515,6 +515,8 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_dev::parts::dev_warp_part,
             map_dev::shortcuts::dev_shortcuts,
             map_dev::shortcuts::dev_take_shortcut,
+            map_dev::signs::dev_map_signs,
+            map_dev::signs::dev_set_mapped,
             map_dev::undo::dev_undo,
             pop_out::dev_pop_out,
             pop_out::pop_out_shape,

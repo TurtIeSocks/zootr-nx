@@ -11,7 +11,7 @@ use anyhow::{Context, Result, bail, ensure};
 use super::named::flags_named;
 use super::parse::{parse_rules, unique};
 use super::tree::{self, Leaf, Tree};
-use super::{Entry, Expr, Flag, Knowledge, Level, Overruled, RoomFile, Spots};
+use super::{Entry, Expr, Flag, Knowledge, Level, Overruled, RoomFile, Spots, mapped};
 use crate::rules::data::Origin;
 use crate::rules::defeat;
 
@@ -144,6 +144,7 @@ pub(super) fn lay_leaf(
                 );
                 base.pushable.push(p);
             }
+            mapped::lay(&mut base.mapped, std::mem::take(&mut file.mapped))?;
             file.check.iter_mut().for_each(|c| c.confirmed = true);
             let mut out = lay_over(&mut base.link, std::mem::take(&mut file.link), &mut by_link)?;
             out.extend(lay_over(
