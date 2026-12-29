@@ -271,7 +271,7 @@ jobs:
       - name: The name guard, with the dump
         run: .github/scripts/name-guard.sh
 
-  # Code files stay under 1000 lines (CLAUDE.md). The local push hook only
+  # Code files stay under 1000 lines (contributing/crates.md). The local push hook only
   # sees pushes from one machine, so CI holds the line for every PR.
   file-size:
     name: File size
