@@ -38,6 +38,7 @@ const state = (hammer: number): ItemsState =>
       ],
     },
     goals: [],
+    dogs: [],
     game_art: false,
   }) as ItemsState;
 

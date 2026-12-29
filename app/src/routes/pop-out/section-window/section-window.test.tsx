@@ -30,6 +30,7 @@ const state = {
     ],
   },
   goals: [],
+  dogs: [],
   game_art: false,
 } as ItemsState;
 

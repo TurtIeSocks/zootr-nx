@@ -26,6 +26,7 @@ const state = {
     sections: [{ section: "Inventory", column: 1, width: 2, shown: true }],
   },
   goals: [],
+  dogs: [],
   game_art: false,
 } as ItemsState;
 

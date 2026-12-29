@@ -53,6 +53,7 @@ const backend = {
       ],
     },
     goals: [],
+    dogs: [],
     game_art: true,
   } as ItemsState,
   /** Resolves the icon build. Tests that don't care get it built already. */
@@ -292,6 +293,7 @@ test("a dungeon's row fills from the backend, names its dungeon and fades what i
       sections: [{ section: "Dungeons", column: 1, width: 2, shown: true }],
     },
     goals: [],
+    dogs: [],
     game_art: true,
   });
   backend.state = state(3);

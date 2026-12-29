@@ -21,6 +21,10 @@ vi.mock("@/stores/config", async (actual) => ({
   ...(await actual<typeof import("@/stores/config")>()),
   init: () => Promise.resolve(),
 }));
+vi.mock("@/stores/items", async (actual) => ({
+  ...(await actual<typeof import("@/stores/items")>()),
+  init: () => Promise.resolve(),
+}));
 vi.mock("@/stores/map", async (actual) => ({
   ...(await actual<typeof import("@/stores/map")>()),
   init: () => Promise.resolve(),

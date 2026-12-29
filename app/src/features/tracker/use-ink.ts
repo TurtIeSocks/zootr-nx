@@ -1,4 +1,4 @@
-import { isLight } from "@/features/tracker/fallback-icons";
+import { isLight } from "@/lib/colors";
 import { useItems } from "@/stores/items";
 
 /** Ink for what's drawn straight on the tracker's background: dark on a

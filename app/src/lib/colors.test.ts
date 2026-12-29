@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import type { PaletteView } from "@/bindings";
 import {
+  isLight,
+  luminance,
   modeOf,
   previewUrl,
   setAll,
@@ -91,4 +93,26 @@ test("color sets save, match and load like plandos, whatever the key order", () 
   expect(c.colors).toEqual({ bow: { hex: "#20b060" }, hammer: "random" });
   c = { ...c, ...sets.remove("Loud")(c) };
   expect(sets.unsaved(c)).toBe(true);
+});
+
+test("luminance follows WCAG, and only reads #rrggbb and #rrggbbaa", () => {
+  expect(luminance("#000000")).toBe(0);
+  expect(luminance("#ffffff")).toBeCloseTo(1);
+  expect(luminance("#00ff00")).toBeCloseTo(0.7152);
+  expect(luminance("white")).toBeNull();
+  expect(luminance("#fff")).toBeNull();
+  // A see-through one reads as its color.
+  expect(luminance("#ffffff80")).toBeCloseTo(1);
+  expect(luminance("#ffffff8")).toBeNull();
+});
+
+test("a background gets the ink that contrasts with it more", () => {
+  expect(isLight("#ffffff")).toBe(true);
+  expect(isLight("#00ff00")).toBe(true);
+  // Mid grey sits just past the crossover, so black wins.
+  expect(isLight("#777777")).toBe(true);
+  expect(isLight("#666666")).toBe(false);
+  expect(isLight("#18181b")).toBe(false);
+  expect(isLight("#0000ff")).toBe(false);
+  expect(isLight("white")).toBe(false);
 });

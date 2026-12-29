@@ -4,5 +4,5 @@ import type { Gate } from "@/bindings";
 export const GATE_NAMES: Record<Gate, string> = {
   Bridge: "Rainbow Bridge",
   GanonsBossKey: "Ganon's Boss Key",
-  Win: "Triforce Hunt",
+  Win: "Hunt",
 };

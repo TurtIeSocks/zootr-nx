@@ -1,4 +1,5 @@
 import { TRACKER_COLUMNS } from "@/bindings";
+import { DogList } from "@/features/tracker/dog-list";
 import { GoalStrip } from "@/features/tracker/goal-strip";
 import { GridSection } from "@/features/tracker/grid-section";
 import { columnsOf } from "@/lib/items/layout";
@@ -24,6 +25,7 @@ export function ItemsGrid({ edit, bare }: ItemsGridProps) {
       style={{ background: bare ? undefined : background, gap }}
     >
       <GoalStrip />
+      <DogList />
       <GridColumns edit={edit} />
     </div>
   );
