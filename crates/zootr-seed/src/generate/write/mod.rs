@@ -534,6 +534,9 @@ pub fn write_mod(
         &KeyModes::of(new_game),
         !new_game.keep_chests,
     )?);
+    if new_game.randomized {
+        edits.extend(crate::standins::touch::played(romfs, &gd)?);
+    }
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = gamedata::document(romfs)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;
