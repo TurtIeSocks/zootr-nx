@@ -10,19 +10,18 @@ export const INK = "text-ink";
  * starting inventory hides the Stones and Medallions, and only the goal
  * builder has Bosses. */
 export const MAIN: Section[][] = [
+  ["Equipment", "Inventory", "Songs", "Stones", "Medallions", "NpcSouls"],
   [
-    "Equipment",
-    "Inventory",
-    "Songs",
-    "Stones",
-    "Medallions",
-    "Souls",
-    "NpcSouls",
-    "EnemySouls",
+    "Upgrades",
+    "Quest",
+    "Trade",
+    "Masks",
     "DogSouls",
+    "Bosses",
+    "Souls",
+    "EnemySouls",
     "DoorKeys",
   ],
-  ["Upgrades", "Quest", "Trade", "Masks", "Bosses"],
 ];
 
 /** Tall enough to take a column alone, kept on the right at any width. */

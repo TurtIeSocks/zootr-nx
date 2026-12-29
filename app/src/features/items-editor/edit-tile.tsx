@@ -1,3 +1,4 @@
+import React from "react";
 import type { Cell, Intent } from "@/bindings";
 import { Tip } from "@/components/tip";
 import { ChangedDot } from "@/components/ui/badge";
@@ -15,14 +16,28 @@ interface EditTileProps {
   onClick: (intent: Intent) => void;
 }
 
+const MEMO_KEYS: (keyof Cell)[] = ["tier", "count", "hidden", "label", "icon"];
+
+export const EditTile = React.memo(
+  EditTileBase,
+  (prev, next) =>
+    prev.staged === next.staged &&
+    prev.cap === next.cap &&
+    MEMO_KEYS.every((k) => prev.cell[k] === next.cell[k]),
+);
+
 /** A tile as a button, with its count as a button of its own. */
-export function EditTile({ cell, cap, staged, onClick }: EditTileProps) {
+function EditTileBase({ cell, cap, staged, onClick }: EditTileProps) {
   const absent = cell.tiers === 0;
 
   return (
     <div className="relative">
       <Tip
-        tip={`${cell.label}: click for the next, right click or Backspace for the one before`}
+        tip={
+          (cell.tiers || 0) > 1
+            ? `${cell.label}: click for the next, right click or Backspace for the one before`
+            : cell.label
+        }
       >
         <button
           type="button"
