@@ -4,7 +4,8 @@
 //! what it leaves out. That covers `GetPouchContent`'s default window and
 //! every inline grant a setting copied into its own flow ([`crate::grant`]).
 //!
-//! Junk lying on the ground isn't even held up ([`no_hold`]). Hearts and
+//! Junk lying on the ground isn't even held up ([`no_hold`]), nor is a
+//! sign's ([`add_take`]). Hearts and
 //! Gold Skulltula Tokens go as junk does: their counter says it all
 //! ([`collected`]).
 
@@ -78,6 +79,14 @@ const OWN_WINDOWS: [&EntryName; 2] = [
     entry::OPEN_GET_WINDOW_HEART_PIECE,
     entry::OPEN_GET_WINDOW_TOKEN_GOLD,
 ];
+
+/// What [`POUCH`] opens the wallet's display with before a grant, and closes
+/// it with after.
+const WALLET: [&EntryName; 2] = [entry::OPEN_RUPEE_UI_IF_NEED, entry::CLOSE_RUPEE_UI_IF_NEED];
+
+/// Our entry of [`PICKUP`] that gives Link its `ActorName` where he stands,
+/// with no pose, window or wait: the pouch, the counter and the gauge.
+const TAKE: &str = "Rando_Take";
 
 /// How the name of an item that brings several of another reads.
 const BUNDLE: &str = "Bundle";
@@ -230,6 +239,45 @@ pub fn no_page(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
         Ok(())
     })?;
     each_window(rewrites, junk, skip_both)
+}
+
+/// Has the get leave the wallet's display out, which held Link until it had
+/// opened, counted and closed: the counter over him counts his rupees too.
+pub fn no_wallet_hold(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(POUCH, |flow| {
+        for wallet in WALLET {
+            let calls = flows::calls(flow, wallet);
+            ensure!(!calls.is_empty(), "{} never calls {wallet}", flow.name);
+            for call in calls {
+                flows::step_over(flow, call)?;
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Add [`TAKE`], for a [`taking`] to call.
+pub fn add_take(rewrites: &mut Rewrites) -> Result<()> {
+    let charts = grant::Models::load(rewrites.romfs())?;
+    let inline = grant::Models::of(charts.each_ref())?;
+    rewrites.edit(PICKUP, |flow| {
+        let gauge = *(flows::calls(flow, CHECK_HEART).first()).context("no get heals")?;
+        let gauge = flow.copy(gauge, None);
+        let item = Value::Argument(field::ACTOR_NAME.to_string());
+        let take = inline.count(flow, item, Some(gauge))?;
+        flow.add_entry(TAKE, take)
+    })
+}
+
+/// A call to [`TAKE`] for `item`, one of [`silent`]'s. The event making it
+/// binds [`PICKUP`].
+pub fn taking(item: &ItemName) -> EventKind {
+    EventKind::SubFlow {
+        next: None,
+        params: vec![(field::ACTOR_NAME.to_string(), flows::string(item))],
+        flowchart: PICKUP.to_string(),
+        entry_point: TAKE.to_owned(),
+    }
 }
 
 /// Has a heart heal Link and fill his gauge as he goes on: the get waited two
@@ -480,6 +528,45 @@ mod tests {
         };
         assert_eq!(waits(&was), [true; 2]);
         assert_eq!(waits(&flow), [false; 2]);
+    }
+
+    #[test]
+    fn a_rupee_s_get_never_waits_for_the_wallet() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        no_wallet_hold(&mut rewrites).unwrap();
+        let was = flows::timeline(&romfs, POUCH).unwrap();
+        let flow = rewrites.flow(POUCH).unwrap();
+        let runs = |flow: &Flowchart| {
+            flows::reachable(flow, entry::GET_POUCH_CONTENT_BY_ACTOR_NAME).unwrap()
+        };
+        for wallet in WALLET {
+            assert!(!flows::calls(&was, wallet).is_empty(), "{wallet}");
+            let calls = flows::calls(&flow, wallet).into_iter();
+            assert_eq!(calls.filter(|e| runs(&flow).contains(e)).count(), 0);
+        }
+        // The grant is still on its way.
+        let grant = flows::only(&flow, flows::GRANT).unwrap();
+        assert!(runs(&flow).contains(&grant));
+    }
+
+    #[test]
+    fn a_take_adds_the_item_counts_it_and_fills_the_gauge() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        add_take(&mut rewrites).unwrap();
+        let flow = rewrites.flow(PICKUP).unwrap();
+        let grant = flow.start(TAKE).unwrap();
+        assert!(flows::running(&flow, flows::GRANT).contains(&grant));
+        let count = flow.next(grant).unwrap();
+        assert!(flows::running(&flow, POPUP).contains(&count));
+        let gauge = flow.next(count).unwrap();
+        assert!(flows::calls(&flow, CHECK_HEART).contains(&gauge));
+        assert_eq!(flow.next(gauge), None);
+        let passed = Value::Argument(field::ACTOR_NAME.to_string());
+        for (e, key) in [(grant, field::ACTOR), (count, field::ACTOR_NAME)] {
+            assert_eq!(flows::held_at(&flow, e, key), Some(&passed));
+        }
     }
 
     fn default_window(flow: &Flowchart) -> u16 {

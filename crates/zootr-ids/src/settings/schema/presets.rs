@@ -109,7 +109,7 @@ pub(super) fn preset_defs() -> Vec<SettingDef> {
             Setting::NoPickupTexts,
             place::COMFORT,
             "No Pickup Texts",
-            "Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text. Always on in a randomizer, where junk opens no window from a chest, a gift or a shop either",
+            "Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text. Always on in a randomizer, where junk opens no window from a chest, a gift, a shop or a sign either",
         )),
         toggle(
             Setting::MaskQuestDone,
