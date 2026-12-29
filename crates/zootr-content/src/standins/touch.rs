@@ -74,17 +74,13 @@ pub const WAIT: [Waits; 6] = [
     waits(item::OBJ_HEART_IN_WATER, item::OBJ_HEART, false, false),
 ];
 
-/// The ammo a single piece of can lie loose. A chest's keeps its window, so
-/// [`get_window::silent`] leaves them out.
-const LOOSE: [&ItemName; 4] = [item::DEKU_NUT, item::DEKU_STICK, item::BOMB, item::BOMBCHU];
-
 /// The default edits that have a new file count the get of every loose drop
 /// as played: the first of each in a file holds Link still. It asks by its
 /// own name or its pouch item's, so all junk is marked. Link still has none
 /// of it.
 pub fn played(romfs: &Romfs, gd: &GameData) -> Result<Vec<String>> {
     let junk = get_window::silent(romfs)?;
-    let names: HashSet<u32> = (junk.iter().chain(LOOSE)).map(murmur3).collect();
+    let names: HashSet<u32> = junk.iter().map(murmur3).collect();
     let gets = gd.members(saved::PLAYED_GETS.id())?;
     Ok((gets.into_iter())
         .filter(|(name, _)| names.contains(name))
@@ -340,8 +336,12 @@ mod tests {
             item::OBJ_ARROW_BUNDLE_SMALL,
             item::OBJ_DEKU_SEED,
             item::DEKU_SEED,
+            item::DEKU_NUT,
+            item::DEKU_STICK,
+            item::BOMB,
+            item::BOMBCHU,
         ];
-        for name in junk.into_iter().chain(LOOSE) {
+        for name in junk {
             assert!(marked(name), "{name}");
         }
         for name in [item::OBJ_HEART_PIECE, item::HOOKSHOT] {

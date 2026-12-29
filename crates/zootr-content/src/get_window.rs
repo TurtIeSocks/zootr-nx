@@ -27,16 +27,26 @@ const BUNDLE: &str = "Bundle";
 /// How a menu slot's name starts, which no get ever names.
 const SLOT: &str = "Pouch_";
 
-/// Whether `item`'s get says nothing: it's [`JUNK`], or a refill of what
-/// Link has, which the pouch files as an item. A single bomb, Bombchu, nut
-/// or stick isn't: it can be how he comes by the first.
+/// Ammo by the piece, which the pouch files as an item.
+const SINGLES: [&ItemName; 9] = [
+    item::BOMB,
+    item::OBJ_BOMB,
+    item::BOMBCHU,
+    item::OBJ_BOMBCHU,
+    item::DEKU_NUT,
+    item::OBJ_DEKU_NUT,
+    item::DEKU_STICK,
+    item::OBJ_DEKU_STICK,
+    item::SHOP_DEKU_STICK,
+];
+
+/// Whether `item`'s get says nothing: it's [`JUNK`], or ammo the pouch
+/// files as an item, by the piece or the bundle.
 fn is_silent(item: &Item) -> bool {
     let name = item.item;
-    let refill = || {
-        item.category() == Category::Item
-            && (name.contains(BUNDLE) || name == *item::SHOP_DEKU_STICK)
-    };
-    !name.starts_with(SLOT) && (JUNK.contains(&item.category()) || refill())
+    let bundle = || item.category() == Category::Item && name.contains(BUNDLE);
+    !name.starts_with(SLOT)
+        && (JUNK.contains(&item.category()) || SINGLES.contains(&&name) || bundle())
 }
 
 /// Every item whose get says nothing in a randomizer.
@@ -273,16 +283,13 @@ mod tests {
             item::OBJ_HEART,
             item::T_BOX_DEKU_NUT_BUNDLE,
             item::BOMBCHU_BUNDLE_SMALL,
-            item::SHOP_DEKU_STICK,
-        ] {
+        ]
+        .into_iter()
+        .chain(SINGLES)
+        {
             assert!(silent(junk), "{junk}");
         }
-        for kept in [
-            item::DEKU_NUT,
-            item::BOMB,
-            item::OBJ_HEART_PIECE,
-            item::HOOKSHOT,
-        ] {
+        for kept in [item::OBJ_HEART_PIECE, item::HOOKSHOT, item::BOTTLE] {
             assert!(!silent(kept), "{kept}");
         }
     }
