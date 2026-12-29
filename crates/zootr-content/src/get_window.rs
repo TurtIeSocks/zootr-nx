@@ -85,7 +85,7 @@ const OWN_WINDOWS: [&EntryName; 2] = [
 const WALLET: [&EntryName; 2] = [entry::OPEN_RUPEE_UI_IF_NEED, entry::CLOSE_RUPEE_UI_IF_NEED];
 
 /// Our entry of [`PICKUP`] that gives Link its `ActorName` where he stands,
-/// with no pose, window or wait: the pouch, the counter and the gauge.
+/// with no pose, window or wait: the pouch, then the counter.
 const TAKE: &str = "Rando_Take";
 
 /// How the name of an item that brings several of another reads.
@@ -256,15 +256,14 @@ pub fn no_wallet_hold(rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-/// Add [`TAKE`], for a [`taking`] to call.
+/// Add [`TAKE`], for a [`taking`] to call. Its grant adds a heart to the
+/// gauge itself: with [`CHECK_HEART`] after it, a container added two.
 pub fn add_take(rewrites: &mut Rewrites) -> Result<()> {
     let charts = grant::Models::load(rewrites.romfs())?;
     let inline = grant::Models::of(charts.each_ref())?;
     rewrites.edit(PICKUP, |flow| {
-        let gauge = *(flows::calls(flow, CHECK_HEART).first()).context("no get heals")?;
-        let gauge = flow.copy(gauge, None);
         let item = Value::Argument(field::ACTOR_NAME.to_string());
-        let take = inline.count(flow, item, Some(gauge))?;
+        let take = inline.count(flow, item, None)?;
         flow.add_entry(TAKE, take)
     })
 }
@@ -551,18 +550,19 @@ mod tests {
     }
 
     #[test]
-    fn a_take_adds_the_item_counts_it_and_fills_the_gauge() {
+    fn a_take_adds_the_item_once_and_counts_it() {
         let Some(romfs) = dev_dump() else { return };
         let mut rewrites = Rewrites::new(&romfs);
         add_take(&mut rewrites).unwrap();
         let flow = rewrites.flow(PICKUP).unwrap();
         let grant = flow.start(TAKE).unwrap();
         assert!(flows::running(&flow, flows::GRANT).contains(&grant));
+        // Or it would leave a heart to the check that nothing runs.
+        let own = flows::held_at(&flow, grant, field::IS_GET_EVENT);
+        assert_eq!(own, Some(&Value::Bool(vec![false])));
         let count = flow.next(grant).unwrap();
         assert!(flows::running(&flow, POPUP).contains(&count));
-        let gauge = flow.next(count).unwrap();
-        assert!(flows::calls(&flow, CHECK_HEART).contains(&gauge));
-        assert_eq!(flow.next(gauge), None);
+        assert_eq!(flow.next(count), None);
         let passed = Value::Argument(field::ACTOR_NAME.to_string());
         for (e, key) in [(grant, field::ACTOR), (count, field::ACTOR_NAME)] {
             assert_eq!(flows::held_at(&flow, e, key), Some(&passed));
