@@ -81,7 +81,9 @@ fn made(romfs: &Romfs, tables: &mut Tables) -> Result<Vec<ItemName>> {
             .iter()
             .try_for_each(|write| write(romfs, &mut builder, tables))
     })?;
-    Ok((zootr_game::known::ours())
+    // Dog Hunt's counter item is in no pool, so no holder shows it.
+    let ours = zootr_game::known::ours().filter(|i| i != zootr_content::hunt::dog::DOG);
+    Ok(ours
         .chain([zootr_edits::silver::rupee(1), zootr_edits::silver::pouch(1)])
         .chain([another_game().actor])
         .collect())
