@@ -31,9 +31,14 @@ pub fn write(
         edits.push((stale::graph(), stale::branched(&pack, need)?));
     }
     if foes {
+        let dodongo = landing::dodongo(romfs)?;
+        let dodongo = Sarc::new(&dodongo)?;
+        let donors = landing::Donors::new(&pack, &dodongo)?;
         for graph in landing::graphs() {
-            let bytes = landing::landed(&pack, &graph)?;
-            edits.push((graph, bytes));
+            let old = pack.get_data(&graph);
+            let old = old.with_context(|| format!("no {graph}"))?;
+            let new = donors.landed(old).with_context(|| graph.clone())?;
+            edits.push((graph, new));
         }
     }
     let mut writer = SarcWriter::from_sarc(&pack);
