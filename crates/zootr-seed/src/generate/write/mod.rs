@@ -1,6 +1,7 @@
 //! Writes a seed's drops, new-game edits and flows into a mod.
 
 mod banc;
+mod captions;
 mod hook_flags;
 mod parts;
 
@@ -41,8 +42,8 @@ use crate::{
     chest_levels, chest_twins, cows, cutscenes, dampe, day_skulltulas, dig, door, entrances,
     fairies, fish, foreign, gamedata, get_window, gifts, goron_door, goron_pot, held, hints,
     hook_event, ice_traps, jabu_mood, jabu_mouth, jabu_wall, key_tints, keys, map_copies, navi,
-    notes, notice, opening, patch, picked, pickups, presets, retry, rsdb, scrubs, sheik_crater,
-    shops, spawn, starting, text, trade_chain, trap_chests, twins, woods_tunnel,
+    notes, opening, patch, picked, pickups, presets, retry, rsdb, scrubs, sheik_crater, shops,
+    spawn, starting, trade_chain, trap_chests, twins, woods_tunnel,
 };
 
 /// What both the flows and the mod's files need from the dump for a seed,
@@ -527,7 +528,7 @@ pub fn write_mod(
         )?),
         false => None,
     };
-    write_text(
+    captions::write(
         romfs,
         &mut builder,
         drops,
@@ -700,95 +701,6 @@ fn check_drops(romfs: &Romfs, drops: &HashMap<u64, Dropped>) -> Result<()> {
         bail!("{item} isn't an actor");
     }
     Ok(())
-}
-
-/// Write the gifts' and the copies' captions, `hints` to the gossip stones,
-/// and `spoken` to the lines the game says itself.
-#[allow(clippy::too_many_arguments)]
-fn write_text(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    drops: &HashMap<u64, Dropped>,
-    new_game: &Rolled,
-    shelves: &shops::Shelves,
-    hints: &[Hint],
-    spoken: &[Dedicated],
-    page: Option<crate::text::NewFile>,
-) -> Result<()> {
-    let mut lines = gifts::lines(drops, Lines::of(new_game));
-    lines.push(scrubs::lines(drops, new_game.scrubs, Lines::of(new_game)));
-    lines.extend(scrubs::sold_out(drops, new_game.scrubs));
-    let fortress = new_game.fortress_keys.copies();
-    let mut key_lines = key_tints::captions(
-        &KeyModes::of(new_game),
-        boss_copies(new_game, drops),
-        fortress,
-    );
-    if maps_move(new_game).dealt() {
-        key_lines.new.extend(map_copies::captions());
-    }
-    // Copies' own lines before the shelves', so a copy on a shelf takes its
-    // caption from its own lines.
-    let silver = crate::silver_items::captions(&SilverModes::of(new_game))?;
-    let packs = crate::pack_rows::captions(&new_game.packs);
-    let mut copies = vec![
-        packs,
-        key_lines,
-        silver,
-        foreign::captions(&new_game.foreign),
-    ];
-    if new_game.shop_slots.is_some() {
-        copies.push(shops::captions(romfs, shelves, &new_game.foreign)?);
-    }
-    copies.push(starter_bags::captions(new_game));
-    copies.extend(crate::statues::mute::captions(new_game));
-    copies.extend(Wanted::in_seed(new_game, given(new_game, drops)).captions(new_game));
-    copies.extend([notice::banners(), notice::senders(&new_game.players)]);
-    if crate::door_keys::locked(new_game) {
-        copies.push(crate::door_keys::lines::captions());
-    }
-    if crate::trial_doors::on(new_game) {
-        copies.push(crate::trial_doors::captions());
-    }
-    if crate::boss_doors::on(new_game) {
-        copies.push(crate::boss_doors::captions(new_game));
-    }
-    if new_game.on.has(Setting::AltarHint) {
-        copies.push(crate::altar::captions());
-    }
-    if crate::hints::says(spoken, Setting::MidoHint) {
-        copies.push(crate::mido::captions());
-    }
-    if crate::hints::says(spoken, Setting::SheikLightArrowsHint) {
-        copies.push(crate::castle_sheik::captions());
-    }
-    copies.extend(crate::return_prompt::captions(
-        &new_game.entrances.spawns,
-        new_game,
-    ));
-    copies.extend(crate::rolled_warps::captions(&new_game.entrances.warps));
-    if new_game.on.has(Setting::KeepProgress) {
-        copies.push(crate::retry::caption());
-    }
-    if new_game.on.has(Setting::OneTapSongs) {
-        copies.push(crate::songbook::captions());
-    }
-    if !crate::menu_slots::Cycled::of(new_game).is_empty() {
-        copies.push(crate::menu_slots::captions());
-    }
-    if new_game.on.has(Setting::RandomizerTab) {
-        copies.push(crate::znx_menu::captions());
-    }
-    copies.extend(crate::time_savers::captions(new_game));
-    let files: Vec<_> = page.into_iter().collect();
-    text::write(
-        romfs,
-        builder,
-        &files,
-        &lines,
-        &copies,
-        crate::hints::last(hints, spoken, Lines::of(new_game)),
-    )
 }
 
 /// What `drops` give, and what another player's items show.
