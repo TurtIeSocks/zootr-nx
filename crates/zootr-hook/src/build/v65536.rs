@@ -171,6 +171,8 @@ pub const V65536: Build = Build {
         minus_header: 0xb0_6dac,
         shelf_total: 0x2ff_dcfc,
         shelf_total_to: 0x2ff_dd20,
+        popup_deals: 0x28c_bf54,
+        popup_deals_to: 0x28c_bf94,
     },
     sizes: Sizes {
         breakables: 0x319_caec,
