@@ -143,6 +143,12 @@ class TestRoomForSouls(unittest.TestCase):
         self.assertEqual(started, ["Fake Crow's Soul"])
         self.assertEqual(named(rows), Counter({"Fake Bat's Soul": 1, "Fake Bug's Soul": 1}))
 
+    def test_one_its_setting_wakes_stays_in_the_pool(self) -> None:
+        rows = [{**row, "woken": "fake-drops"} if row.get("idle") == 1 else row for row in self.rows(2)]
+        starts = lambda on: roomy(counted(rows, lambda _: True, {**USUAL, "fake-drops": on}))[1]
+        self.assertEqual(starts(False), ["Fake Crow's Soul"])
+        self.assertEqual(starts(True), ["Fake Bug's Soul"])
+
     def test_a_pool_they_cant_fit_is_refused_whole(self) -> None:
         rows, started = roomy([*self.rows(1), {"item": "Fake Bag", "count": 1, "added": True}])
         self.assertEqual(started, [])

@@ -75,7 +75,7 @@ fn a_both_ages_toggle_brings_the_checks_listed_for_it_back() {
         .filter(|(_, m)| m.impossible && m.why.contains("Silver or Golden Gauntlets on"))
         .map(|(h, _)| h)
         .collect();
-    assert_eq!(rocks.len(), 23);
+    assert_eq!(rocks.len(), 24);
     let kinds = [&boulders[..], &pots, &rocks];
     assert!(kinds.iter().all(|k| k.iter().all(|&h| listed(h))));
     let back = |on: &[Setting]| {
@@ -87,9 +87,9 @@ fn a_both_ages_toggle_brings_the_checks_listed_for_it_back() {
         Setting::BothAgesHoverBoots,
         Setting::BothAgesSilverGauntlets,
     ];
-    assert_eq!(back(&hammer), [4, 2, 23]);
+    assert_eq!(back(&hammer), [4, 2, 24]);
     let hookshot = [Setting::BothAgesHookshot, Setting::BothAgesGoldenGauntlets];
-    assert_eq!(back(&hookshot), [0, 2, 23], "no Hammer, no boulders");
+    assert_eq!(back(&hookshot), [0, 2, 24], "no Hammer, no boulders");
 }
 
 #[test]

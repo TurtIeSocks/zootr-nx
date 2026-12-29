@@ -553,6 +553,25 @@
           }
         },
         {
+          "count": 44,
+          "when": {
+            "setting": "enemy-drops-tough"
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-tough"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 9,
           "when": {
             "setting": "hives"
@@ -4776,6 +4795,25 @@
           }
         },
         {
+          "count": 101,
+          "when": {
+            "setting": "enemy-drops-tough"
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-tough"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 6,
           "when": {
             "setting": "rocks"
@@ -6067,6 +6105,12 @@
           "count": 4,
           "when": {
             "setting": "loose-items"
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "setting": "enemy-drops-tough"
           }
         },
         {
@@ -8042,6 +8086,25 @@
           "count": 2,
           "when": {
             "setting": "enemy-drops-mini-bosses"
+          }
+        },
+        {
+          "count": 74,
+          "when": {
+            "setting": "enemy-drops-tough"
+          }
+        },
+        {
+          "count": -6,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-tough"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -12067,7 +12130,8 @@
       ],
       "count": 0,
       "idle": 11,
-      "item": "Dodongo's Soul"
+      "item": "Dodongo's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,
@@ -12081,7 +12145,8 @@
       ],
       "count": 0,
       "idle": 12,
-      "item": "Peahat's Soul"
+      "item": "Peahat's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,
@@ -12095,7 +12160,8 @@
       ],
       "count": 0,
       "idle": 13,
-      "item": "Moblin's Soul"
+      "item": "Moblin's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,
@@ -12109,7 +12175,8 @@
       ],
       "count": 0,
       "idle": 14,
-      "item": "Wallmaster's Soul"
+      "item": "Wallmaster's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,

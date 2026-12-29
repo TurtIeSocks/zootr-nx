@@ -12,7 +12,7 @@ use crate::checks::ItemCheck;
 use crate::logic::World;
 use crate::rules::{Book, Ctx};
 use crate::settings::NewGame;
-use zootr_ids::living::{self, IDLE, Soul};
+use zootr_ids::living::{self, Soul};
 
 /// Starts Link with as few idle souls as let `new_game` deal `checks`
 /// around `fixed`, and returns them. None when it deals as it is, or when
@@ -48,12 +48,14 @@ pub fn make_room(
 }
 
 /// [`make_room`] for an Archipelago slot, whose world picks from the souls
-/// no option's rules ask for ([`IDLE`]) and so do we: `pool.roomy`.
+/// its options' rules don't ask for ([`Soul::idle`]) and so do we:
+/// `pool.roomy`.
 pub fn make_ap_room(checks: &[ItemCheck], new_game: &mut NewGame) -> Result<()> {
     let fixed = Fixed::new();
     let fits = |g: &NewGame| deal(checks, &fixed, g).is_ok();
     if !fits(new_game) {
-        first_idle(new_game, |s| IDLE.contains(&s.item), &fixed, fits)?;
+        let game = new_game.clone();
+        first_idle(new_game, |s| s.idle(&game), &fixed, fits)?;
     }
     Ok(())
 }

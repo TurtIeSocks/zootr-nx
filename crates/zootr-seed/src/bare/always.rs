@@ -65,7 +65,8 @@ pub fn rows(romfs: &Romfs, book: &Book) -> Result<Vec<Row>> {
             for i in reached(world, &scope.from[era as usize], &inside, &have) {
                 let l = &world.locations[i];
                 // A placement that's no check of its own still has a rule.
-                if !scope.kept[l.place] || variants::excluded(l.hash) {
+                let other = variants::excluded(l.hash) || variants::alternate(l.hash);
+                if !scope.kept[l.place] || other {
                     continue;
                 }
                 let row = by_hash.entry(l.hash).or_insert_with(|| Row {

@@ -9,6 +9,7 @@
 pub mod links;
 pub mod scenes;
 mod ship;
+mod spots;
 
 use std::collections::HashSet;
 
@@ -28,23 +29,6 @@ use crate::picked::{After, Holder, got, known_flag};
 use crate::pickups::{foes, nodes, placed};
 use crate::rsdb::Tags;
 use crate::shows::{and, by_name, not};
-
-/// Where an enemy's item lies when Link can't take it where the enemy was
-/// placed.
-const SPOTS: [(Check, [f32; 3]); 6] = [
-    // Placed behind where the chest comes up.
-    (Check::ShadowTempleB1DeadHand, [-71.0, 90.4, -7.0]),
-    // Placed on the brazier, where a chest stands afterwards.
-    (Check::FireTemple1FFlareDancer, [-7.0, 100.0, -28.5]),
-    // Placed on the brazier, which burns.
-    (Check::FireTemple3FFlareDancer, [-67.5, 148.0, 2.4]),
-    // Placed over the floor.
-    (Check::ForestTemple2FBluePoe, [19.8, 114.6, -61.2]),
-    // Placed among the puzzle's blocks.
-    (Check::ForestTemple1FGreenPoe, [55.0, 103.95, 3.5]),
-    // Placed on the elevator.
-    (Check::ForestTemple1FPurplePoe, [0.0, 100.0, 1.5]),
-];
 
 /// The enemies whose room's graph doesn't say which flag their defeat sets,
 /// as a scene sets it: the flag, and the graph, node and output that tell
@@ -159,7 +143,7 @@ pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
         let drop = marks::dropped(actor).with_context(|| format!("{hash} drops nothing"))?;
         let at = actor.as_map()?.get(TRANSLATE);
         let at = at.with_context(|| format!("{hash} stands nowhere"))?;
-        let spot = SPOTS.iter().find(|(check, _)| check.hash() == hash);
+        let spot = spots::SPOTS.iter().find(|(check, _)| check.hash() == hash);
         let at = spot.map_or_else(|| at.clone(), |(_, spot)| checks::triple(*spot));
         let turn = checks::triple([0.0; 3]);
         let mut item = checks::placement(drop, lain(hash), at, turn, vec![]);
@@ -293,7 +277,7 @@ mod tests {
     use crate::world::presence_of;
 
     /// Every enemy that's a check, watched as a seed has them.
-    fn foes_of(romfs: &Romfs) -> Vec<ItemCheck> {
+    pub(super) fn foes_of(romfs: &Romfs) -> Vec<ItemCheck> {
         let mut checks = crate::pickups::watched(romfs).unwrap();
         checks.retain(foes::holds);
         checks

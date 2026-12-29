@@ -25,7 +25,8 @@ def counted(rows, held, values: dict = USUAL) -> list:
     setting is that one's value in `values`. Rows that come to 0
     are left out. The key chests' row goes below 0 where the pool holds
     more keys: each takes a rupee that filled in for another item, then a
-    chest's own."""
+    chest's own. An `idle` row isn't idle once the setting it's `woken` by
+    is on."""
     count = lambda part: rules.number(part["count"], values)
     sums = [count(row) + sum(count(add) for add in row.get("adds", []) if held(add)) for row in rows]
     for at, row in enumerate(rows):
@@ -39,7 +40,11 @@ def counted(rows, held, values: dict = USUAL) -> list:
             if owed > 0:
                 sums[at] += owed
                 sums[i] -= owed
-    return [{**row, "count": count} for row, count in zip(rows, sums) if count > 0]
+    settled = [{**row, "count": count} for row, count in zip(rows, sums) if count > 0]
+    for row in settled:
+        if values.get(row.pop("woken", None)):
+            row.pop("idle", None)
+    return settled
 
 
 def sized(item: str, size: str) -> str:

@@ -364,7 +364,9 @@ name = "DMC Near GC Grotto Adult Dinolfos 2"
 [[check]]
 hash = 4708357152340339562
 name = "DMC Near GC Grotto Child Dinolfos 1"
+impossible = "The child's copy of the grotto's Dinolfos, and only the Megaton Hammer opens the grotto. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back. The adult has its own."
 
 [[check]]
 hash = 17315029842371659800
 name = "DMC Near GC Grotto Child Dinolfos 2"
+impossible = "The child's copy of the grotto's Dinolfos, and only the Megaton Hammer opens the grotto. A child swings the Hammer only with Both Ages' Megaton Hammer on, which brings it back. The adult has its own."

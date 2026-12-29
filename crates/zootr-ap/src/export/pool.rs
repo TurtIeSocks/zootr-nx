@@ -282,10 +282,14 @@ impl<'s> Counted<'s> {
                 row["added"] = true.into();
                 // By its turn: Link starts with it when the pool is short
                 // (`shuffle::make_ap_room`).
-                let turn =
-                    living::soul_of(actor).and_then(|s| IDLE.iter().position(|i| *i == s.item));
-                if let Some(turn) = turn {
+                let mut idle = living::by_turn()
+                    .filter(|s| IDLE.contains(&s.item) || living::woken_by(s.item).is_some());
+                if let Some(turn) = idle.position(|s| *actor == s.actor) {
                     row["idle"] = (turn + 1).into();
+                }
+                let by = living::soul_of(actor).and_then(|s| living::woken_by(s.item));
+                if let Some(by) = by {
+                    row["woken"] = json!(by);
                 }
             }
             if key.junk {
