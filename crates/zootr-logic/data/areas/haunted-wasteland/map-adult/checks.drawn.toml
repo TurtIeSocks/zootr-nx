@@ -46,27 +46,63 @@ guess = true
 
 [[check]]
 hash = 6373925416777755042
+needs = "magic and item:lens-of-truth and defeat"
+why = "it comes out of the sand only while the guide Poe leads Link, and the Poe shows itself only to the Lens of Truth"
+evidence = [
+    "game data: a Leever comes up as Link crosses an area on the way, while the guide Poe leads him. It comes once Link stands by it with the Lens of Truth on",
+    "guides (raw/zeldadungeon/spirit-temple.md:25): Leevers appear along the Poe's path",
+]
 guess = true
 
 [[check]]
 hash = 4104874373242717517
+needs = "magic and item:lens-of-truth and defeat"
+why = "it comes out of the sand only while the guide Poe leads Link, and the Poe shows itself only to the Lens of Truth"
+evidence = [
+    "game data: a Leever comes up as Link crosses an area on the way, while the guide Poe leads him. It comes once Link stands by it with the Lens of Truth on",
+    "guides (raw/zeldadungeon/spirit-temple.md:25): Leevers appear along the Poe's path",
+]
 guess = true
 
 [[check]]
 hash = 10272886839598156534
 part = "c"
+needs = "magic and item:lens-of-truth and defeat"
+why = "it comes out of the sand only while the guide Poe leads Link, and the Poe shows itself only to the Lens of Truth"
+evidence = [
+    "game data: a Leever comes up as Link crosses an area on the way, while the guide Poe leads him. It comes once Link stands by it with the Lens of Truth on",
+    "guides (raw/zeldadungeon/spirit-temple.md:25): Leevers appear along the Poe's path",
+]
 guess = true
 
 [[check]]
 hash = 15045364431914667380
 part = "c"
+needs = "magic and item:lens-of-truth and defeat"
+why = "it comes out of the sand only while the guide Poe leads Link, and the Poe shows itself only to the Lens of Truth"
+evidence = [
+    "game data: a Leever comes up as Link crosses an area on the way, while the guide Poe leads him. It comes once Link stands by it with the Lens of Truth on",
+    "guides (raw/zeldadungeon/spirit-temple.md:25): Leevers appear along the Poe's path",
+]
 guess = true
 
 [[check]]
 hash = 16908929648307902639
 part = "c"
+needs = "magic and item:lens-of-truth and defeat"
+why = "it comes out of the sand only while the guide Poe leads Link, and the Poe shows itself only to the Lens of Truth"
+evidence = [
+    "game data: a Leever comes up as Link crosses an area on the way, while the guide Poe leads him. It comes once Link stands by it with the Lens of Truth on",
+    "guides (raw/zeldadungeon/spirit-temple.md:25): Leevers appear along the Poe's path",
+]
 guess = true
 
 [[check]]
 hash = 16271566791569456076
+needs = "magic and item:lens-of-truth and defeat"
+why = "it comes out of the sand only while the guide Poe leads Link, and the Poe shows itself only to the Lens of Truth"
+evidence = [
+    "game data: a Leever comes up as Link crosses an area on the way, while the guide Poe leads him. It comes once Link stands by it with the Lens of Truth on",
+    "guides (raw/zeldadungeon/spirit-temple.md:25): Leevers appear along the Poe's path",
+]
 guess = true

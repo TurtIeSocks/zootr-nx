@@ -57,8 +57,18 @@ guess = true
 
 [[check]]
 hash = 9226278655856967506
+needs = "break-ice and defeat"
+why = "it flies out once Link breaks one of the ice pillars"
+evidence = [
+    "game data: the room makes it appear when any of six ice pillars breaks",
+]
 guess = true
 
 [[check]]
 hash = 11623246256522999002
+needs = "break-ice and defeat"
+why = "it flies out once Link breaks one of the ice pillars"
+evidence = [
+    "game data: the room makes it appear when any of six ice pillars breaks",
+]
 guess = true
