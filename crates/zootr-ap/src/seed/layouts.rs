@@ -17,6 +17,7 @@ use zootr_ids::settings::{
 };
 use zootr_logic::entrances::Entrances;
 use zootr_logic::logic::regions::map_of;
+use zootr_logic::logic::scope::Scope;
 use zootr_logic::logic::{
     Data, Place, RoomPlaces, World, boss_door_keys, held, past_boss_door, worst,
 };
@@ -234,9 +235,11 @@ impl Lay<'_> {
             let pool = self.pools.of(d, modes.mode(d));
             anyhow::ensure!(!pool.is_empty(), "{d}: a seed lays it, and no pool has it");
             let i = self.n % pool.len();
+            let scope = Scope::of(world, book, ctx, d.word())?;
+            let mut played = book.clone();
             for (at, layout) in pool.iter().enumerate() {
                 if self.every || at == i {
-                    let held = seed.holds(&rooms, layout);
+                    let held = seed.holds(&rooms, &scope, &mut played, layout);
                     held.with_context(|| format!("{d}: layout {at}"))?;
                 }
             }
@@ -253,18 +256,28 @@ impl Unlaid<'_> {
     /// it. The app reads a seed's layout off where its keys lie and works
     /// its rules out again, by the seed's own settings and doors. A world
     /// plays by the pool's, which mustn't ask less: where one does, the
-    /// dungeon needs a bound ([`BOUNDS`]).
-    fn holds(&self, rooms: &RoomPlaces, layout: &Layout) -> Result<()> {
+    /// dungeon needs a bound ([`BOUNDS`]). `scope` is the dungeon's, and
+    /// `played` a copy of the book to lay it in.
+    fn holds(
+        &self,
+        rooms: &RoomPlaces,
+        scope: &Scope,
+        played: &mut Book,
+        layout: &Layout,
+    ) -> Result<()> {
         let Self {
             book, ctx, world, ..
         } = *self;
         let (d, lying) = (layout.dungeon, &layout.checks);
         let (node, places) = (d.name().get(), layout.parts.iter().map(|(p, _)| p));
-        let own = key_counts::layout(world, rooms, book, ctx, d, lying)?;
-        let mut laid = book.clone();
+        let own = key_counts::layout(world, rooms, book, ctx, scope, d, lying)?;
+        // The same rules ask the same.
+        if own == layout.rules {
+            return Ok(());
+        }
         let mut read = |rules: &str| -> Result<Asked> {
-            laid.lay(node, rules, lying.clone())?;
-            asked(&laid, rooms, node, places.clone(), ctx)
+            played.lay(node, rules, lying.clone())?;
+            asked(played, rooms, node, places.clone(), ctx)
         };
         let (ours, pooled) = (read(&own)?, read(&layout.rules)?);
         for ((place, a), (_, b)) in ours.0.iter().zip(&pooled.0) {
@@ -373,7 +386,9 @@ fn pool(dump: &Dump, settings: &Settings, open: &Words, draws: u64) -> Result<Ve
                 continue;
             }
             let node = dungeon.name().get();
-            let rules = key_counts::layout(&world, &rooms, &dump.book, &ctx, dungeon, &lying)?;
+            let book = &dump.book;
+            let scope = Scope::of(&world, book, &ctx, dungeon.word())?;
+            let rules = key_counts::layout(&world, &rooms, book, &ctx, &scope, dungeon, &lying)?;
             let mut book = dump.book.clone();
             book.lay(node, &rules, lying.clone())?;
             let inside = |p: &&Place| map_of(&p.0) == node && !past_boss_door(&rooms, &p.0);

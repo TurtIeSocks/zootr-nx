@@ -328,18 +328,18 @@ fn barred(mut rules: Vec<Rule>) -> Vec<Rule> {
 /// The rules of `dungeon` in `world` with its small keys lying at the
 /// checks `lying`, as a keys file's text: what a seed that lays them
 /// there plays by ([`Book::lay`]), with `never` for an age that never
-/// stands in a part ([`barred`]).
+/// stands in a part ([`barred`]). `scope` is the dungeon's in `world`,
+/// the same for each of its layouts.
 pub fn layout(
     world: &World,
     rooms: &RoomPlaces,
     book: &Book,
     ctx: &Ctx,
+    scope: &Scope,
     dungeon: Dungeon,
     lying: &[u64],
 ) -> Result<String> {
-    let scope = Scope::of(world, book, ctx, dungeon.word())?;
-    let rules =
-        rules((world, rooms), book, ctx, &scope, dungeon, lying).with_context(|| dungeon)?;
+    let rules = rules((world, rooms), book, ctx, scope, dungeon, lying).with_context(|| dungeon)?;
     Ok(key_rules::text(&entries(&barred(rules))))
 }
 
