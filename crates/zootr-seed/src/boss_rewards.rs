@@ -5,7 +5,7 @@
 use oot_api::Check;
 
 use crate::checks::ItemCheck;
-use crate::gifts::{self, GIFTS, Gift};
+use crate::gifts::{self, Gift, is_dungeon_reward as is_reward};
 use crate::known::{ItemName, item};
 use crate::rng::Rng;
 use crate::settings::{DungeonRewards, LinksPocket, NewGame};
@@ -29,7 +29,7 @@ pub const POCKET_PICKS: [(LinksPocket, Takes); 3] = [
 
 /// The gifts of the nine: the eight bosses' and Rauru's.
 pub fn givers() -> impl Iterator<Item = &'static Gift> {
-    GIFTS.iter().filter(|g| is_one(g))
+    gifts::dungeon_rewards()
 }
 
 /// The nine rewards.
@@ -37,19 +37,9 @@ pub fn items() -> impl Iterator<Item = &'static ItemName> {
     givers().map(|g| g.item)
 }
 
-/// Whether `gift` is one of the nine: a boss's, or Rauru's.
-fn is_one(gift: &Gift) -> bool {
-    gift.setting == Some(DungeonRewards::Anywhere.at())
-}
-
 /// Whether `check` is a boss's or Rauru's.
 fn gives(check: &ItemCheck) -> bool {
-    gifts::of(check).is_some_and(is_one)
-}
-
-/// Whether `item` is a Spiritual Stone or a medallion.
-pub(crate) fn is_reward(item: &ItemName) -> bool {
-    items().any(|i| i == item)
+    gifts::of(check).is_some_and(Gift::is_dungeon_reward)
 }
 
 fn is_stone(item: &ItemName) -> bool {

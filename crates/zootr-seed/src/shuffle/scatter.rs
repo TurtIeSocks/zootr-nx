@@ -8,6 +8,7 @@ use anyhow::{Context, Result, ensure};
 use super::{Deal, Placement};
 use crate::boss_rewards;
 use crate::checks::ItemCheck;
+use crate::gifts::is_dungeon_reward;
 use crate::known::ItemName;
 use crate::logic::scope::Inside;
 use crate::narrowing::{Let, holds};
@@ -115,7 +116,7 @@ fn seat<'a>(
 ) -> Vec<Placement<'a>> {
     let mut seated = Vec::new();
     while let Some(at) = free.iter().position(|c| seats(c))
-        && let Some(i) = items.iter().position(boss_rewards::is_reward)
+        && let Some(i) = items.iter().position(is_dungeon_reward)
     {
         let (check, item) = (free.remove(at), items.remove(i));
         seated.push(Placement { check, item });

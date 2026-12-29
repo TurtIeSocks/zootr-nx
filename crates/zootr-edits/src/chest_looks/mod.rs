@@ -7,7 +7,9 @@
 //! a look name one.
 
 mod cache;
+mod reward;
 
+use std::collections::BTreeSet;
 use std::ops::Range;
 
 use anyhow::{Context, Result};
@@ -22,6 +24,7 @@ use crate::chest_size::{Standing, standing};
 use crate::copies::lettered;
 use crate::copies::pointed_at;
 use crate::foreign::Foreign;
+use crate::gifts::is_dungeon_reward;
 use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
 use crate::known::{ActorName, ItemName, Name, actor, field, item, texture};
@@ -44,15 +47,21 @@ pub enum Look {
     /// A Piece of Heart or Heart Container: the wood tinted rose, a heart
     /// on the lid.
     Heart,
+    /// A Spiritual Stone or a medallion: the boss key chest in pearl and
+    /// gold ([`reward`]), or where a chest has no other size, its own with
+    /// the wood pearl and the metal gold.
+    Reward,
 }
 
-// Three, each dungeon's with keys, and the Fortress's.
-const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1);
+// Three, each dungeon's with keys, the Fortress's, and the rewards'.
+const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1 + 1);
 
 /// The skull look's stain and the heart look's tint, lifted by each
 /// texel's brightness so the grain stays.
 const SKULL_STAIN: Color = [48, 40, 36];
 const HEART_TINT: Color = [235, 120, 150];
+/// The reward look's wood.
+const PEARL: Color = [255, 250, 242];
 
 /// What the heart look holds.
 const HEARTS: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
@@ -71,19 +80,21 @@ impl Look {
             Look::Skull => LOOKS[1],
             Look::Heart => LOOKS[2],
             Look::Key(place) => LOOKS[2 + place.number()],
+            Look::Reward => LOOKS[LOOKS.len() - 1],
         }
     }
 
     fn all() -> impl Iterator<Item = Look> {
         let keys = KeyPlace::all().map(Look::Key);
-        [Look::Gold, Look::Skull, Look::Heart]
+        [Look::Gold, Look::Skull, Look::Heart, Look::Reward]
             .into_iter()
             .chain(keys)
     }
 
-    /// What it paints, and in what color.
-    fn paint(self) -> Result<(Part, Color)> {
-        Ok(match self {
+    /// Each part it paints, and in what color.
+    fn paint(self) -> Result<Vec<(Part, Color)>> {
+        Ok(vec![match self {
+            Look::Reward => return Ok(vec![(Part::Metal, GOLD), (Part::Wood, PEARL)]),
             Look::Gold => (Part::Metal, GOLD),
             Look::Key(place) => {
                 let color = key_tints::key_color(place);
@@ -94,7 +105,7 @@ impl Look {
             }
             Look::Skull => (Part::Wood, SKULL_STAIN),
             Look::Heart => (Part::Wood, HEART_TINT),
-        })
+        }])
     }
 }
 
@@ -202,14 +213,26 @@ const MODELS: [Model; 2] = [
     },
 ];
 
-/// Each chest that takes a look, and its model in [`MODELS`]. The boss key
-/// chest has a model of its own, and keeps it.
-const HOSTS: [(&ActorName, usize); 4] = [
+/// Each chest that takes every look, and its model in [`MODELS`]. The boss
+/// key chest has a model of its own, and takes only the reward's.
+const HOSTS: [(&ActorName, usize); 6] = [
     (LOOKED[0], 0),
     (LOOKED[1], 0),
     (LOOKED[2], 1),
     (LOOKED[3], 1),
+    (LOOKED[4], 0),
+    (LOOKED[5], 0),
 ];
+
+/// Each copy there is: its host, its host's model as its project and its
+/// name, and its look.
+fn copies() -> impl Iterator<Item = (&'static ActorName, [&'static Name; 2], Look)> {
+    let own = (HOSTS.iter()).flat_map(|&(host, model)| {
+        Look::all().map(move |look| (host, [PROJECT, MODELS[model].fmdb], look))
+    });
+    let ornate = reward::HOSTS.map(|host| (host, [reward::MODEL; 2], Look::Reward));
+    own.chain(ornate)
+}
 
 /// `name`'s copy for `look`.
 fn copy(name: &str, look: Look) -> Result<String> {
@@ -236,7 +259,9 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName, rel: &str) -
         let map = crate::silver::PUZZLES[nn - 1].map;
         return Some(keys::dungeon_in(map).map_or(Look::Gold, |d| Look::Key(d.into())));
     }
-    if item == item::TOKEN_GOLD {
+    if is_dungeon_reward(item) {
+        Some(Look::Reward)
+    } else if item == item::TOKEN_GOLD {
         Some(Look::Skull)
     } else if HEARTS.contains(&item) {
         Some(Look::Heart)
@@ -256,7 +281,7 @@ pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame, foreign: &[Foreign])
         let Some(gyaml) = checks::str_field(actor, GYAML).map(str::to_owned) else {
             continue;
         };
-        if !HOSTS.iter().any(|(h, _)| gyaml == *h) {
+        if !LOOKED.iter().any(|h| gyaml == *h) {
             continue;
         }
         let dynamic = actor.as_map()?.get(DYNAMIC);
@@ -264,6 +289,9 @@ pub fn swap(rel: &str, root: &mut Byml, new_game: &NewGame, foreign: &[Foreign])
         let Some(look) = drop.and_then(|d| of(new_game, foreign, &ItemName::of(d), rel)) else {
             continue;
         };
+        if !copies().any(|(host, _, l)| gyaml == host && l == look) {
+            continue;
+        }
         let copy = copy(&gyaml, look)?;
         actor.as_mut_map()?.insert(GYAML.into(), copy.into());
         swapped += 1;
@@ -283,13 +311,11 @@ pub fn write(
     for added in cache::painted(romfs)?.iter() {
         added.write(builder)?;
     }
-    for (host, model) in HOSTS {
-        for look in Look::all() {
-            let [name, project, fmdb] = host_copy(host, model, look)?;
-            tables.copy(&name, host)?;
-            tables.point_at(&name, &project, &fmdb)?;
-            tags.copy(&name, host)?;
-        }
+    for (host, model, look) in copies() {
+        let [name, project, fmdb] = host_copy(host, model, look)?;
+        tables.copy(&name, host)?;
+        tables.point_at(&name, &project, &fmdb)?;
+        tags.copy(&name, host)?;
     }
     Ok(())
 }
@@ -307,29 +333,24 @@ fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
         for look in Look::all() {
             files.push(painted_albedo(&albedo, model, &metal, &emblems, look)?);
             let file = model_file(&copy(PROJECT, look)?, &copy(model.fmdb, look)?);
-            files.push(Added::file(file, &like, copy_model(&data, model, look)?));
+            let copied = copy_model(&data, PROJECT, model.fmdb, &[model.albedo], look)?;
+            files.push(Added::file(file, &like, copied));
         }
     }
-    for (host, model) in HOSTS {
+    files.extend(reward::files(romfs)?);
+    for (host, model, look) in copies() {
         let template = ActorPack::load(romfs, host)?;
-        for look in Look::all() {
-            let [name, project, fmdb] = host_copy(host, model, look)?;
-            let [actor, mut info] = pointed_at(&template, &name, &project, &fmdb)?;
-            info.doc = still(info.doc)?;
-            let inside = [actor, info];
-            files.push(Added::clone_of(&template, &name, inside)?);
-        }
+        let [name, project, fmdb] = host_copy(host, model, look)?;
+        let [actor, mut info] = pointed_at(&template, &name, &project, &fmdb)?;
+        info.doc = still(info.doc)?;
+        files.push(Added::clone_of(&template, &name, [actor, info])?);
     }
     Ok(files)
 }
 
 /// `host`'s copy for `look`: its name, its model's project and its fmdb.
-fn host_copy(host: &str, model: usize, look: Look) -> Result<[String; 3]> {
-    Ok([
-        copy(host, look)?,
-        copy(PROJECT, look)?,
-        copy(MODELS[model].fmdb, look)?,
-    ])
+fn host_copy(host: &str, [project, fmdb]: [&Name; 2], look: Look) -> Result<[String; 3]> {
+    Ok([copy(host, look)?, copy(project, look)?, copy(fmdb, look)?])
 }
 
 /// ModelInfo `info` without its color animation, which would swap the
@@ -375,15 +396,16 @@ fn paint(
     emblems: &Emblems,
     look: Look,
 ) -> Result<()> {
-    let (part, color) = look.paint()?;
     let full = metal_peak(metal);
-    canvas.wash(color, |u, v| {
-        let share = sample(metal, u, v)[0] / full;
-        match part {
-            Part::Metal => share,
-            Part::Wood => 1.0 - share,
-        }
-    });
+    for (part, color) in look.paint()? {
+        canvas.wash(color, |u, v| {
+            let share = sample(metal, u, v)[0] / full;
+            match part {
+                Part::Metal => share,
+                Part::Wood => 1.0 - share,
+            }
+        });
+    }
     if let Some(icon) = emblems.of(look) {
         let lid = &model.lid;
         for (at, rows) in lid.pieces() {
@@ -399,29 +421,42 @@ fn metal_peak(metal: &Texture) -> f32 {
     f32::from(peak.max(1))
 }
 
-/// `data`, `model`'s file, renamed as its copy for `look`: its name
-/// (`PROJECT.FMDB`), its mesh and its albedo. Renaming the mesh renames
-/// every texture named after it, so each one but the albedo gets its
-/// host's name back.
-fn copy_model(data: &[u8], model: &Model, look: Look) -> Result<Vec<u8>> {
+/// `data`, the file of `project`'s model `of`, renamed as its copy for
+/// `look`: its name (`PROJECT.FMDB`), its mesh and its `painted` textures.
+/// Renaming the mesh renames every texture named after it, so each of the
+/// others gets its host's name back.
+fn copy_model(
+    data: &[u8],
+    project: &str,
+    of: &str,
+    painted: &[&Name],
+    look: Look,
+) -> Result<Vec<u8>> {
     let whole = |project: &str, fmdb: &str| format!("{project}.{fmdb}");
-    let fmdb = copy(model.fmdb, look)?;
+    let fmdb = copy(of, look)?;
     let copied = rename(
         data,
-        &whole(PROJECT, model.fmdb),
-        &whole(&copy(PROJECT, look)?, &fmdb),
+        &whole(project, of),
+        &whole(&copy(project, look)?, &fmdb),
     )?;
-    let copied = rename(&copied, model.fmdb, &fmdb)?;
-    let textures = materials(data)?.into_iter().flat_map(|m| m.textures);
-    let kept = textures.filter(|t| t != model.albedo.get());
-    kept.into_iter()
-        .try_fold(copied, |copied, t| rename(&copied, &copy(&t, look)?, &t))
+    let copied = rename(&copied, of, &fmdb)?;
+    let textures: BTreeSet<_> = (materials(data)?.into_iter())
+        .flat_map(|m| m.textures)
+        .filter(|t| t.contains(of) && !painted.iter().any(|p| t == p.get()))
+        .collect();
+    (textures.into_iter()).try_fold(copied, |copied, t| rename(&copied, &copy(&t, look)?, &t))
 }
 
-/// Each painted albedo written to `out` as PNG under its copy's name, for a
+/// Each painted texture written to `out` as PNG under its copy's name, for a
 /// look before a seed: `probe chests`.
 pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
+    let write = |name: String, texture: &Texture| -> Result<()> {
+        let path = out.join(format!("{name}.png"));
+        std::fs::write(&path, crate::pictures::png(texture)?)?;
+        println!("{}", path.display());
+        Ok(())
+    };
     let emblems = Emblems::load(romfs)?;
     for model in &MODELS {
         let metal = top_level(&romfs.read(&textures::path(model.metal))?)?;
@@ -429,10 +464,11 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
         for look in Look::all() {
             let mut canvas = Canvas::new(host.clone());
             paint(&mut canvas, model, &metal, &emblems, look)?;
-            let path = out.join(format!("{}.png", copy(model.albedo, look)?));
-            std::fs::write(&path, crate::pictures::png(&canvas.texture)?)?;
-            println!("{}", path.display());
+            write(copy(model.albedo, look)?, &canvas.texture)?;
         }
+    }
+    for (name, texture) in reward::pictures(romfs)? {
+        write(name, &texture)?;
     }
     Ok(())
 }
@@ -475,6 +511,7 @@ mod tests {
         let foreign = vec![
             trap(item::HOOKSHOT),
             trap(item::TOKEN_GOLD),
+            trap(item::MEDAL_FIRE),
             player(true),
             player(false),
         ];
@@ -484,12 +521,12 @@ mod tests {
     #[test]
     fn a_copy_names_its_host_back() {
         needs_names!();
-        for (h, _) in HOSTS {
-            for look in Look::all() {
-                let copy = copy(h, look).unwrap();
-                assert_eq!(copy.len(), h.len(), "{copy}");
-                assert_eq!(checks::host(&copy), h.get(), "{copy}");
-            }
+        for (h, _, look) in copies() {
+            let copy = copy(h, look).unwrap();
+            assert_eq!(copy.len(), h.len(), "{copy}");
+            assert_eq!(checks::host(&copy), h.get(), "{copy}");
+        }
+        for h in LOOKED {
             assert_eq!(checks::host(h), h.get(), "a host is its own");
             let marked = crate::copies::lettered(h, 'Z').unwrap();
             assert_eq!(checks::host(&marked), marked, "no look is lettered Z");
@@ -507,6 +544,8 @@ mod tests {
         assert!(checks::is_big(&big));
         let small = copy(actor::OBJ_T_BOX_A_01, Look::Skull).unwrap();
         assert_eq!(checks::size_of(&small), Some(checks::Size::Small));
+        let reward = copy(actor::OBJ_T_BOX_A_03, Look::Reward).unwrap();
+        assert_eq!(checks::size_of(&reward), Some(checks::Size::Boss));
     }
 
     #[test]
@@ -533,6 +572,9 @@ mod tests {
         assert_eq!(look(item::T_BOX_RUPEE_RED), None, "junk stays vanilla");
         let sword = chest_drop(item::WEAPON_SWORD_MASTER);
         assert_eq!(look(&sword), Some(Look::Gold), "dropped as its get copy");
+        for item in [item::STONE_FIRE, item::MEDAL_SHADOW] {
+            assert_eq!(look(&chest_drop(item)), Some(Look::Reward), "{item}");
+        }
         let key = |d: Dungeon| Some(Look::Key(d.into()));
         assert_eq!(
             look(keys::SMALL),
@@ -571,6 +613,8 @@ mod tests {
         assert_eq!(look(&ItemName::of(&hook)), Some(Look::Gold));
         let token = format!("FakeTrap_{}", item::TOKEN_GOLD.get());
         assert_eq!(look(&ItemName::of(&token)), Some(Look::Skull));
+        let medal = format!("FakeTrap_{}", item::MEDAL_FIRE.get());
+        assert_eq!(look(&ItemName::of(&medal)), Some(Look::Reward));
         assert_eq!(look(&ItemName::of("FakeCopy_true")), Some(Look::Gold));
         assert_eq!(look(&ItemName::of("FakeCopy_false")), None);
     }
@@ -689,12 +733,18 @@ mod tests {
     #[test]
     fn a_chest_takes_its_look_only_with_looks_on() {
         needs_names!();
-        let chest = |gyaml: &ActorName| {
-            let dynamic = Byml::from_iter([(DROP_ACTOR.get(), item::HOOKSHOT.to_string().into())]);
+        let chest = |(gyaml, drop): (&ActorName, &ItemName)| {
+            let dynamic = Byml::from_iter([(DROP_ACTOR.get(), drop.to_string().into())]);
             Byml::from_iter([(GYAML, gyaml.to_string().into()), (DYNAMIC, dynamic)])
         };
         let placed = || {
-            let actors = [actor::OBJ_T_BOX_A_02_NO_BAKE, actor::OBJ_T_BOX_A_03].map(chest);
+            let actors = [
+                (actor::OBJ_T_BOX_A_02_NO_BAKE, item::HOOKSHOT),
+                (actor::OBJ_T_BOX_GLASS_TRUTH_A_01, item::HOOKSHOT),
+                (actor::OBJ_T_BOX_A_03, item::HOOKSHOT),
+                (actor::OBJ_T_BOX_A_03, item::MEDAL_LIGHT),
+            ];
+            let actors = actors.map(chest);
             Byml::from_iter([("Actors", Byml::Array(actors.into()))])
         };
         let gyamls = |root: &Byml| -> Vec<String> {
@@ -711,8 +761,14 @@ mod tests {
             ..seed.clone()
         };
         assert_eq!(swap(FOREST, &mut root, &off, &foreign).unwrap(), 0);
-        assert_eq!(swap(FOREST, &mut root, &seed, &foreign).unwrap(), 1);
-        let gold = copy(actor::OBJ_T_BOX_A_02_NO_BAKE, Look::Gold).unwrap();
-        assert_eq!(gyamls(&root), [gold, actor::OBJ_T_BOX_A_03.to_string()]);
+        assert_eq!(swap(FOREST, &mut root, &seed, &foreign).unwrap(), 3);
+        let copy = |host: &ActorName, look| copy(host, look).unwrap();
+        let want = [
+            copy(actor::OBJ_T_BOX_A_02_NO_BAKE, Look::Gold),
+            copy(actor::OBJ_T_BOX_GLASS_TRUTH_A_01, Look::Gold),
+            actor::OBJ_T_BOX_A_03.to_string(),
+            copy(actor::OBJ_T_BOX_A_03, Look::Reward),
+        ];
+        assert_eq!(gyamls(&root), want);
     }
 }

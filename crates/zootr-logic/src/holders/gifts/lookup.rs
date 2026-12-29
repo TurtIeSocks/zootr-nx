@@ -8,7 +8,7 @@ use super::{GIFTS, Gift};
 use crate::checks::{Filler, ItemCheck, event_check};
 use crate::flows;
 use crate::known::{ItemName, item};
-use crate::settings::{At, Frogs, Setting};
+use crate::settings::{At, DungeonRewards, Frogs, Setting};
 
 /// The settings of the gifts whose pay is a [`Filler`].
 const THANKS: [At; 3] = [
@@ -25,6 +25,24 @@ pub fn of_scene(scene: &str) -> Vec<&'static Gift> {
 /// The first gift a flow or scene hands over.
 pub fn first_of(flow: &str) -> Option<&'static Gift> {
     GIFTS.iter().find(|g| g.flow == flow)
+}
+
+/// The eight bosses' gifts and Rauru's: the three Spiritual Stones and the
+/// six medallions.
+pub fn dungeon_rewards() -> impl Iterator<Item = &'static Gift> {
+    GIFTS.iter().filter(|g| g.is_dungeon_reward())
+}
+
+/// Whether `item` is a Spiritual Stone or a medallion.
+pub fn is_dungeon_reward(item: &ItemName) -> bool {
+    dungeon_rewards().any(|g| g.item == item)
+}
+
+impl Gift {
+    /// Whether it's one of [`dungeon_rewards`].
+    pub fn is_dungeon_reward(&self) -> bool {
+        self.setting == Some(DungeonRewards::Anywhere.at())
+    }
 }
 
 /// One check per gift.
