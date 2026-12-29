@@ -1,7 +1,7 @@
 //! A silver rupee is brought back by a hook and the Boomerang, in any
 //! randomizer. The game's takes a touch already, but nothing in it can be
 //! hit or held. It borrows its twin's body and hold, and its graph takes it
-//! once it's caught ([`graph::fetched`]).
+//! once it's let go ([`graph::fetched`]).
 
 use anyhow::{Context, Result, bail};
 use ounce_formats::{Byml, BymlDoc, BymlMap};

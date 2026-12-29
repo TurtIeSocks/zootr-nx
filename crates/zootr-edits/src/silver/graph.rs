@@ -95,25 +95,58 @@ pub(super) fn edited(
 }
 
 /// The rupee's root graph `vanilla`, taking it as a touch does once a hook or
-/// the Boomerang holds it. They let go of what they bring short of Link, 1 m
-/// to 3 m off, and it hung there (played 2026-12-29).
+/// the Boomerang lets it go. They do so short of Link, 1 m to 3 m off, and it
+/// hung there (played 2026-12-29).
+///
+/// ```text
+/// if held           wait
+/// else if let go    take it, without its count
+/// else if touched   take it
+/// ```
+///
+/// The count is how many the counter has, for the take's sound. The game
+/// reads it off every actor linked to the rupee, and a hook that has held it
+/// is linked and has none: the game crashed on it, held or just let go
+/// (played 2026-12-29).
 pub(super) fn fetched(global: &Sarc, vanilla: &[u8]) -> Result<Vec<u8>> {
     let vanilla = File::parse(vanilla)?;
     let touched = (0..vanilla.node_count())
         .find(|&n| reads_query(&vanilla, n))
         .context("no bool selector reading a query")?;
+    let asks = vanilla.parent(touched)?;
     let child = |plug: &str| {
         let children = vanilla.children(touched)?;
         let (_, to) = (children.iter().find(|(p, _)| p == plug)).context("half a selector")?;
         anyhow::Ok(usize::try_from(*to)?)
     };
+    let (take, wait) = (child("True")?, child("False")?);
     let mut f = vanilla.clone();
-    let bound = shared::copy(global, &mut f, field::QUERY_LIFTABLE_IS_BIND_STATE.get())?;
-    let held = f.copy_node(&vanilla, touched)?;
-    f.link(held, "Input", bound, field::IS_BIND_STATE.get())?;
-    f.set_child(held, "True", child("True")?)?;
-    f.set_child(held, "False", child("False")?)?;
-    f.set_child(touched, "False", held)?;
+    let counts = field::EXECUTE_BLACKBOARD_SET_S32.get();
+    let counts = vanilla.find(counts).context("the take has no count")?;
+    let uncounted = f.copy_bare(&vanilla, take)?;
+    for (plug, step) in vanilla.children(take)? {
+        let step = usize::try_from(step)?;
+        if step != counts {
+            f.add_child(uncounted, &plug, step)?;
+        }
+    }
+    let mut when = |query: &str, output: &str, yes: usize, no: usize| {
+        let query = shared::copy(global, &mut f, query)?;
+        let select = f.copy_node(&vanilla, touched)?;
+        f.link(select, "Input", query, output)?;
+        f.set_child(select, "True", yes)?;
+        f.set_child(select, "False", no)?;
+        anyhow::Ok(select)
+    };
+    let dropped = when(
+        field::QUERY_LIFTABLE_IS_FALL.get(),
+        "Bool",
+        uncounted,
+        touched,
+    )?;
+    let bound = field::QUERY_LIFTABLE_IS_BIND_STATE.get();
+    let held = when(bound, field::IS_BIND_STATE.get(), wait, dropped)?;
+    f.repoint_child(asks, touched, held)?;
     f.to_bytes()
 }
 
@@ -208,7 +241,7 @@ mod tests {
     }
 
     #[test]
-    fn a_caught_rupee_is_taken_as_one_link_touches() {
+    fn a_rupee_let_go_is_taken_without_its_count() {
         let Some(romfs) = dev_dump() else {
             return;
         };
@@ -216,25 +249,40 @@ mod tests {
         let global = Sarc::new(&global).unwrap();
         let token = ActorPack::load(&romfs, actor::OBJ_RUPEE_TOKEN_SILVER.get()).unwrap();
         let path = super::super::graph_path(&token).unwrap();
-        let bytes = fetched(&global, token.raw(&path).unwrap()).unwrap();
+        let vanilla = token.raw(&path).unwrap();
+        let bytes = fetched(&global, vanilla).unwrap();
         check(&bytes).unwrap();
         let (f, g) = (File::parse(&bytes).unwrap(), Graph::parse(&bytes).unwrap());
         let child = |n: usize, plug: &str| {
             let c = f.children(n).unwrap();
             c.iter().find(|(p, _)| p == plug).unwrap().1 as usize
         };
-        let source = |n: usize, input: &str| g.nodes[n].input(input).unwrap().sources[0].node;
         let class = |n: usize| g.nodes[n].name.as_str();
+        let asks = |n: usize| class(g.nodes[n].input("Input").unwrap().sources[0].node);
 
-        let hit = f.find(field::QUERY_RIGID_BODY_ENTITY_IS_CONTACT_HIT.get());
+        let contact = field::QUERY_RIGID_BODY_ENTITY_IS_CONTACT_HIT.get();
         let touched = (0..f.node_count())
-            .find(|&n| reads_query(&f, n) && Some(source(n, "Input")) == hit)
+            .find(|&n| reads_query(&f, n) && asks(n) == contact)
             .unwrap();
-        let held = child(touched, "False");
-        let bound = field::QUERY_LIFTABLE_IS_BIND_STATE.get();
-        assert_eq!(class(source(held, "Input")), bound);
-        assert_eq!(child(held, "True"), child(touched, "True"));
-        let none = field::EXECUTE_GENERIC_DUMMY_ACTION.get();
-        assert_eq!(class(child(held, "False")), none);
+        let dropped = f.parent(touched).unwrap();
+        assert_eq!(asks(dropped), field::QUERY_LIFTABLE_IS_FALL.get());
+        assert_eq!(child(dropped, "False"), touched);
+        let held = f.parent(dropped).unwrap();
+        assert_eq!(asks(held), field::QUERY_LIFTABLE_IS_BIND_STATE.get());
+        assert_eq!(child(held, "False"), dropped);
+        let before = File::parse(vanilla).unwrap();
+        assert_eq!(f.parent(held).unwrap(), before.parent(touched).unwrap());
+        let wait = field::EXECUTE_GENERIC_DUMMY_ACTION.get();
+        assert_eq!(class(child(held, "True")), wait);
+        // Let go, it does all a touch does but count.
+        let steps = |n: usize| -> Vec<i32> {
+            let steps = f.children(n).unwrap().into_iter();
+            steps.map(|(_, step)| step).collect()
+        };
+        let mut whole = steps(child(touched, "True"));
+        let count = field::EXECUTE_BLACKBOARD_SET_S32.get();
+        whole.retain(|&n| class(n as usize) != count);
+        assert_eq!(steps(child(dropped, "True")), whole);
+        assert_eq!(steps(child(touched, "True")).len(), whole.len() + 1);
     }
 }
