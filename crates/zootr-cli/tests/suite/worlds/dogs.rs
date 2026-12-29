@@ -101,3 +101,44 @@ fn a_dog_hunt_is_won_once_every_dog_can_be_found() {
     }
     assert!(won(Dogs::Vanilla, Spots::new(), song));
 }
+
+/// With their souls shuffled a hunt needs each dog's, wherever they are. With
+/// no hunt only Richard's is asked for, by his owner's reward.
+#[test]
+fn a_dog_waits_for_its_soul() {
+    if no_names() {
+        return;
+    }
+    let played = |dog_hunt, dogs, souls: bool, without: Option<Dog>| {
+        let on = [
+            At::On(Setting::NpcGifts),
+            DoorOfTime::Open.at(),
+            At::On(Setting::DogSouls),
+        ];
+        let new_game = NewGame {
+            on: Words::of(on.into_iter().take(if souls { 3 } else { 2 })),
+            dog_hunt,
+            dogs,
+            ..Default::default()
+        };
+        let world = world_of(&new_game);
+        let mut have = all_of(&new_game, every_check().iter().chain(&dealt(&new_game)));
+        for dog in Dog::ALL.iter().filter(|d| Some(**d) != without) {
+            have.add(dog.soul().actor);
+        }
+        let play = world.play(&have, &HashMap::new());
+        let paid = play.reached.contains(&Check::MarketLostDog.hash());
+        (world.beaten(&play.have), paid)
+    };
+    for dogs in [Dogs::Vanilla, Dogs::Market, Dogs::Anywhere] {
+        assert_eq!(played(true, dogs, true, None), (true, true), "{dogs:?}");
+        for &dog in Dog::ALL {
+            let paid = dog != Dog::Richard;
+            let (won, was_paid) = played(true, dogs, true, Some(dog));
+            assert_eq!((won, was_paid), (false, paid), "{dogs:?} {dog}");
+            assert_eq!(played(true, dogs, false, Some(dog)), (true, true));
+        }
+    }
+    assert!(!played(false, Dogs::Vanilla, true, Some(Dog::Richard)).1);
+    assert!(played(false, Dogs::Vanilla, true, Some(Dog::Mochi)).1);
+}

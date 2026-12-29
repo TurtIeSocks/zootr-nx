@@ -2,11 +2,14 @@
 //! from the others, since the game has two for the 11 strays and one model
 //! for all 12, and each moved one's spot ([`place`]). Richard, moved out of
 //! the Market, runs home once Link greets him ([`richard`]). A seed that
-//! moves or hunts them keeps which ones Link has greeted ([`greet`]).
+//! moves or hunts them, or shuffles their souls, keeps which ones Link has
+//! greeted ([`greet`]). Each waits for its soul while those are shuffled
+//! ([`souls`]).
 
 mod greet;
 pub mod place;
 mod richard;
+mod souls;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Flowchart, rename_whole};
@@ -16,13 +19,14 @@ use zootr_ids::dogs::{Dog, RICHARD, Spots, Stray};
 use crate::actors::{CopyFile, Tables, actor_path, bytes, clone_pack, raw, rewrite, write_clone};
 use crate::checks::GYAML;
 use crate::copies::pointed_at;
+use crate::dog_coat;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
 use crate::grant::Models;
 use crate::known::{ActorName, actor, field, flow};
 use crate::paths::model_file;
 use crate::rsdb::{Events, Tags};
-use crate::settings::{self, NewGame};
+use crate::settings::{self, NewGame, Setting};
 
 /// What a seed does to the dogs.
 pub struct Dogs {
@@ -38,6 +42,8 @@ pub struct Dogs {
     hunt: bool,
     /// What the game reads for the Kakariko gate being open.
     gate: String,
+    /// Whether each waits for its soul.
+    souls: bool,
 }
 
 impl Dogs {
@@ -50,6 +56,7 @@ impl Dogs {
             finds: new_game.finds_dogs(),
             hunt: new_game.dog_hunt,
             gate: crate::gate_letter::opens(&new_game.on),
+            souls: new_game.on.has(Setting::DogSouls),
         }
     }
 
@@ -145,6 +152,7 @@ impl Dogs {
         for &dog in &self.painted {
             model(builder, dog)?;
         }
+        self.keep_hours(builder)?;
         if self.roam {
             place::all_day(builder)?;
             richard::waits(builder)?;
@@ -153,7 +161,7 @@ impl Dogs {
             richard::moves_nobody(builder)?;
         }
         for (dog, painted) in self.copies() {
-            let host = dog.stray().map_or(RICHARD[0], |s| s.actor);
+            let host = dog.host();
             self.copy(builder, tables, dog, host, painted)?;
             tags.copy(&dog.copy(), host)?;
         }
@@ -221,8 +229,7 @@ fn model(builder: &mut ModBuilder, dog: Dog) -> Result<()> {
         .stray()
         .is_some_and(|s| s.actor == actor::ANIMAL_DOG_BROWN)
     {
-        let coat = |n: u8| format!("Mt_Body_{game}_Alb.{n}");
-        model = rename_whole(&model, &coat(0), &coat(1))?;
+        model = dog_coat::brown(&model)?;
     }
     builder.add(&dog.model(), &model, &path)
 }

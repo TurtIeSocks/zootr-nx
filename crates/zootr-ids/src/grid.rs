@@ -27,6 +27,7 @@ pub enum Section {
     Souls,
     NpcSouls,
     EnemySouls,
+    DogSouls,
     DoorKeys,
     Dungeons,
     /// The bosses a goal can ask beaten: the goal builder's alone, never
@@ -35,7 +36,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 14] = [
+    pub const ALL: [Section; 15] = [
         Section::Inventory,
         Section::Trade,
         Section::Masks,
@@ -48,6 +49,7 @@ impl Section {
         Section::Souls,
         Section::NpcSouls,
         Section::EnemySouls,
+        Section::DogSouls,
         Section::DoorKeys,
         Section::Dungeons,
     ];
@@ -168,8 +170,8 @@ pub const SCALES: &[&ItemName] = &[
     item::SCALE_GOLD,
 ];
 
-/// The pause screen's order, row by row, then the people's and enemies' souls
-/// and the buildings' keys.
+/// The pause screen's order, row by row, then the people's, enemies' and dogs'
+/// souls and the buildings' keys.
 pub const GRID: &[Slot] =
     &joined::<_, { WITH_SOULS.len() + buildings::COUNT }>(WITH_SOULS, &DOOR_KEYS);
 
@@ -179,9 +181,10 @@ const LIVING: [Slot; living::COUNT] = {
     let mut slots = [PAUSE[0]; living::COUNT];
     let mut i = 0;
     while i < living::COUNT {
-        let section = match i < NPCS.len() {
-            true => NpcSouls,
-            false => EnemySouls,
+        let section = match i {
+            _ if i < NPCS.len() => NpcSouls,
+            _ if i < living::DOGS_FROM => EnemySouls,
+            _ => DogSouls,
         };
         slots[i] = slot(section, SOULS[i].english, &living::TIERS[i]);
         i += 1;

@@ -178,6 +178,20 @@ fn schedule(actor: &str) -> String {
     component_path(field::AI_SCHEDULE_PARAM, actor)
 }
 
+/// What someone waits on past their soul and their placement's gate, each a
+/// program that always holds when empty.
+#[derive(Default)]
+pub struct When {
+    /// They and their statue.
+    pub both: Vec<Op>,
+    /// Their statue alone, where their map's logic or their own hours see to
+    /// them.
+    pub stone: Vec<Op>,
+}
+
+/// A place and a turn.
+type At = (Byml, Option<Byml>);
+
 /// A placed person, or enemy, who's away until their soul is found.
 pub struct Person {
     hash: u64,
@@ -188,8 +202,10 @@ pub struct Person {
     actor: String,
     /// Their placement's own gate.
     own: Option<Presence>,
-    /// The place and turn of each of `stands`.
-    spots: Vec<(Byml, Option<Byml>)>,
+    /// The place and turn of each of `stands`, their placement's own if none.
+    spots: Vec<Option<At>>,
+    /// What else they wait on.
+    when: When,
     /// Whether their statue is in Link's way there. One on a [`narrow`] spot
     /// would shut him out.
     solid: bool,
@@ -199,6 +215,10 @@ pub struct Person {
 }
 
 impl Person {
+    pub fn waiting(self, when: When) -> Self {
+        Self { when, ..self }
+    }
+
     /// The BoolExp the person stands on.
     fn gate(&self) -> String {
         format!("Rando_SoulFound_{}", self.hash)
@@ -242,13 +262,12 @@ impl Person {
 /// A spot for whoever has only one.
 const ONE: &[Spot] = &[Spot::first(&[])];
 
-/// A person of `soul` we place ourselves as `hash`, `at` a spot and turned
-/// `turn`, if `new_game` puts them away. Theirs has no gate of its own.
+/// A person of `soul` placed as `hash`, if `new_game` puts them away. Any gate
+/// their placement has gives way to theirs.
 pub fn placed(
     new_game: &NewGame,
     hash: u64,
     (who, soul): (&ActorName, &'static ItemName),
-    (at, turn): ([f32; 3], [f32; 3]),
 ) -> Option<Person> {
     waits(new_game, soul).then(|| Person {
         hash,
@@ -256,7 +275,8 @@ pub fn placed(
         stands: ONE,
         actor: who.to_string(),
         own: None,
-        spots: vec![(checks::triple(at), Some(checks::triple(turn)))],
+        spots: vec![None],
+        when: When::default(),
         solid: true,
         mark: None,
     })
@@ -324,7 +344,7 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml], new_game: &NewGame) -
                 None if !ANCHORS.into_iter().any(|a| linked(a).is_some()) => placed,
                 None => bail!("{actor} links no {}", spot.anchor),
             };
-            place_of(at)
+            place_of(at).map(Some)
         })
         .collect::<Result<_>>()?;
     Ok(Person {
@@ -334,13 +354,14 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml], new_game: &NewGame) -
         actor: actor.to_owned(),
         own: presence_of(placed),
         spots,
+        when: When::default(),
         solid: true,
         mark: None,
     })
 }
 
 /// The place and turn of `at`.
-fn place_of(at: &Byml) -> Result<(Byml, Option<Byml>)> {
+fn place_of(at: &Byml) -> Result<At> {
     let place = at.look(checks::TRANSLATE).context("a spot with no place")?;
     Ok((place.clone(), at.look(checks::ROTATE).cloned()))
 }
@@ -355,9 +376,10 @@ pub fn exps(
     let mut out = Vec::new();
     for p in people {
         let found = shows::owned(p.soul.get());
-        out.push((p.gate(), shows::within(p.own.as_ref(), found.clone(), gd)?));
+        let real = also(found.clone(), &p.when.both);
+        out.push((p.gate(), shows::within(p.own.as_ref(), real, gd)?));
         for (n, spot) in p.stands.iter().enumerate() {
-            let mut program = shows::not(found.clone());
+            let mut program = also(also(shows::not(found.clone()), &p.when.both), &p.when.stone);
             for any in spot.while_all {
                 if let Some(any) = one_of(any, gd, new_game)? {
                     program = shows::and(program, any);
@@ -368,6 +390,14 @@ pub fn exps(
         }
     }
     Ok(out)
+}
+
+/// `program`, and `more` if there's any.
+fn also(program: Vec<Op>, more: &[Op]) -> Vec<Op> {
+    match more {
+        [] => program,
+        more => shows::and(program, more.to_vec()),
+    }
 }
 
 /// Float a Triforce piece over the statue of each enemy among `people` that
@@ -393,7 +423,7 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
             continue;
         };
         placed.as_mut_map()?.remove(checks::PRESENCE);
-        for (n, (at, turn)) in p.spots.iter().enumerate() {
+        for (n, spot) in p.spots.iter().enumerate() {
             let mut statue = placed.clone();
             checks::rehash(&mut statue, known::hash(&p.stone_gate(n)))?;
             let map = statue.as_mut_map()?;
@@ -409,11 +439,13 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
             // The carpet's seller is tied to his wares.
             let phive = map.get_mut("Phive").and_then(|p| p.as_mut_map().ok());
             phive.map(|p| p.remove("ConstraintLink"));
-            map.insert(checks::TRANSLATE.into(), at.clone());
-            match turn {
-                Some(turn) => map.insert(checks::ROTATE.into(), turn.clone()),
-                None => map.remove(checks::ROTATE),
-            };
+            if let Some((at, turn)) = spot {
+                map.insert(checks::TRANSLATE.into(), at.clone());
+                match turn {
+                    Some(turn) => map.insert(checks::ROTATE.into(), turn.clone()),
+                    None => map.remove(checks::ROTATE),
+                };
+            }
             let gyaml = Byml::String(look::statue(&p.actor, p.solid).into());
             map.insert(checks::GYAML.into(), gyaml);
             checks::gate_eager(&mut statue, &p.stone_gate(n), false)?;

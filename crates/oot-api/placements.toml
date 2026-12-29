@@ -276,6 +276,8 @@ MarketDogWaffles = 56045248516171561
 MarketRichardFirst = 2049679476173821084
 MarketRichardSecond = 14327379207017884455
 MarketRichardThird = 14347642661140999207
+# With his owner, till the Kakariko gate opens and once Link brings him back.
+MarketRichardAtHome = 4292840208460850313
 MarketTreasureChestGameDoor = 5239279566927705040
 MarketTreasureChestGameMissChest1 = 7390716194495618474
 MarketTreasureChestGameMissChest2 = 12114077686306649660

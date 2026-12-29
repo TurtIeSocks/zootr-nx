@@ -390,7 +390,7 @@ mod tests {
             for foe in foes {
                 let soul = shows::owned(foe.soul.get());
                 assert!(program.windows(soul.len()).any(|w| w == soul), "{gate}");
-                let [(at, _)] = &foe.spots[..] else {
+                let [Some((at, _))] = &foe.spots[..] else {
                     panic!("{} has one spot", foe.actor);
                 };
                 let at = Byml::from_iter([(TRANSLATE, at.clone())]);

@@ -584,6 +584,20 @@ soul-weeding-kokiri = "item:weeding-kokiri-soul or setting:npc-souls-others=off"
 soul-window-shopper = "item:window-shopper-soul or setting:npc-souls-others=off"
 soul-wolfos = "item:wolfos-soul or setting:enemy-souls-tough=off"
 
+# The dogs. Only what greets one asks for its soul.
+soul-beans = "item:beans-soul or setting:dog-souls=off"
+soul-biscuit = "item:biscuit-soul or setting:dog-souls=off"
+soul-croissant = "item:croissant-soul or setting:dog-souls=off"
+soul-dumpling = "item:dumpling-soul or setting:dog-souls=off"
+soul-maple = "item:maple-soul or setting:dog-souls=off"
+soul-mochi = "item:mochi-soul or setting:dog-souls=off"
+soul-noodle = "item:noodle-soul or setting:dog-souls=off"
+soul-pickle = "item:pickle-soul or setting:dog-souls=off"
+soul-pretzel = "item:pretzel-soul or setting:dog-souls=off"
+soul-pudding = "item:pudding-soul or setting:dog-souls=off"
+soul-richard = "item:richard-soul or setting:dog-souls=off"
+soul-waffles = "item:waffles-soul or setting:dog-souls=off"
+
 # A Business Scrub sells only once stunned: by any hit its damage table
 # lets through (`kill-scrub-business`), a Deku Nut's flash, which deals
 # none, or its own nut sent back off a shield he can raise: a child's

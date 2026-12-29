@@ -44,6 +44,8 @@ words! {
         EnemySoulsSmall = "enemy-souls-small";
         EnemySoulsTough = "enemy-souls-tough";
         EnemySoulsMiniBosses = "enemy-souls-mini-bosses";
+        /// The 12 dogs' souls in the pool (`dogs`), which the same words read.
+        DogSouls = "dog-souls";
         DaySkulltulas = "day-skulltulas";
         BreakablesRespawn = "breakables-respawn";
         /// Bombchus among the drops (`drops::bombchus`).

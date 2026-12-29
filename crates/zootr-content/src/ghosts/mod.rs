@@ -1,4 +1,4 @@
-//! The souls of people and enemies (NPC souls spec, enemy souls spec): with
+//! The souls of people, enemies and dogs (NPC, enemy and dogs specs): with
 //! them shuffled, whoever one wakes waits for it, an item of our own in the
 //! pool. Who has one is a table ([`crate::living`]). Each is made as a boss's
 //! soul is ([`crate::souls`]), and shows a face ([`face`]) as a Poe's ghost
@@ -16,6 +16,7 @@ use crate::known::ItemName;
 use crate::living::{self, ACTORS, SOULS, Soul};
 use crate::made::Made;
 use crate::paint::Color;
+use crate::paths::model_path;
 use crate::settings::{NewGame, Setting};
 use crate::souls;
 use crate::text::{Copies, CopyLine, Says};
@@ -33,7 +34,7 @@ fn color(setting: Setting) -> Color {
     COLORS.iter().find(of).expect("a color for each setting").1
 }
 
-const COLORS: [(Setting, Color); 8] = [
+const COLORS: [(Setting, Color); 9] = [
     (Setting::NpcSoulsStory, [177, 61, 205]),
     (Setting::NpcSoulsQuests, [43, 194, 202]),
     (Setting::NpcSoulsGames, [255, 168, 52]),
@@ -42,6 +43,7 @@ const COLORS: [(Setting, Color); 8] = [
     (Setting::EnemySoulsSmall, [150, 214, 40]),
     (Setting::EnemySoulsTough, [58, 92, 224]),
     (Setting::EnemySoulsMiniBosses, [214, 40, 40]),
+    (Setting::DogSouls, [255, 128, 178]),
 ];
 
 /// What the ghosts of the souls `setting` shuffles glow in: their color, but
@@ -77,6 +79,33 @@ fn made(new_game: &NewGame, items: &[ItemName]) -> Vec<ItemName> {
 fn model(romfs: &Romfs, soul: &Soul) -> Result<ghost::Ghost> {
     let face = face::face(romfs, soul)?;
     ghost::ghost(romfs, face::number(soul), &face, glow(soul.setting))
+}
+
+/// Draws `soul`'s ghost again, if the seed has it, with its owner's face
+/// colored by `pictures`, which reads a texture by its path.
+pub fn repaint(
+    builder: &mut ModBuilder,
+    soul: &Soul,
+    pictures: &dyn Fn(&ModBuilder, &str) -> Result<Vec<u8>>,
+) -> Result<()> {
+    let n = face::number(soul);
+    if !builder.has(&model_path(&ghost::name(n))) {
+        return Ok(());
+    }
+    let romfs = builder.romfs();
+    let face = face::face(romfs, soul)?;
+    let maps = ghost::repainted(romfs, n, &face, &|path| pictures(builder, path))?;
+    for (path, data, _) in maps {
+        builder.write(&path, &data)?;
+    }
+    Ok(())
+}
+
+/// The maps `soul`'s ghost draws with, as `builder` has them.
+#[cfg(any(test, feature = "fixture"))]
+pub fn maps(builder: &ModBuilder, soul: &Soul) -> Result<Vec<Vec<u8>>> {
+    let paths = ghost::own_maps(face::number(soul));
+    paths.map(|path| builder.read(&path)).collect()
 }
 
 /// `soul`'s copy, showing `model`.

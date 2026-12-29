@@ -221,6 +221,12 @@ pub mod place {
         "Enemy Souls",
         "Whose souls are in the pool. Until Link holds its soul, an enemy is a grey stone statue, or not there at all. Whatever waits on beating it waits for the soul",
     );
+    pub const DOG_SOULS: Place = rows(
+        Rules,
+        group::POOL,
+        "Dog Souls",
+        "Whether the 12 dogs' souls are in the pool. Until Link holds its soul, a dog is a grey stone statue where it would stand",
+    );
     pub const RESOURCE_POOL: Place = rows(
         Extras,
         group::POOL,
@@ -344,7 +350,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 37] = [
+    pub const ALL: [Place; 38] = [
         LOGIC,
         WIN_CONDITION,
         BOTH_AGES,
@@ -362,6 +368,7 @@ pub mod place {
         BOSS_SOULS,
         NPC_SOULS,
         ENEMY_SOULS,
+        DOG_SOULS,
         RESOURCE_POOL,
         SHOPS,
         SCRUBS,
@@ -478,6 +485,7 @@ mod tests {
             place::BOSS_SOULS,
             place::NPC_SOULS,
             place::ENEMY_SOULS,
+            place::DOG_SOULS,
             place::ENEMY_DROPS,
         ]
         .map(rows)
@@ -609,6 +617,7 @@ mod tests {
         );
         assert_eq!(rows(place::NPC_SOULS), crate::npcs::SETTINGS);
         assert_eq!(rows(place::ENEMY_SOULS), crate::foes::SETTINGS);
+        assert_eq!(rows(place::DOG_SOULS), [Setting::DogSouls]);
         // Each seller's prices sit under the rows they wait on.
         let sold = |before: &[Setting], seller: Seller, after: &[Setting]| {
             [before, &Part::ALL.map(|p| seller.id(p)), after].concat()
@@ -733,7 +742,8 @@ mod tests {
                 "Entrances",
                 "Boss Souls",
                 "NPC Souls",
-                "Enemy Souls"
+                "Enemy Souls",
+                "Dog Souls"
             ]
         );
         assert_eq!(answers(Role::Abilities), ["Both Ages"]);

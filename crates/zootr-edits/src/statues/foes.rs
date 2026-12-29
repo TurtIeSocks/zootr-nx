@@ -7,7 +7,7 @@ use anyhow::Result;
 use ounce_formats::Byml;
 use ounce_romfs::Romfs;
 
-use super::{Person, Spot, narrow, place_of, waits};
+use super::{Person, Spot, When, narrow, place_of, waits};
 use crate::checks::{self, hash_of, str_field};
 use crate::enemies::shuffle::{Dump, EnemyMap, draw};
 use crate::foes::{self, SETTINGS};
@@ -148,8 +148,9 @@ impl<'a> Foes<'a> {
             own: presence_of(placed),
             spots: stands
                 .iter()
-                .map(|_| place_of(placed))
+                .map(|_| place_of(placed).map(Some))
                 .collect::<Result<_>>()?,
+            when: When::default(),
             solid: !narrow::at(hash),
             mark: None,
         }))

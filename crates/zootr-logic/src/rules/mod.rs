@@ -218,7 +218,7 @@ mod tests {
     }
 
     /// No person's soul shuffled.
-    pub(super) const NO_SOULS: [At; 8] = {
+    pub(super) const NO_SOULS: [At; 9] = {
         let [a, b, c, d, e] = crate::npcs::SETTINGS;
         let [f, g, h] = zootr_ids::foes::SETTINGS;
         [
@@ -230,6 +230,7 @@ mod tests {
             At::Off(f),
             At::Off(g),
             At::Off(h),
+            At::Off(Setting::DogSouls),
         ]
     };
 

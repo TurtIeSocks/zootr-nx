@@ -16,16 +16,20 @@ use crate::known::{
     ActorName, EntryName, FlagName, ModuleName, Name, actor, entry, field, flag, flow, module,
     scene,
 };
+use crate::shows;
 
 /// The BoolExp true while he's missing and Link hasn't found him.
 pub(super) const MISSING: &str = "Rando_RichardMissing";
 
 /// What says which of [`zootr_ids::dogs::RICHARDS_PLACES`] the game drew.
-const APPEARS: [&FlagName; 3] = [
+pub(super) const APPEARS: [&FlagName; 3] = [
     flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_01,
     flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_02,
     flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_03,
 ];
+
+/// The stray the game leaves out for him at each of them.
+pub(super) const LEFT_OUT: [Dog; 3] = [Dog::Biscuit, Dog::Dumpling, Dog::Noodle];
 
 /// The graph that makes the Market's dogs.
 const DOGS: &ModuleName = module::HRL_MARKET_CHILD_DOG_PREFAB_7574;
@@ -65,6 +69,13 @@ const GIVES_WAY: [&Name; 3] = [
     field::ANIMAL_DOG_WHITE_12B3,
     field::ANIMAL_DOG_WHITE_FCEC,
 ];
+
+/// Whether he isn't home: `gate` is open, and Link hasn't brought him back.
+pub(super) fn lost(gate: &str) -> Vec<Op> {
+    let back = flag::SUB_EVENT_FIND_RICHARD_RICHARD_RIVIVAL;
+    let read = |name: &str| vec![Op::Bool(murmur3(name))];
+    shows::and(read(gate), shows::not(read(back)))
+}
 
 /// [`MISSING`]: `gate` is open, and Link hasn't found him.
 pub(super) fn missing(gd: &GameData, gate: &str) -> Result<(String, Vec<Op>)> {

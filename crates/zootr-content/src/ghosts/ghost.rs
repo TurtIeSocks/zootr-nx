@@ -168,17 +168,20 @@ fn cells(weights: &[f32], cell: Cell) -> Vec<Cell> {
 const PAINT: &str = "_a0";
 const SHINE: &str = "_ec0";
 
+/// Reads the pictures a face is colored by, each by its file's path.
+pub(super) type Pictures<'a> = &'a dyn Fn(&str) -> Result<Vec<u8>>;
+
 /// `face`'s parts, its see-through ones (the glass of an eye, its shadow)
 /// left out.
-fn parts(romfs: &Romfs, face: &[u8]) -> Result<Vec<Part>> {
+fn parts(pictures: Pictures, face: &[u8]) -> Result<Vec<Part>> {
     let painted = materials(face)?
         .iter()
         .any(|m| m.samplers.iter().any(|s| s == PAINT));
-    parts_by(romfs, face, if painted { PAINT } else { SHINE })
+    parts_by(pictures, face, if painted { PAINT } else { SHINE })
 }
 
 /// `face`'s parts that `sampler` colors.
-fn parts_by(romfs: &Romfs, face: &[u8], sampler: &str) -> Result<Vec<Part>> {
+fn parts_by(pictures: Pictures, face: &[u8], sampler: &str) -> Result<Vec<Part>> {
     let skel = skeleton(face)?;
     let world = skel.placed(&skel.parts);
     let mats = materials(face)?;
@@ -193,7 +196,7 @@ fn parts_by(romfs: &Romfs, face: &[u8], sampler: &str) -> Result<Vec<Part>> {
             let i = mat.samplers.iter().position(|s| s == sampler)?;
             Some(&mat.textures[i])
         };
-        let read = |name: &String| top_level(&romfs.read(&textures::path(name)).ok()?).ok();
+        let read = |name: &String| top_level(&pictures(&textures::path(name)).ok()?).ok();
         let Some(cut) = named(sampler).and_then(read) else {
             continue;
         };
@@ -332,10 +335,13 @@ fn light(parts: &[Part], cells: &[Cell], size: usize) -> Vec<f32> {
         .collect()
 }
 
-/// A ghost's files, by path, each with the dump's file it's made from.
+/// A file we make: its path, its data, and the dump's file it's made from.
+pub(super) type Made = (String, Vec<u8>, String);
+
+/// A ghost's files.
 pub(super) struct Ghost {
     pub name: String,
-    pub files: Vec<(String, Vec<u8>, String)>,
+    pub files: Vec<Made>,
 }
 
 impl Ghost {
@@ -363,6 +369,15 @@ fn host_map(romfs: &Romfs, kind: &str) -> Result<(String, Vec<u8>, Texture)> {
     let data = romfs.read(&path)?;
     let top = top_level(&data)?;
     Ok((path, data, top))
+}
+
+/// The maps of its own that person `n`'s ghost draws with, by path.
+#[cfg(any(test, feature = "fixture"))]
+pub(super) fn own_maps(n: usize) -> impl Iterator<Item = String> {
+    let name = name(n);
+    DRAWN
+        .map(|(kind, ..)| textures::path(&map(&name, kind)))
+        .into_iter()
 }
 
 /// Writes the maps every ghost draws with.
@@ -397,8 +412,8 @@ fn skinned_as(levels: &[SkinnedLod]) -> Result<SkinnedVertex> {
 }
 
 /// `face`'s parts as its ghost stands, the largest first.
-pub(super) fn standing(romfs: &Romfs, face: &Small) -> Result<Vec<Part>> {
-    let mut parts = parts(romfs, &face.data).with_context(|| face.name.clone())?;
+pub(super) fn standing(pictures: Pictures, face: &Small) -> Result<Vec<Part>> {
+    let mut parts = parts(pictures, &face.data).with_context(|| face.name.clone())?;
     stand(&mut parts);
     Ok(parts)
 }
@@ -407,10 +422,9 @@ pub(super) fn standing(romfs: &Romfs, face: &Small) -> Result<Vec<Part>> {
 pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Result<Ghost> {
     let like = model_path(HOST);
     let (name, shared) = (name(n), name(0));
-    let parts = standing(romfs, face)?;
+    let parts = standing(&|path| romfs.read(path), face)?;
     let size = host_map(romfs, DRAWN[0].0)?.2.width;
-    let weights: Vec<f32> = parts.iter().map(Part::weight).collect();
-    let cells = cells(&weights, [0.0, 0.0, size as f32, size as f32]);
+    let cells = laid(&parts, size);
 
     let model = romfs.read(&like)?;
     let shapes = shapes_of(&model)?;
@@ -428,19 +442,48 @@ pub(super) fn ghost(romfs: &Romfs, n: usize, face: &Small, color: Color) -> Resu
     let model = rename_keeping(&model, HOST, &name, &[&map(HOST, "Gn0")])?;
 
     let mut files = vec![(model_path(&name), model, like)];
-    let light = light(&parts, &cells, size);
+    files.extend(maps(romfs, &name, &light(&parts, &cells, size), size)?);
+    Ok(Ghost { name, files })
+}
+
+/// Each of `parts`' cell in a picture `size` a side.
+fn laid(parts: &[Part], size: usize) -> Vec<Cell> {
+    let weights: Vec<f32> = parts.iter().map(Part::weight).collect();
+    cells(&weights, [0.0, 0.0, size as f32, size as f32])
+}
+
+/// Person `n`'s ghost's own maps, with `face` colored by `pictures`.
+pub(super) fn repainted(
+    romfs: &Romfs,
+    n: usize,
+    face: &Small,
+    pictures: Pictures,
+) -> Result<Vec<Made>> {
+    let parts = standing(pictures, face)?;
+    let size = host_map(romfs, DRAWN[0].0)?.2.width;
+    maps(
+        romfs,
+        &name(n),
+        &light(&parts, &laid(&parts, size), size),
+        size,
+    )
+}
+
+/// The maps of the ghost named `name`, by how light its picture is.
+fn maps(romfs: &Romfs, name: &str, light: &[f32], size: usize) -> Result<Vec<Made>> {
+    let mut files = vec![];
     for (kind, [dark, bright], by) in DRAWN {
         let (path, data, _) = host_map(romfs, kind)?;
-        let rgba: Vec<u8> = (coarse(&light, size, by).iter())
+        let rgba: Vec<u8> = (coarse(light, size, by).iter())
             .flat_map(|l| {
                 let v = (dark + l * (bright - dark)) as u8;
                 [v, v, v, 255]
             })
             .collect();
-        let data = redraw(&rename(&data, HOST, &name)?, &rgba, |_, _| false)?;
-        files.push((textures::path(&map(&name, kind)), data, path));
+        let data = redraw(&rename(&data, HOST, name)?, &rgba, |_, _| false)?;
+        files.push((textures::path(&map(name, kind)), data, path));
     }
-    Ok(Ghost { name, files })
+    Ok(files)
 }
 
 #[cfg(test)]
@@ -458,7 +501,7 @@ mod tests {
         for soul in [name::SOUL_KAEPORA, name::SOUL_BUSINESS_SCRUBS] {
             let face = super::super::face::face(&romfs, soul_of(soul).unwrap()).unwrap();
             let (mut black, mut all) = (0, 0);
-            for part in parts(&romfs, &face.data).unwrap() {
+            for part in parts(&|path| romfs.read(path), &face.data).unwrap() {
                 for tri in &part.tris {
                     let uv = [0, 1].map(|k| tri.iter().map(|c| c.uv[k]).sum::<f32>() / 3.0);
                     all += 1;
@@ -474,6 +517,10 @@ mod tests {
     fn a_bubble_shows_its_shine() {
         let Some(romfs) = dev_dump() else { return };
         let face = super::super::face::face(&romfs, soul_of(name::SOUL_SHABOM).unwrap()).unwrap();
-        assert!(!parts(&romfs, &face.data).unwrap().is_empty());
+        assert!(
+            !parts(&|path| romfs.read(path), &face.data)
+                .unwrap()
+                .is_empty()
+        );
     }
 }

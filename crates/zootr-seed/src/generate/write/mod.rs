@@ -133,6 +133,7 @@ impl Reads {
         if castle_sheik {
             people.extend(crate::castle_sheik::person(new_game));
         }
+        people.extend(dogs(new_game).people(new_game));
         Ok(Self {
             people,
             castle_sheik,

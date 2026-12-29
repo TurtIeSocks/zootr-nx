@@ -17,7 +17,7 @@ use crate::holders::shops;
 use crate::known::{item, map};
 use crate::npcs;
 use crate::rules::rooms::names_water;
-use crate::rules::{ALWAYS, Have, Need};
+use crate::rules::{Have, Need};
 use crate::settings::Setting;
 use crate::tools::Tools;
 use crate::world::Era;
@@ -182,7 +182,7 @@ impl Build<'_> {
     }
     /// The dogs logic asks for, found once Link reaches where each is: every
     /// one with the Dog Hunt, and Richard once he's moved anywhere. He waits
-    /// for the gate too.
+    /// for the gate too, and each for its soul.
     pub(super) fn dogs(&self) -> Result<Vec<Source>> {
         let asked = |d: &Dog| self.ctx.dog_hunt || *d == Dog::Richard;
         let one = |&dog: &Dog| -> Result<Option<Source>> {
@@ -191,9 +191,10 @@ impl Build<'_> {
                 None if self.ctx.dog_hunt => vec![self.at(map::MARKET_CHILD, Era::Child)?],
                 None => return Ok(None),
             };
-            let words = crate::rules::parse(match dog {
-                Dog::Richard => Ability::KakarikoGateOpen.word(),
-                _ => ALWAYS,
+            let soul = dog.soul().word;
+            let words = crate::rules::parse(&match dog {
+                Dog::Richard => format!("{} and {soul}", Ability::KakarikoGateOpen),
+                _ => soul.to_string(),
             })?;
             Ok(Some(Source {
                 name: format!("{} found", dog.name()),

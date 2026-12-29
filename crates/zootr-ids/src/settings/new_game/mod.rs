@@ -209,7 +209,8 @@ impl NewGame {
 
     /// Whether the save keeps which dogs Link has found.
     pub fn finds_dogs(&self) -> bool {
-        self.dog_hunt || self.dogs != super::Dogs::Vanilla
+        let souls = self.on.has(Setting::DogSouls);
+        self.dog_hunt || souls || self.dogs != super::Dogs::Vanilla
     }
 
     /// Whether dogs moved anywhere can be in dungeons

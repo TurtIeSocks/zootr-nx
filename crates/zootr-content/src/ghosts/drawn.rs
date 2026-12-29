@@ -30,7 +30,7 @@ struct Seen {
 
 /// `soul`'s ghost, each of its two pictures `side` pixels a side.
 pub fn drawn(romfs: &Romfs, soul: &Soul, side: usize) -> Result<Texture> {
-    let parts = standing(romfs, &face::face(romfs, soul)?)?;
+    let parts = standing(&|path| romfs.read(path), &face::face(romfs, soul)?)?;
     let seen = front(&parts, side);
     let glow = color(soul.setting).map(f32::from);
     let mut rgba = Vec::with_capacity(side * side * 8);
@@ -65,7 +65,7 @@ pub(crate) fn portrait(
     let head = small(romfs, shown, name.clone(), Some(head), None)?;
     let side = width.min(height);
     // Drawn larger and averaged, so its edge is smooth.
-    let seen = front(&standing(romfs, &head)?, side * SMOOTH);
+    let seen = front(&standing(&|path| romfs.read(path), &head)?, side * SMOOTH);
     let mut rgba = vec![0; width * height * 4];
     let (left, top) = ((width - side) / 2, (height - side) / 2);
     for (y, x) in (0..side).flat_map(|y| (0..side).map(move |x| (y, x))) {

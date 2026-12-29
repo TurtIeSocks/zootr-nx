@@ -5,8 +5,10 @@
 //! them, each with the code that adds it.
 
 use anyhow::{Result, ensure};
-use oot_api::Ability;
+use oot_api::{Ability, Check};
 use ounce_formats::murmur3;
+use zootr_ids::dogs::Dog;
+use zootr_ids::living::Soul;
 
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
@@ -124,22 +126,28 @@ impl Rest {
             needs: rests.needs(npc.soul.word),
         }
     }
+
+    fn own(what: &'static str, code: &'static str, soul: &Soul) -> Self {
+        Self {
+            what,
+            code,
+            word: soul.word,
+            needs: soul.word.to_string(),
+        }
+    }
 }
 
-/// Each soul `check` rests on: the people's behind it, and a Gold
-/// Skulltula's, whose rule says how Link kills and takes it. Any other
-/// enemy's check asks to `defeat` it, whichever the seed drew.
+/// Each soul `check` rests on: the people's behind it, the lost dog's, and
+/// a Gold Skulltula's, whose rule says how Link kills and takes it. Any
+/// other enemy's check asks to `defeat` it, whichever the seed drew.
 pub(super) fn resting(check: &ItemCheck) -> Vec<Rest> {
     let people = npcs::behind_check(check.placement()).map(Rest::person);
     let gold = pickups::SKULLTULAS.holds(check);
     let gold = gold.then(|| foes::soul_of(&check.holder)).flatten();
-    let gold = gold.map(|soul| Rest {
-        what: "its own soul",
-        code: "foes::FOES",
-        word: soul.word,
-        needs: soul.word.to_string(),
-    });
-    people.chain(gold).collect()
+    let gold = gold.map(|soul| Rest::own("its own soul", "foes::FOES", soul));
+    let dog = (check.placement() == Check::MarketLostDog.hash())
+        .then(|| Rest::own("the lost dog's soul", "dogs::SOULS", Dog::Richard.soul()));
+    people.chain(dog).chain(gold).collect()
 }
 
 /// What asking for each of `rests` adds.
