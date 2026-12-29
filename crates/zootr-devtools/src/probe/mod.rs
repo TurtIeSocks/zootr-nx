@@ -38,6 +38,7 @@ mod logic;
 mod looks;
 mod loudness;
 mod map;
+mod music;
 mod n64;
 mod names;
 mod navmesh;
@@ -117,6 +118,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             Ok(())
         }
         Probe::Loudness { prefix } => loudness::loudness(romfs, &prefix),
+        Probe::Music => music::music(romfs),
         Probe::N64 {
             rom,
             sample,

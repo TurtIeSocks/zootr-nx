@@ -1014,6 +1014,7 @@ pub const SELECT_ITEM: &Name = &n!(0xce25b6cde5a222ee);
 pub const SELLER_MESSAGE_ID: &Name = &n!(0xea63638934cb1e90);
 pub const SENSOR_HIT_INFO: &Name = &n!(0xe332254bcd3e9480);
 pub const SENSOR_HIT_INFO_MULTI: &Name = &n!(0xfcddf42be9fd21f5);
+pub const SEQUENCE_RANGE_DISABLE_BGM: &Name = &n!(0x4d55bf503baf49ab);
 pub const SETTING: &Name = &n!(0x16d13ea527d7fe6b);
 pub const SHADOW_NOCTURNE: &Name = &n!(0x11c3c5471c5efaab);
 pub const SHAPE_NAME: &Name = &n!(0xceabfe5ed06582a5);
