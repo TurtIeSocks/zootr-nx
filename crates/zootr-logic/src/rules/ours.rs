@@ -11,7 +11,7 @@ use crate::buildings::{ACTORS, BUILDINGS};
 use crate::known::ours::name;
 use crate::known::{ItemName, item};
 use crate::npcs::{self, NPCS};
-use crate::settings::{At, NewGame, Setting, Settings, schema};
+use crate::settings::{At, NewGame, Setting, Settings, Trial, Trials, schema};
 use crate::vocab::{Beat, Item};
 use crate::world::Era;
 use zootr_ids::living::{self, SOULS};
@@ -287,5 +287,46 @@ fn each_trial_asks_its_own_medallion() {
         assert!(met(false, &Have::default()), "{word:?}");
         assert!(!met(true, &others), "{word:?}");
         assert!(met(true, &mine), "{word:?}");
+    }
+}
+
+/// The barrier asks for the medallion of each trial the seed leaves up,
+/// and of no other: with none up, for nothing.
+#[test]
+fn the_barrier_asks_only_for_the_standing_trials() {
+    needs_names!();
+    let book = Book::built_in().unwrap();
+    // In `Trial::ALL`'s order.
+    let trials = [
+        (Ability::LightTrialCleared, item::MEDAL_LIGHT),
+        (Ability::ForestTrialCleared, item::MEDAL_FOREST),
+        (Ability::WaterTrialCleared, item::MEDAL_WATER),
+        (Ability::ShadowTrialCleared, item::MEDAL_SHADOW),
+        (Ability::FireTrialCleared, item::MEDAL_FIRE),
+        (Ability::SpiritTrialCleared, item::MEDAL_SPIRIT),
+    ];
+    for count in 0..=6 {
+        for seed in 0..10 {
+            let settings = Settings::from([
+                (Setting::GanonsTrials, Trials::Number.into()),
+                (Setting::GanonsTrialsCount, count.into()),
+                (Setting::TrialsNeedMedallions, true.into()),
+            ]);
+            let game = NewGame {
+                seed,
+                ..NewGame::from_settings(&settings).unwrap()
+            };
+            let ctx = Ctx::unrolled(&game);
+            let down = game.trials_down();
+            // With nothing held, only a cleared trial is met.
+            for (trial, (word, _)) in Trial::ALL.into_iter().zip(trials) {
+                let need = book.resolve(word, &ctx).unwrap();
+                let met = need.met(&Have::default(), Era::Adult);
+                assert_eq!(met, down.contains(&trial), "{word:?} on {seed}");
+            }
+            let barrier = book.resolve("trials-cleared", &ctx).unwrap();
+            let met = barrier.met(&Have::default(), Era::Adult);
+            assert_eq!(met, count == 0, "{count} on {seed}");
+        }
     }
 }

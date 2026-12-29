@@ -180,5 +180,9 @@ picks! {
         AllSix = "all-six": "All Six";
         /// Every barrier down from the start
         Done = "done": "Done";
+        /// As many as `ganons-trials-count` says, chosen by the seed
+        Number = "number": "Set Number";
+        /// From none to all six, rolled from the seed
+        Random = "random": "Random";
     }
 }

@@ -33,7 +33,7 @@ use crate::made::Wanted;
 use crate::narrowing::maps_move;
 use crate::progress::Run;
 use crate::progressive::Lines;
-use crate::settings::{Scrubs, Setting, SilverModes};
+use crate::settings::{Scrubs, Setting, SilverModes, Trials};
 use crate::starter_bags;
 use crate::world::Era;
 use crate::{
@@ -536,6 +536,11 @@ pub fn write_mod(
         &KeyModes::of(new_game),
         !new_game.keep_chests,
     )?);
+    // The trials the seed chooses wait for its number, unlike Done's, which
+    // are a default.
+    if new_game.trials != Trials::Done {
+        edits.extend(bridge::trials_cleared(&new_game.trials_down()));
+    }
     edits.extend(new_game.defaults.iter().cloned());
     let mut data = gamedata::document(romfs)?;
     let defaults = parts.game_data(&mut data.root, &gd, &slots, &shelves, &edits)?;

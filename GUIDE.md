@@ -274,7 +274,7 @@ What stands between Link and Ganondorf.
 | Setting | What it does |
 |---|---|
 | Rainbow Bridge | What raises the bridge to Ganon's Castle. With Vanilla, Link walks onto the ledge once Zelda has given him the Light Arrows, as in the game. With Six Medallions, it rises once he holds all six, without the Light Arrows first. With Open, the bridge stands from the start |
-| Skip Ganon's Trials | Off, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. On, all six barriers are down from the start |
+| Ganon's Trials | With All Six, the barrier to Ganon's tower comes down once Link clears the castle's six trials, as in the game. With Done, all six barriers are down from the start. With Set Number, Trials Standing says how many stay up (0 to 6), and the seed chooses which. With Random, the seed rolls that number too |
 
 #### Both Ages
 

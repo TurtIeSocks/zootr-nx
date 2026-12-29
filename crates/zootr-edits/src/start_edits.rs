@@ -345,11 +345,11 @@ mod tests {
         assert!(added.contains(&format!("{field}=0")));
         let clear = crate::known::flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR;
         assert!(added.contains(&format!("{clear}=true")));
-        for trial in crate::bridge::TRIALS {
+        for trial in crate::settings::Trial::ALL {
             let removed = crate::bridge::removed(trial);
             let played = played_set(&removed);
-            assert!(added.contains(&played), "{trial}");
-            assert!(added.contains(&format!("{removed}=true")), "{trial}");
+            assert!(added.contains(&played), "{trial:?}");
+            assert!(added.contains(&format!("{removed}=true")), "{trial:?}");
         }
         let tower = crate::known::flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090;
         assert!(added.contains(&format!("{tower}=true")));

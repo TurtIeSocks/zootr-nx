@@ -6,7 +6,7 @@ use crate::known::ItemName;
 use crate::presets;
 use crate::rules::{self, Have};
 use crate::seed_names::SeedNames;
-use crate::settings::{self, NewGame, Words};
+use crate::settings::{self, NewGame, Trial, Trials, Words};
 use crate::world::Era;
 
 /// What logic starts Link with, named: `have`'s items, each with where
@@ -38,9 +38,27 @@ pub(super) fn start(
     Start {
         items,
         settings: (age(new_game).into_iter())
+            .chain(standing(new_game))
             .chain(listed(&new_game.on))
             .collect(),
     }
+}
+
+/// Which of Ganon's trials stay up, when the seed chose them.
+fn standing(new_game: &NewGame) -> Option<String> {
+    if !matches!(new_game.trials, Trials::Number | Trials::Random) {
+        return None;
+    }
+    let down = new_game.trials_down();
+    let up: Vec<_> = (Trial::ALL.into_iter())
+        .filter(|t| !down.contains(t))
+        .map(Trial::label)
+        .collect();
+    let up = match up.is_empty() {
+        true => "none".to_owned(),
+        false => up.join(", "),
+    };
+    Some(format!("Trials standing: {up}"))
 }
 
 /// The settings logic's rules read that `on` changes, as the start lists
@@ -112,6 +130,23 @@ mod tests {
         let plain: Vec<String> = listed(&words(&[])).collect();
         let on = words(on);
         listed(&on).filter(|s| !plain.contains(s)).collect()
+    }
+
+    #[test]
+    fn a_start_names_the_trials_only_when_the_seed_chose_them() {
+        let said = |trials: Trials, count: i32| {
+            standing(&NewGame {
+                trials,
+                trial_count: count,
+                ..NewGame::default()
+            })
+        };
+        assert_eq!(said(Trials::AllSix, 3), None);
+        assert_eq!(said(Trials::Done, 3), None);
+        let none = Some("Trials standing: none".to_owned());
+        assert_eq!(said(Trials::Number, 0), none);
+        let all = "Trials standing: Light, Forest, Water, Shadow, Fire, Spirit";
+        assert_eq!(said(Trials::Number, 6), Some(all.to_owned()));
     }
 
     #[test]

@@ -7,7 +7,7 @@ use super::rooms::BEAN;
 use super::{BOSS_MOAT, Book, Ctx, Expr, Need, STONE_MOAT, item, parse};
 use crate::dungeon::Dungeon;
 use crate::lang::flag_hex;
-use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, TrickItem};
+use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, Trial, Trials, TrickItem};
 use crate::vocab::Beat;
 use crate::world::Era;
 
@@ -173,6 +173,17 @@ impl Book {
                 Some((super::defeat::DEFEAT, scope)) => self.defeat(scope, ctx)?,
                 Some((super::defeat::OWN, enemy)) => self.own(enemy, ctx)?,
                 Some((super::defeat::BEATEN, enemy)) => self.beaten(enemy, ctx)?,
+                // Left open, the export reads `ganons-trials=done` alone,
+                // whatever its base has here.
+                Some(("trial-down", trial)) => {
+                    let trial =
+                        Trial::from_word(trial).with_context(|| format!("no trial `{trial}`"))?;
+                    let open = ctx.open.contains(&*Trials::Done.at().word());
+                    match !open && ctx.trials_down.contains(&trial) {
+                        true => Need::Always,
+                        false => Need::Never,
+                    }
+                }
                 Some(("silver", slug)) => {
                     let (nn, _) = (crate::holders::silver::by_slug(slug))
                         .with_context(|| format!("no silver rupee puzzle `{slug}`"))?;

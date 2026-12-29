@@ -609,7 +609,7 @@ mod tests {
                 ),
             }
         }
-        let switches = [Setting::GanonsTrials, Setting::Beans, Setting::Enemies];
+        let switches = [Setting::Beans, Setting::Enemies];
         for id in switches {
             let Kind::Choice { options, off, .. } = &def(id).kind else {
                 panic!("{id} is a choice");

@@ -1,4 +1,4 @@
-//! The rainbow bridge at a goal, or open, and Ganon's trials done.
+//! The rainbow bridge at a goal, or open, and Ganon's trials cleared.
 //! See
 //! `docs/superpowers/specs/2026-11-12-win-conditions-design.md` and
 //! `docs/superpowers/specs/2026-11-21-basic-win-condition-design.md`.
@@ -12,6 +12,7 @@ use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, GameData, Op};
 use crate::goals::Goal;
 use crate::known::{FlagName, FlowName, flag, flow};
+use crate::settings::Trial;
 use crate::steps;
 
 /// The bridge's logic module arms its walk-in trigger while the Ganon step
@@ -32,30 +33,44 @@ pub fn start() -> String {
 pub fn open() -> Vec<String> {
     vec![played_set(flow::GANON_CASTLE_ADULT_FIELD_RAINBOW)]
 }
-/// The six trials in Ganon's Castle, as their barrier flags name them.
-pub(crate) const TRIALS: [&str; 6] = ["Light", "Forest", "Water", "Shadow", "Fire", "Spirit"];
-
 /// The flag saying `trial`'s barrier is removed.
-pub(crate) fn removed(trial: &str) -> String {
+pub(crate) fn removed(trial: Trial) -> String {
+    let trial = trial.label();
     format!("InsideGanonCastle_Dungeon_BarrierRemove_{trial}")
 }
 
-/// Every barrier in Ganon's Castle down from the start: what the six
-/// barrier scenes leave set, played and removed each, none left and all
-/// clear, and the tower barrier's scene played. That scene's flag is what
-/// the tower's lift waits on before it answers a call from the lobby, and
-/// what the four pots by the barrier wait on before they spawn (#582).
-/// Nothing else: no Ganon step, no bridge.
+/// Every barrier in Ganon's Castle down from the start ([`trials_cleared`]).
 pub fn trials_done() -> Vec<String> {
-    let mut edits = vec![
-        format!("{}=0", flag::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT),
-        format!("{}=true", flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR),
-        format!(
+    trials_cleared(&Trial::ALL)
+}
+
+/// The barriers of the trials in `down` removed from the start: what their
+/// barrier scenes leave set, played and removed each, and the count of
+/// barriers left. With all six, also all clear and the tower barrier's
+/// scene played. That scene's flag is what the tower's lift waits on before
+/// it answers a call from the lobby, and what the four pots by the barrier
+/// wait on before they spawn (#582). Nothing else: no Ganon step, no
+/// bridge.
+pub fn trials_cleared(down: &[Trial]) -> Vec<String> {
+    if down.is_empty() {
+        return Vec::new();
+    }
+    let left = Trial::ALL.len() - down.len();
+    let mut edits = vec![format!(
+        "{}={left}",
+        flag::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT
+    )];
+    if left == 0 {
+        edits.push(format!(
+            "{}=true",
+            flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR
+        ));
+        edits.push(format!(
             "{}=true",
             flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090
-        ),
-    ];
-    for trial in TRIALS {
+        ));
+    }
+    for &trial in down {
         let removed = removed(trial);
         edits.push(played_set(&removed));
         edits.push(format!("{removed}=true"));
@@ -160,6 +175,19 @@ mod tests {
             "{text}"
         );
         assert_eq!(text.matches(" > 0").count(), 2 * 15 + 1, "{text}");
+    }
+
+    #[test]
+    fn a_trial_cleared_alone_leaves_the_tower_barrier_up() {
+        let edits = trials_cleared(&[Trial::Water]);
+        let count = flag::INSIDE_GANON_CASTLE_DUNGEON_BARRIER_COUNT;
+        assert_eq!(edits[0], format!("{count}=5"));
+        assert!(edits.contains(&format!("{}=true", removed(Trial::Water))));
+        assert!(!edits.contains(&format!("{}=true", removed(Trial::Fire))));
+        let clear = flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR.get();
+        let tower = flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090.get();
+        assert!(!edits.iter().any(|e| e.contains(clear) || e.contains(tower)));
+        assert!(trials_cleared(&[]).is_empty());
     }
 
     #[test]
