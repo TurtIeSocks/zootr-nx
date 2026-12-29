@@ -1,16 +1,20 @@
 //! A count sign for each count the game has none of: its own sign, painted
 //! with ours. The game paints one model eight ways and says which in each
-//! sign's ModelInfo, so ours is a copy of the model with one albedo.
+//! sign's ModelInfo, so ours is a copy of the model with one albedo. It
+//! stays in the game's model project, whose animations load with it: one of
+//! them hides the "Sold Out" board, which is in the same model.
 
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, BymlMap, Fields, Texture, materials, redraw, rename, top_level};
+use ounce_formats::{
+    Byml, BymlMap, Fields, Texture, materials, redraw, rename, rename_whole, top_level,
+};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use super::signs::{ANY_SIGN, Several};
 use crate::actors::{Tables, row, write_clone};
-use crate::copies::pointed;
+use crate::copies::pointed_at;
 use crate::known::field;
 use crate::paint::luma;
 use crate::paths::model_file;
@@ -128,11 +132,11 @@ pub(super) fn write(
         for (rel, like, data) in host.files(count, &model)? {
             builder.add(&rel, &data, &like)?;
         }
-        let [actor, mut info] = pointed(&template, &name, &model)?;
+        let [actor, mut info] = pointed_at(&template, &name, &host.project, &model)?;
         plain(info.doc.root.as_mut_map()?)?;
         write_clone(builder, &template, &name, [actor, info])?;
         tables.copy(&name, ANY_SIGN)?;
-        tables.point_at(&name, &model, &model)?;
+        tables.point_at(&name, &host.project, &model)?;
         let mut rows = Ok(());
         tables.edit(&name, |actor, game| {
             actor.remove(field::MODEL_VARIATION_FMAB_NAME.get());
@@ -161,11 +165,10 @@ fn plain(shows: &mut BymlMap) -> Result<()> {
 /// The game's sign: its model, the albedo that says the count, and that
 /// albedo with nothing written on it.
 struct Host {
+    project: String,
     model: String,
     file: Vec<u8>,
     albedo: String,
-    /// The textures it shares with ours.
-    shared: BTreeSet<String>,
     data: Vec<u8>,
     blank: Texture,
 }
@@ -176,12 +179,10 @@ type File = (String, String, Vec<u8>);
 impl Host {
     fn load(romfs: &Romfs, template: &ActorPack) -> Result<Self> {
         let shown = Shown::of(template)?;
-        ensure!(shown.project == shown.fmdb, "a sign's model is {shown:?}");
-        let model = shown.fmdb;
-        let file = romfs.read(&model_file(&model, &model))?;
+        let (project, model) = (shown.project, shown.fmdb);
+        let file = romfs.read(&model_file(&project, &model))?;
         let worn = materials(&file)?.into_iter().flat_map(|m| m.textures);
-        let (albedos, shared): (BTreeSet<String>, _) = worn.partition(|t| t.contains("_Alb"));
-        let albedo = (albedos.into_iter().next()).context("a sign with no albedo")?;
+        let albedo = (worn.into_iter().find(|t| t.contains("_Alb"))).context("no albedo")?;
         let data = romfs.read(&textures::path(&albedo))?;
         let stem = albedo.strip_suffix("0").context("a sign's first albedo")?;
         let painted = (0..PAINTED).map(|n| {
@@ -190,10 +191,10 @@ impl Host {
         });
         let blank = blank(painted.collect::<Result<_>>()?)?;
         Ok(Self {
+            project,
             model,
             file,
             albedo,
-            shared,
             data,
             blank,
         })
@@ -217,17 +218,14 @@ impl Host {
             &drawn.rgba,
             |_, _| false,
         )?;
-        let renamed = rename(&self.file, &self.model, model)?;
-        let file = (self.shared.iter()).try_fold(renamed, |f, t| {
-            rename(&f, &t.replace(&self.model, model), t)
-        })?;
+        let whole = |model: &str| format!("{}.{model}", self.project);
+        let file = rename_whole(&self.file, &whole(&self.model), &whole(model))?;
+        let file = rename_whole(&file, &self.model, model)?;
+        let file = rename_whole(&file, &self.albedo, &albedo)?;
+        let [path, like] = [model, &self.model].map(|m| model_file(&self.project, m));
         Ok([
             (textures::path(&albedo), textures::path(&self.albedo), data),
-            (
-                model_file(model, model),
-                model_file(&self.model, &self.model),
-                file,
-            ),
+            (path, like, file),
         ])
     }
 }
@@ -326,8 +324,8 @@ mod tests {
     }
 
     /// The model swaps its albedo by name, so a sign left with that says the
-    /// game's count, and one that lost its other animation shows the "Sold
-    /// Out" board too.
+    /// game's count. The game loads the animations of the model's own project
+    /// only, so a sign in another shows the "Sold Out" board too.
     #[test]
     fn a_sign_of_ours_wears_its_own_count_and_hides_the_board() {
         let Some(romfs) = dev_dump() else { return };
@@ -340,9 +338,11 @@ mod tests {
             let sign = Several(count).sign();
             let pack = builder.pack(&sign).unwrap();
             let shown = Shown::of(&pack).unwrap();
-            assert_eq!((&*shown.project, &*shown.fmdb), (model, model));
-            assert_eq!(shown.variations.len(), 1, "{sign}");
+            assert_eq!(shown.fmdb, model);
             let read = |rel: &str| builder.read(rel);
+            assert_eq!(shown.variations.len(), 1, "{sign}");
+            assert_eq!(shown.variations[0].project, shown.project);
+            assert_eq!(shown.hidden(&read).unwrap().len(), 1, "{sign}");
             let worn = materials(&read(&shown.model()).unwrap()).unwrap();
             for texture in worn.iter().flat_map(|m| &m.textures) {
                 let ours = texture.contains("_Alb");
@@ -351,8 +351,12 @@ mod tests {
             assert!(row(&tables.actor, &sign).is_ok());
         }
         // The game has a sign for twenty.
+        let host = Shown::of(&ActorPack::load(&romfs, ANY_SIGN).unwrap())
+            .unwrap()
+            .project;
         assert!(
-            !dir.join(model_file("Tag_Rando_000020", "Tag_Rando_000020"))
+            !dir.join("romfs")
+                .join(model_file(&host, "Tag_Rando_000020"))
                 .exists()
         );
     }
