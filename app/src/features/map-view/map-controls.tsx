@@ -11,6 +11,7 @@ import { AfterPicker } from "@/features/map-view/after-picker";
 import { AgePicker } from "@/features/map-view/age-picker";
 import { AreaSearch } from "@/features/map-view/area-search";
 import { BackButton } from "@/features/map-view/back-button";
+import { FillButton } from "@/features/map-view/fill-button";
 import { FloorPicker } from "@/features/map-view/floor-picker";
 import { RoomWarps } from "@/features/map-view/room-warps";
 import { ThreeButton } from "@/features/map-view/three-button";
@@ -97,7 +98,7 @@ export const MapControls = memo(function MapControls({
       <div className="pointer-events-none absolute inset-y-3 right-3 z-10 grid grid-rows-[1fr_auto_1fr] justify-items-end gap-1">
         <Stack>{corner}</Stack>
         <Stack>{tools}</Stack>
-        <Stack className="self-end">
+        <Stack className="items-end self-end">
           {follow}
           {frame && (
             <>
@@ -113,17 +114,21 @@ export const MapControls = memo(function MapControls({
                   <Plus />
                 </Button>
               </Tip>
-              <Tip tip="Zoom out" side="left">
-                <Button
-                  size="icon-sm"
-                  variant="secondary"
-                  className="shadow-md"
-                  aria-label="Zoom out"
-                  onClick={() => zoomBy.current?.(STEP)}
-                >
-                  <Minus />
-                </Button>
-              </Tip>
+              {/* Beside it, for a column with every tool in it is full. */}
+              <div className="flex gap-1">
+                <FillButton />
+                <Tip tip="Zoom out" side="left">
+                  <Button
+                    size="icon-sm"
+                    variant="secondary"
+                    className="shadow-md"
+                    aria-label="Zoom out"
+                    onClick={() => zoomBy.current?.(STEP)}
+                  >
+                    <Minus />
+                  </Button>
+                </Tip>
+              </div>
             </>
           )}
         </Stack>

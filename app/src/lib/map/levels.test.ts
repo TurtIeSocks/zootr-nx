@@ -18,6 +18,7 @@ import {
   picturesOf,
   pinsOn,
   rowsOn,
+  spotsOn,
   stacked,
   WORLD,
 } from "@/lib/map/levels";
@@ -35,6 +36,18 @@ test("an area shows the pins in its frame, a dungeon those on its floor", () => 
   expect(hashes({ area: "FakeKeep", age: 0, floor: "B1" })).toEqual(["4"]);
   expect(hashes({ area: "FakeKeep", age: 0, floor: "1F" })).toEqual([]);
   expect(hashes(WORLD)).toEqual([]);
+});
+
+test("an area's marks stand at its pins and its grottos' mouths, a floor's at its pins", () => {
+  const field = { area: "FakeField", age: 0, floor: null } as const;
+  expect(spotsOn(roomed(), field)).toEqual([
+    [10, 10],
+    [40, 40],
+  ]);
+  expect(spotsOn(state(), { area: "FakeKeep", age: 0, floor: "1F" })).toEqual(
+    [],
+  );
+  expect(spotsOn(state(), WORLD)).toEqual([]);
 });
 
 test("a check outside every frame, or with no pin, is listed off the map", () => {

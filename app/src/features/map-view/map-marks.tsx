@@ -1,12 +1,9 @@
 import { useMemo } from "react";
-import { AreaBadges } from "@/features/map-view/area-badges";
 import { AreaWarps } from "@/features/map-view/area-warps";
 import { ChainLayer } from "@/features/map-view/chain-layer";
 import { CheckPins } from "@/features/map-view/check-pins";
 import { DerivedPieces } from "@/features/map-view/derived-pieces";
 import { DogMarks } from "@/features/map-view/dog-marks";
-import { DoorBadges } from "@/features/map-view/door-badges";
-import { ExitMarks } from "@/features/map-view/exit-marks";
 import { FloorZones } from "@/features/map-view/floor-zones";
 import { FollowedLink } from "@/features/map-view/followed-link";
 import { GameRoomMarks } from "@/features/map-view/game-room-marks";
@@ -18,12 +15,13 @@ import { MapObjects } from "@/features/map-view/map-objects";
 import type { MapSvgProps } from "@/features/map-view/map-svg";
 import { OutlinedZones } from "@/features/map-view/outlined-zones";
 import { rowsAt } from "@/features/map-view/pin-rows";
+import { PlaceMarks } from "@/features/map-view/place-marks";
 import { Rooms } from "@/features/map-view/rooms";
 import { RowLight } from "@/features/map-view/row-light";
 import { SpreadScope } from "@/features/map-view/spread-scope";
 import { useView3d } from "@/features/map-view/view-3d";
 import type { Box, Point } from "@/lib/map/levels";
-import { hintsOn, isDungeon, pinsOn, xz } from "@/lib/map/levels";
+import { hintsOn, pinsOn, xz } from "@/lib/map/levels";
 
 /** Props for {@link MapMarks}. */
 interface MapMarksProps
@@ -127,39 +125,19 @@ export function MapMarks({
       <GameRoomMarks area={area} level={level} r={r} onLevel={onLevel} />
       <MapHooks area={area} level={level} r={r} />
       <MapObjects area={area} level={level} r={r} />
-      {!area && (
-        <AreaBadges
-          state={state}
-          level={level}
-          hidden={hidden}
-          allByHash={allByHash}
-          hints={hints}
-          r={r}
-          onLevel={onLevel}
-        />
-      )}
-      {!area && <AreaWarps state={state} age={level.age} r={r} />}
-      {area && !isDungeon(area) && (
-        <DoorBadges
-          state={state}
-          level={level}
-          area={area}
-          frame={frame}
-          doors={doors}
-          allByHash={allByHash}
-          hints={hints}
-          r={r}
-          onLevel={onLevel}
-        />
-      )}
-      <ExitMarks
+      <PlaceMarks
         state={state}
         level={level}
         area={area}
+        hidden={hidden}
         frame={frame}
+        doors={doors}
+        allByHash={allByHash}
+        hints={hints}
         r={r}
         onLevel={onLevel}
       />
+      {!area && <AreaWarps state={state} age={level.age} r={r} />}
       {flat ? (
         <SpreadScope
           shown={shown}

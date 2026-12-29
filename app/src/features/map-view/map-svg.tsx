@@ -1,9 +1,4 @@
-import {
-  type RefObject,
-  useCallback,
-  useImperativeHandle,
-  useMemo,
-} from "react";
+import { type RefObject, useImperativeHandle, useMemo } from "react";
 import type { Area, DoorRow, HintSource, MapState, Row } from "@/bindings";
 import { useBoxPick } from "@/features/map-view/box-select";
 import { deselect } from "@/features/map-view/dev-picks";
@@ -12,10 +7,11 @@ import { MapEdits } from "@/features/map-view/map-edits";
 import { MapMarks } from "@/features/map-view/map-marks";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
 import { Marquee } from "@/features/map-view/marquee";
+import { usePainted } from "@/features/map-view/painted";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
+import { useFills } from "@/features/map-view/use-fills";
 import { useZoom } from "@/features/map-view/use-zoom";
-import type { Point } from "@/lib/map/levels";
-import { type Box, inside, type Level, xz } from "@/lib/map/levels";
+import { type Box, inside, type Level, spanOf, xz } from "@/lib/map/levels";
 
 /** Props for {@link MapSvg}. */
 export interface MapSvgProps {
@@ -51,7 +47,7 @@ export interface MapSvgProps {
 
 /** The level's pictures, with its badges, exits, hints and pins over them,
  * as one SVG: wheel to zoom about the pointer, drag to pan, double-click to
- * see it whole. A click on nothing closes dev mode's card. The zoom and pan are its own, so a pan redraws only this.
+ * see it as it opened. A click on nothing closes dev mode's card. The zoom and pan are its own, so a pan redraws only this.
  * Its pins are memoized, so keep the callbacks handed in stable. */
 export function MapSvg({
   state,
@@ -70,10 +66,18 @@ export function MapSvg({
     pins.filter((p) => inside(box, ...xz(p))),
   );
 
+  const fills = useFills();
+
+  const map = fills ? pictures.join() : "";
+
   const whole = useMemo((): Box => frame ?? [0, 0, 1, 1], [frame]);
 
-  const { box, setBox, svg, handlers, zoom, marquee } = useZoom(
+  const home = usePainted(whole, map, state, level);
+
+  const { box, bring, svg, handlers, zoom, marquee } = useZoom(
     whole,
+    home,
+    map,
     onMove,
     keep,
     boxed,
@@ -81,21 +85,7 @@ export function MapSvg({
   );
   useImperativeHandle(zoomBy, () => zoom);
 
-  const r = box[2] / 110;
-
-  const bring = useCallback(
-    ([x, , z]: Point, wide?: number) => {
-      // Off the picture there's nothing to see round it.
-      if (!inside(whole, x, z)) return;
-      setBox((b) => {
-        const k = wide ? Math.min(1, wide / b[2]) : 1;
-        if (k === 1 && near(b, x, z)) return b;
-        const [w, d] = [b[2] * k, b[3] * k];
-        return [x - w / 2, z - d / 2, w, d];
-      });
-    },
-    [whole, setBox],
-  );
+  const r = spanOf(box, whole) / 110;
 
   if (!frame) return null;
 
@@ -131,9 +121,4 @@ export function MapSvg({
       {marquee && <Marquee box={marquee} r={r} />}
     </svg>
   );
-}
-
-/** Whether `(x, z)` lies well inside `box`, a tenth of it from each edge. */
-function near([left, top, w, d]: Box, x: number, z: number) {
-  return inside([left + w / 10, top + d / 10, w * 0.8, d * 0.8], x, z);
 }
