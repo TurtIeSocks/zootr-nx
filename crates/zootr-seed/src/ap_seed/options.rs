@@ -473,7 +473,7 @@ const HELD: &[(Pick, &str, Archipelago)] = &[
     // The world's rules can't read a seed's draw yet.
     (
         Enemies::Shuffled.pick(),
-        " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
+        " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas and scrubs stay put. An enemy that drops a check still changes kind, and its check and its switch stay with its spot. Where beating enemies opens something or drops a check, logic asks for what beats the ones drawn there",
         Later(ENEMY_SHUFFLE),
     ),
     (
