@@ -14,12 +14,14 @@ use zootr_edits::carpenters;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::living::{self, Soul};
+use zootr_ids::progressive::{Level, Lines};
 use zootr_ids::settings::{
     BossKeys, DoorOfTime, DungeonEntrances, DungeonKeys, DungeonRewards, FortressKeys, IceTraps,
     KeyRings, LinksPocket, Logic, MapsCompasses, Setting, Settings, favorites,
 };
 use zootr_ids::vocab::Item;
 use zootr_logic::holders::roster;
+use zootr_logic::impossible::every_kind;
 use zootr_logic::keys::maps;
 use zootr_logic::logic::scope::Inside;
 use zootr_logic::logic::{Data, World, held, worst};
@@ -215,6 +217,29 @@ fn a_check_no_item_reaches_keeps_its_own() {
     assert_eq!(rock.item, rock.vanilla);
     let moved = |s: &Spot| !s.impossible && s.item != s.vanilla;
     assert!(dealt.spots.iter().any(moved), "the rest still shuffle");
+}
+
+/// A second copy of a place, drawn as scenery, holds its twin's upgrade
+/// too: shuffled, it would deal that upgrade twice.
+#[test]
+fn a_seed_deals_each_upgrade_once_for_each_of_its_levels() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let mut settings = every_kind();
+    settings.set(Setting::ShuffleStickBag, true);
+    settings.set(Setting::ShuffleNutBag, true);
+    let seed = seed(&romfs, settings, &Extras::default());
+    let dealt = |line: &[Level]| {
+        let holds = |s: &&Spot| line.iter().any(|(drop, _)| **drop == *s.item);
+        (seed.spots.iter().filter(|s| !s.impossible).filter(holds)).count()
+    };
+    let wrong: Vec<_> = Lines::of(&seed.new_game)
+        .all()
+        .map(|line| (line[0].0, line.len(), dealt(line)))
+        .filter(|(_, levels, dealt)| levels != dealt)
+        .collect();
+    assert!(wrong.is_empty(), "(line, levels, dealt): {wrong:?}");
 }
 
 #[test]

@@ -78,7 +78,7 @@ hash = 182031956235860994
 # flag. The chest sits on the ledge above, reached by the bean ride from
 # the soil north of the bridge.
 name = "KF Deku Scrub Near Bridge" # the scenery twin of LW Deku Scrub Near Bridge
-gap = "Logic holding every item never reaches its place in Kokiri Forest."
+impossible = "The Lost Woods scrub's scenery twin, in a corner an invisible wall and a rock ridge close. It sells under its twin's flag, so the bag is bought in the Lost Woods."
 
 [[check]]
 hash = 9623998892552467148
