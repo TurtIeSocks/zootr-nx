@@ -61,6 +61,8 @@ pub struct Slot {
     pub presence: HashMap<u64, Presence>,
     /// The sign under each placement that has one.
     pub signs: HashMap<u64, u64>,
+    /// How far behind its goods its vanilla sign stands, in metres.
+    pub sign_behind: Option<f32>,
     /// The vanilla "Sold Out" board behind each placement that has one.
     pub boarded: HashMap<u64, u64>,
     pub pos: [f32; 3],

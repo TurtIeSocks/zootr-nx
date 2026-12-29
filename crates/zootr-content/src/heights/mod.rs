@@ -20,7 +20,7 @@ use crate::actors::{ANIMATION, MODEL};
 use crate::known::{ItemName, Name, field, hash};
 use crate::notes;
 use crate::standins::SPIN;
-use table::{MODELS, PLANKS, POSES};
+use table::{FRONTS, MODELS, PLANKS, POSES};
 
 /// A turn's rows: the rows of `Rz · Ry · Rx` for Euler X, Y, Z.
 pub type Turn = [[f32; 3]; 3];
@@ -151,11 +151,18 @@ fn model_row(key: u64) -> Option<(Kind, Frame, &'static [[i16; 3]])> {
 }
 
 /// How far the plank under shop slot `slot` (its placement's hash) sits
-/// from the slot, read from the shop's collision. `None` where no
-/// collision stands under it: the Zora Shop's shelves have none.
+/// from the slot: the shop's collision, or its drawn shelf where it has
+/// none, as in the Zora Shop.
 pub fn plank(slot: u64) -> Option<f32> {
     let at = PLANKS.binary_search_by_key(&slot, |(s, _)| *s).ok()?;
     Some(PLANKS[at].1)
+}
+
+/// How far in front of shop slot `slot` its shelf's drawn front stands
+/// where a count sign hangs, the way the shelf faces.
+pub fn shelf_front(slot: u64) -> Option<f32> {
+    let at = FRONTS.binary_search_by_key(&slot, |(s, _)| *s).ok()?;
+    Some(FRONTS[at].1)
 }
 
 fn pose_row(key: u64) -> Option<&'static [Frame]> {
@@ -681,6 +688,7 @@ mod tests {
         assert!(MODELS.windows(2).all(|w| w[0].0.0 < w[1].0.0));
         assert!(POSES.windows(2).all(|w| w[0].0.0 < w[1].0.0));
         assert!(PLANKS.windows(2).all(|w| w[0].0 < w[1].0));
+        assert!(FRONTS.windows(2).all(|w| w[0].0 < w[1].0));
         assert!(MODELS.iter().all(|(.., p)| !p.is_empty()));
         let text = include_str!("table.rs");
         assert!(text.starts_with("//! Written by `zootr probe heights`"));

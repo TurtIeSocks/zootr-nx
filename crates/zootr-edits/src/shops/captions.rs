@@ -70,7 +70,7 @@ mod tests {
             on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let copies = captions(&romfs, &shelves, &[]).unwrap();
         // Each level it can show has its caption.
         let longshot = format!("{}_ShopCaption", item::LONGSHOT);
@@ -115,7 +115,7 @@ mod tests {
             shop_slots: Some(crate::settings::ShopSlots::One),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &foreign).unwrap();
         let copies = captions(&romfs, &shelves, &foreign).unwrap();
         let line = (copies.new.iter())
             .find(|l| l.label == format!("{trap}_ShopCaption"))

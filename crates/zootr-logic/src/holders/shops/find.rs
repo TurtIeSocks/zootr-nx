@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result};
-use ounce_formats::vec3::dist;
+use ounce_formats::vec3::{dist, flat};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
@@ -92,6 +92,7 @@ struct Found {
     goods_index: i32,
     presence: Option<Presence>,
     sign: Option<u64>,
+    sign_behind: Option<f32>,
     boarded: Option<u64>,
 }
 
@@ -125,6 +126,10 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
         let area = AreaName::of(checks::area_of(&file));
         let adult = !checks::is_child(&file);
         let sold_out = sold_out(actors(&doc.root)?);
+        let spot = |hash: u64| {
+            let mut placed = actors(&doc.root).ok()?.iter();
+            vec3(placed.find(|a| hash_of(a) == Some(hash))?, TRANSLATE)
+        };
         for actor in actors(&doc.root)? {
             let goods = str_field(actor, GYAML).unwrap_or_default();
             if goods.starts_with(KEEPER) {
@@ -154,16 +159,19 @@ pub fn slots(romfs: &Romfs) -> Result<Vec<Slot>> {
             if !goods.starts_with(GOODS) || NOT_GOODS.iter().any(|n| goods.starts_with(n)) {
                 continue;
             }
+            let pos = vec3(actor, TRANSLATE).context("a shelf actor without Translate")?;
+            let sign = signs_of(actor).find(|s| !sold_out.contains(s));
             found.push(Found {
                 adult,
                 area,
                 goods: ItemName::of(goods),
                 hash: hash_of(actor).context("a shelf actor without Hash")?,
-                pos: vec3(actor, TRANSLATE).context("a shelf actor without Translate")?,
+                pos,
                 rotate: vec3(actor, ROTATE),
                 goods_index: goods_index(actor),
                 presence: presence_of(actor),
-                sign: signs_of(actor).find(|s| !sold_out.contains(s)),
+                sign,
+                sign_behind: sign.and_then(spot).map(|sign| flat(sign, pos)),
                 boarded: None,
             });
         }
@@ -227,6 +235,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 slot.placements.push(f.hash);
                 slot.presence.extend(presence);
                 slot.signs.extend(signs);
+                slot.sign_behind = slot.sign_behind.or(f.sign_behind);
                 slot.boarded.extend(boarded);
             }
             None => slots.push(Slot {
@@ -238,6 +247,7 @@ fn merge(mut found: Vec<Found>) -> Vec<Slot> {
                 placements: vec![f.hash],
                 presence,
                 signs,
+                sign_behind: f.sign_behind,
                 boarded: boarded.into_iter().collect(),
                 pos: f.pos,
                 rotate: f.rotate,

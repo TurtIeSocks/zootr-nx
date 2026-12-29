@@ -18,9 +18,11 @@ use zootr_ids::progressive;
 use zootr_ids::settings::{Bombchus, NewGame, Setting, SilverModes, SilverRupees, Words};
 use zootr_logic::keys::KeyModes;
 
-const MODELS: &str = "Model/";
+use super::shelf::{floors, fronts, planks};
+
+pub(super) const MODELS: &str = "Model/";
 const ARCHIVE: &str = ".anim.bfres.zs";
-const MODEL: &str = ".bfres.zs";
+pub(super) const MODEL: &str = ".bfres.zs";
 /// The bone every pose moves, and the one under it.
 const ROOT: &str = "Root";
 /// Rupees aren't in the pool as their chest forms, but stand in for it.
@@ -334,67 +336,24 @@ pub(super) fn heights(romfs: &Romfs) -> Result<()> {
         println!("    (n!({key:#018x}), &[{}]),", each.join(","));
     }
     println!("];");
-    let planks = planks(&floors(romfs, &zootr_edits::shops::slots(romfs)?)?);
-    println!();
-    println!("{PLANKS_DOC}");
-    println!("#[rustfmt::skip]");
-    println!(
-        "pub(super) const PLANKS: [(u64, f32); {}] = [",
-        planks.len()
-    );
-    for (slot, plank) in &planks {
-        println!("    ({slot:#018x}, {plank:.4}),");
-    }
-    println!("];");
+    let slots = zootr_edits::shops::slots(romfs)?;
+    let planks = planks(romfs, &slots)?;
+    slot_table("PLANKS", PLANKS_DOC, &planks, 4);
+    slot_table("FRONTS", FRONTS_DOC, &fronts(romfs, &slots)?, 3);
     Ok(())
 }
 
-/// How far below a shop slot a collision floor may sit and still be its
-/// plank, not the room's floor or a lower shelf's.
-const PLANK_BELOW: f32 = -0.3;
-/// How far above a shop slot its plank may sit: the placements sit on
-/// theirs to under a centimetre above.
-const PLANK_ABOVE: f32 = 0.1;
-/// How far above a shop slot `probe shelves` lists floors: a shelf's
-/// reach, so the one above shows.
-const SHELF_REACH: f32 = 0.6;
-
-/// The collision floors near each shop slot, by its hash, as heights off
-/// the slot, low to high: its plank and whatever else stands within a
-/// shelf's reach. A slot no map places has none.
-fn floors(romfs: &Romfs, slots: &[zootr_edits::shops::Slot]) -> Result<HashMap<u64, Vec<f32>>> {
-    let maps = zootr_game::placed::placed_by_map(romfs, |_| true)?;
-    let mut floors = HashMap::new();
-    for (map, placed) in &maps {
-        let here: Vec<&zootr_edits::shops::Slot> = (slots.iter())
-            .filter(|s| placed.iter().any(|p| p.hash == Some(s.hash())))
-            .collect();
-        if here.is_empty() {
-            continue;
-        }
-        let walls = zootr_derive::nav::mesh::walls(romfs, map, placed)?;
-        for slot in here {
-            let [x, y, z] = slot.pos;
-            let mut near: Vec<f32> = (walls.solid.iter().chain(&walls.air))
-                .flat_map(|wall| wall.floors_at(x, z))
-                .map(|f| f - y)
-                .filter(|f| (PLANK_BELOW..SHELF_REACH).contains(f))
-                .collect();
-            near.sort_by(f32::total_cmp);
-            floors.insert(slot.hash(), near);
-        }
+/// Prints `rows` as the table `name`, a length for each shop slot, to
+/// `digits` decimals.
+fn slot_table(name: &str, doc: &str, rows: &BTreeMap<u64, f32>, digits: usize) {
+    println!();
+    println!("{doc}");
+    println!("#[rustfmt::skip]");
+    println!("pub(super) const {name}: [(u64, f32); {}] = [", rows.len());
+    for (slot, length) in rows {
+        println!("    ({slot:#018x}, {length:.digits$}),");
     }
-    Ok(floors)
-}
-
-/// Each slot's plank, by its hash: the highest floor under it.
-fn planks(floors: &HashMap<u64, Vec<f32>>) -> BTreeMap<u64, f32> {
-    (floors.iter())
-        .filter_map(|(slot, near)| {
-            let plank = near.iter().rev().find(|&&f| f <= PLANK_ABOVE)?;
-            Some((*slot, *plank))
-        })
-        .collect()
+    println!("];");
 }
 
 const HEADER: &str = "\
@@ -414,8 +373,11 @@ use crate::n;
 
 const PLANKS_DOC: &str = "\
 /// Each shop slot's plank, by its placement's hash, in hash order: how far
-/// the shop's collision floor under it sits from it. A slot with none
-/// isn't listed.";
+/// it sits from the slot.";
+
+const FRONTS_DOC: &str = "\
+/// Each shop slot's shelf's drawn front, by its placement's hash, in hash
+/// order: how far in front of the slot it is where a count sign hangs.";
 
 const POSES_DOC: &str = "\
 /// Each pose's root transform at every frame of its clip, by its key's
@@ -643,24 +605,6 @@ mod tests {
     use zootr_game::game::dev_dump;
     use zootr_game::known::item;
     use zootr_game::known::ours::name;
-
-    /// The table's planks are the shop collision's: every slot but the
-    /// Zora Shop's eight stands on one.
-    #[test]
-    fn every_shop_slot_sits_on_the_plank_its_collision_has() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = zootr_edits::shops::slots(&romfs).unwrap();
-        let fresh = planks(&floors(&romfs, &slots).unwrap());
-        assert_eq!(fresh.len(), slots.len() - 8);
-        for slot in &slots {
-            let (want, have) = (fresh.get(&slot.hash()), heights::plank(slot.hash()));
-            let same = match (want, have) {
-                (Some(w), Some(h)) => (w - h).abs() < 1e-4,
-                (w, h) => w.is_none() && h.is_none(),
-            };
-            assert!(same, "{} {}: {want:?} vs {have:?}", slot.shop, slot.number);
-        }
-    }
 
     /// The table is fresh: every holder a seed can show finds its model,
     /// from its mesh or at least its box, and its pose. Nothing falls back
