@@ -20,6 +20,7 @@ use zootr_seed::map::shown::State;
 mod asks;
 mod carry;
 mod dive;
+mod ride;
 
 use self::asks::{Ask, afloat, asked, glided, hops};
 use super::{Ground, Level, Zone};
@@ -135,12 +136,24 @@ impl Step {
     fn via(&self) -> Via {
         let c = &self.crossing;
         match c.via {
+            Via::Ride => Via::Ride,
             _ if (self.asks.iter()).any(|a| matches!(a, Ask::Hover | Ask::Glide)) => Via::Hover,
             _ if self.asks.contains(&Ask::Jump) => Via::Jump,
             Via::Jump | Via::Hover if c.leave[1] - c.land[1] > DROP => Via::Drop,
             Via::Jump | Via::Hover => Via::Walk,
             via => via,
         }
+    }
+}
+
+/// The kind of a way that gets into its zone by `via` and `asks` all this.
+fn kind(via: Via, asks: &BTreeSet<Ask>) -> Via {
+    let any = |of: fn(&Ask) -> bool| asks.iter().any(of);
+    match via {
+        _ if any(|a| matches!(a, Ask::Ride(_))) => Via::Ride,
+        _ if any(|a| matches!(a, Ask::Silver | Ask::Gold)) => Via::Dive,
+        Via::Walk if asks.contains(&Ask::Swim) => Via::Swim,
+        via => via,
     }
 }
 
@@ -321,6 +334,21 @@ impl Ground {
         steps.extend(dive::sinks(&steps, &beds));
         steps.extend(dive::rises(&steps, &beds, reach.sunk_step_up.value));
         steps.extend(dive::dived(&beds));
+        let on = |f: usize| of[f].is_some() && !bottoms[f];
+        let (beans, rides) =
+            ride::rides((romfs, map, search.book), &floor.level, &dry, &jumps, on)?;
+        for s in rides {
+            let open = self.unblocked(&dry, &air, vec![s.crossing], state).pop();
+            let Some(c) = open else { continue };
+            let past = floor.on_way(&[c.leave, c.land]);
+            let past = past.iter().map(|(h, _)| Ask::Clear(index[h]));
+            let swims = deep[c.to].then_some(Ask::Swim);
+            steps.push(Step {
+                asks: s.asks.into_iter().chain(past).chain(swims).collect(),
+                crossing: c,
+                far: s.far,
+            });
+        }
         going()?;
         let mut out = vec![vec![]; of.len()];
         let index_from = |steps: &[Step], first: usize, out: &mut [Vec<usize>]| {
@@ -372,6 +400,7 @@ impl Ground {
             Ask::Silver => parse("silver-scale"),
             Ask::Gold => parse("item:silver-scale*2"),
             Ask::Bed => parse("iron-boots"),
+            Ask::Ride(i) => parse(&beans[i].0),
             Ask::Clear(i) | Ask::Wall(i) => parse(&floor.obstacles[i].1.needs),
         };
         let bans: [fn(Ask) -> bool; 7] = [
@@ -379,7 +408,7 @@ impl Ground {
             Ask::floats,
             |a| a == Ask::Hover,
             |a| matches!(a, Ask::Jump | Ask::Hover),
-            |a| matches!(a, Ask::Jump | Ask::Hover | Ask::Glide),
+            |a| matches!(a, Ask::Jump | Ask::Hover | Ask::Glide | Ask::Ride(_)),
             |a| a.breaks().is_some(),
             |a| a.breaks().is_some() || a.floats(),
         ];
@@ -415,17 +444,16 @@ impl Ground {
                 let free = sets.iter().any(|s| s.is_empty());
                 let needs = (!free).then(|| Expr::Any(either).simplified()).flatten();
                 let step = &steps[into];
-                let dives = |a: &Ask| matches!(a, Ask::Silver | Ask::Gold);
-                let via = match step.via() {
-                    _ if best.asks.iter().any(dives) => Via::Dive,
-                    Via::Walk if best.asks.contains(&Ask::Swim) => Via::Swim,
-                    via => via,
-                };
+                // A leaf is got on by its soil, wherever he gets off it.
+                let soil = best.asks.iter().find_map(|a| match a {
+                    Ask::Ride(i) => Some(beans[*i].1),
+                    _ => None,
+                });
                 ways.push(Way {
                     from: a,
                     to: b,
-                    via,
-                    leave: step.crossing.leave,
+                    via: kind(step.via(), &best.asks),
+                    leave: soil.unwrap_or(step.crossing.leave),
                     land: step.crossing.land,
                     far: step.far,
                     needs: needs.map_or_else(|| ALWAYS.to_owned(), |n| n.to_string()),
@@ -805,6 +833,17 @@ pub(super) mod tests {
         let steps = [step(0, 1, Via::Walk, &[]), step(1, 2, Via::Walk, &[])];
         assert_eq!(way(&steps, &[0, 1, 2], 1, |_| false), Some((0, 0)));
         assert_eq!(way(&steps, &[0, 1, 2], 2, |_| false), None);
+    }
+
+    /// The Death Mountain Crater's leaf lets him off on a strip beside the
+    /// zone he walks into.
+    #[test]
+    fn a_way_is_a_ride_however_it_ends() {
+        let asks = |all: &[Ask]| all.iter().copied().collect();
+        assert_eq!(kind(Via::Walk, &asks(&[Ask::Ride(0)])), Via::Ride);
+        assert_eq!(kind(Via::Drop, &asks(&[Ask::Gold])), Via::Dive);
+        assert_eq!(kind(Via::Walk, &asks(&[Ask::Swim])), Via::Swim);
+        assert_eq!(kind(Via::Drop, &asks(&[Ask::Swim])), Via::Drop);
     }
 
     /// Only the shortest hops between two pieces of floor are looked at, and

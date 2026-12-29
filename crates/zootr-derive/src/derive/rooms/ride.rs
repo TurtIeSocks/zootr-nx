@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use crate::nav::Level;
 use crate::nav::graph::{DROP_MIN, Graph, LOOK};
-use crate::nav::limits::limits;
+use crate::nav::limits::{Jumps, limits};
 use crate::nav::shape::Solid;
 use zootr_game::placed::Placement;
 use zootr_game::rails::{Rail, Rider, curve};
@@ -167,7 +167,7 @@ pub(super) fn rides(
 /// How Link gets off a deck onto floor, by the limits the graph links
 /// floors with.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) enum Off {
+pub(crate) enum Off {
     /// A step up or down onto floor at the deck's edge.
     Step,
     /// A level jump across a gap, in m.
@@ -250,7 +250,7 @@ impl<'a> Leaf<'a> {
 /// Where Link gets off a leaf: at its stop near `stop`, slowed to
 /// `speed`, from `leave` on its deck to `land` on face `face`.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Landing {
+pub(crate) struct Landing {
     pub face: usize,
     pub stop: [f32; 3],
     pub speed: f32,
@@ -270,17 +270,17 @@ pub(super) fn decks(leaf: &Leaf) -> Vec<[f32; 3]> {
 
 /// Each face Link gets off `leaf` onto, the easiest way: from its deck
 /// wherever it runs within its slowing distance of a stop, sampled every
-/// [`SAMPLE`] m along the rail as the game draws it.
-pub(super) fn landings(graph: &Graph, leaf: &Leaf) -> Vec<Landing> {
-    let l = limits();
-    let far = l.level_jump().max(l.hover()).max(l.leap(l.drop()));
+/// [`SAMPLE`] m along the rail as the game draws it. He goes as far as
+/// `jumps` says.
+pub(super) fn landings(graph: &Graph, leaf: &Leaf, jumps: &Jumps) -> Vec<Landing> {
+    let far = (jumps.level().max(jumps.hover())).max(jumps.leap(limits().drop()));
     let deck = leaf.deck;
     let decks = decks(leaf);
     let mut best: std::collections::BTreeMap<usize, Landing> = Default::default();
     for &stop in &leaf.stops {
         for &on in decks.iter().filter(|d| dist(**d, stop) <= leaf.slow) {
             for floor in graph.floors_near(on, deck.edge + far) {
-                let Some((leave, off)) = off(graph, on, deck.edge, floor.at) else {
+                let Some((leave, off)) = off(graph, on, deck.edge, floor.at, jumps) else {
                     continue;
                 };
                 let landing = Landing {
@@ -304,7 +304,13 @@ pub(super) fn landings(graph: &Graph, leaf: &Leaf) -> Vec<Landing> {
 /// How Link gets from the deck at `on`, standing up to `edge` from it, to
 /// the floor at `land`, and where he leaves the deck: `None` past every
 /// limit, or through a wall.
-fn off(graph: &Graph, on: [f32; 3], edge: f32, land: [f32; 3]) -> Option<([f32; 3], Off)> {
+fn off(
+    graph: &Graph,
+    on: [f32; 3],
+    edge: f32,
+    land: [f32; 3],
+    jumps: &Jumps,
+) -> Option<([f32; 3], Off)> {
     let l = limits();
     let (dx, dz) = (land[0] - on[0], land[2] - on[2]);
     let flat = dx.hypot(dz);
@@ -315,11 +321,11 @@ fn off(graph: &Graph, on: [f32; 3], edge: f32, land: [f32; 3]) -> Option<([f32; 
     let level = fall.abs() <= up;
     let way = if gap <= LOOK && -fall <= up && fall <= l.drop() {
         Off::Step
-    } else if level && gap <= l.level_jump() {
+    } else if level && gap <= jumps.level() {
         Off::Jump(gap)
-    } else if fall >= DROP_MIN && fall <= l.drop() && gap <= l.leap(fall) {
+    } else if fall >= DROP_MIN && fall <= l.drop() && gap <= jumps.leap(fall) {
         Off::Leap(gap, fall)
-    } else if level && gap <= l.hover() {
+    } else if level && gap <= jumps.hover() {
         Off::Hover(gap)
     } else {
         return None;
@@ -454,7 +460,7 @@ mod tests {
 
     /// Each face Link gets off onto, and how.
     fn offs(graph: &Graph, leaf: &Leaf) -> Vec<(usize, Off)> {
-        landings(graph, leaf)
+        landings(graph, leaf, &limits().jumps())
             .iter()
             .map(|l| (l.face, l.off))
             .collect()
@@ -470,7 +476,7 @@ mod tests {
         ]);
         let g = Graph::build(&m, &[], graph::step_up());
         let rail = line();
-        let ride = landings(&g, &leaf(&rail, &[[30.0, 1.0, 0.0]]));
+        let ride = landings(&g, &leaf(&rail, &[[30.0, 1.0, 0.0]]), &limits().jumps());
         assert_eq!(
             ride.iter().map(|l| l.face).collect::<Vec<_>>(),
             [0],
@@ -499,7 +505,7 @@ mod tests {
         };
         let m = mesh(&[quad(15.0, 4.0, 16.0, 5.2, FLOOR)]);
         let g = Graph::build(&m, &[], graph::step_up());
-        let ride = landings(&g, &leaf(&rail, &[[14.14, 1.0, 5.86]]));
+        let ride = landings(&g, &leaf(&rail, &[[14.14, 1.0, 5.86]]), &limits().jumps());
         assert!(!ride.is_empty());
         assert!(ride.iter().all(|l| l.off == Off::Step), "{ride:?}");
     }

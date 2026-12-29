@@ -58,7 +58,11 @@ fn links(drafts: &[DevLinkDraft]) -> anyhow::Result<Vec<DraftLink<'_>>> {
 /// what's in it.
 fn said(way: &Way) -> String {
     let rise = way.land[1] - way.leave[1];
-    let far = (way.far > 0.0).then(|| format!("{:.1} m across", way.far));
+    let across = match way.via {
+        Via::Ride => "off the leaf",
+        _ => "across",
+    };
+    let far = (way.far > 0.0).then(|| format!("{:.1} m {across}", way.far));
     let high = (rise.abs() >= 0.5).then(|| {
         let to = if rise > 0.0 { "up" } else { "down" };
         format!("{:.1} m {to}", rise.abs())
@@ -79,6 +83,10 @@ fn said(way: &Way) -> String {
 /// enough to see, each end in its zone.
 fn ends(way: &Way, from: &Part, to: &Part) -> Ends {
     let [a, b] = [way.leave, way.land].map(|[x, _, z]| [x, z]);
+    // From the soil to where he gets off, however far the leaf goes.
+    if way.via == Via::Ride {
+        return [nearest_in(&from.outline, a), nearest_in(&to.outline, b)];
+    }
     let along = [b[0] - a[0], b[1] - a[1]];
     let far = along[0].hypot(along[1]);
     let (along, far) = match far > 0.01 {
@@ -244,6 +252,13 @@ mod tests {
         let jump = way([10.0, 0.0, 5.0], [14.0, -1.0, 5.0], 4.0);
         assert_eq!(ends(&jump, &a, &b), [[10.0, 5.0], [14.0, 5.0]]);
         assert_eq!(said(&jump), "Drafted: jump, 4.0 m across, 1.0 m down");
+        let b = square([60.0, 0.0]);
+        let ride = Way {
+            via: Via::Ride,
+            ..way([2.0, 0.0, 5.0], [61.0, 9.0, 5.0], 0.7)
+        };
+        assert_eq!(ends(&ride, &a, &b), [[2.0, 5.0], [61.0, 5.0]]);
+        assert_eq!(said(&ride), "Drafted: ride, 0.7 m off the leaf, 9.0 m up");
     }
 
     /// What a rule clears is named: an invisible wall can't be seen.

@@ -16,7 +16,7 @@ use super::render::CheckOut;
 use super::ride;
 use crate::nav::Level;
 use crate::nav::graph::Graph;
-use crate::nav::limits::{Holder, limits};
+use crate::nav::limits::{Holder, Jumps, limits};
 use zootr_game::checks;
 use zootr_game::known::MapName;
 use zootr_game::placed::{Map, map_of};
@@ -140,7 +140,7 @@ pub fn landings(
 }
 
 /// A plant's ride in the adult's map.
-pub(super) struct Ride<'s> {
+pub(crate) struct Ride<'s> {
     pub plant: u64,
     pub soil: u64,
     /// Where it leaves from: the soil.
@@ -151,16 +151,18 @@ pub(super) struct Ride<'s> {
 /// Where Link gets off a plant's leaf onto floor: the face, the way from
 /// the deck to it, and the stop he gets off at. `None` for a leaf that
 /// links no stop, read as a lift: a guess.
-pub(super) type Off = (usize, Segment, Option<ride::Landing>);
+pub(crate) type Off = (usize, Segment, Option<ride::Landing>);
 
 /// Each floor Link gets off `ride`'s leaf onto, and the deck where it
 /// slows at each stop: at its stops ([`ride::landings`]), or, for a leaf
-/// with none, beside each of its rail's points as a lift.
-pub(super) fn offs(
+/// with none, beside each of its rail's points as a lift. He goes as far
+/// as `jumps` says.
+pub(crate) fn offs(
     romfs: &Romfs,
     level: &Level,
     graph: &Graph,
     ride: &Ride,
+    jumps: &Jumps,
 ) -> Result<(Vec<Off>, Vec<[f32; 3]>)> {
     let leaf = level.placed.iter().find(|p| p.hash == Some(ride.plant));
     let Some(leaf) = leaf else {
@@ -168,7 +170,7 @@ pub(super) fn offs(
     };
     let deck = ride::deck(romfs, leaf)?;
     if let Some(stops) = ride::Leaf::of(ride.ride, deck) {
-        let offs = (ride::landings(graph, &stops).into_iter())
+        let offs = (ride::landings(graph, &stops, jumps).into_iter())
             .map(|l| (l.face, (l.leave, l.land), Some(l)))
             .collect();
         return Ok((offs, ride::decks(&stops)));
@@ -323,7 +325,7 @@ pub(super) fn planted<'s>(
 }
 
 /// The rides that leave from `map`'s soils.
-pub(super) fn rides<'s>(
+pub(crate) fn rides<'s>(
     soils: &'s [Soil],
     map: &'s MapName,
 ) -> impl Iterator<Item = Ride<'s>> + 's {

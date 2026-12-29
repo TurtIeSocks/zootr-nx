@@ -29,6 +29,8 @@ pub enum Ask {
     Gold,
     /// The bed of deep water walked on.
     Bed,
+    /// A bean's leaf ridden, by its place in the list.
+    Ride(usize),
 }
 
 impl Ask {
@@ -42,6 +44,7 @@ impl Ask {
             Self::Clear(_) | Self::Wall(_) => 40,
             Self::Gold => 60,
             Self::Hover => 80,
+            Self::Ride(_) => 100,
             Self::Glide => 120,
             Self::Bed => 160,
         }
