@@ -112,12 +112,16 @@ pub(super) fn flows(rewrites: &mut Rewrites, spot: &Spot) -> Result<()> {
         entry::EVENT_TRIGGER_SET_MODEL_ALPHA,
     );
     let mut fade = Model::first(&rewrites.flow(flow::GIMMICK_FLOW_GRAVE_YARD)?, faint)?;
-    fade.actor.name = actor::NPC_EVENT_STARTER.to_string();
     // Every map's stand is the same one, a hand's width apart at most.
     let [x, y, z] = spot.stands.first().context("no stand")?.at;
     let to = Value::Float(vec![x + spot.loops, y, z]);
     let mut run = Model::first(&rewrites.flow(scene::GERUDO_0010)?, RUN)?;
     flows::set(&mut run.params, "Pos", to)?;
+    // An actor of the other flows has none of the settings the game reads as
+    // this one starts, and it crashes without them.
+    let dog = Model::first(&rewrites.flow(flow::ANIMAL_DOG)?, SPEAK)?.actor;
+    run.actor = dog.clone();
+    fade.actor = dog;
     let borrowed = Borrowed {
         run,
         fade,
@@ -227,6 +231,8 @@ mod tests {
         }
         let run = flows::running(&flow, RUN);
         assert_eq!(run.len(), 1);
+        let actors = |f: &Flowchart| f.actors.iter().map(|a| a.name.clone()).collect::<Vec<_>>();
+        assert_eq!(actors(&flow), actors(&was));
         assert!(said.contains(&run[0]));
         let marks = flows::running_on(&flow, SET_BOOL, GAME_DATA, &Dog::Richard.found());
         assert_eq!(said.last(), marks.first());
