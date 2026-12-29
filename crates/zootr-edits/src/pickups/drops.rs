@@ -97,6 +97,16 @@ mod tests {
         }
     }
 
+    /// A Triforce piece, a soul or any other item of our own is always a
+    /// stand-in, so it's taken by a touch and fetched like the rest.
+    #[test]
+    fn our_own_items_lie_and_drop_as_stand_ins() {
+        for item in crate::known::ours::ours() {
+            assert_eq!(pickup_for(&item, true), None, "{item}");
+            assert_eq!(pickup_for(&item, false), None, "{item}");
+        }
+    }
+
     #[test]
     fn a_heart_piece_a_holder_drops_is_a_stand_in_that_lands() {
         needs_names!();

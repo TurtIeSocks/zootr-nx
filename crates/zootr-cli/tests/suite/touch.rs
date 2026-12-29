@@ -13,8 +13,9 @@ use zootr_game::known::{actor, item};
 
 use crate::written;
 
-/// Nothing in the game waits for A but what a randomizer edits and what the
-/// minigames hand over, and no other pack holds the Heart Piece's param.
+/// Nothing in the game waits for A, or stays where it is when a hook meets
+/// it, but what a randomizer edits, what the minigames hand over and the
+/// silver rupees. No other pack holds the Heart Piece's param.
 #[test]
 fn every_pickup_of_the_games_that_waits_for_a_is_known() {
     let Some(romfs) = dev_dump() else { return };
@@ -23,16 +24,27 @@ fn every_pickup_of_the_games_that_waits_for_a_is_known() {
     let read = par_map(&actors, |actor| {
         let pack = ActorPack::load(&romfs, actor).unwrap();
         let named = pack.raw(&actor_path(actor)).is_some();
-        let waits = named && unasked(&pack).unwrap() == Some(false);
-        (waits, pack.raw(&parent).is_some())
+        let takes = unasked(&pack).unwrap().filter(|_| named);
+        let stays = takes.is_some() && !fetched(&pack).unwrap();
+        (takes == Some(false), pack.raw(&parent).is_some(), stays)
     });
-    let which = |is: fn(&(bool, bool)) -> bool| -> BTreeSet<&str> {
+    let which = |is: fn(&(bool, bool, bool)) -> bool| -> BTreeSet<&str> {
         let both = actors.iter().zip(&read);
         both.filter(|(_, r)| is(r)).map(|(a, _)| &**a).collect()
     };
     let waiting = WAIT.iter().map(|w| w.item).chain(HANDED);
     let waiting: BTreeSet<&str> = waiting.map(|n| n.get()).collect();
     assert_eq!(which(|r| r.0), waiting);
+    let mut staying = waiting;
+    // A hook brings these back in the vanilla game.
+    for held in [item::OBJ_ARROW_FIRE, item::OBJ_HEART_IN_WATER] {
+        assert!(staying.remove(held.get()), "{held}");
+    }
+    staying.extend([
+        actor::OBJ_RUPEE_TOKEN_SILVER.get(),
+        actor::OBJ_RUPEE_SILVER.get(),
+    ]);
+    assert_eq!(which(|r| r.2), staying);
     let holding = [item::OBJ_HEART_PIECE].into_iter().chain(BUILT_ON_IT);
     let holding: BTreeSet<&str> = holding.map(|n| n.get()).collect();
     assert_eq!(which(|r| r.1), holding);
