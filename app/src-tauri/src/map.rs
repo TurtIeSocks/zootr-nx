@@ -13,8 +13,11 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use tauri::{AppHandle, Manager};
+use zootr_derive::derive::rooms::beans::every_check;
 use zootr_derive::map::drawn::Drawn;
+use zootr_derive::map::hooks;
 use zootr_derive::map::with_plans;
+use zootr_derive::map::zones::Zone;
 use zootr_game::known::MapName;
 use zootr_game::per_dump::kept;
 use zootr_ids::settings::{Setting, Settings};
@@ -432,8 +435,10 @@ fn map_objects_of(romfs: &Romfs, map: &MapName) -> anyhow::Result<Vec<MapObject>
 /// spec, step 6).
 #[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct MapHook {
-    /// Its actor's name.
+    /// Its actor's name, or the check's for one that comes back to Link.
     name: String,
+    /// Its placement's hash, when it has one.
+    hash: Option<String>,
     /// Its placement's own name, when it has one.
     label: Option<String>,
     /// Where a pull is aimed: x, y (up), z in m.
@@ -450,7 +455,7 @@ pub(crate) struct MapHook {
 /// The floor one weapon reaches a target from.
 #[derive(Clone, Serialize, Deserialize, Type)]
 pub(crate) struct MapReach {
-    /// hookshot or longshot.
+    /// hookshot or longshot, or fetch: the Boomerang or either.
     weapon: String,
     /// How far from Link's hand its tip sticks, in m.
     range: f32,
@@ -479,19 +484,42 @@ pub(crate) async fn map_hooks(map: String) -> Res<Vec<MapHook>> {
 
 /// [`map_hooks`], built.
 fn map_hooks_of(romfs: &Romfs, map: &MapName) -> anyhow::Result<Vec<MapHook>> {
-    let (hooks, zones) = zootr_derive::map::hooks::hooks(romfs, map)?;
-    let said = |z: usize| {
-        let zone = &zones[z];
-        let surface = zone.surface.name();
-        match (zone.room, &zone.name) {
-            (Some(_), Some(name)) => format!("{surface} in {name}"),
-            (Some(room), None) => format!("{surface} in room {room}"),
-            (None, _) => surface.to_string(),
-        }
+    let (hooks, zones) = hooks::hooks(romfs, map)?;
+    Ok(hooks.into_iter().map(|h| MapHook::of(h, &zones)).collect())
+}
+
+/// The checks of map `map` that come back on a hook or the Boomerang, each
+/// with the floor either weapon fetches it from, then the Longshot's, kept on
+/// disk until the dump or the app changes.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn map_pickups(map: String) -> Res<Vec<MapHook>> {
+    let build = |romfs: &Romfs, map: &MapName| {
+        let found = hooks::pickups(romfs, map, &every_check(romfs)?)?;
+        Ok((found.into_iter()).map(|h| MapHook::of(h, &[])).collect())
     };
-    Ok((hooks.into_iter())
-        .map(|h| MapHook {
+    blocking(move || kept_for("pickups", &map, build)).await
+}
+
+impl MapHook {
+    /// `h`, whose zones are `zones`.
+    fn of(h: hooks::Hook, zones: &[Zone]) -> Self {
+        let said = |z: usize| {
+            let zone = &zones[z];
+            let surface = zone.surface.name();
+            match (zone.room, &zone.name) {
+                (Some(_), Some(name)) => format!("{surface} in {name}"),
+                (Some(room), None) => format!("{surface} in room {room}"),
+                (None, _) => surface.to_string(),
+            }
+        };
+        let part = |p: hooks::Part| MapReachPart {
+            floor: p.floor,
+            rings: p.rings,
+        };
+        Self {
             name: h.name,
+            hash: h.hash,
             label: h.label,
             at: h.at,
             floor: h.floor,
@@ -501,16 +529,11 @@ fn map_hooks_of(romfs: &Romfs, map: &MapName) -> anyhow::Result<Vec<MapHook>> {
                     weapon: r.weapon.to_string(),
                     range: r.range,
                     zones: r.zones.len() as u32,
-                    parts: (r.parts.into_iter())
-                        .map(|p| MapReachPart {
-                            floor: p.floor,
-                            rings: p.rings,
-                        })
-                        .collect(),
+                    parts: r.parts.into_iter().map(part).collect(),
                 })
                 .collect(),
-        })
-        .collect())
+        }
+    }
 }
 
 /// Every check a plando can pin, and where each stands on the map.

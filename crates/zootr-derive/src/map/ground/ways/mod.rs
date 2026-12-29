@@ -25,7 +25,7 @@ mod fetch;
 mod ride;
 
 use self::asks::{Ask, afloat, asked, glided, hops};
-pub use self::fetch::Fetch;
+pub use self::fetch::{Fetch, aimed, comes_back};
 use super::{Ground, Level, Zone};
 use crate::derive::rooms::area_floor;
 use crate::map::room_links::{Crossing, arcs};

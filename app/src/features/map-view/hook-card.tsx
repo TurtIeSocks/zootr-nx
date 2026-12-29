@@ -1,9 +1,9 @@
 import { hookSaid } from "@/features/map-view/hook-said";
-import { useHooks } from "@/features/map-view/hooks-data";
 import type { MapCardProps } from "@/features/map-view/map-card";
 import type { Mark } from "@/features/map-view/marks";
 import { SaidCard } from "@/features/map-view/said-card";
 import { useAnchor } from "@/features/map-view/use-anchor";
+import { useTargets } from "@/features/map-view/use-targets";
 
 /** Props for {@link HookCard}. */
 interface HookCardProps extends Omit<MapCardProps, "anchor"> {
@@ -12,21 +12,22 @@ interface HookCardProps extends Omit<MapCardProps, "anchor"> {
   box: React.RefObject<HTMLElement | null>;
 }
 
-/** A hookshot target's card. It subscribes to its map's targets. */
+/** The card of a hookshot target, or of a check Link fetches. It subscribes
+ * to its map's. */
 export function HookCard({ mark, hash, box, ...card }: HookCardProps) {
   const anchor = useAnchor(box, hash);
-  const hooks = useHooks(mark.map);
+  const targets = useTargets(mark.map);
 
-  const hook = hooks.status === "ok" ? hooks.data[Number(mark.id)] : undefined;
+  const target = targets.find((t) => t.id === mark.id);
 
-  if (!hook) return null;
+  if (!target) return null;
 
   return (
     <SaidCard
       {...card}
       anchor={anchor}
-      label="Hookshot target"
-      said={hookSaid(hook)}
+      label={target.comes ? "Fetched check" : "Hookshot target"}
+      said={hookSaid(target.hook, target.comes)}
     />
   );
 }

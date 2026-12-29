@@ -471,6 +471,12 @@ export const commands = {
 	 *  reach, kept on disk until the dump or the app changes.
 	 */
 	mapHooks: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_hooks", { map })),
+	/**
+	 *  The checks of map `map` that come back on a hook or the Boomerang, each
+	 *  with the floor either weapon fetches it from, then the Longshot's, kept on
+	 *  disk until the dump or the app changes.
+	 */
+	mapPickups: (map: string) => typedError<MapHook[], string>(__TAURI_INVOKE("map_pickups", { map })),
 	/**  Where Link is in the running game, for Follow. Fails with no game. */
 	mapHere: () => typedError<Here, string>(__TAURI_INVOKE("map_here")),
 	/**
@@ -1722,7 +1728,7 @@ export type DevRoom = {
 	name: string,
 	/**  The part's own name in words, where one of yours gives it. */
 	part_name: string | null,
-	/**  Its checks, by hash. */
+	/**  The checks that lie in it, by hash. */
 	checks: string[],
 	/**  What its key rules need, each with the age it holds at, if one. */
 	keys: string[],
@@ -1732,7 +1738,7 @@ export type DevRoom = {
 	place: string,
 	/**  Its place is hand-owned: the editor adds and deletes there. */
 	drawn: boolean,
-	/**  Its checks' entries, in the order of `checks`. */
+	/**  The entries of its checks, and of those Link fetches from it. */
 	rules: DevCheckRule[],
 	/**  The switches set here. */
 	switches: DevSwitch[],
@@ -3003,8 +3009,10 @@ export type MapGrower = {
  *  spec, step 6).
  */
 export type MapHook = {
-	/**  Its actor's name. */
+	/**  Its actor's name, or the check's for one that comes back to Link. */
 	name: string,
+	/**  Its placement's hash, when it has one. */
+	hash: string | null,
 	/**  Its placement's own name, when it has one. */
 	label: string | null,
 	/**  Where a pull is aimed: x, y (up), z in m. */
@@ -3114,7 +3122,7 @@ export type MapPart = {
 
 /**  The floor one weapon reaches a target from. */
 export type MapReach = {
-	/**  hookshot or longshot. */
+	/**  hookshot or longshot, or fetch: the Boomerang or either. */
 	weapon: string,
 	/**  How far from Link's hand its tip sticks, in m. */
 	range: number | null,

@@ -467,6 +467,7 @@ fn commands() -> tauri_specta::Builder<tauri::Wry> {
             map_ground::cover::map_covered,
             map_ground::paint::map_painted,
             map::map_hooks,
+            map::map_pickups,
             map::map_here,
             map::map_camera,
             map::map_states,

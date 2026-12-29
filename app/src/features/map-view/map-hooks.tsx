@@ -1,18 +1,20 @@
 import { memo, useMemo } from "react";
 import type { Area, MapHook, MapLevel, MapShape } from "@/bindings";
 import { useDebugLayer } from "@/features/map-view/debug-layers";
-import { useHooks } from "@/features/map-view/hooks-data";
+import type { Target } from "@/features/map-view/hooks-data";
 import { markKey } from "@/features/map-view/marks";
 import { KIND_COLOR } from "@/features/map-view/object-kind";
 import { usePanel, usePanelStore } from "@/features/map-view/panel-store";
 import { Patch } from "@/features/map-view/patch";
 import { Placed } from "@/features/map-view/placed";
 import { Track } from "@/features/map-view/track";
+import { useTargets } from "@/features/map-view/use-targets";
 import type { Point } from "@/lib/map/levels";
 import { type Level, layerMap, xyz } from "@/lib/map/levels";
 import { looped } from "@/lib/map/lines";
 
 const COLOR = KIND_COLOR.hookshot ?? "currentColor";
+const CHECK = KIND_COLOR.item ?? "currentColor";
 
 /** No floor in reach. */
 const NO_RINGS: MapShape["rings"] = [];
@@ -35,8 +37,9 @@ interface MapHooksProps {
 /** The Hookshot reach layer (derive from rooms spec, step 6): each
  * hookshot target as a ring over the floor Link can fire the Hookshot at
  * it from, faint. Hovering a target fills that floor, adds the Longshot's
- * fainter and outlines both spheres. A dungeon shows its floor's, an area
- * its age's map's. */
+ * fainter and outlines both spheres. The checks Link fetches, saved or
+ * drafted, show the same way in their own colour. A dungeon shows its
+ * floor's, an area its age's map's. */
 export function MapHooks({ area, level, r }: MapHooksProps) {
   const on = useDebugLayer("mapHooks");
 
@@ -64,22 +67,19 @@ const HooksDrawn = memo(function HooksDrawn({
   floor,
   r,
 }: HooksDrawnProps) {
-  const hooks = useHooks(map);
+  const targets = useTargets(map);
 
   return (
     <g data-hooks>
-      {hooks.status === "ok" &&
-        hooks.data.map((h, i) => (
-          <HookReach
-            // biome-ignore lint/suspicious/noArrayIndexKey: the list is the map's, read once and never reordered
-            key={i}
-            map={map}
-            id={String(i)}
-            hook={h}
-            floor={floor}
-            r={r}
-          />
-        ))}
+      {targets.map((target) => (
+        <HookReach
+          key={target.id}
+          map={map}
+          target={target}
+          floor={floor}
+          r={r}
+        />
+      ))}
     </g>
   );
 });
@@ -94,23 +94,24 @@ function within(hook: MapHook, weapon: number): MapLevel {
 /** Props for {@link HookReach}. */
 interface HookReachProps {
   map: string;
-  id: string;
-  hook: MapHook;
+  target: Target;
   floor: string | null;
   r: number;
 }
 
 /** One target's floor in reach on the floor shown, and its ring when it
  * stands there too. It subscribes to whether it's hovered. */
-function HookReach({ map, id, hook, floor, r }: HookReachProps) {
+function HookReach({ map, target, floor, r }: HookReachProps) {
   const { enter, leave } = usePanelStore().getState();
 
+  const { id, hook, comes } = target;
   const pin = markKey({ kind: "hook", map, id });
 
   const hovered = usePanel((s) => s.hover === pin);
 
   const at = xyz(hook);
   const line = r * 0.08;
+  const color = comes ? CHECK : COLOR;
 
   // Kept: the 3D map lays each new outline out again.
   const [near = NO_RINGS, far = NO_RINGS] = useMemo(
@@ -127,7 +128,7 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
         <Patch
           rings={far}
           on={within(hook, 1)}
-          color={COLOR}
+          color={color}
           fillOpacity={0.15}
           strokeWidth={line}
           strokeDasharray={`${r * 0.3} ${r * 0.2}`}
@@ -136,9 +137,9 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
       <Patch
         rings={near}
         on={within(hook, 0)}
-        color={COLOR}
+        color={color}
         fillOpacity={hovered ? 0.35 : 0.1}
-        stroke={hovered ? COLOR : "none"}
+        stroke={hovered ? color : "none"}
         strokeWidth={line}
       />
       {hovered &&
@@ -148,7 +149,7 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
             through={ringRound(at, w.range ?? 0)}
             draw={looped}
             fill="none"
-            stroke={COLOR}
+            stroke={color}
             strokeWidth={line}
             strokeDasharray={`${r * 0.1} ${r * 0.2}`}
           />
@@ -159,7 +160,7 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
           data-pin={pin}
           role="button"
           tabIndex={-1}
-          aria-label="hookshot target"
+          aria-label={comes ? `${hook.name}, fetched` : "hookshot target"}
           className="pointer-events-auto"
           // Not while a drag pans the map.
           onPointerEnter={(e) => !e.buttons && enter(pin)}
@@ -168,9 +169,9 @@ function HookReach({ map, id, hook, floor, r }: HookReachProps) {
           <Placed at={at}>
             <circle
               r={r * 0.45}
-              fill={COLOR}
+              fill={color}
               fillOpacity={0.3}
-              stroke={COLOR}
+              stroke={color}
               strokeWidth={r * 0.15}
             />
           </Placed>

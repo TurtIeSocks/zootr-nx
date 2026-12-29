@@ -28,6 +28,17 @@ use crate::nav::limits::limits;
 /// token does once it's beaten, by the same throw.
 const COME_BACK: [&Kind; 5] = [&FREESTANDING, &LOOSE, &LOOSE_KEYS, &SILVER, &SKULLTULAS];
 
+/// Whether check `c` lies in the open and comes back on a hook or the
+/// Boomerang.
+pub fn comes_back(c: &ItemCheck) -> bool {
+    COME_BACK.iter().any(|k| k.holds(c))
+}
+
+/// What he aims at of a pickup whose root is at `root`.
+pub fn aimed([x, y, z]: [f32; 3]) -> [f32; 3] {
+    [x, y + MIDDLE, z]
+}
+
 /// How high over a pickup's root its middle is, in m: what he aims at.
 const MIDDLE: f32 = 0.35;
 
@@ -78,10 +89,7 @@ impl Ground {
         every: &[ItemCheck],
         state: &(impl State + Sync),
     ) -> Result<Vec<Fetch>> {
-        let every: Vec<ItemCheck> = (every.iter())
-            .filter(|c| COME_BACK.iter().any(|k| k.holds(c)))
-            .cloned()
-            .collect();
+        let every: Vec<ItemCheck> = (every.iter()).filter(|c| comes_back(c)).cloned().collect();
         let floor = area_floor(romfs, map, book)?;
         let graph = floor.level.graph();
         let first = floor.level.floors.unwrap_or(usize::MAX);
@@ -111,7 +119,7 @@ impl Ground {
         }
         let checks = checks_in(&floor.map, &every);
         let found = par_map(&checks, |(hash, name, root)| {
-            let at = [root[0], root[1] + MIDDLE, root[2]];
+            let at = aimed(*root);
             // A shot from above stops at the water.
             if graph.sunk(at) || !self.over(at, state).is_empty() {
                 return vec![];
