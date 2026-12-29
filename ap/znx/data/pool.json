@@ -4865,6 +4865,19 @@
           }
         },
         {
+          "count": -31,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-small"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 6,
           "when": {
             "setting": "rocks"
