@@ -1621,6 +1621,13 @@
   },
   {
     "default": false,
+    "description": "Baby Dodongos, Baris, Biris, Bubbles, Deku Babas, Guays, Keese, Leevers, Mad Scrubs, Octoroks, Parasitic Tentacles, Poes, Shaboms, Shell Blades, Skulltulas, Skullwalltulas, Spikes, Stingers, Tailpasarans and Tektites",
+    "id": "enemy-drops-small",
+    "kind": "toggle",
+    "label": "Enemy Drops: Small"
+  },
+  {
+    "default": false,
     "description": "Anubises, Armos, Beamos, Dinolfos, Dodongos, Floormasters, Freezards, Gibdos, Iron Knuckles, Like Likes, Lizalfos, Moblins, Peahats, ReDeads, Stalfos, Torch Slugs, Wallmasters and Wolfos",
     "id": "enemy-drops-tough",
     "kind": "toggle",
@@ -3446,6 +3453,7 @@
       "trick-no-lens-spirit-temple",
       "trick-no-lens-gerudo-valley",
       "trick-no-lens-haunted-wasteland",
+      "trick-no-lens-zora-fountain",
       "trick-no-lens-treasure-chest-game"
     ],
     "id": "trick-no-lens",
@@ -3697,6 +3705,10 @@
       {
         "id": "trick-no-lens-haunted-wasteland",
         "label": "Haunted Wasteland"
+      },
+      {
+        "id": "trick-no-lens-zora-fountain",
+        "label": "Zora's Fountain"
       },
       {
         "id": "trick-no-lens-treasure-chest-game",
