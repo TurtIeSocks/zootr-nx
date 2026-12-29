@@ -45,6 +45,11 @@ pub fn gone(drops: &HashMap<u64, Dropped>, which: Scrubs) -> Vec<(u64, String)> 
         .collect()
 }
 
+/// Whether a scrub at `p` and a leaf, or another scrub, at `q` share a spot.
+pub fn together(p: [f32; 3], q: [f32; 3]) -> bool {
+    flat(p, q) < 0.5 && (p[1] - q[1]).abs() < 0.5
+}
+
 /// Each leaf in `root` a placement in `gone` stands in, with that
 /// placement's Bool: a vanilla sold scrub takes its leaf with it.
 pub fn leaves(root: &Byml, gone: &[(u64, String)]) -> Result<Vec<(u64, String)>> {
@@ -60,12 +65,11 @@ pub fn leaves(root: &Byml, gone: &[(u64, String)]) -> Result<Vec<(u64, String)>>
             Some((at(a, actor::ENEMY_SCRUB_BUSINESS)?, flag))
         })
         .collect();
-    let on = |p: [f32; 3], q: [f32; 3]| flat(p, q) < 0.5 && (p[1] - q[1]).abs() < 0.5;
     Ok(all
         .iter()
         .filter_map(|a| {
             let p = at(a, actor::ENEMY_SCRUB_BUSINESS_LEAF)?;
-            let (_, flag) = scrubs.iter().find(|(q, _)| on(p, *q))?;
+            let (_, flag) = scrubs.iter().find(|(q, _)| together(p, *q))?;
             Some((checks::hash_of(a)?, (*flag).clone()))
         })
         .collect())

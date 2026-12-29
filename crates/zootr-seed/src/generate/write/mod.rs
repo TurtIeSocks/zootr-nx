@@ -127,7 +127,8 @@ impl Reads {
             (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
         }
         let pieces = pickups::dealt(romfs, new_game)?;
-        let mut people = crate::statues::find(romfs, new_game)?;
+        let mut people =
+            crate::statues::find(romfs, new_game, &scrubs::gone(drops, new_game.scrubs))?;
         crate::statues::mark(romfs, &mut people, &pieces)?;
         let castle_sheik = hints::says(spoken, Setting::SheikLightArrowsHint);
         if castle_sheik {
@@ -731,7 +732,6 @@ fn write_text(
     }
     copies.push(starter_bags::captions(new_game));
     copies.extend(crate::statues::mute::captions(new_game));
-    copies.extend(crate::statues::sales::captions(new_game));
     copies.extend(Wanted::in_seed(new_game, given(new_game, drops)).captions(new_game));
     copies.extend([notice::banners(), notice::senders(&new_game.players)]);
     if crate::door_keys::locked(new_game) {

@@ -6,6 +6,7 @@ use ounce_formats::BymlDoc;
 use super::*;
 use crate::game::dev_dump;
 use crate::gamedata::got_flag;
+use crate::known::ours::name::SOUL_BUSINESS_SCRUBS;
 use crate::settings::Words;
 
 fn shuffled() -> NewGame {
@@ -22,7 +23,7 @@ fn a_setting_off_moves_and_mutes_nobody() {
     };
     let off = NewGame::default();
     let gd = GameData::load(&romfs).unwrap();
-    assert!(find(&romfs, &off).unwrap().is_empty());
+    assert!(find(&romfs, &off, &[]).unwrap().is_empty());
     assert!(mute::exps(&romfs, &gd, &off).unwrap().is_empty());
     assert!(scenes::fields(&off).is_empty());
     assert!(scenes::exps(&off, &gd).unwrap().is_empty());
@@ -38,7 +39,7 @@ fn a_setting_off_moves_and_mutes_nobody() {
 
 #[test]
 fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
-    use known::ours::name::{SOUL_BUSINESS_SCRUBS, SOUL_GREAT_FAIRIES};
+    use known::ours::name::SOUL_GREAT_FAIRIES;
     let placed: Vec<u64> = standing().map(|s| s.placement.hash()).collect();
     let once: HashSet<_> = placed.iter().collect();
     assert_eq!(once.len(), placed.len());
@@ -51,8 +52,8 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
         let gone = match soul.actor {
             // The Great Fairies are only ever called up.
             a if a == SOUL_GREAT_FAIRIES => scenes.iter().any(|f| f.starts_with(&fairies)),
-            // The scrubs fight on, and refuse a sale.
-            a if a == SOUL_BUSINESS_SCRUBS => sales::captions(&new_game).is_some(),
+            // The scrubs are found by kind.
+            a if a == SOUL_BUSINESS_SCRUBS => scrubs::wait(&new_game),
             // The dogs' are placed as the seed places them.
             _ if soul.setting == Setting::DogSouls => dogs.iter().any(|d| d.soul == soul.actor),
             _ => standing()
@@ -78,12 +79,13 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
     };
     let gd = GameData::load(&romfs).unwrap();
     let game = shuffled();
-    let people = find(&romfs, &game).unwrap();
-    let foes = |p: &&Person| crate::foes::soul_of(&p.actor).is_some();
+    let people = find(&romfs, &game, &[]).unwrap();
+    let by_kind =
+        |p: &&Person| crate::foes::soul_of(&p.actor).is_some() || p.soul == SOUL_BUSINESS_SCRUBS;
     let stand = standing().filter(|s| !moat::stays_away(&game, s.placement));
     assert_eq!(
         people.len(),
-        stand.count() + people.iter().filter(foes).count()
+        stand.count() + people.iter().filter(by_kind).count()
     );
     let programs: HashMap<_, _> = exps(&people, &gd, &shuffled())
         .unwrap()
@@ -149,6 +151,46 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
     }
 }
 
+/// Each spot has one gray leaf without the soul, and the scrub neither pops up
+/// there nor comes back once he has sold out.
+#[test]
+fn a_scrub_with_no_soul_leaves_a_stone_leaf() {
+    let Some(romfs) = dev_dump() else {
+        return;
+    };
+    let gd = GameData::load(&romfs).unwrap();
+    let game = NewGame {
+        on: Words::of([Setting::NpcSoulsMerchants]),
+        ..Default::default()
+    };
+    let stacked = Placement::LWDekuScrubNearDekuTheaterRightChild.hash();
+    let sold = [(stacked, "Rando_FakeSold".to_owned())];
+    let mut people = find(&romfs, &game, &sold).unwrap();
+    people.retain(|p| p.soul == SOUL_BUSINESS_SCRUBS);
+    let leaf = |p: &&Person| p.actor == actor::ENEMY_SCRUB_BUSINESS_LEAF.get();
+    let (leaves, scrubs): (Vec<_>, Vec<_>) = people.iter().partition(leaf);
+    assert_eq!(scrubs.len(), leaves.len());
+    assert!(scrubs.iter().all(|p| p.spots.is_empty()));
+    // Two take turns on one spot.
+    let stones = leaves.iter().filter(|p| !p.spots.is_empty()).count();
+    assert_eq!(stones, leaves.len() - 1);
+
+    let programs: HashMap<_, _> = exps(&people, &gd, &game).unwrap().into_iter().collect();
+    let owned = shows::owned(SOUL_BUSINESS_SCRUBS.get());
+    let unsold = shows::not(shows::by_name("Rando_FakeSold", Op::Bool));
+    let once = shows::and(owned.clone(), unsold);
+    let gated = |program: &Vec<Op>| {
+        people
+            .iter()
+            .filter(|p| programs[&p.gate()] == *program)
+            .count()
+    };
+    // The one sold and the leaves at his spot, his own and the other's.
+    assert!(programs[&people.iter().find(|p| p.is(stacked)).unwrap().gate()] == once);
+    assert_eq!(gated(&once) + gated(&owned), people.len());
+    assert!(gated(&once) > 1);
+}
+
 /// Grog and Fado take turns at the adult Skull Kid's stump.
 #[test]
 fn the_stumps_skull_kid_has_no_statue_while_grog_and_fado_keep_it() {
@@ -158,7 +200,7 @@ fn the_stumps_skull_kid_has_no_statue_while_grog_and_fado_keep_it() {
     let gd = GameData::load(&romfs).unwrap();
     let hash = Placement::LWSkullKidOnStumpAdult.hash();
     let stump = |new_game: &NewGame| {
-        let people = find(&romfs, new_game).unwrap();
+        let people = find(&romfs, new_game, &[]).unwrap();
         people.into_iter().find(|p| p.hash == hash).unwrap()
     };
     let quests = |more: &[Setting]| NewGame {
@@ -186,7 +228,7 @@ fn a_sleeper_is_a_statue_where_he_sleeps() {
     let Some(romfs) = dev_dump() else {
         return;
     };
-    let people = find(&romfs, &shuffled()).unwrap();
+    let people = find(&romfs, &shuffled(), &[]).unwrap();
     let mut talon = None;
     let mut bed = None;
     for (_, doc) in checks::bancs(&romfs).unwrap() {
@@ -279,7 +321,6 @@ fn new_questions(romfs: &Romfs, edit: impl Fn(&mut crate::flows::Rewrites)) -> V
         actor::NPC_HYLIA_020_SHOP_ADULT.flow(),
         actor::NPC_HYLIA_018_SHOP_CHILD.flow(),
         actor::NPC_HYLIA_018_SHOP_ADULT.flow(),
-        known::flow::ENEMY_SCRUB_BUSINESS_COMMON,
         known::flow::FIELD_PLANT_MAGIC_BEAN,
         actor::NPC_HYLIA_009_CHILD.flow(),
         known::scene::SY_BANC_CHANGE_ARRIVE,
@@ -307,11 +348,10 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
     };
     use crate::known::ours::name::{
         SOUL_ANJU, SOUL_ARCHERY_GERUDO, SOUL_BAZAAR_SHOPKEEPER, SOUL_BEAN_SELLER, SOUL_BEARDED_GUY,
-        SOUL_BOMBCHU_SHOPKEEPER, SOUL_BONOORU, SOUL_BUSINESS_SCRUBS, SOUL_CHEST_GAME_MAN,
-        SOUL_DARUNIA, SOUL_DIVING_ZORA, SOUL_IMPAS_HOUSEMATE, SOUL_INGO, SOUL_KAKARIKO_GREETER,
-        SOUL_OLD_STORYTELLER, SOUL_POTION_SHOPKEEPER, SOUL_SHEIK, SOUL_SHIELD_FAN, SOUL_SHIRO,
-        SOUL_SHOOTING_GALLERY_MAN, SOUL_SHOP_ROOF_KOKIRI, SOUL_WINDOW_SHOPPER, SOUL_ZELDA,
-        SOUL_ZORAS,
+        SOUL_BOMBCHU_SHOPKEEPER, SOUL_BONOORU, SOUL_CHEST_GAME_MAN, SOUL_DARUNIA, SOUL_DIVING_ZORA,
+        SOUL_IMPAS_HOUSEMATE, SOUL_INGO, SOUL_KAKARIKO_GREETER, SOUL_OLD_STORYTELLER,
+        SOUL_POTION_SHOPKEEPER, SOUL_SHEIK, SOUL_SHIELD_FAN, SOUL_SHIRO, SOUL_SHOOTING_GALLERY_MAN,
+        SOUL_SHOP_ROOF_KOKIRI, SOUL_WINDOW_SHOPPER, SOUL_ZELDA, SOUL_ZORAS,
     };
     let asked = new_questions(&romfs, |r| scenes::flows(r, &shuffled()).unwrap());
     let by_flow = [
@@ -329,7 +369,6 @@ fn the_scenes_a_flow_starts_ask_the_soul() {
         (SOUL_WINDOW_SHOPPER, 4),
         (SOUL_POTION_SHOPKEEPER, 7),
         (SOUL_BAZAAR_SHOPKEEPER, 6),
-        (SOUL_BUSINESS_SCRUBS, 4),
         (SOUL_BEAN_SELLER, 2),
         (SOUL_IMPAS_HOUSEMATE, 2),
         (SOUL_KAKARIKO_GREETER, 2),

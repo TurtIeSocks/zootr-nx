@@ -23,7 +23,7 @@ use crate::checks::{self, ItemCheck, hash_of, str_field, vec3};
 use crate::flags::played_flag;
 use crate::gamedata::{self, GameData, Op};
 use crate::hunt::piece::STANDS as PIECE_STANDS;
-use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
+use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, area, field, item};
 use crate::pickups;
 use crate::settings::{NewGame, Setting};
 use crate::shows;
@@ -31,6 +31,7 @@ use crate::steps;
 use crate::world::{Presence, presence_of};
 use crate::{known, living, marks, moat, thaw};
 
+mod beans;
 pub mod cells;
 mod crowds;
 pub mod doors;
@@ -42,8 +43,8 @@ mod look;
 pub mod mute;
 pub mod narrow;
 mod people;
-pub mod sales;
 pub mod scenes;
+mod scrubs;
 pub mod serenade;
 pub mod spawns;
 mod talks;
@@ -80,6 +81,9 @@ const ANCHORS: [&ActorName; 4] = [
     actor::ANCHOR_ACTION5,
     actor::ANCHOR_SLEEP,
 ];
+
+/// Where someone stands who's placed on the spot, whatever brings them in.
+const HERE: &[Spot] = &[Spot::first(&[])];
 
 /// Where a statue stands, and when beside the person's own gate.
 struct Spot {
@@ -215,6 +219,34 @@ pub struct Person {
 }
 
 impl Person {
+    /// The `kind` of `soul` placed as `hash` by `placed`, with a statue at
+    /// each of `stands`, all on their own spot.
+    fn here(
+        placed: &Byml,
+        hash: u64,
+        kind: &str,
+        soul: &'static ItemName,
+        stands: &'static [Spot],
+    ) -> Result<Self> {
+        let spots = stands.iter().map(|_| place_of(placed).map(Some));
+        Ok(Self {
+            hash,
+            soul,
+            stands,
+            actor: kind.to_owned(),
+            own: presence_of(placed),
+            spots: spots.collect::<Result<_>>()?,
+            when: When::default(),
+            solid: !narrow::at(hash),
+            mark: None,
+        })
+    }
+
+    /// Whether they're who the placement `hash` is.
+    pub fn is(&self, hash: u64) -> bool {
+        self.hash == hash
+    }
+
     pub fn waiting(self, when: When) -> Self {
         Self { when, ..self }
     }
@@ -259,9 +291,6 @@ impl Person {
     }
 }
 
-/// A spot for whoever has only one.
-const ONE: &[Spot] = &[Spot::first(&[])];
-
 /// A person of `soul` placed as `hash`, if `new_game` puts them away. Any gate
 /// their placement has gives way to theirs.
 pub fn placed(
@@ -272,7 +301,7 @@ pub fn placed(
     waits(new_game, soul).then(|| Person {
         hash,
         soul,
-        stands: ONE,
+        stands: HERE,
         actor: who.to_string(),
         own: None,
         spots: vec![None],
@@ -282,8 +311,14 @@ pub fn placed(
     })
 }
 
-/// The people `new_game` puts away, as the game places them.
-pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
+/// Whether the Banc `rel` is one of the Dream World's.
+fn dreamed(rel: &str) -> bool {
+    rel.split('/').any(|dir| *dir == **area::DREAM_WORLD)
+}
+
+/// The people `new_game` puts away, as the game places them. `sold` is each
+/// Business Scrub who sells once, with the Bool that says he has.
+pub fn find(romfs: &Romfs, new_game: &NewGame, sold: &[(u64, String)]) -> Result<Vec<Person>> {
     let mut wanted: HashMap<u64, Standing> = standing()
         .filter(|s| waits(new_game, s.soul) && !moat::stays_away(new_game, s.placement))
         .map(|s| (s.placement.hash(), s))
@@ -293,7 +328,8 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
         true => Some(foes::Foes::of(romfs, new_game)?),
         false => None,
     };
-    if wanted.is_empty() && enemies.is_none() {
+    let scrubs = scrubs::wait(new_game);
+    if wanted.is_empty() && enemies.is_none() && !scrubs {
         return Ok(out);
     }
     let thawed = new_game.on.has(Setting::ZorasDomainThawed);
@@ -311,6 +347,9 @@ pub fn find(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<Person>> {
             if let Some(enemies) = &enemies {
                 out.extend(enemies.find(&rel, a)?);
             }
+        }
+        if scrubs {
+            out.extend(scrubs::find(&rel, &doc.root, sold)?);
         }
     }
     let lost: Vec<_> = wanted.values().map(|s| s.placement).collect();

@@ -79,6 +79,7 @@ pub const ANIMATION_PARAM: &Name = &n!(0xb222f8eea9f0388a);
 pub const ANIMATION_REF: &Name = &n!(0x9c09c45ff2710a8a);
 pub const ANIMATION_RESOURCES: &Name = &n!(0x63bcfff37bb8f3ca);
 pub const ANKLE_L: &Name = &n!(0x1e7954865501351f);
+pub const APPEAR: &Name = &n!(0xce9b81d499ffce44);
 pub const APPEAR_HEART_PIECE: &Name = &n!(0x5b458769c3246102);
 pub const APPEAR_HOOK_SHOT: &Name = &n!(0x9b595665bc7ec4a3);
 pub const AREA_3D0B: &Name = &n!(0xdb17ea87479ac650);

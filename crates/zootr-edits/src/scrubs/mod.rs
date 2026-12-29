@@ -15,7 +15,7 @@ use crate::known::{
 /// The placed actor every Business Scrub check is.
 pub const ACTOR: &ActorName = actor::ENEMY_SCRUB_BUSINESS;
 /// Copies the placement's items into `TEMP`, then dispatches on it.
-pub const ROOT: &EntryName = entry::SIMPLE_SHOP_ROOT_ENEMY_SCRUB_BUSINESS_POUCH;
+const ROOT: &EntryName = entry::SIMPLE_SHOP_ROOT_ENEMY_SCRUB_BUSINESS_POUCH;
 const SECRET: &str = "Secret";
 /// Takes the rupees, grants `ActorName` and sends the scrub off.
 const ONE_TIME: &EntryName = entry::SIMPLE_SHOP_SUB_SCRUB_BUSINESS_ONE_TIME;
@@ -86,5 +86,5 @@ mod tests;
 #[cfg(test)]
 use crate::gifts::levels::Level;
 pub use crate::holders::scrubs::*;
-pub use placements::{events, fields, flags, gone, leaves, lines, sold_out};
+pub use placements::{events, fields, flags, gone, leaves, lines, sold_out, together};
 pub use sales::write;

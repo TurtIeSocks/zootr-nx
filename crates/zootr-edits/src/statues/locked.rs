@@ -356,7 +356,7 @@ mod tests {
             return;
         };
         let new_game = all_away();
-        let waiting = super::super::find(&romfs, &new_game).unwrap();
+        let waiting = super::super::find(&romfs, &new_game, &[]).unwrap();
         let stuck = NewGame {
             on: Words::of(crate::living::settings()),
             ..Default::default()

@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail, ensure};
 use oot_api::Placement;
 use ounce_formats::{Byml, EventKind, Flowchart, Link};
 
-use super::{sales, talks, waits};
+use super::{beans, talks, waits};
 use crate::flags::played_flag;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Model, Rewrites};
 use crate::gamedata::{self, GameData, Op, got_flag};
@@ -579,7 +579,7 @@ pub fn flows(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
     if waits(new_game, name::SOUL_ANJU) {
         rewrites.edit(actor::NPC_HYLIA_049_ADULT.flow(), shown_to_anju)?;
     }
-    sales::flows(rewrites, new_game)
+    beans::flows(rewrites, new_game)
 }
 
 /// A song at the Temple of Time starts Zelda's Light Arrows scene until
