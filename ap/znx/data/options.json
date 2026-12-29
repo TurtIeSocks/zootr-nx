@@ -1460,6 +1460,13 @@
     "label": "One Round of Skull Kid's Game"
   },
   {
+    "default": false,
+    "description": "Standing on the stage in the Skull Mask or the Mask of Truth gives its check at once",
+    "id": "fast-theater",
+    "kind": "toggle",
+    "label": "Fast Deku Theater"
+  },
+  {
     "default": 10,
     "description": "How many Big Poes the Poe collector buys before he gives his last check. At 10, his first comes with the fifth and his last with the tenth, as in the game. At 5 or fewer, both come at once",
     "id": "big-poe-count",
