@@ -4,9 +4,11 @@
 //! template lacks ([`lend_to`]), and the few pickups of the game's own that
 //! wait for A are edited where they are ([`write`]).
 
+use std::collections::HashSet;
+
 use anyhow::Result;
 use ounce_formats::paths::stem;
-use ounce_formats::{Byml, BymlDoc, BymlMap};
+use ounce_formats::{Byml, BymlDoc, BymlMap, murmur3};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use roead::sarc::SarcWriter;
 
@@ -14,7 +16,10 @@ use crate::actors::{
     COMPONENTS, PHYSICS, POUCH, actor_path, bytes, component, component_path, components, doc,
     lend, path_of, raw, reference, resolved,
 };
+use crate::gamedata::GameData;
+use crate::get_window;
 use crate::known::{ItemName, Name, field, item};
+use crate::saved;
 
 /// A pickup taken by a touch, with its get window after.
 pub const TOUCHED: &ItemName = item::OBJ_SHIELD_DEKU;
@@ -68,6 +73,24 @@ pub const WAIT: [Waits; 6] = [
     waits(item::OBJ_BOTTLE_LETTER, TOUCHED, false, false),
     waits(item::OBJ_HEART_IN_WATER, item::OBJ_HEART, false, false),
 ];
+
+/// The ammo a single piece of can lie loose. A chest's keeps its window, so
+/// [`get_window::silent`] leaves them out.
+const LOOSE: [&ItemName; 4] = [item::DEKU_NUT, item::DEKU_STICK, item::BOMB, item::BOMBCHU];
+
+/// The default edits that have a new file count the get of every loose drop
+/// as played: the first of each in a file holds Link still. It asks by its
+/// own name or its pouch item's, so all junk is marked. Link still has none
+/// of it.
+pub fn played(romfs: &Romfs, gd: &GameData) -> Result<Vec<String>> {
+    let junk = get_window::silent(romfs)?;
+    let names: HashSet<u32> = (junk.iter().chain(LOOSE)).map(murmur3).collect();
+    let gets = gd.members(saved::PLAYED_GETS.id())?;
+    Ok((gets.into_iter())
+        .filter(|(name, _)| names.contains(name))
+        .map(|(_, played)| format!("#{played:08x}=true"))
+        .collect())
+}
 
 /// The Heart Pieces two minigames hand over themselves, which never lie
 /// around for Link to take: they stay as they are.
@@ -290,8 +313,41 @@ pub fn param(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use super::*;
     use crate::game::dev_dump;
+    use crate::gamedata::got_key;
+
+    #[test]
+    fn every_loose_drop_counts_as_played_and_nothing_as_had() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let edits = played(&romfs, &gd).unwrap();
+        let gets: HashMap<_, _> = (gd.members(saved::PLAYED_GETS.id()).unwrap())
+            .into_iter()
+            .collect();
+        let marked = |name: &ItemName| {
+            let played = gets[&murmur3(name)];
+            assert_eq!(gd.kind(played), Some("Bool"), "{name}");
+            assert_ne!(played, got_key(name), "{name}");
+            edits.contains(&format!("#{played:08x}=true"))
+        };
+        let junk = [
+            item::OBJ_HEART,
+            item::OBJ_RUPEE_BLUE,
+            item::OBJ_MAGIC_JAR_SMALL,
+            item::OBJ_ARROW_BUNDLE_SMALL,
+            item::OBJ_DEKU_SEED,
+            item::DEKU_SEED,
+        ];
+        for name in junk.into_iter().chain(LOOSE) {
+            assert!(marked(name), "{name}");
+        }
+        for name in [item::OBJ_HEART_PIECE, item::HOOKSHOT] {
+            assert!(!marked(name), "{name}");
+        }
+    }
 
     #[test]
     fn the_games_own_pickups_are_taken_by_a_touch_and_fetched() {
