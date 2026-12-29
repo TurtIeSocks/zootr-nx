@@ -3,17 +3,18 @@
 //! the replay to end before the song does anything. The replay and the waits
 //! go. The frogs run the same replay, with waits of their own.
 //!
-//! The replay is written on a staff, a talk with no text that ends with the
-//! notes on it. It goes too: with no notes to come it never ends, and Link
-//! is stuck. The song's name comes up without it.
+//! Two things beside the replay end only once it has played, so with none
+//! Link would be stuck. The staff it's written on, a talk with no text, goes,
+//! and the song's name comes up without it. Link's pose stays, and nothing
+//! waits for it.
 
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{EventKind, Flowchart};
+use ounce_formats::{EventKind, Flowchart, Value};
 
 use crate::flows::{self, Rewrites};
-use crate::known::{ActorName, EntryName, FlowName, actor, entry, flow, scene};
+use crate::known::{ActorName, EntryName, FlowName, actor, entry, field, flow, scene};
 
 const OCARINA: &FlowName = scene::SY_OCARINA;
 /// The ocarina flow's entry that replays the song.
@@ -21,6 +22,10 @@ const REPLAY: &EntryName = entry::PLAY_AUTO;
 const TUNE: (&ActorName, &EntryName) = (
     actor::GAME_SYSTEM_ACTOR,
     entry::EVENT_TRIGGER_PLAY_AUTO_FIXED_TUNE,
+);
+const POSE: (&ActorName, &EntryName) = (
+    actor::PLAYER_EVENT,
+    entry::EVENT_PLAYER_PLAY_OCARINA_SUCCESS,
 );
 /// Mutes the music before a warp song's wait.
 const MUTE: &EntryName = entry::EVENT_SOUND_REQUEST_DUCKING;
@@ -30,6 +35,7 @@ pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
     rewrites.edit(OCARINA, |f| {
         no_tune(f)?;
         no_staff(f)?;
+        no_pose_wait(f)?;
         no_waits(f)
     })?;
     rewrites.edit(flow::MINI_GAME_FROG_TENORS, no_waits)
@@ -52,13 +58,34 @@ fn no_tune(f: &mut Flowchart) -> Result<()> {
     Ok(())
 }
 
-/// Step over the staff the replay is written on, to the song's name.
-fn no_staff(f: &mut Flowchart) -> Result<()> {
+/// The one of `found` the replay runs, `what` naming several of them.
+fn in_replay(f: &Flowchart, mut found: Vec<u16>, what: &str) -> Result<u16> {
     let replay = flows::runs_itself(f, f.entry(REPLAY).and_then(|e| e.main));
-    let mut staffs = flows::talking(f, str::is_empty);
-    staffs.retain(|e| replay.contains(e));
-    let staff = flows::one(f, staffs, "staffs in the replay")?;
+    found.retain(|e| replay.contains(e));
+    flows::one(f, found, format_args!("{what} in the replay"))
+}
+
+/// Link's pose in the replay.
+fn pose(f: &Flowchart) -> Result<u16> {
+    in_replay(f, flows::running(f, POSE), "poses")
+}
+
+/// The staff the replay is written on.
+fn staff(f: &Flowchart) -> Result<u16> {
+    in_replay(f, flows::talking(f, str::is_empty), "staffs")
+}
+
+/// Step over the staff, to the song's name.
+fn no_staff(f: &mut Flowchart) -> Result<()> {
+    let staff = staff(f)?;
     flows::step_over(f, staff)
+}
+
+/// Have nothing wait for Link's pose.
+fn no_pose_wait(f: &mut Flowchart) -> Result<()> {
+    let pose = pose(f)?;
+    let params = flows::params_mut(&mut f.events[pose as usize].kind);
+    flows::set(params, field::IS_WAIT_END, Value::Bool(vec![false]))
 }
 
 /// Step over the waits that follow each call to the replay.
@@ -107,7 +134,6 @@ mod tests {
     use super::super::tests::{on, written};
     use super::super::walk::Walk;
     use super::*;
-    use crate::known::field;
     use crate::settings::Setting;
 
     /// The songs, Zelda's Lullaby to the Scarecrow's.
@@ -155,9 +181,8 @@ mod tests {
             return false;
         };
         let runs = &flow.actor_of(*actor).actions[*action as usize];
-        let replay = flows::runs_itself(flow, flow.entry(REPLAY).unwrap().main);
         runs == TUNE.1.get()
-            || replay.contains(&e) && flows::talking(flow, str::is_empty).contains(&e)
+            || e == staff(flow).unwrap()
             || WAITS.iter().any(|w| runs == w.get())
                 && flows::int(params, field::FRAMES).is_some_and(|n| n > 20)
     }
@@ -185,6 +210,18 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn nothing_waits_for_the_pose() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (was, now) = both(&romfs, OCARINA);
+        let pose = pose(&was).unwrap();
+        let held = |f| flows::held_at(f, pose, field::IS_WAIT_END).cloned();
+        assert_eq!(held(&was), Some(Value::Bool(vec![true])));
+        assert_eq!(held(&now), Some(Value::Bool(vec![false])));
     }
 
     #[test]
