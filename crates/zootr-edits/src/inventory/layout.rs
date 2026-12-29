@@ -129,7 +129,11 @@ fn width(of: Section) -> u8 {
         | Section::Souls
         | Section::NpcSouls
         | Section::EnemySouls => 5,
-        Section::Inventory | Section::Songs | Section::Medallions | Section::Trade => 6,
+        Section::Inventory
+        | Section::Songs
+        | Section::Medallions
+        | Section::Trade
+        | Section::DogSouls => 6,
         Section::DoorKeys => 8,
     }
 }

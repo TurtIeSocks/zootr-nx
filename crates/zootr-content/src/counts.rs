@@ -1,7 +1,8 @@
 //! The count the ammo counter shows for a soul or a building's key: how many
 //! of its kind Link holds out of those the seed shuffles. The people's
 //! souls, the enemies' and the bosses' (Ganon's among them) count apart, and
-//! so do the keys ([`Kind`]).
+//! so do the keys ([`Kind`]). The dogs' don't count: the hook knows no kind
+//! for them, so they open no counter ([`Tables::uncounted`]).
 
 use anyhow::Result;
 use zootr_hook::counted::{Counted, Kind};
@@ -10,17 +11,18 @@ use crate::actors::Tables;
 use crate::gamedata::got_key;
 use crate::known::ItemName;
 use crate::saved::Saved;
-use crate::settings::NewGame;
+use crate::settings::{NewGame, Setting};
 use crate::{door_keys, living, npcs, souls};
 
 /// The items `new_game` shuffles that count by kind, each with its own.
 fn counted(new_game: &NewGame) -> impl Iterator<Item = (&'static ItemName, Kind)> + use<'_> {
-    let living = living::waiting(new_game).map(|s| {
-        let kind = match npcs::SETTINGS.contains(&s.setting) {
-            true => Kind::Npc,
-            false => Kind::Enemy,
+    let living = living::waiting(new_game).filter_map(|s| {
+        let kind = match s.setting {
+            Setting::DogSouls => return None,
+            id if npcs::SETTINGS.contains(&id) => Kind::Npc,
+            _ => Kind::Enemy,
         };
-        (s.actor, kind)
+        Some((s.actor, kind))
     });
     souls::pooled(new_game)
         .map(|soul| (soul, Kind::Boss))
@@ -58,7 +60,7 @@ mod tests {
     use crate::keys::SMALL;
     use crate::known::field;
     use crate::known::ours::name;
-    use crate::settings::{Setting, Settings};
+    use crate::settings::Settings;
 
     fn game(on: &[Setting]) -> NewGame {
         let settings: Settings = (on.iter()).map(|&id| (id, true.into())).collect();

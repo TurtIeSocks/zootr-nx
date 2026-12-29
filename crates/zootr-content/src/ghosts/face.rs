@@ -5,6 +5,7 @@ use std::f32::consts::FRAC_PI_2;
 use anyhow::Result;
 use ounce_romfs::{ActorPack, Romfs};
 
+use crate::dog_coat;
 use crate::known::{ActorName, Name, actor, field};
 use crate::living::{SOULS, Soul};
 use crate::shown::Shown;
@@ -103,7 +104,11 @@ pub(super) fn face(romfs: &Romfs, soul: &Soul) -> Result<Small> {
         loose: loose.map_or(&[], |l| l.1),
     };
     let face = (!HEADLESS.contains(&soul.shown)).then_some(face);
-    small(romfs, &shown, name, face, turned.map(|t| t.1))
+    let mut face = small(romfs, &shown, name, face, turned.map(|t| t.1))?;
+    if soul.shown == actor::ANIMAL_DOG_BROWN {
+        face.data = dog_coat::brown(&face.data)?;
+    }
+    Ok(face)
 }
 
 #[cfg(test)]

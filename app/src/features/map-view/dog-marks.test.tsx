@@ -17,7 +17,13 @@ const pin: HintPin = {
 const found = (area: string | null) =>
   useItems.setState({
     dogs: {
-      Mochi: { name: "Mochi", coat: "#102030", face: "#e0d0c0", found: area },
+      Mochi: {
+        name: "Mochi",
+        coat: "#102030",
+        face: "#e0d0c0",
+        soul: null,
+        found: area,
+      },
     },
   });
 

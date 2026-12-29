@@ -22,8 +22,11 @@ use zootr_game::worded::Worded;
 use zootr_ids::living::{self, IDLE};
 use zootr_ids::packs::{self, AMMO};
 use zootr_ids::progressive::Lines;
-use zootr_ids::settings::{Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes};
+use zootr_ids::settings::{
+    Archipelago, Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes, def,
+};
 use zootr_logic::keys::{self, KeyModes};
+use zootr_seed::ap_seed::options::archipelago;
 
 /// How much an item asks of the world's fill, least first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -214,7 +217,8 @@ impl<'s> Counted<'s> {
         ids: &mut Ids,
     ) -> Result<(Vec<Value>, Vec<Value>)> {
         let mut idle = Vec::new();
-        for soul in living::by_turn() {
+        let offered = |s: &&living::Soul| archipelago(def(s.setting)) == Some(Archipelago::Offered);
+        for soul in living::by_turn().filter(offered) {
             if !used.contains(cx.names.item(soul.actor)?) {
                 idle.push(soul.item);
             }

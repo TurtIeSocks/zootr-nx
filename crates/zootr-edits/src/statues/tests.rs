@@ -45,6 +45,7 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
     let new_game = shuffled();
     let scenes = scenes::fields(&new_game);
     let fairies = Placement::HCGreatFairyMark.hash().to_string();
+    let dogs = crate::dogs::Dogs::of(vec![], &new_game).people(&new_game);
     let people = |s: &&living::Soul| !crate::foes::FOES.iter().any(|f| f.soul.item == s.item);
     for soul in living::waiting(&new_game).filter(people) {
         let gone = match soul.actor {
@@ -52,6 +53,8 @@ fn each_person_has_one_way_to_be_gone_and_each_soul_someone() {
             a if a == SOUL_GREAT_FAIRIES => scenes.iter().any(|f| f.starts_with(&fairies)),
             // The scrubs fight on, and refuse a sale.
             a if a == SOUL_BUSINESS_SCRUBS => sales::captions(&new_game).is_some(),
+            // The dogs' are placed as the seed places them.
+            _ if soul.setting == Setting::DogSouls => dogs.iter().any(|d| d.soul == soul.actor),
             _ => standing()
                 .map(|s| s.soul)
                 .chain(people::muted().map(|m| m.1))
@@ -108,7 +111,7 @@ fn a_statue_stands_where_its_person_would_only_without_the_soul() {
             left.remove(&p.hash);
             assert_eq!(on(real), Some((p.gate(), false)), "{rel}");
             assert_eq!(str_field(real, checks::GYAML), Some(&*p.actor));
-            for (n, (at, turn)) in p.spots.iter().enumerate() {
+            for (n, (at, turn)) in p.spots.iter().flatten().enumerate() {
                 let [stone] = with(known::hash(&p.stone_gate(n))) else {
                     panic!("{rel}: {} at spot {n}", p.actor);
                 };
@@ -202,7 +205,7 @@ fn a_sleeper_is_a_statue_where_he_sleeps() {
             .find_map(|a| a.look(checks::TRANSLATE).cloned());
         talon = people.iter().find(|p| p.hash == hash);
     }
-    let [(at, _)] = &talon.unwrap().spots[..] else {
+    let [Some((at, _))] = &talon.unwrap().spots[..] else {
         panic!("one spot");
     };
     assert_eq!(Some(at), bed.as_ref());

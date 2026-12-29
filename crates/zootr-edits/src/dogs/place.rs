@@ -96,7 +96,7 @@ impl Dogs {
                     };
                     let mut new = checks::placement(
                         &dog.copy(),
-                        known::hash(&format!("Rando_Dog_{dog}")),
+                        placed_as(dog),
                         checks::triple(stand.at),
                         checks::triple([0.0; 3]),
                         vec![
@@ -228,6 +228,11 @@ fn path(root: &mut Byml, dog: Dog, stand: &Stand, reach: f32) -> Result<u64> {
     Ok(hash)
 }
 
+/// The hash `dog` is placed under away from the Market's own.
+pub(super) fn placed_as(dog: Dog) -> u64 {
+    known::hash(&format!("Rando_Dog_{dog}"))
+}
+
 /// A placement's `Rails`, walking `path` alone.
 fn follows(path: u64) -> Byml {
     let reference = Byml::from(field::REFERENCE.get());
@@ -322,7 +327,7 @@ mod tests {
         };
         assert_eq!(dogs.copies().count(), Dog::ALL.len());
         for (&dog, spot) in &dogs.spots {
-            let hash = known::hash(&format!("Rando_Dog_{dog}"));
+            let hash = placed_as(dog);
             for stand in &spot.stands {
                 let here = dog_spots::place(stand).unwrap().0;
                 let files = docs.iter().filter(|(rel, _)| world::node_of(rel).0 == here);
@@ -395,6 +400,10 @@ mod tests {
                         .count()
                 };
                 assert_eq!((with(&was), with(&root)), (1, 0));
+            }
+            for (his, dog) in RICHARDS_PLACES.iter().zip(richard::LEFT_OUT) {
+                let its = dog.stray().unwrap().placed.hash();
+                assert_eq!(sets_off(&was, its), sets_off(&was, his.hash()), "{dog}");
             }
             moved += 1;
         }

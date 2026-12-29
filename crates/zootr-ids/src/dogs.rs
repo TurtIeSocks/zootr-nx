@@ -2,12 +2,15 @@
 
 use std::collections::BTreeMap;
 
-use oot_api::Placement;
+use oot_api::{Ability, Placement};
 use serde::{Deserialize, Deserializer, Serialize, de};
 
-use crate::known::{ActorName, Name, actor, field, flow};
+use crate::known::{ActorName, ItemName, Name, actor, field, flow, ours::name};
+use crate::living::{self, Soul};
 use crate::paths::model_file;
+use crate::settings::Setting;
 use crate::typed::words;
+use crate::vocab::Item;
 
 words! {
     /// One of the game's dogs.
@@ -83,6 +86,42 @@ pub const RICHARDS_PLACES: [Placement; 3] = [
     Placement::MarketRichardFirst,
     Placement::MarketRichardSecond,
     Placement::MarketRichardThird,
+];
+
+const fn soul(
+    dog: Dog,
+    item: Item,
+    actor: &'static ItemName,
+    english: &'static str,
+    wakes: &'static str,
+    word: Ability,
+) -> Soul {
+    Soul {
+        item,
+        actor,
+        shown: dog.host(),
+        english,
+        wakes,
+        setting: Setting::DogSouls,
+        word,
+    }
+}
+
+/// Each dog's soul, in [`Dog::ALL`]'s order.
+#[rustfmt::skip]
+pub const SOULS: [Soul; Dog::ALL.len()] = [
+    soul(Dog::Biscuit, Item::BiscuitSoul, name::SOUL_BISCUIT, "Biscuit's Soul", "Biscuit", Ability::SoulBiscuit),
+    soul(Dog::Mochi, Item::MochiSoul, name::SOUL_MOCHI, "Mochi's Soul", "Mochi", Ability::SoulMochi),
+    soul(Dog::Pretzel, Item::PretzelSoul, name::SOUL_PRETZEL, "Pretzel's Soul", "Pretzel", Ability::SoulPretzel),
+    soul(Dog::Maple, Item::MapleSoul, name::SOUL_MAPLE, "Maple's Soul", "Maple", Ability::SoulMaple),
+    soul(Dog::Pudding, Item::PuddingSoul, name::SOUL_PUDDING, "Pudding's Soul", "Pudding", Ability::SoulPudding),
+    soul(Dog::Croissant, Item::CroissantSoul, name::SOUL_CROISSANT, "Croissant's Soul", "Croissant", Ability::SoulCroissant),
+    soul(Dog::Beans, Item::BeansSoul, name::SOUL_BEANS, "Beans's Soul", "Beans", Ability::SoulBeans),
+    soul(Dog::Pickle, Item::PickleSoul, name::SOUL_PICKLE, "Pickle's Soul", "Pickle", Ability::SoulPickle),
+    soul(Dog::Dumpling, Item::DumplingSoul, name::SOUL_DUMPLING, "Dumpling's Soul", "Dumpling", Ability::SoulDumpling),
+    soul(Dog::Noodle, Item::NoodleSoul, name::SOUL_NOODLE, "Noodle's Soul", "Noodle", Ability::SoulNoodle),
+    soul(Dog::Waffles, Item::WafflesSoul, name::SOUL_WAFFLES, "Waffles's Soul", "Waffles", Ability::SoulWaffles),
+    soul(Dog::Richard, Item::RichardSoul, name::SOUL_RICHARD, "Richard's Soul", "Richard", Ability::SoulRichard),
 ];
 
 /// A dog's letter, and the stray it is.
@@ -195,6 +234,18 @@ impl Dog {
     /// The stray it is in the game. Richard is none.
     pub const fn stray(self) -> Option<Stray> {
         self.row().1
+    }
+
+    /// The game's actor it is while it's in the Market.
+    pub const fn host(self) -> &'static ActorName {
+        match self.stray() {
+            Some(stray) => stray.actor,
+            None => RICHARD[0],
+        }
+    }
+
+    pub const fn soul(self) -> &'static Soul {
+        &living::ALL[living::DOGS_FROM + self as usize]
     }
 
     /// The actor a stray's own copy is.

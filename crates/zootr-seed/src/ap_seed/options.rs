@@ -373,6 +373,7 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
     (Setting::EnemyOdds, Later(ENEMY_SHUFFLE)),
     (Setting::Dogs, Never(NO_DOGS)),
     (Setting::DogsInDungeons, Never(NO_DOGS)),
+    (Setting::DogSouls, Never(NO_DOGS)),
     (
         Setting::ReturnToStart,
         Never("Every randomizer has it, as a way out wherever Link gets stuck"),
@@ -394,7 +395,7 @@ pub const LEFT_OUT: &[(Setting, Archipelago)] = &[
 /// The queue's stages, as the app names them. Shuffled enemies: the world's rules would read each seed's draw.
 const ENEMY_SHUFFLE: &str = "enemy shuffle";
 /// Why no dog setting is offered.
-const NO_DOGS: &str = "Archipelago leaves the dogs where the game has them";
+const NO_DOGS: &str = "Archipelago leaves the dogs as the game has them";
 /// Whether the world offers `def`, alone or in a set. A toggle left out
 /// but on in every Archipelago seed (its default, or pinned like Chests)
 /// says so.

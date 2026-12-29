@@ -1,10 +1,11 @@
 //! The souls of those who live in the game (NPC souls spec, enemy souls
 //! spec): who each one wakes, the setting that shuffles it, and the rule word
-//! that asks for it. What rests on each is its own table's: [`crate::npcs`]
-//! and [`crate::foes`].
+//! that asks for it. What rests on each is its own table's: [`crate::npcs`],
+//! [`crate::foes`] and [`crate::dogs`].
 
 use oot_api::Ability;
 
+use crate::dogs;
 use crate::foes::{self, FOES};
 use crate::joined::alone;
 use crate::known::{ActorName, ItemName};
@@ -39,17 +40,21 @@ impl Soul {
 }
 
 /// How many there are.
-pub const COUNT: usize = NPCS.len() + FOES.len();
+pub const COUNT: usize = DOGS_FROM + dogs::SOULS.len();
 
-/// Every one, in the order the tracker lists them: the people's, then the
-/// enemies'.
+/// Where the dogs' start.
+pub(crate) const DOGS_FROM: usize = NPCS.len() + FOES.len();
+
+/// Every one, in the order the tracker lists them: the people's, the
+/// enemies', then the dogs'.
 pub const SOULS: [Soul; COUNT] = {
     let mut souls = [NPCS[0].soul; COUNT];
     let mut i = 0;
     while i < COUNT {
-        souls[i] = match i < NPCS.len() {
-            true => NPCS[i].soul,
-            false => FOES[i - NPCS.len()].soul,
+        souls[i] = match i {
+            _ if i < NPCS.len() => NPCS[i].soul,
+            _ if i < DOGS_FROM => FOES[i - NPCS.len()].soul,
+            _ => dogs::SOULS[i - DOGS_FROM],
         };
         i += 1;
     }
@@ -70,7 +75,7 @@ pub const ACTORS: [&ItemName; COUNT] = {
 /// [`ACTORS`] as each soul's only tier.
 pub static TIERS: [[&ItemName; 1]; COUNT] = alone(ACTORS);
 
-static ALL: [Soul; COUNT] = SOULS;
+pub(crate) static ALL: [Soul; COUNT] = SOULS;
 
 /// The souls no rule asks for under any Archipelago option, in the order of
 /// [`by_turn`]: Link starts with the first of them when a world's pool is
@@ -137,15 +142,17 @@ pub const IDLE: [Item; 58] = [
 ];
 
 /// Every one, in the order Link starts with those nothing waits on when a
-/// pool is short: the enemies' first, then the people's.
+/// pool is short: the enemies' first, the dogs', then the people's.
 pub fn by_turn() -> impl Iterator<Item = &'static Soul> {
-    let (people, enemies) = ALL.split_at(NPCS.len());
-    enemies.iter().chain(people)
+    let (people, others) = ALL.split_at(NPCS.len());
+    others.iter().chain(people)
 }
 
 /// Every toggle that shuffles some of these souls.
 pub fn settings() -> impl Iterator<Item = Setting> {
-    npcs::SETTINGS.into_iter().chain(foes::SETTINGS)
+    (npcs::SETTINGS.into_iter())
+        .chain(foes::SETTINGS)
+        .chain([Setting::DogSouls])
 }
 
 /// The souls `new_game` shuffles.

@@ -8,6 +8,7 @@ const dog = (name: string, found: string | null = null): DogLine => ({
   name,
   coat: "#102030",
   face: "#e0d0c0",
+  soul: null,
   found,
 });
 
@@ -35,4 +36,17 @@ test("a dog's area shows only once it's found", () => {
   expect(richard?.textContent).toBe("RichardLake Hylia");
   expect(within(richard as HTMLElement).getByLabelText("Found")).toBeTruthy();
   expect(mochi?.textContent).toBe("Mochi");
+});
+
+test("a dog's soul shows where they're shuffled", () => {
+  dogs({ ...dog("Richard"), soul: true }, { ...dog("Mochi"), soul: false });
+  render(<DogList />);
+
+  const [richard, mochi] = screen.getAllByRole("listitem");
+  expect(
+    within(richard as HTMLElement).getByLabelText("Has its soul"),
+  ).toBeTruthy();
+  expect(
+    within(mochi as HTMLElement).getByLabelText("Needs its soul"),
+  ).toBeTruthy();
 });

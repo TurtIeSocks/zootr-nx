@@ -193,6 +193,12 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "Enemy Souls: Mini-Bosses",
             "Dark Link, Big Octo, the Flare Dancers, Dead Hand, the Poe Sisters and the Gerudo thieves. No thief comes to a carpenter's cell without theirs, so the cell stays locked",
         ),
+        toggle(
+            Setting::DogSouls,
+            place::DOG_SOULS,
+            "Dog Souls",
+            "Richard and the Market's 11 strays, each with a soul of its own. A Dog Hunt needs all 12. Without one, only Richard's matters, for his owner's reward",
+        ),
         base(
             choice(
                 Setting::AdultJabuJabu,

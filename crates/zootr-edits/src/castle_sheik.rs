@@ -80,7 +80,7 @@ pub fn captions() -> Copies<'static> {
 /// Sheik, for the statue to stand in while `new_game` holds the soul back.
 pub fn person(new_game: &NewGame) -> Option<Person> {
     let who = (SHEIK, ours::name::SOUL_SHEIK);
-    statues::placed(new_game, hash(HINT), who, (AT, TURN))
+    statues::placed(new_game, hash(HINT), who)
 }
 
 /// Stands Sheik in Banc `root`, at `rel`, where that's the castle's. Says

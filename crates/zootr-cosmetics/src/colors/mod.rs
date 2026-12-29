@@ -184,6 +184,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             done => done.with_context(|| path.to_string())?,
         }
     }
+    dogs::souls(builder, &colors)?;
     bodies::write(builder, &own, &mut skip)?;
     // After the textures: a copy renames its texture in these models too.
     for (model, jobs) in &by_model {
