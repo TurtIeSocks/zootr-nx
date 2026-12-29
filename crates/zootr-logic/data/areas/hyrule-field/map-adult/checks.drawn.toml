@@ -1186,10 +1186,14 @@ guess = true
 
 [[check]]
 hash = 12422547414098488745
+needs = "hookshot"
+why = "this Poe comes only once Link has the Hookshot"
 guess = true
 
 [[check]]
 hash = 4539788180328996639
+needs = "hookshot"
+why = "this Poe comes only once Link has the Hookshot"
 guess = true
 
 [[check]]

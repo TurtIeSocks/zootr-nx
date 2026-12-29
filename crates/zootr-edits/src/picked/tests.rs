@@ -282,27 +282,34 @@ fn a_skulltula_stands_until_picked_and_a_bean_one_until_planted_too() {
 }
 
 /// The big Moblin of the meadow stands at one of two spots, by a flag. He
-/// and his twin both keep it.
+/// and his twin both keep it, and so do the Small enemies with a gate. One
+/// the end of a story takes away stays till its item is taken.
 #[test]
 fn an_enemy_with_a_gate_shares_it_with_its_twin() {
     let Some(romfs) = dev_dump() else { return };
-    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let mut pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    pieces.extend(pickups::SMALL.checks(&romfs).unwrap());
     let holders = holders(&pieces, &moved(&pieces), Links::apart());
     let gated: Vec<_> = holders.iter().filter(|h| h.gate.is_some()).collect();
-    assert_eq!(gated.len(), 2);
+    assert_eq!(gated.len(), 44);
     let exps = exps(&holders, &[]);
+    let mut stay = 0;
     for h in gated {
         let gate = h.gate.as_ref().unwrap();
-        let ends = |name: String, tail: &[Op]| {
-            let (_, program) = exps.iter().find(|(n, _)| *n == name).unwrap();
-            assert!(program.contains(&Op::Bool(murmur3(&gate.flag))), "{name}");
-            assert!(program.contains(&Op::Exp(murmur3(got(h.check)))), "{name}");
-            assert!(program.ends_with(tail), "{name}: {program:?}");
+        let program = |name: String| &exps.iter().find(|(n, _)| *n == name).unwrap().1;
+        let asks = |name: String| {
+            let program = program(name);
+            assert!(program.contains(&Op::Exp(murmur3(got(h.check)))));
+            program.contains(&Op::Bool(murmur3(&gate.flag)))
         };
-        ends(shown(h.hash), &[Op::Not, Op::And]);
+        let ends = STORY_ENDS.iter().any(|end| gate.flag == end.get());
+        stay += usize::from(ends);
+        assert_eq!(asks(shown(h.hash)), !ends, "{}", gate.flag);
+        assert!(asks(grown(h.hash)), "{}", gate.flag);
+        assert_eq!(program(shown(h.hash)).last() == Some(&Op::And), !ends);
         match gate.negated {
-            true => ends(grown(h.hash), &[Op::Not, Op::And]),
-            false => ends(grown(h.hash), &[Op::Bool(murmur3(&gate.flag)), Op::And]),
+            true => assert!(program(grown(h.hash)).ends_with(&[Op::Not, Op::And])),
+            false => assert_eq!(program(grown(h.hash)).last(), Some(&Op::And)),
         }
         let file = &pieces.iter().find(|c| c.hash == h.hash).unwrap().file;
         let mut doc = checks::load_banc(&romfs, file).unwrap();
@@ -314,14 +321,16 @@ fn an_enemy_with_a_gate_shares_it_with_its_twin() {
             assert_eq!((gate.flag, gate.negated), (by, false));
         }
     }
+    assert_eq!(stay, 32);
 }
 
-/// Whatever links a Tough enemy links its twin, and the twin's own links
-/// start at it.
+/// Whatever links a Tough or a Small enemy links its twin, and the twin's
+/// own links start at it.
 #[test]
 fn a_twin_is_linked_as_its_enemy_is() {
     let Some(romfs) = dev_dump() else { return };
-    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let mut pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    pieces.extend(pickups::SMALL.checks(&romfs).unwrap());
     let drops = moved(&pieces);
     let holders = holders(&pieces, &drops, Links::apart());
     let twins: HashMap<u64, u64> = pairs(&holders).into_iter().collect();

@@ -59,7 +59,7 @@ use crate::foe_drops;
 use crate::gamedata::Op;
 use crate::graphs::{logic, with_value};
 use crate::holders::links::Links;
-use crate::known::{ItemName, field, flag, module};
+use crate::known::{FlagName, ItemName, field, flag, module};
 use crate::pickups::foes;
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
@@ -244,6 +244,14 @@ pub fn grown(hash: u64) -> String {
     format!("Rando_Grown_{hash}")
 }
 
+/// The flags that take Kokiri Forest's enemies away for good, once each
+/// age's temple there is beaten. A marked one stays until its item is
+/// taken, or Link could miss it for good. Its twin goes as the game has it.
+const STORY_ENDS: [&FlagName; 2] = [
+    flag::SAGE_OF_FOREST_IS_AFTER_STEP08_EXP,
+    flag::KOKIRI_FOREST_DELETE_DEKUBABA,
+];
+
 /// The BoolExp every gate of the holders of the check `hash` reads: its
 /// [`flag`], which the hook sets, or any of its stand-ins' taken Bools,
 /// which the pickup event graph sets without the hook
@@ -380,8 +388,12 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
         std::iter::once(bool_of(&gate.flag)).chain(gate.negated.then_some(Op::Not))
     };
     let exps = gated.map(|(h, gate)| {
-        let mut program: Vec<_> = open(gate).collect();
-        program.extend([Op::Exp(murmur3(got(h.check))), Op::Not, Op::And]);
+        let left = vec![Op::Exp(murmur3(got(h.check))), Op::Not];
+        let stays = STORY_ENDS.iter().any(|end| gate.flag == end.get());
+        let program = match stays {
+            true => left,
+            false => crate::shows::and(open(gate).collect(), left),
+        };
         (shown(h.hash), program)
     });
     out.extend(exps);
