@@ -1,8 +1,10 @@
 //! The dogs a seed changes: an actor of its own for each that has to differ
 //! from the others, since the game has two for the 11 strays and one model
 //! for all 12, and each moved one's spot ([`place`]). Richard, moved out of
-//! the Market, runs home once Link greets him ([`richard`]).
+//! the Market, runs home once Link greets him ([`richard`]). A seed that
+//! moves or hunts them keeps which ones Link has greeted ([`greet`]).
 
+mod greet;
 pub mod place;
 mod richard;
 
@@ -16,9 +18,10 @@ use crate::checks::GYAML;
 use crate::copies::pointed_at;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
+use crate::grant::Models;
 use crate::known::{ActorName, actor, field, flow};
 use crate::paths::model_file;
-use crate::rsdb::Tags;
+use crate::rsdb::{Events, Tags};
 use crate::settings::{self, NewGame};
 
 /// What a seed does to the dogs.
@@ -29,6 +32,10 @@ pub struct Dogs {
     spots: Spots,
     /// Whether they're out of the Market, at both ages and all day.
     roam: bool,
+    /// Whether the save keeps which of them Link has found.
+    finds: bool,
+    /// Whether finding them all wins, so every one is always out.
+    hunt: bool,
     /// What the game reads for the Kakariko gate being open.
     gate: String,
 }
@@ -40,6 +47,8 @@ impl Dogs {
             painted,
             spots: zootr_logic::dog_spots::drawn(new_game),
             roam: new_game.dogs == settings::Dogs::Anywhere,
+            finds: new_game.finds_dogs(),
+            hunt: new_game.dog_hunt,
             gate: crate::gate_letter::opens(&new_game.on),
         }
     }
@@ -49,7 +58,8 @@ impl Dogs {
     fn copies(&self) -> impl Iterator<Item = (Dog, bool)> {
         let each = |&dog: &Dog| (dog, self.painted.contains(&dog));
         let copied = |&(dog, painted): &(Dog, bool)| match dog.stray() {
-            Some(_) => painted || self.roam,
+            // Each greets by an event of its own to be found.
+            Some(_) => painted || self.finds,
             // The Market's and Kakariko's keep his own actors.
             None => self.roam,
         };
@@ -61,18 +71,16 @@ impl Dogs {
             .filter_map(|(dog, _)| Some((dog, dog.stray()?)))
     }
 
-    /// The Bools the seed adds: whether Link has found Richard.
+    /// The Bools the seed adds: whether Link has found each dog.
     pub fn flags(&self) -> Vec<String> {
-        self.roam
-            .then(|| Dog::Richard.found())
-            .into_iter()
-            .collect()
+        let kept = Dog::ALL.iter().filter(|_| self.finds);
+        kept.map(|dog| dog.found()).collect()
     }
 
     /// The BoolExps the seed adds.
     pub fn exps(&self, gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> {
-        let roams = self.roam.then(|| richard::roams(gd, &self.gate));
-        roams.into_iter().collect()
+        let missing = self.finds.then(|| richard::missing(gd, &self.gate));
+        missing.into_iter().collect()
     }
 
     /// Each stray with a copy is its copy where the game placed it.
@@ -83,7 +91,8 @@ impl Dogs {
     }
 
     /// The flows of Richard's owner, which look up the stray Link brought by
-    /// its actor, name the copies, and his own greeting sends him home.
+    /// its actor, name the copies. Each dog's first greeting finds it, and
+    /// Richard's sends him home from anywhere.
     pub fn flows(&self, rewrites: &mut Rewrites) -> Result<()> {
         if self.strays().next().is_some() {
             for name in [
@@ -93,10 +102,27 @@ impl Dogs {
                 rewrites.edit(name, |flow| self.name_copies(flow))?;
             }
         }
-        if let Some(spot) = self.spots.get(&Dog::Richard).filter(|_| self.roam) {
-            richard::flows(rewrites, spot)?;
+        if !self.finds {
+            return Ok(());
         }
-        Ok(())
+        let charts = Models::load(rewrites.romfs())?;
+        let models = self.hunt.then(|| Models::of(charts.each_ref()));
+        let counts = greet::Counts::load(rewrites, models.transpose()?)?;
+        rewrites.edit(flow::ANIMAL_DOG, |flow| {
+            counts.strays(flow, self.strays().map(|s| s.0))
+        })?;
+        match self.spots.get(&Dog::Richard).filter(|_| self.roam) {
+            Some(spot) => richard::flows(rewrites, spot, &counts),
+            None => rewrites.edit(flow::ANIMAL_DOG, |flow| {
+                counts.richard(flow, richard::MISSING)
+            }),
+        }
+    }
+
+    /// The rows of the events the flows gained.
+    pub fn events(&self, events: &mut Events) -> Result<()> {
+        let found = self.strays().map(|s| s.0).filter(|_| self.finds);
+        greet::events(found, events)
     }
 
     fn name_copies(&self, flow: &mut Flowchart) -> Result<()> {
@@ -121,7 +147,10 @@ impl Dogs {
         }
         if self.roam {
             place::all_day(builder)?;
-            richard::write(builder)?;
+            richard::waits(builder)?;
+        }
+        if self.hunt {
+            richard::moves_nobody(builder)?;
         }
         for (dog, painted) in self.copies() {
             let host = dog.stray().map_or(RICHARD[0], |s| s.actor);
@@ -162,6 +191,10 @@ impl Dogs {
         own.like = actor_path(actor::ANIMAL_DOG_BASE);
         if self.roam {
             own.doc.root = place::out_all_day(&own.doc.root)?;
+        }
+        if self.finds && dog.stray().is_some() {
+            let greets = greet::greets(&template, dog, own)?;
+            files.extend(greets);
         }
         write_clone(builder, &template, &name, files)?;
         tables.copy(&name, host)?;
@@ -317,10 +350,18 @@ mod tests {
         let placed = seeded(&[Dog::Noodle, Dog::Richard], vanilla).fields();
         let spot = Dog::Noodle.stray().unwrap().placed.hash();
         assert_eq!(placed, [format!("{spot}.{GYAML}={}", Dog::Noodle.copy())]);
-        // Moved about the Market, they keep the game's own night there.
-        assert!(seeded(&[], settings::Dogs::Market).fields().is_empty());
-        let out = seeded(&[], settings::Dogs::Anywhere).fields();
-        assert_eq!(out.len(), Dog::ALL.len() - 1);
+        // Each greets by itself once the save keeps which are found.
+        for at in [settings::Dogs::Market, settings::Dogs::Anywhere] {
+            assert_eq!(seeded(&[], at).fields().len(), Dog::ALL.len() - 1);
+        }
+        let hunt = NewGame {
+            dog_hunt: true,
+            ..NewGame::default()
+        };
+        let hunted = Dogs::of(vec![], &hunt);
+        assert_eq!(hunted.fields().len(), Dog::ALL.len() - 1);
+        assert_eq!(hunted.flags().len(), Dog::ALL.len());
+        assert!(seeded(Dog::ALL, vanilla).flags().is_empty());
     }
 
     #[test]

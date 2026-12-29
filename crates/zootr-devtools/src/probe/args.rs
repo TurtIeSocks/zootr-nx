@@ -240,6 +240,8 @@ pub enum Probe {
         #[arg(long)]
         only: Option<String>,
     },
+    /// Draws Dog Hunt's counter icon to `out`, as PNG.
+    DogIcon { out: PathBuf },
     /// Each material of a model, by a piece of its path (`Model/` and its
     /// actor name and a dot, the dot keeping its variants out):
     /// its textures and its four-float parameters by name hash, the

@@ -166,10 +166,12 @@ fn reads(
 ) -> String {
     let item = (hint.named.clone()).unwrap_or_else(|| item_word(pouch, labels, &hint.item));
     let place = match (&hint.place, english) {
-        // A dedicated hint never tells of a way: one reads as its area.
+        // A dedicated hint never tells of a way or a dog: either reads as
+        // its area.
         (
             Place::Area(id)
             | Place::Check { area: id, .. }
+            | Place::Dog { area: id, .. }
             | Place::Way(door::Way { from: id, .. }),
             english,
         ) => {

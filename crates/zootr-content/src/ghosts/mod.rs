@@ -25,6 +25,7 @@ mod face;
 mod ghost;
 
 pub use drawn::drawn;
+pub(crate) use drawn::portrait;
 
 /// The color of the souls `setting` shuffles.
 fn color(setting: Setting) -> Color {

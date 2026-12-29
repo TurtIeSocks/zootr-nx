@@ -68,3 +68,36 @@ fn the_lost_dog_waits_on_richards_spot() {
     assert!(!paid(richard(), song));
     assert!(paid(NewGame::default(), song));
 }
+
+/// A hunt is won with every dog within reach, wherever they are, and not
+/// with one Link can't get to, in the Shadow Temple without its song.
+#[test]
+fn a_dog_hunt_is_won_once_every_dog_can_be_found() {
+    if no_names() {
+        return;
+    }
+    let won = |dogs, kept_dogs: Spots, without: Option<&ItemName>| {
+        let new_game = NewGame {
+            on: Words::of([At::On(Setting::Songs), DoorOfTime::Open.at()]),
+            dog_hunt: true,
+            dogs,
+            kept_dogs,
+            ..Default::default()
+        };
+        let world = world_of(&new_game);
+        let mut have = all_of(&new_game, every_check());
+        have.items.retain(|i, _| without.is_none_or(|w| w != i));
+        world.beaten(&world.play(&have, &HashMap::new()).have)
+    };
+    for dogs in [Dogs::Vanilla, Dogs::Market, Dogs::Anywhere] {
+        assert!(won(dogs, Spots::new(), None), "{dogs:?}");
+    }
+    let shadow = (dog_spots::all().iter()).find(|s| s.area == Dungeon::ShadowTemple.label());
+    let song = Some(item::MELODY_SHADOW_NOCTURNE);
+    for dog in [Dog::Mochi, Dog::Richard] {
+        let there = || Spots::from([(dog, shadow.unwrap().clone())]);
+        assert!(won(Dogs::Anywhere, there(), None), "{dog}");
+        assert!(!won(Dogs::Anywhere, there(), song), "{dog}");
+    }
+    assert!(won(Dogs::Vanilla, Spots::new(), song));
+}

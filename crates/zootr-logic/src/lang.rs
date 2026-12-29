@@ -318,6 +318,25 @@ pub const GROUPS: [(&str, &[&[&str]]); 7] = [
     // Bottle slot k is filled once Link holds k bottles.
     ("bottles", &[&BOTTLES]),
 ];
+/// The dogs, which only the Dog Hunt's own goal counts: [`GROUPS`] is what a
+/// player's can.
+const DOGS: (&str, [&str; 12]) = (
+    "dogs",
+    [
+        "dog:biscuit",
+        "dog:mochi",
+        "dog:pretzel",
+        "dog:maple",
+        "dog:pudding",
+        "dog:croissant",
+        "dog:beans",
+        "dog:pickle",
+        "dog:dumpling",
+        "dog:noodle",
+        "dog:waffles",
+        "dog:richard",
+    ],
+);
 const STONES: [&str; 3] = [
     "item:kokiri-emerald",
     "item:goron-ruby",
@@ -365,6 +384,9 @@ const SONGS: [&str; 12] = [
 
 /// Group `name`'s members, or none when no group has that name.
 pub fn group(name: &str) -> Option<Vec<&'static str>> {
+    if name == DOGS.0 {
+        return Some(DOGS.1.to_vec());
+    }
     let (_, parts) = GROUPS.iter().find(|(n, _)| *n == name)?;
     Some(parts.concat())
 }

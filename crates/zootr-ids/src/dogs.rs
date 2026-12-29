@@ -60,6 +60,9 @@ pub struct Spot {
     pub stands: Vec<Stand>,
 }
 
+/// The win of a seed that hunts the dogs, in the goals' words.
+pub const HUNTED: &str = "12 of dogs";
+
 /// Each moved dog's spot. Empty with the dogs left where the game has them.
 pub type Spots = BTreeMap<Dog, Spot>;
 
@@ -73,6 +76,14 @@ pub struct Stray {
 
 /// Richard's two actors: the child's, and the grown Link's.
 pub const RICHARD: [&ActorName; 2] = [actor::ANIMAL_DOG_RICHARD_01, actor::ANIMAL_DOG_RICHARD_03];
+
+/// Where the game has Richard in the Market while he's missing: it draws one
+/// each night.
+pub const RICHARDS_PLACES: [Placement; 3] = [
+    Placement::MarketRichardFirst,
+    Placement::MarketRichardSecond,
+    Placement::MarketRichardThird,
+];
 
 /// A dog's letter, and the stray it is.
 type Row = (u8, Option<Stray>);
@@ -217,6 +228,11 @@ mod tests {
         let strays = Dog::ALL.iter().filter_map(|d| d.stray());
         let spots: BTreeSet<_> = strays.map(|s| s.placed.hash()).collect();
         assert_eq!(spots.len(), Dog::ALL.len() - 1);
+    }
+
+    #[test]
+    fn the_hunt_wants_every_dog() {
+        assert_eq!(HUNTED, format!("{} of dogs", Dog::ALL.len()));
     }
 
     #[test]

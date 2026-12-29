@@ -222,7 +222,7 @@ impl<'a> Parts<'a> {
         )?);
         exps.push(crate::hunt::exp(
             goal(Gate::Win)?,
-            self.new_game.hunt.is_some(),
+            self.new_game.win().is_some(),
         ));
         if carpenters::apart(self.new_game) {
             exps.extend(carpenters::valley::exps(gd)?);
@@ -357,7 +357,7 @@ impl<'a> Parts<'a> {
         if crate::boss_doors::on(new_game) {
             crate::boss_doors::events(&mut events)?;
         }
-        if new_game.hunt.is_some() {
+        if new_game.win().is_some() {
             crate::hunt::ending::event(&mut events)?;
         }
         if crate::fairies::give::due(&self.reads.fairies, drops) {
@@ -405,6 +405,7 @@ impl<'a> Parts<'a> {
             gifts::farewell::write(builder, &mut events, drops, Lines::of(new_game))?;
         }
         fields.extend(self.dogs.fields());
+        self.dogs.events(&mut events)?;
         events.write(builder)?;
         let mut cursors = Vec::new();
         if new_game.shop_slots.is_some() {

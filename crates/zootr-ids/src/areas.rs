@@ -46,6 +46,14 @@ pub fn on_the_pause_map(id: &str) -> Result<&'static str> {
     }
 }
 
+/// The pause map's area we call `name`: [`on_the_pause_map`] the other way.
+pub fn on_the_pause_map_by_name(name: &str) -> Option<&'static str> {
+    let shared = SHARING.iter().map(|&(id, called)| (id, called));
+    let own = all().map(|(area, called)| (area.name().get(), called));
+    let mut named = shared.chain(own);
+    named.find(|(_, called)| *called == name).map(|(id, _)| id)
+}
+
 /// Every area and its name, the dungeons first.
 pub fn all() -> impl Iterator<Item = (AreaName, &'static str)> {
     let dungeons = (Dungeon::ALL.iter()).map(|d| (d.area(), d.label()));

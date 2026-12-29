@@ -45,8 +45,14 @@ pub fn on_stones(
                 area: id,
                 area_name,
                 place: check_of(&hint.place),
-                item: hint.item.map_or_else(String::new, |i| i.to_string()),
-                item_name: hint.item.as_ref().map_or_else(String::new, &item),
+                item: match &hint.place {
+                    Place::Dog { dog, .. } => dog.word().to_owned(),
+                    _ => hint.item.map_or_else(String::new, |i| i.to_string()),
+                },
+                item_name: match &hint.place {
+                    Place::Dog { dog, .. } => dog.name().to_owned(),
+                    _ => hint.item.as_ref().map_or_else(String::new, &item),
+                },
                 hash: hint.hash,
                 way: match &hint.place {
                     Place::Way(way) => Some(StoneWay {

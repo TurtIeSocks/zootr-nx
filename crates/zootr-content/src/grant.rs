@@ -98,14 +98,24 @@ impl<'a> Models<'a> {
     /// Grant `item`, a name or an argument, then show the get window and
     /// the counter, then go on to `next`. Returns the grant.
     pub fn push(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
-        let (grant, params) = grant_event(self.template)?;
-        let params = granting(params, item.clone(), Value::Bool(vec![false]))?;
-        let mut first = Some(self.counter.push(flow, item, next)?);
+        let mut first = Some(self.counter.push(flow, item.clone(), next)?);
         for id in GET_LINES.iter().rev() {
             let (actor, params) = told(self.pouch, id)?;
             first = Some(flow.act(actor, TALK, params.clone(), first));
         }
-        Ok(flow.act(grant, GRANT.1, params, first))
+        self.grant(flow, item, first)
+    }
+
+    /// [`Self::push`] with no words: the counter alone says what it adds to.
+    pub fn count(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
+        let counter = self.counter.push(flow, item.clone(), next)?;
+        self.grant(flow, item, Some(counter))
+    }
+
+    fn grant(&self, flow: &mut Flowchart, item: Value, next: Option<u16>) -> Result<u16> {
+        let (grant, params) = grant_event(self.template)?;
+        let params = granting(params, item, Value::Bool(vec![false]))?;
+        Ok(flow.act(grant, GRANT.1, params, next))
     }
 }
 

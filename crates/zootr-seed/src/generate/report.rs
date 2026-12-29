@@ -153,7 +153,8 @@ pub struct StoneHint {
     /// The check's own name there, when the seed's hints say it.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub place: String,
-    /// Empty for a barren hint, as is `item_name`.
+    /// The dog's word for a dog hint, whose name is `item_name`. Both are
+    /// empty for a barren one.
     pub item: String,
     pub item_name: String,
     /// The hinted spot, for whether Link holds its item yet. None for

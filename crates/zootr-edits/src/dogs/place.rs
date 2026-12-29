@@ -7,7 +7,7 @@ use std::f32::consts::SQRT_2;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, BymlDoc, Fields, murmur3};
 use ounce_romfs::ModBuilder;
-use zootr_ids::dogs::{Dog, Stand};
+use zootr_ids::dogs::{Dog, RICHARDS_PLACES, Stand};
 use zootr_logic::dog_spots;
 
 use super::{Dogs, richard};
@@ -70,7 +70,7 @@ impl Dogs {
             let own = match dog.stray() {
                 Some(stray) => vec![stray.placed.hash()],
                 None if self.roam => vec![],
-                None => richard::MISSING.map(|p| p.hash()).to_vec(),
+                None => RICHARDS_PLACES.map(|p| p.hash()).to_vec(),
             };
             match stand {
                 _ if !self.roam && !market => continue,
@@ -101,7 +101,7 @@ impl Dogs {
                         ],
                     );
                     if dog == Dog::Richard {
-                        checks::gate_eager(&mut new, richard::ROAMS, false)?;
+                        checks::gate_eager(&mut new, richard::MISSING, false)?;
                     }
                     let list = checks::actor_list(root)?.context("no actors")?;
                     list.push(new);
@@ -240,11 +240,10 @@ mod tests {
         let [(_, root)] = &docs[..] else {
             panic!("{} files changed", docs.len());
         };
-        assert!(dogs.copies().next().is_none());
         for (dog, spot) in &dogs.spots {
             let own = match dog.stray() {
                 Some(stray) => vec![stray.placed.hash()],
-                None => richard::MISSING.map(|p| p.hash()).to_vec(),
+                None => RICHARDS_PLACES.map(|p| p.hash()).to_vec(),
             };
             let child = |s: &&Stand| dog_spots::place(s).unwrap().0 == *map::MARKET_CHILD;
             let stand = spot.stands.iter().find(child).unwrap();

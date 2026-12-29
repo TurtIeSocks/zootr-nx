@@ -34,8 +34,9 @@ impl NewGame {
             GerudoFortress::Freed => FortressKeys::Vanilla,
             _ => chosen::<FortressKeys>(settings, Setting::FortressKeys),
         };
-        let hunt = match chosen::<WinCondition>(settings, Setting::WinCondition) {
-            WinCondition::DefeatGanon => None,
+        let win = chosen::<WinCondition>(settings, Setting::WinCondition);
+        let hunt = match win {
+            WinCondition::DefeatGanon | WinCondition::DogHunt => None,
             WinCondition::TriforceHunt => Some(Hunt::new(
                 number_of(settings, Setting::TriforcePieces),
                 number_of(settings, Setting::TriforcePiecesNeeded),
@@ -135,6 +136,7 @@ impl NewGame {
             big_poes: number_moved(settings, Setting::BigPoeCount),
             bunny_hood: Percent(number_of(settings, Setting::BunnyHoodSpeed)),
             hunt,
+            dog_hunt: win == WinCondition::DogHunt,
             bridge,
             bridge_custom,
             ganons_boss_key,
@@ -252,6 +254,7 @@ mod tests {
                 big_poes: None,
                 bunny_hood: Percent::VANILLA,
                 hunt: None,
+                dog_hunt: false,
                 bridge: Bridge::Vanilla,
                 bridge_custom: String::new(),
                 ganons_boss_key: GanonsBossKey::Keys,

@@ -10,6 +10,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
+use super::dog::Hunted;
 use super::{Hint, Kind, Place, STONES, area, barren};
 use crate::check_names;
 use crate::generate::Spot;
@@ -36,30 +37,34 @@ pub struct Pick<'a> {
     pub skips: &'a dyn Fn(&HashSet<u64>) -> bool,
     /// The entrance hints the stones tell too ([`super::door::drawn`]).
     pub doors: Vec<Hint>,
+    /// The dogs a hunt asks for.
+    pub dogs: Hunted,
     pub from: HintDistribution,
     pub clarity: HintClarity,
     pub seed: u64,
 }
 
 impl Pick<'_> {
-    /// Each stone's hint, in the stones' order: the barren areas and the
-    /// entrance hints first, then item hints that never name one of them, repeating only
-    /// when they run out. Empty with nothing to hint. `area_name` is an
+    /// Each stone's hint, in the stones' order: the barren areas, the
+    /// entrance hints and the dogs once each, then item hints that never name
+    /// a barren one, repeating only when they run out. Empty with nothing to hint. `area_name` is an
     /// area's name as hints print it.
     pub fn stones(&self, romfs: &Romfs, area_name: impl Fn(&str) -> String) -> Result<Vec<Hint>> {
         let areas = area::of_spots(romfs, self.spots)?;
-        let drawn = barren::pick(
-            &barren::candidates(self.spots, &areas),
-            self.barren,
-            self.seed,
-        );
+        let mut candidates = barren::candidates(self.spots, &areas);
+        candidates.retain(|c| !self.dogs.areas.contains(&c.area));
+        let drawn = barren::pick(&candidates, self.barren, self.seed);
         let drawn = self.together(drawn, &areas);
         let said: BTreeSet<String> = (drawn.iter())
             .filter_map(|h| h.place.area())
             .map(&area_name)
             .collect();
-        let drawn = [drawn, self.doors.clone()].concat();
-        let items = self.items(&areas, area_name, &said, STONES - drawn.len());
+        let mut drawn = [drawn, self.doors.clone()].concat();
+        let room = STONES - drawn.len();
+        let mut items = self.items(&areas, area_name, &said, usize::MAX);
+        let dogs = self.dogs.drawn(items.len(), room, self.seed);
+        items.truncate(room - dogs.len());
+        drawn.extend(dogs);
         laid_out(romfs, drawn, &items, self.seed)
     }
 
@@ -270,6 +275,10 @@ fn apart(hints: &mut [Hint], stones: &[BTreeSet<String>]) {
 
 #[cfg(test)]
 pub(super) mod tests {
+    use std::collections::BTreeMap;
+
+    use zootr_ids::dogs::Dog;
+
     use super::*;
     use crate::known::{self, item};
     use crate::settings::Setting;
@@ -303,6 +312,7 @@ pub(super) mod tests {
             barren: 0,
             skips: &|_| true,
             doors: vec![],
+            dogs: Hunted::default(),
             from: HintDistribution::Needed,
             clarity: HintClarity::Area,
             seed: 7,
@@ -436,6 +446,82 @@ pub(super) mod tests {
         for (at, (hint, areas)) in hints.iter().zip(&areas).enumerate() {
             assert!(!areas.contains(hint.place.area().unwrap()), "stone {at}");
         }
+    }
+
+    /// The dogs of a hunt, each in a made-up area of its own.
+    fn hunted() -> Hunted {
+        let told: BTreeMap<Dog, String> = (Dog::ALL.iter())
+            .map(|dog| (*dog, format!("Fake{dog}")))
+            .collect();
+        let areas = told.values().cloned().collect();
+        Hunted { told, areas }
+    }
+
+    /// Mixed with `count` items, over many seeds: a dog is told once at most,
+    /// though the items repeat.
+    #[test]
+    fn a_dog_has_one_stone_at_most() {
+        needs_names!();
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let names: Vec<String> = (0..60).map(|n| format!("Item_Fake{n}")).collect();
+        let (wanted, none) = (names.iter().map(|n| n.as_str()).collect(), BTreeSet::new());
+        let mut left_out = false;
+        for count in [3, 60] {
+            let spots: Vec<Spot> = (0..count)
+                .map(|n| spot(n, &format!("Area{n}"), &names[n as usize]))
+                .collect();
+            for seed in 0..5 {
+                let asked = Pick {
+                    dogs: hunted(),
+                    seed,
+                    ..pick(&spots, &wanted, &none)
+                };
+                let hints = asked.stones(&romfs, str::to_owned).unwrap();
+                assert_eq!(hints.len(), STONES);
+                let dogs: Vec<&Place> = (hints.iter().filter(|h| h.kind == Kind::Dog))
+                    .map(|h| &h.place)
+                    .collect();
+                let once: BTreeSet<String> = dogs.iter().map(|p| format!("{p:?}")).collect();
+                assert_eq!(dogs.len(), once.len());
+                // With few items each dog gets a stone, and with many some don't.
+                assert!(!dogs.is_empty());
+                if count == 3 {
+                    assert_eq!(dogs.len(), Dog::ALL.len());
+                }
+                left_out |= dogs.len() < Dog::ALL.len();
+            }
+        }
+        assert!(left_out);
+    }
+
+    #[test]
+    fn an_area_with_a_dog_to_find_is_never_barren() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let spots = [spot(1, "FakeHill", "Item_A"), spot(2, "FakeLake", "Item_A")];
+        let (wanted, none) = (BTreeSet::new(), BTreeSet::new());
+        let barren = |areas: BTreeSet<String>| -> BTreeSet<String> {
+            let dogs = Hunted {
+                areas,
+                ..Hunted::default()
+            };
+            let asked = Pick {
+                barren: 2,
+                dogs,
+                ..pick(&spots, &wanted, &none)
+            };
+            let hints = asked.stones(&romfs, str::to_owned).unwrap();
+            hints
+                .iter()
+                .map(|h| h.place.area().unwrap().to_owned())
+                .collect()
+        };
+        assert_eq!(barren(BTreeSet::new()).len(), 2);
+        let left = barren(["FakeHill".to_owned()].into());
+        assert_eq!(left, ["FakeLake".to_owned()].into());
     }
 
     /// `pick`'s item hints with nothing barren, up to a stone each.

@@ -13,21 +13,25 @@ use zootr_game::known::{MapName, actor, map};
 use zootr_game::names::Names;
 use zootr_game::placed;
 use zootr_game::world::plain_map;
+use zootr_ids::dogs::{Dog, HUNTED};
 use zootr_ids::settings::{Settings, every_shuffle, favorites};
 use zootr_logic::area_volumes::Regions;
 use zootr_logic::check_names;
+use zootr_logic::dog_spots;
+use zootr_logic::goals::{Gate, SeedGoal};
 use zootr_logic::holders::roster;
 use zootr_logic::rules::Book;
 use zootr_logic::rules::rooms::UNDER;
-use zootr_seed::generate::Spot;
 use zootr_seed::generate::plando::{self, PlandoPins};
+use zootr_seed::generate::{Report, Spot, fixture};
 use zootr_seed::hints::{self, area};
 use zootr_seed::ledger;
 use zootr_seed::map::art;
+use zootr_seed::map::dogs;
 use zootr_seed::map::grottos::{SAME_MOUTH, grottos};
 use zootr_seed::map::links::{Link, links};
 use zootr_seed::map::nearby::{Near, nearby};
-use zootr_seed::map::pins::{self, Floors, Pin};
+use zootr_seed::map::pins::{self, Floors, HintPin, Pin};
 use zootr_seed::shuffle::Fixed;
 
 use crate::pictures::pictures;
@@ -134,16 +138,54 @@ fn every_teller_pins_on_a_drawn_map() {
             .collect();
         assert_eq!(maps.len(), teller.stands.len(), "{}: {maps:?}", teller.name);
     }
-    let areas = art::areas(&world.romfs).unwrap();
+    all_drawn(&art::areas(&world.romfs).unwrap(), &tellers);
+}
+
+/// Each of `pins` is on a dungeon's floor, in a room plan, or within its
+/// area's picture.
+fn all_drawn(areas: &[art::Area], pins: &[HintPin]) {
     let inside = |[left, top, w, d]: [f32; 4], [x, _, z]: [f32; 3]| {
         (left..=left + w).contains(&x) && (top..=top + d).contains(&z)
     };
-    for t in &tellers {
+    for t in pins {
         let mut on = (areas.iter()).filter(|a| a.maps.iter().any(|m| m.as_deref() == Some(&t.map)));
         let framed = on.any(|a| a.frame.is_some_and(|f| inside(f, t.at)));
         let shown = t.room.is_some() || t.floor.is_some() || framed;
         assert!(shown, "past its picture's edge: {t:?}");
     }
+}
+
+/// Every spot a dog can be moved to draws on the map, and so does each dog
+/// where the game has it.
+#[test]
+fn every_dog_pins_on_a_drawn_map() {
+    let Some(world) = drawn_world() else { return };
+    let areas = art::areas(&world.romfs).unwrap();
+    let pinned = |report: &Report| {
+        let pins = dogs::pins(&world.romfs, &world.floors, &areas, report).unwrap();
+        all_drawn(&areas, &pins);
+        pins
+    };
+    for spots in dog_spots::all().chunks(Dog::ALL.len()) {
+        let moved = Dog::ALL.iter().copied().zip(spots.iter().cloned());
+        let report = Report {
+            dogs: moved.collect(),
+            ..fixture::report(1)
+        };
+        let pins = pinned(&report);
+        for dog in report.dogs.keys() {
+            assert!(pins.iter().any(|p| p.name == dog.name()), "{dog}");
+        }
+    }
+    let hunt = Report {
+        goals: vec![SeedGoal {
+            gate: Gate::Win,
+            text: HUNTED.into(),
+        }],
+        ..fixture::report(1)
+    };
+    assert_eq!(pinned(&hunt).len(), Dog::ALL.len());
+    assert_eq!(pinned(&fixture::report(1)), []);
 }
 
 /// The pause map tells Lake Hylia and Lon Lon Ranch from the field whose

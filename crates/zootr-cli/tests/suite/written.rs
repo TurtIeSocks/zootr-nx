@@ -25,8 +25,8 @@ use zootr_ids::living;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, Dogs, DropPick, DungeonEntrances,
     DungeonKeys, GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, KeyRings,
-    MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, StoneHints, every_shuffle,
-    favorites,
+    MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, StoneHints, WinCondition,
+    every_shuffle, favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
@@ -253,6 +253,7 @@ fn everything(romfs: &Romfs) -> (Settings, Extras) {
     settings.set(Setting::Bombchus, Bombchus::Free);
     settings.set(Setting::Dogs, Dogs::Anywhere);
     settings.set(Setting::DogsInDungeons, true);
+    settings.set(Setting::WinCondition, WinCondition::DogHunt);
     let extras = Extras {
         place: chosen(romfs),
         exclude: EXCLUDED

@@ -7,7 +7,7 @@ use crate::settings::Archipelago::{self, AlwaysOn, Later, Never, Offered, OnUnti
 use crate::settings::{
     At, Bridge, Choice, Enemies, FortressKeys, GanonsBossKey, Id, KeyMode, KeyRings, Kind,
     OpenForest, Pick, Place, Requires, SILVER_PUZZLES, Setting, SettingDef, Settings, ShopSlots,
-    SilverMode, SilverRupees, Sizes, StartingAge, Subject, Words, def, place, schema,
+    SilverMode, SilverRupees, Sizes, StartingAge, Subject, WinCondition, Words, def, place, schema,
 };
 use crate::vocab::Item;
 
@@ -437,10 +437,10 @@ fn on_in_ap(def: &SettingDef) -> bool {
 }
 
 /// Whether the world offers `option` of choice `id`, as the app marks it:
-/// a held one waits for its stage.
+/// a held one says why.
 pub fn archipelago_option(id: Setting, option: &str) -> Archipelago {
     let held = HELD.iter().find(|h| h.0.is(id, option));
-    held.map_or(Offered, |h| Later(h.2))
+    held.map_or(Offered, |h| h.2)
 }
 
 /// Every setting ([`schema`]), it and its options marked by whether the
@@ -459,13 +459,18 @@ pub fn marked() -> Vec<SettingDef> {
 }
 
 /// Choice options the world leaves out, each as its pick, a sentence of
-/// the setting's description that offers it, and the stage it waits for.
-const HELD: &[(Pick, &str, &str)] = &[
+/// the setting's description that offers it, and why.
+const HELD: &[(Pick, &str, Archipelago)] = &[
     // The world's rules can't read a seed's draw yet.
     (
         Enemies::Shuffled.pick(),
         " Shuffled gives each enemy's spot a kind drawn from the seed, of its habitat: one on the ground or in the air, on a wall, or in water. Bosses, Gold Skulltulas, scrubs and other enemies that hold a check stay put. Where beating enemies opens something, logic asks for what beats the ones drawn there",
-        ENEMY_SHUFFLE,
+        Later(ENEMY_SHUFFLE),
+    ),
+    (
+        WinCondition::DogHunt.pick(),
+        " With Dog Hunt, Link greets all 12 dogs instead, and the ending plays after the last. Richard counts once he's missing, which takes the Kakariko gate open, and the Market's dogs are out at night.",
+        Never(NO_DOGS),
     ),
 ];
 

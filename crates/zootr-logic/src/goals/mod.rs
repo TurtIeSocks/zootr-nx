@@ -21,10 +21,12 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::murmur3;
 use serde::Serialize;
 
+use crate::dog_spots;
 use crate::gamedata::{GameData, Op, got_key};
 use crate::known::{ItemName, Name, flag};
 use crate::rules::{Book, Ctx, Expr, Need};
 use crate::vocab::{self, Beat, Item};
+use zootr_ids::dogs::Dog;
 
 /// The most words a goal may make ([`Goal::size`]).
 pub use crate::lang::MOST_WORDS;
@@ -274,6 +276,13 @@ impl Goal {
         words.into_iter().any(uncounted)
     }
 
+    /// Whether it counts dogs, as only the Dog Hunt's own does.
+    fn finds_dogs(&self) -> bool {
+        let mut words = Vec::new();
+        self.part.words(&mut words);
+        words.iter().any(|w| w.starts_with("dog:"))
+    }
+
     /// The goal in plain words: `Any 4 of the 6 medallions, and Bongo
     /// Bongo beaten`.
     pub fn reads(&self) -> String {
@@ -355,6 +364,7 @@ fn reads(word: &str) -> String {
     };
     match word.split_once(':') {
         Some(("beat", boss)) => format!("{} beaten", title(boss)),
+        Some(("dog", dog)) => format!("{} found", title(dog)),
         Some((_, id)) => match id.split_once('*') {
             Some((id, n)) if n != "1" => {
                 let many = title(id);
@@ -396,9 +406,10 @@ fn need(expr: &Expr, book: &Book, ctx: &Ctx) -> Result<Need> {
     match expr {
         Expr::All(exprs) => Ok(Need::All(each(exprs)?)),
         Expr::Any(exprs) => Ok(Need::Any(each(exprs)?)),
-        Expr::Word(word) => match counted::counted(word) {
-            Some(c) => Ok(c.need()),
-            None => book.need(&Expr::Word(id(word)?), ctx),
+        Expr::Word(word) => match (counted::counted(word), word.strip_prefix("dog:")) {
+            (Some(c), _) => Ok(c.need()),
+            (_, Some(word)) => Ok(Need::Flag(dog_spots::found(dog(word)?))),
+            _ => book.need(&Expr::Word(id(word)?), ctx),
         },
     }
 }
@@ -429,6 +440,7 @@ fn check(word: &str) -> Result<()> {
             Ok(())
         }
         Some(("beat", word)) => boss(word).map(drop),
+        Some(("dog", word)) => dog(word).map(drop),
         _ => bail!("`{word}` isn't a goal word: a goal takes `item:` and `beat:` words"),
     }
 }
@@ -438,10 +450,21 @@ fn boss(word: &str) -> Result<Beat> {
     Beat::from_word(word).with_context(|| format!("no boss `beat:{word}`"))
 }
 
+/// The dog a goal's `dog:<word>` names.
+fn dog(word: &str) -> Result<Dog> {
+    Dog::from_word(word).with_context(|| format!("no dog `dog:{word}`"))
+}
+
 /// What `word`, which [`check`] passed, reads in the game.
 fn term(gd: &GameData, word: &str) -> Result<Term> {
     if let Some(c) = counted::counted(word) {
         return c.term(gd, word);
+    }
+    if let Some(word) = word.strip_prefix("dog:") {
+        return Ok(Term {
+            hash: murmur3(dog(word)?.found()),
+            above: None,
+        });
     }
     if let Some(word) = word.strip_prefix("beat:") {
         let name = defeat(boss(word)?);
@@ -729,6 +752,7 @@ mod tests {
             "Any 2 of: Gohma beaten, Barinade beaten, and Light Arrows"
         );
         assert_eq!(reads("6 of medallions"), "All 6 medallions");
+        assert_eq!(reads(zootr_ids::dogs::HUNTED), "All 12 dogs");
     }
 
     #[test]

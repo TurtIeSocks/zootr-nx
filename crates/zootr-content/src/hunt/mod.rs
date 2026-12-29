@@ -1,4 +1,5 @@
-//! Triforce Hunt (`win-condition`, Triforce Hunt spec): Link wins by
+//! The hunts (`win-condition`). Dog Hunt's win is every dog found, which its
+//! counter ([`dog`]) shows. Triforce Hunt (its own spec): Link wins by
 //! holding enough Triforce pieces. The pieces are an own item in the pool
 //! ([`piece`]), each one more on a count of its own, and the win is a goal
 //! over that count, which logic, the hook and the tracker each read. Once
@@ -7,6 +8,7 @@
 use crate::gamedata::Op;
 use crate::saved::{GANON_BEATEN, TRIFORCE_DUE};
 
+pub mod dog;
 pub mod ending;
 pub(crate) mod look;
 pub(crate) mod model;

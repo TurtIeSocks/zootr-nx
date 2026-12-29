@@ -283,7 +283,7 @@ pub(super) fn opening<'a>(
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(&mut rewrites)?;
     }
-    if new_game.hunt.is_some() {
+    if new_game.win().is_some() {
         crate::hunt::ending::entry(&mut rewrites)?;
     }
     if let Some((spawn, adult)) = boot(new_game) {

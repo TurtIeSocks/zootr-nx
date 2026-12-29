@@ -250,6 +250,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
                 write_png(&out, &zootr_content::ghosts::drawn(romfs, soul, 360)?)
             })
         }
+        Probe::DogIcon { out } => write_png(&out, &zootr_content::hunt::dog::icon(romfs)?),
         Probe::Uvs { pattern, out } => uvs::uvs(romfs, &pattern, &out),
         Probe::Marks { out } => zootr_content::marks::preview(romfs, &out),
         Probe::ChuBagIcons { out } => zootr_content::bombchu_bags::preview(romfs, &out),

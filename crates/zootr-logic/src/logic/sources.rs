@@ -14,10 +14,10 @@ use crate::dog_spots;
 use crate::holders::gifts;
 use crate::holders::pickups;
 use crate::holders::shops;
-use crate::known::item;
+use crate::known::{item, map};
 use crate::npcs;
 use crate::rules::rooms::names_water;
-use crate::rules::{Have, Need};
+use crate::rules::{ALWAYS, Have, Need};
 use crate::settings::Setting;
 use crate::tools::Tools;
 use crate::world::Era;
@@ -180,30 +180,45 @@ impl Build<'_> {
         }
         Ok(sources)
     }
-    /// Richard found, once Link reaches the spot he's moved to and the gate
-    /// he waits for is open.
+    /// The dogs logic asks for, found once Link reaches where each is: every
+    /// one with the Dog Hunt, and Richard once he's moved anywhere. He waits
+    /// for the gate too.
     pub(super) fn dogs(&self) -> Result<Vec<Source>> {
-        let one = |(dog, spot): (&Dog, &Spot)| {
-            let words = crate::rules::parse(Ability::KakarikoGateOpen.word())?;
-            let mut places = vec![];
-            for stand in &spot.stands {
-                let (map, _) = dog_spots::place(stand)?;
-                for node in dog_spots::nodes(&self.rooms, stand)? {
-                    for era in eras_of(&self.scan.places, &map) {
-                        places.push(self.at(&node, era)?);
-                    }
-                }
-            }
-            Ok(Source {
+        let asked = |d: &Dog| self.ctx.dog_hunt || *d == Dog::Richard;
+        let one = |&dog: &Dog| -> Result<Option<Source>> {
+            let places = match self.ctx.dogs.get(&dog) {
+                Some(spot) => self.spot_places(spot)?,
+                None if self.ctx.dog_hunt => vec![self.at(map::MARKET_CHILD, Era::Child)?],
+                None => return Ok(None),
+            };
+            let words = crate::rules::parse(match dog {
+                Dog::Richard => Ability::KakarikoGateOpen.word(),
+                _ => ALWAYS,
+            })?;
+            Ok(Some(Source {
                 name: format!("{} found", dog.name()),
                 places,
-                item: dog_spots::found(*dog),
+                item: dog_spots::found(dog),
                 gives: Gives::Flag,
                 need: self.book.need(&words, self.ctx)?,
                 words: Some(words),
-            })
+            }))
         };
-        let richard = self.ctx.dogs.iter().filter(|(d, _)| **d == Dog::Richard);
-        richard.map(one).collect()
+        let dogs = Dog::ALL.iter().filter(|d| asked(d));
+        dogs.filter_map(|d| one(d).transpose()).collect()
+    }
+
+    /// Every place `spot` is at, at each age its maps are.
+    fn spot_places(&self, spot: &Spot) -> Result<Vec<usize>> {
+        let mut places = vec![];
+        for stand in &spot.stands {
+            let (map, _) = dog_spots::place(stand)?;
+            for node in dog_spots::nodes(&self.rooms, stand)? {
+                for era in eras_of(&self.scan.places, &map) {
+                    places.push(self.at(&node, era)?);
+                }
+            }
+        }
+        Ok(places)
     }
 }

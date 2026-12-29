@@ -52,6 +52,7 @@ pub mod bare;
 pub mod boss_rewards;
 pub mod carried;
 pub mod cleared;
+pub mod dog_list;
 pub mod fill;
 pub mod generate;
 pub mod hearts;
