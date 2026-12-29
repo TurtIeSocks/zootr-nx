@@ -138,3 +138,26 @@ why = "the big stone by the path up from the gate"
 evidence = [
     "guides (raw/zeldacentral/graveyard.md:23): the plaque is on the way up the stone path",
 ]
+
+[[check]]
+hash = 3518235638182259042
+needs = "zeldas-lullaby and defeat:#042c604b"
+why = "Zelda's Lullaby on the crest breaks the headstone, and the first hall's Keese hold the shutters to the second, where the three ReDeads stand"
+guess = true
+
+[[check]]
+hash = 539674267614902856
+needs = "zeldas-lullaby and defeat:#042c604b"
+why = "Zelda's Lullaby on the crest breaks the headstone, and the first hall's Keese hold the shutters to the second, where the three ReDeads stand"
+guess = true
+
+[[check]]
+hash = 11758985795395142853
+needs = "zeldas-lullaby and defeat:#042c604b"
+why = "Zelda's Lullaby on the crest breaks the headstone, and the first hall's Keese hold the shutters to the second, where the three ReDeads stand"
+guess = true
+
+[[check]]
+hash = 17994273783244561622
+part = "n"
+guess = true

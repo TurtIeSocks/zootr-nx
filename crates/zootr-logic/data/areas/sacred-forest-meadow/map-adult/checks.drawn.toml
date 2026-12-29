@@ -132,3 +132,44 @@ guess = true
 hash = 16889474053191932167
 part = "v"
 guess = true
+
+[[check]]
+hash = 6132897961131359367
+part = "aa"
+guess = true
+
+[[check]]
+hash = 9813844785826323517
+part = "u"
+guess = true
+
+[[check]]
+hash = 6790616587038814461
+part = "u"
+guess = true
+
+[[check]]
+hash = 5487248306309496729
+part = "aa"
+guess = true
+
+[[check]]
+hash = 3387165285298533840
+guess = true
+
+[[check]]
+hash = 1617152958241670967
+guess = true
+
+[[check]]
+hash = 8478090323202859280
+guess = true
+
+[[check]]
+hash = 8312165389736108972
+guess = true
+
+[[check]]
+hash = 13921095958860508168
+part = "aa"
+guess = true

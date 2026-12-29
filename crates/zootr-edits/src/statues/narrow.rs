@@ -31,8 +31,8 @@ pub const MEASURED: [u64; 33] = [
     Placement::ShadowTempleRoom8Skulltula4.hash(),
     Placement::ShadowTempleRoom14Skulltula.hash(),
     Placement::ShadowTempleRoom13KeeseFire.hash(),
-    Placement::SpiritTempleRoom17LikeLike.hash(),
-    Placement::SpiritTempleRoom3Anubis.hash(),
+    Check::SpiritTemple1FAdultClimbLikeLike.hash(),
+    Check::SpiritTemple1FChildAnubis.hash(),
     Placement::WaterTempleRoom0TektiteBlue1.hash(),
     Placement::WaterTempleRoom0TektiteBlue2.hash(),
     Placement::WaterTempleRoom3TektiteBlue1.hash(),
@@ -44,13 +44,13 @@ pub const MEASURED: [u64; 33] = [
 
 /// Outside, by hand: the lanes and the steps of the Sacred Forest Meadow.
 const BY_HAND: [u64; 7] = [
-    Placement::SacredForestMeadowMoblin1.hash(),
-    Placement::SacredForestMeadowMoblin2.hash(),
-    Placement::SacredForestMeadowMoblin3.hash(),
-    Placement::SacredForestMeadowMoblin4.hash(),
-    Placement::SacredForestMeadowMoblin5.hash(),
-    Placement::SacredForestMeadowClubMoblinSteps.hash(),
-    Placement::SacredForestMeadowClubMoblinEnd.hash(),
+    Check::SFMAdultMoblin1.hash(),
+    Check::SFMAdultMoblin2.hash(),
+    Check::SFMAdultMoblin3.hash(),
+    Check::SFMAdultMoblin4.hash(),
+    Check::SFMAdultMoblin5.hash(),
+    Check::SFMAdultClubMoblin1.hash(),
+    Check::SFMAdultClubMoblin2.hash(),
 ];
 
 /// Whether a statue put at `hash` would shut the way.

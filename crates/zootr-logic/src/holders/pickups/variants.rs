@@ -22,6 +22,27 @@ pub const LINKED: &[(Placement, Check)] = &[
     (Placement::GCMiddleFloorAdultBoulder, Check::GCMiddleFloorChildBoulder),
     // Stands from when adult Talon goes back to his ranch, and Sign 2 till then.
     (Placement::HFNorthAdultLateSign2, Check::HFNorthAdultSign2),
+    // One enemy the game places two or three times: beating any of them is its
+    // check (maintainer, 2026-12-28).
+    (Placement::ForestTemple1FFirstRoomWolfos1Again, Check::ForestTemple1FFirstRoomWolfos1),
+    (Placement::ForestTemple1FFirstRoomWolfos2Again, Check::ForestTemple1FFirstRoomWolfos2),
+    (Placement::GanonsCastleForestTrialWolfosAgain, Check::GanonsCastleForestTrialWolfos),
+    (Placement::GanonsCastleSpiritTrialFalseSunFloormaster1Again, Check::GanonsCastleSpiritTrialFalseSunFloormaster1),
+    (Placement::GanonsCastleSpiritTrialFalseSunFloormaster1Again2, Check::GanonsCastleSpiritTrialFalseSunFloormaster1),
+    (Placement::GanonsCastleSpiritTrialFalseSunFloormaster2Again, Check::GanonsCastleSpiritTrialFalseSunFloormaster2),
+    (Placement::GanonsCastleSpiritTrialFalseSunFloormaster2Again2, Check::GanonsCastleSpiritTrialFalseSunFloormaster2),
+    (Placement::GanonsCastleSpiritTrialFalseSunFloormaster3Again, Check::GanonsCastleSpiritTrialFalseSunFloormaster3),
+    (Placement::GanonsCastleSpiritTrialFalseSunFloormaster3Again2, Check::GanonsCastleSpiritTrialFalseSunFloormaster3),
+    (Placement::GanonsCastleSpiritTrialFalseSunWallmasterAgain, Check::GanonsCastleSpiritTrialFalseSunWallmaster),
+    (Placement::GanonsCastleSpiritTrialFalseSunWallmasterAgain2, Check::GanonsCastleSpiritTrialFalseSunWallmaster),
+    (Placement::GerudoTrainingGroundBeforeHeavyBlockWhiteWolfos1Again, Check::GerudoTrainingGroundBeforeHeavyBlockWhiteWolfos1),
+    (Placement::GerudoTrainingGroundBeforeHeavyBlockWhiteWolfos2Again, Check::GerudoTrainingGroundBeforeHeavyBlockWhiteWolfos2),
+    (Placement::GerudoTrainingGroundBeforeHeavyBlockWolfos1Again, Check::GerudoTrainingGroundBeforeHeavyBlockWolfos1),
+    (Placement::GerudoTrainingGroundBeforeHeavyBlockWolfos2Again, Check::GerudoTrainingGroundBeforeHeavyBlockWolfos2),
+    (Placement::GerudoTrainingGroundStalfos1Again, Check::GerudoTrainingGroundStalfos1),
+    (Placement::GerudoTrainingGroundStalfos2Again, Check::GerudoTrainingGroundStalfos2),
+    (Placement::SpiritTemple3FFourArmosRoomArmosAgain, Check::SpiritTemple3FFourArmosRoomArmos),
+    (Placement::SpiritTemple3FFourArmosRoomArmosAgain2, Check::SpiritTemple3FFourArmosRoomArmos),
 ];
 
 pub const EXCLUDED: &[Placement] = &[

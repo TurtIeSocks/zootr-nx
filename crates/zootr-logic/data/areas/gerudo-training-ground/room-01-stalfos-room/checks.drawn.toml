@@ -9,3 +9,19 @@ evidence = [
     "playtest 2026-12-08, the maintainer: the Stalfos Chest needs kill-stalfos, nothing more",
     "game data: the four Enemy Stalfos set the room's three flags, #19f45a5b, #cbabd293 and #d8bd9906",
 ]
+
+[[check]]
+hash = 12579840899936310700
+guess = true
+
+[[check]]
+hash = 18162474085756963459
+guess = true
+
+[[check]]
+hash = 12275608568214173935
+guess = true
+
+[[check]]
+hash = 7021046199117902786
+guess = true

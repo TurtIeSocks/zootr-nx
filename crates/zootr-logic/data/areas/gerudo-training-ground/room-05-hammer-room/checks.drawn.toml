@@ -20,3 +20,11 @@ evidence = [
     "playtest 2026-12-08, the maintainer: the Hammer Room Clear Chest only needs killing the Keese and the Torch Slugs",
     "game data: two Enemy Torch Slug and two Enemy Keese Fire set the room's flags, #88cc699c and #af1f50c2",
 ]
+
+[[check]]
+hash = 13935234899752532283
+guess = true
+
+[[check]]
+hash = 6755452948339883936
+guess = true

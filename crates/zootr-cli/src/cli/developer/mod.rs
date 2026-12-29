@@ -33,6 +33,7 @@ mod args;
 mod dev_args;
 mod flagmap;
 mod logic_args;
+mod logic_missing;
 mod logic_reviewed;
 mod logic_sets;
 mod logic_show;

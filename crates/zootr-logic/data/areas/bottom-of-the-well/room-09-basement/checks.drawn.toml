@@ -177,3 +177,15 @@ evidence = [
     "game data: Broken Rock A 01 (11505128767127996486, -16.9, 87.3, -19.0); probe tools: explosives or hammer, read from its pack",
     "Ship names six basement boulders (RC_BOTW_BOULDER_1 to 6) with BlastOrSmash; Archipelago has none",
 ]
+
+[[check]]
+hash = 18277843311960716965
+guess = true
+
+[[check]]
+hash = 17240450441554144876
+guess = true
+
+[[check]]
+hash = 12525333505497745015
+guess = true

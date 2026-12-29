@@ -74,3 +74,15 @@ evidence = [
     "game data: the silver rupee stands at -58.7, 132.6, -34.8 (probe silver)",
 ]
 guess = true
+
+[[check]]
+hash = 4298461367195869157
+guess = true
+
+[[check]]
+hash = 12137354496183160761
+guess = true
+
+[[check]]
+hash = 18065328882698720278
+guess = true

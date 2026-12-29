@@ -60,3 +60,15 @@ why = "the stone tablet on the far bridge over the skull"
 evidence = [
     "guides (raw/ign/dodongos-cavern.md:187): the plaque is on the bridge that crosses the giant skull",
 ]
+
+[[check]]
+hash = 442957803672926269
+guess = true
+
+[[check]]
+hash = 3345842154209982809
+guess = true
+
+[[check]]
+hash = 5092443976113997317
+guess = true

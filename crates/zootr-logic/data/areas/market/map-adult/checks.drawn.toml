@@ -59,3 +59,47 @@ hash = 433111495078071306
 needs = "always"
 why = "the altar before the Door of Time"
 guess = true
+
+[[check]]
+hash = 8550201354047100624
+guess = true
+
+[[check]]
+hash = 18283069642201460465
+guess = true
+
+[[check]]
+hash = 10353235565636615752
+guess = true
+
+[[check]]
+hash = 12491821698631267906
+guess = true
+
+[[check]]
+hash = 2231008290211170336
+guess = true
+
+[[check]]
+hash = 1268918268633392260
+guess = true
+
+[[check]]
+hash = 16722097332621207958
+guess = true
+
+[[check]]
+hash = 1574578010461290586
+guess = true
+
+[[check]]
+hash = 8261048442961226142
+guess = true
+
+[[check]]
+hash = 1615409531980680439
+guess = true
+
+[[check]]
+hash = 4070155469707258246
+guess = true

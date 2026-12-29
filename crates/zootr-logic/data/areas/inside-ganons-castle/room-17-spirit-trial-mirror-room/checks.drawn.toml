@@ -6,3 +6,95 @@ hash = 7899179288432849355
 needs = "flag:#6b6e7182"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #6b6e7182"
 guess = true
+
+[[check]]
+hash = 3045981413723168371
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 3296012618006928435
+guess = true
+
+[[check]]
+hash = 1633973548362522018
+guess = true
+
+[[check]]
+hash = 10619614900361727933
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 18115477880859049604
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 2407765590228740677
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 8805063729298622515
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 1606508289416707995
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 131236912836652165
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 8917081018261954358
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 11006998206328011397
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 17378147551346864458
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 15319061059184402785
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true
+
+[[check]]
+hash = 6768672651862318649
+part = "b"
+needs = "fire-arrows and light"
+why = "the room's three false suns bring a Wallmaster, then a Floormaster, then two at once, in whatever order they're lit: a Fire Arrow burns the web off the ceiling, then the Mirror Shield turns the light onto each"
+guess = true

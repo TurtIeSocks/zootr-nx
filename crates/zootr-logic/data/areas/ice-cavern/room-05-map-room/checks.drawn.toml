@@ -35,3 +35,25 @@ evidence = [
 hash = 15995328541699816119
 part = "c"
 guess = true
+
+[[check]]
+hash = 17337365930109149945
+part = "c"
+guess = true
+
+[[check]]
+hash = 8061402611650698617
+part = "b"
+guess = true
+
+[[check]]
+hash = 4194541240725322457
+guess = true
+
+[[check]]
+hash = 16890461732001804265
+guess = true
+
+[[check]]
+hash = 15310665127516265947
+guess = true

@@ -22,3 +22,11 @@ evidence = [
     "the Hammer is left out: the pillar by the boat lists it at the same rate, and four swings did nothing to it in play",
 ]
 guess = true
+
+[[check]]
+hash = 4927333363836396850
+guess = true
+
+[[check]]
+hash = 3225154860139954702
+guess = true

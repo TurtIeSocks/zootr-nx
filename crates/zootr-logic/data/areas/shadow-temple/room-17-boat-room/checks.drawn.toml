@@ -154,3 +154,17 @@ evidence = [
     "both references put the after-boat pots beyond the boat (Archipelago Beyond Boat, after can_play(Zeldas Lullaby); Ship RR_SHADOW_TEMPLE_BEYOND_BOAT)",
     "game data: Dungeon Shortcuts starts the block at its second stop, the foot of the dock's ladder, so no push is left to make (the shortcuts' own flag, Room 17 Brock Move Save at 2)",
 ]
+
+[[check]]
+hash = 3691361476015309359
+part = "c"
+needs = "zeldas-lullaby"
+why = "the two Stalfos board the boat one after the other as it crosses the river, and it sails once Zelda's Lullaby is played on it"
+guess = true
+
+[[check]]
+hash = 8417828195092526960
+part = "c"
+needs = "zeldas-lullaby"
+why = "the two Stalfos board the boat one after the other as it crosses the river, and it sails once Zelda's Lullaby is played on it"
+guess = true

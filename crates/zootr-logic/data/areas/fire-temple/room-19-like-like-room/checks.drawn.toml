@@ -11,3 +11,7 @@ evidence = [
     "Ship allows the adult's close range there; the ledge itself is reached by the Song of Time stairs (room 1's link)",
 ]
 guess = true
+
+[[check]]
+hash = 3003858656999575561
+guess = true

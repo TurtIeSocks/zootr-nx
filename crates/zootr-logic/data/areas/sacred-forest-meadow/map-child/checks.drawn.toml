@@ -150,3 +150,17 @@ part = "y"
 needs = "flag:#e93c9183"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #e93c9183"
 guess = true
+
+[[check]]
+hash = 2984701310024756335
+part = "y"
+guess = true
+
+[[check]]
+hash = 9279649981051854896
+part = "y"
+guess = true
+
+[[check]]
+hash = 9431087319283981716
+guess = true

@@ -39,3 +39,7 @@ evidence = [
     "game data: the rupee stands at -17.6, 106.1, -83.5, 10.0 m over the room's floor",
 ]
 guess = true
+
+[[check]]
+hash = 3233885206703808373
+guess = true

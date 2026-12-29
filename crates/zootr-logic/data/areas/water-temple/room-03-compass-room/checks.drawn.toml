@@ -24,3 +24,7 @@ evidence = [
     "game data: pots at -68.9, 104.3, 22.0 and 18.3, the chest at -68.3, 104.3, 20.1: the way in asks the bomb or the hammer for the wall, the boots, the Hookshot and the low water",
 ]
 guess = true
+
+[[check]]
+hash = 10981980499166448881
+guess = true

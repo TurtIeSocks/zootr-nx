@@ -220,3 +220,46 @@ hash = 5311975875436508504
 needs = "always"
 why = "Dampe's tombstone, read where Link stands to pull it"
 guess = true
+
+[[check]]
+hash = 2507956080384375217
+needs = "zeldas-lullaby and defeat:#042c604b"
+why = "Zelda's Lullaby on the crest breaks the headstone, and the first hall's Keese hold the shutters to the second, where the three ReDeads stand"
+guess = true
+
+[[check]]
+hash = 8823820743088851590
+needs = "zeldas-lullaby and defeat:#042c604b"
+why = "Zelda's Lullaby on the crest breaks the headstone, and the first hall's Keese hold the shutters to the second, where the three ReDeads stand"
+guess = true
+
+[[check]]
+hash = 4015405965787522934
+needs = "zeldas-lullaby and defeat:#042c604b"
+why = "Zelda's Lullaby on the crest breaks the headstone, and the first hall's Keese hold the shutters to the second, where the three ReDeads stand"
+guess = true
+
+[[check]]
+hash = 14715182613517954148
+part = "r"
+guess = true
+
+[[check]]
+hash = 11232360732920255360
+part = "c"
+guess = true
+
+[[check]]
+hash = 9149705871326721446
+part = "c"
+guess = true
+
+[[check]]
+hash = 8362479107699283898
+part = "c"
+guess = true
+
+[[check]]
+hash = 18358951628241136797
+part = "c"
+guess = true

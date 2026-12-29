@@ -66,3 +66,8 @@ evidence = [
     "Ship asks the adult only for this room (ganons_castle.cpp:92-101): the remake's room differs",
     "playtest 2026-12-20, a slot, an adult with no Hover Boots, Longshot or Roc's Feather: from the entry platform a roll and a walk went 2.7 m of the 12.2 m and fell, and a jump attack went 1.7 m and fell 28.8 m; no fan pushed Link",
 ]
+
+[[check]]
+hash = 13781609792735613646
+part = "b"
+guess = true

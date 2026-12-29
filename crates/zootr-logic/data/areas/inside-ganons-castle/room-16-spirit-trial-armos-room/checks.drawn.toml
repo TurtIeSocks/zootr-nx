@@ -52,3 +52,11 @@ evidence = [
     "Ship takes this rupee with nothing (ganons_castle.cpp:381-384): it models no Beamos here",
 ]
 guess = true
+
+[[check]]
+hash = 10314802415333902283
+guess = true
+
+[[check]]
+hash = 7214668742136349898
+guess = true

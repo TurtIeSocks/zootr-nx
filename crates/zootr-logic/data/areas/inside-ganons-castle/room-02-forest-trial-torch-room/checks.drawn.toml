@@ -18,3 +18,11 @@ hash = 16913531450403950487
 needs = "flag:#c3cee101"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #c3cee101"
 guess = true
+
+[[check]]
+hash = 15611279631632872682
+guess = true
+
+[[check]]
+hash = 6278898811611692352
+guess = true

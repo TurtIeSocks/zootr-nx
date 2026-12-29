@@ -32,3 +32,18 @@ evidence = [
     "game data: Obj FireTemple CrackWall A 01 3767799004117692338 at 59.0, 147.0, -28.8 stands 1.2 m in front of the token (59.0, 148.4, -30.0)",
     "both references: has_explosives (Archipelago Boulder Maze Lower; Ship HasExplosives and adult)",
 ]
+
+[[check]]
+hash = 4657051606865179641
+part = "c"
+guess = true
+
+[[check]]
+hash = 6148319736712263909
+part = "c"
+guess = true
+
+[[check]]
+hash = 17811534042506986030
+part = "c"
+guess = true

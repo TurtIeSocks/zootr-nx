@@ -26,3 +26,19 @@ guess = true
 [[check]]
 hash = 18069611988256927347
 guess = true
+
+[[check]]
+hash = 16972820674942821596
+guess = true
+
+[[check]]
+hash = 15631395890589961339
+needs = "defeat:16972820674942821596"
+why = "the last two come once the first Stalfos falls"
+guess = true
+
+[[check]]
+hash = 6133634013688435946
+needs = "defeat:16972820674942821596"
+why = "the last two come once the first Stalfos falls"
+guess = true

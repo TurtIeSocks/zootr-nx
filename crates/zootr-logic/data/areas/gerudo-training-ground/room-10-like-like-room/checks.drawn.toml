@@ -39,3 +39,15 @@ why = "the chest appears once the room's eye switch is shot"
 evidence = [
     "playtest 2026-12-08, the maintainer: the Heavy Block First Chest needs an eye switch",
 ]
+
+[[check]]
+hash = 304378747580028585
+guess = true
+
+[[check]]
+hash = 16135855386590131258
+guess = true
+
+[[check]]
+hash = 12262601019028426350
+guess = true

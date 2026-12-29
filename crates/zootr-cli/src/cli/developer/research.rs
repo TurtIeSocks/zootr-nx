@@ -454,6 +454,7 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
             super::logic_show::run(romfs, &place, room, &dir)?
         }
         LogicCommand::Why { check } => super::logic_why::run(romfs, &check)?,
+        LogicCommand::Missing { write, dir } => super::logic_missing::run(romfs, write, &dir)?,
         LogicCommand::Reviewed { place, room, dir } => {
             super::logic_reviewed::run(&place, room, &dir)?
         }
