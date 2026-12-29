@@ -11,8 +11,8 @@ const WIDE: usize = 600;
 /// have a line each for.
 const EVERY: usize = 1000;
 
-/// `value` as JSON: an entry that fits [`WIDE`] stays whole, as does a
-/// list of [`EVERY`] check, and a longer one opens.
+/// `value` as JSON: an entry that fits `WIDE` stays whole, as does a
+/// list of `EVERY` check, and a longer one opens.
 pub fn text(value: &Value) -> String {
     let mut text = write(value, 0);
     text.push('\n');
