@@ -146,7 +146,7 @@ impl File {
             set_word(&mut record, 4, self.intern(&name));
             copy.plugs[CHILD].push(record);
         }
-        self.nodes.push(copy);
+        self.push_node(copy)?;
         Ok(n)
     }
 

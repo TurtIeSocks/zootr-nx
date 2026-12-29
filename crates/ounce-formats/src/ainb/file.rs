@@ -101,6 +101,12 @@ pub(super) mod slot {
     ];
 }
 
+/// The replacement table, in [`File::rest`]: the parts cut from a graph as
+/// it loads.
+const REPLACEMENTS: usize = 3;
+/// Where it says how many nodes are left, or -1 with none cut.
+const NODES_LEFT: usize = 4;
+
 /// The little-endian word at `at`.
 pub(super) fn word(bytes: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap())
@@ -251,6 +257,21 @@ impl File {
         Ok(u16::from_le_bytes(root) as usize)
     }
 
+    /// Puts `node` on the end. A graph some nodes are cut from as it loads
+    /// says how many are left, and the game makes room for no more: a node
+    /// past them ran as nothing, and stopped the graph (played: a Deku Baba
+    /// at no life that never died).
+    pub(super) fn push_node(&mut self, node: Node) -> Result<()> {
+        let left = &mut self.rest[REPLACEMENTS][NODES_LEFT..NODES_LEFT + 2];
+        let count = i16::from_le_bytes([left[0], left[1]]);
+        if count >= 0 {
+            let count = count.checked_add(1).context("too many nodes")?;
+            left.copy_from_slice(&count.to_le_bytes());
+        }
+        self.nodes.push(node);
+        Ok(())
+    }
+
     /// A file on `header` and `blackboard` with nothing else in it.
     pub(super) fn empty(header: [u8; HEADER], blackboard: Vec<u8>) -> Self {
         Self {
@@ -363,6 +384,10 @@ impl File {
             }
         }
         file.check_lists()?;
+        ensure!(
+            file.rest[REPLACEMENTS].len() >= NODES_LEFT + 4,
+            "a short replacement table"
+        );
         Ok(file)
     }
 
@@ -793,6 +818,21 @@ pub(super) mod tests {
         let g = back.graph().unwrap();
         assert_eq!(g.nodes[1].name, "QueryFake");
         assert_eq!(g.nodes[1].outputs.len(), 2);
+    }
+
+    /// A graph that loses nodes as it loads counts an added one among those
+    /// left, and one that loses none keeps its -1.
+    #[test]
+    fn an_added_node_counts_among_those_left() {
+        let left = |f: &File| f.rest[REPLACEMENTS][NODES_LEFT..NODES_LEFT + 2].to_vec();
+        for (was, now) in [(-1i16, -1i16), (1, 2)] {
+            let mut f = fake(vec![Fake::default(), Fake::default()]);
+            f.rest[REPLACEMENTS][NODES_LEFT..NODES_LEFT + 2].copy_from_slice(&was.to_le_bytes());
+            let from = f.clone();
+            f.copy_node(&from, 0).unwrap();
+            let f = File::parse(&f.to_bytes().unwrap()).unwrap();
+            assert_eq!((f.node_count(), left(&f)), (3, now.to_le_bytes().to_vec()));
+        }
     }
 
     #[test]
