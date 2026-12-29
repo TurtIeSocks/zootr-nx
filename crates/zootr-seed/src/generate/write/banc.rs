@@ -167,6 +167,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         edited |= crate::silver::place(root, new_game.silver_rupees)?;
         // First, so a check placed in its twin's map takes its drop below.
         edited |= twins::place(&rel, root, &parts.twins)? > 0;
+        // Before the holders, so a drawn enemy's twin and marked copy are of
+        // the kind drawn.
+        let drawn = enemies::shuffle::place(root, &parts.enemies)?;
         // Before the fields, so each twin keeps its holder's vanilla drop.
         edited |= picked::place(root, &parts.picked)? > 0;
         // Before the fields, which give each cow its gold copy and each
@@ -204,6 +207,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             edited |= shops::forest::place(root)?;
         }
         let mut changed = checks::set_fields(root, self.fields)?;
+        changed.extend(drawn);
         // After the fields, which name what each drops.
         edited |= foe_drops::lay(root, &parts.picked)?;
         let (map, copies) = (&MapName::of(crate::placed::map_of(&rel)), &parts.copies);
@@ -221,7 +225,6 @@ impl<'p, 'a> Banc<'p, 'a> {
         if let Some(kept) = &self.kept {
             changed.extend(enemies::hide(root, kept)?);
         }
-        changed.extend(enemies::shuffle::place(root, &parts.enemies)?);
         // The wall over the temple's mouth, so the entrance is reachable the
         // way its logic rule already says it is (`water_temple`).
         let opened = water_temple::open(root, new_game.randomized)?;

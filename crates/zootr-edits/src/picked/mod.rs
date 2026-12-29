@@ -162,7 +162,7 @@ impl Holder {
     }
 
     /// Its twin's hash, if it has one.
-    fn twin(&self) -> Option<u64> {
+    pub fn twin(&self) -> Option<u64> {
         match self.after {
             After::Twin(twin) => Some(twin),
             _ => None,

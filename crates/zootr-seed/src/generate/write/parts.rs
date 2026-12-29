@@ -37,6 +37,8 @@ pub(super) struct Parts<'a> {
     pub(super) rupees: Vec<ItemName>,
     /// Each enemy placement's drawn kind, when enemies shuffle.
     pub(super) enemies: crate::enemies::shuffle::EnemyMap,
+    /// The kinds of enemy that stand where one holds a check.
+    pub(super) foes: Vec<&'static crate::known::ActorName>,
     /// What breaks in the Dream World.
     pub(super) dream: crate::dream::Breakables,
     pub(super) dogs: crate::dogs::Dogs,
@@ -107,10 +109,12 @@ impl<'a> Parts<'a> {
         // One who waits for his soul has both on his gate.
         gone.retain(|&(hash, _)| !reads.people.iter().any(|p| p.is(hash)));
         gone.extend(gifts::cucco::gone(drops));
+        let enemies = crate::enemies::shuffle::draw(romfs, new_game)?;
         Ok(Self {
             romfs,
             drops,
             new_game,
+            foes: crate::foe_drops::kinds(&reads.pieces, &enemies),
             reads,
             picked,
             steps,
@@ -124,7 +128,7 @@ impl<'a> Parts<'a> {
             twins,
             gone,
             rupees: ammo::copies(drops.values().map(|d| &d.item)),
-            enemies: crate::enemies::shuffle::draw(romfs, new_game)?,
+            enemies,
             dream,
             dogs: super::dogs(new_game),
         })
@@ -291,7 +295,7 @@ impl<'a> Parts<'a> {
         keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
         trap_chests::game_data(root, self.drops)?;
-        crate::foe_drops::count(root, &self.reads.pieces)?;
+        crate::foe_drops::count(root, &self.foes)?;
         if new_game.on.has(Setting::BreakablesRespawn) {
             gamedata::respawn_on_load(root)?;
         }
@@ -499,8 +503,7 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        let foes = crate::foe_drops::any(pieces);
-        pickups::shared::write(romfs, builder, self.steps.need, foes)?;
+        pickups::shared::write(romfs, builder, self.steps.need, !self.foes.is_empty())?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);
@@ -580,7 +583,7 @@ impl<'a> Parts<'a> {
         crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
         // After the marks, whose copies it edits too.
         crate::signs::see_past(builder, &self.reads.signs)?;
-        crate::foe_drops::copies(romfs, builder, tables, &mut tags, &self.reads.pieces)?;
+        crate::foe_drops::copies(romfs, builder, tables, &mut tags, &self.foes)?;
         // After the marks: a bush's marked copy takes its edit too.
         if new_game.on.has(Setting::Bushes) {
             crate::bushes::write(romfs, builder, tables)?;

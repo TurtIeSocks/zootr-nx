@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 
 use super::{kinds, marked};
 use crate::checks::{self, ItemCheck, hash_of};
+use crate::enemies::shuffle::EnemyMap;
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, params_mut, string};
 use crate::holders::links::Links;
 use crate::known::{ActorName, FlowName, actor, flow, scene};
@@ -92,8 +93,9 @@ pub fn write(
     links: &Links,
 ) -> Result<()> {
     mini_bosses(rewrites, new_game)?;
-    let twinned = |foe: &&&ActorName| !MINI_BOSS_CALLS.iter().any(|(_, mini)| mini == *foe);
-    let foes: Vec<&ActorName> = kinds(pieces).filter(|foe| twinned(&foe)).collect();
+    let twinned = |foe: &&ActorName| !MINI_BOSS_CALLS.iter().any(|(_, mini)| *mini == *foe);
+    let mut foes = kinds(pieces, &EnemyMap::new());
+    foes.retain(twinned);
     if foes.is_empty() {
         return Ok(());
     }
