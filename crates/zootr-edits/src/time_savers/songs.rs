@@ -2,6 +2,10 @@
 //! beside Link's pose and the song's name, then waits a time per song for
 //! the replay to end before the song does anything. The replay and the waits
 //! go. The frogs run the same replay, with waits of their own.
+//!
+//! The replay is written on a staff, a talk with no text that ends with the
+//! notes on it. It goes too: with no notes to come it never ends, and Link
+//! is stuck. The song's name comes up without it.
 
 use std::collections::BTreeSet;
 
@@ -25,6 +29,7 @@ const WAITS: [&EntryName; 2] = [entry::EVENT_WAIT, entry::EVENT_WAIT_FRAME_OR_SK
 pub(super) fn flow(rewrites: &mut Rewrites) -> Result<()> {
     rewrites.edit(OCARINA, |f| {
         no_tune(f)?;
+        no_staff(f)?;
         no_waits(f)
     })?;
     rewrites.edit(flow::MINI_GAME_FROG_TENORS, no_waits)
@@ -45,6 +50,15 @@ fn no_tune(f: &mut Flowchart) -> Result<()> {
     ensure!(branches.len() + 1 == all, "{REPLAY} plays no one tune");
     f.events[fork].kind = kind;
     Ok(())
+}
+
+/// Step over the staff the replay is written on, to the song's name.
+fn no_staff(f: &mut Flowchart) -> Result<()> {
+    let replay = flows::runs_itself(f, f.entry(REPLAY).and_then(|e| e.main));
+    let mut staffs = flows::talking(f, str::is_empty);
+    staffs.retain(|e| replay.contains(e));
+    let staff = flows::one(f, staffs, "staffs in the replay")?;
+    flows::step_over(f, staff)
 }
 
 /// Step over the waits that follow each call to the replay.
@@ -127,8 +141,9 @@ mod tests {
         walk.ran
     }
 
-    /// Whether event `e` only holds a song back: the tune, or a wait longer
-    /// than Navi's flight to her place beside the ocarina.
+    /// Whether event `e` only holds a song back: the tune, the staff it's
+    /// written on, or a wait longer than Navi's flight to her place beside
+    /// the ocarina.
     fn holds(flow: &Flowchart, e: u16) -> bool {
         let EventKind::Action {
             actor,
@@ -140,7 +155,9 @@ mod tests {
             return false;
         };
         let runs = &flow.actor_of(*actor).actions[*action as usize];
+        let replay = flows::runs_itself(flow, flow.entry(REPLAY).unwrap().main);
         runs == TUNE.1.get()
+            || replay.contains(&e) && flows::talking(flow, str::is_empty).contains(&e)
             || WAITS.iter().any(|w| runs == w.get())
                 && flows::int(params, field::FRAMES).is_some_and(|n| n > 20)
     }
