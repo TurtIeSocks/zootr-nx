@@ -150,13 +150,15 @@ impl Wiring {
     }
 }
 
-/// The creating nodes of each loud holder and of each of `also`, by its
-/// hash: graph and node.
-pub fn creators(romfs: &Romfs, also: &[u64]) -> Result<HashMap<u64, Vec<(String, usize)>>> {
+/// The creating nodes of each of `holders`, by its hash: graph and node.
+pub fn creators(
+    romfs: &Romfs,
+    holders: &HashSet<u64>,
+) -> Result<HashMap<u64, Vec<(String, usize)>>> {
     let mut out: HashMap<u64, Vec<(String, usize)>> = HashMap::new();
     for c in crate::gates::creators(romfs)?
         .into_iter()
-        .filter(|c| !c.quiet || also.contains(&c.hash))
+        .filter(|c| holders.contains(&c.hash))
     {
         out.entry(c.hash).or_default().push((c.graph, c.node));
     }
@@ -527,14 +529,14 @@ mod tests {
     fn every_loud_holder_takes_copies() {
         let Some(romfs) = dev_dump() else { return };
         // A boulder takes no copy: its seat is a pickup nothing reads. Nor
-        // does an enemy its room takes away for good.
-        let loud: BTreeSet<u64> = (crate::pickups::watched(&romfs).unwrap().into_iter())
+        // does a mini-boss.
+        let loud: HashSet<u64> = (crate::pickups::watched(&romfs).unwrap().into_iter())
             .filter(|c| c.watched == crate::checks::Watched::Loud)
-            .filter(|c| !crate::pickups::seats::holds(c) && !crate::foe_drops::goes(c.hash))
+            .filter(|c| !crate::pickups::seats::holds(c) && !crate::pickups::MINI_BOSSES.holds(c))
             .map(|c| c.hash)
             .collect();
         let mut by_graph: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
-        let creators = creators(&romfs, &[]).unwrap();
+        let creators = creators(&romfs, &loud).unwrap();
         for nodes in loud.iter().filter_map(|h| creators.get(h)).cloned() {
             for (graph, node) in nodes {
                 by_graph.entry(graph).or_default().insert(node);
@@ -548,7 +550,8 @@ mod tests {
         // bonk a Navi tip follows, and Hyrule Field's Blue Rupee tree.
         // Twenty-one break in the Dream World: twelve pots and six grass a
         // boss's own module makes, and three grass the Wolfos' room's does.
-        assert_eq!((loud.len(), by_graph.len()), (205, 37));
+        // 138 are tough enemies.
+        assert_eq!((loud.len(), by_graph.len()), (343, 96));
         take_copies(&romfs, &by_graph);
     }
 
@@ -558,7 +561,7 @@ mod tests {
     fn every_driven_sign_s_graph_takes_its_twin() {
         let Some(romfs) = dev_dump() else { return };
         let signs = crate::signs::find(&romfs).unwrap();
-        let hashes: Vec<u64> = signs.iter().map(|s| s.hash).collect();
+        let hashes: HashSet<u64> = signs.iter().map(|s| s.hash).collect();
         let mut driven = BTreeSet::new();
         let mut by_graph: BTreeMap<String, BTreeSet<usize>> = BTreeMap::new();
         let creators = creators(&romfs, &hashes).unwrap();

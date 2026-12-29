@@ -900,3 +900,13 @@ hash = 2377922920393899692
 needs = "always"
 why = "the stone tablet on the island, where Link shoots the sunrise"
 guess = true
+
+[[check]]
+hash = 7238734606362909652
+part = "ar"
+guess = true
+
+[[check]]
+hash = 8165138679036622068
+part = "ar"
+guess = true

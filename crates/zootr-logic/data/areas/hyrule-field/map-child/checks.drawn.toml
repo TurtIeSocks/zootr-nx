@@ -909,3 +909,97 @@ why = "the tablet gives a child no prompt to read it"
 evidence = [
     "game data: Hyrule Field's logic module turns the tablet's prompt on by the bool that says Link is grown (probe ainb)",
 ]
+
+[[check]]
+hash = 16699713743617202092
+guess = true
+
+[[check]]
+hash = 15816844443006815593
+guess = true
+
+[[check]]
+hash = 511409043193279857
+guess = true
+
+[[check]]
+hash = 4974707580446355569
+guess = true
+
+[[check]]
+hash = 2074079460928865322
+guess = true
+
+[[check]]
+hash = 14084798163448835440
+part = "at"
+guess = true
+
+[[check]]
+hash = 11501632361011412048
+part = "at"
+guess = true
+
+[[check]]
+hash = 8315512091589490930
+guess = true
+
+[[check]]
+hash = 14309081784352032125
+guess = true
+
+[[check]]
+hash = 16820667156144583910
+guess = true
+
+[[check]]
+hash = 2118803727389431250
+guess = true
+
+[[check]]
+hash = 13363271407768237805
+guess = true
+
+[[check]]
+hash = 5560674550133678641
+guess = true
+
+[[check]]
+hash = 7854934498334809992
+guess = true
+
+[[check]]
+hash = 1569937905805476065
+guess = true
+
+[[check]]
+hash = 14707032728940849670
+guess = true
+
+[[check]]
+hash = 14544319242160135102
+guess = true
+
+[[check]]
+hash = 15813177673568206993
+guess = true
+
+[[check]]
+hash = 8970947159678508040
+guess = true
+
+[[check]]
+hash = 1712914234243306684
+guess = true
+
+[[check]]
+hash = 13506740010020391141
+guess = true
+
+[[check]]
+hash = 16480332324579095152
+guess = true
+
+[[check]]
+hash = 15979435414095338111
+guess = true

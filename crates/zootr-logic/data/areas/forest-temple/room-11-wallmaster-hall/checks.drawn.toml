@@ -12,3 +12,7 @@ evidence = [
     "game data: a wire mesh (Wire Mesh A 01 15736173831448814405) stands on the eye, as on each of the four eyes in the game whose isHitHookShot is false",
     "the maintainer, 2026-12-25: an eye locked behind bars takes only the Bow and the Slingshot, where a bare one takes the Boomerang and the Hookshot too",
 ]
+
+[[check]]
+hash = 5583979171332171303
+guess = true

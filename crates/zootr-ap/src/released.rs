@@ -63,10 +63,8 @@ fn a_released_id_keeps_its_name_and_class() {
         .iter()
         .copied()
         .chain(variants::LINKED.iter().map(|&(alternate, _)| alternate))
-        .map(|hash| {
-            ids.location_id(hash.hash())
-                .expect("retired locations keep their reserved IDs")
-        })
+        // An enemy the game places twice never had one of its own.
+        .filter_map(|hash| ids.location_id(hash.hash()))
         .chain(DROPPED.iter().copied())
         .collect();
     for id in &retired {

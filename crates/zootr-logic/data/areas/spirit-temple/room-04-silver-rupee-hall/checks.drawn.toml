@@ -60,3 +60,8 @@ evidence = [
     "guides (raw/nintendolife/spirit-temple.md:69): some of the silver rupees are up the mesh walls",
 ]
 guess = true
+
+[[check]]
+hash = 4076746867372228563
+part = "b"
+guess = true

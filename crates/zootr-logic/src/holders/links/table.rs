@@ -10,7 +10,7 @@ use oot_api::{Check, Holds};
 use ounce_romfs::Romfs;
 
 use crate::checks::{TRANSLATE, actors, area_of, each_banc, hash_of, vec3};
-use crate::holders::pickups::{self, Kind, seats, variants};
+use crate::holders::pickups::{self, Kind, foes, seats, variants};
 use crate::holders::{fairies, fish, signs};
 use crate::known::{actor, area, map};
 use crate::world::{Era, node_of};
@@ -24,6 +24,9 @@ const HEADER: &str = "check\tcopy";
 /// How far apart two placements can be, in metres, and still share a spot:
 /// one of burned Kakariko's beehives is 0.152 m off the child's.
 const SAME_SPOT: f32 = 0.16;
+
+/// The same for two enemies, which leave their spots anyway.
+const SAME_POST: f32 = 1.0;
 
 /// The kinds of pickup both ages have copies of.
 const KINDS: [&Kind; 13] = [
@@ -82,9 +85,23 @@ struct Stand {
     hash: u64,
     /// Its kind, by number: a spot is shared within one.
     kind: usize,
+    /// How far off its copy can be, in metres.
+    apart: f32,
     area: String,
     map: String,
     pos: [f32; 3],
+}
+
+/// Every enemy that's a check, and its kind by number.
+fn foes(romfs: &Romfs) -> Result<HashMap<u64, usize>> {
+    let kinds: Vec<_> = foes::all().flat_map(|group| group.actors).collect();
+    let number = |foe: &str| kinds.iter().position(|k| ***k == *foe);
+    let mut found = HashMap::new();
+    for group in foes::all() {
+        let placed = group.checks(romfs)?;
+        found.extend((placed.iter()).filter_map(|c| Some((c.hash, number(&c.holder)?))));
+    }
+    Ok(found)
 }
 
 /// Every check one age alone has, the child's then the adult's.
@@ -97,6 +114,8 @@ fn stands(romfs: &Romfs) -> Result<[Vec<Stand>; 2]> {
     kinds.extend(signs::find(romfs)?.iter().map(|s| (s.hash, n)));
     kinds.extend(fairies::find(romfs)?.iter().map(|f| (f.hash, n + 1)));
     kinds.extend(fish::find(romfs)?.iter().map(|f| (f.hash, n + 2)));
+    let foes = foes(romfs)?;
+    kinds.extend(foes.iter().map(|(hash, k)| (*hash, n + 3 + k)));
     let linked: HashSet<u64> = variants::LINKED.iter().map(|(c, _)| c.hash()).collect();
     kinds.retain(|&hash, _| {
         !linked.contains(&hash)
@@ -122,6 +141,10 @@ fn stands(romfs: &Romfs) -> Result<[Vec<Stand>; 2]> {
                 Stand {
                     hash,
                     kind,
+                    apart: match foes.contains_key(&hash) {
+                        true => SAME_POST,
+                        false => SAME_SPOT,
+                    },
                     area: area_of(file).to_owned(),
                     map: map.to_string(),
                     pos: vec3(a, TRANSLATE).with_context(|| format!("{hash} stands nowhere"))?,
@@ -146,7 +169,7 @@ fn stands(romfs: &Romfs) -> Result<[Vec<Stand>; 2]> {
     Ok(out)
 }
 
-/// Each copy and its main check: of one kind, at most [`SAME_SPOT`] apart,
+/// Each copy and its main check: of one kind, at most [`Stand::apart`],
 /// one the child's and one the adult's. On each of the adult's maps the
 /// nearest go together first, one to one, so neighbours never share one.
 pub fn found(romfs: &Romfs) -> Result<BTreeMap<u64, u64>> {
@@ -158,7 +181,7 @@ pub fn found(romfs: &Romfs) -> Result<BTreeMap<u64, u64>> {
             .filter(|c| (c.kind, &c.area) == (a.kind, &a.area))
         {
             let apart = (0..3).map(|i| (a.pos[i] - c.pos[i]).powi(2)).sum::<f32>();
-            if apart.sqrt() <= SAME_SPOT {
+            if apart.sqrt() <= a.apart {
                 near.push((apart, c.hash, a.hash, a.map.as_str()));
             }
         }
@@ -199,16 +222,17 @@ mod tests {
     #[test]
     fn the_spots_of_each_kind_that_fold() {
         let Some(romfs) = dev_dump() else { return };
-        let mut count = [0; KINDS.len() + 3];
+        // Every enemy counts together.
+        let mut count = [0; KINDS.len() + 4];
         let kinds: HashMap<u64, usize> = (stands(&romfs).unwrap().iter().flatten())
             .map(|s| (s.hash, s.kind))
             .collect();
         for (copy, main) in pairs() {
             assert_eq!(kinds[&copy], kinds[&main]);
-            count[kinds[&copy]] += 1;
+            count[kinds[&copy].min(KINDS.len() + 3)] += 1;
         }
-        // As `KINDS` lists them, then signs, fairies and fish.
-        let fold = [51, 0, 1, 60, 0, 0, 21, 56, 71, 23, 13, 7, 7, 53, 88, 19];
+        // As `KINDS` lists them, then signs, fairies, fish and enemies.
+        let fold = [51, 0, 1, 60, 0, 0, 21, 56, 71, 23, 13, 7, 7, 53, 88, 19, 11];
         assert_eq!(count, fold);
     }
 

@@ -67,3 +67,19 @@ hash = 18402577627121483824
 needs = "break-plant"
 why = "in reach from its room; 0.0 m from its room's floor: what breaks it from there"
 guess = true
+
+[[check]]
+hash = 6047898332190259725
+guess = true
+
+[[check]]
+hash = 16159197261179024807
+guess = true
+
+[[check]]
+hash = 12127326275628151754
+guess = true
+
+[[check]]
+hash = 2969386227864919380
+guess = true

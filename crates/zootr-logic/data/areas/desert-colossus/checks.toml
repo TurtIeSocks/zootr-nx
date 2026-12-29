@@ -311,3 +311,12 @@ name = "Colossus Song of Storms Adult Fairy"
 [[check]]
 hash = 4782329610070097577
 name = "Colossus Song of Storms Child Fairy"
+
+[[check]]
+hash = 16367174076614975674
+name = "Colossus Grotto Adult Beamos"
+
+[[check]]
+hash = 13278406691113966357
+name = "Colossus Grotto Child Beamos"
+impossible = "The child's copy of the grotto's Beamos, and the grotto lies under a rock only the Silver Gauntlets lift. A child lifts it only with Both Ages' Silver or Golden Gauntlets on, which brings it back. The adult has its own."

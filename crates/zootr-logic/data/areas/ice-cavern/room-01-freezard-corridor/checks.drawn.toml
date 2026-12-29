@@ -24,3 +24,15 @@ evidence = [
     "game data: the first Blue Fire the front door reaches is the Map room's font, which stands under a lid (Blue Fire Pedestal Lid A 01 at 26.1, 111.7, -75.7): four more fonts burn in the cavern, behind red ice or behind the White Wolfos",
 ]
 guess = true
+
+[[check]]
+hash = 4350068369424404996
+guess = true
+
+[[check]]
+hash = 9123353740107412760
+guess = true
+
+[[check]]
+hash = 977775272737165598
+guess = true

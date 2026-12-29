@@ -448,7 +448,7 @@ mod tests {
             panic!("{refused:?}");
         };
         assert_eq!(item, "deku-shield");
-        assert_eq!(aimed.len(), 6);
+        assert_eq!(aimed.len(), Weapon::ALL.len());
         assert!(aimed.contains(&self::item::LONGSHOT.get().to_owned()));
         assert!(
             refused

@@ -1693,3 +1693,103 @@ name = "LH Island Adult Sign"
 hash = 13556940169421399969
 name = "LH Island Child Sign"
 impossible = "The child's copy of the stone tablet on the island. The game gives it no prompt while Link is a child, so he can't read it. The adult's copy stays a check."
+
+[[check]]
+hash = 8165138679036622068
+name = "HF Storms Grotto Adult ReDead 1"
+
+[[check]]
+hash = 7238734606362909652
+name = "HF Storms Grotto Adult ReDead 2"
+
+[[check]]
+hash = 2074079460928865322
+name = "HF Child Peahat 1"
+
+[[check]]
+hash = 511409043193279857
+name = "HF Child Peahat 2"
+
+[[check]]
+hash = 15816844443006815593
+name = "HF Child Peahat 3"
+
+[[check]]
+hash = 4974707580446355569
+name = "HF Child Peahat 4"
+
+[[check]]
+hash = 16699713743617202092
+name = "HF Child Peahat 5"
+
+[[check]]
+hash = 11501632361011412048
+name = "HF Storms Grotto Child ReDead 1"
+
+[[check]]
+hash = 14084798163448835440
+name = "HF Storms Grotto Child ReDead 2"
+
+[[check]]
+hash = 1569937905805476065
+name = "HF Child Peahat Larva 1"
+
+[[check]]
+hash = 14309081784352032125
+name = "HF Child Peahat Larva 2"
+
+[[check]]
+hash = 13363271407768237805
+name = "HF Child Peahat Larva 3"
+
+[[check]]
+hash = 16820667156144583910
+name = "HF Child Peahat Larva 4"
+
+[[check]]
+hash = 14707032728940849670
+name = "HF Child Peahat Larva 5"
+
+[[check]]
+hash = 5560674550133678641
+name = "HF Child Peahat Larva 6"
+
+[[check]]
+hash = 7854934498334809992
+name = "HF Child Peahat Larva 7"
+
+[[check]]
+hash = 2118803727389431250
+name = "HF Child Peahat Larva 8"
+
+[[check]]
+hash = 8315512091589490930
+name = "HF Child Peahat Larva 9"
+
+[[check]]
+hash = 16480332324579095152
+name = "HF Child Peahat Larva 10"
+
+[[check]]
+hash = 15979435414095338111
+name = "HF Child Peahat Larva 11"
+
+[[check]]
+hash = 14544319242160135102
+name = "HF Child Peahat Larva 12"
+
+[[check]]
+hash = 15813177673568206993
+name = "HF Child Peahat Larva 13"
+
+[[check]]
+hash = 8970947159678508040
+name = "HF Child Peahat Larva 14"
+
+[[check]]
+hash = 1712914234243306684
+name = "HF Child Peahat Larva 15"
+
+[[check]]
+hash = 13506740010020391141
+name = "HF Child Peahat Larva 16"

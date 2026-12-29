@@ -20,3 +20,7 @@ hash = 16440289444950368085
 needs = "(lens) and (break-pot)"
 why = "0.1 m from its room's floor, within a pot's reach (1.04 m); Inside Ganon Castle Glass Truth A 02 17048354193282638607 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
+
+[[check]]
+hash = 8369463463599812559
+guess = true

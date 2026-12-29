@@ -57,3 +57,7 @@ name = "BotW B1 Center Skulltula Chest" # guess: inside the middle's lens walls 
 [[check]]
 hash = 12165938013608963606
 name = "BotW B1 GS East Inner Room"
+
+[[check]]
+hash = 8036750955392752297
+name = "BotW B1 Wallmaster"

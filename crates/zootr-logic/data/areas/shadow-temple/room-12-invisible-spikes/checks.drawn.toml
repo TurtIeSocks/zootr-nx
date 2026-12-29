@@ -47,3 +47,11 @@ evidence = [
     "guides (raw/ign/shadow-temple.md:152): a silver rupee floats high in the southwest corner with a hidden hook target over it, and Link zips up to grab it",
 ]
 guess = true
+
+[[check]]
+hash = 12805689876835658968
+guess = true
+
+[[check]]
+hash = 7657190130170225385
+guess = true

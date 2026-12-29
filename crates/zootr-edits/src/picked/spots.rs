@@ -180,12 +180,13 @@ pub fn chain(spots: &mut Vec<Spot>, chained: &[(u64, String)]) {
 /// so a take needn't ask where it lies. One sharing its 16-bit name hash
 /// with another spot keeps its reach, unless it's an enemy's item and the
 /// one lying in its place, which never stand together.
-pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)]) {
+pub fn alone(spots: &mut [Spot], stand_ins: &[(u64, String)], holders: &[Holder]) {
+    let lain = foe_drops::all_lain(holders);
     let built: HashSet<u16> = (stand_ins.iter())
         .map(|(_, actor)| Spot::name_hash(actor.as_bytes()))
         .collect();
     let mut count = HashMap::<u16, usize>::new();
-    for s in spots.iter().filter(|s| !foe_drops::lies_as(s.placed)) {
+    for s in spots.iter().filter(|s| !lain.contains(&s.placed)) {
         *count.entry(s.name).or_default() += 1;
     }
     for s in spots.iter_mut() {
@@ -219,7 +220,7 @@ mod tests {
     use crate::checks::DROP_ACTOR;
     use crate::game::dev_dump;
     use crate::holders::links::Links;
-    use crate::pickups::{BUTTERFLIES, CRATES, LOOSE_KEYS};
+    use crate::pickups::{BUTTERFLIES, CRATES, LOOSE_KEYS, MINI_BOSSES};
 
     #[test]
     fn a_holder_lists_its_flag_its_shuffled_drop_and_where_it_stands() {
@@ -322,6 +323,7 @@ mod tests {
 
     #[test]
     fn a_stand_in_its_spot_alone_drops_reaches_anywhere() {
+        let Some(romfs) = dev_dump() else { return };
         let spot = |flag, name: &str, far| Spot {
             flag,
             name: Spot::name_hash(name.as_bytes()),
@@ -335,6 +337,9 @@ mod tests {
             known: 0,
             map: 0,
         };
+        let check = MINI_BOSSES.checks(&romfs).unwrap();
+        let check = (check.into_iter()).find(|c| c.hash == Check::JabuB1BigOcto.hash());
+        let foes = holders(&[check.unwrap()], &HashMap::new(), Links::apart());
         let mut spots = [
             spot(1, "Obj_FakeStandIn_001", ROAMING_REACH),
             spot(2, "Obj_FakeStandIn_002", 0),
@@ -346,12 +351,12 @@ mod tests {
             // An enemy's, and what lies in its place.
             spot(6, "Obj_FakeStandIn_004", 0),
             Spot {
-                placed: foe_drops::lain(Check::WaterTemple3FDarkLink.hash()),
+                placed: foe_drops::lain(Check::JabuB1BigOcto.hash()),
                 ..spot(6, "Obj_FakeStandIn_004", 0)
             },
         ];
         let stand_ins = [1, 2, 3, 4].map(|n| (9, format!("Obj_FakeStandIn_00{n}")));
-        alone(&mut spots, &stand_ins);
+        alone(&mut spots, &stand_ins, &foes);
         let far: Vec<u16> = spots.iter().map(|s| s.far).collect();
         // Two spots sharing a name keep their reach, and a vanilla drop
         // only one spot holds can still drop elsewhere.

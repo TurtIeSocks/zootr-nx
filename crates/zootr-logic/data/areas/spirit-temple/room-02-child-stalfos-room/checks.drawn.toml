@@ -42,3 +42,7 @@ evidence = [
     "game data: the room's net bridge (Spirit Temple Fall Net B 04 at -51.9, 104.8, -57.2) drops onto the gap when its hit switch (Switch Hit A 03 at -51.9, 104.7, -58.6, just past it) is struck, and the navmesh draws the bridge as floor from the start",
 ]
 guess = true
+
+[[check]]
+hash = 17652168214795957739
+guess = true

@@ -268,7 +268,7 @@ impl<'a> Parts<'a> {
         gamedata::add_bools(root, &bools)?;
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_cleared_bools(root, &cows::held_flags(&self.reads.cows))?;
-        gamedata::add_cleared_bools(root, &crate::foe_drops::cleared(&self.picked))?;
+        gamedata::add_cleared_bools(root, &crate::foe_drops::bools(&self.picked))?;
         gamedata::add_cleared_bools(root, &self.dogs.cleared_flags())?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
@@ -491,7 +491,8 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        pickups::shared::write(romfs, builder, self.steps.need)?;
+        let foes = crate::foe_drops::any(pieces);
+        pickups::shared::write(romfs, builder, self.steps.need, foes)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);

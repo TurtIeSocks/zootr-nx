@@ -4,6 +4,7 @@ use zootr_hook::Spot;
 
 use super::*;
 use crate::checks::GYAML;
+use crate::foe_drops::links::{DST, LINKS, SRC, end};
 use crate::game::dev_dump;
 use crate::gamedata;
 use crate::known::{ActorName, MapName, actor, item};
@@ -278,6 +279,73 @@ fn a_skulltula_stands_until_picked_and_a_bean_one_until_planted_too() {
     assert_eq!(gd.expr(&got.0).unwrap(), Some(picked_or_taken));
     let expr = format!("{} && !{}", name_of(&soil.flag), name_of(&got.0));
     assert_eq!(gd.expr(&shown.0).unwrap(), Some(expr));
+}
+
+/// The big Moblin of the meadow stands at one of two spots, by a flag. He
+/// and his twin both keep it.
+#[test]
+fn an_enemy_with_a_gate_shares_it_with_its_twin() {
+    let Some(romfs) = dev_dump() else { return };
+    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let holders = holders(&pieces, &moved(&pieces), Links::apart());
+    let gated: Vec<_> = holders.iter().filter(|h| h.gate.is_some()).collect();
+    assert_eq!(gated.len(), 2);
+    let exps = exps(&holders, &[]);
+    for h in gated {
+        let gate = h.gate.as_ref().unwrap();
+        let ends = |name: String, tail: &[Op]| {
+            let (_, program) = exps.iter().find(|(n, _)| *n == name).unwrap();
+            assert!(program.contains(&Op::Bool(murmur3(&gate.flag))), "{name}");
+            assert!(program.contains(&Op::Exp(murmur3(got(h.check)))), "{name}");
+            assert!(program.ends_with(tail), "{name}: {program:?}");
+        };
+        ends(shown(h.hash), &[Op::Not, Op::And]);
+        match gate.negated {
+            true => ends(grown(h.hash), &[Op::Not, Op::And]),
+            false => ends(grown(h.hash), &[Op::Bool(murmur3(&gate.flag)), Op::And]),
+        }
+        let file = &pieces.iter().find(|c| c.hash == h.hash).unwrap().file;
+        let mut doc = checks::load_banc(&romfs, file).unwrap();
+        place(&mut doc.root, &holders).unwrap();
+        let actors = checks::actors(&doc.root).unwrap();
+        for (hash, by) in [(h.hash, shown(h.hash)), (h.twin().unwrap(), grown(h.hash))] {
+            let placed = actors.iter().find(|a| hash_of(a) == Some(hash)).unwrap();
+            let gate = presence_of(placed).unwrap();
+            assert_eq!((gate.flag, gate.negated), (by, false));
+        }
+    }
+}
+
+/// Whatever links a Tough enemy links its twin, and the twin's own links
+/// start at it.
+#[test]
+fn a_twin_is_linked_as_its_enemy_is() {
+    let Some(romfs) = dev_dump() else { return };
+    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let drops = moved(&pieces);
+    let holders = holders(&pieces, &drops, Links::apart());
+    let twins: HashMap<u64, u64> = pairs(&holders).into_iter().collect();
+    let files: BTreeSet<&str> = pieces.iter().map(|c| c.file.as_str()).collect();
+    let mut shared = 0;
+    for file in files {
+        let mut root = checks::load_banc(&romfs, file).unwrap().root;
+        place(&mut root, &holders).unwrap();
+        for actor in checks::actors(&root).unwrap() {
+            let hash = hash_of(actor).unwrap();
+            let Some(Ok(links)) = actor.as_map().unwrap().get(LINKS).map(|l| l.as_array()) else {
+                continue;
+            };
+            let to: Vec<u64> = links.iter().filter_map(|l| end(l, DST)).collect();
+            for link in links {
+                assert_eq!(end(link, SRC), Some(hash), "{file}");
+            }
+            for twin in to.iter().filter_map(|d| twins.get(d)) {
+                assert!(to.contains(twin), "{file}: {hash} doesn't link {twin}");
+                shared += 1;
+            }
+        }
+    }
+    assert!(shared > 60, "{shared}");
 }
 
 /// The Deku Tree's regrowing shrub in its push block room (keyless),

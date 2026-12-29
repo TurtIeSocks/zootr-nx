@@ -12,3 +12,7 @@ evidence = [
     "game data: Hook Shot Target A 01 (7383882555181293158) at 13.0, 104.3, -61.8, in front of the chest (13.0, 104.8, -63.7)",
     "both references: Hookshot and Zelda's Lullaby",
 ]
+
+[[check]]
+hash = 2097223605099399997
+guess = true

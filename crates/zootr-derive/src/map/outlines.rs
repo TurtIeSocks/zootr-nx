@@ -173,7 +173,11 @@ pub fn outlines(
 /// does: the room of the nearest placement naming one (`named`), among
 /// those on the face's side of every locked door. None where no placement
 /// names one.
-fn game_rooms(named: &HashMap<u64, u32>, level: &Level, graph: &Graph) -> Vec<Option<u32>> {
+pub(super) fn game_rooms(
+    named: &HashMap<u64, u32>,
+    level: &Level,
+    graph: &Graph,
+) -> Vec<Option<u32>> {
     let roots = split(graph, &locked_doors(&level.placed));
     let marks: Vec<(usize, [f32; 3], u32)> = (level.placed.iter())
         .filter_map(|p| {

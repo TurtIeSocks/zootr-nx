@@ -1,3 +1,11 @@
 [[check]]
 hash = 850464708089653824
 name = "Dodongos Cavern 2F Upper Lizalfos Chest" # guess: new chest
+
+[[check]]
+hash = 2541558834648863509
+name = "Dodongos Cavern 2F Upper Lizalfos 1"
+
+[[check]]
+hash = 1539353330400110799
+name = "Dodongos Cavern 2F Upper Lizalfos 2"

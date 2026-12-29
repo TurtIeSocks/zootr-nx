@@ -143,6 +143,12 @@ class TestRoomForSouls(unittest.TestCase):
         self.assertEqual(started, ["Fake Crow's Soul"])
         self.assertEqual(named(rows), Counter({"Fake Bat's Soul": 1, "Fake Bug's Soul": 1}))
 
+    def test_one_its_setting_wakes_stays_in_the_pool(self) -> None:
+        rows = [{**row, "woken": "fake-drops"} if row.get("idle") == 1 else row for row in self.rows(2)]
+        starts = lambda on: roomy(counted(rows, lambda _: True, {**USUAL, "fake-drops": on}))[1]
+        self.assertEqual(starts(False), ["Fake Crow's Soul"])
+        self.assertEqual(starts(True), ["Fake Bug's Soul"])
+
     def test_a_pool_they_cant_fit_is_refused_whole(self) -> None:
         rows, started = roomy([*self.rows(1), {"item": "Fake Bag", "count": 1, "added": True}])
         self.assertEqual(started, [])
@@ -164,6 +170,19 @@ class TestTradePastTheRupees(unittest.TestCase):
         ]
         self.assertEqual(named(rows), Counter({"Fake Bag": 2, bombs: 1, arrows: 1}))
         rows[-1]["count"] = 3
+        with self.assertRaisesRegex(OptionError, "for Fake Bag:"):
+            traded(rows)
+
+    def test_a_cow_s_rupee_frees_a_key_copy_s(self) -> None:
+        """The copy comes in after the cow's rupee, so it takes that one and
+        leaves its own to the added item. With no copy the rupee is too late."""
+        rows = [
+            {"item": JUNK[2], "count": 2, "source": "filler-keys"},
+            {"item": "Fake Key", "count": 1, "copy": True},
+            {"item": "Fake Bag", "count": 1, "added": True},
+        ]
+        self.assertEqual(named(rows), Counter({JUNK[2]: 1, "Fake Key": 1, "Fake Bag": 1}))
+        rows[-1]["count"] = 2
         with self.assertRaisesRegex(OptionError, "for Fake Bag:"):
             traded(rows)
 

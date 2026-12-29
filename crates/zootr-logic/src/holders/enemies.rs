@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use crate::actors::ENEMY;
 use crate::checks::{GYAML, actors, area_of, bancs, hash_of, room_of, str_field};
-use crate::holders::pickups::MINI_BOSSES;
+use crate::holders::pickups::{Kind, foes, variants};
 use crate::known::{ActorName, AreaName, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
@@ -293,9 +293,9 @@ pub struct Draw {
     pub odds: EnemyOdds,
     /// The families left on, by id.
     pub kinds: Vec<Setting>,
-    /// Whether a mini-boss's defeat is a check. It keeps its kind then:
-    /// only its own has a marked copy.
-    pub bosses_drop: bool,
+    /// The groups of enemies whose defeat is a check. Each keeps its kind
+    /// then: only its own has a marked copy.
+    pub drop: Vec<&'static Kind>,
     pub seed: u64,
 }
 
@@ -305,7 +305,7 @@ impl Draw {
             enemies: new_game.enemies,
             odds: new_game.enemy_odds,
             kinds: new_game.enemy_kinds(),
-            bosses_drop: new_game.on.has(Setting::EnemyDropsMiniBosses),
+            drop: foes::on(new_game).collect(),
             seed: new_game.seed,
         }
     }
@@ -346,8 +346,8 @@ impl Draw {
             };
             // A spot no kind left on fits keeps its own.
             // The Dream World's are no checks.
-            let check = MINI_BOSSES.places(&p.kind) && Check::from_hash(*hash).is_some();
-            let stays = self.bosses_drop && check;
+            let check = Check::from_hash(*hash).is_some() || variants::alternate(*hash);
+            let stays = check && self.drop.iter().any(|k| k.places(&p.kind));
             if let Some(kind) = drawn.filter(|k| *k != p.kind && !stays) {
                 out.insert(*hash, kind.to_owned());
             }
@@ -436,32 +436,37 @@ mod tests {
             enemies: Enemies::Shuffled,
             odds,
             kinds: every_family(),
-            bosses_drop: false,
+            drop: vec![],
             seed,
         }
     }
 
-    /// Dark Link is the one mini-boss in the draw. Holding a check, he
-    /// stays, and no other placement's draw moves.
+    /// An enemy that's a check stays, a repeat of one too, and no other
+    /// placement's draw moves.
     #[test]
-    fn a_mini_boss_that_drops_a_check_keeps_its_kind() {
+    fn an_enemy_that_drops_a_check_keeps_its_kind() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let dump = Dump::of(&romfs).unwrap();
-        let him = Check::WaterTemple3FDarkLink.hash();
-        let mut swapped = 0;
-        for seed in 0..8 {
-            let draw = shuffled(EnemyOdds::Uniform, seed);
-            let mut free = draw.draw(&dump);
-            let kept = Draw {
-                bosses_drop: true,
-                ..draw
-            };
-            swapped += usize::from(free.remove(&him).is_some());
-            assert!(kept.draw(&dump) == free, "seed {seed}");
+        for group in foes::all() {
+            let checks = group.checks(&romfs).unwrap();
+            let checks: HashSet<u64> = checks.iter().map(|c| c.hash).collect();
+            let mut swapped = 0;
+            for seed in 0..8 {
+                let draw = shuffled(EnemyOdds::Uniform, seed);
+                let mut free = draw.draw(&dump);
+                let kept = Draw {
+                    drop: vec![group],
+                    ..draw
+                };
+                let all = free.len();
+                free.retain(|hash, _| !checks.contains(hash));
+                swapped += all - free.len();
+                assert!(kept.draw(&dump) == free, "seed {seed}");
+            }
+            assert!(swapped > 0);
         }
-        assert!(swapped > 0);
     }
 
     #[test]

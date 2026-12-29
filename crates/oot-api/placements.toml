@@ -865,8 +865,6 @@ ShadowTempleRoom8Skulltula3 = 11251815024173856582
 ShadowTempleRoom8Skulltula4 = 6509766225957777014
 ShadowTempleRoom14Skulltula = 8308769061816296900
 ShadowTempleRoom13KeeseFire = 16928509803966571765
-SpiritTempleRoom17LikeLike = 8974685695229461541
-SpiritTempleRoom3Anubis = 9819711844107050154
 WaterTempleRoom0TektiteBlue1 = 14480272055159185594
 WaterTempleRoom0TektiteBlue2 = 6667511049704465421
 WaterTempleRoom3TektiteBlue1 = 2516183860994194498
@@ -874,14 +872,30 @@ WaterTempleRoom3TektiteBlue2 = 11206166510957983096
 WaterTempleRoom3ShellBlade = 9164857587839140499
 WaterTempleRoom24ShellBlade = 1056867803251980485
 # The meadow's Moblins, in the maze's lanes and on its steps.
-SacredForestMeadowMoblin1 = 3387165285298533840
-SacredForestMeadowMoblin2 = 1617152958241670967
-SacredForestMeadowMoblin3 = 8478090323202859280
-SacredForestMeadowMoblin4 = 8312165389736108972
-SacredForestMeadowMoblin5 = 13921095958860508168
-SacredForestMeadowClubMoblinSteps = 5487248306309496729
-SacredForestMeadowClubMoblinEnd = 6132897961131359367
 
 # The Temple of Time's altar, a second copy out in the child's Hyrule Field
 # sky, where Link never reads it.
 HFLooseTempleOfTimeAltar = 5424590259249436202
+
+# An enemy the game places again: for the other way into its room, or for
+# another order of the room's switches. It is the check of the name it carries.
+ForestTemple1FFirstRoomWolfos1Again = 2969386227864919380
+ForestTemple1FFirstRoomWolfos2Again = 12127326275628151754
+GanonsCastleForestTrialWolfosAgain = 6278898811611692352
+GanonsCastleSpiritTrialFalseSunFloormaster1Again = 8805063729298622515
+GanonsCastleSpiritTrialFalseSunFloormaster1Again2 = 1606508289416707995
+GanonsCastleSpiritTrialFalseSunFloormaster2Again = 17378147551346864458
+GanonsCastleSpiritTrialFalseSunFloormaster2Again2 = 131236912836652165
+GanonsCastleSpiritTrialFalseSunFloormaster3Again = 11006998206328011397
+GanonsCastleSpiritTrialFalseSunFloormaster3Again2 = 8917081018261954358
+GanonsCastleSpiritTrialFalseSunWallmasterAgain = 10619614900361727933
+GanonsCastleSpiritTrialFalseSunWallmasterAgain2 = 18115477880859049604
+GerudoTrainingGroundBeforeHeavyBlockWhiteWolfos1Again = 1701254371889731661
+GerudoTrainingGroundBeforeHeavyBlockWhiteWolfos2Again = 8496709525513812147
+GerudoTrainingGroundBeforeHeavyBlockWolfos1Again = 5116560407848715706
+GerudoTrainingGroundBeforeHeavyBlockWolfos2Again = 17216215487921589389
+GerudoTrainingGroundStalfos1Again = 12275608568214173935
+GerudoTrainingGroundStalfos2Again = 7021046199117902786
+SFMAdultClubMoblinAgain = 6132897961131359367
+SpiritTemple3FFourArmosRoomArmosAgain = 12982500540225223379
+SpiritTemple3FFourArmosRoomArmosAgain2 = 5770212380184263443

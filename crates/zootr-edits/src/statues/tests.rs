@@ -444,17 +444,19 @@ fn stone_actors(romfs: &Romfs) -> Vec<(String, &'static ItemName)> {
     out
 }
 
-/// A mini-boss's statue has the Triforce piece over it, while the boss
-/// holds a check.
+/// An enemy's statue has the Triforce piece over it, while the enemy holds
+/// a check.
 #[test]
 fn a_piece_floats_over_the_statue_of_an_enemy_with_a_check() {
     let Some(romfs) = dev_dump() else { return };
     let new_game = NewGame {
-        on: Words::of([Setting::EnemySoulsMiniBosses]),
+        on: Words::of([Setting::EnemySoulsMiniBosses, Setting::EnemySoulsTough]),
         ..Default::default()
     };
     let mut people = find(&romfs, &new_game).unwrap();
-    let pieces = pickups::foes::MINI_BOSSES.checks(&romfs).unwrap();
+    let pieces: Vec<_> = (pickups::foes::all())
+        .flat_map(|group| group.checks(&romfs).unwrap())
+        .collect();
     mark(&romfs, &mut people, &pieces).unwrap();
     let marked: HashMap<u64, &Person> = (people.iter())
         .filter(|p| p.mark.is_some() && !p.spots.is_empty())

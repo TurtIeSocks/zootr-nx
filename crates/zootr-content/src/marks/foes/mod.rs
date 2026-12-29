@@ -18,9 +18,9 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 use crate::actors::{CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, write_clone};
 use crate::copies::pointed_at;
 use crate::holders::pickups::foes;
-use crate::known::{ActorName, field};
+use crate::known::{ActorName, Name, field};
 use crate::paint::{GOLD, sample, to_linear};
-use crate::paths::model_file;
+use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
 use look::{BALL, LOOKS, Look, MAPS, WORDS, WORN};
@@ -68,9 +68,10 @@ pub fn plain(actor: &str) -> Cow<'_, str> {
 
 /// The model `template` shows, and where its piece goes.
 fn look_of(template: &ActorPack) -> Result<&'static Look> {
-    let info = BymlDoc::parse(&raw(template, &path_of(template, MODEL)?)?)?;
-    let [project, fmdb] = [field::MODEL_PROJECT_NAME, field::FMDB_NAME]
-        .map(|key| info.root.text(key).map(str::to_owned));
+    let info = template.resolve(&path_of(template, MODEL)?)?;
+    let info = info.with_context(|| format!("{} has no model", template.name))?;
+    let [project, fmdb] =
+        [field::MODEL_PROJECT_NAME, field::FMDB_NAME].map(|key| info.text(key).map(str::to_owned));
     let model = fmdb.with_context(|| format!("{} shows no model", template.name))?;
     ensure!(
         project.as_deref() == Some(&*model),
@@ -99,55 +100,76 @@ struct Made {
 
 /// `look`'s model with the piece over it, and its textures.
 fn made(romfs: &Romfs, look: &Look) -> Result<Made> {
-    let model = romfs.read(&model_file(look.model, look.model))?;
-    let mats = materials(&model)?;
+    let mut made = Made {
+        model: romfs.read(&model_file(look.model, look.model))?,
+        textures: Vec::new(),
+        ball: None,
+    };
+    let relief = top_level(&romfs.read(crate::hunt::look::RELIEF)?)?;
+    for material in look.materials {
+        add_piece(romfs, look, material, &relief, &mut made)
+            .with_context(|| format!("over {material}"))?;
+    }
+    Ok(made)
+}
+
+/// The piece on `material`'s first shape of the model `made` has, and the
+/// textures it draws there.
+fn add_piece(
+    romfs: &Romfs,
+    look: &Look,
+    material: &Name,
+    relief: &Texture,
+    made: &mut Made,
+) -> Result<()> {
+    let mats = materials(&made.model)?;
     let host =
-        (shapes_of(&model)?.into_iter()).find(|s| mats[s.material].name == look.material.get());
-    let host = host.with_context(|| format!("{} draws no {}", look.model, look.material))?;
+        (shapes_of(&made.model)?.into_iter()).find(|s| mats[s.material].name == material.get());
+    let host = host.with_context(|| format!("{} draws no {material}", look.model))?;
     let drawn = &mats[host.material].textures;
     let albedo = drawn.first().context("a material with no texture")?;
-    let patch = mesh::spare(&model, albedo)?;
-    let relief = top_level(&romfs.read(crate::hunt::look::RELIEF)?)?;
+    let patch = mesh::spare(&made.model, albedo)?;
     // A texture another albedo's material draws too is read by other UVs, so
     // the piece can't have a patch of it.
     let shared = |t: &&String| {
         let others = mats.iter().filter(|m| m.textures.first() != Some(albedo));
         others.flat_map(|m| &m.textures).any(|o| o == *t)
     };
-    let own: BTreeSet<&String> = drawn.iter().filter(|t| !shared(t)).collect();
-    let textures = (own.into_iter())
-        .map(|name| {
-            let data = romfs.read(&textures::path(name.as_str()))?;
-            // An animation swaps `NAME.0` for its other frames.
-            let kind = name.trim_end_matches(".0");
-            let fill = MAPS
-                .iter()
-                .find(|(end, _)| kind.ends_with(end))
-                .map(|m| m.1);
-            ensure!(
-                fill.is_some() || name == albedo,
-                "{name}: a map of no known kind"
-            );
-            let data = repaint(&data, |_, t| paint(t, patch, fill, &relief))?;
-            Ok((name.clone(), data))
-        })
-        .collect::<Result<_>>()?;
-    let mut model = mesh::with_piece(&model, &host.name, look, patch)?;
-    let mut ball = None;
+    // Freezard's mouth asks for one the game doesn't have.
+    let there = |t: &&String| romfs.has(&textures::path(t.as_str()));
+    let own: BTreeSet<&str> = (drawn.iter())
+        .filter(|t| there(t) && !shared(t))
+        .map(String::as_str)
+        .chain(look.recolors.iter().map(|t| t.get()))
+        .collect();
+    for name in own {
+        let data = romfs.read(&textures::path(name))?;
+        // An animation swaps `NAME.0` for its other frames.
+        let kind = name.trim_end_matches(".0");
+        let fill = MAPS
+            .iter()
+            .find(|(end, _)| kind.ends_with(end))
+            .map(|m| m.1);
+        ensure!(
+            fill.is_some() || name == albedo || look.recolors.iter().any(|t| *t == name),
+            "{name}: a map of no known kind"
+        );
+        let data = repaint(&data, |_, t| paint(t, patch, fill, relief))?;
+        made.textures.push((name.to_owned(), data));
+    }
     if look.balled {
         let of = mats[host.material].samplers.iter().position(|s| s == BALL);
-        let was = &drawn[of.with_context(|| format!("{} has no ball", look.material))?];
-        model = retexture(&model, look.material, BALL, &copy_name(was)?)?;
+        let was = &drawn[of.with_context(|| format!("{material} has no ball"))?];
         let data = repaint(&romfs.read(&textures::path(was))?, |_, t| light(t))?;
+        made.model = mesh::with_piece(&made.model, &host.name, look, patch)?;
+        made.model = retexture(&made.model, material, BALL, &copy_name(was)?)?;
         let [r, g, b] = to_linear(GOLD);
-        model = set_material_param(&model, look.material.get(), BASE_COLOR, [r, g, b, 1.0])?;
-        ball = Some((was.clone(), data));
+        made.model = set_material_param(&made.model, material.get(), BASE_COLOR, [r, g, b, 1.0])?;
+        made.ball = Some((was.clone(), data));
+    } else {
+        made.model = mesh::with_piece(&made.model, &host.name, look, patch)?;
     }
-    Ok(Made {
-        model,
-        textures,
-        ball,
-    })
+    Ok(())
 }
 
 /// `texture` as a ball lit from above. The game reads how bright it is and
@@ -261,20 +283,34 @@ fn wearing(template: &ActorPack, name: &str, body: &str) -> Result<CopyFile> {
     })
 }
 
-/// Writes `look`'s marked model in `project`, and its textures. The model
-/// keeps its name: Big Octo's own code asks for his by it, and crashes when
-/// it's gone.
+/// Writes `look`'s marked model in `project`, with its textures and the
+/// animations its project keeps beside it: the colors of its other kinds. The
+/// model keeps its name: Big Octo's own code asks for his by it, and crashes
+/// when it's gone.
 fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, project: &str) -> Result<()> {
     let made = made(romfs, look).with_context(|| format!("marking {}", look.model))?;
+    let copied = |mut data: Vec<u8>| -> Result<Vec<u8>> {
+        for (host, _) in &made.textures {
+            data = rename_whole(&data, host, &copy_name(host)?)?;
+        }
+        Ok(data)
+    };
     let whole = |project: &str| format!("{project}.{}", look.model);
-    let mut model = rename_whole(&made.model, &whole(look.model), &whole(project))?;
-    for (host, _) in &made.textures {
-        model = rename_whole(&model, host, &copy_name(host)?)?;
+    let model = copied(rename_whole(
+        &made.model,
+        &whole(look.model),
+        &whole(project),
+    )?)?;
+    let beside = anim_file(look.model);
+    if romfs.has(&beside) {
+        let own = |project: &str| format!("{project}.anim");
+        let anims = rename_whole(&romfs.read(&beside)?, &own(look.model), &own(project))?;
+        builder.add(&anim_file(project), &copied(anims)?, &beside)?;
     }
-    for (host, data) in made.textures.into_iter().chain(made.ball) {
-        let to = copy_name(&host)?;
-        let data = rename(&data, &host, &to)?;
-        builder.add(&textures::path(&to), &data, &textures::path(&host))?;
+    for (host, data) in made.textures.iter().chain(&made.ball) {
+        let to = copy_name(host)?;
+        let data = rename(data, host, &to)?;
+        builder.add(&textures::path(&to), &data, &textures::path(host))?;
     }
     builder.add(
         &model_file(project, look.model),
@@ -290,16 +326,16 @@ mod tests {
     use ounce_formats::{Base, fska, posed_vertices, skeleton};
 
     use super::*;
+    use crate::actors::{ACTOR_INFO, ANIMATIONS};
     use crate::game::dev_dump;
     use crate::known::actor;
-    use crate::paths::anim_file;
 
     #[test]
     fn every_enemy_has_a_marked_copy_of_its_own() {
         let Some(romfs) = dev_dump() else { return };
         let mut seen = BTreeSet::new();
         let bodies = WORN.iter().map(|(_, body)| body);
-        for actor in foes::FOES.iter().flat_map(|k| k.actors).chain(bodies) {
+        for actor in foes::all().flat_map(|k| k.actors).chain(bodies) {
             let copy = marked(actor).unwrap();
             assert!(copy.starts_with(PREFIX), "{copy}");
             assert_eq!(plain(&copy), actor.get());
@@ -322,13 +358,61 @@ mod tests {
             let project = copy_name(look.model).unwrap();
             write_model(&romfs, &mut builder, look, &project).unwrap();
             let model = builder.read(&model_file(&project, look.model)).unwrap();
-            let named = |name: &str| {
-                let text = [b"\0", name.as_bytes(), b"\0"].concat();
-                model.windows(text.len()).any(|w| w == text)
-            };
+            let named = |name: &str| holds(&model, name);
             assert!(named(look.model), "{}", look.model);
             assert!(named(&format!("{project}.{}", look.model)), "{project}");
         }
+    }
+
+    /// A room that watches for an enemy goes by the name its row answers to,
+    /// so a marked one's stays its kind's.
+    #[test]
+    fn a_marked_enemy_answers_to_its_kinds_name() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-marked-names");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let (mut tables, mut tags) = (Tables::load(&romfs).unwrap(), Tags::load(&romfs).unwrap());
+        let kinds = [actor::ENEMY_WALLMASTER, actor::ENEMY_AMOS_ALWAYS_RESPAWN];
+        write(&romfs, &mut builder, &mut tables, &mut tags, &kinds).unwrap();
+        tables.write(&mut builder).unwrap();
+        let rows = BymlDoc::parse(&builder.read(ACTOR_INFO).unwrap()).unwrap();
+        let name = |actor: &str| {
+            let row = crate::rsdb::row(&rows, actor).unwrap();
+            row.text(field::ACTOR_NAME).unwrap().to_owned()
+        };
+        for kind in kinds {
+            assert_eq!(name(&marked(kind).unwrap()), name(kind));
+        }
+        assert_eq!(
+            name(actor::ENEMY_AMOS_ALWAYS_RESPAWN),
+            actor::ENEMY_AMOS.get()
+        );
+    }
+
+    /// The White Wolfos is the grey one in other colors, which its marked
+    /// copy's project has too, the piece's own among them.
+    #[test]
+    fn a_marked_model_keeps_its_other_colors() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-marked-colors");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        for look in LOOKS.iter().filter(|l| !l.recolors.is_empty()) {
+            let project = copy_name(look.model).unwrap();
+            write_model(&romfs, &mut builder, look, &project).unwrap();
+            let colors = builder.read(&anim_file(&project)).unwrap();
+            let named = |name: &str| holds(&colors, name);
+            for color in look.recolors {
+                let copy = copy_name(color).unwrap();
+                assert!(named(&copy) && !named(color), "{copy}");
+                assert!(builder.has(&textures::path(&copy)), "{copy}");
+            }
+        }
+    }
+
+    /// Whether `data` holds `name` between two zeros.
+    fn holds(data: &[u8], name: &str) -> bool {
+        let text = [b"\0", name.as_bytes(), b"\0"].concat();
+        data.windows(text.len()).any(|w| w == text)
     }
 
     /// The Flare Dancer's marked core spawns the marked fire body.
@@ -357,9 +441,12 @@ mod tests {
             let reads = |m: &&ounce_formats::ModelMaterial| m.textures.contains(&gold);
             let now = materials(&made.model).unwrap();
             let names: Vec<&str> = (now.iter().filter(reads)).map(|m| &*m.name).collect();
-            assert_eq!(names, [look.material.get()]);
+            assert_eq!(
+                names,
+                look.materials.iter().map(|m| m.get()).collect::<Vec<_>>()
+            );
             for (was, now) in materials(&was).unwrap().iter().zip(&now) {
-                let changed = was.name == look.material.get();
+                let changed = names.contains(&&*was.name);
                 assert_eq!(was.textures != now.textures, changed, "{}", was.name);
             }
         }
@@ -371,6 +458,7 @@ mod tests {
     fn a_piece_floats_over_its_enemy() {
         const UPRIGHT: [&str; 4] = ["Wait", "Walk", "Run", "Turn"];
         let Some(romfs) = dev_dump() else { return };
+        let rows = BymlDoc::parse(&romfs.read(ACTOR_INFO).unwrap()).unwrap();
         for look in &LOOKS {
             let model = romfs.read(&model_file(look.model, look.model)).unwrap();
             let bones = skeleton(&model).unwrap();
@@ -383,9 +471,20 @@ mod tests {
                 look.foot - under.map(|p| p[1]).fold(0.0, f32::max)
             };
             let mut gaps = vec![gap(&HashMap::new())];
-            // Meg's file is spelled the second way. Dark Link plays Link's.
-            let clips = (["Animation", "Amimation"].iter())
-                .find_map(|end| romfs.read(&anim_file(format!("{}_{end}", look.model))).ok());
+            // As the first actor that shows it has them. Dark Link plays
+            // Link's.
+            let own = look.model != field::PLAYER_ADULT_DARK;
+            let clips = own.then(|| {
+                let mut rows = rows.root.as_array().unwrap().iter();
+                let shows = |r: &&Byml| r.text(field::FMDB_NAME) == Some(look.model.get());
+                let row = rows.find(shows).unwrap().as_map().unwrap();
+                let Some(Byml::Array(archives)) = row.get(ANIMATIONS.get()) else {
+                    panic!("{} has no clips", look.model)
+                };
+                let first = archives[0].as_map().unwrap();
+                let archive = first.text(field::MODEL_PROJECT_NAME).unwrap();
+                romfs.read(&anim_file(archive)).unwrap()
+            });
             for clip in clips.iter().flat_map(|c| fska::names(c)) {
                 if UPRIGHT.iter().any(|kind| clip.starts_with(kind)) {
                     let moved = fska::bases(clips.as_ref().unwrap(), &clip).unwrap();

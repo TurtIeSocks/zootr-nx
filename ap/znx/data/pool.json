@@ -553,6 +553,25 @@
           }
         },
         {
+          "count": 44,
+          "when": {
+            "setting": "enemy-drops-tough"
+          }
+        },
+        {
+          "count": -2,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-tough"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
           "count": 9,
           "when": {
             "setting": "hives"
@@ -1674,6 +1693,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Bottom of the Well Key Ring"
     },
@@ -1735,6 +1755,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Bottom of the Well Silver Rupee (Basement)"
     },
@@ -1760,6 +1781,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Bottom of the Well Silver Rupee Pouch (Basement)"
     },
@@ -1836,6 +1858,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Bottom of the Well Small Key"
     },
@@ -3057,6 +3080,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Fire Temple Boss Key"
     },
@@ -3151,6 +3175,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Fire Temple Key Ring"
     },
@@ -3257,6 +3282,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Fire Temple Small Key"
     },
@@ -3363,6 +3389,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Forest Temple Boss Key"
     },
@@ -3457,6 +3484,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Forest Temple Key Ring"
     },
@@ -3563,6 +3591,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Forest Temple Small Key"
     },
@@ -3711,6 +3740,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Boss Key"
     },
@@ -3775,6 +3805,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Key Ring"
     },
@@ -3806,6 +3837,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee (Fire Trial Room)"
     },
@@ -3837,6 +3869,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee (Forest Trial Fan Room)"
     },
@@ -3868,6 +3901,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee (Light Trial Boulder Room)"
     },
@@ -3899,6 +3933,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee (Spirit Trial Armos Room)"
     },
@@ -3924,6 +3959,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee Pouch (Fire Trial Room)"
     },
@@ -3949,6 +3985,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee Pouch (Forest Trial Fan Room)"
     },
@@ -3974,6 +4011,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee Pouch (Light Trial Boulder Room)"
     },
@@ -3999,6 +4037,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Silver Rupee Pouch (Spirit Trial Armos Room)"
     },
@@ -4075,6 +4114,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ganon's Castle Small Key"
     },
@@ -4164,6 +4204,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Key Ring"
     },
@@ -4195,6 +4236,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee (Boulder Room Stalfos Door)"
     },
@@ -4226,6 +4268,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee (Boulder Room Wolfos Door)"
     },
@@ -4257,6 +4300,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee (Lava Room)"
     },
@@ -4288,6 +4332,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee (Underwater Room)"
     },
@@ -4313,6 +4358,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Stalfos Door)"
     },
@@ -4338,6 +4384,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee Pouch (Boulder Room Wolfos Door)"
     },
@@ -4363,6 +4410,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee Pouch (Lava Room)"
     },
@@ -4388,6 +4436,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Silver Rupee Pouch (Underwater Room)"
     },
@@ -4464,6 +4513,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo Training Ground Small Key"
     },
@@ -4489,6 +4539,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo's Fortress Key Ring"
     },
@@ -4527,6 +4578,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Gerudo's Fortress Small Key"
     },
@@ -4773,6 +4825,25 @@
           "count": 1,
           "when": {
             "setting": "enemy-drops-mini-bosses"
+          }
+        },
+        {
+          "count": 101,
+          "when": {
+            "setting": "enemy-drops-tough"
+          }
+        },
+        {
+          "count": -3,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-tough"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -5178,6 +5249,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ice Cavern Silver Rupee (Block Puzzle)"
     },
@@ -5209,6 +5281,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ice Cavern Silver Rupee (Spinning Blade Room)"
     },
@@ -5234,6 +5307,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ice Cavern Silver Rupee Pouch (Block Puzzle)"
     },
@@ -5259,6 +5333,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Ice Cavern Silver Rupee Pouch (Spinning Blade Room)"
     },
@@ -6067,6 +6142,12 @@
           "count": 4,
           "when": {
             "setting": "loose-items"
+          }
+        },
+        {
+          "count": 4,
+          "when": {
+            "setting": "enemy-drops-tough"
           }
         },
         {
@@ -7649,6 +7730,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Boss Key"
     },
@@ -7743,6 +7825,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Key Ring"
     },
@@ -7804,6 +7887,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Silver Rupee (Falling Spikes Room)"
     },
@@ -7835,6 +7919,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Silver Rupee (Invisible Spikes)"
     },
@@ -7866,6 +7951,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Silver Rupee (Spinning Blade Room)"
     },
@@ -7891,6 +7977,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Silver Rupee Pouch (Falling Spikes Room)"
     },
@@ -7916,6 +8003,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Silver Rupee Pouch (Invisible Spikes)"
     },
@@ -7941,6 +8029,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Silver Rupee Pouch (Spinning Blade Room)"
     },
@@ -8017,6 +8106,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Shadow Temple Small Key"
     },
@@ -8042,6 +8132,25 @@
           "count": 2,
           "when": {
             "setting": "enemy-drops-mini-bosses"
+          }
+        },
+        {
+          "count": 74,
+          "when": {
+            "setting": "enemy-drops-tough"
+          }
+        },
+        {
+          "count": -6,
+          "when": {
+            "all": [
+              {
+                "setting": "enemy-drops-tough"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
           }
         },
         {
@@ -8416,6 +8525,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Boss Key"
     },
@@ -8510,6 +8620,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Key Ring"
     },
@@ -8571,6 +8682,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Silver Rupee (Boulder Room)"
     },
@@ -8602,6 +8714,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Silver Rupee (Silver Rupee Hall)"
     },
@@ -8633,6 +8746,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Silver Rupee (Sun Block Room)"
     },
@@ -8658,6 +8772,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Silver Rupee Pouch (Boulder Room)"
     },
@@ -8683,6 +8798,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Silver Rupee Pouch (Silver Rupee Hall)"
     },
@@ -8708,6 +8824,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Silver Rupee Pouch (Sun Block Room)"
     },
@@ -8784,6 +8901,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Spirit Temple Small Key"
     },
@@ -8927,6 +9045,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Water Temple Boss Key"
     },
@@ -9021,6 +9140,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Water Temple Key Ring"
     },
@@ -9127,6 +9247,7 @@
           }
         }
       ],
+      "copy": true,
       "count": 0,
       "item": "Water Temple Small Key"
     },
@@ -12067,7 +12188,8 @@
       ],
       "count": 0,
       "idle": 11,
-      "item": "Dodongo's Soul"
+      "item": "Dodongo's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,
@@ -12081,7 +12203,8 @@
       ],
       "count": 0,
       "idle": 12,
-      "item": "Peahat's Soul"
+      "item": "Peahat's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,
@@ -12095,7 +12218,8 @@
       ],
       "count": 0,
       "idle": 13,
-      "item": "Moblin's Soul"
+      "item": "Moblin's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,
@@ -12109,7 +12233,8 @@
       ],
       "count": 0,
       "idle": 14,
-      "item": "Wallmaster's Soul"
+      "item": "Wallmaster's Soul",
+      "woken": "enemy-drops-tough"
     },
     {
       "added": true,

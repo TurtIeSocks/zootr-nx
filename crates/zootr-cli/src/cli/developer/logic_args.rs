@@ -182,6 +182,17 @@ pub enum LogicCommand {
         /// The check's hash, or its name (a part only one name holds).
         check: String,
     },
+    /// Each check no room of a hand-owned place lists, as tab-separated
+    /// rows: its placement, what holds it, its map, where it stands, its
+    /// room and part, and how far it is off the floor. A new kind of check
+    /// needs an entry for each before logic builds.
+    Missing {
+        /// Give each an unreviewed entry in its room's `checks.drawn.toml`.
+        #[arg(long)]
+        write: bool,
+        #[arg(long, default_value = LOGIC_DIR)]
+        dir: PathBuf,
+    },
     /// Clear the unreviewed mark (`guess = true`) on a place's entries,
     /// or one room's, in the files they came from.
     Reviewed {

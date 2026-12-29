@@ -46,10 +46,13 @@ fn files(lender: &ActorPack, root: &str) -> Result<BTreeMap<String, Vec<u8>>> {
     Ok(files)
 }
 
-/// Whether actor `name` has a drop param of its own.
+/// Whether actor `name` has a drop param of its own. One that clears its
+/// parent's names an empty one.
 fn drops(builder: &ModBuilder, name: &str) -> Result<bool> {
     let param = builder.pack(name)?.param()?;
-    Ok(components(&param)?.contains_key(field::DROP_REF.get()))
+    let parts = components(&param)?;
+    let drop = parts.get(field::DROP_REF.get());
+    Ok(drop.is_some_and(|d| d.as_string().is_ok_and(|d| !d.is_empty())))
 }
 
 /// Lend grass's drop param to each of `names` that has none, each host
@@ -111,7 +114,7 @@ pub(crate) fn write(
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::pickups::MINI_BOSSES;
+    use crate::pickups::foes;
 
     /// The lent files are the param and its parent, the blackboard, and one
     /// table and subtable, both empty.
@@ -134,20 +137,27 @@ mod tests {
         );
     }
 
-    /// Dark Link is the one mini-boss with no drop param of his own.
+    /// Four of the kinds that are checks have no drop param of their own.
     #[test]
-    fn every_mini_boss_can_drop_an_item_once_lent_to() {
+    fn every_enemy_with_a_check_can_drop_an_item_once_lent_to() {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-lent-drop");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let bare: Vec<&str> = (MINI_BOSSES.actors.iter())
+        let kinds: Vec<_> = foes::all().flat_map(|group| group.actors).collect();
+        let bare: Vec<&str> = (kinds.iter())
             .filter(|a| !drops(&builder, a).unwrap())
             .map(|a| a.get())
             .collect();
-        assert_eq!(bare, [actor::ENEMY_MIDDLE_BOSS_DARK_LINK.get()]);
-        let names = MINI_BOSSES.actors.iter().map(|a| a.to_string());
+        let without = [
+            actor::ENEMY_AMOS_ALWAYS_RESPAWN,
+            actor::ENEMY_ANUBIS,
+            actor::ENEMY_MIDDLE_BOSS_LIZALFOS,
+            actor::ENEMY_MIDDLE_BOSS_DARK_LINK,
+        ];
+        assert_eq!(bare, without.map(|a| a.get()));
+        let names = kinds.iter().map(|a| a.to_string());
         write(&romfs, &mut builder, names, false).unwrap();
-        for a in MINI_BOSSES.actors {
+        for a in kinds {
             assert!(drops(&builder, a).unwrap(), "{a}");
         }
     }

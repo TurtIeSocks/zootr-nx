@@ -5,3 +5,11 @@ name = "Shadow Temple B4 Boss Key Chest"
 [[check]]
 hash = 9852624243105848451
 name = "Shadow Temple B4 Spike Walls Left Chest"
+
+[[check]]
+hash = 4927333363836396850
+name = "Shadow Temple B4 Spike Walls ReDead 1"
+
+[[check]]
+hash = 3225154860139954702
+name = "Shadow Temple B4 Spike Walls ReDead 2"

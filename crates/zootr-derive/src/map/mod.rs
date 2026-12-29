@@ -9,6 +9,7 @@ pub mod fountains;
 pub mod ground;
 pub mod hooks;
 pub mod landmarks;
+pub mod missing;
 pub mod narrow;
 pub mod objects;
 pub mod outlines;

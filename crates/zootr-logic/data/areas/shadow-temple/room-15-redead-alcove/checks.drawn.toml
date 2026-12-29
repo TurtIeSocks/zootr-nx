@@ -23,3 +23,11 @@ evidence = [
     "guides (raw/zeldadungeon/shadow-temple.md:80): the tablet is on the wall here",
 ]
 guess = true
+
+[[check]]
+hash = 4902829234918889683
+guess = true
+
+[[check]]
+hash = 628968011018997963
+guess = true

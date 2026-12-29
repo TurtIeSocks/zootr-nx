@@ -314,3 +314,13 @@ evidence = [
     "game data: the GossipStone flow calls its fairy spirit only after BlewOcarinaByPlayer, for Zelda's Lullaby, Epona's Song, Sun's Song, Song of Time or Song of Storms (#1, #155 to #150)",
 ]
 guess = true
+
+[[check]]
+hash = 4708357152340339562
+part = "o"
+guess = true
+
+[[check]]
+hash = 17315029842371659800
+part = "o"
+guess = true

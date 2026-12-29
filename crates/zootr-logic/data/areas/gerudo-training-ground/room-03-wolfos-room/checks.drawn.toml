@@ -9,3 +9,35 @@ evidence = [
     "playtest 2026-12-08, the maintainer: the Before Heavy Block Chest needs the room's Wolfos beaten",
     "game data: four Enemy Wolfos and four Enemy Wolfos White set the room's flag, #85ec522f",
 ]
+
+[[check]]
+hash = 9823233588499794409
+guess = true
+
+[[check]]
+hash = 6658667009361842063
+guess = true
+
+[[check]]
+hash = 16971004441720339738
+guess = true
+
+[[check]]
+hash = 8956991345055770591
+guess = true
+
+[[check]]
+hash = 8496709525513812147
+guess = true
+
+[[check]]
+hash = 17216215487921589389
+guess = true
+
+[[check]]
+hash = 5116560407848715706
+guess = true
+
+[[check]]
+hash = 1701254371889731661
+guess = true

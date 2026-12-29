@@ -583,7 +583,10 @@ mod tests {
                 Setting::Hives
             ]
         );
-        assert_eq!(rows(place::ENEMY_DROPS), [Setting::EnemyDropsMiniBosses]);
+        assert_eq!(
+            rows(place::ENEMY_DROPS),
+            [Setting::EnemyDropsTough, Setting::EnemyDropsMiniBosses]
+        );
         assert_eq!(
             rows(place::DREAM_WORLD),
             [Setting::BossRushChests, Setting::DreamBreakables]

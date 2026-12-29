@@ -11,3 +11,15 @@ evidence = [
     "game data: Treasure Box A 01 16785682308850448108 at 77.4, 141.1, 0.2 waits on Goron 002's flag, on the cell's floor",
     "both references: Archipelago's Fire Temple Boulder Maze Shortcut Chest wants has_explosives",
 ]
+
+[[check]]
+hash = 14727927456177625792
+guess = true
+
+[[check]]
+hash = 9676706402134227299
+guess = true
+
+[[check]]
+hash = 14323647759120642823
+guess = true

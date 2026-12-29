@@ -37,6 +37,14 @@ impl Soul {
     pub fn shuffled(&self, new_game: &NewGame) -> bool {
         new_game.on.has(self.setting)
     }
+
+    /// Whether no rule asks for it in `new_game`'s Archipelago world.
+    pub fn idle(&self, new_game: &NewGame) -> bool {
+        match woken_by(self.item) {
+            Some(by) => !new_game.on.has(by),
+            None => IDLE.contains(&self.item),
+        }
+    }
 }
 
 /// How many there are.
@@ -80,7 +88,7 @@ pub(crate) static ALL: [Soul; COUNT] = SOULS;
 /// The souls no rule asks for under any Archipelago option, in the order of
 /// [`by_turn`]: Link starts with the first of them when a world's pool is
 /// short. The export checks it against its rules.
-pub const IDLE: [Item; 58] = [
+pub const IDLE: [Item; 54] = [
     Item::GuaySoul,
     Item::TektiteSoul,
     Item::DekuBabaSoul,
@@ -91,10 +99,6 @@ pub const IDLE: [Item; 58] = [
     Item::BiriSoul,
     Item::BariSoul,
     Item::TailpasaranSoul,
-    Item::DodongoSoul,
-    Item::PeahatSoul,
-    Item::MoblinSoul,
-    Item::WallmasterSoul,
     Item::SwordTeacherSoul,
     Item::RupeeSingerSoul,
     Item::ShieldFanSoul,
@@ -140,6 +144,21 @@ pub const IDLE: [Item; 58] = [
     Item::KnowItAllBrothersSoul,
     Item::HoneyAndDarlingSoul,
 ];
+
+/// The souls only one setting's checks ask for in an Archipelago world,
+/// which are as good as [`IDLE`] while it's off.
+pub const WOKEN: [(Item, Setting); 4] = [
+    (Item::DodongoSoul, Setting::EnemyDropsTough),
+    (Item::PeahatSoul, Setting::EnemyDropsTough),
+    (Item::MoblinSoul, Setting::EnemyDropsTough),
+    (Item::WallmasterSoul, Setting::EnemyDropsTough),
+];
+
+/// The setting that wakes `item`, if it's one of [`WOKEN`].
+pub fn woken_by(item: Item) -> Option<Setting> {
+    let mut woken = WOKEN.iter();
+    woken.find(|(i, _)| *i == item).map(|&(_, by)| by)
+}
 
 /// Every one, in the order Link starts with those nothing waits on when a
 /// pool is short: the enemies' first, the dogs', then the people's.

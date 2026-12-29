@@ -34,12 +34,12 @@ pub mod trees;
 pub mod variants;
 
 use drops::own_drop;
-pub use foes::MINI_BOSSES;
+pub use foes::{MINI_BOSSES, TOUGH};
 pub use seats::{BOULDERS, GOLD_ROCKS, RED_BOULDERS, SILVER_ROCKS};
 pub use trees::{RUPEE_TREE, TREES};
 
 /// One kind of placed holder.
-#[derive(PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct Kind {
     /// The placed actors.
     pub actors: &'static [&'static ActorName],
@@ -57,7 +57,7 @@ pub struct Kind {
 
 /// The placements of a kind with a `Name` beginning `prefix`, shown as
 /// `holder`.
-#[derive(PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct Named {
     pub prefix: &'static str,
     pub holder: &'static str,
@@ -322,7 +322,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 23] = [
+const KINDS: [&Kind; 24] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -335,6 +335,7 @@ const KINDS: [&Kind; 23] = [
     &FLYING_POTS,
     &HIVES,
     &BUTTERFLIES,
+    &TOUGH,
     &MINI_BOSSES,
     &FORTRESS_KEYS,
     &LOOSE_KEYS,
@@ -515,7 +516,6 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.on.has(Setting::Trees), &TREES),
         (new_game.on.has(Setting::Hives), &HIVES),
         (new_game.on.has(Setting::ButterflyFairies), &BUTTERFLIES),
-        (new_game.on.has(Setting::EnemyDropsMiniBosses), &MINI_BOSSES),
         (new_game.fortress_keys.moved(), &FORTRESS_KEYS),
         (new_game.silver_rupees.moved(), &SILVER),
         // Always, so logic counts them: with vanilla keys they stay put
@@ -529,8 +529,9 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
             &RUTOS_LETTER,
         ),
     ];
+    let on = (on.into_iter().filter(|(on, _)| *on).map(|(_, kind)| kind)).chain(foes::on(new_game));
     let mut out = Vec::new();
-    for (_, kind) in on.into_iter().filter(|(on, _)| *on) {
+    for kind in on {
         out.extend(kind.checks(romfs)?);
     }
     out.retain(|c| {
@@ -563,11 +564,20 @@ fn watchers(romfs: &Romfs) -> Result<Arc<HashMap<u64, Watched>>> {
     })
 }
 
-/// Mark each of `checks` a logic module makes appear or watches.
+/// Mark each of `checks` a logic module makes appear or watches, and each
+/// enemy its room takes away for good. An enemy's copy always gets a node of
+/// its own: its group's other enemies would come twice in a duplicate.
 fn watch(romfs: &Romfs, checks: &mut [ItemCheck]) -> Result<()> {
     let watched = watchers(romfs)?;
+    let cleared = crate::gates::cleared(romfs)?;
     for c in checks {
         c.watched = watched.get(&c.hash).copied().unwrap_or_default();
+        if foes::holds(c) {
+            c.cleared = cleared.get(&c.hash).cloned();
+            if c.watched == Watched::Quiet {
+                c.watched = Watched::Loud;
+            }
+        }
     }
     Ok(())
 }
@@ -672,6 +682,7 @@ mod tests {
             (&FLYING_POTS, 23),
             (&HIVES, 21),
             (&BUTTERFLIES, 22),
+            (&TOUGH, 243),
             (&MINI_BOSSES, 10),
             (&FORTRESS_KEYS, 4),
             (&LOOSE_KEYS, 2),

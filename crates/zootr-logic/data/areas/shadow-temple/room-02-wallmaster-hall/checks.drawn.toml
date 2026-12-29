@@ -71,3 +71,7 @@ evidence = [
     "game data: the face at 2.6, 93.8, 2.1 looks north into the hall",
 ]
 guess = true
+
+[[check]]
+hash = 10969274625235409972
+guess = true

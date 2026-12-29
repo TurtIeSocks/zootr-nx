@@ -62,6 +62,8 @@ zootr_game::worded! {
         Boomerang = "boomerang";
         #[serde(rename = "dins-fire")]
         DinsFire = "dins-fire";
+        #[serde(rename = "light-arrows")]
+        LightArrows = "light-arrows";
     }
 }
 
@@ -75,6 +77,7 @@ impl Weapon {
             Weapon::Slingshot => "SlingShot",
             Weapon::Boomerang => "Boomerang",
             Weapon::DinsFire => "DinFire",
+            Weapon::LightArrows => "LightArrow",
         }
     }
 
@@ -93,6 +96,7 @@ impl Weapon {
             Weapon::Slingshot => item::WEAPON_RANGE_SLING_SHOT,
             Weapon::Boomerang => item::BOOMERANG,
             Weapon::DinsFire => item::DIN_FIRE,
+            Weapon::LightArrows => item::ARROW_LIGHT,
         }
     }
 
@@ -100,7 +104,7 @@ impl Weapon {
     /// a spell (its magic isn't counted) spend nothing.
     pub fn ammo(self) -> Option<&'static ItemName> {
         match self {
-            Weapon::Bow => Some(item::ARROW_NORMAL),
+            Weapon::Bow | Weapon::LightArrows => Some(item::ARROW_NORMAL),
             Weapon::Slingshot => Some(item::DEKU_SEED),
             Weapon::Hookshot | Weapon::Longshot | Weapon::Boomerang | Weapon::DinsFire => None,
         }
@@ -145,7 +149,7 @@ impl Weapon {
         match self {
             Weapon::Longshot => 3.0,
             Weapon::Hookshot | Weapon::Boomerang | Weapon::DinsFire => 2.5,
-            Weapon::Bow | Weapon::Slingshot => 1.5,
+            Weapon::Bow | Weapon::Slingshot | Weapon::LightArrows => 1.5,
         }
     }
 }
@@ -460,6 +464,10 @@ mod tests {
         assert_eq!(weapon(&gear::named("slingshot")), Some(Weapon::Slingshot));
         assert_eq!(weapon(item::LONGSHOT), Some(Weapon::Longshot));
         assert_eq!(weapon(&gear::named("bow")), Some(Weapon::Bow));
+        assert_eq!(
+            weapon(&gear::named("light-arrows")),
+            Some(Weapon::LightArrows)
+        );
         assert_eq!(weapon(&gear::named("dins-fire")), Some(Weapon::DinsFire));
         assert_eq!(weapon(item::WEAPON_SHIELD_DEKU), None);
     }

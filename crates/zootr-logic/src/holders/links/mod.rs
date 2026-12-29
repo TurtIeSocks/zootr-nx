@@ -150,7 +150,7 @@ mod tests {
         let links = Links::of(&game(false));
         for (copy, main) in variants::LINKED {
             assert_eq!(links.main(copy.hash()), main.hash());
-            assert_eq!(links.copies(main.hash()), [copy.hash()]);
+            assert!(links.copies(main.hash()).contains(&copy.hash()));
             assert!(!links.merges(main.hash()) && !links.merges(copy.hash()));
         }
         assert_eq!(links.mains.len(), variants::LINKED.len());

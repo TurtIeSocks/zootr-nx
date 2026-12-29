@@ -124,10 +124,11 @@ fn each_soul_alone_keeps_back_all_that_rests_on_it() {
     let all = got(None);
     // Rules ask for these two under other settings.
     let idle = [Item::KaeporaSoul, Item::BabyDodongoSoul];
+    let woken = living::WOKEN.map(|(item, _)| item);
     // Only a Dog Hunt asks for a stray's.
     let strays = Dog::ALL.iter().filter(|d| d.stray().is_some());
     let strays: Vec<Item> = strays.map(|d| d.soul().item).collect();
-    let idle = [&living::IDLE[..], &idle, &strays].concat();
+    let idle = [&living::IDLE[..], &woken, &idle, &strays].concat();
     let mut wrong = Vec::new();
     for soul in &SOULS {
         let without = got(Some(soul));

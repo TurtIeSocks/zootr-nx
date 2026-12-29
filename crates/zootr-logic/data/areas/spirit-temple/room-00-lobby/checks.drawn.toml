@@ -60,3 +60,11 @@ hash = 5736156836202147083
 needs = "always"
 why = "the stone tablet west of the lobby's stairs"
 guess = true
+
+[[check]]
+hash = 9856129077449223827
+guess = true
+
+[[check]]
+hash = 10432630921920586258
+guess = true

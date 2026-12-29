@@ -16,3 +16,13 @@ hash = 12909857529499414969
 needs = "flag:#bfc10905"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #bfc10905"
 guess = true
+
+[[check]]
+hash = 12933898607240183354
+guess = true
+
+[[check]]
+hash = 5667782106063410591
+needs = "push"
+why = "the mirror, pushed round, turns the room's ray onto the false sun that calls it"
+guess = true

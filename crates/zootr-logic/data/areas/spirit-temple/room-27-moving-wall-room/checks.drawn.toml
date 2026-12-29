@@ -26,3 +26,19 @@ evidence = [
     "playtest round 9 (a slot): Link never reached the landing on foot with bombs and the Bow",
 ]
 guess = true
+
+[[check]]
+hash = 1395885464203004349
+guess = true
+
+[[check]]
+hash = 3477327432051452627
+guess = true
+
+[[check]]
+hash = 2735105875587449339
+guess = true
+
+[[check]]
+hash = 8177474794564966367
+guess = true

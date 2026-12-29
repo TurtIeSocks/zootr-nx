@@ -264,3 +264,7 @@ evidence = [
     "guides (raw/ign/bottom-of-the-well.md:142): use the Lens around the plaque to avoid the pits by the door to the east",
 ]
 guess = true
+
+[[check]]
+hash = 8036750955392752297
+guess = true

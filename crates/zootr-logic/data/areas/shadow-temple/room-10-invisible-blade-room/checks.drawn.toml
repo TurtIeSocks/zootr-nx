@@ -56,3 +56,7 @@ hash = 16048804842009110150
 needs = "(lens) and (break-pot)"
 why = "0.0 m from its room's floor, within a pot's reach (1.04 m); Shadow Temple Rotate Blade Glass Truth A 01 5536340393729277375 in front: lens; 0.1 m from its room's floor: what breaks it from there"
 guess = true
+
+[[check]]
+hash = 13328712476688568930
+guess = true

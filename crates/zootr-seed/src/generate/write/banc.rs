@@ -94,8 +94,8 @@ impl<'p, 'a> Banc<'p, 'a> {
         let creators = match loud.is_empty() {
             true => HashMap::new(),
             false => {
-                let driven: Vec<u64> = driven.iter().map(|(sign, _)| *sign).collect();
-                pickups::nodes::creators(romfs, &driven)?
+                let holders = loud.iter().map(|(of, _)| *of).collect();
+                pickups::nodes::creators(romfs, &holders)?
             }
         };
         // A copy of a holder that lies until picked, whose module's gate a

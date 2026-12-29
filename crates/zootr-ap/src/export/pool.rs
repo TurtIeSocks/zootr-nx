@@ -25,6 +25,7 @@ use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
     Archipelago, Brings, FILLERS, Hunt, IceTraps, NewGame, Setting, Settings, Sizes, def,
 };
+use zootr_logic::holders::silver;
 use zootr_logic::keys::{self, KeyModes};
 use zootr_seed::ap_seed::options::archipelago;
 
@@ -282,14 +283,22 @@ impl<'s> Counted<'s> {
                 row["added"] = true.into();
                 // By its turn: Link starts with it when the pool is short
                 // (`shuffle::make_ap_room`).
-                let turn =
-                    living::soul_of(actor).and_then(|s| IDLE.iter().position(|i| *i == s.item));
-                if let Some(turn) = turn {
+                let mut idle = living::by_turn()
+                    .filter(|s| IDLE.contains(&s.item) || living::woken_by(s.item).is_some());
+                if let Some(turn) = idle.position(|s| *actor == s.actor) {
                     row["idle"] = (turn + 1).into();
+                }
+                let by = living::soul_of(actor).and_then(|s| living::woken_by(s.item));
+                if let Some(by) = by {
+                    row["woken"] = json!(by);
                 }
             }
             if key.junk {
                 row["junk"] = true.into();
+            }
+            // Dealt after the trade, in any Red Rupee's place.
+            if !added && (keys::is_copy(actor) || silver::is_copy(actor)) {
+                row["copy"] = true.into();
             }
             if let Some(source) = key.source {
                 row["source"] = json!(FILLERS[source as usize]);

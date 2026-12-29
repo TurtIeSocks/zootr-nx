@@ -95,3 +95,7 @@ evidence = [
     "playtest 2026-12-25, a slot: about a dozen plain arrows shot at the far torch through the lit one by the door never lit it, the aim by guess. One Fire Arrow, which the start did not give, lit it and stone steps rose from the pit, seen from the door's ledge. They were gone before Link walked them, so neither a walk nor the Hover Boots over them was tried",
 ]
 guess = true
+
+[[check]]
+hash = 9829065802083278643
+guess = true
