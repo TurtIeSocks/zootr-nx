@@ -156,10 +156,20 @@ mod tests {
         let game = new_game(&settings).unwrap();
         let rupees = format!("{}=50", crate::saved::RUPEES);
         let gate = format!("{}=true", flag::NPC_HYLIA_SOLDIER_003_GATE_OPEN);
-        assert_eq!(game.defaults, [gate, rupees]);
+        assert_eq!(game.defaults, [vec![gate], always(), vec![rupees]].concat());
         assert!(game.skips.is_empty());
         assert_eq!(game.start.0.len(), 3);
         assert!(!game.vanilla && !game.on.has(Setting::ProgressiveItems));
+    }
+
+    /// What every randomizer's new game writes, whatever its settings.
+    fn always() -> Vec<String> {
+        presets::expand(&[Setting::NoPickupTexts], &[])
+    }
+
+    /// [`always`], then [`key_defaults`].
+    fn keyed(keys: DungeonKeys, bosses: BossKeys, fortress: FortressKeys) -> Vec<String> {
+        [always(), key_defaults(keys, bosses, fortress)].concat()
     }
 
     /// What the key settings write, with every cell jailed.
@@ -174,21 +184,21 @@ mod tests {
         assert_eq!(game.keys, DungeonKeys::Start);
         assert_eq!(
             game.defaults,
-            key_defaults(DungeonKeys::Start, BossKeys::Vanilla, FortressKeys::Vanilla)
+            keyed(DungeonKeys::Start, BossKeys::Vanilla, FortressKeys::Vanilla)
         );
         let settings = Settings::from([(Setting::BossKeys, BossKeys::Start.into())]);
         let game = new_game(&settings).unwrap();
         assert_eq!(game.boss_keys, BossKeys::Start);
         assert_eq!(
             game.defaults,
-            key_defaults(DungeonKeys::Vanilla, BossKeys::Start, FortressKeys::Vanilla)
+            keyed(DungeonKeys::Vanilla, BossKeys::Start, FortressKeys::Vanilla)
         );
         let settings = Settings::from([(Setting::FortressKeys, FortressKeys::Start.into())]);
         let game = new_game(&settings).unwrap();
         assert!(game.keys == DungeonKeys::Vanilla && game.fortress_keys == FortressKeys::Start);
         assert_eq!(
             game.defaults,
-            key_defaults(DungeonKeys::Vanilla, BossKeys::Vanilla, FortressKeys::Start)
+            keyed(DungeonKeys::Vanilla, BossKeys::Vanilla, FortressKeys::Start)
         );
         let game = new_game(&Settings::new()).unwrap();
         assert_eq!(game.keys, DungeonKeys::Vanilla);
@@ -285,7 +295,7 @@ mod tests {
         assert!(game.fortress_keys.moved() && game.fortress_keys.copies());
         assert_eq!(
             game.defaults,
-            key_defaults(
+            keyed(
                 DungeonKeys::Vanilla,
                 BossKeys::Vanilla,
                 FortressKeys::Singles
@@ -293,12 +303,12 @@ mod tests {
         );
     }
 
-    /// The defaults `settings` add over a new game's own.
+    /// The defaults `settings` add over a new game's own and [`always`].
     fn added(settings: &Settings) -> (NewGame, Vec<String>) {
-        let base = new_game(&Settings::new()).unwrap();
+        let base = [new_game(&Settings::new()).unwrap().defaults, always()].concat();
         let game = new_game(settings).unwrap();
         let added = (game.defaults.iter())
-            .filter(|d| !base.defaults.contains(d))
+            .filter(|d| !base.contains(d))
             .cloned()
             .collect();
         (game, added)
