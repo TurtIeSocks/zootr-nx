@@ -3213,7 +3213,7 @@
   },
   {
     "default": false,
-    "description": "Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text. Always on in a randomizer, where junk opens no window from a chest, a gift or a shop either",
+    "description": "Recovery hearts, fairies, rupees, magic jars, arrows and Deku seeds count as picked up before, so the first one doesn't stop Link with its get text. Always on in a randomizer, where junk opens no window from a chest, a gift, a shop or a sign either",
     "id": "no-pickup-texts",
     "kind": "toggle",
     "label": "No Pickup Texts"

@@ -8,6 +8,10 @@
 //! the back side runs Navi's line instead, and grants nothing. The copies
 //! are planned on the flows as rewritten so far first ([`plan`]), as a copy
 //! in one flow names one in another, then made flow by flow ([`give`]).
+//!
+//! An item whose get says nothing isn't worth a pose: Link takes it as he
+//! presses A, from either side, and the sign's text waits for the next read
+//! ([`take_at_once`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -18,7 +22,8 @@ use ounce_romfs::Romfs;
 use super::Sign;
 use crate::checks::Dropped;
 use crate::flows::{self, Bools, Rewrites, string};
-use crate::gifts::levels::Level;
+use crate::get_window;
+use crate::gifts::levels::{self, Level};
 use crate::grant;
 use crate::known::{ActorName, EntryName, FlowName, ItemName, actor, entry, flow};
 use crate::rsdb;
@@ -143,7 +148,7 @@ fn copy_name(sign: &Sign, entry: &str, first: bool) -> String {
 fn plan(
     rewrites: &Rewrites,
     events: &BymlDoc,
-    signs: &[Sign],
+    signs: &[&Sign],
 ) -> Result<BTreeMap<String, Vec<Copy>>> {
     let mut charts = Charts {
         rewrites,
@@ -188,27 +193,51 @@ fn plan(
 
 /// Make each of `signs`' copies, granting the item `drops` gives it. Ammo,
 /// and a line's item with progressive items on, give the step Link needs.
+/// One of `silent`'s is his at once.
 pub fn give(
     rewrites: &mut Rewrites,
     signs: &[Sign],
     drops: &HashMap<u64, Dropped>,
     level: Level,
+    silent: &[ItemName],
 ) -> Result<()> {
     let romfs = rewrites.romfs();
     if signs.is_empty() {
         return Ok(());
     }
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS))?)?;
-    let by_flow = plan(rewrites, &events, signs)?;
+    let item = |sign: u64| crate::checks::item_at(drops, sign, super::VANILLA);
+    // Ammo can give a lower step, which has to be silent too.
+    let says_nothing = |sign: &&Sign| {
+        let item = item(sign.hash);
+        let mut lower = levels::steps(item, level.lines);
+        silent.contains(item) && lower.all(|i| silent.contains(i))
+    };
+    let (at_once, signs): (Vec<&Sign>, Vec<&Sign>) = signs.iter().partition(says_nothing);
+    let by_flow = plan(rewrites, &events, &signs)?;
     let held = grant::turned(romfs)?;
     let wood = Bools::load(&rewrites.flow(WOOD)?)?;
+    let mut takes: BTreeMap<String, Vec<(&Sign, String)>> = BTreeMap::new();
+    for sign in at_once {
+        let (flow, reads) = crate::actors::target(&events, &sign.row)?;
+        takes.entry(flow).or_default().push((sign, reads));
+    }
+    for (name, takes) in takes {
+        rewrites.edit(&name, |flow| {
+            let bools = Bools::load(flow);
+            let bools = bools.as_ref().unwrap_or(&wood);
+            (takes.iter()).try_for_each(|(sign, reads)| {
+                take_at_once(flow, bools, sign, reads, item(sign.hash), level)
+            })
+        })?;
+    }
     for (name, copies) in by_flow {
         rewrites.edit(&name, |flow| {
             let bools = Bools::load(flow);
             let bools = bools.as_ref().unwrap_or(&wood);
             for c in &copies {
-                let sign = &signs[c.sign];
-                let item = crate::checks::item_at(drops, sign.hash, super::VANILLA);
+                let sign = signs[c.sign];
+                let item = item(sign.hash);
                 let to = flows::copy_entry(flow, &c.entry, &c.name)?;
                 for (at, onward) in &c.calls {
                     if let EventKind::SubFlow { entry_point, .. } =
@@ -225,6 +254,23 @@ pub fn give(
         })?;
     }
     Ok(())
+}
+
+/// `sign`'s own way into `reads`, its row's entry: the first time, Link
+/// takes `item` and walks on, with nothing read. After that, `reads`.
+fn take_at_once(
+    flow: &mut Flowchart,
+    bools: &Bools,
+    sign: &Sign,
+    reads: &str,
+    item: &ItemName,
+    level: Level,
+) -> Result<()> {
+    let reads = flow.start(reads)?;
+    let take = flow.push(get_window::taking(item));
+    let first = bools.once(flow, string(&sign.flag()), reads, take)?;
+    flow.add_entry(sign.event(), first)?;
+    level.chain(flow, item, take)
 }
 
 /// After the read `at`: if Bool `flag` is set, on as before. Else set it,
@@ -343,7 +389,7 @@ mod tests {
             row: "FakeRow".into(),
             ..signs[0].clone()
         };
-        let plan = plan(&rewrites, &events, &[sign]).unwrap();
+        let plan = plan(&rewrites, &events, &[&sign]).unwrap();
         let copies = &plan[WOOD.get()];
         assert_eq!(copies.len(), 2);
         for (_, onward) in copies.iter().flat_map(|c| &c.calls) {

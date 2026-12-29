@@ -27,8 +27,9 @@ fn give_all<'a>(romfs: &'a Romfs, signs: &[Sign], item: &ItemName) -> Rewrites<'
     let drops: HashMap<u64, Dropped> = (signs.iter())
         .map(|s| (s.hash, Dropped::from(item)))
         .collect();
+    let silent = [*item::OBJ_RUPEE_RED, *item::OBJ_HEART_PIECE];
     let mut rewrites = Rewrites::new(romfs);
-    give(&mut rewrites, signs, &drops, level).unwrap();
+    give(&mut rewrites, signs, &drops, level, &silent).unwrap();
     rewrites
 }
 
@@ -64,7 +65,7 @@ fn each_sign_s_read_holds_up_its_item_and_the_vanilla_reads_stay() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE));
+    let charts = charts(&give_all(&romfs, &signs, item::HOOKSHOT));
     let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
     for sign in &signs {
         let (flow, entry) = crate::actors::target(&events, &sign.row).unwrap();
@@ -89,12 +90,41 @@ fn each_sign_s_read_holds_up_its_item_and_the_vanilla_reads_stay() {
     }
 }
 
+/// A sign with an item whose get says nothing hands it over before any
+/// read, once, and then reads as before.
+#[test]
+fn a_silent_item_is_link_s_at_once_and_the_next_read_is_the_sign_s() {
+    let Some((romfs, signs)) = signs() else {
+        return;
+    };
+    let rupee = item::OBJ_RUPEE_RED;
+    let charts = charts(&give_all(&romfs, &signs, rupee));
+    let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
+    let binds = crate::grant::turned_binds(&romfs).unwrap();
+    for sign in &signs {
+        let (flow, reads) = crate::actors::target(&events, &sign.row).unwrap();
+        let chart = &charts[&flow];
+        let asks = chart.start(&sign.event()).unwrap();
+        let read = chart.case(asks, EventKind::YES).unwrap();
+        assert_eq!(read, chart.start(&reads).unwrap(), "{flow}/{reads}");
+        let sets = chart.case(asks, EventKind::NO).unwrap();
+        let take = chart.next(sets).unwrap();
+        let kind = &chart.events[take as usize].kind;
+        assert_eq!(*kind, crate::get_window::taking(rupee), "{flow}");
+        assert!(gets(chart, &sign.event()).is_empty(), "{flow} holds it up");
+        let EventKind::SubFlow { flowchart, .. } = kind else {
+            unreachable!("a take is a call");
+        };
+        assert!(binds.contains(flowchart), "{flowchart} isn't bound");
+    }
+}
+
 #[test]
 fn a_back_side_read_grants_nothing() {
     let Some((romfs, signs)) = signs() else {
         return;
     };
-    let charts = charts(&give_all(&romfs, &signs, item::OBJ_HEART_PIECE));
+    let charts = charts(&give_all(&romfs, &signs, item::HOOKSHOT));
     let wood = &charts[crate::known::flow::SIGNBOARD_WOOD.get()];
     assert!(gets(wood, crate::known::entry::READ_BACK_SIDE).is_empty());
     // A copy of the front-only read still turns to the back side's line.

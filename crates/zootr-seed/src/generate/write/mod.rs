@@ -386,7 +386,11 @@ fn deals(
     // Once every hint's line is in its flow, and before the signs, which run
     // copies of the altar's read and the mask shop's.
     hints::mark(rewrites, &reads.spoken)?;
-    crate::signs::give(rewrites, &reads.signs, drops, level)?;
+    let junk = match new_game.randomized {
+        true => get_window::silent(romfs)?,
+        false => Vec::new(),
+    };
+    crate::signs::give(rewrites, &reads.signs, drops, level, &junk)?;
     let calls = fairies::call::calls(&reads.fairies, drops);
     fairies::call::give(rewrites, &calls)?;
     fairies::give::entry(rewrites, &reads.fairies, drops, level)?;
@@ -402,8 +406,9 @@ fn deals(
     let holders = picked::holders(&reads.pieces, drops, reads.links);
     picked::delete_letter(rewrites, &holders)?;
     if new_game.randomized {
-        let junk = get_window::silent(rewrites.romfs())?;
         get_window::no_page(rewrites, &junk)?;
+        get_window::no_wallet_hold(rewrites)?;
+        get_window::add_take(rewrites)?;
         get_window::no_hold(rewrites, &junk)?;
         get_window::no_heal_hold(rewrites)?;
     }
