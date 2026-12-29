@@ -161,6 +161,12 @@ pub mod place {
         "People & Quests",
         "What people hand over, teach and pay that becomes a check",
     );
+    pub const DOGS: Place = rows(
+        Shuffles,
+        group::SHUFFLES,
+        "Dogs",
+        "Where Richard and the Market's strays are",
+    );
     pub const BREAKABLES: Place = rows(
         Shuffles,
         group::SHUFFLES,
@@ -338,7 +344,7 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 36] = [
+    pub const ALL: [Place; 37] = [
         LOGIC,
         WIN_CONDITION,
         BOTH_AGES,
@@ -346,6 +352,7 @@ pub mod place {
         ENTRANCES,
         WORLD,
         PEOPLE,
+        DOGS,
         BREAKABLES,
         ENEMY_DROPS,
         DUNGEONS,
@@ -555,6 +562,7 @@ mod tests {
                 Setting::FishermansHat
             ]
         );
+        assert_eq!(rows(place::DOGS), [Setting::Dogs, Setting::DogsInDungeons]);
         assert_eq!(
             rows(place::BREAKABLES),
             [

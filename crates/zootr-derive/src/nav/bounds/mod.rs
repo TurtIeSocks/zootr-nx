@@ -24,6 +24,7 @@ use zootr_logic::rules::rooms::{Key, MAIN, Room, part_of, room_part, spot};
 use zootr_logic::rules::{Book, Ctx, Have};
 
 pub(crate) mod parts;
+pub mod sure;
 use parts::{Part, Seed};
 
 /// How far below Link his floor may be, in m: past it he's falling or

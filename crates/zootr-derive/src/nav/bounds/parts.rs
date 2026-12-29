@@ -31,7 +31,7 @@ pub struct Seed {
 
 /// A distance the heap orders.
 #[derive(Clone, Copy, PartialEq)]
-struct Far(f32);
+pub(super) struct Far(pub(super) f32);
 impl Eq for Far {}
 impl PartialOrd for Far {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {

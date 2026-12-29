@@ -5,9 +5,12 @@
 use std::collections::HashSet;
 
 use anyhow::{Context, Result};
+use oot_api::Ability;
+use zootr_ids::dogs::{Dog, Spot};
 
 use super::{Build, Gives, Location, Source, added, eras_of};
 use crate::checks::ItemCheck;
+use crate::dog_spots;
 use crate::holders::gifts;
 use crate::holders::pickups;
 use crate::holders::shops;
@@ -176,5 +179,31 @@ impl Build<'_> {
             }
         }
         Ok(sources)
+    }
+    /// Richard found, once Link reaches the spot he's moved to and the gate
+    /// he waits for is open.
+    pub(super) fn dogs(&self) -> Result<Vec<Source>> {
+        let one = |(dog, spot): (&Dog, &Spot)| {
+            let words = crate::rules::parse(Ability::KakarikoGateOpen.word())?;
+            let mut places = vec![];
+            for stand in &spot.stands {
+                let (map, _) = dog_spots::place(stand)?;
+                for node in dog_spots::nodes(&self.rooms, stand)? {
+                    for era in eras_of(&self.scan.places, &map) {
+                        places.push(self.at(&node, era)?);
+                    }
+                }
+            }
+            Ok(Source {
+                name: format!("{} found", dog.name()),
+                places,
+                item: dog_spots::found(*dog),
+                gives: Gives::Flag,
+                need: self.book.need(&words, self.ctx)?,
+                words: Some(words),
+            })
+        };
+        let richard = self.ctx.dogs.iter().filter(|(d, _)| **d == Dog::Richard);
+        richard.map(one).collect()
     }
 }

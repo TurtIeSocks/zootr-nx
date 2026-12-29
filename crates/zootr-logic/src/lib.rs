@@ -34,6 +34,7 @@ pub mod check_names;
 pub mod cited;
 pub mod damage;
 pub mod data;
+pub mod dog_spots;
 pub mod engine;
 pub mod entrances;
 pub mod flagmap;

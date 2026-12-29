@@ -6,9 +6,11 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::par_join;
 use ounce_romfs::Romfs;
+use zootr_ids::dogs::Spots;
 
 use super::deal::{Dealt, deal};
 use super::{Door, DoorKind, Extras, Held, Report, Rolled, RoundEvent, Spot, Start, write_mod};
+use crate::dog_spots;
 use crate::entrances::{
     Entrances, Exit, Kind, Role, Shuffle, Spawns, Table, boss, grottos, interiors, reveal,
 };
@@ -156,6 +158,7 @@ fn shuffle(
         return_to: crate::return_start::spoiler(&new_game.entrances.spawns),
         spawns: new_game.entrances.spawns.clone(),
         warps: new_game.entrances.warps.clone(),
+        dogs: dog_spots::drawn(new_game),
         goals: crate::goals::SeedGoal::of(new_game),
     })
 }
@@ -718,7 +721,8 @@ fn carries_its_rolls(table: &Table, settings: &Settings, new_game: &Rolled) -> R
 
 /// The new game seed `seed` was made with, its doors as `known` says
 /// (door and dungeon ids), each other shuffled door leading nowhere, and
-/// its starts `spawns` (the report's): Warp (N64) names them in game.
+/// its starts `spawns` and its moved dogs `dogs` (the report's): Warp (N64)
+/// names the first in game, and a dog stays where the seed put it.
 pub fn known_game(
     romfs: &Romfs,
     seed: u64,
@@ -726,10 +730,12 @@ pub fn known_game(
     extras: &Extras,
     known: &[(&str, &str)],
     spawns: &Spawns,
+    dogs: &Spots,
 ) -> Result<Rolled> {
     let mut new_game = new_game(settings, extras, seed)?;
     new_game.entrances = Entrances::known(&Table::read(romfs)?, &Shuffle::of(&new_game), known)?;
     new_game.entrances.spawns = spawns.clone();
+    new_game.kept_dogs = dogs.clone();
     Ok(new_game)
 }
 

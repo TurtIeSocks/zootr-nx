@@ -9,15 +9,16 @@ use super::{
 /// Every shuffle on: each toggle that shuffles, each choice
 /// that deals checks at its widest, and every shop slot on sale. The one
 /// that merges checks stays off, as it deals none and takes some away, and
-/// so do the spare keys.
+/// so do the spare keys and the dogs.
 pub fn every_shuffle() -> Settings {
     let mut out: Settings = (super::schema().iter())
         .filter(|d| d.shuffles && matches!(d.kind, Kind::Toggle { .. }))
         .map(|d| (d.id, true.into()))
         .collect();
     out.set(Setting::MergeAges, false);
-    // A spare key deals no check.
+    // A spare key deals no check, nor does a dog.
     out.set(Setting::SpareSmallKeys, false);
+    out.set(Setting::DogsInDungeons, false);
     out.set(Setting::Keys, DungeonKeys::Anywhere);
     out.set(Setting::BossKeys, BossKeys::Anywhere);
     out.set(Setting::FortressKeys, FortressKeys::Singles);
@@ -72,6 +73,7 @@ mod tests {
                     | Setting::HintClarity
                     | Setting::Enemies
                     | Setting::EnemyOdds
+                    | Setting::Dogs
             )
         };
         let on = every_shuffle();

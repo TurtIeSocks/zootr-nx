@@ -306,6 +306,11 @@ pub enum LogicCommand {
         /// onto it (`crates/zootr-seed/src/map/past.derived.toml`).
         #[arg(long)]
         map_pins: bool,
+        /// Where a moved dog can stand
+        /// (`crates/zootr-logic/src/dog_spots.derived.toml`). With a
+        /// place (`market`), prints its spots and writes nothing.
+        #[arg(long, num_args = 0..=1, default_missing_value = "", value_name = "PLACE")]
+        dog_spots: Option<String>,
         /// The dungeons, by id (`deku-tree`), and overworld areas, by
         /// folder (`kokiri-forest`), whose room files to derive, all in one
         /// run. An area's are printed and not written until it's live.

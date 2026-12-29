@@ -1,6 +1,7 @@
 //! The report of what a seed placed.
 
 use serde::{Deserialize, Serialize};
+use zootr_ids::dogs::Spots;
 
 use crate::entrances::{Spawns, Warps};
 use crate::game::Release;
@@ -124,6 +125,11 @@ pub struct Report {
     #[serde(default, skip_serializing_if = "Warps::is_vanilla")]
     #[cfg_attr(feature = "specta", specta(skip))]
     pub warps: Warps,
+    /// Each moved dog's spot. Empty while they stay where the game has them,
+    /// and for seeds from before they moved.
+    #[serde(default, skip_serializing_if = "Spots::is_empty")]
+    #[cfg_attr(feature = "specta", specta(skip))]
+    pub dogs: Spots,
     /// Each gate's goal, Random's as rolled. Empty when no gate waits on
     /// one, and for seeds from before goals.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -293,6 +299,14 @@ impl Report {
             out += "\nWarp (N64)\n";
             for (age, place) in &self.return_to {
                 out += &format!("  {age}  -> {place}\n");
+            }
+        }
+        if !self.dogs.is_empty() {
+            out += "\nDogs\n";
+            let width = self.dogs.keys().map(|d| d.name().len()).max();
+            let width = width.unwrap_or(0);
+            for (dog, spot) in &self.dogs {
+                out += &format!("  {:<width$}  -> {}\n", dog.name(), spot.area);
             }
         }
         for (title, names) in [

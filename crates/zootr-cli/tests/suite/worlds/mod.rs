@@ -4,6 +4,7 @@
 
 mod added;
 mod app_reads;
+mod dogs;
 mod doorways;
 mod drawn;
 mod exits;

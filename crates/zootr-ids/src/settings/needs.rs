@@ -348,6 +348,7 @@ mod tests {
                 (Setting::FortyTokenReward, Requires::on(Setting::NpcGifts)),
                 (Setting::FiftyTokenReward, Requires::on(Setting::NpcGifts)),
                 (Setting::HundredTokenReward, Requires::on(Setting::NpcGifts)),
+                (Setting::DogsInDungeons, Requires::is(Dogs::Anywhere)),
                 (Setting::KeyRings, Requires::is(DungeonKeys::OwnDungeon)),
                 (Setting::KeyRings, Requires::is(DungeonKeys::Anywhere)),
                 (Setting::SpareSmallKeys, Requires::is(KeyRings::Off)),

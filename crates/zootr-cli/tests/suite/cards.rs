@@ -40,7 +40,18 @@ fn held(item: &ItemName) -> Held {
 fn known(romfs: &Romfs, settings: Settings, doors: &[(&str, &str)], spawns: &Spawns) -> Standing {
     let (settings, extras) = (favorites::randomizer_and(settings), Extras::default());
     let gd = GameData::load(romfs).unwrap();
-    Standing::known(romfs, 1, &settings, &extras, doors, spawns, &[], &gd).unwrap()
+    Standing::known(
+        romfs,
+        1,
+        &settings,
+        &extras,
+        doors,
+        spawns,
+        &Default::default(),
+        &[],
+        &gd,
+    )
+    .unwrap()
 }
 
 /// A game with every kind of check dealt, and the card of each.
@@ -84,7 +95,9 @@ impl Cards {
         };
         let mut standing = known(romfs, on.clone(), &[], &spawns);
         let settings = favorites::randomizer_and(on);
-        let game = known_game(romfs, 1, &settings, &Extras::default(), &[], &spawns).unwrap();
+        let dogs = Default::default();
+        let game =
+            known_game(romfs, 1, &settings, &Extras::default(), &[], &spawns, &dogs).unwrap();
         let dealt = roster::dealt(romfs, &game).unwrap();
         let world = World::build(romfs, book, &game.ctx(), &dealt).unwrap();
 

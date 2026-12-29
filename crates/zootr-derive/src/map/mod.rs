@@ -2,6 +2,7 @@
 //! navmesh where the game draws no map. The rest is
 //! [`zootr_seed::map`].
 
+pub mod dog_spots;
 pub mod doors;
 pub mod drawn;
 pub mod fountains;

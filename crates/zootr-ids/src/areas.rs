@@ -30,6 +30,22 @@ const AREAS: &[(&AreaName, &str)] = &[
     (area::ZORA_RIVER, "Zora's River"),
 ];
 
+/// The pause map's areas that share another's maps, and their names.
+const SHARING: &[(&str, &str)] = &[
+    ("LakeHylia", "Lake Hylia"),
+    ("LonLonRanch", "Lon Lon Ranch"),
+    ("TimeTemple", "Temple of Time"),
+];
+
+/// What we call the pause map's area `id`: [`area`]'s, or one that shares
+/// another's maps.
+pub fn on_the_pause_map(id: &str) -> Result<&'static str> {
+    match SHARING.iter().find(|(own, _)| *own == id) {
+        Some((_, name)) => Ok(name),
+        None => area(&AreaName::of(id)),
+    }
+}
+
 /// Every area and its name, the dungeons first.
 pub fn all() -> impl Iterator<Item = (AreaName, &'static str)> {
     let dungeons = (Dungeon::ALL.iter()).map(|d| (d.area(), d.label()));

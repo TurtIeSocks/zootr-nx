@@ -22,6 +22,7 @@ pub fn report(seed: u64) -> Report {
         return_to: vec![],
         spawns: Default::default(),
         warps: Default::default(),
+        dogs: Default::default(),
         goals: vec![],
         spots: vec![Spot {
             hash: 1,

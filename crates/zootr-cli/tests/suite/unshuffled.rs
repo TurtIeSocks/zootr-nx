@@ -18,16 +18,17 @@ use zootr_seed::unshuffled;
 /// holding nothing.
 fn stands(settings: &Settings, beside: &[Spot]) -> Option<BTreeMap<u64, CheckStatus>> {
     let romfs = dev_dump()?;
-    let (extras, spawns) = (Extras::default(), Spawns::default());
+    let (extras, spawns, dogs) = (Extras::default(), Spawns::default(), Default::default());
     let gd = GameData::load(&romfs).unwrap();
-    let game = known_game(&romfs, 1, settings, &extras, &[], &spawns).unwrap();
+    let game = known_game(&romfs, 1, settings, &extras, &[], &spawns, &dogs).unwrap();
     let dealt: Vec<Spot> = (roster::dealt(&romfs, &game).unwrap().iter())
         .map(|c| Spot {
             hash: c.hash,
             ..Spot::default()
         })
         .collect();
-    let mut s = Standing::known(&romfs, 1, settings, &extras, &[], &spawns, &[], &gd).unwrap();
+    let mut s =
+        Standing::known(&romfs, 1, settings, &extras, &[], &spawns, &dogs, &[], &gd).unwrap();
     s.beside(beside);
     Some(
         s.update(&[], &dealt, &BTreeSet::new())
@@ -102,6 +103,7 @@ fn none_is_left_with_every_shuffle_on() {
         &Extras::default(),
         &[],
         &Spawns::default(),
+        &Default::default(),
     );
     let dealt = roster::dealt(&romfs, &game.unwrap()).unwrap();
     let left = unshuffled::checks(&romfs, dealt.iter().map(|c| c.hash)).unwrap();

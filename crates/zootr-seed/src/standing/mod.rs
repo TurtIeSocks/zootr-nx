@@ -10,8 +10,7 @@ use serde::Serialize;
 use crate::entrances::Spawns;
 use crate::gamedata::GameData;
 use crate::gamedata::{got_key, has_got_flag, held_key};
-use crate::generate::Extras;
-use crate::generate::{Held, Spot};
+use crate::generate::{Extras, Held, Spot, known_game};
 use crate::inventory::kept_as;
 use crate::known::{ItemName, item};
 use crate::logic::{Fewest, Gives, Source, World, regions};
@@ -21,6 +20,7 @@ use crate::settings::Settings;
 use crate::vocab::Deed;
 use crate::world::Era;
 use ounce_romfs::Romfs;
+use zootr_ids::dogs::Spots;
 
 mod details;
 mod events;
@@ -107,9 +107,10 @@ pub struct Standing {
 
 impl Standing {
     /// The standing of seed `seed`'s logic, its dungeon doors as the player
-    /// knows them and its starts `spawns` (`generate::known_world`), Link
-    /// holding nothing yet. `spots` are the seed's, for the keys it lays
-    /// ([`crate::layouts::book`]): none for a game with no seed.
+    /// knows them, its starts `spawns` and its moved dogs `dogs`
+    /// ([`known_game`]), Link holding nothing yet. `spots` are the seed's,
+    /// for the keys it lays ([`crate::layouts::book`]): none for a game with
+    /// no seed.
     #[allow(clippy::too_many_arguments)]
     pub fn known(
         romfs: &Romfs,
@@ -118,10 +119,11 @@ impl Standing {
         extras: &Extras,
         known: &[(&str, &str)],
         spawns: &Spawns,
+        dogs: &Spots,
         spots: &[Spot],
         gd: &GameData,
     ) -> Result<Self> {
-        let new_game = crate::generate::known_game(romfs, seed, settings, extras, known, spawns)?;
+        let new_game = known_game(romfs, seed, settings, extras, known, spawns, dogs)?;
         let held = crate::layouts::held(spots);
         let (world, words) = crate::generate::world_of(romfs, &new_game, &held)?;
         Self::new(world, words, new_game.plant_beans, gd)
