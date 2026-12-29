@@ -155,7 +155,7 @@ fn piece(
 }
 
 /// The biggest of `pack`'s actor params: the one with most of its parts.
-fn fullest(pack: &ActorPack) -> Result<String> {
+pub(super) fn fullest(pack: &ActorPack) -> Result<String> {
     let size = |f: &String| pack.raw(f).map_or(0, <[u8]>::len);
     let files = pack.files().into_iter();
     let full = files.filter(|f| f.starts_with("Actor/")).max_by_key(size);
