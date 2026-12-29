@@ -278,16 +278,24 @@ guess = true
 
 [[check]]
 hash = 12468205951231556872
+needs = "zeldas-lullaby and defeat"
+why = "in the Royal Family's Tomb's first hall, which Zelda's Lullaby opens"
 guess = true
 
 [[check]]
 hash = 9739756561368789338
+needs = "zeldas-lullaby and defeat"
+why = "in the Royal Family's Tomb's first hall, which Zelda's Lullaby opens"
 guess = true
 
 [[check]]
 hash = 3193972059216683298
+needs = "zeldas-lullaby and defeat"
+why = "in the Royal Family's Tomb's first hall, which Zelda's Lullaby opens"
 guess = true
 
 [[check]]
 hash = 9213188893035390530
+needs = "zeldas-lullaby and defeat"
+why = "in the Royal Family's Tomb's first hall, which Zelda's Lullaby opens"
 guess = true

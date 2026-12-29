@@ -8,11 +8,24 @@ death-mountain-crater	DMC Near GC Adult Pot 2	adult	1c
 death-mountain-crater	DMC Near GC Child Pot 1	child	2ae
 death-mountain-crater	DMC Near GC Child Pot 2	child	2ae
 death-mountain-crater	DMC Wall Freestanding PoH	child,adult	1ak,2ag
+death-mountain-trail	DMT Adult Red Tektite 1	adult	1b
+death-mountain-trail	DMT Adult Red Tektite 2	adult	1b
+death-mountain-trail	DMT Adult Red Tektite 3	adult	1e
+deku-tree	Deku Tree 1F Lobby Deku Baba 1	adult	0
+deku-tree	Deku Tree 1F Lobby Deku Baba 2	adult	0
+deku-tree	Deku Tree 1F Lobby Deku Baba 3	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 1	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 2	adult	0
 deku-tree	Deku Tree 1F Lobby Grass 3	adult	0
+deku-tree	Deku Tree 2F Lobby Skullwalltula 1	adult	0c
+deku-tree	Deku Tree 2F Lobby Skullwalltula 3	adult	0c
 deku-tree	Deku Tree 2F Map Chest	child,adult	0c
+desert-colossus	Colossus Adult Guay 1	adult	1
+desert-colossus	Colossus Adult Guay 2	adult	1
+desert-colossus	Colossus Adult Guay 3	adult	1
 desert-colossus	Colossus Sheik at Colossus	adult	-
+fire-temple	Fire Temple 1F Entrance Fire Keese 1	adult	0
+fire-temple	Fire Temple 1F Entrance Fire Keese 2	adult	0
 forest-temple	Forest Temple 1F First Room Bush 1	adult	0
 forest-temple	Forest Temple 1F First Room Bush 2	adult	0
 forest-temple	Forest Temple 1F First Room Bush 3	adult	0
@@ -42,12 +55,55 @@ goron-city	GC Upper Staircase Adult Pot 1	adult	1
 goron-city	GC Upper Staircase Adult Pot 2	adult	1
 goron-city	GC Upper Staircase Child Pot 1	child	2c
 goron-city	GC Upper Staircase Child Pot 2	child	2c
+graveyard	Graveyard Adult Poe 1	adult	1
+graveyard	Graveyard Adult Poe 2	adult	1
+graveyard	Graveyard Adult Poe 3	adult	1
+haunted-wasteland	Wasteland Adult Leever 1	adult	1c
+haunted-wasteland	Wasteland Adult Leever 2	adult	1c
+haunted-wasteland	Wasteland Adult Leever 3	adult	1c
 haunted-wasteland	Wasteland Near Colossus Adult Crate	adult	1c
 haunted-wasteland	Wasteland Near Colossus Child Crate	child	2c
 hyrule-castle	HC Gate Pot 1	child	1c
 hyrule-castle	HC Gate Pot 2	child	1c
 hyrule-castle	HC Gate Tree	child	1c
 hyrule-castle	HC Malon Egg	child	-
+hyrule-field	HF Adult Blue Tektite 1	adult	1
+hyrule-field	HF Adult Blue Tektite 10	adult	1
+hyrule-field	HF Adult Blue Tektite 11	adult	1
+hyrule-field	HF Adult Blue Tektite 12	adult	1
+hyrule-field	HF Adult Blue Tektite 13	adult	1
+hyrule-field	HF Adult Blue Tektite 14	adult	1
+hyrule-field	HF Adult Blue Tektite 15	adult	1
+hyrule-field	HF Adult Blue Tektite 16	adult	1
+hyrule-field	HF Adult Blue Tektite 17	adult	1
+hyrule-field	HF Adult Blue Tektite 18	adult	1
+hyrule-field	HF Adult Blue Tektite 2	adult	1
+hyrule-field	HF Adult Blue Tektite 3	adult	1
+hyrule-field	HF Adult Blue Tektite 5	adult	1
+hyrule-field	HF Adult Blue Tektite 6	adult	1
+hyrule-field	HF Adult Blue Tektite 7	adult	1
+hyrule-field	HF Adult Blue Tektite 8	adult	1
+hyrule-field	HF Adult Blue Tektite 9	adult	1
+hyrule-field	HF Adult Guay 1	adult	1
+hyrule-field	HF Adult Guay 2	adult	1
+hyrule-field	HF Adult Guay 3	adult	1
+hyrule-field	HF Adult Guay 4	adult	1
+hyrule-field	HF Adult Mad Scrub 1	adult	1
+hyrule-field	HF Adult Mad Scrub 2	adult	1
+hyrule-field	HF Adult Mad Scrub 3	adult	1
+hyrule-field	HF Adult Mad Scrub 4	adult	1
+hyrule-field	HF Adult Mad Scrub 5	adult	1
+hyrule-field	HF Adult Mad Scrub 6	adult	1
+hyrule-field	HF Adult Mad Scrub 7	adult	1
+hyrule-field	HF Adult Poe 1	adult	1
+hyrule-field	HF Adult Poe 2	adult	1
+hyrule-field	HF Adult Poe 3	adult	1
+hyrule-field	HF Adult Poe 4	adult	1
+hyrule-field	HF Adult Poe 5	adult	1
+hyrule-field	HF Adult Poe 8	adult	1
+hyrule-field	HF Adult Red Tektite 1	adult	1
+hyrule-field	HF Adult Red Tektite 2	adult	1
+hyrule-field	HF Adult Red Tektite 3	adult	1
 hyrule-field	HF East Adult Bush 1	adult	1
 hyrule-field	HF East Adult Bush 2	adult	1
 hyrule-field	HF East Adult Bush 3	adult	1
@@ -103,6 +159,20 @@ hyrule-field	HF Storms Grotto Entrance Adult Grass 4	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 6	adult	1
 hyrule-field	HF Storms Grotto Entrance Adult Grass 8	adult	1
 hyrule-field	HF West Grass	adult	1
+hyrule-field	LH Adult Blue Tektite 1	adult	1
+hyrule-field	LH Adult Blue Tektite 10	adult	1
+hyrule-field	LH Adult Blue Tektite 11	adult	1
+hyrule-field	LH Adult Blue Tektite 12	adult	1
+hyrule-field	LH Adult Blue Tektite 13	adult	1
+hyrule-field	LH Adult Blue Tektite 2	adult	1
+hyrule-field	LH Adult Blue Tektite 4	adult	1
+hyrule-field	LH Adult Blue Tektite 5	adult	1
+hyrule-field	LH Adult Blue Tektite 6	adult	1
+hyrule-field	LH Adult Blue Tektite 7	adult	1
+hyrule-field	LH Adult Blue Tektite 8	adult	1
+hyrule-field	LH Adult Blue Tektite 9	adult	1
+hyrule-field	LH Adult Guay 1	adult	1
+hyrule-field	LH Adult Guay 2	adult	1
 hyrule-field	LH Island Adult Grass 1	adult	1
 hyrule-field	LH Island Adult Grass 2	adult	1
 hyrule-field	LH Near Scarecrows Adult Tree 1	adult	1
@@ -125,6 +195,8 @@ inside-ganons-castle	Ganons Castle Forest Trial Bush 1	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Bush 2	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Chest	adult	2
 inside-ganons-castle	Ganons Castle Forest Trial Wolfos	adult	2
+inside-ganons-castle	Ganons Castle Shadow Trial Green Bubble 1	adult	8
+inside-ganons-castle	Ganons Castle Shadow Trial Green Bubble 2	adult	8
 inside-ganons-castle	Ganons Castle Shadow Trial Like Like	adult	8
 inside-ganons-castle	Ganons Castle Water Trial Freezard 1	adult	5
 inside-ganons-castle	Ganons Castle Water Trial Freezard 2	adult	5
@@ -166,6 +238,31 @@ kakariko-village	Kak Near Potion Shop Child Pot 1	child	3
 kakariko-village	Kak Near Potion Shop Child Pot 2	child	3
 kakariko-village	Kak Near Windmill Crate	child	3
 kakariko-village	Kak Open Grotto Chest	adult	1o,2n
+kokiri-forest	KF Adult Deku Baba 1	adult	1
+kokiri-forest	KF Adult Deku Baba 10	adult	1
+kokiri-forest	KF Adult Deku Baba 11	adult	1
+kokiri-forest	KF Adult Deku Baba 12	adult	1
+kokiri-forest	KF Adult Deku Baba 13	adult	1
+kokiri-forest	KF Adult Deku Baba 14	adult	1
+kokiri-forest	KF Adult Deku Baba 2	adult	1
+kokiri-forest	KF Adult Deku Baba 3	adult	1
+kokiri-forest	KF Adult Deku Baba 4	adult	1
+kokiri-forest	KF Adult Deku Baba 5	adult	1
+kokiri-forest	KF Adult Deku Baba 6	adult	1
+kokiri-forest	KF Adult Deku Baba 7	adult	1
+kokiri-forest	KF Adult Deku Baba 8	adult	1
+kokiri-forest	KF Adult Deku Baba 9	adult	1
+kokiri-forest	KF Adult Mad Scrub 1	adult	1
+kokiri-forest	KF Adult Mad Scrub 2	adult	1
+kokiri-forest	KF Adult Mad Scrub 3	adult	1
+kokiri-forest	KF Adult Mad Scrub 4	adult	1
+kokiri-forest	KF Adult Mad Scrub 5	adult	1
+kokiri-forest	KF Adult Skulltula 1	adult	1
+kokiri-forest	KF Adult Skulltula 2	adult	1ak
+kokiri-forest	KF Adult Skulltula 3	adult	1ak
+kokiri-forest	KF Adult Skulltula 4	adult	1
+kokiri-forest	KF Adult Skulltula 5	adult	1
+kokiri-forest	KF Adult Skulltula 6	adult	1
 kokiri-forest	KF Behind Shop Adult Grass 1	adult	1
 kokiri-forest	KF Behind Shop Adult Grass 2	adult	1
 kokiri-forest	KF Behind Shop Adult Grass 3	adult	1
@@ -282,6 +379,8 @@ kokiri-forest	Links Pocket	child	-
 kokiri-forest	Market Gift from Rauru	child	-
 lost-woods	LW Near Shortcuts Grotto Adult Bush 1	adult	1
 lost-woods	LW Near Shortcuts Grotto Adult Bush 2	adult	1
+market	Market Adult Deku Baba 1	adult	1
+market	Market Adult Deku Baba 2	adult	1
 market	Market Adult ReDead 1	adult	1
 market	Market Adult ReDead 10	adult	1
 market	Market Adult ReDead 11	adult	1
@@ -380,6 +479,7 @@ spirit-temple	Spirit Temple 1F Lobby Pot 7	adult	0
 spirit-temple	Spirit Temple 1F Lobby Pot 8	child	0
 water-temple	Water Temple 2F Map Room Pot 1	adult	17
 water-temple	Water Temple 2F Map Room Pot 2	adult	17
+water-temple	Water Temple 3F Lobby Blue Tektite 2	adult	0
 water-temple	Water Temple 3F Map Chest	adult	17b
 zora-domain	ZD Near Diving Game Adult Pot 1	adult	2
 zora-domain	ZD Near Diving Game Adult Pot 2	adult	2
@@ -391,6 +491,7 @@ zora-domain	ZD Near Shop Adult Pot 1	adult	2
 zora-domain	ZD Near Shop Adult Pot 2	adult	2
 zora-domain	ZD Near Shop Child Pot 1	child	3
 zora-domain	ZD Near Shop Child Pot 2	child	3
+zora-fountain	ZF Adult Blue Tektite	adult	1
 zora-fountain	ZF Near Jabu Pot 1	child	2
 zora-fountain	ZF Near Jabu Pot 2	child	2
 zora-fountain	ZF Near Jabu Pot 3	child	2

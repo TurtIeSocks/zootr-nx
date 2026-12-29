@@ -33,3 +33,9 @@ guess = true
 [[check]]
 hash = 12163008694056182955
 guess = true
+
+[[check]]
+hash = 13045411482607856843
+needs = "(explosives or fire or sticks) and defeat:36363846294697601 and climb and defeat"
+why = "over the Gold Skulltula's nook, past Spider Web A 02 and the Skulltula hanging in it, up the wall of ivy"
+guess = true

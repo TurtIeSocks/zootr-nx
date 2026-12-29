@@ -102,6 +102,7 @@ guess = true
 
 [[check]]
 hash = 946512388906085591
+part = "c"
 needs = "lens and defeat"
 why = "unseen without the Lens of Truth"
 guess = true
@@ -115,10 +116,12 @@ guess = true
 
 [[check]]
 hash = 18011947490166209306
+part = "c"
 needs = "lens and defeat"
 why = "unseen without the Lens of Truth"
 guess = true
 
 [[check]]
 hash = 338690849286780169
+part = "d"
 guess = true

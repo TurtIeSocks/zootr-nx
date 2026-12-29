@@ -318,11 +318,14 @@ name = "GV Octorok Grotto Adult Octorok 3"
 [[check]]
 hash = 9878002453240799739
 name = "GV Octorok Grotto Child Octorok 1"
+impossible = "The child's copy of an Octorok in the grotto, which lies under a rock only the Silver Gauntlets lift. A child lifts it only with Both Ages' Silver or Golden Gauntlets on, which brings it back. The adult has its own."
 
 [[check]]
 hash = 12076410732994840806
 name = "GV Octorok Grotto Child Octorok 2"
+impossible = "The child's copy of an Octorok in the grotto, which lies under a rock only the Silver Gauntlets lift. A child lifts it only with Both Ages' Silver or Golden Gauntlets on, which brings it back. The adult has its own."
 
 [[check]]
 hash = 12065290507085606994
 name = "GV Octorok Grotto Child Octorok 3"
+impossible = "The child's copy of an Octorok in the grotto, which lies under a rock only the Silver Gauntlets lift. A child lifts it only with Both Ages' Silver or Golden Gauntlets on, which brings it back. The adult has its own."

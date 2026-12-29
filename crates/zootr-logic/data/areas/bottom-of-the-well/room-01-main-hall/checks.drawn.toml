@@ -284,3 +284,25 @@ guess = true
 [[check]]
 hash = 1874076312459113709
 guess = true
+
+# The east inner room's Keese, over the pit: what one drops may land on its
+# invisible path.
+[[check]]
+hash = 1678522036797213243
+part = "l"
+guess = true
+
+[[check]]
+hash = 2836995897721790929
+part = "l"
+guess = true
+
+[[check]]
+hash = 10095805043995115617
+part = "l"
+guess = true
+
+[[check]]
+hash = 18132329894458542287
+part = "l"
+guess = true

@@ -1,8 +1,16 @@
 check	copy
 Colossus Bean Sprout Child Fairy	Colossus Bean Sprout Adult Fairy
+Colossus Child Guay 1	Colossus Adult Guay 1
+Colossus Child Guay 2	Colossus Adult Guay 2
+Colossus Child Guay 3	Colossus Adult Guay 3
 Colossus East Child Rock	Colossus East Adult Rock
 Colossus Gossip Stone Child Fairy	Colossus Gossip Stone Adult Fairy
 Colossus Grotto Child Beamos	Colossus Grotto Adult Beamos
+Colossus Grotto Child Skullwalltula 1	Colossus Grotto Adult Skullwalltula 1
+Colossus Grotto Child Skullwalltula 2	Colossus Grotto Adult Skullwalltula 2
+Colossus Grotto Child Skullwalltula 3	Colossus Grotto Adult Skullwalltula 3
+Colossus Grotto Child Skullwalltula 4	Colossus Grotto Adult Skullwalltula 4
+Colossus Grotto Child Skullwalltula 5	Colossus Grotto Adult Skullwalltula 5
 Colossus Ledge Child Rock 1	Colossus Ledge Adult Rock 1
 Colossus Ledge Child Rock 2	Colossus Ledge Adult Rock 2
 Colossus Ledge Child Rock 3	Colossus Ledge Adult Rock 3
@@ -50,7 +58,14 @@ DMT Above Dodongos Cavern Child Sign 2	DMT Above Dodongos Cavern Adult Sign 2
 DMT Above Signposts Child Sign	DMT Above Signposts Adult Sign
 DMT Above Signposts Rock 5	DMT Above Signposts Rock
 DMT Bean Sprout Child Fairy	DMT Bean Sprout Adult Fairy
+DMT Child Skullwalltula 1	DMT Adult Skullwalltula 1
+DMT Child Skullwalltula 2	DMT Adult Skullwalltula 2
 DMT Cow Grotto Child Grass	DMT Cow Grotto Adult Grass
+DMT Dodongo Grotto Child Baby Dodongo 1	DMT Dodongo Grotto Adult Baby Dodongo 1
+DMT Dodongo Grotto Child Baby Dodongo 2	DMT Dodongo Grotto Adult Baby Dodongo 2
+DMT Dodongo Grotto Child Baby Dodongo 3	DMT Dodongo Grotto Adult Baby Dodongo 3
+DMT Dodongo Grotto Child Baby Dodongo 4	DMT Dodongo Grotto Adult Baby Dodongo 4
+DMT Dodongo Grotto Child Baby Dodongo 5	DMT Dodongo Grotto Adult Baby Dodongo 5
 DMT Gossip Stone 1 Child Fairy	DMT Gossip Stone 1 Adult Fairy
 DMT Gossip Stone 2 Child Fairy	DMT Gossip Stone 2 Adult Fairy
 DMT Near Dodongos Cavern Child Rock 1	DMT Near Dodongos Cavern Adult Rock 1
@@ -94,11 +109,18 @@ GV Near Small Bridge Child Rock 1	GV Near Small Bridge Adult Rock 1
 GV Near Small Bridge Child Rock 2	GV Near Small Bridge Adult Rock 2
 GV Near Small Bridge Child Rock 3	GV Near Small Bridge Adult Rock 3
 GV Near Small Bridge Child Sign	GV Near Small Bridge Adult Sign
+GV Octorok Grotto Child Octorok 1	GV Octorok Grotto Adult Octorok 1
+GV Octorok Grotto Child Octorok 2	GV Octorok Grotto Adult Octorok 2
+GV Octorok Grotto Child Octorok 3	GV Octorok Grotto Adult Octorok 3
 Graveyard Bean Sprout Child Fairy	Graveyard Bean Sprout Adult Fairy
 Graveyard Entrance Child Rock	Graveyard Entrance Adult Rock
 Graveyard Gossip Stone Child Fairy	Graveyard Gossip Stone Adult Fairy
 Graveyard Heart Piece Grave Child ReDead	Graveyard Heart Piece Grave Adult ReDead
 Graveyard Monument Child Sign	Graveyard Monument Adult Sign
+Graveyard Royal Familys Tomb Child Keese 1	Graveyard Royal Familys Tomb Adult Keese 1
+Graveyard Royal Familys Tomb Child Keese 2	Graveyard Royal Familys Tomb Adult Keese 2
+Graveyard Royal Familys Tomb Child Keese 3	Graveyard Royal Familys Tomb Adult Keese 3
+Graveyard Royal Familys Tomb Child Keese 4	Graveyard Royal Familys Tomb Adult Keese 4
 Graveyard Royal Familys Tomb Child ReDead 1	Graveyard Royal Familys Tomb Adult ReDead 1
 Graveyard Royal Familys Tomb Child ReDead 2	Graveyard Royal Familys Tomb Adult ReDead 2
 Graveyard Royal Familys Tomb Child ReDead 3	Graveyard Royal Familys Tomb Adult ReDead 3
@@ -115,6 +137,7 @@ HF Cow Grotto Child Grass 1	HF Cow Grotto Adult Grass 1
 HF Cow Grotto Child Grass 2	HF Cow Grotto Adult Grass 2
 HF Cow Grotto Child Pot 1	HF Cow Grotto Adult Pot 1
 HF Cow Grotto Child Pot 2	HF Cow Grotto Adult Pot 2
+HF Cow Grotto Child Skulltula	HF Cow Grotto Adult Skulltula
 HF Cow Grotto Entrance Child Rock 1	HF Cow Grotto Entrance Adult Rock 1
 HF Cow Grotto Entrance Child Rock 2	HF Cow Grotto Entrance Adult Rock 2
 HF Cow Grotto Entrance Child Rock 3	HF Cow Grotto Entrance Adult Rock 3
@@ -142,6 +165,7 @@ HF Marsh Grotto Entrance Child Grass 2	HF Marsh Grotto Entrance Adult Grass 2
 HF Marsh Grotto Entrance Child Grass 3	HF Marsh Grotto Entrance Adult Grass 4
 HF Marsh Grotto Entrance Child Grass 4	HF Marsh Grotto Entrance Adult Grass 5
 HF Marsh Grotto Entrance Child Grass 5	HF Marsh Grotto Entrance Grass 6
+HF Near Lake Grotto Child Skulltula	HF Near Lake Grotto Adult Skulltula
 HF Near Lake Grotto Entrance Child Sign	HF Near Lake Grotto Entrance Adult Sign
 HF Near Zora River Child Butterfly	HF Near Zora River Adult Butterfly
 HF Near Zora River Child Tree 1	HF Near Zora River Adult Tree 1
@@ -178,6 +202,7 @@ HF Storms Grotto Entrance Child Grass 8	HF Storms Grotto Entrance Adult Grass 8
 HF Storms Grotto Entrance Child Grass 9	HF Storms Grotto Entrance Adult Grass 9
 HF Storms Grotto Entrance Child Sign	HF Storms Grotto Entrance Adult Sign
 HF Suns Song Child Fairy	HF Suns Song Adult Fairy
+HF Tektite Grotto Child Blue Tektite	HF Tektite Grotto Adult Blue Tektite
 HF Tektite Grotto Child Tree 1	HF Tektite Grotto Adult Tree 1
 HF Tektite Grotto Child Tree 2	HF Tektite Grotto Adult Tree 2
 HF West Child Rock 1	HF West Adult Rock 1
@@ -346,6 +371,7 @@ Kak Skulltula House Grotto Child Beehive 7	Kak Skulltula House Grotto Adult Beeh
 Kak Skulltula House Grotto Child Sign	Kak Skulltula House Grotto Adult Sign
 Kak Skulltula House Grotto Child Sign	Kak Skulltula House Grotto Burned Sign
 LH Bean Sprout Child Fairy	LH Bean Sprout Adult Fairy
+LH Child Blue Tektite 1	LH Adult Blue Tektite 1
 LH Child Pond Bass 1	LH Adult Pond Bass 1
 LH Child Pond Bass 10	LH Adult Pond Bass 10
 LH Child Pond Bass 11	LH Adult Pond Bass 11
@@ -447,8 +473,13 @@ ZF Child Silver Rock 2	ZF Adult Silver Rock 2
 ZF Child Silver Rock 3	ZF Adult Silver Rock 3
 ZF Gossip Stone 1 Child Fairy	ZF Gossip Stone 1 Adult Fairy
 ZF Gossip Stone 2 Child Fairy	ZF Gossip Stone 2 Adult Fairy
+ZF Hidden Cave Child Invisible Skulltula 1	ZF Hidden Cave Adult Invisible Skulltula 1
+ZF Hidden Cave Child Invisible Skulltula 2	ZF Hidden Cave Adult Invisible Skulltula 2
+ZF Hidden Cave Child Invisible Skulltula 3	ZF Hidden Cave Adult Invisible Skulltula 3
+ZF Hidden Cave Child Invisible Skulltula 4	ZF Hidden Cave Adult Invisible Skulltula 4
 ZF Hidden Cave Child Pot 1	ZF Hidden Cave Adult Pot 1
 ZF Hidden Cave Child Pot 2	ZF Hidden Cave Adult Pot 2
+ZF Hidden Cave Child Skulltula	ZF Hidden Cave Adult Skulltula
 ZR Bean Sprout Child Fairy	ZR Bean Sprout Adult Fairy
 ZR Fairy Fountain Child Fairy 1	ZR Fairy Fountain Adult Fairy 1
 ZR Fairy Fountain Child Fairy 2	ZR Fairy Fountain Adult Fairy 2
