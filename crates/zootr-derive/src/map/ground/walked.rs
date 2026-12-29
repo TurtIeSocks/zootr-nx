@@ -315,7 +315,7 @@ mod tests {
     use crate::map::ground::tests::slab;
     use crate::map::ground::{Clip, Ground};
     use zootr_game::game::dev_dump;
-    use zootr_game::known::MapName;
+    use zootr_game::known::{ActorName, MapName, actor};
     use zootr_seed::map::art::Area;
     use zootr_seed::map::pins::{Floors, dungeon_floors};
 
@@ -422,6 +422,10 @@ mod tests {
         assert!(!on(1, 8.0, 1.0) && !on(1, 17.2, 5.2));
     }
 
+    /// Enemies that swim over a bed a floor down from the water's edge. The
+    /// map draws the bed, and their own floor's plan holds them.
+    const SWIM: [&ActorName; 2] = [actor::ENEMY_OCTOROK, actor::ENEMY_STINGER_UNDER_WATER];
+
     /// Every check in a dungeon with ground under it in the game has it on
     /// the map, within that floor's plan.
     #[test]
@@ -459,7 +463,8 @@ mod tests {
                 };
                 tried += 1;
                 let planned = under(&cut).is_some_and(|has| {
-                    let label = drawn.heights.at(has);
+                    let swims = SWIM.iter().any(|s| s.get() == p.name);
+                    let label = drawn.heights.at(if swims { y } else { has });
                     let floor = floors.iter().position(|f| *f == label).unwrap();
                     let [i, j] =
                         [(x, 0), (z, 1)].map(|(v, k)| ((v - plans.frame[k]) / CELL) as usize);
@@ -467,7 +472,9 @@ mod tests {
                         && plans.cells[(floor * down + j) * plans.size[0] + i] > 0
                 });
                 if !planned {
-                    lost.push(format!("{} {} at {x}, {y}, {z}", name.get(), p.name));
+                    let has = under(&cut).map(|h| (h, drawn.heights.at(h)));
+                    let at = format!("{} {} at {x}, {y}, {z}", name.get(), p.name);
+                    lost.push(format!("{at}: over {is}, the map's {has:?}"));
                 }
             }
             (tried, lost)

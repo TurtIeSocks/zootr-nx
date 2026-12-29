@@ -884,7 +884,8 @@ fn both_banks_by_the_castle_wait_on_a_dive() {
     let named = |got: BTreeSet<u64>| got.into_iter().map(Book::named).collect::<Vec<_>>();
     assert_eq!(named(taken(&have)), Vec::<String>::new());
     have.add(BRONZE_SCALE.get());
-    // Two trees an age, the crate by the waterfall and the scrub.
+    // Two trees an age, the crate by the waterfall, the scrub and a
+    // Tektite.
     let got = named(taken(&have));
-    assert_eq!(got.len(), 6, "{got:?}");
+    assert_eq!(got.len(), 7, "{got:?}");
 }
