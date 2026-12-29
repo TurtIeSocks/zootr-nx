@@ -141,6 +141,7 @@ words! {
         BowlingAllPrizes = "bowling-all-prizes";
         MemoryGameOneRound = "memory-game-one-round";
         FastTheater = "fast-theater";
+        FastSongs = "fast-songs";
         FishingAnySize = "fishing-any-size";
         BigPoeCount = "big-poe-count";
         ChestGameSureWin = "chest-game-sure-win";

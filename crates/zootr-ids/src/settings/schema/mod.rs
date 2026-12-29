@@ -365,6 +365,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "Fast Deku Theater",
             "Standing on the stage in the Skull Mask or the Mask of Truth gives its check at once",
         ),
+        toggle(
+            Setting::FastSongs,
+            place::TIME_SAVERS,
+            "Fast Songs",
+            "A song Link plays takes effect as soon as its last note is in, with no replay",
+        ),
         number(
             Setting::BigPoeCount,
             place::TIME_SAVERS,

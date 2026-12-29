@@ -61,13 +61,14 @@ pub fn randomizer_and(over: Settings) -> Settings {
 const FAVORITE_HOOD_SPEED: u32 = 150;
 
 /// Every time saver that's a toggle, on in both built-in favorites.
-const TIME_SAVERS: [Setting; 10] = [
+const TIME_SAVERS: [Setting; 11] = [
     Setting::FastFishing,
     Setting::FishingAnySize,
     Setting::DampeFirstDig,
     Setting::BowlingAllPrizes,
     Setting::MemoryGameOneRound,
     Setting::FastTheater,
+    Setting::FastSongs,
     Setting::ChestGameSureWin,
     Setting::TalonOneCucco,
     Setting::BiggoronNoClock,

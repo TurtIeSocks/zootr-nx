@@ -24,6 +24,7 @@ mod fishing;
 mod memory;
 mod owl;
 mod poe;
+mod songs;
 mod talon;
 mod theater;
 #[cfg(test)]
@@ -36,11 +37,12 @@ const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
 type Edit = fn(&mut Rewrites) -> Result<()>;
 
 /// Each toggle's flow edit.
-const EDITS: [(Setting, Edit); 8] = [
+const EDITS: [(Setting, Edit); 9] = [
     (Setting::DampeFirstDig, dampe::flow),
     (Setting::BowlingAllPrizes, bowling::flow),
     (Setting::MemoryGameOneRound, memory::flow),
     (Setting::FastTheater, theater::flow),
+    (Setting::FastSongs, songs::flow),
     (Setting::FishingAnySize, fishing::flow),
     (Setting::TalonOneCucco, talon::flow),
     (Setting::BiggoronNoClock, crate::gifts::biggoron_ready),
@@ -339,10 +341,13 @@ mod tests {
             let keys: Vec<&String> = rewrites.keys().collect();
             assert_eq!(keys, [&flows::rel(name)], "{id}");
         }
-        // The theater's stage and its two prizes are a flow each.
-        let mut rewrites = Rewrites::new(&romfs);
-        flows(&mut rewrites, &on(&[Setting::FastTheater])).unwrap();
-        assert_eq!(rewrites.keys().count(), 3);
+        // The theater's stage and its two prizes are a flow each. A song's
+        // replay is the ocarina's, and the frogs' too.
+        for (id, count) in [(Setting::FastTheater, 3), (Setting::FastSongs, 2)] {
+            let mut rewrites = Rewrites::new(&romfs);
+            flows(&mut rewrites, &on(&[id])).unwrap();
+            assert_eq!(rewrites.keys().count(), count, "{id}");
+        }
         // The chest game's edit is placement data alone.
         let mut rewrites = Rewrites::new(&romfs);
         flows(&mut rewrites, &on(&[Setting::ChestGameSureWin])).unwrap();
