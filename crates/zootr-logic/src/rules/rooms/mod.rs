@@ -33,6 +33,7 @@ pub(in crate::rules) mod labels;
 mod layer;
 pub(in crate::rules) mod load;
 mod locks;
+mod mapped;
 mod named;
 mod parse;
 mod pins;
@@ -44,6 +45,7 @@ pub use key::{Key, MAIN, read_room_part, room_part};
 pub(super) use layer::overlay;
 pub(super) use load::load;
 pub(in crate::rules) use locks::says_small_key;
+pub use mapped::{Mapped, set_mapped};
 pub use named::names_water;
 pub(super) use named::{check_book_water, level_lacked};
 pub(super) use parse::{rule, unique};
@@ -98,6 +100,8 @@ pub struct RoomFile {
     pub level: Vec<Level>,
     /// What Link pushes or pulls here, recorded by hand.
     pub pushable: Vec<Pushable>,
+    /// The puzzles the maintainer called mapped, by hand.
+    pub mapped: Vec<Mapped>,
     /// The grottos under its holes, derived alone.
     pub grotto: Vec<Grotto>,
 }

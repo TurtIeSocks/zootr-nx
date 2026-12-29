@@ -43,6 +43,27 @@
       ],
       "type": "object"
     },
+    "Mapped": {
+      "additionalProperties": false,
+      "description": "A puzzle no rule needs to name.",
+      "properties": {
+        "graph": {
+          "description": "Its logic graph, by its name's hash.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "why": {
+          "description": "How the rules cover it, or why they needn't.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "graph",
+        "why"
+      ],
+      "type": "object"
+    },
     "Pushable": {
       "additionalProperties": false,
       "description": "A block, statue, grave or other thing Link grabs to push or pull, as\na confirmed file records it (blocks and webs spec, revision 1):\n`moved` when a route moves it and a rule asks `push` for that, not\nwhen it only stands in the way.",
@@ -5045,6 +5066,12 @@
     "knowledge": {
       "items": {
         "$ref": "#/definitions/Knowledge"
+      },
+      "type": "array"
+    },
+    "mapped": {
+      "items": {
+        "$ref": "#/definitions/Mapped"
       },
       "type": "array"
     },

@@ -442,7 +442,7 @@ mod tests {
                 "wall"
             ]
         );
-        assert_eq!(keys("actors"), ["knowledge", "pushable"]);
+        assert_eq!(keys("actors"), ["knowledge", "mapped", "pushable"]);
         // A check is the room layer's or a hand rule's, never a mix.
         let checks = standard("checks");
         assert_eq!(

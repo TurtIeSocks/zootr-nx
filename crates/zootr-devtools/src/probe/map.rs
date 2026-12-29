@@ -71,8 +71,14 @@ pub enum Probe {
     MapLoad,
     /// Every check the map lists under "Not on the map", with every
     /// shuffle on, as TSV: its name, area, kind, hash, and why no level
-    /// shows it. A count per reason goes to stderr.
-    Unmapped,
+    /// shows it. A count per reason goes to stderr. With a map, what of it
+    /// no logic covers instead, as the map's warning signs show it: each
+    /// puzzle no rule names and each zone no link leads into.
+    Unmapped {
+        /// A map, by its Banc param name.
+        #[arg(value_parser = map_name)]
+        map: Option<MapName>,
+    },
     /// The Dev map's bench seed `seed`, shuffled as the app shuffles it
     /// with the draft's settings: each check whose name holds `name`, with
     /// its item, round, rule as the card words it, and what opened it.
@@ -88,7 +94,8 @@ pub(super) fn run(romfs: &Romfs, probe: Probe) -> Result<()> {
         Probe::MapFit { area, out } => fit(romfs, area.as_deref(), out.as_deref()),
         Probe::MapStacks { near } => stacks(romfs, near),
         Probe::MapLoad => load(romfs),
-        Probe::Unmapped => super::unmapped::unmapped(romfs),
+        Probe::Unmapped { map: None } => super::unmapped::unmapped(romfs),
+        Probe::Unmapped { map: Some(map) } => super::warnings::warnings(romfs, &map),
         Probe::Bench { seed, name } => bench(romfs, seed, &name),
     }
 }
