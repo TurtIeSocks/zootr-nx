@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use crate::actors::ENEMY;
 use crate::checks::{GYAML, actors, area_of, bancs, hash_of, room_of, str_field};
-use crate::holders::pickups::MINI_BOSSES;
+use crate::holders::pickups::{Kind, foes};
 use crate::known::{ActorName, AreaName, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
@@ -293,9 +293,9 @@ pub struct Draw {
     pub odds: EnemyOdds,
     /// The families left on, by id.
     pub kinds: Vec<Setting>,
-    /// Whether a mini-boss's defeat is a check. It keeps its kind then:
-    /// only its own has a marked copy.
-    pub bosses_drop: bool,
+    /// The groups of enemies whose defeat is a check. Each keeps its kind
+    /// then: only its own has a marked copy.
+    pub drop: Vec<&'static Kind>,
     pub seed: u64,
 }
 
@@ -305,7 +305,7 @@ impl Draw {
             enemies: new_game.enemies,
             odds: new_game.enemy_odds,
             kinds: new_game.enemy_kinds(),
-            bosses_drop: new_game.on.has(Setting::EnemyDropsMiniBosses),
+            drop: foes::on(new_game).collect(),
             seed: new_game.seed,
         }
     }
@@ -346,8 +346,8 @@ impl Draw {
             };
             // A spot no kind left on fits keeps its own.
             // The Dream World's are no checks.
-            let check = MINI_BOSSES.places(&p.kind) && Check::from_hash(*hash).is_some();
-            let stays = self.bosses_drop && check;
+            let stays =
+                self.drop.iter().any(|k| k.places(&p.kind)) && Check::from_hash(*hash).is_some();
             if let Some(kind) = drawn.filter(|k| *k != p.kind && !stays) {
                 out.insert(*hash, kind.to_owned());
             }
@@ -436,7 +436,7 @@ mod tests {
             enemies: Enemies::Shuffled,
             odds,
             kinds: every_family(),
-            bosses_drop: false,
+            drop: vec![],
             seed,
         }
     }
@@ -455,7 +455,7 @@ mod tests {
             let draw = shuffled(EnemyOdds::Uniform, seed);
             let mut free = draw.draw(&dump);
             let kept = Draw {
-                bosses_drop: true,
+                drop: vec![&foes::MINI_BOSSES],
                 ..draw
             };
             swapped += usize::from(free.remove(&him).is_some());

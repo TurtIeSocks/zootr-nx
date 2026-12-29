@@ -623,6 +623,7 @@ fn census(romfs: &Romfs, breakable: &BTreeSet<String>) -> Result<Vec<ItemCheck>>
                     substitute: None,
                     presence: crate::world::presence_of(actor),
                     watched: crate::checks::Watched::No,
+                    cleared: None,
                     room: None,
                 });
             }

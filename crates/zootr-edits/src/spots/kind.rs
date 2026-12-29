@@ -84,7 +84,7 @@ pub fn of(c: &ItemCheck) -> CheckKind {
             k if *k == TREES => CheckKind::Tree,
             k if *k == HIVES => CheckKind::Hive,
             k if *k == BUTTERFLIES => CheckKind::Butterfly,
-            k if foes::FOES.contains(&k) => CheckKind::Enemy,
+            k if foes::all().any(|f| f == k) => CheckKind::Enemy,
             k if *k == SKULLTULAS => CheckKind::Skulltula,
             k if *k == FREESTANDING => CheckKind::Heart,
             k if *k == BOSS_HEARTS => CheckKind::BossHeart,

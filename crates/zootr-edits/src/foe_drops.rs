@@ -6,7 +6,7 @@
 //! lie there while the enemy's own drop may still be about. A map load
 //! clears it.
 
-use std::collections::HashMap;
+use std::collections::HashSet;
 
 use anyhow::{Context, Result, ensure};
 use oot_api::Check;
@@ -15,11 +15,10 @@ use ounce_formats::{Byml, BymlDoc};
 use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::Tables;
-use crate::checks::{self, ItemCheck, TRANSLATE, hash_of};
+use crate::checks::{self, Cleared, ItemCheck, TRANSLATE, hash_of};
 use crate::drops::lent;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{self, Op};
-use crate::graphs::logic;
 use crate::known::{
     ActorName, FlagName, FlowName, ModuleName, Name, actor, field, flag, flow, module, scene,
 };
@@ -30,120 +29,56 @@ use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
 use crate::shows::{and, by_name, not};
 
-/// An enemy its room takes away for good once it's beaten.
-struct Foe {
-    check: Check,
-    /// The logic graph that hears it die, the node it hears that from, and
-    /// that node's output.
-    graph: &'static ModuleName,
-    node: usize,
-    dies: &'static Name,
-    /// The flag that takes it away, set once its defeat has played out.
-    won: &'static FlagName,
-    /// Where its item lies when Link can't take it where the enemy was
-    /// placed.
-    lies: Option<[f32; 3]>,
-}
-
-const fn foe(check: Check, graph: &'static ModuleName, node: usize, won: &'static FlagName) -> Foe {
-    Foe {
-        check,
-        graph,
-        node,
-        dies: field::DEAD,
-        won,
-        lies: None,
-    }
-}
-
-impl Foe {
-    const fn lying(self, at: [f32; 3]) -> Foe {
-        Foe {
-            lies: Some(at),
-            ..self
-        }
-    }
-}
-
-/// The mini-bosses. Both Flare Dancers are placed by one shared module, so
-/// each is heard from its own room.
-const FOES: [Foe; 10] = [
-    foe(
-        Check::BotWB2DeadHand,
-        module::BOTTOM_OF_THE_WELL_LEVEL_ROOM_06_PREFAB_9F8C,
-        7,
-        flag::BOTTOM_OF_THE_WELL_LEVEL_ROOM_06_BOSS_DEFEAT,
-    ),
+/// Where an enemy's item lies when Link can't take it where the enemy was
+/// placed.
+const SPOTS: [(Check, [f32; 3]); 6] = [
     // Placed behind where the chest comes up.
-    foe(
-        Check::ShadowTempleB1DeadHand,
-        module::SHADOW_TEMPLE_LEVEL_ROOM_B1_F_D_PREFAB_8CE8,
-        13,
-        flag::SHADOW_TEMPLE_LEVEL_ROOM_B1_F_D_DEFEAT_DEAD_HAND,
-    )
-    .lying([-71.0, 90.4, -7.0]),
+    (Check::ShadowTempleB1DeadHand, [-71.0, 90.4, -7.0]),
     // Placed on the brazier, where a chest stands afterwards.
-    foe(
-        Check::FireTemple1FFlareDancer,
-        module::FIRE_TEMPLE_LEVEL_ROOM_03_PREFAB_DF07,
-        6,
-        flag::GIMMICK_DEFEAT_ENEMY_OPEN_FIRE_TEMPLE_03,
-    )
-    .lying([-7.0, 100.0, -28.5]),
+    (Check::FireTemple1FFlareDancer, [-7.0, 100.0, -28.5]),
     // Placed on the brazier, which burns.
-    foe(
+    (Check::FireTemple3FFlareDancer, [-67.5, 148.0, 2.4]),
+    // Placed over the floor.
+    (Check::ForestTemple2FBluePoe, [19.8, 114.6, -61.2]),
+    // Placed among the puzzle's blocks.
+    (Check::ForestTemple1FGreenPoe, [55.0, 103.95, 3.5]),
+    // Placed on the elevator.
+    (Check::ForestTemple1FPurplePoe, [0.0, 100.0, 1.5]),
+];
+
+/// The enemies whose room's graph doesn't say which flag their defeat sets,
+/// as a scene sets it: the flag, and the graph, node and output that tell
+/// when each is beaten.
+const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 2] = [
+    // His room never asks whether he's dead, only for his last scene.
+    (
+        Check::JabuB1BigOcto,
+        flag::GET_STONE_OF_WATER_BIG_OCTO_DEFEAT,
+        module::ENEMY_MIDDLE_BOSS_BIG_OCTO_PREFAB_076E,
+        0,
+        field::IS_DEATH_EVENT_PLAY,
+    ),
+    (
         Check::FireTemple3FFlareDancer,
+        flag::GIMMICK_DEFEAT_ENEMY_OPEN_FIRE_TEMPLE_01,
         module::FIRE_TEMPLE_LEVEL_ROOM_24_PREFAB_44C0,
         4,
-        flag::GIMMICK_DEFEAT_ENEMY_OPEN_FIRE_TEMPLE_01,
-    )
-    .lying([-67.5, 148.0, 2.4]),
-    foe(
-        Check::ForestTemple2FRedPoe,
-        module::FOREST_TEMPLE_LEVEL_ROOM_12_PREFAB_5266,
-        2,
-        flag::FOREST_TEMPLE_ROOM_12_APPEAR_TREASURE_CHEST,
-    ),
-    // Placed over the floor.
-    foe(
-        Check::ForestTemple2FBluePoe,
-        module::FOREST_TEMPLE_LEVEL_ROOM_13_PREFAB_48CB,
-        0,
-        flag::FOREST_TEMPLE_ROOM_13_APPEAR_TREASURE_CHEST,
-    )
-    .lying([19.8, 114.6, -61.2]),
-    // Placed among the puzzle's blocks.
-    foe(
-        Check::ForestTemple1FGreenPoe,
-        module::FOREST_TEMPLE_LEVEL_ROOM_16_PREFAB_90D8,
-        3,
-        flag::FOREST_TEMPLE_DEFEAT_AMY,
-    )
-    .lying([55.0, 103.95, 3.5]),
-    // Placed on the elevator.
-    foe(
-        Check::ForestTemple1FPurplePoe,
-        module::FOREST_TEMPLE_LEVEL_ROOM_02_PREFAB_7182,
-        8,
-        flag::FOREST_TEMPLE_DEFEAT_MEG,
-    )
-    .lying([0.0, 100.0, 1.5]),
-    // Its room never asks whether it's dead, only for its last scene.
-    Foe {
-        check: Check::JabuB1BigOcto,
-        graph: module::ENEMY_MIDDLE_BOSS_BIG_OCTO_PREFAB_076E,
-        node: 0,
-        dies: field::IS_DEATH_EVENT_PLAY,
-        won: flag::GET_STONE_OF_WATER_BIG_OCTO_DEFEAT,
-        lies: None,
-    },
-    foe(
-        Check::WaterTemple3FDarkLink,
-        module::WATER_TEMPLE_LEVEL_ROOM_22_PREFAB_84CD,
-        9,
-        flag::WATER_TEMPLE_ROOM22_CLEARED,
+        field::DEAD,
     ),
 ];
+
+/// How `check`'s room takes it away for good once it's beaten, if it's an
+/// enemy whose room does.
+pub fn cleared(check: &ItemCheck) -> Option<Cleared> {
+    let told = TOLD.iter().find(|(of, ..)| of.hash() == check.hash);
+    let told = told.map(|(_, flag, graph, node, output)| Cleared {
+        flag: flag.to_string(),
+        graph: format!("{graph}.logic.module"),
+        node: *node,
+        output: output.to_string(),
+    });
+    told.or_else(|| check.cleared.clone())
+}
 
 /// Each flow that calls a mini-boss by its actor's name: its scenes, and
 /// the doors that show it.
@@ -204,26 +139,19 @@ pub fn lain(hash: u64) -> u64 {
     crate::known::hash(&lies(hash))
 }
 
-/// Whether `placed` is what lies in an enemy's place.
-pub(crate) fn lies_as(placed: u64) -> bool {
-    FOES.iter().any(|f| lain(f.check.hash()) == placed)
-}
-
 /// The unsaved Bool set as the enemy placed as `hash` is beaten.
 fn fought(hash: u64) -> String {
     format!("Rando_Fought_{hash}")
 }
 
-/// Whether the enemy placed as `hash` is taken away for good.
-pub fn goes(hash: u64) -> bool {
-    FOES.iter().any(|f| f.check.hash() == hash)
+/// Each of `holders` its room takes away for good.
+fn gone(holders: &[Holder]) -> impl Iterator<Item = (&Holder, &Cleared)> {
+    (holders.iter()).filter_map(|h| Some((h, h.cleared.as_ref()?)))
 }
 
-/// Each of `holders` its room takes away for good.
-fn gone(holders: &[Holder]) -> impl Iterator<Item = (&Holder, &'static Foe)> {
-    (holders.iter())
-        .filter(|h| h.after == After::Once)
-        .filter_map(|h| Some((h, FOES.iter().find(|f| f.check.hash() == h.hash)?)))
+/// The placement of each item that lies in the place of one of `holders`.
+pub fn all_lain(holders: &[Holder]) -> HashSet<u64> {
+    gone(holders).map(|(h, _)| lain(h.hash)).collect()
 }
 
 /// What lies in `of`'s place once its room is cleared.
@@ -236,6 +164,7 @@ pub fn lying(of: &Holder) -> Holder {
         far: 0,
         keyed: true,
         stays: false,
+        cleared: None,
     }
 }
 
@@ -249,17 +178,17 @@ pub fn chained(holders: &[Holder], chained: &[(u64, String)]) -> Vec<(u64, Strin
 }
 
 /// The unsaved Bools the seed adds for `holders`.
-pub fn cleared(holders: &[Holder]) -> Vec<String> {
+pub fn bools(holders: &[Holder]) -> Vec<String> {
     gone(holders).map(|(h, _)| fought(h.hash)).collect()
 }
 
 /// The BoolExp each item lies by: the room is cleared, the item isn't
 /// taken, and its enemy wasn't beaten since the map loaded.
 pub fn exps(holders: &[Holder]) -> Vec<(String, Vec<Op>)> {
-    let program = |(h, foe): (&Holder, &Foe)| {
+    let program = |(h, room): (&Holder, &Cleared)| {
         let left = not(by_name(&got(h.check), Op::Exp));
         let since = not(by_name(&fought(h.hash), Op::Bool));
-        let won = by_name(foe.won, Op::Bool);
+        let won = by_name(&room.flag, Op::Bool);
         (lies(h.hash), and(and(won, left), since))
     };
     gone(holders).map(program).collect()
@@ -269,16 +198,17 @@ pub fn exps(holders: &[Holder]) -> Vec<(String, Vec<Op>)> {
 /// it. Run once the fields are written, which name the item. Whether it
 /// changed.
 pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
-    let gone: HashMap<u64, &Foe> = gone(holders).map(|(h, foe)| (h.hash, foe)).collect();
+    let gone: HashSet<u64> = gone(holders).map(|(h, _)| h.hash).collect();
     let mut laid = Vec::new();
     for actor in checks::actors(root)? {
-        let Some((hash, foe)) = hash_of(actor).and_then(|h| Some((h, gone.get(&h)?))) else {
+        let Some(hash) = hash_of(actor).filter(|h| gone.contains(h)) else {
             continue;
         };
         let drop = marks::dropped(actor).with_context(|| format!("{hash} drops nothing"))?;
         let at = actor.as_map()?.get(TRANSLATE);
         let at = at.with_context(|| format!("{hash} stands nowhere"))?;
-        let at = foe.lies.map_or_else(|| at.clone(), checks::triple);
+        let spot = SPOTS.iter().find(|(check, _)| check.hash() == hash);
+        let at = spot.map_or_else(|| at.clone(), |(_, spot)| checks::triple(*spot));
         let turn = checks::triple([0.0; 3]);
         let mut item = checks::placement(drop, lain(hash), at, turn, vec![]);
         checks::gate(&mut item, &lies(hash), false)?;
@@ -297,7 +227,7 @@ const BEATEN: u32 = 0xfb4b_52f6;
 
 /// Each kind of enemy among `pieces`.
 fn kinds(pieces: &[ItemCheck]) -> impl Iterator<Item = &'static ActorName> {
-    let kinds = foes::FOES.iter().flat_map(|k| k.actors).copied();
+    let kinds = foes::all().flat_map(|k| k.actors).copied();
     let stands = |a: &ActorName, c: &ItemCheck| foes::holds(c) && placed(c) == a.get();
     kinds.filter(move |a| pieces.iter().any(|c| stands(a, c)))
 }
@@ -362,21 +292,23 @@ pub fn keep_up(builder: &mut ModBuilder, pieces: &[ItemCheck]) -> Result<()> {
     marks::foes::keep_up(builder, kinds(pieces))
 }
 
-/// Each room hears its enemy die: that sets [`fought`], and marks the check
-/// known, since not every kind has a death record the hook could read.
+/// Each room hears its enemy die, which sets [`fought`]. A mini-boss's marks
+/// its check known too, since not every one has a death record the hook could
+/// read.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
     let mut gone = gone(holders).peekable();
     if gone.peek().is_none() {
         return Ok(());
     }
     let (donor, set) = nodes::donor(romfs, field::TRIGGER_GAME_DATA_SET_BOOL_TRUE)?;
-    for (h, foe) in gone {
-        let rel = logic(foe.graph);
+    for (h, room) in gone {
+        let rel = crate::gates::path(&room.graph);
         let mut f = File::parse(&builder.read(&rel)?).with_context(|| rel.clone())?;
-        for name in [fought(h.hash), known_flag(h.check)] {
+        let known = (h.after == After::Once).then(|| known_flag(h.check));
+        for name in std::iter::once(fought(h.hash)).chain(known) {
             let to = f.copy_node(&donor, set)?;
             f.set_value(to, field::GAME_DATA_NAME_BOOL, name.as_str())?;
-            f.link(to, field::IS_DRIVE, foe.node, foe.dies)
+            f.link(to, field::IS_DRIVE, room.node, &room.output)
                 .with_context(|| rel.clone())?;
         }
         builder.write(&rel, &f.to_bytes()?)?;
@@ -386,7 +318,7 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Res
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeSet;
+    use std::collections::{BTreeSet, HashMap};
 
     use ounce_formats::murmur3;
 
@@ -398,47 +330,55 @@ mod tests {
     use crate::known::{ItemName, MapName, item};
     use crate::picked::{self, flag as picked_flag};
     use crate::pickups::steps::Steps;
-    use crate::pickups::{MINI_BOSSES, moved};
+    use crate::pickups::{Kind, MINI_BOSSES, TOUGH, moved};
     use crate::progressive::Lines;
     use crate::world::presence_of;
 
-    #[test]
-    fn every_mini_boss_goes_for_good_once_beaten() {
-        let Some(romfs) = dev_dump() else { return };
-        let checks = MINI_BOSSES.checks(&romfs).unwrap();
-        let checks: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
-        let listed: BTreeSet<u64> = FOES.iter().map(|f| f.check.hash()).collect();
-        assert_eq!(listed.len(), FOES.len());
-        assert_eq!(checks, listed);
+    /// Every enemy that's a check, watched as a seed has them.
+    fn foes_of(romfs: &Romfs) -> Vec<ItemCheck> {
+        let mut checks = crate::pickups::watched(romfs).unwrap();
+        checks.retain(foes::holds);
+        checks
     }
 
-    /// Each row's node says when its enemy dies, and its graph sets the
-    /// flag that takes it away, or is run by one that does.
+    #[test]
+    fn every_mini_boss_and_some_tough_ones_go_for_good_once_beaten() {
+        let Some(romfs) = dev_dump() else { return };
+        let checks = foes_of(&romfs);
+        let goes = |kind: &Kind| {
+            let kind = checks.iter().filter(|c| kind.holds(c));
+            kind.filter(|c| cleared(c).is_some()).count()
+        };
+        assert_eq!((goes(&MINI_BOSSES), goes(&TOUGH)), (10, 69));
+    }
+
+    /// Each enemy's node says when it dies, in the graph of its own room,
+    /// and only a mini-boss's marks its check known there.
     #[test]
     fn each_enemys_room_hears_it_die() {
         let Some(romfs) = dev_dump() else { return };
         let dir = scratch::dir("zootr-foe-drops");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
-        let checks = MINI_BOSSES.checks(&romfs).unwrap();
-        let holders = picked::holders(&checks, &HashMap::new(), Links::apart());
+        let holders = picked::holders(&foes_of(&romfs), &HashMap::new(), Links::apart());
         write(&romfs, &mut builder, &holders).unwrap();
-        for foe in &FOES {
-            let rel = logic(foe.graph);
+        for (h, room) in gone(&holders) {
+            let rel = crate::gates::path(&room.graph);
             let g = File::parse(&builder.read(&rel).unwrap()).unwrap();
             let g = g.graph().unwrap();
             let sets = |name: &str| {
-                let n = (g.nodes.iter())
-                    .find(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(name))
-                    .unwrap_or_else(|| panic!("{rel} never sets {name}"));
+                let n =
+                    (g.nodes.iter()).find(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(name))?;
                 let from = &n.input(field::IS_DRIVE).unwrap().sources[0];
-                assert_eq!((from.node, &*from.output), (foe.node, foe.dies.get()));
+                assert_eq!((from.node, &from.output), (room.node, &room.output));
+                Some(())
             };
-            sets(&fought(foe.check.hash()));
-            sets(&known_flag(foe.check.hash()));
-            let nested = foe.graph == module::ENEMY_MIDDLE_BOSS_BIG_OCTO_PREFAB_076E;
-            let reads =
-                (g.nodes.iter()).any(|n| n.str(field::GAME_DATA_NAME_BOOL) == Some(foe.won.get()));
-            assert!(reads || nested, "{rel} never asks {}", foe.won);
+            assert!(
+                sets(&fought(h.hash)).is_some(),
+                "{rel} never hears {}",
+                h.hash
+            );
+            let known = sets(&known_flag(h.hash)).is_some();
+            assert_eq!(known, h.after == After::Once, "{}", h.hash);
         }
     }
 
@@ -469,7 +409,7 @@ mod tests {
     fn dealt(check: Check, item: &ItemName) -> (Byml, Vec<zootr_hook::Spot>, Vec<String>) {
         let romfs = dev_dump().unwrap();
         let gd = GameData::load(&romfs).unwrap();
-        let mut checks = MINI_BOSSES.checks(&romfs).unwrap();
+        let mut checks = foes_of(&romfs);
         checks.retain(|c| c.hash == check.hash());
         let drops = HashMap::from([(check.hash(), Dropped::from(item))]);
         let (lines, links) = (Lines::climbing(), Links::apart());

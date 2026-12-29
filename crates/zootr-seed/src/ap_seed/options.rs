@@ -134,6 +134,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::Trees,
     Setting::Hives,
     Setting::ButterflyFairies,
+    Setting::EnemyDropsTough,
     Setting::EnemyDropsMiniBosses,
     Setting::Fairies,
     Setting::LooseItems,

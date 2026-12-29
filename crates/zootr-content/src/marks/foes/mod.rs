@@ -299,7 +299,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let mut seen = BTreeSet::new();
         let bodies = WORN.iter().map(|(_, body)| body);
-        for actor in foes::FOES.iter().flat_map(|k| k.actors).chain(bodies) {
+        for actor in foes::all().flat_map(|k| k.actors).chain(bodies) {
             let copy = marked(actor).unwrap();
             assert!(copy.starts_with(PREFIX), "{copy}");
             assert_eq!(plain(&copy), actor.get());

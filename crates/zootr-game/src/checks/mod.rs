@@ -81,6 +81,8 @@ pub struct ItemCheck {
     pub presence: Option<Presence>,
     /// Whether a logic module makes the placement appear or watches it.
     pub watched: Watched,
+    /// How the room of an enemy takes it away for good, if it does.
+    pub cleared: Option<Cleared>,
     /// The dungeon room the placement names, if any: the room a hand key
     /// table counts by (`key_rooms`).
     pub room: Option<u32>,
@@ -114,6 +116,7 @@ pub fn event_check(
         substitute: None,
         presence: None,
         watched: Watched::No,
+        cleared: None,
         room: None,
     }
 }
@@ -142,6 +145,18 @@ pub enum Watched {
     Quiet,
     /// By a group that writes or plays, which the seed can't run twice.
     Loud,
+}
+
+/// How a room takes one of its enemies away for good.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cleared {
+    /// The flag that does, set once the fight is won.
+    pub flag: String,
+    /// The logic graph that hears the enemy die, the node it hears that
+    /// from, and that node's output.
+    pub graph: String,
+    pub node: usize,
+    pub output: String,
 }
 
 /// Whether `holder`, a placed actor's name, is a chest.
@@ -203,6 +218,7 @@ fn read_rooms(romfs: &Romfs) -> Result<(Vec<ItemCheck>, HashMap<u64, u32>)> {
                 substitute: substitute.map(ItemName::of),
                 presence: presence_of(actor),
                 watched: Watched::No,
+                cleared: None,
                 room: room_of(actor),
             });
         }

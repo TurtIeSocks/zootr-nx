@@ -18,11 +18,13 @@ use crate::known::{AreaName, ItemName, Name, actor, field, item};
 use crate::per_dump::PerDump;
 
 mod age;
+mod cleared;
 mod expr;
 mod rule;
 mod wiring;
 
 pub(crate) use age::creation_ages;
+pub use cleared::cleared;
 pub use expr::{Atom, Expr, Readable};
 pub use rule::rule;
 use rule::{Rule, atom};

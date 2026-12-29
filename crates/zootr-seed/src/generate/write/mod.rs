@@ -549,7 +549,7 @@ pub fn write_mod(
     // Last, once every holder's spot is known.
     let chained = crate::foe_drops::chained(&parts.picked, &parts.steps.chained);
     picked::chain(&mut spots, &chained);
-    picked::alone(&mut spots, &parts.stand_ins);
+    picked::alone(&mut spots, &parts.stand_ins, &parts.picked);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
     gamedata::add_u64s(&mut data.root, &shops::cursors::words(&cursors))?;

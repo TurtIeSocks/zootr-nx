@@ -121,7 +121,7 @@ impl Expr {
 
     /// The one term an AND or OR of one term holds, else itself: an
     /// `OperateAND` read on its `False` output is a NOT of its input.
-    fn lone(&self) -> &Expr {
+    pub(super) fn lone(&self) -> &Expr {
         match self {
             Expr::And(v) | Expr::Or(v) if v.len() == 1 => v[0].lone(),
             e => e,

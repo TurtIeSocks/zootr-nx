@@ -53,7 +53,7 @@ use oot_api::Check;
 use ounce_formats::ainb::Node;
 use ounce_formats::{Byml, murmur3};
 
-use crate::checks::{self, Dropped, ItemCheck, hash_of};
+use crate::checks::{self, Cleared, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::foe_drops;
 use crate::gamedata::Op;
@@ -66,7 +66,7 @@ use crate::pickups::steps::asks;
 use crate::pickups::{
     BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
     FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, MINI_BOSSES, POTS, ROCKS, RUTOS_LETTER,
-    SILVER, SKULLTULAS, TREES,
+    SILVER, SKULLTULAS, TOUGH, TREES,
 };
 use crate::world::Presence;
 
@@ -94,7 +94,7 @@ fn taken(lies: bool, item: &ItemName) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 12] = [
+const KINDS: [&Kind; 13] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -106,6 +106,7 @@ const KINDS: [&Kind; 12] = [
     &BUTTERFLIES,
     &RUTOS_LETTER,
     &SKULLTULAS,
+    &TOUGH,
     &MINI_BOSSES,
 ];
 
@@ -115,7 +116,7 @@ const KINDS: [&Kind; 12] = [
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
 /// are out too: their item lies in a seat, not in the rock.
-const KNOWN_BREAK: [&Kind; 8] = [
+const KNOWN_BREAK: [&Kind; 9] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -123,6 +124,7 @@ const KNOWN_BREAK: [&Kind; 8] = [
     &GRASS,
     &BUSHES,
     &HIVES,
+    &TOUGH,
     &MINI_BOSSES,
 ];
 
@@ -142,6 +144,8 @@ pub struct Holder {
     /// Whether it still stands once it has dropped, as a tree does: its twin
     /// takes its place at the take, not at the next load.
     pub stays: bool,
+    /// How its room takes it away for good, if it's an enemy whose room does.
+    pub cleared: Option<Cleared>,
 }
 
 impl Holder {
@@ -182,9 +186,8 @@ pub enum After {
     /// (`pickups::seats`). The boulder stays vanilla; the seat stands until
     /// picked.
     Seated,
-    /// Nothing, as it's an enemy its room takes away for good once beaten
-    /// ([`foe_drops`]). It stands as the room has it, marked, and an item
-    /// left behind lies in its place.
+    /// Nothing, as it's a mini-boss, fought once: its room takes it away for
+    /// good ([`foe_drops`]). It stands as the room has it, marked.
     Once,
 }
 
@@ -274,7 +277,7 @@ pub fn flag_at(spot: &crate::spots::Spot) -> Option<String> {
 }
 
 /// Each holder among `pieces`, dealt `drops`, that stands until picked,
-/// once each, then what lies in the place of each enemy that doesn't.
+/// once each, then what lies in the place of each enemy its room takes away.
 pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Links) -> Vec<Holder> {
     let lying = |c: &ItemCheck| {
         let lies = LYING.iter().any(|k| k.holds(c));
@@ -282,7 +285,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
     };
     let after = |c: &ItemCheck| match () {
         _ if seats::holds(c) => After::Seated,
-        _ if foe_drops::goes(c.hash) => After::Once,
+        _ if MINI_BOSSES.holds(c) => After::Once,
         _ if RUTOS_LETTER.holds(c) || c.hash == crate::pickups::RUPEE_TREE => After::Deleted,
         _ if SKULLTULAS.holds(c) => After::Killed(c.presence.clone()),
         _ if lying(c) => After::Taken(c.presence.clone()),
@@ -310,12 +313,13 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
                 far,
                 keyed: !BUTTERFLIES.holds(c),
                 stays: TREES.holds(c),
+                cleared: foe_drops::cleared(c),
             };
             (c.hash, holder)
         })
         .collect();
     let lying: Vec<Holder> = (found.values())
-        .filter(|h| h.after == After::Once)
+        .filter(|h| h.cleared.is_some())
         .map(foe_drops::lying)
         .collect();
     found.into_values().chain(lying).collect()

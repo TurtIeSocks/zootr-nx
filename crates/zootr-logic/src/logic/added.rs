@@ -387,6 +387,7 @@ mod tests {
             substitute: None,
             presence: None,
             watched: Default::default(),
+            cleared: None,
             room: None,
         };
         let rule = CheckEntry {
