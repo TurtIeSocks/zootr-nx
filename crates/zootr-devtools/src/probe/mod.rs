@@ -159,8 +159,9 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
             map,
             patches: Some(step),
             jumps,
+            least,
             ..
-        } => patches::patches(romfs, &map, step, jumps),
+        } => patches::patches(romfs, &map, step, jumps, least),
         Probe::Ground {
             map,
             links: true,

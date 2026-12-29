@@ -715,6 +715,9 @@ pub enum Probe {
         /// in %.
         #[arg(long, default_value_t = 100.0)]
         jumps: f32,
+        /// The smallest patch to list, in m2.
+        #[arg(long, requires = "patches", default_value_t = 10.0)]
+        least: f32,
         /// The ways between the zones drawn by hand, beside the links drawn
         /// by hand.
         #[arg(long, conflicts_with = "patches")]
