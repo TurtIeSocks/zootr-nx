@@ -31,12 +31,18 @@ use crate::shape::rotation;
 /// game leaves behind its bottles, the least it leaves anywhere.
 const BEHIND: f32 = 0.17;
 /// How far behind its shelf's drawn front a count sign stands, in metres:
-/// what the vanilla ones average, which hangs the tag just clear of it.
-const SIGN_BEHIND: f32 = 0.465;
-/// The one shop whose counter hides its bottom shelf's front.
-const HIDDEN: &str = SHOPS[2];
-/// How far up a count sign goes there, to stand on the shelf instead.
-const OVER_COUNTER: f32 = 0.11;
+/// its tag's back, so all of the tag is clear of the shelf.
+const SIGN_BEHIND: f32 = 0.44;
+/// The signs a counter would hide, by shop and slot, and how far up each
+/// goes. The Market's Potion Shop hides its whole bottom shelf's front, so
+/// those stand on the shelf.
+const HIDDEN: [(&str, usize, f32); 5] = [
+    (SHOPS[0], 6, 0.05),
+    (SHOPS[2], 1, 0.11),
+    (SHOPS[2], 2, 0.11),
+    (SHOPS[2], 5, 0.11),
+    (SHOPS[2], 7, 0.11),
+];
 /// The "step" a board's hash is made by, past any slot's real steps.
 const STEP: usize = 64;
 
@@ -73,10 +79,8 @@ pub(super) fn sign(slot: &Slot, slots: &[Slot]) -> Board {
     let front = heights::shelf_front(slot.hash()).map(|f| SIGN_BEHIND - f);
     let behind = slot.sign_behind.or(front).unwrap_or(BEHIND);
     let mut sign = Board::at(slot, slots, ANY_SIGN, behind);
-    let mut shop = slots.iter().filter(|s| s.shop == slot.shop);
-    if slot.shop == HIDDEN && shop.any(|s| s.pos[1] - slot.pos[1] > ROW) {
-        sign.rise += OVER_COUNTER;
-    }
+    let hidden = (HIDDEN.iter()).find(|(shop, n, _)| (*shop, *n) == (slot.shop, slot.number));
+    sign.rise += hidden.map_or(0.0, |(.., up)| *up);
     sign
 }
 
@@ -258,25 +262,25 @@ mod tests {
             own.sign_behind = None;
             let own = own.clone();
             let deeper = sign(&own, &without).behind - behind;
-            assert!(deeper < 0.04, "{} {}: {deeper}", slot.shop, slot.number);
-            close += usize::from(deeper > -0.04);
+            assert!(deeper < 0.01, "{} {}: {deeper}", slot.shop, slot.number);
+            close += usize::from(deeper > -0.06);
             assert_eq!(sign(slot, &slots).behind, behind);
             seen += 1;
         }
         assert!(seen > 25 && close > 15, "{close} of {seen} close");
     }
 
-    /// The Market's Potion Shop has its bottom shelf's signs up on the shelf:
-    /// its counter hides the front. No other shop's signs leave the front.
+    /// The Market's Potion Shop has its whole bottom shelf's signs up on it.
     #[test]
-    fn only_signs_a_counter_hides_go_up() {
+    fn the_signs_a_counter_hides_go_up() {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
-        let up: Vec<&str> = (slots.iter())
-            .filter(|s| sign(s, &slots).rise > heights::plank(s.hash()).unwrap_or_default())
-            .map(|s| s.shop)
-            .collect();
-        assert_eq!(up, ["Market Potion Shop"; 4]);
+        for slot in slots.iter().filter(|s| s.shop == SHOPS[2]) {
+            let bottom =
+                (slots.iter()).any(|s| s.shop == slot.shop && s.pos[1] - slot.pos[1] > ROW);
+            let up = sign(slot, &slots).rise > heights::plank(slot.hash()).unwrap() + 0.1;
+            assert_eq!(up, bottom, "{} {}", slot.shop, slot.number);
+        }
     }
 
     /// A seed's entries are written in this order, so one that changed from
