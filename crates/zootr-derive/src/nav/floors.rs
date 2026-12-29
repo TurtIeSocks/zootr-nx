@@ -369,7 +369,7 @@ pub fn patches(mesh: &NavMesh, walls: &Walls, keep: &Keep) -> Vec<Vec<Tri>> {
             let cuts = par_map(&flat, |&(t, terrain)| {
                 let deep = t.iter().any(|v| wet(*v));
                 let cut = if deep { cut(t) } else { vec![] };
-                let cut = cut.into_iter().filter(|t| wet(middle(t)));
+                let cut = cut.into_iter().filter(|t| whole(t) && wet(middle(t)));
                 cut.map(|t| (t, terrain)).collect::<Vec<_>>()
             });
             cuts.concat()
@@ -699,6 +699,35 @@ mod tests {
         let sliver = vec![[[0.0, 0.0, 0.0], [0.3, 0.0, 0.0], [0.0, 0.0, 0.3]]];
         let walls = Walls::solid_only(vec![wall("FakeSliver", sliver)]);
         assert!(patches(&empty(), &walls, &KEEP).is_empty());
+    }
+
+    /// The Forest Temple's pools and the Water Temple's have triangles so
+    /// thin that cutting one leaves two of its corners as one.
+    #[test]
+    fn a_thin_triangle_of_a_bed_is_cut_into_whole_ones() {
+        let mut bed = square(0.0, 0.0, 0.0);
+        bed.push(toward(
+            [[1.0, 0.0, 1.0], [1.0, 0.0, 1.011], [7.0, 0.0, 1.0]],
+            [0.0, 1.0, 0.0],
+        ));
+        assert!(bed.iter().all(whole));
+        let pool = Water {
+            name: "FakePool".into(),
+            hash: None,
+            corners: [[-9.0, -9.0], [9.0, -9.0], [9.0, 9.0], [-9.0, 9.0]],
+            cover: vec![],
+            surface: 5.0,
+            depth: 6.0,
+            presence: None,
+        };
+        let keep = Keep {
+            waters: std::slice::from_ref(&pool),
+            bed: Some(45.0),
+            ..KEEP
+        };
+        let walls = Walls::solid_only(vec![wall("FakeBed", bed)]);
+        let found = patches(&empty(), &walls, &keep).concat();
+        assert!(!found.is_empty() && found.iter().all(whole), "{found:?}");
     }
 
     #[test]
