@@ -1,5 +1,5 @@
 {
-  "compat": 16,
+  "compat": 17,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1530,6 +1530,7 @@
       "nothing"
     ],
     "enemy-drops-mini-bosses": "toggle",
+    "enemy-drops-small": "toggle",
     "enemy-drops-tough": "toggle",
     "enemy-health": {
       "max": 1000,

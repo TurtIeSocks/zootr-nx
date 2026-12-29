@@ -1775,7 +1775,7 @@
     "name": "Keese's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 351,
     "name": "Guay's Soul"
   },
@@ -1795,12 +1795,12 @@
     "name": "Gold Skulltula's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 355,
     "name": "Tektite's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 356,
     "name": "Deku Baba's Soul"
   },
@@ -1810,12 +1810,12 @@
     "name": "Deku Scrub's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 358,
     "name": "Leever's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 359,
     "name": "Octorok's Soul"
   },
@@ -1845,7 +1845,7 @@
     "name": "Spike's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 365,
     "name": "Shell Blade's Soul"
   },
@@ -1855,17 +1855,17 @@
     "name": "Stinger's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 367,
     "name": "Biri's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 368,
     "name": "Bari's Soul"
   },
   {
-    "class": "filler",
+    "class": "progression",
     "id": 369,
     "name": "Tailpasaran's Soul"
   },
