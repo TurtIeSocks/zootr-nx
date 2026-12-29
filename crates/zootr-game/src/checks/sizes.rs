@@ -37,9 +37,9 @@ pub const LOOKED: [&ActorName; 8] = [
     actor::OBJ_T_BOX_A_03_NO_BAKE,
 ];
 /// The class letter each look's copies take: gold, skull and heart, then
-/// each dungeon's keys, and the rewards'.
-pub const LOOKS: [char; 13] = [
-    'G', 'S', 'H', 'B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M', 'R',
+/// each dungeon's keys, the rewards' and the souls'.
+pub const LOOKS: [char; 14] = [
+    'G', 'S', 'H', 'B', 'C', 'D', 'E', 'F', 'J', 'K', 'L', 'M', 'R', 'P',
 ];
 
 /// A chest's size, as its actor shows it.

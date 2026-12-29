@@ -4,17 +4,18 @@
 //! albedo is painted from the dump each seed: the metal (where the model's
 //! metal map says) gold or a key's dungeon color, or the wood stained.
 //! Every seed writes the same copies, and only chests whose contents have
-//! a look name one.
+//! a look name one. The small and the big chest are painted in [`plain`],
+//! the boss key chest in [`ornate`].
 
 mod cache;
-mod reward;
+mod ornate;
+mod plain;
 
 use std::collections::BTreeSet;
-use std::ops::Range;
 
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, BymlDoc, Texture};
-use ounce_formats::{materials, redraw, rename, textures_named, top_level};
+use ounce_formats::{materials, rename};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::{Added, Tables};
@@ -27,12 +28,11 @@ use crate::foreign::Foreign;
 use crate::gifts::is_dungeon_reward;
 use crate::key_tints;
 use crate::keys::{self, DUNGEONS, KeyPlace};
-use crate::known::{ActorName, ItemName, Name, actor, field, item, texture};
-use crate::paint::{Canvas, Color, GOLD, sample};
-use crate::paths::model_file;
+use crate::known::{ActorName, ItemName, Name, field, item};
+use crate::living;
 use crate::rsdb::Tags;
 use crate::settings::{NewGame, Setting};
-use zootr_game::textures;
+use crate::souls;
 
 /// A chest's look, by what it holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,30 +48,20 @@ pub enum Look {
     /// on the lid.
     Heart,
     /// A Spiritual Stone or a medallion: the boss key chest in pearl and
-    /// gold ([`reward`]), or where a chest has no other size, its own with
+    /// gold ([`ornate`]), or where a chest has no other size, its own with
     /// the wood pearl and the metal gold.
     Reward,
+    /// A soul: the wood midnight blue, the metal silver, its spirit on the
+    /// lid. A boss's soul takes the boss key chest, in the same colors.
+    Soul,
 }
 
-// Three, each dungeon's with keys, the Fortress's, and the rewards'.
-const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1 + 1);
-
-/// The skull look's stain and the heart look's tint, lifted by each
-/// texel's brightness so the grain stays.
-const SKULL_STAIN: Color = [48, 40, 36];
-const HEART_TINT: Color = [235, 120, 150];
-/// The reward look's wood.
-const PEARL: Color = [255, 250, 242];
+// Three, each dungeon's with keys, the Fortress's, the rewards' and the
+// souls'.
+const _: () = assert!(LOOKS.len() == 3 + DUNGEONS.len() + 1 + 2);
 
 /// What the heart look holds.
 const HEARTS: [&ItemName; 2] = [item::OBJ_HEART_PIECE, item::OBJ_HEART_CONTAINER];
-
-/// The part of a chest a look paints.
-#[derive(Clone, Copy)]
-enum Part {
-    Metal,
-    Wood,
-}
 
 impl Look {
     fn letter(self) -> char {
@@ -80,141 +70,27 @@ impl Look {
             Look::Skull => LOOKS[1],
             Look::Heart => LOOKS[2],
             Look::Key(place) => LOOKS[2 + place.number()],
-            Look::Reward => LOOKS[LOOKS.len() - 1],
+            Look::Reward => LOOKS[LOOKS.len() - 2],
+            Look::Soul => LOOKS[LOOKS.len() - 1],
         }
     }
 
     fn all() -> impl Iterator<Item = Look> {
         let keys = KeyPlace::all().map(Look::Key);
-        [Look::Gold, Look::Skull, Look::Heart, Look::Reward]
-            .into_iter()
-            .chain(keys)
-    }
-
-    /// Each part it paints, and in what color.
-    fn paint(self) -> Result<Vec<(Part, Color)>> {
-        Ok(vec![match self {
-            Look::Reward => return Ok(vec![(Part::Metal, GOLD), (Part::Wood, PEARL)]),
-            Look::Gold => (Part::Metal, GOLD),
-            Look::Key(place) => {
-                let color = key_tints::key_color(place);
-                (
-                    Part::Metal,
-                    color.with_context(|| format!("no color for {place:?}'s keys"))?,
-                )
-            }
-            Look::Skull => (Part::Wood, SKULL_STAIN),
-            Look::Heart => (Part::Wood, HEART_TINT),
-        }])
+        [
+            Look::Gold,
+            Look::Skull,
+            Look::Heart,
+            Look::Reward,
+            Look::Soul,
+        ]
+        .into_iter()
+        .chain(keys)
     }
 }
 
-/// A chest model a look copies: its mesh, its albedo, the metal map that
-/// says which of the albedo is metal, and where an emblem goes on its lid.
-struct Model {
-    fmdb: &'static Name,
-    albedo: &'static Name,
-    metal: &'static Name,
-    lid: Lid,
-}
-
-/// Where a look's emblem goes on a chest's albedo, found by rendering the
-/// lid from `probe uvs`'s corners. Each emblem sits on the lid's front,
-/// across `planks` (each one's rows, v from to, top down as the lid shows
-/// them, each its own strip of the albedo), centred down them and at each
-/// u of `across`, `height` tall (fractions of the albedo, the planks'
-/// rows end to end). `stretch` is the lid's metres per v over metres per u.
-struct Lid {
-    planks: &'static [(f32, f32)],
-    across: &'static [f32],
-    height: f32,
-    stretch: f32,
-}
-
-impl Lid {
-    /// Each emblem's pieces: where to centre it on each plank, and that
-    /// plank's rows, the only ones its piece paints.
-    fn pieces(&self) -> impl Iterator<Item = ((f32, f32), Range<f32>)> + '_ {
-        let tall: f32 = self.planks.iter().map(|(top, bottom)| bottom - top).sum();
-        let mut above = 0.0;
-        let rows = self.planks.iter().map(move |&(top, bottom)| {
-            let centre = top + tall / 2.0 - above;
-            above += bottom - top;
-            (centre, top..bottom)
-        });
-        let rows: Vec<_> = rows.collect();
-        (self.across.iter()).flat_map(move |&u| {
-            rows.clone()
-                .into_iter()
-                .map(move |(v, rows)| ((u, v), rows))
-        })
-    }
-}
-
-/// The emblems the skull and heart looks lay on a lid: the Gold Skulltula
-/// token's pouch icon, and the crystal heart the heart piece screen shows.
-struct Emblems {
-    token: Texture,
-    heart: Texture,
-}
-
-impl Emblems {
-    fn load(romfs: &Romfs) -> Result<Self> {
-        let token = crate::paths::icon_path(item::TOKEN_GOLD);
-        let heart = texture::COLLECT_HEART_BASE_00;
-        let layout = romfs.read(crate::paths::UI_TEXTURES)?;
-        Ok(Self {
-            token: top_level(&romfs.read(&token)?)?,
-            heart: (textures_named(&layout, |n| n == heart.get())?.pop())
-                .with_context(|| format!("no {heart} in the layout"))?,
-        })
-    }
-
-    fn of(&self, look: Look) -> Option<&Texture> {
-        match look {
-            Look::Skull => Some(&self.token),
-            Look::Heart => Some(&self.heart),
-            _ => None,
-        }
-    }
-}
-
-/// Both chest models' project.
-const PROJECT: &Name = field::OBJ_T_BOX_A;
-
-/// The small chest's model and the big chest's. The big chest's color
-/// animation swaps in a second albedo (`.01`) at frame 1, which only the
-/// Treasure Chest Game's chests play, so a look paints the first.
-const MODELS: [Model; 2] = [
-    Model {
-        fmdb: actor::OBJ_T_BOX_A_01.name(),
-        albedo: texture::MT_OBJ_T_BOX_A_01_ALB,
-        metal: texture::MT_OBJ_T_BOX_A_01_MTL,
-        // The lid's front plank, each side of the lock.
-        lid: Lid {
-            planks: &[(0.9425, 0.9907)],
-            across: &[0.8448, 0.9354],
-            height: 0.036,
-            stretch: 3.401 / 3.427,
-        },
-    },
-    Model {
-        fmdb: actor::OBJ_T_BOX_A_02.name(),
-        albedo: texture::MT_OBJ_T_BOX_A_02_ALB_00,
-        metal: texture::MT_OBJ_T_BOX_A_02_MTL,
-        // The crest fills the lid's front plank, so the three above it,
-        // each side of the lock. One plank is too few texels for an emblem.
-        lid: Lid {
-            planks: &[(0.6328, 0.6651), (0.6832, 0.7041), (0.7213, 0.7424)],
-            across: &[0.8524, 0.9389],
-            height: 0.045,
-            stretch: 6.389 / 6.531,
-        },
-    },
-];
-
-/// Each chest that takes every look, and its model in [`MODELS`]. The boss
-/// key chest has a model of its own, and takes only the reward's.
+/// Each chest that takes every look, and its model in [`plain::MODELS`]. The boss
+/// key chest has a model of its own, and takes only the [`ornate`] ones.
 const HOSTS: [(&ActorName, usize); 6] = [
     (LOOKED[0], 0),
     (LOOKED[1], 0),
@@ -228,9 +104,10 @@ const HOSTS: [(&ActorName, usize); 6] = [
 /// name, and its look.
 fn copies() -> impl Iterator<Item = (&'static ActorName, [&'static Name; 2], Look)> {
     let own = (HOSTS.iter()).flat_map(|&(host, model)| {
-        Look::all().map(move |look| (host, [PROJECT, MODELS[model].fmdb], look))
+        Look::all().map(move |look| (host, [plain::PROJECT, plain::MODELS[model].fmdb], look))
     });
-    let ornate = reward::HOSTS.map(|host| (host, [reward::MODEL; 2], Look::Reward));
+    let ornate = (ornate::HOSTS.into_iter())
+        .flat_map(|host| (ornate::ALL.iter()).map(move |o| (host, [ornate::MODEL; 2], o.look)));
     own.chain(ornate)
 }
 
@@ -261,6 +138,8 @@ pub fn of(new_game: &NewGame, foreign: &[Foreign], item: &ItemName, rel: &str) -
     }
     if is_dungeon_reward(item) {
         Some(Look::Reward)
+    } else if souls::is_soul(item) || living::is_soul(item) {
+        Some(Look::Soul)
     } else if item == item::TOKEN_GOLD {
         Some(Look::Skull)
     } else if HEARTS.contains(&item) {
@@ -323,21 +202,8 @@ pub fn write(
 /// Every file [`write`] adds, in its order: each look's painted albedo and
 /// model, then each host's copy. It reads the dump alone, never the seed.
 fn paint_all(romfs: &Romfs) -> Result<Vec<Added>> {
-    let emblems = Emblems::load(romfs)?;
-    let mut files = Vec::new();
-    for model in &MODELS {
-        let like = model_file(PROJECT, model.fmdb);
-        let data = romfs.read(&like)?;
-        let albedo = romfs.read(&textures::path(model.albedo))?;
-        let metal = top_level(&romfs.read(&textures::path(model.metal))?)?;
-        for look in Look::all() {
-            files.push(painted_albedo(&albedo, model, &metal, &emblems, look)?);
-            let file = model_file(&copy(PROJECT, look)?, &copy(model.fmdb, look)?);
-            let copied = copy_model(&data, PROJECT, model.fmdb, &[model.albedo], look)?;
-            files.push(Added::file(file, &like, copied));
-        }
-    }
-    files.extend(reward::files(romfs)?);
+    let mut files = plain::files(romfs)?;
+    files.extend(ornate::files(romfs)?);
     for (host, model, look) in copies() {
         let template = ActorPack::load(romfs, host)?;
         let [name, project, fmdb] = host_copy(host, model, look)?;
@@ -359,66 +225,6 @@ fn still(mut info: BymlDoc) -> Result<BymlDoc> {
     let root = info.root.as_mut_map()?;
     root.remove(field::MODEL_VARIATION_ANIMS.get());
     Ok(info)
-}
-
-/// `data`, albedo `albedo`'s file, painted for `look` where `metal` says,
-/// under its copy's name.
-fn painted_albedo(
-    data: &[u8],
-    model: &Model,
-    metal: &Texture,
-    emblems: &Emblems,
-    look: Look,
-) -> Result<Added> {
-    let albedo = model.albedo;
-    let name = copy(albedo, look)?;
-    let mut canvas = Canvas::new(top_level(data)?);
-    paint(&mut canvas, model, metal, emblems, look)?;
-    let painted = redraw(
-        &rename(data, albedo, &name)?,
-        &canvas.texture.rgba,
-        |x, y| !canvas.is_painted(x, y),
-    )?;
-    Ok(Added::file(
-        textures::path(&name),
-        &textures::path(albedo),
-        painted,
-    ))
-}
-
-/// `canvas`, `model`'s albedo, painted for `look`: its metal or its wood,
-/// as `metal`, the chest's metal map, divides them, then its emblem on the
-/// lid.
-fn paint(
-    canvas: &mut Canvas,
-    model: &Model,
-    metal: &Texture,
-    emblems: &Emblems,
-    look: Look,
-) -> Result<()> {
-    let full = metal_peak(metal);
-    for (part, color) in look.paint()? {
-        canvas.wash(color, |u, v| {
-            let share = sample(metal, u, v)[0] / full;
-            match part {
-                Part::Metal => share,
-                Part::Wood => 1.0 - share,
-            }
-        });
-    }
-    if let Some(icon) = emblems.of(look) {
-        let lid = &model.lid;
-        for (at, rows) in lid.pieces() {
-            canvas.decal(icon, at, lid.height, lid.stretch, rows);
-        }
-    }
-    Ok(())
-}
-
-/// The metal map's reddest texel: what counts as all metal.
-fn metal_peak(metal: &Texture) -> f32 {
-    let peak = metal.rgba.chunks(4).map(|px| px[0]).max().unwrap_or(0);
-    f32::from(peak.max(1))
 }
 
 /// `data`, the file of `project`'s model `of`, renamed as its copy for
@@ -457,17 +263,8 @@ pub fn preview(romfs: &Romfs, out: &std::path::Path) -> Result<()> {
         println!("{}", path.display());
         Ok(())
     };
-    let emblems = Emblems::load(romfs)?;
-    for model in &MODELS {
-        let metal = top_level(&romfs.read(&textures::path(model.metal))?)?;
-        let host = top_level(&romfs.read(&textures::path(model.albedo))?)?;
-        for look in Look::all() {
-            let mut canvas = Canvas::new(host.clone());
-            paint(&mut canvas, model, &metal, &emblems, look)?;
-            write(copy(model.albedo, look)?, &canvas.texture)?;
-        }
-    }
-    for (name, texture) in reward::pictures(romfs)? {
+    let pictures = plain::pictures(romfs)?.into_iter();
+    for (name, texture) in pictures.chain(ornate::pictures(romfs)?) {
         write(name, &texture)?;
     }
     Ok(())
@@ -479,6 +276,9 @@ mod tests {
     use crate::copies::chest_drop;
     use crate::dungeon::Dungeon;
     use crate::foreign::Owner;
+    use crate::known::actor;
+    use crate::known::ours::name;
+    use crate::paint::{Color, GOLD};
     use crate::settings::Words;
 
     const FOREST: &str = "Banc/ForestTemple/FakeRoom.bcett.byml.zs";
@@ -512,6 +312,7 @@ mod tests {
             trap(item::HOOKSHOT),
             trap(item::TOKEN_GOLD),
             trap(item::MEDAL_FIRE),
+            trap(name::SOUL_GOHMA),
             player(true),
             player(false),
         ];
@@ -544,8 +345,10 @@ mod tests {
         assert!(checks::is_big(&big));
         let small = copy(actor::OBJ_T_BOX_A_01, Look::Skull).unwrap();
         assert_eq!(checks::size_of(&small), Some(checks::Size::Small));
-        let reward = copy(actor::OBJ_T_BOX_A_03, Look::Reward).unwrap();
-        assert_eq!(checks::size_of(&reward), Some(checks::Size::Boss));
+        for look in [Look::Reward, Look::Soul] {
+            let ornate = copy(actor::OBJ_T_BOX_A_03, look).unwrap();
+            assert_eq!(checks::size_of(&ornate), Some(checks::Size::Boss));
+        }
     }
 
     #[test]
@@ -574,6 +377,9 @@ mod tests {
         assert_eq!(look(&sword), Some(Look::Gold), "dropped as its get copy");
         for item in [item::STONE_FIRE, item::MEDAL_SHADOW] {
             assert_eq!(look(&chest_drop(item)), Some(Look::Reward), "{item}");
+        }
+        for soul in [name::SOUL_GOHMA, name::SOUL_GANON, living::SOULS[0].actor] {
+            assert_eq!(look(soul), Some(Look::Soul), "{soul}, needed or not");
         }
         let key = |d: Dungeon| Some(Look::Key(d.into()));
         assert_eq!(
@@ -615,31 +421,10 @@ mod tests {
         assert_eq!(look(&ItemName::of(&token)), Some(Look::Skull));
         let medal = format!("FakeTrap_{}", item::MEDAL_FIRE.get());
         assert_eq!(look(&ItemName::of(&medal)), Some(Look::Reward));
+        let soul = format!("FakeTrap_{}", name::SOUL_GOHMA.get());
+        assert_eq!(look(&ItemName::of(&soul)), Some(Look::Soul));
         assert_eq!(look(&ItemName::of("FakeCopy_true")), Some(Look::Gold));
         assert_eq!(look(&ItemName::of("FakeCopy_false")), None);
-    }
-
-    #[test]
-    fn a_look_paints_its_part_and_leaves_the_other() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let emblems = Emblems::load(&romfs).unwrap();
-        for (model, look) in MODELS.iter().zip([Look::Gold, Look::Heart]) {
-            let metal = top_level(&romfs.read(&textures::path(model.metal)).unwrap()).unwrap();
-            let host = top_level(&romfs.read(&textures::path(model.albedo)).unwrap()).unwrap();
-            let (w, h) = (host.width, host.height);
-            // The metal's at the top of both sheets, the wood at the bottom.
-            let (top, bottom) = ((w / 2, h / 20), (w / 2, h - h / 20));
-            let (painted, left) = match look {
-                Look::Gold => (top, bottom),
-                _ => (bottom, top),
-            };
-            let mut canvas = Canvas::new(host);
-            paint(&mut canvas, model, &metal, &emblems, look).unwrap();
-            assert!(canvas.is_painted(painted.0, painted.1), "{look:?}");
-            assert!(!canvas.is_painted(left.0, left.1), "{look:?}");
-        }
     }
 
     /// `color` in CIE Lab, where distance tracks how different two colors
@@ -692,42 +477,6 @@ mod tests {
             far([255, 240, 120], GOLD) < APART,
             "the old clash still fails"
         );
-    }
-
-    #[test]
-    fn an_emblem_lands_inside_its_planks_and_on_each_one() {
-        let texture = |side: usize, alpha: u8| Texture {
-            name: "FakeIcon".into(),
-            width: side,
-            height: side,
-            rgba: [255, 0, 0, alpha].repeat(side * side),
-        };
-        let icon = texture(8, 255);
-        for model in &MODELS {
-            let (lid, side) = (&model.lid, 768);
-            let mut canvas = Canvas::new(texture(side, 255));
-            for (at, rows) in lid.pieces() {
-                canvas.decal(&icon, at, lid.height, lid.stretch, rows);
-            }
-            let row_of = |y: usize| (y as f32 + 0.5) / side as f32;
-            let on_plank = |v: f32| {
-                lid.planks
-                    .iter()
-                    .position(|(top, bottom)| (*top..*bottom).contains(&v))
-            };
-            let mut planks_hit = vec![0; lid.planks.len()];
-            for y in 0..side {
-                for x in 0..side {
-                    if canvas.is_painted(x, y) {
-                        let plank = on_plank(row_of(y));
-                        let plank =
-                            plank.unwrap_or_else(|| panic!("painted off the planks at row {y}"));
-                        planks_hit[plank] += 1;
-                    }
-                }
-            }
-            assert!(planks_hit.iter().all(|&n| n > 0), "{planks_hit:?}");
-        }
     }
 
     #[test]
