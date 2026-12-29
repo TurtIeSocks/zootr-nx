@@ -1656,48 +1656,6 @@ stands = [
 
 [[spot]]
 area = "Hyrule Castle"
-loops = 3.0
-stands = [
-    { map = "hyrule-castle", part = "1e", at = [-14.00, 130.03, -132.00] },
-]
-
-[[spot]]
-area = "Hyrule Castle"
-loops = 0.8
-stands = [
-    { map = "hyrule-castle", part = "1e", at = [-16.00, 129.89, -126.00] },
-]
-
-[[spot]]
-area = "Hyrule Castle"
-loops = 0.8
-stands = [
-    { map = "hyrule-castle", part = "1e", at = [4.00, 130.28, -130.00] },
-]
-
-[[spot]]
-area = "Hyrule Castle"
-loops = 0.8
-stands = [
-    { map = "hyrule-castle", part = "1e", at = [-15.65, 130.31, -136.98] },
-]
-
-[[spot]]
-area = "Hyrule Castle"
-loops = 0.8
-stands = [
-    { map = "hyrule-castle", part = "1e", at = [-6.00, 130.28, -130.00] },
-]
-
-[[spot]]
-area = "Hyrule Castle"
-loops = 0.8
-stands = [
-    { map = "hyrule-castle", part = "1e", at = [2.92, 130.28, -136.80] },
-]
-
-[[spot]]
-area = "Hyrule Castle"
 loops = 0.8
 stands = [
     { map = "hyrule-castle", part = "1f", at = [80.00, 107.72, -66.00] },
@@ -2316,13 +2274,6 @@ area = "Lon Lon Ranch"
 loops = 0.8
 stands = [
     { map = "hyrule-field-child", part = "2ao", at = [-36.00, 133.16, 294.00] },
-]
-
-[[spot]]
-area = "Lon Lon Ranch"
-loops = 0.8
-stands = [
-    { map = "hyrule-field-child", part = "2dh", at = [-58.00, 155.09, 208.00] },
 ]
 
 [[spot]]
