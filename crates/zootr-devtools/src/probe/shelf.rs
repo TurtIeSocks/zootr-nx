@@ -24,7 +24,7 @@ const SHELF_REACH: f32 = 0.6;
 
 /// Where a count sign's tag hangs, in its own space: from left to right,
 /// and from its shelf's top down.
-const TAG_X: [f32; 8] = [0.06, 0.10, 0.14, 0.18, 0.22, 0.26, 0.30, 0.34];
+const TAG_X: [f32; 8] = [-0.14, -0.10, -0.06, -0.02, 0.02, 0.06, 0.10, 0.14];
 const TAG_Y: [f32; 6] = [-0.012, -0.034, -0.056, -0.078, -0.100, -0.122];
 /// How far in front of or behind a slot its shelf's front may be.
 const FRONT_REACH: std::ops::Range<f32> = -0.3..0.45;
