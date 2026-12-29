@@ -285,7 +285,9 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, project: &s
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{fska, skeleton, skinned_lods};
+    use std::collections::HashMap;
+
+    use ounce_formats::{Base, fska, posed_vertices, skeleton};
 
     use super::*;
     use crate::game::dev_dump;
@@ -363,21 +365,35 @@ mod tests {
         }
     }
 
-    /// The piece clears whatever of its enemy is under it, as it stands.
+    /// The piece clears whatever of its enemy is under it, at rest and as
+    /// each clip it stands, walks or turns by begins.
     #[test]
     fn a_piece_floats_over_its_enemy() {
+        const UPRIGHT: [&str; 4] = ["Wait", "Walk", "Run", "Turn"];
         let Some(romfs) = dev_dump() else { return };
         for look in &LOOKS {
             let model = romfs.read(&model_file(look.model, look.model)).unwrap();
-            let mut top = 0f32;
-            for shape in shapes_of(&model).unwrap() {
-                let lod = skinned_lods(&model, &shape.name).unwrap().remove(0);
-                let under = lod.vertices.iter().map(|v| v.position);
-                let under = under.filter(|p| p[0].abs().max(p[2].abs()) < look.height / 2.0);
-                top = under.map(|p| p[1]).fold(top, f32::max);
+            let bones = skeleton(&model).unwrap();
+            let shapes = shapes_of(&model).unwrap();
+            let gap = |moved: &HashMap<String, Base>| {
+                let pose = bones.posed(|bone| moved.get(bone).copied());
+                let points = (shapes.iter())
+                    .flat_map(|s| posed_vertices(&model, &bones, &s.name, &pose).unwrap());
+                let under = points.filter(|p| p[0].abs().max(p[2].abs()) < look.height / 2.0);
+                look.foot - under.map(|p| p[1]).fold(0.0, f32::max)
+            };
+            let mut gaps = vec![gap(&HashMap::new())];
+            // Meg's file is spelled the second way. Dark Link plays Link's.
+            let clips = (["Animation", "Amimation"].iter())
+                .find_map(|end| romfs.read(&anim_file(format!("{}_{end}", look.model))).ok());
+            for clip in clips.iter().flat_map(|c| fska::names(c)) {
+                if UPRIGHT.iter().any(|kind| clip.starts_with(kind)) {
+                    let moved = fska::bases(clips.as_ref().unwrap(), &clip).unwrap();
+                    gaps.push(gap(&moved.unwrap().into_iter().collect()));
+                }
             }
-            let gap = look.foot - top;
-            assert!((0.05..=0.6).contains(&gap), "{} by {gap}", look.model);
+            let least = gaps.iter().copied().fold(f32::MAX, f32::min);
+            assert!((0.05..=0.9).contains(&least), "{} by {least}", look.model);
             for (host, _) in made(&romfs, look).unwrap().textures {
                 copy_name(&host).unwrap();
             }

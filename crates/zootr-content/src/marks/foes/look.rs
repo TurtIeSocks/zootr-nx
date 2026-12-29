@@ -10,7 +10,8 @@ pub(super) struct Look {
     /// The material whose first shape the piece is added to: a solid one
     /// that draws a plain albedo.
     pub(super) material: &'static Name,
-    /// How far over the model's floor the piece's foot is, in metres.
+    /// How far over the model's floor the piece's foot is, in metres. Over
+    /// the tallest it stands in a fight, which can be well over its rest.
     pub(super) foot: f32,
     /// How tall the piece is, in metres.
     pub(super) height: f32,
@@ -43,7 +44,7 @@ pub(super) const LOOKS: [Look; 9] = [
     over(
         actor::ENEMY_MIDDLE_BOSS_BIG_OCTO.name(),
         field::MT_FUR,
-        4.8,
+        5.5,
         1.0,
     ),
     over(
@@ -61,15 +62,15 @@ pub(super) const LOOKS: [Look; 9] = [
     // His root stays where he burrows. His body's bone takes the piece down.
     Look {
         bone: field::SKL_ROOT,
-        ..over(actor::ENEMY_DEAD_HAND.name(), field::MT_BODY, 3.8, 0.7)
+        ..over(actor::ENEMY_DEAD_HAND.name(), field::MT_BODY, 4.05, 0.6)
     },
-    over(actor::ENEMY_POE_JOELLE.name(), field::MT_BODY, 1.95, 0.35),
-    over(actor::ENEMY_POE_BETH.name(), field::MT_BODY, 1.75, 0.35),
-    over(actor::ENEMY_POE_AMY.name(), field::MT_BODY, 1.85, 0.35),
+    over(actor::ENEMY_POE_JOELLE.name(), field::MT_BODY, 2.5, 0.35),
+    over(actor::ENEMY_POE_BETH.name(), field::MT_BODY, 2.15, 0.35),
+    over(actor::ENEMY_POE_AMY.name(), field::MT_BODY, 2.3, 0.35),
     over(
         actor::ENEMY_MIDDLE_BOSS_POE_MEG.name(),
         field::MT_BODY,
-        1.75,
+        2.5,
         0.35,
     ),
 ];
