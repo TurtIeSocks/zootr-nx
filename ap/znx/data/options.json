@@ -54,7 +54,7 @@
   },
   {
     "default": "closed",
-    "description": "How the Door of Time opens, so Link can grow up. Closed: as in the game, once Link has met Zelda, brought the three stones to her scene at the moat, and plays the Song of Time on the Ocarina of Time. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",
+    "description": "How the Door of Time opens, so Link can grow up. Closed: once Link has met Zelda and holds the three stones, she rides out over the drawbridge, and the gifts she throws in the moat open it, with no song. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",
     "id": "door-of-time",
     "kind": "choice",
     "label": "Door of Time",
@@ -1357,7 +1357,7 @@
   },
   {
     "default": false,
-    "description": "A chest's metal turns gold when it holds an item the seed needs, or its dungeon's color when it holds a key. A chest holding a Gold Skulltula token is stained dark with a skull, and one holding a heart is tinted rose with a heart. Anything else looks as it always does. Works with every Chest Size",
+    "description": "A chest's metal turns gold when it holds an item the seed needs, or its dungeon's color when it holds a key. A chest holding a Gold Skulltula token is stained dark with a skull, and one holding a heart is tinted rose with a heart. A Spiritual Stone or a medallion lies in a big chest of pearl and gold. Anything else looks as it always does. Works with every Chest Size",
     "id": "chest-looks",
     "kind": "toggle",
     "label": "Chest Looks Match Contents"
