@@ -58,7 +58,7 @@ const fn over(
     }
 }
 
-pub(super) const LOOKS: [Look; 52] = [
+pub(super) const LOOKS: [Look; 51] = [
     // His teeth: he never shows them.
     Look {
         gold: Gold::Ball,
@@ -190,7 +190,6 @@ pub(super) const LOOKS: [Look; 52] = [
     },
     over(actor::ENEMY_OCTOROK.name(), &[field::MT_SHELL], 1.35, 0.3),
     over(actor::ENEMY_POE.name(), &[field::MT_BODY], 2.1, 0.35),
-    over(actor::ENEMY_POE_BIG.name(), &[field::MT_BODY], 4.6, 0.6),
     over(actor::ENEMY_POE_HYRULE.name(), &[field::MT_BODY], 2.1, 0.35),
     over(
         actor::ENEMY_SCRUB_MAD.name(),
@@ -259,7 +258,7 @@ pub(super) const WORN: [(&ActorName, &ActorName); 1] = [(
 )];
 
 /// Enemies who carry a lantern, which drops a spirit of its own as they're
-/// beaten. A marked one's drops nothing, as the Big Poe's does.
+/// beaten. A marked one's drops nothing.
 pub(super) const LIT: [&ActorName; 2] = [actor::ENEMY_POE, actor::ENEMY_POE_HYRULE];
 pub(super) const LANTERN: &ActorName = actor::WEAPON_POE_CANTERA;
 

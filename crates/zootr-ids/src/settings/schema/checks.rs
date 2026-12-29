@@ -72,7 +72,7 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             Setting::EnemyDropsSmall,
             place::ENEMY_DROPS,
             "Enemy Drops: Small",
-            "Baby Dodongos, Baris, Biris, Bubbles, Deku Babas, Guays, Keese, Leevers, Mad Scrubs, Octoroks, Parasitic Tentacles, Poes, Shaboms, Shell Blades, Skulltulas, Skullwalltulas, Spikes, Stingers, Tailpasarans and Tektites",
+            "Baby Dodongos, Baris, Biris, Bubbles, Deku Babas, Guays, Keese, Leevers, Mad Scrubs, Octoroks, Parasitic Tentacles, Poes (but not Big Poes), Shaboms, Shell Blades, Skulltulas, Skullwalltulas, Spikes, Stingers, Tailpasarans and Tektites",
         ),
         toggle(
             Setting::EnemyDropsTough,

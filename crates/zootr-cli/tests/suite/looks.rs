@@ -166,7 +166,6 @@ fn every_statue_is_silent_and_solid() {
         actor::ENEMY_OCTOROK,
         actor::ENEMY_POE_AMY,
         actor::ENEMY_POE_BETH,
-        actor::ENEMY_POE_BIG,
         actor::ENEMY_POE_JOELLE,
         actor::ENEMY_SHABOM_ALWAYS_RESPAWN,
         actor::ENEMY_SHABOM,

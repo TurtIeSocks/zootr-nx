@@ -684,7 +684,7 @@ mod tests {
             (&FLYING_POTS, 23),
             (&HIVES, 21),
             (&BUTTERFLIES, 22),
-            (&SMALL, 571),
+            (&SMALL, 561),
             (&TOUGH, 243),
             (&MINI_BOSSES, 10),
             (&FORTRESS_KEYS, 4),

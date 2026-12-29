@@ -29,8 +29,9 @@ pub const MINI_BOSSES: Kind = Kind {
 };
 
 /// The small ones, less the Gold Skulltulas (checks of their own), the Deku
-/// Tree's scrubs, whose puzzle pays for them, and the piles of leaves some
-/// scrubs hide in.
+/// Tree's scrubs, whose puzzle pays for them, the piles of leaves some
+/// scrubs hide in, and the Big Poes, whose drop is the soul the Poe collector
+/// buys.
 pub const SMALL: Kind = Kind {
     actors: &[
         actor::ENEMY_BABY_DODONGO,
@@ -51,7 +52,6 @@ pub const SMALL: Kind = Kind {
         actor::ENEMY_LEEVER_FIXED,
         actor::ENEMY_OCTOROK,
         actor::ENEMY_POE,
-        actor::ENEMY_POE_BIG,
         actor::ENEMY_POE_HYRULE,
         actor::ENEMY_SCRUB_MAD,
         actor::ENEMY_SHABOM,
@@ -136,7 +136,7 @@ pub fn on(new_game: &NewGame) -> impl Iterator<Item = &'static Kind> {
 /// Link, Dodongo's Cavern's Lizalfos, the Anubises, the Spirit Temple's
 /// returning Armos, the Baris and the tentacles. So does a Poe, whose spirit
 /// only fits a bottle.
-const DROPS: [(&ActorName, &ItemName); 76] = [
+const DROPS: [(&ActorName, &ItemName); 75] = [
     (actor::ENEMY_BABY_DODONGO, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_BARI, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_BIRI, item::OBJ_RUPEE_GREEN),
@@ -155,7 +155,6 @@ const DROPS: [(&ActorName, &ItemName); 76] = [
     (actor::ENEMY_LEEVER_FIXED, item::OBJ_MAGIC_JAR_SMALL),
     (actor::ENEMY_OCTOROK, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_POE, item::OBJ_RUPEE_GREEN),
-    (actor::ENEMY_POE_BIG, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_POE_HYRULE, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_SCRUB_MAD, item::OBJ_RUPEE_GREEN),
     (actor::ENEMY_SHABOM, item::OBJ_RUPEE_GREEN),
@@ -246,12 +245,13 @@ mod tests {
 
     #[test]
     fn a_group_is_its_souls_enemies_less_the_ones_left_out() {
-        const OUT: [&ActorName; 12] = [
+        const OUT: [&ActorName; 13] = [
             actor::ENEMY_DEAD_HAND_HAND,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_02,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_03,
             actor::ENEMY_MIDDLE_BOSS_GERUDO_THIEF_04,
+            actor::ENEMY_POE_BIG,
             actor::ENEMY_RE_DEAD_CLIMAX_ONLY,
             actor::ENEMY_SCRUB_DEKU,
             actor::ENEMY_SCRUB_DEKU_BROTHERS,

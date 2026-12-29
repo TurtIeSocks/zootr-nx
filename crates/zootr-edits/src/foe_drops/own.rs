@@ -19,7 +19,7 @@ use crate::pickups::landing::{self, Donors, path};
 use crate::pickups::shared;
 
 /// Each death graph, and every actor whose pack carries it.
-const GRAPHS: [(&Name, &[&ActorName]); 17] = [
+const GRAPHS: [(&Name, &[&ActorName]); 16] = [
     (
         field::BABY_DODONGO_ACTION_INTERRUPTDIE_MODULE,
         &[
@@ -102,7 +102,6 @@ const GRAPHS: [(&Name, &[&ActorName]); 17] = [
             actor::ENEMY_POE_SHARP,
         ],
     ),
-    (field::POE_BIG_ACTION_DIE_MODULE, &[actor::ENEMY_POE_BIG]),
 ];
 
 /// Edit the death graph of each of `kinds` that has one.

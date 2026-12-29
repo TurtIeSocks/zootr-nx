@@ -970,7 +970,6 @@ pub const PLAYER_CHILD_BARS: &Name = &n!(0x27a2ca38cf60cef7);
 pub const PLAYER_LIFTER_REF: &Name = &n!(0x4f00d1ecd1a50c87);
 pub const PLUS: &Name = &n!(0xcce75a19b57e0095);
 pub const POE_ACTION_INTERRUPTDIE_MODULE: &Name = &n!(0xa5c45553373c94c0);
-pub const POE_BIG_ACTION_DIE_MODULE: &Name = &n!(0xa660967a6551af05);
 pub const POINTS: &Name = &n!(0xcabf78417c4e5d86);
 pub const POINT_LIGHT_RIG_HASH: &Name = &n!(0x1324a510f49895f3);
 pub const POINT_LIGHT_RIG_SETTING: &Name = &n!(0xfa2e5166206356b9);
