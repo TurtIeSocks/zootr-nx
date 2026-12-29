@@ -28,5 +28,6 @@ ap/znx/data/pool.json merge=generated linguist-generated
 ap/znx/data/world.json merge=generated linguist-generated
 
 # Written by `zootr logic schema` and compared byte for byte by its
-# freshness tests, so they check out with LF on every OS.
-crates/zootr-logic/schema/*.json text eol=lf
+# freshness tests, so they check out with LF on every OS. A merge keeps the
+# branch's side, as the export's does, then the schemas are written again.
+crates/zootr-logic/schema/*.json text eol=lf merge=generated linguist-generated

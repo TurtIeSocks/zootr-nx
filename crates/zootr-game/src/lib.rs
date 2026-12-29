@@ -17,6 +17,7 @@ macro_rules! needs_names {
 pub mod actors;
 pub mod banks;
 pub mod breakables;
+pub mod by_line;
 pub mod checks;
 pub mod clock;
 pub mod copies;

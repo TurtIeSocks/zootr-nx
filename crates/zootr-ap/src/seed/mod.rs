@@ -151,9 +151,10 @@ impl<'a> Dump<'a> {
         self.data.rooms(&self.book)
     }
 
-    /// What a seed's rules resolve against, with `open` left open.
-    fn ctx(&self, new_game: &NewGame, open: &Words, doors: &Entrances) -> Ctx {
-        Ctx {
+    /// What a seed's rules resolve against, with `open` left open. It has
+    /// the seed's enemies: `defeat` asks nothing without them.
+    fn ctx(&self, new_game: &NewGame, open: &Words, doors: &Entrances) -> Result<Ctx> {
+        let ctx = Ctx {
             open: open.clone(),
             lines: lines(new_game, open),
             // Read for the world's rules, with words left open: each
@@ -161,13 +162,15 @@ impl<'a> Dump<'a> {
             carried_prices: !open.is_empty(),
             landing: self.spawns.starts().to_vec(),
             ..Ctx::new(new_game, doors)
-        }
+        };
+        Ok(ctx.with_defeats(self.romfs)?.unwrap_or(ctx))
     }
 
     /// What `goal` asks of Link in a seed of `new_game` with `open` left
     /// open.
     pub(super) fn goal(&self, goal: &Goal, new_game: &NewGame, open: &Words) -> Result<Need> {
-        goal.need(&self.book, &self.ctx(new_game, open, &Entrances::default()))
+        let ctx = self.ctx(new_game, open, &Entrances::default())?;
+        goal.need(&self.book, &ctx)
     }
 
     /// The deal `settings` make, with no logic built.
@@ -242,7 +245,7 @@ impl Seed {
             false => None,
         };
         let doors = rolled.unwrap_or_default();
-        let ctx = dump.ctx(new_game, open, &doors);
+        let ctx = dump.ctx(new_game, open, &doors)?;
         let here: BTreeSet<u64> = checks.iter().map(|c| c.hash).collect();
         let gifts = (dump.all.iter()).filter(|c| gifts::of(c).is_some());
         let undealt: Vec<ItemCheck> = (gifts.filter(|c| !here.contains(&c.hash)))

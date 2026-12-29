@@ -74,6 +74,12 @@ fn counted(items: &[&str], item_ids: &HashMap<&str, u64>) -> Result<Vec<Value>> 
     Ok(counts.into_iter().map(one).collect())
 }
 
+/// The roll a case of `settings` starts from: its options' own, so a case
+/// added before it doesn't roll it again.
+pub fn roll(settings: &Settings) -> u64 {
+    ounce_formats::fnv1a64(Value::Object(changed(settings)).to_string().as_bytes())
+}
+
 /// The golden case of `settings` the world refuses, as `refused` says:
 /// its options, and the dungeon its error names.
 pub fn refused(settings: &Settings, refused: &Refused) -> Result<Value> {
@@ -91,19 +97,13 @@ pub struct Sheet<'a> {
 }
 
 impl Sheet<'_> {
-    /// Golden case `n`: `seed`, built with `settings` set, and its rows. The
+    /// A golden case: `seed`, built with `settings` set, and its rows. The
     /// last row holds the whole pool, which the world's own has to match.
-    pub fn case(
-        &self,
-        n: usize,
-        settings: &Settings,
-        seed: &Seed,
-        rolled: &Rolled,
-    ) -> Result<Value> {
+    pub fn case(&self, settings: &Settings, seed: &Seed, rolled: &Rolled) -> Result<Value> {
         let mut rows = Vec::new();
         for share in 0..=SHARES {
             let mut pool = seed.dealt.pool.clone();
-            Rng::new((n * SHARES + share) as u64).shuffle(&mut pool);
+            Rng::new(roll(settings).wrapping_add(share as u64)).shuffle(&mut pool);
             pool.truncate(pool.len() * share / SHARES);
             let mut have = seed.start.clone();
             pool.iter().for_each(|i| have.add(i));

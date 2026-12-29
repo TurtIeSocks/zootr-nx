@@ -1,329 +1,67 @@
 {
-  "$schema": "http://json-schema.org/draft-07/schema#",
-  "additionalProperties": false,
-  "definitions": {
-    "FloorClaim": {
-      "additionalProperties": false,
-      "description": "Floor walk-joined to `at` that no room had joins this file's room.",
-      "properties": {
-        "at": {
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": "string"
-        },
-        "evidence": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "why": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "at",
-        "why"
-      ],
-      "type": "object"
-    },
-    "Grotto": {
-      "additionalProperties": false,
-      "description": "A grotto under a hole in an area's map (grotto pins spec): the\nentrance marker in its mouth, the parts under it (the one Link lands\nin first), and the checks and named gossip stones in it, each stone by\nits name's [`crate::known::hash`]. Derive writes it; a wrong one is a\nderive fix.",
-      "properties": {
-        "checks": {
-          "default": [],
-          "items": {
-            "format": "uint64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        },
-        "mouth": {
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": "string"
-        },
-        "parts": {
-          "items": {
-            "pattern": "^[a-z]+$",
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "stones": {
-          "default": [],
-          "items": {
-            "format": "uint64",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "type": "array"
-        }
-      },
-      "required": [
-        "mouth",
-        "parts"
-      ],
-      "type": "object"
-    },
-    "Part": {
-      "additionalProperties": false,
-      "description": "One part of a room past its main one (room parts spec, parts by\nhand): the floor Link walks both ways from `at`. A confirmed file\nnames it; derive writes it into the baseline.",
-      "properties": {
-        "at": {
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": "string"
-        },
-        "evidence": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "floor": {
-          "default": null,
-          "description": "The floor its outline is drawn on, by its label (`B1`): given with\n`outline` or not at all.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "heights": {
-          "default": [],
-          "description": "How high each of its outline's corners is, in m, ring by ring: at\nany spot in it the zone's floor is the one nearest what they give\nthere. None for a zone drawn before it was kept (map in 3D spec, 5).",
-          "items": {
-            "items": {
-              "format": "float",
-              "type": "number"
-            },
-            "type": "array"
-          },
-          "type": "array"
-        },
-        "key": {
-          "pattern": "^[a-z]+$",
-          "type": "string"
-        },
-        "other-age": {
-          "description": "The zone it is on the other age's map, which names this one back:\nthe editor changes the two as one (`draw::ages`).",
-          "pattern": "^[a-z]+$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "outline": {
-          "default": [],
-          "description": "A zone's outline on the map, drawn by hand: a ring round each\nstretch of it and each hole, by its corners on the ground, x and z\nin the map's own metres. Only the map reads it (hand-owned places\nspec, A4).",
-          "items": {
-            "items": {
-              "items": {
-                "format": "float",
-                "type": "number"
-              },
-              "maxItems": 2,
-              "minItems": 2,
-              "type": "array"
-            },
-            "type": "array"
-          },
-          "type": "array"
-        },
-        "region": {
-          "default": null,
-          "description": "The hand region it stands for: a hand rule's `region` names it\nonce its area is live.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "why": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "key",
-        "at",
-        "why"
-      ],
-      "type": "object"
-    },
-    "PartName": {
-      "additionalProperties": false,
-      "description": "A part's name in words (map rooms layer spec): `part`'s, or with\n`at`, the part whose spot that is, so the name stays on its floor when\na derive letters the parts afresh. Only yours: derive writes none.",
-      "properties": {
-        "at": {
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "name": {
-          "type": "string"
-        },
-        "part": {
-          "pattern": "^[a-z]+$",
-          "type": "string"
-        }
-      },
-      "required": [
-        "part",
-        "name"
-      ],
-      "type": "object"
-    },
-    "Spot": {
-      "additionalProperties": false,
-      "description": "An exit or a spot Link lands on, keyed by [`spot`].",
-      "properties": {
-        "evidence": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "hash": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "name": {
-          "description": "For people: logic keys a spot by its hash.",
-          "type": "string"
-        },
-        "part": {
-          "description": "The part of the room it's in, when not [`MAIN`].",
-          "pattern": "^[a-z]+$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "part-at": {
-          "description": "The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.",
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": [
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "hash",
-        "name"
-      ],
-      "type": "object"
-    },
-    "Wall": {
-      "additionalProperties": false,
-      "description": "A wall the collision misses, from `from` to `to` (confirmed walls\nspec): no walk or step crosses it.",
-      "properties": {
-        "evidence": {
-          "default": [],
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "from": {
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": "string"
-        },
-        "tall": {
-          "default": 2.0,
-          "description": "How far it stands over `from` and `to`, in m.",
-          "format": "float",
-          "type": "number"
-        },
-        "to": {
-          "pattern": "^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$",
-          "type": "string"
-        },
-        "why": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "from",
-        "to",
-        "why"
-      ],
-      "type": "object"
-    }
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "additionalProperties": false,
+ "definitions": {
+  "FloorClaim": {"additionalProperties":false,"description":"Floor walk-joined to `at` that no room had joins this file's room.","properties":{"at":{"pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":"string"},"evidence":{"default":[],"items":{"type":"string"},"type":"array"},"why":{"type":"string"}},"required":["at","why"],"type":"object"},
+  "Grotto": {
+   "additionalProperties": false,
+   "description": "A grotto under a hole in an area's map (grotto pins spec): the\nentrance marker in its mouth, the parts under it (the one Link lands\nin first), and the checks and named gossip stones in it, each stone by\nits name's [`crate::known::hash`]. Derive writes it; a wrong one is a\nderive fix.",
+   "properties": {"checks":{"default":[],"items":{"format":"uint64","minimum":0,"type":"integer"},"type":"array"},"mouth":{"pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":"string"},"parts":{"items":{"pattern":"^[a-z]+$","type":"string"},"type":"array"},"stones":{"default":[],"items":{"format":"uint64","minimum":0,"type":"integer"},"type":"array"}},
+   "required": ["mouth","parts"],
+   "type": "object"
   },
-  "description": "`areas/**/spots.toml`, `spots.derived.toml` and `spots.drawn.toml`",
-  "properties": {
-    "arrival": {
-      "items": {
-        "$ref": "#/definitions/Spot"
-      },
-      "type": "array"
-    },
-    "exit": {
-      "items": {
-        "$ref": "#/definitions/Spot"
-      },
-      "type": "array"
-    },
-    "floor": {
-      "items": {
-        "$ref": "#/definitions/FloorClaim"
-      },
-      "type": "array"
-    },
-    "grotto": {
-      "items": {
-        "$ref": "#/definitions/Grotto"
-      },
-      "type": "array"
-    },
-    "hot": {
-      "type": [
-        "boolean",
-        "null"
-      ]
-    },
-    "hot-parts": {
-      "items": {
-        "pattern": "^[a-z]+$",
-        "type": "string"
-      },
-      "type": [
-        "array",
-        "null"
-      ]
-    },
-    "part": {
-      "items": {
-        "$ref": "#/definitions/Part"
-      },
-      "type": "array"
-    },
-    "part-name": {
-      "items": {
-        "$ref": "#/definitions/PartName"
-      },
-      "type": "array"
-    },
-    "room": {
-      "format": "uint32",
-      "minimum": 0,
-      "type": [
-        "integer",
-        "null"
-      ]
-    },
-    "wall": {
-      "items": {
-        "$ref": "#/definitions/Wall"
-      },
-      "type": "array"
-    }
+  "Part": {
+   "additionalProperties": false,
+   "description": "One part of a room past its main one (room parts spec, parts by\nhand): the floor Link walks both ways from `at`. A confirmed file\nnames it; derive writes it into the baseline.",
+   "properties": {
+    "at": {"pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":"string"},
+    "evidence": {"default":[],"items":{"type":"string"},"type":"array"},
+    "floor": {"default":null,"description":"The floor its outline is drawn on, by its label (`B1`): given with\n`outline` or not at all.","type":["string","null"]},
+    "heights": {"default":[],"description":"How high each of its outline's corners is, in m, ring by ring: at\nany spot in it the zone's floor is the one nearest what they give\nthere. None for a zone drawn before it was kept (map in 3D spec, 5).","items":{"items":{"format":"float","type":"number"},"type":"array"},"type":"array"},
+    "key": {"pattern":"^[a-z]+$","type":"string"},
+    "other-age": {"description":"The zone it is on the other age's map, which names this one back:\nthe editor changes the two as one (`draw::ages`).","pattern":"^[a-z]+$","type":["string","null"]},
+    "outline": {"default":[],"description":"A zone's outline on the map, drawn by hand: a ring round each\nstretch of it and each hole, by its corners on the ground, x and z\nin the map's own metres. Only the map reads it (hand-owned places\nspec, A4).","items":{"items":{"items":{"format":"float","type":"number"},"maxItems":2,"minItems":2,"type":"array"},"type":"array"},"type":"array"},
+    "region": {"default":null,"description":"The hand region it stands for: a hand rule's `region` names it\nonce its area is live.","type":["string","null"]},
+    "why": {"type":"string"}
+   },
+   "required": ["key","at","why"],
+   "type": "object"
   },
-  "title": "A place's spots",
-  "type": "object"
+  "PartName": {"additionalProperties":false,"description":"A part's name in words (map rooms layer spec): `part`'s, or with\n`at`, the part whose spot that is, so the name stays on its floor when\na derive letters the parts afresh. Only yours: derive writes none.","properties":{"at":{"pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":["string","null"]},"name":{"type":"string"},"part":{"pattern":"^[a-z]+$","type":"string"}},"required":["part","name"],"type":"object"},
+  "Spot": {
+   "additionalProperties": false,
+   "description": "An exit or a spot Link lands on, keyed by [`spot`].",
+   "properties": {
+    "evidence": {"default":[],"items":{"type":"string"},"type":"array"},
+    "hash": {"format":"uint32","minimum":0,"type":"integer"},
+    "name": {"description":"For people: logic keys a spot by its hash.","type":"string"},
+    "part": {"description":"The part of the room it's in, when not [`MAIN`].","pattern":"^[a-z]+$","type":["string","null"]},
+    "part-at": {"description":"The spot derive wrote for `part` (`pins`): yours names it beside\nthe letter, which a rederive may give another part.","pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":["string","null"]}
+   },
+   "required": ["hash","name"],
+   "type": "object"
+  },
+  "Wall": {
+   "additionalProperties": false,
+   "description": "A wall the collision misses, from `from` to `to` (confirmed walls\nspec): no walk or step crosses it.",
+   "properties": {"evidence":{"default":[],"items":{"type":"string"},"type":"array"},"from":{"pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":"string"},"tall":{"default":2.0,"description":"How far it stands over `from` and `to`, in m.","format":"float","type":"number"},"to":{"pattern":"^\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*,\\s*[-+]?(\\d+\\.?\\d*|\\.\\d+)([eE][-+]?\\d+)?\\s*$","type":"string"},"why":{"type":"string"}},
+   "required": ["from","to","why"],
+   "type": "object"
+  }
+ },
+ "description": "`areas/**/spots.toml`, `spots.derived.toml` and `spots.drawn.toml`",
+ "properties": {
+  "arrival": {"items":{"$ref":"#/definitions/Spot"},"type":"array"},
+  "exit": {"items":{"$ref":"#/definitions/Spot"},"type":"array"},
+  "floor": {"items":{"$ref":"#/definitions/FloorClaim"},"type":"array"},
+  "grotto": {"items":{"$ref":"#/definitions/Grotto"},"type":"array"},
+  "hot": {"type":["boolean","null"]},
+  "hot-parts": {"items":{"pattern":"^[a-z]+$","type":"string"},"type":["array","null"]},
+  "part": {"items":{"$ref":"#/definitions/Part"},"type":"array"},
+  "part-name": {"items":{"$ref":"#/definitions/PartName"},"type":"array"},
+  "room": {"format":"uint32","minimum":0,"type":["integer","null"]},
+  "wall": {"items":{"$ref":"#/definitions/Wall"},"type":"array"}
+ },
+ "title": "A place's spots",
+ "type": "object"
 }

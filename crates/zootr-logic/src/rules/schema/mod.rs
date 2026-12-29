@@ -15,6 +15,8 @@ use schemars::JsonSchema;
 use schemars::generate::{SchemaGenerator, SchemaSettings};
 use serde_json::{Map, Value, json};
 
+use zootr_game::by_line;
+
 use super::Book;
 use super::files::{Ability, RuleFile};
 use super::halves::HAND_TABLES;
@@ -351,11 +353,6 @@ fn standard_files(kind: &str) -> String {
     format!("`areas/**/{kind}.toml`, `{kind}.derived.toml` and `{kind}.drawn.toml`")
 }
 
-/// A schema's text as committed.
-pub fn text(schema: &Value) -> String {
-    serde_json::to_string_pretty(schema).expect("a schema writes") + "\n"
-}
-
 /// The schema file of `name` in `dir`.
 fn path(dir: &Path, name: &str) -> std::path::PathBuf {
     dir.join(format!("{name}.json"))
@@ -366,7 +363,7 @@ pub fn write(dir: &Path, schemas: &[(&str, Value)]) -> Result<()> {
     std::fs::create_dir_all(dir).with_context(|| dir.display().to_string())?;
     for (name, schema) in schemas {
         let path = path(dir, name);
-        std::fs::write(&path, text(schema)).with_context(|| path.display().to_string())?;
+        std::fs::write(&path, by_line::text(schema)).with_context(|| path.display().to_string())?;
     }
     Ok(())
 }
@@ -381,7 +378,7 @@ pub fn assert_fresh(schemas: &[(&str, Value)]) {
     }
     let stale: Vec<&str> = (schemas.iter())
         .filter(|(name, schema)| {
-            std::fs::read_to_string(path(dir, name)).ok() != Some(text(schema))
+            std::fs::read_to_string(path(dir, name)).ok() != Some(by_line::text(schema))
         })
         .map(|(name, _)| *name)
         .collect();

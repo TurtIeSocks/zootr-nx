@@ -10,18 +10,19 @@ def load(name: str):
 
 
 def shared(world: dict) -> dict:
-    """`world` with each `{"ref": n}` as the rule it names: the export
-    writes a rule many places hold once, in `rules`, each after the rules
-    it holds."""
-    rules = []
+    """`world` with each `{"ref": name}` as the rule it names: the export
+    writes a rule many places hold once, in `rules`."""
+    rules = world.pop("rules")
+
+    @cache
+    def rule(name):
+        return expand(rules[name])
 
     def expand(tree):
         if isinstance(tree, dict):
-            return rules[tree["ref"]] if "ref" in tree else {k: expand(v) for k, v in tree.items()}
+            return rule(tree["ref"]) if "ref" in tree else {k: expand(v) for k, v in tree.items()}
         return [expand(v) for v in tree] if isinstance(tree, list) else tree
 
-    for rule in world.pop("rules"):
-        rules.append(expand(rule))
     return expand(world)
 
 

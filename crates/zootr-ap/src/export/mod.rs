@@ -267,15 +267,15 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
         slots: &slots,
     };
     // The app's fill and the world roll the starts and warps again until they beat
-    // the seed with room to begin, and a case's seed does too: past its
-    // first try, each takes a seed no other case's first try does.
+    // the seed with room to begin, and a case's seed does too.
     let golden_cases = par_map(&cases, |&(n, s)| {
+        let roll = golden::roll(s);
         // The case by its try's seed, or why that didn't settle.
         let attempt = |k: usize| -> Result<Result<Value, String>> {
-            let seed = (n + k * cases.len()) as u64;
+            let seed = roll.wrapping_add(k as u64);
             let lay = Lay {
                 pools: &pools,
-                n,
+                n: roll as usize,
                 every: false,
             };
             let mut case = match Seed::rolled_in(&dump, s, seed, lay) {
@@ -285,7 +285,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
                     if let Some((dungeon, _)) = seed.stranded() {
                         return Ok(Err(format!("{dungeon} keeps a key out of reach")));
                     }
-                    let case = sheet.case(n, s, &seed, &rolled)?;
+                    let case = sheet.case(s, &seed, &rolled)?;
                     if rolled.may_dead_end() && !golden::playable(&case) {
                         return Ok(Err(golden::reached(&case)));
                     }
@@ -345,7 +345,7 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     .collect::<Result<()>>()?;
     laps.lap("keys kept inside");
     let mut out = BTreeMap::new();
-    out.insert("world.json", pretty(&world)?);
+    out.insert("world.json", zootr_game::by_line::text(&world));
     out.insert("items.json", pretty(&Value::Array(items))?);
     out.insert(
         "pool.json",
