@@ -55,6 +55,7 @@ const EFFECTS: Link = (field::E_LINK_REF, field::E_LINK_USER_NAME);
 /// Sounds a pickup plays: the Fire Arrow's crackle, a drop's landing.
 const SOUNDS: Link = (field::S_LINK_REF, field::S_LINK_USER_NAME);
 const SPHERE: &str = "Sphere";
+const CAPSULE: &str = "Capsule";
 const CENTRE: &str = "Center";
 const RADIUS: &str = "Radius";
 
@@ -444,7 +445,8 @@ impl StandIn<'_> {
     ///
     /// Its body goes under its model so the model's lowest point, in the
     /// clip it plays at rest, rests on the floor, or hovering where the
-    /// template's (the token's) hovered. The template's body sits
+    /// template's (the token's) hovered. One that falls keeps its top
+    /// ([`stretch`]). The template's body sits
     /// under its own model, and a token's, medallion's or Hookshot's model
     /// is centred on its origin, so on the template's body they lay half in
     /// the floor (maintainer, 2026-11-14). It moves both ways: a pose that
@@ -499,6 +501,9 @@ impl StandIn<'_> {
             };
             if by.abs() >= least {
                 let file = edited(template, path, &format!("{name}_{shape}"), |s| {
+                    if by > 0.0 && matches!(rests, Rests::Falling) && shape.starts_with(BODY) {
+                        return stretch(s, by);
+                    }
                     lower(s, by);
                     Ok(())
                 })?;
@@ -678,6 +683,35 @@ fn bounds_bottom(shape: &BymlMap) -> Result<f32> {
     float(least.look("Y").context("no height")?).context("no height")
 }
 
+/// A falling body's ball, drawn out into a capsule that reaches `by` lower
+/// and as high as before, as the game's rupees fall in one. A drop starts
+/// at its holder's origin, which can sit in a slope, and a ball lowered
+/// whole starts in the ground there and falls through it: a boss key's
+/// came to rest 2 m under its grass (played 2026-12-29).
+fn stretch(shape: &mut BymlMap, by: f32) -> Result<()> {
+    let ball = shape.remove(SPHERE).context("no sphere")?;
+    let [ball] = ball.as_array()? else {
+        anyhow::bail!("a body of more than one sphere");
+    };
+    let mut bar = ball.as_map()?.clone();
+    let top = bar.remove(CENTRE).context("no centre")?;
+    let drawn = |point: &Byml, by| -> Result<Byml> {
+        let mut point = point.as_map()?.clone();
+        lower(&mut point, by);
+        Ok(Byml::Map(point))
+    };
+    bar.insert("CenterB".into(), drawn(&top, by)?);
+    bar.insert("CenterA".into(), top);
+    shape.insert(CAPSULE.into(), Byml::Array(vec![Byml::Map(bar)]));
+    let bounds = shape.get_mut(field::AUTO_CALC.get()).context("no bounds")?;
+    let bounds = bounds.as_mut_map()?;
+    for (key, by) in [(CENTRE, by / 2.0), ("Min", by)] {
+        let point = drawn(bounds.get(key).context("no bound")?, by)?;
+        bounds.insert(key.into(), point);
+    }
+    Ok(())
+}
+
 /// Every point in a shape, `by` lower.
 fn lower(shape: &mut BymlMap, by: f32) {
     let point = shape.contains_key("X") && shape.contains_key("Z");
@@ -714,5 +748,47 @@ mod tests {
             ["7.Scale.0=0.9", "7.Scale.1=0.9", "7.Scale.2=0.9"]
         );
         assert!(Placed::default().fields(7).is_empty());
+    }
+
+    #[test]
+    fn a_stretched_ball_reaches_lower_and_as_high_as_before() {
+        let point = |y: f32| {
+            let of = |(axis, at): (&str, f32)| (axis.into(), Byml::Float(at));
+            Byml::Map(
+                [("X", 0.0), ("Y", y), ("Z", 0.0)]
+                    .map(of)
+                    .into_iter()
+                    .collect(),
+            )
+        };
+        let map = |of: Vec<(&str, Byml)>| -> BymlMap {
+            of.into_iter().map(|(k, v)| (k.into(), v)).collect()
+        };
+        let ball = map(vec![(CENTRE, point(0.5)), (RADIUS, Byml::Float(0.25))]);
+        let bounds = map(vec![
+            (CENTRE, point(0.5)),
+            ("Max", point(0.75)),
+            ("Min", point(0.25)),
+        ]);
+        let mut shape = map(vec![
+            (field::AUTO_CALC.get(), Byml::Map(bounds)),
+            (SPHERE, Byml::Array(vec![Byml::Map(ball)])),
+        ]);
+        stretch(&mut shape, 0.5).unwrap();
+        let bar = map(vec![
+            ("CenterA", point(0.5)),
+            ("CenterB", point(0.0)),
+            (RADIUS, Byml::Float(0.25)),
+        ]);
+        let bounds = map(vec![
+            (CENTRE, point(0.25)),
+            ("Max", point(0.75)),
+            ("Min", point(-0.25)),
+        ]);
+        let stretched = map(vec![
+            (field::AUTO_CALC.get(), Byml::Map(bounds)),
+            ("Capsule", Byml::Array(vec![Byml::Map(bar)])),
+        ]);
+        assert_eq!(shape, stretched);
     }
 }

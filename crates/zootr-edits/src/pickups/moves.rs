@@ -830,7 +830,7 @@ mod tests {
         for part in FALLS {
             assert!(component(&table, part).is_some(), "no {part}");
         }
-        // Each drop's body moves till its lowest point meets its model's
+        // Each drop's body reaches down till its lowest point meets its model's
         // lowest point in the pose it plays at rest (the posed hulls under
         // the bind fix, `fc054113`): a centred Hookshot's further than a
         // boomerang's.
@@ -855,22 +855,24 @@ mod tests {
             );
             (physics, shape)
         };
-        let body = |name: &str| -> (String, f32) {
+        // Its top stays where the template's is: a drop starts at its
+        // holder's origin, and a body that starts in the ground falls
+        // through it (played 2026-12-29).
+        let body = |name: &str| -> (String, [f32; 2]) {
             let (physics, shape) = shape(name, "Body");
-            let sphere = shape["Sphere"].as_array().unwrap()[0]
-                .as_map()
-                .unwrap()
-                .clone();
-            let y = sphere["Center"].as_map().unwrap()["Y"].as_float().unwrap();
-            (physics, y - sphere["Radius"].as_float().unwrap())
+            let bar = shape["Capsule"].as_array().unwrap()[0].as_map().unwrap();
+            let y = |end: &str| bar[end].as_map().unwrap()["Y"].as_float().unwrap();
+            let radius = bar["Radius"].as_float().unwrap();
+            (physics, [y("CenterB") - radius, y("CenterA")])
         };
         for (name, base) in [
             (&dropped, -0.012_817_308),
             (&set(centred, POTS.field), -0.251),
         ] {
-            let (physics, bottom) = body(name);
+            let (physics, [bottom, top]) = body(name);
             assert!(physics.contains(name.as_str()), "{physics}");
             assert!((bottom - base).abs() < 1e-4, "{name}: {bottom}");
+            assert_eq!(top, 0.3, "{name}");
         }
         // What a hook hits starts there too, on one lying around as well: a
         // hook went through the lower half of a centred model.
