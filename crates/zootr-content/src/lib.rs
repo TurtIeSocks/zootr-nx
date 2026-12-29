@@ -30,6 +30,7 @@ pub mod bombchu_bags;
 pub mod boss_doors;
 pub mod bronze_scale;
 pub mod check_point;
+pub mod collected;
 pub mod counter;
 pub mod counts;
 pub mod dog_coat;

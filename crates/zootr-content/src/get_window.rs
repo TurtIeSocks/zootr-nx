@@ -4,12 +4,15 @@
 //! what it leaves out. That covers `GetPouchContent`'s default window and
 //! every inline grant a setting copied into its own flow ([`crate::grant`]).
 //!
-//! Junk lying on the ground isn't even held up ([`no_hold`]).
+//! Junk lying on the ground isn't even held up ([`no_hold`]). Hearts and
+//! Gold Skulltula Tokens go as junk does: their counter says it all
+//! ([`collected`]).
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{EventKind, Flowchart, Link, Value};
 use ounce_romfs::Romfs;
 
+use crate::collected;
 use crate::flows::{self, IS_STRING, Model, Rewrites, param};
 use crate::grant::{self, GET_LINES, POUCH};
 use crate::ice_traps::JUNK;
@@ -55,6 +58,27 @@ const fn pickup(does: &'static EntryName) -> (&'static ActorName, &'static Entry
     (actor::POUCH_CONTENT_GUEST_PERFORMER, does)
 }
 
+/// Where a get heals Link and fills his heart gauge: a get's own, and the
+/// shop's.
+const HEALS: [&EntryName; 2] = [CHECK_HEART, entry::CHECK_HEART_SHOP];
+const CHECK_HEART: &EntryName = entry::CHECK_HEART;
+const WAIT: (&ActorName, &EntryName) = (actor::EVENT_SYSTEM_ACTOR, entry::EVENT_WAIT);
+/// The gauge filling up, which the heal waits for.
+const FILLS: (&ActorName, &EntryName) = (
+    actor::UI_SYSTEM_ACTOR,
+    entry::EVENT_START_RECOVER_OR_ADD_HEART_GAUGE,
+);
+/// The longest of the heal's waits that isn't there to hold Link: the one
+/// between the heal and the gauge.
+const SETTLES: i32 = 3;
+
+/// The get windows [`POUCH`] keeps for a heart and for a token, in the place
+/// of the default one.
+const OWN_WINDOWS: [&EntryName; 2] = [
+    entry::OPEN_GET_WINDOW_HEART_PIECE,
+    entry::OPEN_GET_WINDOW_TOKEN_GOLD,
+];
+
 /// How the name of an item that brings several of another reads.
 const BUNDLE: &str = "Bundle";
 /// How a menu slot's name starts, which no get ever names.
@@ -73,13 +97,16 @@ const SINGLES: [&ItemName; 9] = [
     item::SHOP_DEKU_STICK,
 ];
 
-/// Whether `item`'s get says nothing: it's [`JUNK`], or ammo the pouch
-/// files as an item, by the piece or the bundle.
+/// Whether `item`'s get says nothing: it's [`JUNK`], ammo the pouch files as
+/// an item, by the piece or the bundle, or one its counter says it all for.
 fn is_silent(item: &Item) -> bool {
     let name = item.item;
     let bundle = || item.category() == Category::Item && name.contains(BUNDLE);
     !name.starts_with(SLOT)
-        && (JUNK.contains(&item.category()) || SINGLES.contains(&&name) || bundle())
+        && (JUNK.contains(&item.category())
+            || SINGLES.contains(&&name)
+            || collected::counts(&name)
+            || bundle())
 }
 
 /// Every item whose get says nothing in a randomizer.
@@ -189,7 +216,47 @@ pub fn one_page(rewrites: &mut Rewrites, traps: &[ItemName]) -> Result<()> {
 /// Step over both lines for `junk` in every get window the seed has. Before
 /// [`one_page`], which finds the lines where this moves them.
 pub fn no_page(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
+    rewrites.edit(POUCH, |flow| {
+        for window in OWN_WINDOWS {
+            let calls = flows::calls(flow, window);
+            ensure!(!calls.is_empty(), "{} never calls {window}", flow.name);
+            for call in calls {
+                if let EventKind::SubFlow { entry_point, .. } = &mut flow.events[call as usize].kind
+                {
+                    *entry_point = entry::DEFAULT_GET_MESSAGE.to_string();
+                }
+            }
+        }
+        Ok(())
+    })?;
     each_window(rewrites, junk, skip_both)
+}
+
+/// Has a heart heal Link and fill his gauge as he goes on: the get waited two
+/// seconds and more for it.
+pub fn no_heal_hold(rewrites: &mut Rewrites) -> Result<()> {
+    rewrites.edit(PICKUP, |flow| {
+        for heal in HEALS {
+            let runs = flows::reachable(flow, heal)?;
+            let of = |what| {
+                let all = flows::running(flow, what).into_iter();
+                all.filter(|e| runs.contains(e)).collect::<Vec<_>>()
+            };
+            let (waits, fills) = (of(WAIT), of(FILLS));
+            ensure!(!fills.is_empty(), "{heal} never fills the gauge");
+            for e in waits {
+                let params = flows::params_mut(&mut flow.events[e as usize].kind);
+                if flows::int(params, field::FRAMES).is_some_and(|n| n > SETTLES) {
+                    flows::set(params, field::FRAMES, Value::Int(vec![1]))?;
+                }
+            }
+            for e in fills {
+                let params = flows::params_mut(&mut flow.events[e as usize].kind);
+                flows::set(params, field::IS_WAIT_END, Value::Bool(vec![false]))?;
+            }
+        }
+        Ok(())
+    })
 }
 
 /// Has Link take each of `junk` off the ground as he takes a loose drop,
@@ -207,11 +274,20 @@ pub fn no_hold(rewrites: &mut Rewrites, junk: &[ItemName]) -> Result<()> {
         let leave = leave?.push(flow, reason, None)?;
         let heal = heal?.push(flow, [], Some(leave))?;
         let cures = cures.ask(flow, [], heal, leave)?;
-        let count = count?.push(flow, [], Some(cures))?;
-        let add = add?.push(flow, [], Some(count))?;
-        let take = bag?.push(flow, [], Some(add))?;
+        let gauge = *(flows::calls(flow, CHECK_HEART).first()).context("no get heals")?;
+        let gauge = flow.copy(gauge, Some(leave));
+        let (bag, add, count) = (bag?, add?, count?);
+        let mut take = |then| {
+            let count = count.push(flow, [], Some(then))?;
+            let add = add.push(flow, [], Some(count))?;
+            bag.push(flow, [], Some(add))
+        };
+        let (take, take_heart) = (take(cures)?, take(gauge)?);
 
-        let junk = junk.iter().map(|item| (item.get(), take));
+        let junk = junk.iter().map(|item| match collected::is_heart(item) {
+            true => (item.get(), take_heart),
+            false => (item.get(), take),
+        });
         let first = (models.is_string).match_string(flow, NAMED, junk, get)?;
         // Named a frame late, as in a window ([`skip_both`]).
         let named = models.wait.push(flow, [], Some(first))?;
@@ -296,6 +372,9 @@ mod tests {
         out
     }
 
+    /// What [`taken`] says for a call of the heart check.
+    const GAUGE: &str = "gauge";
+
     /// What the pickup's get runs for `item`, up to the vanilla get's start
     /// (`None`) or its own end.
     fn taken(
@@ -312,6 +391,12 @@ mod tests {
                 EventKind::Action { next, .. } => {
                     let runs = [NAME, FIRST_BAG, ADD, POPUP, HEAL, LEAVE];
                     out.extend(runs.into_iter().filter(|&w| is(w)).map(|w| w.1.get()));
+                    *next
+                }
+                EventKind::SubFlow {
+                    entry_point, next, ..
+                } if entry_point == CHECK_HEART.get() => {
+                    out.push(GAUGE);
                     *next
                 }
                 kind @ EventKind::Switch { params, .. } => {
@@ -349,6 +434,54 @@ mod tests {
         assert_eq!(taken(&flow, get, item::HOOKSHOT, false), None);
     }
 
+    #[test]
+    fn a_heart_on_the_ground_fills_the_gauge_and_a_token_only_counts() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        let get = flows::timeline(&romfs, PICKUP).unwrap();
+        let get = get.start(PICKUP).unwrap();
+        let [piece, token] = [item::OBJ_HEART_PIECE, item::OBJ_TOKEN_GOLD];
+        no_hold(&mut rewrites, &[*piece, *token]).unwrap();
+        let flow = rewrites.flow(PICKUP).unwrap();
+        let took = |item| taken(&flow, get, item, false).unwrap();
+        let [name, bag, add, count, leave] =
+            [NAME, FIRST_BAG, ADD, POPUP, LEAVE].map(|what| flows::said(what).1);
+        assert_eq!(took(piece), [name, bag, add, count, GAUGE, leave]);
+        assert_eq!(took(token), [name, bag, add, count, leave]);
+    }
+
+    #[test]
+    fn a_heal_holds_link_for_a_moment() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut rewrites = Rewrites::new(&romfs);
+        let held = |flow: &Flowchart, heal: &EntryName| -> Vec<i32> {
+            let runs = flows::reachable(flow, heal).unwrap();
+            let waits = flows::running(flow, WAIT).into_iter();
+            let frames = |e| match flows::held_at(flow, e, field::FRAMES) {
+                Some(Value::Int(n)) => n[0],
+                other => panic!("event {e} waits {other:?}"),
+            };
+            waits.filter(|e| runs.contains(e)).map(frames).collect()
+        };
+        let was = flows::timeline(&romfs, PICKUP).unwrap();
+        no_heal_hold(&mut rewrites).unwrap();
+        let flow = rewrites.flow(PICKUP).unwrap();
+        for heal in HEALS {
+            assert!(held(&was, heal).contains(&120), "{heal}");
+            assert!(held(&flow, heal).iter().all(|&n| n <= SETTLES), "{heal}");
+        }
+        let waits = |flow: &Flowchart| -> Vec<bool> {
+            let fills = flows::running(flow, FILLS).into_iter();
+            let ends = |e| match flows::held_at(flow, e, field::IS_WAIT_END) {
+                Some(Value::Bool(b)) => b[0],
+                other => panic!("event {e} ends {other:?}"),
+            };
+            fills.map(ends).collect()
+        };
+        assert_eq!(waits(&was), [true; 2]);
+        assert_eq!(waits(&flow), [false; 2]);
+    }
+
     fn default_window(flow: &Flowchart) -> u16 {
         flow.start(entry::DEFAULT_GET_MESSAGE).unwrap()
     }
@@ -382,6 +515,9 @@ mod tests {
         for junk in fake_junk() {
             assert!(shown(&flow, start, &junk).is_empty());
         }
+        for window in OWN_WINDOWS {
+            assert!(flows::calls(&flow, window).is_empty(), "{window}");
+        }
         for trap in fake_traps() {
             assert_eq!(shown(&flow, start, &trap), [GET_LINES[0].clone()]);
         }
@@ -397,13 +533,16 @@ mod tests {
             item::OBJ_HEART,
             item::T_BOX_DEKU_NUT_BUNDLE,
             item::BOMBCHU_BUNDLE_SMALL,
+            item::OBJ_HEART_PIECE,
+            item::OBJ_HEART_CONTAINER,
+            item::TOKEN_GOLD,
         ]
         .into_iter()
         .chain(SINGLES)
         {
             assert!(silent(junk), "{junk}");
         }
-        for kept in [item::OBJ_HEART_PIECE, item::HOOKSHOT, item::BOTTLE] {
+        for kept in [item::HOOKSHOT, item::BOTTLE] {
             assert!(!silent(kept), "{kept}");
         }
     }

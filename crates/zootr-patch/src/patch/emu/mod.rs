@@ -743,6 +743,42 @@ fn the_shelf_shows_a_total_only_for_an_item_with_a_bag() {
 }
 
 #[test]
+fn the_pickup_window_opens_for_a_deal_it_refused_only_on_a_row_with_a_bag() {
+    for mut m in machines() {
+        let words = popup_deals(&m.h.build).map(|(word, _)| word);
+        let opens = m.h.build.branches.popup_deals_to;
+        let (row, name) = (SCRATCH + 0x1000, SCRATCH + 0x2000);
+        m.write_words([(row + 0xa0, name)]);
+        for deal in 0..=22 {
+            for bag in ["", "b"] {
+                m.uc.mem_write(name, &[bag.as_bytes(), &[0]].concat())
+                    .unwrap();
+                m.set_registers();
+                m.uc.reg_write(R::X20, row).unwrap();
+                m.uc.reg_write(R::X8, deal).unwrap();
+                // The word it leaves by, and where to. Refused, it's past
+                // the load the check compares, with a 0 in its place.
+                let (last, goes) = match ([2, 3, 9, 22].contains(&deal), bag) {
+                    (false, _) => (3, opens),
+                    (true, "") => (6, opens + 4),
+                    (true, _) => (7, opens),
+                };
+                let what = format!("{} deal {deal}, bag {bag:?}", m.h.release.name());
+                for step in words[..=last].windows(2) {
+                    // Words it has run before run on past the stop.
+                    m.uc.ctl_flush_tb().unwrap();
+                    m.run(at(step[0]), at(step[1]), &what);
+                }
+                m.run(at(words[last]), at(goes), &what);
+                if goes != opens {
+                    assert_eq!(m.uc.reg_read(R::X8).unwrap(), 0, "{what}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn the_shop_cursor_moves_onto_its_entry_and_nothing_else() {
     use zootr_hook::{Cursor, saved::CURSORS};
 

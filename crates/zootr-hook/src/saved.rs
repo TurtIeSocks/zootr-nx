@@ -380,6 +380,10 @@ ours! {
     TRIFORCE_PIECES: Int = "Rando_TriforcePieces",
     /// How many dogs Link has found, for Dog Hunt's counter.
     DOGS_FOUND: Int = "Rando_DogsFound",
+    /// How many Heart Pieces and Heart Containers Link has got, for their
+    /// counters. The game counts pieces up to a heart, and no containers.
+    HEART_PIECES: Int = "Rando_HeartPieces",
+    HEART_CONTAINERS: Int = "Rando_HeartContainers",
     /// The towns' Christmas lights are off, in a seed that hangs them. Named
     /// for off, so a file from before they were hung shows them.
     LIGHTS_OFF: Bool = "Rando_Lights_Off",

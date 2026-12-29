@@ -403,6 +403,7 @@ fn deals(
         let junk = get_window::silent(rewrites.romfs())?;
         get_window::no_page(rewrites, &junk)?;
         get_window::no_hold(rewrites, &junk)?;
+        get_window::no_heal_hold(rewrites)?;
     }
     if ice_traps::springs(&new_game.foreign) {
         ice_traps::flow(rewrites)?;
@@ -571,6 +572,8 @@ pub fn write_mod(
     gamedata::add_valued_ints(&mut data.root, &crate::silver::ints(new_game.silver_rupees))?;
     gamedata::add_valued_ints(&mut data.root, &crate::hunt::piece::ints(new_game.hunt))?;
     gamedata::add_valued_ints(&mut data.root, &crate::hunt::dog::ints(new_game.dog_hunt))?;
+    let hearts = crate::collected::ints(new_game, &crate::pouch::Pouch::load(romfs)?);
+    gamedata::add_valued_ints(&mut data.root, &hearts)?;
     let low = crate::low::rule(Lines::of(new_game), &new_game.on);
     gamedata::add_valued_ints(&mut data.root, &low)?;
     if new_game.christmas_lights {
@@ -822,8 +825,8 @@ fn levels(
 }
 
 /// What each copy `new_game` deals sets as it's found: its key copies',
-/// with maps and compasses moving theirs, its silver rupees' and its
-/// Triforce pieces'. A soul
+/// with maps and compasses moving theirs, its silver rupees', its Triforce
+/// pieces' and its hearts'. A soul
 /// sets nothing: the game's own grant turns its owned flag on.
 fn sets(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> Vec<(ItemName, crate::copies::Sets)> {
     let fortress = new_game.fortress_keys.copies();
@@ -838,6 +841,7 @@ fn sets(new_game: &Rolled, drops: &HashMap<u64, Dropped>) -> Vec<(ItemName, crat
     sets.extend(crate::silver_items::sets(&SilverModes::of(new_game)));
     sets.extend(crate::hunt::piece::sets(new_game.hunt));
     sets.extend(crate::hunt::dog::sets(new_game.dog_hunt));
+    sets.extend(crate::collected::sets(new_game));
     sets
 }
 

@@ -251,6 +251,12 @@ pub struct Branches {
     /// the ask for the item's cap. Made to test the row's bag.
     pub shelf_total: u32,
     pub shelf_total_to: u32,
+    /// The pickup window's test of whether it opens for an item's deal: its
+    /// `b.hi` past the mask of those it refuses, and where that goes, the
+    /// check that the pouch counts the item. Made to go on for a refused
+    /// one whose row names a bag.
+    pub popup_deals: u32,
+    pub popup_deals_to: u32,
 }
 
 /// The sizes the game keeps in its code, each by the word that loads it.
@@ -745,6 +751,8 @@ pub const V131072: Build = Build {
         minus_header: 0xa6_949c,
         shelf_total: 0x305_30ec,
         shelf_total_to: 0x305_3110,
+        popup_deals: 0x101_56fc,
+        popup_deals_to: 0x101_5718,
     },
     sizes: Sizes {
         breakables: 0x31f_438c,

@@ -54,6 +54,30 @@ pub(super) const fn shelf_total(b: &Build) -> [(u32, u32); 3] {
         (at + 8, 0x3500_0008 | (words << 5)), // cbnz w8, shelf_total_to
     ]
 }
+/// The pickup window's test of an item's deal, `w8`, each word as `(at,
+/// word)`. The game never opens it for a small key, a Heart Container, a
+/// Heart Piece or a Gold Skulltula Token ([`REFUSED`]). The patch opens it
+/// for one whose pouch row, `x20`, names a bag. None of the game's do, so
+/// they count only where a seed gives them one (`Tables::count_to`).
+pub(super) const fn popup_deals(b: &Build) -> [(u32, u32); 8] {
+    let (at, to) = (b.branches.popup_deals - 4, b.branches.popup_deals_to);
+    let words = (to - at) / 4;
+    [
+        (at, REFUSED[0]),
+        (at + 4, REFUSED[1]),
+        (at + 8, 0x1ac8_2529), // lsr w9, w9, w8
+        // tbz w9, #0, popup_deals_to
+        (at + 12, 0x3600_0009 | (words - 3) << 5),
+        (at + 16, 0xf940_5288), // ldr x8, [x20, #0xa0]
+        (at + 20, 0x3940_0108), // ldrb w8, [x8]
+        // cbz w8, popup_deals_to + 4: the check itself, which a 0 fails
+        (at + 24, 0x3400_0008 | (words + 1 - 6) << 5),
+        (at + 28, 0x1400_0000 | (words - 7)), // b popup_deals_to
+    ]
+}
+/// `mov w9, #0x20c; movk w9, #0x40, lsl #16`: a bit per deal the pickup
+/// window refuses, by its number in the game's list.
+pub(super) const REFUSED: [u32; 2] = [0x5280_4189, 0x72a0_0809];
 /// Each call site and the hook entry its `bl` goes to, as an offset into
 /// the hook. The event request's string argument calls, where an opening
 /// chest sets its `ContentName`, go to `content_name`. The bow draw's child test, which picks its guide, goes

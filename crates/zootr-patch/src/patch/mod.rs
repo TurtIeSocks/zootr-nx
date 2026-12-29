@@ -162,10 +162,12 @@ impl Hook {
                 bytes: branch(at, cave + entry, link).to_vec(),
             })
             .chain(guides(b))
-            .chain(shelf_total(b).map(|(at, word)| Patch {
-                at,
-                bytes: word.to_le_bytes().to_vec(),
-            }))
+            .chain(
+                (shelf_total(b).into_iter().chain(popup_deals(b))).map(|(at, word)| Patch {
+                    at,
+                    bytes: word.to_le_bytes().to_vec(),
+                }),
+            )
             .chain([Patch {
                 at: b.sizes.breakables,
                 bytes: breakables(BREAKABLES_MB).to_le_bytes().to_vec(),
@@ -605,6 +607,30 @@ mod tests {
             breakables(GAME_BREAKABLES_MB),
             "movk x9, #0x90, lsl #48"
         );
+        // cmp w8, #22; b.hi popup_deals_to; mov w9, #1; lsl w8, w9, w8; the
+        // mask; tst w8, w9. Then `b.ne` out, or `b.eq` on where that's far.
+        let deals = popup_deals(b).map(|(at, _)| at);
+        let to = b.branches.popup_deals_to;
+        let hi = 0x5400_0008 | imm(deals[1], to, 5);
+        let [low, high] = REFUSED;
+        let [test @ .., last] = deals.map(word);
+        let want = [
+            0x7100_591f,
+            hi,
+            0x5280_0029,
+            0x1ac8_2128,
+            low,
+            high,
+            0x6a09_011f,
+        ];
+        assert_eq!(test, want);
+        match to == deals[7] + 4 {
+            true => assert_eq!(last & 0xff00_001f, 0x5400_0001),
+            false => assert_eq!(last, 0x5400_0000 | imm(deals[7], to, 5)),
+        }
+        // ldrb w8, [x20, #0xfa]; cmp w8, #1; b.ne out
+        assert_eq!([to, to + 4].map(word), [0x3943_ea88, 0x7100_051f]);
+        assert_eq!(word(to + 8) & 0xff00_001f, 0x5400_0001);
         // ldr w8, [x0, #0xd4]; cmp w8, #0; b.le shelf_total_to
         let total = shelf_total(b).map(|(at, _)| at);
         let le = 0x5400_000d | imm(total[2], b.branches.shelf_total_to, 5);
@@ -739,6 +765,7 @@ mod tests {
             .chain(guides(b).map(|g| g.at))
             .chain(r.rooms().map(|r| r.at))
             .chain(shelf_total(b).map(|(at, _)| at))
+            .chain(popup_deals(b).map(|(at, _)| at))
             .chain([r.layout(), r.table, r.table + 4, b.sizes.breakables])
             .collect();
         for p in h.plain(0, &[]).unwrap() {

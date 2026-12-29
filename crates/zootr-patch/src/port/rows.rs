@@ -313,6 +313,8 @@ rows! {
         minus_header: Code,
         shelf_total: Code,
         shelf_total_to: Code,
+        popup_deals: Code,
+        popup_deals_to: Target("branches.popup_deals"),
     }
     sizes: Sizes {
         breakables: Code,

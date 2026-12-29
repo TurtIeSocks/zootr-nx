@@ -12,10 +12,11 @@
 extern crate zootr_game;
 
 use zootr_content::{
-    ageless, beans, boss_doors, bronze_scale, check_point, counter, counts, door_keys, feathers,
-    filler, foreign, get_window, goal_key, held, hook_event, hunt, ice_traps, key_tints, made,
-    magic, map_copies, marks, menu_slots, notes, notice, opening, overlay, pack_rows, seed_names,
-    silver_items, songbook, souls, standins, starter_bags, text, trial_doors, twins, znx_menu,
+    ageless, beans, boss_doors, bronze_scale, check_point, collected, counter, counts, door_keys,
+    feathers, filler, foreign, get_window, goal_key, held, hook_event, hunt, ice_traps, key_tints,
+    made, magic, map_copies, marks, menu_slots, notes, notice, opening, overlay, pack_rows,
+    seed_names, silver_items, songbook, souls, standins, starter_bags, text, trial_doors, twins,
+    znx_menu,
 };
 use zootr_cosmetics::{audio, colors, lights, season};
 use zootr_edits::{
