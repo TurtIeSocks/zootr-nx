@@ -391,6 +391,37 @@ mod tests {
         fields.iter().filter(|f| !f.contains(".Translate.")).count()
     }
 
+    /// Whatever its kind, a holder dealt the very item it brings to the pool
+    /// drops it. A Gold Skulltula leaves its token by itself.
+    #[test]
+    fn a_holder_dealt_its_own_item_drops_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let mut checks = crate::pickups::every(&romfs).unwrap();
+        checks.retain(|c| {
+            let kind = kind_of(c).unwrap();
+            kind.field == DROP && *kind != SKULLTULAS
+        });
+        let dir = scratch::dir("zootr-own-drop");
+        let fields = write(
+            &romfs,
+            &mut ModBuilder::new(&romfs, &dir).unwrap(),
+            &mut Tables::load(&romfs).unwrap(),
+            &checks,
+            &HashMap::new(),
+            &Items::new(&NewGame::rings(), &[]),
+            Links::apart(),
+        )
+        .unwrap();
+        let written: BTreeSet<&str> = (fields.iter())
+            .filter_map(|f| Some(f.split_once('=')?.0))
+            .collect();
+        let nothing: BTreeSet<&str> = (checks.iter())
+            .filter(|c| !written.contains(&*format!("{}.{}", c.hash, key(DROP, placed(c)))))
+            .map(placed)
+            .collect();
+        assert!(nothing.is_empty(), "drop nothing: {nothing:?}");
+    }
+
     #[test]
     fn skulltula_rewards_use_the_tokens_hovering_body() {
         let Some(romfs) = dev_dump() else { return };
