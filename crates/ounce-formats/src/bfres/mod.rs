@@ -28,6 +28,7 @@ pub use anim::{AnimParam, bone_visibility, material_anim, set_material_anim};
 use codec::{FLOAT3, HALF2, HALF4, SNORM10X3_2, Slot, UNORM16X2};
 pub use codec::{pack, unpack};
 pub use cut::cut;
+pub(crate) use grow::name_slots;
 pub use grow::{NewBone, add_bones};
 pub use lone::lone_clip;
 use mesh::{Mesh, RawLod, replace};

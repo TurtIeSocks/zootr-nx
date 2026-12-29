@@ -4,7 +4,7 @@
 //! cut. With the setting on, each bush becomes a grass tuft's kind of
 //! breakable:
 //!
-//! - its pack takes grass's empty drop param ([`field::DROP_DEFAULT`]), so
+//! - its pack takes grass's empty drop param ([`lent`]), so
 //!   the item placed in a bush drops when it's cut. An undealt bush, or a
 //!   dealt one's vanilla twin, still drops nothing: that param's only table
 //!   is empty.
@@ -19,95 +19,26 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use anyhow::{Context, Result};
-use ounce_formats::{Byml, BymlDoc};
-use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file, pack_path};
+use anyhow::Result;
+use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::actors::{PARENT, Tables, actor_path, path_of, raw, with_ref};
+use crate::actors::Tables;
 use crate::checks;
+use crate::drops::lent;
 use crate::gamedata::GameData;
-use crate::known::{ActorName, actor, field};
 use crate::pickups::BUSHES;
 use crate::placed::map_of;
-use crate::standins::chain;
-
-/// The pack lending its drop param and respawn setting: a grass tuft's.
-const LENDER: &ActorName = actor::OBJ_PLANT_GRASS_A_01;
-
-/// The file `reference` names inside a pack.
-fn named(reference: &Byml) -> Option<String> {
-    reference.as_string().ok().map(|r| pack_path(r))
-}
-
-/// Drop param `root` and every file it names: its `$parent`, the drop's
-/// blackboard, its tables and theirs, as `lender` carries them, by path.
-fn files(lender: &ActorPack, root: &str) -> Result<BTreeMap<String, Vec<u8>>> {
-    let mut files = BTreeMap::new();
-    let mut next = vec![root.to_owned()];
-    while let Some(path) = next.pop() {
-        if files.contains_key(&path) {
-            continue;
-        }
-        let data = raw(lender, &path)?;
-        let doc = BymlDoc::parse(&data).with_context(|| format!("{}: {path}", lender.name))?;
-        let map = doc.root.as_map()?;
-        for key in [PARENT, field::BLACKBOARD_TABLE_REF.get()] {
-            next.extend(map.get(key).and_then(named));
-        }
-        for list in [field::DROP_TABLE_RESOURCE_LIST, field::SUB_TABLE_LIST] {
-            if let Some(Byml::Array(refs)) = map.get(list.get()) {
-                next.extend(refs.iter().filter_map(named));
-            }
-        }
-        files.insert(path, data);
-    }
-    Ok(files)
-}
 
 /// Make each bush, and its marked copy, drop and keep its key as grass
 /// does. Runs after the marked copies are written, which it reads back.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
-    let lender = ActorPack::load(romfs, LENDER)?;
-    let drop = chain::param(field::DROP_DEFAULT.get());
-    let files = files(&lender, &drop)?;
-    let like = actor_path(&lender.name);
-    let like_param = raw(&lender, &like)?;
-    // Not a file of the pack, so none is lent: the game looks it up by name.
-    let setting = field::ACTOR_GAME_DATA_SETTING.get();
-    let respawn = path_of(&lender, setting)?;
     let packs = (BUSHES.actors.iter())
         .flat_map(|bush| [Some(bush.to_string()), crate::marks::marked_actor(bush)]);
-    let mut edited: Vec<(String, Vec<u8>)> = Vec::new();
-    for name in packs.flatten() {
-        tables.keep_broken(&name)?;
-        let pack = builder.pack(&name)?;
-        let mut writer = pack.writer();
-        // A file the bush already carries stays its own.
-        for (path, data) in &files {
-            if writer.get_file(path.as_str()).is_none() {
-                writer.add_file(path.clone(), data.clone());
-            }
-        }
-        let at = actor_path(&name);
-        let old = raw(&pack, &at)?;
-        let param = BymlDoc::parse(&old)?;
-        let new = with_ref(param.root.as_map()?, field::DROP_REF.get(), &drop)?;
-        let new = with_ref(&new, setting, &respawn)?;
-        let new = crate::actors::doc(new, &param).to_binary();
-        // A component costs the game more than its bytes: sized like
-        // grass's param, which carries both.
-        builder.resize_like(&at, old.len(), new.len(), &like, like_param.len())?;
-        edited.push((at, new));
-        // A marked copy's pack holds its bush's param too, and the game
-        // keeps whichever loads first.
-        for (path, data) in &edited {
-            if pack.raw(path).is_some() {
-                writer.add_file(path.clone(), data.clone());
-            }
-        }
-        builder.write(&pack_file(&name), &writer.to_binary())?;
+    let packs: Vec<String> = packs.flatten().collect();
+    for name in &packs {
+        tables.keep_broken(name)?;
     }
-    Ok(())
+    lent::write(romfs, builder, packs, true)
 }
 
 /// A key for each bush placement, as [`gamedata::add_keys`] takes it: a
@@ -148,29 +79,13 @@ pub fn keys(romfs: &Romfs, gd: &GameData) -> Result<Vec<(u64, u64)>> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::game::dev_dump;
+    use ounce_formats::Byml;
+    use ounce_romfs::ActorPack;
 
-    /// The lent files are the param and its parent, the blackboard, and one
-    /// table and subtable, both empty.
-    #[test]
-    fn the_lent_drop_is_grass_s_empty_one() {
-        let Some(romfs) = dev_dump() else { return };
-        let lender = ActorPack::load(&romfs, LENDER).unwrap();
-        let files = files(&lender, &chain::param(field::DROP_DEFAULT.get())).unwrap();
-        let kinds: Vec<_> = files.keys().map(|p| p.split('/').nth(1).unwrap()).collect();
-        assert_eq!(
-            kinds,
-            [
-                "Blackboard",
-                "DropParam",
-                "DropParam",
-                "DropSubTable",
-                "DropTable"
-            ],
-            "{files:?}",
-        );
-    }
+    use super::*;
+    use crate::drops::lent::LENDER;
+    use crate::game::dev_dump;
+    use crate::known::field;
 
     /// Every bush gets a key, each copied from a breakable's in its own map,
     /// and none had one before.

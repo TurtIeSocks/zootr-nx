@@ -6,3 +6,7 @@ hash = 8757492004108970488
 needs = "flag:#bded4a86"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #bded4a86"
 guess = true
+
+[[check]]
+hash = 16988850121550021009
+guess = true

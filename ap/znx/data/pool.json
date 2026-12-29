@@ -446,6 +446,12 @@
     {
       "adds": [
         {
+          "count": 4,
+          "when": {
+            "setting": "enemy-drops-mini-bosses"
+          }
+        },
+        {
           "count": 1,
           "when": {
             "setting": "grass"
@@ -538,6 +544,12 @@
           "count": 25,
           "when": {
             "setting": "loose-items"
+          }
+        },
+        {
+          "count": 3,
+          "when": {
+            "setting": "enemy-drops-mini-bosses"
           }
         },
         {
@@ -4758,6 +4770,12 @@
           }
         },
         {
+          "count": 1,
+          "when": {
+            "setting": "enemy-drops-mini-bosses"
+          }
+        },
+        {
           "count": 6,
           "when": {
             "setting": "rocks"
@@ -8020,6 +8038,12 @@
     },
     {
       "adds": [
+        {
+          "count": 2,
+          "when": {
+            "setting": "enemy-drops-mini-bosses"
+          }
+        },
         {
           "count": 54,
           "when": {

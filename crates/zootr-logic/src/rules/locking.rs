@@ -7,7 +7,7 @@
 
 use std::collections::BTreeSet;
 
-use oot_api::Placement;
+use oot_api::{Check, Placement};
 use ounce_formats::murmur3;
 
 use super::Book;
@@ -19,8 +19,9 @@ use crate::world::eras_of;
 /// Who has to fall for a room to open.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Fight {
-    /// This enemy, where no room flag lists the ones it waits on.
-    Foe(Placement),
+    /// The enemy of this placement, where no room flag lists the ones it
+    /// waits on.
+    Foe(u64),
     /// Every enemy this room flag waits on.
     Flag(&'static FlagName),
 }
@@ -44,7 +45,10 @@ pub const LOCKING: [(&str, Fight); 32] = [
         "dodongos-cavern/room-16-upper-lizalfos-room",
         Flag(flag::GIMMICK_DEFEAT_ENEMY_OPEN_DODONGO_CAVE_02),
     ),
-    ("jabu-jabu/room-06-big-octo-room", Foe(Placement::BigOcto)),
+    (
+        "jabu-jabu/room-06-big-octo-room",
+        Foe(Check::JabuB1BigOcto.hash()),
+    ),
     (
         "jabu-jabu/room-09-boomerang-room",
         Flag(flag::INSIDE_JABU_JABU_BELLY_ROOM09_DOOR),
@@ -67,11 +71,11 @@ pub const LOCKING: [(&str, Fight); 32] = [
     ),
     (
         "fire-temple/room-03-lower-flare-dancer",
-        Foe(Placement::FireTempleLowerFlareDancer),
+        Foe(Check::FireTemple1FFlareDancer.hash()),
     ),
     (
         "fire-temple/room-24-upper-flare-dancer",
-        Foe(Placement::FireTempleUpperFlareDancer),
+        Foe(Check::FireTemple3FFlareDancer.hash()),
     ),
     (
         "water-temple/room-18-spike-pit",
@@ -79,7 +83,7 @@ pub const LOCKING: [(&str, Fight); 32] = [
     ),
     (
         "water-temple/room-22-dark-link-room",
-        Foe(Placement::DarkLink),
+        Foe(Check::WaterTemple3FDarkLink.hash()),
     ),
     (
         "shadow-temple/room-03-map-room",
@@ -87,7 +91,7 @@ pub const LOCKING: [(&str, Fight); 32] = [
     ),
     (
         "shadow-temple/room-04-dead-hand-room",
-        Foe(Placement::ShadowTempleDeadHand),
+        Foe(Check::ShadowTempleB1DeadHand.hash()),
     ),
     (
         "shadow-temple/room-07-compass-room",
@@ -119,15 +123,15 @@ pub const LOCKING: [(&str, Fight); 32] = [
     ),
     (
         "spirit-temple/room-32-nabooru-room",
-        Foe(Placement::NabooruIronKnuckle),
+        Foe(Placement::NabooruIronKnuckle.hash()),
     ),
     (
         "bottom-of-the-well/room-08-dead-hand-room",
-        Foe(Placement::WellDeadHand),
+        Foe(Check::BotWB2DeadHand.hash()),
     ),
     (
         "bottom-of-the-well/room-11-scrub-chest-room",
-        Foe(Placement::WellDeadHand),
+        Foe(Check::BotWB2DeadHand.hash()),
     ),
     (
         "ice-cavern/room-10-iron-boots-room",
@@ -163,7 +167,7 @@ impl Book {
     /// The enemies of `fight` that `map` places.
     pub fn foes(&self, fight: Fight, map: &str) -> Vec<u64> {
         match fight {
-            Foe(foe) => vec![foe.hash()],
+            Foe(foe) => vec![foe],
             Flag(flag) => {
                 let here = eras_of(map);
                 let setters = self.setters(murmur3(flag.get())).into_iter();

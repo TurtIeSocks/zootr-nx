@@ -1235,7 +1235,9 @@ export type CheckKind = "chest" | "pot" | "crate" | "rock" | "grass" | "bush" | 
 /**  A sign Link reads. */
 "sign" | "scrub" | "shop" | 
 /**  A heart piece lying in the world. */
-"heart" | "boss-heart" | "skulltula" | "silver-rupee" | 
+"heart" | "boss-heart" | 
+/**  An enemy whose first defeat drops what it holds. */
+"enemy" | "skulltula" | "silver-rupee" | 
 /**  A small key lying in the world, or a thief's. */
 "key" | "song" | 
 /**  A dungeon's reward: a stone or a medallion. */

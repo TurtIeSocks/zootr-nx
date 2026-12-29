@@ -17,6 +17,7 @@ use crate::keys::SMALL;
 use crate::known::{ActorName, ItemName, actor, item, ours};
 use crate::made::Made;
 use crate::paint::{Host, Look, Shine};
+use crate::paths::model_file;
 use crate::saved::TRIFORCE_PIECES;
 use crate::settings::{Hunt, NewGame};
 use crate::text::{Copies, CopyLine, Says};
@@ -47,21 +48,28 @@ static LOOK: Look = Look {
 };
 const ENGLISH: &str = "Triforce Piece";
 
-/// Writes the piece's pack and row.
-fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+/// The height of its model's foot, and how tall it is, in metres.
+pub const STANDS: (f32, f32) = (-0.14, 0.28);
+
+/// Writes the piece's model, unless `builder` has it, and returns its name.
+pub fn write_model(romfs: &Romfs, builder: &mut ModBuilder) -> Result<String> {
+    let name = LOOK.name(1);
+    if builder.has(&model_file(&name, &name)) {
+        return Ok(name);
+    }
     let host = Host::read(romfs, &LOOK)?;
     let relief = top_level(&romfs.read(RELIEF)?)?;
     let albedo = |rgba: &mut [u8]| {
         let (w, h) = host.albedo_size();
         rgba.copy_from_slice(&model::albedo(&relief, w, h));
     };
-    host.write_with(
-        builder,
-        &LOOK.name(1),
-        &model::mesh(&host.model)?,
-        &albedo,
-        None,
-    )?;
+    host.write_with(builder, &name, &model::mesh(&host.model)?, &albedo, None)?;
+    Ok(name)
+}
+
+/// Writes the piece's pack and row.
+fn write(romfs: &Romfs, builder: &mut ModBuilder, tables: &mut Tables) -> Result<()> {
+    write_model(romfs, builder)?;
     let key = ActorPack::load(romfs, SMALL)?;
     let shows = ActorPack::load(romfs, POSED)?;
     copies::copy_showing(
@@ -231,6 +239,26 @@ mod tests {
         assert!(
             archives.contains(field::ITEM_COMMON_ANIMATION.get()),
             "{archives}"
+        );
+    }
+
+    #[test]
+    fn it_stands_as_tall_as_it_says() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let (_, model) = own_model(&romfs).unwrap();
+        let lod = ounce_formats::skinned_lods(&model, crate::hunt::look::BASE);
+        let ys = |f: fn(f32, f32) -> f32, from| {
+            let lod = &lod.as_ref().unwrap()[0];
+            (lod.vertices.iter().map(|v| v.position[1])).fold(from, f)
+        };
+        let (low, high) = (ys(f32::min, f32::MAX), ys(f32::max, f32::MIN));
+        let (foot, tall) = STANDS;
+        assert!(
+            (low - foot).abs() < 0.001 && (high - low - tall).abs() < 0.001,
+            "{low} {}",
+            high - low
         );
     }
 

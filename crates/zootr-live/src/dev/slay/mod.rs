@@ -23,6 +23,7 @@ use super::{Dev, body};
 use crate::live::Memory;
 use crate::live::actors::{self, Actor, Life};
 use crate::target::Refused::Unplaced;
+use zootr_content::marks::foes::plain;
 use zootr_edits::enemies::shuffle::EnemyMap;
 use zootr_game::actors::ENEMY;
 use zootr_game::known::{MapName, Name, field};
@@ -96,6 +97,11 @@ fn patience(moved: bool) -> Duration {
     if moved { DYING } else { PATIENCE }
 }
 
+/// Whether the actor named `name` is an enemy, or one's marked copy.
+fn enemy(name: &str) -> bool {
+    plain(name).starts_with(ENEMY)
+}
+
 impl<M: Memory> Dev<M> {
     /// The enemies within `within` of Link that have a Life, nearest first.
     pub fn foes(&self, within: f32) -> Result<Lines<Foe>> {
@@ -103,7 +109,7 @@ impl<M: Memory> Dev<M> {
         let mut found = Vec::new();
         for a in actors::actors(&self.game, self.main)? {
             let d = dist(link, a.pos);
-            if !a.name.starts_with(ENEMY) || d > within {
+            if !enemy(&a.name) || d > within {
                 continue;
             }
             if let Some(Life { left, most, .. }) = a.life(&self.game, self.main)? {
@@ -152,11 +158,12 @@ impl<M: Memory> Dev<M> {
             }
         };
         // NPCs have a Life too, and a write leaves them at 0 until it's put back.
-        if !name.starts_with(ENEMY) {
+        if !enemy(&name) {
             let closest = Vec::new();
             return Err(Refused::Unnamed { name, closest }.into());
         }
-        let near = (all.iter()).filter(|a| a.name == name && dist(link, a.pos) <= within);
+        let near =
+            (all.iter()).filter(|a| plain(&a.name) == plain(&name) && dist(link, a.pos) <= within);
         let picked: Vec<&Actor> = match (target, spot) {
             (_, None) => near.collect(),
             (Quarry::Placement(hash), Some(at)) => {
@@ -548,7 +555,7 @@ fn roused<'a>(
 ) -> Vec<&'a Actor> {
     let stirred = |a: &Actor| known.get(&key(a)).is_none_or(|&p| dist(p, a.pos) > STIRRED);
     (table.iter())
-        .filter(|a| a.name.starts_with(ENEMY) && a.hash.is_none())
+        .filter(|a| enemy(&a.name) && a.hash.is_none())
         .filter(|a| !taken.contains(&key(a)) && stirred(a))
         .filter(|a| near.iter().any(|&p| dist(p, a.pos) <= BROOD))
         .collect()
@@ -557,7 +564,7 @@ fn roused<'a>(
 /// Whether `a` is an enemy within `within` of Link at `link`, and in his
 /// `room` in a dungeon.
 fn reached(a: &Actor, link: [f32; 3], within: f32, room: Option<(i32, &Rooms)>) -> bool {
-    a.name.starts_with(ENEMY)
+    enemy(&a.name)
         && dist(link, a.pos) <= within
         && room.is_none_or(|(room, rooms)| rooms.holds(room, a))
 }
@@ -624,6 +631,7 @@ fn restore(
 /// The event `actor`'s death starts, by the pack's boss parameters
 /// (`EventStartParameters.Die`), if it names one: every dungeon boss's.
 pub(crate) fn death_event(romfs: &Romfs, actor: &str) -> Result<Option<String>> {
+    let actor = &*plain(actor);
     let pack = ActorPack::load(romfs, actor)?;
     let folder = format!("Game/{}/{actor}.", field::DUNGEON_BOSS_COMMON_PARAM.get());
     let Some(file) = pack.files().into_iter().find(|f| f.starts_with(&folder)) else {

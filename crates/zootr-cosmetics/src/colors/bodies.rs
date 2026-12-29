@@ -375,6 +375,7 @@ mod tests {
             textures: textures.iter().map(|t| t.to_string()).collect(),
             samplers: vec![],
             params: vec![],
+            numbers: vec![],
             see_through: false,
             cut_out: false,
         }

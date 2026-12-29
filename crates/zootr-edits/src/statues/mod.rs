@@ -11,7 +11,7 @@
 //!
 //! With the settings off, nobody here is read and nothing is written.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::{Placement, Step};
@@ -19,15 +19,17 @@ use ounce_formats::{Byml, Fields, murmur3};
 use ounce_romfs::Romfs;
 
 use crate::actors::component_path;
-use crate::checks::{self, hash_of, str_field};
+use crate::checks::{self, ItemCheck, hash_of, str_field, vec3};
 use crate::flags::played_flag;
 use crate::gamedata::{self, GameData, Op};
+use crate::hunt::piece::STANDS as PIECE_STANDS;
 use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, field, item};
+use crate::pickups;
 use crate::settings::{NewGame, Setting};
 use crate::shows;
 use crate::steps;
 use crate::world::{Presence, presence_of};
-use crate::{known, living, moat, thaw};
+use crate::{known, living, marks, moat, thaw};
 
 pub mod cells;
 mod crowds;
@@ -190,6 +192,9 @@ pub struct Person {
     /// Whether their statue is in Link's way there. One on a [`narrow`] spot
     /// would shut him out.
     solid: bool,
+    /// Where the Triforce piece floats over their statue, when they hold a
+    /// check: how high its foot is, and how tall it is.
+    mark: Option<(f32, f32)>,
 }
 
 impl Person {
@@ -206,6 +211,25 @@ impl Person {
     fn partner(&self) -> Option<&'static ActorName> {
         let holds = |(who, _): &&(&ActorName, _)| who.get() == self.actor;
         PARTNERS.iter().find(holds).map(|(_, partner)| *partner)
+    }
+
+    /// The Triforce piece over `statue`, theirs at spot `n`.
+    fn piece(&self, statue: &Byml, n: usize, (foot, tall): (f32, f32)) -> Result<Byml> {
+        let mut piece = statue.clone();
+        checks::rehash(
+            &mut piece,
+            known::hash(&format!("{}_Mark", self.stone_gate(n))),
+        )?;
+        let own = vec3(statue, checks::SCALE).unwrap_or([1.0; 3])[1];
+        let [x, y, z] = vec3(statue, checks::TRANSLATE).context("a statue with no place")?;
+        let (low, high) = PIECE_STANDS;
+        let size = own * tall / high;
+        let map = piece.as_mut_map()?;
+        map.insert(checks::GYAML.into(), Byml::String(look::PIECE.into()));
+        let y = y + own * foot - size * low;
+        map.insert(checks::TRANSLATE.into(), checks::triple([x, y, z]));
+        map.insert(checks::SCALE.into(), checks::triple([size; 3]));
+        Ok(piece)
     }
 
     /// What names their partner's statue at spot `n`.
@@ -233,6 +257,7 @@ pub fn placed(
         own: None,
         spots: vec![(checks::triple(at), Some(checks::triple(turn)))],
         solid: true,
+        mark: None,
     })
 }
 
@@ -309,6 +334,7 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml], new_game: &NewGame) -
         own: presence_of(placed),
         spots,
         solid: true,
+        mark: None,
     })
 }
 
@@ -341,6 +367,19 @@ pub fn exps(
         }
     }
     Ok(out)
+}
+
+/// Float a Triforce piece over the statue of each enemy among `people` that
+/// holds one of `pieces`.
+pub fn mark(romfs: &Romfs, people: &mut [Person], pieces: &[ItemCheck]) -> Result<()> {
+    let held: HashSet<u64> = (pieces.iter())
+        .filter(|c| pickups::foes::holds(c))
+        .map(|c| c.hash)
+        .collect();
+    for p in people.iter_mut().filter(|p| held.contains(&p.hash)) {
+        p.mark = Some(marks::foes::floats(romfs, &p.actor)?);
+    }
+    Ok(())
 }
 
 /// Gate each of `people` in `root`, a Banc file's doc, and place their
@@ -383,6 +422,9 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
                 let gyaml = Byml::String(look::statue(partner.get(), true).into());
                 (held.as_mut_map()?).insert(checks::GYAML.into(), gyaml);
                 statues.push(held);
+            }
+            if let Some(over) = p.mark {
+                statues.push(p.piece(&statue, n, over)?);
             }
             statues.push(statue);
         }

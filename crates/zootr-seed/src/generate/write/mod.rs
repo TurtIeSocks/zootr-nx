@@ -126,7 +126,9 @@ impl Reads {
             fairies = fairies::find(romfs)?;
             (fairies.iter_mut()).for_each(|f| f.check = links.main(f.hash));
         }
+        let pieces = pickups::dealt(romfs, new_game)?;
         let mut people = crate::statues::find(romfs, new_game)?;
+        crate::statues::mark(romfs, &mut people, &pieces)?;
         let castle_sheik = hints::says(spoken, Setting::SheikLightArrowsHint);
         if castle_sheik {
             people.extend(crate::castle_sheik::person(new_game));
@@ -141,7 +143,7 @@ impl Reads {
             fish,
             signs,
             fairies,
-            pieces: pickups::dealt(romfs, new_game)?,
+            pieces,
             links,
             levels: levels(romfs, drops, new_game, &twins)?,
             twins,
@@ -275,6 +277,7 @@ pub(super) fn opening<'a>(
     crate::statues::doors::plain(&mut rewrites, new_game)?;
     crate::statues::thieves::stay_away(&mut rewrites, new_game)?;
     crate::statues::serenade::split(&mut rewrites, new_game)?;
+    crate::foe_drops::scenes(&mut rewrites, new_game)?;
     crate::return_prompt::branch(&mut rewrites, &new_game.entrances.spawns, new_game)?;
     if Gate::GanonsBossKey.goal(new_game).is_some() {
         crate::goal_key::entry(&mut rewrites)?;
@@ -534,7 +537,8 @@ pub fn write_mod(
     spots.extend(parts.fish.spots.iter().copied());
     spots.extend(parts.fairies.spots.iter().copied());
     // Last, once every holder's spot is known.
-    picked::chain(&mut spots, &parts.steps.chained);
+    let chained = crate::foe_drops::chained(&parts.picked, &parts.steps.chained);
+    picked::chain(&mut spots, &chained);
     picked::alone(&mut spots, &parts.stand_ins);
     gamedata::add_u64s(&mut data.root, &picked::entries(&spots))?;
     gamedata::add_unsaved_ints(&mut data.root, &[crate::saved::KNOWN_NEXT.name()])?;
@@ -598,6 +602,7 @@ pub fn write_mod(
     let season = crate::season::write(&mut builder, new_game.season, &laid.files)?;
     // After the season: they hang on the maps as the seed has them by now.
     let lights = crate::lights::write(&mut builder, new_game.christmas_lights, &laid.files)?;
+    crate::foe_drops::keep_up(&mut builder, &parts.reads.pieces)?;
     let looks = colors.into_iter().chain(season).chain(lights);
     custom_files.extend(looks.map(crate::overlay::ModNote::from));
     let keyed: Vec<_> = (parts.rupees.iter())

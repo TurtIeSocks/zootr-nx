@@ -151,6 +151,7 @@ impl<'a> Foes<'a> {
                 .map(|_| place_of(placed))
                 .collect::<Result<_>>()?,
             solid: !narrow::at(hash),
+            mark: None,
         }))
     }
 

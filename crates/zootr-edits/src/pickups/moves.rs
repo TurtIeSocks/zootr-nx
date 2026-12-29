@@ -23,7 +23,7 @@ use crate::standins::{Placed, Stand, StandIn, placed_rise};
 /// A holder whose item changed, and the actor its placement field names.
 pub struct Moved<'a> {
     /// Where the item lies: the holder's own placement (each step's, for a
-    /// tree), a step's copy of it, or a boulder's seat (`seats`).
+    /// tree or an enemy), a step's copy of it, or a boulder's seat (`seats`).
     pub hash: u64,
     /// The holder's own placement, its check's hash.
     pub of: u64,
@@ -71,10 +71,10 @@ impl Moved<'_> {
     }
 
     /// Whether only the step before it drops it, as it goes stale: a
-    /// tree's step past the first, which no placement holds
-    /// ([`super::trees`]).
+    /// tree's or an enemy's step past the first, which no placement holds
+    /// ([`super::in_turn`]).
     pub(super) fn chained(&self) -> bool {
-        super::TREES.places(self.holder) && self.step.as_ref().is_some_and(|s| s.k > 0)
+        super::in_turn(self.holder) && self.step.as_ref().is_some_and(|s| s.k > 0)
     }
 
     /// The placement field naming `actor`: a lifter's drop goes in a table
@@ -136,10 +136,10 @@ pub fn moved<'a>(
         if lies_as_is && ammo::need(item, progressive).is_none() {
             continue;
         }
-        let tree = super::TREES.places(holder);
+        let in_turn = super::in_turn(holder);
         let lies = |placement, k| match seated {
             true => seats::seat(of, k),
-            false if tree => of,
+            false if in_turn => of,
             false => placement,
         };
         let at = |hash, item, actor: String, step| Moved {
@@ -180,8 +180,8 @@ pub fn moved<'a>(
                 stale::STEP
             };
             // Only a stand-in hands over to the next step, and tells which
-            // tree a step it dropped is from.
-            let own = pickup(shows).filter(|_| !tree);
+            // holder a step it dropped is from.
+            let own = pickup(shows).filter(|_| !in_turn);
             let actor = own.unwrap_or_else(|| format!("{prefix}{n:03}_{k}"));
             out.push(at(lies(placement, k), shows, actor, Some(step)));
         }

@@ -44,6 +44,8 @@ const SOURCES: [&[&str]; TIERS] = [
         // The fields of the sky's color.
         SKY_PACK,
         // The unseen lights actors carry, and their settings.
+        // What each way of dying does, a drop among it.
+        "System/CombinationDataTableData",
         "System/GameGraphics/LocationalLightRigGroupSetting",
         "System/GameGraphics/LocationalLightRigSpotSetting",
         "System/GameGraphics/LocationalLightRigPointSetting",
@@ -61,7 +63,7 @@ const SOURCES: [&[&str]; TIERS] = [
 const NAMED: [&str; 3] = ["Model", "Tex", "UI"];
 /// The models the second tier reads as well, for their materials, their
 /// bones and their clips.
-const MODELS: [&Name; 21] = [
+const MODELS: [&Name; 24] = [
     actor::PLAYER_CHILD.name(),
     field::PLAYER_ADULT_02_ANIMATION,
     item::HOOKSHOT.name(),
@@ -85,6 +87,10 @@ const MODELS: [&Name; 21] = [
     field::NPC_HYLIA_MU_DAMPE,
     field::NPC_HYLIA_MM_003,
     actor::ENEMY_SCRUB_BUSINESS.name(),
+    // What a marked enemy's piece is drawn with.
+    actor::ENEMY_MIDDLE_BOSS_BIG_OCTO.name(),
+    field::PLAYER_ADULT_DARK,
+    actor::ENEMY_MIDDLE_BOSS_FLARE_DANCER.name(),
 ];
 
 /// Tier `tier`'s names by hash. Read from the dump the first time, which

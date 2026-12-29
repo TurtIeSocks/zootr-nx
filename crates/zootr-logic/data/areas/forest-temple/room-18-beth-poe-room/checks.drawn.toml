@@ -18,3 +18,9 @@ guess = true
 [[check]]
 hash = 14344239269960841819
 guess = true
+
+[[check]]
+hash = 1402453324411801014
+needs = "flag:#71ac9d84"
+why = "Beth sleeps in her painting until an arrow calls her out"
+guess = true

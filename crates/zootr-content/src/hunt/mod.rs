@@ -8,8 +8,8 @@ use crate::gamedata::Op;
 use crate::saved::{GANON_BEATEN, TRIFORCE_DUE};
 
 pub mod ending;
-mod look;
-mod model;
+pub(crate) mod look;
+pub(crate) mod model;
 pub mod piece;
 
 /// [`TRIFORCE_DUE`]: the hunt's `goal` while Ganon's quest isn't

@@ -345,6 +345,26 @@ pub fn copy_item(root: &mut Byml, like: &ItemName, name: &ItemName) -> Result<()
 /// way. The Struct of ammo caps holds one saved Int per pouch slot, and a
 /// slot without one keeps no cap.
 pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str) -> Result<()> {
+    let was = add_member(root, of, like, name, Some(value))?;
+    let mut taken = taken(root)?;
+    copy_entry(root, was, value, &mut taken)
+}
+
+/// Give Struct `of` a member `name` that reads and writes the entry its
+/// member `like` does.
+pub fn share_member(root: &mut Byml, of: u32, like: &str, name: &str) -> Result<()> {
+    add_member(root, of, like, name, None).map(drop)
+}
+
+/// Give Struct `of` a member `name` like its member `like`, pointing at
+/// `value` or else at `like`'s entry. Returns that entry.
+fn add_member(
+    root: &mut Byml,
+    of: u32,
+    like: &str,
+    name: &str,
+    value: Option<&str>,
+) -> Result<u32> {
     let members = members_mut(root, of)?;
     let mut member = (members.iter())
         .find(|m| has_hash(m, murmur3(like)))
@@ -353,10 +373,11 @@ pub fn copy_member(root: &mut Byml, of: u32, like: &str, name: &str, value: &str
         .clone();
     let was = int_of(&member, "Value")? as u32;
     set(&mut member, "Hash", murmur3(name))?;
-    set(&mut member, "Value", murmur3(value))?;
+    if let Some(value) = value {
+        set(&mut member, "Value", murmur3(value))?;
+    }
     members.push(Byml::Map(member));
-    let mut taken = taken(root)?;
-    copy_entry(root, was, value, &mut taken)
+    Ok(was)
 }
 
 /// Point every member of Struct `of` at entry `at`, so each reads and

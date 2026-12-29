@@ -183,6 +183,7 @@ impl<'a> Parts<'a> {
         exps.extend(ammo::exps(Lines::of(self.new_game)));
         exps.extend(crate::drops::bags::exps(gd, Lines::of(self.new_game))?);
         exps.extend(picked::exps(&self.picked, &self.stand_ins));
+        exps.extend(crate::foe_drops::exps(&self.picked));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
         exps.extend(crate::statues::exps(&self.reads.people, gd, self.new_game)?);
         exps.extend(crate::statues::mute::exps(self.romfs, gd, self.new_game)?);
@@ -263,6 +264,7 @@ impl<'a> Parts<'a> {
         gamedata::add_bools(root, &bools)?;
         gamedata::add_cleared_bools(root, &picked::held_flags(&self.picked))?;
         gamedata::add_cleared_bools(root, &cows::held_flags(&self.reads.cows))?;
+        gamedata::add_cleared_bools(root, &crate::foe_drops::cleared(&self.picked))?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
         // Bushes take their keys first: their twins copy them below.
@@ -282,6 +284,7 @@ impl<'a> Parts<'a> {
         keyed.extend(crate::silver::pairs(self.romfs, new_game.silver_rupees)?);
         gamedata::add_keys(root, &keyed)?;
         trap_chests::game_data(root, self.drops)?;
+        crate::foe_drops::count(root, &self.reads.pieces)?;
         if new_game.on.has(Setting::BreakablesRespawn) {
             gamedata::respawn_on_load(root)?;
         }
@@ -546,6 +549,7 @@ impl<'a> Parts<'a> {
             self.reads.links,
         );
         crate::marks::write(romfs, builder, tables, &mut tags, &lifted)?;
+        crate::foe_drops::copies(romfs, builder, tables, &mut tags, &self.reads.pieces)?;
         // After the marks: a bush's marked copy takes its edit too.
         if new_game.on.has(Setting::Bushes) {
             crate::bushes::write(romfs, builder, tables)?;

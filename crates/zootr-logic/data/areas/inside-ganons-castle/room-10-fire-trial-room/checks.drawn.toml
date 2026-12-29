@@ -16,6 +16,10 @@ hash = 13040875250628133077
 guess = true
 
 [[check]]
+hash = 3853917559410573871
+guess = true
+
+[[check]]
 hash = 15615101117474004349
 needs = "gold-gauntlets"
 why = "the rupee lies under the gold pillar on the west ledge: the guides climb to it and lift the pillar"

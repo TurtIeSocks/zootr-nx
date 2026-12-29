@@ -142,6 +142,13 @@ impl Build<'_> {
             where_.extend(eras.into_iter().map(|e| (node.to_string(), e)));
         } else if check.file.starts_with("Banc/") {
             let (node, eras) = node_of(&check.file);
+            // The map's own node is its entrance: too near for a check inside.
+            ensure!(
+                !self.rooms.live(&node) || rule.is_some_and(|r| r.region.is_some()),
+                "check {} ({}) is in no room of {node}",
+                check.hash,
+                check.holder
+            );
             where_.extend(eras.into_iter().map(|e| (node.to_string(), e)));
         } else {
             let scrub = scrubs::of(check).map(|s| s.hashes().collect::<Vec<_>>());

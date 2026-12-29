@@ -27,12 +27,14 @@ use crate::shows::NAME;
 use crate::world::presence_of;
 
 mod drops;
+pub mod foes;
 pub mod scrub_drops;
 pub mod seats;
 pub mod trees;
 pub mod variants;
 
 use drops::own_drop;
+pub use foes::MINI_BOSSES;
 pub use seats::{BOULDERS, GOLD_ROCKS, RED_BOULDERS, SILVER_ROCKS};
 pub use trees::{RUPEE_TREE, TREES};
 
@@ -320,7 +322,7 @@ pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
 }
 
-const KINDS: [&Kind; 22] = [
+const KINDS: [&Kind; 23] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -333,6 +335,7 @@ const KINDS: [&Kind; 22] = [
     &FLYING_POTS,
     &HIVES,
     &BUTTERFLIES,
+    &MINI_BOSSES,
     &FORTRESS_KEYS,
     &LOOSE_KEYS,
     &FIRE_ARROWS,
@@ -405,7 +408,9 @@ impl Kind {
         }
         // A tree already dropping an item of its own keeps it.
         let fixed = held.filter(|_| *self == TREES);
-        let own = self.owns_drop().then(|| own_drop(table, file));
+        // An enemy's own is its pack's, whatever its placement names.
+        let own =
+            (self.owns_drop()).then(|| foes::drop_of(gyaml).or_else(|| own_drop(table, file)));
         let filler = self
             .filler
             .filter(|_| fixed.is_none())
@@ -510,6 +515,7 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.on.has(Setting::Trees), &TREES),
         (new_game.on.has(Setting::Hives), &HIVES),
         (new_game.on.has(Setting::ButterflyFairies), &BUTTERFLIES),
+        (new_game.on.has(Setting::EnemyDropsMiniBosses), &MINI_BOSSES),
         (new_game.fortress_keys.moved(), &FORTRESS_KEYS),
         (new_game.silver_rupees.moved(), &SILVER),
         // Always, so logic counts them: with vanilla keys they stay put
@@ -666,6 +672,7 @@ mod tests {
             (&FLYING_POTS, 23),
             (&HIVES, 21),
             (&BUTTERFLIES, 22),
+            (&MINI_BOSSES, 10),
             (&FORTRESS_KEYS, 4),
             (&LOOSE_KEYS, 2),
             (&FIRE_ARROWS, 1),

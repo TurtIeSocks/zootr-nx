@@ -113,6 +113,32 @@ pub fn rename_actor(
     Ok(())
 }
 
+/// Have `flow` call the actor `to` wherever it called `was`, by any
+/// instance. Whether it called it at all.
+pub fn recast(flow: &mut Flowchart, was: &str, to: &str) -> bool {
+    let mut called = false;
+    let mut swap = |name: &mut String| {
+        if name == was {
+            to.clone_into(name);
+            called = true;
+        }
+    };
+    flow.actors.iter_mut().for_each(|a| swap(&mut a.name));
+    for event in &mut flow.events {
+        if params_of(&event.kind).is_none() {
+            continue;
+        }
+        for (_, value) in params_mut(&mut event.kind) {
+            match value {
+                Value::ActorId { name, .. } => swap(name),
+                Value::String(names) => names.iter_mut().for_each(&mut swap),
+                _ => {}
+            }
+        }
+    }
+    called
+}
+
 /// Each actor an event's params name that `flow` doesn't declare.
 pub fn undeclared(flow: &Flowchart) -> BTreeSet<String> {
     let declared = |name: &str, secondary: &str| {

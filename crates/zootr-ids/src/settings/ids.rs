@@ -212,6 +212,8 @@ words! {
         Trees = "trees";
         Hives = "hives";
         ButterflyFairies = "butterfly-fairies";
+        /// Each group of enemies whose first defeat is a check.
+        EnemyDropsMiniBosses = "enemy-drops-mini-bosses";
         Fairies = "fairies";
         Cows = "cows";
         Signs = "signs";

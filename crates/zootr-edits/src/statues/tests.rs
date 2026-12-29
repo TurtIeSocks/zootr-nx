@@ -440,3 +440,47 @@ fn stone_actors(romfs: &Romfs) -> Vec<(String, &'static ItemName)> {
     }
     out
 }
+
+/// A mini-boss's statue has the Triforce piece over it, while the boss
+/// holds a check.
+#[test]
+fn a_piece_floats_over_the_statue_of_an_enemy_with_a_check() {
+    let Some(romfs) = dev_dump() else { return };
+    let new_game = NewGame {
+        on: Words::of([Setting::EnemySoulsMiniBosses]),
+        ..Default::default()
+    };
+    let mut people = find(&romfs, &new_game).unwrap();
+    let pieces = pickups::foes::MINI_BOSSES.checks(&romfs).unwrap();
+    mark(&romfs, &mut people, &pieces).unwrap();
+    let marked: HashMap<u64, &Person> = (people.iter())
+        .filter(|p| p.mark.is_some() && !p.spots.is_empty())
+        .map(|p| (p.hash, p))
+        .collect();
+    assert!(!marked.is_empty());
+    let mut over = 0;
+    for (_, doc) in checks::bancs(&romfs).unwrap() {
+        let mut root = doc.unwrap().root.clone();
+        if !place(&mut root, &people).unwrap() {
+            continue;
+        }
+        let actors = checks::actors(&root).unwrap();
+        let at = |hash: u64| {
+            let found = actors.iter().find(|a| hash_of(a) == Some(hash));
+            found.and_then(|a| vec3(a, checks::TRANSLATE))
+        };
+        for p in actors.iter().filter_map(|a| marked.get(&hash_of(a)?)) {
+            let stone = at(known::hash(&p.stone_gate(0))).unwrap();
+            let piece = at(known::hash(&format!("{}_Mark", p.stone_gate(0)))).unwrap();
+            assert_eq!([piece[0], piece[2]], [stone[0], stone[2]]);
+            assert!(piece[1] > stone[1] + p.mark.unwrap().0, "{}", p.actor);
+            over += 1;
+        }
+    }
+    assert_eq!(over, marked.len());
+
+    let dir = scratch::dir("zootr-stone-mark");
+    let mut builder = ounce_romfs::ModBuilder::new(&romfs, &dir).unwrap();
+    let mut tables = crate::actors::Tables::load(&romfs).unwrap();
+    look::write(&romfs, &mut builder, &mut tables, &people).unwrap();
+}

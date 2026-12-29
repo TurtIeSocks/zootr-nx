@@ -85,7 +85,7 @@ pub use fnv::{fnv1a, fnv1a64};
 pub use fska::{Base, bases, names as animation_names};
 pub use hex::{hex, unhex};
 pub use material::{
-    BASE_COLOR, MATERIAL_COLORS, ModelMaterial, material_param, materials, param,
+    BASE_COLOR, MATERIAL_COLORS, ModelMaterial, material_param, materials, param, retexture,
     set_material_param, set_param,
 };
 pub use msbt::{Msbt, Part, messages};

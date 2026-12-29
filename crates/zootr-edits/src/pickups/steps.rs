@@ -10,7 +10,7 @@
 //!
 //! A tree stands once, whatever the step, since a copy of one never drops
 //! ([`super::trees`]): its first step's drop goes stale at once and leaves
-//! the next, up to the one Link gets.
+//! the next, up to the one Link gets. So does an enemy.
 //!
 //! A logic module that makes or watches a holder (`ItemCheck::watched`)
 //! gets its nodes copied for each step ([`super::groups`],
@@ -106,7 +106,7 @@ pub struct Steps {
     /// Each step's placement past a holder's own, by the placement it
     /// copies.
     pub copies: Vec<(u64, u64)>,
-    /// Each tree's step past the first, by the tree: the actor that lies
+    /// Each tree's or enemy's step past the first, by the holder: the actor that lies
     /// there once the step before it goes stale.
     pub chained: Vec<(u64, String)>,
     /// Each step's placement's BoolExp, by its hash.
@@ -160,6 +160,10 @@ impl Steps {
             }
             let holder = holders.iter().find(|h| h.hash == step.of);
             let holder = holder.with_context(|| format!("holder {} isn't picked", step.of))?;
+            // One that stands by its room alone takes no gate.
+            if holder.after == After::Once {
+                continue;
+            }
             // A Gold Skulltula on bean soil, or a heart piece that shows
             // once something happens, keeps its own gate.
             // A gold rock's seats wait for its lift.
@@ -169,7 +173,7 @@ impl Steps {
                 _ => None,
             };
             let unpicked = not(by_name(&picked::got(holder.check), Op::Exp));
-            let standing = match super::TREES.places(m.holder) {
+            let standing = match super::in_turn(m.holder) {
                 true => unpicked,
                 false => and(step.program.clone(), unpicked),
             };

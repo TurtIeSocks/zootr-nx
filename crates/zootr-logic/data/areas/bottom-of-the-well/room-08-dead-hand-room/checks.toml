@@ -5,3 +5,7 @@ name = "BotW B2 Dead Hand Pot 1"
 [[check]]
 hash = 6539220255102910600
 name = "BotW B2 Dead Hand Pot 2"
+
+[[check]]
+hash = 10792357661756255471
+name = "BotW B2 Dead Hand"

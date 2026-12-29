@@ -67,6 +67,7 @@ pub mod fairies;
 pub mod fire_arrows;
 pub mod fish;
 pub mod fishing;
+pub mod foe_drops;
 pub mod fountain;
 pub mod full_wallets;
 pub mod ganon_refill;

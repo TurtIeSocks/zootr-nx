@@ -122,3 +122,11 @@ hash = 16272086560440261363
 needs = "lens"
 why = "it stands in a part of its room closed off; Inside Ganon Castle Glass Truth A 01 7517604581681183755 in front: lens"
 guess = true
+
+[[check]]
+hash = 6251811700274725607
+guess = true
+
+[[check]]
+hash = 7808482170470849591
+guess = true

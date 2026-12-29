@@ -5,7 +5,9 @@
 use std::collections::BTreeMap;
 
 use ounce_formats::{Byml, BymlDoc, Restbl, par_map};
+use ounce_romfs::{pack_file, pack_of};
 use roead::sarc::Sarc;
+use zootr_content::marks::foes::{PREFIX, plain};
 
 use crate::written::{self, Mod};
 
@@ -61,8 +63,14 @@ fn short(seed: &Mod) -> (usize, Vec<String>) {
         let game = game.map_or(Vec::new(), |data| tables(rel, &data));
         (game, tables(rel, &seed.read(rel)))
     });
+    // A marked copy's tables are its enemy's, whose pack the seed may leave.
+    let hosts = paths.iter().filter_map(|rel| {
+        let name = pack_of(rel).filter(|name| name.starts_with(PREFIX))?;
+        let host = pack_file(&plain(name));
+        Some(tables(&host, &seed.romfs.read(&host).unwrap()))
+    });
     let (game, new): (Vec<_>, Vec<_>) = read.into_iter().unzip();
-    let game: BTreeMap<_, _> = game.into_iter().flatten().collect();
+    let game: BTreeMap<_, _> = hosts.chain(game).flatten().collect();
     let new: BTreeMap<_, _> = new.into_iter().flatten().collect();
 
     // What a row costs in each table the game reads into parts of its own.

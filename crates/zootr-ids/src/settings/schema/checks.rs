@@ -69,6 +69,12 @@ pub(super) fn check_defs() -> Vec<SettingDef> {
             "Each butterfly that turns into a fairy is a check. Hold out a Deku Stick near it, as you do now, and it turns into what it holds instead of a fairy",
         ),
         toggle(
+            Setting::EnemyDropsMiniBosses,
+            place::ENEMY_DROPS,
+            "Enemy Drops: Mini-Bosses",
+            "Dark Link, Big Octo, the two Flare Dancers, the two Dead Hands and the four Poe Sisters",
+        ),
+        toggle(
             Setting::Fairies,
             place::WORLD,
             "Fairies",

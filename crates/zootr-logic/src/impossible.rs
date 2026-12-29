@@ -141,6 +141,7 @@ pub fn every_kind() -> crate::settings::Settings {
         Setting::Cows,
         Setting::Crates,
         Setting::DaySkulltulas,
+        Setting::EnemyDropsMiniBosses,
         Setting::Fishsanity,
         Setting::Freestanding,
         Setting::GoldSkulltulas,
