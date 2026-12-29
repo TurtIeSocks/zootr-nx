@@ -12,8 +12,10 @@ use zootr_hook::gray::PREFIX;
 
 use super::look::{Look, model, stone};
 use super::mute::{self, Muted};
-use crate::actors::{ANIMATION, COMPONENTS, MODEL, Tables, doc, raw, renamed, resolved, with_ref};
-use crate::known::{ItemName, field};
+use crate::actors::{
+    ANIMATION, COMPONENTS, MODEL, Tables, doc, raw, renamed, resolved, rewrite, with_ref,
+};
+use crate::known::{ActorName, ItemName, actor, field};
 use crate::settings::NewGame;
 
 /// `fmdb` in gray while `soul` is missing.
@@ -64,6 +66,37 @@ fn wear(model: &mut BymlMap, gray: &Look, own: &Look) -> Result<()> {
     Ok(())
 }
 
+/// Who takes all they don't say themselves from someone silent, and so has a
+/// copy of that one's file in their pack.
+const HEIRS: [(&ActorName, &[&ActorName]); 4] = [
+    (
+        actor::NPC_GERUDO_009,
+        &[
+            actor::NPC_GERUDO_010,
+            actor::NPC_GERUDO_011,
+            actor::NPC_GERUDO_012,
+            actor::NPC_GERUDO_013,
+            actor::NPC_GERUDO_014,
+            actor::NPC_GERUDO_015,
+            actor::NPC_GERUDO_016,
+            actor::NPC_GERUDO_017,
+            actor::NPC_GERUDO_018,
+            actor::NPC_GERUDO_020,
+        ],
+    ),
+    (actor::NPC_HYLIA_005_CHILD, &[actor::NPC_HYLIA_005_ADULT]),
+    (actor::NPC_HYLIA_049_CHILD, &[actor::NPC_HYLIA_049_ADULT]),
+    (
+        actor::NPC_HYLIA_SOLDIER_009_CHILD,
+        &[actor::NPC_HYLIA_SOLDIER_027_CHILD],
+    ),
+];
+
+fn heirs(actor: &ActorName) -> &'static [&'static ActorName] {
+    let found = HEIRS.iter().find(|(from, _)| *from == actor);
+    found.map_or(&[], |(_, heirs)| heirs)
+}
+
 /// Give each silent person their two looks.
 pub fn write(
     romfs: &Romfs,
@@ -71,10 +104,39 @@ pub fn write(
     tables: &mut Tables,
     new_game: &NewGame,
 ) -> Result<()> {
-    for who in mute::muted(new_game) {
+    dress(romfs, builder, tables, &mute::muted(new_game))
+}
+
+fn dress(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    muted: &[Muted],
+) -> Result<()> {
+    // Before anyone's gray: an heir would take it with the rest.
+    for heir in muted.iter().flat_map(|(actor, _)| heirs(actor)) {
+        keep(builder, heir).with_context(|| format!("{heir}'s own look"))?;
+    }
+    for &who in muted {
         dye(romfs, builder, tables, who).with_context(|| format!("{}'s gray", who.0))?;
     }
     Ok(())
+}
+
+/// Have `heir`'s own file name the model and animations they have now.
+fn keep(builder: &mut ModBuilder, heir: &ActorName) -> Result<()> {
+    let pack = builder.pack(heir.get())?;
+    let refs = pack.param()?[COMPONENTS].as_map()?.clone();
+    let at = actor_path(heir.get());
+    let old = raw(&pack, &at)?;
+    let like = BymlDoc::parse(&old)?;
+    let mut param = like.root.as_map()?.clone();
+    for key in [MODEL, ANIMATION] {
+        let path = pack_path(refs.text(key).with_context(|| format!("no {key}"))?);
+        param = with_ref(&param, key.get(), &path)?;
+    }
+    let new = doc(param, &like).to_binary();
+    rewrite(builder, &pack, [(at, old, new)])
 }
 
 fn dye(
@@ -118,8 +180,14 @@ fn dye(
     }
     let new = doc(param, &like).to_binary();
     builder.resize(&param_at, old.len(), new.len())?;
-    writer.add_file(param_at, new);
+    writer.add_file(param_at.as_str(), new.as_slice());
     builder.write(&pack_file(actor.get()), &writer.to_binary())?;
+    // The game keeps whichever copy it loads first.
+    for heir in heirs(actor) {
+        let mut writer = builder.pack(heir.get())?.writer();
+        writer.add_file(param_at.as_str(), new.as_slice());
+        builder.write(&pack_file(heir.get()), &writer.to_binary())?;
+    }
 
     let mut rows = Ok(());
     tables.edit(actor.get(), |actor, game| {
@@ -165,17 +233,39 @@ mod tests {
         assert_eq!(when, Some(murmur3(mute::missing(soul))));
     }
 
+    /// Whoever loads first, each has a look of their own: their gray if
+    /// they're silent, else the one they had.
     #[test]
-    fn every_silent_person_can_turn_gray() {
+    fn a_gray_is_worn_by_nobody_else() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
         let dir = scratch::dir("zootr-gray");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut tables = Tables::load(&romfs).unwrap();
-        for who in people::muted() {
-            dye(&romfs, &mut builder, &mut tables, who)
-                .unwrap_or_else(|e| panic!("{}: {e:#}", who.0));
+        let muted: Vec<_> = people::muted().collect();
+        dress(&romfs, &mut builder, &mut tables, &muted).unwrap();
+        let mut everyone: Vec<_> = muted.iter().map(|(actor, _)| *actor).collect();
+        everyone.extend(HEIRS.iter().flat_map(|(_, heirs)| *heirs));
+        for who in everyone {
+            let silent = muted.iter().any(|(actor, _)| *actor == who);
+            let before = ounce_romfs::ActorPack::load(&romfs, who.get()).unwrap();
+            let after = builder.pack(who.get()).unwrap();
+            for key in [MODEL, ANIMATION] {
+                let had = crate::actors::path_of(&before, key).unwrap();
+                let gray = renamed(&had, &format!("{who}_RandoGray"));
+                let has = crate::actors::path_of(&after, key).unwrap();
+                assert_eq!(has, if silent { gray } else { had }, "{who}");
+                assert!(after.raw(&has).is_some(), "{who} has no {has}");
+            }
+        }
+        for (from, heirs) in HEIRS {
+            let at = actor_path(from.get());
+            let theirs = raw(&builder.pack(from.get()).unwrap(), &at).unwrap();
+            for heir in heirs {
+                let copy = raw(&builder.pack(heir.get()).unwrap(), &at).unwrap();
+                assert_eq!(copy, theirs, "{heir}'s copy of {from}");
+            }
         }
     }
 }
