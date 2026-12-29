@@ -188,7 +188,8 @@ fn every_grid_icon_is_built() {
 }
 
 /// The Triforce piece clears whatever of its enemy is under it, at rest and
-/// as each clip it stands, walks or turns by begins.
+/// as each clip it stands, walks or turns by begins. A hanging one's sticks
+/// out round it.
 #[test]
 fn a_piece_floats_over_its_enemy() {
     const UPRIGHT: [&str; 4] = ["Wait", "Walk", "Run", "Turn"];
@@ -211,6 +212,16 @@ fn a_piece_floats_over_its_enemy() {
         let model = romfs.read(&model_path(name)).unwrap();
         let bones = skeleton(&model).unwrap();
         let shapes = shapes_of(&model).unwrap();
+        if foot < 0.0 {
+            // Round one that hangs, wider than it.
+            let pose = bones.posed(|_| None);
+            let points = (shapes.iter())
+                .flat_map(|s| posed_vertices(&model, &bones, &s.name, &pose).unwrap());
+            let round = points.filter(|p| (foot..foot + height / 2.0).contains(&p[1]));
+            let wide = round.map(|p| p[0].abs()).fold(0.0, f32::max);
+            assert!(height / 2.0 > wide + 0.2, "{name} is {wide} wide");
+            return;
+        }
         let gap = |moved: &HashMap<String, Base>| {
             let pose = bones.posed(|bone| moved.get(bone).copied());
             let points = (shapes.iter())

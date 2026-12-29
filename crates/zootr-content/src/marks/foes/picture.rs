@@ -6,7 +6,7 @@ use anyhow::{Context, Result};
 use ounce_formats::{Texture, materials, shapes_of, skinned_lods, top_level, unpack};
 use ounce_romfs::Romfs;
 
-use super::look::{LOOKS, Look};
+use super::look::{BALL, Gold, LOOKS, Look};
 use super::{Made, made};
 use crate::paint::sample;
 use crate::textures;
@@ -37,17 +37,23 @@ fn render(romfs: &Romfs, look: &Look, made: &Made, turn: f32) -> Result<Texture>
     let mut rgba = [60u8, 64, 70, 255].repeat(SIDE * SIDE);
     let mut depth = vec![f32::MIN; SIDE * SIDE];
     let (sin, cos) = turn.sin_cos();
-    let scale = SIDE as f32 * 0.85 / (look.foot + look.height);
+    let (low, high) = (look.foot.min(0.0), (look.foot + look.height).max(0.0));
+    let scale = SIDE as f32 * 0.85 / (high - low);
     let see = |p: [f32; 3]| {
         [
             SIDE as f32 / 2.0 + (p[0] * cos - p[2] * sin) * scale,
-            SIDE as f32 * 0.93 - p[1] * scale,
+            SIDE as f32 * 0.93 - (p[1] - low) * scale,
             p[0] * sin + p[2] * cos,
         ]
     };
     let mats = materials(&made.model)?;
     for shape in shapes_of(&made.model)? {
-        let Some(name) = mats[shape.material].textures.first() else {
+        let mat = &mats[shape.material];
+        let of = match look.gold {
+            Gold::Shine => mat.samplers.iter().position(|s| s == BALL),
+            _ => Some(0),
+        };
+        let Some(name) = of.and_then(|of| mat.textures.get(of)) else {
             continue;
         };
         let painted = made.textures.iter().find(|t| t.0 == *name);

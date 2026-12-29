@@ -21,11 +21,24 @@ pub(super) struct Look {
     pub(super) height: f32,
     /// The bone it hangs from: the root, upright whatever the enemy does.
     pub(super) bone: &'static Name,
-    /// Whether each of its materials is colored by a picture of a ball, by
-    /// the way its surface faces, whatever its albedo: Dark Link's black.
-    /// The piece takes its host's shape whole, a lit ball of its own and the
-    /// marks' gold as its material's color.
-    pub(super) balled: bool,
+    pub(super) gold: Gold,
+}
+
+/// Where the piece's gold comes from.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Gold {
+    /// A square of the material's albedo that no triangle uses.
+    Patch,
+    /// All of the material's albedo, where that is one texel: a Keese's eyes
+    /// turn gold with it.
+    Whole,
+    /// The material's color. A picture of a ball colors it by the way its
+    /// surface faces, whatever its albedo: Dark Link's black. The piece
+    /// takes its host's shape whole, and a lit ball of its own.
+    Ball,
+    /// The enemy itself, turned gold: a bubble has no paint, only a shine
+    /// that drifts over all of it, the piece included.
+    Shine,
 }
 
 const fn over(
@@ -41,14 +54,14 @@ const fn over(
         foot,
         height,
         bone: field::ROOT,
-        balled: false,
+        gold: Gold::Patch,
     }
 }
 
-pub(super) const LOOKS: [Look; 28] = [
+pub(super) const LOOKS: [Look; 52] = [
     // His teeth: he never shows them.
     Look {
-        balled: true,
+        gold: Gold::Ball,
         ..over(field::PLAYER_ADULT_DARK, &[field::MT_TEETH], 1.95, 0.4)
     },
     over(
@@ -143,6 +156,99 @@ pub(super) const LOOKS: [Look; 28] = [
         recolors: &[texture::MT_EYE_ENEMY_WOLFOS_WHITE_ALB],
         ..over(actor::ENEMY_WOLFOS.name(), &[field::MT_EYE], 2.45, 0.35)
     },
+    // It dives through the floor and takes the piece down, as do the Leever
+    // and the Stinger.
+    Look {
+        bone: field::SKL_ROOT,
+        ..over(
+            actor::ENEMY_BABY_DODONGO.name(),
+            &[field::MT_BODY],
+            0.95,
+            0.25,
+        )
+    },
+    Look {
+        bone: field::SKL_ROOT,
+        ..over(actor::ENEMY_LEEVER.name(), &[field::MT_BODY], 1.5, 0.3)
+    },
+    Look {
+        bone: field::SKL_ROOT,
+        ..over(actor::ENEMY_STINGER.name(), &[field::MT_TEETH], 0.65, 0.25)
+    },
+    over(actor::ENEMY_BARI.name(), &[field::MT_HAND], 1.95, 0.35),
+    over(actor::ENEMY_BIRI.name(), &[field::MT_BODY], 0.45, 0.25),
+    over(field::ENEMY_BUBBLE, &[field::MT_CLOTH], 1.1, 0.3),
+    over(field::ENEMY_BUBBLE_BIG, &[field::MT_CLOTH], 2.3, 0.5),
+    Look {
+        recolors: &[texture::MT_BODY_ENEMY_DEKUBABA_WITHERED_ALB],
+        ..over(actor::ENEMY_DEKUBABA.name(), &[field::MT_BODY_A], 3.25, 0.4)
+    },
+    over(actor::ENEMY_GUAY.name(), &[field::MT_BEAKED], 0.5, 0.25),
+    Look {
+        gold: Gold::Whole,
+        ..over(actor::ENEMY_KEESE.name(), &[field::MT_EYE], 0.65, 0.25)
+    },
+    over(actor::ENEMY_OCTOROK.name(), &[field::MT_SHELL], 1.35, 0.3),
+    over(actor::ENEMY_POE.name(), &[field::MT_BODY], 2.1, 0.35),
+    over(actor::ENEMY_POE_BIG.name(), &[field::MT_BODY], 4.6, 0.6),
+    over(actor::ENEMY_POE_HYRULE.name(), &[field::MT_BODY], 2.1, 0.35),
+    over(
+        actor::ENEMY_SCRUB_MAD.name(),
+        &[field::MT_REDLEAF],
+        1.65,
+        0.3,
+    ),
+    Look {
+        gold: Gold::Shine,
+        ..over(
+            actor::ENEMY_SHABOM.name(),
+            &[field::MT_STRUCTURAL_COLOR],
+            0.5,
+            0.25,
+        )
+    },
+    over(
+        actor::ENEMY_SHELL_BLADE.name(),
+        &[field::MT_BODY],
+        2.05,
+        0.35,
+    ),
+    over(actor::ENEMY_SKULLTULA.name(), &[field::MT_LEG], 1.35, 0.35),
+    over(
+        actor::ENEMY_SKULLWALLTULA.name(),
+        &[field::MT_BODY],
+        0.6,
+        0.25,
+    ),
+    over(actor::ENEMY_SPIKE.name(), &[field::MT_CORE], 1.15, 0.3),
+    over(
+        actor::ENEMY_TAILPASARAN.name(),
+        &[field::MT_BODY],
+        0.6,
+        0.25,
+    ),
+    over(
+        actor::ENEMY_TEKTITE_BLUE.name(),
+        &[field::MT_BODY],
+        1.0,
+        0.3,
+    ),
+    over(actor::ENEMY_TEKTITE_RED.name(), &[field::MT_BODY], 1.0, 0.3),
+    // It hangs from the ceiling to the floor, so the piece goes round it over
+    // Link's head, its corners out to either side.
+    Look {
+        bone: field::SPINE_23,
+        recolors: &[
+            texture::MT_VEIN_ENEMY_TENTACLE_RED_ALB_1,
+            texture::MT_VEIN_ENEMY_TENTACLE_RED_ALB_2,
+        ],
+        ..over(
+            actor::ENEMY_TENTACLE_RED.name(),
+            &[field::MT_VEIN],
+            -20.5,
+            2.6,
+        )
+    },
 ];
 
 /// Each enemy another actor hides until Link knocks it off, and that actor,
@@ -161,7 +267,8 @@ pub(super) const WORDS: [(&str, &str); 3] = [
     ("CmnTex_", "CmnTeZ_"),
 ];
 
-/// The sampler of a [`Look::balled`] material's picture of a ball.
+/// The sampler of a [`Gold::Ball`] material's picture of a ball, and of a
+/// [`Gold::Shine`] one's shine.
 pub(super) const BALL: &str = "_ec0";
 
 /// What a map of the material holds where the piece is drawn, by the end of
