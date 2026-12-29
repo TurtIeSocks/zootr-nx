@@ -7,7 +7,7 @@ use ounce_formats::{Texture, materials, shapes_of, skinned_lods, top_level, unpa
 use ounce_romfs::Romfs;
 
 use super::look::{BALL, Gold, LOOKS, Look};
-use super::{Made, made};
+use super::piece::{Made, made};
 use crate::paint::sample;
 use crate::textures;
 
