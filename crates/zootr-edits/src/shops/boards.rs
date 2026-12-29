@@ -23,16 +23,20 @@ use super::signs::ANY_SIGN;
 use crate::checks::{DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, hash_of, triple, vec3};
 use crate::checks::{copy_hash, rehash};
 use crate::heights;
-use crate::holders::shops::BOARD;
+use crate::holders::shops::{BOARD, SHOPS};
 use crate::known::{ActorName, field};
 use crate::shape::rotation;
 
 /// How far behind its goods a board stands, in metres: what the vanilla
 /// game leaves behind its bottles, the least it leaves anywhere.
 const BEHIND: f32 = 0.17;
-/// How far behind its plank's front a count sign stands, in metres: each
-/// vanilla one is within 4 cm of it.
-const SIGN_BEHIND: f32 = 0.455;
+/// How far behind its shelf's drawn front a count sign stands, in metres:
+/// what the vanilla ones average, which hangs the tag just clear of it.
+const SIGN_BEHIND: f32 = 0.465;
+/// The one shop whose counter hides its bottom shelf's front.
+const HIDDEN: &str = SHOPS[2];
+/// How far up a count sign goes there, to stand on the shelf instead.
+const OVER_COUNTER: f32 = 0.11;
 /// The "step" a board's hash is made by, past any slot's real steps.
 const STEP: usize = 64;
 
@@ -64,29 +68,16 @@ pub(super) fn behind(slot: &Slot, slots: &[Slot]) -> Vec<(u64, Board)> {
 
 /// The count sign behind a placement of `slot` that has no vanilla one:
 /// as far back as another of its placements has it, else [`SIGN_BEHIND`] its
-/// plank's front edge, so the plank doesn't hide it.
+/// shelf's front, so the shelf doesn't hide it.
 pub(super) fn sign(slot: &Slot, slots: &[Slot]) -> Board {
-    let front = heights::plank_front(slot.hash());
-    let behind = (slot.sign_behind)
-        .or_else(|| Some(SIGN_BEHIND - front?))
-        .or_else(|| nearest_sign(slot, slots))
-        .unwrap_or(BEHIND);
-    Board::at(slot, slots, ANY_SIGN, behind)
-}
-
-/// How far back the nearest vanilla sign in `slot`'s shop stands, one on
-/// its own row first: all there is to go by in the Zora Shop, whose shelves
-/// have no collision.
-fn nearest_sign(slot: &Slot, slots: &[Slot]) -> Option<f32> {
-    let far = |s: &Slot| {
-        let row = (s.pos[1] - slot.pos[1]).abs() < ROW;
-        (!row, flat(s.pos, slot.pos))
-    };
-    (slots.iter())
-        .filter(|s| s.shop == slot.shop)
-        .filter_map(|s| Some((far(s), s.sign_behind?)))
-        .min_by(|((a, x), _), ((b, y), _)| a.cmp(b).then(x.total_cmp(y)))
-        .map(|(_, behind)| behind)
+    let front = heights::shelf_front(slot.hash()).map(|f| SIGN_BEHIND - f);
+    let behind = slot.sign_behind.or(front).unwrap_or(BEHIND);
+    let mut sign = Board::at(slot, slots, ANY_SIGN, behind);
+    let mut shop = slots.iter().filter(|s| s.shop == slot.shop);
+    if slot.shop == HIDDEN && shop.any(|s| s.pos[1] - slot.pos[1] > ROW) {
+        sign.rise += OVER_COUNTER;
+    }
+    sign
 }
 
 /// The way `slot`'s shelf faces, as a turn about the up axis: square to
@@ -248,31 +239,44 @@ mod tests {
         assert_eq!(seen, (53, 6));
     }
 
-    /// A sign hangs off its plank's front, so one of ours too far back is in
-    /// the wood. Each vanilla sign, had the game left it out, comes back
-    /// close to where it hangs.
+    /// A sign hangs off its shelf's front, so one of ours too far back is in
+    /// the wood. Each vanilla sign, had the game left it out, comes back no
+    /// deeper than it hangs, and most of them right there. A bump or a bend
+    /// in the shelf brings the rest further out.
     #[test]
     fn a_sign_hangs_where_the_game_would_hang_it() {
         let Some(romfs) = dev_dump() else { return };
         let slots = slots(&romfs).unwrap();
-        let mut seen = 0;
+        let (mut seen, mut close) = (0, 0);
         for slot in &slots {
             let Some(behind) = slot.sign_behind else {
                 continue;
             };
             let mut without = slots.clone();
             let bare = |s: &&mut Slot| s.hash() == slot.hash();
-            without.iter_mut().find(bare).unwrap().sign_behind = None;
-            let off = (sign(slot, &without).behind - behind).abs();
-            let most = match heights::plank_front(slot.hash()) {
-                Some(_) => 0.04,
-                None => 0.08,
-            };
-            assert!(off < most, "{} {}: {off}", slot.shop, slot.number);
+            let own = without.iter_mut().find(bare).unwrap();
+            own.sign_behind = None;
+            let own = own.clone();
+            let deeper = sign(&own, &without).behind - behind;
+            assert!(deeper < 0.04, "{} {}: {deeper}", slot.shop, slot.number);
+            close += usize::from(deeper > -0.04);
             assert_eq!(sign(slot, &slots).behind, behind);
             seen += 1;
         }
-        assert!(seen > 25, "{seen} slots with a vanilla sign");
+        assert!(seen > 25 && close > 15, "{close} of {seen} close");
+    }
+
+    /// The Market's Potion Shop has its bottom shelf's signs up on the shelf:
+    /// its counter hides the front. No other shop's signs leave the front.
+    #[test]
+    fn only_signs_a_counter_hides_go_up() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let up: Vec<&str> = (slots.iter())
+            .filter(|s| sign(s, &slots).rise > heights::plank(s.hash()).unwrap_or_default())
+            .map(|s| s.shop)
+            .collect();
+        assert_eq!(up, ["Market Potion Shop"; 4]);
     }
 
     /// A seed's entries are written in this order, so one that changed from

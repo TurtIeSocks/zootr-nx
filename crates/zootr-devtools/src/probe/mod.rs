@@ -54,6 +54,7 @@ mod pushables;
 mod rails;
 mod rooms;
 mod shapes;
+mod shelf;
 mod silver;
 mod spawn_pool;
 mod stands;
