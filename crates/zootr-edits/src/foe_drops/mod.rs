@@ -6,6 +6,7 @@
 //! lie there while the enemy's own drop may still be about. A map load
 //! clears it.
 
+mod grotto;
 pub mod links;
 mod own;
 pub mod scenes;
@@ -231,11 +232,35 @@ pub fn keep_up(builder: &mut ModBuilder, kinds: &[&'static ActorName]) -> Result
     marks::foes::keep_up(builder, kinds.iter().copied())
 }
 
+/// Run `edit` on the node that brings each marked one of `of` in, in its
+/// room's graph. After the twins took their nodes, which copy the room's own.
+fn edit_marked(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    holders: &[Holder],
+    of: &[Check],
+    edit: fn(&mut File, usize) -> Result<()>,
+) -> Result<()> {
+    let wanted = |h: &&Holder| of.iter().any(|c| c.hash() == h.hash);
+    let marked: HashSet<u64> = holders.iter().filter(wanted).map(|h| h.hash).collect();
+    if marked.is_empty() {
+        return Ok(());
+    }
+    for (graph, node) in nodes::creators(romfs, &marked)?.into_values().flatten() {
+        let rel = crate::gates::path(&graph);
+        let mut f = File::parse(&builder.read(&rel)?)?;
+        edit(&mut f, node).with_context(|| format!("{rel} node {node}"))?;
+        builder.write(&rel, &f.to_bytes()?)?;
+    }
+    Ok(())
+}
+
 /// Each room hears its enemy die, which sets [`fought`]. A mini-boss's marks
 /// its check known too, since not every one has a death record the hook could
 /// read.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
     ship::write(romfs, builder, holders)?;
+    grotto::write(romfs, builder, holders)?;
     let mut gone = gone(holders).peekable();
     if gone.peek().is_none() {
         return Ok(());
