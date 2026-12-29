@@ -37,7 +37,7 @@ const SIGN_BEHIND: f32 = 0.46;
 /// The signs a counter or a keeper would hide, by shop and slot, and how far
 /// up each goes. The Market's Potion Shop hides its whole bottom shelf's
 /// front, so those stand on the shelf, and the Zora holds a hand out over
-/// his third slot's.
+/// the third slot's.
 const HIDDEN: [(&str, usize, f32); 6] = [
     (SHOPS[0], 6, 0.05),
     (SHOPS[2], 1, 0.11),

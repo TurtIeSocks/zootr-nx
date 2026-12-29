@@ -337,7 +337,7 @@ pub(super) fn heights(romfs: &Romfs) -> Result<()> {
     }
     println!("];");
     let slots = zootr_edits::shops::slots(romfs)?;
-    let planks = planks(&floors(romfs, &slots)?);
+    let planks = planks(romfs, &slots)?;
     slot_table("PLANKS", PLANKS_DOC, &planks, 4);
     slot_table("FRONTS", FRONTS_DOC, &fronts(romfs, &slots)?, 3);
     Ok(())
@@ -373,8 +373,7 @@ use crate::n;
 
 const PLANKS_DOC: &str = "\
 /// Each shop slot's plank, by its placement's hash, in hash order: how far
-/// the shop's collision floor under it sits from it. A slot with none
-/// isn't listed.";
+/// it sits from the slot.";
 
 const FRONTS_DOC: &str = "\
 /// Each shop slot's shelf's drawn front, by its placement's hash, in hash

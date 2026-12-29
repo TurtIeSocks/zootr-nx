@@ -75,14 +75,23 @@ pub(super) fn floors(romfs: &Romfs, slots: &[Slot]) -> Result<HashMap<u64, Vec<f
     })
 }
 
-/// Each slot's plank, by its hash: the highest floor under it.
-pub(super) fn planks(floors: &HashMap<u64, Vec<f32>>) -> BTreeMap<u64, f32> {
-    (floors.iter())
-        .filter_map(|(slot, near)| {
-            let plank = near.iter().rev().find(|&&f| f <= PLANK_ABOVE)?;
-            Some((*slot, *plank))
-        })
-        .collect()
+/// Each slot's plank, by its hash: the highest floor under it, or what's
+/// drawn there where no collision stands, as in the Zora Shop. The two
+/// are within 3 cm of each other everywhere else.
+pub(super) fn planks(romfs: &Romfs, slots: &[Slot]) -> Result<BTreeMap<u64, f32>> {
+    let drawn = at_slots(romfs, slots, shelves(romfs), |shelf, slot| {
+        let [x, y, z] = slot.pos;
+        let up = |c: [f32; 3]| [c[0] - x, c[2] - z, c[1] - y];
+        let shelf: Vec<Triangle> = shelf.iter().map(|t| t.map(up)).collect();
+        foremost(&shelf, [0.0, 0.0], PLANK_BELOW..PLANK_ABOVE)
+    })?;
+    let plank = |(slot, near): (u64, Vec<f32>)| {
+        let floor = near.into_iter().rev().find(|&f| f <= PLANK_ABOVE);
+        Some((slot, floor.or(drawn[&slot])?))
+    };
+    Ok((floors(romfs, slots)?.into_iter())
+        .filter_map(plank)
+        .collect())
 }
 
 type Triangle = [[f32; 3]; 3];
@@ -91,20 +100,18 @@ type Triangle = [[f32; 3]; 3];
 /// slot it comes where a count sign's tag hangs. The collision's edge is up
 /// to 10 cm behind it.
 pub(super) fn fronts(romfs: &Romfs, slots: &[Slot]) -> Result<BTreeMap<u64, f32>> {
-    let planks = planks(&floors(romfs, slots)?);
-    let shelves =
-        |_: &MapName, placed: &[Placement], here: &[&Slot]| shelves_near(romfs, placed, here);
-    let fronts = at_slots(romfs, slots, shelves, |shelves, slot| {
+    let planks = planks(romfs, slots)?;
+    let fronts = at_slots(romfs, slots, shelves(romfs), |shelf, slot| {
         let rise = planks.get(&slot.hash()).copied().unwrap_or_default();
         let (sin, cos) = facing(slot, slots).sin_cos();
         let local = |c: [f32; 3]| {
             let [x, y, z] = std::array::from_fn(|i| c[i] - slot.pos[i]);
             [x * cos - z * sin, y - rise, x * sin + z * cos]
         };
-        let shelf: Vec<Triangle> = shelves.iter().map(|t| t.map(local)).collect();
+        let shelf: Vec<Triangle> = shelf.iter().map(|t| t.map(local)).collect();
         (TAG_Y.iter())
             .flat_map(|&y| TAG_X.map(|x| (x, y)))
-            .filter_map(|(x, y)| front_at(&shelf, x, y))
+            .filter_map(|(x, y)| foremost(&shelf, [x, y], FRONT_REACH))
             .max_by(f32::total_cmp)
     })?;
     Ok((fronts.into_iter())
@@ -112,22 +119,24 @@ pub(super) fn fronts(romfs: &Romfs, slots: &[Slot]) -> Result<BTreeMap<u64, f32>
         .collect())
 }
 
-/// The triangles `placed` draws near any of `here`.
-fn shelves_near(romfs: &Romfs, placed: &[Placement], here: &[&Slot]) -> Result<Vec<Triangle>> {
-    let mut models: HashMap<&str, Vec<Triangle>> = HashMap::new();
-    let mut out = Vec::new();
-    for p in placed {
-        if NO_SHELF.iter().any(|n| p.name.starts_with(n)) {
-            continue;
+/// Reads the triangles a map draws near any of the slots it places.
+fn shelves(romfs: &Romfs) -> impl Fn(&MapName, &[Placement], &[&Slot]) -> Result<Vec<Triangle>> {
+    move |_, placed, here| {
+        let mut models: HashMap<&str, Vec<Triangle>> = HashMap::new();
+        let mut out = Vec::new();
+        for p in placed {
+            if NO_SHELF.iter().any(|n| p.name.starts_with(n)) {
+                continue;
+            }
+            let model = (models.entry(&p.name)).or_insert_with(|| drawn(romfs, &p.name));
+            out.extend(
+                (model.iter())
+                    .map(|t| t.map(|c| place(c, &p.pose)))
+                    .filter(|t| here.iter().any(|s| near(t, s.pos))),
+            );
         }
-        let model = (models.entry(&p.name)).or_insert_with(|| drawn(romfs, &p.name));
-        out.extend(
-            (model.iter())
-                .map(|t| t.map(|c| place(c, &p.pose)))
-                .filter(|t| here.iter().any(|s| near(t, s.pos))),
-        );
+        Ok(out)
     }
-    Ok(out)
 }
 
 /// Whether the box round `t` comes within [`NEAR`] of `pos`.
@@ -164,13 +173,13 @@ fn drawn(romfs: &Romfs, actor: &str) -> Vec<Triangle> {
         .collect()
 }
 
-/// The foremost point of `shelf` at `x` across and `y` up, within
-/// [`FRONT_REACH`].
-fn front_at(shelf: &[Triangle], x: f32, y: f32) -> Option<f32> {
+/// The furthest `shelf` comes along its third axis, within `reach`, at
+/// `at` on its first two.
+fn foremost(shelf: &[Triangle], at: [f32; 2], reach: std::ops::Range<f32>) -> Option<f32> {
     let hit = |[a, b, c]: &Triangle| {
         let side = |[px, py]: [f32; 2], [qx, qy]: [f32; 2]| px * qy - qx * py;
         let from = |p: &[f32; 3]| [p[0] - a[0], p[1] - a[1]];
-        let (ab, ac, to) = (from(b), from(c), [x - a[0], y - a[1]]);
+        let (ab, ac, to) = (from(b), from(c), [at[0] - a[0], at[1] - a[1]]);
         let area = side(ab, ac);
         if area.abs() < 1e-9 {
             return None;
@@ -180,7 +189,7 @@ fn front_at(shelf: &[Triangle], x: f32, y: f32) -> Option<f32> {
         inside.then(|| a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]))
     };
     (shelf.iter().filter_map(hit))
-        .filter(|z| FRONT_REACH.contains(z))
+        .filter(|z| reach.contains(z))
         .max_by(f32::total_cmp)
 }
 
@@ -190,15 +199,14 @@ mod tests {
     use zootr_content::heights;
     use zootr_game::game::dev_dump;
 
-    /// The table's planks are the shop collision's: every slot but the
-    /// Zora Shop's eight stands on one. Its fronts are every slot's.
+    /// The table has the shops' own plank and front for every slot.
     #[test]
     fn every_shop_slots_plank_and_front_are_the_shops() {
         let Some(romfs) = dev_dump() else { return };
         let slots = zootr_edits::shops::slots(&romfs).unwrap();
-        let planks = planks(&floors(&romfs, &slots).unwrap());
+        let planks = planks(&romfs, &slots).unwrap();
         let fronts = fronts(&romfs, &slots).unwrap();
-        assert_eq!((planks.len(), fronts.len()), (slots.len() - 8, slots.len()));
+        assert_eq!((planks.len(), fronts.len()), (slots.len(), slots.len()));
         for slot in &slots {
             let of = slot.hash();
             let same = |fresh: &BTreeMap<u64, f32>, have: Option<f32>, off: f32| {

@@ -151,8 +151,8 @@ fn model_row(key: u64) -> Option<(Kind, Frame, &'static [[i16; 3]])> {
 }
 
 /// How far the plank under shop slot `slot` (its placement's hash) sits
-/// from the slot, read from the shop's collision. `None` where no
-/// collision stands under it: the Zora Shop's shelves have none.
+/// from the slot: the shop's collision, or its drawn shelf where it has
+/// none, as in the Zora Shop.
 pub fn plank(slot: u64) -> Option<f32> {
     let at = PLANKS.binary_search_by_key(&slot, |(s, _)| *s).ok()?;
     Some(PLANKS[at].1)

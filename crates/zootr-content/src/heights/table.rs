@@ -536,14 +536,15 @@ pub(super) const POSES: [(Name, &[Frame]); 170] = [
 ];
 
 /// Each shop slot's plank, by its placement's hash, in hash order: how far
-/// the shop's collision floor under it sits from it. A slot with none
-/// isn't listed.
+/// it sits from the slot.
 #[rustfmt::skip]
-pub(super) const PLANKS: [(u64, f32); 56] = [
+pub(super) const PLANKS: [(u64, f32); 64] = [
     (0x0e5b2e1efb2ec0a6, -0.0007),
     (0x10d28a0cdf41643b, -0.0487),
     (0x137af2947ebbf323, -0.0041),
+    (0x1653369f13a142e7, -0.0016),
     (0x1842d3c8f8d2b04d, -0.0247),
+    (0x1a500407d52815ac, 0.0259),
     (0x22498ec25c96bef0, -0.0350),
     (0x2342d792953018af, -0.0107),
     (0x2a82ccb3480253e3, -0.0008),
@@ -555,21 +556,27 @@ pub(super) const PLANKS: [(u64, f32); 56] = [
     (0x5045ad77938b49ab, -0.0414),
     (0x536dd60130b2aecd, -0.0022),
     (0x59d496ed68e556dd, -0.0140),
+    (0x5e242e866c2251a4, 0.0022),
     (0x5e50590626f9b42f, -0.0008),
     (0x648408010844625b, -0.0580),
+    (0x66cad628b929f2e4, -0.0293),
     (0x6c4d94e4246255a5, -0.0308),
     (0x6ec40c741944bdae, -0.0115),
     (0x7143a8d9c83e2bcb, -0.0201),
     (0x7aff7a0e2912b5a8, -0.0007),
     (0x7bb82e446b379c51, -0.0007),
     (0x7e08c3aa83c2c088, -0.0217),
+    (0x7f5afb6176d9348f, 0.0008),
     (0x817a1018f027e8f1, -0.0280),
     (0x82ba70b937658c79, -0.0004),
     (0x850d189b38e6f873, 0.0069),
+    (0x868a33a4b0792fb7, -0.0264),
     (0x8b61098661de27ab, -0.0116),
+    (0x8c129becc190c852, -0.0187),
     (0x957a0a169612dc39, -0.0325),
     (0x986542d5229ac379, 0.0070),
     (0x999501a6c06a189c, -0.0238),
+    (0x9f46729c6054f714, 0.0029),
     (0x9ffd6cd567f1a879, -0.0005),
     (0xa0e9f18dbd41d117, -0.0331),
     (0xa1877414e6eb9569, -0.0022),
