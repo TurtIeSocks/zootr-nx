@@ -113,6 +113,8 @@ pub use mailbox::{
     ARG_STEP_NAME, ARG_SUMMARY, ARG_TAKE, ARG_WARP, Ask, DEV_EVENT, GUARD, MAILBOX, Mailbox, NAME,
     Notice, Outcome, RETURN_EVENT, play_event, rotation,
 };
+#[cfg(not(target_os = "none"))]
+pub use shared::LAYOUT;
 pub use shared::{CHESTS, Chest, Credited, List, Shared, Swap};
 #[cfg(not(target_os = "none"))]
 pub use slots::SlotSpec;

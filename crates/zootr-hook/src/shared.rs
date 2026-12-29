@@ -346,6 +346,44 @@ pub struct Shared {
     pub znx: UiOnly<crate::ui::znx::Page>,
 }
 
+/// Names where [`Shared`] sits and every place in it the live tools read or
+/// write, so an app never touches a game whose hook lays them out another
+/// way: 16 bytes off, the switches are the Items page's pointer. A field the
+/// tools start using is added here.
+#[cfg(not(target_os = "none"))]
+pub const LAYOUT: u32 = {
+    use core::mem::offset_of;
+    const PLACES: &[usize] = &[
+        size_of::<Shared>(),
+        offset_of!(Shared, dev.asked),
+        offset_of!(Shared, dev.taken),
+        offset_of!(Shared, dev.answered),
+        offset_of!(Shared, dev.outcome),
+        offset_of!(Shared, dev.ask),
+        offset_of!(Shared, dev.hour),
+        offset_of!(Shared, dev.map),
+        offset_of!(Shared, dev.spot),
+        offset_of!(Shared, dev.arrive),
+        offset_of!(Shared, dev.at),
+        offset_of!(Shared, dev.facing),
+        offset_of!(Shared, dev.link),
+        offset_of!(Shared, switches),
+        offset_of!(Shared, traps),
+        offset_of!(Shared, stick),
+        offset_of!(Shared, rescue.armed),
+        offset_of!(Shared, rescue.stage),
+        offset_of!(Shared, takes),
+        offset_of!(Shared, held),
+    ];
+    let mut bytes = [0; PLACES.len() * 4];
+    let mut i = 0;
+    while i < bytes.len() {
+        bytes[i] = (PLACES[i / 4] >> (i % 4 * 8)) as u8;
+        i += 1;
+    }
+    crate::fnv(&bytes)
+};
+
 // SAFETY: the mailbox's plain fields are only read after `asked` is.
 unsafe impl Sync for Shared {}
 
