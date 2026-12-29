@@ -1,7 +1,8 @@
 # Finding out what the game does
 
 Ask the game's data, never memory of another version: this is a remake, and it
-differs from the original in places that matter.
+differs from the original in places that matter. The skill
+`.agents/skills/ask-the-game/SKILL.md` walks through it.
 
 `zootr` below is `cargo run -q -p zootr-cli --`. All of this needs a dump.
 

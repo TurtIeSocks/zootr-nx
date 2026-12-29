@@ -43,6 +43,17 @@ binding as this page. If you hand work to another agent, name the ones it needs.
 | Look something up in the game's data or memory | `contributing/research.md` |
 | Build a test seed or plan a playtest | `contributing/playtests.md` |
 
+## Skills
+
+Each walks through one kind of work, start to finish. If yours doesn't load
+them by itself, read the file.
+
+| To | Follow |
+|---|---|
+| Find out a fact about the game | `.agents/skills/ask-the-game/SKILL.md` |
+| Add a check, or change what one needs | `.agents/skills/add-check/SKILL.md` |
+| Add, rename or remove a setting, preset or skip | `.agents/skills/add-setting/SKILL.md` |
+
 ## Always true
 
 - Game names go through typed consts (`known::*`, `Check::`, `Item::`,
