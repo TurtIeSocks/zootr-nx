@@ -42,6 +42,10 @@ const SHAPE_NAME: &str = "Name";
 const SHAPE_FILE: &Name = field::FILE_PATH;
 /// The shapes an actor's body rests on, as against its sensors'.
 const BODY: &str = "Body";
+/// How the shape a hook and the Boomerang hit starts its name.
+const TARGET: &str = "Tgt";
+/// How far a target may sit off its model and stay as it is, in metres.
+const NEAR: f32 = 0.05;
 /// Shape members that aren't points, and stay when the shape is lowered.
 const UNMOVED: [&str; 2] = ["Axis", "Tensor"];
 /// An effect or sound link: the component naming its user, and the
@@ -302,10 +306,15 @@ impl StandIn<'_> {
             if let Some(table) = component(&given, TABLE) {
                 refs.insert(TABLE.get().into(), Byml::String(table.into()));
             }
-            self.lift(name, tables, &pose, true, &mut refs, &mut new_files)?;
+            let rests = Rests::Hovering;
+            self.lift(name, tables, &pose, rests, &mut refs, &mut new_files)?;
         } else {
-            if self.is_pickup() && self.falls()? {
-                self.lift(name, tables, &pose, false, &mut refs, &mut new_files)?;
+            if self.is_pickup() {
+                let rests = match self.falls()? {
+                    true => Rests::Falling,
+                    false => Rests::Placed,
+                };
+                self.lift(name, tables, &pose, rests, &mut refs, &mut new_files)?;
             }
             let new_table = self.table(name, &like, &mut new_files)?;
             refs.insert(TABLE.get().into(), reference(&new_table));
@@ -429,9 +438,15 @@ impl StandIn<'_> {
         Ok(FALLS.iter().all(|&key| component(&own, key).is_some()))
     }
 
-    /// Its body, moved under its model so the model's lowest point, in the
-    /// clip it plays at rest, rests on the floor, or with `hovering` where
-    /// the template's (the token's) hovered. The template's body sits
+    /// Its shapes, moved to its model. A placed one's body stays.
+    ///
+    /// What a hook hits starts at the model's lowest point: a silver rupee
+    /// floats over its origin, and a hook aimed at its middle went over the
+    /// template's target (played 2026-12-29).
+    ///
+    /// Its body goes under its model so the model's lowest point, in the
+    /// clip it plays at rest, rests on the floor, or hovering where the
+    /// template's (the token's) hovered. The template's body sits
     /// under its own model, and a token's, medallion's or Hookshot's model
     /// is centred on its origin, so on the template's body they lay half in
     /// the floor (maintainer, 2026-11-14). It moves both ways: a pose that
@@ -442,7 +457,7 @@ impl StandIn<'_> {
         name: &str,
         tables: &Tables,
         pose: &str,
-        hovering: bool,
+        rests: Rests,
         refs: &mut BymlMap,
         new_files: &mut Vec<NewFile<'a>>,
     ) -> Result<()> {
@@ -459,36 +474,48 @@ impl StandIn<'_> {
                 .context("no controller set")?
                 .as_string()?,
         );
-        let bodies = bodies(&BymlDoc::parse(&raw(template, &set)?)?.root)?;
+        let all = shapes(&BymlDoc::parse(&raw(template, &set)?)?.root)?;
+        let read = |path: &str| resolved(template, path);
         // A hovering body holds the token's height, whatever its shape: only
         // a resting body's own bottom matters.
-        let by = match hovering {
-            true => at_rest(template, None)?,
-            false => {
+        let by = match rests {
+            Rests::Placed => 0.0,
+            Rests::Hovering => at_rest(template, None)? - base,
+            Rests::Falling => {
                 let mut bottom = f32::INFINITY;
-                for (_, _, path) in &bodies {
-                    let shape = BymlDoc::parse(&raw(template, path)?)?;
-                    bottom = bottom.min(shape_bottom(shape.root.as_map()?).context("no sphere")?);
+                for (.., path) in all.iter().filter(|(_, shape, _)| shape.starts_with(BODY)) {
+                    bottom = bottom.min(shape_bottom(&read(path)?).context("no sphere")?);
                 }
-                bottom
+                ensure!(bottom.is_finite(), "no body shape");
+                bottom - base
             }
-        } - base;
-        if by.abs() < LEVEL {
-            return Ok(());
+        };
+        let mut moved = Vec::new();
+        for (at, shape, path) in &all {
+            let (by, least) = if shape.starts_with(BODY) {
+                (by, LEVEL)
+            } else if shape.starts_with(TARGET) {
+                (bounds_bottom(&read(path)?)? - base, NEAR)
+            } else {
+                continue;
+            };
+            if by.abs() >= least {
+                let file = edited(template, path, &format!("{name}_{shape}"), |s| {
+                    lower(s, by);
+                    Ok(())
+                })?;
+                moved.push((*at, file));
+            }
         }
-        let mut shapes = Vec::new();
-        for (_, shape, path) in &bodies {
-            shapes.push(edited(template, path, &format!("{name}_{shape}"), |s| {
-                lower(s, by);
-                Ok(())
-            })?);
+        if moved.is_empty() {
+            return Ok(());
         }
         let set = edited(template, &set, name, |set| {
             let entries = set
                 .get_mut(SHAPES.get())
                 .context("no shapes")?
                 .as_mut_array()?;
-            for ((at, _, _), lowered) in bodies.iter().zip(&shapes) {
+            for (at, lowered) in &moved {
                 let entry = entries[*at].as_mut_map()?;
                 entry.insert(
                     SHAPE_FILE.get().into(),
@@ -505,7 +532,7 @@ impl StandIn<'_> {
             Ok(())
         })?;
         refs.insert(PHYSICS.get().into(), reference(&physics.path));
-        new_files.extend(shapes);
+        new_files.extend(moved.into_iter().map(|(_, file)| file));
         new_files.extend([set, physics]);
         Ok(())
     }
@@ -604,25 +631,32 @@ fn edited<'a>(
     })
 }
 
-/// A controller set's body shapes: where each sits in its list, its name
-/// and its file.
-fn bodies(set: &Byml) -> Result<Vec<(usize, String, String)>> {
-    let entries = set
-        .as_map()?
-        .get(SHAPES.get())
-        .context("no shapes")?
-        .as_array()?;
+/// What sets how high a pickup's model shows.
+#[derive(Clone, Copy)]
+enum Rests {
+    /// Its placement.
+    Placed,
+    /// Its body, on the floor.
+    Falling,
+    /// Its body, in the air.
+    Hovering,
+}
+
+/// A controller set's shapes: where each sits in its list, its name and its
+/// file. What Link only holds up in a get has none.
+fn shapes(set: &Byml) -> Result<Vec<(usize, String, String)>> {
+    let Some(entries) = set.as_map()?.get(SHAPES.get()) else {
+        return Ok(Vec::new());
+    };
+    let entries = entries.as_array()?;
     let mut out = Vec::new();
     for (at, entry) in entries.iter().enumerate() {
         let entry = entry.as_map()?;
         let shape = entry.get(SHAPE_NAME).context("a shape without a name")?;
         let shape = shape.as_string()?.to_string();
-        if shape.starts_with(BODY) {
-            let file = entry.get(SHAPE_FILE.get()).context("no shape file")?;
-            out.push((at, shape, pack_path(file.as_string()?)));
-        }
+        let file = entry.get(SHAPE_FILE.get()).context("no shape file")?;
+        out.push((at, shape, pack_path(file.as_string()?)));
     }
-    ensure!(!out.is_empty(), "no body shape");
     Ok(out)
 }
 
@@ -637,6 +671,13 @@ fn shape_bottom(shape: &BymlMap) -> Option<f32> {
             Some(y - float(s.get(RADIUS)?)?)
         })
         .reduce(f32::min)
+}
+
+/// How far over its origin a shape's own bounds reach down to.
+fn bounds_bottom(shape: &BymlMap) -> Result<f32> {
+    let bounds = shape.get(field::AUTO_CALC.get()).context("no bounds")?;
+    let least = bounds.as_map()?.get("Min").context("no least point")?;
+    float(least.look("Y").context("no height")?).context("no height")
 }
 
 /// Every point in a shape, `by` lower.

@@ -870,7 +870,7 @@ mod tests {
         // lowest point in the pose it plays at rest (the posed hulls under
         // the bind fix, `fc054113`): a centred Hookshot's further than a
         // boomerang's.
-        let body = |name: &str| -> (String, f32) {
+        let shape = |name: &str, kind: &str| -> (String, BymlMap) {
             let sarc = built(name);
             let physics = component(&param(&sarc, &actor_path(name)), PHYSICS).unwrap();
             let set = param(&sarc, &physics)[&**field::CONTROLLER_SET_PATH]
@@ -884,11 +884,15 @@ mod tests {
             let shape = shapes
                 .iter()
                 .map(|s| s.as_map().unwrap())
-                .find(|s| s["Name"].as_string().unwrap().starts_with("Body"));
+                .find(|s| s["Name"].as_string().unwrap().starts_with(kind));
             let shape = param(
                 &sarc,
                 shape.unwrap()[field::FILE_PATH.get()].as_string().unwrap(),
             );
+            (physics, shape)
+        };
+        let body = |name: &str| -> (String, f32) {
+            let (physics, shape) = shape(name, "Body");
             let sphere = shape["Sphere"].as_array().unwrap()[0]
                 .as_map()
                 .unwrap()
@@ -903,6 +907,14 @@ mod tests {
             let (physics, bottom) = body(name);
             assert!(physics.contains(name.as_str()), "{physics}");
             assert!((bottom - base).abs() < 1e-4, "{name}: {bottom}");
+        }
+        // What a hook hits starts there too, on one lying around as well: a
+        // hook went through the lower half of a centred model.
+        for name in [&name, &set(centred, POTS.field)] {
+            let bounds = &shape(name, "Tgt").1[field::AUTO_CALC.get()];
+            let least = bounds.as_map().unwrap()["Min"].as_map().unwrap()["Y"].clone();
+            let least = least.as_float().unwrap();
+            assert!((least + 0.251).abs() < 1e-3, "{name}: {least}");
         }
     }
 }
