@@ -1,7 +1,8 @@
 //! The detail panel's data (znx menu spec, step 3), as lines of our
 //! message file: `Dungeons` (each dungeon's area, its small key total and
 //! counters, and the flags of its boss key, map, compass and reward),
-//! `Stones` (each stone's read flag and the area its hint names), and the
+//! `Stones` (the read flag of each stone and of each teller of a dedicated
+//! hint, and the area each item it names is in), and the
 //! names the panel shows once found: each reward's (`R<n>`) and each
 //! hinted item's (`H<n>`).
 
@@ -18,7 +19,7 @@ use crate::dungeon::Dungeon;
 use crate::gamedata::{GameData, got_flag};
 use crate::generate::Spot;
 use crate::gifts::Gift;
-use crate::hints::{self, Hint};
+use crate::hints::{self, Dedicated, Hint};
 use crate::keys::{self, IS_GET_BOSS_KEY, IS_GET_COMPASS, IS_GET_MAP, KeyModes, dungeon_flag};
 use crate::known::{AreaName, ItemName};
 use crate::seed_names::SeedNames;
@@ -29,20 +30,22 @@ use crate::tracker::Tracker;
 const NO_AREA: usize = MAX_AREAS;
 
 /// The panel's lines for a seed's `spots` (their stand-ins' taken flags
-/// on them) and its `hints`, with the small keys `new_game` deals.
+/// on them), its stones' `hints` and those `spoken`, with the small keys
+/// `new_game` deals.
 pub fn lines(
     romfs: &Romfs,
     gd: &GameData,
     spots: &[Spot],
-    hints: &[Hint],
+    (hints, spoken): (&[Hint], &[Dedicated]),
     new_game: &NewGame,
 ) -> Result<Vec<(String, String)>> {
     let (packs, modes) = (&new_game.packs, KeyModes::of(new_game));
     let tracker = Tracker::new(gd, spots)?;
     let (folders, _) = data::folders(spots);
     let rewards = || Dungeon::ALL.iter().map(|&d| reward(d));
-    let items =
-        (hints.iter().filter_map(|h| h.item.as_ref())).chain(rewards().flatten().map(|g| g.item));
+    let items = (hints.iter().filter_map(|h| h.item.as_ref()))
+        .chain(spoken.iter().map(|h| &h.item))
+        .chain(rewards().flatten().map(|g| g.item));
     let names = SeedNames::load(romfs, items)?.packs(packs)?;
 
     let mut lines = vec![];
@@ -94,20 +97,31 @@ pub fn lines(
         Some(spot) => spot.item_name.clone(),
         None => names.item(i),
     };
-    for (i, stone) in hints::on_stones(&stones, hints, str::to_owned, dealt)
-        .into_iter()
-        .enumerate()
-    {
-        let area = (stone.hash.and_then(|h| area_of.get(&h)))
-            .or_else(|| folders.get(&AreaName::of(hints::area::folder(&stone.area))))
-            .copied()
-            // An entrance hint is none of its area's items.
-            .filter(|_| stone.way.is_none())
-            .unwrap_or(NO_AREA);
-        let read = murmur3(hints::read_flag(&stone.name));
-        encode_stone(&mut text, read, area);
-        let name = Label::new(HINT_ITEM, i as u32, 1).text().into();
-        lines.push((name, stone.item_name));
+    let stones = hints::on_stones(&stones, hints, str::to_owned, dealt);
+    let special = hints::special(spoken, spots, str::to_owned, dealt);
+    // An entrance hint is none of its area's items.
+    let read = (stones.iter()).map(|s| {
+        (
+            &s.name,
+            s.way.is_none().then_some((&s.area, s.hash)),
+            &s.item_name,
+        )
+    });
+    let heard = (special.iter()).flat_map(|h| {
+        h.says
+            .iter()
+            .map(|t| (&h.name, Some((&t.area, t.hash)), &t.item_name))
+    });
+    for (i, (name, at, item)) in read.chain(heard).enumerate() {
+        let area = at.and_then(|(area, hash)| {
+            (hash.and_then(|h| area_of.get(&h)))
+                .or_else(|| folders.get(&AreaName::of(hints::area::folder(area))))
+                .copied()
+        });
+        let read = murmur3(hints::read_flag(name));
+        encode_stone(&mut text, read, area.unwrap_or(NO_AREA));
+        let label = Label::new(HINT_ITEM, i as u32, 1).text().into();
+        lines.push((label, item.clone()));
     }
     lines.push((label(znx::STONES), text));
     Ok(lines)
@@ -148,8 +162,9 @@ mod tests {
     use crate::game::dev_dump;
     use crate::hints::{Kind, Place};
     use crate::known::{area, field, item};
+    use crate::progressive::Lines;
     use crate::saved::{Int, Saved};
-    use crate::settings::DungeonKeys;
+    use crate::settings::{DungeonKeys, Setting, Words};
     use zootr_hook::ui::znx::{LINES, Line, Part, Reads};
 
     fn spot(hash: u64, area: &str, item: &str) -> Spot {
@@ -220,7 +235,7 @@ mod tests {
             hash: Some(1),
         }];
         let lines: BTreeMap<String, String> =
-            lines(&romfs, &gd, &spots, &hints, &NewGame::default())
+            lines(&romfs, &gd, &spots, (&hints, &[]), &NewGame::default())
                 .unwrap()
                 .into_iter()
                 .collect();
@@ -255,6 +270,33 @@ mod tests {
         );
     }
 
+    /// A teller's hint shows under each area it names once it's heard, after
+    /// the stones'.
+    #[test]
+    fn a_heard_hint_shows_under_its_items_area() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let spots = [
+            spot(1, "FakeHill", item::STONE_FOREST.get()),
+            spot(2, "FakeIsle", item::STONE_FIRE.get()),
+        ];
+        let new_game = NewGame::default();
+        let on = Words::of([Setting::AltarHint]);
+        let keys = KeyModes::of(&new_game);
+        let spoken = hints::dedicated(&spots, &on, None, &[], Lines::default(), &keys);
+        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, (&[], &spoken), &new_game)
+            .unwrap())
+        .into_iter()
+        .collect();
+        let heard = bool_flag(&hints::read_flag(spoken[0].line.by.name));
+        assert_eq!(panel(&lines, 0, &[]), []);
+        assert_eq!(panel(&lines, 0, &[heard]), [Line::Hint(0)]);
+        assert_eq!(panel(&lines, 1, &[heard]), [Line::Hint(1)]);
+        assert_eq!(lines["H0"], "Kokiri Emerald");
+    }
+
     /// A stone names the pause map's area. The page lists the Temple of
     /// Time's checks under the Market, whose maps it shares.
     #[test]
@@ -270,10 +312,10 @@ mod tests {
             item: None,
             hash: None,
         }];
-        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &NewGame::default())
-            .unwrap())
-        .into_iter()
-        .collect();
+        let lines: BTreeMap<_, _> =
+            (lines(&romfs, &gd, &spots, (&hints, &[]), &NewGame::default()).unwrap())
+                .into_iter()
+                .collect();
         let stone = bool_flag(&hints::read_flag(&hints::names(&romfs).unwrap()[0]));
         assert_eq!(panel(&lines, 0, &[stone]), [Line::Hint(0)]);
     }
@@ -295,10 +337,10 @@ mod tests {
             item: Some(*item::HOOKSHOT),
             hash: Some(1),
         }];
-        let lines: BTreeMap<_, _> = (lines(&romfs, &gd, &spots, &hints, &NewGame::default())
-            .unwrap())
-        .into_iter()
-        .collect();
+        let lines: BTreeMap<_, _> =
+            (lines(&romfs, &gd, &spots, (&hints, &[]), &NewGame::default()).unwrap())
+                .into_iter()
+                .collect();
         assert_eq!(lines["H0"], "Progressive Hookshot");
     }
 }

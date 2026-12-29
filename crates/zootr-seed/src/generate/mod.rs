@@ -30,7 +30,8 @@ pub use extras::{Drafts, Extras};
 pub use frozen::spend_sim;
 pub use log::About;
 pub use report::{
-    Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, Start, StoneHint, StoneWay, Written,
+    Held, IMPOSSIBLE, Report, RoundEvent, SPOILER, SpecialHint, Start, StoneHint, StoneWay, Told,
+    Written,
 };
 pub use rolled::Rolled;
 pub(crate) use seed::world_of;

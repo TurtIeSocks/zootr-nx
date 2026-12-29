@@ -106,6 +106,10 @@ pub struct Report {
     /// with hints off, and for seeds from before they were kept.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stones: Vec<StoneHint>,
+    /// Each teller of a dedicated hint and what it says. Empty with none on,
+    /// and for seeds from before they were kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub special: Vec<SpecialHint>,
     /// Where Return to Start lands each age, as `(age, place)`. Empty for
     /// seeds from before it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -154,6 +158,36 @@ pub struct StoneHint {
     /// The way an entrance hint tells of, which stands in `area`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub way: Option<StoneWay>,
+}
+
+/// A teller of a dedicated hint (`hints::Teller`) and what it says.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct SpecialHint {
+    /// The key of its read Bool and of the seed's history.
+    pub name: String,
+    /// What the player calls it.
+    pub title: String,
+    /// Each item it names: the altar names several.
+    pub says: Vec<Told>,
+}
+
+/// One item a dedicated hint names, and where it is.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+pub struct Told {
+    /// The item's area, as [`Spot::area`], or another slot's check in words.
+    pub area: String,
+    pub area_name: String,
+    /// The check holding it, by name, when the hint says which.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub place: String,
+    pub item: String,
+    pub item_name: String,
+    /// The spot holding it. None for another slot's check.
+    #[serde(default, with = "u64_text::maybe")]
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub hash: Option<u64>,
 }
 
 /// The way a stone tells of, with the two other areas it names.
@@ -381,6 +415,37 @@ mod tests {
         old.as_object_mut().unwrap().remove("stones");
         let old: Report = serde_json::from_value(old).unwrap();
         assert!(old.stones.is_empty());
+    }
+
+    #[test]
+    fn special_hints_round_trip_and_an_old_report_has_none() {
+        let told = |hash| Told {
+            area: "FakeField".into(),
+            area_name: "Fake Field".into(),
+            place: String::new(),
+            item: "Item_FakeHook".into(),
+            item_name: "Fake Hook".into(),
+            hash,
+        };
+        let hinted = Report {
+            special: vec![SpecialHint {
+                name: "fake-altar".into(),
+                title: "Fake altar".into(),
+                says: vec![told(Some(u64::MAX)), told(None)],
+            }],
+            ..report()
+        };
+        let json = serde_json::to_value(&hinted).unwrap();
+        assert_eq!(json["special"][0]["says"][0]["hash"], u64::MAX.to_string());
+        assert_eq!(serde_json::from_value::<Report>(json).unwrap(), hinted);
+        let old = serde_json::to_value(report()).unwrap();
+        assert!(old.get("special").is_none());
+        assert!(
+            serde_json::from_value::<Report>(old)
+                .unwrap()
+                .special
+                .is_empty()
+        );
     }
 
     #[test]

@@ -27,8 +27,10 @@ pub(crate) fn spoken(
     let (pouch, areas) = worded(data, rel)?;
     let mut data = data.to_vec();
     // One read and one write per message file, however many lines it holds.
+    // Where the answer is at a line's own check, the game's line stays.
+    let hints: Vec<&Dedicated> = hints.iter().filter(|h| !h.home).collect();
     let mut files: Vec<&Name> = Vec::new();
-    for hint in hints {
+    for hint in &hints {
         if !files.contains(&hint.spec.file) {
             files.push(hint.spec.file);
         }
@@ -40,7 +42,7 @@ pub(crate) fn spoken(
             let file = (sarc.get_data(&path)).with_context(|| format!("{rel} has no {path}"))?;
             Msbt::parse(file)?
         };
-        let ours: Vec<&Dedicated> = hints.iter().filter(|h| h.spec.file == file).collect();
+        let ours: Vec<_> = hints.iter().filter(|h| h.spec.file == file).collect();
         for hints in ours.chunk_by(|a, b| a.line.at == b.line.at) {
             let line = (hints.iter())
                 .map(|h| reads(h, (&pouch, &areas), labels, text::is_english(rel)))
@@ -207,8 +209,8 @@ fn worded(data: &[u8], rel: &str) -> Result<(HashMap<String, String>, HashMap<St
 
 #[cfg(test)]
 mod tests {
+    use super::super::SPECS;
     use super::super::tests::*;
-    use super::super::{DIARY, SPECS};
     use super::*;
     use crate::altar as altar_lines;
     use crate::boss_doors;
@@ -290,7 +292,7 @@ mod tests {
 
     #[test]
     fn a_token_frame_names_the_count_and_the_item() {
-        let ten = &SPECS[1];
+        let ten = spec(Setting::TenTokenHint);
         assert_eq!(
             voiced(&ten.lines[0], "Megaton Wallet", "Kakariko Village", true),
             "Yeaaarrgh! I'm cursed!\n\nMy family's gift for 10 tokens:\nMegaton Wallet."
@@ -385,7 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn the_diary_names_where_this_seeds_hookshot_is() {
+    fn each_ages_diary_names_where_this_seeds_hookshot_is() {
         let Some(romfs) = dev_dump() else { return };
         let (_, answered) = diary();
         let name = crate::names::name_label(&romfs, item::HOOKSHOT).unwrap();
@@ -393,21 +395,31 @@ mod tests {
         let want = voiced(&SPECS[0].lines[0], "Hookshot", "in Kokiri Forest", true);
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();
-            let took = SPECS[0].lines[0].at.label();
-            let before = said(&data, DIARY, took);
-            let after = said(
-                &spoken(&data, &rel, &answered, &labels).unwrap(),
-                DIARY,
-                took,
-            );
-            assert_ne!(after, before, "{rel}");
-            if text::is_english(&rel) {
-                let flat = |s: &str| s.replace(['\n', ' '], "");
-                assert_eq!(flat(&after), flat(&want), "{after}");
-            } else {
-                assert!(after.contains('\n'), "{after}");
+            let told = spoken(&data, &rel, &answered, &labels).unwrap();
+            for hint in &answered {
+                let (diary, took) = (hint.spec.file, hint.line.at.label());
+                let after = said(&told, diary, took);
+                assert_ne!(after, said(&data, diary, took), "{rel} {diary}");
+                if text::is_english(&rel) {
+                    let flat = |s: &str| s.replace(['\n', ' '], "");
+                    assert_eq!(flat(&after), flat(&want), "{after}");
+                } else {
+                    assert!(after.contains('\n'), "{after}");
+                }
             }
         }
+    }
+
+    /// Where the answer is at the line's own check, the archive stays as it was.
+    #[test]
+    fn a_line_at_its_answers_own_check_stays_the_games() {
+        let Some(romfs) = dev_dump() else { return };
+        let (_, mut answered) = diary();
+        answered.iter_mut().for_each(|h| h.home = true);
+        let rel = text::archives(&romfs).unwrap().remove(0);
+        let data = romfs.read(&rel).unwrap();
+        let told = spoken(&data, &rel, &answered, &HashMap::new()).unwrap();
+        assert!(told == data);
     }
 
     /// Each age's line keeps the game's words as its first page, then turns

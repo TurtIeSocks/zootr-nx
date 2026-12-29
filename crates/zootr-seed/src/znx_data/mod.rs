@@ -10,7 +10,7 @@ use zootr_hook::ui::znx;
 use crate::entrances::Entrances;
 use crate::gamedata::GameData;
 use crate::generate::Spot;
-use crate::hints::Hint;
+use crate::hints::{Dedicated, Hint};
 use crate::settings::NewGame;
 use crate::text::{Line, NewFile, guide_pane};
 
@@ -20,17 +20,18 @@ mod panel;
 
 /// Our page's message file, in every language, with the tab's data for
 /// the seed's `spots` (their stand-ins' taken flags on them), the ways
-/// between their areas through `entrances`, and its stones' `hints`.
+/// between their areas through `entrances`, and its stones' `hints` and
+/// those `spoken`.
 pub fn page_text(
     romfs: &Romfs,
     gd: &GameData,
     spots: &[Spot],
     new_game: &NewGame,
     entrances: &Entrances,
-    hints: &[Hint],
+    (hints, spoken): (&[Hint], &[Dedicated]),
 ) -> Result<NewFile> {
     let mut lines = data::lines(gd, spots)?;
-    let panel = panel::lines(romfs, gd, spots, hints, new_game)?;
+    let panel = panel::lines(romfs, gd, spots, (hints, spoken), new_game)?;
     lines.extend(panel.into_iter().map(Line::from));
     let (folders, areas) = data::folders(spots);
     let [maps, hops] = hops::lines(romfs, entrances, &folders, areas)?;

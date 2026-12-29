@@ -164,6 +164,7 @@ impl<'a> Parts<'a> {
         }
         bools.extend(scrubs::flags(self.drops, new_game.scrubs));
         bools.extend(self.reads.stones.iter().map(|s| hints::read_flag(s)));
+        bools.extend(hints::flags(&self.reads.spoken));
         bools
     }
 
