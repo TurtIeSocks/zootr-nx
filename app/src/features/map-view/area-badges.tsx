@@ -1,4 +1,4 @@
-import type { MapState, Row, Stone } from "@/bindings";
+import type { HintSource, MapState, Row } from "@/bindings";
 import { LockedBadge } from "@/features/map-view/locked-badge";
 import { rowsOf } from "@/features/map-view/pin-rows";
 import { Placed } from "@/features/map-view/placed";
@@ -21,8 +21,8 @@ interface AreaBadgesProps {
   hidden?: Set<string>;
   /** Every row by hash, for the counts. */
   allByHash: Map<string, Row>;
-  /** The seed's gossip stones: those not yet read count as hints. */
-  stones: Stone[];
+  /** The seed's hints: a badge counts those not yet read. */
+  hints: HintSource[];
   /** A pin's radius, which a badge's is a multiple of. */
   r: number;
   onLevel: (level: Level) => void;
@@ -37,7 +37,7 @@ export function AreaBadges({
   level,
   hidden,
   allByHash,
-  stones,
+  hints,
   r,
   onLevel,
 }: AreaBadgesProps) {
@@ -47,7 +47,7 @@ export function AreaBadges({
     // An area Show hides keeps its badge, but not its count.
     const unseen = !!hidden?.has(a.name);
     const shown = unseen ? [] : rowsOf(pinsAt(state, a, level.age), allByHash);
-    const hints = unseen ? 0 : unreadAt(state, a, level.age, stones).length;
+    const unheard = unseen ? 0 : unreadAt(state, a, level.age, hints).length;
     const checks = shown.filter((r) => isCounted(r) && !isDone(r)).length;
     const [u, v] = a.world;
     return (
@@ -59,13 +59,13 @@ export function AreaBadges({
           map={a.maps[level.age]}
           age={level.age}
           rows={shown}
-          hints={hints}
+          hints={unheard}
           r={r * 1.6}
-          text={unseen ? "?" : String(checks + hints)}
+          text={unseen ? "?" : String(checks + unheard)}
           label={
             unseen
               ? `${a.label}, ${unseenNote(a)}`
-              : counted(a.label, checks, hints)
+              : counted(a.label, checks, unheard)
           }
           onOpen={() => onLevel(levelFor(state, a, level.age))}
         />

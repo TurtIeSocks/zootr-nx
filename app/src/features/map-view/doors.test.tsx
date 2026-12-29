@@ -280,7 +280,7 @@ async function shown(patch: Partial<typeof layers> = {}, floor = "1F") {
     mode: "off",
     level: { area: keep().name, age: 0, floor },
   });
-  useChecks.setState({ loaded: true, id: 7, rows: [], stones: [] });
+  useChecks.setState({ loaded: true, id: 7, rows: [], hints: [] });
   render(<MapPanel state={state()} filter="map.filter" follow="off" list />);
   await screen.findByRole("region", { name: "Checks on the map" });
 }

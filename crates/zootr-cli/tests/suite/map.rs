@@ -23,6 +23,7 @@ use zootr_seed::generate::Spot;
 use zootr_seed::generate::plando::{self, PlandoPins};
 use zootr_seed::hints::{self, area};
 use zootr_seed::ledger;
+use zootr_seed::map::art;
 use zootr_seed::map::grottos::{SAME_MOUTH, grottos};
 use zootr_seed::map::links::{Link, links};
 use zootr_seed::map::nearby::{Near, nearby};
@@ -118,6 +119,31 @@ fn stones_pin_by_name_in_each_age_s_map() {
         .collect();
     assert_eq!(once.len(), stones.len(), "a stone pins once a map");
     assert!(stones.iter().all(|s| !s.map.ends_with("_Alternative")));
+}
+
+/// Every teller of a dedicated hint pins where it's told: on a dungeon's
+/// floor, in a room plan, or within its area's picture.
+#[test]
+fn every_teller_pins_on_a_drawn_map() {
+    let Some(world) = drawn_world() else { return };
+    let tellers = pins::tellers(&world.romfs, &world.floors).unwrap();
+    for teller in hints::Teller::ALL {
+        let maps: Vec<&str> = (tellers.iter())
+            .filter(|t| t.name == teller.name)
+            .map(|t| t.map.as_str())
+            .collect();
+        assert_eq!(maps.len(), teller.stands.len(), "{}: {maps:?}", teller.name);
+    }
+    let areas = art::areas(&world.romfs).unwrap();
+    let inside = |[left, top, w, d]: [f32; 4], [x, _, z]: [f32; 3]| {
+        (left..=left + w).contains(&x) && (top..=top + d).contains(&z)
+    };
+    for t in &tellers {
+        let mut on = (areas.iter()).filter(|a| a.maps.iter().any(|m| m.as_deref() == Some(&t.map)));
+        let framed = on.any(|a| a.frame.is_some_and(|f| inside(f, t.at)));
+        let shown = t.room.is_some() || t.floor.is_some() || framed;
+        assert!(shown, "past its picture's edge: {t:?}");
+    }
 }
 
 /// The pause map tells Lake Hylia and Lon Lon Ranch from the field whose

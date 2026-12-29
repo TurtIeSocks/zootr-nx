@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { DoorRow, MapState, Row, Stone } from "@/bindings";
+import type { DoorRow, HintSource, MapState, Row } from "@/bindings";
 import { MapControls } from "@/features/map-view/map-controls";
 import { MapFoot } from "@/features/map-view/map-foot";
 import { MapPicture } from "@/features/map-view/map-picture";
@@ -31,10 +31,10 @@ interface MapViewProps {
   onPick: (row: Row) => void;
   /** The pointer or focus came onto a pin, or left it. */
   onHover?: (row: Row | null) => void;
-  /** The seed's gossip stones, pinned where they stand. */
-  stones?: Stone[];
-  onPickStone?: (stone: Stone) => void;
-  onHoverStone?: (stone: Stone | null) => void;
+  /** The seed's hints, pinned where they're told. */
+  hints?: HintSource[];
+  onPickHint?: (hint: HintSource) => void;
+  onHoverHint?: (hint: HintSource | null) => void;
   /** Stacked over the map's top right corner. */
   corner?: React.ReactNode;
   /** Stacked at the middle of the right edge. */
@@ -81,9 +81,9 @@ export function MapView({
   follow,
   ages = true,
   onHover,
-  stones = [],
-  onPickStone,
-  onHoverStone,
+  hints = [],
+  onPickHint,
+  onHoverHint,
   clock,
 }: MapViewProps) {
   const background = useUi((s) => s.mapBackground);
@@ -146,9 +146,9 @@ export function MapView({
         picked={picked}
         onPick={onPick}
         onHover={onHover}
-        stones={stones}
-        onPickStone={onPickStone}
-        onHoverStone={onHoverStone}
+        hints={hints}
+        onPickHint={onPickHint}
+        onHoverHint={onHoverHint}
         onMove={onMove}
         hidden={hidden}
         art={art}

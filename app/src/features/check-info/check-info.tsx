@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { AgeBadge } from "@/features/check-info/age-badge";
 import { AgesLine } from "@/features/check-info/ages-line";
 import { HintLine } from "@/features/check-info/hint-line";
+import { HoldsLine } from "@/features/check-info/holds-line";
 import { NeedsLine } from "@/features/check-info/needs-line";
 import { RoomBadges } from "@/features/check-info/room-badges";
 import { useDetails } from "@/features/check-info/use-details";
@@ -69,6 +70,7 @@ export function CheckInfo({
         )}
       </div>
       <HintLine row={row} className="mt-1" />
+      <HoldsLine row={row} className="mt-1" />
       <Standing row={row} dev={dev} showWhere={showWhere} />
     </>
   );

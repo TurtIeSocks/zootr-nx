@@ -11,7 +11,7 @@ use zootr_game::savefile::{self, Change};
 use zootr_seed::generate::{Report, Spot};
 use zootr_seed::map::pins;
 use zootr_seed::standing::{CheckStatus, Details, Standing};
-use zootr_seed::tracker::{self, DoorRow, Flag, Flips, Noted, Row, Tracker, stones};
+use zootr_seed::tracker::{self, DoorRow, Flag, Flips, Noted, Row, Tracker, hints};
 use zootr_seed::unshuffled;
 
 use crate::history::{Entry, History, Mark, now};
@@ -35,7 +35,7 @@ pub struct Tracking {
     /// The Skulltulas and heart pieces it leaves unshuffled, followed by a
     /// tracker of their own: none counts as the seed's.
     beside: Beside,
-    /// Where each gossip stone stands, by name.
+    /// Where each hint is told, by its stone's or teller's name.
     pub stands: BTreeMap<String, String>,
     /// None when its logic couldn't be built: every check shows unknown.
     pub standing: Option<Standing>,
@@ -79,7 +79,7 @@ impl Tracking {
         }
         let mut tracker = (Tracker::new(gd, &report.spots)?)
             .with_doors(&report.entrances)
-            .with_stones(&report.stones);
+            .with_hints(&report);
         let spots = unshuffled::spots(romfs, &report.spots)?;
         let mut beside = Beside {
             tracker: Tracker::new(gd, &spots)?,
@@ -94,10 +94,8 @@ impl Tracking {
         let entry = &*tracked.entry(history, id)?;
         let got = entry.marks.iter().filter(|(_, m)| **m == Mark::Got);
         tracker.hand(got.map(|(h, _)| *h), true);
-        let stands = match report.stones.is_empty() {
-            true => BTreeMap::new(),
-            false => stones::stands(&pins::stones(romfs, &HashMap::new())?, &report.spots),
-        };
+        let told = pins::hints(romfs, &HashMap::new(), &report)?;
+        let stands = hints::stands(&told, &report.spots);
         let mut made = Self {
             run: tracked.run.clone(),
             id,
@@ -224,7 +222,7 @@ impl Tracking {
             .unwrap_or_default()
     }
 
-    /// Whether gossip stone `name` says where a way leads.
+    /// Whether hint `name` says where a way leads.
     pub fn tells_a_way(&self, name: &str) -> bool {
         (self.report.stones.iter()).any(|s| s.name == name && s.way.is_some())
     }

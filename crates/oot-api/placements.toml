@@ -343,6 +343,7 @@ HCMeetZeldaBox = 9854201107877740182
 # Where Zelda's Lullaby calls each Great Fairy, here and in other areas.
 HCGreatFairyMark = 17092499491519760480
 HCZelda = 13027585550451396507
+HCStoneBird = 16324992030553665383
 # Impa sees Link off, and is met again outside. The wall and the box behind
 # her stop him leaving the garden without her.
 HCImpa = 8233992157277836195
@@ -482,6 +483,8 @@ GraveyardDampesHutAdultDoor = 9857402180820067604
 GraveyardDampeRaceBlueRupeeChest = 4322670163630771947
 GraveyardDampeRaceRedRupeeChest = 234006393181394602
 GraveyardDampe = 12178544538281952965
+GraveyardDampeDiaryChild = 15456289757980945696
+GraveyardDampeDiaryAdult = 14183460808538011978
 # Where he races, and over his grave, calling Link back for a second go.
 GraveyardDampeGhost = 14077875928505556003
 GraveyardDampeGhostCalling = 11153586895636600323

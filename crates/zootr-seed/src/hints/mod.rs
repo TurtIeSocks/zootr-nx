@@ -24,7 +24,7 @@ mod pick;
 mod told;
 
 pub use dedicated::{
-    Dedicated, Line, Names, SPECS, Said, Spec, Teller, dedicated, flags, mark, named, says,
+    Dedicated, Line, Names, SPECS, Said, Spec, Stand, Teller, dedicated, flags, mark, named, says,
 };
 pub(crate) use dedicated::{article, phrase, whereabouts};
 pub use pick::{Given, Pick, given};

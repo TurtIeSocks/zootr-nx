@@ -1,4 +1,5 @@
-//! `zootr logic derive --map-pins`: each check standing past its area
+//! `zootr logic derive --map-pins`: each check, and each teller of a
+//! dedicated hint, standing past its area
 //! picture's edge, walked over the navmesh toward the picture's middle,
 //! its room's badge where the walk first comes a pin's radius inside the
 //! picture ([`zootr_seed::map::past`]), and its room numbered: checks whose rooms share
@@ -28,10 +29,11 @@ use zootr_seed::map::pins::{self, Pin};
 /// the floor.
 const ONTO_MESH: f32 = 10.0;
 
-/// Every check past its picture's edge, walked onto it.
+/// Every check and teller past its picture's edge, walked onto it.
 pub fn walked(romfs: &Romfs) -> Result<Vec<Past>> {
     let heights = with_plans::floors(romfs)?;
-    let spots = zootr_seed::generate::plando::pins(romfs, &heights)?.spots;
+    let mut spots = zootr_seed::generate::plando::pins(romfs, &heights)?.spots;
+    spots.extend(pins::teller_spots());
     let pins = pins::posed(romfs, &heights, &spots)?;
     let (areas, _) = drawn::pictured(romfs, &with_plans::baked(romfs)?)?;
     let mut by_map: BTreeMap<MapName, Vec<&Pin>> = BTreeMap::new();

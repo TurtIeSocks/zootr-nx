@@ -32,7 +32,7 @@ export interface Mark {
 /** A dev layer mark's hover key, its `data-pin`. */
 export const markKey = ({ kind, map, id }: Mark) => `mark:${kind}:${map}:${id}`;
 
-/** The mark a hover key names, or null for a check's or a stone's. */
+/** The mark a hover key names, or null for a check's or a hint's. */
 export function markOf(key: string): Mark | null {
   const [head, kind, map, ...id] = key.split(":");
   if (head !== "mark" || !kind || !map || id.length === 0) return null;

@@ -1,5 +1,6 @@
-import type { DoorRow, Elsewhere, Nearby, Row, Stone } from "@/bindings";
+import type { DoorRow, Elsewhere, HintSource, Nearby, Row } from "@/bindings";
 import type { Foldable } from "@/lib/checks/folds";
+import { saidText, unfoundFirst } from "@/lib/checks/hints";
 import { byNearest, useNearby } from "@/lib/checks/nearby";
 import {
   type Area,
@@ -8,7 +9,6 @@ import {
   type Filter,
   type KnownFilter,
 } from "@/lib/checks/rows";
-import { stoneText, unfoundFirst } from "@/lib/checks/stones";
 import { KINDS } from "@/routes/checks/doors";
 import { useChecks } from "@/stores/checks";
 import { useUi } from "@/stores/ui";
@@ -17,7 +17,7 @@ import { useUi } from "@/stores/ui";
 export type Item =
   | { kind: "check"; row: Row }
   | { kind: "door"; door: DoorRow }
-  | { kind: "stone"; stone: Stone }
+  | { kind: "hint"; hint: HintSource }
   | { kind: "elsewhere"; row: Elsewhere };
 
 /** A heading and the rows under it, which it folds away. */
@@ -52,7 +52,7 @@ const doorSections = (doors: DoorRow[]): Section[] =>
     ];
   });
 
-/** What a filter keeps of the stones and Link's items elsewhere, by
+/** What a filter keeps of the hints and Link's items elsewhere, by
  * whether each is done (read, found): Remaining what isn't, Have what is.
  * Neither has a logic status or a mark, so Available and Marked keep
  * none. */
@@ -67,31 +67,43 @@ const matches = (query: string, ...fields: string[]) => {
   return fields.some((f) => f.toLowerCase().includes(q));
 };
 
-/** The gossip stones the filter and search keep, by where each stands,
- * folded until opened. None in a seed without stone hints, or when none
- * are kept. */
-const stoneSection = (
-  stones: Stone[],
+/** The sections of hints, a kind each: its heading, and the key its fold is
+ * kept by. */
+const HINTS = [
+  { kind: "stone", key: "stones", name: "Gossip stones" },
+  { kind: "special", key: "special", name: "Special hints" },
+] as const;
+
+/** The hints the filter and search keep, a section per kind, by where each
+ * is told, folded until opened. None of a kind the seed hasn't, or when
+ * none are kept. */
+const hintSections = (
+  hints: HintSource[],
   filter: Filter,
   query: string,
 ): Section[] => {
   const keep = keepsDone(filter);
-  const kept = stones
-    .filter((s) => keep(s.read))
-    .filter((s) => matches(query, s.map, s.hint ? stoneText(s.hint) : ""))
-    .sort((a, b) => a.map.localeCompare(b.map));
-  if (kept.length === 0) return [];
-  return [
-    {
-      key: "stones",
-      byDefault: true,
-      area: false,
-      name: "Gossip stones",
-      done: stones.filter((s) => s.read).length,
-      total: stones.length,
-      items: kept.map((stone) => ({ kind: "stone", stone })),
-    },
-  ];
+  return HINTS.flatMap(({ kind, key, name }) => {
+    const of = hints.filter((h) => h.kind === kind);
+    const kept = of
+      .filter((h) => keep(h.read))
+      .filter((h) =>
+        matches(query, h.title, h.map, ...(h.says ?? []).map(saidText)),
+      )
+      .sort((a, b) => a.map.localeCompare(b.map));
+    if (kept.length === 0) return [];
+    return [
+      {
+        key,
+        byDefault: true,
+        area: false,
+        name,
+        done: of.filter((h) => h.read).length,
+        total: of.length,
+        items: kept.map((hint) => ({ kind: "hint", hint })),
+      },
+    ];
+  });
 };
 
 /** The room's hints at Link's items in other worlds the filter and search
@@ -135,14 +147,14 @@ const areaSection = (area: Area): Section => ({
 interface ListedFrom {
   rows: Row[];
   doors: DoorRow[];
-  stones: Stone[];
+  hints: HintSource[];
   elsewhere: Elsewhere[];
 }
 
 /** Every section the list shows, for these checks, search, filters and
  * nearest answer. */
 export function sectionsOf(
-  { rows, doors, stones, elsewhere }: ListedFrom,
+  { rows, doors, hints, elsewhere }: ListedFrom,
   query: string,
   filter: Filter,
   known: KnownFilter,
@@ -151,7 +163,7 @@ export function sectionsOf(
   const shown = areas(rows, query, filter, known);
   return [
     ...doorSections(doors),
-    ...stoneSection(stones, filter, query),
+    ...hintSections(hints, filter, query),
     ...elsewhereSection(elsewhere, filter, query),
     ...(nearby ? byNearest(shown, nearby.checks) : shown).map(areaSection),
   ];

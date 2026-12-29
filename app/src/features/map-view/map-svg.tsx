@@ -4,7 +4,7 @@ import {
   useImperativeHandle,
   useMemo,
 } from "react";
-import type { Area, DoorRow, MapState, Row, Stone } from "@/bindings";
+import type { Area, DoorRow, HintSource, MapState, Row } from "@/bindings";
 import { useBoxPick } from "@/features/map-view/box-select";
 import { deselect } from "@/features/map-view/dev-picks";
 import { FloorImages } from "@/features/map-view/floor-images";
@@ -38,9 +38,9 @@ export interface MapSvgProps {
   picked: string | null;
   onPick: (row: Row) => void;
   onHover?: (row: Row | null) => void;
-  stones: Stone[];
-  onPickStone?: (stone: Stone) => void;
-  onHoverStone?: (stone: Stone | null) => void;
+  hints: HintSource[];
+  onPickHint?: (hint: HintSource) => void;
+  onHoverHint?: (hint: HintSource | null) => void;
   onMove?: () => void;
   hidden?: Set<string>;
   art?: boolean;
@@ -49,7 +49,7 @@ export interface MapSvgProps {
   zoomBy: RefObject<((k: number) => void) | null>;
 }
 
-/** The level's pictures, with its badges, exits, stones and pins over them,
+/** The level's pictures, with its badges, exits, hints and pins over them,
  * as one SVG: wheel to zoom about the pointer, drag to pan, double-click to
  * see it whole. A click on nothing closes dev mode's card. The zoom and pan are its own, so a pan redraws only this.
  * Its pins are memoized, so keep the callbacks handed in stable. */

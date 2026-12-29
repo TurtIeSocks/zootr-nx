@@ -74,7 +74,7 @@ afterEach(() => {
 });
 
 test("the drawer slides its check's card out, and hides once it's slid back", async () => {
-  useChecks.setState({ rows: [row("4", "Fake Keep", "Deep")], stones: [] });
+  useChecks.setState({ rows: [row("4", "Fake Keep", "Deep")], hints: [] });
   const { container } = render(<DrawerWindow />);
   const card = await screen.findByRole("region", { name: "Check detail" });
   expect(screen.getByText("Deep")).toBeTruthy();
@@ -96,7 +96,7 @@ test("the drawer slides its check's card out, and hides once it's slid back", as
 });
 
 test("a change of the rows draws the card, not the drawer's frame", async () => {
-  useChecks.setState({ rows: [row("4", "Fake Keep", "Deep")], stones: [] });
+  useChecks.setState({ rows: [row("4", "Fake Keep", "Deep")], hints: [] });
   render(<DrawerWindow />);
   await screen.findByText("Deep");
   const before = frame.draws;

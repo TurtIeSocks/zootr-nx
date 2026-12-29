@@ -35,7 +35,7 @@ const ASKS: &ActorName = actor::NPC_HYLIA_DAMPE_001;
 const PEDESTAL: &ActorName = actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01;
 
 /// Beside the way in, turned to Link as he comes through the door.
-const AT: [f32; 3] = [3.5, 110.25, 78.0];
+pub const AT: [f32; 3] = [3.5, 110.25, 78.0];
 const TURN: [f32; 3] = [0.0, -0.28, 0.0];
 
 /// Sheik turns to Link. The castle's says the line for what he has and is

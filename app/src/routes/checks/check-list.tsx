@@ -6,7 +6,7 @@ import {
 } from "react-virtuoso";
 import { tableClass } from "@/components/styles";
 import type { TrProps } from "@/features/check-info";
-import { ElsewhereRow, StoneRow } from "@/features/check-info";
+import { ElsewhereRow, HintRow } from "@/features/check-info";
 import { listScrolls } from "@/lib/checks/reveal-check";
 import { cn } from "@/lib/utils";
 import { CheckRow } from "@/routes/checks/check-row";
@@ -81,8 +81,8 @@ const keyOf = (item: Item): string => {
       return `check ${item.row.spot.hash}`;
     case "door":
       return `door ${item.door.id}`;
-    case "stone":
-      return `stone ${item.stone.name}`;
+    case "hint":
+      return `hint ${item.hint.name}`;
     case "elsewhere":
       return `elsewhere ${item.row.player} ${item.row.location}`;
   }
@@ -112,8 +112,8 @@ function rowOf(item: Item, tr: TrProps) {
       return <CheckRow row={item.row} {...tr} />;
     case "door":
       return <EntranceRow door={item.door} {...tr} />;
-    case "stone":
-      return <StoneRow stone={item.stone} {...tr} />;
+    case "hint":
+      return <HintRow hint={item.hint} {...tr} />;
     case "elsewhere":
       return <ElsewhereRow row={item.row} {...tr} />;
   }

@@ -317,8 +317,8 @@ export const commands = {
 	checksMark: (id: number, hash: string, mark: Mark | null) => typedError<null, string>(__TAURI_INVOKE("checks_mark", { id, hash, mark })),
 	/**  Guess the dungeon behind a seed's shuffled door, or clear the guess. */
 	checksPick: (id: number, door: string, dungeon: string | null) => typedError<null, string>(__TAURI_INVOKE("checks_pick", { id, door, dungeon })),
-	/**  Mark a seed's gossip stone read, or unread: its hint once read. */
-	checksReadStone: (id: number, name: string, read: boolean) => typedError<StoneRead | null, string>(__TAURI_INVOKE("checks_read_stone", { id, name, read })),
+	/**  Mark a seed's hint read, or unread: what it says once read. */
+	checksReadHint: (id: number, name: string, read: boolean) => typedError<HintRead[] | null, string>(__TAURI_INVOKE("checks_read_hint", { id, name, read })),
 	/**  What a check of `source`'s seed `id` lacks, by logic. */
 	checksDetails: (source: SeedSource, id: number, hash: string) => typedError<Details, string>(__TAURI_INVOKE("checks_details", { source, id, hash })),
 	/**
@@ -822,6 +822,7 @@ export const events = {
 	doorsEvent: makeEvent<DoorsEvent, DoorsEvent>("doors-event"),
 	drawerCard: makeEvent<DrawerCard, DrawerCard>("drawer-card"),
 	gameFrame: makeEvent<GameFrame, GameFrame>("game-frame"),
+	hintReadEvent: makeEvent<HintReadEvent, HintReadEvent>("hint-read-event"),
 	hovered: makeEvent<Hovered, Hovered>("hovered"),
 	itemsEvent: makeEvent<ItemsEvent, ItemsEvent>("items-event"),
 	knownEvent: makeEvent<KnownEvent, KnownEvent>("known-event"),
@@ -832,7 +833,6 @@ export const events = {
 	roomHintsEvent: makeEvent<RoomHintsEvent, RoomHintsEvent>("room-hints-event"),
 	runsChanged: makeEvent<RunsChanged, RunsChanged>("runs-changed"),
 	standingEvent: makeEvent<StandingEvent, StandingEvent>("standing-event"),
-	stoneReadEvent: makeEvent<StoneReadEvent, StoneReadEvent>("stone-read-event"),
 	uiShared: makeEvent<UiShared, UiShared>("ui-shared"),
 	visitEvent: makeEvent<VisitEvent, VisitEvent>("visit-event"),
 };
@@ -1266,8 +1266,8 @@ export type ChecksState = {
 	doors: DoorRow[],
 	/**  What Link starts with, which a check's rule marks. */
 	start: Held[],
-	/**  Its gossip stones, none without stone hints. */
-	stones: Stone[],
+	/**  Its hints, gossip stones' and tellers'. */
+	hints: HintSource[],
 	/**  The room's hints at its items in other worlds. */
 	elsewhere: Elsewhere[],
 	unreached: [string[], string[]],
@@ -2465,6 +2465,75 @@ export type Hidden = "shown" |
 /**  By the game itself (an actor waiting on a scene). */
 "game";
 
+/**  What tells a hint. */
+export type HintKind = 
+/**  A gossip stone. */
+"stone" | 
+/**  A teller of a dedicated hint ([`crate::hints::Teller`]). */
+"special";
+
+/**  A gossip stone, or a teller of a dedicated hint, where it stands. */
+export type HintPin = {
+	/**  A stone's instance name, which picks its line, or a teller's name. */
+	name: string,
+	/**  The map placing it, by Banc param name, and the Banc folder it's in. */
+	map: string,
+	area: string,
+	/**  x, y (up), z in m. */
+	at: [(number | null), (number | null), (number | null)],
+	/**
+	 *  Its dungeon floor's label, in a map with floors, or its room
+	 *  plan's floor.
+	 */
+	floor: string | null,
+	/**  The room plan it draws on, as a check's ([`Pin::room`]). */
+	room: string | null,
+};
+
+/**  One thing a read hint says: a stone says one, an altar one an item. */
+export type HintRead = {
+	/**  The hinted area, by name. */
+	area: string,
+	/**
+	 *  The Banc folder that area's checks are listed under
+	 *  ([`crate::hints::area::folder`]).
+	 */
+	folder: string,
+	/**  The check there, when the hint names it, else empty. */
+	place: string,
+	/**  The item there, by name. Empty for an area with nothing Link needs. */
+	item: string,
+	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
+	hash: string | null,
+	/**  The way an entrance hint tells of, which stands in `area`. */
+	way: WayRead | null,
+};
+
+/**  A hint of the playing seed heard in the game, and what it says. */
+export type HintReadEvent = {
+	seed: number,
+	name: string,
+	says: HintRead[],
+};
+
+/**  One thing in the installed seed that tells a hint. */
+export type HintSource = {
+	kind: HintKind,
+	name: string,
+	/**  What the player calls it. */
+	title: string,
+	/**  Where it stands, by its maps' area names. */
+	map: string,
+	read: boolean,
+	/**  Heard in the game: its Bool is set, which the app can't take back. */
+	game: boolean,
+	/**
+	 *  What it says, once read. None until then, so an unheard hint never
+	 *  reaches the page.
+	 */
+	says: HintRead[] | null,
+};
+
 /**
  *  Whether the cursor is on overlay `label` and moving. A panel that isn't
  *  the key window gets no mouse moves, so its page can't tell by itself.
@@ -3039,8 +3108,8 @@ export type MapState = {
 	/**  The ways from each map into another. */
 	links: Link[],
 	pins: Pin[],
-	/**  Each gossip stone, in a seed with stone hints. */
-	stones: StonePin[],
+	/**  Where each of its hints is told: gossip stones and tellers. */
+	hints: HintPin[],
 	/**  Its seed fills Lake Hylia from the start. */
 	refilled: boolean,
 	/**
@@ -4394,65 +4463,6 @@ export type StepEvent = { kind: "began"; step: Step } |
 { kind: "detail"; text: string } | 
 /**  A step ended, with its last detail. */
 { kind: "ended"; step: Step; detail: string; secs: number | null } | { kind: "end"; end: End; secs: number | null };
-
-/**  One gossip stone of the installed seed. */
-export type Stone = {
-	name: string,
-	/**  Where it stands, by its maps' area names. */
-	map: string,
-	read: boolean,
-	/**  Read in the game: its Bool is set, which the app can't take back. */
-	game: boolean,
-	/**
-	 *  What it reads, once read. None until then, so an unread hint never
-	 *  reaches the page.
-	 */
-	hint: StoneRead | null,
-};
-
-/**  A gossip stone where it stands. */
-export type StonePin = {
-	/**  Its instance name, which picks its line. */
-	name: string,
-	/**  The map placing it, by Banc param name, and the Banc folder it's in. */
-	map: string,
-	area: string,
-	/**  x, y (up), z in m. */
-	at: [(number | null), (number | null), (number | null)],
-	/**
-	 *  Its dungeon floor's label, in a map with floors, or its room
-	 *  plan's floor.
-	 */
-	floor: string | null,
-	/**  The room plan it draws on, by its area's name: a grotto's. */
-	room: string | null,
-};
-
-/**  What a read stone says. */
-export type StoneRead = {
-	/**  The hinted area, by name. */
-	area: string,
-	/**
-	 *  The Banc folder that area's checks are listed under
-	 *  ([`crate::hints::area::folder`]).
-	 */
-	folder: string,
-	/**  The check there, when the seed's hints name it, else empty. */
-	place: string,
-	/**  The item there, by name. Empty for an area with nothing Link needs. */
-	item: string,
-	/**  The hinted spot, for whether Link holds its item yet. Never shown. */
-	hash: string | null,
-	/**  The way an entrance hint tells of, which stands in `area`. */
-	way: WayRead | null,
-};
-
-/**  A gossip stone of the playing seed read in the game, and its hint. */
-export type StoneReadEvent = {
-	seed: number,
-	name: string,
-	hint: StoneRead,
-};
 
 /**  An entry without its spots, for lists. */
 export type Summary = {

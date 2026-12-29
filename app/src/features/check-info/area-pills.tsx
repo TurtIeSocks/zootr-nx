@@ -1,8 +1,8 @@
 import { Badge } from "@/components/ui/badge";
-import type { AreaHint } from "@/lib/checks/stones";
+import type { AreaHint } from "@/lib/checks/hints";
 import { cn } from "@/lib/utils";
 
-/** The read stones' hints at an area, on its heading. A barren one names
+/** The read hints at an area, on its heading. A barren one names
  * its area, as Hyrule Field's heading holds Lake Hylia's checks too. */
 export function AreaPills({ hints }: { hints: AreaHint[] }) {
   return hints.map((h, i) =>

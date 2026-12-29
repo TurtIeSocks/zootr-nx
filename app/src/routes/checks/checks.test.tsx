@@ -153,7 +153,7 @@ vi.mock("@/bindings", () => ({
         return Promise.resolve(() => {});
       },
     },
-    stoneReadEvent: { listen: () => Promise.resolve(() => {}) },
+    hintReadEvent: { listen: () => Promise.resolve(() => {}) },
   },
   commands: {
     checksState: (source: SeedSource) => checksState(source),
@@ -423,7 +423,7 @@ test("another run loads its checks, keeping the old ones until they come", async
         id: 8,
         rows: [row("9", "Lost Woods", "Skull kid")],
         doors: [],
-        stones: [],
+        hints: [],
         elsewhere: [],
       },
     }),

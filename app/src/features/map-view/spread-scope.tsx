@@ -1,10 +1,10 @@
 import { type ReactNode, useMemo } from "react";
-import type { Area, Pin, StonePin } from "@/bindings";
+import type { Area, HintPin, Pin } from "@/bindings";
 import { fanOut } from "@/features/map-view/fan";
-import { STONE_R } from "@/features/map-view/pin-size";
+import { HINT_R } from "@/features/map-view/pin-size";
 import { useRoomSpots } from "@/features/map-view/rooms";
 import { SpreadContext } from "@/features/map-view/use-spread";
-import { stoneKey } from "@/lib/checks/stones";
+import { hintKey } from "@/lib/checks/hints";
 import type { Box, Level, xz } from "@/lib/map/levels";
 import { useUi } from "@/stores/ui";
 
@@ -12,8 +12,8 @@ import { useUi } from "@/stores/ui";
 interface SpreadScopeProps {
   /** The check pins drawn. */
   shown: Pin[];
-  /** The gossip stones' pins drawn. */
-  said: StonePin[];
+  /** The hints' pins drawn. */
+  said: HintPin[];
   /** Where a pin stands before it's spread. */
   place: typeof xz;
   /** A pin's radius at the size setting's 1. */
@@ -26,7 +26,7 @@ interface SpreadScopeProps {
   children: ReactNode;
 }
 
-/** Spreads the marks that overlap (check pins, gossip stones, and dev
+/** Spreads the marks that overlap (check pins, hints, and dev
  * mode's key doors and landmarks) and hands where each stands to the marks
  * under it. The fan uses the radius each is drawn at, so it subscribes to
  * the Checks and Hints sizes; the rooms' spots come at theirs. */
@@ -57,7 +57,7 @@ export function SpreadScope({
         }),
         ...said.map((p) => {
           const [x, z] = place(p);
-          return { hash: stoneKey(p.name), x, z, r: r * STONE_R * hintSize };
+          return { hash: hintKey(p.name), x, z, r: r * HINT_R * hintSize };
         }),
         ...rooms,
       ]),

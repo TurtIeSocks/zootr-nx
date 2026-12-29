@@ -35,7 +35,7 @@ const seed = () =>
     ],
     doors: [],
     start: [],
-    stones: [],
+    hints: [],
     elsewhere: [],
     loaded: true,
   });

@@ -22,9 +22,9 @@ use crate::savefile::Change;
 use crate::standing::{Age, CheckStatus, Standing};
 
 mod flags;
+pub mod hints;
 mod noted;
 mod room;
-pub mod stones;
 
 pub use flags::Flag;
 pub use noted::{Mark, Noted};
@@ -54,9 +54,10 @@ pub struct Tracker {
     doors: Vec<(String, u32)>,
     /// Doors Link has been through.
     revealed: BTreeSet<String>,
-    /// Each gossip stone, by name, and the Bool set once it's read.
-    stones: Vec<(String, u32)>,
-    /// Stones read in the game.
+    /// Each hint, by its stone's or teller's name, and the Bool set once
+    /// it's heard.
+    told: Vec<(String, u32)>,
+    /// Hints heard in the game.
     read: BTreeSet<String>,
     /// Spots an Archipelago room marked checked, which no flag in the game
     /// shows (another player's `!collect`, our `!release`).
@@ -82,8 +83,8 @@ pub struct Flips {
     pub doors: bool,
     /// Already checked by the room or by hand, now by the game too.
     pub claimed: Vec<u64>,
-    /// Gossip stones read in the game.
-    pub stones: Vec<String>,
+    /// Hints heard in the game, by their stone's or teller's name.
+    pub read: Vec<String>,
 }
 
 impl Flips {
@@ -249,13 +250,13 @@ impl Tracker {
     /// Every flag it watches.
     pub fn flags(&self) -> impl Iterator<Item = Flag> + '_ {
         let doors = self.doors.iter().map(|(_, f)| Flag::Bool(*f));
-        let stones = self.stones.iter().map(|(_, f)| Flag::Bool(*f));
+        let told = self.told.iter().map(|(_, f)| Flag::Bool(*f));
         let taken = self.taken.values().flatten().copied();
         (self.flags.values().copied())
             .chain(self.known.values().copied())
             .chain(taken)
             .chain(doors)
-            .chain(stones)
+            .chain(told)
     }
 
     /// The spots whose item Link saw out in the world, got or not: a
@@ -342,7 +343,7 @@ impl Tracker {
             .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
             .map(|(d, _)| d.clone())
             .collect();
-        let read: BTreeSet<String> = (self.stones.iter())
+        let read: BTreeSet<String> = (self.told.iter())
             .filter(|(_, f)| self.on.contains(&Flag::Bool(*f)))
             .map(|(s, _)| s.clone())
             .collect();
@@ -352,7 +353,7 @@ impl Tracker {
             known: known != self.known_on,
             doors: revealed != self.revealed,
             claimed,
-            stones: read.difference(&self.read).cloned().collect(),
+            read: read.difference(&self.read).cloned().collect(),
         };
         self.game = game;
         self.checked = now;
@@ -643,7 +644,7 @@ mod tests {
         };
         let mut t = Tracker::default()
             .with_doors(&report.entrances)
-            .with_stones(&report.stones);
+            .with_hints(&report);
         let picks = BTreeMap::from([("deku-tree".into(), "deku-tree".into())]);
         let rows = |t: &Tracker, read: &BTreeSet<String>| {
             let noted = Noted {
@@ -664,7 +665,7 @@ mod tests {
         assert_eq!(read[1].hinted.as_deref(), Some("deku-tree"));
         // Read in the game.
         let bool = murmur3(crate::hints::read_flag("FakeStone_01"));
-        assert_eq!(t.change(&bool_(bool, "false -> true")).stones.len(), 1);
+        assert_eq!(t.change(&bool_(bool, "false -> true")).read.len(), 1);
         assert!(rows(&t, &none)[0].hinted.is_some());
         t.change(&bool_(arrived(Dungeon::FireTemple), "false -> true"));
         let found = rows(&t, &none);

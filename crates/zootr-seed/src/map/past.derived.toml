@@ -65,6 +65,14 @@ from = [10.817094, 129.31616, -243.46603]
 at = [-14.233768, 130.58397, -164.92]
 
 [[pin]]
+name = "Zelda and the wounded soldier"
+hash = "13027585550451396507"
+map = "hyrule-castle"
+room = 1
+from = [5.1111, 127.828316, -256.53094]
+at = [-14.233768, 130.58397, -164.92]
+
+[[pin]]
 name = "Market Gift from Rauru"
 hash = "15795527451931683735"
 map = "market-adult"

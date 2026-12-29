@@ -248,7 +248,7 @@ mod tellers;
 pub use heard::{flags, mark};
 pub use specs::SPECS;
 pub(crate) use spoken::{article, phrase, spoken, whereabouts};
-pub use tellers::Teller;
+pub use tellers::{Stand, Teller};
 
 #[cfg(test)]
 mod tests {

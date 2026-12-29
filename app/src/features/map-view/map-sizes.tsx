@@ -7,7 +7,7 @@ import { useUi } from "@/stores/ui";
 /** A size the map's settings set. */
 type SizePath = "mapPinSize" | "mapHintSize" | "mapRoomSize";
 
-/** The map's sizes, one slider each: the check pins, the gossip stones,
+/** The map's sizes, one slider each: the check pins, the hints,
  * and in dev mode its key doors and landmarks. */
 export function MapSizes() {
   return (

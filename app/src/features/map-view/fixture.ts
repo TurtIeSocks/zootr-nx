@@ -1,11 +1,4 @@
-import type {
-  Area,
-  Floor,
-  MapShown,
-  MapState,
-  Pin,
-  StonePin,
-} from "@/bindings";
+import type { Area, Floor, HintPin, MapShown, MapState, Pin } from "@/bindings";
 
 /** A floor for tests, drawn one way. */
 export const floor = (label: string, layers: string[]): Floor => ({
@@ -91,7 +84,7 @@ export const pin = (
 });
 
 /** A gossip stone for tests, in Fake Field's child map. */
-export const stonePin = (name: string, x: number, z: number): StonePin => ({
+export const hintPin = (name: string, x: number, z: number): HintPin => ({
   name,
   map: "FakeField_Child",
   area: "FakeField",
@@ -118,7 +111,7 @@ export const state = (patch: Partial<MapState> = {}): MapState => ({
     pin("3", "FakeField_Child", 500, 10),
     pin("4", "FakeKeep", 5, 5, "B1"),
   ],
-  stones: [],
+  hints: [],
   refilled: false,
   thaws: {},
   ...patch,

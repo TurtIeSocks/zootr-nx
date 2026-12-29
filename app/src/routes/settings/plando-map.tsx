@@ -115,7 +115,7 @@ function Drawn({ base, spots, pinned, plando, options }: DrawnProps) {
     () => ({
       ...base,
       pins: pinned.filter((p) => listed.has(p.hash)),
-      stones: [],
+      hints: [],
     }),
     [base, pinned, listed],
   );

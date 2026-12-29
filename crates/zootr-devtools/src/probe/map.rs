@@ -307,8 +307,8 @@ fn load(romfs: &Romfs) -> Result<()> {
     if let Ok(report) = history.installed_report() {
         let seed = pins::pins_on(romfs, &heights, &report.spots)?;
         lap("seed pins", json(&seed));
-        let stones = pins::stones(romfs, &heights)?;
-        lap("stones", json(&stones));
+        let hints = pins::hints(romfs, &heights, &report)?;
+        lap("hints", json(&hints));
     }
     // The Dev map's bench seed, shuffled as the app shuffles it.
     let config = zootr_services::config::Config::load()?;

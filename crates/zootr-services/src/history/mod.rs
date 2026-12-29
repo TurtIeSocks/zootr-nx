@@ -161,7 +161,7 @@ pub struct Entry {
     /// The black screen rescues the app saw, oldest first.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rescues: Vec<Rescue>,
-    /// The gossip stones the player has read, by name.
+    /// The hints the player has read, by their stone's or teller's name.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub read: BTreeSet<String>,
     /// The player keeps it: trimming and Clear pass it by.
