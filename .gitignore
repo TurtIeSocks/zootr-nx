@@ -29,11 +29,12 @@ dump/*
 re/
 .DS_Store
 .claude/worktrees/**/*
-# Design notes and agent instructions live in a private repo, checked out
-# here by the maintainer.
+# The maintainer's design notes.
 /docs/
-/CLAUDE.md
-/AGENTS.md
+# Your own agent instructions, on top of the shared ones
+/CLAUDE.local.md
+# Playtest starts and reports: they hold the game's names and its picture
+/.playtests/
 /targets/
 # Hand rules for the maintainer to review, kept out of the tree.
 /.review/

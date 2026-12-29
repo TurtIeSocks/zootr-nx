@@ -36,7 +36,7 @@ on:
   push:
     branches: [main]
     # What no test here and no export reads.
-    paths-ignore: ["app/**", ".vscode/**", "*.md", biome.json, cliff.toml]
+    paths-ignore: ["app/**", ".vscode/**", "*.md", "contributing/**", ".agents/**", ".claude/**", biome.json, cliff.toml]
   workflow_dispatch:
     inputs:
       sweep:
@@ -192,7 +192,7 @@ jobs:
 
       # A fresh export of the AP world (ap/znx/data), on every merge. The
       # pr job keeps one PR that brings main's committed export up to it.
-      # Logic PRs don't export: this does (CLAUDE.md).
+      # Logic PRs don't export: this does (contributing/tests.md).
       - name: Export the AP world
         id: export
         continue-on-error: true
