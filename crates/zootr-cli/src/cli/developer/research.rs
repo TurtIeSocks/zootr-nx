@@ -400,9 +400,10 @@ pub(super) fn logic_command(romfs: &Romfs, cmd: LogicCommand) -> Result<()> {
                 hash.with_context(|| format!("no check is named {name}"))
             };
             let lying: Vec<u64> = lying.iter().map(named).collect::<Result<_>>()?;
-            let at = (&bare.world, &bare.rooms);
+            let (world, rooms, ctx) = (&bare.world, &bare.rooms, &bare.ctx);
+            let scope = logic::scope::Scope::of(world, &book, ctx, dungeon.word())?;
             let rules =
-                zootr_seed::key_counts::layout(at.0, at.1, &book, &bare.ctx, dungeon, &lying)?;
+                zootr_seed::key_counts::layout(world, rooms, &book, ctx, &scope, dungeon, &lying)?;
             let Some(check) = why else {
                 print!("{rules}");
                 return Ok(());

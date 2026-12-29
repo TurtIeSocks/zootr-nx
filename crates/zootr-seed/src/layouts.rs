@@ -446,7 +446,8 @@ fn lay(
     let rooms = data.rooms(book)?;
     let mut laid = book.clone();
     for (d, lying) in layouts {
-        let rules = key_counts::layout(world, &rooms, book, ctx, *d, lying)?;
+        let scope = Scope::of(world, book, ctx, d.word())?;
+        let rules = key_counts::layout(world, &rooms, book, ctx, &scope, *d, lying)?;
         laid.lay(d.name().get(), &rules, lying.clone())?;
     }
     Ok(Arc::new(laid))

@@ -27,7 +27,7 @@ const CAP: usize = 64;
 
 /// A need over a dungeon's words, its locks and the flags its sources
 /// set. There's no `not`: more of anything never shuts a way.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Form {
     True,
     False,
@@ -39,7 +39,7 @@ pub enum Form {
 }
 
 /// A way from one node to another.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Arc {
     pub from: usize,
     pub to: usize,
@@ -47,7 +47,7 @@ pub struct Arc {
 }
 
 /// A flag, set by reaching any node of `at` and meeting `need`.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct Source {
     pub at: Vec<usize>,
     pub need: Form,
@@ -56,7 +56,7 @@ pub struct Source {
 
 /// A dungeon: its nodes (each part at each age), the ways between them,
 /// and how many words, locks and flags their needs name.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Graph {
     pub nodes: usize,
     /// Where Link comes in, at each level.

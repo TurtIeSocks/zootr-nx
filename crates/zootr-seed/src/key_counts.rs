@@ -8,7 +8,7 @@ use zootr_game::world::Era;
 use zootr_ids::dungeon::Dungeon;
 use zootr_ids::settings::{At, NewGame};
 use zootr_ids::vocab;
-use zootr_logic::engine::worst::{Pair, Words};
+use zootr_logic::engine::worst::{Graph, Pair, Words};
 use zootr_logic::keys::DUNGEONS;
 use zootr_logic::logic::scope::Scope;
 use zootr_logic::logic::worst::{Atom, Built, OPEN, SETTING, door, graph, label, named};
@@ -134,78 +134,121 @@ fn with_keys(needs: Option<Expr>, keys: Expr) -> Expr {
     }
 }
 
-/// Each node's rule in `dungeon`, which `scope` holds, in `world` with the
-/// settings `ctx` has: with its keys brought in, or lying at the checks
-/// `lying`. A layout's part asks its words and as many of the dungeon's
-/// keys as the fewest locks on a way to it, so logic counts the keys of
-/// a layout as it counts any.
-fn rules(
-    (world, rooms): (&World, &RoomPlaces),
-    book: &Book,
-    ctx: &Ctx,
-    scope: &Scope,
+/// All a dungeon's rules are worked out from but its rooms' names: two
+/// alike ask the same of every part.
+#[derive(PartialEq, Eq, Hash)]
+pub struct Asks {
     dungeon: Dungeon,
-    lying: &[u64],
-) -> Result<Vec<Rule>> {
-    let node = dungeon.name().get();
-    let name = |p: usize| named(Some(rooms), node, &world.places[p].0);
-    let Built {
-        graph,
-        places,
-        words,
-        levels,
-        ..
-    } = graph(world, book, ctx, scope, dungeon, lying)?;
-    let keys = match lying.is_empty() {
-        true => dungeon.keys(),
-        false => 0,
-    };
-    let word = vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
-    let keys_word = |k: u32| format!("keys:{word}:{k}");
-    let lock = |l: usize| door(&graph, l, |n| name(places[n]));
-    let rules = graph.rules(keys);
-    let best = graph.best(Words::MAX);
-    (places.iter().zip(rules).zip(best))
-        .map(|((&p, r), best)| {
-            let place = world.places[p].clone();
-            let needs = r
-                .reached
-                .then(|| rule_of(&r.pairs, &words, &keys_word, place.1));
-            let locks = best.filter(|&b| b > 0 && r.reached && !lying.is_empty());
-            let needs = match locks {
-                Some(locks) => Some(with_keys(needs.flatten(), Expr::Word(keys_word(locks)))),
-                None => needs.flatten(),
-            };
-            let why = r.worst.map(|lost| {
-                let order: Vec<String> = lost.locks.into_iter().map(lock).collect();
-                let water = (levels.get(lost.level).filter(|_| lost.level > 0))
-                    .map(|level| format!("the water left {level}"));
-                match (order.is_empty(), water) {
-                    (true, None) => "no order spends a key before it's out of reach".into(),
-                    (true, Some(water)) => format!("{water}, then out of reach"),
-                    (false, None) => format!("{} first, then out of reach", order.join(", ")),
-                    (false, Some(water)) => {
-                        format!("{} first, {water}, then out of reach", order.join(", "))
-                    }
-                }
-            });
-            // A part that asks no key may have no name a keys file takes.
-            let part = label(rooms, node, &place.0);
-            let part = match needs {
-                Some(_) => part?,
-                None => part.unwrap_or_else(|_| place.0.clone()),
-            };
-            Ok(Rule {
-                level: rooms.level_of(&place.0).map(str::to_owned),
-                place,
-                part,
-                reached: r.reached,
-                needs,
-                why,
-                best,
-            })
+    /// Whether its keys lie inside it.
+    laid: bool,
+    graph: Graph,
+    /// Each node's place.
+    places: Vec<Place>,
+    words: Vec<Atom>,
+    levels: Vec<String>,
+}
+
+impl Asks {
+    /// What `dungeon`, which `scope` holds, asks in `world` with the
+    /// settings `ctx` has: with its keys brought in, or lying at the
+    /// checks `lying`.
+    pub fn of(
+        world: &World,
+        book: &Book,
+        ctx: &Ctx,
+        scope: &Scope,
+        dungeon: Dungeon,
+        lying: &[u64],
+    ) -> Result<Self> {
+        let Built {
+            graph,
+            places,
+            words,
+            levels,
+            ..
+        } = graph(world, book, ctx, scope, dungeon, lying).with_context(|| dungeon)?;
+        Ok(Self {
+            dungeon,
+            laid: !lying.is_empty(),
+            graph,
+            places: (places.iter()).map(|&p| world.places[p].clone()).collect(),
+            words,
+            levels,
         })
-        .collect()
+    }
+
+    /// The rules of a dungeon with its keys laid, as a keys file's text:
+    /// what a seed that lays them there plays by ([`Book::lay`]), with
+    /// `never` for an age that never stands in a part ([`barred`]).
+    pub fn layout(&self, rooms: &RoomPlaces) -> Result<String> {
+        let rules = self.rules(rooms).with_context(|| self.dungeon)?;
+        Ok(key_rules::text(&entries(&barred(rules))))
+    }
+
+    /// Each node's rule. A layout's part asks its words and as many
+    /// of the dungeon's keys as the fewest locks on a way to it, so logic
+    /// counts the keys of a layout as it counts any.
+    fn rules(&self, rooms: &RoomPlaces) -> Result<Vec<Rule>> {
+        let Self {
+            dungeon,
+            laid,
+            graph,
+            places,
+            words,
+            levels,
+        } = self;
+        let node = dungeon.name().get();
+        let keys = match laid {
+            false => dungeon.keys(),
+            true => 0,
+        };
+        let word =
+            vocab::Place::from_name(node).with_context(|| format!("{node}: no place word"))?;
+        let keys_word = |k: u32| format!("keys:{word}:{k}");
+        let lock = |l: usize| door(graph, l, |n| named(Some(rooms), node, &places[n].0));
+        let rules = graph.rules(keys);
+        let best = graph.best(Words::MAX);
+        (places.iter().zip(rules).zip(best))
+            .map(|((place, r), best)| {
+                let needs = r
+                    .reached
+                    .then(|| rule_of(&r.pairs, words, &keys_word, place.1));
+                let locks = best.filter(|&b| b > 0 && r.reached && *laid);
+                let needs = match locks {
+                    Some(locks) => Some(with_keys(needs.flatten(), Expr::Word(keys_word(locks)))),
+                    None => needs.flatten(),
+                };
+                let why = r.worst.map(|lost| {
+                    let order: Vec<String> = lost.locks.into_iter().map(lock).collect();
+                    let water = (levels.get(lost.level).filter(|_| lost.level > 0))
+                        .map(|level| format!("the water left {level}"));
+                    match (order.is_empty(), water) {
+                        (true, None) => "no order spends a key before it's out of reach".into(),
+                        (true, Some(water)) => format!("{water}, then out of reach"),
+                        (false, None) => format!("{} first, then out of reach", order.join(", ")),
+                        (false, Some(water)) => {
+                            format!("{} first, {water}, then out of reach", order.join(", "))
+                        }
+                    }
+                });
+                // A part that asks no key may have no name a keys file takes.
+                let part = label(rooms, node, &place.0);
+                let part = match needs {
+                    Some(_) => part?,
+                    None => part.unwrap_or_else(|_| place.0.clone()),
+                };
+                Ok(Rule {
+                    level: rooms.level_of(&place.0).map(str::to_owned),
+                    place: place.clone(),
+                    part,
+                    reached: r.reached,
+                    needs,
+                    why,
+                    best,
+                })
+            })
+            .collect()
+    }
 }
 
 /// Each of `all`, once, in the order it first shows.
@@ -326,21 +369,18 @@ fn barred(mut rules: Vec<Rule>) -> Vec<Rule> {
 }
 
 /// The rules of `dungeon` in `world` with its small keys lying at the
-/// checks `lying`, as a keys file's text: what a seed that lays them
-/// there plays by ([`Book::lay`]), with `never` for an age that never
-/// stands in a part ([`barred`]).
+/// checks `lying` ([`Asks::layout`]). `scope` is the dungeon's in `world`,
+/// the same for each of its layouts.
 pub fn layout(
     world: &World,
     rooms: &RoomPlaces,
     book: &Book,
     ctx: &Ctx,
+    scope: &Scope,
     dungeon: Dungeon,
     lying: &[u64],
 ) -> Result<String> {
-    let scope = Scope::of(world, book, ctx, dungeon.word())?;
-    let rules =
-        rules((world, rooms), book, ctx, &scope, dungeon, lying).with_context(|| dungeon)?;
-    Ok(key_rules::text(&entries(&barred(rules))))
+    Asks::of(world, book, ctx, scope, dungeon, lying)?.layout(rooms)
 }
 
 /// How many keys have a spot to wait at, where `asking[k]` spots ask `k`
@@ -430,9 +470,10 @@ pub fn every(
             continue;
         }
         let scope = Scope::of(&bare.world, book, &bare.ctx, d.word())?;
-        let at = (&bare.world, &bare.rooms);
-        let [off, on] =
-            [&bare.ctx, &open].map(|ctx| rules(at, book, ctx, &scope, d, &[]).with_context(|| d));
+        let [off, on] = [&bare.ctx, &open].map(|ctx| {
+            let asks = Asks::of(&bare.world, book, ctx, &scope, d, &[])?;
+            asks.rules(&bare.rooms).with_context(|| d)
+        });
         out.push((
             d,
             off?.into_iter()

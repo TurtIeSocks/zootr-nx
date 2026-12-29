@@ -14,7 +14,7 @@ use std::time::Instant;
 
 use anyhow::{Context, Result, bail, ensure};
 use oot_api::Check;
-use ounce_formats::par_map;
+use ounce_formats::{par_find, par_map};
 use ounce_romfs::Romfs;
 use serde_json::{Value, json};
 
@@ -270,42 +270,44 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     // the seed with room to begin, and a case's seed does too: past its
     // first try, each takes a seed no other case's first try does.
     let golden_cases = par_map(&cases, |&(n, s)| {
-        // Why the last try didn't settle.
-        let mut why = "its options are refused".to_owned();
-        for k in 0..golden::TRIES {
+        // The case by its try's seed, or why that didn't settle.
+        let attempt = |k: usize| -> Result<Result<Value, String>> {
             let seed = (n + k * cases.len()) as u64;
             let lay = Lay {
                 pools: &pools,
                 n,
                 every: false,
             };
-            let (mut case, settled) = match Seed::rolled_in(&dump, s, seed, lay) {
+            let mut case = match Seed::rolled_in(&dump, s, seed, lay) {
                 Ok((seed, rolled)) => {
-                    let case = sheet.case(n, s, &seed, &rolled)?;
-                    let settled = !rolled.may_dead_end() || golden::playable(&case);
                     // A door roll that leaves no way to a laid key rolls
                     // again, in the app and in a world.
-                    let stranded = seed.stranded();
-                    why = match stranded {
-                        Some((dungeon, _)) => format!("{dungeon} keeps a key out of reach"),
-                        None => golden::reached(&case),
-                    };
-                    let settled = settled && stranded.is_none();
-                    (case, settled)
+                    if let Some((dungeon, _)) = seed.stranded() {
+                        return Ok(Err(format!("{dungeon} keeps a key out of reach")));
+                    }
+                    let case = sheet.case(n, s, &seed, &rolled)?;
+                    if rolled.may_dead_end() && !golden::playable(&case) {
+                        return Ok(Err(golden::reached(&case)));
+                    }
+                    case
                 }
                 // The world refuses these options, by the dungeon's name.
                 Err(e) => match e.downcast_ref::<Refused>() {
-                    Some(refused) => (golden::refused(s, refused)?, true),
+                    Some(refused) => golden::refused(s, refused)?,
                     None => return Err(e.context(format!("case {n}"))),
                 },
             };
             if n >= mixed {
                 case["mixed"] = true.into();
             }
-            if settled {
-                return Ok(case);
-            }
+            Ok(Ok(case))
+        };
+        // A rare roll takes hundreds of tries, so the cores the other cases
+        // leave free share them.
+        if let Some(case) = par_find(golden::TRIES, |k| attempt(k).map(Result::ok).transpose()) {
+            return case;
         }
+        let why = attempt(golden::TRIES - 1)?.err().unwrap_or_default();
         bail!(
             "case {n}: no starts beat its seed in {} tries ({why}): {}",
             golden::TRIES,

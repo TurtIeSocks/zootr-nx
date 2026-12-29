@@ -91,7 +91,7 @@ pub use material::{
 pub use msbt::{Msbt, Part, messages};
 pub use murmur3::murmur3;
 pub use navmesh::{Border, Connection, Edge, Face, Footing, NavMesh, closest};
-pub use par::{par_batches, par_few, par_join, par_map, threads};
+pub use par::{par_batches, par_few, par_find, par_join, par_map, threads};
 pub use reader::until_nul;
 pub use rename::{rename, rename_keeping, rename_whole};
 pub use restbl::Restbl;

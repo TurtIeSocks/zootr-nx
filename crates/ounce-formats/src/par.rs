@@ -67,14 +67,52 @@ pub fn par_few<T: Sync, R: Send>(items: &[T], most: usize, f: impl Fn(&T) -> R +
         let some = &rest[..handful.min(rest.len())];
         Some((from, some.iter().map(&f).collect::<Vec<R>>()))
     };
+    let left = || {
+        let left = items.len().saturating_sub(next.load(Ordering::Relaxed));
+        left.div_ceil(handful)
+    };
+    let mut done = shared(most, left, some);
+    done.sort_unstable_by_key(|(from, _)| *from);
+    done.into_iter().flat_map(|(_, some)| some).collect()
+}
+
+/// What `f` gives the first number under `tries` it gives anything for,
+/// tried from 0 up. Threads free to help try the numbers after it at the
+/// same time, so the answer is the one a lone thread finds, sooner. `f` is
+/// asked past that number too, for nothing.
+pub fn par_find<R: Send>(tries: usize, f: impl Fn(usize) -> Option<R> + Sync) -> Option<R> {
+    let next = AtomicUsize::new(0);
+    // The lowest number found so far: none past it is worth a try.
+    let first = AtomicUsize::new(tries);
+    let some = || {
+        let at = next.fetch_add(1, Ordering::Relaxed);
+        (at < first.load(Ordering::Relaxed)).then(|| {
+            let found = f(at)?;
+            first.fetch_min(at, Ordering::Relaxed);
+            Some((at, found))
+        })
+    };
+    let left = || (first.load(Ordering::Relaxed)).saturating_sub(next.load(Ordering::Relaxed));
+    let done = shared(tries.min(threads()), left, some);
+    let found = done.into_iter().flatten().min_by_key(|(at, _)| *at);
+    found.map(|(_, found)| found)
+}
+
+/// Every piece `some` gives until it has none, in no order, on up to
+/// `most` threads: the caller's, and those free to help. `left` counts
+/// the pieces nobody has begun.
+fn shared<P: Send>(
+    most: usize,
+    left: impl Fn() -> usize,
+    some: impl Fn() -> Option<P> + Sync,
+) -> Vec<P> {
     let some = &some;
-    let mut done: Vec<(usize, Vec<R>)> = std::thread::scope(|scope| {
+    std::thread::scope(|scope| {
         let mut helpers = vec![];
         let mut mine = vec![];
         loop {
-            // Asked again at each handful: another call may have had them all.
-            let left = items.len().saturating_sub(next.load(Ordering::Relaxed));
-            let want = (most - 1 - helpers.len()).min(left.div_ceil(handful).saturating_sub(1));
+            // Asked again at each piece: another call may have had them all.
+            let want = (most.saturating_sub(1 + helpers.len())).min(left().saturating_sub(1));
             if want > 0 {
                 helpers.extend(Place::take(want).into_iter().map(|place| {
                     scope.spawn(move || {
@@ -91,9 +129,7 @@ pub fn par_few<T: Sync, R: Send>(items: &[T], most: usize, f: impl Fn(&T) -> R +
             .flat_map(|w| w.join().unwrap_or_else(|e| std::panic::resume_unwind(e)))
             .chain(mine)
             .collect()
-    });
-    done.sort_unstable_by_key(|(from, _)| *from);
-    done.into_iter().flat_map(|(_, some)| some).collect()
+    })
 }
 
 /// `a` and `b`, at once when a thread is free to help: `a` on it, `b` on
@@ -246,6 +282,23 @@ mod tests {
         });
         assert_eq!(got, (0..24).map(|n| n * 2).collect::<Vec<_>>());
         assert!(most.load(Ordering::SeqCst) <= 2);
+    }
+
+    #[test]
+    fn a_find_gives_the_first_number_even_when_a_later_one_is_quicker() {
+        let slow_first = |n: usize| {
+            if n == 20 {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            (n >= 20).then_some(n)
+        };
+        assert_eq!(par_find(1000, slow_first), Some(20));
+        assert_eq!(par_find(20, slow_first), None);
+        assert_eq!(par_find(0, slow_first), None);
+        let inside = par_map(&[3, 40, 7], |&from| {
+            par_find(50, |n| (n >= from).then_some(n))
+        });
+        assert_eq!(inside, [Some(3), Some(40), Some(7)]);
     }
 
     #[test]
