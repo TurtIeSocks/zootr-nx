@@ -213,6 +213,14 @@ struct Spoiler {
     unprovable: Vec<String>,
     start: Start,
     entrances: Vec<Door>,
+    dogs: Vec<DogSpot>,
+}
+
+/// A moved dog and the area it's in.
+#[derive(Serialize, Type)]
+struct DogSpot {
+    name: String,
+    area: String,
 }
 
 #[tauri::command]
@@ -226,6 +234,10 @@ async fn spoiler(id: u32) -> Res<Spoiler> {
             unprovable: report.unprovable,
             start: report.start.listed(),
             entrances: report.entrances,
+            dogs: Vec::from_iter(report.dogs.into_iter().map(|(dog, spot)| DogSpot {
+                name: dog.name(),
+                area: spot.area,
+            })),
         })
     })
     .await

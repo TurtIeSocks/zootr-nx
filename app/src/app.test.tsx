@@ -92,6 +92,7 @@ vi.mock("@/bindings", () => ({
           events: [],
           unprovable: [],
           entrances: [],
+          dogs: [],
         },
       }),
     ),

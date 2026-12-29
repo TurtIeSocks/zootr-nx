@@ -60,6 +60,7 @@ export const seed = (): Spoiler => ({
     settings: ["Open Forest"],
   },
   entrances: [],
+  dogs: [],
 });
 
 /** The same seed as saved before spots kept their logic. */
@@ -72,4 +73,5 @@ export const oldSeed = (): Spoiler => ({
   unprovable: [],
   start: { items: [], settings: [] },
   entrances: [],
+  dogs: [],
 });
