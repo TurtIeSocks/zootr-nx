@@ -44,6 +44,7 @@ edit runs only while it's on.
 ## 4. Tell the rest
 
 - `GUIDE.md`: its row, in its section's table.
+- The spoiler, when the seed picks something for it: what it picked, by name.
 - Archipelago: it goes in `OPTIONS` in
   `crates/zootr-seed/src/ap_seed/options.rs`, or in `LEFT_OUT` with the reason.
   A test fails while it's in neither. One that's offered also joins `all-on` in

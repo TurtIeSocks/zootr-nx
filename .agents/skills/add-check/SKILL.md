@@ -36,10 +36,14 @@ Have something behind it before you write it: played, the game's data (the
 `ask-the-game` skill) or a guide's line. If all you have is a guess, write
 `guess = true` beside it and say so in the pull request.
 
-That mark comes off when every way the need allows is backed for this spot, not
+In a room's file, `evidence = ["…"]` takes that mark's place: what backs the
+need, and the command, play or guide line that shows it. Deleting the mark alone
+confirms nothing: an entry with no evidence still counts as a guess.
+
+It's confirmed when every way the need allows is backed for this spot, not
 only for its kind: a word such as `break-rock` says yes to bombs, fire and
 lifting alike, and water, a ledge or a wall can rule one out. While one is in
-doubt the mark stays, and the pull request says which.
+doubt it stays a guess, and the pull request says which.
 
 Write the need in ability words from
 `crates/zootr-logic/data/player/abilities.toml`. A missing word is a new line
@@ -49,7 +53,7 @@ there, not a rule spelled out at each check.
 
 **A fix**: edit the entry, or let the tool do it and check it loads:
 `zootr logic set HASH --needs "…"` for a rule in `checks.toml`,
-`zootr logic room-set` for one in a room.
+`zootr logic room-set`, with its `--evidence`, for one in a room.
 
 **A new check of a kind the game already shuffles** (one more pot, one more
 chest): its `[[check]]` with its `hash` and `name` in the place's `checks.toml`,

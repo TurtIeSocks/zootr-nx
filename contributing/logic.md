@@ -4,8 +4,8 @@ A rule says what Link needs for a check, an exit or an event. The words it uses
 are in `crates/zootr-logic/data/player/abilities.toml`, and each place's rules
 are in its folder under `crates/zootr-logic/data/areas/`. A room's
 `*.drawn.toml` files hold its links, spots and checks, and `guess = true` marks
-an entry nobody has confirmed. The skill `.agents/skills/add-check/SKILL.md`
-walks through adding or fixing one.
+an entry nobody has confirmed, and `evidence` says what backs one that is. The
+skill `.agents/skills/add-check/SKILL.md` walks through adding or fixing one.
 
 ## Items, not ages
 
