@@ -140,6 +140,7 @@ words! {
         AnjuCuccoCount = "anju-cucco-count";
         BowlingAllPrizes = "bowling-all-prizes";
         MemoryGameOneRound = "memory-game-one-round";
+        FastTheater = "fast-theater";
         FishingAnySize = "fishing-any-size";
         BigPoeCount = "big-poe-count";
         ChestGameSureWin = "chest-game-sure-win";

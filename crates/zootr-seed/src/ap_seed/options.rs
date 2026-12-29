@@ -118,6 +118,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::AnjuCuccoCount,
     Setting::BowlingAllPrizes,
     Setting::MemoryGameOneRound,
+    Setting::FastTheater,
     Setting::BigPoeCount,
     Setting::ChestGameSureWin,
     Setting::TalonOneCucco,

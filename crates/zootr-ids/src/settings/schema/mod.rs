@@ -359,6 +359,12 @@ fn enhancement_defs() -> Vec<SettingDef> {
             "One Round of Skull Kid's Game",
             "Repeat one round of notes for the prize",
         ),
+        toggle(
+            Setting::FastTheater,
+            place::TIME_SAVERS,
+            "Fast Deku Theater",
+            "Standing on the stage in the Skull Mask or the Mask of Truth gives its check at once",
+        ),
         number(
             Setting::BigPoeCount,
             place::TIME_SAVERS,
