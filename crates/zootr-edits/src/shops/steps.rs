@@ -10,10 +10,11 @@ use anyhow::Result;
 use ounce_formats::Byml;
 
 use super::boards::{self, Board};
-use super::signs::{BLANK, relink, settle, sign};
+use super::signs::{BLANK, Several, relink, settle, several};
 use super::{Counts, Slot, sells, sold};
 use crate::actors::Tables;
 use crate::checks::{Dropped, actor_list, copy_hash, dst, hash_of, links};
+use crate::foreign::Foreign;
 use crate::gamedata::{GameData, Op};
 use crate::holders::shops::BOARD;
 use crate::known::ItemName;
@@ -27,11 +28,12 @@ pub struct Stand<'a> {
     /// What it shows and sells.
     pub item: &'a ItemName,
     pub placements: Vec<u64>,
-    /// The sign under each placement that has one.
+    /// The sign under each placement that has one: all of them, where a
+    /// step of the slot gives several.
     pub signs: Vec<u64>,
-    /// The sign naming the count this sale gives. Nothing to name, and
+    /// How many this sale gives, for its sign to say. One, and
     /// [`Stand::signs`] stands gated on [`BLANK`].
-    pub sign: Option<String>,
+    pub several: Option<Several>,
 }
 
 /// One step of a slot: the BoolExp true while it's the one the slot gives,
@@ -92,6 +94,9 @@ pub struct Shelves<'a> {
     /// The "Sold Out" board to stand behind each of a slot's own
     /// placements, shared by its steps.
     boards: HashMap<u64, Board>,
+    /// The count sign to stand behind each placement that needs one and has
+    /// no vanilla one.
+    signs: HashMap<u64, Board>,
 }
 
 impl<'a> Shelves<'a> {
@@ -101,6 +106,7 @@ impl<'a> Shelves<'a> {
         new_game: &NewGame,
         gd: &GameData,
         tables: &Tables,
+        foreign: &[Foreign],
     ) -> Result<Self> {
         let mut shelves = Self {
             sold: Vec::new(),
@@ -112,7 +118,9 @@ impl<'a> Shelves<'a> {
             sign_copies: Vec::new(),
             relinks: HashMap::new(),
             boards: HashMap::new(),
+            signs: HashMap::new(),
         };
+        let several = |item: &ItemName| several(tables, foreign, item);
         let mut blank = false;
         for (slot, item) in sells(slots, Counts::of(new_game), drops) {
             shelves.sold.push(slot);
@@ -129,14 +137,28 @@ impl<'a> Shelves<'a> {
                 }
             }
             shelves.boards.extend(behind);
-            let Some(steps) = steps(item, crate::progressive::Lines::of(new_game)) else {
-                let (tag, signs) = (
-                    sign(tables, item),
-                    (slot.placements.iter())
-                        .filter_map(|p| slot.signs.get(p).copied())
-                        .collect::<Vec<_>>(),
-                );
-                if tag.is_none() {
+            let steps = steps(item, crate::progressive::Lines::of(new_game));
+            let counted = match &steps {
+                Some(steps) => steps.iter().any(|(shows, _)| several(shows).is_some()),
+                None => several(item).is_some(),
+            };
+            let mut under = slot.signs.clone();
+            if counted {
+                let bare = slot
+                    .placements
+                    .iter()
+                    .filter(|p| !slot.signs.contains_key(p));
+                for &of in bare {
+                    under.insert(of, boards::sign_hash(of));
+                    shelves.signs.insert(of, boards::sign(slot, slots));
+                }
+            }
+            let Some(steps) = steps else {
+                let count = several(item);
+                let signs: Vec<u64> = (slot.placements.iter())
+                    .filter_map(|p| under.get(p).copied())
+                    .collect();
+                if count.is_none() {
                     blank |= !signs.is_empty();
                     for &named in &signs {
                         shelves.gates.insert(named, BLANK.to_string());
@@ -148,12 +170,12 @@ impl<'a> Shelves<'a> {
                     item,
                     placements: slot.placements.clone(),
                     signs,
-                    sign: tag,
+                    several: count,
                 });
                 continue;
             };
             for (k, (shows, program)) in steps.into_iter().enumerate() {
-                let (step, tag) = (Step::of(slot, k), sign(tables, shows));
+                let (step, count) = (Step::of(slot, k), several(shows));
                 shelves.exps.push((step.shows.clone(), program));
                 // Unsold, the step Link's pouch points at. Sold, the one
                 // that sold.
@@ -170,11 +192,11 @@ impl<'a> Shelves<'a> {
                     let program = within(slot.presence.get(&of), program.clone(), gd)?;
                     let name = shelf_exp(hash);
                     shelves.exps.push((name.clone(), program));
-                    if let Some(&named) = slot.signs.get(&of) {
+                    if let Some(&named) = under.get(&of) {
                         let copy = copy_hash(named, k);
                         // A step with no count to show keeps its sign hidden.
-                        blank |= tag.is_none();
-                        let gate = match &tag {
+                        blank |= count.is_none();
+                        let gate = match count {
                             Some(_) => name.clone(),
                             None => BLANK.to_string(),
                         };
@@ -200,7 +222,7 @@ impl<'a> Shelves<'a> {
                     item: shows,
                     placements,
                     signs,
-                    sign: tag,
+                    several: count,
                 });
             }
         }
@@ -210,13 +232,14 @@ impl<'a> Shelves<'a> {
         Ok(shelves)
     }
 
-    /// Stand a "Sold Out" board behind each slot and copy in each step's
-    /// placement past a slot's own. Link each copy from whoever links the
-    /// slot (its keeper sells it), and give it a copy of the slot's sign.
-    /// Then gate each of them on its BoolExp. Whether `root`, a map's doc,
-    /// changed.
+    /// Stand a "Sold Out" board behind each slot, and a count sign where one
+    /// is missing, and copy in each step's placement past a slot's own. Link
+    /// each copy from whoever links the slot (its keeper sells it), and give
+    /// it a copy of the slot's sign. Then gate each of them on its BoolExp.
+    /// Whether `root`, a map's doc, changed.
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
-        let boarded = boards::place(root, &self.boards)?;
+        let boarded = boards::place(root, &self.boards, boards::hash)?
+            | boards::place(root, &self.signs, boards::sign_hash)?;
         let copied = copy_in(root, &self.copies)?;
         let signed = copy_in(root, &self.sign_copies)?;
         let Some(list) = actor_list(root)? else {
@@ -290,7 +313,7 @@ mod tests {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let boards: Vec<u64> = slots
             .iter()
             .flat_map(|s| s.boarded.values().copied())
@@ -323,7 +346,7 @@ mod tests {
             on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let mine: Vec<_> = (shelves.stands.iter())
             .filter(|s| std::ptr::eq(s.slot, slot))
             .map(|s| (s.actor.as_str(), s.item))
@@ -414,7 +437,7 @@ mod tests {
             on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let (copy, sign_copy) = (copy_hash(of, 1), copy_hash(sign, 1));
         let mine = |s: &&Stand| std::ptr::eq(s.slot, slot);
         let signs: Vec<_> = shelves
@@ -446,7 +469,7 @@ mod tests {
         }
         let blanked: Vec<_> = (shelves.stands.iter())
             .filter(mine)
-            .map(|s| (s.item, &s.sign))
+            .map(|s| (s.item, s.several))
             .filter(|(_, sign)| sign.is_some())
             .collect();
         assert!(blanked.is_empty(), "{blanked:?}");
@@ -468,11 +491,11 @@ mod tests {
             shop_slots: Some(crate::settings::ShopSlots::Eight),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let mine = (shelves.stands.iter())
             .find(|s| std::ptr::eq(s.slot, slot))
             .unwrap();
-        assert_eq!(mine.sign, Some(format!("{COUNTED}20")));
+        assert_eq!(mine.several.unwrap().sign(), format!("{COUNTED}20"));
         assert!(!mine.signs.is_empty());
 
         let (_, banc) = (crate::checks::bancs(&romfs).unwrap())
@@ -494,6 +517,51 @@ mod tests {
         assert_eq!(gate(&root), vanilla);
     }
 
+    /// Whatever its vanilla goods, each slot's sale of twenty has a sign,
+    /// which its goods name, so it goes as they sell out.
+    #[test]
+    fn every_slot_that_sells_several_has_a_sign_its_goods_name() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let tables = Tables::load(&romfs).unwrap();
+        let slots = super::super::slots(&romfs).unwrap();
+        let drops = (slots.iter())
+            .map(|s| (s.hash(), Dropped::from(item::T_BOX_RUPEE_RED)))
+            .collect();
+        let new_game = NewGame {
+            shop_slots: Some(crate::settings::ShopSlots::Eight),
+            ..NewGame::default()
+        };
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
+        let mut left: HashSet<u64> = (shelves.stands.iter())
+            .flat_map(|s| s.slot.placements.iter().copied())
+            .collect();
+        let signs: HashSet<u64> = (shelves.stands.iter())
+            .flat_map(|s| s.signs.iter().copied())
+            .collect();
+        assert_eq!(signs.len(), left.len());
+        for (_, doc) in crate::checks::bancs(&romfs).unwrap() {
+            let mut root = std::sync::Arc::unwrap_or_clone(doc.unwrap()).root;
+            if !shelves.place(&mut root).unwrap() {
+                continue;
+            }
+            let actors = crate::checks::actors(&root).unwrap();
+            let placed: HashSet<u64> = actors.iter().filter_map(hash_of).collect();
+            for goods in actors {
+                let Some(of) = hash_of(goods).filter(|h| left.contains(h)) else {
+                    continue;
+                };
+                let named = |s: &u64| signs.contains(s) && placed.contains(s);
+                let named = super::super::signs_of(goods).filter(named).count();
+                assert_eq!(named, 1, "{of}");
+                left.remove(&of);
+            }
+        }
+        assert!(left.is_empty(), "{left:?}");
+    }
+
     #[test]
     fn a_copy_never_takes_a_placed_hash() {
         let Some(romfs) = crate::game::dev_dump() else {
@@ -511,6 +579,7 @@ mod tests {
                 assert!(!placed.contains(&copy_hash(*of, k)), "{of} step {k}");
             }
             assert!(!placed.contains(&boards::hash(*of)), "{of}'s board");
+            assert!(!placed.contains(&boards::sign_hash(*of)), "{of}'s sign");
         }
     }
 }

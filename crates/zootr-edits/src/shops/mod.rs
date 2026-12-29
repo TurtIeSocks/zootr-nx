@@ -16,6 +16,7 @@ pub mod rupees;
 mod signs;
 pub mod sold;
 mod steps;
+mod tags;
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -78,6 +79,8 @@ pub fn write(
         true => HashMap::new(),
         false => gaps(romfs, tables, &slots(romfs)?)?,
     };
+    let counts = shelves.stands.iter().filter_map(|s| s.several);
+    tags::write(romfs, builder, tables, counts.collect())?;
     for stand in &shelves.stands {
         let (slot, item, name) = (stand.slot, stand.item, &stand.actor);
         let sale = StandIn {
@@ -106,7 +109,8 @@ pub fn write(
         if let Some(middle) = placed.middle {
             entries.push(cursors::entry(slot.pos, placed.rise, middle));
         }
-        if let Some(tag) = &stand.sign {
+        if let Some(count) = stand.several {
+            let tag = count.sign();
             fields.extend(stand.signs.iter().map(|h| format!("{h}.{GYAML}={tag}")));
         }
     }
@@ -367,7 +371,7 @@ mod tests {
             ..NewGame::default()
         };
         let gd = GameData::load(&romfs).unwrap();
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let stepped = shelves.exps.iter().any(|(n, _)| n.starts_with("ZootrStep"));
         assert!(!stepped, "a plain item has no steps");
         let (fields, cursors) = write(
@@ -560,7 +564,7 @@ mod tests {
             seed: 7,
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let (fields, _) = write(
             &romfs,
             &mut builder,

@@ -504,7 +504,7 @@ pub fn write_mod(
     if new_game.on.has(Setting::BombchuDrops) {
         crate::drops::bombchus::write_loose(&mut tables)?;
     }
-    let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables)?;
+    let shelves = shops::Shelves::new(&slots, drops, new_game, &gd, &tables, &new_game.foreign)?;
     let mut parts = Parts::new(romfs, drops, new_game, reads, &gd)?;
     let mut dealt = spots.to_vec();
     pickups::taken::put(&mut dealt, &parts.stand_ins);

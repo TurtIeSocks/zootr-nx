@@ -19,11 +19,12 @@ use ounce_formats::{Byml, BymlMap};
 
 use super::Slot;
 use super::gaps::ROW;
+use super::signs::ANY_SIGN;
 use crate::checks::{DYNAMIC, GYAML, ROTATE, TRANSLATE, actor_list, hash_of, triple, vec3};
 use crate::checks::{copy_hash, rehash};
 use crate::heights;
 use crate::holders::shops::BOARD;
-use crate::known::field;
+use crate::known::{ActorName, field};
 use crate::shape::rotation;
 
 /// How far behind its goods a board stands, in metres: what the vanilla
@@ -32,9 +33,15 @@ const BEHIND: f32 = 0.17;
 /// The "step" a board's hash is made by, past any slot's real steps.
 const STEP: usize = 64;
 
-/// A board to stand behind a goods placement.
+/// A "Sold Out" board or a count sign to stand behind a goods placement.
+/// Both are one model, whose board stands on the plank and whose sign
+/// hangs off the plank's front.
 #[derive(Clone, Copy)]
 pub(super) struct Board {
+    /// The actor that stands there.
+    kind: &'static ActorName,
+    /// How far behind the goods, in metres.
+    behind: f32,
     /// Its turn about the up axis, facing out of the shelf.
     yaw: f32,
     /// Its height over the goods' placement: their plank.
@@ -45,14 +52,27 @@ pub(super) struct Board {
 /// by the goods' hash, in the placements' order. `slots` holds the rest of
 /// its shop.
 pub(super) fn behind(slot: &Slot, slots: &[Slot]) -> Vec<(u64, Board)> {
-    let board = Board {
-        yaw: facing(slot, slots),
-        rise: heights::plank(slot.hash()).unwrap_or_default(),
-    };
+    let board = Board::at(slot, slots, BOARD, BEHIND);
     (slot.placements.iter())
         .filter(|p| !slot.boarded.contains_key(p))
         .map(|&p| (p, board))
         .collect()
+}
+
+/// The count sign behind a placement of `slot` that has no vanilla one:
+/// as far back as the nearest vanilla sign in its shop hangs, one on its own
+/// row first, so it hangs off the same plank. The potion shops have none.
+pub(super) fn sign(slot: &Slot, slots: &[Slot]) -> Board {
+    let far = |s: &Slot| {
+        let row = (s.pos[1] - slot.pos[1]).abs() < ROW;
+        (!row, flat(s.pos, slot.pos))
+    };
+    let nearest = (slots.iter())
+        .filter(|s| s.shop == slot.shop)
+        .filter_map(|s| Some((far(s), s.sign_behind?)))
+        .min_by(|((a, x), _), ((b, y), _)| a.cmp(b).then(x.total_cmp(y)));
+    let behind = nearest.map_or(BEHIND, |(_, behind)| behind);
+    Board::at(slot, slots, ANY_SIGN, behind)
 }
 
 /// The way `slot`'s shelf faces, as a turn about the up axis: square to
@@ -77,10 +97,14 @@ fn facing(slot: &Slot, slots: &[Slot]) -> f32 {
     out[0].atan2(out[1])
 }
 
-/// Stands each of `boards` behind its goods in `root`, a map's doc, and
-/// links the goods to it. Its gate is the caller's to give. Whether
-/// `root` changed.
-pub(super) fn place(root: &mut Byml, boards: &HashMap<u64, Board>) -> Result<bool> {
+/// Stands each of `boards` behind its goods in `root`, a map's doc, under
+/// the hash `named` gives it, and links the goods to it. Its gate is the
+/// caller's to give. Whether `root` changed.
+pub(super) fn place(
+    root: &mut Byml,
+    boards: &HashMap<u64, Board>,
+    named: fn(u64) -> u64,
+) -> Result<bool> {
     let Some(list) = actor_list(root)? else {
         return Ok(false);
     };
@@ -90,8 +114,8 @@ pub(super) fn place(root: &mut Byml, boards: &HashMap<u64, Board>) -> Result<boo
         let (Some(board), Some(pos)) = (boards.get(&of), vec3(goods, TRANSLATE)) else {
             continue;
         };
-        new.push(board.stand(goods, of, pos)?);
-        link(goods, of, hash(of))?;
+        new.push(board.stand(goods, named(of), pos)?);
+        link(goods, of, named(of))?;
     }
     let placed = !new.is_empty();
     list.extend(new);
@@ -103,17 +127,32 @@ pub(super) fn hash(of: u64) -> u64 {
     copy_hash(of, STEP)
 }
 
+/// The hash of the count sign behind goods placement `of`, where the game
+/// has none.
+pub(super) fn sign_hash(of: u64) -> u64 {
+    copy_hash(of, STEP + 1)
+}
+
 impl Board {
-    /// This board behind `goods`, whose placement is `of` at `pos`.
-    fn stand(&self, goods: &Byml, of: u64, [x, y, z]: [f32; 3]) -> Result<Byml> {
+    fn at(slot: &Slot, slots: &[Slot], kind: &'static ActorName, behind: f32) -> Self {
+        Self {
+            kind,
+            behind,
+            yaw: facing(slot, slots),
+            rise: heights::plank(slot.hash()).unwrap_or_default(),
+        }
+    }
+
+    /// This board behind `goods`, which stand at `pos`, as placement `hash`.
+    fn stand(&self, goods: &Byml, hash: u64, [x, y, z]: [f32; 3]) -> Result<Byml> {
         let mut board = goods.clone();
-        rehash(&mut board, hash(of))?;
+        rehash(&mut board, hash)?;
         let map = board.as_mut_map()?;
         map.remove("Links");
         map.remove(DYNAMIC);
-        map.insert(GYAML.into(), Byml::String(BOARD.get().into()));
+        map.insert(GYAML.into(), Byml::String(self.kind.get().into()));
         let (sin, cos) = self.yaw.sin_cos();
-        let at = [x - BEHIND * sin, y + self.rise, z - BEHIND * cos];
+        let at = [x - self.behind * sin, y + self.rise, z - self.behind * cos];
         map.insert(TRANSLATE.into(), triple(at));
         map.insert(ROTATE.into(), triple([0.0, self.yaw, 0.0]));
         Ok(board)
@@ -175,11 +214,8 @@ mod tests {
                 for of in &slot.placements {
                     let Some(goods) = by.get(of) else { continue };
                     let at = vec3(goods, TRANSLATE).unwrap();
-                    let board = Board {
-                        yaw: facing(slot, &slots),
-                        rise: heights::plank(slot.hash()).unwrap_or_default(),
-                    };
-                    let mine = board.stand(goods, *of, at).unwrap();
+                    let board = Board::at(slot, &slots, BOARD, BEHIND);
+                    let mine = board.stand(goods, hash(*of), at).unwrap();
                     let pos = vec3(&mine, TRANSLATE).unwrap();
                     for sign in signs_of(goods).map(|s| by[&s]) {
                         let off = apart(yaw(sign), yaw(&mine));
@@ -196,6 +232,29 @@ mod tests {
         }
         // 47 count signs, and the six boards goods name.
         assert_eq!(seen, (53, 6));
+    }
+
+    /// A sign hangs off its plank's front, so one of ours too far back is in
+    /// the wood. Each vanilla sign, had the game left it out, comes back
+    /// close to where it hangs.
+    #[test]
+    fn a_sign_hangs_where_the_game_would_hang_it() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let mut seen = 0;
+        for slot in &slots {
+            let Some(behind) = slot.sign_behind else {
+                continue;
+            };
+            let mut without = slots.clone();
+            let bare = |s: &&mut Slot| s.hash() == slot.hash();
+            without.iter_mut().find(bare).unwrap().sign_behind = None;
+            let off = (sign(slot, &without).behind - behind).abs();
+            assert!(off < 0.09, "{} {}: {off}", slot.shop, slot.number);
+            assert_eq!(sign(slot, &slots).behind, behind);
+            seen += 1;
+        }
+        assert!(seen > 25, "{seen} slots with a vanilla sign");
     }
 
     /// A seed's entries are written in this order, so one that changed from
@@ -236,7 +295,7 @@ mod tests {
             on: Words::of([Setting::ProgressiveItems]),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let mut ours =
             GameData::edited(&romfs, |root| gamedata::add_exps(root, &shelves.exps)).unwrap();
         let boarded: usize = slots.iter().map(|s| s.boarded.len()).sum();
@@ -321,7 +380,7 @@ mod tests {
             shop_slots: Some(ShopSlots::Eight),
             ..NewGame::default()
         };
-        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables).unwrap();
+        let shelves = Shelves::new(&slots, &drops, &new_game, &gd, &tables, &[]).unwrap();
         let mut root = (bancs(&romfs).unwrap())
             .map(|(_, d)| std::sync::Arc::unwrap_or_clone(d.unwrap()).root)
             .find(|r| actors(r).unwrap().iter().any(|a| hash_of(a) == Some(of)))
