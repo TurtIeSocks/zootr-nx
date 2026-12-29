@@ -1,5 +1,11 @@
 [[check]]
 hash = 2250258762264592194
+needs = "defeat and (iron-boots or silver-scale)"
+why = "its item sinks to the floor, 6.9 m under a full room"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "playtest 2026-12-29, child: the Bronze Scale took an item 3.2 m down and missed one at 4.7 m, the Silver took one 6.1 m down and the Gold one 8.7 m down",
+]
 guess = true
 
 [[check]]

@@ -2217,6 +2217,7 @@ name = "LH Child Octorok 3"
 [[check]]
 hash = 3491284738539758360
 name = "LH Child Octorok 4"
+impossible = "Its item sinks 17 m, past any scale, and a child has neither the Iron Boots nor the Zora Tunic (zora-tunic)."
 
 [[check]]
 hash = 18104127878894889853

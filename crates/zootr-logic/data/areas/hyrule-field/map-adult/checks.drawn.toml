@@ -1073,19 +1073,36 @@ guess = true
 
 [[check]]
 hash = 6716345926359202125
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
 hash = 5298954870044901234
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
 [[check]]
 hash = 1688055403167708795
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
@@ -1104,6 +1121,13 @@ guess = true
 
 [[check]]
 hash = 16161086405437185479
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
@@ -1112,19 +1136,36 @@ guess = true
 
 [[check]]
 hash = 14057216033654738805
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
 hash = 5440837582354067782
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
 [[check]]
 hash = 18105201639727415627
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
@@ -1133,10 +1174,24 @@ guess = true
 
 [[check]]
 hash = 15145426582265733288
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
 hash = 588370042293903042
+needs = "defeat and swim"
+why = "it stands on the bed of a drained lake and on the water of a full one. There its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
+]
 guess = true
 
 [[check]]
@@ -1250,10 +1305,13 @@ guess = true
 
 [[check]]
 hash = 1250934233238551203
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
@@ -1268,10 +1326,13 @@ guess = true
 
 [[check]]
 hash = 1818874233207340651
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
@@ -1286,36 +1347,48 @@ guess = true
 
 [[check]]
 hash = 18297519242089678172
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
 [[check]]
 hash = 11255800992971280852
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
 [[check]]
 hash = 3163880194664497771
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
 
 [[check]]
 hash = 18303415225097058659
-needs = "beat:morpha and defeat"
-why = "it's there once Morpha is beaten"
+needs = "beat:morpha and defeat and swim"
+why = "it's there once Morpha is beaten. Its item sinks when it falls over deep water, so Link leads it ashore. It sees him only within 10 m, and no shore he walks to is that near, so he swims out for it"
 evidence = [
     "game data: the lake makes it appear once Morpha's quest is done, whatever the water stands at",
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "game data: a Blue Tektite sees Link within 10 m",
+    "playtest 2026-12-29, child: Blue Tektite 9 lay still with Link 12 m off, then followed him ashore from 5 m, and its item landed on the ground",
 ]
 guess = true
