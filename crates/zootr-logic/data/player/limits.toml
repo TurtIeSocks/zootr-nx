@@ -49,6 +49,38 @@ evidence = [
     "measured: the maintainer, by hand on a ladder of 0.10 m rungs, five rungs over his step up",
 ]
 
+# The same out of deep water, off its bed in the Iron Boots, where his jump
+# is his heavy one. Played by script on stone blocks sunk in Lake Hylia,
+# 2026-12-28.
+[child.sunk-step-up]
+value = 2.1
+evidence = [
+    "static: StartJumpCliffHoldHeavy 2.01, StartJumpCliffHoldLimitHeavy 2.51",
+    "measured: gets onto 0.8, 1.0, 1.21, 1.5, 1.7, 1.9 and 2.1, not onto 2.3, one try each",
+]
+
+[adult.sunk-step-up]
+value = 2.5
+evidence = [
+    "static: StartJumpCliffHoldLimitHeavy 2.51",
+    "measured: on dry land in the Iron Boots he gets onto 2.50 (adult.step-up). Not played under water",
+]
+
+# The steepest bed Link walks up in the Iron Boots, in degrees from level.
+# On dry land he slides from 49. Played by script on stone slabs sunk in
+# Lake Hylia, 2.5 m from foot to top, 2026-12-28.
+[child.sunk-slope]
+value = 66.0
+evidence = [
+    "measured: walks up 40 to 66 degrees, 3 tries of 3 at 66",
+    "measured: slides off 69 before he takes a step, and off 72 to 86",
+    "played by the maintainer: he walks out of the Deku Tree's pool under the web this way",
+]
+
+[adult.sunk-slope]
+value = 66.0
+evidence = ["the child's: no value of Link's own differs by age, and it isn't played"]
+
 # The deepest drop that costs Link no hearts, in m. A hard landing costs
 # nothing in play (the maintainer's call, 2026-12-18): damage starts
 # past these. Played letting go of Kakariko's watchtower ladder, ground

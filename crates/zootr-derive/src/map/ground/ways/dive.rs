@@ -14,6 +14,10 @@ use crate::nav::Level as MapLevel;
 /// It's as deep as a child floats, on an adult's map too.
 const SHEET_OFF: f32 = 0.5;
 
+/// How far from a ledge's edge the bed at its foot may be, in m, from the
+/// middle of a piece of it.
+const FOOT: f32 = 1.5;
+
 /// A face of a bed, under one he swims on.
 #[derive(Clone, Copy, Debug)]
 pub struct Bed {
@@ -159,10 +163,40 @@ pub fn sinks(steps: &[Step], beds: &[Bed]) -> Vec<Step> {
         .collect()
 }
 
+/// The steps among `steps` that swim out of the water onto land, taken in the
+/// Iron Boots: off a bed by where he leaves it, onto what's no more than `up`
+/// over it.
+pub fn rises(steps: &[Step], beds: &[Bed], up: f32) -> Vec<Step> {
+    let wet: BTreeSet<usize> = beds.iter().flat_map(|b| [b.face, b.over]).collect();
+    let swum: BTreeSet<usize> = beds.iter().map(|b| b.over).collect();
+    (steps.iter().filter(|s| s.asks.contains(&Ask::Swim)))
+        .filter(|s| swum.contains(&s.crossing.from) && !wet.contains(&s.crossing.to))
+        .filter_map(|s| {
+            let land = s.crossing.land;
+            let off = |b: &Bed| flat(b.at, land);
+            let bed = (beds.iter())
+                .filter(|b| off(b) <= FOOT && land[1] - b.at[1] <= up)
+                .min_by(|a, b| off(a).total_cmp(&off(b)))?;
+            let asks = s.asks.iter().copied().filter(|a| *a != Ask::Swim);
+            Some(Step {
+                crossing: Crossing {
+                    from: bed.face,
+                    leave: bed.at,
+                    ..s.crossing
+                },
+                asks: asks.chain([Ask::Bed]).collect(),
+                far: s.far,
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::asks::tests::over;
+    use super::super::tests::zone;
     use super::*;
+    use zootr_seed::map::shown::Shown;
 
     fn bed(deep: f32) -> Bed {
         Bed {
@@ -216,5 +250,33 @@ mod tests {
         of[1] = Some(0);
         surfaces(&[bed(5.7)], &mut of);
         assert_eq!(of[1], Some(0));
+    }
+
+    /// The maintainer walks out of the Deku Tree's pool under the web in the
+    /// Iron Boots with no scale: up a bank too steep for him on dry land, and
+    /// off its bed onto the ledges round it.
+    #[test]
+    fn he_walks_out_of_a_deep_pool_in_the_boots() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let deku = zootr_game::known::map::INSIDE_THE_DEKU_TREE;
+        let ground = Ground::of(&romfs, deku, None).unwrap();
+        let places = [
+            zone([-3.2, -4.0, 3.2, 3.0], 79.5),
+            zone([-7.0, -2.0, -3.2, 4.0], 82.3),
+            zone([4.0, -4.0, 7.0, 3.0], 82.1),
+        ];
+        let search = Search {
+            book: &Book::load().unwrap(),
+            places: &places,
+            jumps: 1.0,
+            stop: &AtomicBool::new(false),
+        };
+        let ways = ground
+            .ways(&romfs, deku, &search, &Shown::new_file(true))
+            .unwrap();
+        let out = ways.iter().find(|w| (w.from, w.to) == (0, 1)).unwrap();
+        assert_eq!(out.needs, "swim or iron-boots");
     }
 }

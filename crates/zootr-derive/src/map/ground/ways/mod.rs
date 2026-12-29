@@ -24,7 +24,7 @@ mod dive;
 use self::asks::{Ask, afloat, asked, glided, hops};
 use super::{Ground, Level, Zone};
 use crate::derive::rooms::area_floor;
-use crate::map::room_links::Crossing;
+use crate::map::room_links::{Crossing, arcs};
 use crate::nav::air::{AirBox, air_boxes};
 use crate::nav::graph::{Cross, Graph};
 use crate::nav::limits::{Jumps, limits};
@@ -188,8 +188,22 @@ impl Ground {
         let found = self.open_ways(&graph, &air, &jumps.padded(SHORT), state);
         going()?;
         lips(places, &found, &mut of);
+        // Beds the navmesh leaves out, after its faces: only a walk along the
+        // bottom knows them.
+        let shut = floor.obstacles.iter().flat_map(|(_, _, solids)| solids);
+        let shut: Vec<_> = shut.cloned().collect();
+        let level = floor.level.with_beds(romfs, &shut)?;
+        let (own_faces, dry, graph) = (of.len(), graph, level.graph());
+        of.extend(faces_of(&graph, places, first).1.drain(own_faces..));
+        let sunken = arcs(&graph)
+            .into_iter()
+            .filter(|c| c.from.max(c.to) >= own_faces)
+            .collect();
+        let sunken = self.unblocked(&graph, &air, sunken, state);
+        going()?;
         let bottoms = graph.bottoms();
-        let beds = self.beds(&graph, &bottoms, state);
+        let (mut beds, more): (Vec<_>, Vec<_>) =
+            (self.beds(&graph, &bottoms, state).into_iter()).partition(|b| b.face < own_faces);
         dive::surfaces(&beds, &mut of);
         // The ground's waters: the navmesh knows none of a river's that is
         // built into its terrain.
@@ -202,17 +216,24 @@ impl Ground {
             .collect();
         beds.iter()
             .for_each(|b| deep[b.over] = of[b.over].is_some());
+        // What the navmesh leaves out runs on under the rim he wades on.
+        beds.extend(more.into_iter().filter(|b| deep[b.over]));
         let reach = match floor.level.child {
             true => &limits().child,
             false => &limits().adult,
         };
         going()?;
         // He pulls himself up a ledge the mesh only lets him down from.
-        let own_up = reach.step_up.value;
+        let own_up = |from: usize| match bottoms[from] {
+            true => reach.sunk_step_up.value,
+            false => reach.step_up.value,
+        };
         let jumped = jumps.padded(SHORT).level();
-        let up = found.iter().filter_map(|c| c.up(own_up + SLOPES, jumped));
+        let up = found
+            .iter()
+            .filter_map(|c| c.up(own_up(c.to) + SLOPES, jumped));
         let up: Vec<Crossing> = up.collect();
-        let all: Vec<Crossing> = (found.into_iter().chain(up))
+        let all: Vec<Crossing> = (found.into_iter().chain(up).chain(sunken))
             .filter(|c| of[c.from].is_some() && of[c.to].is_some())
             .collect();
         type Asked = fn(&Crossing, f32, &Jumps) -> Option<Vec<Ask>>;
@@ -241,7 +262,7 @@ impl Ground {
                     let on = c.onward();
                     let rise = self.rise(c, on, state);
                     // A lip with a wall right behind it is nowhere to stand.
-                    if rise > own_up || graph.squeezed(c.land, on) {
+                    if rise > own_up(c.from) || graph.squeezed(c.land, on) {
                         return None;
                     }
                 }
@@ -298,6 +319,7 @@ impl Ground {
         going()?;
         steps.extend(read(nearest(hops, &piece), asked));
         steps.extend(dive::sinks(&steps, &beds));
+        steps.extend(dive::rises(&steps, &beds, reach.sunk_step_up.value));
         steps.extend(dive::dived(&beds));
         going()?;
         let mut out = vec![vec![]; of.len()];
@@ -310,7 +332,7 @@ impl Ground {
         // On from where a Cucco takes him, he has it still.
         let mut had = vec![false; of.len()];
         let mut next = match floor.level.child {
-            true => carry::cuccos(&graph, &floor.level.placed, state),
+            true => carry::cuccos(&dry, &floor.level.placed, state),
             false => vec![],
         };
         loop {
@@ -321,7 +343,7 @@ impl Ground {
             going()?;
             let mut from = vec![false; of.len()];
             new.into_iter().for_each(|f| from[f] = true);
-            let glides = graph.glides(&jumps.padded(SHORT), &from);
+            let glides = dry.glides(&jumps.padded(SHORT), &from);
             let glides = glides.into_iter().map(Crossing::hop(Via::Hover)).collect();
             let mut glides = self.unblocked(&graph, &air, glides, state);
             glides.retain(|c| of[c.from].is_some() && of[c.to].is_some());
@@ -493,16 +515,16 @@ fn faces_of(
         level @ Level::Corners(_) => (level.middle([x, z]) - y).abs(),
         _ => OFF,
     };
-    let held: Vec<Option<(f32, usize)>> = (graph.centers.iter().enumerate())
-        .map(|(f, &at)| {
-            (places.iter().enumerate())
-                .filter(|(_, p)| encloses(&p.zone.0, [at[0], at[2]]))
-                .filter(|(_, p)| matches!(p.zone.1, Level::Corners(_)) || !under(f))
-                .map(|(i, p)| (off(p, at), i))
-                .filter(|(off, _)| *off <= OFF)
-                .min_by(|a, b| a.0.total_cmp(&b.0))
-        })
-        .collect();
+    let faces: Vec<usize> = (0..graph.centers.len()).collect();
+    let held: Vec<Option<(f32, usize)>> = par_map(&faces, |&f| {
+        let at = graph.centers[f];
+        (places.iter().enumerate())
+            .filter(|(_, p)| encloses(&p.zone.0, [at[0], at[2]]))
+            .filter(|(_, p)| matches!(p.zone.1, Level::Corners(_)) || !under(f))
+            .map(|(i, p)| (off(p, at), i))
+            .filter(|(off, _)| *off <= OFF)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+    });
     let level = |(off, i): (f32, usize)| {
         (off <= LEVEL || !matches!(places[i].zone.1, Level::Corners(_))).then_some(i)
     };
@@ -728,7 +750,7 @@ fn spread(
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::asks::tests::over;
     use super::*;
     use zootr_game::world::Presence;
@@ -800,7 +822,7 @@ mod tests {
     }
 
     /// The zone of `rect`'s outline, its floor at `y`.
-    fn zone([x0, z0, x1, z1]: [f32; 4], y: f32) -> Place {
+    pub fn zone([x0, z0, x1, z1]: [f32; 4], y: f32) -> Place {
         let ring = vec![vec![[x0, z0], [x1, z0], [x1, z1], [x0, z1]]];
         let corners = Corners::of(&ring, &vec![vec![y; 4]]).unwrap();
         Place {

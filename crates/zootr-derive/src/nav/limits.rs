@@ -103,6 +103,11 @@ pub struct Reach {
     pub step_up: Limit,
     /// The highest ledge he gets onto with a double jump, in m.
     pub double_step_up: Option<Limit>,
+    /// The highest ledge he gets onto from a water's bed in the Iron
+    /// Boots, in m.
+    pub sunk_step_up: Limit,
+    /// The steepest bed he walks up in them, in degrees from level.
+    pub sunk_slope: Limit,
     pub drop: Limit,
     pub level_jump: Option<Limit>,
     /// The widest level gap a double jump crosses, in m.
@@ -224,6 +229,8 @@ impl Limits {
         for (age, reach) in [("child", &limits.child), ("adult", &limits.adult)] {
             let all = [
                 Some(&reach.step_up),
+                Some(&reach.sunk_step_up),
+                Some(&reach.sunk_slope),
                 Some(&reach.drop),
                 Some(&reach.float),
                 Some(&reach.climb_out),

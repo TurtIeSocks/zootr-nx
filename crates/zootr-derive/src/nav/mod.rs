@@ -248,6 +248,7 @@ impl Level {
             height,
             under,
             shapes: &self.solids,
+            bed: None,
         };
         let patches = floors::patches(&self.mesh, &self.walls, &keep);
         let first = self.mesh.faces.len();
@@ -274,6 +275,44 @@ impl Level {
         // so nothing worked out of the mesh before the cut holds.
         self.work.take();
         Ok(self)
+    }
+
+    /// The level with the beds of its waters the navmesh leaves out, steep
+    /// ones too, which Link walks in the Iron Boots: faces after its own,
+    /// as [`Level::with_faces`] adds them.
+    pub fn with_beds(&self, romfs: &Romfs, under: &[shape::Solid]) -> Result<Self> {
+        let limits = limits::limits();
+        let reach = if self.child {
+            &limits.child
+        } else {
+            &limits.adult
+        };
+        let keep = floors::Keep {
+            waters: &self.waters,
+            float: water::float(self.child) + water::SHEET,
+            height: floors::height(romfs, self.child)?,
+            under,
+            shapes: &self.solids,
+            bed: Some(reach.sunk_slope.value),
+        };
+        let beds = floors::patches(&self.mesh, &self.walls, &keep).concat();
+        Ok(Self {
+            map: self.map,
+            mesh: floors::joined(&self.mesh, &[beds]),
+            placed: self.placed.clone(),
+            solids: self.solids.clone(),
+            walls: self.walls.clone(),
+            climbs: self.climbs.clone(),
+            crawls: self.crawls.clone(),
+            soft: self.soft.clone(),
+            waters: self.waters.clone(),
+            lava: self.lava.clone(),
+            holes: self.holes.clone(),
+            fake_walls: self.fake_walls.clone(),
+            terrain: self.terrain.clone(),
+            work: OnceLock::new(),
+            ..*self
+        })
     }
 
     /// The level with `faces` added to its mesh after its own, as its

@@ -262,32 +262,6 @@ impl Crossing {
 /// Each way across `graph`: its arcs, each fall deeper than a drop, and
 /// each level jump and leap within `jumps`.
 pub(crate) fn crossings(graph: &Graph, jumps: &Jumps) -> Vec<Crossing> {
-    let arcs = (graph.arcs.iter().enumerate()).flat_map(|(from, arcs)| {
-        arcs.iter().map(move |arc| {
-            let (leave, land, via, by) = match arc.cross {
-                Cross::Edge([a, b]) => {
-                    let mid = [
-                        (a[0] + b[0]) / 2.0,
-                        (a[1] + b[1]) / 2.0,
-                        (a[2] + b[2]) / 2.0,
-                    ];
-                    (mid, mid, Via::Walk, None)
-                }
-                Cross::Link { via, from: at, to } => {
-                    let (via, by) = via_of(via);
-                    (at, to, via, by)
-                }
-            };
-            Crossing {
-                from,
-                to: arc.to,
-                leave,
-                land,
-                via,
-                by,
-            }
-        })
-    });
     let hop = Crossing::hop;
     let open = |h: &Hop| !graph.risen(h.leave, h.land);
     let gaps = graph.gaps(jumps.level()).into_iter().filter(open);
@@ -295,9 +269,42 @@ pub(crate) fn crossings(graph: &Graph, jumps: &Jumps) -> Vec<Crossing> {
         true => hop(Via::Walk)(h),
         false => hop(Via::Jump)(h),
     });
-    arcs.chain(graph.falls().into_iter().map(hop(Via::Drop)))
+    (arcs(graph).into_iter())
+        .chain(graph.falls().into_iter().map(hop(Via::Drop)))
         .chain(level)
         .chain(graph.leaps(jumps).into_iter().map(hop(Via::Jump)))
+        .collect()
+}
+
+/// Each of `graph`'s arcs as a crossing.
+pub(crate) fn arcs(graph: &Graph) -> Vec<Crossing> {
+    (graph.arcs.iter().enumerate())
+        .flat_map(|(from, arcs)| {
+            arcs.iter().map(move |arc| {
+                let (leave, land, via, by) = match arc.cross {
+                    Cross::Edge([a, b]) => {
+                        let mid = [
+                            (a[0] + b[0]) / 2.0,
+                            (a[1] + b[1]) / 2.0,
+                            (a[2] + b[2]) / 2.0,
+                        ];
+                        (mid, mid, Via::Walk, None)
+                    }
+                    Cross::Link { via, from: at, to } => {
+                        let (via, by) = via_of(via);
+                        (at, to, via, by)
+                    }
+                };
+                Crossing {
+                    from,
+                    to: arc.to,
+                    leave,
+                    land,
+                    via,
+                    by,
+                }
+            })
+        })
         .collect()
 }
 

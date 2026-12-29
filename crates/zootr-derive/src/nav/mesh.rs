@@ -115,10 +115,15 @@ pub fn steepest() -> f32 {
 
 /// Whether `t` lies no steeper than Link walks, facing up or down:
 /// [`facing_up`] tells which.
-pub fn floor_normal([p, q, r]: &[[f32; 3]; 3]) -> bool {
+pub fn floor_normal(t: &[[f32; 3]; 3]) -> bool {
+    level(t) >= FLOOR_UP
+}
+
+/// How level `t` lies, facing up or down: 1 flat, 0 a sheer wall.
+pub fn level([p, q, r]: &[[f32; 3]; 3]) -> f32 {
     let n = cross(sub(*q, *p), sub(*r, *p));
     let len = dot(n, n).sqrt();
-    len > 1e-9 && n[1].abs() / len >= FLOOR_UP
+    if len > 1e-9 { n[1].abs() / len } else { 0.0 }
 }
 
 /// Whether triangle `t` faces up by its winding: the side Link stands on.
