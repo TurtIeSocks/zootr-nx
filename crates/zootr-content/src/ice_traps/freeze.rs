@@ -11,8 +11,8 @@ use roead::sarc::SarcWriter;
 use zootr_hook::traps::{EVENT, SENSOR};
 
 use crate::actors::{
-    COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, doc, path_of,
-    raw, reference, renamed, resolved, rewrite, with_ref,
+    COMPONENTS, Edit, Tables, actor_path, component, component_edited, components, controller_set,
+    doc, path_of, raw, reference, renamed, resolved, rewrite, with_ref,
 };
 use crate::flows::{self, Model, Rewrites, string};
 use crate::known::{ActorName, EntryName, FlowName, Name, actor, entry, field, scene};
@@ -303,16 +303,6 @@ fn breath(freezer: &ActorPack) -> Result<BymlMap> {
         Byml::Array(vec![Byml::Map(breath)]),
     );
     Ok(attacks)
-}
-
-/// The controller set file `pack`'s physics names.
-fn controller_set(pack: &ActorPack) -> Result<String> {
-    let physics = resolved(pack, &path_of(pack, field::PHYSICS_REF)?)?;
-    let at = physics
-        .get(field::CONTROLLER_SET_PATH.get())
-        .context("no controller set")?
-        .as_string()?;
-    Ok(pack_path(at))
 }
 
 fn controller_set_of(pack: &ActorPack) -> Result<BymlMap> {

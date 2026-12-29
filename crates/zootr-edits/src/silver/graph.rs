@@ -94,6 +94,29 @@ pub(super) fn edited(
     f.to_bytes()
 }
 
+/// The rupee's root graph `vanilla`, taking it as a touch does once a hook or
+/// the Boomerang holds it. They let go of what they bring short of Link, 1 m
+/// to 3 m off, and it hung there (played 2026-12-29).
+pub(super) fn fetched(global: &Sarc, vanilla: &[u8]) -> Result<Vec<u8>> {
+    let vanilla = File::parse(vanilla)?;
+    let touched = (0..vanilla.node_count())
+        .find(|&n| reads_query(&vanilla, n))
+        .context("no bool selector reading a query")?;
+    let child = |plug: &str| {
+        let children = vanilla.children(touched)?;
+        let (_, to) = (children.iter().find(|(p, _)| p == plug)).context("half a selector")?;
+        anyhow::Ok(usize::try_from(*to)?)
+    };
+    let mut f = vanilla.clone();
+    let bound = shared::copy(global, &mut f, field::QUERY_LIFTABLE_IS_BIND_STATE.get())?;
+    let held = f.copy_node(&vanilla, touched)?;
+    f.link(held, "Input", bound, field::IS_BIND_STATE.get())?;
+    f.set_child(held, "True", child("True")?)?;
+    f.set_child(held, "False", child("False")?)?;
+    f.set_child(touched, "False", held)?;
+    f.to_bytes()
+}
+
 /// The state node running the rupee's update, and that update.
 fn update_of(f: &File) -> Result<(usize, usize)> {
     (0..f.node_count())
@@ -182,5 +205,36 @@ mod tests {
         assert_eq!(class(child(waits, "True")), hide);
         let delete = field::ONE_SHOT_GENERIC_DELETE_THIS_ACTOR.get();
         assert_eq!(class(child(waits, "False")), delete);
+    }
+
+    #[test]
+    fn a_caught_rupee_is_taken_as_one_link_touches() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let global = romfs.read(GLOBAL_AI).unwrap();
+        let global = Sarc::new(&global).unwrap();
+        let token = ActorPack::load(&romfs, actor::OBJ_RUPEE_TOKEN_SILVER.get()).unwrap();
+        let path = super::super::graph_path(&token).unwrap();
+        let bytes = fetched(&global, token.raw(&path).unwrap()).unwrap();
+        check(&bytes).unwrap();
+        let (f, g) = (File::parse(&bytes).unwrap(), Graph::parse(&bytes).unwrap());
+        let child = |n: usize, plug: &str| {
+            let c = f.children(n).unwrap();
+            c.iter().find(|(p, _)| p == plug).unwrap().1 as usize
+        };
+        let source = |n: usize, input: &str| g.nodes[n].input(input).unwrap().sources[0].node;
+        let class = |n: usize| g.nodes[n].name.as_str();
+
+        let hit = f.find(field::QUERY_RIGID_BODY_ENTITY_IS_CONTACT_HIT.get());
+        let touched = (0..f.node_count())
+            .find(|&n| reads_query(&f, n) && Some(source(n, "Input")) == hit)
+            .unwrap();
+        let held = child(touched, "False");
+        let bound = field::QUERY_LIFTABLE_IS_BIND_STATE.get();
+        assert_eq!(class(source(held, "Input")), bound);
+        assert_eq!(child(held, "True"), child(touched, "True"));
+        let none = field::EXECUTE_GENERIC_DUMMY_ACTION.get();
+        assert_eq!(class(child(held, "False")), none);
     }
 }

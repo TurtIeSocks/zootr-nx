@@ -20,6 +20,7 @@ use crate::known::actor;
 use crate::settings::SilverRupees;
 
 mod graph;
+pub mod hold;
 pub use crate::holders::silver::*;
 
 /// What every marker's name starts with, and nothing else's.
@@ -102,18 +103,19 @@ pub fn write(
     let global = romfs.read(crate::known::GLOBAL_AI)?;
     let global = Sarc::new(&global)?;
     let rupee = actor::OBJ_RUPEE_TOKEN_SILVER.get();
-    let token = ActorPack::load(romfs, rupee)?;
+    // The rupee has a hook's hold already ([`hold`]).
+    let token = builder.pack(rupee)?;
     let path = graph_path(&token)?;
-    let vanilla = token.raw(&path).context("no rupee graph")?;
+    let plain = token.raw(&path).context("no rupee graph")?;
     let compares = romfs.read(&pack_file(actor::GAME_DATA_ACTOR.get()))?;
     let compares = Sarc::new(&compares)?;
-    let edited = graph::edited(&global, &compares, vanilla, PUZZLES.len())?;
+    let edited = graph::edited(&global, &compares, plain, PUZZLES.len())?;
 
     let mut marking = None;
     for name in [rupee, actor::OBJ_RUPEE_SILVER.get()] {
-        let pack = ActorPack::load(romfs, name)?;
+        let pack = builder.pack(name)?;
         ensure!(
-            pack.raw(&path) == Some(vanilla),
+            pack.raw(&path) == Some(plain),
             "{name}'s graph isn't the rupee's"
         );
         let bytes = pack
@@ -125,11 +127,13 @@ pub fn write(
             marking = Some(ActorPack::from_bytes(name, bytes)?);
         }
     }
-    builder.resize(&path, vanilla.len(), edited.len())?;
+    builder.resize(&path, plain.len(), edited.len())?;
 
     let marking = marking.context("no rupee pack")?;
     let like = actor_path(rupee);
-    let param = token.raw(&like).context("no rupee actor")?;
+    // A marker is hidden, so it stays the game's rupee: no hook may hit it.
+    let vanilla = ActorPack::load(romfs, rupee)?;
+    let param = vanilla.raw(&like).context("no rupee actor")?;
     for (nn, _) in numbered() {
         for k in 1..=PER_PUZZLE {
             let name = marker(nn, k);

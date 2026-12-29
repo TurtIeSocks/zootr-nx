@@ -38,8 +38,8 @@ pub const TOKEN_POSE: &Name = field::OBJ_TOKEN_GOLD_ANIMATION;
 const CATEGORY: &str = "Category";
 const CONTROLLER_SET: &Name = field::CONTROLLER_SET_PATH;
 const SHAPES: &Name = field::SHAPE_NAME_PATH_ARY;
-const SHAPE_NAME: &str = "Name";
-const SHAPE_FILE: &Name = field::FILE_PATH;
+pub const SHAPE_NAME: &str = "Name";
+pub const SHAPE_FILE: &Name = field::FILE_PATH;
 /// The shapes an actor's body rests on, as against its sensors'.
 const BODY: &str = "Body";
 /// Shape members that aren't points, and stay when the shape is lowered.

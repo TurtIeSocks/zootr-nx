@@ -18,7 +18,7 @@ use crate::actors::{
 use crate::known::{ItemName, Name, field, item};
 
 /// A pickup taken by a touch, with its get window after.
-const TOUCHED: &ItemName = item::OBJ_SHIELD_DEKU;
+pub const TOUCHED: &ItemName = item::OBJ_SHIELD_DEKU;
 /// A placed pickup a hook brings back. Link walks through it.
 const FETCHED: &ItemName = item::OBJ_ARROW_FIRE;
 /// The components a placed pickup runs on.
@@ -26,7 +26,7 @@ const MIND: [&Name; 3] = [field::AI_INFO_REF, field::AS_REF, field::BLACKBOARD_R
 /// The folders each borrowed part's files are in.
 const SENDER_FILES: &[&str] = &["Component/AttentionSenderParam/", "Attention/ClientParam/"];
 const LIFT_FILES: &[&str] = &["Component/LiftableParam/"];
-const BODY_FILES: &[&str] = &["Component/Physics/", "Phive/"];
+pub const BODY_FILES: &[&str] = &["Component/Physics/", "Phive/"];
 const MIND_FILES: &[&str] = &["AI/", "Component/Blackboard/"];
 /// What a client that takes an item has in its name, and how the name starts
 /// when Link needs no press for it.
@@ -117,7 +117,7 @@ fn has(param: &BymlMap, key: &Name) -> bool {
 }
 
 /// Lend `lender`'s component `key`, and its files under `folders`.
-fn borrow(
+pub fn borrow(
     writer: &mut SarcWriter,
     refs: &mut BymlMap,
     lender: &ActorPack,
@@ -176,7 +176,7 @@ impl Waits {
 
 /// Lend `refs` a take by touch, from `sender`, and a hook's hold, where
 /// `pack` lacks them.
-fn lend_take(
+pub fn lend_take(
     romfs: &Romfs,
     sender: &ItemName,
     pack: &ActorPack,
@@ -270,7 +270,7 @@ fn edit(romfs: &Romfs, builder: &mut ModBuilder, waits: &Waits) -> Result<()> {
 }
 
 /// Edit the components `pack`'s own ActorParam names, sized as a stand-in's.
-fn param(
+pub fn param(
     builder: &mut ModBuilder,
     pack: &ActorPack,
     writer: &mut SarcWriter,

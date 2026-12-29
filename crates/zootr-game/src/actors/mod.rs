@@ -190,6 +190,17 @@ pub fn resolved(pack: &ActorPack, path: &str) -> Result<BymlMap> {
         .with_context(|| format!("{} has no {path}", pack.name))
 }
 
+/// The controller set file `pack`'s physics names: its bodies, sensors and
+/// shapes.
+pub fn controller_set(pack: &ActorPack) -> Result<String> {
+    let physics = resolved(pack, &path_of(pack, field::PHYSICS_REF)?)?;
+    let at = physics
+        .get(field::CONTROLLER_SET_PATH.get())
+        .context("no controller set")?
+        .as_string()?;
+    Ok(pack_path(at))
+}
+
 /// A file of `pack`, borrowed.
 pub fn bytes<'a>(pack: &'a ActorPack, path: &str) -> Result<&'a [u8]> {
     (pack.raw(path)).with_context(|| format!("{} has no {path}", pack.name))

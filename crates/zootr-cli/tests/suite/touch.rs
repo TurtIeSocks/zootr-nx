@@ -9,9 +9,12 @@ use zootr_content::standins::touch::{BUILT_ON_IT, HANDED, WAIT, fetched, unasked
 use zootr_game::actors::actor_path;
 use zootr_game::flags::pack_actors;
 use zootr_game::game::dev_dump;
-use zootr_game::known::{actor, item};
+use zootr_game::known::{ActorName, actor, item};
 
 use crate::written;
+
+/// The game's pickup that no hook can hold.
+const UNHELD: &ActorName = actor::OBJ_RUPEE_TOKEN_SILVER;
 
 /// Nothing in the game waits for A, or stays where it is when a hook meets
 /// it, but what a randomizer edits, what the minigames hand over and the
@@ -55,8 +58,8 @@ fn every_pickup_of_the_games_that_waits_for_a_is_known() {
 const SILVER: &str = "Component/Blackboard/BlackboardInfo/";
 
 /// Every pickup a seed writes is taken by a touch and fetched, but for what
-/// the minigames hand over. The game's silver rupees are only touched: no
-/// hook carries one, and a shuffled one's spot holds a stand-in.
+/// the minigames hand over and the silver rupees' markers, which are hidden
+/// and only counted.
 #[test]
 fn every_pickup_a_seed_writes_is_taken_by_a_touch_and_fetched() {
     let Some(every) = written::every() else {
@@ -73,8 +76,8 @@ fn every_pickup_a_seed_writes_is_taken_by_a_touch_and_fetched() {
         if HANDED.iter().any(|h| h.get() == name) {
             continue;
         }
-        let is_silver = pack.files().iter().any(|f| f.starts_with(&silver));
-        if !(touched && (is_silver || fetched(&pack).unwrap())) {
+        let is_marker = name != UNHELD.get() && pack.files().iter().any(|f| f.starts_with(&silver));
+        if !(touched && (is_marker || fetched(&pack).unwrap())) {
             wrong.push(name);
         }
         pickups += 1;
@@ -84,6 +87,7 @@ fn every_pickup_a_seed_writes_is_taken_by_a_touch_and_fetched() {
     for waits in &WAIT {
         assert!(every.wrote(&pack_file(waits.item)), "{}", waits.item);
     }
+    assert!(fetched(&every.pack(UNHELD.get())).unwrap(), "{UNHELD}");
 }
 
 /// A game that's no randomizer keeps the game's own pickups.
@@ -94,4 +98,5 @@ fn with_nothing_shuffled_the_pickups_stay_the_games() {
     for waits in &WAIT {
         assert!(!off.wrote(&pack_file(waits.item)), "{}", waits.item);
     }
+    assert!(!off.wrote(&pack_file(UNHELD)), "{UNHELD}");
 }
