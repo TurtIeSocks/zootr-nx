@@ -38,8 +38,9 @@ impl Dogs {
                 false => self.in_the_market(dog),
             };
             if dog == Dog::Richard {
+                // There he keeps the Market's hours, wherever the rest are.
                 let home = Placement::MarketRichardAtHome.hash();
-                there.push((home, stone(not(self.lost()))));
+                there.push((home, stone(and(flag(OUT), not(self.lost())))));
             }
             let who = (dog.host(), dog.soul().actor);
             let person = move |(hash, when)| {
@@ -51,19 +52,14 @@ impl Dogs {
         Dog::ALL.iter().flat_map(one).collect()
     }
 
-    /// Whether the seed keeps [`OUT`]: roaming dogs are out all day.
-    fn timed(&self) -> bool {
-        self.souls && !self.roam
-    }
-
     /// The Bools the seed adds that every load clears.
     pub fn cleared_flags(&self) -> Vec<String> {
-        self.timed().then(|| OUT.to_owned()).into_iter().collect()
+        self.souls.then(|| OUT.to_owned()).into_iter().collect()
     }
 
     /// Keeps [`OUT`] by the clock.
     pub(super) fn keep_hours(&self, builder: &mut ModBuilder) -> Result<()> {
-        if !self.timed() {
+        if !self.souls {
             return Ok(());
         }
         let rel = logic(CLOCK);
@@ -219,8 +215,6 @@ mod tests {
                 seed,
                 ..NewGame::default()
             };
-            let dogs = Dogs::of(vec![], &anywhere);
-            assert!(dogs.cleared_flags().is_empty());
             assert!(people(anywhere).len() > Dog::ALL.len());
         }
     }
