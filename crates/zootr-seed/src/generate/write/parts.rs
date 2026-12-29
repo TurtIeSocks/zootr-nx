@@ -529,6 +529,7 @@ impl<'a> Parts<'a> {
         crate::counts::write(tables, new_game)?;
         if new_game.randomized {
             crate::collected::count_to_all(tables)?;
+            crate::collected::write_icons(romfs, builder)?;
         }
         if new_game.on.has(Setting::ShuffleJump) {
             crate::feathers::worn::write(romfs, builder, tables)?;

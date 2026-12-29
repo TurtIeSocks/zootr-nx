@@ -1,13 +1,19 @@
 //! What the ammo counter shows for hearts and Gold Skulltula Tokens: how many
 //! Link has got, out of all there are. The game counts his tokens. It counts
 //! Heart Pieces only up to the next heart, and Heart Containers not at all,
-//! so each of those is one more on a count of ours.
+//! so each of those is one more on a count of ours. Nor has it an icon for
+//! either, so each is drawn as the pause menu draws Link's hearts.
 
-use anyhow::Result;
+use anyhow::{Context, Result};
+use ounce_formats::{Texture, textures_named, top_level};
+use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::copies::Sets;
-use crate::known::{ItemName, item};
+use crate::known::{ItemName, Name, field, item, texture};
+use crate::made::write_icon;
+use crate::paint::sample;
+use crate::paths::{UI_TEXTURES, icon_path};
 use crate::pouch::Pouch;
 use crate::saved::{HEART_CONTAINERS, HEART_PIECES, Int, Saved};
 use crate::settings::NewGame;
@@ -51,6 +57,46 @@ pub fn count_to_all(tables: &mut Tables) -> Result<()> {
         .try_for_each(|(item, all)| tables.count_to(item, all))
 }
 
+/// How much of an icon's width a heart fills, as most of the game's do.
+const FILL: f32 = 0.8;
+
+/// Writes each heart's icon, which the counter draws beside its count: a
+/// quarter of a heart for a piece, a whole one for a container.
+pub fn write_icons(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
+    let menus = romfs.read(UI_TEXTURES)?;
+    let like = icon_path(item::TOKEN_GOLD);
+    for (heart, count) in hearts() {
+        let art = match count == HEART_PIECES {
+            true => field::COLLECT_HEART_PIECE_00,
+            false => texture::COLLECT_HEART_BASE_00,
+        };
+        write_icon(romfs, builder, heart, &like, |like| icon(&menus, art, like))
+            .with_context(|| format!("{heart}'s icon"))?;
+    }
+    Ok(())
+}
+
+/// `menus`' texture `art`, in the middle of a picture the size of `like`'s.
+fn icon(menus: &[u8], art: &Name, like: &[u8]) -> Result<Texture> {
+    let drawn = textures_named(menus, |name| art == name)?;
+    let drawn = drawn.first().with_context(|| format!("no texture {art}"))?;
+    let mut icon = top_level(like)?;
+    let (width, height) = (icon.width as f32, icon.height as f32);
+    let across = width * FILL;
+    let down = across * drawn.height as f32 / drawn.width as f32;
+    for (i, texel) in icon.rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
+        let (x, y) = ((i % icon.width) as f32 + 0.5, (i / icon.width) as f32 + 0.5);
+        let u = (x - (width - across) / 2.0) / across;
+        let v = (y - (height - down) / 2.0) / down;
+        let on = [u, v].iter().all(|at| (0.0..1.0).contains(at));
+        *texel = match on {
+            true => sample(drawn, u, v).map(|c| c as u8),
+            false => [0; 4],
+        };
+    }
+    Ok(icon)
+}
+
 /// What each heart sets as Link gets it: one more on its count.
 pub fn sets(new_game: &NewGame) -> Vec<(ItemName, Sets)> {
     let add = |(item, count): (&ItemName, Saved<Int>)| (*item, Sets::Add(count.name().into(), 1));
@@ -91,6 +137,28 @@ mod tests {
             start,
             ..NewGame::default()
         }
+    }
+
+    #[test]
+    fn a_piece_shows_a_quarter_of_what_a_container_does() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let menus = romfs.read(UI_TEXTURES).unwrap();
+        let like = romfs.read(&icon_path(item::TOKEN_GOLD)).unwrap();
+        let icon = |art| icon(&menus, art, &like).unwrap();
+        let (piece, whole) = (
+            icon(field::COLLECT_HEART_PIECE_00),
+            icon(texture::COLLECT_HEART_BASE_00),
+        );
+        let at = |icon: &Texture, x: usize, y: usize| {
+            let i = (icon.height * y / 8 * icon.width + icon.width * x / 8) * 4;
+            <[u8; 4]>::try_from(&icon.rgba[i..i + 4]).unwrap()
+        };
+        assert_eq!(at(&whole, 0, 0)[3], 0);
+        assert!(at(&whole, 5, 3)[3] > 200);
+        assert_eq!(at(&piece, 3, 3), at(&whole, 3, 3));
+        assert!(at(&piece, 5, 3)[0] < at(&whole, 5, 3)[0]);
     }
 
     #[test]
