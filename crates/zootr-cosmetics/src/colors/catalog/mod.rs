@@ -2,6 +2,7 @@
 //! `superpowers/specs/2026-11-24-colors-design.md`, The catalog.
 
 mod bags;
+pub(super) mod dogs;
 mod effects;
 mod epona;
 mod gear;
@@ -25,6 +26,7 @@ pub enum Group {
     Masks,
     Bags,
     Epona,
+    Dogs,
     Effects,
     World,
     Hud,
@@ -55,6 +57,7 @@ impl Palette {
             | Group::Masks
             | Group::Bags
             | Group::Epona
+            | Group::Dogs
             | Group::World
             | Group::Hud => super::oklch::follow(to, from, other),
         }
@@ -81,11 +84,14 @@ pub enum Kind {
         vanilla: Color,
     },
     /// Every texel in a part (most often all of them) the color, by its
-    /// brightness. `vanilla` is the part's average color.
+    /// brightness. `vanilla` is the part's average color. One that `lifts`
+    /// goes past the texel's own brightness, so a dark part takes a light
+    /// color.
     Tint {
         texture: &'static Tex,
         part: Part,
         vanilla: Color,
+        lifts: bool,
     },
     /// A four-float color in every material named `material` in each of
     /// `models`, in linear light: its brightest channel kept, so a gem
@@ -203,6 +209,7 @@ const fn tint(texture: &'static Tex, vanilla: Color) -> Write {
             texture,
             part: Part::ALL,
             vanilla,
+            lifts: false,
         },
     }
 }
@@ -314,6 +321,21 @@ const fn tint_in(texture: &'static Tex, part: Part, vanilla: Color) -> Write {
             texture,
             part: part.drawn(),
             vanilla,
+            lifts: false,
+        },
+    }
+}
+
+/// A [`tint`] over `part` of a texture, as light as the color is.
+const fn dye(texture: &'static Tex, part: Part, vanilla: Color) -> Write {
+    Write {
+        slot: 0,
+        like: None,
+        kind: Kind::Tint {
+            texture,
+            part,
+            vanilla,
+            lifts: true,
         },
     }
 }
@@ -335,6 +357,7 @@ const GROUPS: &[&[Palette]] = &[
     masks::PALETTES,
     bags::PALETTES,
     epona::PALETTES,
+    dogs::PALETTES,
     effects::PALETTES,
     world::PALETTES,
     hud::PALETTES,

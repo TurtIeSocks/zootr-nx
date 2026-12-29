@@ -376,7 +376,7 @@ fn grey_unchanged(rgba: &mut [u8], vanilla: &[u8], palette: &Palette, key: TexKe
         })
         .collect();
     let texels = rgba.chunks_mut(4).zip(vanilla.chunks(4));
-    for (at, (px, was)) in paint::heights(vanilla.len()).zip(texels) {
+    for (at, (px, was)) in paint::places(vanilla.len()).zip(texels) {
         if !parts.iter().any(|p| p.take(was, at).is_some()) {
             let dim = (paint::luma(px) / 4) as u8;
             px[..3].copy_from_slice(&[dim; 3]);

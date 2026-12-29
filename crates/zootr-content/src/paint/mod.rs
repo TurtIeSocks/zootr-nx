@@ -18,6 +18,24 @@ pub type Hues = (f32, f32);
 /// Below this a texel is too grey to count as its hue (a chain, a seam).
 const BAND_SATURATION: f32 = 0.25;
 
+/// A square texture cut into numbered pieces: each box, its left, top, right
+/// and bottom in pixels of [`CUT_SIDE`], with the piece it's in. The first box
+/// a texel is in says, and one in none is piece 0.
+pub type Cut = &'static [([u16; 4], u8)];
+
+/// The side a [`Cut`]'s boxes are measured on, whatever the texture's own.
+const CUT_SIDE: f32 = 512.0;
+
+/// Which piece of `cut` the texel at `[x, y]`, shares of the sides, is in.
+fn piece(cut: Cut, at: [f32; 2]) -> u8 {
+    let [x, y] = at.map(|v| v * CUT_SIDE);
+    let holds = |&&([left, top, right, bottom], _): &&([u16; 4], u8)| {
+        (f32::from(left)..f32::from(right)).contains(&x)
+            && (f32::from(top)..f32::from(bottom)).contains(&y)
+    };
+    cut.iter().find(holds).map_or(0, |(_, piece)| *piece)
+}
+
 /// The texels of a texture a paint takes. A band of hues is one, and an
 /// icon narrows it: a picture of the whole item, lit, has the part's hue
 /// in other places too (the blade reflects the hilt).
@@ -28,6 +46,8 @@ pub struct Part {
     saturation: (f32, f32),
     /// From the first to the second, as shares of the height, from the top.
     rows: (f32, f32),
+    /// The piece of a cut texture it's in.
+    piece: Option<(Cut, u8)>,
     /// Whether it leaves out the clear texels around a picture.
     drawn: bool,
 }
@@ -37,6 +57,7 @@ impl Part {
         hues: (0.0, 1.0),
         saturation: (-1.0, 1.0),
         rows: (0.0, 1.0),
+        piece: None,
         drawn: false,
     };
 
@@ -68,6 +89,14 @@ impl Part {
         }
     }
 
+    /// Only those in piece `piece` of a texture cut by `cut`.
+    pub const fn piece(self, cut: Cut, piece: u8) -> Part {
+        Part {
+            piece: Some((cut, piece)),
+            ..self
+        }
+    }
+
     /// Only those that show.
     pub const fn drawn(self) -> Part {
         Part {
@@ -76,16 +105,19 @@ impl Part {
         }
     }
 
-    /// Whether no texel is in both, by saturation alone.
+    /// Whether no texel is in both, by saturation or by piece alone.
     pub fn apart(&self, other: &Part) -> bool {
-        self.saturation.1 <= other.saturation.0 || other.saturation.1 <= self.saturation.0
+        let pieces = self.piece.zip(other.piece);
+        pieces.is_some_and(|((cut, mine), (theirs, other))| cut == theirs && mine != other)
+            || self.saturation.1 <= other.saturation.0
+            || other.saturation.1 <= self.saturation.0
     }
 
-    /// The hue, saturation and value of texel `px`, `at` that share of
-    /// the height, when it's one of these. A wrapping band's hues past red
-    /// come back above 1, so a band's hues average and subtract without
-    /// the seam.
-    pub fn take(&self, px: &[u8], at: f32) -> Option<(f32, f32, f32)> {
+    /// The hue, saturation and value of texel `px`, `at` those shares of
+    /// the width and the height, when it's one of these. A wrapping band's
+    /// hues past red come back above 1, so a band's hues average and
+    /// subtract without the seam.
+    pub fn take(&self, px: &[u8], at: [f32; 2]) -> Option<(f32, f32, f32)> {
         let (h, s, v) = hsv([px[0], px[1], px[2]]);
         let (lo, hi) = self.hues;
         let h = match lo <= hi {
@@ -95,14 +127,15 @@ impl Part {
         }?;
         let here = s > self.saturation.0
             && s <= self.saturation.1
-            && (self.rows.0..=self.rows.1).contains(&at)
+            && (self.rows.0..=self.rows.1).contains(&at[1])
+            && self.piece.is_none_or(|(cut, n)| piece(cut, at) == n)
             && !(self.drawn && px[3] == 0);
         here.then_some((h, s, v))
     }
 
     /// Each of `rgba`'s texels that is one of these.
     pub fn texels(self, rgba: &[u8]) -> impl Iterator<Item = &[u8]> {
-        let texels = heights(rgba.len()).zip(rgba.chunks(4));
+        let texels = places(rgba.len()).zip(rgba.chunks(4));
         texels.filter_map(move |(at, px)| self.take(px, at).map(|_| px))
     }
 }
@@ -113,12 +146,14 @@ impl From<Hues> for Part {
     }
 }
 
-/// How far down its texture each texel of `len` bytes is, 0 to 1. Texels
-/// go row by row, so a texel's place in the file is its height, to within
-/// a row.
-pub fn heights(len: usize) -> impl Iterator<Item = f32> {
+/// How far across and down its texture each texel of `len` bytes is, 0 to 1.
+/// Texels go row by row, so a texel's place in the file is its height, to
+/// within a row. How far across holds for a square texture, the only kind
+/// [`Part::piece`] cuts.
+pub fn places(len: usize) -> impl Iterator<Item = [f32; 2]> {
     let n = len / 4;
-    (0..n).map(move |i| i as f32 / n as f32)
+    let side = n.isqrt().max(1);
+    (0..n).map(move |i| [(i % side) as f32 / side as f32, i as f32 / n as f32])
 }
 
 /// A part and the hue, saturation and value its texels move to.
@@ -130,14 +165,14 @@ pub struct Band {
 /// A texel's hue, saturation and value, when it's colored and its hue is
 /// in `hues` ([`Part::take`]).
 pub fn in_band(px: &[u8], hues: Hues) -> Option<(f32, f32, f32)> {
-    Part::hues(hues).take(px, 0.0)
+    Part::hues(hues).take(px, [0.0; 2])
 }
 
 /// The average hue, saturation and value of `rgba`'s texels in `part`. A
 /// wrapping band's hue may come back above 1.
 pub fn mean(rgba: &[u8], part: impl Into<Part>) -> Option<(f32, f32, f32)> {
     let part = part.into();
-    let texels = heights(rgba.len()).zip(rgba.chunks(4));
+    let texels = places(rgba.len()).zip(rgba.chunks(4));
     let taken = texels.filter_map(|(at, px)| part.take(px, at));
     let (n, h, s, v) = taken.fold((0, 0.0, 0.0, 0.0), |(n, h, s, v), t| {
         (n + 1, h + t.0, s + t.1, v + t.2)
@@ -153,7 +188,7 @@ pub fn mean(rgba: &[u8], part: impl Into<Part>) -> Option<(f32, f32, f32)> {
 /// into the next.
 pub fn shift(rgba: &mut [u8], bands: &[Band]) {
     let from: Vec<_> = bands.iter().map(|b| mean(rgba, b.part)).collect();
-    for (at, px) in heights(rgba.len()).zip(rgba.chunks_mut(4)) {
+    for (at, px) in places(rgba.len()).zip(rgba.chunks_mut(4)) {
         let moved = bands.iter().zip(&from).find_map(|(band, from)| {
             let (h, s, v) = band.part.take(px, at)?;
             let ((fh, fs, fv), (th, ts, tv)) = ((*from)?, band.to);
@@ -188,9 +223,23 @@ pub fn tint(rgba: &mut [u8], color: Color) {
 /// other paint: a texel another part turned grey isn't tinted too.
 pub fn tint_part(rgba: &mut [u8], was: &[u8], part: Part, color: Color) {
     let texels = rgba.chunks_mut(4).zip(was.chunks(4));
-    for (at, (px, was)) in heights(was.len()).zip(texels) {
+    for (at, (px, was)) in places(was.len()).zip(texels) {
         if part.take(was, at).is_some() {
             tint_texel(px, color);
+        }
+    }
+}
+
+/// [`tint_part`] with no ceiling at the texel's own brightness: texels of
+/// brightness `mean` turn `color` itself, the lighter ones lighter.
+pub fn dye_part(rgba: &mut [u8], was: &[u8], part: Part, color: Color, mean: u32) {
+    let texels = rgba.chunks_mut(4).zip(was.chunks(4));
+    for (at, (px, was)) in places(was.len()).zip(texels) {
+        if part.take(was, at).is_some() {
+            let luma = luma(px);
+            for (c, dye) in px.iter_mut().zip(color) {
+                *c = (luma * dye as u32 / mean.max(1)).min(255) as u8;
+            }
         }
     }
 }
@@ -453,6 +502,34 @@ mod tests {
         assert_eq!(rgba[4..], [glove, [90, 90, 90, 255]].concat());
         assert!(greys.apart(&Part::hues((0.9, 0.05)).over(0.6)));
         assert!(!Part::ALL.apart(&greys));
+    }
+
+    #[test]
+    fn a_piece_is_its_boxes_and_the_first_box_wins() {
+        const CUT: Cut = &[([0, 0, 256, 256], 2), ([0, 0, 512, 256], 1)];
+        let [kept, top, rest] = [2, 1, 0];
+        let rgba = [[10, 10, 10, 255], [20, 20, 20, 255], [30; 4], [40; 4]].concat();
+        let first = |n| {
+            Part::ALL
+                .piece(CUT, n)
+                .texels(&rgba)
+                .map(|px| px[0])
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            [first(kept), first(top), first(rest)],
+            [vec![10], vec![20], vec![30, 40]]
+        );
+        let [one, other] = [1, 0].map(|n| Part::ALL.piece(CUT, n));
+        assert!(one.apart(&other) && !one.apart(&one) && !one.apart(&Part::ALL));
+    }
+
+    #[test]
+    fn a_dye_lifts_a_dark_part_to_a_light_color() {
+        let was = [40, 40, 40, 255, 50, 50, 50, 255, 60, 60, 60, 255];
+        let mut rgba = was;
+        dye_part(&mut rgba, &was, Part::ALL, [240, 100, 0], 50);
+        assert_eq!(rgba, [192, 80, 0, 255, 240, 100, 0, 255, 255, 120, 0, 255]);
     }
 
     #[test]

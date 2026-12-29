@@ -399,6 +399,7 @@ impl<'a> Parts<'a> {
         if !new_game.skips.saria {
             gifts::farewell::write(builder, &mut events, drops, Lines::of(new_game))?;
         }
+        fields.extend(crate::dogs::fields(&crate::colors::dogs(&new_game.colors)));
         events.write(builder)?;
         let mut cursors = Vec::new();
         if new_game.shop_slots.is_some() {
@@ -559,6 +560,12 @@ impl<'a> Parts<'a> {
         }
         crate::chest_looks::write(romfs, builder, tables, &mut tags)?;
         crate::door_keys::write_doors(romfs, builder, tables, &mut tags, new_game)?;
+        crate::dogs::write(
+            builder,
+            tables,
+            &mut tags,
+            &crate::colors::dogs(&new_game.colors),
+        )?;
         tags.write(builder)?;
         foreign::write(
             romfs,

@@ -69,6 +69,17 @@ pub fn color(lch: Lch) -> Color {
     from_linear(unclamped(Lch { c: hi, ..lch }))
 }
 
+/// How different two colors look, black and white 1 apart.
+pub fn apart(a: Color, b: Color) -> f32 {
+    let [a, b] = [a, b].map(|color| {
+        let Lch { l, c, h } = lch(color);
+        let (sin, cos) = (h * std::f32::consts::TAU).sin_cos();
+        [l, c * cos, c * sin]
+    });
+    let off = std::array::from_fn::<_, 3, _>(|i| (a[i] - b[i]).powi(2));
+    off.iter().sum::<f32>().sqrt()
+}
+
 /// Below this chroma a color is grey and its hue means nothing.
 const GREY: f32 = 0.02;
 

@@ -213,13 +213,18 @@ function stand(group: THREE.Object3D) {
   group.setRotationFromMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
 
+/** Whether `part` is an eye, by its iris or by its shine (a dog's are
+ * painted on its coat). What has eyes stands on its feet already: a horse
+ * is longer than tall. */
+const eyed = ({ head }: Part) =>
+  head.iris !== null || head.name.startsWith("EyeSpecular");
+
 /** Frames `model` in `camera`, stood up, looking at its middle. */
 export function frame(
   { group, parts }: Model,
   camera: THREE.PerspectiveCamera,
 ) {
-  // What has eyes stands on its feet already: a horse is longer than tall.
-  if (!parts.some((p) => p.head.iris)) stand(group);
+  if (!parts.some(eyed)) stand(group);
   group.updateMatrixWorld(true);
   const sphere = new THREE.Box3()
     .setFromObject(group)

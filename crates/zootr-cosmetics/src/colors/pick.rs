@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use super::catalog::WHITE;
 use super::oklch::{self, Lch};
 use super::paint::Color;
-use super::{Palette, palette};
+use super::{Group, Palette, dogs, palette};
 use crate::rng::Rng;
 
 /// A palette left alone or drawn when the seed is built.
@@ -183,20 +183,30 @@ fn draw(palette: &Palette, seed: u64) -> Color {
     })
 }
 
-/// A Random color for palette `id` from `seed`, as `#rrggbb`: the pane's
-/// draw-now, which the player can still tweak.
-pub fn drawn(id: &str, seed: u64) -> Result<String> {
-    Ok(hex(draw(palette(id)?, seed)))
+/// A Random color for each of `ids` from `seed`, beside what `draft` holds
+/// for the rest: a dog stays apart from the dogs picked.
+pub fn drawn(ids: &[String], mut draft: Draft, seed: u64) -> Result<Colors> {
+    let random = |id: &String| (id.clone(), Pick::Mode(Mode::Random));
+    draft.extend(ids.iter().map(random));
+    let mut colors = resolve(&draft, seed)?;
+    colors.retain(|id, _| ids.contains(id));
+    Ok(colors)
 }
 
 /// `draft` as a seed keeps it: Vanilla left out, Random drawn for `seed`,
-/// every color and palette checked.
+/// every color and palette checked. Random dogs are drawn last, as each
+/// stays apart from every other ([`dogs::draw`]).
 pub fn resolve(draft: &Draft, seed: u64) -> Result<Colors> {
     let mut out = Colors::new();
+    let mut random = Vec::new();
     for (id, pick) in draft {
         let palette = palette(id)?;
         let picked = match pick {
             Pick::Mode(Mode::Vanilla) => continue,
+            Pick::Mode(Mode::Random) if palette.group == Group::Dogs => {
+                random.push(palette);
+                continue;
+            }
             Pick::Mode(Mode::Random) => Picked::of(draw(palette, seed)),
             Pick::Color(picked) => picked.clone(),
         };
@@ -205,6 +215,7 @@ pub fn resolve(draft: &Draft, seed: u64) -> Result<Colors> {
             .with_context(|| format!("palette {id}"))?;
         out.insert(id.clone(), picked);
     }
+    dogs::draw(&random, seed, &mut out)?;
     Ok(out)
 }
 

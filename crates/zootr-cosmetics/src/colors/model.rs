@@ -78,12 +78,22 @@ pub fn mesh(romfs: &Romfs, id: &str, view: usize) -> Result<(Vec<u8>, Vec<String
                 .iter()
                 .any(|(t, _, redraws)| *redraws && unaliased(t) == albedo)
     };
+    // A model whose animation picks its albedo names the first of them: a
+    // dog's names the white coat, and a brown one's palette paints the other.
+    let mut stems = palette.writes.iter().filter_map(|w| w.texture()?.stem());
+    let own: Option<&str> = stems.next();
+    let shows = |albedo: &str| match own {
+        Some(own) if !paints(albedo) && super::unvaried(own).0 == super::unvaried(albedo).0 => {
+            own.to_owned()
+        }
+        _ => albedo.to_owned(),
+    };
     let mut drawn: Vec<Drawn> = Vec::new();
     for (i, path) in view.models().iter().enumerate() {
         // The model the game draws there; a worn armor's hidden materials
         // are still Link's, named by his actor.
         let model = bodies.drawn(path);
-        let mut mine = shapes(&read(model)?, &paints).with_context(|| model.to_string())?;
+        let mut mine = shapes(&read(model)?, &paints, &shows).with_context(|| model.to_string())?;
         if let (0, Some(pack)) = (i, view.worn) {
             let hidden = hidden(romfs, path, pack)?;
             mine.retain(|d| !hidden.contains(&d.material));
@@ -161,7 +171,11 @@ fn field(data: &[u8], key: &str) -> Option<Vec<Byml>> {
 
 /// Every shape of the model `data`, each holding only the vertices its
 /// finest level of detail uses.
-fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
+fn shapes(
+    data: &[u8],
+    paints: &impl Fn(&str) -> bool,
+    shows: &impl Fn(&str) -> String,
+) -> Result<Vec<Drawn>> {
     let materials = ounce_formats::materials(data)?;
     let skeleton = ounce_formats::skeleton(data)?;
     let mut out = Vec::new();
@@ -208,15 +222,15 @@ fn shapes(data: &[u8], paints: &impl Fn(&str) -> bool) -> Result<Vec<Drawn>> {
         let iris = named("_Iris_", "_Alb").zip(named("_Mask_", "_Gn3"));
         let albedo = (textures.iter())
             .find(|t| is_albedo(t) && Some(*t) != iris.map(|(i, _)| i))
-            .map(|t| unaliased(t));
+            .map(|t| shows(unaliased(t)));
         out.push(Drawn {
             material: material.name.clone(),
             head: Head {
                 name: shape.name,
-                albedo: albedo.map(Into::into),
-                painted: (albedo.into_iter())
+                painted: (albedo.as_deref().into_iter())
                     .chain(iris.map(|(albedo, _)| unaliased(albedo)))
                     .any(paints),
+                albedo,
                 iris: iris.map(|(albedo, mask)| Iris {
                     size: (material.params.iter())
                         .find(|(h, _)| *h == IRIS_SIZE)

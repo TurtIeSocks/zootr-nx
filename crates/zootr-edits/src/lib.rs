@@ -59,6 +59,7 @@ pub mod dampe;
 pub mod day_skulltulas;
 pub mod difficulty;
 pub mod dig;
+pub mod dogs;
 pub mod door;
 pub mod dream;
 pub mod drops;
