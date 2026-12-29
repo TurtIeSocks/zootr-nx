@@ -1,9 +1,10 @@
 //! `zootr logic derive --dog-spots`: where a moved dog can stand (dogs
 //! spec, Placement), for [`zootr_logic::dog_spots`]. A spot is on the
-//! navmesh, dry whatever the flags, level all round its path, clear of
-//! doors, hazards and objects, and in a part of the logic beyond doubt
-//! ([`Sure`]) that Link reaches with every item. The same place serves both ages where it
-//! can. Where none does, a part has spots for the one age that visits it.
+//! navmesh and solid floor, dry whatever the flags, level all round its
+//! path, clear of doors, hazards and objects, and in a part of the logic
+//! beyond doubt ([`Sure`]) that Link reaches with every item. The same place
+//! serves both ages where it can. Where none does, a part has spots for the
+//! one age that visits it.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::f32::consts::TAU;
@@ -17,8 +18,9 @@ use super::objects::{self, Kind};
 use crate::nav::bounds::sure::Sure;
 use crate::nav::bounds::{Sight, Under, Verdict};
 use crate::nav::clear::standing_in;
+use crate::nav::floors::Round;
 use crate::nav::graph::Graph;
-use crate::nav::water::{self, Water};
+use crate::nav::sheets::{self, Sheet};
 use crate::nav::{Level, kinds};
 use zootr_game::known::{MapName, actor};
 use zootr_game::rng::Rng;
@@ -34,6 +36,7 @@ use zootr_logic::rules::Book;
 use zootr_logic::rules::kinds::Kind as Derived;
 use zootr_logic::rules::rooms::{Key, MAIN, room_part};
 use zootr_seed::bare::Bare;
+use zootr_seed::map::shown::Shown;
 
 /// How far from its spot a dog's path may run, the widest that fits.
 const LOOPS: [f32; 3] = [3.0, 1.8, 0.8];
@@ -48,6 +51,8 @@ const FROM_ARRIVAL: f32 = 1.5;
 const FROM_THING: f32 = 0.6;
 /// How much higher or lower than a spot a thing still counts, in m.
 const STOREY: f32 = 2.5;
+/// How far over and under the navmesh its solid floor may lie, in m.
+const NEAR: f32 = 0.5;
 /// How far apart two spots are, in m.
 const APART: f32 = 5.0;
 /// How much of a part's floor asks for one more spot, in square m, and
@@ -90,7 +95,8 @@ struct Ground<'l> {
     sight: Sight<'l>,
     sure: Sure,
     /// Every water there, whichever flags are set.
-    waters: Vec<Water>,
+    waters: Vec<Sheet>,
+    walls: Round<'l>,
     /// What a dog keeps clear of: where it stands, and how far past the
     /// path.
     things: Vec<([f32; 3], f32)>,
@@ -100,8 +106,6 @@ impl<'l> Ground<'l> {
     fn of(romfs: &Romfs, level: &'l Level, book: &Book) -> Result<Self> {
         let sight = Sight::physical(romfs, level)?;
         let sure = Sure::of(romfs, level, sight.graph(), book)?;
-        let mut waters = water::waters(romfs, &level.placed, |_| true)?;
-        waters.extend(water::waters(romfs, &level.placed, |_| false)?);
         let derived: HashMap<u32, &Derived> = book.kinds.iter().map(|k| (k.hash, k)).collect();
         let things = (level.placed.iter())
             .filter_map(|p| {
@@ -119,7 +123,8 @@ impl<'l> Ground<'l> {
             level,
             sight,
             sure,
-            waters,
+            waters: sheets::sheets(romfs, &level.placed)?,
+            walls: Round::of(&level.walls),
             things,
         })
     }
@@ -132,6 +137,27 @@ impl<'l> Ground<'l> {
     fn part(&self, p: [f32; 3]) -> Option<(Part, f32)> {
         let foot = self.graph().floor(p, LEVEL)?;
         Some((self.sure.parts[foot.face]?, foot.height))
+    }
+
+    /// Whether water ever covers the floor there, however deep: a dog doesn't
+    /// swim. Past the water's own depth, a floor with something solid
+    /// between them is dry.
+    fn wet(&self, [x, y, z]: [f32; 3]) -> bool {
+        self.waters.iter().any(|water| {
+            let Some(placed) = water.surface(x, z) else {
+                return false;
+            };
+            let top = Shown::highest(water.placed).map_or(placed, |high| high.max(placed));
+            let from = [x, y + NEAR, z];
+            let under = || top <= from[1] || !self.walls.crosses(from, [x, top, z]);
+            top >= y && (y >= placed - water.deep || under())
+        })
+    }
+
+    /// Whether something solid is under the navmesh there. The Water
+    /// Temple's runs on under its river's bed, where a dog falls.
+    fn solid(&self, [x, y, z]: [f32; 3]) -> bool {
+        self.walls.crosses([x, y + NEAR, z], [x, y - NEAR, z])
     }
 
     /// The part a dog at `at` with a path `loops` round it stands in, and
@@ -158,8 +184,11 @@ impl<'l> Ground<'l> {
             let foot = self.graph().floor(p, LEVEL)?;
             let elsewhere = self.sure.parts[foot.face].is_some_and(|on| on != part);
             let p = [p[0], foot.height, p[2]];
-            let wet = self.waters.iter().any(|w| w.floors(p));
-            if elsewhere || wet || standing_in(self.graph(), p, |_| false).is_some() {
+            if elsewhere
+                || !self.solid(p)
+                || self.wet(p)
+                || standing_in(self.graph(), p, |_| false).is_some()
+            {
                 return None;
             }
         }
@@ -391,4 +420,27 @@ fn area_of(map: &MapName, regions: &HashMap<MapName, Regions>, at: [f32; 3]) -> 
     let area = (regions.get(&MapName::of(plain_map(map)))).and_then(|r| r.at(at).or(r.main()));
     let area = area.with_context(|| format!("{map} has no area at {at:?}"))?;
     Ok(areas::on_the_pause_map(area)?.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use zootr_game::known::map;
+
+    /// The river's navmesh runs on under its bed, where a dog fell, and the
+    /// east room is under water till Link lowers it.
+    #[test]
+    fn a_dog_stands_on_solid_dry_ground() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let book = Book::load().unwrap();
+        let level = Level::of(&romfs, map::WATER_TEMPLE).unwrap();
+        let ground = Ground::of(&romfs, &level, &book).unwrap();
+        let (river, east) = ([-80.0, 101.6, -100.0], [40.0, 100.0, -8.0]);
+        assert!(!ground.solid(river));
+        assert!(ground.solid(east) && ground.wet(east));
+        let dry = [-78.0, 126.03, -94.0];
+        assert!(ground.stand(dry, LOOPS[1]).is_some());
+    }
 }
