@@ -170,9 +170,10 @@ impl Runner {
         finished.kept = match (joined, &why, &finished.unclosed) {
             (false, ..) => unleft.map(|e| format!("leaving the line failed: {e:#}")),
             (true, End::Lost, _) => Some("it was lost, so it isn't this run's".into()),
-            (true, _, Some(_)) => Some(
-                "a slot whose game may be up isn't given to another: it lapses by itself".into(),
-            ),
+            (true, _, Some(_)) => Some(format!(
+                "a slot whose game may be up isn't given to another: {}",
+                self.world.unfreed()
+            )),
             (true, ..) => match part("free", || self.world.free()) {
                 Ok(()) => None,
                 Err(e) => Some(format!("{e:#}")),

@@ -1,12 +1,13 @@
 //! A granted game's hold, kept renewed with the queue alone. A renewal
 //! that can't reach the queue is tried again sooner; the hold is lost on
 //! a refusal, or once its lease has run out with no renewal getting
-//! through. The local turn file is never taken for the queue's answer.
+//! through. The local turn file is never taken for the queue's answer: it
+//! says who holds the game only when no queue is set.
 
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 
 use crate::config::Config;
 
@@ -37,11 +38,12 @@ impl Renewed {
     }
 }
 
-/// Renew `session`'s hold with the queue.
+/// Renew `session`'s hold with the queue, or with none set, check the
+/// local turn is still its own.
 pub fn renewed(session: &str) -> Renewed {
     match Config::load() {
         Ok(config) if config.turn.remote() => super::renewal(&config.turn, session, false),
-        Ok(_) => Renewed::Refused(anyhow!("no turn queue is set: set turn.url in the config")),
+        Ok(_) => super::local::renewed(session),
         Err(e) => Renewed::Unreached(e),
     }
 }
@@ -58,6 +60,12 @@ pub struct Kept {
 /// `session`'s hold, renewed with the queue every [`RENEW`].
 pub fn queued(session: String) -> Kept {
     keep(RENEW, RETRY, LEASE, move || renewed(&session))
+}
+
+/// `session`'s hold of the local turn, looked at every [`RETRY`]: reading
+/// a file costs nothing, and whoever takes the game back gets it sooner.
+pub fn local(session: String) -> Kept {
+    keep(RETRY, RETRY, LEASE, move || renewed(&session))
 }
 
 /// A hold renewed with `renew` every `every`, or `retry` after a renewal
@@ -104,6 +112,8 @@ pub fn keep(
 mod tests {
     use std::collections::VecDeque;
     use std::sync::{Arc, Mutex};
+
+    use anyhow::anyhow;
 
     use super::*;
 
