@@ -380,11 +380,12 @@ impl Kind {
 
     /// Whether a placement keeping its pool item drops it through a fixed
     /// drop, its table not dropping it: one bringing its [`own_drop`],
-    /// whose table goes (`pickups::tabled`), a tree, whose table is emptied, or
-    /// a butterfly, whose table drops a fairy that heals and is gone rather
-    /// than the Fairy a pot drops.
+    /// whose table goes (`pickups::tabled`), a bush or a tree, whose item is
+    /// our choice ([`Self::filler`]), or a butterfly, whose table drops a
+    /// fairy that heals and is gone rather than the Fairy a pot drops.
     pub fn fixes_drop(&self) -> bool {
-        self.owns_drop() || *self == TREES || *self == BUTTERFLIES
+        let ours = self.filler.is_some() && self.field == DROP;
+        self.owns_drop() || ours || *self == BUTTERFLIES
     }
 
     /// One check per placement, as chests are.
