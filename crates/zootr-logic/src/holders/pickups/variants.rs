@@ -117,7 +117,14 @@ pub fn excluded(hash: u64) -> bool {
 
 /// Whether the placement `hash` counts as another's check.
 pub fn alternate(hash: u64) -> bool {
-    LINKED.iter().any(|(copy, _)| copy.hash() == hash)
+    check_of(hash) != hash
+}
+
+/// The placement whose check `hash` counts as: its own, unless it's one of
+/// [`LINKED`].
+pub fn check_of(hash: u64) -> u64 {
+    let linked = LINKED.iter().find(|(copy, _)| copy.hash() == hash);
+    linked.map_or(hash, |(_, check)| check.hash())
 }
 
 /// Keep each copy for logic, at its own placement, with the same ID and

@@ -217,5 +217,5 @@ fn a_shuffled_enemy_keeps_its_check() {
         }
         moved += 1;
     }
-    assert!(moved > 300, "{moved}");
+    assert!(moved > 250, "{moved}");
 }

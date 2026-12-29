@@ -14,6 +14,7 @@ pub mod fish;
 pub mod gifts;
 pub mod goron_pot;
 pub mod links;
+pub mod over_water;
 pub mod pickups;
 pub mod roster;
 pub mod scrubs;
