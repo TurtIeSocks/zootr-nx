@@ -12,6 +12,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::flows::{self, GAME_DATA, Rewrites};
 use crate::known::{ActorName, EntryName, FlagName, Name, actor, entry, field};
 use crate::opening;
+use crate::rsdb::Events;
 use crate::settings::{NewGame, Setting, Words};
 use crate::steps;
 
@@ -24,6 +25,7 @@ mod memory;
 mod owl;
 mod poe;
 mod talon;
+mod theater;
 #[cfg(test)]
 mod walk;
 
@@ -34,10 +36,11 @@ const LINKS_HORSES: &str = "OwnedHorseList.ActorName";
 type Edit = fn(&mut Rewrites) -> Result<()>;
 
 /// Each toggle's flow edit.
-const EDITS: [(Setting, Edit); 7] = [
+const EDITS: [(Setting, Edit); 8] = [
     (Setting::DampeFirstDig, dampe::flow),
     (Setting::BowlingAllPrizes, bowling::flow),
     (Setting::MemoryGameOneRound, memory::flow),
+    (Setting::FastTheater, theater::flow),
     (Setting::FishingAnySize, fishing::flow),
     (Setting::TalonOneCucco, talon::flow),
     (Setting::BiggoronNoClock, crate::gifts::biggoron_ready),
@@ -107,6 +110,23 @@ pub fn flows(rewrites: &mut Rewrites, game: &NewGame) -> Result<()> {
         poe::flow(rewrites, n)?;
     }
     Ok(())
+}
+
+/// What the time savers with `on` rewrite once the gifts are dealt, which
+/// find each grant by the call the game gives it with.
+pub fn after_gifts(rewrites: &mut Rewrites, on: &Words) -> Result<()> {
+    match on.has(Setting::FastTheater) {
+        true => theater::quiet(rewrites),
+        false => Ok(()),
+    }
+}
+
+/// The game's own event rows the time savers with `on` change.
+pub fn events(events: &mut Events, on: &Words) -> Result<()> {
+    match on.has(Setting::FastTheater) {
+        true => theater::bind(events),
+        false => Ok(()),
+    }
 }
 
 /// The placement fields of each time saver `game` has, as
@@ -200,19 +220,20 @@ mod tests {
     }
 
     /// The flow of the gift `giver` as a seed writes it for `game`, the
-    /// time savers then the gifts, with [`fake`] dealt to that gift.
+    /// time savers around the gifts, with [`fake`] dealt to that gift.
     pub(super) fn dealt(romfs: &Romfs, game: &NewGame, giver: &str) -> Flowchart {
         let gift =
             (GIFTS.iter().find(|g| g.giver == giver)).unwrap_or_else(|| panic!("no gift {giver}"));
         let mut rewrites = Rewrites::new(romfs);
         flows(&mut rewrites, game).unwrap();
         let drops = HashMap::from([(gift.hash(), Dropped::from(fake()))]);
-        let rewrites = given_all(
+        let mut rewrites = given_all(
             rewrites,
             &drops,
             crate::progressive::Lines::default(),
             crate::gifts::Rules::usual(&game.on),
         );
+        after_gifts(&mut rewrites, &game.on).unwrap();
         rewrites.flow(gift.flow).unwrap()
     }
 
@@ -318,6 +339,10 @@ mod tests {
             let keys: Vec<&String> = rewrites.keys().collect();
             assert_eq!(keys, [&flows::rel(name)], "{id}");
         }
+        // The theater's stage and its two prizes are a flow each.
+        let mut rewrites = Rewrites::new(&romfs);
+        flows(&mut rewrites, &on(&[Setting::FastTheater])).unwrap();
+        assert_eq!(rewrites.keys().count(), 3);
         // The chest game's edit is placement data alone.
         let mut rewrites = Rewrites::new(&romfs);
         flows(&mut rewrites, &on(&[Setting::ChestGameSureWin])).unwrap();

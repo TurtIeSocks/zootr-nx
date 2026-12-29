@@ -171,6 +171,7 @@ fn flows<'a>(
     let (mut rewrites, flags) = opening(romfs, all, new_game, &reads.stones)?;
     crate::foe_drops::scenes::write(&mut rewrites, new_game, &reads.pieces, reads.links)?;
     deals(all, &mut rewrites, new_game, drops, reads)?;
+    crate::time_savers::after_gifts(&mut rewrites, &new_game.on)?;
     crate::wrapper::pass(all, &mut rewrites)?;
     Ok((rewrites, flags))
 }

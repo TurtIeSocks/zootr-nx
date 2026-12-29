@@ -351,6 +351,7 @@ impl<'a> Parts<'a> {
         let mut events = rsdb::Events::load(romfs)?;
         crate::hook_event::dev_event(&mut events)?;
         crate::return_prompt::event(&mut events, new_game)?;
+        crate::time_savers::events(&mut events, &new_game.on)?;
         if Gate::GanonsBossKey.goal(new_game).is_some() {
             crate::goal_key::event(romfs, &mut events)?;
         }

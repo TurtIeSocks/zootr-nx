@@ -258,7 +258,7 @@ fn pack(rows: &[Vec<bool>], width: usize) -> Vec<u8> {
 pub struct Events {
     pub setting: BymlDoc,
     pub analyzed: BymlDoc,
-    added: usize,
+    changed: bool,
 }
 
 impl Events {
@@ -271,7 +271,7 @@ impl Events {
         Ok(Self {
             setting: load(EVENTS)?,
             analyzed: load(ANALYZED)?,
-            added: 0,
+            changed: false,
         })
     }
 
@@ -324,6 +324,14 @@ impl Events {
         Ok(())
     }
 
+    /// Have the game's own `event` bind `flows` too, which a call added to
+    /// its flow needs ([`Self::copy_binding`]).
+    pub fn bind(&mut self, event: &str, flows: &[String]) -> Result<()> {
+        also_lists(row_mut(&mut self.analyzed, event)?, SUB_FLOWS, flows);
+        self.changed = true;
+        Ok(())
+    }
+
     /// The flows `event`'s analyzed row binds.
     pub fn sub_flows(&self, event: &str) -> Result<Vec<String>> {
         Ok(strings(row(&self.analyzed, event)?.get(SUB_FLOWS)))
@@ -365,7 +373,7 @@ impl Events {
         let mut analyzed = row(&self.analyzed, like)?;
         edit_analyzed(&mut analyzed)?;
         insert(&mut self.analyzed, name, analyzed)?;
-        self.added += 1;
+        self.changed = true;
         Ok(())
     }
 
@@ -374,9 +382,9 @@ impl Events {
         runs(&self.setting)
     }
 
-    /// Writes the tables if any event was added.
+    /// Writes the tables if any event was added or changed.
     pub fn write(&self, builder: &mut ModBuilder) -> Result<()> {
-        if self.added == 0 {
+        if !self.changed {
             return Ok(());
         }
         builder.write(&path(EVENTS), &self.setting.to_binary())?;
