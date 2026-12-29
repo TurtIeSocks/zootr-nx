@@ -129,10 +129,13 @@ fn piece(look: &Look, (mid, half): Patch) -> SkinnedLod {
 
 /// `model` with `hanger`'s matrix in place of the least of its bones': one
 /// with none under it, whose vertices go to its parent. The piece hangs from
-/// `hanger`, which has none of its own.
+/// `hanger`, which has none of its own on most models.
 fn hung(model: &[u8], hanger: &str) -> Result<Vec<u8>> {
     let bones = skeleton(model)?;
     let smooth = &bones.matrices[..bones.smooth];
+    if bones.matrices.iter().any(|&b| bones.names[b] == hanger) {
+        return Ok(model.to_vec());
+    }
     let mut shapes = Vec::new();
     for s in shapes_of(model)?.iter().filter(|s| s.skin > 1) {
         shapes.push((s.name.clone(), skinned_lods(model, &s.name)?));
