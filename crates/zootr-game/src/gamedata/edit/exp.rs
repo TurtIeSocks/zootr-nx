@@ -38,6 +38,9 @@ impl Op {
 /// Append a BoolExp named each of `exps`, running its program. A Presence
 /// names one flag, so this is how one reads a Bool whose name isn't known
 /// (a chest's opened flag), or two Bools at once.
+///
+/// One that reads a BoolExp as a Bool is refused, since the two are entries
+/// of different tables.
 pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
     let mut taken = taken(root)?;
     let table = table(root, BOOL_EXP.get())?;
@@ -50,7 +53,18 @@ pub fn add_exps(root: &mut Byml, exps: &[(String, Vec<Op>)]) -> Result<()> {
         .filter_map(|e| e.look("Values")?.as_array().ok())
         .find_map(template)
         .context("no BoolExp reads an entry")?;
+    let named = table
+        .iter()
+        .filter_map(|e| e.look("Hash")?.as_int::<u32>().ok());
+    let known: HashSet<u32> = named.chain(exps.iter().map(|(n, _)| murmur3(n))).collect();
     for (name, program) in exps {
+        let wrong = program
+            .iter()
+            .find(|op| matches!(op, Op::Bool(of) if known.contains(of)));
+        ensure!(
+            wrong.is_none(),
+            "{name} reads a BoolExp as a Bool: {wrong:?}"
+        );
         let hash = new_hash(&mut taken, name)?;
         let mut entry = first.clone();
         set(&mut entry, "Hash", hash)?;
@@ -204,6 +218,14 @@ mod tests {
         assert!(!gd.implied_by(&both.0, &opened.0).unwrap());
         assert!(!gd.implied_by(&both.0, &shut.0).unwrap());
         assert!(add_exps(&mut doc.root, &exps[..1]).is_err(), "added twice");
+        let nested = murmur3(flag::SAGE_OF_FOREST_IS_AFTER_STEP08_EXP);
+        for (name, read, taken) in [
+            ("ZootrFakePlain", Op::Bool(nested), false),
+            ("ZootrFakeNested", Op::Exp(nested), true),
+        ] {
+            let added = add_exps(&mut doc.root, &[(name.into(), vec![read])]);
+            assert_eq!(added.is_ok(), taken, "{name}");
+        }
     }
 
     /// Only a Bool that alone makes the whole program true implies it: not

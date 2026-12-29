@@ -56,7 +56,7 @@ use ounce_formats::{Byml, murmur3};
 use crate::checks::{self, Cleared, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::foe_drops;
-use crate::gamedata::Op;
+use crate::gamedata::{GameData, Op};
 use crate::graphs::{logic, with_value};
 use crate::holders::links::Links;
 use crate::known::{FlagName, ItemName, field, flag, module};
@@ -359,7 +359,11 @@ pub fn flags(holders: &[Holder]) -> Vec<String> {
 /// Each of `holders`' [`got`], from its flag and its `stand_ins`, by
 /// check, then the BoolExp each gated Gold Skulltula, shared pickup and
 /// enemy is [`shown`] by, then each twinned holder's [`grown`].
-pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec<Op>)> {
+pub fn exps(
+    holders: &[Holder],
+    stand_ins: &[(u64, String)],
+    gd: &GameData,
+) -> Result<Vec<(String, Vec<Op>)>> {
     let bool_of = |name: &str| Op::Bool(murmur3(name));
     let got_of = |hash: u64| {
         let taken = stand_ins
@@ -384,31 +388,35 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
         After::Taken(Some(gate)) if h.shared => Some((h, gate)),
         _ => Some((h, h.gate.as_ref()?)),
     });
-    let open = |gate: &Presence| {
-        std::iter::once(bool_of(&gate.flag)).chain(gate.negated.then_some(Op::Not))
+    let open = |gate: &Presence| -> Result<Vec<Op>> {
+        let read = Op::read(gd, &gate.flag)?;
+        Ok(std::iter::once(read)
+            .chain(gate.negated.then_some(Op::Not))
+            .collect())
     };
-    let exps = gated.map(|(h, gate)| {
+    let exps = gated.map(|(h, gate)| -> Result<_> {
         let left = vec![Op::Exp(murmur3(got(h.check))), Op::Not];
         let stays = STORY_ENDS.iter().any(|end| gate.flag == end.get());
         let program = match stays {
             true => left,
-            false => crate::shows::and(open(gate).collect(), left),
+            false => crate::shows::and(open(gate)?, left),
         };
-        (shown(h.hash), program)
+        Ok((shown(h.hash), program))
     });
-    out.extend(exps);
-    let grown_of = |h: &Holder| {
+    out.extend(exps.collect::<Result<Vec<_>>>()?);
+    let grown_of = |h: &Holder| -> Result<_> {
         let mut program = vec![Op::Exp(murmur3(got(h.check)))];
         if let Some(held) = h.held() {
             program.extend([bool_of(&held), Op::Not, Op::And]);
         }
         if let Some(gate) = &h.gate {
-            program.extend(open(gate).chain([Op::And]));
+            program = crate::shows::and(program, open(gate)?);
         }
-        (grown(h.hash), program)
+        Ok((grown(h.hash), program))
     };
-    out.extend(holders.iter().filter(|h| h.twin().is_some()).map(grown_of));
-    out
+    let twinned = holders.iter().filter(|h| h.twin().is_some());
+    out.extend(twinned.map(grown_of).collect::<Result<Vec<_>>>()?);
+    Ok(out)
 }
 
 /// Each holder's hash, then its twin's.

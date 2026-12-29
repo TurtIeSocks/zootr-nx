@@ -264,12 +264,13 @@ fn a_skulltula_stands_until_picked_and_a_bean_one_until_planted_too() {
         }
     }
     let stand_in = "Obj_FakeStandIn_001";
-    let exps = exps(&holders, &[(bean.hash, stand_in.into())]);
+    let vanilla = GameData::load(&romfs).unwrap();
+    let exps = exps(&holders, &[(bean.hash, stand_in.into())], &vanilla).unwrap();
     assert_eq!(exps.len(), holders.len() + 10);
     let exp = |name: &str| exps.iter().find(|(n, _)| *n == name).unwrap().clone();
     let taken = crate::pickups::taken::flag(stand_in);
     let (got, shown) = (exp(&got(bean.hash)), exp(&shown(bean.hash)));
-    let gd = gamedata::GameData::edited(&romfs, |root| {
+    let gd = GameData::edited(&romfs, |root| {
         gamedata::add_bools(root, &[flag(bean.hash), taken.clone()])?;
         gamedata::add_exps(root, &[got.clone(), shown.clone()])
     })
@@ -292,16 +293,18 @@ fn an_enemy_with_a_gate_shares_it_with_its_twin() {
     let holders = holders(&pieces, &moved(&pieces), Links::apart());
     let gated: Vec<_> = holders.iter().filter(|h| h.gate.is_some()).collect();
     assert_eq!(gated.len(), 44);
-    let exps = exps(&holders, &[]);
-    let mut stay = 0;
+    let gd = GameData::load(&romfs).unwrap();
+    let exps = exps(&holders, &[], &gd).unwrap();
+    let (mut stay, mut nested) = (0, 0);
     for h in gated {
         let gate = h.gate.as_ref().unwrap();
         let program = |name: String| &exps.iter().find(|(n, _)| *n == name).unwrap().1;
         let asks = |name: String| {
             let program = program(name);
             assert!(program.contains(&Op::Exp(murmur3(got(h.check)))));
-            program.contains(&Op::Bool(murmur3(&gate.flag)))
+            program.contains(&Op::read(&gd, &gate.flag).unwrap())
         };
+        nested += usize::from(gd.expr(&gate.flag).unwrap().is_some());
         let ends = STORY_ENDS.iter().any(|end| gate.flag == end.get());
         stay += usize::from(ends);
         assert_eq!(asks(shown(h.hash)), !ends, "{}", gate.flag);
@@ -322,6 +325,7 @@ fn an_enemy_with_a_gate_shares_it_with_its_twin() {
         }
     }
     assert_eq!(stay, 32);
+    assert!(nested > 0, "no gate is a BoolExp");
 }
 
 /// Whatever links a Tough or a Small enemy links its twin, and the twin's
@@ -370,7 +374,7 @@ fn every_holders_twin_waits_for_the_next_load_keyed_or_not() {
     let of = |hash| holders.iter().find(|h| h.hash == hash).unwrap();
     let flags = held_flags(&holders);
     assert_eq!(flags.len(), pairs(&holders).len());
-    let exps = exps(&holders, &[]);
+    let exps = exps(&holders, &[], &GameData::load(&romfs).unwrap()).unwrap();
     for hash in [SHRUB, PLAIN_GRASS] {
         assert!(flags.contains(&held(hash)));
         let grown_exp = exps.iter().find(|(n, _)| *n == grown(hash)).unwrap();

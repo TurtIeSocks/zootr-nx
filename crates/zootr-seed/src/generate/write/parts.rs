@@ -191,7 +191,7 @@ impl<'a> Parts<'a> {
             .collect();
         exps.extend(ammo::exps(Lines::of(self.new_game)));
         exps.extend(crate::drops::bags::exps(gd, Lines::of(self.new_game))?);
-        exps.extend(picked::exps(&self.picked, &self.stand_ins));
+        exps.extend(picked::exps(&self.picked, &self.stand_ins, gd)?);
         exps.extend(crate::foe_drops::exps(&self.picked));
         exps.extend(cows::exps(&self.reads.cows, gd)?);
         exps.extend(crate::statues::exps(&self.reads.people, gd, self.new_game)?);
