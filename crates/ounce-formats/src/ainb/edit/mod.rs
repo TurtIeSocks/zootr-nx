@@ -4,9 +4,9 @@
 //!
 //! Links follow the game's own files, checked over every graph in the
 //! dump: a bool, float or string input carries a plug on its reader, named
-//! by the input and pointing at the source. A pointer output carries one
-//! plug on its source, named by the output and pointing at one of its
-//! readers. Int and vec3 links follow no one rule, so they aren't made here.
+//! by the input and pointing at the source. A pointer or vec3 output carries
+//! one plug, named for it and pointing at one of its readers. Int links
+//! follow no one rule, so they aren't made here, but for an int selector's.
 //!
 //! Copying a node between graphs is in `copy`, and finding nodes and reading
 //! back their queries, children and links in `read`; links, children and
@@ -49,6 +49,13 @@ fn unlink_entry(e: &mut [u8], ty: ParamType) {
     set_source(e, ty, UNLINKED, 0);
     let (_, flags, _) = ty.input_fields();
     set_word(e, flags, word(e, flags) | USES_DEFAULT);
+}
+
+impl Plug<'_> {
+    /// Whether `record`, whose name is interned as `name`, is this plug.
+    fn is(&self, record: &[u8], name: u32) -> bool {
+        word(record, 4) == name && (self.shared || word(record, 0) == self.target as u32)
+    }
 }
 
 /// Has a type `ty` input entry hold `raw`. One that changes no longer holds
@@ -193,8 +200,11 @@ impl File {
     ) -> Result<Plug<'a>> {
         let (r, s) = (self.node(reader)?.kind(), self.node(source)?.kind());
         Ok(match ty {
-            ParamType::Pointer => {
-                ensure!(s == USER, "a pointer link from a node of kind {s}");
+            ParamType::Pointer | ParamType::Vec3 => {
+                ensure!(s == USER, "a {ty:?} link from a node of kind {s}");
+                // Thirteen of the game's places read a number, by no plug.
+                let t = TYPES.iter().position(|t| *t == ty).context("no type")?;
+                self.output(source, t, output)?;
                 let (holder, name, target) = (source, output, reader);
                 Plug {
                     holder,
@@ -235,7 +245,7 @@ impl File {
                 len: 16,
                 shared: false,
             },
-            ParamType::Int | ParamType::Vec3 => bail!("{ty:?} links follow no one rule"),
+            ParamType::Int => bail!("{ty:?} links follow no one rule"),
         })
     }
 
@@ -326,15 +336,36 @@ impl File {
         let output = self.name_of(Table::Output, self.entry(Table::Output, t, o)?)?;
         let output = output.to_owned();
         let plug = self.link_plug(reader, ty, input, source, &output)?;
+        // A shared plug stays for whoever else reads the output.
+        let next = if plug.shared {
+            self.other_reader(reader, source, &output)?
+        } else {
+            None
+        };
         let name = self.intern(plug.name);
         let records = &mut self.nodes[plug.holder].plugs[plug.kind];
-        let held = records.len();
-        records.retain(|r| !(word(r, 4) == name && word(r, 0) == plug.target as u32));
-        ensure!(records.len() < held, "{input} carries no plug");
+        let of = |r: &Vec<u8>| plug.is(r, name);
+        ensure!(records.iter().any(of), "{input} carries no plug");
+        match next {
+            Some(next) => (records.iter_mut())
+                .filter(|r| of(r) && word(r, 0) == reader as u32)
+                .for_each(|r| set_word(r, 0, next as u32)),
+            None => records.retain(|r| !of(r)),
+        }
         let e = self.entry_mut(Table::Input, t, i)?;
         unlink_entry(e, ty);
         set_input_words(e, ty, &raw);
         Ok(())
+    }
+
+    /// A node that reads `source`'s `output`, but for `reader`.
+    fn other_reader(&self, reader: usize, source: usize, output: &str) -> Result<Option<usize>> {
+        let nodes = self.graph()?.nodes;
+        let reads = |n: &super::Node| {
+            let mut links = n.inputs.iter().flat_map(|i| &i.sources);
+            links.any(|l| l.node == source && l.output == output)
+        };
+        Ok((0..nodes.len()).find(|&n| n != reader && reads(&nodes[n])))
     }
 
     /// Adds `plug` unless its holder has it. A pointer output keeps the one
@@ -342,9 +373,7 @@ impl File {
     fn add_plug(&mut self, plug: Plug) -> Result<()> {
         let name = self.intern(plug.name);
         let records = &self.nodes[plug.holder].plugs[plug.kind];
-        let same =
-            |r: &Vec<u8>| word(r, 4) == name && (plug.shared || word(r, 0) == plug.target as u32);
-        if records.iter().any(same) {
+        if records.iter().any(|r| plug.is(r, name)) {
             return Ok(());
         }
         let mut record = vec![0; plug.len];
@@ -768,6 +797,33 @@ mod tests {
         assert!(input.sources.is_empty());
         assert_eq!(input.value, Value::Bool(true));
         assert!(f.unlink(4, "Input", &Value::Bool(true)).is_err());
+    }
+
+    #[test]
+    fn an_unlinked_place_leaves_its_plug_to_whoever_else_reads_it() {
+        let vec3 = ParamType::Vec3;
+        let reader = || Fake {
+            inputs: vec![(vec3, "Pos", None)],
+            ..Default::default()
+        };
+        let mut f = fake(vec![
+            Fake {
+                flags: 1,
+                outputs: vec![(vec3, "Vector")],
+                ..Default::default()
+            },
+            reader(),
+            reader(),
+        ]);
+        f.link(1, "Pos", 0, "Vector").unwrap();
+        f.link(2, "Pos", 0, "Vector").unwrap();
+        let held = |f: &File| plug(f, 0, GENERIC).iter().map(|p| p.0).collect::<Vec<_>>();
+        assert_eq!(held(&f), [1]);
+        f.unlink(1, "Pos", &Value::Vec3([0.0; 3])).unwrap();
+        assert_eq!(held(&f), [2]);
+        assert_eq!(check(&f.to_bytes().unwrap()).unwrap(), 1);
+        f.unlink(2, "Pos", &Value::Vec3([0.0; 3])).unwrap();
+        assert!(held(&f).is_empty());
     }
 
     #[test]

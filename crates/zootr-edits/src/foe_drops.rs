@@ -286,6 +286,11 @@ fn octo_drops(builder: &mut ModBuilder) -> Result<()> {
     builder.write(&path, &doc.to_binary())
 }
 
+/// Whether an enemy in `pieces` holds a check.
+pub fn any(pieces: &[ItemCheck]) -> bool {
+    kinds(pieces).next().is_some()
+}
+
 /// Bring the marked copies [`copies`] wrote up to their enemies, once every
 /// other edit of an enemy's or Link's files is in.
 pub fn keep_up(builder: &mut ModBuilder, pieces: &[ItemCheck]) -> Result<()> {

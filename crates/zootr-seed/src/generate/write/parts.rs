@@ -491,7 +491,8 @@ impl<'a> Parts<'a> {
                 self.reads.links,
             )?);
         }
-        pickups::shared::write(romfs, builder, self.steps.need)?;
+        let foes = crate::foe_drops::any(pieces);
+        pickups::shared::write(romfs, builder, self.steps.need, foes)?;
         held::write(romfs, builder, tables)?;
         fields.extend(gifts::potion::write(romfs, builder, tables, drops, items)?);
         fields.extend(gifts::cucco::write(romfs, builder, tables, drops, items)?);

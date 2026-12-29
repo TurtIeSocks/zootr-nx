@@ -151,7 +151,10 @@ impl Wiring {
 }
 
 /// The creating nodes of each of `holders`, by its hash: graph and node.
-pub fn creators(romfs: &Romfs, holders: &HashSet<u64>) -> Result<HashMap<u64, Vec<(String, usize)>>> {
+pub fn creators(
+    romfs: &Romfs,
+    holders: &HashSet<u64>,
+) -> Result<HashMap<u64, Vec<(String, usize)>>> {
     let mut out: HashMap<u64, Vec<(String, usize)>> = HashMap::new();
     for c in crate::gates::creators(romfs)?
         .into_iter()
