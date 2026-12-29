@@ -1530,6 +1530,7 @@
       "nothing"
     ],
     "enemy-drops-mini-bosses": "toggle",
+    "enemy-drops-tough": "toggle",
     "enemy-health": {
       "max": 1000,
       "min": 25,

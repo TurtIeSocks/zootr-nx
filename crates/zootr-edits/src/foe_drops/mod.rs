@@ -166,6 +166,7 @@ pub fn lying(of: &Holder) -> Holder {
         far: 0,
         keyed: true,
         stays: false,
+        gate: None,
         cleared: None,
     }
 }

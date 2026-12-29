@@ -2,6 +2,7 @@ check	copy
 Colossus Bean Sprout Child Fairy	Colossus Bean Sprout Adult Fairy
 Colossus East Child Rock	Colossus East Adult Rock
 Colossus Gossip Stone Child Fairy	Colossus Gossip Stone Adult Fairy
+Colossus Grotto Child Beamos	Colossus Grotto Adult Beamos
 Colossus Ledge Child Rock 1	Colossus Ledge Adult Rock 1
 Colossus Ledge Child Rock 2	Colossus Ledge Adult Rock 2
 Colossus Ledge Child Rock 3	Colossus Ledge Adult Rock 3
@@ -33,6 +34,8 @@ DMC Near Deku Scrub Child Rock	DMC Near Deku Scrub Adult Rock
 DMC Near GC Child Pot 1	DMC Near GC Adult Pot 1
 DMC Near GC Child Pot 2	DMC Near GC Adult Pot 2
 DMC Near GC Child Sign	DMC Near GC Adult Sign
+DMC Near GC Grotto Child Dinolfos 1	DMC Near GC Grotto Adult Dinolfos 1
+DMC Near GC Grotto Child Dinolfos 2	DMC Near GC Grotto Adult Dinolfos 2
 DMC Near Gossip Stone Child Rock 1	DMC Near Gossip Stone Adult Rock 1
 DMC Near Gossip Stone Child Rock 2	DMC Near Gossip Stone Adult Rock 2
 DMC Near Upper Grotto Child Rock 1	DMC Near Upper Grotto Adult Rock 1
@@ -94,7 +97,11 @@ GV Near Small Bridge Child Sign	GV Near Small Bridge Adult Sign
 Graveyard Bean Sprout Child Fairy	Graveyard Bean Sprout Adult Fairy
 Graveyard Entrance Child Rock	Graveyard Entrance Adult Rock
 Graveyard Gossip Stone Child Fairy	Graveyard Gossip Stone Adult Fairy
+Graveyard Heart Piece Grave Child ReDead	Graveyard Heart Piece Grave Adult ReDead
 Graveyard Monument Child Sign	Graveyard Monument Adult Sign
+Graveyard Royal Familys Tomb Child ReDead 1	Graveyard Royal Familys Tomb Adult ReDead 1
+Graveyard Royal Familys Tomb Child ReDead 2	Graveyard Royal Familys Tomb Adult ReDead 2
+Graveyard Royal Familys Tomb Child ReDead 3	Graveyard Royal Familys Tomb Adult ReDead 3
 Graveyard Shield Grave Child Fairy 1	Graveyard Shield Grave Adult Fairy 1
 Graveyard Shield Grave Child Fairy 2	Graveyard Shield Grave Adult Fairy 2
 Graveyard Shield Grave Child Fairy 3	Graveyard Shield Grave Adult Fairy 3
@@ -154,6 +161,8 @@ HF Northeast Child Tree	HF Northeast Adult Tree
 HF Northwest Child Sign	HF Northwest Adult Sign
 HF South Child Sign	HF South Adult Sign
 HF Stone Bridge Child Tree	HF Stone Bridge Adult Tree
+HF Storms Grotto Child ReDead 1	HF Storms Grotto Adult ReDead 1
+HF Storms Grotto Child ReDead 2	HF Storms Grotto Adult ReDead 2
 HF Storms Grotto Entrance Child Grass 1	HF Storms Grotto Entrance Adult Grass 1
 HF Storms Grotto Entrance Child Grass 10	HF Storms Grotto Entrance Adult Grass 10
 HF Storms Grotto Entrance Child Grass 11	HF Storms Grotto Entrance Adult Grass 11
@@ -410,6 +419,8 @@ SFM Near Fairy Grotto Child Grass 2	SFM Near Fairy Grotto Adult Grass 2
 SFM Near Wolfos Grotto Child Grass 1	SFM Near Wolfos Grotto Adult Grass 1
 SFM Near Wolfos Grotto Child Grass 2	SFM Near Wolfos Grotto Adult Grass 2
 SFM Near Wolfos Grotto Child Grass 3	SFM Near Wolfos Grotto Adult Grass 3
+SFM Wolfos Grotto Child Wolfos 1	SFM Wolfos Grotto Adult Wolfos 1
+SFM Wolfos Grotto Child Wolfos 2	SFM Wolfos Grotto Adult Wolfos 2
 Spirit Temple 1F Lobby Pot 1	Spirit Temple 1F Lobby Pot 2
 Spirit Temple 1F Lobby Pot 3	Spirit Temple 1F Lobby Pot 4
 Spirit Temple 1F Lobby Pot 5	Spirit Temple 1F Lobby Pot 6

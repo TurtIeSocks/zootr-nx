@@ -144,6 +144,8 @@ pub struct Holder {
     /// Whether it still stands once it has dropped, as a tree does: its twin
     /// takes its place at the take, not at the next load.
     pub stays: bool,
+    /// The gate it and its twin keep, if it has both.
+    pub gate: Option<Presence>,
     /// How its room takes it away for good, if it's an enemy whose room does.
     pub cleared: Option<Cleared>,
 }
@@ -248,8 +250,8 @@ pub fn got(hash: u64) -> String {
     format!("Rando_Got_{hash}")
 }
 
-/// The BoolExp a gated Gold Skulltula, or a gated pickup both ages share,
-/// shows by: its own gate, and its drop not picked up yet.
+/// The BoolExp a gated Gold Skulltula, a gated pickup both ages share, or a
+/// gated enemy shows by: its own gate, and its drop not picked up yet.
 pub fn shown(hash: u64) -> String {
     format!("Rando_Shown_{hash}")
 }
@@ -289,7 +291,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
         _ if RUTOS_LETTER.holds(c) || c.hash == crate::pickups::RUPEE_TREE => After::Deleted,
         _ if SKULLTULAS.holds(c) => After::Killed(c.presence.clone()),
         _ if lying(c) => After::Taken(c.presence.clone()),
-        _ if c.presence.is_some() => After::Gone,
+        _ if c.presence.is_some() && !foes::holds(c) => After::Gone,
         _ => After::Twin(crate::known::hash(&flag(c.hash))),
     };
     let found: BTreeMap<u64, Holder> = pieces
@@ -313,6 +315,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
                 far,
                 keyed: !BUTTERFLIES.holds(c),
                 stays: TREES.holds(c),
+                gate: c.presence.clone().filter(|_| foes::holds(c)),
                 cleared: foe_drops::cleared(c),
             };
             (c.hash, holder)
@@ -344,8 +347,8 @@ pub fn flags(holders: &[Holder]) -> Vec<String> {
 }
 
 /// Each of `holders`' [`got`], from its flag and its `stand_ins`, by
-/// check, then the BoolExp each gated Gold Skulltula and shared pickup
-/// [`shown`] by one, then each twinned holder's [`grown`].
+/// check, then the BoolExp each gated Gold Skulltula, shared pickup and
+/// enemy is [`shown`] by, then each twinned holder's [`grown`].
 pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec<Op>)> {
     let bool_of = |name: &str| Op::Bool(murmur3(name));
     let got_of = |hash: u64| {
@@ -369,11 +372,13 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
     let gated = holders.iter().filter_map(|h| match &h.after {
         After::Killed(Some(gate)) => Some((h, gate)),
         After::Taken(Some(gate)) if h.shared => Some((h, gate)),
-        _ => None,
+        _ => Some((h, h.gate.as_ref()?)),
     });
+    let open = |gate: &Presence| {
+        std::iter::once(bool_of(&gate.flag)).chain(gate.negated.then_some(Op::Not))
+    };
     let exps = gated.map(|(h, gate)| {
-        let mut program = vec![bool_of(&gate.flag)];
-        program.extend(gate.negated.then_some(Op::Not));
+        let mut program: Vec<_> = open(gate).collect();
         program.extend([Op::Exp(murmur3(got(h.check))), Op::Not, Op::And]);
         (shown(h.hash), program)
     });
@@ -382,6 +387,9 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
         let mut program = vec![Op::Exp(murmur3(got(h.check)))];
         if let Some(held) = h.held() {
             program.extend([bool_of(&held), Op::Not, Op::And]);
+        }
+        if let Some(gate) = &h.gate {
+            program.extend(open(gate).chain([Op::And]));
         }
         (grown(h.hash), program)
     };
@@ -412,6 +420,15 @@ pub fn delete_letter(rewrites: &mut Rewrites, holders: &[Holder]) -> Result<()> 
     let (new, reads) = with_value(&rewrites.romfs().read(&rel)?, key, &flag(letter), asks)?;
     ensure!(reads > 0, "{rel} never reads {got}");
     rewrites.insert(rel, new);
+    Ok(())
+}
+
+/// Have `actor`'s gate read `flag` instead, when the game would.
+fn regate(actor: &mut Byml, flag: &str) -> Result<()> {
+    let presence = actor.as_mut_map()?.get_mut("Presence");
+    let presence = presence.context("it isn't gated")?.as_mut_map()?;
+    presence.insert(field::FLAG_NAME.get().into(), Byml::String(flag.into()));
+    presence.insert(field::IS_NEGATION.get().into(), Byml::Bool(false));
     Ok(())
 }
 
@@ -474,20 +491,17 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                 continue;
             }
             After::Killed(Some(_)) => {
-                let presence = actor.as_mut_map()?.get_mut("Presence");
-                let presence = presence.with_context(|| format!("Skulltula {hash} isn't gated"))?;
-                let presence = presence.as_mut_map()?;
-                presence.insert(
-                    field::FLAG_NAME.get().into(),
-                    Byml::String(shown(hash).into()),
-                );
-                presence.insert(field::IS_NEGATION.get().into(), Byml::Bool(false));
+                regate(actor, &shown(hash)).with_context(|| format!("Skulltula {hash}"))?;
                 gated += 1;
                 continue;
             }
         };
         let mut twin = actor.clone();
-        checks::gate(actor, &flag, true).with_context(|| format!("holder {hash}"))?;
+        match h.gate {
+            None => checks::gate(actor, &flag, true),
+            Some(_) => regate(actor, &shown(hash)),
+        }
+        .with_context(|| format!("holder {hash}"))?;
         crate::marks::mark(actor)?;
         crate::checks::rehash(&mut twin, twin_hash)?;
         let read =
@@ -495,7 +509,10 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                 true => checks::gate,
                 false => checks::gate_eager,
             };
-        read(&mut twin, &grown(hash), false)?;
+        match h.gate {
+            None => read(&mut twin, &grown(hash), false)?,
+            Some(_) => regate(&mut twin, &grown(hash))?,
+        }
         twins.push(twin);
     }
     let changed = twins.len() + gated;

@@ -41,6 +41,8 @@ pub const LINKED: &[(Placement, Check)] = &[
     (Placement::GerudoTrainingGroundBeforeHeavyBlockWolfos2Again, Check::GerudoTrainingGroundBeforeHeavyBlockWolfos2),
     (Placement::GerudoTrainingGroundStalfos1Again, Check::GerudoTrainingGroundStalfos1),
     (Placement::GerudoTrainingGroundStalfos2Again, Check::GerudoTrainingGroundStalfos2),
+    // At one end of the hedge maze or the other, by the way Link comes in.
+    (Placement::SFMAdultClubMoblinAgain, Check::SFMAdultClubMoblin),
     (Placement::SpiritTemple3FFourArmosRoomArmosAgain, Check::SpiritTemple3FFourArmosRoomArmos),
     (Placement::SpiritTemple3FFourArmosRoomArmosAgain2, Check::SpiritTemple3FFourArmosRoomArmos),
 ];
@@ -85,6 +87,11 @@ pub const EXCLUDED: &[Placement] = &[
 /// own.
 pub fn excluded(hash: u64) -> bool {
     EXCLUDED.holds(hash)
+}
+
+/// Whether the placement `hash` counts as another's check.
+pub fn alternate(hash: u64) -> bool {
+    LINKED.iter().any(|(copy, _)| copy.hash() == hash)
 }
 
 /// Keep each copy for logic, at its own placement, with the same ID and

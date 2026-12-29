@@ -49,8 +49,8 @@ const BY_HAND: [u64; 7] = [
     Check::SFMAdultMoblin3.hash(),
     Check::SFMAdultMoblin4.hash(),
     Check::SFMAdultMoblin5.hash(),
-    Check::SFMAdultClubMoblin1.hash(),
-    Check::SFMAdultClubMoblin2.hash(),
+    Check::SFMAdultClubMoblin.hash(),
+    Placement::SFMAdultClubMoblinAgain.hash(),
 ];
 
 /// Whether a statue put at `hash` would shut the way.

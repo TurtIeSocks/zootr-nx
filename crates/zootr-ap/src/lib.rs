@@ -127,6 +127,7 @@ const MERGED: &[Setting] = &[
     Setting::LooseItems,
     Setting::Signs,
     Setting::Fishsanity,
+    Setting::EnemyDropsTough,
 ];
 
 /// This crate's folder in the repo. Cargo's run-time `CARGO_MANIFEST_DIR`
