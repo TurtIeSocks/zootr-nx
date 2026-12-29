@@ -71,7 +71,7 @@ vi.mock("@/bindings", () => ({
     colorsCatalog: () => readCatalog(),
     colorsDraw: async (ids: string[]) => ({
       status: "ok",
-      data: Object.fromEntries(ids.map((id) => [id, "#123456"])),
+      data: Object.fromEntries(ids.map((id) => [id, { hex: "#123456" }])),
     }),
     colorsFollow: async (_id: string, hex: string) => ({
       status: "ok",

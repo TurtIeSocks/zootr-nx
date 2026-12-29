@@ -57,7 +57,7 @@ impl<F: Fn(&str) -> Option<Vec<u8>>> Painted<F> {
                 let copy = self.painted(write)?.swap_remove(0);
                 let rgba = texture.texels(&self.file(&copy)?)?.rgba;
                 let texels = rgba.chunks(4).zip(was.chunks(4));
-                let taken: Vec<u8> = (texels.zip(paint::heights(was.len())))
+                let taken: Vec<u8> = (texels.zip(paint::places(was.len())))
                     .filter(|((_, was), at)| part.take(was, *at).is_some())
                     .flat_map(|((px, _), _)| px.iter().copied())
                     .collect();
@@ -95,7 +95,7 @@ impl<F: Fn(&str) -> Option<Vec<u8>>> Painted<F> {
         let albedos = copy
             .names(path)
             .map(|(alias, models)| (path, alias, models));
-        let metal = texture.metal.map(|m| (m, name(m), copy.models));
+        let metal = texture.metal.map(|m| (m, name(m), copy.models.paths()));
         let mut out = Vec::new();
         for (path, alias, models) in albedos.chain(metal) {
             let to = marked(alias, copy.mark)?;

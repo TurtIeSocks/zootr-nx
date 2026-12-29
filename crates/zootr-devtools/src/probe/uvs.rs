@@ -1,11 +1,12 @@
 //! Where each face of a model lands on its textures: every shape's finest
 //! triangles painted in UV space, colored by the way each faces.
 
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use anyhow::Result;
 use ounce_formats::vec3::{bounds, cross, dot, sub};
-use ounce_formats::{Texture, attribute, paths, shape_names, triangles};
+use ounce_formats::{SkinnedLod, Texture, attribute, paths, shape_names, skinned_lods, triangles};
 
 use super::unpacked;
 
@@ -18,6 +19,7 @@ const SIDE: usize = 512;
 /// dark the negative. Prints each shape's triangle count and UV bounds, and
 /// writes a TSV beside each PNG: a row a triangle, each corner's position,
 /// normal and UV, to find where a face of the model sits on the texture.
+/// Then each piece of a skinned shape's UVs, with the bones it hangs from.
 pub(super) fn uvs(romfs: &ounce_romfs::Romfs, pattern: &str, out: &Path) -> Result<()> {
     std::fs::create_dir_all(out)?;
     unpacked(romfs, pattern, |path, data, _| {
@@ -87,9 +89,70 @@ pub(super) fn uvs(romfs: &ounce_romfs::Romfs, pattern: &str, out: &Path) -> Resu
                 stretch.per(1),
             );
             heights.print();
+            if let Some(lod) = skinned_lods(data, &shape)
+                .ok()
+                .and_then(|l| l.into_iter().next())
+            {
+                pieces(&lod).iter().for_each(|piece| println!("  {piece}"));
+            }
         }
         Ok(())
     })
+}
+
+/// Each piece of `lod`'s UVs, the triangles that share corners there: its
+/// bounds in pixels of the picture, its triangle count, and the share of it
+/// each bone holds, most first. Pieces go from the top, then the left.
+fn pieces(lod: &SkinnedLod) -> Vec<String> {
+    let key = |i: u16| lod.vertices[i as usize].uv.map(f32::to_bits);
+    // Each corner's piece, by the first corner found in it.
+    let mut parent: HashMap<[u32; 2], [u32; 2]> = HashMap::new();
+    fn root(parent: &mut HashMap<[u32; 2], [u32; 2]>, mut at: [u32; 2]) -> [u32; 2] {
+        while *parent.entry(at).or_insert(at) != at {
+            at = parent[&at];
+        }
+        at
+    }
+    let tris = lod.indices.as_chunks::<3>().0;
+    for tri in tris {
+        let [a, b, c] = tri.map(|i| root(&mut parent, key(i)));
+        parent.insert(b, a);
+        let c = root(&mut parent, c);
+        parent.insert(c, a);
+    }
+    let mut found: BTreeMap<[u32; 2], Vec<u16>> = BTreeMap::new();
+    for tri in tris {
+        let at = root(&mut parent, key(tri[0]));
+        found.entry(at).or_default().extend(tri);
+    }
+    let mut rows: Vec<([i32; 4], String)> = (found.values())
+        .map(|corners| {
+            let at = corners.iter().map(|&i| lod.vertices[i as usize].uv);
+            let (lo, hi) = bounds(at);
+            let px = |v: f32| (v * SIDE as f32).round() as i32;
+            let mut bones: BTreeMap<&str, f32> = BTreeMap::new();
+            for (bone, weight) in corners.iter().flat_map(|&i| &lod.vertices[i as usize].skin) {
+                *bones.entry(bone).or_default() += weight / corners.len() as f32;
+            }
+            let mut bones: Vec<_> = bones.into_iter().filter(|(_, w)| *w >= 0.05).collect();
+            bones.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let held: Vec<_> = (bones.iter())
+                .map(|(bone, w)| format!("{bone} {:.0}%", w * 100.0))
+                .collect();
+            let row = format!(
+                "x {}..{}, y {}..{}: {} triangles, {}",
+                px(lo[0]),
+                px(hi[0]),
+                px(lo[1]),
+                px(hi[1]),
+                corners.len() / 3,
+                held.join(", ")
+            );
+            ([px(lo[1]), px(lo[0]), px(hi[1]), px(hi[0])], row)
+        })
+        .collect();
+    rows.sort();
+    rows.into_iter().map(|(_, row)| row).collect()
 }
 
 /// How far a step along u or v goes on the model, in metres: each

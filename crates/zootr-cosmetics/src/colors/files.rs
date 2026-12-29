@@ -1,9 +1,7 @@
 //! The files Colors paints, as text.
 
-use std::sync::OnceLock;
-
 use crate::ageless::files::{CLOTH, VEST};
-use crate::known::{Name, actor, field, item, texture};
+use crate::known::{Name, actor, field, flow, item, texture};
 use crate::paths::model_path;
 use crate::textures;
 
@@ -11,10 +9,10 @@ use crate::textures;
 /// shine taken off to show.
 pub struct Tex {
     /// Its file, or the folder of a `named` one's.
-    path: &'static str,
+    pub(super) path: &'static str,
     /// The file of one that goes by a `known` name, which is read once a
     /// dump is open.
-    named: Option<fn() -> &'static str>,
+    pub(super) named: Option<fn() -> &'static str>,
     /// Its name in a file of many (the UI's atlas), or none for a file
     /// of one.
     pub name: Option<&'static str>,
@@ -28,7 +26,7 @@ pub struct Tex {
 /// texture.
 pub struct SharedPaint {
     pub mark: u8,
-    pub models: &'static [&'static str],
+    pub models: Models,
     /// Other names the game's texture table (UnifyTex) points at this
     /// texture, each with the models that name it: each gets a copy of
     /// its own, marked the same way.
@@ -41,10 +39,11 @@ impl SharedPaint {
     pub(crate) fn names<'a>(
         &self,
         path: &'a str,
-    ) -> impl Iterator<Item = (&'a str, &'static [&'static str])> {
-        [(textures::name(path), self.models)]
+    ) -> impl Iterator<Item = (&'a str, Vec<&'static str>)> {
+        let aliases = self.aliases.iter().map(|(a, models)| (*a, models.to_vec()));
+        [(textures::name(path), self.models.paths())]
             .into_iter()
-            .chain(self.aliases.iter().copied())
+            .chain(aliases)
     }
 }
 
@@ -59,6 +58,11 @@ impl Tex {
 
     pub fn key(&self) -> TexKey {
         (self.path(), self.name)
+    }
+
+    /// The letter its copy is named with, for one painted as a copy.
+    pub fn mark(&self) -> Option<u8> {
+        self.copy.as_ref().map(|c| c.mark)
     }
 
     /// The name a model's material gives it, for a file of one:
@@ -159,11 +163,12 @@ const TEXTURES: &str = "Tex/";
 macro_rules! path_of {
     ($path:expr) => {
         || {
-            static PATH: OnceLock<String> = OnceLock::new();
+            static PATH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
             PATH.get_or_init(|| $path)
         }
     };
 }
+pub(super) use path_of;
 
 /// Textures in `$folder`, a file each, by their `known` names. `; "…"` is
 /// what a file's name adds to it.
@@ -243,7 +248,7 @@ pub const CLOTH_TILE: Tex = Tex {
     metal: None,
     copy: Some(SharedPaint {
         mark: b'K',
-        models: &LINK,
+        models: Models::Files(&LINK),
         aliases: &[],
     }),
 };
@@ -303,7 +308,7 @@ pub const HAIR: Tex = Tex {
     metal: None,
     copy: Some(SharedPaint {
         mark: b'L',
-        models: &[ADULT],
+        models: Models::Files(&[ADULT]),
         aliases: &[("Player_Child_Hairs_Alb", &[CHILD, CHILD_OP])],
     }),
 };
@@ -315,7 +320,7 @@ pub const ADULT_HAIR: Tex = Tex {
     metal: None,
     copy: Some(SharedPaint {
         mark: b'L',
-        models: &[ADULT],
+        models: Models::Files(&[ADULT]),
         aliases: &[],
     }),
 };
@@ -352,6 +357,13 @@ named! {
     GERUDO_MASK = item::ARMOR_CHILD_MASK_GERUDO; "_Alb",
     KEATON_MASK = item::ARMOR_CHILD_MASK_KEATON; "_Alb",
     SPOOKY_MASK = item::ARMOR_CHILD_MASK_SPOOKY; "_Alb",
+}
+
+// The dogs' coats. Their models name both, and an animation picks one.
+named! {
+    "Tex/Mt_Body_";
+    DOG_WHITE = flow::ANIMAL_DOG; "_Alb.0",
+    DOG_BROWN = flow::ANIMAL_DOG; "_Alb.1",
 }
 
 named! {
@@ -399,7 +411,7 @@ pub const GOLD_BUBBLE: Models = Models::Named(path_of!(model_path(item::SCALE_GO
 pub const EYES: Tex = Tex {
     copy: Some(SharedPaint {
         mark: b'I',
-        models: &[ADULT, CHILD, CHILD_OP],
+        models: Models::Files(&[ADULT, CHILD, CHILD_OP]),
         aliases: &[],
     }),
     ..IRIS
@@ -425,7 +437,7 @@ pub const SILVER_GAUNTLETS: Tex = Tex {
     metal: Some("Tex/Mt_Silver_Armor_Adult_Gauntlet_Silver_Mtl.bntx.zs"),
     copy: Some(SharedPaint {
         mark: b'S',
-        models: &[SILVER],
+        models: Models::Files(&[SILVER]),
         aliases: &[],
     }),
 };
@@ -508,7 +520,7 @@ pub const MENU_HEADER: Tex = atlas("MenuHeader_00");
 /// another the pouch shows (`_PouchIcon`). The Giant's Knife isn't here:
 /// its picture is grey, as is the texture its model wears.
 pub mod icon {
-    use super::{OnceLock, Tex};
+    use super::Tex;
     use crate::known::{item, ours};
     use crate::paths::ICONS;
 
@@ -868,8 +880,13 @@ const VIEWS: &[(&str, &[View])] = &[
     ),
 ];
 
+const DOG_VIEWS: &[View] = &[alone("Dog", flow::ANIMAL_DOG.name())];
+
 /// The views palette `id` shows on, none for one with no model.
 pub fn views(id: &str) -> &'static [View] {
+    if super::catalog::dogs::dog(id).is_some() {
+        return DOG_VIEWS;
+    }
     VIEWS.iter().find(|(p, _)| *p == id).map_or(&[], |(_, v)| v)
 }
 

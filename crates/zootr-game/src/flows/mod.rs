@@ -139,6 +139,31 @@ pub fn recast(flow: &mut Flowchart, was: &str, to: &str) -> bool {
     called
 }
 
+/// Have `flow`'s events ask for the actor `to` where their params name
+/// `instance` of the actor `was`, as an actor or as text beside one. How many
+/// did.
+pub fn recast_one(flow: &mut Flowchart, was: &str, instance: &str, to: &str) -> Result<usize> {
+    let mut recast = 0;
+    for at in 0..flow.events.len() {
+        let Some(params) = params_of(&flow.events[at].kind) else {
+            continue;
+        };
+        let names = |v: &Value| matches!(v, Value::ActorId { name, secondary } if name == was && secondary == instance);
+        let Some((key, _)) = params.iter().find(|(_, v)| names(v)) else {
+            continue;
+        };
+        let key = key.clone();
+        rename_actor(flow, at as u16, &key, to, str::to_owned)?;
+        for (_, value) in params_mut(&mut flow.events[at].kind) {
+            if let Value::String(texts) = value {
+                (texts.iter_mut().filter(|t| *t == was)).for_each(|t| to.clone_into(t));
+            }
+        }
+        recast += 1;
+    }
+    Ok(recast)
+}
+
 /// Each actor an event's params name that `flow` doesn't declare.
 pub fn undeclared(flow: &Flowchart) -> BTreeSet<String> {
     let declared = |name: &str, secondary: &str| {

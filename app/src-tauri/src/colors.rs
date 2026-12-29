@@ -2,7 +2,6 @@
 //! `zootr-colors://localhost/<id>.png`, drawing colors now, and painting
 //! the installed seed again.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -217,15 +216,12 @@ pub async fn colors_catalog(app: AppHandle, scope: Scope) -> Res<Vec<PaletteView
 }
 
 /// A Random color for each of `ids` now, so the player can see and tweak
-/// it before generating.
+/// it before generating. `draft` is what the rest are set to.
 #[tauri::command]
 #[specta::specta]
-pub fn colors_draw(ids: Vec<String>) -> Res<BTreeMap<String, String>> {
+pub fn colors_draw(ids: Vec<String>, draft: colors::Draft) -> Res<colors::Colors> {
     let seed = zootr_game::rng::time_seed();
-    ids.into_iter()
-        .map(|id| colors::drawn(&id, seed).map(|hex| (id, hex)))
-        .collect::<anyhow::Result<_>>()
-        .map_err(crate::text)
+    colors::drawn(&ids, draft, seed).map_err(crate::text)
 }
 
 /// Each slot's color, `#rrggbb`, when palette `id`'s first is `hex` and

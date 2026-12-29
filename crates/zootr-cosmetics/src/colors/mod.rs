@@ -4,6 +4,7 @@
 
 pub mod bodies;
 mod catalog;
+mod dogs;
 mod effects;
 pub mod files;
 mod icons;
@@ -29,6 +30,7 @@ use crate::paint::{self, Band, Color, Part};
 pub(crate) use crate::textures::{marked, marked_kind, name, unvaried};
 use bodies::{Bodies, Reach};
 pub use catalog::{GREEN, Group, Kind, PALETTES, Palette, Write};
+pub use dogs::dogs;
 pub use effects::in_esets;
 use effects::{check_vfx, paint_bundle};
 use files::Tex;
@@ -141,7 +143,8 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
             match (job.write.texture(), &job.write.kind) {
                 (Some(texture), _) => {
                     let textures = by_file.entry(texture.path()).or_default();
-                    match textures.iter_mut().find(|(t, _)| t.key() == texture.key()) {
+                    let same = |t: &Tex| t.key() == texture.key() && t.mark() == texture.mark();
+                    match textures.iter_mut().find(|(t, _)| same(t)) {
                         Some((_, jobs)) => jobs.push(job),
                         None => textures.push((texture, vec![job])),
                     }
@@ -171,7 +174,7 @@ pub fn write(builder: &mut ModBuilder, colors: &Colors, modded: &[String]) -> Re
         let touched = |(t, _): &&(&Tex, Vec<Job>)| {
             t.metal.is_some_and(modded)
                 || t.copy.as_ref().is_some_and(|c| {
-                    c.models.iter().any(|m| modded(m))
+                    c.models.paths().into_iter().any(modded)
                         || c.aliases.iter().any(|(_, ms)| ms.iter().any(|m| modded(m)))
                 })
         };
@@ -345,7 +348,8 @@ const SV_SLACK: f32 = 0.04;
 const RGB_SLACK: u8 = 6;
 
 /// The textures in the file at `path`, each with its jobs: a file of one,
-/// or the UI's atlas, whose textures are redrawn in turn and the file
+/// painted in place or as a copy for each of those it's shared by, or the
+/// UI's atlas, whose textures are redrawn in turn and the file
 /// written once (it's 64 MB).
 fn paint_file(
     builder: &mut ModBuilder,
@@ -354,10 +358,10 @@ fn paint_file(
     checked: bool,
     reach: &Reach,
 ) -> Result<()> {
-    if let [(texture, jobs)] = textures
-        && texture.name.is_none()
-    {
-        return paint_texture(builder, texture, jobs, checked, reach);
+    if textures.iter().all(|(t, _)| t.name.is_none()) {
+        return textures
+            .iter()
+            .try_for_each(|(texture, jobs)| paint_texture(builder, texture, jobs, checked, reach));
     }
     let mut data = builder.read(path)?;
     for (texture, jobs) in textures {
@@ -380,10 +384,11 @@ fn paint_texture(
     paint_jobs(&mut rgba, jobs, checked)?;
     let drawn = redraw(&data, &rgba, |_, _| false)?;
     let copy = texture.copy.as_ref();
+    let named: Vec<_> = (copy.iter())
+        .flat_map(|c| c.names(texture.path()))
+        .collect();
     let names = copy.map(|c| {
-        let names = c
-            .names(texture.path())
-            .map(|(a, ms)| (a, reach.models(a, ms)));
+        let names = named.iter().map(|(a, ms)| (*a, reach.models(a, ms)));
         (c.mark, names.collect())
     });
     write_painted(builder, texture.path(), &drawn, names)?;
@@ -393,10 +398,11 @@ fn paint_texture(
         paint::matte(&mut rgba);
         let drawn = redraw(&data, &rgba, |_, _| false)?;
         // A copied albedo's metal map is shared too, so it's copied with it.
+        let models = copy.map_or(Vec::new(), |c| c.models.paths());
         let names = copy.map(|c| {
             (
                 c.mark,
-                vec![(name(metal), reach.models(name(metal), c.models))],
+                vec![(name(metal), reach.models(name(metal), &models))],
             )
         });
         write_painted(builder, metal, &drawn, names)?;
@@ -455,25 +461,33 @@ fn paint_jobs(rgba: &mut [u8], jobs: &[Job], checked: bool) -> Result<()> {
     let tints: Vec<_> = jobs
         .iter()
         .filter_map(|j| match j.write.kind {
-            Kind::Tint { part, .. } => Some((part, j)),
+            Kind::Tint { part, lifts, .. } => Some((part, lifts, j)),
             _ => None,
         })
         .collect();
-    let Some(&(part, job)) = tints.first() else {
+    if tints.is_empty() {
         paint::shift(rgba, &bands);
         return Ok(());
-    };
-    ensure!(
-        tints.len() == 1 && bands.iter().all(|b| b.part.apart(&part)),
-        "a tint shares its texels"
-    );
+    }
+    for (i, (part, ..)) in tints.iter().enumerate() {
+        let others = tints[..i].iter().map(|(other, ..)| other);
+        ensure!(
+            (others.chain(bands.iter().map(|b| &b.part))).all(|other| other.apart(part)),
+            "a tint shares its texels"
+        );
+    }
     let was = rgba.to_vec();
     paint::shift(rgba, &bands);
-    let luma = match job.write.like {
-        Some(like) => paint::luma(&like),
-        None => mean_luma(&was, part),
-    };
-    paint::tint_part(rgba, &was, part, brightened(job.goal, luma));
+    for (part, lifts, job) in tints {
+        let luma = match job.write.like {
+            Some(like) => paint::luma(&like),
+            None => mean_luma(&was, part),
+        };
+        match lifts {
+            true => paint::dye_part(rgba, &was, part, job.goal, luma),
+            false => paint::tint_part(rgba, &was, part, brightened(job.goal, luma)),
+        }
+    }
     Ok(())
 }
 

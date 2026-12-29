@@ -91,11 +91,11 @@ mod tests {
         };
         let parts: Vec<Part> = jobs.iter().map(part).collect();
         let texels = rgba.chunks(4).zip(was.chunks(4));
-        for (at, (px, was)) in paint::heights(was.len()).zip(texels) {
+        for (at, (px, was)) in paint::places(was.len()).zip(texels) {
             assert_eq!(px[3], was[3]);
             let taken = parts.iter().any(|p| p.take(was, at).is_some());
-            assert!(taken || px == was, "at {at}");
-            assert!(!taken || was[3] > 0, "a clear texel is painted at {at}");
+            assert!(taken || px == was, "at {at:?}");
+            assert!(!taken || was[3] > 0, "a clear texel is painted at {at:?}");
         }
     }
 

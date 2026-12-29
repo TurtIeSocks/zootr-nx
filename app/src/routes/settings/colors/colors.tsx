@@ -1,6 +1,7 @@
 import {
   Backpack,
   CloudSun,
+  Dog,
   Heart,
   PawPrint,
   Shirt,
@@ -36,7 +37,7 @@ import { SeasonRow } from "@/routes/settings/colors/season-row";
 import { SlotsPanel } from "@/routes/settings/colors/slots-panel";
 import { PaneActions } from "@/routes/settings/shared/pane-actions";
 import { useConfig } from "@/stores/config";
-import { saveDraft, useDraft } from "@/stores/draft";
+import { draftNow, saveDraft, useDraft } from "@/stores/draft";
 
 const GROUPS: { id: Group; label: string; icon: typeof Shirt }[] = [
   { id: "link", label: "Link", icon: Shirt },
@@ -44,6 +45,7 @@ const GROUPS: { id: Group; label: string; icon: typeof Shirt }[] = [
   { id: "masks", label: "Masks", icon: VenetianMask },
   { id: "bags", label: "Bags", icon: Backpack },
   { id: "epona", label: "Epona", icon: PawPrint },
+  { id: "dogs", label: "Dogs", icon: Dog },
   { id: "effects", label: "Effects", icon: Sparkles },
   { id: "world", label: "World", icon: CloudSun },
   { id: "hud", label: "HUD", icon: Heart },
@@ -62,7 +64,7 @@ export function Colors() {
         <PageHeader
           title="Colors"
           help="colors"
-          description="Recolor Link, his gear, masks and bags, Epona, Navi, sword slashes, the sky and the HUD, put the world in a season, and hang Christmas lights."
+          description="Recolor Link, his gear, masks and bags, Epona, the dogs, Navi, sword slashes, the sky and the HUD, put the world in a season, and hang Christmas lights."
           actions={<Actions />}
         />
         <SavedSets
@@ -88,6 +90,13 @@ export function Colors() {
 const paintable = (palettes: PaletteView[]) =>
   palettes.filter((p) => !p.problem).map((p) => p.id);
 
+/** A color drawn now for each unlocked palette of `ids`. */
+const draw = (ids: string[]) => {
+  const { colors, color_locks } = draftNow();
+  const unlocked = ids.filter((id) => !color_locks.includes(id));
+  return call(commands.colorsDraw(unlocked, colors));
+};
+
 /** Randomize, the season with the palettes, and the page's resets. */
 function Actions() {
   const run = useRun();
@@ -97,9 +106,9 @@ function Actions() {
   // One request: a save nested in `run` would be dropped as already running.
   const randomize = (drawNow: boolean) =>
     run(async () => {
-      const drawn = drawNow ? await call(commands.colorsDraw(ids)) : {};
+      const drawn = drawNow ? await draw(ids) : {};
       const colors = setAll(ids, (id) =>
-        drawNow ? { hex: drawn[id] ?? "#808080" } : "random",
+        drawNow ? (drawn[id] ?? "random") : "random",
       );
       const season = randomizeSeason(drawNow ? drawSeason() : "random");
       await saveDraft((c) => ({ ...colors(c), ...season(c) }));

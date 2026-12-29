@@ -8,8 +8,8 @@
 extern crate zootr_game;
 
 use zootr_game::{
-    actors, checks, copies, flags, flows, gamedata, joined, known, nearest, rng, rsdb, saved,
-    savefile, world,
+    actors, checks, copies, flags, flows, gamedata, joined, known, nearest, paths, rng, rsdb,
+    saved, savefile, world,
 };
 #[cfg(test)]
 use zootr_game::{game, items};
@@ -18,6 +18,7 @@ pub mod ammo;
 pub mod areas;
 pub mod bottles;
 pub mod buildings;
+pub mod dogs;
 pub mod dungeon;
 pub mod english;
 pub mod foes;

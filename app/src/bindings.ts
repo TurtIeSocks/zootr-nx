@@ -100,9 +100,9 @@ export const commands = {
 	colorsCatalog: (scope: Scope) => typedError<PaletteView[], string>(__TAURI_INVOKE("colors_catalog", { scope })),
 	/**
 	 *  A Random color for each of `ids` now, so the player can see and tweak
-	 *  it before generating.
+	 *  it before generating. `draft` is what the rest are set to.
 	 */
-	colorsDraw: (ids: string[]) => typedError<{ [key in string]: string }, string>(__TAURI_INVOKE("colors_draw", { ids })),
+	colorsDraw: (ids: string[], draft: { [key in string]: Pick }) => typedError<{ [key in string]: Picked }, string>(__TAURI_INVOKE("colors_draw", { ids, draft })),
 	/**
 	 *  Each slot's color, `#rrggbb`, when palette `id`'s first is `hex` and
 	 *  the rest follow it: where Split starts.
@@ -2508,7 +2508,7 @@ export type GroundWater = {
 	triangles: number,
 };
 
-export type Group = "link" | "gear" | "masks" | "bags" | "epona" | "effects" | "world" | "hud";
+export type Group = "link" | "gear" | "masks" | "bags" | "epona" | "dogs" | "effects" | "world" | "hud";
 
 /**  An item Link starts with. */
 export type Held = {
