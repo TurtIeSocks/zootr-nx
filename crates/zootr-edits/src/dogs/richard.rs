@@ -54,8 +54,8 @@ const RUNS: i32 = 28;
 const FADES: i32 = 4;
 /// How many times fainter he gets before he's gone.
 const FAINTER: u8 = 8;
-/// The speed he leaves at. 1 is a walk.
-const GEAR: i32 = 2;
+/// His run's speed, as his owner's scene has it. At 2 he only turns.
+const GEAR: i32 = 1;
 
 /// [`ROAMS`]: `gate` is open, and Link hasn't found him.
 pub(super) fn roams(gd: &GameData, gate: &str) -> Result<(String, Vec<Op>)> {
