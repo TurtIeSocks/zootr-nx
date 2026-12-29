@@ -619,7 +619,7 @@ Shorter minigames, waits and collections.
 | Any Fish Wins | Any fish you keep wins the prize |
 | Anju Wants One Cucco | One cucco in the pen is enough |
 | All Bowling Prizes on One Win | The first win gives all three prizes |
-| One Round of Skull Kid's Game | Win the first session for the prize |
+| One Round of Skull Kid's Game | Repeat one round of notes for the prize |
 | One Big Poe for Both | The first Big Poe sold gives both rewards |
 | Sure Win at the Treasure Chest Game | Every room's chests both hold the key |
 | One Super Cucco | Talon's game ends at the first super cucco found |

@@ -357,7 +357,7 @@ fn enhancement_defs() -> Vec<SettingDef> {
             Setting::MemoryGameOneRound,
             place::TIME_SAVERS,
             "One Round of Skull Kid's Game",
-            "Win the first session for the prize",
+            "Repeat one round of notes for the prize",
         ),
         number(
             Setting::BigPoeCount,
