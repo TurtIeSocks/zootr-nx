@@ -4859,13 +4859,13 @@
           }
         },
         {
-          "count": 491,
+          "count": 499,
           "when": {
             "setting": "enemy-drops-small"
           }
         },
         {
-          "count": -31,
+          "count": -32,
           "when": {
             "all": [
               {
