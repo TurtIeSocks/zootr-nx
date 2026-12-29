@@ -27,6 +27,16 @@ pub struct Puzzle {
 /// What only counts, shows or drops: no part of a puzzle.
 const ASIDE: &[&str] = &["TriForcePoint", "FairySpirit", "EnemyCounter"];
 
+/// The graphs of what stands alike all over the game, each no puzzle: a
+/// gossip stone's fairy, the ride on a bean's leaf, Link's bed and the
+/// fairy fountain.
+const REPEATS: &[&str] = &[
+    "GossipStoneWithFairySpirit",
+    "GetOnMagicBeanLeaf",
+    "LinkBedSet",
+    "FairyFountain",
+];
+
 /// Whether `name` is a thing a puzzle moves, and no foe, sound or marker.
 fn moved(name: &str) -> bool {
     ["Obj_", "Land_"].iter().any(|p| name.starts_with(p))
@@ -43,7 +53,8 @@ pub fn puzzles(romfs: &Romfs) -> Result<Arc<Vec<Puzzle>>> {
 
 fn read(wiring: &gates::Wiring) -> Vec<Puzzle> {
     let mut moves: BTreeMap<&str, BTreeMap<u64, String>> = BTreeMap::new();
-    for placed in &wiring.placed {
+    let one_off = |graph: &str| !REPEATS.iter().any(|r| graph.contains(r));
+    for placed in wiring.placed.iter().filter(|p| one_off(&p.graph)) {
         let things = (placed.actors.iter()).filter(|(.., name)| moved(name));
         (moves.entry(&placed.graph).or_default())
             .extend(things.map(|(_, hash, name)| (*hash, name.clone())));
@@ -71,6 +82,20 @@ fn read(wiring: &gates::Wiring) -> Vec<Puzzle> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Each of them is a graph still, and none is a puzzle.
+    #[test]
+    fn what_stands_all_over_the_game_is_no_puzzle() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let wiring = gates::wiring(&romfs).unwrap();
+        let puzzles = puzzles(&romfs).unwrap();
+        for name in REPEATS {
+            assert!(wiring.graphs.keys().any(|g| g.contains(name)), "{name}");
+            assert!(!puzzles.iter().any(|p| p.graph.contains(name)), "{name}");
+        }
+    }
 
     #[test]
     fn a_puzzle_moves_objects_and_no_foe_counter_or_drop() {
