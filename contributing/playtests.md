@@ -3,7 +3,7 @@
 A change to the game counts as played once someone has seen it there. A person's
 playtest and an agent's are worth the same. A pull request says which it was, or
 that nobody has played it yet. That's a fine answer: it's played before it
-merges.
+merges. The skill `.agents/skills/playtest/SKILL.md` walks through both.
 
 `zootr` below is `cargo run -q -p zootr-cli --`.
 

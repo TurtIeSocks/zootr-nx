@@ -36,13 +36,17 @@ help: ## List every target
 
 # `zootr live` reads the running game's memory, which macOS only allows a
 # binary signed with the debugger entitlement. Signing redoes every build.
-.PHONY: zootr live debug release open cli-release
+.PHONY: zootr live play-server debug release open cli-release
 zootr: ## Build the CLI and sign it for live reads
 	cargo build -p zootr-cli
 	codesign -f -s - --entitlements crates/zootr-cli/live.entitlements $(ZOOTR)
 
 live: zootr ## Print game values as they change (ARGS="--grep Rupee")
 	$(ZOOTR) live $(ARGS)
+
+play-server: ## Build the server agents play through, signed for live reads
+	cargo build --release -p zootr-mcp
+	$(if $(filter Darwin,$(shell uname -s)),codesign -f -s - --entitlements crates/zootr-cli/live.entitlements target/release/zootr-mcp)
 
 debug: ## Run the app in dev mode, signed for live reads (DEV_PORT=1700, or the first free)
 	@port=$(DEV_PORT); \
