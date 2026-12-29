@@ -4,11 +4,11 @@
 //! its own holder, and drops it on the heart piece face. Its own code sets
 //! the pot's Bool once that held prize is taken, and stops dropping it
 //! after (`main` 0x26eec90, 0x26ee010). A world pickup in the slot drops,
-//! but is taken by touch, never sets the Bool and comes back on every load
-//! (Mac, 2026-11-21). So the slot holds a stand-in built on the heart
-//! piece's own actor, which keeps its take: live, it set the Bool and
-//! stayed gone after a reload. The drop scene binds the piece by name, so
-//! it names the stand-in too.
+//! but one whose take plays no get never sets the Bool and comes back on
+//! every load (Mac, 2026-11-21). So the slot holds a stand-in built on the
+//! heart piece's own actor, whose every take plays one: taken by a touch, it
+//! set the Bool and stayed gone after a reload (played 2026-12-28). The drop
+//! scene binds the piece by name, so it names the stand-in too.
 //!
 //! An item shown a step at a time has a stand-in per step. The slot names
 //! the first, and the hook holds the one Link would get (`zootr-hook`'s
@@ -447,6 +447,35 @@ mod tests {
         )
         .unwrap()[0];
         assert!(flat.abs() < 0.05, "{flat}");
+    }
+
+    /// Link stood on a prize with the heart piece's own body, and it stayed
+    /// where it was (played 2026-12-28).
+    #[test]
+    fn the_prize_is_taken_as_a_heart_piece_is() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let dir = scratch::dir("zootr-goron-pot");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut tables = Tables::load(&romfs).unwrap();
+        let new_game = climbing();
+        let items = Items::new(&new_game, &[]);
+        let drops = deal(item::BOOMERANG);
+        write(&romfs, &mut builder, &mut tables, &drops, &items).unwrap();
+        standins::touch::write(&romfs, &mut builder).unwrap();
+        let param = |name: &str| builder.pack(name).unwrap().param().unwrap();
+        let (prize, piece) = (param(NEW), param(PIECE));
+        for key in [
+            field::ATTENTION_SENDER_REF,
+            field::LIFTABLE_REF,
+            field::AI_INFO_REF,
+            field::BLACKBOARD_REF,
+            actors::PHYSICS,
+        ] {
+            let taken = actors::component(&piece, key);
+            assert_eq!(actors::component(&prize, key), taken, "{key}");
+        }
     }
 
     /// The seed's own items too, which have no row until they're written.

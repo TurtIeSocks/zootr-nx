@@ -30,6 +30,7 @@ mod saves;
 mod seeds;
 mod stones;
 mod sweep;
+mod touch;
 mod unshuffled;
 mod vanilla;
 mod ways;

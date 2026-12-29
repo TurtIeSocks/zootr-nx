@@ -422,6 +422,7 @@ impl<'a> Parts<'a> {
             sheik_crater::write(romfs, builder)?;
             crate::running_man::write(romfs, builder)?;
             woods_tunnel::write(romfs, builder)?;
+            crate::standins::touch::write(romfs, builder)?;
         }
         crate::left_alive::write(romfs, builder, new_game)?;
         crate::moat::write(romfs, builder, new_game)?;

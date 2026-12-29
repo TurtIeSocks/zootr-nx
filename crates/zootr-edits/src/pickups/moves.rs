@@ -384,6 +384,7 @@ mod tests {
     use crate::game::dev_dump;
     use crate::known::{Name, field, item};
     use crate::settings::{NewGame, Setting, Words};
+    use crate::standins::touch::UNASKED_TAKE;
 
     /// The fields that swap an actor or a drop, not the rises that seat it.
     fn swaps(fields: &[String]) -> usize {
@@ -847,6 +848,10 @@ mod tests {
         // Every take plays its get, so the event graph marks it (`taken`).
         let many = field::PLAY_GET_EVENT_MANY_TIMES.get();
         assert_eq!(pouch.get(many), Some(&Byml::Bool(true)));
+        // A touch does, one Link already has too.
+        for key in UNASKED_TAKE {
+            assert_eq!(pouch.get(key.get()), Some(&Byml::Bool(true)), "{key}");
+        }
 
         // The pots' drops: built on a pickup that lands, keeping how
         // it falls and bounces over the boomerang's table.

@@ -4,7 +4,6 @@
 //! itself is [`freeze`], its ice [`look`].
 
 mod freeze;
-mod get;
 mod look;
 mod names;
 
@@ -16,7 +15,6 @@ use ounce_romfs::Romfs;
 
 pub(crate) use freeze::adult_effects;
 pub use freeze::{event, flow, sensor, thaw};
-pub use get::one_page;
 #[cfg(any(test, feature = "fixture"))]
 pub use look::SHELLS;
 pub use look::look;
@@ -54,7 +52,7 @@ pub static DISGUISED: LazyLock<Vec<String>> =
 /// same seed.
 const SALT: u64 = 0x1ce7_7a95_f001_0001;
 /// The pouch categories that are junk: rupees, ammo and recovery.
-const JUNK: [Category; 3] = [Category::Rupee, Category::Ammo, Category::Recovery];
+pub(crate) const JUNK: [Category; 3] = [Category::Rupee, Category::Ammo, Category::Recovery];
 
 /// [`POOLED`] as the item the pool holds.
 pub fn pooled() -> ItemName {
