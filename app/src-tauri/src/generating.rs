@@ -100,7 +100,7 @@ mod tests {
             if let Some(stop) = &*generating.stop.lock().unwrap() {
                 stop.stop();
             }
-            assert!(first.step(Step::Writing).is_err(), "Stop reached it");
+            assert!(first.step(Step::Events).is_err(), "Stop reached it");
             Ok(())
         };
         generating.stoppable(first.stopper(), job).unwrap();

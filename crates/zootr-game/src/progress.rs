@@ -22,19 +22,32 @@ pub enum Step {
     Checks,
     Logic,
     Placing,
-    Writing,
+    /// The first step of writing the mod, and those up to `Looks` the rest.
+    Events,
+    Text,
+    Items,
+    Models,
+    Pickups,
+    Maps,
+    Looks,
     Spoiler,
     Installing,
     Rebuilding,
 }
 
 /// Every step, in the order a run takes them.
-pub const STEPS: [Step; 8] = [
+pub const STEPS: [Step; 14] = [
     Step::Dump,
     Step::Checks,
     Step::Logic,
     Step::Placing,
-    Step::Writing,
+    Step::Events,
+    Step::Text,
+    Step::Items,
+    Step::Models,
+    Step::Pickups,
+    Step::Maps,
+    Step::Looks,
     Step::Spoiler,
     Step::Installing,
     Step::Rebuilding,
@@ -48,7 +61,13 @@ impl Step {
             Step::Checks => "reading checks",
             Step::Logic => "building logic",
             Step::Placing => "placing items",
-            Step::Writing => "writing the mod",
+            Step::Events => "writing events",
+            Step::Text => "writing text",
+            Step::Items => "making items and souls",
+            Step::Models => "making keys, marks and chests",
+            Step::Pickups => "making pickups",
+            Step::Maps => "writing maps",
+            Step::Looks => "adding music and colors",
             Step::Spoiler => "writing the spoiler",
             Step::Installing => "installing",
             Step::Rebuilding => "rebuilding the game",
@@ -266,7 +285,7 @@ impl Run {
         now.step = Some((step, Instant::now()));
         now.reached.push(step);
         self.send(StepEvent::Began { step });
-        if step == Step::Writing && !now.target.is_empty() {
+        if step == Step::Events && !now.target.is_empty() {
             now.detail = now.target.clone();
             self.send(StepEvent::Detail {
                 text: now.detail.clone(),
@@ -377,9 +396,9 @@ mod tests {
             let began = matches!(e, StepEvent::Began { .. });
             assert!(!began, "a sink that panics");
         });
-        let started = std::thread::scope(|s| s.spawn(|| run.step(Step::Writing)).join());
+        let started = std::thread::scope(|s| s.spawn(|| run.step(Step::Events)).join());
         assert!(started.is_err());
-        assert!(run.reached(Step::Writing));
+        assert!(run.reached(Step::Events));
     }
 
     /// A run whose events land in the returned list.
@@ -455,9 +474,9 @@ mod tests {
         run.check().unwrap();
         run.stopper().stop();
         assert!(stopped(&run.check().unwrap_err()).is_some());
-        let err = run.step(Step::Writing).unwrap_err();
+        let err = run.step(Step::Events).unwrap_err();
         assert!(!stopped(&err).unwrap().took_off);
-        assert!(run.reached(Step::Placing) && !run.reached(Step::Writing));
+        assert!(run.reached(Step::Placing) && !run.reached(Step::Events));
         run.end(&Err::<(), _>(err));
         let events = events.lock().unwrap();
         assert!(matches!(
@@ -480,7 +499,7 @@ mod tests {
     fn writing_the_mod_names_its_target_and_a_failure_keeps_its_error() {
         let (run, events) = heard();
         run.target("t");
-        run.step(Step::Writing).unwrap();
+        run.step(Step::Events).unwrap();
         run.end(&Err::<(), _>(anyhow::anyhow!("broke")));
         let events = events.lock().unwrap();
         assert!(matches!(&events[2], StepEvent::Ended { detail, .. } if detail == "t"));

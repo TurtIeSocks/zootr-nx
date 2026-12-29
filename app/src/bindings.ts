@@ -872,7 +872,7 @@ export const events = {
 /* Constants */
 export const FLOAT_BAR = 28.0 as const;
 
-export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing the mod","step":"writing"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
+export const STEPS = [{"name":"reading the dump","step":"dump"},{"name":"reading checks","step":"checks"},{"name":"building logic","step":"logic"},{"name":"placing items","step":"placing"},{"name":"writing events","step":"events"},{"name":"writing text","step":"text"},{"name":"making items and souls","step":"items"},{"name":"making keys, marks and chests","step":"models"},{"name":"making pickups","step":"pickups"},{"name":"writing maps","step":"maps"},{"name":"adding music and colors","step":"looks"},{"name":"writing the spoiler","step":"spoiler"},{"name":"installing","step":"installing"},{"name":"rebuilding the game","step":"rebuilding"}] as const;
 
 export const TRACKER_COLUMNS = 15 as const;
 
@@ -4596,7 +4596,9 @@ export type StatusOf = {
  *  The steps of generating and installing a seed, in order, and the one
  *  of rebuilding a game.
  */
-export type Step = "dump" | "checks" | "logic" | "placing" | "writing" | "spoiler" | "installing" | "rebuilding";
+export type Step = "dump" | "checks" | "logic" | "placing" | 
+/**  The first step of writing the mod, and those up to `Looks` the rest. */
+"events" | "text" | "items" | "models" | "pickups" | "maps" | "looks" | "spoiler" | "installing" | "rebuilding";
 
 /**  What a run reports as it goes. */
 export type StepEvent = { kind: "began"; step: Step } | 
