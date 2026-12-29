@@ -255,7 +255,9 @@ fn seeds(
             for a in r.file.arrival.iter().filter(|a| Some(a.hash) == arrival) {
                 seed(p.pose.at, (room, part_of(a.part)), 0.0);
             }
-            for c in r.file.check.iter().filter(|c| Some(c.hash) == p.hash) {
+            // One fetched from a part lies in another.
+            let lie = r.file.check.iter().filter(|c| !c.fetched);
+            for c in lie.filter(|c| Some(c.hash) == p.hash) {
                 seed(p.pose.at, (room, part_of(c.part)), 0.0);
             }
             if p.hash.and_then(|h| numbered.get(&h)) == Some(&room) {

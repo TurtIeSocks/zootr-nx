@@ -29,6 +29,7 @@ mod clear;
 mod covered;
 mod cut;
 mod drafts;
+mod fetched;
 mod heights;
 mod homes;
 mod join;
@@ -44,9 +45,10 @@ pub use batch::Batch;
 pub use checks::set_check;
 pub(super) use checks::set_checks;
 pub use clear::{Clears, Kept, clear, clears, stays};
-pub use covered::{covered, leads};
+pub use covered::covered;
 pub use cut::Half;
 pub use drafts::{DRAFTED, DraftLink, linked};
+pub use fetched::{DraftCheck, drop_fetched, fetches_covered, may_fetch};
 pub use heights::Known;
 pub use join::{joinable, links_between, zone_name};
 pub use outline::{OnMap, Outline, Sorted, Stands, Thing, outline_zone};
@@ -112,8 +114,8 @@ pub enum LinkEdit<'a> {
     /// Where its arrow is on the map, and that of the link back while the
     /// two are a pair, or none, where the map picks.
     Place(LinkAt<'a>, Option<Ends>),
-    /// Drafts of one map, each a guess: at least one.
-    Draft(&'a [DraftLink<'a>]),
+    /// Drafts of one map, each a guess: at least one of the two.
+    Draft(&'a [DraftLink<'a>], &'a [DraftCheck<'a>]),
 }
 
 impl LinkEdit<'_> {
@@ -121,7 +123,11 @@ impl LinkEdit<'_> {
     pub fn room<'b>(&self, book: &'b Book) -> Result<&'b Room> {
         let at = match self {
             LinkEdit::Add(new) => &new.at,
-            LinkEdit::Draft(new) => &new.first().context("no drafts")?.at,
+            LinkEdit::Draft(links, checks) => {
+                let checks = checks.first().map(|c| c.leaf);
+                let leaf = links.first().map(|l| l.at.leaf).or(checks);
+                return drawn(book, leaf.context("no drafts")?);
+            }
             LinkEdit::Change(at, _)
             | LinkEdit::Both(at, _)
             | LinkEdit::Ages(at, _)
@@ -368,7 +374,10 @@ pub fn relink(files: Files, book: &Book, edit: &LinkEdit) -> Result<Files> {
     let edit = new.as_ref().unwrap_or(edit);
     let edits = match edit {
         LinkEdit::Add(new) => add_link(book, &new.at, new.needs, new.why, new.both),
-        LinkEdit::Draft(new) => drafts::draft_links(book, new),
+        LinkEdit::Draft(links, checks) => drafts::draft_links(book, links).and_then(|mut edits| {
+            edits.extend(fetched::draft_checks(book, checks)?);
+            Ok(edits)
+        }),
         LinkEdit::Change(at, change) => change_link(book, at, change),
         LinkEdit::Both(at, both) => set_both(book, at, *both),
         LinkEdit::Delete(at) => delete_link(book, at),

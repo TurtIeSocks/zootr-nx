@@ -92,10 +92,13 @@ mod tests {
         };
         relinked(
             &dir,
-            LinkEdit::Draft(&[
-                draft(at(MAIN, zone), "always"),
-                draft(at(zone, MAIN), "swim"),
-            ]),
+            LinkEdit::Draft(
+                &[
+                    draft(at(MAIN, zone), "always"),
+                    draft(at(zone, MAIN), "swim"),
+                ],
+                &[],
+            ),
         );
         let had = [
             (MAIN, Via::Walk, "always".to_owned(), true, Some(ENDS)),
@@ -103,7 +106,7 @@ mod tests {
         ];
         assert_eq!(links(), had);
         // By another way, but the two are linked.
-        relinked(&dir, LinkEdit::Draft(&[draft(at(MAIN, zone), "swim")]));
+        relinked(&dir, LinkEdit::Draft(&[draft(at(MAIN, zone), "swim")], &[]));
         assert_eq!(links(), had);
         review(&dir, &Entry::Link(at(MAIN, zone))).unwrap();
         assert!(!links()[0].3);

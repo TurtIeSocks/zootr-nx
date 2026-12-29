@@ -16,7 +16,7 @@ use super::homes::{Homes, map_rooms};
 use super::{Edits, Files};
 use crate::logic::insides;
 use crate::rules::Book;
-use crate::rules::rooms::{Key, LOCK, Link, MAIN, Room, spots};
+use crate::rules::rooms::{Key, LOCK, Link, MAIN, Room, part_of, spots};
 
 /// What clearing a map takes away.
 #[derive(Debug, Default, PartialEq)]
@@ -30,6 +30,8 @@ pub struct Clears {
     pub reviewed: usize,
     /// The other drafts no one has reviewed, as between two rooms.
     pub drafts: usize,
+    /// The checks fetched from a zone that goes, once for each.
+    pub fetched: usize,
     /// The small-key doors inside one room, which open with its zones gone.
     pub locks: usize,
     /// How many of the zones kept have an outline, which goes.
@@ -119,6 +121,9 @@ pub fn clears(book: &Book, node: &str) -> Result<Clears> {
         }
         let between = |l: &&Link| unread(l) && !map.within(n, l);
         out.drafts += r.file.link.iter().filter(between).count();
+        out.fetched += (r.file.check.iter())
+            .filter(|c| c.fetched && map.homes.contains_key(&(n, part_of(c.part))))
+            .count();
         had.extend((r.file.link.iter()).flat_map(|l| locks(&l.needs)));
         for j in map.joins(r).0 {
             let (rule, _) = j.rule(&map, r)?;
@@ -172,7 +177,6 @@ mod tests {
     use super::super::drafts::{DRAFTED, DraftLink};
     use super::super::{LinkAt, LinkEdit, drawn, load, relink};
     use super::*;
-    use crate::rules::rooms::part_of;
     use crate::rules::rooms::write::deku_scratch;
     use crate::rules::{ALWAYS, data};
 
@@ -328,7 +332,7 @@ mod tests {
             why: &format!("{DRAFTED}Fake gap"),
             ends,
         };
-        let drafted = relink(files.clone(), &book, &LinkEdit::Draft(&[draft])).unwrap();
+        let drafted = relink(files.clone(), &book, &LinkEdit::Draft(&[draft], &[])).unwrap();
         let links = |files: &Files| -> Vec<String> {
             let after = read(&clear(files.clone(), &read(files), &room.node).unwrap());
             let rooms = after.rooms.iter().filter(|r| r.node == room.node);

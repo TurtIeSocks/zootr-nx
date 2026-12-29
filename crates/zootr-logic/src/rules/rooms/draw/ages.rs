@@ -216,7 +216,7 @@ pub(super) fn too(book: &Book, edit: &LinkEdit) -> Result<Option<Edits>> {
         | LinkEdit::Both(at, _)
         | LinkEdit::Place(at, _)
         | LinkEdit::Delete(at) => at,
-        LinkEdit::Ages(..) | LinkEdit::Draft(_) => return Ok(None),
+        LinkEdit::Ages(..) | LinkEdit::Draft(..) => return Ok(None),
     };
     let Some((other, their)) = there(book, room, at) else {
         return Ok(None);

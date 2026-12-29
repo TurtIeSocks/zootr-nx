@@ -245,6 +245,10 @@ pub struct Check {
     pub quest_gate_ok: Option<String>,
     /// The part of the room it stands in, when not [`MAIN`].
     pub part: Option<Key>,
+    /// It doesn't lie in `part`: Link stands there and brings it to him with
+    /// the Boomerang or a hookshot (fetched checks spec).
+    #[serde(default)]
+    pub fetched: bool,
     /// The spot derive wrote for `part` (`pins`): yours names it beside
     /// the letter, which a rederive may give another part.
     #[serde(rename = "part-at")]
@@ -270,6 +274,7 @@ debug_but_origin!(Check {
     evidence,
     quest_gate_ok,
     part,
+    fetched,
     part_at,
     confirmed,
     expr

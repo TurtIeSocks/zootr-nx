@@ -12,13 +12,13 @@ use zootr_derive::map::drawn::areas;
 use zootr_derive::map::ground::{Clip, Ground, Place};
 use zootr_derive::nav::bounds::rooms_on;
 use zootr_game::known::MapName;
-use zootr_logic::rules::Book;
-use zootr_logic::rules::rooms::draw::leads;
-use zootr_logic::rules::rooms::part_of;
+use zootr_logic::logic::added::kind_need;
+use zootr_logic::rules::rooms::draw::{DraftCheck, fetches_covered, may_fetch};
+use zootr_logic::rules::{ALWAYS, Book};
 use zootr_seed::map::shown::Shown;
 
-/// Prints each check of `map` fetched from a zone that isn't its own, by the
-/// logic data in `data` or what's built in.
+/// Prints each check of `map` a zone fetches that nothing else gets Link to, by
+/// the logic data in `data` or what's built in.
 pub(super) fn fetches(romfs: &Romfs, map: &MapName, data: Option<&Path>) -> Result<()> {
     let areas = areas(romfs)?;
     let (area, child) = (areas.iter())
@@ -52,40 +52,43 @@ pub(super) fn fetches(romfs: &Romfs, map: &MapName, data: Option<&Path>) -> Resu
         started.elapsed().as_secs_f32(),
         zones.len()
     );
-    let (mut new, mut walked, mut adrift) = (0, 0, BTreeSet::new());
-    for f in &found {
+    let kinds: Vec<String> = (found.iter())
+        .map(|f| {
+            let check = every.iter().find(|c| c.hash == f.hash);
+            let need = check.and_then(|c| kind_need(&book, c));
+            need.map_or_else(|| ALWAYS.to_owned(), |(word, _)| word)
+        })
+        .collect();
+    let (lie, adrift): (Vec<_>, Vec<_>) =
+        (found.iter().zip(&kinds)).partition(|(f, _)| may_fetch(&book, f.hash));
+    let drafts: Vec<DraftCheck> = (lie.iter())
+        .map(|(f, kind)| {
+            let (room, part) = zones[f.from];
+            DraftCheck {
+                leaf: &room.leaf,
+                part: part.key,
+                hash: f.hash,
+                needs: f.needs(),
+                why: "",
+                kind,
+                far: f.far,
+            }
+        })
+        .collect();
+    let covered = fetches_covered(&book, &[], &drafts, &vec![false; drafts.len()])?;
+    for (((f, _), d), _) in (lie.iter().zip(&drafts).zip(&covered)).filter(|(_, gone)| !**gone) {
         let (room, part) = zones[f.from];
-        let from = (room.file.room, part.key);
-        let own: Vec<_> = (rooms.iter())
-            .flat_map(|r| r.file.check.iter().map(move |c| (r.file.room, c)))
-            .filter(|(_, c)| c.hash == f.hash)
-            .collect();
-        if own.is_empty() {
-            adrift.insert(f.name.as_str());
-        }
-        let stands = |to: (u32, _)| {
-            to == from || (f.with.iter()).all(|w| leads(&book, &room.node, from, to, w.word()))
-        };
-        if own.iter().any(|(r, c)| stands((*r, part_of(c.part)))) {
-            walked += 1;
-            continue;
-        }
-        new += 1;
-        let with: Vec<&str> = f.with.iter().map(|w| w.word()).collect();
-        let at = own.iter().map(|(r, c)| format!("{r}{}", part_of(c.part)));
         let [x, y, z] = f.stand;
         println!(
-            "{:44} in {:8} from {}{}: {:4.1} m [{}] at {x:.1},{y:.1},{z:.1}",
-            f.name,
-            at.collect::<Vec<_>>().join(" "),
-            from.0,
-            from.1,
-            f.far,
-            with.join(" or "),
+            "{:44} from {}{}: {:4.1} m [{}] at {x:.1},{y:.1},{z:.1}",
+            f.name, room.file.room, part.key, f.far, d.needs,
         );
     }
+    let gone = covered.iter().filter(|gone| **gone).count();
+    let adrift: BTreeSet<&str> = adrift.iter().map(|(f, _)| f.name.as_str()).collect();
     println!(
-        "{new} new, {walked} he walks to, {} in no zone: {adrift:?}",
+        "{} new, {gone} he gets to anyway, {} in no drawn place: {adrift:?}",
+        covered.len() - gone,
         adrift.len()
     );
     Ok(())

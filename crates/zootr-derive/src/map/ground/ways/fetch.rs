@@ -50,6 +50,16 @@ pub struct Fetch {
     pub with: Vec<Ability>,
 }
 
+impl Fetch {
+    /// Its rule: either weapon that gets this far, or the Longshot alone.
+    pub fn needs(&self) -> &'static str {
+        match self.with.contains(&Ability::Hookshot) {
+            true => Ability::Fetch.word(),
+            false => Ability::Longshot.word(),
+        }
+    }
+}
+
 /// The weapons that bring back what's `d` m from Link's hand.
 fn with(d: f32) -> Vec<Ability> {
     let mut all = limits().reaching(d);
@@ -76,7 +86,6 @@ impl Ground {
         let graph = floor.level.graph();
         let first = floor.level.floors.unwrap_or(usize::MAX);
         let (own, of) = faces_of(&graph, places, first);
-        let hand = |[x, y, z]: [f32; 3]| [x, y + HAND, z];
         // The rim of another zone's rock lies under a river's outline as often
         // as not: he stands on the zone's own floor.
         let mut pieces = Pieces::new(of.len());
@@ -97,8 +106,7 @@ impl Ground {
         let mut floors: Vec<Vec<(usize, f32)>> = vec![vec![]; places.len()];
         for (f, &c) in graph.centers.iter().enumerate() {
             if let Some(p) = of[f].filter(|p| !deep[f] && main[*p].contains(&piece[f])) {
-                let corners = graph.mesh.ring(f).iter().map(|e| graph.mesh.vertices[e.a]);
-                floors[p].push((f, corners.map(|q| dist(q, c)).fold(0.0, f32::max)));
+                floors[p].push((f, wide(&graph, f, c)));
             }
         }
         let checks = checks_in(&floor.map, &every);
@@ -108,18 +116,8 @@ impl Ground {
             if graph.sunk(at) || !self.over(at, state).is_empty() {
                 return vec![];
             }
-            let nearest = |floor: &Vec<(usize, f32)>| {
-                let near = (floor.iter())
-                    .filter(|(f, wide)| dist(hand(graph.centers[*f]), at) - wide <= REACH_MAX);
-                let mut spots: Vec<([f32; 3], f32)> = (near.flat_map(|(f, _)| spots(&graph, *f)))
-                    .map(|q| (q, dist(hand(q), at)))
-                    .filter(|(_, d)| !with(*d).is_empty())
-                    .collect();
-                spots.sort_by(|a, b| a.1.total_cmp(&b.1));
-                spots.into_iter().find(|(q, _)| graph.sees(*q, at))
-            };
             (floors.iter().enumerate())
-                .filter_map(|(from, floor)| Some((from, nearest(floor)?)))
+                .filter_map(|(from, floor)| Some((from, nearest(&graph, floor, at)?)))
                 .map(|(from, (stand, far))| Fetch {
                     hash: *hash,
                     name: name.clone(),
@@ -133,6 +131,25 @@ impl Ground {
         });
         Ok(found.into_iter().flatten().collect())
     }
+}
+
+/// How far round its middle `c` face `f` of `graph` runs, in m.
+fn wide(graph: &Graph, f: usize, c: [f32; 3]) -> f32 {
+    let corners = graph.mesh.ring(f).iter().map(|e| graph.mesh.vertices[e.a]);
+    corners.map(|q| dist(q, c)).fold(0.0, f32::max)
+}
+
+/// The nearest spot on `floor`, faces of `graph` with how wide each is, that
+/// what's at `at` is brought back to, and how far his hand is from it.
+fn nearest(graph: &Graph, floor: &[(usize, f32)], at: [f32; 3]) -> Option<([f32; 3], f32)> {
+    let far = |[x, y, z]: [f32; 3]| dist([x, y + HAND, z], at);
+    let near = (floor.iter()).filter(|(f, wide)| far(graph.centers[*f]) - wide <= REACH_MAX);
+    let mut spots: Vec<([f32; 3], f32)> = (near.flat_map(|(f, _)| spots(graph, *f)))
+        .map(|q| (q, far(q)))
+        .filter(|(_, d)| !with(*d).is_empty())
+        .collect();
+    spots.sort_by(|a, b| a.1.total_cmp(&b.1));
+    spots.into_iter().find(|(q, _)| graph.sees(*q, at))
 }
 
 /// The spots of face `f` of `graph` he's tried at: its middle, and one each
@@ -151,4 +168,77 @@ fn spots(graph: &Graph, f: usize) -> Vec<[f32; 3]> {
     (over.filter_map(|(x, z)| Some([x, graph.mesh.height_on(f, x, z)?, z])))
         .chain([graph.centers[f]])
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use oot_api::Check;
+    use zootr_game::known::map;
+    use zootr_seed::map::shown::Shown;
+
+    use super::*;
+    use crate::derive::rooms::beans::every_check;
+    use crate::nav::bounds::rooms_on;
+    use crate::nav::fixture::{mesh, quad};
+    use crate::nav::graph::step_up;
+    use crate::nav::mesh::{Wall, Walls};
+
+    /// A floor 2 m wide, and what's `x` m along from its edge and as high as
+    /// his hand: near enough for either weapon, for the Longshot alone, too
+    /// far for both, and behind a wall.
+    #[test]
+    fn a_pickup_comes_back_from_the_nearest_spot_that_sees_it() {
+        let m = mesh(&[quad(-2.0, 0.0, 0.0, 2.0, 0.0)]);
+        let floor = |g: &Graph| vec![(0, wide(g, 0, g.centers[0]))];
+        let open = Graph::build(&m, &[], step_up());
+        let from = |g: &Graph, x: f32| nearest(g, &floor(g), [x, HAND, 1.0]);
+        let (stand, far) = from(&open, 6.0).unwrap();
+        assert!(stand[0].abs() < 0.01 && (far - 6.0).abs() < 0.01, "{far}");
+        assert_eq!(with(far), [Ability::Boomerang, Ability::Hookshot]);
+        assert_eq!(with(from(&open, 14.0).unwrap().1), [Ability::Longshot]);
+        assert_eq!(from(&open, 18.0), None);
+        let (p, q, r, t) = (
+            [3.0, -1.0, -20.0],
+            [3.0, 9.0, -20.0],
+            [3.0, 9.0, 20.0],
+            [3.0, -1.0, 20.0],
+        );
+        let wall = Walls::solid_only(vec![Wall::new("FakeWall", vec![[p, q, r], [p, r, t]])]);
+        let shut = Graph::build(&m, &[], step_up()).with_walls(&wall);
+        assert_eq!(from(&shut, 6.0), None);
+    }
+
+    /// The lone platform by Zora's Domain, played on 2026-12-28: the
+    /// Longshot brings its Piece of Heart to Zora Loop, and nothing does to
+    /// the river under it.
+    #[test]
+    fn the_near_domain_heart_comes_back_to_zora_loop() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let river = map::ZORA_RIVER_CHILD;
+        let book = Book::load().unwrap();
+        let (names, places): (Vec<_>, Vec<_>) = (rooms_on(&book, river).iter())
+            .flat_map(|r| r.file.part.iter().map(move |p| (r, p)))
+            .filter_map(|(r, p)| {
+                let name = r.file.part_names().get(&p.key)?.to_string();
+                Some((name, Place::of(&r.file, p)?))
+            })
+            .unzip();
+        let mut every = every_check(&romfs).unwrap();
+        every.retain(|c| c.hash == Check::ZRNearDomainFreestandingPoH.hash());
+        let ground = Ground::of(&romfs, river, None).unwrap();
+        let state = Shown::new_file(true);
+        let found = ground
+            .fetches(&romfs, river, (&book, &places), &every, &state)
+            .unwrap();
+        let from: Vec<(&str, &str)> = (found.iter())
+            .map(|f| (&*names[f.from], f.needs()))
+            .collect();
+        assert!(from.contains(&("Zora Loop", "longshot")), "{from:?}");
+        assert!(
+            !from.iter().any(|(name, _)| name.contains("River")),
+            "{from:?}"
+        );
+    }
 }

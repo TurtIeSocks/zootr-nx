@@ -13,14 +13,14 @@ use crate::rules::{ALWAYS, Book, Expr, NEVER, parse};
 pub type Zone = (u32, Key);
 
 /// A way from a zone to another, and what it asks.
-struct Edge<'a> {
-    from: Zone,
-    to: Zone,
-    needs: &'a Expr,
+pub(super) struct Edge<'a> {
+    pub from: Zone,
+    pub to: Zone,
+    pub needs: &'a Expr,
 }
 
 /// Each way `rule` can be met: the words it takes.
-fn ways(rule: &Expr) -> Vec<BTreeSet<&str>> {
+pub(super) fn ways(rule: &Expr) -> Vec<BTreeSet<&str>> {
     match rule {
         Expr::Word(w) => vec![BTreeSet::from([w.as_str()])],
         Expr::Any(any) => any.iter().flat_map(ways).collect(),
@@ -34,7 +34,7 @@ fn ways(rule: &Expr) -> Vec<BTreeSet<&str>> {
 }
 
 /// Whether `held` meets `rule`: a word itself, or what the word stands for.
-fn met(book: &Book, rule: &Expr, held: &BTreeSet<&str>) -> bool {
+pub(super) fn met(book: &Book, rule: &Expr, held: &BTreeSet<&str>) -> bool {
     match rule {
         Expr::Any(any) => any.iter().any(|e| met(book, e, held)),
         Expr::All(all) => all.iter().all(|e| met(book, e, held)),
@@ -47,7 +47,13 @@ fn met(book: &Book, rule: &Expr, held: &BTreeSet<&str>) -> bool {
 }
 
 /// Whether `held` gets Link from `from` to `to` over `edges`.
-fn gets(book: &Book, edges: &[&Edge], from: Zone, to: Zone, held: &BTreeSet<&str>) -> bool {
+pub(super) fn gets(
+    book: &Book,
+    edges: &[&Edge],
+    from: Zone,
+    to: Zone,
+    held: &BTreeSet<&str>,
+) -> bool {
     let open: Vec<_> = (edges.iter())
         .filter(|e| met(book, e.needs, held))
         .collect();
@@ -63,7 +69,7 @@ fn gets(book: &Book, edges: &[&Edge], from: Zone, to: Zone, held: &BTreeSet<&str
 }
 
 /// The links of `node`'s rooms Link may take.
-fn edges<'a>(book: &'a Book, node: &str) -> Vec<Edge<'a>> {
+pub(super) fn edges<'a>(book: &'a Book, node: &str) -> Vec<Edge<'a>> {
     let on = |l: &&Link| !l.off && l.needs != NEVER;
     (book.rooms.iter())
         .filter(|r| r.node == *node)
@@ -74,19 +80,6 @@ fn edges<'a>(book: &'a Book, node: &str) -> Vec<Edge<'a>> {
             needs: &l.expr,
         })
         .collect()
-}
-
-/// Whether `node`'s links get Link from zone `from` to `to` with nothing but
-/// what `word` names.
-pub fn leads(book: &Book, node: &str, from: Zone, to: Zone, word: &str) -> bool {
-    let edges = edges(book, node);
-    gets(
-        book,
-        &edges.iter().collect::<Vec<_>>(),
-        from,
-        to,
-        &BTreeSet::from([word]),
-    )
 }
 
 /// How late a way is taken, so how soon it's left out.
@@ -232,7 +225,7 @@ mod tests {
         assert_eq!(left.iter().filter(|gone| **gone).count(), 2);
         assert!(left.chunks(2).all(|way| way[0] == way[1]));
         // The map's own links count.
-        relinked(&dir, LinkEdit::Draft(&walks[..1]));
+        relinked(&dir, LinkEdit::Draft(&walks[..1], &[]));
         assert_eq!(of(&walks[1..], &none[1..]), gone[1..]);
     }
 }

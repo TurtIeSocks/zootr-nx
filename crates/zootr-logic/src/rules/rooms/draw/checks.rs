@@ -81,6 +81,15 @@ fn save(
 ) -> Result<()> {
     let (mut fields, mut drop) = moved;
     if let Some(to) = to {
+        let all = || {
+            (book.rooms.iter().filter(|r| r.drawn))
+                .flat_map(|r| &r.file.check)
+                .filter(|o| o.hash == c.hash)
+        };
+        ensure!(
+            !matches!(to, Rule::Kind) || !all().any(|o| o.fetched),
+            "it's fetched from another zone too, so it says its own rule: `always` for none"
+        );
         let (set, gone) = match to {
             Rule::Kind => (vec![], vec!["needs", "why"]),
             Rule::Own { needs, why } => (rule(&kept(book, room, needs)?, why), vec![]),
@@ -90,9 +99,8 @@ fn save(
             Rule::Kind => o.own(),
             Rule::Own { .. } => changed && (!o.own() || o.needs == c.needs),
         };
-        let copies = (book.rooms.iter().filter(|r| r.drawn))
-            .flat_map(|r| &r.file.check)
-            .filter(|o| o.hash == c.hash && o.origin != c.origin);
+        // A copy it's fetched from asks by how far it is: it goes its own way.
+        let copies = all().filter(|o| o.origin != c.origin && !o.fetched && !c.fetched);
         for o in copies.filter(follows) {
             edits.change(&o.origin, "[[check]]", set.clone(), saved(&gone));
         }
