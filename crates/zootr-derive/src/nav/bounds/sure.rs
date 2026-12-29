@@ -31,9 +31,11 @@ const DOORWAY: f32 = 1.5;
 /// be for a face to be surely the nearest's.
 const SURELY: f32 = 3.0;
 
-/// An `Area`'s shape before its placement scales it, 1 m wide. The game
-/// gives it one as it's made, so its pack doesn't say where its base is.
-const AREA: ([f32; 3], [f32; 3]) = ([-0.5, -0.5, -0.5], [0.5, 1.0, 0.5]);
+/// An `Area`'s shape before its placement scales it: it reaches its scale
+/// each way and stands on its placement, both measured in the game. Its top
+/// isn't, so it's as tall as it's wide, and Link's body meets one a little
+/// over his feet.
+const AREA: ([f32; 3], [f32; 3]) = ([-1.0, -0.5, -1.0], [1.0, 2.0, 1.0]);
 
 /// What says a face is in a part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -393,6 +395,19 @@ mod tests {
         };
         assert_eq!(past(wide(17.0, -1.0)), [true, true, false]);
         assert_eq!(past(wide(17.0, 6.0)), [true; 3], "over his head");
+    }
+
+    /// Played: he walked on at the first spot, and the next step took him to
+    /// Hyrule Field.
+    #[test]
+    fn a_way_out_takes_link_where_the_game_does() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let map = Map::open(&romfs, zootr_game::known::map::GERUDO_VALLEY_CHILD).unwrap();
+        let outs = ways_out(&map);
+        let out = |at: [f32; 2]| outs.iter().any(|o| o.touches(at, 0.0));
+        assert_eq!([[77.4, 29.3], [78.1, 30.8]].map(out), [false, true]);
     }
 
     #[test]
