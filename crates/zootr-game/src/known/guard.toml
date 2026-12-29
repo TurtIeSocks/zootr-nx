@@ -13,6 +13,7 @@ scanned = [
     { folder = "app/src", extension = "tsx" },
     { folder = "examples", extension = "rs" },
     { folder = "contributing", extension = "md" },
+    { folder = ".agents/skills", extension = "md" },
 ]
 
 # Files the guard skips: its own examples.
