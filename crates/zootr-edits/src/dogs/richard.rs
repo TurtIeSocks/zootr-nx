@@ -50,7 +50,7 @@ const RUN: (&ActorName, &EntryName) = (
 
 /// How long he answers Link, runs, and takes to fade, in frames.
 const ANSWERS: i32 = 60;
-const RUNS: i32 = 10;
+const RUNS: i32 = 28;
 const FADES: i32 = 4;
 /// How many times fainter he gets before he's gone.
 const FAINTER: u8 = 8;
