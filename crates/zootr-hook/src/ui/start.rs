@@ -2,7 +2,6 @@
 //! then asks Link's update to start the warp once it's shut. Pure, so it
 //! tests on the host. See `game/start.rs`.
 
-use super::songs::FRESH_MS;
 use super::{Buttons, Pads};
 
 /// The press that asks, and the one that closes the menu for it.
@@ -12,6 +11,8 @@ pub const CLOSE: Buttons = Buttons::B;
 /// before the hook gives up.
 pub const HOLD_MS: u64 = 100;
 const SHUT_MS: u64 = 1000;
+/// How long after its last update the System page still counts as up.
+const FRESH_MS: u64 = 100;
 /// How long Link's update keeps asking while the game is busy (the menu's
 /// fade, a map load), before it drops the warp.
 const ASK_MS: u64 = 3000;
