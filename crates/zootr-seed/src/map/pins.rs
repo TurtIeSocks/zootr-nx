@@ -38,10 +38,35 @@ pub const LEFT_OUT: [&MapName; 6] = [
 
 /// Checks standing in a room their area's picture leaves out, by name,
 /// each pinned where the gift given in that room is: the Royal Family's
-/// Tomb's Sun's Song fairies at its Triforce, beside the song's check.
-const BESIDE: [(&str, &FlowName); 2] = [
+/// Tomb's fairies and ReDeads at its Triforce, beside the Sun's Song's
+/// check.
+const BESIDE: [(&str, &FlowName); 8] = [
     ("Graveyard Suns Song Adult Fairy", scene::MELODY_GET_SUN_03),
     ("Graveyard Suns Song Child Fairy", scene::MELODY_GET_SUN_03),
+    (
+        "Graveyard Royal Familys Tomb Adult ReDead 1",
+        scene::MELODY_GET_SUN_03,
+    ),
+    (
+        "Graveyard Royal Familys Tomb Adult ReDead 2",
+        scene::MELODY_GET_SUN_03,
+    ),
+    (
+        "Graveyard Royal Familys Tomb Adult ReDead 3",
+        scene::MELODY_GET_SUN_03,
+    ),
+    (
+        "Graveyard Royal Familys Tomb Child ReDead 1",
+        scene::MELODY_GET_SUN_03,
+    ),
+    (
+        "Graveyard Royal Familys Tomb Child ReDead 2",
+        scene::MELODY_GET_SUN_03,
+    ),
+    (
+        "Graveyard Royal Familys Tomb Child ReDead 3",
+        scene::MELODY_GET_SUN_03,
+    ),
 ];
 
 /// A check where it sits.
