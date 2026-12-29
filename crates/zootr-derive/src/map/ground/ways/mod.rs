@@ -18,6 +18,7 @@ use zootr_logic::shape::{Corners, encloses};
 use zootr_seed::map::shown::State;
 
 mod asks;
+mod below;
 mod carry;
 mod climbs;
 mod dive;
@@ -325,6 +326,23 @@ impl Ground {
             }
         }
         let piece: Vec<usize> = (0..of.len()).map(|f| pieces.of(f)).collect();
+        let sunk = self.sunk(romfs, map, &floor.level, places, state)?;
+        let mut mains: Vec<Vec<usize>> = (places.iter().enumerate())
+            .map(|(i, p)| {
+                let wet = (&deep[..], &bottoms[..], sunk[i]);
+                mains(&graph, &own, &piece, wet, i, p, first)
+            })
+            .collect();
+        for to in &mut mains {
+            let Some(&home) = to.first() else { continue };
+            let mine = |f: usize| of[f] == of[home] && bottoms[f] == bottoms[home];
+            let below = below::below(&graph, &piece, home, mine);
+            to.retain(|f| !below.contains(&piece[*f]));
+            let below = |f: usize| below.contains(&piece[f]);
+            let walks = steps.iter().filter(|s| s.asks.is_empty());
+            let walks = walks.map(|s| (s.crossing.from, s.crossing.to));
+            below::give_away(&mut of, below, &walks.collect::<Vec<_>>());
+        }
         going()?;
         steps.extend(read(nearest(hops, &piece), asked));
         steps.extend(dive::sinks(&steps, &beds));
@@ -380,13 +398,6 @@ impl Ground {
             steps.extend(glides);
             index_from(&steps, first, &mut out);
         }
-        let sunk = self.sunk(romfs, map, &floor.level, places, state)?;
-        let mains: Vec<Vec<usize>> = (places.iter().enumerate())
-            .map(|(i, p)| {
-                let wet = (&deep[..], &bottoms[..], sunk[i]);
-                mains(&graph, &own, &piece, wet, i, p, first)
-            })
-            .collect();
         let rule = |ask: Ask| match ask {
             Ask::Swim => parse("swim"),
             Ask::Crawl => parse("child"),
