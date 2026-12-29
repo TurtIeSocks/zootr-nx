@@ -141,10 +141,6 @@ fn write(
         // Heaps as big as its owner's for the model.
         tables.take(soul.actor, soul.shown, &[] as &[&str])?;
         souls::write_icon(romfs, builder, soul.actor, color(soul.setting))?;
-        // The hook knows no kind to count it by, so its counter would read 0.
-        if soul.setting == Setting::DogSouls {
-            tables.uncounted(soul.actor)?;
-        }
     }
     tables.plain_deal(items)
 }
@@ -210,7 +206,6 @@ mod tests {
     use crate::made::made_pack;
     use crate::settings::Settings;
     use crate::vocab::Item;
-    use zootr_ids::dogs::Dog;
     use zootr_ids::npcs;
 
     fn game(on: &[Setting]) -> NewGame {
@@ -275,14 +270,8 @@ mod tests {
         let mut tables = Tables::load(&romfs).unwrap();
         // The model quickest to make.
         let soul = living::soul_of(name::SOUL_TORCH_SLUG).unwrap();
-        let dog = Dog::Richard.soul().actor;
-        write(&romfs, &mut builder, &mut tables, &[*soul.actor, *dog]).unwrap();
+        write(&romfs, &mut builder, &mut tables, &[*soul.actor]).unwrap();
         builder.finish().unwrap();
-        let counter = |item| {
-            let row = crate::rsdb::row(&tables.pouch, item).unwrap();
-            row.contains_key(field::POUCH_STOCKABLE.get())
-        };
-        assert!(counter(soul.actor) && !counter(dog));
         let pack = made_pack(&romfs, soul.actor, &KeyModes::default()).unwrap();
         let pack = pack.unwrap_or_else(|| panic!("no pack for {}", soul.actor));
         let path = crate::actors::path_of(&pack, MODEL).unwrap();

@@ -1,8 +1,7 @@
 //! The count the ammo counter shows for a soul or a building's key: how many
 //! of its kind Link holds out of those the seed shuffles. The people's
-//! souls, the enemies' and the bosses' (Ganon's among them) count apart, and
-//! so do the keys ([`Kind`]). The dogs' don't count: the hook knows no kind
-//! for them, so they open no counter ([`Tables::uncounted`]).
+//! souls, the enemies', the bosses' (Ganon's among them) and the dogs' count
+//! apart, and so do the keys ([`Kind`]).
 
 use anyhow::Result;
 use zootr_hook::counted::{Counted, Kind};
@@ -16,13 +15,13 @@ use crate::{door_keys, living, npcs, souls};
 
 /// The items `new_game` shuffles that count by kind, each with its own.
 fn counted(new_game: &NewGame) -> impl Iterator<Item = (&'static ItemName, Kind)> + use<'_> {
-    let living = living::waiting(new_game).filter_map(|s| {
+    let living = living::waiting(new_game).map(|s| {
         let kind = match s.setting {
-            Setting::DogSouls => return None,
+            Setting::DogSouls => Kind::Dog,
             id if npcs::SETTINGS.contains(&id) => Kind::Npc,
             _ => Kind::Enemy,
         };
-        Some((s.actor, kind))
+        (s.actor, kind)
     });
     souls::pooled(new_game)
         .map(|soul| (soul, Kind::Boss))
@@ -109,9 +108,10 @@ mod tests {
             .chain([Setting::LockOverworldDoors])
             .collect();
         for (on, totals) in [
-            (&every[..], [9, 108, 46, buildings::COUNT as i32]),
-            (&[Setting::ShuffleGanonsSoul][..], [1, 0, 0, 0]),
-            (&[Setting::EnemySoulsSmall][..], [0, 0, 22, 0]),
+            (&every[..], [9, 108, 46, buildings::COUNT as i32, 12]),
+            (&[Setting::ShuffleGanonsSoul][..], [1, 0, 0, 0, 0]),
+            (&[Setting::EnemySoulsSmall][..], [0, 0, 22, 0, 0]),
+            (&[Setting::DogSouls][..], [0, 0, 0, 0, 12]),
         ] {
             let new_game = game(on);
             let mut tables = Tables::load(&romfs).unwrap();
@@ -119,19 +119,23 @@ mod tests {
                 tables.copy_pouch(item, SMALL).unwrap();
             }
             write(&mut tables, &new_game).unwrap();
-            let [boss, npc, enemy, key] = totals;
+            let [boss, npc, enemy, key, dog] = totals;
             for (item, kind) in counted(&new_game) {
                 let total = match kind {
                     Kind::Boss => boss,
                     Kind::Npc => npc,
                     Kind::Enemy => enemy,
                     Kind::Key => key,
+                    Kind::Dog => dog,
                 };
                 let row = crate::rsdb::row(&tables.pouch, item).unwrap();
                 let cap = row.get(field::FIXED_MAX_NUM.get()).unwrap();
                 assert_eq!(cap.as_i32().unwrap(), total, "{item}");
             }
-            assert_eq!(counted(&new_game).count() as i32, boss + npc + enemy + key);
+            assert_eq!(
+                counted(&new_game).count() as i32,
+                boss + npc + enemy + key + dog
+            );
         }
     }
 }
