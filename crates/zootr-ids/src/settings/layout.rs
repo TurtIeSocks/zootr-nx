@@ -694,6 +694,7 @@ mod tests {
         assert_eq!(at(Setting::BowlingAllPrizes), is(place::TIME_SAVERS));
         assert_eq!(at(Setting::MemoryGameOneRound), is(place::TIME_SAVERS));
         assert_eq!(at(Setting::FastTheater), is(place::TIME_SAVERS));
+        assert_eq!(at(Setting::FastSongs), is(place::TIME_SAVERS));
         assert_eq!(at(Setting::FishingAnySize), is(place::TIME_SAVERS));
         assert_eq!(at(Setting::BigPoeCount), is(place::TIME_SAVERS));
         assert_eq!(at(Setting::ChestGameSureWin), is(place::TIME_SAVERS));

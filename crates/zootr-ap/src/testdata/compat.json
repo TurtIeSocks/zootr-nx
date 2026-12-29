@@ -1548,6 +1548,7 @@
     },
     "fairies": "toggle",
     "fast-fishing": "toggle",
+    "fast-songs": "toggle",
     "fast-theater": "toggle",
     "fifty-token-hint": "toggle",
     "fifty-token-reward": "toggle",
