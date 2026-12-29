@@ -119,7 +119,7 @@ const SPOTS: [(Check, [f32; 3]); 38] = [
 
 /// The height of the floor under each enemy placed in the air, where its
 /// item lies.
-const FLOORS: [(Check, f32); 27] = [
+const FLOORS: [(Check, f32); 28] = [
     (Check::FireTemple3FFlameMazeKeese1, 148.2),
     (Check::FireTemple3FFlameMazeKeese2, 148.2),
     (Check::GerudoTrainingGroundHammerRoomFireKeese1, 98.0),
@@ -128,6 +128,7 @@ const FLOORS: [(Check, f32); 27] = [
     (Check::HFMarshGrottoChildSkullwalltula, 126.3),
     (Check::Jabu1FGreenTentacle, 92.0),
     (Check::Jabu1FBlueTentacle, 92.1),
+    (Check::Jabu1FRedTentacle, 91.9),
     (Check::Jabu1FCompassRoomShabom1, 92.2),
     (Check::Jabu1FCompassRoomShabom2, 92.2),
     (Check::Jabu1FCompassRoomShabom3, 92.2),
@@ -202,6 +203,6 @@ mod tests {
             }
         }
         assert!(inside.is_empty(), "{}", inside.join("\n"));
-        assert_eq!(foes.len(), 139);
+        assert_eq!(foes.len(), 140);
     }
 }

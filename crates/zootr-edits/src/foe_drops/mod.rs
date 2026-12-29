@@ -37,7 +37,7 @@ use crate::shows::{and, by_name, not};
 /// The enemies whose room's graph doesn't say which flag their defeat sets,
 /// as a scene sets it: the flag, and the graph, node and output that tell
 /// when each is beaten.
-const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 2] = [
+const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 3] = [
     // His room never asks whether he's dead, only for his last scene.
     (
         Check::JabuB1BigOcto,
@@ -52,6 +52,14 @@ const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 2] = [
         module::FIRE_TEMPLE_LEVEL_ROOM_24_PREFAB_44C0,
         4,
         field::DEAD,
+    ),
+    // The scene it dies in sets it, maybe before its node says it's dead.
+    (
+        Check::Jabu1FRedTentacle,
+        flag::INSIDEJABUJABU_ROOM10_CLEARED,
+        module::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_10_PREFAB_5540,
+        4,
+        field::IS_DEAD_NOT_DELAY,
     ),
 ];
 
@@ -322,7 +330,7 @@ mod tests {
             let kind = checks.iter().filter(|c| kind.holds(c));
             kind.filter(|c| cleared(c).is_some()).count()
         };
-        assert_eq!([&MINI_BOSSES, &TOUGH, &SMALL].map(goes), [10, 69, 60]);
+        assert_eq!([&MINI_BOSSES, &TOUGH, &SMALL].map(goes), [10, 69, 61]);
     }
 
     /// Each enemy's node says when it dies, in the graph of its own room,
