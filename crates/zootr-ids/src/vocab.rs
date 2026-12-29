@@ -397,7 +397,7 @@ words! {
         GoldSkulltulaToken = "gold-skulltula-token": held item::TOKEN_GOLD;
         GoronTunicPickup = "goron-tunic-pickup": held item::OBJ_ARMOR_GORON;
         HylianShieldChest = "hylian-shield-chest": held item::T_BOX_SHIELD_HYLIAN;
-        KokiriWallet = "kokiri-wallet": held ours::KOKIRI_WALLET;
+        KokiriWallet = "kokiri-wallet": held ours::KOKIRI_WALLET, slot item::WALLET_SMALL;
         MagicBean = "magic-bean": held item::MAGIC_BEAN;
         Milk = "milk": held item::BOTTLE_MILK;
         RutosLetter = "rutos-letter": held item::BOTTLE_LETTER;

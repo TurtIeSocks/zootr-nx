@@ -200,8 +200,7 @@ pub fn view(
             continue;
         }
         let tiers = grid::tiers_at(at);
-        // A tier with no starting word (the wallet every game starts with)
-        // is one no click lands on.
+        // A tier with no starting word is one no click lands on.
         let items: Vec<_> = tiers.iter().filter_map(|a| Item::from_slot(a)).collect();
         let worded = !items.is_empty() && items.iter().all(|&i| rule_item(i).is_some());
         if !worded && view.locked[at].is_none() {
@@ -378,6 +377,27 @@ mod tests {
             Intent::Up,
         );
         assert!(!again.unwrap().items.contains_key(Item::ZoraSapphire.word()));
+    }
+
+    #[test]
+    fn a_goal_can_ask_for_each_wallet() {
+        let Some((gd, inv, mut pouch)) = grid() else {
+            return;
+        };
+        let up = |pouch: &Pouch, card: &GoalCard| {
+            let view = view(&gd, &inv, pouch, card, &[]).unwrap();
+            let wallet = at(&view, "Wallet");
+            assert_eq!(view.locked[wallet], None);
+            click(&gd, &inv, pouch, card, wallet, Intent::Up).unwrap()
+        };
+        let asks = |card: &GoalCard| text(std::slice::from_ref(card)).unwrap();
+        // The one every new game holds asks nothing.
+        let adults = up(&pouch, &GoalCard::default());
+        assert_eq!(asks(&adults), "item:adults-wallet");
+        pouch.take_wallet();
+        let kokiri = up(&pouch, &GoalCard::default());
+        assert_eq!(asks(&kokiri), "item:kokiri-wallet");
+        assert_eq!(asks(&up(&pouch, &kokiri)), "item:adults-wallet");
     }
 
     #[test]

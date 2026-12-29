@@ -82,11 +82,15 @@ impl Inventory {
 
     /// The edits that leave a fresh save holding `held`, each grid actor at
     /// its count: the count or `IsGet` itself, the `IsGet` that owns a
-    /// count, and each group's cap named after the biggest bag held.
+    /// count, and each group's cap named after the biggest bag held. A tier
+    /// `pouch` deals as our own copy is held as that copy ([`STAND_INS`]).
     pub fn holding(&self, pouch: &Pouch, held: &[(&ItemName, i32)]) -> Result<Vec<Edit>> {
         let mut out = Vec::new();
         let mut bags: HashMap<&str, (&ItemName, i32)> = HashMap::new();
-        for &(actor, n) in held {
+        for &(tier, n) in held {
+            let actor = (STAND_INS.iter())
+                .find(|(t, ours)| *t == tier && pouch.deals(ours))
+                .map_or(tier, |&(_, ours)| ours);
             let key = *self
                 .keys
                 .get(actor)

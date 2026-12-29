@@ -108,7 +108,6 @@ pub fn granted(item: &ItemName, num: i32) -> Vec<Grant> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::ALWAYS;
     use super::*;
     use crate::grid;
 
@@ -119,7 +118,7 @@ mod tests {
         };
         for h in grid::held() {
             let d = chest_item(h.actor);
-            if ALWAYS.contains(&d) || crate::known::is_ours(d) {
+            if crate::known::is_ours(d) {
                 continue;
             }
             assert!(crate::items::get(&romfs, d).unwrap().is_some(), "{d}");

@@ -14,6 +14,7 @@ use crate::buildings::{self, BUILDINGS};
 use crate::gamedata::got_flag;
 use crate::grid::{self, Held, Section};
 use crate::grid::{NUT_BAGS, STICK_BAGS};
+use crate::known::ours::name as ours;
 use crate::known::{FlagName, ItemName, flag, item};
 use crate::living::{self, SOULS};
 use crate::npcs::{Npc, hylians, kokiri};
@@ -99,11 +100,6 @@ const BAGGED: [(&ItemName, [&ItemName; 3]); 2] =
 const LISTENS: &FlagName = flag::ASK_BONOORU_LISTENTOTHESONG;
 /// The Scarecrow's quest with the child's half done.
 const RECORDED: Step = SubEventGetScarecrow::IntoTheFuture;
-
-/// What a new game holds already, so no word: the Kokiri Wallet, which the
-/// game ships no pack to grant. Shuffled, it's in the pool instead
-/// (`Pouch::new_game_holds`).
-const ALWAYS: [&ItemName; 1] = [item::WALLET_SMALL];
 
 /// What a new game starts holding, by word.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -238,10 +234,7 @@ impl Start {
         check_count(word, n)?;
         // None of an item brings none of the tiers below it either.
         if let Some(actor) = actor_of(word)?.filter(|_| n > 0) {
-            for lower in grid::below(actor)
-                .into_iter()
-                .filter(|a| !ALWAYS.contains(a))
-            {
+            for lower in grid::below(actor) {
                 self.at_least(item_of(lower)?, 1);
             }
         }
@@ -360,8 +353,13 @@ impl Start {
     /// hold each smallest bag the seed's new games do, and each the ammo
     /// it holds brings, drop a Bombchu Bag, a boss's or a person's soul or a
     /// building's key the seed doesn't have, and bring each ammo down to the room its
-    /// bags leave. Returns what came down or went, as `word: was -> now`.
+    /// bags leave. Returns what came down or went, as `word: was -> now`: not
+    /// an unshuffled Kokiri Wallet, which every new game holds anyway and the
+    /// game ships no pack to grant.
     pub fn settle(&mut self, pouch: &Pouch) -> Vec<String> {
+        if !pouch.deals(ours::KOKIRI_WALLET) {
+            self.take(Item::KokiriWallet);
+        }
         let held = self.held();
         let with_ammo = (held.iter()).filter_map(|(h, _)| pouch.bag_with(h.actor));
         for bag in pouch.brought_bags().chain(with_ammo) {
@@ -551,15 +549,23 @@ mod tests {
     }
 
     #[test]
-    fn a_bigger_wallet_leaves_out_the_one_every_game_has() {
+    fn a_bigger_wallet_brings_the_kokiri_wallet_only_where_its_shuffled() {
         needs_names!();
         let mut s = Start::default();
         s.add(Item::GiantsWallet, 1).unwrap();
-        assert_eq!(
-            s,
-            Start::counted(&[(Item::AdultsWallet, 1), (Item::GiantsWallet, 1)])
-        );
+        let bigger = [(Item::AdultsWallet, 1), (Item::GiantsWallet, 1)];
+        let mut unshuffled = s.clone();
+        assert!(unshuffled.settle(&Pouch::default()).is_empty());
+        assert_eq!(unshuffled, Start::counted(&bigger));
+        let mut pouch = Pouch::default();
+        pouch.take_wallet();
+        assert!(s.settle(&pouch).is_empty());
+        let every = [&[(Item::KokiriWallet, 1)], &bigger[..]].concat();
+        assert_eq!(s, Start::counted(&every));
+        // Our copy is what the pool deals, not the game's own.
+        assert!(s.owned().contains(ours::KOKIRI_WALLET));
         assert!(!s.owned().contains(item::WALLET_SMALL));
+        assert_eq!(s.grants(&pouch)[0], Grant::new(ours::KOKIRI_WALLET, 1));
         assert!(Start::default().add_word("child-wallet", 1).is_err());
     }
 
