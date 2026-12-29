@@ -192,12 +192,12 @@ pub fn write<'a>(
     for host in bodied.flatten() {
         let template = ActorPack::load(romfs, host)?;
         let look = look_of(&template)?;
-        let model = copy_name(look.model)?;
+        let project = copy_name(look.model)?;
         if models.insert(look.model.get()) {
-            write_model(romfs, builder, look, &model)?;
+            write_model(romfs, builder, look, &project)?;
         }
         let name = copy_name(host)?;
-        let [mut actor, info] = pointed_at(&template, &name, &model, &model)?;
+        let [mut actor, info] = pointed_at(&template, &name, &project, look.model)?;
         let holder = worn(host).map(|body| wearing(&template, &name, &copy_name(body)?));
         let holder = holder.transpose()?;
         if let Some(holder) = &holder {
@@ -207,7 +207,7 @@ pub fn write<'a>(
         let files = [Some(actor), Some(info), holder];
         write_clone(builder, &template, &name, files.into_iter().flatten())?;
         tables.copy(&name, host)?;
-        tables.point_at(&name, &model, &model)?;
+        tables.point_at(&name, &project, look.model)?;
         tags.copy(&name, host)?;
     }
     Ok(())
@@ -261,12 +261,13 @@ fn wearing(template: &ActorPack, name: &str, body: &str) -> Result<CopyFile> {
     })
 }
 
-/// Writes `look`'s marked model as `name`, and its textures.
-fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, name: &str) -> Result<()> {
+/// Writes `look`'s marked model in `project`, and its textures. The model
+/// keeps its name: Big Octo's own code asks for his by it, and crashes when
+/// it's gone.
+fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, project: &str) -> Result<()> {
     let made = made(romfs, look).with_context(|| format!("marking {}", look.model))?;
-    let whole = |n: &str| format!("{n}.{n}");
-    let mut model = rename_whole(&made.model, &whole(look.model), &whole(name))?;
-    model = rename_whole(&model, look.model, name)?;
+    let whole = |project: &str| format!("{project}.{}", look.model);
+    let mut model = rename_whole(&made.model, &whole(look.model), &whole(project))?;
     for (host, _) in &made.textures {
         model = rename_whole(&model, host, &copy_name(host)?)?;
     }
@@ -276,7 +277,7 @@ fn write_model(romfs: &Romfs, builder: &mut ModBuilder, look: &Look, name: &str)
         builder.add(&textures::path(&to), &data, &textures::path(&host))?;
     }
     builder.add(
-        &model_file(name, name),
+        &model_file(project, look.model),
         &model,
         &model_file(look.model, look.model),
     )
@@ -306,6 +307,26 @@ mod tests {
             assert!(seen.insert(copy));
         }
         assert_eq!(marked(actor::OBJ_POT_A_01), None);
+    }
+
+    /// A marked model keeps its name in a file of its own, for the game's
+    /// code that asks for one by it.
+    #[test]
+    fn a_marked_model_keeps_its_name() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-marked-models");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        for look in &LOOKS {
+            let project = copy_name(look.model).unwrap();
+            write_model(&romfs, &mut builder, look, &project).unwrap();
+            let model = builder.read(&model_file(&project, look.model)).unwrap();
+            let named = |name: &str| {
+                let text = [b"\0", name.as_bytes(), b"\0"].concat();
+                model.windows(text.len()).any(|w| w == text)
+            };
+            assert!(named(look.model), "{}", look.model);
+            assert!(named(&format!("{project}.{}", look.model)), "{project}");
+        }
     }
 
     /// The Flare Dancer's marked core spawns the marked fire body.
