@@ -258,7 +258,13 @@ impl Ground {
                 if deep[c.to] || deep[c.from] {
                     asks.push(Ask::Swim);
                 }
-                asks.extend((floor.on_way(&path).iter()).map(|(h, _)| Ask::Clear(index[h])));
+                let mut past = floor.on_way(&path);
+                // He falls into the gap behind it, open or not.
+                past.retain(|(_, k)| !k.bridges || c.via != Via::Drop);
+                if past.iter().any(|(_, k)| k.bridges) {
+                    asks.retain(|a| !matches!(a, Ask::Jump | Ask::Hover | Ask::Glide));
+                }
+                asks.extend(past.iter().map(|(h, _)| Ask::Clear(index[h])));
                 let shut = |w: &&AirBox| legs().any(|l| w.stops(l[0], l[1]));
                 asks.extend(gates.iter().filter(shut).filter_map(gated).map(Ask::Wall));
                 Some((asks, far))

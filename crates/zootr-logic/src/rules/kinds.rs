@@ -81,6 +81,10 @@ pub struct Kind {
     /// What getting past or using one needs.
     pub needs: String,
     pub sets: Sets,
+    /// Whether what opens it also lays a way over the gap it stands in, like
+    /// a ledge that slides out.
+    #[serde(default)]
+    pub bridges: bool,
     /// For people reading the file: nothing reads it back.
     pub why: String,
     /// Settled by its name, not the game's data: a live test settles it.
@@ -99,6 +103,7 @@ debug_but_origin!(Kind {
     name,
     needs,
     sets,
+    bridges,
     why,
     guess,
     evidence,

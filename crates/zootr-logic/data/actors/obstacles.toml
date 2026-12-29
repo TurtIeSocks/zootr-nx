@@ -110,3 +110,15 @@ evidence = [
     "playtest 2026-12-16, a slot: a bottle of blue fire poured at it from 1.2 m, and an ice arrow with Blue Fire Arrows on, both left it standing",
     "guide (Game8, differences between versions): the shop can't be entered as an adult until the Water Temple is cleared",
 ]
+
+[[kind]]
+hash = 0xcdec340f
+name = "Land Zora River Water Fall Big A 01"
+needs = "zeldas-lullaby or setting:open-waterfall"
+sets = "opens"
+bridges = true
+why = "the Sleepless Waterfall while it's closed. Zelda's Lullaby parts it, and the ledge to the Domain slides out over the gap behind it"
+evidence = [
+    "playtest 2026-12-28, a slot: child Link in the Hover Boots stops at it, x 133.9, with and without rolls",
+    "game data: the river's level logic deletes it and slides the ledge out (Protrude Floor A 01) on the one flag the song sets and Open Waterfall starts with",
+]

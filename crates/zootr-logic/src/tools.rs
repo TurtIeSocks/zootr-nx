@@ -48,9 +48,16 @@ const COVER: &str = "HidingHoleCover";
 /// game's own spelling.
 const STORM: &str = "DisappearSrom";
 
+/// The Sleepless Waterfall while it's closed: a map's own land, but it shuts
+/// the way to the Domain until a song parts it.
+const FALL: &ActorName = actor::LAND_ZORA_RIVER_WATER_FALL_BIG_A_01;
+
 /// Whether an actor is an object, which only can be an obstacle.
 pub fn is_object(gyaml: &str) -> bool {
-    PREFIXES.iter().any(|p| gyaml.starts_with(p)) || NAMED.contains(&gyaml) || gyaml.contains(COVER)
+    PREFIXES.iter().any(|p| gyaml.starts_with(p))
+        || NAMED.contains(&gyaml)
+        || gyaml.contains(COVER)
+        || gyaml == FALL.get()
 }
 
 /// A block or crate Link pushes or pulls, by its name.
