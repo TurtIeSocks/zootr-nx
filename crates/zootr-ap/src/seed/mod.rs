@@ -15,9 +15,9 @@ use zootr_game::known::ItemName;
 use zootr_game::worded::Worded;
 use zootr_ids::progressive::Lines;
 use zootr_ids::settings::{
-    At, Bombchus, BossEntrances, Bridge, Brings, DungeonEntrances, DungeonKeys, FILLERS, Fillers,
-    GanonsBossKey, KeyMode, KeyRings, Kind, NewGame, PACKS, Setting, Settings, Sizes, TrickItem,
-    WinCondition, Words, def, tricks, value_word,
+    At, Bombchus, BossEntrances, Bridge, Brings, DoorOfTime, DungeonEntrances, DungeonKeys,
+    FILLERS, Fillers, GanonsBossKey, KeyMode, KeyRings, Kind, NewGame, PACKS, Setting, Settings,
+    Sizes, TrickItem, WinCondition, Words, def, tricks, value_word, words_on,
 };
 use zootr_ids::{foes, npcs};
 use zootr_logic::entrances::{Entrances, Shuffle, SpawnPins, SpawnPool, Table, WarpPins, Warps};
@@ -552,7 +552,8 @@ pub(super) fn goal_cases() -> Vec<Settings> {
 /// value of every other: what no option's own seed shows is two of them
 /// changing one row. Greedy, so about as many as the two longest options
 /// have pairs. One that adds more than its pool has room for, which the
-/// world refuses, shuffles Pots too for their rupees.
+/// world refuses, shuffles Pots too for their rupees. One no roll of the
+/// doors beats has the Door of Time open ([`shut_out`]).
 pub(super) fn mixes(dump: &Dump) -> Result<Vec<Settings>> {
     let domains = domains()?;
     let sizes: Vec<usize> = domains.iter().map(|d| d.values.len()).collect();
@@ -564,9 +565,27 @@ pub(super) fn mixes(dump: &Dump) -> Result<Vec<Settings>> {
         if dump.deal(&mix).is_err() {
             mix.set(Setting::Pots, true);
         }
+        if shut_out(&mix) {
+            mix.set(Setting::DoorOfTime, DoorOfTime::Open);
+        }
         mix
     });
     Ok(mixes.collect())
+}
+
+/// Whether hardly a roll of `mix`'s doors lets Link grow up, so an adult's
+/// key kept in its dungeon is out of reach: all three stones have to be in
+/// a child's reach, past any dungeon's door and any boss's. None of 2,000
+/// rolls did.
+fn shut_out(mix: &Settings) -> bool {
+    let on = words_on(mix);
+    let rare = [
+        DoorOfTime::Closed.at(),
+        DungeonKeys::OwnDungeon.at(),
+        BossEntrances::On.at(),
+    ];
+    let dungeons = [DungeonEntrances::On, DungeonEntrances::OnGanon];
+    rare.iter().all(|&at| on.has(at)) && dungeons.iter().any(|d| on.has(d.at()))
 }
 
 /// Rows with a value below each of `sizes`, in which every two columns
@@ -634,7 +653,7 @@ pub(super) fn open() -> Words {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_ids::settings::{TrickAt, words_on};
+    use zootr_ids::settings::TrickAt;
 
     #[test]
     fn a_cover_holds_every_pair_of_values_in_few_rows() {
