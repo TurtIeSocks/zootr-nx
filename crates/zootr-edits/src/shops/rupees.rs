@@ -15,7 +15,7 @@ use crate::flows::{self, Rewrites};
 use crate::known::{ActorName, EntryName, ItemName, actor, entry, field, flow, item};
 
 /// Whether the item a shop sale gives fits Link's pouch.
-const FITS: (&ActorName, &EntryName) = (
+pub(super) const FITS: (&ActorName, &EntryName) = (
     actor::POUCH_SYSTEM_ACTOR,
     entry::EVENT_QUERY_CAN_ADD_TO_PORCH_BY_GAME_DATA,
 );

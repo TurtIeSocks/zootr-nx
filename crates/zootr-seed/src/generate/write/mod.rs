@@ -345,8 +345,8 @@ fn deals(
     if new_game.shop_slots.is_some() {
         let slots = shops::slots(romfs)?;
         shops::sold::write(rewrites, &slots, new_game, drops)?;
+        shops::refusals::write(rewrites, &slots, shops::Counts::of(new_game))?;
         shops::rupees::write(rewrites)?;
-        shops::bombs::write(rewrites)?;
         shops::forest::write(rewrites)?;
         shops::discount::write(rewrites, &slots, shops::Counts::of(new_game))?;
     } else {

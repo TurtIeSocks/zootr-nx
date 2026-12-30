@@ -5,13 +5,14 @@
 
 pub mod bags;
 mod boards;
-pub mod bombs;
 mod captions;
 pub mod cursors;
 pub mod discount;
 pub mod forest;
 mod gaps;
 pub mod gate;
+mod picks;
+pub mod refusals;
 pub mod rupees;
 mod signs;
 pub mod sold;
