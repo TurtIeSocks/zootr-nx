@@ -76,7 +76,8 @@ pub type Steps = Vec<(String, String)>;
 /// [`preset`]: crate::dev::hold::preset
 pub type Ready = Vec<String>;
 
-/// How an enemy that holds a check is beaten.
+/// How a holder Link can't just use is brought down: an enemy beaten, a
+/// beehive shot off its roof.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Blow {
     /// By its Life at 0, which runs its own death.
@@ -84,6 +85,18 @@ pub enum Blow {
     /// By Link's sword, its Life brought down to one hit first: a sword's
     /// death can run what a Life at 0 doesn't.
     Sword,
+    /// By a shot: it hangs out of a sword's reach and has no Life.
+    Shot,
+}
+
+impl Blow {
+    /// The one that brings `holder` down, for a holder that needs one.
+    fn on(holder: &str) -> Option<Self> {
+        match pickups::HIVES.places(holder) {
+            true => Some(Blow::Shot),
+            false => pickups::beaten(holder).then_some(Blow::Life),
+        }
+    }
 }
 
 /// How a spot is made to give its item.
@@ -235,7 +248,11 @@ impl Planned {
     /// The spot with an enemy beaten by Link's sword. Any other holder is
     /// used as it was.
     pub fn by_sword(mut self) -> Self {
-        if let Trigger::Open { beat: Some(by), .. } = &mut self.trigger {
+        if let Trigger::Open {
+            beat: Some(by @ Blow::Life),
+            ..
+        } = &mut self.trigger
+        {
             *by = Blow::Sword;
         }
         self
@@ -418,7 +435,7 @@ impl Planner<'_> {
             None if spot.holder.starts_with(CHEST)
                 || spot.holder.starts_with(scrubs::HOLDER)
                 || pickups::within_reach(&spot.holder)
-                || pickups::beaten(&spot.holder)
+                || Blow::on(&spot.holder).is_some()
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
                 || spot.holder == **item::OBJ_BOTTLE_LETTER =>
             {
@@ -532,7 +549,7 @@ impl Planner<'_> {
                         at,
                         face,
                         broken,
-                        beat: pickups::beaten(&spot.holder).then_some(Blow::Life),
+                        beat: Blow::on(&spot.holder),
                         near,
                         wield,
                         sides,
@@ -765,6 +782,24 @@ mod tests {
         assert!(skulltula.trigger.drops() && pot.trigger.drops());
         assert_eq!(beat(&wolfos.by_sword()), (Some(Blow::Sword), false));
         assert_eq!(beat(&pot.by_sword()), (None, true));
+    }
+
+    #[test]
+    fn a_beehive_is_shot_and_never_fought_with_the_sword() {
+        let Some([hive]) = planned([held(
+            Check::KakSkulltulaHouseGrottoAdultBeehive3,
+            actor::OBJ_KOKIRI_BEEHIVE_A_01,
+            area::KAKARIKO_VILLAGE,
+        )]) else {
+            return;
+        };
+        for hive in [hive.clone(), hive.by_sword()] {
+            assert!(hive.trigger.drops());
+            let Trigger::Open { beat, .. } = hive.trigger else {
+                panic!("{:?}", hive.trigger)
+            };
+            assert_eq!(beat, Some(Blow::Shot));
+        }
     }
 
     #[test]

@@ -78,9 +78,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(face);
         };
         self.shot(p, name, "foe", evidence);
-        let cut = match by {
-            Blow::Sword => self.cut(&sought, seen, evidence)?,
-            Blow::Life => None,
+        let cut = match by == Blow::Sword {
+            true => self.cut(&sought, seen, evidence)?,
+            false => None,
         };
         let fell = match cut {
             Some(fell) => fell,

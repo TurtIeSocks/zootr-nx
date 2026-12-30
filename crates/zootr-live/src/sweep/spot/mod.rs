@@ -12,7 +12,7 @@ use ounce_romfs::Romfs;
 
 use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
-use super::plan::{Halt, Planned, Trigger};
+use super::plan::{Blow, Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swapped, wielded};
 use super::wield::{self, Wield};
@@ -37,6 +37,7 @@ use zootr_game::savefile::Change;
 mod arrive;
 mod drop;
 mod foe;
+mod hive;
 
 pub use arrive::gone;
 pub(super) use arrive::{arrival, press_through, quiet, teleport};
@@ -217,6 +218,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         {
             return Ok(verdict);
         }
+        // Before the watch, so what he's handed never reads as what landed.
+        self.arm(p)?;
         let dev = self.dev;
         let game = dev.game();
         if pays(p) {
@@ -234,6 +237,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let before = watch.read(self.dev, self.gd)?;
         let landed = |s: &Self| Ok::<_, anyhow::Error>(watch.read(s.dev, s.gd)? != before);
         let dropped = match p.trigger {
+            Trigger::Open {
+                beat: Some(Blow::Shot),
+                face,
+                ..
+            } => {
+                let under = self.shoot(p, face, name, evidence)?;
+                Some((under, drop::DROPPED))
+            }
             Trigger::Open {
                 beat: Some(by),
                 at,
