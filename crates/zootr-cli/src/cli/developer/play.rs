@@ -298,7 +298,7 @@ fn with_night<J: Judge, T>(
     go: impl FnOnce(&mut Night<Box<dyn play::Input>, J>) -> Result<T>,
 ) -> Result<T> {
     let (target, input) = target_input()?;
-    let gd = GameData::named(romfs)?;
+    let gd = zootr_live::sweep::game_data(romfs)?;
     let mut night = Night {
         romfs,
         gd: &gd,

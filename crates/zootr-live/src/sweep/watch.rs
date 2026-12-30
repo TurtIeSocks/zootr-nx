@@ -7,13 +7,17 @@ use ounce_romfs::Romfs;
 
 use crate::dev::Dev;
 use crate::live;
+use zootr_content::hunt::piece::PIECE;
+use zootr_content::map_copies;
 use zootr_game::actors;
 use zootr_game::copies;
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag, got_item};
 use zootr_game::known::{FlagName, ItemName, Name, field, flag};
 use zootr_game::savefile::Change;
-use zootr_ids::{ammo, progressive};
+use zootr_hook::saved::TRIFORCE_PIECES;
+use zootr_ids::{ammo, keys, progressive};
+use zootr_logic::holders::silver;
 
 /// The item's IsGet flags and stock, and the get-item message, to tell
 /// when it lands.
@@ -23,6 +27,7 @@ pub(super) struct Watch {
     pub(super) items: Vec<ItemName>,
     /// The `IsGet` flags, taken away before the spot so they can change.
     pub(super) flags: Vec<u32>,
+    /// Its count: the pouch's, or the one a key or our own item adds to.
     pub(super) stock: Option<u32>,
     /// [`MESSAGE`], emptied before the spot.
     pub(super) message: u32,
@@ -201,14 +206,40 @@ pub(super) fn owned_as(pouch: &BymlDoc, item: &ItemName) -> Result<Vec<ItemName>
     Ok(out)
 }
 
+/// The count `item` adds to where the pouch keeps none: a small key's or a
+/// key ring's, a silver rupee's or its pouch's, or a Triforce Piece's.
+pub(super) fn counter(item: &ItemName) -> Option<String> {
+    let key = || keys::copy_flag(item).filter(|_| keys::is_small(item));
+    let silver = || silver::copy_of(item).map(|(nn, _)| silver::count(nn));
+    let piece = || (item == PIECE).then(|| TRIFORCE_PIECES.name().to_owned());
+    key().or_else(silver).or_else(piece)
+}
+
+/// The value `hash` has now, `?` for one this seed doesn't hold: it keeps
+/// only those of our own items it deals.
+pub(super) fn now(dev: &Dev, gd: &GameData, hash: u32) -> Result<String> {
+    match dev.game().get(gd, hash) {
+        Err(e) if e.is::<live::Unheld>() => Ok("?".into()),
+        now => now,
+    }
+}
+
 impl Watch {
     pub(super) fn new(gd: &GameData, pouch: &BymlDoc, item: &ItemName) -> Result<Self> {
         let items = owned_as(pouch, item)?;
         let flags = (items.iter())
             .filter(|t| gamedata::has_got_flag(gd, t))
-            .map(|t| live::hash(&got_flag(t)))
+            .map(got_flag)
+            // A boss key's or a map's copy has no flag of its own: its
+            // dungeon keeps it.
+            .chain(keys::copy_flag(item).filter(|_| keys::is_boss(item)))
+            .chain(map_copies::copy_flag(item))
+            .map(|flag| live::hash(&flag))
             .collect::<Result<_>>()?;
-        let stock = gamedata::stock(gd, item)?;
+        let stock = match counter(item) {
+            Some(count) => Some(live::hash(&count)?),
+            None => gamedata::stock(gd, item)?,
+        };
         let message = live::hash(MESSAGE)?;
         Ok(Self {
             item: *item,
@@ -229,8 +260,7 @@ impl Watch {
     }
 
     pub(super) fn read(&self, dev: &Dev, gd: &GameData) -> Result<Vec<String>> {
-        let game = dev.game();
-        self.hashes().map(|h| game.get(gd, h)).collect()
+        self.hashes().map(|h| now(dev, gd, h)).collect()
     }
 }
 

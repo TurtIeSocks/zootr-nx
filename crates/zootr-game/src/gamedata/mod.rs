@@ -225,6 +225,13 @@ impl GameData {
         self.with_entry("Struct", name, field::DEFAULT_VALUE, members)
     }
 
+    /// Add each entry of `other`'s it has none of.
+    pub fn adopt(&mut self, other: Self) {
+        for (hash, entry) in other.entries {
+            self.entries.entry(hash).or_insert(entry);
+        }
+    }
+
     /// Remember `name` if it hashes to an entry or enum value.
     pub fn learn(&mut self, name: &str) {
         let h = murmur3(name);

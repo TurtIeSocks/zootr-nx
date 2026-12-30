@@ -11,8 +11,9 @@ use oot_api::Check;
 
 use super::loads;
 use zootr_content::ice_traps;
-use zootr_game::known::{ItemName, item};
+use zootr_game::known::{ItemName, item, ours};
 use zootr_ids::dungeon::Dungeon;
+use zootr_logic::holders::silver;
 use zootr_logic::keys::{self, maps};
 
 /// A kind of holder and the one check that stands for it.
@@ -113,8 +114,8 @@ pub const HOLDERS: [HolderKind; 41] = [
     holder("master-sword", Check::MarketToTMasterSword),
 ];
 
-/// The small chests `items` puts one item kind each in: the 21 the nights
-/// passed most, none ever failing.
+/// The small chests `items` puts one item kind each in: the ones the
+/// nights passed most, none ever failing.
 pub const SMALL_CHESTS: [Check; ITEMS.len()] = [
     Check::GanonsCastleShadowTrialFrontChest,
     Check::GanonsCastleWaterTrialRightChest,
@@ -137,6 +138,19 @@ pub const SMALL_CHESTS: [Check; ITEMS.len()] = [
     Check::SpiritTemple3FNearFourArmosChest,
     Check::ShadowTempleB2EarlySilverRupeeChest,
     Check::ZROpenGrottoChest,
+    Check::SFMNearFTGrottoChest,
+    Check::DekuTreeB1BasementChest,
+    Check::KakOpenGrottoChest,
+    Check::LWLedgeNearBridgeChest,
+    Check::DMCUpperGrottoChest,
+    Check::DMCNearGCGrottoChest,
+    Check::HFStoneBridgeChest,
+    Check::HFSouthChest,
+    Check::LHSouthwestShoreChest,
+    Check::LHGrottoChest,
+    Check::KFStormsGrottoChest,
+    Check::GCMazeChest2,
+    Check::KFMidosTopLeftChest,
 ];
 
 /// What a get should change beside landing, read after each passing
@@ -151,6 +165,9 @@ pub enum Effect {
     Ammo(&'static ItemName),
     /// Its progressive line stands one level higher than before.
     Level,
+    /// The count it goes to ([`counter`](crate::sweep::watch::counter))
+    /// rose by this.
+    Adds(u32),
 }
 
 impl Effect {
@@ -161,6 +178,7 @@ impl Effect {
             Effect::Capacity(_) => "capacity",
             Effect::Ammo(_) => "ammo",
             Effect::Level => "level",
+            Effect::Adds(_) => "count",
         }
     }
 }
@@ -205,6 +223,14 @@ const OWNED: &[Effect] = &[Effect::Owned];
 /// boss key.
 const KEYS_OF: Dungeon = Dungeon::FireTemple;
 
+/// The dungeon whose small keys the seed deals as one ring.
+pub(super) const RING_OF: Dungeon = Dungeon::WaterTemple;
+
+/// The silver rupee puzzle dealt a rupee at a time, and the one whose five
+/// come as a pouch.
+const RUPEE_OF: usize = 2;
+pub(super) const POUCH_OF: usize = 17;
+
 /// [`KEYS_OF`]'s own map, as a seed deals it: the game's plain one is the
 /// map of the dungeon Link stands in, so it gives nothing anywhere else.
 fn map_of() -> ItemName {
@@ -213,7 +239,7 @@ fn map_of() -> ItemName {
 
 /// Every item kind, as the spec lists them, and the slingshot, whose
 /// first get brings its seed bag (#548).
-pub const ITEMS: [ItemKind; 21] = [
+pub const ITEMS: [ItemKind; 34] = [
     kind(
         "progressive",
         true,
@@ -249,7 +275,12 @@ pub const ITEMS: [ItemKind; 21] = [
     kind("dungeon-reward", false, || *item::MEDAL_FOREST, OWNED),
     kind("trade", false, || *item::POCKET_EGG, OWNED),
     kind("token", false, || *item::TOKEN_GOLD, OWNED),
-    kind("small-key", true, || keys::ring(KEYS_OF), OWNED),
+    kind(
+        "small-key",
+        true,
+        || keys::ring(KEYS_OF),
+        &[Effect::Adds(1)],
+    ),
     kind("boss-key", false, || keys::boss_copy(KEYS_OF), OWNED),
     kind("map", false, map_of, OWNED),
     kind("heart-piece", true, || *item::OBJ_HEART_PIECE, OWNED),
@@ -272,6 +303,60 @@ pub const ITEMS: [ItemKind; 21] = [
         false,
         || *item::BOMBCHU_BUNDLE_SMALL,
         &[Effect::Owned, Effect::Ammo(item::BOMBCHU)],
+    ),
+    kind("soul", false, || *ours::name::SOUL_SARIA, OWNED),
+    kind(
+        "ability",
+        false,
+        || *ours::name::KOKIRIS_FEATHER,
+        &[Effect::Owned, Effect::Level],
+    ),
+    kind("door-key", false, || *ours::name::KEY_WINDMILL, OWNED),
+    kind("fairy", false, || *item::OBJ_FAIRY, OWNED),
+    // Link's meter is full, so nothing rises.
+    kind("magic-jar", false, || *item::OBJ_MAGIC_JAR_SMALL, &[]),
+    kind("green-rupee", false, || *item::OBJ_RUPEE_GREEN, OWNED),
+    kind(
+        "arrows",
+        false,
+        || *item::T_BOX_ARROW_BUNDLE_LARGE,
+        &[Effect::Ammo(item::ARROW_NORMAL)],
+    ),
+    kind(
+        "stick-bag",
+        false,
+        || *item::STICK_BAG_SMALL,
+        &[Effect::Owned, Effect::Level],
+    ),
+    kind(
+        "bombchu-bag",
+        false,
+        || *ours::name::BOMBCHU_BAG_SMALL,
+        &[Effect::Owned, Effect::Level],
+    ),
+    kind(
+        "key-ring",
+        false,
+        || keys::ring(RING_OF),
+        &[Effect::Adds(RING_OF.keys())],
+    ),
+    kind(
+        "silver-rupee",
+        false,
+        || silver::rupee(RUPEE_OF),
+        &[Effect::Adds(1)],
+    ),
+    kind(
+        "silver-pouch",
+        false,
+        || silver::pouch(POUCH_OF),
+        &[Effect::Adds(silver::PER_PUZZLE as u32)],
+    ),
+    kind(
+        "triforce-piece",
+        false,
+        || *ours::name::TRIFORCE_PIECE,
+        &[Effect::Adds(1)],
     ),
     kind(ICE_TRAP, true, ice_traps::pooled, &[]),
 ];
@@ -529,8 +614,8 @@ mod tests {
     #[test]
     fn every_item_kind_has_its_effects_and_the_slingshot_its_seed_bag() {
         for k in &ITEMS {
-            let trap = k.name == ICE_TRAP;
-            assert_eq!(k.effects.is_empty(), trap, "{}", k.name);
+            let none = [ICE_TRAP, "magic-jar"].contains(&k.name);
+            assert_eq!(k.effects.is_empty(), none, "{}", k.name);
         }
         let sling = ITEMS.iter().find(|k| k.name == "slingshot").unwrap();
         assert!(

@@ -11,14 +11,12 @@ use serde::Serialize;
 use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
 use crate::live;
-use crate::sweep::watch::{Watch, pouch_table};
-use zootr_content::map_copies;
+use crate::sweep::watch::{Watch, counter, now, pouch_table};
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::ItemName;
 use zootr_ids::pouch::{Cap, Pouch};
 use zootr_ids::progressive;
-use zootr_logic::keys;
 
 /// One effect and the GameData values it reads.
 #[derive(Debug)]
@@ -29,7 +27,12 @@ struct EffectRead {
 
 /// Every effect of one item kind, ready to read.
 #[derive(Debug)]
-pub struct Checks(Vec<EffectRead>, Pouch);
+pub struct Checks {
+    effects: Vec<EffectRead>,
+    pouch: Pouch,
+    /// The item's own flags, which its spot takes away before the get.
+    taken: Vec<u32>,
+}
 
 /// What each check read, in [`Checks`]' order.
 pub type Reads = Vec<Vec<String>>;
@@ -56,19 +59,13 @@ impl Checks {
     /// from it.
     fn of(gd: &GameData, table: &BymlDoc, pouch: &Pouch, kind: &ItemKind) -> Result<Self> {
         let item = kind.item();
+        let watch = Watch::new(gd, table, &item)?;
         let checks = kind.effects.iter().map(|&effect| {
             let hashes = match effect {
-                // A key's or a map's copy has no flag of its own: its
-                // dungeon keeps it.
-                Effect::Owned => {
-                    let watch = Watch::new(gd, table, &item)?;
-                    let copy = keys::copy_flag(&item).or_else(|| map_copies::copy_flag(&item));
-                    let copy = copy.map(|f| live::hash(&f)).transpose()?;
-                    (watch.flags.iter().copied())
-                        .chain(watch.stock)
-                        .chain(copy)
-                        .collect()
-                }
+                Effect::Owned => watch.flags.iter().copied().chain(watch.stock).collect(),
+                Effect::Adds(_) => (counter(&item).iter())
+                    .map(|count| live::hash(count))
+                    .collect::<Result<_>>()?,
                 Effect::Capacity(bag) => {
                     let group = (pouch.group(bag))
                         .with_context(|| format!("{bag} is no bag the pouch table caps"))?;
@@ -92,22 +89,39 @@ impl Checks {
             anyhow::ensure!(!hashes.is_empty(), "nothing reads its {}", effect.name());
             Ok(EffectRead { effect, hashes })
         });
-        Ok(Self(checks.collect::<Result<_>>()?, pouch.clone()))
+        Ok(Self {
+            effects: checks.collect::<Result<_>>()?,
+            pouch: pouch.clone(),
+            taken: watch.flags,
+        })
+    }
+
+    /// Every value its checks read, as `now` gives them.
+    fn each(&self, now: impl Fn(u32) -> Result<String>) -> Result<Reads> {
+        (self.effects.iter())
+            .map(|c| c.hashes.iter().map(|&h| now(h)).collect())
+            .collect()
+    }
+
+    /// Every value its checks read before the item's spot is swept, as the
+    /// get will find them: its own flags taken away.
+    pub fn before(&self, dev: &Dev, gd: &GameData) -> Result<Reads> {
+        self.each(|h| match self.taken.contains(&h) {
+            true => Ok("false".into()),
+            false => now(dev, gd, h),
+        })
     }
 
     /// Every value its checks read, as the game holds them now.
     pub fn read(&self, dev: &Dev, gd: &GameData) -> Result<Reads> {
-        let game = dev.game();
-        (self.0.iter())
-            .map(|c| c.hashes.iter().map(|&h| game.get(gd, h)).collect())
-            .collect()
+        self.each(|h| now(dev, gd, h))
     }
 
     /// The effects `after` lacks, given `before`.
     pub fn missed(&self, before: &Reads, after: &Reads) -> Vec<Missed> {
-        let checks = self.0.iter().zip(before.iter().zip(after));
+        let checks = self.effects.iter().zip(before.iter().zip(after));
         checks
-            .filter_map(|(c, (was, now))| missed(c.effect, &self.1, was, now))
+            .filter_map(|(c, (was, now))| missed(c.effect, &self.pouch, was, now))
             .collect()
     }
 }
@@ -164,6 +178,12 @@ fn missed(effect: Effect, pouch: &Pouch, was: &[String], now: &[String]) -> Opti
                 held(now) > held(was) || full,
             )
         }
+        Effect::Adds(more) => {
+            let (was, now) = (held(was), held(now));
+            let want = was.map(|was| was + i64::from(more));
+            let said = |n: Option<i64>| n.map_or("no count".into(), |n| n.to_string());
+            (said(want), said(now), want.is_some() && now == want)
+        }
         Effect::Level => {
             let (was, now) = (level(was), level(now));
             (
@@ -183,6 +203,7 @@ fn missed(effect: Effect, pouch: &Pouch, was: &[String], now: &[String]) -> Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sweep::with_ours;
     use zootr_game::known::item;
     use zootr_ids::pouch::fake;
 
@@ -232,6 +253,18 @@ mod tests {
     }
 
     #[test]
+    fn a_count_rises_by_what_the_item_adds() {
+        let five = |was: &str, now: &str| {
+            missed(Effect::Adds(5), &fake(), &reads(&[was]), &reads(&[now])).map(|m| m.read)
+        };
+        assert_eq!(five("0", "5"), None);
+        assert_eq!(five("1", "6"), None);
+        assert_eq!(five("0", "1"), Some("1".into()));
+        assert_eq!(five("0", "10"), Some("10".into()));
+        assert_eq!(five("?", "?"), Some("no count".into()));
+    }
+
+    #[test]
     fn a_line_climbs_one_level_a_get() {
         let (none, one, two) = (
             reads(&["false", "false"]),
@@ -252,11 +285,11 @@ mod tests {
         let Some(romfs) = zootr_game::game::dev_dump() else {
             return;
         };
-        let gd = GameData::load(&romfs).unwrap();
+        let gd = with_ours(GameData::load(&romfs).unwrap(), &romfs).unwrap();
         let all = Checks::all(&gd, &romfs).unwrap();
         assert_eq!(all.len(), ITEMS.len());
         for (k, checks) in ITEMS.iter().zip(&all) {
-            assert_eq!(checks.0.len(), k.effects.len(), "{}", k.name);
+            assert_eq!(checks.effects.len(), k.effects.len(), "{}", k.name);
         }
     }
 }
