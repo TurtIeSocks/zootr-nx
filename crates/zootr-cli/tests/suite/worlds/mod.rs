@@ -19,6 +19,8 @@ mod rooms;
 mod rules;
 mod scope;
 mod silver;
+#[cfg(feature = "developer")]
+mod skulltulas;
 mod souls;
 mod sources;
 mod spend;

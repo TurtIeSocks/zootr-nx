@@ -3,12 +3,13 @@
 
 [[check]]
 hash = 6789992996625105554
-needs = "kill-gold-skulltula"
-why = "the token hangs 1.5 m over the Like Like ledge's floor, in a sword's reach: what kills it"
+needs = "kill-gold-skulltula-far or (kill-gold-skulltula and jump)"
+why = "the token hangs 1.5 m over the Like Like ledge's floor, in a sword's reach but over what Link walks into"
 evidence = [
     "guides (raw/ign/fire-temple.md:81): on the back wall behind the Like Like Link beats a Gold Skulltula and claims its token",
     "game data: the gold skulltula at 67.7, 115.3, -47.0 over the ledge's floor at 113.8",
     "Ship allows the adult's close range there; the ledge itself is reached by the Song of Time stairs (room 1's link)",
+    "played 2026-12-30, a child and an adult: walking under it four times each didn't take it, the adult's running hop did",
 ]
 guess = true
 

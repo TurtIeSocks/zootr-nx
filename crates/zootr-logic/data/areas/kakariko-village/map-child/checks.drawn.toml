@@ -54,8 +54,8 @@ guess = true
 
 [[check]]
 hash = 11629189455828560791
-needs = "kill-gold-skulltula"
-why = "1.0 m from its room's floor, within a blade's reach (2 m)"
+needs = "kill-gold-skulltula-far or (kill-gold-skulltula and jump)"
+why = "hangs 1.0 m up: child Link walked through under what it left four times, and a hop took it (played 2026-12-30)"
 guess = true
 
 [[check]]
@@ -70,7 +70,7 @@ guess = true
 [[check]]
 hash = 14107117960174262321
 needs = "kill-gold-skulltula"
-why = "0.9 m from its room's floor, within a blade's reach (2 m)"
+why = "hangs 0.95 m up: child Link walks into what it leaves (played 2026-12-30)"
 guess = true
 
 [[check]]
