@@ -122,6 +122,9 @@ pub mod pedestal {
     /// The plain swap a pull runs with the door open.
     pub const SWAP: &FlowName = flow::MARKET_CHILD_FIELD_CHILD_TO_ADULT;
 
+    /// What every pull starts: the first with the door closed, else the swap.
+    pub const PULL: &FlowName = flow::MARKET_CHILD_DOOR_OF_TIME_DRAW;
+
     /// Set once the pedestal's gift is given.
     pub const GOT: &str = "Randomizer_MasterSwordPedestal";
 }

@@ -25,7 +25,7 @@ use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
 use crate::nav::{self, here};
 use crate::play::Input;
-use zootr_derive::nav::{self as graphs, Level, kinds};
+use zootr_derive::nav::{self as graphs, kinds};
 use zootr_edits::carpenters::guards;
 use zootr_edits::{fairies, shops};
 use zootr_game::gamedata::{GameData, got_flag};
@@ -33,6 +33,7 @@ use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
+use zootr_game::warp::{self, Side};
 use zootr_logic::holders::signs;
 
 mod arrive;
@@ -41,11 +42,13 @@ mod cut;
 mod drop;
 mod fairy;
 mod foe;
+mod giver;
 mod hive;
 
 pub use arrive::gone;
 pub(super) use arrive::{arrival, press_through, quiet, teleport};
 use drop::neighbour;
+use giver::stopped_at;
 
 /// How long the harness presses through an event by itself before the
 /// judge is asked.
@@ -70,6 +73,9 @@ const OCARINA: Duration = Duration::from_millis(3000);
 const STEP_IN: Duration = Duration::from_secs(5);
 /// How many beats of A `finish` presses between songs.
 const ENCORE: usize = 5;
+/// How many still beats end an event: one that goes on in another map leaves
+/// a gap before its load and after.
+const STILL: usize = 5;
 /// How far from the holder a spot's foes are looked for, and how long
 /// their latch gets to set once they're beaten.
 const FOES_WITHIN: f32 = 60.0;
@@ -123,17 +129,6 @@ pub struct Sweeper<'a, I, J> {
 pub(super) fn presets(p: &Planned) -> Vec<String> {
     let saved = (p.trigger.steps().iter()).map(|(c, s)| zootr_ids::steps::at(c, s));
     p.trigger.ready().iter().cloned().chain(saved).collect()
-}
-
-/// A halted giver as the placement Link talks to: his own, standing at
-/// `at`, where his gift puts him, rather than where his track starts.
-fn stopped_at(level: &Level, halt: &Halt, at: [f32; 3]) -> Result<Placement> {
-    let mut him = (level.placed.iter())
-        .find(|p| p.name == halt.actor)
-        .with_context(|| format!("{} isn't placed in {}", halt.actor, level.map))?
-        .clone();
-    him.pose.at = at;
-    Ok(him)
 }
 
 /// How far from the holder a warp beside it can leave Link: farther, with
@@ -526,7 +521,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Open, talk or play: whatever starts the spot's event. A holder is
     /// used as `zootr dev use` does, from a warp near it.
     fn trigger(&mut self, p: &Planned, name: &str, evidence: &mut Evidence) -> Result<()> {
-        let (at, face, here, halt, sides) = match &p.trigger {
+        let (mut at, face, here, halt, sides) = match &p.trigger {
             Trigger::Open {
                 at, face, sides, ..
             } => (*at, *face, false, None, sides.as_slice()),
@@ -567,7 +562,17 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 stopped = stopped_at(&level, halt, face)?;
                 &stopped
             }
-            None => level.standing_at(face)?,
+            None => {
+                let placed = level.standing_at(face)?;
+                match self.strayed(p, placed)? {
+                    Some(there) => {
+                        at = warp::landing(&there.pose, Side::Front);
+                        stopped = there;
+                        &stopped
+                    }
+                    None => placed,
+                }
+            }
         };
         // Up on a pillar: stand on it and take it from there.
         let aloft = graphs::aloft(&graph, holder);
@@ -796,13 +801,27 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// turns, for [`FINISH`]: a Great Fairy's scene grants partway and runs
     /// on for over a minute. Every [`ENCORE`] beats, play `song` instead: a
     /// lesson's "Play a note" prompt outlasts the judge's turns, and A is
-    /// a note. Whether it still plays after.
+    /// a note. An event that goes on in another map gets the time again
+    /// there: the Master Sword's gift comes a map after the pull. Whether it
+    /// still plays after.
     pub(super) fn finish(&mut self, button: &str, song: Option<&ItemName>) -> Result<bool> {
-        let start = Instant::now();
+        let (mut start, mut loading) = (Instant::now(), false);
+        let mut still = 0;
         for beat in 1.. {
-            if !self.dev.state()?.event {
-                break;
+            let state = self.dev.state()?;
+            if state.loading && !loading {
+                start = Instant::now();
             }
+            loading = state.loading;
+            if !state.event && !loading {
+                still += 1;
+                if still >= STILL {
+                    break;
+                }
+                sleep(BEAT);
+                continue;
+            }
+            still = 0;
             if start.elapsed() > FINISH {
                 return Ok(true);
             }

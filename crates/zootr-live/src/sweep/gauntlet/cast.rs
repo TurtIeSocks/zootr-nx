@@ -13,7 +13,7 @@ use crate::dev::Place;
 use crate::sweep::night;
 use crate::sweep::plan::{Planned, Trigger};
 use zootr_game::checks::{self, CHEST};
-use zootr_game::known::{actor, item};
+use zootr_game::known::{actor, flow, item};
 use zootr_game::rng::Rng;
 use zootr_ids::settings::{At, DungeonRewards, Setting, Settings};
 use zootr_logic::holders::gifts::{self, Gift, How};
@@ -92,6 +92,10 @@ fn gift_kind(gift: &Gift) -> &'static str {
     }
     if dealt_by(Setting::RunningRace) {
         "running-man"
+    } else if dealt_by(Setting::Beggar) {
+        "beggar"
+    } else if gift.flow == flow::SUB_EVENT_FIND_RICHARD {
+        "lost-dog"
     } else if dealt_by(Setting::TradeChain) {
         "trade"
     } else if gift.item.starts_with(item::MELODY_FIRE_BOLERO.stem()) {
@@ -124,7 +128,7 @@ fn out_of_scope(why: &str, kinds: &[&str]) -> bool {
 /// Every reason a check in play has no trigger, the first that fits a check
 /// its own. One that gets a trigger comes off, and a new check goes on only
 /// when nothing can take it.
-pub const NO_TRIGGER: [Untried; 9] = [
+pub const NO_TRIGGER: [Untried; 8] = [
     Untried {
         name: "maps no warp reaches",
         is: |_, why| why.starts_with("no arrival point"),
@@ -140,24 +144,16 @@ pub const NO_TRIGGER: [Untried; 9] = [
     Untried {
         name: "games",
         is: |s, why| {
-            const GAMES: [&str; 6] = [
-                "archery", "bowling", "fishing", "minigame", "race", "the dig",
-            ];
+            const GAMES: [&str; 5] = ["archery", "bowling", "fishing", "minigame", "the dig"];
             out_of_scope(why, &GAMES) || gifts::PRIZE_CHESTS.contains(&s.hash)
         },
-        checks: 25,
+        checks: 24,
         why: "the prize is won by playing the game",
     },
     Untried {
-        name: "boss rewards",
-        is: |_, why| out_of_scope(why, &["boss reward"]),
-        checks: 9,
-        why: "given in the scene a boss's end plays: not built yet",
-    },
-    Untried {
         name: "scenes",
-        is: |_, why| out_of_scope(why, &["cutscene", "quest chain"]),
-        checks: 8,
+        is: |_, why| out_of_scope(why, &["cutscene"]),
+        checks: 7,
         why: "a scene gives it, past quest steps of its own",
     },
     Untried {
@@ -169,7 +165,7 @@ pub const NO_TRIGGER: [Untried; 9] = [
     Untried {
         name: "gifts nobody hands over",
         is: |_, why| why.starts_with("no trigger"),
-        checks: 8,
+        checks: 7,
         why: "an event of its own gives it, and the sweep knows none of them yet",
     },
     Untried {

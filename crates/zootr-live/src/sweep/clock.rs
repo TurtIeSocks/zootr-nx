@@ -1,6 +1,7 @@
 //! The hour a spot is swept at. A giver talked to is swept at noon, when
 //! the game has them out: the other machine's saved file loads at night,
-//! and at the ranch Malon's talk found no one (2026-11-17). A Gold
+//! and at the ranch Malon's talk found no one (2026-11-17). Richard's
+//! owner takes him back only after dark. A Gold
 //! Skulltula is swept at midnight: most of those outdoors come out only at
 //! night. Every other spot keeps the hour the file loads at.
 
@@ -8,13 +9,16 @@ use anyhow::Result;
 
 use super::plan::{Planned, Trigger};
 use crate::dev::{Dev, Request};
+use oot_api::Check;
 use zootr_logic::holders::pickups::SKULLTULAS;
 
 pub(super) const NOON: u32 = 12;
+const EVENING: u32 = 20;
 const MIDNIGHT: u32 = 0;
 
 fn hour(p: &Planned) -> Option<u32> {
     match &p.trigger {
+        Trigger::Talk { .. } if p.spot.hash == Check::MarketLostDog.hash() => Some(EVENING),
         Trigger::Talk { .. } => Some(NOON),
         Trigger::Open { .. } if SKULLTULAS.places(&p.spot.holder) => Some(MIDNIGHT),
         _ => None,

@@ -13,19 +13,21 @@ use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
 use zootr_game::known::{
-    ActorName, AreaName, FlowName, ItemName, MapName, Name, actor, field, flag, flow, item, scene,
+    ActorName, AreaName, FlowName, ItemName, MapName, Name, actor, area, field, flag, flow, item,
+    scene,
 };
 use zootr_game::placed::{self, Pose};
 use zootr_game::warp::{self, Side};
 use zootr_game::{flows, rsdb};
 use zootr_ids::settings::DungeonRewards;
 use zootr_logic::gates;
+use zootr_logic::holders::gifts::givers::pedestal;
 
 const SHEIK: &str = "Sheik";
 
 /// Gifts the sweep leaves alone, by the start of their flow, and what kind
 /// each is.
-static OUT_OF_SCOPE: LazyLock<[(&str, &str); 11]> = LazyLock::new(|| {
+static OUT_OF_SCOPE: LazyLock<[(&str, &str); 9]> = LazyLock::new(|| {
     [
         (flow::MINI_GAME_FISHING, "fishing"),
         (flow::MINI_GAME_BOMBCHU_BOWLING, "bowling"),
@@ -41,10 +43,6 @@ static OUT_OF_SCOPE: LazyLock<[(&str, &str); 11]> = LazyLock::new(|| {
             "the dig",
         ),
         (flow::GATHERING_TOKEN_GOLD, "token reward"),
-        // Won at the finish line, whose area logic runs the prize. No
-        // event setting starts it.
-        (actor::NPC_HYLIA_RUNNING_MAN_ADULT, "race"),
-        ("SubEvent_", "quest chain"),
         ("Dm_", "cutscene"),
     ]
 });
@@ -69,19 +67,41 @@ const DRAWN: [(&FlowName, &ActorName, &str); 2] = [
     ),
 ];
 
-/// Gifts a challenge wins, as `(flow, event, values)`: the values a won
-/// challenge leaves, set before the event the game plays as it ends. The
-/// Lake Scientist hands over his gift once Link has dived 9 deep, as long as
-/// he hasn't yet (`HasDived` is the gift given, Mac, 2026-11-14).
-static WON: LazyLock<[(&FlowName, &FlowName, [String; 2]); 1]> = LazyLock::new(|| {
-    [(
-        actor::NPC_HYLIA_045_CHILD.flow(),
-        flow::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE,
-        [
-            format!("{}=false", flag::NPC_HYLIA_045_HAS_DIVED),
-            format!("{}=9", flag::NPC_HYLIA_045_DEPTH_OF_DIVING),
-        ],
-    )]
+/// A challenge's end: flow, event, values, area.
+type Won = (
+    &'static FlowName,
+    &'static FlowName,
+    Vec<String>,
+    Option<&'static AreaName>,
+);
+
+/// Gifts a challenge wins, as `(flow, event, values, area)`: the values a
+/// won challenge leaves, set before the event the game plays as it ends,
+/// and the area it ends in when that isn't the gift's own. The Lake
+/// Scientist hands over his gift once Link has dived 9 deep, as long as he
+/// hasn't yet (`HasDived` is the gift given, Mac, 2026-11-14). The running
+/// man pays his first loss, at the Lost Woods bridge.
+static WON: LazyLock<[Won; 2]> = LazyLock::new(|| {
+    [
+        (
+            actor::NPC_HYLIA_045_CHILD.flow(),
+            flow::NPC_HYLIA_045_CHILD_DIVING_CHALLENGE,
+            vec![
+                format!("{}=false", flag::NPC_HYLIA_045_HAS_DIVED),
+                format!("{}=9", flag::NPC_HYLIA_045_DEPTH_OF_DIVING),
+            ],
+            None,
+        ),
+        (
+            actor::NPC_HYLIA_RUNNING_MAN_ADULT.flow(),
+            flow::SUB_EVENT_RUNNING_RACE_CLEAR,
+            vec![format!(
+                "{}=false",
+                flag::HAVE_TALKED_SPECIAL_NPC_HYLIA_RUNNING_MAN_ADULT_RUNNING_RACE_CLEAR_EVENT32
+            )],
+            Some(area::KOKIRI_FOREST),
+        ),
+    ]
 });
 
 /// A giver who hands over a gift at a sale, as `(flow, gift, values, item)`:
@@ -90,15 +110,15 @@ static WON: LazyLock<[(&FlowName, &FlowName, [String; 2]); 1]> = LazyLock::new(|
 type Sold = (
     &'static FlowName,
     &'static ItemName,
-    [String; 1],
+    Vec<String>,
     &'static ItemName,
 );
 
 /// Givers who hand over their gift at a sale. The Poe collector gives his
 /// bottle at the sale that reaches 500 points and a Gold Rupee at the one
 /// that reaches 1000, 100 a Big Poe, so the last sale finds 400, then 900.
-static SOLD: LazyLock<[Sold; 2]> = LazyLock::new(|| {
-    let poes = |points| [format!("{}={points}", flag::GHOST_SHOP_COUPON_NUM)];
+static SOLD: LazyLock<[Sold; 3]> = LazyLock::new(|| {
+    let poes = |points| vec![format!("{}={points}", flag::GHOST_SHOP_COUPON_NUM)];
     [
         (
             actor::NPC_HYLIA_048_BOTTLE_SHOP.flow(),
@@ -111,6 +131,12 @@ static SOLD: LazyLock<[Sold; 2]> = LazyLock::new(|| {
             item::OBJ_RUPEE_GOLD,
             poes(900),
             item::BOTTLE_BIG_POE,
+        ),
+        (
+            actor::NPC_HYLIA_046_BOTTLE_SHOP_CHILD.flow(),
+            item::OBJ_RUPEE_PURPLE,
+            vec![],
+            item::BOTTLE_FISH,
         ),
     ]
 });
@@ -210,24 +236,22 @@ impl Planner<'_> {
         if let Some(&(_, giver, button)) = drawn(gift) {
             return self.talk(gift, giver, Some(button));
         }
-        if plays_a_scene(gift.item, gift.giver) {
+        let boss = gift.setting == Some(DungeonRewards::Anywhere.at());
+        if boss || matches!(gift.how, How::Pedestal) || plays_a_scene(gift.item, gift.giver) {
             return self.play(gift);
+        }
+        if gift.flow == flow::SUB_EVENT_FIND_RICHARD {
+            return self.talk(gift, actor::NPC_HYLIA_052_CHILD, None);
         }
         if let Some(&(_, shown, step)) = SHOWN.iter().find(|(of, ..)| *of == gift.item) {
             return self.shown(gift, shown, step);
         }
-        let kind = (gift.setting == Some(DungeonRewards::Anywhere.at()))
-            .then_some("boss reward")
-            .or_else(|| {
-                let of = OUT_OF_SCOPE.iter().find(|(p, _)| gift.flow.starts_with(p));
-                of.map(|(_, kind)| *kind)
-            });
-        if let Some(kind) = kind {
+        let of = OUT_OF_SCOPE.iter().find(|(p, _)| gift.flow.starts_with(p));
+        if let Some((_, kind)) = of {
             return Ok((Trigger::Skip(format!("out of scope: {kind}")), None));
         }
-        if let Some((_, event, values)) = WON.iter().find(|(flow, ..)| *flow == gift.flow) {
-            let values: Vec<&str> = values.iter().map(String::as_str).collect();
-            return self.won(gift, event, &values);
+        if let Some((_, event, values, area)) = WON.iter().find(|(flow, ..)| *flow == gift.flow) {
+            return self.won(gift, event, values, area.unwrap_or(gift.area));
         }
         if !gift.flow.starts_with(NPC) {
             let why = format!("no trigger: {} isn't an NPC", gift.flow);
@@ -259,6 +283,17 @@ impl Planner<'_> {
         steps.extend(self.bring(presence.as_ref())?.0);
         let sold = (SOLD.iter()).find(|(flow, item, ..)| *flow == giver && *item == gift.item);
         let mut ready: Ready = sold.map_or(vec![], |s| s.2.iter().map(|v| v.to_string()).collect());
+        // Richard at Link's heels, as she looks for.
+        if gift.flow == flow::SUB_EVENT_FIND_RICHARD {
+            ready.push(format!(
+                "{}=true",
+                flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_01
+            ));
+            ready.push(format!(
+                "{}=true",
+                flag::MARKET_NPC_HYLIA_052_CHILD_BRING_RICHARD
+            ));
+        }
         let halted = HALTED.iter().find(|(flow, ..)| *flow == giver);
         let (at, face, halt) = match halted {
             Some((_, halt, values, link, him)) => {
@@ -307,15 +342,17 @@ impl Planner<'_> {
         Ok((trigger, placed::era(&map)))
     }
 
-    /// The challenge's end, played beside the giver with `values` set.
+    /// The challenge's end, played beside the giver in `area` with `values`
+    /// set.
     pub(super) fn won(
         &mut self,
         gift: &Gift,
         event: &str,
-        values: &[&str],
+        values: &[String],
+        area: &AreaName,
     ) -> Result<(Trigger, Option<bool>)> {
-        let Some((map, pose)) = self.giver(gift.flow, gift.area)? else {
-            let why = format!("no trigger: {} isn't placed in {}", gift.flow, gift.area);
+        let Some((map, pose)) = self.giver(gift.flow, area)? else {
+            let why = format!("no trigger: {} isn't placed in {area}", gift.flow);
             return Ok((Trigger::Skip(why), None));
         };
         let child = placed::era(&map);
@@ -323,7 +360,7 @@ impl Planner<'_> {
             map: Some(map),
             event: event.into(),
             steps: steps(gift),
-            ready: values.iter().map(|v| v.to_string()).collect(),
+            ready: values.to_vec(),
             give: None,
             melody: None,
             at: Some(warp::landing(&pose, Side::Front)),
@@ -428,8 +465,10 @@ impl Planner<'_> {
     /// else the one flow that starts only its scene, else the scene's own
     /// event.
     pub(super) fn event(&mut self, gift: &Gift) -> Result<Option<String>> {
-        if let How::Later { caller, .. } = gift.how {
-            return Ok(Some(caller.to_string()));
+        match gift.how {
+            How::Later { caller, .. } => return Ok(Some(caller.to_string())),
+            How::Pedestal => return Ok(Some(pedestal::PULL.to_string())),
+            _ => {}
         }
         if let Some(event) = self.skipped_in(gift)? {
             return Ok(Some(event));
@@ -483,6 +522,7 @@ impl Planner<'_> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Planned;
     use super::super::tests::{gift, planned, with_planner};
     use super::*;
     use crate::dev::hold::preset;
@@ -537,6 +577,42 @@ mod tests {
         assert!(!meadow.starts_with("Dm_MelodyGet_"), "{meadow}");
         let own = with_planner(|p| p.event(sheik("at the Colossus")).unwrap());
         assert_eq!(own.unwrap().unwrap(), scene::MELODY_GET_SPILIT.get());
+    }
+
+    /// Every pull starts at the door's own event: only a seed with the door
+    /// open gives in the swap after it.
+    #[test]
+    fn the_master_sword_a_boss_reward_and_the_race_play_their_own_event() {
+        let spots = ["Master Sword pedestal", "Queen Gohma", "Running man's race"].map(gift);
+        let Some(planned) = planned(spots) else {
+            return;
+        };
+        let [sword, reward, race] = planned.map(|p| match p.trigger {
+            Trigger::Play { event, ready, .. } => (event, ready),
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(sword.0, pedestal::PULL.get());
+        assert_eq!(race.0, flow::SUB_EVENT_RUNNING_RACE_CLEAR.get());
+        assert_eq!(race.1.len(), 1, "{:?}", race.1);
+        for (event, _) in [sword, reward, race] {
+            let known = with_planner(|p| p.events().unwrap().contains_key(&event)).unwrap();
+            assert!(known, "{event}");
+        }
+    }
+
+    #[test]
+    fn the_beggar_is_sold_a_fish_and_richards_owner_finds_him_at_links_heels() {
+        let Some([beggar, owner]) = planned(["Beggar", "Richard's Owner"].map(gift)) else {
+            return;
+        };
+        let talk = |p: &Planned| match &p.trigger {
+            Trigger::Talk { ready, give, .. } => (ready.clone(), *give),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(talk(&beggar), (vec![], Some(item::BOTTLE_FISH)));
+        let (ready, give) = talk(&owner);
+        assert_eq!(give, None);
+        assert!(ready.iter().all(|r| preset(r).1 == "true") && ready.len() == 2);
     }
 
     #[test]
