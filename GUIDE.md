@@ -322,7 +322,7 @@ Where doors, warps and spawns lead.
 | Setting | What it does |
 |---|---|
 | Dungeon Entrances | Each dungeon's front door leads into another dungeon, and its way out leads back to that door. On swaps the eleven dungeons. With Ganon's Castle, its door joins them, and Ganondorf waits wherever it leads. A door keeps what it needs to open, whatever is behind it. The Deku Tree lets adult Link in, and blue warps lead where they always do at Link's own age |
-| Overworld Entrances | Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages |
+| Overworld Entrances | Each way between two overworld areas leads to another one, and the way back leads back. Logic follows the layout for both ages. When the Gerudo throw Link out of their fortress, he lands where its gate to the valley leads |
 | Boss Entrances | Each of the eight boss doors leads into another dungeon's boss room, and the way back leads back. Logic follows the layout: a door asks its own dungeon's route and Boss Key, whoever waits behind it. The Deku Tree opens for adult Link too, and blue warps keep Link's age |
 | Interior Entrances | Each house and shop door leads into another room, and the room's way out leads back out that door. A locked door keeps its lock and a shop its hours, whatever is behind it |
 | Grotto Entrances | Each grotto's hole drops Link into another grotto, and its bean leaf lifts him back out of the hole he fell through. Four grottos only one age visits stay put |

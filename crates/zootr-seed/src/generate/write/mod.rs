@@ -436,6 +436,7 @@ fn deals(
         }
         entrances::reveal::flows(rewrites, &runs, &d.arrivals)?;
         entrances::landing::flows(rewrites, &runs, &d.fallbacks)?;
+        entrances::thrown_out::flows(rewrites, &d.table, &new_game.entrances, &d.arrivals)?;
         if entrances::Shuffle::of(new_game).interiors {
             entrances::starter::flows(rewrites)?;
         }

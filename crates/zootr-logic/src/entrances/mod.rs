@@ -34,6 +34,7 @@ mod roll;
 mod spawns;
 pub mod starter;
 mod table;
+pub mod thrown_out;
 pub mod warps;
 
 pub use made::module as set_module;
