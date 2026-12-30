@@ -3,6 +3,24 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.47.0] - 2026-12-30
+
+### Added
+
+- The gauntlet rolls into a tree and takes its drop
+- Sweep the checks enemies hold
+- Sweep the beehives
+
+### Fixed
+
+- A Gold Skulltula's rupee goes away once it's taken
+- A boulder's item lies on the ground, not in it
+- Ruto's letter is a bottle once King Zora has read it
+- Slay beats a Gold Skulltula whatever step it stands as
+- Slay and the sweep know a marked flying pot for the enemy it is
+- Enemies None keeps a Gold Skulltula's later steps
+- The shut mask shop's door calls up no salesman
+
 ## [0.46.1] - 2026-12-30
 
 ### Fixed
