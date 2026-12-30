@@ -8,8 +8,9 @@
 //! Hyrule Field's Blue Rupee tree is the game's own once-only tree: its
 //! module swaps it for a plain tree ([`AFTER`]) from the load after a
 //! shake. That plain tree is its twin, so it stays vanilla, and the swap
-//! waits for the take instead ([`write`]), or a shake with the item left
-//! behind would lose the check (maintainer, 2026-12-19).
+//! comes at the take instead ([`write`]): a shake with the item left behind
+//! would lose the check (maintainer, 2026-12-19), and a swap at the next
+//! load leaves the tree gold after its take.
 //!
 //! Only a tree under its own hash feels a bonk: a copy on its spot never
 //! drops, whatever its body (played 2026-12-26). So a tree dealt a line's
@@ -21,7 +22,7 @@ use anyhow::Result;
 use ounce_formats::ainb::File;
 use ounce_romfs::{ModBuilder, Romfs};
 
-use crate::graphs::{logic, node};
+use crate::graphs::{link_from, logic, node};
 pub use crate::holders::pickups::trees::*;
 use crate::known::{ModuleName, field, flag, module};
 
@@ -29,26 +30,25 @@ use crate::known::{ModuleName, field, flag, module};
 const SWAP: &ModuleName = module::HYRULE_FIELD_CHILD_PREFAB_F06D;
 
 /// The swap module, reading the Blue Rupee tree's picked flag where it read
-/// the shake's.
+/// the shake's, all the time and not only at the load.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     let path = logic(SWAP);
     builder.write(&path, &swapped(&romfs.read(&path)?)?)
 }
 
-/// `module` with its swap reading the tree's picked flag.
+/// `module` with its swap following the tree's picked flag.
 fn swapped(module: &[u8]) -> Result<Vec<u8>> {
     let mut f = File::parse(module)?;
     let reads = (
         field::HOLD_GAME_DATA_GET_BOOL_SIMPLE,
         field::GAME_DATA_NAME_BOOL,
     );
-    let shaken = node(
-        &f.graph()?,
-        reads,
-        flag::HRL_FIELD_IS_GET_RUPEE_FROM_TREE.get(),
-    )?;
+    let g = f.graph()?;
+    let shaken = node(&g, reads, flag::HRL_FIELD_IS_GET_RUPEE_FROM_TREE.get())?;
+    let (swap, ..) = link_from(&g, shaken, field::BOOL.get())?;
     let picked = crate::picked::flag(RUPEE_TREE.hash());
     f.set_value(shaken, field::GAME_DATA_NAME_BOOL, &*picked)?;
+    f.set_value(swap, field::UPDATE_ONCE.get(), false)?;
     f.to_bytes()
 }
 
@@ -57,6 +57,7 @@ mod tests {
     use std::collections::HashMap;
 
     use oot_api::Check;
+    use ounce_formats::ainb::Value;
     use ounce_formats::murmur3;
     use zootr_hook::Spot;
 
@@ -212,6 +213,21 @@ mod tests {
         assert_eq!(reads(&crate::picked::flag(RUPEE_TREE.hash())), 1);
         // The shake still sets its own flag: only the swap stopped reading it.
         assert_eq!(reads(flag::HRL_FIELD_IS_GET_RUPEE_FROM_TREE.get()), 1);
+    }
+
+    /// The game reads the flag once, at the load: the tree stayed gold after
+    /// its take until Link came back.
+    #[test]
+    fn the_swap_comes_at_the_take() {
+        let Some(romfs) = dev_dump() else { return };
+        let once = |module: &[u8]| {
+            let g = ounce_formats::ainb::Graph::parse(module).unwrap();
+            let once = (g.nodes.iter()).filter_map(|n| n.value(field::UPDATE_ONCE).cloned());
+            once.collect::<Vec<_>>()
+        };
+        let game = romfs.read(&logic(SWAP)).unwrap();
+        assert_eq!(once(&game), [Value::Bool(true)]);
+        assert_eq!(once(&swapped(&game).unwrap()), [Value::Bool(false)]);
     }
 
     #[test]
