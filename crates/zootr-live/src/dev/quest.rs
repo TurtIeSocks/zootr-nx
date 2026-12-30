@@ -12,7 +12,7 @@ use zootr_game::gamedata::GameData;
 use zootr_ids::steps;
 
 /// How long after its event a quest gets to show the step it moved to.
-const MOVES: Duration = Duration::from_secs(2);
+const MOVES: Duration = Duration::from_millis(if cfg!(test) { 50 } else { 2_000 });
 
 /// A quest moved to a step, with the hook's word for it.
 #[derive(Debug, Serialize)]
