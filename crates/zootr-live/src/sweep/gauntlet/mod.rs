@@ -109,6 +109,7 @@ pub fn settings() -> Result<Settings> {
         Setting::ShuffleMasks,
         Setting::TradeChain,
         Setting::RunningRace,
+        Setting::Beggar,
         Setting::MasterSwordShuffle,
         Setting::EnemyDropsSmall,
         Setting::EnemyDropsTough,

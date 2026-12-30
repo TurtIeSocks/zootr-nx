@@ -28,7 +28,7 @@ const fn holder(name: &'static str, holder: Check) -> HolderKind {
 }
 
 /// Every holder kind, as the spec lists them.
-pub const HOLDERS: [HolderKind; 39] = [
+pub const HOLDERS: [HolderKind; 41] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
     holder("small-chest", Check::GanonsCastleShadowTrialFrontChest),
     // Shadow Temple, Hover Boots: 6 of 7.
@@ -103,13 +103,13 @@ pub const HOLDERS: [HolderKind; 39] = [
     holder("cow", Check::GVCow),
     // Granny's Odd Mushroom trade.
     holder("trade", Check::KakTradeOddMushroom),
-    // No trigger yet.
     holder("running-man", Check::GVRunningManRace),
+    holder("beggar", Check::MarketBeggar),
+    // Richard, taken home.
+    holder("lost-dog", Check::MarketLostDog),
     // Forest Temple: 6 of 6.
     holder("boss-heart", Check::ForestTempleB2PhantomGanonHeart),
-    // Queen Gohma's reward: no trigger yet.
     holder("dungeon-reward", Check::DekuTreeB2QueenGohma),
-    // No trigger yet.
     holder("master-sword", Check::MarketToTMasterSword),
 ];
 
@@ -474,10 +474,10 @@ mod tests {
 
     #[test]
     fn each_run_has_its_cells() {
-        assert_eq!(Run::Quick.cells().len(), 195);
+        assert_eq!(Run::Quick.cells().len(), 205);
         assert!(Run::Places.cells().is_empty());
         let holders = Run::Holders.cells();
-        assert_eq!(holders.len(), 39);
+        assert_eq!(holders.len(), 41);
         assert!(holders.iter().all(Cell::leads));
         assert_eq!(rounds(&holders).len(), 1);
         let items = Run::Items.cells();
