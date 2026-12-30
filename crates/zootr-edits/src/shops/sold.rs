@@ -1,26 +1,19 @@
 //! A check slot sets a seed Bool when it sells, which the tracker ticks by.
-//! The shop flow is one for every keeper, and nothing it keeps says which
-//! slot sold. While Link shops, the keeper's own Bool is set (its flow
-//! passes it to the shop's as `GameDataName`), and GameData holds the
-//! goods-list entry of the slot he picked. So each sale first asks which
-//! keeper is talking and which entry sold, and sets that slot's Bool. A
-//! slot showing a line's level or ammo then asks which step it shows, and
-//! sets that step's Bool, so the sold slot keeps naming what it sold.
+//! So each sale first asks which slot sold ([`Picks`]), and sets that
+//! slot's Bool. A slot showing a line's level or ammo then asks which step
+//! it shows, and sets that step's Bool, so the sold slot keeps naming what
+//! it sold.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
-use ounce_formats::{EventKind, Flowchart, Value};
-use ounce_romfs::Romfs;
 
+use super::picks::Picks;
 use super::steps::{Step, stepped};
 use super::{Counts, Slot, dealt};
 use crate::checks::Dropped;
-use crate::flows::{
-    self, EQUAL, GAME_DATA, GREATER, IS_BOOL, IS_EXP, IS_INT, LESS, Model, Rewrites, SET_BOOL,
-    param, string,
-};
-use crate::known::{ActorName, EntryName, actor, entry, field, flag, flow};
+use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
+use crate::known::{ActorName, EntryName, actor, entry, flow};
 use crate::picked;
 use crate::settings::NewGame;
 
@@ -39,33 +32,6 @@ pub fn flags(slots: &[Slot], counts: Counts) -> Vec<String> {
     dealt(slots, counts).map(flag).collect()
 }
 
-/// The Bool set while Link shops with one of `keepers`.
-fn talking(romfs: &Romfs, keepers: &[String]) -> Result<String> {
-    let mut found = BTreeSet::new();
-    // Not every actor near a shelf has a flow of its own.
-    let own = keepers.iter().filter(|k| romfs.has(&flows::rel(k)));
-    for keeper in own {
-        let Some(flow) = flows::load(romfs, keeper)? else {
-            continue;
-        };
-        for e in &flow.events {
-            if let EventKind::SubFlow {
-                flowchart,
-                entry_point,
-                params,
-                ..
-            } = &e.kind
-                && flowchart == flow::DISPLAY_SHOP.get()
-                && entry_point == entry::ROOT_BUY.get()
-            {
-                found.extend(param(params, GAME_DATA).map(str::to_owned));
-            }
-        }
-    }
-    let what = format_args!("Bools of {found:?} that keepers {keepers:?} shop by");
-    flows::single(&found, what).cloned()
-}
-
 /// Make every sale in the shop flow set its check slot's Bool first, and
 /// the step it showed if `drops` deals it a line's level or ammo.
 pub fn write(
@@ -77,89 +43,38 @@ pub fn write(
     let steps: HashMap<u64, Vec<Step>> = (stepped(slots, drops, new_game).into_iter())
         .map(|(slot, steps)| (slot.hash(), steps))
         .collect();
-    let mut shops: Vec<(String, Vec<&Slot>)> = Vec::new();
-    for slot in dealt(slots, Counts::of(new_game)) {
-        match shops.iter_mut().find(|(_, s)| s[0].shop == slot.shop) {
-            Some((_, s)) => s.push(slot),
-            None => shops.push((talking(rewrites.romfs(), &slot.keepers)?, vec![slot])),
-        }
-    }
+    let picks = Picks::of(rewrites.romfs(), slots, Counts::of(new_game))?;
     rewrites.edit(flow::DISPLAY_SHOP, |flow| {
         let sales = flows::running(flow, SALE);
         ensure!(!sales.is_empty(), "the shop flow counts no sale");
-        let is_bool = Model::first(flow, IS_BOOL)?;
+        let is_exp = Model::first(flow, IS_BOOL)?.asking(IS_EXP);
         let set = Model::first(flow, SET_BOOL)?;
         for sale in sales {
             let links = flow.links_to(sale);
-            let head = ask(flow, &is_bool, &set, &shops, &steps, sale)?;
+            let head = picks.ask(flow, sale, |flow, slot| {
+                // Which step shows, if the slot has steps. One always does.
+                let mut shown = sale;
+                for step in steps.get(&slot.hash()).into_iter().flatten().rev() {
+                    let set_step = set.mark(flow, string(&step.sold), Some(sale))?;
+                    let shows = [(GAME_DATA, string(&step.shows))];
+                    shown = is_exp.ask(flow, shows, set_step, shown)?;
+                }
+                set.mark(flow, string(&flag(slot)), Some(shown))
+            })?;
             flow.link_all(links, Some(head))?;
         }
         Ok(())
     })
 }
 
-/// Push the questions run before `sale`: which keeper is talking, then
-/// which of its slots sold. Each answer ends at `sale`. Returns the first.
-fn ask(
-    flow: &mut Flowchart,
-    is_bool: &Model,
-    set: &Model,
-    shops: &[(String, Vec<&Slot>)],
-    steps: &HashMap<u64, Vec<Step>>,
-    sale: u16,
-) -> Result<u16> {
-    let is_exp = is_bool.asking(IS_EXP);
-    let mut head = sale;
-    for (talking, slots) in shops.iter().rev() {
-        let mut which = sale;
-        for slot in slots.iter().rev() {
-            // Which step shows, if the slot has steps. One always does.
-            let mut shown = sale;
-            for step in steps.get(&slot.hash()).into_iter().flatten().rev() {
-                let set_step = set.mark(flow, string(&step.sold), Some(sale))?;
-                let shows = [(GAME_DATA, string(&step.shows))];
-                shown = is_exp.ask(flow, shows, set_step, shown)?;
-            }
-            let sold = set.mark(flow, string(&flag(slot)), Some(shown))?;
-            let mut params = is_bool.params.clone();
-            flows::set(&mut params, GAME_DATA, string(flag::SHOP_SELECT_ITEM_INDEX))?;
-            params.push((field::VALUE.to_string(), Value::Int(vec![slot.goods_index])));
-            let (actor, query) = flow.query(&is_bool.actor, IS_INT.1);
-            let cases = vec![(LESS, which), (EQUAL, sold), (GREATER, which)];
-            which = flow.push(EventKind::Switch {
-                actor,
-                query,
-                params,
-                cases,
-            });
-        }
-        head = is_bool.ask(flow, [(GAME_DATA, string(talking))], which, head)?;
-    }
-    Ok(head)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::flows::param;
     use crate::game::dev_dump;
     use crate::settings::{Setting, Words};
     use crate::shops::slots;
-    use ounce_formats::Link;
-
-    #[test]
-    fn each_shop_is_known_by_one_keeper_bool() {
-        let Some(romfs) = dev_dump() else { return };
-        let slots = slots(&romfs).unwrap();
-        let mut seen = BTreeSet::new();
-        for shop in super::super::SHOPS {
-            let slot = slots.iter().find(|s| s.shop == shop).unwrap();
-            assert!(
-                seen.insert(talking(&romfs, &slot.keepers).unwrap()),
-                "{shop}"
-            );
-        }
-        assert_eq!(seen.len(), 8);
-    }
+    use ounce_formats::{EventKind, Link};
 
     #[test]
     fn a_sale_sets_its_slot_bool_first() {
