@@ -3,7 +3,13 @@
 
 [[check]]
 hash = 17531994809974271603
-guess = true
+needs = "hookshot or (climb and (own:16056100621748178760 or defeat:16056100621748178760))"
+why = "on a ledge up a ladder the room's Armos stands against: awake it hops off after Link, and with no soul its statue shuts the ladder. The Hookshot pulls an adult up to the chest past it"
+evidence = [
+    "the maintainer, 2026-12-30: without the Armos's soul a child couldn't get up to the chest",
+    "game data: Enemy Amos 16056100621748178760 stands at -49.0, 100.7, 3.3, 0.7 m before Land DodongoCave Ladder A 01 9783046954527943983, and the chest at -49.0, 103.6, 7.5, 2.9 m over the floor",
+    "played 2026-12-30, the Armos a statue: no walk, running hop or roll beside it took a child or an adult up the ledge, and the Hookshot fired at the chest from -49.0, 100.7, -3.0 pulled the adult up to it",
+]
 
 [[check]]
 hash = 16056100621748178760
