@@ -1,5 +1,5 @@
 {
-  "compat": 17,
+  "compat": 18,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -2092,6 +2092,7 @@
     "trick-no-lens": "toggle",
     "trick-no-zora-tunic": "toggle",
     "trick-reverse-mirage-desert": "toggle",
+    "trick-windmill-boomerang": "toggle",
     "triforce-pieces": {
       "max": 100,
       "min": 1,

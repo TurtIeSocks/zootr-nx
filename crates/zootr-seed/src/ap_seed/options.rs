@@ -259,6 +259,7 @@ pub const OPTIONS: &[Setting] = &[
     Setting::TrickDekuBasementDinsFire,
     Setting::TrickDcTorchesBow,
     Setting::TrickDcBabyDodongoWall,
+    Setting::TrickWindmillBoomerang,
 ];
 
 /// Settings the world offers together as one AP option, a list.

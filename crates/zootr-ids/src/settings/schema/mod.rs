@@ -488,6 +488,12 @@ fn trick_defs() -> Vec<SettingDef> {
             "Dodongo's Cavern Side Room by Baby Dodongo",
             "Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer",
         ),
+        toggle(
+            Setting::TrickWindmillBoomerang,
+            place::TRICKS,
+            "Kakariko Village Windmill by Boomerang",
+            "Logic expects Link to be able to get the Freestanding PoH check in the Windmill using a boomerang. Off, it asks for adult",
+        ),
     ]
 }
 

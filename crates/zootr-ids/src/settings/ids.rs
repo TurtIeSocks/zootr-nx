@@ -119,6 +119,7 @@ words! {
         /// Pro's Dodongo's Cavern Side Room by Baby Dodongo, which the cracked
         /// wall of its Gold Skulltula's side room reads.
         TrickDcBabyDodongoWall = "trick-dc-baby-dodongo-wall";
+        TrickWindmillBoomerang = "trick-windmill-boomerang";
         /// Logic's ReDeads Need Sun's Song, which the `pass-redeads` logic word
         /// reads.
         RedeadsNeedSunsSong = "redeads-need-suns-song";

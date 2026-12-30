@@ -180,11 +180,11 @@ guess = true
 [[check]]
 hash = 13389209437182306002
 part = "ak"
-needs = "boomerang"
+needs = "setting:trick-windmill-boomerang and boomerang"
 why = "the heart piece's alcove is about 4.2 m over the windmill's floor, where a child has no way up: the Boomerang brings it back"
 evidence = [
-    "guides (raw/game8/heart-pieces.md:113): as a child, simply throw the Boomerang at it",
     "game data: it is at 1.5, 108.9, 37.5, over a floor at 104.7, inside the Boomerang's 10 m (probe nav, probe arsenal)",
+    "it is a tricky shot to make but has been proved in game"
 ]
 guess = true
 
