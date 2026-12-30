@@ -105,14 +105,17 @@ pub fn event(events: &mut rsdb::Events) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{Flowchart, murmur3};
+    use ounce_formats::{EventKind, Flowchart, murmur3};
+    use zootr_content::notice::POPUP;
 
     use super::*;
-    use crate::fairies::built::{asks, runs};
-    use crate::flows::{IS_BOOL, SET_BOOL};
+    use crate::fairies::built::{action, asks, runs};
+    use crate::flows::{ACTOR, GAME_DATA, GRANT, IS_BOOL, SET_BOOL, param};
     use crate::game::dev_dump;
+    use crate::gamedata::got_flag;
     use crate::gifts::levels;
-    use crate::known::item;
+    use crate::known::{field, item};
+    use crate::progressive::Lines;
 
     /// Each dealt fairy in turn: touched and not got, set got, grant its
     /// item, then ask of the next. One keeping its Fairy isn't asked, and
@@ -164,5 +167,71 @@ mod tests {
             crate::goals::never(&gd).unwrap(),
             "false with none dealt"
         );
+    }
+
+    /// Arrows with no bow give a rupee or the supply Link is lowest on, and
+    /// the counter opened after says that one, not "0/0" arrows (Zora's
+    /// River's first stone, 2026-12-30).
+    #[test]
+    fn the_counter_names_what_the_fairy_gave() {
+        let Some(romfs) = dev_dump() else { return };
+        let arrows = item::T_BOX_ARROW_BUNDLE_LARGE;
+        let lines = Lines {
+            stand_ins: true,
+            ..Lines::default()
+        };
+        let fairies = super::super::find(&romfs).unwrap();
+        let drops: HashMap<u64, Dropped> = (fairies[..2].iter())
+            .map(|f| (f.hash, Dropped::from(arrows)))
+            .collect();
+        let model = levels::model(&crate::events::Flows::shared(&romfs).unwrap()).unwrap();
+        let level = Level {
+            model: &model,
+            lines,
+        };
+        let mut rewrites = Rewrites::new(&romfs);
+        entry(&mut rewrites, &fairies, &drops, level).unwrap();
+        let flow = rewrites.flow(BANC).unwrap();
+        let bow = item::WEAPON_RANGE_BOW.get().to_owned();
+        let mut owned = vec![(None, crate::ammo::without(lines).get().to_owned())];
+        owned.extend(
+            crate::low::supplies(lines)
+                .map(|(gives, low)| (Some(got_flag(low)), gives.to_string())),
+        );
+        owned.push((Some(bow), arrows.to_string()));
+        for (has, gives) in owned {
+            // Every fairy touched and none got, so each gives in turn.
+            let yes = |asked: &str| {
+                has.as_deref() == Some(asked) || fairies.iter().any(|f| f.touched() == asked)
+            };
+            let told = given(&flow, flow.start(&arg(EVENT)).unwrap(), yes);
+            assert_eq!(told, vec![(gives.clone(), gives); 2], "owning {has:?}");
+        }
+    }
+
+    /// Each grant a run from `at` makes and the item its counter names, with
+    /// `yes` answering what it asks of a Bool or a pouch item.
+    fn given(flow: &Flowchart, at: u16, yes: impl Fn(&str) -> bool) -> Vec<(String, String)> {
+        let (mut next, mut grant, mut out) = (Some(at), None, Vec::new());
+        while let Some(e) = next {
+            if let EventKind::Switch { params, .. } = &flow.events[e as usize].kind {
+                let asked = param(params, GAME_DATA).or_else(|| param(params, ACTOR));
+                let case = match yes(asked.unwrap()) {
+                    true => EventKind::YES,
+                    false => EventKind::NO,
+                };
+                next = flow.case(e, case).ok();
+                continue;
+            }
+            let (after, params) = action(flow, e);
+            let named = |key: &str| param(params, key).unwrap().to_owned();
+            if runs(flow, e) == flows::said(GRANT) {
+                grant = Some(named(ACTOR));
+            } else if runs(flow, e) == flows::said(POPUP) {
+                out.push((grant.take().unwrap(), named(field::ACTOR_NAME.get())));
+            }
+            next = after;
+        }
+        out
     }
 }
