@@ -102,7 +102,7 @@ impl Reads {
             true => {
                 let mut table = entrances::Table::read(romfs)?;
                 cutscenes::doors(new_game, &mut table)?;
-                crate::presets::doors(&new_game.on, &mut table)?;
+                crate::presets::doors(&new_game.on, &new_game.entrances, &mut table)?;
                 let targets = shuffle.listed(&table)?;
                 Some(Doors {
                     flags: entrances::reveal::flags(&table, &targets),
@@ -433,6 +433,7 @@ fn deals(
         entrances::reveal::flows(rewrites, &runs, &d.arrivals)?;
         entrances::landing::flows(rewrites, &runs, &d.fallbacks)?;
         entrances::thrown_out::flows(rewrites, &d.table, &new_game.entrances, &d.arrivals)?;
+        entrances::fed::flows(rewrites, &d.table, &new_game.entrances, &d.arrivals)?;
         if entrances::Shuffle::of(new_game).interiors {
             entrances::starter::flows(rewrites)?;
         }

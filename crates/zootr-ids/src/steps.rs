@@ -119,7 +119,12 @@ pub fn saved(challenge: impl std::fmt::Display) -> String {
 /// The BoolExp that holds once `step`'s quest is past it. The game has one
 /// for most steps, though few of its files name them.
 pub fn past(step: Step) -> String {
-    format!("{}_IsAfter_{}_Exp", quest(step), step.name())
+    past_named(quest(step), step.name())
+}
+
+/// [`past`] for a quest's step by its name.
+pub fn past_named(quest: impl std::fmt::Display, step: &str) -> String {
+    format!("{quest}_IsAfter_{step}_Exp")
 }
 
 /// The edit that saves quest `challenge` at `step`.
