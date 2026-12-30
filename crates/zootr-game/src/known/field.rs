@@ -1258,6 +1258,7 @@ pub const UN_EQUIP_GIANTS_KNIFE: &Name = &n!(0x4a592cf13497ad59);
 pub const UN_EQUIP_HOOKSHOT: &Name = &n!(0x06f1226c9f5a3d11);
 pub const UN_EQUIP_MEGATON_HAMMER: &Name = &n!(0xd6014f10342926d2);
 pub const UN_EQUIP_SLINGSHOT: &Name = &n!(0x57f01c8847a0e31a);
+pub const UPDATE_ONCE: &Name = &n!(0x034642f48f95754d);
 pub const USER_NAME: &Name = &n!(0x82e12de358a38079);
 pub const USER_SHAPE_TAG_COLLECTION: &Name = &n!(0xebfaab3e8f42a1d1);
 pub const USER_SHAPE_TAG_MASK: &Name = &n!(0x8f45111f536cfec9);
