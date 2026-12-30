@@ -9,27 +9,27 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 use anyhow::{Context, Result, bail, ensure};
-use ounce_formats::{
-    BASE_COLOR, Byml, BymlDoc, Fields, Texture, materials, par_batches, rename, rename_whole,
-    repaint, retexture, set_material_param, shapes_of, top_level,
-};
+use ounce_formats::{Byml, BymlDoc, Fields, par_batches, rename, rename_whole};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs, pack_file};
 
-use crate::actors::{Added, CopyFile, MODEL, Tables, path_of, raw, renamed, with_ref, write_clone};
+use crate::actors::{
+    Added, COMPONENTS, CopyFile, MODEL, Tables, actor_path, components, doc, path_of, raw, renamed,
+    with_ref, write_clone,
+};
 use crate::copies::pointed_at;
 use crate::holders::pickups::foes;
-use crate::known::{ActorName, Name, field};
+use crate::known::{ActorName, field};
 use crate::made_once;
-use crate::paint::{GOLD, sample, to_linear};
 use crate::paths::{anim_file, model_file};
 use crate::rsdb::Tags;
 use crate::textures;
-use look::{BALL, LOOKS, Look, MAPS, WORDS, WORN};
-use mesh::{Patch, relief_at};
+use look::{LANTERN, LIT, LOOKS, Look, WORDS, WORN};
+use piece::made;
 
 mod look;
 mod mesh;
 mod picture;
+mod piece;
 
 pub(super) use picture::preview;
 
@@ -53,6 +53,12 @@ pub fn marked(actor: &str) -> Option<String> {
 /// with the enemy's.
 pub fn worn(foe: &str) -> Option<&'static ActorName> {
     WORN.iter().find(|(core, _)| core.get() == foe).map(|w| w.1)
+}
+
+/// What the marked copy of `foe` holds a copy of, in place of its own.
+fn held(foe: &str) -> Option<&'static ActorName> {
+    let lantern = LIT.iter().any(|lit| lit.get() == foe).then_some(LANTERN);
+    worn(foe).or(lantern)
 }
 
 /// How the marked copy of every actor's name in [`marked`] begins, and no
@@ -89,118 +95,6 @@ pub fn floats(romfs: &Romfs, actor: &str) -> Result<(f32, f32)> {
     Ok((look.foot, look.height))
 }
 
-/// A marked model: its data under its host's names, and each texture the
-/// piece draws from, painted, by its host's name.
-struct Made {
-    model: Vec<u8>,
-    textures: Vec<(String, Vec<u8>)>,
-    /// The lit ball of a [`Look::balled`] model, by the black one's name.
-    /// The model names its copy already.
-    ball: Option<(String, Vec<u8>)>,
-}
-
-/// `look`'s model with the piece over it, and its textures.
-fn made(romfs: &Romfs, look: &Look) -> Result<Made> {
-    let mut made = Made {
-        model: romfs.read(&model_file(look.model, look.model))?,
-        textures: Vec::new(),
-        ball: None,
-    };
-    let relief = top_level(&romfs.read(crate::hunt::look::RELIEF)?)?;
-    for material in look.materials {
-        add_piece(romfs, look, material, &relief, &mut made)
-            .with_context(|| format!("over {material}"))?;
-    }
-    Ok(made)
-}
-
-/// The piece on `material`'s first shape of the model `made` has, and the
-/// textures it draws there.
-fn add_piece(
-    romfs: &Romfs,
-    look: &Look,
-    material: &Name,
-    relief: &Texture,
-    made: &mut Made,
-) -> Result<()> {
-    let mats = materials(&made.model)?;
-    let host =
-        (shapes_of(&made.model)?.into_iter()).find(|s| mats[s.material].name == material.get());
-    let host = host.with_context(|| format!("{} draws no {material}", look.model))?;
-    let drawn = &mats[host.material].textures;
-    let albedo = drawn.first().context("a material with no texture")?;
-    let patch = mesh::spare(&made.model, albedo)?;
-    // A texture another albedo's material draws too is read by other UVs, so
-    // the piece can't have a patch of it.
-    let shared = |t: &&String| {
-        let others = mats.iter().filter(|m| m.textures.first() != Some(albedo));
-        others.flat_map(|m| &m.textures).any(|o| o == *t)
-    };
-    // Freezard's mouth asks for one the game doesn't have.
-    let there = |t: &&String| romfs.has(&textures::path(t.as_str()));
-    let own: BTreeSet<&str> = (drawn.iter())
-        .filter(|t| there(t) && !shared(t))
-        .map(String::as_str)
-        .chain(look.recolors.iter().map(|t| t.get()))
-        .collect();
-    for name in own {
-        let data = romfs.read(&textures::path(name))?;
-        // An animation swaps `NAME.0` for its other frames.
-        let kind = name.trim_end_matches(".0");
-        let fill = MAPS
-            .iter()
-            .find(|(end, _)| kind.ends_with(end))
-            .map(|m| m.1);
-        ensure!(
-            fill.is_some() || name == albedo || look.recolors.iter().any(|t| *t == name),
-            "{name}: a map of no known kind"
-        );
-        let data = repaint(&data, |_, t| paint(t, patch, fill, relief))?;
-        made.textures.push((name.to_owned(), data));
-    }
-    if look.balled {
-        let of = mats[host.material].samplers.iter().position(|s| s == BALL);
-        let was = &drawn[of.with_context(|| format!("{material} has no ball"))?];
-        let data = repaint(&romfs.read(&textures::path(was))?, |_, t| light(t))?;
-        made.model = mesh::with_piece(&made.model, &host.name, look, patch)?;
-        made.model = retexture(&made.model, material, BALL, &copy_name(was)?)?;
-        let [r, g, b] = to_linear(GOLD);
-        made.model = set_material_param(&made.model, material.get(), BASE_COLOR, [r, g, b, 1.0])?;
-        made.ball = Some((was.clone(), data));
-    } else {
-        made.model = mesh::with_piece(&made.model, &host.name, look, patch)?;
-    }
-    Ok(())
-}
-
-/// `texture` as a ball lit from above. The game reads how bright it is and
-/// no color: the material's own says that.
-fn light(texture: &mut Texture) {
-    let (w, h) = (texture.width, texture.height);
-    for (i, px) in texture.rgba.chunks_mut(4).enumerate() {
-        let down = ((i / w) as f32 + 0.5) / h as f32;
-        let v = (255.0 * (0.95 - 0.45 * down)) as u8;
-        px.copy_from_slice(&[v, v, v, 255]);
-    }
-}
-
-/// `patch` of `texture` painted for the piece: all `fill`, or the relief in
-/// the marks' gold, its grain kept.
-fn paint(texture: &mut Texture, patch: Patch, fill: Option<[u8; 4]>, relief: &Texture) {
-    let (w, h) = (texture.width, texture.height);
-    for (i, px) in texture.rgba.chunks_mut(4).enumerate() {
-        let at = [(i % w, w), (i / w, h)].map(|(a, of)| (a as f32 + 0.5) / of as f32);
-        let Some([u, v]) = relief_at(patch, at) else {
-            continue;
-        };
-        px.copy_from_slice(&fill.unwrap_or_else(|| {
-            let light = sample(relief, u, v)[..3].iter().sum::<f32>() / 480.0;
-            let [r, g, b] = GOLD.map(|c| (c as f32 * light.clamp(0.75, 1.0)) as u8);
-            [r, g, b, 255]
-        }));
-    }
-}
-
 /// Writes the marked copy of each of `kinds`, with its host's rows and tags,
 /// and of each model they show.
 pub fn write<'a>(
@@ -210,7 +104,11 @@ pub fn write<'a>(
     tags: &mut Tags,
     kinds: impl IntoIterator<Item = &'a &'a ActorName>,
 ) -> Result<()> {
-    let bodied = kinds.into_iter().flat_map(|k| [Some(*k), worn(k)]);
+    let kinds: Vec<&ActorName> = kinds.into_iter().copied().collect();
+    if kinds.iter().any(|k| held(k) == Some(LANTERN)) {
+        unlit(romfs, builder, tables, tags)?;
+    }
+    let bodied = kinds.into_iter().flat_map(|k| [Some(k), worn(k)]);
     let hosts = bodied.flatten().map(|host| {
         let template = ActorPack::load(romfs, host)?;
         let look = look_of(&template)?;
@@ -231,7 +129,7 @@ pub fn write<'a>(
         let project = copy_name(look.model)?;
         let name = copy_name(host)?;
         let [mut actor, info] = pointed_at(&template, &name, &project, look.model)?;
-        let holder = worn(host).map(|body| wearing(&template, &name, &copy_name(body)?));
+        let holder = held(host).map(|body| wearing(&template, &name, &copy_name(body)?));
         let holder = holder.transpose()?;
         if let Some(holder) = &holder {
             let own = actor.doc.root.as_map()?;
@@ -244,6 +142,30 @@ pub fn write<'a>(
         tags.copy(&name, host)?;
     }
     Ok(())
+}
+
+/// Writes a copy of the lantern that drops nothing.
+fn unlit(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    tables: &mut Tables,
+    tags: &mut Tags,
+) -> Result<()> {
+    let (template, name) = (ActorPack::load(romfs, LANTERN)?, copy_name(LANTERN)?);
+    let like = actor_path(LANTERN);
+    let own = BymlDoc::parse(&raw(&template, &like)?)?;
+    let mut param = own.root.as_map()?.clone();
+    let mut parts = components(&param)?;
+    parts.insert(field::DROP_REF.get().into(), Byml::String("".into()));
+    param.insert(COMPONENTS.into(), Byml::Map(parts));
+    let copy = CopyFile {
+        path: actor_path(&name),
+        doc: doc(param, &own),
+        like,
+    };
+    write_clone(builder, &template, &name, [copy])?;
+    tables.copy(&name, LANTERN)?;
+    tags.copy(&name, LANTERN)
 }
 
 /// Bring the marked copies of `kinds` up to their enemies as the seed has
@@ -339,12 +261,14 @@ fn model(romfs: &Romfs, look: &Look) -> Result<Vec<Added>> {
 
 #[cfg(test)]
 mod tests {
-    use ounce_formats::{fska, skeleton};
+    use ounce_formats::{fska, materials, skeleton, top_level};
 
+    use super::look::{BALL, Gold};
     use super::*;
     use crate::actors::ACTOR_INFO;
     use crate::game::dev_dump;
     use crate::known::{actor, texture};
+    use crate::paint::sample;
 
     #[test]
     fn every_enemy_has_a_marked_copy_of_its_own() {
@@ -443,11 +367,40 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_marked_poes_lantern_drops_nothing() {
+        let Some(romfs) = dev_dump() else { return };
+        let dir = scratch::dir("zootr-marked-poe");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let (mut tables, mut tags) = (Tables::load(&romfs).unwrap(), Tags::load(&romfs).unwrap());
+        write(&romfs, &mut builder, &mut tables, &mut tags, &LIT).unwrap();
+        let lantern = copy_name(LANTERN).unwrap();
+        for poe in LIT {
+            let pack = builder.pack(&copy_name(poe).unwrap()).unwrap();
+            let held = path_of(&pack, field::ACTOR_HOLDER_REF).unwrap();
+            let held = BymlDoc::parse(&raw(&pack, &held).unwrap()).unwrap();
+            let held = format!("{:?}", held.root);
+            assert!(
+                held.contains(&actor_path(&lantern).replace(".bgyml", ".gyml")),
+                "{held}"
+            );
+        }
+        let drop = |pack: &ActorPack| {
+            let parts = components(&pack.param().unwrap()).unwrap();
+            parts
+                .get(field::DROP_REF.get())
+                .map(|d| d.as_string().unwrap().is_empty())
+        };
+        let own = ActorPack::load(&romfs, LANTERN).unwrap();
+        assert_eq!(drop(&own), Some(false));
+        assert_eq!(drop(&builder.pack(&lantern).unwrap()), Some(true));
+    }
+
     /// Only the piece on Dark Link reads the gold ball.
     #[test]
     fn a_gold_ball_is_the_piece_alone() {
         let Some(romfs) = dev_dump() else { return };
-        for look in LOOKS.iter().filter(|l| l.balled) {
+        for look in LOOKS.iter().filter(|l| l.gold == Gold::Ball) {
             let was = romfs.read(&model_file(look.model, look.model)).unwrap();
             let made = made(&romfs, look).unwrap();
             let (ball, _) = made.ball.unwrap();
@@ -466,21 +419,28 @@ mod tests {
         }
     }
 
-    /// Dead Hand's piece is under the floor once he has burrowed.
+    /// The piece on one that burrows is under the floor once it has.
     #[test]
     fn a_burrowed_enemy_takes_its_piece_down() {
         let Some(romfs) = dev_dump() else { return };
-        let host = actor::ENEMY_DEAD_HAND;
-        let look = LOOKS.iter().find(|l| l.model == host.name()).unwrap();
-        let model = romfs.read(&model_file(look.model, look.model)).unwrap();
-        let bones = skeleton(&model).unwrap();
-        let hanger = bones.bone(look.bone.get()).unwrap();
-        let clips = romfs.read(&anim_file(format!("{host}_Animation"))).unwrap();
-        let frames = fska::frames(&clips, "Disappear", look.bone.get()).unwrap();
-        let end = frames.unwrap().pop().unwrap();
-        let (sunk, pitch) = (end.translate.unwrap()[1], end.rotate.unwrap()[0]);
-        let top = look.foot + look.height - bones.bones[hanger][1][3];
-        assert!(sunk + top * pitch.cos() < -0.2);
+        for (host, clip) in [
+            (actor::ENEMY_DEAD_HAND, "Disappear"),
+            (actor::ENEMY_BABY_DODONGO, "Dive"),
+            (actor::ENEMY_LEEVER, "Disappear"),
+            (actor::ENEMY_STINGER, "_Dig"),
+        ] {
+            let look = LOOKS.iter().find(|l| l.model == host.name()).unwrap();
+            let model = romfs.read(&model_file(look.model, look.model)).unwrap();
+            let bones = skeleton(&model).unwrap();
+            let hanger = bones.bone(look.bone.get()).unwrap();
+            let clips = romfs.read(&anim_file(format!("{host}_Animation"))).unwrap();
+            let clip = fska::names(&clips).into_iter().find(|c| c.ends_with(clip));
+            let frames = fska::frames(&clips, &clip.unwrap(), look.bone.get()).unwrap();
+            let end = frames.unwrap().pop().unwrap();
+            let (sunk, pitch) = (end.translate.unwrap()[1], end.rotate.unwrap()[0]);
+            let top = look.foot + look.height - bones.bones[hanger][1][3];
+            assert!(sunk + top * pitch.cos() < 0.0, "{host} by {sunk}");
+        }
     }
 
     /// The statue of one hidden in another's body has the piece over that.
@@ -490,6 +450,32 @@ mod tests {
         for (core, body) in &WORN {
             let over = floats(&romfs, core).unwrap();
             assert_eq!(over, floats(&romfs, body).unwrap());
+        }
+    }
+
+    /// A piece shows the marks' gold, in the texture its shape draws.
+    #[test]
+    fn a_piece_is_gold_wherever_its_gold_comes_from() {
+        let Some(romfs) = dev_dump() else { return };
+        let first = |gold| LOOKS.iter().find(|l| l.gold == gold).unwrap();
+        for look in [Gold::Patch, Gold::Whole, Gold::Shine].map(first) {
+            let made = made(&romfs, look).unwrap();
+            let own = romfs.read(&model_file(look.model, look.model)).unwrap();
+            for material in look.materials {
+                let mats = materials(&own).unwrap();
+                let m = mats.iter().find(|m| m.name == material.get()).unwrap();
+                let (drawn, patch) = match look.gold {
+                    Gold::Shine => {
+                        let of = m.samplers.iter().position(|s| s == BALL).unwrap();
+                        (&m.textures[of], mesh::WHOLE)
+                    }
+                    _ => (&m.textures[0], mesh::spare(&own, &m.textures[0]).unwrap()),
+                };
+                let painted = made.textures.iter().find(|t| t.0 == *drawn).unwrap();
+                let texture = top_level(&painted.1).unwrap();
+                let [r, g, b, _] = sample(&texture, patch.0[0], patch.0[1]).map(|c| c as i32);
+                assert!(r > g && g > 2 * b, "{} is {r} {g} {b}", look.model);
+            }
         }
     }
 }

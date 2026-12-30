@@ -8,3 +8,18 @@ evidence = [
     "guides (raw/ign/water-temple.md:240-242): past the Shell Blade the next room holds the Boss Key",
 ]
 guess = true
+
+[[check]]
+hash = 12481951776135266450
+part = "b"
+guess = true
+
+[[check]]
+hash = 16686825535782579474
+part = "b"
+guess = true
+
+[[check]]
+hash = 334928444456362162
+part = "b"
+guess = true

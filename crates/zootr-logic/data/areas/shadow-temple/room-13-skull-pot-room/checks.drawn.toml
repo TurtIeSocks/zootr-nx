@@ -26,3 +26,19 @@ evidence = [
     "guides (raw/nintendolife/shadow-temple.md:149): the plaque is in the room with the giant skull",
 ]
 guess = true
+
+[[check]]
+hash = 7640724180709746205
+guess = true
+
+[[check]]
+hash = 7529349591828161840
+guess = true
+
+[[check]]
+hash = 15777802234440659692
+guess = true
+
+[[check]]
+hash = 16928509803966571765
+guess = true

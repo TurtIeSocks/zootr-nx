@@ -10,3 +10,8 @@ evidence = [
     "the maintainer, 2026-12-25, her route to Dead Hand: lower the water, the crawlspace, kill the Skulltula, through the door (its shutter falls once Link is in), the pit and Dead Hand, the Lens chest, ladders and hallways, and out on the upper part of the Skulltula's room, where the invisible chest is",
     "game data: TBox Glass Truth A 01 11718708984125260282 at 0.0, 105.8, -77.1",
 ]
+
+[[check]]
+hash = 10331153090289038153
+part = "b"
+guess = true

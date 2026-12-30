@@ -57,3 +57,18 @@ guess = true
 [[check]]
 hash = 15310665127516265947
 guess = true
+
+[[check]]
+hash = 9497964135832024334
+part = "b"
+guess = true
+
+[[check]]
+hash = 5975321279332136266
+part = "b"
+guess = true
+
+[[check]]
+hash = 5438790102970829267
+part = "c"
+guess = true

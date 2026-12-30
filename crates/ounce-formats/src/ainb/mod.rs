@@ -86,6 +86,18 @@ impl From<bool> for Value {
     }
 }
 
+impl From<i32> for Value {
+    fn from(i: i32) -> Self {
+        Self::Int(i)
+    }
+}
+
+impl From<f32> for Value {
+    fn from(f: f32) -> Self {
+        Self::Float(f)
+    }
+}
+
 /// Another node's output.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Link {

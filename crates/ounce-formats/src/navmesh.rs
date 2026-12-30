@@ -33,6 +33,49 @@ pub struct NavMesh {
     pub erosion: f32,
 }
 
+/// What a face is to whoever walks the mesh. A face is one of these, and the
+/// game's lookups name one by its place here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Ground {
+    Undefined,
+    Beam,
+    Ice,
+    Fire,
+    Breakable,
+    Water,
+    /// Lava.
+    Damage,
+    ForbidHorseToEnter,
+    UnderPlantGrass,
+    ForbidLizalfosToEnter,
+    UnderHorseJumpableObj,
+    ForbidDodongoToEnter,
+    ForbidEnemyToEnter,
+}
+
+impl Ground {
+    const ALL: [Self; 13] = [
+        Self::Undefined,
+        Self::Beam,
+        Self::Ice,
+        Self::Fire,
+        Self::Breakable,
+        Self::Water,
+        Self::Damage,
+        Self::ForbidHorseToEnter,
+        Self::UnderPlantGrass,
+        Self::ForbidLizalfosToEnter,
+        Self::UnderHorseJumpableObj,
+        Self::ForbidDodongoToEnter,
+        Self::ForbidEnemyToEnter,
+    ];
+
+    /// A face's first word holds it in the top six bits.
+    fn of(word: i32) -> Option<Self> {
+        Self::ALL.get((word as u32 >> 26) as usize).copied()
+    }
+}
+
 /// Where a point stands on the mesh: the face and the floor's height there.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Footing {
@@ -91,6 +134,19 @@ impl NavMesh {
         let file = Tagfile::parse(bytes)?;
         let mesh = root(&file)?;
         Ok((Self::read(&mesh)?, connections(&mesh)?))
+    }
+
+    /// What each face of a Phive navmesh file is, in the faces' order. `None`
+    /// is a number past the game's list.
+    pub fn grounds(bytes: &[u8]) -> Result<Vec<Option<Ground>>> {
+        let file = Tagfile::parse(bytes)?;
+        let mesh = root(&file)?;
+        let wide = index(mesh, "faceDataStriding")?.max(1) as usize;
+        let data = mesh.array("faceData")?;
+        data.iter()
+            .step_by(wide)
+            .map(|d| Ok(Ground::of(d.i32()?)))
+            .collect()
     }
 
     fn read(mesh: &Obj) -> Result<Self> {

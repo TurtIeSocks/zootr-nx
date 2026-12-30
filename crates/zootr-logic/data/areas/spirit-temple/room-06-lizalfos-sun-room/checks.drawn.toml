@@ -14,3 +14,27 @@ guess = true
 [[check]]
 hash = 15203663518495105409
 guess = true
+
+[[check]]
+hash = 13262865295435100603
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 2.2 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 4862660305339281406
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.2 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 6044197391357965604
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 2.4 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 2021321686566138163
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.8 m up, past a blade's reach"
+guess = true

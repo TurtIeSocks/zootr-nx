@@ -9,3 +9,19 @@ name = "Deku Tree B1 GS Basement Gate"
 [[check]]
 hash = 12889104996486369065
 name = "Deku Tree B1 Basement Chest"
+
+[[check]]
+hash = 7442519608222883398
+name = "Deku Tree B1 Basement Deku Baba 1"
+
+[[check]]
+hash = 13403392897135716099
+name = "Deku Tree B1 Basement Deku Baba 2"
+
+[[check]]
+hash = 126271820401937
+name = "Deku Tree B1 Basement Deku Baba 3"
+
+[[check]]
+hash = 16810836314485519395
+name = "Deku Tree B1 Basement Withered Deku Baba"

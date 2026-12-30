@@ -32,3 +32,27 @@ evidence = [
     "Ship: the way on from this hall asks the Hookshot (water_temple.cpp:556)",
 ]
 guess = true
+
+[[check]]
+hash = 9527743691008590216
+guess = true
+
+[[check]]
+hash = 17862558688058532630
+guess = true
+
+[[check]]
+hash = 16149366972597451538
+guess = true
+
+[[check]]
+hash = 3578925541474850089
+guess = true
+
+[[check]]
+hash = 13865417947995702444
+guess = true
+
+[[check]]
+hash = 9743364653862289163
+guess = true

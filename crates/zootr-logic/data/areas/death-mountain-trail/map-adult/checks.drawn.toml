@@ -264,3 +264,69 @@ evidence = [
     "game data: its placement is at -45.5, 109.7, -20.3 (probe actors)",
 ]
 guess = true
+
+[[check]]
+hash = 3257788574870336557
+part = "d"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.2 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 10759725929154170758
+part = "e"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.6 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 3619541642910700445
+part = "e"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 2.5 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 6682943371445889909
+part = "i"
+guess = true
+
+[[check]]
+hash = 17493599609865526814
+part = "i"
+guess = true
+
+[[check]]
+hash = 13103412600077237699
+part = "i"
+guess = true
+
+[[check]]
+hash = 2286971072175943083
+part = "i"
+guess = true
+
+[[check]]
+hash = 15786055817024266586
+part = "i"
+guess = true
+
+[[check]]
+hash = 2079951165206211453
+part = "e"
+guess = true
+
+[[check]]
+hash = 3736988834537471216
+part = "b"
+guess = true
+
+[[check]]
+hash = 13710849649850175309
+part = "b"
+guess = true
+
+[[check]]
+hash = 16999850501284588563
+part = "b"
+guess = true

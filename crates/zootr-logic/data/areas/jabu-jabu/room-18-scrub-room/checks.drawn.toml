@@ -10,3 +10,13 @@ evidence = [
     "playtest 2026-12-25 (baseline route, question 3): a wall at x -8 closes the surface. Link dove under it and came up on the scrub's floor",
 ]
 guess = true
+
+[[check]]
+hash = 14360905660293392528
+needs = "defeat and beat-octorok and (iron-boots or silver-scale)"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield. Its item sinks to the bed, 6.1 m down"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "playtest 2026-12-29, child: the Bronze Scale took an item 3.2 m down and missed one at 4.7 m, the Silver took one 6.1 m down and the Gold one 8.7 m down",
+]
+guess = true

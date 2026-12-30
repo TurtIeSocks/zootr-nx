@@ -17,3 +17,20 @@ guess = true
 hash = 3174893090599461927
 part = "c"
 guess = true
+
+[[check]]
+hash = 13846559037275262310
+part = "c"
+guess = true
+
+[[check]]
+hash = 11142415368853910316
+part = "c"
+guess = true
+
+[[check]]
+hash = 3504345059672566390
+part = "c"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true

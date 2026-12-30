@@ -6,3 +6,39 @@ hash = 3510516276638146208
 needs = "flag:#482f8dd4"
 why = "0.0 m from its room's floor, within a small chest's reach (1.25 m); its graph waits on flag #482f8dd4"
 guess = true
+
+[[check]]
+hash = 7463563704660497159
+guess = true
+
+[[check]]
+hash = 4599882632894569145
+guess = true
+
+[[check]]
+hash = 4783732400559831486
+guess = true
+
+[[check]]
+hash = 3741912180545138113
+guess = true
+
+[[check]]
+hash = 13020217159377227521
+guess = true
+
+[[check]]
+hash = 17435763864770568051
+guess = true
+
+[[check]]
+hash = 2449062279097338914
+guess = true
+
+[[check]]
+hash = 14819813833137859349
+guess = true
+
+[[check]]
+hash = 3969630419699412707
+guess = true

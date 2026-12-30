@@ -13,6 +13,7 @@ use zootr_ids::living::Soul;
 use crate::checks::ItemCheck;
 use crate::damage::breaks;
 use crate::foes;
+use crate::gamedata::got_item;
 use crate::holders::gifts::{self, offering, offerings};
 use crate::holders::{pickups, scrubs, shops};
 use crate::keys;
@@ -82,17 +83,23 @@ pub fn of(
     Ok(out)
 }
 
-/// The flag its holder needs to be there at all.
+/// The flag its holder needs to be there at all: the item itself when the
+/// flag says Link has had one.
 pub(super) fn presence(check: &ItemCheck) -> Option<Added> {
-    match &check.presence {
-        Some(p) if !p.negated => Some(added!(
-            "its holder's presence flag",
-            "checks::ItemCheck::presence",
-            None,
-            Need::Flag(p.flag.clone())
-        )),
-        _ => None,
-    }
+    let flag = &check.presence.as_ref().filter(|p| !p.negated)?.flag;
+    let need = match got_item(flag) {
+        Some(item) => Need::Items {
+            actors: vec![item.to_owned()],
+            count: 1,
+        },
+        None => Need::Flag(flag.clone()),
+    };
+    Some(added!(
+        "its holder's presence flag",
+        "checks::ItemCheck::presence",
+        None,
+        need
+    ))
 }
 
 /// A shelf sells only while its keeper stands there.
@@ -371,6 +378,7 @@ mod tests {
     use crate::known::AreaName;
 
     use crate::settings::NewGame;
+    use crate::world::Presence;
 
     /// A check of `holder`'s, and a room rule for it that takes its kind
     /// as `takes` does.
@@ -404,6 +412,26 @@ mod tests {
             origin: Default::default(),
         };
         (check, rule)
+    }
+
+    /// Two of Hyrule Field's Poes stand on the flag of a Hookshot had.
+    #[test]
+    fn a_holder_that_stands_once_an_item_is_had_asks_for_the_item() {
+        let need = |flag: &str, negated| {
+            let mut check = held("", Takes::Own).0;
+            check.presence = Some(Presence {
+                flag: flag.to_owned(),
+                negated,
+            });
+            presence(&check).map(|a| a.need)
+        };
+        let item = Need::Items {
+            actors: vec!["Item_Fake".into()],
+            count: 1,
+        };
+        assert_eq!(need("IsGet.Item_Fake", false), Some(item));
+        assert_eq!(need("IsGet.Item_Fake", true), None);
+        assert_eq!(need("Fake", false), Some(Need::Flag("Fake".into())));
     }
 
     /// In a moved place, a check's own rule replaces its kind's need, and

@@ -164,3 +164,63 @@ guess = true
 [[check]]
 hash = 9431087319283981716
 guess = true
+
+[[check]]
+hash = 10177281036875241843
+part = "aa"
+guess = true
+
+[[check]]
+hash = 12640363035888726111
+part = "aa"
+guess = true
+
+[[check]]
+hash = 12133138036027530917
+part = "z"
+guess = true
+
+[[check]]
+hash = 6194021451915507653
+part = "aa"
+guess = true
+
+[[check]]
+hash = 3563776518449004294
+part = "z"
+guess = true
+
+[[check]]
+hash = 15854648525002016609
+part = "z"
+guess = true
+
+[[check]]
+hash = 4047070471361536677
+part = "z"
+guess = true
+
+[[check]]
+hash = 15963878858438541444
+part = "aa"
+guess = true
+
+[[check]]
+hash = 11657176762740109397
+part = "z"
+guess = true
+
+[[check]]
+hash = 5535388659222846632
+part = "z"
+guess = true
+
+[[check]]
+hash = 1199406147471060283
+part = "aa"
+guess = true
+
+[[check]]
+hash = 18242099954017178631
+part = "aa"
+guess = true

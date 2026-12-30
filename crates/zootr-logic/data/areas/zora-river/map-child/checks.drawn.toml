@@ -338,3 +338,37 @@ part = "ag"
 needs = "always"
 why = "the stone where Link plays to the waterfall"
 guess = true
+
+[[check]]
+hash = 16560046082629183028
+part = "aq"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 6109497614960837267
+part = "as"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 10650858305129404151
+part = "ag"
+guess = true
+
+[[check]]
+hash = 10960709564302894508
+part = "ag"
+guess = true
+
+[[check]]
+hash = 5464986351151782553
+part = "ag"
+guess = true
+
+[[check]]
+hash = 16414806358175555125
+part = "ag"
+guess = true

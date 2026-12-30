@@ -6,3 +6,21 @@ hash = 18099019250896853049
 needs = "flag:#8b3d9f3c"
 why = "no floor of its room within a small chest's reach (1.25 m); its graph waits on flag #8b3d9f3c"
 guess = true
+
+[[check]]
+hash = 3380364521432480688
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 7679994500059346547
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true
+
+[[check]]
+hash = 11145754053779882880
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true

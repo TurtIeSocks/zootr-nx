@@ -185,7 +185,8 @@ mod tests {
         let holders = picked::holders(&trees, &drops, Links::apart());
         assert!(picked::held_flags(&holders).is_empty());
         let hash = TREE.hash();
-        let exps = picked::exps(&holders, &[]);
+        let gd = GameData::load(&romfs).unwrap();
+        let exps = picked::exps(&holders, &[], &gd).unwrap();
         let grown = exps.iter().find(|(n, _)| *n == picked::grown(hash));
         assert_eq!(grown.unwrap().1, [Op::Exp(murmur3(picked::got(hash)))]);
         let file = &trees.iter().find(|c| c.hash == hash).unwrap().file;

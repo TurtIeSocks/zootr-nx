@@ -10,6 +10,7 @@ use ounce_romfs::Romfs;
 
 use super::{kinds, marked};
 use crate::checks::{self, ItemCheck, hash_of};
+use crate::enemies::shuffle::EnemyMap;
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, params_mut, string};
 use crate::holders::links::Links;
 use crate::known::{ActorName, FlowName, actor, flow, scene};
@@ -68,15 +69,18 @@ fn mini_bosses(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<()> {
 }
 
 /// Each flow that calls an enemy with a plain twin: the doors and switches
-/// that show one, the hands' grabs, and two scenes.
-const FLOWS: [&FlowName; 8] = [
+/// that show one, the hands' grabs, and three scenes.
+const FLOWS: [&FlowName; 11] = [
     flow::COMMON_DUNGEON_OPEN_SHUTTER_MOVE,
     flow::DEFEAT_GANON,
     flow::DODONGO_CAVERN_FOCUS_ON_GIMMICK,
     flow::ENEMY_WALLMASTER_RETURN_TO_ENTRANCE,
     flow::FOREST_TEMPLE_GIMMICK,
+    flow::INSIDE_JABU_JABU_BELLY_FOCUS_GIMMICK,
     flow::SAGE_OF_SPIRIT_FOCUS_ON_GIMMICK,
+    flow::SAGE_OF_WATER_FOCUS_GIMMICK,
     scene::DODONGO_CAVE_0020,
+    scene::FOREST_TEMPLE_0007,
     scene::SACRED_FOREST_0000,
 ];
 
@@ -89,8 +93,9 @@ pub fn write(
     links: &Links,
 ) -> Result<()> {
     mini_bosses(rewrites, new_game)?;
-    let twinned = |foe: &&&ActorName| !MINI_BOSS_CALLS.iter().any(|(_, mini)| mini == *foe);
-    let foes: Vec<&ActorName> = kinds(pieces).filter(|foe| twinned(&foe)).collect();
+    let twinned = |foe: &&ActorName| !MINI_BOSS_CALLS.iter().any(|(_, mini)| *mini == *foe);
+    let mut foes = kinds(pieces, &EnemyMap::new());
+    foes.retain(twinned);
     if foes.is_empty() {
         return Ok(());
     }
@@ -111,10 +116,10 @@ pub fn write(
 
 /// The BoolExp that holds once the item of an enemy is picked up, by his
 /// actor and the name the scenes call his placement by. A few share a name,
-/// and no scene calls those.
+/// and no scene calls those. By no name, his whole kind's.
 type Taken = BTreeMap<(String, String), BTreeSet<String>>;
 
-/// [`Taken`] of each of `pieces` whose placement has a name.
+/// [`Taken`] of each of `pieces`.
 fn taken(romfs: &Romfs, pieces: &[ItemCheck], links: &Links) -> Result<Taken> {
     let of: BTreeMap<u64, &ItemCheck> = (pieces.iter())
         .filter(|c| foes::holds(c))
@@ -127,12 +132,14 @@ fn taken(romfs: &Romfs, pieces: &[ItemCheck], links: &Links) -> Result<Taken> {
         let mut named = Vec::new();
         for actor in checks::actors(&doc.root)? {
             let check = hash_of(actor).and_then(|hash| of.get(&hash));
-            let name = checks::str_field(actor, checks::LABEL);
-            if let (Some(check), Some(name)) = (check, name) {
-                let foe = checks::str_field(actor, checks::GYAML)
-                    .unwrap_or_default()
-                    .to_owned();
-                named.push(((foe, name.to_string()), got(links.main(check.hash))));
+            let Some(check) = check else { continue };
+            let foe = checks::str_field(actor, checks::GYAML).unwrap_or_default();
+            let names = checks::str_field(actor, checks::LABEL)
+                .into_iter()
+                .chain([""]);
+            for name in names {
+                let called = (foe.to_owned(), name.to_owned());
+                named.push((called, got(links.main(check.hash))));
             }
         }
         Ok(named)
@@ -145,8 +152,9 @@ fn taken(romfs: &Romfs, pieces: &[ItemCheck], links: &Links) -> Result<Taken> {
 }
 
 /// Have each event of `f` that calls `foe` call `to`, his marked copy, until
-/// his flag of `taken` is set, asked as `asks` does. An action of whichever
-/// one is there has both do it.
+/// his flag of `taken` is set, asked as `asks` does. One that names no
+/// placement means the only one of his kind. An action of whichever one is
+/// there has both do it.
 fn part(f: &mut Flowchart, foe: &str, to: &str, asks: &Model, taken: &Taken) -> Result<()> {
     for e in 0..f.events.len() as u16 {
         let Some(instance) = called(f, e, foe) else {
@@ -155,8 +163,10 @@ fn part(f: &mut Flowchart, foe: &str, to: &str, asks: &Model, taken: &Taken) -> 
         let kind = &f.events[e as usize].kind;
         let acts =
             matches!(kind, EventKind::Action { actor, .. } if f.actor_of(*actor).name == foe);
-        let either = instance.is_empty() && acts;
+        let unnamed = instance.is_empty();
+        let either = unnamed && acts;
         let flags = taken.get(&(foe.to_owned(), instance));
+        let flags = flags.filter(|flags| !unnamed || flags.len() == 1);
         ensure!(
             flags.is_none_or(|flags| flags.len() == 1),
             "{} calls two {foe}",
@@ -248,7 +258,7 @@ fn call(f: &mut Flowchart, e: u16, foe: &str, to: &str) {
 mod tests {
     use super::*;
     use crate::game::dev_dump;
-    use crate::pickups::TOUGH;
+    use crate::pickups::{SMALL, TOUGH};
 
     /// Each flow that calls one of `foes`, with whom it calls. Left out are
     /// the Dream World's own and Navi's hints, which only speak of them.
@@ -286,11 +296,12 @@ mod tests {
     #[test]
     fn every_scene_calls_the_enemy_that_stands() {
         let Some(romfs) = dev_dump() else { return };
-        let calls = calling(&romfs, TOUGH.actors);
+        let calls = calling(&romfs, &[TOUGH.actors, SMALL.actors].concat());
         let named: BTreeSet<String> = calls.iter().map(|(flow, _)| flow.clone()).collect();
         assert_eq!(named, FLOWS.map(|f| f.to_string()).into());
 
-        let pieces = TOUGH.checks(&romfs).unwrap();
+        let mut pieces = TOUGH.checks(&romfs).unwrap();
+        pieces.extend(SMALL.checks(&romfs).unwrap());
         let mut rewrites = Rewrites::new(&romfs);
         write(&mut rewrites, &NewGame::default(), &pieces, Links::apart()).unwrap();
         let ours = taken(&romfs, &pieces, Links::apart()).unwrap();

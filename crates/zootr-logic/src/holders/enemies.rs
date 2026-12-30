@@ -6,13 +6,12 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
 use anyhow::Result;
-use oot_api::Check;
 use ounce_formats::murmur3;
 use ounce_romfs::Romfs;
 
 use crate::actors::ENEMY;
 use crate::checks::{GYAML, actors, area_of, bancs, hash_of, room_of, str_field};
-use crate::holders::pickups::{Kind, foes, variants};
+use crate::holders::over_water;
 use crate::known::{ActorName, AreaName, actor};
 use crate::per_dump::PerDump;
 use crate::rng::Rng;
@@ -196,6 +195,11 @@ fn family_of(gyaml: &str) -> Option<&'static Family> {
         .find(|f| f.kinds.iter().any(|k| ***k == *gyaml))
 }
 
+/// Where the kind `gyaml` lives, if it takes part in the draw.
+pub fn habitat(gyaml: &str) -> Option<Habitat> {
+    family_of(gyaml).map(|f| f.habitat)
+}
+
 /// Whether placements of kind `gyaml` take part in the draw.
 pub fn shuffles(gyaml: &str) -> bool {
     family_of(gyaml).is_some()
@@ -293,9 +297,9 @@ pub struct Draw {
     pub odds: EnemyOdds,
     /// The families left on, by id.
     pub kinds: Vec<Setting>,
-    /// The groups of enemies whose defeat is a check. Each keeps its kind
-    /// then: only its own has a marked copy.
-    pub drop: Vec<&'static Kind>,
+    /// Whether the enemies over water hold checks, and so keep their kinds
+    /// ([`over_water`]).
+    pub water_checks: bool,
     pub seed: u64,
 }
 
@@ -305,7 +309,7 @@ impl Draw {
             enemies: new_game.enemies,
             odds: new_game.enemy_odds,
             kinds: new_game.enemy_kinds(),
-            drop: foes::on(new_game).collect(),
+            water_checks: new_game.on.has(Setting::EnemyDropsSmall),
             seed: new_game.seed,
         }
     }
@@ -344,11 +348,12 @@ impl Draw {
                     })
                 }
             };
+            // The roll is made either way, so no other spot's draw moves.
+            if self.water_checks && over_water::holds(*hash) {
+                continue;
+            }
             // A spot no kind left on fits keeps its own.
-            // The Dream World's are no checks.
-            let check = Check::from_hash(*hash).is_some() || variants::alternate(*hash);
-            let stays = check && self.drop.iter().any(|k| k.places(&p.kind));
-            if let Some(kind) = drawn.filter(|k| *k != p.kind && !stays) {
+            if let Some(kind) = drawn.filter(|k| *k != p.kind) {
                 out.insert(*hash, kind.to_owned());
             }
         }
@@ -415,6 +420,7 @@ impl Defeats {
 
 #[cfg(test)]
 mod tests {
+    use crate::holders::pickups::foes;
     use oot_api::Ability;
     use std::collections::BTreeSet;
 
@@ -436,36 +442,17 @@ mod tests {
             enemies: Enemies::Shuffled,
             odds,
             kinds: every_family(),
-            drop: vec![],
+            water_checks: false,
             seed,
         }
     }
 
-    /// An enemy that's a check stays, a repeat of one too, and no other
-    /// placement's draw moves.
+    /// Whatever the draw stands where an enemy holds a check has a marked
+    /// copy, an item for the pool and a group of its own.
     #[test]
-    fn an_enemy_that_drops_a_check_keeps_its_kind() {
-        let Some(romfs) = crate::game::dev_dump() else {
-            return;
-        };
-        let dump = Dump::of(&romfs).unwrap();
-        for group in foes::all() {
-            let checks = group.checks(&romfs).unwrap();
-            let checks: HashSet<u64> = checks.iter().map(|c| c.hash).collect();
-            let mut swapped = 0;
-            for seed in 0..8 {
-                let draw = shuffled(EnemyOdds::Uniform, seed);
-                let mut free = draw.draw(&dump);
-                let kept = Draw {
-                    drop: vec![group],
-                    ..draw
-                };
-                let all = free.len();
-                free.retain(|hash, _| !checks.contains(hash));
-                swapped += all - free.len();
-                assert!(kept.draw(&dump) == free, "seed {seed}");
-            }
-            assert!(swapped > 0);
+    fn every_kind_drawn_can_hold_a_check() {
+        for kind in FAMILIES.iter().flat_map(|f| f.kinds) {
+            assert!(foes::is_foe(kind.get()), "{kind}");
         }
     }
 
@@ -547,6 +534,26 @@ mod tests {
             ..shuffled(EnemyOdds::Weighted, 7)
         };
         assert!(off.draw(&dump).is_empty());
+    }
+
+    /// With Small on, the enemies over water keep their kinds, and nothing
+    /// else's draw moves.
+    #[test]
+    fn a_check_over_water_keeps_its_enemy() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let dump = Dump::of(&romfs).unwrap();
+        for odds in [EnemyOdds::Weighted, EnemyOdds::Uniform] {
+            let mut free = shuffled(odds, 7).draw(&dump);
+            let kept = Draw {
+                water_checks: true,
+                ..shuffled(odds, 7)
+            };
+            assert!(free.keys().any(|h| over_water::holds(*h)), "{odds:?}");
+            free.retain(|h, _| !over_water::holds(*h));
+            assert_eq!(kept.draw(&dump), free, "{odds:?}");
+        }
     }
 
     #[test]

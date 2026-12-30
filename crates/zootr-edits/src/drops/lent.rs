@@ -133,7 +133,7 @@ mod tests {
         );
     }
 
-    /// Four of the kinds that are checks have no drop param of their own.
+    /// Eight of the kinds that are checks have no drop param of their own.
     #[test]
     fn every_enemy_with_a_check_can_drop_an_item_once_lent_to() {
         let Some(romfs) = dev_dump() else { return };
@@ -145,6 +145,10 @@ mod tests {
             .map(|a| a.get())
             .collect();
         let without = [
+            actor::ENEMY_BARI,
+            actor::ENEMY_TENTACLE_BLUE,
+            actor::ENEMY_TENTACLE_GREEN,
+            actor::ENEMY_TENTACLE_RED,
             actor::ENEMY_AMOS_ALWAYS_RESPAWN,
             actor::ENEMY_ANUBIS,
             actor::ENEMY_MIDDLE_BOSS_LIZALFOS,

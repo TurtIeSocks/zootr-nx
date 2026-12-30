@@ -28,3 +28,17 @@ guess = true
 [[check]]
 hash = 10981980499166448881
 guess = true
+
+[[check]]
+hash = 2516183860994194498
+guess = true
+
+[[check]]
+hash = 11206166510957983096
+guess = true
+
+[[check]]
+hash = 9164857587839140499
+needs = "defeat and kill-underwater-enemy"
+why = "under water, where Link stands in the Iron Boots and only a hook fires"
+guess = true

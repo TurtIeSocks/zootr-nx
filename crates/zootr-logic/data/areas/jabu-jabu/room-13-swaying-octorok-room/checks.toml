@@ -17,3 +17,11 @@ name = "Jabu B1 2 Octoroks Pot 4"
 [[check]]
 hash = 3609242017501283521
 name = "Jabu B1 2 Octoroks Chest" # guess: new chest, on the platform past the Octoroks
+
+[[check]]
+hash = 8787171989072047978
+name = "Jabu B1 Water Room Octorok 1"
+
+[[check]]
+hash = 5140603199748237004
+name = "Jabu B1 Water Room Octorok 2"

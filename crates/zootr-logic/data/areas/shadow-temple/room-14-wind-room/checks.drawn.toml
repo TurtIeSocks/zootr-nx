@@ -53,3 +53,8 @@ evidence = [
     "game data: that ledge (y 56, x 82 to 84.5) is 8 m over the lower hall's floor, where the way in from the Gibdo room lands with the plain Hookshot. No shot from down there is played, so the Longshot stays asked (probe collision)",
 ]
 guess = true
+
+[[check]]
+hash = 8308769061816296900
+part = "b"
+guess = true

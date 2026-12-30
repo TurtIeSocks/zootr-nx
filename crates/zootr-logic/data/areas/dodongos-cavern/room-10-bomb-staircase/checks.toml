@@ -5,3 +5,7 @@ name = "Dodongos Cavern 2F Top of Stairs Chest" # guess: behind a bomb wall atop
 [[check]]
 hash = 8470399761714006011
 name = "Dodongos Cavern 2F GS Vines Above Stairs"
+
+[[check]]
+hash = 6717968000149556429
+name = "Dodongos Cavern 2F Staircase Skullwalltula"

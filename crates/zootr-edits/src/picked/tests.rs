@@ -264,12 +264,13 @@ fn a_skulltula_stands_until_picked_and_a_bean_one_until_planted_too() {
         }
     }
     let stand_in = "Obj_FakeStandIn_001";
-    let exps = exps(&holders, &[(bean.hash, stand_in.into())]);
+    let vanilla = GameData::load(&romfs).unwrap();
+    let exps = exps(&holders, &[(bean.hash, stand_in.into())], &vanilla).unwrap();
     assert_eq!(exps.len(), holders.len() + 10);
     let exp = |name: &str| exps.iter().find(|(n, _)| *n == name).unwrap().clone();
     let taken = crate::pickups::taken::flag(stand_in);
     let (got, shown) = (exp(&got(bean.hash)), exp(&shown(bean.hash)));
-    let gd = gamedata::GameData::edited(&romfs, |root| {
+    let gd = GameData::edited(&romfs, |root| {
         gamedata::add_bools(root, &[flag(bean.hash), taken.clone()])?;
         gamedata::add_exps(root, &[got.clone(), shown.clone()])
     })
@@ -282,27 +283,36 @@ fn a_skulltula_stands_until_picked_and_a_bean_one_until_planted_too() {
 }
 
 /// The big Moblin of the meadow stands at one of two spots, by a flag. He
-/// and his twin both keep it.
+/// and his twin both keep it, and so do the Small enemies with a gate. One
+/// the end of a story takes away stays till its item is taken.
 #[test]
 fn an_enemy_with_a_gate_shares_it_with_its_twin() {
     let Some(romfs) = dev_dump() else { return };
-    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let mut pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    pieces.extend(pickups::SMALL.checks(&romfs).unwrap());
     let holders = holders(&pieces, &moved(&pieces), Links::apart());
     let gated: Vec<_> = holders.iter().filter(|h| h.gate.is_some()).collect();
-    assert_eq!(gated.len(), 2);
-    let exps = exps(&holders, &[]);
+    assert_eq!(gated.len(), 44);
+    let gd = GameData::load(&romfs).unwrap();
+    let exps = exps(&holders, &[], &gd).unwrap();
+    let (mut stay, mut nested) = (0, 0);
     for h in gated {
         let gate = h.gate.as_ref().unwrap();
-        let ends = |name: String, tail: &[Op]| {
-            let (_, program) = exps.iter().find(|(n, _)| *n == name).unwrap();
-            assert!(program.contains(&Op::Bool(murmur3(&gate.flag))), "{name}");
-            assert!(program.contains(&Op::Exp(murmur3(got(h.check)))), "{name}");
-            assert!(program.ends_with(tail), "{name}: {program:?}");
+        let program = |name: String| &exps.iter().find(|(n, _)| *n == name).unwrap().1;
+        let asks = |name: String| {
+            let program = program(name);
+            assert!(program.contains(&Op::Exp(murmur3(got(h.check)))));
+            program.contains(&Op::read(&gd, &gate.flag).unwrap())
         };
-        ends(shown(h.hash), &[Op::Not, Op::And]);
+        nested += usize::from(gd.expr(&gate.flag).unwrap().is_some());
+        let ends = STORY_ENDS.iter().any(|end| gate.flag == end.get());
+        stay += usize::from(ends);
+        assert_eq!(asks(shown(h.hash)), !ends, "{}", gate.flag);
+        assert!(asks(grown(h.hash)), "{}", gate.flag);
+        assert_eq!(program(shown(h.hash)).last() == Some(&Op::And), !ends);
         match gate.negated {
-            true => ends(grown(h.hash), &[Op::Not, Op::And]),
-            false => ends(grown(h.hash), &[Op::Bool(murmur3(&gate.flag)), Op::And]),
+            true => assert!(program(grown(h.hash)).ends_with(&[Op::Not, Op::And])),
+            false => assert_eq!(program(grown(h.hash)).last(), Some(&Op::And)),
         }
         let file = &pieces.iter().find(|c| c.hash == h.hash).unwrap().file;
         let mut doc = checks::load_banc(&romfs, file).unwrap();
@@ -314,14 +324,17 @@ fn an_enemy_with_a_gate_shares_it_with_its_twin() {
             assert_eq!((gate.flag, gate.negated), (by, false));
         }
     }
+    assert_eq!(stay, 32);
+    assert!(nested > 0, "no gate is a BoolExp");
 }
 
-/// Whatever links a Tough enemy links its twin, and the twin's own links
-/// start at it.
+/// Whatever links a Tough or a Small enemy links its twin, and the twin's
+/// own links start at it.
 #[test]
 fn a_twin_is_linked_as_its_enemy_is() {
     let Some(romfs) = dev_dump() else { return };
-    let pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    let mut pieces = pickups::TOUGH.checks(&romfs).unwrap();
+    pieces.extend(pickups::SMALL.checks(&romfs).unwrap());
     let drops = moved(&pieces);
     let holders = holders(&pieces, &drops, Links::apart());
     let twins: HashMap<u64, u64> = pairs(&holders).into_iter().collect();
@@ -361,7 +374,7 @@ fn every_holders_twin_waits_for_the_next_load_keyed_or_not() {
     let of = |hash| holders.iter().find(|h| h.hash == hash).unwrap();
     let flags = held_flags(&holders);
     assert_eq!(flags.len(), pairs(&holders).len());
-    let exps = exps(&holders, &[]);
+    let exps = exps(&holders, &[], &GameData::load(&romfs).unwrap()).unwrap();
     for hash in [SHRUB, PLAIN_GRASS] {
         assert!(flags.contains(&held(hash)));
         let grown_exp = exps.iter().find(|(n, _)| *n == grown(hash)).unwrap();
@@ -552,4 +565,26 @@ fn every_known_able_check_gets_one_known_bool() {
     assert!(flags.contains(&known_flag(pot.hash)));
     let skulltula = pieces.iter().find(|c| SKULLTULAS.holds(c)).unwrap();
     assert!(!flags.contains(&known_flag(skulltula.hash)));
+}
+
+/// The game finds an entry by its name's hash alone, and one of ours can
+/// land on another's. Any check may be dealt, so all of them are asked.
+#[test]
+fn no_checks_entry_has_anothers_hash() {
+    let Some(romfs) = dev_dump() else { return };
+    let gd = GameData::load(&romfs).unwrap();
+    let mut seen: HashMap<u32, String> = HashMap::new();
+    let mut clash = Vec::new();
+    for check in Check::ALL {
+        for name in [flag, known_flag, held, grown, got, shown].map(|n| n(check.hash())) {
+            let hash = murmur3(&name);
+            if gd.entry(hash).is_some() {
+                clash.push(format!("{name} is one of the game's"));
+            }
+            if let Some(other) = seen.insert(hash, name.clone()) {
+                clash.push(format!("{name} is {other}"));
+            }
+        }
+    }
+    assert!(clash.is_empty(), "{clash:#?}");
 }

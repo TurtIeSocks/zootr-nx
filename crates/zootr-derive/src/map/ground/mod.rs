@@ -46,6 +46,8 @@ mod join;
 mod mesh;
 mod moved;
 mod outline;
+#[cfg(test)]
+mod over_water;
 mod owned;
 mod paint;
 mod skins;

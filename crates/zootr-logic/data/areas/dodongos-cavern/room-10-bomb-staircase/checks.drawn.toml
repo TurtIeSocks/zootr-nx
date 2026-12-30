@@ -43,3 +43,10 @@ guess = true
 hash = 12200381569168299500
 part = "b"
 guess = true
+
+[[check]]
+hash = 6717968000149556429
+part = "b"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.6 m up, past a blade's reach"
+guess = true

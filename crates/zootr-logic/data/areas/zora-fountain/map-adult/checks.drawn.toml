@@ -192,3 +192,81 @@ evidence = [
     "game data: it lies at 65.3, 87.4, -48.9 (probe actors)",
 ]
 guess = true
+
+[[check]]
+hash = 6411581775609225989
+part = "c"
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 4919940960229933889
+part = "c"
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 18032253849688666368
+part = "c"
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 7560978990167677925
+part = "c"
+needs = "lens and defeat"
+why = "unseen without the Lens of Truth"
+guess = true
+
+[[check]]
+hash = 9212310934938407562
+part = "d"
+guess = true
+
+[[check]]
+hash = 11561101734474091547
+guess = true
+
+[[check]]
+hash = 3850181077027599387
+needs = "defeat and beat-octorok and iron-boots and zora-tunic"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield. Its item sinks to the bed, 15.1 m down"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "playtest 2026-12-29, child: the Bronze Scale took an item 3.2 m down and missed one at 4.7 m, the Silver took one 6.1 m down and the Gold one 8.7 m down",
+]
+guess = true
+
+[[check]]
+hash = 4256667344695293610
+needs = "defeat and beat-octorok and iron-boots and zora-tunic"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield. Its item sinks to the bed, 22.4 m down"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "playtest 2026-12-29, child: the Bronze Scale took an item 3.2 m down and missed one at 4.7 m, the Silver took one 6.1 m down and the Gold one 8.7 m down",
+]
+guess = true
+
+[[check]]
+hash = 10454006740117513252
+needs = "defeat and beat-octorok and iron-boots and zora-tunic"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield. Its item sinks to the bed, 26.9 m down"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "playtest 2026-12-29, child: the Bronze Scale took an item 3.2 m down and missed one at 4.7 m, the Silver took one 6.1 m down and the Gold one 8.7 m down",
+]
+guess = true
+
+[[check]]
+hash = 3305620433631243129
+part = "g"
+needs = "defeat and beat-octorok and iron-boots and zora-tunic"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield. Its item sinks to the bed, 29.2 m down"
+evidence = [
+    "playtest 2026-12-29, child: an enemy's item sinks to the bed under it",
+    "playtest 2026-12-29, child: the Bronze Scale took an item 3.2 m down and missed one at 4.7 m, the Silver took one 6.1 m down and the Gold one 8.7 m down",
+]
+guess = true

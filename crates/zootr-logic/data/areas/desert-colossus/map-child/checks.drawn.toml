@@ -203,3 +203,50 @@ guess = true
 hash = 13278406691113966357
 part = "k"
 guess = true
+
+[[check]]
+hash = 7833027752492389537
+guess = true
+
+[[check]]
+hash = 5725349455557615637
+guess = true
+
+[[check]]
+hash = 12577374380542531084
+guess = true
+
+[[check]]
+hash = 7244093041908752288
+part = "k"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.8 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 7474321594910972926
+part = "k"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.9 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 4553146681015776635
+part = "k"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 4.8 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 15220951526505157557
+part = "k"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.9 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 14500303895353345100
+part = "k"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 4.2 m up, past a blade's reach"
+guess = true

@@ -189,6 +189,7 @@ bushes = true
 trees = true
 hives = true
 butterfly-fairies = true
+enemy-drops-small = true
 enemy-drops-tough = true
 enemy-drops-mini-bosses = true
 fairies = true

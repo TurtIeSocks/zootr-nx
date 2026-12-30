@@ -38,3 +38,9 @@ evidence = [
     "guides (raw/ign/deku-tree.md:64, raw/game8/deku-tree.md:71-73, raw/zeldadungeon/deku-tree.md:64): shoot the Skullwalltula off the small vine wall with the Slingshot, then climb to the chest",
     "the maintainer, 2026-12-25: a Skullwalltula is in the way on that climb",
 ]
+
+[[check]]
+hash = 2895704475975517535
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 2.3 m up, past a blade's reach"
+guess = true

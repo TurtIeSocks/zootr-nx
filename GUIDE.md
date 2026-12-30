@@ -705,7 +705,7 @@ off by default.
 |---|---|
 | No Zora Tunic | Turns on every place below. Logic expects Link through underwater places on the drowning timer without the Zora Tunic, wherever it is asked |
 | Water Temple | The whole temple: every check inside asks the tunic |
-| Zora's Fountain | The lakebed: its heart piece and rupees |
+| Zora's Fountain | The lakebed: its heart piece, its rupees and what its Octoroks drop |
 | Lake Hylia | The dive to the Water Temple's door, and the rupees by it once Lake Refilled is on |
 | Forest Temple | The well while it is full: its chest and pots |
 | Gerudo Training Ground | The underwater room: its chest and silver rupees |

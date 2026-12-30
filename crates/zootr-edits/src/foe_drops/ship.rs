@@ -4,8 +4,6 @@
 //! its item is taken, since Link may take the boat again. Its twin stops as
 //! the game has it.
 
-use std::collections::HashSet;
-
 use anyhow::{Context, Result};
 use oot_api::Check;
 use ounce_formats::ainb::{File, Value};
@@ -13,7 +11,6 @@ use ounce_romfs::{ModBuilder, Romfs};
 
 use crate::known::field;
 use crate::picked::Holder;
-use crate::pickups::nodes;
 
 const BOARDING: [Check; 2] = [
     Check::ShadowTempleB4BoatStalfos1,
@@ -23,18 +20,7 @@ const BOARDING: [Check; 2] = [
 /// Has each marked one of `holders` leave with the boat, never with the boss.
 /// After the twins took their nodes, which copy the room's own.
 pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
-    let boards = |h: &&Holder| BOARDING.iter().any(|c| c.hash() == h.hash);
-    let marked: HashSet<u64> = holders.iter().filter(boards).map(|h| h.hash).collect();
-    if marked.is_empty() {
-        return Ok(());
-    }
-    for (graph, node) in nodes::creators(romfs, &marked)?.into_values().flatten() {
-        let rel = crate::gates::path(&graph);
-        let mut f = File::parse(&builder.read(&rel)?)?;
-        boarding(&mut f, node).with_context(|| format!("{rel} node {node}"))?;
-        builder.write(&rel, &f.to_bytes()?)?;
-    }
-    Ok(())
+    super::edit_marked(romfs, builder, holders, &BOARDING, boarding)
 }
 
 /// Has the Stalfos of `node` leave only once the boat has stopped a while,
@@ -72,6 +58,7 @@ mod tests {
     use super::super::tests::holders;
     use super::*;
     use crate::game::dev_dump;
+    use crate::pickups::nodes;
 
     #[test]
     fn a_marked_stalfos_boards_after_the_boss_too() {

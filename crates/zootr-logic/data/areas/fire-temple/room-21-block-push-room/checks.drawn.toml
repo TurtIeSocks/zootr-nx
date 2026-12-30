@@ -18,3 +18,23 @@ evidence = [
     "game data: the pots stand 9 m over the jet's floor, on the ledge the mesh wall climbs to",
 ]
 guess = true
+
+[[check]]
+hash = 5309528203596458846
+part = "b"
+guess = true
+
+[[check]]
+hash = 6197889366119687218
+part = "b"
+guess = true
+
+[[check]]
+hash = 4530500168219415627
+part = "b"
+guess = true
+
+[[check]]
+hash = 251183483371506890
+part = "b"
+guess = true

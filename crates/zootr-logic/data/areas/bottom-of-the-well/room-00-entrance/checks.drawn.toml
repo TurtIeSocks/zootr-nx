@@ -8,3 +8,7 @@ evidence = [
     "guides (raw/nintendolife/bottom-of-the-well.md:39): defeat the Skulltula first; the plaque on the ground follows",
     "game data: the Skulltula hangs at 0.0, 103.6, 19.5, 2.5 m before the plaque",
 ]
+
+[[check]]
+hash = 5185217564453369603
+guess = true

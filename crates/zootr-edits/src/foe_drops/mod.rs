@@ -6,7 +6,10 @@
 //! lie there while the enemy's own drop may still be about. A map load
 //! clears it.
 
+mod grotto;
+mod lake;
 pub mod links;
+mod own;
 pub mod scenes;
 mod ship;
 mod spots;
@@ -22,6 +25,7 @@ use ounce_romfs::{ModBuilder, Romfs};
 use crate::actors::Tables;
 use crate::checks::{self, Cleared, ItemCheck, TRANSLATE, hash_of};
 use crate::drops::lent;
+use crate::enemies::shuffle::EnemyMap;
 use crate::gamedata::{self, Op};
 use crate::known::{ActorName, FlagName, ModuleName, Name, actor, field, flag, module};
 use crate::marks;
@@ -33,7 +37,7 @@ use crate::shows::{and, by_name, not};
 /// The enemies whose room's graph doesn't say which flag their defeat sets,
 /// as a scene sets it: the flag, and the graph, node and output that tell
 /// when each is beaten.
-const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 2] = [
+const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 3] = [
     // His room never asks whether he's dead, only for his last scene.
     (
         Check::JabuB1BigOcto,
@@ -48,6 +52,14 @@ const TOLD: [(Check, &FlagName, &ModuleName, usize, &Name); 2] = [
         module::FIRE_TEMPLE_LEVEL_ROOM_24_PREFAB_44C0,
         4,
         field::DEAD,
+    ),
+    // The scene it dies in sets it, maybe before its node says it's dead.
+    (
+        Check::Jabu1FRedTentacle,
+        flag::INSIDEJABUJABU_ROOM10_CLEARED,
+        module::INSIDE_JABU_JABU_BELLY_LEVEL_ROOM_10_PREFAB_5540,
+        4,
+        field::IS_DEAD_NOT_DELAY,
     ),
 ];
 
@@ -141,10 +153,9 @@ pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
             continue;
         };
         let drop = marks::dropped(actor).with_context(|| format!("{hash} drops nothing"))?;
-        let at = actor.as_map()?.get(TRANSLATE);
-        let at = at.with_context(|| format!("{hash} stands nowhere"))?;
-        let spot = spots::SPOTS.iter().find(|(check, _)| check.hash() == hash);
-        let at = spot.map_or_else(|| at.clone(), |(_, spot)| checks::triple(*spot));
+        let at =
+            checks::vec3(actor, TRANSLATE).with_context(|| format!("{hash} stands nowhere"))?;
+        let at = checks::triple(spots::moved(hash, at).unwrap_or(at));
         let turn = checks::triple([0.0; 3]);
         let mut item = checks::placement(drop, lain(hash), at, turn, vec![]);
         checks::gate(&mut item, &lies(hash), false)?;
@@ -161,16 +172,18 @@ pub fn lay(root: &mut Byml, holders: &[Holder]) -> Result<bool> {
 /// name. The Hall of Fallen Foes shows an enemy whose count isn't 0.
 const BEATEN: u32 = 0xfb4b_52f6;
 
-/// Each kind of enemy among `pieces`.
-fn kinds(pieces: &[ItemCheck]) -> impl Iterator<Item = &'static ActorName> {
+/// Each kind of enemy that stands where one of `pieces` is an enemy's: the
+/// one `drawn` puts there, or its own.
+pub fn kinds(pieces: &[ItemCheck], drawn: &EnemyMap) -> Vec<&'static ActorName> {
+    let stands = |c| foes::holds(c).then(|| drawn.get(&c.hash).map_or(placed(c), String::as_str));
+    let stand: HashSet<&str> = pieces.iter().filter_map(stands).collect();
     let kinds = foes::all().flat_map(|k| k.actors).copied();
-    let stands = |a: &ActorName, c: &ItemCheck| foes::holds(c) && placed(c) == a.get();
-    kinds.filter(move |a| pieces.iter().any(|c| stands(a, c)))
+    kinds.filter(|a| stand.contains(a.get())).collect()
 }
 
-/// Count a marked copy's defeat as its enemy's.
-pub fn count(root: &mut Byml, pieces: &[ItemCheck]) -> Result<()> {
-    for foe in kinds(pieces) {
+/// Count the defeat of the marked copy of each of `kinds` as its enemy's.
+pub fn count(root: &mut Byml, kinds: &[&ActorName]) -> Result<()> {
+    for foe in kinds {
         gamedata::share_member(root, BEATEN, foe, &marked(foe)?)?;
     }
     Ok(())
@@ -181,19 +194,20 @@ fn marked(foe: &ActorName) -> Result<String> {
     marks::marked_actor(foe).with_context(|| format!("{foe} has no copy"))
 }
 
-/// Write the marked copy of each kind of enemy among `pieces`, and lend a
-/// drop param to the ones with none.
+/// Write the marked copy of each of `kinds`, and lend a drop param to each
+/// copy with none. The enemy itself holds no item, and other packs carry its
+/// param too: the blue and green Tentacles the red one's.
 pub fn copies(
     romfs: &Romfs,
     builder: &mut ModBuilder,
     tables: &mut Tables,
     tags: &mut Tags,
-    pieces: &[ItemCheck],
+    kinds: &[&ActorName],
 ) -> Result<()> {
-    let kinds: Vec<&ActorName> = kinds(pieces).collect();
-    marks::foes::write(romfs, builder, tables, tags, &kinds)?;
-    let names = (kinds.iter()).flat_map(|a| [Some(a.to_string()), marks::marked_actor(a)]);
-    lent::write(romfs, builder, names.flatten(), false)?;
+    marks::foes::write(romfs, builder, tables, tags, kinds)?;
+    let copies = kinds.iter().filter_map(|a| marks::marked_actor(a));
+    lent::write(romfs, builder, copies, false)?;
+    own::write(romfs, builder, kinds)?;
     if kinds.contains(&actor::ENEMY_MIDDLE_BOSS_BIG_OCTO) {
         octo_drops(builder)?;
     }
@@ -222,15 +236,33 @@ fn octo_drops(builder: &mut ModBuilder) -> Result<()> {
     builder.write(&path, &doc.to_binary())
 }
 
-/// Whether an enemy in `pieces` holds a check.
-pub fn any(pieces: &[ItemCheck]) -> bool {
-    kinds(pieces).next().is_some()
-}
-
 /// Bring the marked copies [`copies`] wrote up to their enemies, once every
 /// other edit of an enemy's or Link's files is in.
-pub fn keep_up(builder: &mut ModBuilder, pieces: &[ItemCheck]) -> Result<()> {
-    marks::foes::keep_up(builder, kinds(pieces))
+pub fn keep_up(builder: &mut ModBuilder, kinds: &[&'static ActorName]) -> Result<()> {
+    marks::foes::keep_up(builder, kinds.iter().copied())
+}
+
+/// Run `edit` on the node that brings each marked one of `of` in, in its
+/// room's graph. After the twins took their nodes, which copy the room's own.
+fn edit_marked(
+    romfs: &Romfs,
+    builder: &mut ModBuilder,
+    holders: &[Holder],
+    of: &[Check],
+    edit: fn(&mut File, usize) -> Result<()>,
+) -> Result<()> {
+    let wanted = |h: &&Holder| of.iter().any(|c| c.hash() == h.hash);
+    let marked: HashSet<u64> = holders.iter().filter(wanted).map(|h| h.hash).collect();
+    if marked.is_empty() {
+        return Ok(());
+    }
+    for (graph, node) in nodes::creators(romfs, &marked)?.into_values().flatten() {
+        let rel = crate::gates::path(&graph);
+        let mut f = File::parse(&builder.read(&rel)?)?;
+        edit(&mut f, node).with_context(|| format!("{rel} node {node}"))?;
+        builder.write(&rel, &f.to_bytes()?)?;
+    }
+    Ok(())
 }
 
 /// Each room hears its enemy die, which sets [`fought`]. A mini-boss's marks
@@ -238,6 +270,8 @@ pub fn keep_up(builder: &mut ModBuilder, pieces: &[ItemCheck]) -> Result<()> {
 /// read.
 pub fn write(romfs: &Romfs, builder: &mut ModBuilder, holders: &[Holder]) -> Result<()> {
     ship::write(romfs, builder, holders)?;
+    grotto::write(romfs, builder, holders)?;
+    lake::write(romfs, builder, holders)?;
     let mut gone = gone(holders).peekable();
     if gone.peek().is_none() {
         return Ok(());
@@ -272,7 +306,7 @@ mod tests {
     use crate::known::{ItemName, MapName, item};
     use crate::picked::{self, flag as picked_flag};
     use crate::pickups::steps::Steps;
-    use crate::pickups::{Kind, MINI_BOSSES, TOUGH, moved};
+    use crate::pickups::{Kind, MINI_BOSSES, SMALL, TOUGH, moved};
     use crate::progressive::Lines;
     use crate::world::presence_of;
 
@@ -289,14 +323,14 @@ mod tests {
     }
 
     #[test]
-    fn every_mini_boss_and_some_tough_ones_go_for_good_once_beaten() {
+    fn every_mini_boss_and_some_others_go_for_good_once_beaten() {
         let Some(romfs) = dev_dump() else { return };
         let checks = foes_of(&romfs);
         let goes = |kind: &Kind| {
             let kind = checks.iter().filter(|c| kind.holds(c));
             kind.filter(|c| cleared(c).is_some()).count()
         };
-        assert_eq!((goes(&MINI_BOSSES), goes(&TOUGH)), (10, 69));
+        assert_eq!([&MINI_BOSSES, &TOUGH, &SMALL].map(goes), [10, 69, 61]);
     }
 
     /// Each enemy's node says when it dies, in the graph of its own room,
@@ -388,10 +422,11 @@ mod tests {
     fn a_marked_copy_counts_as_its_enemy() {
         let Some(romfs) = dev_dump() else { return };
         let pieces = MINI_BOSSES.checks(&romfs).unwrap();
-        let gd = GameData::edited(&romfs, |root| count(root, &pieces)).unwrap();
+        let kinds = kinds(&pieces, &EnemyMap::new());
+        let gd = GameData::edited(&romfs, |root| count(root, &kinds)).unwrap();
         let members: HashMap<u32, u32> = gd.members(BEATEN).unwrap().into_iter().collect();
         let mut seen = 0;
-        for foe in kinds(&pieces) {
+        for foe in kinds {
             let own = members[&murmur3(foe)];
             assert_eq!(members[&murmur3(marked(foe).unwrap())], own, "{foe}");
             let beaten = gd.exp_inputs(murmur3(format!("HaveDefeatedEnemy_{foe}")));

@@ -61,3 +61,31 @@ name = "BotW B1 GS East Inner Room"
 [[check]]
 hash = 8036750955392752297
 name = "BotW B1 Wallmaster"
+
+[[check]]
+hash = 4728391956873569817
+name = "BotW B1 Main Hall Big Green Bubble"
+
+[[check]]
+hash = 13461457327322148359
+name = "BotW B1 Main Hall Skulltula 1"
+
+[[check]]
+hash = 1539227032563791801
+name = "BotW B1 Main Hall Skulltula 2"
+
+[[check]]
+hash = 1678522036797213243
+name = "BotW B1 East Inner Room Keese 1"
+
+[[check]]
+hash = 2836995897721790929
+name = "BotW B1 East Inner Room Keese 2"
+
+[[check]]
+hash = 10095805043995115617
+name = "BotW B1 East Inner Room Keese 3"
+
+[[check]]
+hash = 18132329894458542287
+name = "BotW B1 East Inner Room Keese 4"

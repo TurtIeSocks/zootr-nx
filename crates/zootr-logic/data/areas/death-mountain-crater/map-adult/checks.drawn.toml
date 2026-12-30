@@ -257,3 +257,29 @@ guess = true
 hash = 13414137757353346076
 part = "o"
 guess = true
+
+[[check]]
+hash = 13743867276567530378
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 8391925717091966546
+part = "b"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 15655223391867338331
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 10605232443364138712
+part = "b"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true

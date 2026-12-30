@@ -6,3 +6,15 @@ hash = 1171854281537584829
 needs = "kill-gold-skulltula"
 why = "1.1 m from its room's floor, within a blade's reach (2 m)"
 guess = true
+
+[[check]]
+hash = 6288495312408317258
+guess = true
+
+[[check]]
+hash = 9371233591039046513
+guess = true
+
+[[check]]
+hash = 6919294984693704950
+guess = true

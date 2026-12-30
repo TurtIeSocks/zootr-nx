@@ -16,3 +16,15 @@ evidence = [
     "game data: the step switch (Step Switch A 02 12554840317369602718 at -58.9, 188.8, 0.4) and the chest (-31.8, 196.1, -12.7) are both on room 13's floor",
     "both references: Ship's Narrow Stairs open the Megaton Hammer chest with CanOpenLargeChest alone; Archipelago asks nothing more there",
 ]
+
+[[check]]
+hash = 2235438196283236765
+guess = true
+
+[[check]]
+hash = 12047097296979981610
+guess = true
+
+[[check]]
+hash = 8126193163103030286
+guess = true

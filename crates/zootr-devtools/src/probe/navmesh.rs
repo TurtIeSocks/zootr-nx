@@ -2,6 +2,8 @@
 //! point stands on it and the borders around it, or the route between two
 //! points and where it breaks off.
 
+use std::collections::BTreeMap;
+
 use anyhow::{Context, Result};
 use ounce_formats::NavMesh;
 use ounce_formats::vec3::dist;
@@ -37,13 +39,27 @@ pub(super) fn nav(
         xyz(mesh.max),
         mesh.erosion,
     );
-    let Some(p) = at else { return Ok(()) };
+    let grounds = NavMesh::grounds(&bytes)?;
+    let Some(p) = at else {
+        let mut kinds = BTreeMap::new();
+        for (face, ground) in mesh.faces.iter().zip(&grounds) {
+            let kind = kinds
+                .entry(ground)
+                .or_insert((0, mesh.vertices[mesh.edges[face.start_edge].a]));
+            kind.0 += 1;
+        }
+        for (ground, (faces, spot)) in kinds {
+            println!("{faces:>6} faces of {ground:?}, one at {}", xyz(spot));
+        }
+        return Ok(());
+    };
     match mesh.footing(p, 3.0) {
         Some(f) => println!(
-            "{} stands on face {}, floor {:+.1}",
+            "{} stands on face {}, floor {:+.1}, ground {:?}",
             xyz(p),
             f.face,
-            f.height - p[1]
+            f.height - p[1],
+            grounds[f.face]
         ),
         None => println!("{} has no face within 3 of its height", xyz(p)),
     }

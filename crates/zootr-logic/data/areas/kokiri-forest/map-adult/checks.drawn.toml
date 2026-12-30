@@ -872,3 +872,117 @@ part = "al"
 needs = "always"
 why = "the board on the wall inside Mido's house, by his chests"
 guess = true
+
+[[check]]
+hash = 2506000360437503136
+guess = true
+
+[[check]]
+hash = 16839526044185316644
+guess = true
+
+[[check]]
+hash = 15156216412508574829
+guess = true
+
+[[check]]
+hash = 10758293502278409077
+guess = true
+
+[[check]]
+hash = 5520468089701409304
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 9980679201297580571
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 17375375875881016547
+guess = true
+
+[[check]]
+hash = 11511400852908144645
+part = "ak"
+guess = true
+
+[[check]]
+hash = 13787001415372532177
+guess = true
+
+[[check]]
+hash = 3133261793413133877
+guess = true
+
+[[check]]
+hash = 1212192165164046105
+guess = true
+
+[[check]]
+hash = 16002611917021778296
+guess = true
+
+[[check]]
+hash = 15533710053584589314
+guess = true
+
+[[check]]
+hash = 5755652772857302652
+part = "ak"
+guess = true
+
+[[check]]
+hash = 16569759924369823707
+guess = true
+
+[[check]]
+hash = 46113506177470176
+guess = true
+
+[[check]]
+hash = 11332198600814853423
+guess = true
+
+[[check]]
+hash = 10706927436281058351
+guess = true
+
+[[check]]
+hash = 6423007582810196364
+guess = true
+
+[[check]]
+hash = 10907137927765526122
+guess = true
+
+[[check]]
+hash = 3050591873838377893
+guess = true
+
+[[check]]
+hash = 2052938900643303187
+guess = true
+
+[[check]]
+hash = 4542918476396575989
+guess = true
+
+[[check]]
+hash = 10826217948490099402
+guess = true
+
+[[check]]
+hash = 36768129600472737
+guess = true
+
+[[check]]
+hash = 8243002218040845833
+guess = true
+
+[[check]]
+hash = 16189590385361683021
+guess = true

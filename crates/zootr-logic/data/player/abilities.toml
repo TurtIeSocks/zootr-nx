@@ -27,6 +27,10 @@ blue-fire = { needs = "bottle or (setting:blue-fire-arrows and ice-arrows)", roo
 # `kill-scrub-deku` counts every melee hit, which can't reach it.
 beat-deku-scrub = { needs = "projectile or hammer or fire or bombs or (shield and melee)", root = true }
 
+# An Octorok keeps to the water, out of a blade's reach. The guides beat it
+# with its own rock, sent back off a shield.
+beat-octorok = { needs = "kill-octorok-far or shield", root = true }
+
 bolero-of-fire = "ocarina and item:bolero-of-fire"
 
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a

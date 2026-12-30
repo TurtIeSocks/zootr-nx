@@ -5,3 +5,19 @@ name = "Deku Tree B1 Push Block Room Grass 1" # guess: named for its block
 [[check]]
 hash = 16523077681389688437
 name = "Deku Tree B1 Push Block Room Grass 2" # guess: named for its block
+
+[[check]]
+hash = 13776784688330890507
+name = "Deku Tree B1 Push Block Room Deku Baba"
+
+[[check]]
+hash = 7565004148254072637
+name = "Deku Tree B1 Push Block Room Skulltula"
+
+[[check]]
+hash = 8926976762623586979
+name = "Deku Tree B1 Push Block Room Withered Deku Baba 1"
+
+[[check]]
+hash = 7918021131557406705
+name = "Deku Tree B1 Push Block Room Withered Deku Baba 2"

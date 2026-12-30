@@ -4,6 +4,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ounce_formats::murmur3;
+use zootr_content::marks::marked_actor;
+use zootr_edits::enemies::shuffle;
 use zootr_edits::pickups::seats;
 use zootr_edits::spots::Spot as Row;
 use zootr_edits::{picked, signs};
@@ -58,7 +60,7 @@ fn each_spot_both_ages_have_is_dealt_once() {
         return;
     };
     let pairs = pairs(seed);
-    assert_eq!(pairs.len(), 481);
+    assert_eq!(pairs.len(), 513);
     let mut dealt = HashSet::new();
     for spot in &seed.report.spots {
         assert!(dealt.insert(spot.hash), "{} twice", spot.name());
@@ -125,7 +127,7 @@ fn both_copies_tick_their_one_check() {
             assert_eq!(gd.kind_of(&own), None, "{own}");
         }
     }
-    assert_eq!((ticked, seated, read), (481 - 21 - 53, 21, 53));
+    assert_eq!((ticked, seated, read), (513 - 21 - 53, 21, 53));
 }
 
 /// The tracker ticks each by a Bool of the seed's own: a pickup lying in the
@@ -179,4 +181,41 @@ fn a_map_places_a_check_once() {
     }
     assert_eq!(twice.len(), 4, "{twice:?}");
     assert!(twice.iter().all(|f| f.contains("Spirit")), "{twice:?}");
+}
+
+/// Shuffled, an enemy that holds a check stands as the marked copy of the
+/// kind drawn, and its twin as that kind.
+#[test]
+fn a_shuffled_enemy_keeps_its_check() {
+    let Some(seed) = written::merged() else {
+        return;
+    };
+    let mut held = pickups::watched(&seed.romfs).unwrap();
+    held.retain(pickups::foes::holds);
+    let drawn = shuffle::draw(&seed.romfs, &seed.new_game).unwrap();
+    let links = Links::of(&seed.new_game);
+    let mut moved = 0;
+    for holder in picked::holders(&held, &HashMap::new(), links) {
+        let Some(kind) = drawn.get(&holder.hash) else {
+            continue;
+        };
+        let file = &held.iter().find(|c| c.hash == holder.hash).unwrap().file;
+        let doc = seed.byml(file);
+        let actors = checks::actors(&doc.root).unwrap();
+        let stands = |hash: u64| {
+            let placed = actors.iter().find(|a| checks::hash_of(a) == Some(hash));
+            checks::str_field(placed.unwrap(), checks::GYAML).map(str::to_owned)
+        };
+        let marked = marked_actor(kind).unwrap();
+        assert!(
+            seed.wrote(&format!("Pack/Actor/{marked}.pack.zs")),
+            "{marked}"
+        );
+        assert_eq!(stands(holder.hash), Some(marked), "{}", holder.hash);
+        if let Some(twin) = holder.twin() {
+            assert_eq!(stands(twin).as_ref(), Some(kind), "{}", holder.hash);
+        }
+        moved += 1;
+    }
+    assert!(moved > 250, "{moved}");
 }

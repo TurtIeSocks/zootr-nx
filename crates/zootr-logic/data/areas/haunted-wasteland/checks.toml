@@ -88,3 +88,27 @@ name = "Wasteland Outpost Adult Sign"
 hash = 6189982981192089389
 name = "Wasteland Outpost Child Sign"
 gap = "Logic holding every item never reaches the child's Haunted Wasteland."
+
+[[check]]
+hash = 10272886839598156534
+name = "Wasteland Adult Leever 1"
+
+[[check]]
+hash = 16908929648307902639
+name = "Wasteland Adult Leever 2"
+
+[[check]]
+hash = 15045364431914667380
+name = "Wasteland Adult Leever 3"
+
+[[check]]
+hash = 4104874373242717517
+name = "Wasteland Adult Leever 4"
+
+[[check]]
+hash = 16271566791569456076
+name = "Wasteland Adult Leever 5"
+
+[[check]]
+hash = 6373925416777755042
+name = "Wasteland Adult Leever 6"

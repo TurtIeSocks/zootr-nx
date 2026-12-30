@@ -59,7 +59,7 @@ fn reached(romfs: &Romfs, on: &[Setting]) -> Reached {
 /// boulders (the Hammer), its pots by the Goron City door (the Hover Boots
 /// or the Hookshot, with Darunia's chamber shut), and the silver rocks only
 /// the child's Goron City and Zora's Fountain have, with the pots under one
-/// (the Silver or Golden Gauntlets).
+/// and the small enemies past them (the Silver or Golden Gauntlets).
 #[test]
 fn a_both_ages_toggle_brings_the_checks_listed_for_it_back() {
     let Some(romfs) = dev_dump() else { return };
@@ -75,7 +75,7 @@ fn a_both_ages_toggle_brings_the_checks_listed_for_it_back() {
         .filter(|(_, m)| m.impossible && m.why.contains("Silver or Golden Gauntlets on"))
         .map(|(h, _)| h)
         .collect();
-    assert_eq!(rocks.len(), 24);
+    assert_eq!(rocks.len(), 34);
     let kinds = [&boulders[..], &pots, &rocks];
     assert!(kinds.iter().all(|k| k.iter().all(|&h| listed(h))));
     let back = |on: &[Setting]| {
@@ -87,9 +87,9 @@ fn a_both_ages_toggle_brings_the_checks_listed_for_it_back() {
         Setting::BothAgesHoverBoots,
         Setting::BothAgesSilverGauntlets,
     ];
-    assert_eq!(back(&hammer), [4, 2, 24]);
+    assert_eq!(back(&hammer), [4, 2, 34]);
     let hookshot = [Setting::BothAgesHookshot, Setting::BothAgesGoldenGauntlets];
-    assert_eq!(back(&hookshot), [0, 2, 24], "no Hammer, no boulders");
+    assert_eq!(back(&hookshot), [0, 2, 34], "no Hammer, no boulders");
 }
 
 #[test]

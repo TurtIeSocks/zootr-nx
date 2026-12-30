@@ -77,3 +77,15 @@ evidence = [
     "playtest 2026-12-25, a slot: with the Iron Boots never off under the water, Link took this rupee on the floor, once by sinking onto it and once by walking",
 ]
 guess = true
+
+[[check]]
+hash = 4692016549048931618
+needs = "song-of-time and iron-boots and zora-tunic and swim and defeat and kill-underwater-enemy"
+why = "on the flooded room's floor, reached as its rupees are, where only a hook fires"
+guess = true
+
+[[check]]
+hash = 14242215597161498683
+needs = "song-of-time and iron-boots and zora-tunic and swim and defeat and kill-underwater-enemy"
+why = "on the flooded room's floor, reached as its rupees are, where only a hook fires"
+guess = true

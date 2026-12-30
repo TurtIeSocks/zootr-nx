@@ -47,3 +47,74 @@ evidence = [
     "game data: the pots stand at 115.5, and the platform under them (Move Floor A 02 12882720382349794760) starts at 104.5",
 ]
 guess = true
+
+[[check]]
+hash = 11297893475985724721
+part = "b"
+guess = true
+
+[[check]]
+hash = 8548388603160771206
+part = "b"
+guess = true
+
+[[check]]
+hash = 14169578595846615005
+part = "b"
+guess = true
+
+[[check]]
+hash = 8749937136180852211
+part = "b"
+guess = true
+
+[[check]]
+hash = 10643534176365392682
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 2223461905712237506
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 344734340333543042
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 10775578467018623386
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 10263756729358197685
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 6915923300582896671
+part = "b"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 8950643503083155801
+part = "b"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 16986002587858058863
+part = "b"
+needs = "defeat and kill-bubble-blue-far"
+why = "it leaps out of the lava, past a blade's reach"
+guess = true

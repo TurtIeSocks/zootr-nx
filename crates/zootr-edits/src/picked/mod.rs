@@ -56,17 +56,17 @@ use ounce_formats::{Byml, murmur3};
 use crate::checks::{self, Cleared, Dropped, ItemCheck, hash_of};
 use crate::flows::Rewrites;
 use crate::foe_drops;
-use crate::gamedata::Op;
+use crate::gamedata::{GameData, Op};
 use crate::graphs::{logic, with_value};
 use crate::holders::links::Links;
-use crate::known::{ItemName, field, flag, module};
+use crate::known::{FlagName, ItemName, field, flag, module};
 use crate::pickups::foes;
 use crate::pickups::seats;
 use crate::pickups::steps::asks;
 use crate::pickups::{
     BOSS_HEARTS, BUSHES, BUTTERFLIES, CRATES, FIRE_ARROWS, FLYING_POTS, FORTRESS_KEYS,
     FREESTANDING, GRASS, HIVES, Kind, LOOSE, LOOSE_KEYS, MINI_BOSSES, POTS, ROCKS, RUTOS_LETTER,
-    SILVER, SKULLTULAS, TOUGH, TREES,
+    SILVER, SKULLTULAS, SMALL, TOUGH, TREES,
 };
 use crate::world::Presence;
 
@@ -94,7 +94,7 @@ fn taken(lies: bool, item: &ItemName) -> bool {
 }
 
 /// The kinds whose holders stand until picked.
-const KINDS: [&Kind; 13] = [
+const KINDS: [&Kind; 14] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -106,6 +106,7 @@ const KINDS: [&Kind; 13] = [
     &BUTTERFLIES,
     &RUTOS_LETTER,
     &SKULLTULAS,
+    &SMALL,
     &TOUGH,
     &MINI_BOSSES,
 ];
@@ -116,7 +117,7 @@ const KINDS: [&Kind; 13] = [
 /// Skulltula's key is set by the token taken from it, not by the kill, so
 /// the hook's break poll can't catch the kill. Boulders and heavy rocks
 /// are out too: their item lies in a seat, not in the rock.
-const KNOWN_BREAK: [&Kind; 9] = [
+const KNOWN_BREAK: [&Kind; 10] = [
     &POTS,
     &FLYING_POTS,
     &CRATES,
@@ -124,6 +125,7 @@ const KNOWN_BREAK: [&Kind; 9] = [
     &GRASS,
     &BUSHES,
     &HIVES,
+    &SMALL,
     &TOUGH,
     &MINI_BOSSES,
 ];
@@ -160,7 +162,7 @@ impl Holder {
     }
 
     /// Its twin's hash, if it has one.
-    fn twin(&self) -> Option<u64> {
+    pub fn twin(&self) -> Option<u64> {
         match self.after {
             After::Twin(twin) => Some(twin),
             _ => None,
@@ -242,12 +244,21 @@ pub fn grown(hash: u64) -> String {
     format!("Rando_Grown_{hash}")
 }
 
+/// The flags that take Kokiri Forest's enemies away for good, once each
+/// age's temple there is beaten. A marked one stays until its item is
+/// taken, or Link could miss it for good. Its twin goes as the game has it.
+const STORY_ENDS: [&FlagName; 2] = [
+    flag::SAGE_OF_FOREST_IS_AFTER_STEP08_EXP,
+    flag::KOKIRI_FOREST_DELETE_DEKUBABA,
+];
+
 /// The BoolExp every gate of the holders of the check `hash` reads: its
 /// [`flag`], which the hook sets, or any of its stand-ins' taken Bools,
 /// which the pickup event graph sets without the hook
-/// (`pickups::taken`).
+/// (`pickups::taken`). Not `Rando_Got_`, which for one check has the hash of
+/// an entry of the game's.
 pub fn got(hash: u64) -> String {
-    format!("Rando_Got_{hash}")
+    format!("Rando_Had_{hash}")
 }
 
 /// The BoolExp a gated Gold Skulltula, a gated pickup both ages share, or a
@@ -349,7 +360,11 @@ pub fn flags(holders: &[Holder]) -> Vec<String> {
 /// Each of `holders`' [`got`], from its flag and its `stand_ins`, by
 /// check, then the BoolExp each gated Gold Skulltula, shared pickup and
 /// enemy is [`shown`] by, then each twinned holder's [`grown`].
-pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec<Op>)> {
+pub fn exps(
+    holders: &[Holder],
+    stand_ins: &[(u64, String)],
+    gd: &GameData,
+) -> Result<Vec<(String, Vec<Op>)>> {
     let bool_of = |name: &str| Op::Bool(murmur3(name));
     let got_of = |hash: u64| {
         let taken = stand_ins
@@ -374,27 +389,35 @@ pub fn exps(holders: &[Holder], stand_ins: &[(u64, String)]) -> Vec<(String, Vec
         After::Taken(Some(gate)) if h.shared => Some((h, gate)),
         _ => Some((h, h.gate.as_ref()?)),
     });
-    let open = |gate: &Presence| {
-        std::iter::once(bool_of(&gate.flag)).chain(gate.negated.then_some(Op::Not))
+    let open = |gate: &Presence| -> Result<Vec<Op>> {
+        let read = Op::read(gd, &gate.flag)?;
+        Ok(std::iter::once(read)
+            .chain(gate.negated.then_some(Op::Not))
+            .collect())
     };
-    let exps = gated.map(|(h, gate)| {
-        let mut program: Vec<_> = open(gate).collect();
-        program.extend([Op::Exp(murmur3(got(h.check))), Op::Not, Op::And]);
-        (shown(h.hash), program)
+    let exps = gated.map(|(h, gate)| -> Result<_> {
+        let left = vec![Op::Exp(murmur3(got(h.check))), Op::Not];
+        let stays = STORY_ENDS.iter().any(|end| gate.flag == end.get());
+        let program = match stays {
+            true => left,
+            false => crate::shows::and(open(gate)?, left),
+        };
+        Ok((shown(h.hash), program))
     });
-    out.extend(exps);
-    let grown_of = |h: &Holder| {
+    out.extend(exps.collect::<Result<Vec<_>>>()?);
+    let grown_of = |h: &Holder| -> Result<_> {
         let mut program = vec![Op::Exp(murmur3(got(h.check)))];
         if let Some(held) = h.held() {
             program.extend([bool_of(&held), Op::Not, Op::And]);
         }
         if let Some(gate) = &h.gate {
-            program.extend(open(gate).chain([Op::And]));
+            program = crate::shows::and(program, open(gate)?);
         }
-        (grown(h.hash), program)
+        Ok((grown(h.hash), program))
     };
-    out.extend(holders.iter().filter(|h| h.twin().is_some()).map(grown_of));
-    out
+    let twinned = holders.iter().filter(|h| h.twin().is_some());
+    out.extend(twinned.map(grown_of).collect::<Result<Vec<_>>>()?);
+    Ok(out)
 }
 
 /// Each holder's hash, then its twin's.

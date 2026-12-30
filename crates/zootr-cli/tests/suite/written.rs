@@ -24,9 +24,9 @@ use zootr_hook::Spot;
 use zootr_ids::living;
 use zootr_ids::settings::{
     AdultJabu, Bombchus, BossEntrances, BossKeys, Bridge, Dogs, DropPick, DungeonEntrances,
-    DungeonKeys, GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps, KeyRings,
-    MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, StoneHints, WinCondition,
-    every_shuffle, favorites,
+    DungeonKeys, Enemies, GanonsBossKey, GerudoFortress, HintClarity, HintDistribution, IceTraps,
+    KeyRings, MapsCompasses, NewGame, OpenForest, Setting, Settings, Sizes, StoneHints,
+    WinCondition, every_shuffle, favorites,
 };
 use zootr_ids::starting::Start;
 use zootr_ids::vocab::Item;
@@ -295,13 +295,15 @@ pub fn every() -> Option<&'static Mod> {
     MOD.get(|| every_anew("suite-every"))
 }
 
-/// Every shuffle on, a spot both ages have a copy of being one check.
+/// Every shuffle on, a spot both ages have a copy of being one check, and
+/// the enemies shuffled.
 pub fn merged() -> Option<&'static Mod> {
     static MOD: Shared<Mod> = Shared::new();
     MOD.get(|| {
         let mut settings = every_shuffle();
         settings.set(Setting::MergeAges, true);
         settings.set(Setting::ProgressiveItems, true);
+        settings.set(Setting::Enemies, Enemies::Shuffled);
         Mod::write("suite-merged", settings, Extras::default())
     })
 }

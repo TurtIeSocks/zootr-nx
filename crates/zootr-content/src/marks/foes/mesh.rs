@@ -8,11 +8,14 @@ use ounce_formats::{
     skinned_lods,
 };
 
-use super::look::Look;
+use super::look::{Gold, Look};
 use crate::hunt::model::{RELIEF_UVS, prism};
 
 /// A square of a texture: its middle and half its side, as fractions.
 pub(super) type Patch = ([f32; 2], f32);
+
+/// All of a texture.
+pub(super) const WHOLE: Patch = ([0.5; 2], 0.5);
 
 /// The finest level of each shape of `model` colored by `albedo`.
 fn drawn(model: &[u8], albedo: &str) -> Result<Vec<SkinnedLod>> {
@@ -128,8 +131,9 @@ fn piece(look: &Look, (mid, half): Patch) -> SkinnedLod {
 }
 
 /// `model` with `hanger`'s matrix in place of the least of its bones': one
-/// with none under it, whose vertices go to its parent. The piece hangs from
-/// `hanger`, which has none of its own on most models.
+/// with none under it, whose vertices go to its parent, or to a bone beside it
+/// when that has no matrix. The piece hangs from `hanger`, which has none of
+/// its own on most models.
 fn hung(model: &[u8], hanger: &str) -> Result<Vec<u8>> {
     let bones = skeleton(model)?;
     let smooth = &bones.matrices[..bones.smooth];
@@ -147,12 +151,17 @@ fn hung(model: &[u8], hanger: &str) -> Result<Vec<u8>> {
             .sum()
     };
     let leaf = |bone: usize| !smooth.iter().any(|&b| bones.parents[b] == Some(bone));
+    let nearest = |bone: usize| {
+        let parent = bones.parents[bone]?;
+        let beside = |b: &&usize| **b != bone && bones.parents[**b] == Some(parent);
+        smooth
+            .contains(&parent)
+            .then_some(parent)
+            .or_else(|| smooth.iter().find(beside).copied())
+    };
     let (slot, from, to) = (smooth.iter().enumerate())
         .filter(|(_, bone)| leaf(**bone))
-        .filter_map(|(slot, &bone)| {
-            let parent = bones.parents[bone].filter(|p| smooth.contains(p))?;
-            Some((slot, &bones.names[bone], &bones.names[parent]))
-        })
+        .filter_map(|(slot, &bone)| Some((slot, &bones.names[bone], &bones.names[nearest(bone)?])))
         .min_by(|a, b| weight(a.1).total_cmp(&weight(b.1)))
         .context("no bone to spare")?;
     let mut out = model.to_vec();
@@ -178,7 +187,7 @@ pub(super) fn with_piece(model: &[u8], host: &str, look: &Look, patch: Patch) ->
     let extra = piece(look, patch);
     let mut lods = skinned_lods(&model, host)?;
     for lod in &mut lods {
-        if look.balled {
+        if look.gold == Gold::Ball {
             lod.vertices.clear();
             lod.indices.clear();
         }

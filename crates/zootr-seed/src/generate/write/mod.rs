@@ -635,7 +635,7 @@ pub fn write_mod(
     let season = crate::season::write(&mut builder, new_game.season, &laid.files)?;
     // After the season: they hang on the maps as the seed has them by now.
     let lights = crate::lights::write(&mut builder, new_game.christmas_lights, &laid.files)?;
-    crate::foe_drops::keep_up(&mut builder, &parts.reads.pieces)?;
+    crate::foe_drops::keep_up(&mut builder, &parts.foes)?;
     let looks = colors.into_iter().chain(season).chain(lights);
     custom_files.extend(looks.map(crate::overlay::ModNote::from));
     let keyed: Vec<_> = (parts.rupees.iter())

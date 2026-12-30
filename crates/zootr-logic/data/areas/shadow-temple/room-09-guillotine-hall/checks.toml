@@ -5,3 +5,7 @@ name = "Shadow Temple B3 Guillotine Room Beamos"
 [[check]]
 hash = 10941991466676960888
 name = "Shadow Temple B3 Guillotine Room Stalfos"
+
+[[check]]
+hash = 15559951937083482326
+name = "Shadow Temple B3 Guillotine Room Red Bubble"

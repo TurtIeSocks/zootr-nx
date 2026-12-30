@@ -10,3 +10,46 @@ evidence = [
     "playtest 2026-12-07, a slot: the Longshot from the courtyard's floor killed it and the screen read that Link got a token (frames f021, f023)",
 ]
 guess = true
+
+[[check]]
+hash = 13085723624410297286
+part = "b"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 3.3 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 7213973973656394252
+part = "b"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 6.8 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 7512309955690522761
+part = "b"
+needs = "defeat and kill-skullwalltula-far"
+why = "on the wall 7.9 m up, past a blade's reach"
+guess = true
+
+[[check]]
+hash = 14356004424939990100
+part = "b"
+needs = "defeat and beat-octorok"
+why = "it keeps to the water, out of a blade's reach: a shot, a thrown Boomerang or a hook, or its own rock sent back off a shield"
+guess = true
+
+[[check]]
+hash = 10159364650765561706
+part = "e"
+guess = true
+
+[[check]]
+hash = 14477063165756349271
+part = "b"
+guess = true
+
+[[check]]
+hash = 17830848809471222641
+part = "c"
+guess = true

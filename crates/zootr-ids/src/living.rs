@@ -88,17 +88,8 @@ pub(crate) static ALL: [Soul; COUNT] = SOULS;
 /// The souls no rule asks for under any Archipelago option, in the order of
 /// [`by_turn`]: Link starts with the first of them when a world's pool is
 /// short. The export checks it against its rules.
-pub const IDLE: [Item; 54] = [
-    Item::GuaySoul,
-    Item::TektiteSoul,
-    Item::DekuBabaSoul,
-    Item::LeeverSoul,
-    Item::OctorokSoul,
+pub const IDLE: [Item; 45] = [
     Item::StalchildSoul,
-    Item::ShellBladeSoul,
-    Item::BiriSoul,
-    Item::BariSoul,
-    Item::TailpasaranSoul,
     Item::SwordTeacherSoul,
     Item::RupeeSingerSoul,
     Item::ShieldFanSoul,
@@ -147,7 +138,16 @@ pub const IDLE: [Item; 54] = [
 
 /// The souls only one setting's checks ask for in an Archipelago world,
 /// which are as good as [`IDLE`] while it's off.
-pub const WOKEN: [(Item, Setting); 4] = [
+pub const WOKEN: [(Item, Setting); 13] = [
+    (Item::GuaySoul, Setting::EnemyDropsSmall),
+    (Item::TektiteSoul, Setting::EnemyDropsSmall),
+    (Item::DekuBabaSoul, Setting::EnemyDropsSmall),
+    (Item::LeeverSoul, Setting::EnemyDropsSmall),
+    (Item::OctorokSoul, Setting::EnemyDropsSmall),
+    (Item::ShellBladeSoul, Setting::EnemyDropsSmall),
+    (Item::BiriSoul, Setting::EnemyDropsSmall),
+    (Item::BariSoul, Setting::EnemyDropsSmall),
+    (Item::TailpasaranSoul, Setting::EnemyDropsSmall),
     (Item::DodongoSoul, Setting::EnemyDropsTough),
     (Item::PeahatSoul, Setting::EnemyDropsTough),
     (Item::MoblinSoul, Setting::EnemyDropsTough),
