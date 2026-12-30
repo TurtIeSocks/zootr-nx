@@ -75,6 +75,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.calmly(|dev| dev.warp(at))?;
             return self.clear();
         };
+        if plan::stand::hooked(p.spot.hash) {
+            return self.equip(Weapon::Longshot.item());
+        }
         match by {
             Blow::Shot => {
                 let weapon = match self.dev.state()?.child {

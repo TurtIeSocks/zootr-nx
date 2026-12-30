@@ -3,16 +3,18 @@
 
 use std::time::Duration;
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, bail, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::{BEAT, Sweeper};
+use crate::dev::aim::{Weapon, aim};
 use crate::dev::collect::collect;
 use crate::dev::{EventPlaying, evidence, poll};
 use crate::live::actors::{Actor, Hidden};
 use crate::play::Input;
 use crate::sweep::judge::Judge;
+use crate::sweep::plan::stand;
 use crate::sweep::verdict::Evidence;
 use crate::sweep::watch::{Other, lands_as, owned_as, pouch_table};
 use zootr_edits::pickups::{pickup_for, taken};
@@ -27,6 +29,8 @@ pub(super) const DROPPED: f32 = 8.0;
 const LYING: f32 = 1.0;
 /// How long a pickup gets to show: a map still streams in as Link lands.
 const SHOWS: Duration = Duration::from_secs(5);
+/// How many shots the Longshot gets at a drop.
+const SHOTS: usize = 3;
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Take what `spot`'s holder, broken or beaten at `at`, dropped within
@@ -86,6 +90,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let Some(found) = found else {
             return Ok(false);
         };
+        if stand::hooked(spot.hash) {
+            self.reel(found.pos, evidence)?;
+            return Ok(true);
+        }
         match collect(self.dev, self.gd, &mut *self.input, &(&found).into()) {
             Ok(took) => evidence.notes.push(took.to_string()),
             // A warp for the next try, refused by the get of the last.
@@ -93,6 +101,27 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             Err(e) => return Err(e),
         }
         Ok(true)
+    }
+
+    /// Bring in the drop at `at` with the Longshot [`Self::arm`] put on ZR,
+    /// from where Link stands.
+    fn reel(&mut self, at: [f32; 3], evidence: &mut Evidence) -> Result<()> {
+        for _ in 0..SHOTS {
+            let shot = aim(
+                self.dev,
+                self.gd,
+                &mut *self.input,
+                self.romfs,
+                &at.into(),
+                Some(Weapon::Longshot),
+            )?;
+            evidence.notes.push(shot.to_string());
+            // Its get plays once it reaches him.
+            if shot.event {
+                return Ok(());
+            }
+        }
+        bail!("the Longshot didn't bring it in")
     }
 }
 

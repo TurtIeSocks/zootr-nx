@@ -19,8 +19,8 @@ const STANDS: [(Check, [f32; 3]); 8] = [
     (Check::DMTBiggoron, BEFORE_BIGGORON),
     (Check::DMTTradeBrokenSword, BEFORE_BIGGORON),
     (Check::DMTTradeEyedrops, BEFORE_BIGGORON),
-    // Its web hangs under the tower's roof, and Link lands on top.
-    (Check::WaterTemple3FGSCentralPillar, [-1.2, 125.6, -7.9]),
+    // By the tablet, with the water low. It hangs 18 m over that.
+    (Check::WaterTemple3FGSCentralPillar, [-7.0, 107.5, -7.5]),
     // Its floor is an illusion up to 3 m in front.
     (
         Check::ShadowTempleB2EarlySilverRupeeRoomSign,
@@ -35,6 +35,14 @@ pub(in crate::sweep) fn at(hash: u64) -> Option<[f32; 3]> {
     (STANDS.iter())
         .find(|(check, _)| check.hash() == hash)
         .map(|&(_, [x, y, z])| [x, y + LIFT, z])
+}
+
+/// Checks whose drop stays up where only the Longshot fetches it.
+const HOOKED: [Check; 1] = [Check::WaterTemple3FGSCentralPillar];
+
+/// Whether the drop of the check with this hash is fetched by the Longshot.
+pub(in crate::sweep) fn hooked(hash: u64) -> bool {
+    HOOKED.iter().any(|check| check.hash() == hash)
 }
 
 /// Where Link warps first on his way to a check: a warp sweeps him along a
