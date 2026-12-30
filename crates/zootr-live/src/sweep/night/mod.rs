@@ -652,6 +652,10 @@ pub fn kind(t: &Trigger) -> &'static str {
             beat: Some(Blow::Shot),
             ..
         } => "shoot",
+        Trigger::Open {
+            beat: Some(Blow::Stick),
+            ..
+        } => "lure",
         Trigger::Open { beat: Some(_), .. } => "slay",
         Trigger::Open { .. } => "open",
         Trigger::Talk { .. } => "talk",

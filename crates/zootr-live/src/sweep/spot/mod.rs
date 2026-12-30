@@ -16,6 +16,7 @@ use super::plan::{Blow, Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swapped, wielded};
 use super::wield::{self, Wield};
+use crate::dev::aim::Weapon;
 use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry, poll};
@@ -27,9 +28,9 @@ use crate::nav::{self, here};
 use crate::play::Input;
 use zootr_derive::nav::{self as graphs, Level, kinds};
 use zootr_edits::carpenters::guards;
-use zootr_edits::shops;
+use zootr_edits::{fairies, shops};
 use zootr_game::gamedata::{GameData, got_flag};
-use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
+use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag, item};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
@@ -39,6 +40,7 @@ mod arrive;
 mod blow;
 mod cut;
 mod drop;
+mod fairy;
 mod foe;
 mod hive;
 
@@ -262,6 +264,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 ..
             } => {
                 self.lift(p, face, name, evidence)?;
+                Some((face, drop::DROPPED))
+            }
+            Trigger::Open {
+                beat: Some(Blow::Stick),
+                face,
+                ..
+            } => {
+                self.lure(p, face, name, evidence)?;
                 Some((face, drop::DROPPED))
             }
             Trigger::Open {
@@ -536,6 +546,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         if let Some(halt) = &halt {
             self.halt(halt)?;
         }
+        if fairies::is_holder(&p.spot.holder) {
+            self.calmly(|dev| dev.warp(at))?;
+            self.touch(p.spot.hash, evidence)?;
+            self.shot(p, name, "use", evidence);
+            return Ok(());
+        }
         // A rupee or a heart lying out has no way of its own to be used.
         let lying = kinds::kind_of(&p.spot.holder).is_none() && kinds::is_pickup(&p.spot.holder);
         if lying {
@@ -639,6 +655,22 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.calmly(|dev| dev.warp(here))?;
         }
         Ok(())
+    }
+
+    /// Put what brings `p`'s holder down in Link's hands, when it takes more
+    /// than his sword.
+    fn arm(&mut self, p: &Planned) -> Result<()> {
+        let Trigger::Open { beat: Some(by), .. } = p.trigger else {
+            return Ok(());
+        };
+        let weapon = match by {
+            Blow::Life | Blow::Sword => return Ok(()),
+            Blow::Stick => item::DEKU_STICK,
+            // A seed does a hive no harm.
+            Blow::Shot if self.dev.state()?.child => Weapon::Boomerang.item(),
+            Blow::Shot => Weapon::Bow.item(),
+        };
+        self.equip(weapon)
     }
 
     /// Give `item` and press it in the menu, once no event plays.

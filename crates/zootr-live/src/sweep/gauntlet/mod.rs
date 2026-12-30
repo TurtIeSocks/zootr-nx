@@ -7,6 +7,7 @@
 //! `2026-11-27-gauntlet-v2-design.md` beside it for the loads.
 
 pub mod cast;
+mod dealt;
 pub mod effects;
 pub mod grid;
 pub mod hang;
@@ -24,6 +25,7 @@ use ounce_romfs::Romfs;
 use serde_json::json;
 
 use self::cast::Cast;
+use self::dealt::dealt;
 use self::effects::{Checks, Reads};
 use self::grid::{Cell, HOLDERS, ITEMS, Run};
 use self::hang::{Hang, Limits, Watched};
@@ -111,6 +113,8 @@ pub fn settings() -> Result<Settings> {
         Setting::EnemyDropsSmall,
         Setting::EnemyDropsTough,
         Setting::EnemyDropsMiniBosses,
+        Setting::Fairies,
+        Setting::ButterflyFairies,
     ] {
         s.set(id, true);
     }
@@ -300,7 +304,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let row = json!({"gauntlet": row::REFUSED, "cell": c.name(), "round": r, "why": why});
             append(&self.results(), &row)?;
         }
-        let extras = plando(&pins(placed));
+        let extras = dealt(self.romfs, placed)?;
         eprintln!(
             "round {r}: seed {seed}, {} cells, {} refused",
             placed.len(),

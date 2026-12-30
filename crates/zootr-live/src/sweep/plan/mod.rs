@@ -13,7 +13,7 @@ use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::cows::{self, Cow};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, GIFTS};
-use zootr_edits::{pickups, scrubs, shops};
+use zootr_edits::{fairies, pickups, scrubs, shops};
 use zootr_game::checks::CHEST;
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
@@ -26,6 +26,7 @@ use zootr_logic::holders::{signs, silver};
 use zootr_seed::generate::Spot;
 
 mod events;
+mod fairy;
 mod gated;
 mod landing;
 mod quest;
@@ -78,7 +79,7 @@ pub type Steps = Vec<(String, String)>;
 pub type Ready = Vec<String>;
 
 /// How a holder Link can't just use is brought down: an enemy beaten, a
-/// beehive shot off its roof, a boulder blown up.
+/// beehive shot off its roof, a boulder blown up, a butterfly lured.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Blow {
     /// By its Life at 0, which runs its own death.
@@ -95,6 +96,8 @@ pub enum Blow {
     Hammer,
     /// By the gauntlets, which lift a heavy rock.
     Lift,
+    /// By a Deku Stick held still near it, which it turns on: a butterfly.
+    Stick,
 }
 
 impl Blow {
@@ -102,6 +105,7 @@ impl Blow {
     fn on(holder: &str) -> Option<Self> {
         match () {
             _ if pickups::HIVES.places(holder) => Some(Blow::Shot),
+            _ if pickups::BUTTERFLIES.places(holder) => Some(Blow::Stick),
             _ if pickups::BOULDERS.places(holder) => Some(Blow::Bomb),
             _ if pickups::RED_BOULDERS.places(holder) => Some(Blow::Hammer),
             _ if pickups::seats::places(holder) => Some(Blow::Lift),
@@ -453,6 +457,7 @@ impl Planner<'_> {
             {
                 self.placed(spot)?
             }
+            None if fairies::is_holder(&spot.holder) => self.fairy(spot)?,
             None if shops::is_holder(&spot.holder) => front(self.shop(spot)?),
             None => {
                 let why = format!("out of scope: {}", spot.holder);

@@ -42,7 +42,7 @@ fn a_seeds_spots_are_each_planned_in_order() {
     let kinds: BTreeSet<&str> = planned.iter().map(|p| night::kind(&p.trigger)).collect();
     assert_eq!(
         kinds,
-        ["open", "play", "shoot", "skip", "slay", "talk"].into()
+        ["lure", "open", "play", "shoot", "skip", "slay", "talk"].into()
     );
 }
 
