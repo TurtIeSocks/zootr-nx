@@ -372,6 +372,7 @@ pub const EVENT_NAME_FROM_INSTANCE_PARAM: &Name = &n!(0x364e9c310614f64c);
 pub const EVENT_PERFORMER_REF: &Name = &n!(0x299d18baadf96c40);
 pub const EVENT_QUERY_PLAYER_STATE: &Name = &n!(0x42f7102b6b9fa255);
 pub const EVENT_REQUEST_ACTOR_73FA: &Name = &n!(0xe1e1575489307b9d);
+pub const EVENT_REQUEST_PARAM: &Name = &n!(0x0b60b7a6955a2771);
 pub const EVENT_REQUEST_TRIGGER: &Name = &n!(0x69df977059589f5c);
 pub const EVENT_SETTING: &Name = &n!(0x84089763dd66a775);
 pub const EVENT_SETTING_COMPONENT_LIST: &Name = &n!(0xd89e0ad047008d78);

@@ -9,6 +9,10 @@
 //! as the plain cows' and Link's house's events never bind
 //! `GetPouchContent`. The gate sets the cow's held Bool with its own, which
 //! keeps its gold copy standing until the next load (`look`).
+//!
+//! A cow's talk names it too. Asked for by its old name, the game brings a
+//! plain cow in on top of the copy Link talks to, so each talk names whoever
+//! started it, as the Gerudo Valley cow's own does.
 
 use std::collections::{BTreeMap, HashMap};
 
@@ -39,6 +43,12 @@ pub(crate) const ARG_ITEM: &str = "ZootrCowItem";
 pub(super) const MILK: [&EntryName; 2] = [entry::COW_GIVE_MILK, entry::COW_GIVE_MILK_GERUDO];
 /// The milk sub-entries' argument naming the cow by actor name.
 const COW: &str = "Cow";
+/// The talk sub-entry's arguments naming the cow: as an actor, and by name.
+/// The first is spelled as the plain cow is.
+pub(super) fn talker() -> [&'static str; 2] {
+    [PLAIN.get(), "ActorCawName"]
+}
+
 /// One song entry of a cow's, and what its milk call passes the gate.
 struct Call<'a> {
     entry: String,
@@ -110,11 +120,13 @@ pub fn give(
     let own = by_flow.remove(FLOW.get()).unwrap_or_default();
     rewrites.edit(FLOW, |flow| {
         gate(flow, &inline)?;
-        own.iter().try_for_each(|c| pass(flow, c, level))
+        own.iter().try_for_each(|c| pass(flow, c, level))?;
+        talks(flow)
     })?;
     for (name, calls) in by_flow {
         rewrites.edit(&name, |flow| {
-            calls.iter().try_for_each(|c| pass(flow, c, level))
+            calls.iter().try_for_each(|c| pass(flow, c, level))?;
+            talks(flow)
         })?;
     }
     Ok(())
@@ -177,11 +189,34 @@ fn pass(flow: &mut Flowchart, c: &Call, level: Level) -> Result<()> {
     Ok(())
 }
 
+/// Make every cow talk `flow` calls name whoever started it.
+fn talks(flow: &mut Flowchart) -> Result<()> {
+    let starter = actor::NPC_EVENT_STARTER;
+    let [cow, name] = talker();
+    for at in flow.matching(|e| calls(e, &[entry::COW_TALK])) {
+        flows::rename_actor(flow, at, cow, starter, |_| String::new())?;
+        set(params(flow, at), name, string(starter))?;
+    }
+    Ok(())
+}
+
 /// Whether event `e` calls one of the milk sub-entries that ask the melody.
 fn milk(flow: &Flowchart, e: u16) -> bool {
-    matches!(&flow.events[e as usize].kind,
-        EventKind::SubFlow { flowchart, entry_point, .. }
-            if (flowchart.is_empty() || flowchart == FLOW) && MILK.iter().any(|m| entry_point == m))
+    calls(&flow.events[e as usize].kind, &MILK)
+}
+
+/// Whether `event` calls one of the cows' sub-entries `entries`.
+pub(super) fn calls(event: &EventKind, entries: &[&EntryName]) -> bool {
+    matches!(event, EventKind::SubFlow { flowchart, entry_point, .. }
+        if (flowchart.is_empty() || flowchart == FLOW) && entries.iter().any(|m| entry_point == m))
+}
+
+/// The actor named `name`, as a call passes one.
+pub(super) fn by_name(name: &str) -> Value {
+    Value::ActorId {
+        name: name.into(),
+        secondary: String::new(),
+    }
 }
 
 fn params(flow: &mut Flowchart, at: u16) -> &mut Params {
@@ -192,12 +227,5 @@ fn params(flow: &mut Flowchart, at: u16) -> &mut Params {
 /// `Actor`.
 fn rename(params: &mut Params, copy: &str) -> Result<()> {
     set(params, COW, string(copy))?;
-    set(
-        params,
-        ACTOR,
-        Value::ActorId {
-            name: copy.into(),
-            secondary: String::new(),
-        },
-    )
+    set(params, ACTOR, by_name(copy))
 }

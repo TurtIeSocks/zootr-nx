@@ -4,14 +4,14 @@ use ounce_formats::{Byml, BymlDoc, BymlMap, EventKind, Flowchart, Params, Value}
 use ounce_romfs::{ModBuilder, Romfs, pack_path};
 use roead::sarc::Sarc;
 
-use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, melodies};
+use super::flow::{ARG_FLAG, ARG_HELD, ARG_ITEM, MILK, by_name, calls, melodies, talker};
 use super::*;
 use crate::actors::{TABLE, Tables, actor_path, component, row};
 use crate::checks::Dropped;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, SET_BOOL, param, reachable};
 use crate::game::dev_dump;
 use crate::gifts::levels;
-use crate::known::{ItemName, field, item};
+use crate::known::{ItemName, actor, entry, field, item};
 use crate::rsdb;
 use crate::song_events::target;
 use crate::song_events::{EVENT_NAME, REPLACE};
@@ -177,6 +177,42 @@ fn every_cow_passes_its_own_bool_and_item_to_its_milk() {
         assert!(flags.insert(cow.flag()), "{} shared", cow.flag());
     }
     assert_eq!(flags.len(), 8);
+}
+
+#[test]
+fn every_cow_s_talk_names_whoever_started_it() {
+    let Some((romfs, cows)) = cows() else { return };
+    let mut rewrites = Rewrites::new(&romfs);
+    give_all(&mut rewrites, &cows, &drops(&cows), false);
+    let starter = actor::NPC_EVENT_STARTER;
+    let mut talks = 0;
+    for cow in &cows {
+        let pack = ounce_romfs::ActorPack::load(&romfs, cow.actor()).unwrap();
+        let talk = crate::actors::event_in(&pack, field::EVENT_REQUEST_PARAM).unwrap();
+        let events = BymlDoc::parse(&romfs.read(&rsdb::path(rsdb::EVENTS)).unwrap()).unwrap();
+        let (name, entry) = target(&events, &talk).unwrap();
+        let flow = parse(&rewrites[&flows::rel(&name)]);
+        for e in reachable(&flow, &entry).unwrap() {
+            let kind = &flow.events[e as usize].kind;
+            if !calls(kind, &[entry::COW_TALK]) {
+                continue;
+            }
+            let EventKind::SubFlow { params, .. } = kind else {
+                unreachable!()
+            };
+            let [actor, by] = talker();
+            assert_eq!(flows::held(params, actor), Some(&by_name(starter)));
+            assert_eq!(param(params, by), Some(starter.get()));
+            talks += 1;
+        }
+        assert!(flow.actors.iter().any(|a| a.name == *starter), "{name}");
+    }
+    assert_eq!(talks, cows.len());
+    // Whoever the talk is given is who speaks.
+    let flow = parse(&rewrites[&flows::rel(FLOW)]);
+    let at = (flow.entry_points.iter()).position(|e| e.name == *entry::COW_TALK);
+    let speaker = (flow.actors.iter()).find(|a| a.argument_entry == at.map(|i| i as u16));
+    assert_eq!(speaker.unwrap().argument, talker()[0]);
 }
 
 /// The params of every milk call `entry` of `flow` reaches.
