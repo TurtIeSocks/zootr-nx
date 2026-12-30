@@ -1,21 +1,27 @@
-//! A passing cell's holder used once more, its map loaded again: it should
-//! give nothing.
+//! A passing bug rock used once more, its map loaded again: it should give
+//! nothing. The other kinds get one use, or a full pass takes four nights
+//! (the maintainer's call).
 
 use anyhow::Result;
 use serde_json::json;
 
 use super::report::{self, Outcome, row};
-use super::{Cell, persist};
+use super::{Cell, HOLDERS, cast, persist};
 use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::night::{Live, Night, Round};
 use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::rows::append;
 
+/// Whether `c`'s holder is used a second time once it passes.
+pub(super) fn twice(c: &Cell) -> bool {
+    HOLDERS[c.holder_kind].name == cast::BUG_ROCK
+}
+
 impl<I: Input, J: Judge> Night<'_, I, J> {
-    /// Use `p`, `c`'s holder, again on `live`'s game and record a second
-    /// give. How the cell came out. An event played by itself gives
-    /// whatever its holder's check says, so it isn't asked.
+    /// Use `p`, `c`'s holder, again on `live`'s game when it's a bug rock,
+    /// and record a second give. How the cell came out. An event played by
+    /// itself gives whatever its holder's check says, so it isn't asked.
     pub(super) fn reused(
         &mut self,
         live: &mut Live,
@@ -23,6 +29,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         (c, name): (&Cell, &str),
         p: &Planned,
     ) -> Result<Outcome> {
+        if !twice(c) {
+            return Ok(Outcome::Pass);
+        }
         let flags = at.ticks.and_then(|t| t.flags(c.holder));
         let (Some(flags), false) = (flags, matches!(p.trigger, Trigger::Play { .. })) else {
             return Ok(Outcome::Pass);
@@ -44,5 +53,21 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             *live = self.start()?;
         }
         Ok(outcome)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sweep::gauntlet::grid::Run;
+
+    #[test]
+    fn only_a_bug_rock_is_used_twice() {
+        let mut kinds: Vec<_> = (Run::Night.cells().iter())
+            .filter(|c| twice(c))
+            .map(|c| HOLDERS[c.holder_kind].name)
+            .collect();
+        kinds.dedup();
+        assert_eq!(kinds, [cast::BUG_ROCK]);
     }
 }
