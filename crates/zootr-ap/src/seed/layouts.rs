@@ -8,6 +8,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
+use ounce_formats::par_map;
 use zootr_game::checks::ItemCheck;
 use zootr_game::progress::Run;
 use zootr_game::world::Era;
@@ -179,9 +180,10 @@ impl Pools {
     /// with ([`drawn`]).
     pub fn draw(dump: &Dump, base: &Settings, open: &Words) -> Result<Self> {
         let (mut singles, mut rings) = (Vec::new(), Vec::new());
-        for (mode, with, settings) in drawn(base) {
-            let layouts = pool(dump, &settings, open, DRAWS)?;
-            let own = layouts
+        let drawn = drawn(base);
+        let pools = par_map(&drawn, |(.., s)| pool(dump, s, open, DRAWS));
+        for (&(mode, with, _), layouts) in drawn.iter().zip(pools) {
+            let own = layouts?
                 .into_iter()
                 .filter(|l| drawn_with(l.dungeon) == with);
             match mode {
@@ -236,6 +238,9 @@ impl Lay<'_> {
             checks,
             new_game,
         } = *seed;
+        // The laid copies of the book below differ in their keys files alone.
+        let ctx = &ctx.remembering();
+        let seed = &Unlaid { ctx, ..*seed };
         let pick = layouts::Pick {
             book,
             ctx,
@@ -249,6 +254,8 @@ impl Lay<'_> {
         }
         let (rooms, modes) = (data.rooms(book)?, KeyModes::of(new_game));
         let (mut laid, mut picks) = (book.clone(), Vec::new());
+        // One copy for every dungeon: what one asks reads its own file alone.
+        let mut played = book.clone();
         for d in dungeons {
             let unmet = |at: &At| match *at {
                 At::On(toggle) => !new_game.on.has(toggle),
@@ -262,7 +269,6 @@ impl Lay<'_> {
             anyhow::ensure!(!pool.is_empty(), "{d}: a seed lays it, and no pool has it");
             let i = self.n % pool.len();
             let scope = Scope::of(world, book, ctx, d.word())?;
-            let mut played = book.clone();
             for (at, layout) in pool.iter().enumerate() {
                 if self.every || at == i {
                     let held =
@@ -383,8 +389,8 @@ fn pool(dump: &Dump, settings: &Settings, open: &Words, draws: u64) -> Result<Ve
     let dealt = dump.deal(settings)?;
     let (new_game, checks) = (&dealt.new_game, &dealt.checks);
     let doors = Entrances::default();
-    let ctx = dump.ctx(new_game, &Words::default(), &doors)?;
-    let read = dump.ctx(new_game, &keyed(open), &doors)?;
+    let ctx = (dump.ctx(new_game, &Words::default(), &doors)?).remembering();
+    let read = (dump.ctx(new_game, &keyed(open), &doors)?).remembering();
     let mut data = dump.data.only(checks);
     let world = World::from_data(&mut data, &dump.book, &ctx, checks)?;
     let rooms = data.rooms(&dump.book)?;
@@ -392,10 +398,9 @@ fn pool(dump: &Dump, settings: &Settings, open: &Words, draws: u64) -> Result<Ve
     let deal = shuffle::deal(checks, &fixed, new_game)?;
     let gone = fill::impossible(&world, checks, &deal, &start);
     let deal = shuffle::deal_keeping(checks, &fixed, new_game, &gone)?;
-    let (mut out, mut seen) = (Vec::new(), HashSet::new());
-    for seed in 0..draws {
+    let draw = |&seed: &u64| -> Result<Vec<(Dungeon, Vec<u64>)>> {
         let mut fill = layouts::Fill {
-            data: &mut data,
+            data: &mut data.clone(),
             book: &dump.book,
             ctx: &ctx,
             checks,
@@ -406,30 +411,34 @@ fn pool(dump: &Dump, settings: &Settings, open: &Words, draws: u64) -> Result<Ve
             new_game,
             run: &run,
         };
-        let Some(laid) = fill.draw(&deal, seed)? else {
-            break;
-        };
-        for (dungeon, lying) in laid.layouts {
-            if !seen.insert((dungeon, lying.clone())) {
-                continue;
-            }
-            let node = dungeon.name().get();
-            let book = &dump.book;
-            let scope = Scope::of(&world, book, &ctx, dungeon.word())?;
-            let rules = key_counts::layout(&world, &rooms, book, &ctx, &scope, dungeon, &lying)?;
-            let mut book = dump.book.clone();
-            book.lay(node, &rules, lying.clone())?;
-            let inside = |p: &&Place| map_of(&p.0) == node && !past_boss_door(&rooms, &p.0);
-            let places = world.places.iter().filter(inside);
-            let (parts, door) = asked(&book, &rooms, node, places, &read)?;
-            out.push(Layout {
-                dungeon,
-                checks: lying,
-                rules,
-                parts,
-                door,
-            });
-        }
-    }
-    Ok(out)
+        let laid = fill.draw(&deal, seed)?;
+        Ok(laid.map(|l| l.layouts).unwrap_or_default())
+    };
+    let seeds: Vec<u64> = (0..draws).collect();
+    let drawn = par_map(&seeds, draw)
+        .into_iter()
+        .collect::<Result<Vec<_>>>()?;
+    let mut seen = HashSet::new();
+    let each: Vec<_> = (drawn.into_iter().flatten())
+        .filter(|laid| seen.insert(laid.clone()))
+        .collect();
+    par_map(&each, |(dungeon, lying)| {
+        let (dungeon, node) = (*dungeon, dungeon.name().get());
+        let scope = Scope::of(&world, &dump.book, &ctx, dungeon.word())?;
+        let rules = key_counts::layout(&world, &rooms, &dump.book, &ctx, &scope, dungeon, lying)?;
+        let mut book = dump.book.clone();
+        book.lay(node, &rules, lying.clone())?;
+        let inside = |p: &&Place| map_of(&p.0) == node && !past_boss_door(&rooms, &p.0);
+        let places = world.places.iter().filter(inside);
+        let (parts, door) = asked(&book, &rooms, node, places, &read)?;
+        Ok(Layout {
+            dungeon,
+            checks: lying.clone(),
+            rules,
+            parts,
+            door,
+        })
+    })
+    .into_iter()
+    .collect()
 }
