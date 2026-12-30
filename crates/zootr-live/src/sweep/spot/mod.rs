@@ -644,7 +644,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             evidence.shots.extend(used.shot.clone());
             let again = match &used.result {
                 _ if voided(&used) => Some("the warp beside it didn't hold"),
-                Touch::Nothing if self.untouched(p, holder, face)? => Some("nothing came of it"),
+                Touch::Nothing if !self.answered(p)? && self.untouched(p, holder, face)? => {
+                    Some("nothing came of it")
+                }
                 _ => None,
             };
             evidence.used = Some(used);
