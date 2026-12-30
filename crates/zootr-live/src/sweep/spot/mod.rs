@@ -33,8 +33,10 @@ use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
+use zootr_logic::holders::signs;
 
 mod arrive;
+mod cut;
 mod drop;
 mod foe;
 mod hive;
@@ -298,6 +300,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             && let Err(e) = self.judge.learn(&lesson)
         {
             eprintln!("    {name}: the lesson wasn't kept: {e:#}");
+        }
+        if let (Verdict::Pass, Trigger::Open { face, .. }) = (&verdict, &p.trigger)
+            && signs::is_cut(&p.spot.holder)
+            && let Some(why) = self.cut_down(p, name, *face, &watch, evidence)?
+        {
+            return Ok(Verdict::Bug(why));
         }
         Ok(verdict)
     }

@@ -22,6 +22,7 @@ use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
 use zootr_ids::steps;
+use zootr_logic::holders::signs;
 use zootr_seed::generate::Spot;
 
 mod events;
@@ -434,6 +435,7 @@ impl Planner<'_> {
             None if cows::is_holder(&spot.holder) => front(self.cow(spot)?),
             None if spot.holder.starts_with(CHEST)
                 || spot.holder.starts_with(scrubs::HOLDER)
+                || signs::is_holder(&spot.holder)
                 || pickups::within_reach(&spot.holder)
                 || Blow::on(&spot.holder).is_some()
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
@@ -748,6 +750,32 @@ mod tests {
             other => panic!("{other:?}"),
         });
         assert_eq!(broken, [true, true, false]);
+    }
+
+    /// By its whole name: a tablet or a guide post says no "Sign".
+    #[test]
+    fn a_sign_of_any_name_is_read() {
+        let sign = |check, holder: &ActorName| held(check, holder, area::KOKIRI_FOREST);
+        let Some(spots) = planned([
+            sign(
+                Check::KFMidosHouseChildSign,
+                actor::OBJ_KOKIRI_MESSAGE_BOARD_A_02,
+            ),
+            sign(
+                Check::KFNearMidosHouseChildSign2,
+                actor::OBJ_GUIDE_POST_A_02,
+            ),
+        ]) else {
+            return;
+        };
+        for p in spots {
+            assert!(
+                matches!(p.trigger, Trigger::Open { broken: false, .. }),
+                "{:?}",
+                p.trigger
+            );
+            assert!(kinds::kind_of(&p.spot.holder).is_some_and(|k| k.act.is_some()));
+        }
     }
 
     #[test]
