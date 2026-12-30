@@ -3,6 +3,42 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.49.0] - 2026-12-30
+
+### Added
+
+- The story waits on bosses, or on stones and medallions
+
+### Fixed
+
+- A warp that drops Link through the floor is tried again
+- The bug rock by the Fairy Note drops its item, not a bug
+- The counter names what a fairy or fish gave
+- The Boomerang takes rupees from the water by Zora's River
+- The Fire Trial rock's silver rupee comes with it
+- Stand on the stone for the Scarecrow Room's Red Bubbles
+- Reach the theater butterfly round the woods' way out
+- Warp to a giver's own open side before looking for him
+- A drained room's holders aren't under water
+- Bring the Gold Skulltulas out of their soils
+- Play a stone's scene in the map it stands in
+- A cow's talk no longer brings in a second cow
+- King Zora moves aside as soon as he has the letter
+- Keep Sheik's lesson from stopping the Colossus' soil
+- Stand off Medigoron as far as his arms reach
+- Press A at a giver before trying another side
+- The Compass Chest in Dodongo's Cavern waits on the Armos
+- What a high Gold Skulltula leaves takes a hop or a fetch
+- It takes what floats, and knows a tunic Link had
+- The river's water leads where its land does
+- Link can always go back to child at a Closed Door of Time
+- The Gerudo throw Link out where their gate leads
+- A fed Jabu-Jabu takes Link where his mouth leads
+- An adult under the frozen Domain's ice is sent back out
+- The closed door's needs show the quest gate audit the moat
+- Sheik is there to teach the Prelude
+- Sheik waits until the Prelude's scene can start
+
 ## [0.48.0] - 2026-12-30
 
 ### Added
