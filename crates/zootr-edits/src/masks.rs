@@ -9,14 +9,15 @@
 //! Link starts with a mask: that one is his for good.
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::{Byml, EventKind, Flowchart};
+use ounce_formats::{Byml, EventKind, Flowchart, Value};
 
 use crate::checks::{GYAML, actors_mut, str_field, take_out};
 use crate::flows::Rewrites;
-use crate::flows::{self, param};
+use crate::flows::{self, Model, param};
 use crate::holders::shops::MASK_SHELF;
-use crate::known::{ItemName, actor, entry, field, flow, item};
+use crate::known::{ActorName, ItemName, actor, entry, field, flow, item, scene};
 use crate::menu_slots::keeps_masks;
+use crate::ocarina::Models;
 use crate::settings::{NewGame, Setting};
 
 /// The eight masks, as the pool holds them.
@@ -31,18 +32,48 @@ pub const ALL: [&ItemName; 8] = [
     item::MASK_TRUTH,
 ];
 
+/// The mask shop's keeper.
+const KEEPER: &ActorName = actor::NPC_HYLIA_023_SHOP_CHILD;
+
 /// The masks `new_game` adds to the pool.
 pub fn pooled(new_game: &NewGame) -> Vec<ItemName> {
     let on = new_game.on.has(Setting::ShuffleMasks);
     ALL.iter().filter(|_| on).map(|m| **m).collect()
 }
 
-/// What a borrow and a sale run, for `new_game`.
+/// What a borrow and a sale run, and the shut shop's door, for `new_game`.
 pub fn write(new_game: &NewGame, rewrites: &mut Rewrites) -> Result<()> {
     if keeps_masks(new_game) {
         keep(rewrites)?;
     }
+    if new_game.on.has(Setting::ShuffleMasks) {
+        let talk = Models::of(&flows::timeline(rewrites.romfs(), scene::SY_OCARINA)?)?.plain;
+        rewrites.edit(KEEPER.flow(), |shop| keeperless(shop, &talk))?;
+    }
     Ok(())
+}
+
+/// The shop's flow with its keeper gone from the map, as [`shut`] leaves it.
+/// The door's flow names him, whatever it goes on to say, so the game would
+/// make another beside Link, through the door, and stops for good when it
+/// can't. The door says its line itself, as `talk` does.
+fn keeperless(shop: &mut Flowchart, talk: &Model) -> Result<()> {
+    let met = flows::reachable(shop, entry::CHECK_RESTRICTED_DOOR)?;
+    let his = flows::running(shop, (KEEPER, entry::EVENT_TALK));
+    let his = his.into_iter().filter(|at| met.contains(at)).collect();
+    let line = flows::one(shop, his, "lines of the keeper's at his door")?;
+    let id = flows::params_of(&shop.events[line as usize].kind)
+        .and_then(|p| param(p, field::MESSAGE_ID))
+        .context("the keeper's line has no text")?;
+    let sets = [
+        (field::MESSAGE_ID, flows::string(id)),
+        (field::IS_CLOSE_DIALOG, Value::Bool(vec![true])),
+    ];
+    let says = talk.push(shop, sets, shop.next(line))?;
+    shop.link_all(shop.links_to(line), Some(says))?;
+    (shop.actors.iter_mut())
+        .filter(|a| a.name == KEEPER.get())
+        .try_for_each(flows::only_if_there)
 }
 
 /// A borrow and a sale that leave Link's masks with him.
@@ -69,8 +100,8 @@ pub fn shut(root: &mut Byml, new_game: &NewGame) -> Result<bool> {
     let mut went = false;
     for placed in actors_mut(root)? {
         let shop = str_field(placed, GYAML).is_some_and(|name| {
-            // The salesman, or his statue while his soul is missing.
-            name.starts_with(actor::NPC_HYLIA_023_SHOP_CHILD.get()) || name.starts_with(MASK_SHELF)
+            // Him, or his statue while his soul is missing.
+            name.starts_with(KEEPER.get()) || name.starts_with(MASK_SHELF)
         });
         if shop {
             take_out(placed)?;
@@ -100,12 +131,7 @@ fn skip_action(flow: &mut Flowchart, action: &str) -> Result<()> {
 /// The events that ask "You already have an item checked out. Did you
 /// want to exchange it?". The shop runs that line twice.
 fn exchange_asks(shop: &Flowchart) -> Vec<u16> {
-    let line = format!(
-        "{}/{}:{}",
-        field::EVENT_FLOW_MSG,
-        actor::NPC_HYLIA_023_SHOP_CHILD,
-        field::TALK_30
-    );
+    let line = format!("{}/{}:{}", field::EVENT_FLOW_MSG, KEEPER, field::TALK_30);
     shop.matching(|kind| match kind {
         EventKind::Action { params, .. } => param(params, field::MESSAGE_ID) == Some(&line),
         _ => false,
@@ -201,6 +227,39 @@ mod tests {
         };
         let (shop, _) = read(&new_game).unwrap();
         assert!(!runs(&shop, entry::EVENT_TRIGGER_REMOVE_OWNED_MASK));
+    }
+
+    #[test]
+    fn the_shut_door_calls_up_no_keeper_with_masks_shuffled() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        // Who says which lines at the door, and how the flow finds him.
+        let door = |new_game: &NewGame| {
+            let mut rewrites = Rewrites::new(&romfs);
+            write(new_game, &mut rewrites).unwrap();
+            let shop = rewrites.flow(KEEPER.flow()).unwrap();
+            let met = flows::reachable(&shop, entry::CHECK_RESTRICTED_DOOR).unwrap();
+            let says = |who: &ActorName| {
+                (flows::events(&shop, (who, entry::EVENT_TALK)).into_iter())
+                    .filter(|(at, _)| met.contains(at))
+                    .map(|(_, p)| param(p, field::MESSAGE_ID).unwrap().to_owned())
+                    .collect::<Vec<_>>()
+            };
+            let made = (shop.actors.iter())
+                .filter(|a| a.name == KEEPER.get())
+                .any(|a| {
+                    let how = flows::held(&a.params, field::EVENT_MEMBER_CREATE_METHOD.get());
+                    how != Some(&Value::Int(vec![flows::IF_THERE]))
+                });
+            (says(KEEPER), says(actor::SYSTEM_TEXT_NPC), made)
+        };
+        let (his, none, made) = door(&NewGame::default());
+        assert_eq!((his.len(), none.len(), made), (1, 0, true));
+
+        let mut new_game = NewGame::default();
+        new_game.on.insert(Setting::ShuffleMasks);
+        assert_eq!(door(&new_game), (none, his, false));
     }
 
     #[test]
