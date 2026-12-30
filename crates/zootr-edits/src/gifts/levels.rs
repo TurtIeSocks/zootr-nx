@@ -366,10 +366,7 @@ pub(super) mod tests {
             crate::progressive::Lines::climbing(),
             crate::gifts::Rules::usual(&Default::default()),
         );
-        let at = |g: &Gift| match g.how {
-            How::Later { caller, .. } => caller.get(),
-            _ => g.flow.get(),
-        };
+        let at = |g| moved_to(g, dealt, GrantAt::Scene).unwrap_or(g.flow.get());
         let written = |g| (g, written(&rewrites, at(g)));
         Some(gifts.into_iter().map(written).collect())
     }
