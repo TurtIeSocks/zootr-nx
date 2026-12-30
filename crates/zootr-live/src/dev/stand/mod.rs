@@ -763,7 +763,7 @@ mod tests {
     }
 
     #[test]
-    fn a_side_is_by_its_facing_so_a_big_chest_s_front_is_where_it_opens() {
+    fn a_side_is_by_its_facing_so_a_chest_s_front_is_where_it_opens() {
         needs_names!();
         let pose = Pose {
             at: [0.0; 3],
@@ -772,12 +772,12 @@ mod tests {
         };
         let no_floor = |_| -> Result<Option<f32>> { unreachable!("a side reads no floor") };
         let front = Spot::Side(Side::Front);
-        let small = asked(actor::OBJ_T_BOX_A_01, &pose, front, None, no_floor).unwrap();
-        assert_eq!(small, warp::landing_at(&pose, Side::Front, AHEAD));
-        let big = asked(actor::OBJ_T_BOX_A_02, &pose, front, None, no_floor).unwrap();
-        let faced = warp::facing(actor::OBJ_T_BOX_A_02, &pose);
-        assert_eq!(big, warp::landing_at(&faced, Side::Front, AHEAD));
-        assert_ne!(big, small);
+        let pot = asked("FakePot", &pose, front, None, no_floor).unwrap();
+        assert_eq!(pot, warp::landing_at(&pose, Side::Front, AHEAD));
+        let chest = asked(actor::OBJ_T_BOX_A_01, &pose, front, None, no_floor).unwrap();
+        let faced = warp::facing(actor::OBJ_T_BOX_A_01, &pose);
+        assert_eq!(chest, warp::landing_at(&faced, Side::Front, AHEAD));
+        assert_ne!(chest, pot);
     }
 
     /// A small chest's body, made up: a metre wide, 0.8 m deep and high.
