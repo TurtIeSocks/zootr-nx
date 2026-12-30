@@ -78,6 +78,7 @@ name = "Market Sheik at Temple"
 place = "market-adult"
 era = "adult"
 needs = "prelude-due"
+quest-gate-ok = "Phantom Ganon promises the step, and by Medallions the seed has the scene ask for the medallion instead (sages.rs)"
 
 # Zelda in the Temple of Time. It needs what
 # its vanilla source does.

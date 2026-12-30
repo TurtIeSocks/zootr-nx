@@ -209,7 +209,8 @@ forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or
 # with a swim, and the Song of Time held. A seed from before that asks no song,
 # and the game itself has it played at the altar, on the Ocarina of Time. At
 # Song nothing else is asked, and either ocarina plays it.
-door-of-time-open = "setting:door-of-time=open or (setting:door-of-time=song and song-of-time) or (setting:door-of-time=closed and event:moat-scene and swim and (door-song-unasked or (door-song-played and song-of-time and item:ocarina-of-time) or (door-song-held and item:song-of-time)))"
+# The moat stands apart, so `logic quest-gates` sees it.
+door-of-time-open = "setting:door-of-time=open or ((setting:door-of-time=song or (event:moat-scene and swim)) and ((setting:door-of-time=song and song-of-time) or (setting:door-of-time=closed and (door-song-unasked or (door-song-played and song-of-time and item:ocarina-of-time) or (door-song-held and item:song-of-time)))))"
 
 # What the story waits on, by Child and Adult Story Needs: the bosses beaten,
 # or the stones and medallions they hold in the game. In turn, Zelda's escape

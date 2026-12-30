@@ -901,7 +901,7 @@
         "item:market-shooting-gallery-key or setting:lock-overworld-doors=off",
         "item:mask-shop-key or setting:lock-overworld-doors=off",
         "item:midos-house-key or setting:lock-overworld-doors=off",
-        "setting:door-of-time=open or (setting:door-of-time=song and song-of-time) or (setting:door-of-time=closed and event:moat-scene and swim and (door-song-unasked or (door-song-played and song-of-time and item:ocarina-of-time) or (door-song-held and item:song-of-time)))",
+        "setting:door-of-time=open or ((setting:door-of-time=song or (event:moat-scene and swim)) and ((setting:door-of-time=song and song-of-time) or (setting:door-of-time=closed and (door-song-unasked or (door-song-played and song-of-time and item:ocarina-of-time) or (door-song-held and item:song-of-time)))))",
         "item:richards-house-key or setting:lock-overworld-doors=off",
         "item:sarias-house-key or setting:lock-overworld-doors=off",
         "item:skulltula-house-key or setting:lock-overworld-doors=off",
