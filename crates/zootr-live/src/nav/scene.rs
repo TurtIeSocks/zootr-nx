@@ -540,7 +540,8 @@ mod tests {
         assert_eq!(said, PINNED);
     }
 
-    /// What [`SURVEYED`]'s spots said before the survey was made faster.
+    /// What [`SURVEYED`]'s spots said before the survey was made faster, and
+    /// Mido's message board since it's known for a sign.
     const PINNED: &str = "\
 true
  4 step 0.6 0.6 Some(4749382187051897293) false
@@ -567,6 +568,7 @@ false
  8 wall 0.9 0.0 None false
 10 wall 1.8 0.0 Some(8607019967965024103) false
  9 wall 2.0 0.0 None false
+12 thing 2.0 0.6 Some(16628908192783793610) false
 11 wall 2.6 0.0 Some(8607019967965024103) false
  5 wall 2.6 0.0 Some(15758396769677646517) false
 12 wall 2.9 0.0 Some(5994350769704914214) false
@@ -574,7 +576,6 @@ false
  3 thing 5.4 -0.3 Some(4555665598794293658) true
  2 wall 5.6 0.0 Some(3885228767540372945) false
  1 thing 7.2 -0.4 Some(5297260056723171008) true
-12 thing 10.4 -0.8 Some(4164292104786619976) true
 11 thing 10.5 -0.8 Some(16857565298886773615) true
  9 thing 11.1 3.4 Some(11271184709488608562) true
 true

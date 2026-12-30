@@ -64,6 +64,20 @@ pub const SIGNS: [&ActorName; 42] = [
     actor::OBJ_ZORA_SIGN_BOARD_A_01,
 ];
 
+/// The signs a sword cuts down.
+const CUT: [&ActorName; 10] = [
+    actor::OBJ_GUIDE_POST_A_01,
+    actor::OBJ_GUIDE_POST_A_02,
+    actor::OBJ_KOKIRI_SIGNBOARD_A_01,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04,
+    actor::OBJ_SIGN_BOARD_A_01,
+    actor::OBJ_ZORA_GUIDE_POST_A_01,
+    actor::OBJ_ZORA_GUIDE_POST_A_02,
+    actor::OBJ_ZORA_SIGN_BOARD_A_01,
+];
+
 /// What a sign brings to the pool.
 pub const VANILLA: &ItemName = item::OBJ_RUPEE_GREEN;
 /// The row Goron City's puzzle signs read by, which stay as they are.
@@ -118,6 +132,11 @@ fn flag_name(hash: u64) -> String {
 /// Whether `holder` is a sign's: one of [`SIGNS`].
 pub fn is_holder(holder: &str) -> bool {
     SIGNS.iter().any(|s| *s == holder)
+}
+
+/// Whether `holder` is a sign a sword cuts down.
+pub fn is_cut(holder: &str) -> bool {
+    CUT.iter().any(|s| *s == holder)
 }
 
 /// Whether `check` is a sign's.
@@ -253,6 +272,19 @@ mod tests {
             assert!(signs.iter().any(|s| s.actor == *a), "{a}");
         }
         assert_eq!(checks(&signs).len(), signs.len());
+    }
+
+    /// A pack says it's cut by the graph that watches for the blow.
+    #[test]
+    fn the_signs_a_sword_cuts_run_its_graph() {
+        let Some(romfs) = dev_dump() else { return };
+        let cut = |name: &ActorName| {
+            let pack = ActorPack::load(&romfs, name).unwrap();
+            let graph = |file: &String| file.starts_with("AI/CuttableSignboard");
+            pack.files().iter().any(graph)
+        };
+        let cuts: Vec<_> = SIGNS.into_iter().filter(|s| cut(s)).collect();
+        assert_eq!(cuts, CUT);
     }
 
     #[test]

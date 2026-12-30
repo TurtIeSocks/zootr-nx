@@ -3,7 +3,9 @@
 
 use std::sync::LazyLock;
 
+use zootr_content::marks::marked;
 use zootr_game::known::{ActorName, actor, field};
+use zootr_logic::holders::signs;
 
 /// Name prefixes of what Link can see or touch. The rest (terrain, areas,
 /// anchors, sound and effect locators) shows with `all`.
@@ -111,6 +113,18 @@ const LADDER: &str = "ladder";
 const CLIMB_WALL: &str = "climb wall";
 const PEDESTAL: &str = "sword";
 
+/// What Link reads: a sign by its name, and each of [`READ`].
+const SIGN: Kind = kind("Sign", "sign", Some(Act::Face { stand: 1.2 }));
+
+/// Every sign that's a check, by its whole name, as most don't say "Sign"
+/// (a tablet, a guide post), and the marked copy each stands as.
+static READ: LazyLock<Vec<String>> = LazyLock::new(|| {
+    let copies = signs::SIGNS.iter().filter_map(|s| marked(s).ok());
+    (signs::SIGNS.iter().map(|s| s.to_string()))
+        .chain(copies)
+        .collect()
+});
+
 /// In the order they're tried: a scrub's actor is a scrub before it
 /// is an enemy.
 const KINDS: &[Kind] = &[
@@ -142,7 +156,7 @@ const KINDS: &[Kind] = &[
     // A heart piece or container lying out: A takes it.
     kind("Piece", ITEM, Some(Act::Face { stand: 0.5 })),
     kind("Scrub", "scrub", Some(Act::Face { stand: 1.2 })),
-    kind("Sign", "sign", Some(Act::Face { stand: 1.2 })),
+    SIGN,
     kind("Npc", "person", Some(Act::Face { stand: 1.2 })),
     kind("Enemy", "enemy", None),
     kind("Item", ITEM, Some(Act::Over)),
@@ -188,8 +202,11 @@ const KINDS: &[Kind] = &[
 
 /// What kind of thing a placement named `name` is: the first kind, in
 /// [`KINDS`]' order, that any of its `_` separated parts ends the way of,
-/// so `DekuTree` is a tree.
+/// so `DekuTree` is a tree. One of [`READ`] is a sign.
 pub fn kind_of(name: &str) -> Option<&'static Kind> {
+    if READ.iter().any(|s| s == name) {
+        return Some(&SIGN);
+    }
     KINDS
         .iter()
         .find(|k| name.split('_').any(|part| part.ends_with(k.segment)))
@@ -316,7 +333,7 @@ pub fn label(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zootr_content::marks::{MARKED, SHRUBS, marked};
+    use zootr_content::marks::{MARKED, SHRUBS};
     use zootr_game::known::{actor, item};
 
     #[test]

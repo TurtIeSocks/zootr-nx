@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
-use crate::known::{MapName, actor};
+use crate::known::{ActorName, MapName, actor};
 use crate::placed::{Placement, Pose, placements};
 
 /// How far from the actor, and above where it stands, Link lands.
@@ -99,28 +99,37 @@ pub fn landing_at(pose: &Pose, side: Side, ahead: f32) -> [f32; 3] {
 /// big chests that opened stood Link there, at every turn, small chests
 /// never. The boss key chest (`A_03`) borrows the big chest's sensor and
 /// blackboard, and opened 2 times in 17 left unturned.
+///
+/// And the signs: of Kokiri Forest's 16, each showed Link its writing, its
+/// edge or its bare back just as this turn has it (other machine,
+/// 2026-12-30). A sign gives from any side, but Navi says there's no
+/// writing on the wrong one.
 fn mirrored(actor: &str) -> bool {
     let actor = crate::checks::host(actor);
     [actor::OBJ_T_BOX_A_02, actor::OBJ_T_BOX_A_03]
         .iter()
         .any(|big| actor.contains(big.trim_start_matches("Obj_")))
+        || SIGNS.iter().any(|sign| **sign == *actor)
 }
 
-/// Actors whose model is used from its back: the Master Sword in its
-/// pedestal, which Link draws or returns from the Door of Time's side and
-/// which offered nothing from the other (Mac, 2026-12-23), and the plain
-/// signboard, whose
-/// writing faces its `-z`. Read on the Mac, 2026-12-03: the Kokiri Forest
-/// exit sign and the Know-It-All Brothers' house sign read from the back,
-/// and from the front showed nothing or "There's no writing on this side".
-/// The Kokiri signboards (Mido's) read from the front, as most actors do.
+/// The signs seen to stand [`mirrored`].
+const SIGNS: [&ActorName; 9] = [
+    actor::OBJ_GUIDE_POST_A_01,
+    actor::OBJ_GUIDE_POST_A_02,
+    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_01,
+    actor::OBJ_KOKIRI_MESSAGE_BOARD_A_02,
+    actor::OBJ_KOKIRI_SIGNBOARD_A_01,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_02,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_03,
+    actor::OBJ_KOKIRI_SIGNBOARD_GUIDE_ACTION_A_04,
+    actor::OBJ_SIGN_BOARD_A_01,
+];
+
+/// The one actor used from its back: the Master Sword in its pedestal, which
+/// Link draws or returns from the Door of Time's side and which offered
+/// nothing from the other (Mac, 2026-12-23).
 fn backwards(actor: &str) -> bool {
-    [
-        actor::OBJ_SIGN_BOARD_A_01,
-        actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01,
-    ]
-    .iter()
-    .any(|a| *a == actor)
+    *actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01 == actor
 }
 
 /// `pose` as `actor` faces by it: turned the other way round for a mirrored
@@ -251,16 +260,20 @@ mod tests {
     }
 
     #[test]
-    fn a_big_chest_turns_the_other_way_round() {
+    fn a_big_chest_and_a_sign_turn_the_other_way_round() {
         needs_names!();
         let pose = Pose {
             at: [1.0, 2.0, 3.0],
             rotate: [0.0, FRAC_PI_2, 0.0],
             scale: [1.0; 3],
         };
-        for chest in [actor::OBJ_T_BOX_A_02_NO_BAKE, actor::OBJ_T_BOX_A_03] {
-            let big = landing(&facing(chest, &pose), Side::Front);
-            assert!(near_enough(big, [3.0, 2.5, 3.0]), "{chest}: {big:?}");
+        for turned in [
+            actor::OBJ_T_BOX_A_02_NO_BAKE,
+            actor::OBJ_T_BOX_A_03,
+            actor::OBJ_SIGN_BOARD_A_01,
+        ] {
+            let at = landing(&facing(turned, &pose), Side::Front);
+            assert!(near_enough(at, [3.0, 2.5, 3.0]), "{turned}: {at:?}");
         }
         let small = landing(&facing(actor::OBJ_T_BOX_A_01, &pose), Side::Front);
         assert!(near_enough(small, [-1.0, 2.5, 3.0]), "{small:?}");
@@ -273,20 +286,16 @@ mod tests {
     }
 
     #[test]
-    fn a_signboard_and_the_master_sword_are_used_from_their_back() {
+    fn the_master_sword_is_used_from_its_back() {
         needs_names!();
         let pose = Pose {
             at: [1.0, 2.0, 3.0],
             rotate: [0.0; 3],
             scale: [1.0; 3],
         };
-        for back in [
-            actor::OBJ_SIGN_BOARD_A_01,
-            actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01,
-        ] {
-            let at = landing(&facing(back, &pose), Side::Front);
-            assert!(near_enough(at, [1.0, 2.5, 1.0]), "{back}: {at:?}");
-        }
+        let sword = actor::OBJ_TIME_TEMPLE_MASTER_SWORD_A_01;
+        let at = landing(&facing(sword, &pose), Side::Front);
+        assert!(near_enough(at, [1.0, 2.5, 1.0]), "{at:?}");
         let chest = landing(&facing(actor::OBJ_T_BOX_A_01, &pose), Side::Front);
         assert!(near_enough(chest, [1.0, 2.5, 5.0]), "{chest:?}");
     }
