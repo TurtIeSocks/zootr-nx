@@ -166,7 +166,10 @@ pub fn rename(rewrites: &mut Rewrites, drops: &HashMap<u64, Dropped>, items: &It
     };
     let asks = flows::timeline(romfs, ASKS)?;
     let asks = Model::first(&asks, IS_BOOL)?.asking(flows::IS_EXP);
-    let rises = rises(romfs, &Tables::load(romfs)?, item, items)?;
+    // The seed writes these rows only after its flows.
+    let mut tables = Tables::load(romfs)?;
+    items.copied_rows(&mut tables)?;
+    let rises = rises(romfs, &tables, item, items)?;
     rewrites.edit(DROP, |flow| bind(flow, &asks, &rises))
 }
 
@@ -271,6 +274,8 @@ fn held(old: &[u8]) -> Result<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::actors::row;
+    use crate::foreign::{Foreign, Owner};
     use crate::game::dev_dump;
     use crate::known::item;
     use crate::settings::{NewGame, Setting, Words};
@@ -486,6 +491,45 @@ mod tests {
                 rises.iter().all(|r| (-0.1..0.6).contains(r)),
                 "{level}: {rises:?}"
             );
+        }
+    }
+
+    /// A trap or another player's item has no row while the scene is
+    /// written: a seed dealing the pot a trap dressed as a medallion failed.
+    #[test]
+    fn a_copy_of_any_item_rises_as_it_does_once_its_rows_are_written() {
+        let Some(romfs) = dev_dump() else {
+            return;
+        };
+        let new_game = climbing();
+        let mut game = Tables::load(&romfs).unwrap();
+        let pool = (crate::item_names::named())
+            .filter(|i| *i != crate::ice_traps::POOLED && row(&game.actor, i).is_ok());
+        let foreign: Vec<Foreign> = (pool.enumerate())
+            .map(|(k, shows)| Foreign {
+                actor: ItemName::of(&format!("FakeCopy{k}")),
+                shows,
+                model: None,
+                owner: Owner::Player {
+                    item: "Fake Item".into(),
+                    player: "FakePlayer".into(),
+                    progression: false,
+                },
+            })
+            .collect();
+        let items = Items::new(&new_game, &foreign);
+        items.copied_rows(&mut game).unwrap();
+        let dir = scratch::dir("zootr-goron-pot-copies");
+        let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
+        let mut written = Tables::load(&romfs).unwrap();
+        let songs = foreign.iter().map(|f| &f.shows);
+        crate::notes::write(&romfs, &mut builder, &mut written, songs).unwrap();
+        let modes = crate::keys::KeyModes::of(&new_game);
+        crate::foreign::write(&romfs, &mut builder, &mut written, &foreign, &modes).unwrap();
+        for copy in &foreign {
+            let rise = |tables| rises(&romfs, tables, &copy.actor, &items);
+            let scene = rise(&game).unwrap_or_else(|e| panic!("{}: {e:#}", copy.shows));
+            assert_eq!(scene, rise(&written).unwrap(), "{}", copy.shows);
         }
     }
 
