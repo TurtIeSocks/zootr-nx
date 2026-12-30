@@ -3,6 +3,258 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.46.0] - 2026-12-30
+
+### Added
+
+- The paint card keeps what's picked on it
+- A slider for how far auto paint counts on Link to jump
+- The Kokiri houses lock with the other overworld doors
+- A building's key shows how many Link holds of all of them
+- Mido tells his hint in every talk, and keeps no scene
+- Arrows and footer words on a slot that holds several
+- The Skull Kids have two souls, not one
+- Link starts with idle people's souls when a seed is short of room
+- Duplicate a node that reads another node's number
+- Plaques, tablets and boards join the Signs pool
+- Link turns to where the camera has room as he gets a sign's item
+- A worn mask's slot says Unequip only where A does it
+- The footer says Unequip on a worn feather too
+- Each of the Kokiri and the Hylians has a soul of their own
+- The Temple of Time's altar names the stones and medallions
+- Sheik in Ganon's Castle says where the Light Arrows are
+- Zelda, then the wounded soldier, say where the Ocarina of Time is
+- Teleport with no place lists every one
+- ReDeads ask for the Sun's Song only with a setting on
+- The three stones bring Zelda's escape, and Closed needs no song
+- A Spiritual Stone or a medallion lies in a chest of its own
+- The seed keeps every hint people, signs and doors tell
+- The map and the Checks tab show every hint, not just stones'
+- The easiest way between a map's zones
+- Save drafted links as guesses, all in one change
+- Draft links finds how Link gets between a map's zones
+- Draft links leaves out what the other links already cover
+- Every guess on a map in one list to review
+- Drafted links count the glide with a Cucco
+- Drafted links dive, and sink in the Iron Boots
+- The map says where a zone's exits lead, and which are cut off
+- The closed Sleepless Waterfall is an obstacle
+- Drafted links walk out of deep water in the Iron Boots
+- Drafted links ride the beans' leaves
+- List what of a map no logic covers yet
+- The map marks what no logic covers yet
+- What stands all over the game is no puzzle to map
+- Ten mini-bosses whose first defeat is a check
+- A gold Triforce piece floats over a mini-boss that holds a check
+- Slay finds an enemy that stands as its marked copy
+- Dark Link keeps his kind while his defeat is a check
+- A beaten mini-boss drops its check's item
+- A marked enemy's defeat counts in the Hall of Fallen Foes
+- The Triforce piece floats over a check boss's statue
+- Probe materials prints a material's single numbers too
+- Find the checks a hook or the Boomerang fetches, by zone
+- A check may be fetched from a zone it doesn't lie in
+- Draft links finds the checks Link fetches from afar
+- Hookshot reach shows the checks Link fetches
+- Every dog gets a coat and a face color of its own
+- A soul lies in a chest of its own
+- One touch takes any item, and junk opens no window
+- People who stay without their soul are gray
+- The last Gerudo at the fortress is muted too
+- Draw a spot for each dog, in the Market or anywhere
+- The dogs stand where the seed put them
+- A hook and the Boomerang fetch a silver rupee
+- Dog Hunt, won by greeting all 12 dogs
+- The tracker lists the dogs and pins the found ones
+- The Spoiler Log lists where each moved dog is
+- Each dog's soul can be shuffled
+- A dog's soul wears the coat the seed painted
+- The tracker says which dogs have their soul
+- A dog's soul counts beside its icon
+- The Tough group, and each room's own won flag
+- The Tough enemies' names, rooms and repeats
+- Every enemy's twin takes a node of its own
+- The gold piece over each Tough enemy
+- A marked enemy's item lands on the nearest floor
+- The ship's Stalfos keep boarding while they hold an item
+- One big Moblin, enemies both ages share, lent drops
+- A map links the twin wherever it links the enemy
+- Scenes call whichever of an enemy's pair stands
+- Missed items on open floor, spare souls, the export
+- The first loose heart or ammo no longer stops Link
+- A single Bombchu, bomb, nut or stick says nothing
+- Play this machine's own game when no turn queue is set
+- Link takes a resource check off the ground without stopping
+- Choose how many of Ganon's trials stay up
+- Hearts and tokens count without holding Link
+- Heart pieces and containers have an icon on the counter
+- A toggle opens each map zoomed to fill the view
+- The minimap draws places bigger
+- Fast Deku Theater gives each mask's check on the stage
+- A sign hands junk over as Link presses A
+- Writing the mod is seven steps, each timed
+- Fast Songs has a song work once its last note is in
+- Two left stick clicks save a bug report
+- The Small group of enemy drops
+- The Small enemies' names, rooms and repeats
+- The gold piece over each Small enemy
+- Every Small enemy drops its item, on floor Link walks
+- The Small enemies' scenes call the one that stands
+- A missed Small item lies on the floor
+- Kokiri Forest's enemies stay until their items are taken
+- An enemy that holds a check shuffles like any other
+- The Small switch in an Archipelago world
+- An attachment section moves with the graph before it
+- A drained lake's Tektites are checks of their own
+- An enemy over water that holds a check keeps its kind
+- The Big Poes aren't checks
+
+### Fixed
+
+- Auto paint drafts islands only the Hover Boots reach
+- A zone's tint stays off the tops it only passes under
+- A Fairy from any check heals Link or fills a bottle
+- A check's Fairy stays where it's put
+- Chests and shops give a Fairy at full health
+- Auto paint's size slider says it ignores small areas
+- Each slot's arrows sit just outside its own border
+- An arrow's shadow is clear while the arrow is out
+- The adult's Skull Kids wait for the Skull Kids' Soul
+- The 3D map says it's reading the ground and drawing the zones
+- An item with nowhere left takes the place of one that can move
+- A stone stays solid once it's read
+- A wrong push at the truth spinner voids Link out again
+- Everyone Else's white is dim enough to show their faces
+- The Temple of Time's two signs show on the map
+- A seed that opens on three checks asks for a way on early
+- Only the Sheik in Ganon's Castle tells where the Light Arrows are
+- A check slot asks its shelf's price
+- The shield's slot names its price without the discount
+- A dungeon cleared before Impa's send-off leaves her in the courtyard
+- A bug rock drops its Magic Jar when Link's magic is full
+- A carried rock's drop ticks where it was thrown
+- A cleared dungeon's blue warp fades back in
+- A chest holding a medallion, the Master Sword or beans matches
+- The rewards go where the doors were proven to hold them
+- Leave a game alone whose hook keeps its memory another way
+- Each teller's area is named in full, for the names lock
+- A drafted hover has its dot, in the colour its arrow has
+- A drafted link needs room for Link's body
+- A link over deep water asks for the swim
+- A drafted link both ways is left out whole, or not at all
+- A drafted link knows a river's deep water, and whose ledge is whose
+- A fall stops at the first ground it meets
+- Drafted links climb the ivy and go over the waterfalls
+- Drafted links float level, and measure a ledge on the ground
+- A saved arrow is drawn at the height of its own ends
+- A high ledge asks for the double jump, and room to stand on it
+- Drafted links leave the double jump out
+- The Hover Boots carry him further onto lower floor
+- A climb's link ends on floor Link walks off
+- Auto paint drafts the ledges a climb leads to
+- A mini-boss's rule asks for its check only with its setting on
+- A check in no room is refused, and three gold rocks get theirs
+- Each mini-boss's drop stands in its own room
+- The Flare Dancer's and Dark Link's pieces show, in gold
+- Six missed drops lie where Link can take them
+- Dark Link's piece is gold in the game
+- Only an enemy's lying item shares its reach
+- The piece sinks with a burrowed Dead Hand and clears a Flare Dancer's statue
+- Big Octo drops his check's item
+- A marked enemy's model keeps its name
+- A mini-boss's piece clears him as he fights
+- Clearing a map takes its unreviewed drafts with it
+- A path under a zone is none of it
+- The spirit on a soul's chest has a face
+- A zone under a roof keeps its floor
+- A pool's bed is cut into whole triangles
+- The stones that never move can be read again
+- A stand-in built on a Heart Piece is taken by a touch
+- An item Link already has opens its window when touched
+- A muted person's gray reaches every copy of their file
+- A still sign's prompt holds whichever pack loads first
+- Greeting Richard no longer crashes the game
+- No dog stands in the 7 spots main no longer counts as floor
+- Richard's owner stays home when he's greeted away from her
+- Richard gets going before he fades
+- Richard runs off instead of turning in place
+- Keep dogs off flooded and hollow ground
+- Keep dogs out of the well's bog
+- Richard really runs off before he fades
+- A hook hits a shuffled item where it's drawn
+- A fetched silver rupee doesn't crash the game
+- Keep moved dogs out of places Link can't reach
+- Keep moved dogs off the edge of an exit
+- Keep a stray out of Richard's steps in a hunt
+- Show how many dogs are found, after the greeting
+- Richard's statue at home keeps the Market's hours
+- A dog's soul opens no ammo counter
+- An added item may take the rupee a key copy frees
+- The names CI builds from hold the Tough scenes'
+- The exported options hold the Tough switch
+- The world exported again over the dogs' souls
+- The Market loads with the story people's souls shuffled
+- Every actor file has the memory its components need
+- The graves' ReDeads show on the map
+- A laid small key asks for the enemies in front of it
+- The line writer's docs link no private name
+- A shop shows how many hearts Link has
+- KF Deku Scrub Near Bridge leaves the shuffle
+- A shuffled Kokiri Wallet can be started with
+- The Biggoron's Sword shows its tier as pips
+- The Hookshot and Ocarina show their tier as pips
+- Every slot that sells several shows how many
+- Lock the count sign's name
+- A drawn count sign hides the Sold Out board
+- A count sign hangs off its own plank's front
+- A count sign clears the shelf the player sees
+- No count sign is cut by its shelf or a counter
+- A shelf's front is read right under its goods
+- The Zora Shop's goods clear its shelf too
+- One round of Skull Kid's game is one round
+- The Skull Kids' staff counts one round, not three
+- Business Scrubs stay down until their soul is found
+- A heart from a sign shows its count and adds one heart
+- A dropped item no longer falls through the ground
+- A bush keeping its Green Rupee drops it
+- No area goes silent for the story
+- Keep the stretches that change the music
+- The Know-It-All house's boards wait behind its door
+- Fast Songs drops the replay's staff, which never ended
+- Fast Songs waits for nothing the replay would end
+- One-tap songs wait for the ocarina to hear each note
+- The marsh grotto's grown Skullwalltula waits for its item
+- The Archipelago copy of Shuffle Enemies says what it now does
+- A holder that stands once an item is had asks for the item
+- Only the marked copy of an enemy is lent a drop
+- Put the enemies logic couldn't reach where Link fights them
+- An item lands on floor Link walks, however the enemy dies
+- A face has one ground, a number, not a set of bits
+- An item from an enemy over lava lands on the ledge
+- An added node counts among those the game makes room for
+- An ordinary twin reads its gate by what the gate is
+- A marked Baba's death ends though it leaves no stick
+- No check's gate has the hash of a game entry
+- Leevers ask the Lens and two Keese their ice
+- An enemy's item that sinks asks for the way down to it
+- No export mix keeps Link a child in nearly every roll
+- A graph's last added node isn't cut as it loads
+- A Parasitic Tentacle's item falls under it
+- The red Tentacle's missed item waits in its room
+- A trap or another player's item can be its prize
+- The Blue Rupee tree turns plain when its item is taken
+
+### Faster
+
+- A parallel call takes on threads as they come free
+- The map's zones and parts are read once however many ask
+- A stuck golden case's tries share the idle cores
+- A dungeon's layouts share what is the same for each
+- A dungeon's rules are worked out once for all the seeds alike
+- A rule held to one it contains isn't taken apart
+- Memoize inventory rendering
+- What every seed makes the same way is made once
+
 ## [0.45.0] - 2026-12-28
 
 ### Added
