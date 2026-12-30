@@ -19,7 +19,7 @@ pub(super) fn run(romfs: &Romfs) -> Result<()> {
     let table = Table::read(romfs)?;
     let arrivals = Arrivals::read(romfs)?;
     let names = Names::load(romfs, [])?;
-    let named = door::named(&table, &arrivals);
+    let named = door::named(&table, &arrivals, false);
     let mut pairs: BTreeMap<(String, String), Vec<&str>> = BTreeMap::new();
     let (mut unplaced, mut by_age) = (0, Vec::new());
     println!("{} ways", named.len());

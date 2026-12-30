@@ -33,6 +33,9 @@ pub struct Shuffle {
     pub songs: bool,
     /// Each owl lands somewhere else ([`super::warps`]).
     pub owls: bool,
+    /// Zora's River's water exits roll apart from the land ones beside them:
+    /// only in a layout from before they led the same way.
+    pub water_apart: bool,
 }
 
 impl Shuffle {
@@ -48,6 +51,23 @@ impl Shuffle {
             spawns: new_game.on.has(Setting::ShuffleSpawns),
             songs: new_game.on.has(Setting::ShuffleWarpSongs),
             owls: new_game.on.has(Setting::ShuffleOwlDrops),
+            water_apart: false,
+        }
+    }
+
+    /// [`Self::of`] a seed whose exits lead as `entrances` says.
+    pub fn laid(new_game: &NewGame, entrances: &Entrances) -> Self {
+        Self {
+            water_apart: entrances.water_apart,
+            ..Self::of(new_game)
+        }
+    }
+
+    /// The shuffle, with the water apart when `exits` name any of it.
+    fn naming(self, table: &Table, mut exits: impl Iterator<Item = usize>) -> Self {
+        Self {
+            water_apart: self.water_apart || exits.any(|i| table.exit(i).kind == Kind::Water),
+            ..self
         }
     }
 
@@ -105,7 +125,9 @@ impl Shuffle {
         }
         let overworld = Pool {
             outside: match self.overworld {
-                true => table.of_kind(Kind::Overworld).collect(),
+                true => (table.of_kind(Kind::Overworld))
+                    .chain(table.of_kind(Kind::Water).filter(|_| self.water_apart))
+                    .collect(),
                 false => vec![],
             },
             ..Pool::default()
@@ -166,6 +188,8 @@ pub struct Entrances {
     targets: BTreeMap<String, String>,
     hidden: BTreeSet<String>,
     open: BTreeMap<String, BTreeSet<String>>,
+    /// [`Shuffle::water_apart`], as this layout has it.
+    water_apart: bool,
     /// Where each age starts.
     pub spawns: Spawns,
     /// Where each warp song and owl lands.
@@ -233,7 +257,11 @@ impl Entrances {
                 Ok((exit, beside.with_context(|| format!("{pin}: no way back"))?))
             })
             .collect::<Result<_>>()?;
-        let mut out = Self::default();
+        let shuffle = shuffle.naming(table, pins.iter().flat_map(|&(e, b)| [e, b]));
+        let mut out = Self {
+            water_apart: shuffle.water_apart,
+            ..Self::default()
+        };
         let mut used = vec![false; pins.len()];
         let mut lanes = Vec::new();
         for pool in shuffle.pools(table)? {
@@ -341,12 +369,24 @@ impl Entrances {
     /// `exit` leads to the arrival beside `beside`: the destination of
     /// `beside`'s way back.
     fn land(&mut self, table: &Table, exit: usize, beside: usize) {
-        let target = table.exit(beside).pair.unwrap_or(beside);
-        let (exit, target) = (&table.exit(exit).id, &table.exit(target).id);
-        match exit == target {
-            true => self.targets.remove(exit),
-            false => self.targets.insert(exit.clone(), target.clone()),
-        };
+        self.lead(table, exit, table.exit(beside).pair.unwrap_or(beside));
+    }
+
+    /// `exit`, and the water beside it, leads where `target` does in vanilla.
+    fn lead(&mut self, table: &Table, exit: usize, target: usize) {
+        for exit in self.along(table, exit) {
+            let id = table.exit(exit).id.clone();
+            match exit == target {
+                true => self.targets.remove(&id),
+                false => self.targets.insert(id, table.exit(target).id.clone()),
+            };
+        }
+    }
+
+    /// `exit`, then the water beside it unless that leads its own way.
+    fn along(&self, table: &Table, exit: usize) -> impl Iterator<Item = usize> + use<> {
+        let water = table.water_beside(exit).filter(|_| !self.water_apart);
+        std::iter::once(exit).chain(water)
     }
 
     /// The exits `shuffle` shuffles as far as the player knows them: each
@@ -355,7 +395,12 @@ impl Entrances {
     /// every other shuffled exit hidden. A pick that clashes with an
     /// earlier one stays hidden.
     pub fn known(table: &Table, shuffle: &Shuffle, known: &[(&str, &str)]) -> Result<Self> {
-        let mut out = Self::default();
+        let named = known.iter().flat_map(|&(e, t)| [e, t]);
+        let shuffle = shuffle.naming(table, named.filter_map(|id| table.resolve(id).ok()));
+        let mut out = Self {
+            water_apart: shuffle.water_apart,
+            ..Self::default()
+        };
         let mut open: Vec<usize> = shuffle.shuffled(table)?;
         let mut targets = open.clone();
         for (exit, target) in known {
@@ -385,7 +430,9 @@ impl Entrances {
             }
         }
         for exit in open {
-            out.hidden.insert(table.exit(exit).id.clone());
+            for exit in out.along(table, exit) {
+                out.hidden.insert(table.exit(exit).id.clone());
+            }
         }
         Ok(out)
     }
@@ -394,6 +441,10 @@ impl Entrances {
     /// as `EXIT=TARGET` in [`public`] ids: what [`Self::all_pinned`] takes.
     /// A way back an earlier pin couples isn't pinned again.
     pub fn pins(&self, table: &Table, shuffle: Shuffle) -> Result<Vec<String>> {
+        let shuffle = Shuffle {
+            water_apart: self.water_apart,
+            ..shuffle
+        };
         let (_, lanes) = Self::pinned(table, shuffle, &[])?;
         let mut back = BTreeSet::new();
         let mut out = Vec::new();
@@ -448,8 +499,8 @@ impl Entrances {
     pub fn led(table: &Table, led: &[(&str, &str)]) -> Self {
         let mut out = Self::default();
         for (exit, target) in led {
-            let id = |name: &str| table.exit(table.resolve(name).unwrap()).id.clone();
-            out.targets.insert(id(exit), id(target));
+            let at = |name: &str| table.resolve(name).unwrap();
+            out.lead(table, at(exit), at(target));
         }
         out
     }

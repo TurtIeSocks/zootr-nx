@@ -349,6 +349,7 @@ pub(super) mod tests {
         spawns: false,
         songs: false,
         owls: false,
+        water_apart: false,
     };
 
     fn roll(table: &Table, shuffle: Shuffle, seed: u64) -> Entrances {

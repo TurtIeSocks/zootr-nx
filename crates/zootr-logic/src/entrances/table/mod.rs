@@ -8,7 +8,7 @@ use anyhow::{Context, Result, bail, ensure};
 use ounce_formats::{Byml, Fields};
 use ounce_romfs::Romfs;
 
-use super::{BLOCK, Role, door_of_actor, role};
+use super::{BLOCK, Role, door_of_actor, role, water};
 use crate::checks::{actors, bancs, str_field};
 use crate::dungeon::Dungeon;
 use crate::known::{AreaName, MapName, Name, field};
@@ -54,6 +54,10 @@ pub enum Kind {
     Boss(Role),
     /// Between two overworld maps, with a way back.
     Overworld,
+    /// The water of Zora's River beside an overworld exit between the same
+    /// two maps, a door of its own in the game. It leads where that one
+    /// does ([`Table::water_beside`]).
+    Water,
     /// Through a room's doorway ([`super::interiors`]), which only its
     /// setting makes a loading zone.
     Interior(Role<usize>),
@@ -430,7 +434,10 @@ impl Table {
             e.kind = match role(map, e.maps(), e.start()) {
                 Some(r) => Kind::Dungeon(r),
                 None if e.pair.is_some() && !dungeon(&e.from) && !e.folders().any(dungeon) => {
-                    Kind::Overworld
+                    match water::dry(e.start()) {
+                        Some(_) => Kind::Water,
+                        None => Kind::Overworld,
+                    }
                 }
                 None => Kind::Fixed,
             };

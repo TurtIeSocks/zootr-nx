@@ -333,16 +333,15 @@ fn entrances(table: &Table, new_game: &Rolled, names: &SeedNames) -> Result<Vec<
             dungeon,
             dungeon_name,
             kind: match exit.kind {
-                Kind::Overworld => DoorKind::Overworld,
+                Kind::Overworld | Kind::Water => DoorKind::Overworld,
                 Kind::Boss(_) => DoorKind::Boss,
                 _ => DoorKind::Dungeon,
             },
             flag: reveal::flag_of(table, t),
         })
     };
-    (Shuffle::of(new_game).listed(table)?.into_iter())
-        .map(row)
-        .collect()
+    let shuffle = Shuffle::laid(new_game, &new_game.entrances);
+    (shuffle.listed(table)?.into_iter()).map(row).collect()
 }
 
 /// Where a room's door or a grotto's hole (`kind`, `way`) stands, then

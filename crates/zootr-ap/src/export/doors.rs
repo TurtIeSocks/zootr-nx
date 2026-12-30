@@ -16,14 +16,15 @@ use zootr_logic::entrances::{Kind, Role, Table, boss, grottos, interiors, pool, 
 use zootr_logic::logic::World;
 
 /// The doors any entrance option moves: each dungeon's door and its way
-/// out, Ganon's Castle's last, then the overworld's, then each boss's, each
-/// room's and each grotto's.
+/// out, Ganon's Castle's last, then the overworld's and the water beside
+/// them, then each boss's, each room's and each grotto's.
 pub(super) fn moved(table: &Table) -> Result<Vec<usize>> {
     let mut out = Vec::new();
     for &d in pool(DungeonEntrances::OnGanon) {
         out.extend([table.front_of(d)?, table.out_of(d)?]);
     }
     out.extend(table.of_kind(Kind::Overworld));
+    out.extend(table.of_kind(Kind::Water));
     out.extend(boss::ways().filter_map(|way| table.boss(way)));
     out.extend(interiors::ways().filter_map(|way| table.interior(way)));
     out.extend(grottos::ways().filter_map(|way| table.grotto(way)));
@@ -44,7 +45,7 @@ pub(super) fn edges<'a>(w: &'a World, moved: &'a [usize]) -> impl Iterator<Item 
 /// door's own rule) and lands in as a target (`lands`, with what that
 /// target adds), from `shuffled`, whose doors lead to any target. `vanilla`
 /// is its edges in `base`, where nothing moves: a room's or a grotto's are
-/// its room file's links.
+/// its room file's links. The river's water is the door beside it.
 pub(super) fn doors(
     cx: &Ctx,
     rules: &mut Rules,
@@ -60,6 +61,7 @@ pub(super) fn doors(
     let fronts: BTreeSet<usize> = (pool(DungeonEntrances::OnGanon).iter())
         .map(|&d| table.front_of(d))
         .collect::<Result<_>>()?;
+    let row = |door: usize| table.beside_water(door).unwrap_or(door);
     let (names, reach) = (cx.names, &cx.reach.places);
     let place = |i: usize| reach.contains(&i).then(|| names.place(i));
     // By door, then age: each (place, rule) once.
@@ -83,9 +85,9 @@ pub(super) fn doors(
                 .or_default())
             .insert((place, rule));
         };
-        add(&mut leaves, v.door, at, own);
+        add(&mut leaves, row(v.door), at, own);
         if moved.contains(&v.target) {
-            add(&mut lands, v.target, to, theirs);
+            add(&mut lands, row(v.target), to, theirs);
         }
     }
     let spots = |by: Option<&ByAge>, key: &str| -> Value {
@@ -99,18 +101,24 @@ pub(super) fn doors(
         Value::Object(ages.collect())
     };
     let mut out = serde_json::Map::new();
-    for &door in &moved {
+    for &door in moved.iter().filter(|&&door| row(door) == door) {
         let exit = table.exit(door);
         let pair = exit
             .pair
             .with_context(|| format!("{} has no way back", exit.id))?;
-        let own = (base.vias.iter().filter(|v| v.door == door)).map(|v| v.edge);
+        let own = (base.vias.iter().filter(|v| row(v.door) == door)).map(|v| v.edge);
         let links = (base.made.iter().filter(|(_, kind)| *kind == exit.kind)).map(|&(e, _)| e);
         let vanilla = (own.chain(links)).map(|e| &base.edges[e]).filter_map(|e| {
             let from = e.from?;
             let (from_place, to) = (place(from)?, place(e.to)?);
             Some(json!({ "from": from_place, "to": to, "rule": rules.rule(&e.need, cx.era(from)) }))
         });
+        let mut ways: Vec<Value> = Vec::new();
+        for way in vanilla {
+            if !ways.contains(&way) {
+                ways.push(way);
+            }
+        }
         let mut row = json!({
                 "pair": public(&table.exit(pair).id),
                 "kind": match exit.kind {
@@ -127,7 +135,7 @@ pub(super) fn doors(
                 "ganon": ganon.contains(&door),
                 "leaves": spots(leaves.get(&door), "from"),
                 "lands": spots(lands.get(&door), "to"),
-                "vanilla": vanilla.collect::<Vec<_>>(),
+                "vanilla": ways,
         });
         // A boss door's lock asks its dungeon's small keys, which a world
         // that lays them reads from the layout.
