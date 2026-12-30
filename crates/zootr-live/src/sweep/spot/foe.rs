@@ -1,10 +1,11 @@
 //! Beating an enemy that holds a check, for its drop.
 
+use std::iter::once;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
-use ounce_formats::vec3::dist;
+use ounce_formats::vec3::{dist, flat};
 
 use super::{BEAT, Sweeper};
 use crate::dev::{Quarry, Sought, poll};
@@ -12,11 +13,15 @@ use crate::nav::drive::Drive;
 use crate::nav::here;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
-use crate::sweep::plan::{Blow, Planned};
+use crate::sweep::plan::{Blow, Planned, stand};
 use crate::sweep::verdict::Evidence;
 use crate::sweep::wield;
 use zootr_derive::nav as graphs;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::spots::Spot;
+use zootr_game::placed::Placement;
+use zootr_game::warp::{self, Side};
 use zootr_logic::holders::pickups;
 
 /// How far from Link the enemy may be, in m.
@@ -25,6 +30,11 @@ const WITHIN: f32 = 60.0;
 const SHOWS: Duration = Duration::from_secs(10);
 /// How long it gets to die. A ReDead lies 20 to 27 s before it's gone.
 const DIES: Duration = Duration::from_secs(60);
+/// How far off Link stands to be seen by a flying pot, in m, how long it gets
+/// to come at him, and how far it has moved once it does.
+const ROUSES: f32 = 3.0;
+const WAKES: Duration = Duration::from_secs(3);
+const STIRS: f32 = 0.3;
 /// How far from where it died its drop may lie, in m, when the seed has no
 /// stand-in to know it by: a Skulltula's falls down its wall.
 const FELL: f32 = 20.0;
@@ -39,6 +49,24 @@ pub(super) fn reach(spot: &Spot) -> f32 {
         true => FELL,
         false => WITHIN,
     }
+}
+
+/// How far from its hiding place a hidden enemy is placed, in m.
+const HIDES: f32 = 0.6;
+
+/// The tree or box of `placed` that `foe` hides in, which it leaves only
+/// when Link rolls into it, and how far off he starts. A Gold Skulltula in a
+/// tree never woke for its Life at 0 (other machine, 2026-12-30). A camera's
+/// `AreaBox` is a zone and no box.
+fn hide<'p>(placed: &'p [Placement], foe: &Placement) -> Option<(&'p Placement, f32)> {
+    placed.iter().find_map(|h| {
+        let stand = match kinds::kind_of(&h.name)?.act? {
+            Act::Shake { stand, .. } => stand,
+            Act::Break { stand, by } if by == kinds::ROLL && h.name.starts_with("Obj_") => stand,
+            _ => return None,
+        };
+        (flat(h.pose.at, foe.pose.at) < HIDES).then_some((h, stand))
+    })
 }
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
@@ -58,19 +86,28 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             .find(|h| h.hash == Some(p.spot.hash))
             .with_context(|| format!("nothing in {} has its hash", level.map))?;
         let stand = graphs::stand(&graph, holder, at, WITHIN);
-        let stand = graph.above(stand).unwrap_or(stand);
+        let stand = stand::at(p.spot.hash).unwrap_or(graph.above(stand).unwrap_or(stand));
         self.calmly(|dev| dev.warp(stand))?;
         // Walking in can start a mini-boss's entrance.
         self.finish("A", None)?;
+        if let Some((hide, stand)) = hide(&level.placed, holder) {
+            let from = warp::landing_at(&hide.pose, Side::Front, stand);
+            let from = graphs::landing(&graph, hide, from, Side::Front);
+            self.calmly(|dev| dev.warp(from))?;
+            let shot = self.frame(p, name, "flushed");
+            let used = Drive::new(self.dev, &mut *self.input).touch(&graph, hide, shot)?;
+            evidence.shots.extend(used.shot);
+        }
         let quarry = Quarry::Placement(p.spot.hash);
         let sought = self.dev.sought(self.romfs, &quarry)?;
         let flies = pickups::FLYING_POTS.places(&p.spot.holder);
+        let drop = |s: &Self| s.lies(&p.spot, face, reach(&p.spot));
         let mut seen = None;
         poll(SHOWS, BEAT / 4, || {
             seen = self.dev.quarry(&sought, WITHIN)?.map(|foe| foe.pos);
             // No longer than its drop takes to show: a Wallmaster carries
             // off a Link who stands waiting (other machine, 2026-12-29).
-            Ok(seen.is_some() || (flies && self.lies(&p.spot, face, reach(&p.spot))?.is_some()))
+            Ok(seen.is_some() || (flies && drop(self)?.is_some()))
         })?;
         let Some(seen) = seen else {
             // It flew at Link as he landed, and broke on him.
@@ -78,7 +115,17 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(face);
         };
         self.shot(p, name, "foe", evidence);
+        if flies && self.rouse(p, &graph, &sought, seen)? {
+            self.finish("A", None)?;
+            return Ok(seen);
+        }
         let cut = match by == Blow::Sword {
+            // Too far off to wake for its Life at 0. Beaten, it stays in the
+            // table.
+            _ if stand::hooked(p.spot.hash) => {
+                let fell = |s: &Self, _: &_| poll(SHOWS, BEAT / 4, || Ok(drop(s)?.is_some()));
+                self.hook(seen, evidence, fell)?.then_some(seen)
+            }
             true => self.cut(&sought, seen, evidence)?,
             false => None,
         };
@@ -91,6 +138,38 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         // A mini-boss's defeat plays before its drop can be taken.
         self.finish("A", None)?;
         Ok(fell)
+    }
+
+    /// Take Link round `p`'s flying pot at `at` until it comes at him, those
+    /// spots first that see it, and say whether it did. It breaks on him, or
+    /// on what it hits. It wakes once it sees him: one behind a pillar slept
+    /// through sword and Life at 0 alike (Spirit Temple's lobby, other
+    /// machine, 2026-12-30).
+    fn rouse(&mut self, p: &Planned, graph: &Graph, sought: &Sought, at: [f32; 3]) -> Result<bool> {
+        // One that holds an item given in steps is a copy a step, and those
+        // asleep outlast the one that broke.
+        let out = self.dev.quarries(sought, WITHIN)?.len();
+        let broke = |s: &Self| {
+            Ok(s.dev.state()?.event
+                || s.lies(&p.spot, at, reach(&p.spot))?.is_some()
+                || s.dev.quarries(sought, WITHIN)?.len() < out)
+        };
+        let mut round = wield::around(graph, at, ROUSES);
+        round.sort_by_key(|&stand| !graph.sees(stand, at));
+        for stand in once(None).chain(round.into_iter().map(Some)) {
+            if let Some(stand) = stand {
+                self.calmly(|dev| dev.warp(stand))?;
+            }
+            let woke = poll(WAKES, BEAT / 4, || {
+                let foes = self.dev.quarries(sought, WITHIN)?;
+                Ok(foes.iter().any(|foe| dist(foe.pos, at) > STIRS) || broke(self)?)
+            })?;
+            if woke {
+                poll(SHOWS, BEAT / 4, || broke(self))?;
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Run the enemy's own death, and say where it died.
@@ -145,5 +224,28 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             "the sword didn't beat it in {swings} swings, so its Life went to 0"
         ));
         Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use zootr_derive::nav::fixture::placed;
+    use zootr_game::known::actor;
+
+    use super::*;
+
+    #[test]
+    fn a_skulltula_hides_in_the_tree_it_is_placed_in() {
+        let [Some(tree), Some(foe)] =
+            [actor::OBJ_TREE_A_01, actor::ENEMY_SKULLTULA_GOLD].map(|a| a.find())
+        else {
+            return;
+        };
+        let foe = placed(foe, Some(1), [0.0, 7.7, 0.0]);
+        let near = placed(tree, Some(2), [0.0; 3]);
+        let far = placed(tree, Some(3), [3.0, 0.0, 0.0]);
+        let level = [foe.clone(), far, near];
+        assert_eq!(hide(&level, &foe).map(|(h, _)| h.hash), Some(Some(2)));
+        assert!(hide(&level[..2], &foe).is_none());
     }
 }

@@ -1,6 +1,6 @@
 //! Getting the game ready for a spot: waiting out an event, pressing A
 //! through what holds a request off, and teleporting to an arrival point
-//! that starts no scene.
+//! that settles.
 
 use std::collections::BTreeSet;
 use std::thread::sleep;
@@ -77,25 +77,36 @@ pub(in crate::sweep) fn teleport<I: Input>(
     }
 }
 
-/// Arrival points inside the trigger of a scene that plays as Link lands
-/// and waits on its get window, so a teleport there never settles and the
-/// item is given before the sweep looks: the adult meadow's by the temple,
-/// where Sheik teaches his song.
-const SCENE_ON_ARRIVAL: [(&MapName, &Name); 1] = [(
-    map::SACRED_FOREST_MEADOW_ADULT,
-    field::OUTSIDE_OF_FOREST_TEMPLE,
-)];
+/// Arrival points a teleport doesn't settle at: the adult meadow's by the
+/// temple, inside the trigger of Sheik's lesson, which gives the item before
+/// the sweep looks, the child fountain's two from the Ice Cavern, where the
+/// load stays black, and the child forest's by the Deku Tree, whose meeting
+/// carries Link back to him (other machine, 2026-12-30).
+const UNSETTLED: [(&MapName, &Name); 4] = [
+    (map::KOKIRI_FOREST_CHILD, field::FRONT_DEKU_TREE),
+    (
+        map::SACRED_FOREST_MEADOW_ADULT,
+        field::OUTSIDE_OF_FOREST_TEMPLE,
+    ),
+    (
+        map::ZORA_FOUNTAIN_CHILD,
+        field::ZORA_FOUNTAIN_FROM_ICE_CAVERN,
+    ),
+    (
+        map::ZORA_FOUNTAIN_CHILD,
+        field::ZORA_FOUNTAIN_FROM_ICE_CAVERN_BACKDOOR,
+    ),
+];
 
-/// Where a teleport to `map` arrives: its first arrival point that starts
-/// no scene, or its first.
+/// Where a teleport to `map` arrives: its first arrival point that settles,
+/// or its first.
 pub(in crate::sweep) fn arrival<'a>(
     places: &'a BTreeSet<Place>,
     map: &MapName,
 ) -> Option<&'a Place> {
-    let starts_no_scene =
-        |pl: &&Place| !(SCENE_ON_ARRIVAL.iter()).any(|(m, s)| **m == *pl.map && **s == *pl.spot);
+    let settles = |pl: &&Place| !(UNSETTLED.iter()).any(|(m, s)| **m == *pl.map && **s == *pl.spot);
     let mut of = places.iter().filter(|pl| pl.map == *map);
-    of.clone().find(starts_no_scene).or_else(|| of.next())
+    of.clone().find(settles).or_else(|| of.next())
 }
 
 #[cfg(test)]
@@ -103,7 +114,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_teleport_arrives_where_no_scene_starts() {
+    fn a_teleport_arrives_where_it_settles() {
         needs_names!();
         let meadow = map::SACRED_FOREST_MEADOW_ADULT;
         let place = |map: &str, spot: &str| Place {

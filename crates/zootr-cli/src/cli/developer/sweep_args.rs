@@ -93,6 +93,10 @@ pub struct GauntletArgs {
     /// the seed picks. Repeatable.
     #[arg(long)]
     pub(super) named: Vec<String>,
+    /// Only this check, like `KF Midos Top Left Chest`, on any seed: what
+    /// a run failed on, tried again. Repeatable.
+    #[arg(long = "check", conflicts_with_all = ["holders", "named"])]
+    pub(super) checks: Vec<String>,
     /// Tour only the places whose `MAP/SPOT` holds this, like a map's
     /// name, to see a hung load again, and load only the holders whose
     /// `MAP/HASH` does. Repeatable.
@@ -160,6 +164,7 @@ impl GauntletArgs {
             holders: self.holders,
             items: self.items,
             named: self.named,
+            checks: self.checks,
             places: self.places,
             fail_fast: self.fail_fast,
             quick: self.quick,

@@ -11,11 +11,15 @@ use zootr_ids::steps;
 use zootr_logic::gates;
 
 /// The quest step a gift's flow needs first, where a test preset already
-/// records it.
-const STEPS: [(&ActorName, Step); 1] = [(
-    actor::NPC_GORON_BIGGORON_ADULT,
-    SubEventGetSwordBigGoron::Step11,
-)];
+/// records it. Anju gives her egg only before the trades it starts, which
+/// Biggoron's leave done.
+const STEPS: [(&ActorName, Step); 2] = [
+    (
+        actor::NPC_GORON_BIGGORON_ADULT,
+        SubEventGetSwordBigGoron::Step11,
+    ),
+    (actor::NPC_HYLIA_049_ADULT, SubEventGetSwordBigGoron::Ready),
+];
 
 /// The `(challenge, step)` a BoolExp rendered as `Step_<challenge> ==
 /// <step>` asks for, and `None` for any other expression.

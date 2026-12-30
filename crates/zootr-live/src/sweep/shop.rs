@@ -69,7 +69,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.input.press("A")?;
             sleep(BEAT);
         }
-        if self.shelve(item, &mut evidence.judge)? {
+        if self.shelve(&watch.items, &mut evidence.judge)? {
             // Exactly the price: a buy that leaves more than the wallet
             // holds is refused as a full bag, rupees the most often (Mac,
             // 2026-11-14).
@@ -89,12 +89,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok(Step::stalled(self.finish("B", None)?))
     }
 
-    /// Move the shop cursor onto goods that shelve as `item`, trying each
+    /// Move the shop cursor onto goods that shelve as one of `items`, trying each
     /// push from each shelf spot seen and reached until one does, and say
     /// whether it found them. Each spot's goods go to `seen`. The shelves aren't a
     /// grid one push a spot: Kokiri's cursor went 0, 1, 4, 5 pushed right
     /// (Mac, 2026-11-14), so where a push goes is learned, not assumed.
-    pub(super) fn shelve(&mut self, item: &ItemName, seen: &mut Vec<String>) -> Result<bool> {
+    pub(super) fn shelve(&mut self, items: &[ItemName], seen: &mut Vec<String>) -> Result<bool> {
         let mut pushes = BTreeMap::new();
         let mut spots = BTreeSet::new();
         loop {
@@ -102,7 +102,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             if spots.insert(at) {
                 let goods = self.goods()?;
                 seen.push(format!("shelf spot {at}: {goods}"));
-                if shelves_as(item, &goods) {
+                if items.iter().any(|item| shelves_as(item, &goods)) {
                     return Ok(true);
                 }
             }

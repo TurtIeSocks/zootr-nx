@@ -68,6 +68,38 @@ pub(super) fn around(own: [f32; 3], spots: &[[f32; 3]]) -> Vec<[f32; 3]> {
     spots.iter().filter(near).copied().collect()
 }
 
+/// How far from a heavy rock's middle Link lands: its side is 1.1 m off.
+const BESIDE: f32 = 1.7;
+/// How near the middle of another heavy rock he can land.
+const ROOM: f32 = 1.5;
+/// How many ways round a heavy rock are tried.
+const WAYS: u8 = 12;
+
+/// Where Link can stand round the heavy rock at `own`, clear of the others
+/// of `rocks`, the clearest first. Goron City's maze packs them 2.2 m apart,
+/// at turns that don't follow its rows.
+pub(super) fn gaps(own: [f32; 3], rocks: impl Iterator<Item = [f32; 3]>) -> Vec<[f32; 3]> {
+    let others: Vec<_> = rocks.filter(|&r| flat(r, own) > ITSELF).collect();
+    let mut found: Vec<_> = (0..WAYS)
+        .map(|way| {
+            let (sin, cos) = (std::f32::consts::TAU * f32::from(way) / f32::from(WAYS)).sin_cos();
+            let at = [
+                own[0] + BESIDE * sin,
+                own[1] + warp::LIFT,
+                own[2] + BESIDE * cos,
+            ];
+            let room = others
+                .iter()
+                .map(|&o| flat(at, o))
+                .fold(f32::INFINITY, f32::min);
+            (at, room)
+        })
+        .filter(|&(_, room)| room >= ROOM)
+        .collect();
+    found.sort_by(|a, b| b.1.total_cmp(&a.1));
+    found.into_iter().map(|(at, _)| at).collect()
+}
+
 /// The sides of the holder at `pose` to land on, best first, so that Link
 /// faces away from `near`: the best one's landing lies most toward the
 /// nearest of them it can, the sword then swinging at the holder with them
@@ -142,6 +174,17 @@ mod tests {
             rotate: [0.0; 3],
             scale: [1.0; 3],
         }
+    }
+
+    #[test]
+    fn link_stands_in_the_gap_between_a_mazes_rocks() {
+        // Rocks a cell away on three sides leave the fourth.
+        let rocks = [[0.0; 3], [2.2, 0.0, 0.0], [-2.2, 0.0, 0.0], [0.0, 0.0, 2.2]];
+        let [x, _, z] = gaps([0.0; 3], rocks.into_iter())[0];
+        assert!(x.abs() < 0.01 && z < -1.6, "{x} {z}");
+        assert_eq!(gaps([0.0; 3], std::iter::empty()).len(), usize::from(WAYS));
+        let boxed = rocks.into_iter().chain([[0.0, 0.0, -2.2]]);
+        assert!(gaps([0.0; 3], boxed).is_empty());
     }
 
     #[test]
