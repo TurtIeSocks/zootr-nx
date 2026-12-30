@@ -13,6 +13,10 @@
 //! if the enemy's name starts with PREFIX, drop at place, else at the body
 //! ```
 //!
+//! A Beamos's body is its head, which the blast throws off, into a pit if it
+//! stood by one. Its item goes by where it stood, to a floor CLOSE by, or
+//! stays there. One placed out of reach goes as the rest.
+//!
 //! An Armos and a Floormaster have no such graph, and drop where they stood.
 //! A Parasitic Tentacle's body answers with the world's origin, so its item
 //! goes by where the Tentacle hangs.
@@ -29,11 +33,24 @@ use crate::marks::foes::{PREFIX, marked};
 
 /// Too short for a name of the dump's.
 const POS: &str = "Pos";
-/// How far under the body a floor is looked for, in metres: past the tallest
-/// room.
-const DOWN: f32 = 100.0;
-/// How far to the side, in metres: past the widest pit.
-const AROUND: f32 = 30.0;
+/// How far from the body a floor is looked for, in metres.
+#[derive(Clone, Copy)]
+struct Reach {
+    down: f32,
+    around: f32,
+}
+
+/// Past the tallest room, and past the widest pit.
+const FAR: Reach = Reach {
+    down: 100.0,
+    around: 30.0,
+};
+/// Past the spot a Beamos stood on, where a chest can come up, and short of
+/// the next pillar.
+const CLOSE: Reach = Reach {
+    down: 3.0,
+    around: 3.0,
+};
 
 /// How far over it the look down starts, in metres: a Bubble lies up to a
 /// metre under its lava, and a look from there misses the lava's own floor.
@@ -65,6 +82,10 @@ pub fn graphs() -> [String; 8] {
 
 pub(crate) fn path(graph: &Name) -> String {
     format!("AI/{graph}.ainb")
+}
+
+fn beamos() -> String {
+    path(field::ENEMY_BEAMOS_ROOT)
 }
 
 /// How the names of the marked Parasitic Tentacles begin, whatever their
@@ -114,12 +135,12 @@ impl<'a> Donors<'a> {
         })
     }
 
-    /// `graph` with a marked enemy's item landing on the floor, however it
-    /// dies.
-    pub fn landed(&self, graph: &[u8]) -> Result<Vec<u8>> {
-        let vanilla = File::parse(graph)?;
+    /// `old`, the graph at `path`, with a marked enemy's item landing on the
+    /// floor, however it dies.
+    pub fn landed(&self, path: &str, old: &[u8]) -> Result<Vec<u8>> {
+        let vanilla = File::parse(old)?;
         let mut f = vanilla.clone();
-        let (marked, _) = shared::starts_with(self.pack, &mut f, PREFIX)?;
+        let (by_name, _) = shared::starts_with(self.pack, &mut f, PREFIX)?;
         let drop = vanilla.find(field::ONE_SHOT_DROP_SET_FORCE_DROP_POS.get());
         if let Some(drop) = drop {
             let body = {
@@ -129,9 +150,16 @@ impl<'a> Donors<'a> {
                 (from.sources[0].node, from.sources[0].output.clone())
             };
             let body = (body.0, body.1.as_str());
-            let floor = self.floor(&mut f, body)?;
             let vector = field::VECTOR.get();
-            let place = self.pick(&mut f, (marked, "Result"), (floor, vector), body)?;
+            let mut floor = self.floor(&mut f, body, FAR)?;
+            if path == beamos() {
+                let high = marked(actor::ENEMY_BEAMOS_FOR_HIGH_PLACE).context("no high Beamos")?;
+                let (high, _) = shared::starts_with(self.pack, &mut f, &high)?;
+                let stood = shared::copy(self.pack, &mut f, field::QUERY_ACTOR_GET_POSITION.get())?;
+                let close = self.floor(&mut f, (stood, field::POSITION.get()), CLOSE)?;
+                floor = self.pick(&mut f, (high, "Result"), (floor, vector), (close, vector))?;
+            }
+            let place = self.pick(&mut f, (by_name, "Result"), (floor, vector), body)?;
             f.unlink(drop, POS, &Value::Vec3([0.0; 3]))?;
             f.link(drop, POS, place, vector)?;
         }
@@ -146,9 +174,9 @@ impl<'a> Donors<'a> {
             return f.to_bytes();
         }
         let body = self.body(&mut f)?;
-        let floor = self.floor(&mut f, (body, field::VECTOR.get()))?;
+        let floor = self.floor(&mut f, (body, field::VECTOR.get()), FAR)?;
         for end in ends {
-            self.beside(&mut f, &vanilla, end, (marked, floor))?;
+            self.beside(&mut f, &vanilla, end, (by_name, floor))?;
         }
         f.to_bytes()
     }
@@ -207,15 +235,15 @@ impl<'a> Donors<'a> {
     }
 
     /// The floor nearest `body`, or `body` with none near, as `Vector`.
-    fn floor(&self, f: &mut File, body: (usize, &str)) -> Result<usize> {
+    fn floor(&self, f: &mut File, body: (usize, &str), reach: Reach) -> Result<usize> {
         let (found, vector) = (field::IS_FOUND.get(), field::VECTOR.get());
         let class = field::QUERY_GET_CLOSEST_NAV_MESH_POINT;
         let near = shared::copy(self.pack, f, class.get())?;
         f.link(near, POS, body.0, body.1)?;
-        f.set_value(near, field::RADIUS_2.get(), AROUND)?;
+        f.set_value(near, field::RADIUS_2.get(), reach.around)?;
         let on = (near, field::OUT_POS.get());
         let place = self.pick(f, (near, field::IS_FOUND_2.get()), on, body)?;
-        let under = self.under(f, body)?;
+        let under = self.under(f, body, reach)?;
         let place = self.pick(f, (under, found), (under, POS), (place, vector))?;
 
         let class = field::QUERY_MATH_CALC_DIR_AND_DIST_TO_TARGET;
@@ -231,20 +259,20 @@ impl<'a> Donors<'a> {
         let inside = shared::copy(self.pack, f, field::QUERY_MATH_ADD_VECTOR3F.get())?;
         f.link(inside, field::INPUT_A.get(), place, vector)?;
         f.link(inside, field::INPUT_B.get(), step, vector)?;
-        let inside = self.under(f, (inside, "Result"))?;
+        let inside = self.under(f, (inside, "Result"), reach)?;
         self.pick(f, (inside, found), (inside, POS), (place, vector))
     }
 
     /// A lookup of the floor nearest what is under `at`, but for lava.
-    fn under(&self, f: &mut File, at: (usize, &str)) -> Result<usize> {
+    fn under(&self, f: &mut File, at: (usize, &str), reach: Reach) -> Result<usize> {
         let over = shared::copy(self.pack, f, field::QUERY_MATH_ADD_VECTOR3F.get())?;
         f.link(over, field::INPUT_A.get(), at.0, at.1)?;
         f.set_value(over, field::INPUT_B.get(), Value::Vec3([0.0, OVER, 0.0]))?;
         let class = field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS_EXCEPT_MATERIAL;
         let under = shared::copy(self.dodongo, f, class.get())?;
         f.link(under, field::TARGET_POS.get(), over, "Result")?;
-        f.set_value(under, field::RAY_DISTANCE.get(), DOWN)?;
-        f.set_value(under, field::SEARCH_RADIUS.get(), AROUND)?;
+        f.set_value(under, field::RAY_DISTANCE.get(), reach.down)?;
+        f.set_value(under, field::SEARCH_RADIUS.get(), reach.around)?;
         f.set_value(under, field::NAV_MESH_MATERIALS.get(), LAVA as i32)?;
         Ok(under)
     }
@@ -307,19 +335,23 @@ pub(crate) mod tests {
             floor
         };
         let value = |n: usize, name: &Name| g.nodes[n].value(name.get()).cloned();
-        let under = |pick: usize| {
+        let under = |pick: usize, reach: Reach| {
             let under = field::QUERY_GET_NAV_MESH_POS_BY_TARGET_POS_EXCEPT_MATERIAL;
             let under = look(pick, under);
-            assert_eq!(value(under, field::SEARCH_RADIUS), Some(AROUND.into()));
+            assert_eq!(
+                value(under, field::SEARCH_RADIUS),
+                Some(reach.around.into())
+            );
+            assert_eq!(value(under, field::RAY_DISTANCE), Some(reach.down.into()));
             let skips = value(under, field::NAV_MESH_MATERIALS);
             assert_eq!(skips, Some((LAVA as i32).into()));
             over(under)
         };
         // A step in from the floor under the body, else from the closest to
         // it, else from the body.
-        let floor = |inside: usize| {
+        let floor = |inside: usize, reach: Reach| {
             let place = from(inside, "B");
-            let (step, _) = under(inside);
+            let (step, _) = under(inside, reach);
             assert_eq!(from(step, field::INPUT_A.get()), place);
             let (step, _) = from(step, field::INPUT_B.get());
             assert_eq!(g.nodes[step].value("F32"), Some(&INWARD.into()));
@@ -328,10 +360,10 @@ pub(crate) mod tests {
             assert_eq!(from(away, field::TARGET_POSITION.get()), place);
             let by_near = from(place.0, "B").0;
             let near = look(by_near, field::QUERY_GET_CLOSEST_NAV_MESH_POINT);
-            assert_eq!(value(near, field::RADIUS_2), Some(AROUND.into()));
+            assert_eq!(value(near, field::RADIUS_2), Some(reach.around.into()));
             let body = from(by_near, "B");
             assert_eq!(from(near, POS), body);
-            assert_eq!(under(place.0), body);
+            assert_eq!(under(place.0, reach), body);
             assert_eq!(from(away, field::START_POSITION.get()), body);
             body
         };
@@ -346,7 +378,16 @@ pub(crate) mod tests {
             by_name(pick, field::BOOL.get());
             let body = (was.node, was.output.clone());
             assert_eq!(from(pick, "B"), body);
-            assert_eq!(floor(from(pick, "A").0), body);
+            let mut far = from(pick, "A").0;
+            if name == beamos() {
+                let (high, _) = from(far, field::BOOL.get());
+                let named = marked(actor::ENEMY_BEAMOS_FOR_HIGH_PLACE);
+                assert_eq!(g.nodes[high].str("Token"), named.as_deref());
+                let (stood, _) = floor(from(far, "B").0, CLOSE);
+                assert_eq!(class(stood), field::QUERY_ACTOR_GET_POSITION.get());
+                far = from(far, "A").0;
+            }
+            assert_eq!(floor(far, FAR), body);
         }
         for end in (0..vanilla.node_count()).filter(|n| dies(&vanilla, *n).unwrap()) {
             let both = f.parent(end).unwrap();
@@ -359,7 +400,7 @@ pub(crate) mod tests {
             let set = f.children(select as usize).unwrap()[0].clone();
             assert_eq!(set.0, "True");
             assert!(sets(&f, set.1 as usize));
-            let body = floor(from(set.1 as usize, POS).0).0;
+            let body = floor(from(set.1 as usize, POS).0, FAR).0;
             let limp = from(body, "B").0;
             assert_eq!(class(limp), field::QUERY_RRC_GET_MAIN_BODY_POS.get());
             let (tentacle, _) = from(body, field::BOOL.get());
@@ -398,7 +439,7 @@ pub(crate) mod tests {
         let donors = Donors::new(&pack, &dodongo).unwrap();
         for graph in graphs() {
             let was = pack.get_data(&graph).unwrap();
-            lands(was, &donors.landed(was).unwrap(), &graph);
+            lands(was, &donors.landed(&graph, was).unwrap(), &graph);
         }
     }
 }

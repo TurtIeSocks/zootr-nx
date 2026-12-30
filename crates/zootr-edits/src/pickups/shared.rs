@@ -37,7 +37,7 @@ pub fn write(
         for graph in landing::graphs() {
             let old = pack.get_data(&graph);
             let old = old.with_context(|| format!("no {graph}"))?;
-            let new = donors.landed(old).with_context(|| graph.clone())?;
+            let new = donors.landed(&graph, old).with_context(|| graph.clone())?;
             edits.push((graph, new));
         }
     }

@@ -119,8 +119,9 @@ pub(super) fn write(romfs: &Romfs, builder: &mut ModBuilder, kinds: &[&ActorName
     let donors = Donors::new(&pack, &dodongo)?;
     for (graph, by) in std::iter::once(first).chain(run) {
         let packs: Vec<&str> = by.iter().map(|a| a.get()).collect();
-        let edit = |old: &[u8]| donors.landed(&kept(&pack, old)?);
-        builder.edit_param(&packs, &path(graph), edit)?;
+        let path = path(graph);
+        let edit = |old: &[u8]| donors.landed(&path, &kept(&pack, old)?);
+        builder.edit_param(&packs, &path, edit)?;
     }
     Ok(())
 }
@@ -176,7 +177,8 @@ mod tests {
             let own = Sarc::new(&own).unwrap();
             let was = own.get_data(&path(graph)).unwrap();
             let bytes = kept(&global, was).unwrap();
-            landing::tests::lands(&bytes, &donors.landed(&bytes).unwrap(), graph.get());
+            let landed = donors.landed(&path(graph), &bytes).unwrap();
+            landing::tests::lands(&bytes, &landed, graph.get());
             let turns_off = [
                 field::DEKUBABA_ACTION_INTERRUPTDIE_MODULE,
                 field::POE_ACTION_INTERRUPTDIE_MODULE,
