@@ -29,9 +29,9 @@ fn every_seed_gets_the_dev_branches() {
     let all = Flows::shared(&romfs).unwrap();
     let banc = crate::flows::rel(scene::SY_BANC_CHANGE_GO);
     let (rewrites, _) = opening(&romfs, &all, &Rolled::default(), &[]).unwrap();
-    let give = zootr_hook::ARG_GIVE;
+    let take = zootr_hook::ARG_TAKE;
     assert!(
-        rewrites[&banc].windows(give.len()).any(|w| w == give),
+        rewrites[&banc].windows(take.len()).any(|w| w == take),
         "every seed checks the card there"
     );
 }

@@ -10,19 +10,20 @@ use crate::{LIST, Shared};
 pub const MAILBOX: u32 = LIST + core::mem::offset_of!(Shared, dev) as u32;
 /// A mailbox name's size, its NUL included.
 pub const NAME: usize = 64;
-/// The event a give, quest step or notice request starts: an entry point a
-/// seed adds to the map change flow. Its own, so the arguments below never
-/// reach the map change a doorway runs: a request's arguments outlive it,
-/// and a doorway names none of them.
+/// The event a give, take or notice request starts: an entry point a seed
+/// adds to the map change flow. Its own, so the arguments below never reach
+/// the map change a doorway runs: a request's arguments outlive it, and a
+/// doorway names none of them.
 pub const DEV_EVENT: &[u8] = b"Rando_Dev\0";
-/// The arguments a quest step request passes, which [`DEV_EVENT`] reads,
+/// The event a quest step request starts, beside [`DEV_EVENT`]: that one
+/// runs beside play, where the game moves no quest.
+pub const STEP_EVENT: &[u8] = b"Rando_Step\0";
+/// The arguments a quest step request passes, which [`STEP_EVENT`] reads,
 /// each with its NUL: the two names.
 pub const ARG_CHALLENGE: &[u8] = b"ZootrChallenge\0";
 pub const ARG_STEP_NAME: &[u8] = b"ZootrStepName\0";
-/// The arguments an item request passes, read the same way: whether it is
-/// an item request, the item's actor, whether it takes the item, and
-/// whether to equip it.
-pub const ARG_GIVE: &[u8] = b"ZootrGive\0";
+/// The arguments an item request passes, which [`DEV_EVENT`] reads: the
+/// item's actor, whether it takes the item, and whether to equip it.
 pub const ARG_ACTOR: &[u8] = b"ZootrActor\0";
 pub const ARG_TAKE: &[u8] = b"ZootrTake\0";
 pub const ARG_EQUIP: &[u8] = b"ZootrEquip\0";
@@ -116,8 +117,7 @@ word_enum! {
         Age = 2,
         /// Set the clock to `hour`.
         Time = 3,
-        /// Move the quest `map` to its step `spot`, with the event
-        /// [`DEV_EVENT`] runs for it.
+        /// Move the quest `map` to its step `spot`, with [`STEP_EVENT`].
         Step = 4,
         /// Give Link the item actor `map`, equipped when `hour` is not 0,
         /// with the grant [`DEV_EVENT`] runs for it.
@@ -225,9 +225,9 @@ mod tests {
         assert!(
             [
                 DEV_EVENT,
+                STEP_EVENT,
                 ARG_CHALLENGE,
                 ARG_STEP_NAME,
-                ARG_GIVE,
                 ARG_ACTOR,
                 ARG_TAKE,
                 ARG_EQUIP,

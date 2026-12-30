@@ -569,14 +569,6 @@ impl<M: Memory> Dev<M> {
         std::thread::sleep(TICK);
         wait_while(|| self.event(), SETTLE, TICK).context("the request's event never ended")
     }
-
-    /// Run quest `challenge`'s `step` through the quest system, and wait
-    /// for its event to end. The hook's word for it.
-    pub fn step(&self, challenge: &str, step: &str) -> Result<&'static str> {
-        let done = self.ask_run(&Request::Step(challenge.into(), step.into()))?;
-        self.settle()?;
-        Ok(done)
-    }
 }
 
 /// The first `N` little endian floats of `bytes`, which holds at least
@@ -715,14 +707,13 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_give_take_or_step_the_event_manager_answers_0_to_fails() {
+    fn a_give_or_take_the_event_manager_answers_0_to_fails() {
         let mut dev = hooked_with(no_event);
         dev.game.3 = vec![Outcome::Unanswered];
         let sword = ItemName::of("Item_FakeSword");
         let answers = [
             dev.grant(vec![Grant::Game(sword, false)], false).map(drop),
             dev.take_item(&sword),
-            dev.step("FakeQuest", "FakeStep").map(drop),
         ];
         for answer in answers {
             let err = answer.unwrap_err();

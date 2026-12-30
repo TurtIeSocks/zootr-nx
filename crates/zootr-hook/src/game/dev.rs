@@ -14,8 +14,8 @@ use crate::layout::world::{Argument, EventManager, EventRequest, World};
 use crate::layout::{At, InRows, Pointers};
 use crate::saved::{self, Bool, BoolExp, Saved, UInt64};
 use crate::{
-    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME,
-    ARG_SUMMARY, ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome,
+    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_MIXED, ARG_NOTICE, ARG_STEP_NAME, ARG_SUMMARY,
+    ARG_TAKE, Ask, Cursor, DEV_EVENT, GUARD, Mailbox, NAME, Notice, Offsets, Outcome, STEP_EVENT,
     Spot, fnv, play_event, rotation,
 };
 
@@ -384,25 +384,19 @@ unsafe fn teleport(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -
     outcome
 }
 
-/// A quest step: [`DEV_EVENT`] with `ZootrNotice` and `ZootrGive` false,
-/// which a seed's flow answers by running the step, `map` the quest and
-/// `spot` its step, and ending. It changes no map, so the teleport guard
-/// doesn't apply. Each dev request names every switch the flow asks
-/// before its own: one left out keeps the value the last request gave it.
+/// A quest step: [`STEP_EVENT`], which a seed's flow answers by running the
+/// step, `map` the quest and `spot` its step, and ending. It changes no
+/// map, so the teleport guard doesn't apply.
 unsafe fn step(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let texts = [&mail.map, &mail.spot];
-    let args = [
-        Arg::Bool(ARG_NOTICE, false),
-        Arg::Bool(ARG_GIVE, false),
-        Arg::Text(ARG_CHALLENGE, 0),
-        Arg::Text(ARG_STEP_NAME, 1),
-    ];
-    unsafe { request_event(main, o, actor, DEV_EVENT, &texts, &args) }
+    let args = [Arg::Text(ARG_CHALLENGE, 0), Arg::Text(ARG_STEP_NAME, 1)];
+    unsafe { request_event(main, o, actor, STEP_EVENT, &texts, &args) }
 }
 
-/// An item: [`DEV_EVENT`] with `ZootrGive` set, which a seed's
+/// An item: [`DEV_EVENT`] with `ZootrNotice` false, which a seed's
 /// flow answers by granting the actor `map` names, equipped when
-/// `ZootrEquip` is, and ending. The game's own grant sets what a
+/// `ZootrEquip` is, and ending. Each request names every switch the flow
+/// asks before its own: one left out keeps the value the last one gave it. The game's own grant sets what a
 /// bare write of the item's flags leaves out. With `level`, an item of a
 /// progressive line is swapped for the level Link needs next, as a chest
 /// picks it.
@@ -415,7 +409,6 @@ unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>, level
     let texts = [item];
     let args = [
         Arg::Bool(ARG_NOTICE, false),
-        Arg::Bool(ARG_GIVE, true),
         Arg::Text(ARG_ACTOR, 0),
         Arg::Bool(ARG_TAKE, false),
         Arg::Bool(ARG_EQUIP, mail.hour != 0),
@@ -429,14 +422,12 @@ unsafe fn give(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>, level
     outcome
 }
 
-/// One of an item taken: [`DEV_EVENT`] with `ZootrGive` and `ZootrTake`
-/// set, which a seed's flow answers by running the game's own take of
+/// One of an item taken: [`DEV_EVENT`] with `ZootrTake` set, which a seed's flow answers by running the game's own take of
 /// the actor `map` names, the grant with `Num=-1`, as a mask sale does.
 unsafe fn take(main: usize, o: &Offsets, mail: &Mailbox, actor: At<Actor>) -> Outcome {
     let texts = [&mail.map];
     let args = [
         Arg::Bool(ARG_NOTICE, false),
-        Arg::Bool(ARG_GIVE, true),
         Arg::Text(ARG_ACTOR, 0),
         Arg::Bool(ARG_TAKE, true),
     ];
