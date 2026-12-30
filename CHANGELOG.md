@@ -5,6 +5,8 @@ What changed in each release of zootr-nx, newest first. Releases before
 
 ## [0.46.0] - 2026-12-30
 
+Archipelago games started on v0.45.0 can't carry on in this release: the AP contract went from 15 to 17.
+
 ### Added
 
 - The paint card keeps what's picked on it
