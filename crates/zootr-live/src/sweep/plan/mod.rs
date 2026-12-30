@@ -22,7 +22,7 @@ use zootr_game::placed::{self, Placement, Pose};
 use zootr_game::rsdb;
 use zootr_game::warp::{self, Side};
 use zootr_ids::steps;
-use zootr_logic::holders::signs;
+use zootr_logic::holders::{signs, silver};
 use zootr_seed::generate::Spot;
 
 mod events;
@@ -470,7 +470,15 @@ impl Planner<'_> {
     /// The poses of every map in `area`.
     fn maps(&mut self, area: &AreaName) -> Result<&Maps> {
         if !self.areas.contains_key(area) {
-            let maps = placed::poses_in(self.romfs, area)?;
+            let mut maps = placed::poses_in(self.romfs, area)?;
+            // A silver rupee's check is a copy the seed adds at its spot.
+            for (map, rupee, copy) in silver::spots(self.romfs)? {
+                if let Some(poses) = maps.get_mut(map)
+                    && let Some(&pose) = poses.get(&rupee)
+                {
+                    poses.insert(copy, pose);
+                }
+            }
             self.areas.insert(*area, maps);
             let ice = placed::spots_in(self.romfs, area, &kinds::RED_ICE)?;
             self.ice.insert(*area, ice);
@@ -838,6 +846,25 @@ mod tests {
             };
             assert_eq!(beat, Some(Blow::Shot));
         }
+    }
+
+    #[test]
+    fn a_silver_rupee_is_found_where_its_rupee_stands() {
+        let Some([p]) = planned([held(
+            Check::SpiritTempleSilverRupeeHallSilverRupee3,
+            actor::OBJ_RUPEE_TOKEN_SILVER,
+            area::SPIRIT_TEMPLE,
+        )]) else {
+            return;
+        };
+        let Trigger::Open { map, face, .. } = &p.trigger else {
+            panic!("{:?}", p.trigger);
+        };
+        let romfs = zootr_game::game::dev_dump().unwrap();
+        let (_, rupee, _) = (silver::spots(&romfs).unwrap().into_iter())
+            .find(|(.., copy)| *copy == p.spot.hash)
+            .unwrap();
+        assert_eq!(*face, poses(area::SPIRIT_TEMPLE, map)[&rupee].at);
     }
 
     #[test]
