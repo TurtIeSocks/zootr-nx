@@ -705,7 +705,8 @@ track = ["market=vanilla"]
         assert_eq!((seven, extras.colors), (7, line(7)));
         let (drawn, extras) = painted("");
         assert_eq!(extras.colors, line(drawn), "drawn from {drawn}");
-        assert_ne!(extras.colors, line(0), "the colors of seed 0");
+        // Two numbers can draw one color, so only the number tells them apart.
+        assert_ne!(drawn, 0, "a number was drawn");
     }
 
     #[test]
