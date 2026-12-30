@@ -96,6 +96,7 @@
       "signingIdentity": "-",
       "entitlements": "../../crates/zootr-cli/live.entitlements"
     },
+    "linux": { "appimage": { "bundleMediaFramework": true } },
     "createUpdaterArtifacts": true
   },
   "plugins": {
