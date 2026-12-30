@@ -3,6 +3,20 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.46.1] - 2026-12-30
+
+### Fixed
+
+- The seven failing cells run and judge right
+- An enemy with a check waits for his soul whatever he holds
+- Link draws a Bombchu without the Power Bracelet
+- The Linux app packs what it needs to make a sound
+
+### Faster
+
+- Open each rule word once a world
+- Draw the key layouts side by side
+
 ## [0.46.0] - 2026-12-30
 
 Archipelago games started on v0.45.0 can't carry on in this release: the AP contract went from 15 to 17.
