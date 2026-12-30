@@ -14,6 +14,7 @@
 
 use super::*;
 use crate::flows::{Model, SET_STRING};
+use crate::grant;
 use crate::holders::gifts::givers::pedestal::*;
 use crate::known::{ActorName, EntryName, FlowName, ItemName, entry};
 use crate::opening::GEAR;
@@ -57,7 +58,9 @@ fn granting(
 
 /// The first pull with the door closed: its sword grant sets [`GOT`] when the
 /// pedestal holds the sword, and is taken out when it holds another `item`,
-/// which [`in_wake`] gives. Returns the grant left.
+/// which [`in_wake`] gives. The equipment swap behind it asks the pouch for
+/// the sword, which isn't there until a frame after its grant: asked at once,
+/// adult Link woke owning it with nothing on his back. Returns the grant left.
 pub(super) fn in_draw(romfs: &Romfs, flow: &mut Flowchart, item: &ItemName) -> Result<Option<u16>> {
     let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
     let at = flows::one(flow, at, format_args!("grants of {SWORD}"))?;
@@ -65,7 +68,8 @@ pub(super) fn in_draw(romfs: &Romfs, flow: &mut Flowchart, item: &ItemName) -> R
         return flows::step_over(flow, at).map(|()| None);
     }
     let next = flow.next(at);
-    let set = crate::chest_levels::setter(romfs)?.mark(flow, string(GOT), next)?;
+    let settled = grant::frame(&flows::timeline(romfs, POUCH)?)?.push(flow, [], next)?;
+    let set = crate::chest_levels::setter(romfs)?.mark(flow, string(GOT), Some(settled))?;
     flow.link(Link::Next(at), Some(set))?;
     Ok(Some(at))
 }
@@ -275,6 +279,13 @@ mod tests {
         let draw = written(&rewrites, FLOW);
         let next = draw.next(drawn(&draw)[0]).unwrap();
         assert!(flows::running_on(&draw, SET_BOOL, GAME_DATA, GOT).contains(&next));
+        // The equipment swap finds it in the pouch only a frame later.
+        let wait = draw.next(next).unwrap();
+        let pouch = flows::timeline(&romfs, POUCH).unwrap();
+        let frame = grant::frame(&pouch).unwrap();
+        assert!(flows::running(&draw, (&frame.actor.name, frame.name)).contains(&wait));
+        let gear = calls_to(&draw, &[call(GEAR, GEAR.entry())]);
+        assert!(gear.contains(&draw.next(wait).unwrap()));
         assert!(!rewrites.contains_key(&flows::rel(RAISED)));
         assert!(!has(&rewrites, WOKEN, GOT));
     }
