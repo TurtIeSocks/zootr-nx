@@ -8,7 +8,7 @@ use super::{NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
-use zootr_game::known::{ActorName, AreaName, MapName, Name, entry, field};
+use zootr_game::known::{ActorName, AreaName, MapName, Name, entry, field, flag};
 use zootr_game::placed;
 use zootr_game::world::Era;
 use zootr_logic::gates;
@@ -26,14 +26,14 @@ fn drivers(expr: &gates::Expr) -> Vec<ActorName> {
 
 impl Planner<'_> {
     /// The GameData values and quest steps that raise the chest, boss heart
-    /// container or enemy with placement hash `hash`, and the age it rises
-    /// for when only one can meet it.
+    /// container, enemy or breakable with placement hash `hash`, and the age
+    /// it rises for when only one can meet it.
     pub(super) fn appear(&mut self, hash: u64) -> Result<Raise> {
         if self.appear.is_none() {
             let gated = [
                 gates::trace(self.romfs)?,
                 gates::hearts(self.romfs)?,
-                gates::called(self.romfs, pickups::beaten)?,
+                gates::called(self.romfs, |h| pickups::beaten(h) || pickups::broken(h))?,
             ]
             .concat();
             self.drivers = (gated.iter())
@@ -92,6 +92,11 @@ impl Planner<'_> {
         }
         let flows = lazy(&mut self.flows, || Flows::load(self.romfs))?;
         let mut out: Ready = vec![];
+        // The barrier stands on without its own flag, and throws Link off
+        // the pots beside it (other machine, 2026-12-30).
+        if ready.contains(&flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090.to_string()) {
+            out.push(flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR.to_string());
+        }
         for flag in ready {
             let setters = (flows.charts.iter()).filter(|(name, chart)| {
                 name.starts_with(NPC) && flags::set_in(chart).any(|f| f == flag)
@@ -127,7 +132,7 @@ mod tests {
     use super::super::tests::{chest, held, planned};
     use super::*;
     use oot_api::{Check, SageOfSpirit, SageOfWater};
-    use zootr_game::known::{actor, area, flag, item};
+    use zootr_game::known::{actor, area, item};
     use zootr_ids::steps;
 
     #[test]
@@ -167,6 +172,19 @@ mod tests {
         let locked = flag::WATER_TEMPLE_DARK_LINK_ROOM_LOCKED.to_string();
         assert_eq!(raised(Check::WaterTemple3FDarkLink), [locked]);
         assert!(raised(Check::SFMGateChildWolfos).is_empty());
+    }
+
+    #[test]
+    fn the_barrier_pots_wait_for_the_barrier_to_be_gone() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let mut planner = Planner::new(&romfs);
+        let (ready, ..) = (planner.appear(Check::GanonsCastleBarrierPot2.hash())).unwrap();
+        let scene = flag::HAVE_PLAYED_EVENT_DM_INSIDE_GANON_CASTLE_0090.to_string();
+        assert_eq!(ready, [scene]);
+        let gone = flag::INSIDE_GANON_CASTLE_IS_ALL_BARRIER_CLEAR.to_string();
+        assert_eq!(planner.leaving(&ready).unwrap(), [gone]);
     }
 
     #[test]
