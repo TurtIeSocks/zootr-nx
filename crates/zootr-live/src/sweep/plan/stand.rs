@@ -1,0 +1,45 @@
+//! Checks Link gets from one spot, without walking nearer.
+
+use oot_api::Check;
+use zootr_game::warp::LIFT;
+
+/// Biggoron sits over the edge: a landing beside him falls off the mountain.
+const BEFORE_BIGGORON: [f32; 3] = [9.5, 208.0, -134.0];
+
+/// Where Link stands for each, on its floor. All found on the other machine,
+/// 2026-12-30.
+const STANDS: [(Check, [f32; 3]); 7] = [
+    // His carpet floats off the pier, over sand that swallows Link.
+    (Check::WastelandBombchuSalesman, [37.9, 90.5, 59.5]),
+    (Check::DMTBiggoron, BEFORE_BIGGORON),
+    (Check::DMTTradeBrokenSword, BEFORE_BIGGORON),
+    (Check::DMTTradeEyedrops, BEFORE_BIGGORON),
+    // Its web hangs under the tower's roof, and Link lands on top.
+    (Check::WaterTemple3FGSCentralPillar, [-1.2, 125.6, -7.9]),
+    // Its floor is an illusion up to 3 m in front.
+    (
+        Check::ShadowTempleB2EarlySilverRupeeRoomSign,
+        [97.1, 86.3, -36.7],
+    ),
+    // A metre in front is inside its base.
+    (Check::SpiritTemple1FLobbySign1, [3.7, 100.8, -11.7]),
+];
+
+/// Where Link lands to use the check with this hash, when only that will do.
+pub(in crate::sweep) fn at(hash: u64) -> Option<[f32; 3]> {
+    (STANDS.iter())
+        .find(|(check, _)| check.hash() == hash)
+        .map(|&(_, [x, y, z])| [x, y + LIFT, z])
+}
+
+/// Where Link warps first on his way to a check: a warp sweeps him along a
+/// straight line, and from the Deku Tree's entrance to its boss room that
+/// runs back out of the door (other machine, 2026-12-30).
+const DETOURS: [(Check, [f32; 3]); 1] = [(Check::DekuTreeB2QueenGohmaHeart, [0.2, 102.0, 10.0])];
+
+/// Where Link warps before he goes to the check with this hash, if anywhere.
+pub(in crate::sweep) fn by_way_of(hash: u64) -> Option<[f32; 3]> {
+    (DETOURS.iter())
+        .find(|(check, _)| check.hash() == hash)
+        .map(|&(_, at)| at)
+}

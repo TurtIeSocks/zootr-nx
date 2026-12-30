@@ -145,7 +145,7 @@ static SOLD: LazyLock<[Sold; 3]> = LazyLock::new(|| {
 /// the gift's vanilla item, and the step whose event showing it starts. A
 /// giver only talked to makes small talk (Granny, other machine,
 /// 2026-12-29).
-static SHOWN: [(&ItemName, &ItemName, Step); 8] = [
+static SHOWN: [(&ItemName, &ItemName, Step); 9] = [
     (
         item::ODD_MUSHROOM,
         item::COJIRO_CUCCO,
@@ -186,6 +186,11 @@ static SHOWN: [(&ItemName, &ItemName, Step); 8] = [
         item::EYE_DROP,
         SubEventGetSwordBigGoron::Step10,
     ),
+    (
+        item::SWORD_BIGGORON,
+        item::CLAIM_CHECK,
+        SubEventGetSwordBigGoron::Step11,
+    ),
 ];
 
 /// A halted giver: flow, halt, values, link spot, his spot.
@@ -198,10 +203,8 @@ type Halted = (
 );
 /// Givers the sweep stops first, as `(flow, halt, values, link, giver)`:
 /// the values that let him be stopped again and give again, and the `Name`s
-/// of the anchors his gift stands Link and him at. Link warps near the
-/// first and walks into reach of the second: once stopped, the rolling
-/// Goron stands up there (Mac, 2026-11-15: talked to from 1.5 m, his bomb
-/// bag given).
+/// of the anchors his gift stands Link and him at. Link talks from the
+/// first: once stopped, the rolling Goron stands up facing it.
 static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
     [(
         actor::NPC_GORON_006_CHILD.flow(),
@@ -209,6 +212,7 @@ static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
             actor: actor::NPC_GORON_006_CHILD,
             passing: flag::GORON_CITY_STOP_GORON006,
             hit: flag::GORON_CITY_BOMB_HITS_GORON006,
+            rests: flag::GORON_CITY_GORON006_ARRIVAL_STATUS,
         },
         [
             format!("{}=false", flag::GORON_CITY_BOMB_HITS_GORON006),

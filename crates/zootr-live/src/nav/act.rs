@@ -440,7 +440,7 @@ impl fmt::Display for Faced {
 /// in degrees. Once even when he faces it already, so the camera ends behind
 /// him and the stick is his. Never by ZL: it turned him to an enemy in
 /// reach, up to 170 degrees off (Hyrule Field, 2026-12-23).
-pub(super) fn square_up<M: Memory, I: Input>(
+pub(crate) fn square_up<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     at: [f32; 3],

@@ -6,13 +6,13 @@ use std::path::{Path, PathBuf};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
-use super::plan::{Blow, Halt, Planned, Trigger};
+use super::plan::{Blow, Planned, Trigger, stand};
 use super::ticks::Ticks;
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{
@@ -34,9 +34,7 @@ use zootr_edits::{fairies, fish, shops};
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
-use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
-use zootr_game::warp::{self, Side};
 use zootr_logic::holders::signs;
 
 mod arrive;
@@ -84,12 +82,6 @@ const STILL: usize = 5;
 /// their latch gets to set once they're beaten.
 const FOES_WITHIN: f32 = 60.0;
 const LATCH: Duration = Duration::from_secs(10);
-/// How long a rolling giver may take to pass his stopping spot: a lap of
-/// the rolling Goron's track is about 19 s (Mac, 2026-11-15).
-const LAP: Duration = Duration::from_secs(45);
-/// How often his passing is read: he crosses the spot in well under a
-/// second.
-const PASSING: Duration = Duration::from_millis(50);
 /// How pressing through a spot's event went. It isn't the verdict, which
 /// comes from what changed in GameData: only a broken event stands over
 /// that.
@@ -198,6 +190,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let item = ItemName::of(&p.spot.item);
         let watch = Watch::new(self.gd, &pouch_table(self.romfs)?, &item)?;
         self.calm()?;
+        // A holder under water leaves the Iron Boots on while its event plays.
+        // Off now, before setup can make Link a child, who can't change them.
+        gear::wear(self.dev, self.gd, &mut *self.input, false)?;
         if let Trigger::Open { steps, .. } = &p.trigger {
             for (challenge, step) in steps {
                 self.calmly(|dev| dev.step(challenge, step))?;
@@ -209,9 +204,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let unset = self.ready(p)?;
         self.setup(p, self.spent || !unset.is_empty())?;
         let cleared = self.ready(p)?;
-        // The boots come off: a holder under water puts them on itself.
         self.calm()?;
-        gear::wear(self.dev, self.gd, &mut *self.input, false)?;
+        if let Some(way) = stand::by_way_of(p.spot.hash) {
+            self.calmly(|dev| dev.warp(way))?;
+        }
         if let Trigger::Open {
             first: Some(event), ..
         } = &p.trigger
@@ -317,6 +313,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             }
             _ => self.alone(&landed)?,
         };
+        // Breaking it can start a talk that isn't the get's, and its item
+        // lies where it fell: Goron City's stick pot (other machine,
+        // 2026-12-30).
+        if let (Step::Unresolved, Some(near)) = (&step, dropped) {
+            self.finish("B", None)?;
+            self.fetch(&p.spot, near, &landed, evidence)?;
+            step = self.alone(&landed)?;
+        }
         let mut lesson = None;
         if let Step::Unresolved = step {
             (step, lesson) = self.judged(p, name, &landed, evidence)?;
@@ -329,7 +333,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             Trigger::Open { wield: Some(w), .. } => Some(w.item),
             t => t.given().filter(|i| !watch.items.contains(i)),
         };
-        if let Some(item) = lent {
+        let dived = (gear::DIVING.into_iter()).filter(|i| !watch.items.contains(i));
+        for item in lent.into_iter().chain(dived) {
             changes.retain(|c| !wielded(c, item));
         }
         let cleared_lines = (cleared.iter()).map(|f| format!("{f} cleared by the map load"));
@@ -547,7 +552,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Open, talk or play: whatever starts the spot's event. A holder is
     /// used as `zootr dev use` does, from a warp near it.
     fn trigger(&mut self, p: &Planned, name: &str, evidence: &mut Evidence) -> Result<()> {
-        let (mut at, face, here, halt, sides) = match &p.trigger {
+        let (at, face, here, halt, sides) = match &p.trigger {
             Trigger::Open {
                 at, face, sides, ..
             } => (*at, *face, false, None, sides.as_slice()),
@@ -557,13 +562,18 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 counter,
                 halt,
                 ..
-            } => (*at, *face, *counter, *halt, &[][..]),
+            } => (*at, *face, *counter || halt.is_some(), *halt, &[][..]),
             Trigger::Play {
                 event, melody, at, ..
-            } => return self.start_play(event, *melody, *at, evidence),
+            } => {
+                let at = stand::at(p.spot.hash).or(*at);
+                return self.start_play(event, *melody, at, evidence);
+            }
             Trigger::Skip(_) => return Ok(()),
         };
         if let Some(halt) = &halt {
+            // He only comes to his spot while Link is by it.
+            self.calmly(|dev| dev.warp(at))?;
             self.halt(halt)?;
         }
         if fish::is_holder(&p.spot.holder) {
@@ -587,24 +597,16 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         }
         let level = here::level(self.dev, self.romfs)?;
         let graph = level.graph();
-        let stopped: Placement;
         let holder = match &halt {
-            Some(halt) => {
-                stopped = stopped_at(&level, halt, face)?;
-                &stopped
-            }
-            None => {
-                let placed = level.standing_at(face)?;
-                match self.strayed(p, placed)? {
-                    Some(there) => {
-                        at = warp::landing(&there.pose, Side::Front);
-                        stopped = there;
-                        &stopped
-                    }
-                    None => placed,
-                }
-            }
+            Some(halt) => stopped_at(&level, halt, face)?,
+            None => level.standing_at(face)?.clone(),
         };
+        let picked = stand::at(p.spot.hash);
+        let ((holder, at), here) = match picked {
+            Some(at) => ((holder, at), true),
+            None => (self.strayed(p, holder, at)?, here),
+        };
+        let holder = &holder;
         // Up on a pillar: stand on it and take it from there.
         let aloft = graphs::aloft(&graph, holder);
         let spots = match (aloft, here) {
@@ -622,6 +624,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             if let Trigger::Open { wield: Some(w), .. } = &p.trigger {
                 self.wield(w, p, name, evidence)?;
             }
+            // After a warp the game's heading can say he faces a giver while
+            // his back is to them: the carpet merchant (other machine,
+            // 2026-12-30).
+            if picked.is_some() || halt.is_some() {
+                nav::act::square_up(self.dev, &mut *self.input, holder.pose.at)?;
+            }
             let shot = self.frame(p, name, "use");
             let mut drive = Drive::new(self.dev, &mut *self.input);
             drive.side = p.side;
@@ -632,12 +640,16 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 false => drive.touch(&graph, holder, shot)?,
             };
             evidence.shots.extend(used.shot.clone());
-            let fell = voided(&used);
+            let again = match &used.result {
+                _ if voided(&used) => Some("the warp beside it didn't hold"),
+                Touch::Nothing if self.untouched(p, holder, face)? => Some("nothing came of it"),
+                _ => None,
+            };
             evidence.used = Some(used);
-            if !fell || i + 1 == spots.len() {
+            let Some(why) = again.filter(|_| i + 1 < spots.len()) else {
                 break;
-            }
-            eprintln!("    {name}: the warp beside it didn't hold, another side");
+            };
+            eprintln!("    {name}: {why}, another side");
         }
         if let Trigger::Talk {
             then: Some(button), ..
@@ -696,20 +708,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn equip(&mut self, item: &'static ItemName) -> Result<()> {
         self.calm()?;
         gear::equip(self.dev, self.gd, &mut *self.input, item)
-    }
-
-    /// Stop a giver who rolls a track: wait for him to pass the one spot
-    /// he can be stopped at, then set what a bomb hit there sets.
-    fn halt(&self, halt: &Halt) -> Result<()> {
-        let game = self.dev.game();
-        let passing = live::hash(halt.passing)?;
-        let passed = poll(LAP, PASSING, || Ok(game.get(self.gd, passing)? == "true"))?;
-        ensure!(
-            passed,
-            "{} didn't pass his stopping spot in {LAP:?}",
-            halt.actor
-        );
-        game.set(live::hash(halt.hit)?, "true")
     }
 
     /// Talk, A through it, then press `button`: what the giver waits for

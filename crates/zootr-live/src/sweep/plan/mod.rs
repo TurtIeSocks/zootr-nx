@@ -7,7 +7,7 @@ use anyhow::{Context, Result};
 use ounce_romfs::Romfs;
 
 use super::wield::{self, Wield};
-use landing::{around, away_from, clear_landing, neighbours, off_line};
+use landing::{around, away_from, clear_landing, gaps, neighbours, off_line};
 use room::{drain, noted, water};
 use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::cows::{self, Cow};
@@ -32,6 +32,7 @@ mod landing;
 mod quest;
 mod room;
 mod shop;
+pub(super) mod stand;
 
 /// What `slot` holds, `load`ed into it the first time it's asked for.
 fn lazy<T>(slot: &mut Option<T>, load: impl FnOnce() -> Result<T>) -> Result<&T> {
@@ -112,6 +113,16 @@ impl Blow {
             _ => pickups::beaten(holder).then_some(Blow::Life),
         }
     }
+
+    /// Whether what it brings down is a rock as big as Link.
+    fn heavy(self) -> bool {
+        matches!(self, Blow::Bomb | Blow::Hammer | Blow::Lift)
+    }
+
+    /// Whether only a child or only an adult can deal it.
+    fn child(self) -> Option<bool> {
+        (self == Blow::Hammer).then_some(false)
+    }
 }
 
 /// How a spot is made to give its item.
@@ -145,6 +156,9 @@ pub enum Trigger {
         /// Every side to use a broken holder from, best first, for when the
         /// planned one has no floor: the crater box's left lies over lava.
         sides: Vec<Side>,
+        /// Where Link can stand round a heavy rock, clear of the rocks
+        /// beside it, the clearest first.
+        gaps: Vec<[f32; 3]>,
         /// The enemy placements beaten for real once landed, when beating
         /// them is all the holder's gate waits on.
         foes: Vec<u64>,
@@ -300,6 +314,7 @@ impl Planned {
             near: vec![],
             wield: None,
             sides: vec![],
+            gaps: vec![],
             foes: vec![],
             latch: vec![],
         })
@@ -309,14 +324,15 @@ impl Planned {
 const NPC: &str = "Npc_";
 /// How the sweep stops a giver who rolls a track: the Bool true while he
 /// passes the one spot he can be stopped at, and the Bool a bomb hit there
-/// sets, which stops him where he is. A hit anywhere else only counts a
-/// miss (Mac, 2026-11-15).
+/// sets, which stops him where he is (Mac, 2026-11-15).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Halt {
     /// His actor, to find his placement by.
     pub actor: &'static ActorName,
     pub passing: &'static FlagName,
     pub hit: &'static FlagName,
+    /// True once he has come to rest.
+    pub rests: &'static FlagName,
 }
 
 /// Where the placement named `label` stands in `map`.
@@ -498,10 +514,13 @@ impl Planner<'_> {
 
     /// A chest, a scrub, a pot or a pickup lying out: beside the actor with
     /// the spot's hash, in the child map before the adult one, or the map of
-    /// the only age its gate opens for. And the side to land on: a broken
+    /// the only age its gate opens for or that can bring it down. And the
+    /// side to land on: a broken
     /// holder is struck from the one that keeps its neighbours behind Link.
     fn placed(&mut self, spot: &Spot) -> Result<(Trigger, Option<bool>, Side)> {
         let (raise, steps, age) = self.appear(spot.hash)?;
+        let beat = Blow::on(&spot.holder);
+        let age = age.or(beat.and_then(Blow::child));
         let raise = [self.leaving(&raise)?, raise].concat();
         let foes = self.foes.get(&spot.hash).cloned().unwrap_or_default();
         let (raise, latch) = if foes.is_empty() {
@@ -553,6 +572,16 @@ impl Planner<'_> {
                     _ if broken => away_from(pose, &near_at),
                     _ => vec![],
                 };
+                let gaps = match beat.is_some_and(Blow::heavy) {
+                    true => {
+                        let placed = self.placements(&map)?;
+                        let rocks = (placed.iter())
+                            .filter(|p| Blow::on(&p.name).is_some_and(Blow::heavy))
+                            .map(|p| p.pose.at);
+                        gaps(face, rocks)
+                    }
+                    false => vec![],
+                };
                 let side = sides.first().copied().unwrap_or_default();
                 let trigger = if scrub {
                     Trigger::Talk {
@@ -575,15 +604,16 @@ impl Planner<'_> {
                         at,
                         face,
                         broken,
-                        beat: Blow::on(&spot.holder),
+                        beat,
                         near,
                         wield,
                         sides,
+                        gaps,
                         foes,
                         latch,
                     }
                 };
-                (trigger, era, side)
+                (trigger, era.or(age), side)
             }
         })
     }
@@ -885,6 +915,8 @@ mod tests {
             let Some(name) = rock.find() else { return };
             assert_eq!(Blow::on(name), Some(by), "{name}");
         }
+        assert_eq!(Blow::Hammer.child(), Some(false), "only an adult swings it");
+        assert_eq!(Blow::Bomb.child(), None);
     }
 
     #[test]

@@ -133,6 +133,36 @@ fn spots<M: Memory>(dev: &Dev<M>) -> Result<HashMap<u64, [f32; 3]>> {
         .collect())
 }
 
+/// How far a placement's live actor is from its placed spot before it
+/// counts as standing elsewhere, in m.
+const ELSEWHERE: f32 = 0.5;
+
+/// `placed` where its live actor stands and as it faces now, when that's
+/// elsewhere: the bean salesman sits 2 m from his placed spot, and Link
+/// talked to the soil (other machine, 2026-12-30).
+pub fn elsewhere<M: Memory>(dev: &Dev<M>, placed: &Placement) -> Result<Option<Placement>> {
+    let hash = placed.hash;
+    let Some(actor) = scene(dev)?
+        .into_iter()
+        .find(|a| hash.is_some() && a.hash == hash)
+    else {
+        return Ok(None);
+    };
+    let far = dist(actor.pos, placed.pose.at) > ELSEWHERE;
+    (far.then(|| Ok(stood(placed, &actors::pose(dev.game(), actor.at)?)))).transpose()
+}
+
+/// `placed` at a live actor's `pose`: its position, then its rotation row
+/// by row, whose third column is its front.
+fn stood(placed: &Placement, pose: &[f32; 12]) -> Placement {
+    let (x, z) = (pose[5], pose[11]);
+    let mut now = placed.clone();
+    now.pose.at = [pose[0], pose[1], pose[2]];
+    // Turned as a placement is: its front is x's other way round.
+    now.pose.rotate = [0.0, (-x).atan2(z), 0.0];
+    now
+}
+
 /// `map`'s placements as the game has them now: each where its live
 /// actor stands (a block pushed), else where a flag moved it (a platform
 /// lowered), else at its placed spot. With them, the hashes of those a flag
@@ -260,6 +290,7 @@ mod tests {
     use super::*;
     use crate::dev::tests::playing;
     use zootr_derive::nav::fixture::placed;
+    use zootr_game::warp;
     use zootr_game::world::Presence;
 
     #[test]
@@ -282,6 +313,19 @@ mod tests {
         assert_eq!(out, BTreeSet::from([2]));
         let (_, out) = standing(all(), &live, &still, |_| None);
         assert!(out.is_empty(), "a flag with no value says nothing");
+    }
+
+    #[test]
+    fn a_person_elsewhere_is_faced_from_the_front_he_has_now() {
+        let him = placed("Npc_Fake", Some(1), [0.0; 3]);
+        // Facing east at 2, 1, 3.
+        let rows = [0.0, 0.0, 1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 0.0];
+        let mut pose = [2.0, 1.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+        pose[3..].copy_from_slice(&rows);
+        let now = stood(&him, &pose);
+        assert_eq!(now.pose.at, [2.0, 1.0, 3.0]);
+        let [x, _, z] = warp::landing_at(&now.pose, warp::Side::Front, 1.0);
+        assert!((x - 3.0).abs() < 1e-5 && (z - 3.0).abs() < 1e-5, "{x} {z}");
     }
 
     #[test]

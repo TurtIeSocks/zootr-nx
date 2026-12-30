@@ -3,22 +3,28 @@
 
 use std::time::Duration;
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, anyhow, ensure};
 use ounce_formats::vec3::flat;
 
 use super::Sweeper;
+use super::drop::DROPPED;
 use crate::dev::aim::Weapon;
 use crate::dev::slay::{Refused, enemy};
-use crate::dev::{self, Dev, stand};
+use crate::dev::stand::{self, Spot};
+use crate::dev::{self, Dev, evidence};
 use crate::nav::breach::{Came, SET_DOWN, Wall, blow};
 use crate::nav::drive::Drive;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::plan::{Blow, Planned, Trigger};
 use crate::sweep::verdict::Evidence;
+use crate::target::Target;
 use zootr_derive::nav::kinds;
 use zootr_edits::fish;
 use zootr_game::known::{ItemName, item};
+use zootr_game::placed::Placement;
+use zootr_game::warp::Side;
+use zootr_game::worded::Worded;
 use zootr_ids::grid::STICK_BAGS;
 
 /// What lifts a silver rock, and a gold one.
@@ -34,6 +40,21 @@ const AT_FOOT: f32 = 1.0;
 const LIFTS: usize = 4;
 /// How far round a holder enemies are beaten before Link uses it, in m.
 const CLEAR: f32 = 15.0;
+
+/// Where Link is warped to be beside `p`'s rock, the best first: each gap
+/// round it, then each side, which can still hold him when the map can't
+/// vouch for it.
+fn round(p: &Planned) -> Vec<(Target, Spot)> {
+    let gaps = match &p.trigger {
+        Trigger::Open { gaps, .. } => gaps.as_slice(),
+        _ => &[],
+    };
+    let sides = Side::ALL.iter().map(|&side| Spot::Side(side));
+    let sides = std::iter::once(Spot::Auto).chain(sides);
+    (gaps.iter().map(|&at| (at.into(), Spot::Auto)))
+        .chain(sides.map(|spot| (p.spot.hash.into(), spot)))
+        .collect()
+}
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Put what brings `p`'s holder down in Link's hands, when it takes more
@@ -78,7 +99,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             Blow::Lift => {
                 // Both: the one the holder gives is taken away again.
                 (GAUNTLETS.iter()).try_for_each(|g| self.dev.give_item(self.gd, g, 1))?;
-                self.beside(p)?;
+                self.by_rock(p)?;
                 self.clear()
             }
             Blow::Life | Blow::Sword => Ok(()),
@@ -96,8 +117,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         name: &str,
         evidence: &mut Evidence,
     ) -> Result<()> {
-        self.beside(p)?;
-        self.close_up(face)?;
         let boulder = Wall {
             name: p.spot.holder.clone(),
             hash: p.spot.hash,
@@ -107,10 +126,38 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             _ => SET_DOWN,
         };
         let map = self.dev.map()?;
-        let came = blow(self.dev, &mut *self.input, &boulder, &map, presses)?;
-        self.shot(p, name, "broken", evidence);
-        ensure!(came == Came::Broken, "it still stands");
-        Ok(())
+        // One side can land him on it, or behind a rock beside it (Goron
+        // City's maze, other machine, 2026-12-30).
+        let mut last = Ok(());
+        for (target, spot) in round(p) {
+            last = self.beside(&target, spot);
+            if last.is_err() {
+                continue;
+            }
+            self.close_up(face)?;
+            let came = blow(self.dev, &mut *self.input, &boulder, &map, presses)?;
+            self.shot(p, name, "broken", evidence);
+            if came == Came::Broken {
+                return Ok(());
+            }
+            last = Err(anyhow!("it still stands"));
+        }
+        last
+    }
+
+    /// Whether `holder` still stands with nothing `p` drops lying near
+    /// `face`: what Link just did there came to nothing.
+    pub(super) fn untouched(
+        &self,
+        p: &Planned,
+        holder: &Placement,
+        face: [f32; 3],
+    ) -> Result<bool> {
+        let Some(hash) = holder.hash else {
+            return Ok(false);
+        };
+        Ok(evidence::live(self.dev, hash)?.is_some()
+            && self.lies(&p.spot, face, DROPPED)?.is_none())
     }
 
     /// Lift `p`'s heavy rock, at `face`, and throw it, again while it stands:
@@ -140,13 +187,22 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok(())
     }
 
-    /// Warp clear of `p`'s rock. A landing planned from its middle lies
-    /// inside it, and the game pushed Link out by another rock (Goron City's
-    /// maze, other machine, 2026-12-30).
-    fn beside(&mut self, p: &Planned) -> Result<()> {
+    /// Warp to the first spot round `p`'s rock that holds Link.
+    fn by_rock(&mut self, p: &Planned) -> Result<()> {
+        let mut last = Ok(());
+        for (target, spot) in round(p) {
+            last = self.beside(&target, spot);
+            if last.is_ok() {
+                break;
+            }
+        }
+        last
+    }
+
+    /// Warp to `spot` of `target`, and see that it holds Link.
+    fn beside(&mut self, target: &Target, spot: Spot) -> Result<()> {
         let romfs = self.romfs;
-        let warped =
-            self.calmly(|dev| stand::warp(dev, romfs, &p.spot.hash.into(), Default::default()))?;
+        let warped = self.calmly(|dev| stand::warp(dev, romfs, target, spot))?;
         ensure!(
             warped.thrown.is_none() && warped.fell.is_none(),
             "no spot beside it holds Link: {warped}"
