@@ -1,8 +1,10 @@
-//! A song calling up a dealt fairy calls it up as a loose fairy drawing its
-//! item (fairies spec, decision 8).
+//! A song calling up a fairy with a check calls it up as a loose fairy, which
+//! draws the item it's dealt (fairies spec, decision 8). One keeping its
+//! Fairy too: a spirit heals Link with no take, so its check never marked
+//! (Kokiri Forest's third stone, Mac, 2026-12-30).
 //!
-//! Each Gossip Stone over a dealt fairy, and each song spot under one,
-//! stands as a clone running an entry of its own, a copy of its actor's
+//! Each Gossip Stone over a fairy, and each song spot under one, stands as
+//! a clone running an entry of its own, a copy of its actor's
 //! song entry. Where that one would call the spirit up, the copy asks the
 //! fairy's `Got`: unset, it sets the fairy's `Called` and ends, and the
 //! fairy's copies stand by `Called` ([`super::display`]). Set, it runs on
@@ -10,18 +12,15 @@
 //!
 //! The soft soils' song can't be cloned that way: their planting flow names
 //! them by actor. Where it calls a bean's spirit up, the soils' one entry
-//! sets every dealt bean's `Called`, and each bean's copies also stand by
+//! sets every bean's `Called`, and each bean's copies also stand by
 //! its own soil being planted ([`Call::stands`]).
-
-use std::collections::HashMap;
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{BymlDoc, EventKind, Flowchart};
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use super::{Fairy, SOILS, STONE, STORM_SPOT, SUN_SPOT, kept};
+use super::{Fairy, SOILS, STONE, STORM_SPOT, SUN_SPOT};
 use crate::actors::Tables;
-use crate::checks::Dropped;
 use crate::flows::{self, GAME_DATA, IS_BOOL, Rewrites, param, string};
 use crate::gamedata::{GameData, Op};
 use crate::known::{ActorName, EntryName, FlagName, actor, entry, flag};
@@ -66,8 +65,7 @@ static CALLERS: [(&ActorName, Rises); 3] = [
     (STORM_SPOT, AT_SPOT),
 ];
 
-/// A called spirit dealt another item, and its number among every called
-/// spirit.
+/// A called spirit, and its number among them.
 pub struct Call<'a> {
     pub fairy: &'a Fairy,
     index: usize,
@@ -99,11 +97,10 @@ impl Call<'_> {
     }
 }
 
-/// The called spirits `drops` deals another item than their Fairy.
-pub fn calls<'a>(fairies: &'a [Fairy], drops: &HashMap<u64, Dropped>) -> Vec<Call<'a>> {
+/// The called spirits of `fairies`.
+pub fn calls(fairies: &[Fairy]) -> Vec<Call<'_>> {
     (fairies.iter().filter(|f| f.is_called()))
         .enumerate()
-        .filter(|(_, f)| !kept(drops, f))
         .map(|(index, fairy)| Call { fairy, index })
         .collect()
 }
@@ -169,7 +166,7 @@ pub fn give(rewrites: &mut Rewrites, calls: &[Call]) -> Result<()> {
     beans(rewrites, &events, calls)
 }
 
-/// The soils' song sets each dealt bean's `Called` where it would call a
+/// The soils' song sets each bean's `Called` where it would call a
 /// spirit up, then goes on.
 fn beans(rewrites: &mut Rewrites, events: &BymlDoc, calls: &[Call]) -> Result<()> {
     let beans: Vec<_> = calls.iter().filter(|c| c.fairy.soil.is_some()).collect();
@@ -236,13 +233,7 @@ mod tests {
     use crate::fairies::find;
     use crate::flows::SET_BOOL;
     use crate::game::dev_dump;
-    use crate::known::{Name, item};
-
-    fn hookshot_everywhere(fairies: &[Fairy]) -> HashMap<u64, Dropped> {
-        (fairies.iter())
-            .map(|f| (f.hash, Dropped::from(item::HOOKSHOT)))
-            .collect()
-    }
+    use crate::known::Name;
 
     /// The Bool event `at` asks or sets, and where it goes next.
     fn bool_at(flow: &Flowchart, at: u16) -> (Option<&str>, Vec<(u32, u16)>, Option<u16>) {
@@ -262,12 +253,6 @@ mod tests {
         };
         let a = flow.actor_of(*actor);
         (&*a.name, &*a.actions[*action as usize]) == (SET_BOOL.0.get(), SET_BOOL.1.get())
-    }
-
-    fn given(romfs: &Romfs) -> (Vec<Fairy>, HashMap<u64, Dropped>) {
-        let fairies = find(romfs).unwrap();
-        let drops = hookshot_everywhere(&fairies);
-        (fairies, drops)
     }
 
     /// The flow `actor`'s song runs in once `calls` are given, and its entry.
@@ -290,8 +275,8 @@ mod tests {
     #[test]
     fn a_stone_or_a_spot_calls_its_dealt_fairy_only_once_it_has_given() {
         let Some(romfs) = dev_dump() else { return };
-        let (fairies, drops) = given(&romfs);
-        let calls = calls(&fairies, &drops);
+        let fairies = find(&romfs).unwrap();
+        let calls = calls(&fairies);
         let mut rewrites = Rewrites::new(&romfs);
         give(&mut rewrites, &calls).unwrap();
         let mut seen = Vec::new();
@@ -332,8 +317,8 @@ mod tests {
     #[test]
     fn a_soils_storms_calls_every_dealt_bean() {
         let Some(romfs) = dev_dump() else { return };
-        let (fairies, drops) = given(&romfs);
-        let calls = calls(&fairies, &drops);
+        let fairies = find(&romfs).unwrap();
+        let calls = calls(&fairies);
         let beans: Vec<_> = calls.iter().filter(|c| c.fairy.soil.is_some()).collect();
         assert_eq!(beans.len(), 20);
         assert!(beans.iter().all(|c| c.caller().is_none()));

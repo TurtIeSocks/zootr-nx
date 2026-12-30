@@ -396,7 +396,7 @@ impl<'a> Parts<'a> {
         fields.extend(crate::statues::scenes::fields(new_game));
         fields.extend(crate::moat::fields(new_game));
         crate::signs::rows(romfs, &mut events, &self.reads.signs)?;
-        let calls = crate::fairies::call::calls(&self.reads.fairies, drops);
+        let calls = crate::fairies::call::calls(&self.reads.fairies);
         crate::fairies::call::write(romfs, builder, tables, &mut events, &calls)?;
         self.reads.twins.events(&mut events)?;
         self.reads.levels.events(&mut events)?;

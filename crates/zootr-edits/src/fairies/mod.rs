@@ -11,7 +11,8 @@
 //!
 //! Each fairy has its `Rando_Fairy_Got` Bool ([`flags`]), which the
 //! tracker reads and its placement copies stand by. A spirit a song calls
-//! up, dealt another item, rises as a loose fairy drawing it ([`call`]).
+//! up rises as a loose fairy until it gives, drawing the item it's dealt
+//! ([`call`]).
 
 #[cfg(test)]
 pub(crate) mod built;
@@ -35,7 +36,8 @@ pub use crate::holders::fairies::*;
 /// What each fairy shows: one dealt another item draws it, a step at a
 /// time, until it gives, then stands plain, as a fish does. A stone's spirit
 /// draws it as a loose fairy once called, its stone a clone calling it
-/// ([`call`]). One keeping its Fairy stands as it is.
+/// ([`call`]). One keeping its Fairy stands as it is, but a spirit's take
+/// tells the hook nothing: called, it's a plain loose fairy, whose does.
 pub fn display(
     romfs: &Romfs,
     fairies: &[Fairy],
@@ -43,7 +45,7 @@ pub fn display(
     items: &Items,
 ) -> Result<Display> {
     let mut display = Display::empty(shows);
-    let calls = call::calls(fairies, drops);
+    let calls = call::calls(fairies);
     let gd = match calls.iter().any(|c| c.fairy.soil.is_some()) {
         true => Some(crate::gamedata::GameData::load(romfs)?),
         false => None,
@@ -52,7 +54,7 @@ pub fn display(
         let (f, at) = (c.fairy, c.fairy.called_at());
         let item = checks::item_at(drops, f.hash, VANILLA);
         let spot = |drawn: &str| {
-            let spot = f.spot(drawn, false);
+            let spot = f.spot(drawn, *VANILLA == *drawn);
             match drawn == f.actor {
                 true => spot,
                 false => Spot {
@@ -245,7 +247,35 @@ mod tests {
             assert_eq!((spot.known, spot.open, spot.map), (touched, false, map));
         }
         // Its stone, a clone running the call.
-        let c = &call::calls(&fairies, &drops)[0];
+        let calls = call::calls(&fairies);
+        let c = calls.iter().find(|c| c.fairy.hash == spirit.hash).unwrap();
         assert_eq!(gyaml(spirit.caller.unwrap().hash), c.caller().unwrap());
+    }
+
+    /// Its own take is no take the hook sees, so it's never the one to tick
+    /// the check.
+    #[test]
+    fn a_stone_spirit_keeping_its_fairy_rises_as_a_plain_loose_fairy() {
+        use crate::checks::copy_hash;
+        let Some(romfs) = dev_dump() else { return };
+        let fairies = find(&romfs).unwrap();
+        let spirit = (fairies.iter())
+            .find(|f| f.caller.is_some_and(|c| c.actor == STONE))
+            .unwrap();
+        let new_game = NewGame::default();
+        let items = Items::new(&new_game, &[]);
+        let one = std::slice::from_ref(spirit);
+        let d = display(&romfs, one, &HashMap::new(), &items).unwrap();
+        let rises = copy_hash(spirit.hash, 1);
+        assert_eq!(d.copies(), [(spirit.hash, rises)]);
+        assert!(d.looks().is_empty(), "it draws nothing");
+        let spot = d.spots.iter().find(|s| s.placed == rises).unwrap();
+        assert_eq!(spot.name, Spot::name_hash(VANILLA.get().as_bytes()));
+        assert_eq!(spot.flag, murmur3(spirit.got()));
+        assert_eq!(spot.known, 0, "its heal is the give");
+        let (_, stands) = d.exps.iter().find(|(n, _)| *n == shows(rises)).unwrap();
+        for bool in [spirit.called(), spirit.got()] {
+            assert!(stands.contains(&crate::gamedata::Op::Bool(murmur3(bool))));
+        }
     }
 }
