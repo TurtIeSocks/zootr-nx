@@ -1,6 +1,5 @@
 //! Every item a seed deals has an item kind, so the grid tries its sort.
 
-use super::grid::{ICE_TRAP, ITEMS};
 use zootr_content::ice_traps;
 use zootr_edits::inventory;
 use zootr_game::game::dev_dump;
@@ -8,6 +7,10 @@ use zootr_game::known::{self, ItemName, item, ours};
 use zootr_ids::grid::{BOMB_BAGS, NUT_BAGS, STICK_BAGS, Section};
 use zootr_ids::settings::{KeyMode, Settings, every_shuffle};
 use zootr_ids::{ammo, bottles, progressive};
+use zootr_live::sweep::gauntlet::{
+    grid::{ICE_TRAP, ITEMS},
+    settings,
+};
 use zootr_logic::holders::silver;
 use zootr_logic::keys::{self, KeyModes, KeyPlace, maps};
 
@@ -127,7 +130,7 @@ fn modes(settings: &Settings) -> KeyModes {
 fn every_pool_item_has_a_kind() {
     let Some(romfs) = dev_dump() else { return };
     let mut missing: Vec<String> = vec![];
-    for settings in [super::settings().unwrap(), every_shuffle()] {
+    for settings in [settings().unwrap(), every_shuffle()] {
         let modes = modes(&settings);
         let pool = zootr_seed::generate::plando::options(&romfs, &settings, &Default::default());
         let items = pool
@@ -151,7 +154,7 @@ fn every_pool_item_has_a_kind() {
 #[test]
 fn every_kind_s_item_is_of_that_kind() {
     zootr_game::needs_names!();
-    let modes = modes(&super::settings().unwrap());
+    let modes = modes(&settings().unwrap());
     for k in &ITEMS {
         assert_eq!(kind_of(&k.item(), &modes), Some(k.name));
     }
