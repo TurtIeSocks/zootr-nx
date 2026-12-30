@@ -4,7 +4,7 @@
 use anyhow::Result;
 
 use super::quest::quests;
-use super::room::{noted, water};
+use super::room::{heard, noted, water};
 use super::{Blow, NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
@@ -59,8 +59,9 @@ impl Planner<'_> {
     }
 
     /// The values the holder of `spot` in `map` waits on besides its gate's:
-    /// the note its chest reads, the room's water, and what brings out an
-    /// enemy to `beat`, as the bugs do a Gold Skulltula in a soil.
+    /// the note its chest reads, the room's water, a scene to keep from
+    /// starting, and what brings out an enemy to `beat`, as the bugs do a
+    /// Gold Skulltula in a soil.
     pub(super) fn waits(
         &mut self,
         map: &MapName,
@@ -70,7 +71,7 @@ impl Planner<'_> {
         let placed = self.placements(map)?;
         let foe = (placed.iter()).find(|p| beat.is_some() && p.hash == Some(spot.hash));
         let out = self.bring(foe.and_then(|p| p.presence.as_ref()))?.1;
-        Ok([out, noted(&spot.holder), water(map)].concat())
+        Ok([out, noted(&spot.holder), water(map), heard(map)].concat())
     }
 
     /// What Link wields before he uses the holder of `spot` at `face` in

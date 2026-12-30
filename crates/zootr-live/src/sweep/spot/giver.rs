@@ -43,6 +43,8 @@ const HALTS: usize = 4;
 /// How long a giver gets to come to a stand: Anju walks to the fence as her
 /// map loads, over about 2 s (other machine, 2026-12-30).
 const SETTLES: Duration = Duration::from_secs(10);
+/// How long a talk takes to open after A.
+const OPENS: Duration = Duration::from_secs(2);
 /// How little a giver moves in a beat once they stand, in m.
 const STOOD: f32 = 0.05;
 
@@ -82,6 +84,17 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let off = flat(at, holder.pose.at);
         let at = landing_at(&facing(&now.name, &now.pose), Side::Front, off);
         Ok((now, at))
+    }
+
+    /// Whether A opens `p`'s talk where Link stands. A giver's own body can
+    /// stop him too far off for a use to press it, with "Talk" up: Medigoron
+    /// and the Market beggar (other machine, 2026-12-30).
+    pub(super) fn answered(&mut self, p: &Planned) -> Result<bool> {
+        if !matches!(p.trigger, Trigger::Talk { .. }) {
+            return Ok(false);
+        }
+        self.input.press("A")?;
+        poll(OPENS, BEAT / 4, || Ok(self.dev.state()?.event))
     }
 
     /// `holder` where they come to a stand, when that's off their placement.

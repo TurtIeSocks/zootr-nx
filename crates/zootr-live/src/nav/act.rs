@@ -282,9 +282,11 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         // door's frame can stop Link short of his spot.
         let off = dist(self.sense.link()?, placement.pose.at);
         let (short, reach) = match act {
-            Act::Face { .. } => (Some(off), REACH),
-            // A roll's run-up starts further off than REACH.
-            Act::Break { stand, .. } | Act::Shake { stand, .. } => (Some(off), REACH.max(stand)),
+            // A roll's run-up starts further off than REACH, and so does a
+            // talk with someone as big as Medigoron.
+            Act::Face { stand } | Act::Break { stand, .. } | Act::Shake { stand, .. } => {
+                (Some(off), REACH.max(stand))
+            }
             _ => (went.left, REACH),
         };
         let reached = within_reach(&went, short, reach);

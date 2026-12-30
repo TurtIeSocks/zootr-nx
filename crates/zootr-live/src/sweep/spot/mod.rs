@@ -121,11 +121,11 @@ pub struct Sweeper<'a, I, J> {
     pub spent: bool,
 }
 
-/// The GameData values a spot writes before its teleport and holds through
-/// the load: its trigger's ready values, then each quest step it needs, as
-/// the step's save copy `Step_<challenge>`. Gates read that copy (a
-/// keeper's presence). The copy is one write held through the load, where
-/// a step run through the quest system is an event of its own.
+/// The GameData values a spot holds through its teleport's load: its
+/// trigger's ready values, then each quest step it needs, as the step's save
+/// copy `Step_<challenge>`. Gates read that copy (a keeper's presence). The
+/// copy is one write held through the load, where a step run through the
+/// quest system is an event of its own.
 pub(super) fn presets(p: &Planned) -> Vec<String> {
     let saved = (p.trigger.steps().iter()).map(|(c, s)| zootr_ids::steps::at(c, s));
     p.trigger.ready().iter().cloned().chain(saved).collect()
@@ -198,11 +198,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 self.calmly(|dev| dev.step(challenge, step))?;
             }
         }
-        // Before the teleport, and held through its load, which clears
-        // them. Once more after, naming any the load still cleared.
+        // Held through the teleport's load, which clears them, and not a
+        // moment before: Link still stands by the last spot, where they can
+        // start a scene. Once more after, naming any the load still cleared.
         super::clock::set(self.dev, p)?;
-        let unset = self.ready(p)?;
-        self.setup(p, self.spent || !unset.is_empty())?;
+        let unset = !self.latched(&presets(p))?;
+        self.setup(p, self.spent || unset)?;
         let cleared = self.ready(p)?;
         self.calm()?;
         if let Some(way) = stand::by_way_of(p.spot.hash) {
@@ -643,7 +644,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             evidence.shots.extend(used.shot.clone());
             let again = match &used.result {
                 _ if voided(&used) => Some("the warp beside it didn't hold"),
-                Touch::Nothing if self.untouched(p, holder, face)? => Some("nothing came of it"),
+                Touch::Nothing if !self.answered(p)? && self.untouched(p, holder, face)? => {
+                    Some("nothing came of it")
+                }
                 _ => None,
             };
             evidence.used = Some(used);

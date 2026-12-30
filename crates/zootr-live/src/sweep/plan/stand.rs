@@ -15,7 +15,10 @@ const IN_THE_LAVA: [f32; 3] = [33.0, 191.5, 7.5];
 
 /// Where Link stands for each, on its floor. All found on the other machine,
 /// 2026-12-30.
-const STANDS: [(Check, [f32; 3]); 16] = [
+const STANDS: [(Check, [f32; 3]); 17] = [
+    // The middle of what starts his lesson is by the Spirit Temple's door,
+    // and a warp there goes in.
+    (Check::ColossusSheikAtColossus, [-156.0, 95.4, 10.3]),
     // It lifts only from head on, and a warp beside it lands inside.
     (
         Check::GanonsCastleShadowTrialGoldRock,
