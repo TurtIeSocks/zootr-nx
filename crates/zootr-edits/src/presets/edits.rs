@@ -7,6 +7,7 @@ use oot_api::{DoorOfTime, GotoHyruleCastle, Placement};
 
 use super::MIDO_LET_BY;
 use crate::cutscenes::played_set;
+use crate::entrances::{Entrances, Table};
 use crate::gamedata::got_flag;
 use crate::known::{ItemName, area, field, flag, flow, item};
 use crate::settings::{OpenForest, Setting, Words};
@@ -203,12 +204,13 @@ pub(super) fn jabu_arrival() -> Vec<String> {
 }
 
 /// [`super::fields`] in the door table, before the door rewrite reads it: with
-/// the Jabu-Jabu open preset, [`jabu_arrival`] goes with the door that
-/// leads into his belly, so a shuffled door there boots it the first time
-/// and his mouth keeps it when it leads home. With [`Setting::RutoInJabu`] the
-/// quest is past it.
-pub fn doors(presets: &Words, table: &mut crate::entrances::Table) -> Result<()> {
-    if !presets.has(Setting::JabuOpen) || presets.has(Setting::RutoInJabu) {
+/// the Jabu-Jabu open preset, or his mouth led elsewhere by `entrances`,
+/// [`jabu_arrival`] goes with the door that leads into his belly. A shuffled
+/// door there boots it the first time, as the fish does in vanilla, and his
+/// mouth keeps it when it leads home. With [`Setting::RutoInJabu`] the quest
+/// is past it.
+pub fn doors(presets: &Words, entrances: &Entrances, table: &mut Table) -> Result<()> {
+    if presets.has(Setting::RutoInJabu) {
         return Ok(());
     }
     let (from, name) = (
@@ -217,6 +219,10 @@ pub fn doors(presets: &Words, table: &mut crate::entrances::Table) -> Result<()>
     );
     let i = (table.door_named(from, name))
         .with_context(|| format!("no door {from}/{name} in the table"))?;
+    let mouth = &table.exit(i).id;
+    if !presets.has(Setting::JabuOpen) && entrances.target(mouth) == mouth {
+        return Ok(());
+    }
     table.first_arrival(i, flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.get());
     Ok(())
 }

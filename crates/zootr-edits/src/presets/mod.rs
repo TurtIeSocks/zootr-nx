@@ -532,14 +532,16 @@ mod tests {
         };
         let mut table = Table::read(&romfs).unwrap();
         let on = Words::of([Setting::JabuOpen]);
-        doors(&on, &mut table).unwrap();
+        doors(&on, &Entrances::default(), &mut table).unwrap();
         let mouth = (table.exits().iter())
             .find(|e| e.name == field::ZORA_FOUNTAIN_FROM_INSIDE_JABU_JABU_BELLY.get())
             .unwrap();
         let way = (table.exits().iter())
             .find(|e| e.id.starts_with("kakariko-village>hyrule-field"))
             .unwrap();
-        let led = Entrances::led(&table, &[(way.id.as_str(), mouth.id.as_str())]);
+        let (way, mouth) = (way.id.as_str(), mouth.id.as_str());
+        let led = Entrances::led(&table, &[(way, mouth)]);
+        let traded = Entrances::led(&table, &[(way, mouth), (mouth, way)]);
         let first = |d: &[String; BLOCK.len()]| [d[5].clone(), d[6].clone()];
         let arrival = crate::known::flow::GET_STONE_OF_WATER_ARRIVE_JABU_JABU_BELLY.to_string();
         let want = [arrival.clone(), crate::flags::played_flag(&arrival)];
@@ -547,13 +549,19 @@ mod tests {
             let doors = doors_in(&romfs, node, &led, &table);
             assert!(doors.iter().any(|d| first(d) == want), "{node}: {doors:?}");
         }
-        // Without the preset no door boots it, nor with Ruto met already.
+        // Without the preset it's booted only with his mouth led elsewhere,
+        // and never with Ruto met already.
+        let still = Entrances::default();
         let met = [Setting::JabuOpen, Setting::RutoInJabu];
-        for on in [vec![], met.to_vec()] {
-            let mut plain = Table::read(&romfs).unwrap();
-            doors(&Words::of(on.clone()), &mut plain).unwrap();
-            let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &plain);
-            assert!(!doors.iter().any(|d| first(d) == want), "{on:?}: {doors:?}");
+        for (on, entrances, boots) in [
+            (vec![], &traded, true),
+            (vec![], &still, false),
+            (met.to_vec(), &traded, false),
+        ] {
+            let mut table = Table::read(&romfs).unwrap();
+            doors(&Words::of(on.clone()), entrances, &mut table).unwrap();
+            let doors = doors_in(&romfs, map::KAKARIKO_VILLAGE_CHILD, &led, &table);
+            assert_eq!(doors.iter().any(|d| first(d) == want), boots, "{on:?}");
         }
     }
 
