@@ -33,6 +33,7 @@ mod side;
 mod slots;
 mod socket_env;
 mod target;
+mod unread;
 
 pub use check::{Finding, FindingMark};
 pub use detect::{Detected, Shape};
@@ -42,6 +43,7 @@ pub use settings_file::SettingsFile;
 pub use side::Side;
 use target::SAVE;
 pub use target::{HARNESS, Launching, Target, with_save};
+use unread::Unread;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -263,17 +265,29 @@ impl Config {
 
     /// The config saved at `path`, or the default when there is none.
     fn read(path: &Path) -> Result<Self> {
+        Ok(Self::read_split(path)?.0)
+    }
+
+    /// [`Config::read`], and the parts of the file this build can't read.
+    fn read_split(path: &Path) -> Result<(Self, Vec<Unread>)> {
         match std::fs::read(path) {
-            Ok(b) => Self::parse(&b).with_context(|| format!("reading {}", path.display())),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Ok(b) => Self::split(&b).with_context(|| format!("reading {}", path.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Default::default()),
             Err(e) => Err(e).with_context(|| format!("reading {}", path.display())),
         }
     }
 
+    #[cfg(test)]
+    fn parse(bytes: &[u8]) -> Result<Self> {
+        Ok(Self::split(bytes)?.0)
+    }
+
+    /// The config in `bytes`, and the parts of it this build can't read.
+    ///
     /// Configs from before the game field held a `romfs` folder instead, and
     /// older settings. Not a serde alias, which would leak into the app's
     /// TypeScript type.
-    fn parse(bytes: &[u8]) -> Result<Self> {
+    fn split(bytes: &[u8]) -> Result<(Self, Vec<Unread>)> {
         let mut json: serde_json::Value = serde_json::from_slice(bytes)?;
         if let Some(obj) = json.as_object_mut()
             && let Some(romfs) = obj.remove("romfs")
@@ -302,14 +316,21 @@ impl Config {
         if let Some(obj) = json.as_object_mut() {
             obj.remove("dev_panel");
         }
-        let mut config: Self = serde_json::from_value(json)?;
+        let (mut config, unread) = match serde_json::from_value::<Self>(json.clone()) {
+            Ok(config) => (config, Vec::new()),
+            Err(e) => {
+                let reads = |v| serde_json::from_value::<Self>(v).is_ok();
+                let (json, unread) = unread::split(json, &reads).ok_or(e)?;
+                (serde_json::from_value(json)?, unread)
+            }
+        };
         let from = std::mem::take(&mut config.settings_version);
         zootr_ids::settings::upgrade(&mut config.draft.settings, from);
         for f in &mut config.favorites {
             zootr_ids::settings::upgrade(&mut f.settings, from);
         }
         config.fix_mods_roots();
-        Ok(config)
+        Ok((config, unread))
     }
 
     /// Add an imported target under a name no other target has, `saved`'s
@@ -349,12 +370,15 @@ impl Config {
     fn edit_at<T>(path: &Path, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let lock = path.with_extension("lock");
         let _held = durable::hold(&lock).with_context(|| format!("locking {}", lock.display()))?;
-        let mut config = Self::read(path)?;
+        let (mut config, unread) = Self::read_split(path)?;
+        let before = serde_json::to_value(&config)?;
         let done = f(&mut config)?;
         if let Some(folder) = doors::shut() {
             config.keep_inside(&folder);
         }
-        durable::replace(path, serde_json::to_vec_pretty(&config)?)
+        let mut after = serde_json::to_value(&config)?;
+        unread::restore(unread, &before, &mut after);
+        durable::replace(path, serde_json::to_vec_pretty(&after)?)
             .with_context(|| format!("writing {}", path.display()))?;
         Ok(done)
     }
