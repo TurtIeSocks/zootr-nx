@@ -322,18 +322,17 @@ pub fn export(romfs: &Romfs, ids: &str) -> Result<BTreeMap<&'static str, String>
     // a pool whose every layout asks at least the seed's own rules for it,
     // or are refused: a new option that breaks one fails here
     // (`Lay::book`). The twins add no option to the cases they double.
-    let twin = checked.len()..mixed;
-    let inside: Vec<(usize, Settings)> = (cases.iter())
-        .filter(|(n, _)| !twin.contains(n))
-        .flat_map(|&(n, s)| drawn(s).into_iter().map(move |(.., s)| (n, played(&s))))
+    let inside: Vec<Settings> = (checked.iter().chain(&mixes))
+        .flat_map(|s| drawn(s).into_iter().map(|(.., s)| played(&s)))
         .collect();
-    par_map(&inside, |(n, s)| {
+    par_map(&inside, |s| {
+        let roll = golden::roll(s);
         let lay = Lay {
             pools: &pools,
-            n: *n,
+            n: roll as usize,
             every: true,
         };
-        match Seed::rolled_in(&dump, s, *n as u64, lay) {
+        match Seed::rolled_in(&dump, s, roll, lay) {
             Err(e) if !e.is::<Refused>() => {
                 let with = serde_json::to_string(&golden::changed(s))?;
                 Err(e.context(format!("keys kept inside, with {with}")))
