@@ -125,6 +125,14 @@ pub const fn copy_hash(of: u64, k: usize) -> u64 {
     }
 }
 
+/// The most steps a holder is placed as, each a copy of its own.
+const STEPS: usize = 16;
+
+/// Every placement that may stand for `of`: its own, then each step's.
+pub fn copies(of: u64) -> Vec<u64> {
+    (0..STEPS).map(|k| copy_hash(of, k)).collect()
+}
+
 /// Give a copied placement its own hash, in each field that holds it.
 pub fn rehash(actor: &mut Byml, hash: u64) -> Result<()> {
     let map = actor.as_mut_map()?;
