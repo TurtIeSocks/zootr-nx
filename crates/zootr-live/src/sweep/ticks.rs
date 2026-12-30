@@ -77,12 +77,14 @@ impl Ticks {
     /// `now`, don't fit one get: its own didn't tick, or another moved. One
     /// got before the spot can't tick, and one ticked by the holder's own
     /// flag always moves with it. When the others were only got, and all
-    /// lie in the open, Link may have walked into them: a neighbour.
+    /// lie in the open, Link may have walked into them: a neighbour. The
+    /// foes `beaten` for the spot give their own.
     pub(super) fn odd(
         &self,
         holder: u64,
         was: &BTreeSet<u64>,
         now: &BTreeSet<u64>,
+        beaten: &[u64],
     ) -> Option<Verdict> {
         let own: BTreeSet<u64> = self.taken(holder).collect();
         let flags: Vec<Flag> = own.iter().flat_map(|&h| self.tracker.ticks(h)).collect();
@@ -90,9 +92,10 @@ impl Ticks {
         if !flags.is_empty() && !own.iter().any(|h| now.contains(h)) {
             return Some(Verdict::Ticks("its own check didn't tick".into()));
         }
+        let due = |h: u64| Self::follows(holder, h) || beaten.contains(&h);
         let others: Vec<u64> = (was.symmetric_difference(now).copied())
             .filter(|h| !own.contains(h) && !shared(*h))
-            .filter(|&h| !(now.contains(&h) && Self::follows(holder, h)))
+            .filter(|&h| !(now.contains(&h) && due(h)))
             .collect();
         let names = others.iter().map(u64::to_string).collect::<Vec<_>>();
         let touched = |h: &u64| now.contains(h) && self.lying.contains(h);
@@ -126,7 +129,7 @@ mod tests {
         let ticks = Ticks::new(&romfs, &gd, &spots).unwrap();
         let odd = |was: &[u64], now: &[u64]| {
             let [was, now] = [was, now].map(|got| got.iter().copied().collect());
-            ticks.odd(own, &was, &now)
+            ticks.odd(own, &was, &now, &[])
         };
         assert_eq!(odd(&[], &[own]), None);
         assert_eq!(odd(&[other], &[own, other]), None);
@@ -162,8 +165,10 @@ mod tests {
         let mut names = [rupee, armos];
         names.sort_unstable();
         let near = format!("{}, {}", names[0], names[1]);
-        assert_eq!(ticks.odd(own, &none, &all), Some(Verdict::Neighbour(near)));
-        let lost = ticks.odd(own, &all, &one);
+        let odd = |was, now, beaten: &[u64]| ticks.odd(own, was, now, beaten);
+        assert_eq!(odd(&none, &all, &[]), Some(Verdict::Neighbour(near)));
+        assert_eq!(odd(&none, &all, &names), None, "the way to it");
+        let lost = odd(&all, &one, &names);
         assert!(matches!(lost, Some(Verdict::Ticks(_))), "{lost:?}");
     }
 
@@ -178,10 +183,10 @@ mod tests {
         });
         let ticks = Ticks::new(&romfs, &gd, &spots).unwrap();
         let [none, one, both] = [vec![], vec![sword], vec![sword, rauru]].map(BTreeSet::from_iter);
-        assert_eq!(ticks.odd(sword, &none, &both), None);
-        let lost = ticks.odd(sword, &both, &one);
+        assert_eq!(ticks.odd(sword, &none, &both, &[]), None);
+        let lost = ticks.odd(sword, &both, &one, &[]);
         assert!(matches!(lost, Some(Verdict::Ticks(_))), "{lost:?}");
-        let other = ticks.odd(rauru, &none, &both);
+        let other = ticks.odd(rauru, &none, &both, &[]);
         assert!(matches!(other, Some(Verdict::Ticks(_))), "{other:?}");
     }
 
@@ -191,7 +196,7 @@ mod tests {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
         let ticks = Ticks::new(&romfs, &gd, &[]).unwrap();
-        assert_eq!(ticks.odd(1, &BTreeSet::new(), &BTreeSet::new()), None);
+        assert_eq!(ticks.odd(1, &BTreeSet::new(), &BTreeSet::new(), &[]), None);
         assert_eq!(ticks.flags(1), None);
     }
 }

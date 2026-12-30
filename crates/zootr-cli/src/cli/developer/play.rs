@@ -428,6 +428,10 @@ pub(super) fn gauntlet_run(romfs: &Romfs, asked: Asked) -> Result<()> {
         "--until is for `night`"
     );
     ensure!(
+        until.is_none() || g.checks.is_empty(),
+        "a `night` picks its own checks: --check is for the other runs"
+    );
+    ensure!(
         !(until.is_some() && g.fail_fast),
         "a night goes on after a failure: leave --fail-fast off"
     );

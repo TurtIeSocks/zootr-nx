@@ -25,19 +25,28 @@ pub(super) fn drain(map: &MapName) -> Option<String> {
 /// flooded and their chests under the surface. At 0, as Zelda's Lullaby at
 /// the Map Room's tablet (room 17, Stone Tablet A 01) leaves it, they're
 /// dry (Mac, 2026-11-14); the lowest tablet by height, A 03 in room 1,
-/// sets the middle level, 1. The map
-/// reads the level as it loads, so it's held like a flag. The Forest
+/// sets the middle level, 1. Each tablet sets a Bool a level too, and the
+/// room behind the bow's target reads the high one: left on, its chest stays
+/// sunk at level 0 (Mac, 2026-12-30). The map reads the level as it loads, so it's held like a flag. The Forest
 /// Temple's well stays full, its chest under the surface, until its switch
 /// clears the room: the water plane's own Bool alone left Link swimming
 /// over the chest (0 of 52 sweeps), and with the room's cleared flag too
 /// he stood beside it and opened it (Mac, 2026-11-17). Morpha's pool stays over the boss heart until her defeat
 /// sets its Bool: the quest step alone left the heart 5 m under water
 /// (0 of 36 sweeps, Mac 2026-11-16).
-static WATER: LazyLock<[(&MapName, String); 4]> = LazyLock::new(|| {
+static WATER: LazyLock<[(&MapName, String); 6]> = LazyLock::new(|| {
     [
         (
             map::WATER_TEMPLE,
             format!("{}=0", flag::WATER_TEMPLE_ROOM00_WATER_LEVEL),
+        ),
+        (
+            map::WATER_TEMPLE,
+            flag::WATER_TEMPLE_WATER_LEVEL_CHANGE01.to_string(),
+        ),
+        (
+            map::WATER_TEMPLE,
+            format!("{}=false", flag::WATER_TEMPLE_WATER_LEVEL_CHANGE03),
         ),
         (map::WATER_TEMPLE, flag::MORPHA_DELETE_WATER.to_string()),
         (
@@ -112,6 +121,8 @@ mod tests {
             water(map::WATER_TEMPLE),
             [
                 format!("{}=0", flag::WATER_TEMPLE_ROOM00_WATER_LEVEL),
+                flag::WATER_TEMPLE_WATER_LEVEL_CHANGE01.to_string(),
+                format!("{}=false", flag::WATER_TEMPLE_WATER_LEVEL_CHANGE03),
                 flag::MORPHA_DELETE_WATER.to_string()
             ]
         );

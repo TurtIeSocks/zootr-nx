@@ -179,12 +179,12 @@ fn next_push(
 fn at_rest<T>(
     read: impl Fn() -> Result<T>,
     apart: impl Fn(&T, &T) -> f32,
-    wait: &dyn Fn(Duration),
+    wait: &mut dyn FnMut(Duration) -> Result<()>,
 ) -> Result<T> {
-    wait(ANSWER);
+    wait(ANSWER)?;
     let mut last = read()?;
     for _ in 0..LOOKS {
-        wait(QUIET);
+        wait(QUIET)?;
         let now = read()?;
         let still = apart(&last, &now) < 0.5;
         last = now;
@@ -197,9 +197,10 @@ fn at_rest<T>(
 
 /// Turn the camera until its `look` passes within [`LOOSE`] of `target`, or
 /// [`TURNS`] pushes are spent. With `held` (ZR, to stay in aim), it's held
-/// through each push, which follow back to back: that leaves no frame
+/// through each push and each wait, back to back: that leaves no frame
 /// between them, so a hook doesn't fire. There it's within [`NEAR`]. The
-/// look it ended on and the pushes made.
+/// look it ended on and the pushes made. Read in aim before a push was
+/// over, it swung past a target it had been on (Mac, 2026-12-30).
 pub(super) fn turn_to<I: Input>(
     look: &dyn Fn() -> Result<View>,
     input: &mut I,
@@ -208,24 +209,31 @@ pub(super) fn turn_to<I: Input>(
     wait: &dyn Fn(Duration),
 ) -> Result<(View, usize)> {
     let near = held.map_or(LOOSE, |_| NEAR);
+    let settled = |input: &mut I| {
+        at_rest(look, View::apart, &mut |d| match held {
+            Some(held) => input.hold(held, d.as_millis() as u64),
+            None => {
+                wait(d);
+                Ok(())
+            }
+        })
+    };
     let mut axes = axes();
-    let mut was = look()?;
+    let mut was = match held {
+        Some(_) => settled(input)?,
+        None => look()?,
+    };
     let mut last = None;
     for turn in 0..TURNS {
         let Some((i, (side, ms))) = next_push(&axes, was.off(target), near, last) else {
             return Ok((was, turn));
         };
         last = Some(i);
-        let now = match held {
-            Some(held) => {
-                input.hold(&format!("{held}+{side}"), ms)?;
-                look()?
-            }
-            None => {
-                input.hold(side, ms)?;
-                at_rest(look, View::apart, wait)?
-            }
-        };
+        match held {
+            Some(held) => input.hold(&format!("{held}+{side}"), ms)?,
+            None => input.hold(side, ms)?,
+        }
+        let now = settled(input)?;
         let turned = match i {
             0 => (now.pitch - was.pitch).to_degrees(),
             _ => wrap(now.yaw - was.yaw).to_degrees(),
@@ -253,7 +261,10 @@ fn follow<I: Input>(
             break;
         }
         input.stick("up", ms)?;
-        let after = at_rest(yaw, apart, wait)?;
+        let after = at_rest(yaw, apart, &mut |d| {
+            wait(d);
+            Ok(())
+        })?;
         if apart(&now, &after) > LEARN {
             ms *= 2;
         }
@@ -435,6 +446,11 @@ mod tests {
         }
         fn hold(&mut self, button: &str, ms: u64) -> Result<()> {
             let mut game = self.0.borrow_mut();
+            let button = button.strip_prefix("ZR+").unwrap_or(button);
+            if button == "ZR" {
+                game.pass(Duration::from_millis(ms));
+                return Ok(());
+            }
             let way = if button == "RLeft" { 4.5 } else { -4.5 };
             game.owed.0 += way * ms.div_ceil(34) as f32;
             game.starts = 200;
@@ -493,6 +509,33 @@ mod tests {
             let (taps, off) = turned(land, at);
             assert_eq!(taps, [TAP_MS], "{at}");
             assert!(off <= LOOSE, "{at}: {off} off");
+        }
+    }
+
+    #[test]
+    fn a_camera_in_aim_is_read_once_it_stands_still() {
+        for at in [9.0, -18.0, 45.0] {
+            let game = RefCell::new(Slow::default());
+            let look = || {
+                Ok(View {
+                    at: [0.0; 3],
+                    pitch: 0.0,
+                    yaw: wrap(game.borrow().camera.to_radians()),
+                })
+            };
+            let (sin, cos) = f32::to_radians(at).sin_cos();
+            let ahead = [FAR * sin, 0.0, FAR * cos];
+            let wait = |_| unreachable!("ZR is held through every wait");
+            let (end, turns) = turn_to(&look, &mut Pad(&game), Some("ZR"), ahead, &wait).unwrap();
+            let rest = View {
+                yaw: wrap(game.borrow().camera.to_radians()),
+                ..end
+            };
+            assert!(end.apart(&rest) < 0.5, "{at}: still turning");
+            assert!(
+                end.off(ahead).1.abs() <= NEAR && turns < 6,
+                "{at}: {turns} turns"
+            );
         }
     }
 

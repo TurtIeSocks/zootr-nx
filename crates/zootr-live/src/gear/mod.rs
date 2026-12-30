@@ -26,6 +26,7 @@ mod names;
 mod worn;
 pub use names::{Refused, wieldable};
 use names::{already_on, check_held, spelled, weapons};
+pub(crate) use worn::DIVING;
 use worn::KOKIRI_BOOTS;
 pub use worn::{iron, wear};
 

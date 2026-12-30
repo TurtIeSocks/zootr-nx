@@ -13,7 +13,7 @@ use crate::placed::{Placement, Pose, placements};
 
 /// How far from the actor, and above where it stands, Link lands.
 pub const AHEAD: f32 = 2.0;
-const LIFT: f32 = 0.5;
+pub const LIFT: f32 = 0.5;
 
 crate::worded! {
     /// Which side of the actor Link lands on, by its facing.

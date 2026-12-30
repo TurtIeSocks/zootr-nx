@@ -194,9 +194,15 @@ impl<M: Memory> Dev<M> {
     /// The live actor of `sought` within `within` of Link, the first when
     /// it names several.
     pub fn quarry(&self, sought: &Sought, within: f32) -> Result<Option<Actor>> {
+        Ok(self.quarries(sought, within)?.into_iter().next())
+    }
+
+    /// Every live actor of `sought` within `within` of Link: one that holds
+    /// an item given in steps is a copy a step.
+    pub fn quarries(&self, sought: &Sought, within: f32) -> Result<Vec<Actor>> {
         let all = actors::actors(&self.game, self.main)?;
         let picked = sought.among(&all, self.link()?, within);
-        Ok(picked.first().copied().cloned())
+        Ok(picked.into_iter().cloned().collect())
     }
 
     /// Bring `foe` down to its last hit, so any blow beats it, and say what

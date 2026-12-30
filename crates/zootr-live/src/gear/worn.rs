@@ -6,10 +6,10 @@ use anyhow::{Result, ensure};
 
 use super::equip;
 use crate::dev::Dev;
-use crate::live::Memory;
+use crate::live::{self, Memory};
 use crate::play::Input;
 use zootr_game::gamedata::GameData;
-use zootr_game::known::{ItemName, item};
+use zootr_game::known::{ItemName, flag, item};
 use zootr_game::saved::{BOOTS, BOOTS_ON, TUNIC};
 
 /// The word for Link's own boots: an item call of it takes off the pair he
@@ -96,16 +96,26 @@ fn toggles(sink: bool, worn: &Worn) -> Vec<&'static ItemName> {
     toggle
 }
 
+/// What [`wear`] gives Link.
+pub(crate) const DIVING: [&ItemName; 2] = [item::ARMOR_ADULT_ZORA, item::ARMOR_ADULT_HEAVY_BOOT];
+
 /// Put the Iron Boots on, with the Zora Tunic, to `sink`, else take them
-/// off.
+/// off. The get window's last item stays as it was: the boots named there
+/// hid what a crate under water gave (other machine, 2026-12-30).
 pub fn wear<M: Memory, I: Input>(
     dev: &Dev<M>,
     gd: &GameData,
     input: &mut I,
     sink: bool,
 ) -> Result<()> {
+    let shown = dev.shown()?;
     for armor in toggles(sink, &worn(dev)?) {
-        equip(dev, gd, input, armor)?;
+        let put = equip(dev, gd, input, armor);
+        if dev.shown()? == **armor {
+            let window = live::hash(flag::UI_MESSAGE_TARGET_ACTOR_NAME)?;
+            live::set(dev.game(), dev.global(), window, &shown)?;
+        }
+        put?;
     }
     let boots = worn(dev)?.iron_boots;
     let stayed = if boots { "on" } else { "off" };

@@ -3,13 +3,14 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use oot_api::Check;
 use zootr_edits::{cows, scrubs};
 use zootr_game::checks::CHEST;
 use zootr_game::known::{AreaName, MapName, item};
 use zootr_game::placed::{self, Pose};
 use zootr_live::dev;
 use zootr_live::sweep::drills::{DRILLS, Drill, matched};
-use zootr_live::sweep::gauntlet::cast::{NO_TRIGGER, kind_of};
+use zootr_live::sweep::gauntlet::cast::{Cast, NO_TRIGGER, kind_of};
 use zootr_live::sweep::gauntlet::grid::{Cell, HOLDERS, Run};
 use zootr_live::sweep::gauntlet::loads;
 use zootr_live::sweep::gauntlet::{self, Pin};
@@ -188,6 +189,25 @@ fn every_check_has_a_kind_in_the_gauntlet_or_a_reason() {
         let kind = spot.and_then(|p| kind_of(&p.spot));
         assert_eq!(kind, Some(h.name), "{:?} is of its own kind", h.holder);
     }
+}
+
+/// A run picks from its seed's own spots, which say what Link can't get, as
+/// the silver rocks only the child's Goron City has. None stands for a kind.
+#[test]
+fn the_gauntlets_choices_tell_what_link_cant_get() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let settings = gauntlet::settings().unwrap();
+    let places = dev::places(&romfs).unwrap();
+    let choices = Cast::choices(&romfs, &settings, &places, 1).unwrap();
+    let cant = |c: Check| {
+        let spot = choices.iter().find(|p| p.spot.hash == c);
+        spot.expect("a spot of the seed").spot.impossible
+    };
+    assert!(cant(Check::GCMazeChildSilverRock8));
+    let named: Vec<_> = HOLDERS.iter().filter(|h| cant(h.holder)).collect();
+    assert!(named.is_empty(), "{named:?}");
 }
 
 /// The gauntlet's seeds: an item of each kind at every kind of holder, every

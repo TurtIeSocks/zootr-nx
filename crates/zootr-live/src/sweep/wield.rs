@@ -79,7 +79,7 @@ pub const REACH: f32 = 2.0;
 
 /// How far from the thing it acts on Link stands to wield when he warps
 /// to it: a hammer swung from 1.4 m only glanced off the pillar's side.
-const STEP: f32 = 1.0;
+pub const STEP: f32 = 1.0;
 
 /// Where Link warps to wield on `on` from `from`: [`STEP`] from it on the
 /// way to `from`, at its height.

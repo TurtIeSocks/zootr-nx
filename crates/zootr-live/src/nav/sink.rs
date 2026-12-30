@@ -10,7 +10,7 @@ use ounce_formats::vec3::flat;
 use super::act::{self, Touch, Used};
 use super::drive::{Drive, Sense};
 use super::until_still;
-use crate::dev::Dev;
+use crate::dev::{Dev, EventPlaying};
 use crate::gear;
 use crate::live::Memory;
 use crate::play::Input;
@@ -88,8 +88,11 @@ pub fn touch_under<M: Memory, I: Input>(
     // Off again whatever came of it, half put on included.
     let off = gear::wear(drive.sense, gd, &mut *drive.input, false);
     let used = used?;
-    off?;
-    Ok(used)
+    match off {
+        // What came of it plays on, a song's get: they stay on till it ends.
+        Err(e) if !e.is::<EventPlaying>() => Err(e),
+        _ => Ok(used),
+    }
 }
 
 /// Warp over each side's stand spot, sink to it and use `holder` from
