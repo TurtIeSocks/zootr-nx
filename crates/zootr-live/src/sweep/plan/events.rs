@@ -106,7 +106,6 @@ static WON: LazyLock<[Won; 2]> = LazyLock::new(|| {
 
 /// What a giver wants done before they pay, as the flags it leaves: Richard
 /// at Link's heels for his owner, and two Kokiri's yard cut and rocks broken.
-/// The yard's is on while any of its grass stands.
 const DONE: [(&FlowName, &FlagName, bool); 4] = [
     (
         flow::SUB_EVENT_FIND_RICHARD,
@@ -121,7 +120,7 @@ const DONE: [(&FlowName, &FlagName, bool); 4] = [
     (
         actor::NPC_KOKIRI_005_CHILD.flow(),
         flag::KOKIRI_FOREST_NPC_KOKIRI_005_CHILD_TALK_01,
-        false,
+        true,
     ),
     (
         actor::NPC_KOKIRI_008_CHILD.flow(),
