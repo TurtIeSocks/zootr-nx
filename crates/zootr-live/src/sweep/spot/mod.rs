@@ -31,8 +31,8 @@ use crate::play::Input;
 use zootr_derive::nav::{self as graphs, kinds};
 use zootr_edits::carpenters::guards;
 use zootr_edits::{fairies, fish, shops};
-use zootr_game::gamedata::{GameData, got_flag};
-use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
+use zootr_game::gamedata::{GameData, got_flag, got_key};
+use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag, item};
 use zootr_game::names::slug;
 use zootr_game::savefile::Change;
 use zootr_logic::holders::signs;
@@ -342,7 +342,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         evidence.changes = cleared_lines
             .chain(changes.iter().map(|c| format!("{} {}", c.name, c.change)))
             .collect();
-        let verdict = self.classify(p, &watch, &changes, step);
+        let verdict = match self.classify(p, &watch, &changes, step) {
+            Verdict::Nothing if ticks.is_some() && self.spare(p, &watch, taken) => Verdict::Pass,
+            verdict => verdict,
+        };
         // Learned only now: what landed may have been another item.
         if let (Verdict::Pass, Some(lesson)) = (&verdict, lesson)
             && let Err(e) = self.judge.learn(&lesson)
@@ -361,6 +364,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             (Verdict::Pass | Verdict::Substituted(_), Some(odd)) => Ok(odd),
             (verdict, _) => Ok(verdict),
         }
+    }
+
+    /// Whether `p` dropped a Zora Tunic and Link had one, whose flag is among
+    /// the `taken`: the game shows no window for it, only its check's tick.
+    fn spare(&self, p: &Planned, watch: &Watch, taken: &[u32]) -> bool {
+        let tunic = item::ARMOR_ADULT_ZORA;
+        let had = watch.items.contains(tunic) && taken.contains(&got_key(tunic));
+        had && !self.spent && p.trigger.drops()
     }
 
     /// The spot's verdict, from what `changes` show landed, unless `step`
@@ -591,6 +602,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         // A rupee or a heart lying out has no way of its own to be used.
         let lying = kinds::kind_of(&p.spot.holder).is_none() && kinds::is_pickup(&p.spot.holder);
         if lying {
+            let at = stand::at(p.spot.hash).unwrap_or(at);
             self.calmly(|dev| dev.warp(at))?;
             self.pick_up(&p.spot, face, evidence)?;
             self.shot(p, name, "use", evidence);
