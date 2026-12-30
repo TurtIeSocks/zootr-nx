@@ -95,10 +95,12 @@ pub fn landing_at(pose: &Pose, side: Side, ahead: f32) -> [f32; 3] {
 }
 
 /// Actors whose model turns the other way round from the rest, the
-/// textbook way: the big chests. On the other machine's sweep, 10 of the 11
-/// big chests that opened stood Link there, at every turn, small chests
-/// never. The boss key chest (`A_03`) borrows the big chest's sensor and
-/// blackboard, and opened 2 times in 17 left unturned.
+/// textbook way: the chests. Of the big ones, 10 of the 11 the other
+/// machine's sweep opened stood Link there, and the boss key chest (`A_03`)
+/// opened 2 times in 17 left unturned. The small ones open from the back
+/// too, which hid it at a quarter turn: 102 degrees off, the unturned front
+/// showed no "Open" and this one did (Hyrule Field's stone bridge, other
+/// machine, 2026-12-30).
 ///
 /// And the signs: of Kokiri Forest's 16, each showed Link its writing, its
 /// edge or its bare back just as this turn has it (other machine,
@@ -106,11 +108,18 @@ pub fn landing_at(pose: &Pose, side: Side, ahead: f32) -> [f32; 3] {
 /// writing on the wrong one.
 fn mirrored(actor: &str) -> bool {
     let actor = crate::checks::host(actor);
-    [actor::OBJ_T_BOX_A_02, actor::OBJ_T_BOX_A_03]
+    CHESTS
         .iter()
-        .any(|big| actor.contains(big.trim_start_matches("Obj_")))
+        .any(|chest| actor.contains(chest.trim_start_matches("Obj_")))
         || SIGNS.iter().any(|sign| **sign == *actor)
 }
+
+/// The chests seen to stand [`mirrored`].
+const CHESTS: [&ActorName; 3] = [
+    actor::OBJ_T_BOX_A_01,
+    actor::OBJ_T_BOX_A_02,
+    actor::OBJ_T_BOX_A_03,
+];
 
 /// The signs seen to stand [`mirrored`].
 const SIGNS: [&ActorName; 9] = [
@@ -260,7 +269,7 @@ mod tests {
     }
 
     #[test]
-    fn a_big_chest_and_a_sign_turn_the_other_way_round() {
+    fn a_chest_and_a_sign_turn_the_other_way_round() {
         needs_names!();
         let pose = Pose {
             at: [1.0, 2.0, 3.0],
@@ -268,6 +277,7 @@ mod tests {
             scale: [1.0; 3],
         };
         for turned in [
+            actor::OBJ_T_BOX_A_01,
             actor::OBJ_T_BOX_A_02_NO_BAKE,
             actor::OBJ_T_BOX_A_03,
             actor::OBJ_SIGN_BOARD_A_01,
@@ -275,8 +285,8 @@ mod tests {
             let at = landing(&facing(turned, &pose), Side::Front);
             assert!(near_enough(at, [3.0, 2.5, 3.0]), "{turned}: {at:?}");
         }
-        let small = landing(&facing(actor::OBJ_T_BOX_A_01, &pose), Side::Front);
-        assert!(near_enough(small, [-1.0, 2.5, 3.0]), "{small:?}");
+        let pot = landing(&facing("FakePot", &pose), Side::Front);
+        assert!(near_enough(pot, [-1.0, 2.5, 3.0]), "{pot:?}");
         // Unturned, both face +Z.
         let ahead = Pose {
             rotate: [0.0; 3],
