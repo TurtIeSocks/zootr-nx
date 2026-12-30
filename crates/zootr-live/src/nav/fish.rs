@@ -6,21 +6,21 @@ use std::fmt;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
 
 use super::here;
 use crate::dev::calm::calmly;
-use crate::dev::stand::{self, Spot};
 use crate::dev::{Dev, Near};
 use crate::live::actors::is_link;
 use crate::live::{self, Memory};
 use crate::play::Input;
+use zootr_edits::fish::Fish;
 use zootr_game::known::{actor, flag, item};
 use zootr_game::saved::RUPEES;
-use zootr_game::warp::Side;
+use zootr_game::warp::{self, Side};
 
 /// How long a fishing call casts, unless told otherwise.
 pub const BUDGET: Duration = Duration::from_secs(600);
@@ -36,6 +36,8 @@ const SHORE: [[f32; 3]; 5] = [
 ];
 /// How far out a cast is best begun from: a far cast goes about 15 m.
 const CAST_FROM: f32 = 12.0;
+/// How far before his place in the map the fishman is talked to from.
+const COUNTER: f32 = 1.2;
 /// How long a fish stays on the lure before the strike: long enough that
 /// it bites rather than nudges, short of the fishman's "not quick enough"
 /// (live: a fish on the lure dragged it off within 0.6 s).
@@ -52,8 +54,15 @@ const REELED: f32 = 1.0;
 const FISH: &str = "Animal_Fish_";
 /// How near the lure a fish is on it, in metres.
 const ON: f32 = 0.6;
+/// How long a fish near a still lure is waited for before the lure is
+/// twitched: one hovered 0.7 m off it for 40 s and never bit (live).
+const DULL: Duration = Duration::from_millis(1500);
+/// One twitch: X, tapped.
+const TWITCH_MS: u64 = 150;
 /// How long one cast is worked before the next.
 const CAST: Duration = Duration::from_secs(40);
+/// How many casts in a row may come down on the bank.
+const ASHORE: u32 = 5;
 /// How long a hooked fish is reeled before it counts as lost.
 const FIGHT: Duration = Duration::from_secs(90);
 /// How long an event may run while A is pressed through it.
@@ -121,14 +130,16 @@ struct Water {
     link: [f32; 3],
 }
 
-/// Fish for placement `hash` until one is landed or `budget` runs out.
-/// Rents the rod first when a cast leaves no lure. Stops at once when
-/// `lost` says the turn is gone.
+/// Fish for placement `hash`, or with none for any that holds a check,
+/// until one is landed or `budget` runs out. With no rod `rented` yet, it
+/// rents one when a cast leaves no lure. Stops at once when `lost` says
+/// the turn is gone.
 pub fn fish<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
-    hash: u64,
+    hash: Option<u64>,
+    mut rented: bool,
     budget: Duration,
     lost: &dyn Fn() -> bool,
 ) -> Result<Fished> {
@@ -143,7 +154,7 @@ pub fn fish<M: Memory, I: Input>(
         let now = live::bools(dev.game(), dev.global(), &flags)?;
         let new = (pond.iter().zip(now.iter().zip(&was))).find(|(_, (n, w))| **n && !**w);
         if let Some((f, _)) = new {
-            let target = f.hash == hash;
+            let target = hash.is_none_or(|h| f.hash == h);
             return Ok(Some(Fished::Landed {
                 hash: Some(f.hash),
                 target,
@@ -158,7 +169,7 @@ pub fn fish<M: Memory, I: Input>(
         }))
     };
     let start = Instant::now();
-    let (mut casts, mut hooked, mut rented) = (0, false, false);
+    let (mut casts, mut hooked, mut ashore) = (0, false, 0);
     while start.elapsed() < budget {
         ensure_ours(lost)?;
         if !through(dev, input, lost)? {
@@ -168,18 +179,24 @@ pub fn fish<M: Memory, I: Input>(
             return Ok(done);
         }
         reel_empty(dev, input, lost)?;
-        let Some(at) = water(dev, Some(hash))?.fish else {
+        let Some((hash, at)) = aim(&water(dev, hash)?, hash, &pond, casts) else {
             return Ok(Fished::NoFish);
         };
         let press = |i: &mut I| through(dev, i, lost);
         calm(input, lost, press, |i| cast(dev, i, at, lost))?;
         if water(dev, Some(hash))?.lure.is_none() {
-            anyhow::ensure!(!rented, "a cast left no lure, with the rod rented");
-            rent(dev, input, romfs, lost)?;
-            rented = true;
+            if !rented {
+                rent(dev, input, romfs, lost)?;
+                rented = true;
+                continue;
+            }
+            // The game puts away a lure that comes down on the bank.
+            ashore += 1;
+            anyhow::ensure!(ashore < ASHORE, "{ASHORE} casts in a row left no lure");
+            casts += 1;
             continue;
         }
-        casts += 1;
+        (casts, ashore, rented) = (casts + 1, 0, true);
         if work(dev, input, hash, lost)? {
             hooked = true;
             if let Some(done) = reel(dev, input, &landed, casts, lost)? {
@@ -261,6 +278,20 @@ fn lure(near: &[Near], link: [f32; 3]) -> Option<[f32; 3]> {
         .map(|n| n.at)
 }
 
+/// The fish cast `n` goes for, and where it is: the one asked for, or with
+/// none each of the `pond`'s in turn, the best placed for a cast first.
+fn aim(w: &Water, hash: Option<u64>, pond: &[Fish], n: u32) -> Option<(u64, [f32; 3])> {
+    if let Some(hash) = hash {
+        return w.fish.map(|at| (hash, at));
+    }
+    let held = |n: &&Near| pond.iter().any(|f| Some(f.hash) == n.hash);
+    let mut fish: Vec<&Near> = w.near.iter().filter(held).collect();
+    let off = |n: &Near| (flat(shore(n.at), n.at) - CAST_FROM).abs();
+    fish.sort_by(|a, b| off(a).total_cmp(&off(b)));
+    let picked = fish.get(n as usize % fish.len().max(1))?;
+    Some((picked.hash?, picked.at))
+}
+
 /// The cast spot nearest [`CAST_FROM`] from `fish`.
 fn shore(fish: [f32; 3]) -> [f32; 3] {
     let off = |s: &[f32; 3]| (flat(*s, fish) - CAST_FROM).abs();
@@ -301,7 +332,8 @@ fn through<M: Memory, I: Input>(
     Ok(true)
 }
 
-/// Reel a cast lure home with X.
+/// Reel a cast lure home with X, about 0.75 m a press. A fish that got away
+/// has the fishman talk with the lure still out, and X does nothing then.
 fn reel_empty<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
@@ -309,8 +341,8 @@ fn reel_empty<M: Memory, I: Input>(
 ) -> Result<()> {
     for _ in 0..40 {
         ensure_ours(lost)?;
-        let w = water(dev, None)?;
-        if !lure_out(&w) {
+        through(dev, input, lost)?;
+        if !lure_out(&water(dev, None)?) {
             break;
         }
         input.hold("X", 1000)?;
@@ -337,11 +369,11 @@ fn cast<M: Memory, I: Input>(
     Ok(())
 }
 
-/// Rent the rod from the fishman of Link's age: warp to his front,
-/// facing him, and press A until the fee is paid (his talk stops on a
-/// choice, "Let's fish!" first). The nav map has no walk to him, and
-/// from the far shore he isn't loaded, so he's looked up in the map.
-fn rent<M: Memory, I: Input>(
+/// Stand Link before the fishman of his age, facing him. The nav map has no
+/// walk to him. His front is by the map's word, never where he stands: once
+/// loaded he's 1.5 m back, and the spot before him there is behind his own
+/// counter.
+fn to_counter<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
@@ -352,26 +384,74 @@ fn rent<M: Memory, I: Input>(
         actor::NPC_HYLIA_FISHMAN_001_ADULT,
     ];
     let level = here::level(dev, romfs)?;
-    let man = (level.placed.iter())
-        .find(|p| men.iter().any(|m| p.name == m.get()))
-        .and_then(|p| p.hash);
-    let man = man.ok_or_else(|| anyhow::anyhow!("no fishman here to rent the rod from"))?;
-    let rupees = || dev.read(RUPEES);
-    let was = rupees()?;
-    let front = Spot::Side(Side::Front);
+    let man = (level.placed.iter()).find(|p| men.iter().any(|m| p.name == m.get()));
+    let man = man.context("no fishman here")?;
+    let from = warp::landing_at(&warp::facing(&man.name, &man.pose), Side::Front, COUNTER);
+    let yaw = facing(from, man.pose.at);
     let press = |i: &mut I| through(dev, i, lost);
-    calm(input, lost, press, |_| {
-        stand::warp(dev, romfs, &man.into(), front)
-    })?;
+    calm(input, lost, press, |_| dev.warp_facing(from, Some(yaw)))?;
     sleep(Duration::from_millis(1500));
+    Ok(())
+}
+
+/// Press A at the fishman until `done`, then through the rest of his talk.
+/// False when it's never done.
+fn talk<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    done: &dyn Fn() -> Result<bool>,
+    lost: &dyn Fn() -> bool,
+) -> Result<bool> {
     let start = Instant::now();
-    while rupees()? == was {
-        anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
+    while !done()? {
+        if start.elapsed() > EVENT {
+            return Ok(false);
+        }
         ensure_ours(lost)?;
         input.hold("A", 200)?;
         sleep(Duration::from_millis(1000));
     }
     through(dev, input, lost)?;
+    Ok(true)
+}
+
+/// Rent the rod: A until the fee is paid, since the fishman's talk stops on
+/// a choice, "Let's fish!" first.
+pub(crate) fn rent<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    romfs: &Romfs,
+    lost: &dyn Fn() -> bool,
+) -> Result<()> {
+    let was = dev.read(RUPEES)?;
+    to_counter(dev, input, romfs, lost)?;
+    let paid = || Ok(dev.read(RUPEES)? != was);
+    anyhow::ensure!(
+        talk(dev, input, &paid, lost)?,
+        "the fishman's talk took no fee"
+    );
+    Ok(())
+}
+
+/// End the fishing. Until it ends the game doesn't save, not even once a
+/// map load has taken the rod (other machine, 2026-12-30). With Link just
+/// back from the door, ending it is the first choice of the fishman's talk.
+pub(crate) fn hand_back<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    romfs: &Romfs,
+    lost: &dyn Fn() -> bool,
+) -> Result<()> {
+    to_counter(dev, input, romfs, lost)?;
+    let over = live::hash(flag::MINI_GAME_FISHING_AFTER_FINISH_FISHING.get())?;
+    let back = live::hash(flag::MINI_GAME_FISHING_IS_ACCESS_DOOR.get())?;
+    live::set(dev.game(), dev.global(), over, "false")?;
+    live::set(dev.game(), dev.global(), back, "true")?;
+    let ended = || Ok(live::bools(dev.game(), dev.global(), &[over])?[0]);
+    anyhow::ensure!(
+        talk(dev, input, &ended, lost)?,
+        "the fishman didn't take the rod back"
+    );
     Ok(())
 }
 
@@ -385,6 +465,7 @@ fn work<M: Memory, I: Input>(
 ) -> Result<bool> {
     let end = Instant::now() + CAST;
     let mut on: Option<Instant> = None;
+    let mut still = Instant::now();
     while Instant::now() < end {
         ensure_ours(lost)?;
         through(dev, input, lost)?;
@@ -405,8 +486,13 @@ fn work<M: Memory, I: Input>(
                 true => input.hold(if off > 0.0 { "LLeft" } else { "LRight" }, 200)?,
                 false => input.hold("X", 700)?,
             }
+            still = Instant::now();
         } else if apart > ON {
             on = None;
+            if still.elapsed() >= DULL {
+                input.hold("X", TWITCH_MS)?;
+                still = Instant::now();
+            }
             sleep(Duration::from_millis(300));
         } else if on.get_or_insert_with(Instant::now).elapsed() >= BITE {
             input.hold("ZR", REEL_MS)?;
@@ -491,6 +577,38 @@ mod tests {
             at("Animal_Fish_Bass_Rando004", 0.2),
         ];
         assert_eq!(bite(&near, [0.0; 3]), 0.2);
+    }
+
+    #[test]
+    fn with_no_fish_asked_for_each_cast_goes_for_another_that_holds_a_check() {
+        let swims = |hash, z| Near {
+            hash: Some(hash),
+            name: actor::ANIMAL_FISH_BASS.get().into(),
+            at: [-56.0, 137.0, z],
+            distance: 0.0,
+            hidden: Hidden::Shown,
+        };
+        let holds = |hash| Fish {
+            actor: "FakeBass".into(),
+            file: "FakePond".into(),
+            hash,
+            check: hash,
+            pos: [0.0; 3],
+        };
+        let near = vec![swims(1, 505.0), swims(2, 517.0), swims(3, 516.0)];
+        let water = Water {
+            fish: Some(near[0].at),
+            near,
+            lure: None,
+            link: [0.0; 3],
+        };
+        let pond = [holds(1), holds(3), holds(9)];
+        let of = |hash, n| aim(&water, hash, &pond, n).unwrap().0;
+        assert_eq!(of(Some(1), 5), 1);
+        let turns = [0, 1, 2].map(|n| of(None, n));
+        assert_eq!((turns[0], turns[2]), (3, 3), "the best placed first");
+        assert_eq!(turns[1], 1);
+        assert!(aim(&water, None, &[], 0).is_none());
     }
 
     #[test]

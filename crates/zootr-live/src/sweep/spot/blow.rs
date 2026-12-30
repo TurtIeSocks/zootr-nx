@@ -17,6 +17,7 @@ use crate::sweep::judge::Judge;
 use crate::sweep::plan::{Blow, Planned, Trigger};
 use crate::sweep::verdict::Evidence;
 use zootr_derive::nav::kinds;
+use zootr_edits::fish;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::grid::STICK_BAGS;
 
@@ -36,8 +37,12 @@ const CLEAR: f32 = 15.0;
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Put what brings `p`'s holder down in Link's hands, when it takes more
-    /// than his sword, and beat what would keep him from it.
+    /// than his sword (the rod, for a fish), and beat what would keep him
+    /// from it.
     pub(super) fn arm(&mut self, p: &Planned) -> Result<()> {
+        if fish::is_holder(&p.spot.holder) {
+            return self.rent();
+        }
         let Trigger::Open { beat, at, .. } = p.trigger else {
             return Ok(());
         };

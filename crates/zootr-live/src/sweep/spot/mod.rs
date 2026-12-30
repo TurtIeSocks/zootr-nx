@@ -29,7 +29,7 @@ use crate::nav::{self, here};
 use crate::play::Input;
 use zootr_derive::nav::{self as graphs, kinds};
 use zootr_edits::carpenters::guards;
-use zootr_edits::{fairies, shops};
+use zootr_edits::{fairies, fish, shops};
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
@@ -46,6 +46,7 @@ mod fairy;
 mod foe;
 mod giver;
 mod hive;
+mod pond;
 
 pub use arrive::gone;
 pub(super) use arrive::{arrival, press_through, quiet, teleport};
@@ -173,6 +174,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 }
             }
         }
+        if fish::is_holder(&p.spot.holder)
+            && !matches!(verdict, Verdict::NotSwept(_) | Verdict::Crash(_))
+            && let Err(e) = self.hand_back()
+        {
+            evidence.notes.push(format!("{e:#}"));
+        }
         Swept { verdict, evidence }
     }
 
@@ -219,13 +226,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         {
             return Ok(verdict);
         }
-        // Before the watch, so what he's handed never reads as what landed.
-        self.arm(p)?;
         let dev = self.dev;
         let game = dev.game();
         if pays(p) {
             game.set(live::hash(RUPEES.0)?, RUPEES.1)?;
         }
+        // Before the watch, so what he's handed or pays for it never reads
+        // as what landed.
+        self.arm(p)?;
         // Link may own it from an earlier spot or round: take it away.
         for &flag in &watch.flags {
             match now(dev, self.gd, flag)?.as_str() {
@@ -544,6 +552,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         if let Some(halt) = &halt {
             self.halt(halt)?;
         }
+        if fish::is_holder(&p.spot.holder) {
+            self.fish(evidence)?;
+            self.shot(p, name, "use", evidence);
+            return Ok(());
+        }
         if fairies::is_holder(&p.spot.holder) {
             self.calmly(|dev| dev.warp(at))?;
             self.touch(p.spot.hash, evidence)?;
@@ -852,9 +865,11 @@ fn song(p: &Planned) -> ItemName {
 }
 
 /// Whether Link may have to pay at the spot: a scrub or a shop sells, and
-/// each Great Fairy asks an offering, up to 500 rupees, before her gift.
+/// each Great Fairy asks an offering, up to 500 rupees, before her gift. A
+/// fish takes a rented rod.
 fn pays(p: &Planned) -> bool {
     matches!(p.trigger, Trigger::Talk { .. } | Trigger::Play { .. })
+        || fish::is_holder(&p.spot.holder)
 }
 
 #[cfg(test)]

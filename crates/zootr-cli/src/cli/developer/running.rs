@@ -479,8 +479,15 @@ fn done(game: &Dev, romfs: &Romfs, cmd: DevCommand) -> Result<String> {
             // renewal is refused.
             let stop = zootr_services::turn::kept(zootr_services::turn::session(), RENEW);
             let lost = || zootr_services::turn::lost(&stop);
-            let fished =
-                zootr_live::nav::fish::fish(game, &mut input()?, romfs, hash, budget, &lost)?;
+            let fished = zootr_live::nav::fish::fish(
+                game,
+                &mut input()?,
+                romfs,
+                Some(hash),
+                false,
+                budget,
+                &lost,
+            )?;
             said(&fished, json)?
         }
         DevCommand::Use {

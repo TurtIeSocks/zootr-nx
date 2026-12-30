@@ -64,6 +64,7 @@ pub fn kind_of(spot: &Spot) -> Option<&'static str> {
         (shops::is_holder(holder), "shop"),
         (holder.starts_with(scrubs::HOLDER), "scrub"),
         (signs::is_holder(holder), "sign"),
+        (fish::is_holder(holder), "fish"),
         (holder == **item::OBJ_FAIRY_SPIRIT, "song-fairy"),
         (fairies::is_holder(holder), "fairy"),
     ];
@@ -128,18 +129,12 @@ fn out_of_scope(why: &str, kinds: &[&str]) -> bool {
 /// Every reason a check in play has no trigger, the first that fits a check
 /// its own. One that gets a trigger comes off, and a new check goes on only
 /// when nothing can take it.
-pub const NO_TRIGGER: [Untried; 8] = [
+pub const NO_TRIGGER: [Untried; 7] = [
     Untried {
         name: "maps no warp reaches",
         is: |_, why| why.starts_with("no arrival point"),
         checks: 99,
         why: "an event loads the map, or the game puts it in another's place once a sage is free",
-    },
-    Untried {
-        name: "fish",
-        is: |s, _| fish::is_holder(&s.holder),
-        checks: 38,
-        why: "each has to be hooked and landed: not built yet",
     },
     Untried {
         name: "games",

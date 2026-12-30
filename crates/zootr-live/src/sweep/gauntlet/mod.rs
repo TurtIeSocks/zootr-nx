@@ -149,6 +149,9 @@ pub fn settings() -> Result<Settings> {
         Setting::EnemyDropsMiniBosses,
         Setting::Fairies,
         Setting::ButterflyFairies,
+        Setting::Fishsanity,
+        // `dev fish` reels as it needs: vanilla's fight shakes it off.
+        Setting::FastFishing,
     ] {
         s.set(id, true);
     }

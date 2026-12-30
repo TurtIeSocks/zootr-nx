@@ -7,6 +7,7 @@ use ounce_romfs::Romfs;
 use super::grid::Cell;
 use super::{Pin, pins, plando};
 use zootr_edits::fairies::{self, Fairy};
+use zootr_edits::fish::{self, Fish};
 use zootr_seed::generate::Extras;
 
 /// How far apart fairies fly and still take each other's "Touch": a fairy
@@ -16,18 +17,21 @@ const FLOCK: f32 = 15.0;
 /// The holders Link could take in place of another.
 pub(super) struct Mates {
     fairies: Vec<Fairy>,
+    fish: Vec<Fish>,
 }
 
 impl Mates {
     pub(super) fn find(romfs: &Romfs) -> Result<Self> {
-        let fairies = fairies::find(romfs)?;
-        Ok(Self { fairies })
+        Ok(Self {
+            fairies: fairies::find(romfs)?,
+            fish: fish::find(romfs)?,
+        })
     }
 
     /// Those of the holder `hash`, itself among them. None for one Link
     /// takes for sure.
     pub(super) fn of(&self, hash: u64) -> Vec<u64> {
-        flock(&self.fairies, hash)
+        [flock(&self.fairies, hash), pond(&self.fish, hash)].concat()
     }
 }
 
@@ -63,6 +67,14 @@ fn flock(fairies: &[Fairy], hash: u64) -> Vec<u64> {
     fairies.iter().filter(near).map(|f| f.hash).collect()
 }
 
+/// The fish that swim with the fish `hash`: Link can't choose which one
+/// bites.
+fn pond(fish: &[Fish], hash: u64) -> Vec<u64> {
+    let of = fish.iter().find(|f| f.hash == hash);
+    let with = |f: &&Fish| of.is_some_and(|of| f.file == of.file);
+    fish.iter().filter(with).map(|f| f.hash).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -91,5 +103,23 @@ mod tests {
         }
         let ring = fairies.iter().find(|f| f.respawns()).unwrap();
         assert_eq!(of(ring).len(), 8, "a fairy fountain's ring");
+    }
+
+    #[test]
+    fn a_fish_swims_with_its_own_eras() {
+        let fish = |file: &str, hash| Fish {
+            actor: "FakeBass".into(),
+            file: file.into(),
+            hash,
+            check: hash,
+            pos: [0.0; 3],
+        };
+        let all = [
+            fish("FakeChild", 1),
+            fish("FakeAdult", 2),
+            fish("FakeChild", 3),
+        ];
+        assert_eq!(pond(&all, 3), [1, 3]);
+        assert!(pond(&all, 9).is_empty());
     }
 }
