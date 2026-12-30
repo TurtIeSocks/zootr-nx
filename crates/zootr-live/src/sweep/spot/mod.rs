@@ -16,7 +16,6 @@ use super::plan::{Blow, Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swapped, wielded};
 use super::wield::{self, Wield};
-use crate::dev::aim::Weapon;
 use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
 use crate::dev::{Dev, Place, Quarry, poll};
@@ -30,7 +29,7 @@ use zootr_derive::nav::{self as graphs, Level, kinds};
 use zootr_edits::carpenters::guards;
 use zootr_edits::{fairies, shops};
 use zootr_game::gamedata::{GameData, got_flag};
-use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag, item};
+use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
 use zootr_game::placed::Placement;
 use zootr_game::savefile::Change;
@@ -655,22 +654,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.calmly(|dev| dev.warp(here))?;
         }
         Ok(())
-    }
-
-    /// Put what brings `p`'s holder down in Link's hands, when it takes more
-    /// than his sword.
-    fn arm(&mut self, p: &Planned) -> Result<()> {
-        let Trigger::Open { beat: Some(by), .. } = p.trigger else {
-            return Ok(());
-        };
-        let weapon = match by {
-            Blow::Life | Blow::Sword => return Ok(()),
-            Blow::Stick => item::DEKU_STICK,
-            // A seed does a hive no harm.
-            Blow::Shot if self.dev.state()?.child => Weapon::Boomerang.item(),
-            Blow::Shot => Weapon::Bow.item(),
-        };
-        self.equip(weapon)
     }
 
     /// Give `item` and press it in the menu, once no event plays.

@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
-use super::Dev;
 use super::evidence::{self, Watch, Which};
+use super::{Dev, poll};
 use crate::live::Memory;
 use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
@@ -28,6 +28,11 @@ const BACK: f32 = 2.5;
 
 /// How long to keep reading after a try, in s.
 const SETTLE: f32 = 0.8;
+
+/// How long a pickup gets to show. One just dropped blinks as it spawns: a
+/// butterfly's was seen, then hidden at the next look (other machine,
+/// 2026-12-30).
+const SHOWS: Duration = Duration::from_secs(2);
 
 /// One way of taking a pickup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -270,7 +275,12 @@ pub fn collect_with<M: Memory, I: Input>(
     pickup: &Which,
     mut opened: impl FnMut(&mut I) -> Result<()>,
 ) -> Result<(Collected, Option<Dismissed>)> {
-    let found = (pickup.live(dev)?)
+    let mut found = None;
+    poll(SHOWS, SHOWS / 10, || {
+        found = pickup.live(dev)?;
+        Ok(found.as_ref().is_none_or(|a| a.hidden == Hidden::Shown))
+    })?;
+    let found = found
         .with_context(|| format!("{pickup} has no live actor: taken already, or not loaded"))?;
     ensure!(
         found.hidden == Hidden::Shown,
