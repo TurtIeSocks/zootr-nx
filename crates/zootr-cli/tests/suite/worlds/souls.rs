@@ -154,3 +154,26 @@ fn each_soul_alone_keeps_back_all_that_rests_on_it() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// The Compass Chest's ladder in Dodongo's Cavern is shut by the Armos's
+/// statue. Only the Hookshot gets an adult past it, and a child waits for
+/// the soul.
+#[test]
+fn a_stone_armos_shuts_the_compass_chest_s_ladder() {
+    if no_names() {
+        return;
+    }
+    let world = world(&[Setting::EnemySoulsTough].map(At::On));
+    let gets = |items: &[Item], era: Era| {
+        let mut have = Have::default();
+        (items.iter()).for_each(|i| have.add(i.held().unwrap().get()));
+        let chest = Check::DodongosCavern1FCompassChest;
+        let mut copies = (world.locations.iter()).filter(|l| l.hash == chest);
+        copies.any(|l| world.places[l.place].1 == era && l.need.met(&have, era))
+    };
+    for era in [Era::Child, Era::Adult] {
+        assert!(!gets(&[], era) && gets(&[Item::ArmosSoul], era), "{era:?}");
+    }
+    assert!(gets(&[Item::Hookshot], Era::Adult));
+    assert!(!gets(&[Item::Hookshot], Era::Child));
+}
