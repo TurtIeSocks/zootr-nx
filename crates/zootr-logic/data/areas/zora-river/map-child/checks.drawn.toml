@@ -30,11 +30,15 @@ guess = true
 
 [[check]]
 hash = 3661284024861567877
+needs = "always"
+why = "in the water, once Link is in it"
 part = "aq"
 guess = true
 
 [[check]]
 hash = 3922348358728399997
+needs = "always"
+why = "in the water, once Link is in it"
 part = "ar"
 guess = true
 
@@ -50,6 +54,8 @@ guess = true
 
 [[check]]
 hash = 5230435736251084516
+needs = "always"
+why = "in the water, once Link is in it"
 part = "ar"
 guess = true
 
@@ -65,11 +71,15 @@ guess = true
 
 [[check]]
 hash = 9119591811446675392
+needs = "always"
+why = "in the water, once Link is in it"
 part = "ar"
 guess = true
 
 [[check]]
 hash = 9871945473853767030
+needs = "always"
+why = "in the water, once Link is in it"
 part = "ar"
 guess = true
 
@@ -87,6 +97,8 @@ guess = true
 
 [[check]]
 hash = 12818104578529512147
+needs = "always"
+why = "in the water, once Link is in it"
 part = "aq"
 guess = true
 
@@ -121,16 +133,22 @@ guess = true
 
 [[check]]
 hash = 18049114647202169539
+needs = "always"
+why = "in the water, once Link is in it"
 part = "ar"
 guess = true
 
 [[check]]
 hash = 1482691670641189285
+needs = "always"
+why = "in the water, once Link is in it"
 part = "as"
 guess = true
 
 [[check]]
 hash = 9631182645511745726
+needs = "always"
+why = "in the water, once Link is in it"
 part = "as"
 guess = true
 
@@ -196,11 +214,15 @@ guess = true
 
 [[check]]
 hash = 6048109687318133293
+needs = "always"
+why = "in the water, once Link is in it"
 part = "as"
 guess = true
 
 [[check]]
 hash = 15482102146451554097
+needs = "always"
+why = "in the water, once Link is in it"
 part = "as"
 guess = true
 
@@ -372,3 +394,139 @@ guess = true
 hash = 16414806358175555125
 part = "ag"
 guess = true
+
+# The rupees in the river the Boomerang brings to a bank, played without a
+# swim. Which bank is worked out from the Boomerang's reach. The river's
+# other rupees ask a dive: nobody has brought one back yet.
+
+[[check]]
+hash = 1482691670641189285
+needs = "boomerang"
+why = "the Boomerang, thrown from the bank below the waterfall"
+part = "ag"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 8.3 m from his hand on the bank below the waterfall, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 9631182645511745726
+needs = "boomerang"
+why = "the Boomerang, thrown from the bank below the waterfall"
+part = "ag"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 6.4 m from his hand on the bank below the waterfall, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 15482102146451554097
+needs = "boomerang"
+why = "the Boomerang, thrown from the upper bank"
+part = "ag"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 8.2 m from his hand on the upper bank, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 6048109687318133293
+needs = "boomerang"
+why = "the Boomerang, thrown from the upper bank"
+part = "ag"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 8.5 m from his hand on the upper bank, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 3661284024861567877
+needs = "boomerang"
+why = "the Boomerang, thrown from the bank by the lower bridge"
+part = "af"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 7.6 m from his hand on the bank by the lower bridge, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 12818104578529512147
+needs = "boomerang"
+why = "the Boomerang, thrown from the bank by the lower bridge"
+part = "af"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 6.9 m from his hand on the bank by the lower bridge, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 9871945473853767030
+needs = "boomerang"
+why = "the Boomerang, thrown from the bank by the pillar"
+part = "af"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 8.0 m from his hand on the bank by the pillar, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 3922348358728399997
+needs = "boomerang"
+why = "the Boomerang, thrown from the bank by the pillar"
+part = "af"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 9.4 m from his hand on the bank by the pillar, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 5230435736251084516
+needs = "boomerang"
+why = "the Boomerang, thrown from the ledge at the vines' foot"
+part = "ah"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 9.5 m from his hand on the ledge at the vines' foot, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 9119591811446675392
+needs = "boomerang"
+why = "the Boomerang, thrown from the ledge at the vines' foot"
+part = "ah"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "game data: 9.2 m from his hand on the ledge at the vines' foot, in sight (probe hooks, its water rule left out)",
+]
+
+[[check]]
+hash = 18049114647202169539
+needs = "boomerang"
+why = "the Boomerang, thrown from the ledge at the vines' foot"
+part = "ah"
+fetched = true
+guess = true
+evidence = [
+    "played, 2026-12-30: the Boomerang brought it to the child, who never swam",
+    "its neighbours to the east lie in reach of the same ledge. The probe finds no spot for this one",
+]

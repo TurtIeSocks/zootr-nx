@@ -298,9 +298,9 @@ evidence = [
 [[link]]
 from = "ad"
 to = "2aq"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -309,9 +309,9 @@ evidence = [
 [[link]]
 from = "af"
 to = "2aq"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -320,9 +320,9 @@ evidence = [
 [[link]]
 from = "ae"
 to = "2aq"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -331,9 +331,9 @@ evidence = [
 [[link]]
 from = "af"
 to = "2ar"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -342,9 +342,9 @@ evidence = [
 [[link]]
 from = "ag"
 to = "2ar"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -353,9 +353,9 @@ evidence = [
 [[link]]
 from = "ai"
 to = "2ar"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -364,9 +364,9 @@ evidence = [
 [[link]]
 from = "aj"
 to = "2ar"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
@@ -375,9 +375,9 @@ evidence = [
 [[link]]
 from = "ag"
 to = "2as"
-needs = "adult or swim"
+needs = "adult or dive"
 via = "drop"
-why = "down into the river, which an adult wades and a child swims"
+why = "down into the river, which an adult wades and a child swims, or walks in the Iron Boots"
 guess = true
 evidence = [
     "game data: the river lies 0.9 to 1.2 m deep at each of its rupees, and a child floats there while an adult wades",
