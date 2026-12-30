@@ -492,7 +492,7 @@ fn trick_defs() -> Vec<SettingDef> {
             Setting::TrickWindmillBoomerang,
             place::TRICKS,
             "Kakariko Village Windmill by Boomerang",
-            "Logic expects Link to be able to get the Freestanding PoH check in the Windmill using a boomerang. ",
+            "Logic expects Link to be able to get the Freestanding PoH check in the Windmill using a boomerang. Off, it asks for adult",
         ),
     ]
 }

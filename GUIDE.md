@@ -723,6 +723,7 @@ What logic expects Link to manage without, all off by default.
 | Deku Basement by Din's Fire | Logic expects Link to burn the web in the Deku Tree's lobby with Din's Fire and come down on the basement's dry floor, with no swim and no jump. Off, it asks for either |
 | Dodongo's Cavern Torches by Bow | Logic expects Link to light the torches of Dodongo's Cavern's torch room with arrows shot through its lit one, each new torch lighting the next. Off, it asks for Deku Sticks or fire |
 | Dodongo's Cavern Side Room by Baby Dodongo | Logic expects Link to beat a Baby Dodongo beside the cracked wall of the Gold Skulltula's side room in Dodongo's Cavern, so its blast opens the wall. Off, it asks for a bomb or the hammer |
+| Kakariko Village Windmill by Boomerang | Logic expects Link to be able to get the Freestanding PoH check in the Windmill using a boomerang. Off, it asks for adult |
 
 ## Targets
 
