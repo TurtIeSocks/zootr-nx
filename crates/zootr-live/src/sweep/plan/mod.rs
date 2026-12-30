@@ -78,7 +78,7 @@ pub type Steps = Vec<(String, String)>;
 pub type Ready = Vec<String>;
 
 /// How a holder Link can't just use is brought down: an enemy beaten, a
-/// beehive shot off its roof.
+/// beehive shot off its roof, a boulder blown up.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Blow {
     /// By its Life at 0, which runs its own death.
@@ -88,14 +88,24 @@ pub enum Blow {
     Sword,
     /// By a shot: it hangs out of a sword's reach and has no Life.
     Shot,
+    /// By one of Link's bombs: a boulder.
+    Bomb,
+    /// By the Megaton Hammer: a red boulder, which stood through a bomb
+    /// going off beside it (other machine, 2026-12-30).
+    Hammer,
+    /// By the gauntlets, which lift a heavy rock.
+    Lift,
 }
 
 impl Blow {
     /// The one that brings `holder` down, for a holder that needs one.
     fn on(holder: &str) -> Option<Self> {
-        match pickups::HIVES.places(holder) {
-            true => Some(Blow::Shot),
-            false => pickups::beaten(holder).then_some(Blow::Life),
+        match () {
+            _ if pickups::HIVES.places(holder) => Some(Blow::Shot),
+            _ if pickups::BOULDERS.places(holder) => Some(Blow::Bomb),
+            _ if pickups::RED_BOULDERS.places(holder) => Some(Blow::Hammer),
+            _ if pickups::seats::places(holder) => Some(Blow::Lift),
+            _ => pickups::beaten(holder).then_some(Blow::Life),
         }
     }
 }
@@ -827,6 +837,20 @@ mod tests {
                 panic!("{:?}", hive.trigger)
             };
             assert_eq!(beat, Some(Blow::Shot));
+        }
+    }
+
+    #[test]
+    fn each_rock_is_brought_down_by_what_moves_it() {
+        for (rock, by) in [
+            (actor::OBJ_BROKEN_ROCK_A_01, Blow::Bomb),
+            (actor::OBJ_GORON_BROKEN_ROCK_A_01, Blow::Bomb),
+            (actor::OBJ_BROKEN_ROCK_A_02, Blow::Hammer),
+            (actor::OBJ_LIFT_ROCK_B_01, Blow::Lift),
+            (actor::OBJ_LIFT_ROCK_C_01, Blow::Lift),
+        ] {
+            let Some(name) = rock.find() else { return };
+            assert_eq!(Blow::on(name), Some(by), "{name}");
         }
     }
 

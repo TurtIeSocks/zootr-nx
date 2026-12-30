@@ -3,11 +3,11 @@
 use anyhow::{Result, bail};
 
 use super::Sweeper;
-use crate::dev::aim::{Weapon, aim};
+use crate::dev::aim::aim;
 use crate::nav::here;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
-use crate::sweep::plan::{Blow, Planned, Trigger};
+use crate::sweep::plan::Planned;
 use crate::sweep::verdict::Evidence;
 use zootr_derive::nav::graph::Graph;
 
@@ -28,24 +28,6 @@ fn stands(graph: &Graph, on: [f32; 3]) -> Vec<[f32; 3]> {
 }
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
-    /// Put what brings `p`'s holder down in Link's hands, when it takes more
-    /// than his sword.
-    pub(super) fn arm(&mut self, p: &Planned) -> Result<()> {
-        let Trigger::Open {
-            beat: Some(Blow::Shot),
-            ..
-        } = p.trigger
-        else {
-            return Ok(());
-        };
-        let weapon = match self.dev.state()?.child {
-            // A seed does a hive no harm.
-            true => Weapon::Boomerang,
-            false => Weapon::Bow,
-        };
-        self.equip(weapon.item())
-    }
-
     /// Shoot `p`'s holder, hung at `face`, down with what [`Self::arm`] put
     /// on ZR, from each side in turn until one hits, and say where its drop
     /// lands: the floor under it, else where he shot from.

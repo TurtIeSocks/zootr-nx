@@ -36,6 +36,7 @@ use zootr_game::savefile::Change;
 use zootr_logic::holders::signs;
 
 mod arrive;
+mod blow;
 mod cut;
 mod drop;
 mod foe;
@@ -246,6 +247,22 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             } => {
                 let under = self.shoot(p, face, name, evidence)?;
                 Some((under, drop::DROPPED))
+            }
+            Trigger::Open {
+                beat: Some(by @ (Blow::Bomb | Blow::Hammer)),
+                face,
+                ..
+            } => {
+                self.shatter(p, by, face, name, evidence)?;
+                Some((face, drop::DROPPED))
+            }
+            Trigger::Open {
+                beat: Some(Blow::Lift),
+                face,
+                ..
+            } => {
+                self.lift(p, face, name, evidence)?;
+                Some((face, drop::DROPPED))
             }
             Trigger::Open {
                 beat: Some(by),
