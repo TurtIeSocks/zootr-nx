@@ -4,11 +4,13 @@ use std::thread::sleep;
 use std::time::Duration;
 
 use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 
 use super::{BEAT, Sweeper};
 use crate::dev::collect::collect;
 use crate::dev::{evidence, poll};
-use crate::live::{self, actors::Hidden};
+use crate::live;
+use crate::live::actors::{Actor, Hidden};
 use crate::nav::here;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
@@ -22,11 +24,8 @@ use zootr_game::checks::copies;
 const SHOWS: Duration = Duration::from_secs(10);
 /// How many times Link tries A by a fairy that circles.
 const TOUCHES: usize = 12;
-/// How many of them he tries from one side of a sprout.
-const A_SIDE: usize = 3;
-/// How far from a sprout Link takes its fairy, in m: it circles about 2 m
-/// out, and beside the sprout every A reads the sprout.
-const ASIDE: f32 = 2.0;
+/// How far over the floor it may fly for Link to reach it, in m.
+const LOW: f32 = 1.8;
 /// How long a take gets to set the fairy's Touched flag.
 const TAKES: Duration = Duration::from_secs(2);
 /// How long a touched fairy gets to give: its event waits until Link has
@@ -66,8 +65,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let copies = copies(hash);
         let mut found = None;
         poll(SHOWS, BEAT / 2, || {
-            found = (evidence::scene(self.dev)?.into_iter())
-                .find(|a| a.hidden == Hidden::Shown && a.hash.is_some_and(|h| copies.contains(&h)));
+            found = self.out(&copies)?.into_iter().next();
             Ok(found.is_some())
         })?;
         // The warp beside it may have been enough.
@@ -88,19 +86,35 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok(())
     }
 
-    /// Take the fairy a song called up. It circles, so "Touch" turns to the
-    /// stone's own "Check" and back: an A that only opened Navi's word on
-    /// the stone is tried again.
+    /// Take the fairy a song called up, from under where it flies now. It
+    /// circles, and "Touch" turns to its stone's or sprout's own "Check"
+    /// and back: an A that only read that is tried again.
     fn catch(&mut self, fairy: &Fairy) -> Result<()> {
         let touched = fairy.touched();
-        let mut sides = Vec::new();
-        if fairy.soil.is_some() {
-            let level = here::level(self.dev, self.romfs)?;
-            sides = wield::around(&level.graph(), fairy.pos, ASIDE);
-        }
-        for i in 0..TOUCHES {
-            if let Some(&side) = sides.get(i / A_SIDE).filter(|_| i % A_SIDE == 0) {
-                self.calmly(|dev| dev.warp(side))?;
+        // Sheik's scene by the Spirit Temple can start as Link lands here.
+        let romfs = self.romfs;
+        let level = self.calmly(|dev| here::level(dev, romfs))?;
+        let graph = level.graph();
+        // Its own placement is the spirit, and one drawing an item in steps
+        // stands by all of them: each reads as shown, and one flies.
+        let copies = copies(fairy.hash);
+        let off = |a: &Actor| dist(a.pos, fairy.called_at());
+        // A warp onto a sprout itself put Link out of the Lost Woods (Mac,
+        // 2026-12-30). He walks over one unharmed.
+        let clear = |at: [f32; 3], link| match fairy.soil {
+            Some(_) if flat(at, fairy.pos) < wield::STEP => wield::beside(fairy.pos, link),
+            _ => at,
+        };
+        for _ in 0..TOUCHES {
+            let mut under = None;
+            poll(BEAT * 4, BEAT / 4, || {
+                under = (self.out(&copies[1..])?.into_iter())
+                    .max_by(|a, b| off(a).total_cmp(&off(b)))
+                    .and_then(|flies| Some(graph.floor_under(flies.pos, LOW, |_| true)?.at));
+                Ok(under.is_some())
+            })?;
+            if let Some(under) = under {
+                self.calmly(|dev| dev.warp(clear(under, dev.link()?)))?;
             }
             self.input.press("A")?;
             poll(BEAT * 4, BEAT / 4, || Ok(self.dev.state()?.event))?;
@@ -110,6 +124,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             sleep(BEAT);
         }
         anyhow::bail!("Link never touched it")
+    }
+
+    /// Those of `placements` that show.
+    fn out(&self, placements: &[u64]) -> Result<Vec<Actor>> {
+        Ok((evidence::scene(self.dev)?.into_iter())
+            .filter(|a| a.hidden == Hidden::Shown)
+            .filter(|a| a.hash.is_some_and(|h| placements.contains(&h)))
+            .collect())
     }
 
     /// Hold the stick [`Sweeper::arm`] put on ZR still by `p`'s butterfly,

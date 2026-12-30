@@ -4,6 +4,7 @@
 use anyhow::{Context, Result};
 
 use super::{Planner, Trigger};
+use crate::sweep::wield;
 use zootr_content::beans;
 use zootr_edits::fairies;
 use zootr_game::warp::Side;
@@ -35,8 +36,10 @@ impl Planner<'_> {
         if fairy.is_called() {
             ready.push(format!("{}=true", fairy.called()));
             // From any nearer its stone, the stone's "Check" takes the A.
-            *at = fairy.player.unwrap_or_else(|| fairy.called_at());
-            *face = fairy.called_at();
+            let [x, y, z] = fairy.called_at();
+            // One of a sprout names no spot for him, and flies right on it.
+            *at = (fairy.player).unwrap_or_else(|| wield::beside([x, y, z], [x, y, z + 1.0]));
+            *face = [x, y, z];
         }
         if let Some(soil) = fairy.soil {
             // Which of the two the seed's soils read hangs on a setting.
