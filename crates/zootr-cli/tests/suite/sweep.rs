@@ -9,7 +9,8 @@ use zootr_game::known::{AreaName, MapName, item};
 use zootr_game::placed::{self, Pose};
 use zootr_live::dev;
 use zootr_live::sweep::drills::{DRILLS, Drill, matched};
-use zootr_live::sweep::gauntlet::grid::{Cell, Run};
+use zootr_live::sweep::gauntlet::cast::{NO_TRIGGER, kind_of};
+use zootr_live::sweep::gauntlet::grid::{Cell, HOLDERS, Run};
 use zootr_live::sweep::gauntlet::loads;
 use zootr_live::sweep::gauntlet::{self, Pin};
 use zootr_live::sweep::night;
@@ -25,7 +26,7 @@ fn planned() -> Option<&'static [Planned]> {
     let planned = PLANNED.get(|| {
         let every = every()?;
         let places = dev::places(&every.romfs).unwrap();
-        Some(night::planned(&every.romfs, &every.report, &places).unwrap())
+        Some(night::planned(&every.romfs, &every.report.spots, &places).unwrap())
     });
     planned.map(Vec::as_slice)
 }
@@ -159,6 +160,33 @@ fn every_drill_has_a_holder_the_sweep_can_use() {
     for (d, p) in matched(&drills, planned).unwrap() {
         let skipped = matches!(p.trigger, Trigger::Skip(_));
         assert!(!skipped, "{}: {:?}", d.name, p.trigger);
+    }
+}
+
+/// Every check in play has a trigger and a kind in the gauntlet, or a
+/// reason it has no trigger. A new one joins a kind, or its reason's count
+/// is changed on purpose.
+#[test]
+fn every_check_has_a_kind_in_the_gauntlet_or_a_reason() {
+    let Some(planned) = planned() else { return };
+    let mut skipped = NO_TRIGGER.map(|u| (u.name, 0));
+    let mut stray = BTreeMap::<String, usize>::new();
+    for p in planned {
+        match (&p.trigger, kind_of(&p.spot)) {
+            (Trigger::Skip(why), _) => match NO_TRIGGER.iter().position(|u| (u.is)(&p.spot, why)) {
+                Some(reason) => skipped[reason].1 += 1,
+                None => *stray.entry(why.clone()).or_default() += 1,
+            },
+            (_, Some(kind)) => assert!(HOLDERS.iter().any(|h| h.name == kind), "{kind}"),
+            (_, None) => *stray.entry(p.spot.holder.clone()).or_default() += 1,
+        }
+    }
+    assert!(stray.is_empty(), "neither a kind nor a reason: {stray:#?}");
+    assert_eq!(skipped, NO_TRIGGER.map(|u| (u.name, u.checks)));
+    for h in &HOLDERS {
+        let spot = planned.iter().find(|p| p.spot.hash == h.holder);
+        let kind = spot.and_then(|p| kind_of(&p.spot));
+        assert_eq!(kind, Some(h.name), "{:?} is of its own kind", h.holder);
     }
 }
 

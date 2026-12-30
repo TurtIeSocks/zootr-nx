@@ -27,7 +27,7 @@ use zootr_game::progress::Run;
 use zootr_game::saved::PLAY_TIME;
 use zootr_game::savefile;
 use zootr_ids::settings::Settings;
-use zootr_seed::generate::{self, Extras, Report};
+use zootr_seed::generate::{self, Extras, Report, Spot};
 use zootr_services::config::Target;
 use zootr_services::install;
 
@@ -98,7 +98,7 @@ pub fn pool(
     let one = std::slice::from_ref(target);
     let write = roll(romfs, seed, settings, extras);
     let report = install::install(one, release, &Run::silent(), write)?;
-    planned(romfs, &report, places)
+    planned(romfs, &report.spots, places)
 }
 
 /// What writes `seed` with `settings` and `extras` into a folder, for
@@ -112,14 +112,14 @@ pub fn roll<'a>(
     move |dir| generate::generate(romfs, dir, seed, settings, extras, &Run::silent())
 }
 
-/// Each of `report`'s spots planned, the ones in a map without one of
+/// Each of `spots` planned, the ones in a map without one of
 /// `places` skipped.
 pub fn planned(
     romfs: &Romfs,
-    report: &Report,
+    spots: &[Spot],
     places: &BTreeSet<dev::Place>,
 ) -> Result<Vec<Planned>> {
-    let mut planned = plan(romfs, &report.spots)?;
+    let mut planned = plan(romfs, spots)?;
     skip_unreachable(&mut planned, places);
     Ok(planned)
 }

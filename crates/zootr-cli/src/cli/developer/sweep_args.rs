@@ -87,6 +87,10 @@ pub struct GauntletArgs {
     /// Only this item kind, like `song`. Repeatable.
     #[arg(long = "item")]
     pub(super) items: Vec<String>,
+    /// This holder kind takes the check its row names, not one of its kind
+    /// the seed picks. Repeatable.
+    #[arg(long)]
+    pub(super) named: Vec<String>,
     /// Tour only the places whose `MAP/SPOT` holds this, like a map's
     /// name, to see a hung load again, and load only the holders whose
     /// `MAP/HASH` does. Repeatable.
@@ -136,6 +140,7 @@ impl GauntletArgs {
             run: self.run,
             holders: self.holders,
             items: self.items,
+            named: self.named,
             places: self.places,
             fail_fast: self.fail_fast,
             quick: self.quick,

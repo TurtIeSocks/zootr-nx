@@ -1,7 +1,7 @@
 //! The gauntlet's grid: every item kind at every holder kind. A holder
 //! gives one item a new game, so the cells run in rounds, each with at most
-//! one cell a holder. Each holder is the one of its kind the sweep's nights
-//! passed most (2026-11-13 to 2026-11-17), else one `probe ledger` lists.
+//! one cell a holder. Each row names a check of its kind the sweep is known
+//! to take, and a run's seed picks another ([`super::cast`]).
 
 use std::collections::BTreeSet;
 
@@ -28,7 +28,7 @@ const fn holder(name: &'static str, holder: Check) -> HolderKind {
 }
 
 /// Every holder kind, as the spec lists them.
-pub const HOLDERS: [HolderKind; 35] = [
+pub const HOLDERS: [HolderKind; 36] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
     holder("small-chest", Check::GanonsCastleShadowTrialFrontChest),
     // Shadow Temple, Hover Boots: 6 of 7.
@@ -39,6 +39,8 @@ pub const HOLDERS: [HolderKind; 35] = [
     holder("crate", Check::HCCourtyardCrate1),
     // Hyrule Field, adult: 1 of 1.
     holder("grass", Check::HFCowGrottoAdultGrass1),
+    // Kokiri Forest.
+    holder("bush", Check::KFRockCircleChildBush3),
     // Desert Colossus: 1 of 2.
     holder("rock", Check::ColossusLedgeAdultRock7),
     // Hyrule Field, west.
@@ -76,7 +78,7 @@ pub const HOLDERS: [HolderKind; 35] = [
     // Spirit Temple, the lobby.
     holder("flying-pot", Check::SpiritTemple1FLobbyFlyingPot1),
     // Dodongo's Cavern, one of a pair.
-    holder("mini-boss", Check::DodongosCavern1FLowerLizalfos1),
+    holder("mini-boss", Check::ShadowTempleB1DeadHand),
     // Lost Woods, sticks: 8 of 9, a drill's control.
     holder("scrub", Check::LWDekuScrubNearBridge),
     // Kokiri Shop 3: 8 of 8.
@@ -295,9 +297,15 @@ impl Cell {
     }
 
     /// Whether it's its holder kind's cell of the `holders` run: the one
-    /// an enemy is beaten in by Link's sword.
+    /// an enemy is beaten in by Link's sword, when it's the named one
+    /// ([`Cell::is_named`]). A sword can't reach every enemy.
     pub fn leads(&self) -> bool {
         self.item_kind == led(self.holder_kind)
+    }
+
+    /// Whether it's at the check its holder kind's row names.
+    pub fn is_named(&self) -> bool {
+        self.holder == HOLDERS[self.holder_kind].holder.hash()
     }
 
     /// `holder-kind × item-kind`, as rows and the report name it.
@@ -451,10 +459,10 @@ mod tests {
 
     #[test]
     fn each_run_has_its_cells() {
-        assert_eq!(Run::Quick.cells().len(), 175);
+        assert_eq!(Run::Quick.cells().len(), 180);
         assert!(Run::Places.cells().is_empty());
         let holders = Run::Holders.cells();
-        assert_eq!(holders.len(), 35);
+        assert_eq!(holders.len(), 36);
         assert!(holders.iter().all(Cell::leads));
         assert_eq!(rounds(&holders).len(), 1);
         let items = Run::Items.cells();

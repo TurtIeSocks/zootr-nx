@@ -201,11 +201,15 @@ fn read(rows: &str) -> Read {
             }
             row::CELL => {
                 let cell = row["cell"].as_str().unwrap_or_default().to_owned();
-                let evidence = (["shots", "notes"].iter())
+                // Which check of its kind it was: the seed picks one.
+                let spot = &row["spot"];
+                let check = (spot["custom"].as_str().or(spot["chest_name"].as_str()))
+                    .map(|c| format!("{c}, {}", spot["hash"].as_str().unwrap_or_default()));
+                let kept = (["shots", "notes"].iter())
                     .filter_map(|list| row["swept"][list].as_array())
                     .flatten()
-                    .filter_map(|s| s.as_str().map(str::to_owned))
-                    .collect();
+                    .filter_map(|s| s.as_str().map(str::to_owned));
+                let evidence = check.into_iter().chain(kept).collect();
                 let seen = Seen {
                     outcome: swept(&row),
                     evidence,
@@ -453,6 +457,14 @@ mod tests {
             json!({"verdict": "wrong_item", "why": "IsGet.Item_Fake"}),
         )]);
         assert_eq!(render(&rows, "fake").1, 1);
+    }
+
+    #[test]
+    fn a_failure_names_the_check_that_stood_for_its_kind() {
+        let mut row = cell("pot × song", "song", json!({"verdict": "nothing"}));
+        row["spot"] = json!({"custom": "Fake Hill Pot 2", "hash": "123"});
+        let (md, _) = render(&lines(&[row]), "fake");
+        assert!(md.contains("  - `Fake Hill Pot 2, 123`"), "{md}");
     }
 
     #[test]
