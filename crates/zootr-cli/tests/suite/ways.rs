@@ -5,7 +5,8 @@ use std::collections::BTreeSet;
 
 use oot_api::Placement;
 use zootr_content::ice_traps;
-use zootr_game::known::{ItemName, item};
+use zootr_game::flows::{self, BANC_CHANGE};
+use zootr_game::known::{ItemName, field, flow, item};
 use zootr_game::progress::{Run, Step};
 use zootr_game::world::Era;
 use zootr_logic::entrances::{Kind, Table};
@@ -36,6 +37,26 @@ fn the_report_lists_each_shuffled_way_once_each_way() {
     assert!((doors.iter()).any(|d| d.name() == "Fire Temple to Volvagia's Room"));
     for door in doors {
         assert!(ways.spoiler.contains(&door.name()), "{}", door.name());
+    }
+}
+
+/// Whoever the Gerudo catch lands where their fortress's gate leads, by the
+/// event that marks the way found, and never in the valley outside it.
+#[test]
+fn the_gerudo_throw_link_out_through_their_gate() {
+    let Some(ways) = written::ways() else {
+        return;
+    };
+    let valley = field::GERUDO_VALLEY_FROM_GERUDO_FORTRESS.get();
+    for name in [flow::SAGE_OF_SPIRIT, flow::SAGE_OF_SPIRIT_RESCUE_CARPENTER] {
+        let flow = ways.flow(name);
+        let to = flows::events(&flow, BANC_CHANGE);
+        assert!(!to.is_empty(), "{name}");
+        for (_, params) in to {
+            assert_ne!(flows::param(params, field::NEXT_START_POS), Some(valley));
+            let boots = flows::param(params, field::BOOT_EVENT_NAME);
+            assert!(boots.is_some_and(|b| !b.is_empty()), "{name}");
+        }
     }
 }
 
