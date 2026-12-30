@@ -60,6 +60,8 @@ pub mod shape;
 pub mod sheets;
 pub mod stitch;
 pub mod submerged;
+#[cfg(test)]
+mod sunk;
 pub mod terrain;
 pub mod water;
 
