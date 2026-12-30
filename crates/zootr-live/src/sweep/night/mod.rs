@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 use serde_json::json;
 
 use super::judge::Judge;
-use super::plan::{Planned, Trigger, plan};
+use super::plan::{Blow, Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
 use super::rows::append;
 use super::spot::{Sweeper, press_through};
@@ -646,6 +646,10 @@ pub fn how(t: &Trigger) -> String {
 
 pub fn kind(t: &Trigger) -> &'static str {
     match t {
+        Trigger::Open {
+            beat: Some(Blow::Shot),
+            ..
+        } => "shoot",
         Trigger::Open { beat: Some(_), .. } => "slay",
         Trigger::Open { .. } => "open",
         Trigger::Talk { .. } => "talk",

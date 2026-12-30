@@ -43,7 +43,7 @@ pub const HOLDERS: [HolderKind; 28] = [
     holder("rock", Check::ColossusLedgeAdultRock7),
     // Kokiri Forest.
     holder("tree", Check::KFNearMidosHouseChildTree1),
-    // Kakariko: no trigger yet.
+    // Kakariko, in the Skulltula House's grotto.
     holder("beehive", Check::KakSkulltulaHouseGrottoAdultBeehive3),
     // Zora River: 6 of 6.
     holder("freestanding", Check::ZRNearDomainFreestandingPoH),
