@@ -8,7 +8,12 @@ const BEFORE_BIGGORON: [f32; 3] = [9.5, 208.0, -134.0];
 
 /// Where Link stands for each, on its floor. All found on the other machine,
 /// 2026-12-30.
-const STANDS: [(Check, [f32; 3]); 7] = [
+const STANDS: [(Check, [f32; 3]); 8] = [
+    // It lifts only from head on, and a warp beside it lands inside.
+    (
+        Check::GanonsCastleShadowTrialGoldRock,
+        [42.8, 103.9, -105.6],
+    ),
     // His carpet floats off the pier, over sand that swallows Link.
     (Check::WastelandBombchuSalesman, [37.9, 90.5, 59.5]),
     (Check::DMTBiggoron, BEFORE_BIGGORON),

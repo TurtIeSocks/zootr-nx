@@ -16,7 +16,7 @@ use crate::nav::breach::{Came, SET_DOWN, Wall, blow};
 use crate::nav::drive::Drive;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
-use crate::sweep::plan::{Blow, Planned, Trigger};
+use crate::sweep::plan::{self, Blow, Planned, Trigger};
 use crate::sweep::verdict::Evidence;
 use crate::target::Target;
 use zootr_derive::nav::kinds;
@@ -187,8 +187,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok(())
     }
 
-    /// Warp to the first spot round `p`'s rock that holds Link.
+    /// Warp to the first spot round `p`'s rock that holds Link, or its own.
     fn by_rock(&mut self, p: &Planned) -> Result<()> {
+        if let Some(at) = plan::stand::at(p.spot.hash) {
+            return self.calmly(|dev| dev.warp(at)).map(drop);
+        }
         let mut last = Ok(());
         for (target, spot) in round(p) {
             last = self.beside(&target, spot);
