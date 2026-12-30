@@ -4,6 +4,8 @@
 //! chain of pouch questions in front, highest first: the game's own way of
 //! picking the archery quiver.
 
+use zootr_content::notice::POPUP;
+
 use super::*;
 use crate::flows::Model;
 use crate::gamedata::got_flag;
@@ -246,9 +248,21 @@ fn led_to(flow: &Flowchart, at: u16) -> bool {
     !flow.links_to(at).is_empty()
 }
 
+/// The counter an inline grant `at` opens on `item` once it's given.
+fn counted(flow: &Flowchart, at: u16, item: &ItemName) -> Option<u16> {
+    let grants = running(flow, GRANT);
+    if !grants.contains(&at) {
+        return None;
+    }
+    let counters = flows::running_on(flow, POPUP, field::ACTOR_NAME.get(), item);
+    std::iter::successors(flow.next(at), |&e| flow.next(e))
+        .take_while(|e| !grants.contains(e))
+        .find(|e| counters.contains(e))
+}
+
 /// Send whatever led to event `at` through the pouch questions instead.
 /// `at` itself stays as the lowest level's branch. `name` has an event name
-/// another level than `item`.
+/// another level than `item`. A grant's counter goes by what it gave.
 fn chain(
     flow: &mut Flowchart,
     model: &Asks,
@@ -258,6 +272,10 @@ fn chain(
     item: &ItemName,
     name: impl Fn(&mut Flowchart, u16, &ItemName) -> Result<()>,
 ) -> Result<()> {
+    // Before the grant's copies are made: each goes on to what it does.
+    if let Some(counter) = counted(flow, at, item) {
+        chain(flow, model, line, counter, 0, item, renamed(item))?;
+    }
     let links = flow.links_to(at);
     let top = line.len() - 1;
     let mut head = at;
@@ -295,7 +313,7 @@ fn rename(flow: &mut Flowchart, at: u16, from: &ItemName, to: &ItemName) -> Resu
     // our own argument.
     let calls = ITEM_PARAMS.into_iter().chain([field::CONTENT_NAME]);
     let keys: Vec<&str> = match kind {
-        EventKind::Action { .. } => vec![ACTOR],
+        EventKind::Action { .. } => vec![ACTOR, field::ACTOR_NAME.get()],
         _ => (calls.map(|k| k.get()))
             .chain([crate::cows::ARG_ITEM])
             .collect(),
