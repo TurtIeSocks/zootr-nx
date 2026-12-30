@@ -3,6 +3,42 @@
 What changed in each release of zootr-nx, newest first. Releases before
 0.5.0 have their notes on the GitHub Releases page.
 
+## [0.48.0] - 2026-12-30
+
+### Added
+
+- The gauntlet reads a sign and cuts it down
+- The gauntlet breaks boulders and lifts heavy rocks
+- The gauntlet takes a silver rupee
+- Sweep the fairies and the butterflies
+- Sweep the Master Sword, boss rewards, the beggar, the lost dog and the race
+- The gauntlet deals every kind of item a seed has
+- Sweep the pond's fish
+- A gauntlet cell passes only when one check was got, once
+
+### Fixed
+
+- Wait for a fresh drop to show, and arm the stick in one place
+- The pedestal's item comes as Link wakes, and names itself
+- A Master Sword left in its pedestal is on Link's back
+- A shelf sells every check slot's item, and a bottle as a new bottle
+- Link turns by the camera when the stick's taps can't face him
+- A quest step moves its quest again
+- The sweep ends the fishing after a fish, so the game saves
+- A small chest's front is the side it opens from
+- A sold check stays sold on a new day
+- A song's fairy dealt a Fairy marks its check
+- Move kak windmill poh check to pro trick
+- Clearer wording
+- Ap fixes and cleanup
+- A Beamos's item lands where it stood, not by its head
+- A word this build can't read no longer keeps the app shut
+- A pickup's run that ends in a pit is tried from on top
+- An aimed shot waits for the camera to stand still
+- A scene that holds Link still is waited out, as others are
+- A check asked for by name must be one Link can get
+- The key check skips a roll that shuts Link out of a dungeon
+
 ## [0.47.0] - 2026-12-30
 
 ### Added
