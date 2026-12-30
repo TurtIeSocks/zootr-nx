@@ -279,6 +279,7 @@ impl<'a> Parts<'a> {
         gamedata::add_cleared_bools(root, &self.dogs.cleared_flags())?;
         gamedata::add_ints(root, &new_game.ints)?;
         gamedata::add_exps(root, &self.exps(gd, ours, shelves)?)?;
+        shops::sold::game_data(root, &shelves.sold)?;
         // Bushes take their keys first: their twins copy them below.
         if new_game.on.has(Setting::Bushes) {
             gamedata::add_keys(root, &crate::bushes::keys(self.romfs, gd)?)?;
