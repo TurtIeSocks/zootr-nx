@@ -105,9 +105,9 @@ pub use build::{
 pub use cursors::{CURSOR_REACH, Cursor, moved};
 pub use feather::{CAP_SLOT, FLIP, Feather, FeatherWorn, Slots, is_child};
 pub use gear::{
-    ADULT_KOKIRI, ARMOR_SLOT, BOOTS_SLOT, CHILD_ARMOR, GORON_WORN, Gauntlets, HANDS_SLOT,
-    MENU_ARMOR, child_armor, child_gauntlets, every_kokiri_worn, gear_through, hud_child,
-    kokiri_worn, menu_category,
+    ADULT_KOKIRI, ARMOR_SLOT, BAG_BOMBS, BOOTS_SLOT, CHILD_ARMOR, GORON_WORN, Gauntlets,
+    HANDS_SLOT, MENU_ARMOR, bag_bomb, child_armor, child_gauntlets, every_kokiri_worn,
+    gear_through, hud_child, kokiri_worn, menu_category,
 };
 pub use mailbox::{
     ARG_ACTOR, ARG_ASK, ARG_CHALLENGE, ARG_DUNGEON, ARG_EQUIP, ARG_GIVE, ARG_MIXED, ARG_NOTICE,

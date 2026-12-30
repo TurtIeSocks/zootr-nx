@@ -1,5 +1,5 @@
 //! The Power Bracelet: with lifting shuffled ([`crate::SHUFFLED_LIFT`]),
-//! Link lifts nothing until he owns it, a bag bomb aside, and a child
+//! Link lifts nothing until he owns it, his bags' bombs aside, and a child
 //! wears it on his wrist as he wears the Goron Bracelet. A child who lifts
 //! with the Golden Gauntlets alone ([`crate::CHILD_GOLDEN`]) gets nothing
 //! from the Silver.
@@ -11,7 +11,7 @@ use super::{actor_name, main, shared, table};
 use crate::layout::At;
 use crate::layout::actor::Component;
 use crate::layout::data::GameData;
-use crate::{CHILD_GOLDEN, CHILD_SILVER, GORON_WORN, OFFSETS, SHUFFLED_LIFT, fnv};
+use crate::{CHILD_GOLDEN, CHILD_SILVER, GORON_WORN, OFFSETS, SHUFFLED_LIFT, bag_bomb, fnv};
 
 /// The Power Bracelet's pouch name. The strength line's higher levels
 /// raise the game's grade above `None` themselves.
@@ -53,13 +53,9 @@ unsafe extern "C" fn lift_grade(grade: i32, lifter: At<Component>) -> i32 {
     }
 }
 
-/// A bag bomb's name: the bomb Link draws from his bag, which Ship lets
-/// him lift without the Power Bracelet.
-const BAG_BOMB: u32 = 0x5ef3_1893;
-
 /// Called in place of the can-lift checks' read of the target's grade
 /// (both checks, each comparing it with Link's), with its argument. In a
-/// seed with [`SHUFFLED_LIFT`] a bag bomb answers -1, the grade
+/// seed with [`SHUFFLED_LIFT`] a [`bag_bomb`] answers -1, the grade
 /// [`lift_grade`] gives Link without the bracelet, so he lifts it as Ship
 /// lets him. A bomb flower keeps its grade and still asks the Goron
 /// Bracelet. Every other target answers the game's own grade.
@@ -75,7 +71,7 @@ unsafe extern "C" fn lift_target(component: *const At<Component>) -> i32 {
         let bomb = || {
             ((*component).to(Component::ACTOR))
                 .and_then(|actor| actor_name(actor))
-                .is_some_and(|n| fnv(n) == BAG_BOMB)
+                .is_some_and(|n| bag_bomb(fnv(n)))
         };
         if shuffled && bomb() { -1 } else { grade }
     }

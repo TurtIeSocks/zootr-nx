@@ -232,6 +232,16 @@ mod tests {
         assert_eq!(zootr_hook::fnv(worn), zootr_hook::GORON_WORN);
     }
 
+    /// The hook lets Link lift what comes out of his bags without the
+    /// bracelet: the bomb and the Bombchu, by their names' hashes.
+    #[test]
+    fn the_hook_lets_every_bag_bomb_through() {
+        needs_names!();
+        let hash = |name: &ItemName| zootr_hook::fnv(name.get().as_bytes());
+        assert_eq!([item::BOMB, item::BOMBCHU].map(hash), zootr_hook::BAG_BOMBS);
+        assert!(!zootr_hook::bag_bomb(hash(LIKE)));
+    }
+
     #[test]
     fn its_row_has_no_lift_grade() {
         let Some(romfs) = crate::game::dev_dump() else {

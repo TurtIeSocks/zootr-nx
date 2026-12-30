@@ -18,6 +18,15 @@ pub const HANDS_SLOT: u32 = 10;
 /// when the equip request puts it on a child who owns only that one.
 pub const GORON_WORN: u32 = 0x6c3a_b38e;
 
+/// What Link draws from a bag and lifts, a bomb and a Bombchu, each as the
+/// [`fnv`] of its name. He lifts both without the Power Bracelet.
+pub const BAG_BOMBS: [u32; 2] = [0x5ef3_1893, 0xf80c_f7e7];
+
+/// Whether an actor of this name comes out of one of Link's bomb bags.
+pub fn bag_bomb(name: u32) -> bool {
+    BAG_BOMBS.contains(&name)
+}
+
 /// The armor a child wears for each tunic, each as the [`fnv`] of the name
 /// the tunic's slot holds and the actor the seed makes for him. The Zora
 /// and Goron Tunics' slots name the adult's armor, a whole adult upper
