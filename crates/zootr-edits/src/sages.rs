@@ -94,14 +94,23 @@ fn by_medallion(new_game: &NewGame) -> bool {
 }
 
 /// What the Prelude's scene asks: its need, and Sheik's soul while it's kept
-/// from Link.
+/// from Link. A medallion can come before adult Link has looked around the
+/// temple, so the scene waits for that too.
 pub(crate) fn prelude_asks(new_game: &NewGame, gd: &GameData) -> Result<Vec<Op>> {
-    let mut asks = match by_medallion(new_game) {
-        true => Goal::parse(MEDALLIONS.prelude)?.program(gd)?,
-        false => vec![Op::read(gd, FOREST_DONE)?],
+    let mut asks = if by_medallion(new_game) {
+        let mut held = Goal::parse(MEDALLIONS.prelude)?.program(gd)?;
+        held.extend(looked(gd)?);
+        held
+    } else {
+        vec![Op::read(gd, FOREST_DONE)?]
     };
     owning(&mut asks, new_game, name::SOUL_SHEIK);
     Ok(asks)
+}
+
+/// And Link has [`LOOKED`].
+fn looked(gd: &GameData) -> Result<[Op; 2]> {
+    Ok([Op::read(gd, &played_flag(LOOKED))?, Op::And])
 }
 
 /// `needs`, and `soul` while it's shuffled.
@@ -119,17 +128,15 @@ pub fn exps(new_game: &NewGame, gd: &GameData) -> Result<Vec<(String, Vec<Op>)>>
     if !new_game.randomized {
         return Ok(vec![]);
     }
-    let looked = [Op::read(gd, &played_flag(LOOKED))?, Op::And];
     let medallions = by_medallion(new_game);
     let mut exps = Vec::new();
     let prelude = prelude_asks(new_game, gd)?;
     if medallions {
-        let due = [&prelude[..], &looked].concat();
-        exps.push((PRELUDE_DUE.into(), due));
+        exps.push((PRELUDE_DUE.into(), prelude.clone()));
     }
     let needs = if medallions { MEDALLIONS } else { BOSSES };
     let mut arrows = Goal::parse(needs.arrows)?.program(gd)?;
-    arrows.extend(looked);
+    arrows.extend(looked(gd)?);
     arrows.extend([Op::read(gd, &played_flag(ZELDA))?, Op::Not, Op::And]);
     owning(&mut arrows, new_game, name::SOUL_ZELDA);
     arrows.extend(prelude);

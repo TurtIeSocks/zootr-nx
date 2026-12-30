@@ -302,13 +302,17 @@ mod tests {
     fn sheik_comes_for_the_prelude() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let away = |door, randomized, pick| {
+        let new_game_of = |door, randomized, pick| {
             let mut new_game = NewGame {
                 door,
                 randomized,
                 ..Default::default()
             };
             new_game.on.insert(pick);
+            new_game
+        };
+        let away = |door, randomized, pick| {
+            let new_game = new_game_of(door, randomized, pick);
             let asks = sages::prelude_asks(&new_game, &gd).unwrap();
             (exps(&new_game, &gd).unwrap(), asks)
         };
@@ -325,6 +329,12 @@ mod tests {
             };
             assert!(name == SHEIK_AWAY && program.starts_with(&asks));
             assert_eq!(program[asks.len()], Op::Not);
+            let scene = sages::exps(&new_game_of(door, randomized, pick), &gd).unwrap();
+            let due = scene.iter().find(|(name, _)| name == "ZootrPreludeDue");
+            assert!(
+                due.is_none_or(|(_, due)| *due == asks),
+                "seen before the scene"
+            );
         }
     }
 
