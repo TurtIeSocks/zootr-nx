@@ -177,6 +177,13 @@ impl Sense for Eyes {
         run(&mut world, |w| &mut w.before_shown);
         Ok(world.shown.clone())
     }
+
+    fn square_up<I: Input>(&self, _: &mut I, at: [f32; 3]) -> Result<()> {
+        let mut world = self.0.borrow_mut();
+        world.yaw = (at[0] - world.at[0]).atan2(at[2] - world.at[2]);
+        world.camera = true;
+        Ok(())
+    }
 }
 
 /// Run a hook with the world it changes.

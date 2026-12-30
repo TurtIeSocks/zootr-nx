@@ -94,7 +94,7 @@ pub enum Trigger {
         /// The event to play once landed, before the holder is used: the
         /// one that drains its water.
         first: Option<String>,
-        /// Break the holder, then take what it drops: a pot.
+        /// Strike the holder, then take what it drops: a pot, or a tree.
         broken: bool,
         /// The items of the other breakables within a sword's swing of a
         /// broken holder, which its swing can break too.
@@ -449,10 +449,17 @@ impl Planner<'_> {
                     .filter_map(|h| Some(poses.get(h)?.at))
                     .collect();
                 let pose = &warp::facing(&spot.holder, pose);
-                let (map, at) = (*map, clear_landing(pose, &others));
-                let face = pose.at;
+                let act = kinds::kind_of(&spot.holder).and_then(|k| k.act);
+                let at = match act {
+                    // Where its run-up starts: from beside the trunk, Link
+                    // walked round it and rolled past (other machine,
+                    // 2026-12-29).
+                    Some(Act::Shake { stand, .. }) => warp::landing_at(pose, Side::Front, stand),
+                    _ => clear_landing(pose, &others),
+                };
+                let (map, face) = (*map, pose.at);
                 let wield = self.wield(spot, &map, face)?;
-                let broken = pickups::broken(&spot.holder);
+                let broken = pickups::struck(&spot.holder);
                 let near = if broken {
                     neighbours(spot.hash, face, poses, &self.breakables)
                 } else {
@@ -463,9 +470,9 @@ impl Planner<'_> {
                 // drop no check, 33 times (other machine, 2026-11-17).
                 let breaking = in_map(&self.breaking, &area, &map);
                 let near_at = around(face, breaking);
-                let act = kinds::kind_of(&spot.holder).and_then(|k| k.act);
                 let sides = match act {
                     Some(Act::Break { by, .. }) if by == kinds::ROLL => off_line(pose, &near_at),
+                    Some(Act::Shake { .. }) => off_line(pose, &near_at),
                     _ if broken => away_from(pose, &near_at),
                     _ => vec![],
                 };
@@ -664,12 +671,17 @@ mod tests {
     }
 
     #[test]
-    fn a_pot_is_broken_and_a_heart_piece_taken() {
+    fn a_pot_and_a_tree_are_struck_and_a_heart_piece_taken() {
         let Some(spots) = planned([
             held(
                 Check::KFNearKnowItAllHouseChildPot1,
                 actor::OBJ_POT_A_01,
                 area::KOKIRI_FOREST,
+            ),
+            held(
+                Check::HFStoneBridgeChildTree,
+                actor::OBJ_TREE_A_01,
+                area::HYRULE_FIELD,
             ),
             held(
                 Check::DMCWallFreestandingPoH,
@@ -683,7 +695,7 @@ mod tests {
             Trigger::Open { broken, .. } => broken,
             other => panic!("{other:?}"),
         });
-        assert_eq!(broken, [true, false]);
+        assert_eq!(broken, [true, true, false]);
     }
 
     #[test]

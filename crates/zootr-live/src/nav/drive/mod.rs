@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use anyhow::Result;
 use ounce_formats::vec3::flat;
 
+use super::act;
 use super::shove::{LEVEL, Shove, rise};
 use super::went::{Done, Reason, Went};
 use crate::dev::{Dev, State, poll};
@@ -114,6 +115,11 @@ pub trait Sense {
     fn browsing(&self) -> Result<bool> {
         Ok(false)
     }
+    /// Turn him to face `at` finer than the stick's eighths, where the game
+    /// has a camera to turn him by.
+    fn square_up<I: Input>(&self, _input: &mut I, _at: [f32; 3]) -> Result<()> {
+        Ok(())
+    }
 }
 
 impl<M: Memory> Sense for Dev<M> {
@@ -143,6 +149,10 @@ impl<M: Memory> Sense for Dev<M> {
 
     fn browsing(&self) -> Result<bool> {
         Ok(Dev::shelf(self)? >= 0)
+    }
+
+    fn square_up<I: Input>(&self, input: &mut I, at: [f32; 3]) -> Result<()> {
+        act::square_up(self, input, at).map(drop)
     }
 }
 

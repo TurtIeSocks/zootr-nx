@@ -308,18 +308,24 @@ fn any_holds(kinds: &[&Kind], holder: &str) -> bool {
 }
 
 /// Whether the sweep takes what `holder` holds by walking up to it: a
-/// pickup lying in the open, which A takes, or one of [`BREAKABLE`].
+/// pickup lying in the open, which A takes, or a holder that's [`struck`].
 pub fn within_reach(holder: &str) -> bool {
     any_holds(
         &[&FREESTANDING, &BOSS_HEARTS, &LOOSE_KEYS, &LOOSE, &SILVER],
         holder,
-    ) || broken(holder)
+    ) || struck(holder)
 }
 
 /// Whether `holder` is broken for what it drops: a pot, crate, rock,
 /// shrub or bush.
 pub fn broken(holder: &str) -> bool {
     any_holds(&BREAKABLE, holder)
+}
+
+/// Whether what `holder` holds falls out of it at a blow: it's [`broken`],
+/// or a tree, which stands on.
+pub fn struck(holder: &str) -> bool {
+    broken(holder) || TREES.places(holder)
 }
 
 const KINDS: [&Kind; 25] = [
