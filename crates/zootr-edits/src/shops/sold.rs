@@ -2,17 +2,19 @@
 //! So each sale first asks which slot sold ([`Picks`]), and sets that
 //! slot's Bool. A slot showing a line's level or ammo then asks which step
 //! it shows, and sets that step's Bool, so the sold slot keeps naming what
-//! it sold.
+//! it sold. The game's own count of the sale is kept with it.
 
 use std::collections::HashMap;
 
 use anyhow::{Result, ensure};
+use ounce_formats::Byml;
 
 use super::picks::Picks;
 use super::steps::{Step, stepped};
 use super::{Counts, Slot, dealt};
 use crate::checks::Dropped;
 use crate::flows::{self, GAME_DATA, IS_BOOL, IS_EXP, Model, Rewrites, SET_BOOL, string};
+use crate::gamedata;
 use crate::known::{ActorName, EntryName, actor, entry, flow};
 use crate::picked;
 use crate::settings::NewGame;
@@ -67,14 +69,35 @@ pub fn write(
     })
 }
 
+/// The Struct of how many of each slot's goods Link has bought, by its
+/// keeper, then its entry in his goods list.
+const SOLD_COUNTS: u32 = 0xaa3c_beef;
+
+/// Keep the sold count of each of `slots`, the check slots, for good. The
+/// game clears every shop's with a new day, which put a sold check back on
+/// the shelf.
+pub fn game_data(root: &mut Byml, slots: &[&Slot]) -> Result<()> {
+    for slot in slots {
+        let index = slot.goods_index.to_string();
+        let mut counted = false;
+        for keeper in &slot.keepers {
+            counted |= gamedata::keep_int(root, SOLD_COUNTS, &[keeper, &index])?;
+        }
+        ensure!(counted, "nothing counts what {} sold", slot.holder());
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::flows::param;
     use crate::game::dev_dump;
+    use crate::gamedata::GameData;
     use crate::settings::{Setting, Words};
     use crate::shops::slots;
-    use ounce_formats::{EventKind, Link};
+    use ounce_formats::{EventKind, Link, murmur3};
+    use std::collections::HashSet;
 
     #[test]
     fn a_sale_sets_its_slot_bool_first() {
@@ -155,5 +178,42 @@ mod tests {
         let asks = &flow.events[next as usize].kind;
         assert!(matches!(asks, EventKind::Switch { .. }));
         assert_eq!(names(asks).as_deref(), Some(steps[0].shows.as_str()));
+    }
+
+    #[test]
+    fn a_check_slot_stays_sold_after_a_new_day_and_the_rest_restock() {
+        let Some(romfs) = dev_dump() else { return };
+        let slots = slots(&romfs).unwrap();
+        let (check, rest) = slots.split_at(slots.len() / 2);
+        // The Ints a new day clears.
+        let daily = |checks: &[Slot]| -> HashSet<u32> {
+            let checks: Vec<&Slot> = checks.iter().collect();
+            let gd = GameData::edited(&romfs, |root| game_data(root, &checks)).unwrap();
+            let daily = gd.resets().filter(|(_, kind, r)| (*kind, *r) == ("Int", 2));
+            daily.map(|(hash, ..)| hash).collect()
+        };
+        let gd = GameData::load(&romfs).unwrap();
+        let keepers = gd.members(SOLD_COUNTS).unwrap();
+        let count = |slot: &Slot| -> Vec<u32> {
+            let of = |hash: u32, name: &str| {
+                let members = gd.members(hash).unwrap();
+                members.iter().find(|m| m.0 == murmur3(name)).map(|m| m.1)
+            };
+            let kept = (slot.keepers.iter()).filter_map(|k| of(SOLD_COUNTS, k));
+            kept.filter_map(|k| of(k, &slot.goods_index.to_string()))
+                .collect()
+        };
+        assert_eq!(keepers.len(), 13);
+        let (none, half) = (daily(&[]), daily(check));
+        for slot in check {
+            assert!(!count(slot).is_empty(), "{}", slot.holder());
+            assert!(count(slot).iter().all(|c| none.contains(c)));
+            assert!(count(slot).iter().all(|c| !half.contains(c)));
+        }
+        let checks: HashSet<u32> = check.iter().flat_map(count).collect();
+        for slot in rest {
+            let own = count(slot).into_iter().filter(|c| !checks.contains(c));
+            assert!(own.into_iter().all(|c| half.contains(&c)));
+        }
     }
 }

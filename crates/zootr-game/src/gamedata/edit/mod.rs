@@ -365,18 +365,14 @@ fn add_member(
     name: &str,
     value: Option<&str>,
 ) -> Result<u32> {
-    let members = members_mut(root, of)?;
-    let mut member = (members.iter())
-        .find(|m| has_hash(m, murmur3(like)))
-        .with_context(|| format!("{like} isn't in Struct {of:#010x}"))?
-        .as_map()?
-        .clone();
+    let mut member =
+        member(root, of, like)?.with_context(|| format!("{like} isn't in Struct {of:#010x}"))?;
     let was = int_of(&member, "Value")? as u32;
     set(&mut member, "Hash", murmur3(name))?;
     if let Some(value) = value {
         set(&mut member, "Value", murmur3(value))?;
     }
-    members.push(Byml::Map(member));
+    members_mut(root, of)?.push(Byml::Map(member));
     Ok(was)
 }
 
@@ -388,6 +384,28 @@ pub fn point_members(root: &mut Byml, of: u32, at: u32) -> Result<usize> {
         set(member.as_mut_map()?, "Value", at)?;
     }
     Ok(members.len())
+}
+
+/// Have the save keep the Int at `path`, a member's name at each Struct from
+/// `of` down, however the game cleared it. Returns whether there is one.
+pub fn keep_int(root: &mut Byml, of: u32, path: &[&str]) -> Result<bool> {
+    let mut at = of;
+    for name in path {
+        let Some(member) = member(root, at, name)? else {
+            return Ok(false);
+        };
+        at = int_of(&member, "Value")? as u32;
+    }
+    let entry = entry_mut(root, "Int", at, &format_args!("{at:#010x}"))?;
+    set(entry, field::RESET_TYPE_VALUE.get(), KEPT as u32)?;
+    Ok(true)
+}
+
+/// Struct `of`'s member `name`, if it has one.
+fn member(root: &mut Byml, of: u32, name: &str) -> Result<Option<BymlMap>> {
+    let hash = murmur3(name);
+    let found = members_mut(root, of)?.iter().find(|m| has_hash(m, hash));
+    Ok(found.map(|m| m.as_map().cloned()).transpose()?)
 }
 
 /// Struct `of`'s members.
