@@ -47,6 +47,8 @@ pub(super) struct Banc<'p, 'a> {
     wiring: pickups::nodes::Wiring,
     /// The holders whose tables go, a step's copy's with its holder's.
     tabled: HashSet<u64>,
+    /// The holders whose own drops go.
+    lifters: Vec<u64>,
     /// With the enemies quiet, the ones kept.
     kept: Option<HashSet<u64>>,
     chest_events: HashMap<String, Option<String>>,
@@ -127,6 +129,7 @@ impl<'p, 'a> Banc<'p, 'a> {
             unbound,
             wiring: pickups::nodes::Wiring::default(),
             tabled,
+            lifters: pickups::lifters(pieces),
             kept: match parts.new_game.enemies {
                 crate::settings::Enemies::None => {
                     Some(enemies::kept(romfs, &parts.dealt, &parts.steps.copies)?)
@@ -174,6 +177,9 @@ impl<'p, 'a> Banc<'p, 'a> {
         let drawn = enemies::shuffle::place(root, &parts.enemies)?;
         // Before the fields, so each twin keeps its holder's vanilla drop.
         edited |= picked::place(root, &parts.picked)? > 0;
+        // After the twins, and before the steps' copies and the spots, which
+        // read what each holder drops.
+        edited |= !checks::clear_drops(root, &self.lifters)?.is_empty();
         // Before the fields, which give each cow its gold copy and each
         // plain cow's twin its clone.
         edited |= crate::cows::place(root, &parts.reads.cows)?;
