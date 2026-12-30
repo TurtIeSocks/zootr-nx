@@ -17,7 +17,7 @@ use zootr_ids::keys::KeyModes;
 use zootr_ids::settings::{
     At, DungeonKeys, Id, KeyMode, KeyRings, NewGame, Setting, Settings, Words,
 };
-use zootr_logic::entrances::Entrances;
+use zootr_logic::entrances::{Entrances, Shuffle};
 use zootr_logic::logic::regions::map_of;
 use zootr_logic::logic::scope::Scope;
 use zootr_logic::logic::{
@@ -253,6 +253,21 @@ impl Lay<'_> {
             return Ok(None);
         }
         let (rooms, modes) = (data.rooms(book)?, KeyModes::of(new_game));
+        // A roll can shut Link out of a dungeon, and its own rules then ask
+        // more than any pool's. The app and a world roll again where a key
+        // lies out of reach, so no seed has such a layout to hold.
+        let reached = match Shuffle::of(new_game).rolls() {
+            true => {
+                let deal = shuffle::deal(checks, &Fixed::new(), new_game)?;
+                let start = held::start(new_game);
+                Some(fill::provable(world, checks, &deal, &start))
+            }
+            false => None,
+        };
+        let kept = |layout: &Layout| {
+            let all = |r: &HashSet<u64>| layout.checks.iter().all(|c| r.contains(c));
+            reached.as_ref().is_none_or(all)
+        };
         let (mut laid, mut picks) = (book.clone(), Vec::new());
         // One copy for every dungeon: what one asks reads its own file alone.
         let mut played = book.clone();
@@ -270,7 +285,7 @@ impl Lay<'_> {
             let i = self.n % pool.len();
             let scope = Scope::of(world, book, ctx, d.word())?;
             for (at, layout) in pool.iter().enumerate() {
-                if self.every || at == i {
+                if (self.every || at == i) && kept(layout) {
                     let held =
                         seed.holds((&rooms, &self.pools.written), &scope, &mut played, layout);
                     held.with_context(|| format!("{d}: layout {at}"))?;
