@@ -473,7 +473,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     fn reload(&mut self, p: &Planned, map: &MapName, more: &[String]) -> Result<()> {
         let place =
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
-        teleport(self.dev, &mut *self.input, place, p.child)?;
+        teleport(self.dev, &mut *self.input, &place, p.child)?;
         let held = [presets(p), more.to_vec()].concat();
         let dev = self.dev;
         dev.land_holding(map, || self.hold(&held).map(drop))

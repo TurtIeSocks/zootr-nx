@@ -14,7 +14,7 @@ use super::judge::Judge;
 use super::plan::{Blow, Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
 use super::rows::append;
-use super::spot::{Sweeper, press_through};
+use super::spot::{Sweeper, arrival, press_through};
 use super::ticks::Ticks;
 use super::verdict::Verdict;
 use crate::dev::{self, Dev};
@@ -633,7 +633,7 @@ fn left<T>(planned: &mut Vec<T>, resume: &Resume, limit: Option<usize>, hash: im
 fn skip_unreachable(planned: &mut [Planned], places: &BTreeSet<dev::Place>) {
     for p in planned {
         if let Some(&m) = p.trigger.map()
-            && !places.iter().any(|pl| pl.map == m)
+            && arrival(places, &m).is_none()
         {
             p.trigger = Trigger::Skip(format!("no arrival point in {m}"));
         }

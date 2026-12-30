@@ -29,7 +29,7 @@ pub(super) fn step_of(expr: &str) -> Option<(String, String)> {
 }
 
 /// The enum and value a BoolExp rendered as `NAME OP VALUE` compares.
-fn compared<'a>(expr: &'a str, op: &str) -> Option<(&'a str, &'a str)> {
+pub(super) fn compared<'a>(expr: &'a str, op: &str) -> Option<(&'a str, &'a str)> {
     let (name, value) = expr.split_once(&format!(" {op} "))?;
     let one = |s: &str| !s.is_empty() && !s.contains(' ');
     (one(name) && one(value)).then_some((name, value))
