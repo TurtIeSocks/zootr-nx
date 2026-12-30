@@ -4,7 +4,8 @@
 use anyhow::Result;
 
 use super::quest::quests;
-use super::{NPC, Planner, Raise, Ready, in_map, lazy};
+use super::room::{noted, water};
+use super::{Blow, NPC, Planner, Raise, Ready, in_map, lazy};
 use crate::sweep::wield::{self, Wield};
 use zootr_game::events::{Effect, Flows};
 use zootr_game::flags;
@@ -55,6 +56,21 @@ impl Planner<'_> {
         Ok((self.appear.as_ref())
             .and_then(|a| a.get(&hash).cloned())
             .unwrap_or_default())
+    }
+
+    /// The values the holder of `spot` in `map` waits on besides its gate's:
+    /// the note its chest reads, the room's water, and what brings out an
+    /// enemy to `beat`, as the bugs do a Gold Skulltula in a soil.
+    pub(super) fn waits(
+        &mut self,
+        map: &MapName,
+        spot: &Spot,
+        beat: Option<Blow>,
+    ) -> Result<Ready> {
+        let placed = self.placements(map)?;
+        let foe = (placed.iter()).find(|p| beat.is_some() && p.hash == Some(spot.hash));
+        let out = self.bring(foe.and_then(|p| p.presence.as_ref()))?.1;
+        Ok([out, noted(&spot.holder), water(map)].concat())
     }
 
     /// What Link wields before he uses the holder of `spot` at `face` in
@@ -134,6 +150,31 @@ mod tests {
     use oot_api::{Check, SageOfSpirit, SageOfWater};
     use zootr_game::known::{actor, area, item};
     use zootr_ids::steps;
+
+    #[test]
+    fn a_skulltula_in_a_soil_is_planned_with_the_flag_that_brings_it_out() {
+        let of = |check| held(check, actor::ENEMY_SKULLTULA_GOLD, area::LOST_WOOD);
+        let Some([soil, wall]) = planned([
+            of(Check::LWGSBeanPatchNearTheater),
+            of(Check::LWGSAboveTheater),
+        ]) else {
+            return;
+        };
+        let soils = [
+            flag::GIMMICK_MAGIC_BEAN_SOIL_LOST_WOOD01,
+            flag::GIMMICK_MAGIC_BEAN_SOIL_LOST_WOOD02,
+        ];
+        let ready = soil.trigger.ready();
+        assert!(
+            ready.iter().any(|r| soils.iter().any(|s| r == s)),
+            "{ready:?}"
+        );
+        let ready = wall.trigger.ready();
+        assert!(
+            !ready.iter().any(|r| soils.iter().any(|s| r == s)),
+            "{ready:?}"
+        );
+    }
 
     #[test]
     fn a_chest_that_rises_is_planned_with_the_flag_that_raises_it() {

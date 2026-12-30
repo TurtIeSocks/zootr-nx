@@ -604,7 +604,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let picked = stand::at(p.spot.hash);
         let ((holder, at), here) = match picked {
             Some(at) => ((holder, at), true),
-            None => (self.strayed(p, holder, at)?, here),
+            None => (self.strayed(p, &graph, holder, at)?, here),
         };
         let holder = &holder;
         // Up on a pillar: stand on it and take it from there.
@@ -618,9 +618,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         for (i, &at) in spots.iter().enumerate() {
             // Under water, Link uses it from the surface over it: a plane's,
             // or wherever a warp into water put him back up.
-            let over = graph.above(at);
+            let drained = matches!(&p.trigger, Trigger::Open { first: Some(_), .. });
+            let over = graph.above(at).filter(|_| !drained);
             self.calmly(|dev| dev.warp(over.unwrap_or(at)))?;
-            let under = over.is_some() || nav::sink::floated(self.dev.link()?, at);
+            let under = over.is_some() || arrive::floats(self.dev, at, drained)?;
             if let Trigger::Open { wield: Some(w), .. } = &p.trigger {
                 self.wield(w, p, name, evidence)?;
             }

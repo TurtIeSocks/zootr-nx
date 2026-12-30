@@ -249,6 +249,16 @@ static HALTED: LazyLock<[Halted; 1]> = LazyLock::new(|| {
     )]
 });
 
+/// The area a boss's reward scene stands in, when the game leaves his dungeon
+/// for it. Played in Dodongo's Cavern, King Dodongo's put Link where Death
+/// Mountain Trail would be, and he fell without end (other machine,
+/// 2026-12-30).
+const SCENES: [(&FlowName, &AreaName); 3] = [
+    (scene::KOKIRI_0130, area::KOKIRI_FOREST),
+    (scene::DEATH_MT_TRAIL_0025, area::DEATH_MOUNTAIN_TRAIL),
+    (scene::ZORA_FOUNTAIN_0030, area::ZORA_FOUNTAIN),
+];
+
 /// The [`DRAWN`] row of `gift`, if it has one.
 fn drawn(gift: &Gift) -> Option<&'static (&'static FlowName, &'static ActorName, &'static str)> {
     (DRAWN.iter()).find(|(by, ..)| gift.caller() == Some(by.get()) || gift.flow == *by)
@@ -432,7 +442,9 @@ impl Planner<'_> {
             let why = format!("no trigger: {} has no caller or event setting", gift.flow);
             return Ok((Trigger::Skip(why), None));
         };
-        let maps = self.maps(gift.area)?;
+        let scene = SCENES.iter().find(|(flow, _)| *flow == gift.flow);
+        let area = scene.map_or(gift.area, |(_, area)| *area);
+        let maps = self.maps(area)?;
         let has = |era| maps.keys().any(|m| placed::era(m) == Some(era));
         let child = match (gift.giver.starts_with(SHEIK), has(true), has(false)) {
             (true, _, _) => Some(false),
@@ -443,7 +455,7 @@ impl Planner<'_> {
         let of_era = |era| maps.keys().find(|m| placed::era(m) == era);
         let map = of_era(child).or_else(|| of_era(None)).copied();
         let at = match &map {
-            Some(map) => self.step_in(gift.area, map, &event)?,
+            Some(map) => self.step_in(area, map, &event)?,
             None => None,
         };
         let trigger = Trigger::Play {
@@ -564,6 +576,22 @@ mod tests {
         // The sensor area of its request actor, where his step starts it.
         let at = at.map(|[x, _, z]| (x.round(), z.round()));
         assert_eq!(at, Some((-5.0, -11.0)));
+    }
+
+    #[test]
+    fn a_stones_scene_plays_in_the_map_it_stands_in() {
+        let bosses = ["Queen Gohma", "King Dodongo", "Barinade"];
+        let Some(planned) = planned(bosses.map(gift)) else {
+            return;
+        };
+        let maps = [
+            map::KOKIRI_FOREST_CHILD,
+            map::DEATH_MOUNTAIN_TRAIL_CHILD,
+            map::ZORA_FOUNTAIN_CHILD,
+        ];
+        for (p, map) in planned.iter().zip(maps) {
+            assert_eq!(p.trigger.map(), Some(map), "{:?}", p.trigger);
+        }
     }
 
     /// Granny only makes small talk until she's shown the mushroom.

@@ -13,7 +13,8 @@ use crate::live;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::plan::{Halt, Planned, Trigger};
-use zootr_derive::nav::Level;
+use zootr_derive::nav::graph::Graph;
+use zootr_derive::nav::{self as graphs, Level};
 use zootr_game::placed::Placement;
 use zootr_game::warp::{Side, facing, landing_at};
 
@@ -55,6 +56,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     pub(super) fn strayed(
         &mut self,
         p: &Planned,
+        graph: &Graph,
         holder: Placement,
         at: [f32; 3],
     ) -> Result<(Placement, [f32; 3])> {
@@ -68,8 +70,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         // The values again would set a halted one going.
         if halt.is_none() {
-            // Their actor may not be there until Link is.
-            self.calmly(|dev| dev.warp(at))?;
+            // Their actor may not be there until Link is. Their placement can
+            // face a wall: the beggar's front is inside a shop's.
+            let by = graphs::landing(graph, &holder, at, Side::Front);
+            self.calmly(|dev| dev.warp(by))?;
             self.hold(p.trigger.ready())?;
         }
         let Some(now) = self.stood(&holder)? else {

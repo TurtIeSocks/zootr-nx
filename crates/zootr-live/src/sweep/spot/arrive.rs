@@ -10,8 +10,9 @@ use anyhow::{Result, bail};
 
 use super::{BEAT, CALM};
 use crate::dev::calm::calmly;
-use crate::dev::{Dev, NotTaken, Place};
+use crate::dev::{Dev, NotTaken, Place, poll};
 use crate::live;
+use crate::nav;
 use crate::play::Input;
 use crate::sweep::night::LOOK;
 use zootr_game::known::{MapName, Name, field, map};
@@ -40,6 +41,14 @@ pub(in crate::sweep) fn quiet<I: Input>(dev: &Dev, input: &mut I) -> Result<()> 
         }
         sleep(BEAT);
     }
+}
+
+/// Whether Link floats over `spot`. Water just `drained` takes a few seconds
+/// to sink, and he with it: he's given [`CALM`] to be set down.
+pub(super) fn floats(dev: &Dev, spot: [f32; 3], drained: bool) -> Result<bool> {
+    let limit = if drained { CALM } else { Duration::ZERO };
+    let down = poll(limit, BEAT, || Ok(!nav::sink::floated(dev.link()?, spot)))?;
+    Ok(!down)
 }
 
 /// `ask` until it's taken, pressing A through what holds it off: its own
