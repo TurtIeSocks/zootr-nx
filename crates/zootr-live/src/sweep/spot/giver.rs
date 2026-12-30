@@ -48,31 +48,30 @@ const STOOD: f32 = 0.05;
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// `holder`, a giver `p` talks to from `at`, where they are now and as
     /// they face, with Link's spot in front of them: Richard's owner spends
-    /// her evenings 29 m from her placement, and the bean salesman sits 2 m
-    /// from his. What the talk asks is set again first: her map clears that
-    /// Richard follows Link as it loads.
+    /// her evenings 29 m from her placement, the bean salesman sits 2 m from
+    /// his, and the rolling Goron stops short of his spot or past it, out of
+    /// a talk's reach. What the talk asks is set again first: her map clears
+    /// that Richard follows Link as it loads.
     pub(super) fn strayed(
         &mut self,
         p: &Planned,
         holder: Placement,
         at: [f32; 3],
     ) -> Result<(Placement, [f32; 3])> {
-        // A halted one is where his halt left him, and the values again
-        // would set him going.
-        let talks = matches!(
-            p.trigger,
-            Trigger::Talk {
-                counter: false,
-                halt: None,
-                ..
-            }
-        );
-        if !talks {
+        let Trigger::Talk {
+            counter: false,
+            halt,
+            ..
+        } = &p.trigger
+        else {
             return Ok((holder, at));
+        };
+        // The values again would set a halted one going.
+        if halt.is_none() {
+            // Their actor may not be there until Link is.
+            self.calmly(|dev| dev.warp(at))?;
+            self.hold(p.trigger.ready())?;
         }
-        // Their actor may not be there until Link is.
-        self.calmly(|dev| dev.warp(at))?;
-        self.hold(p.trigger.ready())?;
         let Some(now) = self.stood(&holder)? else {
             return Ok((holder, at));
         };
