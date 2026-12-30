@@ -19,7 +19,7 @@ use crate::settings::NewGame;
 use crate::text::{Copies, CopyLine, Says};
 use crate::{
     beans, bombchu_bags, bronze_scale, door_keys, feathers, foreign, ghosts, hunt, key_tints,
-    magic, map_copies, power_bracelet, silver_items, souls, starter_bags,
+    magic, map_copies, notes, power_bracelet, silver_items, souls, starter_bags,
 };
 
 /// What a seed's items are built from: its new game, and the items standing
@@ -45,6 +45,16 @@ impl<'a> Items<'a> {
             Some(pack) => Ok(pack),
             None => ActorPack::load(romfs, item),
         }
+    }
+
+    /// Rows for the traps and the other players' items, for what's measured
+    /// before the seed writes its own. A copy of an item we make has none:
+    /// that item has no row yet either.
+    pub fn copied_rows(&self, tables: &mut Tables) -> Result<()> {
+        if self.foreign.iter().any(|f| notes::note(&f.shows).is_some()) {
+            notes::rows(tables)?;
+        }
+        foreign::rows(tables, self.foreign)
     }
 }
 

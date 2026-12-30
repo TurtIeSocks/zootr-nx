@@ -288,8 +288,7 @@ impl Copied<'_> {
         ActorPack::from_bytes(self.name, built.pack())
     }
 
-    /// Writes its pack and rows: the shown item's actor rows and the small
-    /// key's pouch row (`key` is its pack), answering to its own name.
+    /// Writes its pack and [`Self::rows`]. `key` is the small key's pack.
     pub(crate) fn write(
         &self,
         romfs: &Romfs,
@@ -299,6 +298,12 @@ impl Copied<'_> {
         modes: &KeyModes,
     ) -> Result<()> {
         Built::new(romfs, *self, key, modes)?.write(builder)?;
+        self.rows(tables)
+    }
+
+    /// Its rows: the shown item's actor rows and the small key's pouch row,
+    /// answering to its own name.
+    fn rows(&self, tables: &mut Tables) -> Result<()> {
         tables.copy(self.name, self.shows)?;
         tables.copy_pouch(self.name, SMALL)?;
         tables.name_itself(self.name)?;
@@ -435,6 +440,16 @@ impl<'a> Built<'a> {
             &pack_file(&self.shown.name),
         )
     }
+}
+
+/// The rows of each copy whose shown item has one.
+pub(crate) fn rows(tables: &mut Tables, foreign: &[Foreign]) -> Result<()> {
+    for f in foreign {
+        if row(&tables.actor, &f.shows).is_ok() {
+            f.copied().rows(tables)?;
+        }
+    }
+    Ok(())
 }
 
 /// Writes each copy and its rows: the shown item's actor rows, the small

@@ -334,7 +334,15 @@ pub fn write<'a>(
         builder.add(&model_path(name), model, &host_model)?;
         let pack = ActorPack::load(romfs, song)?;
         rewrite_pack(builder, &pack, &lenders)?;
-        tables.show(song, LIKE, name)?;
+    }
+    rows(tables)
+}
+
+/// Each song's rows showing its note, spinning and posed as [`write()`]'s
+/// packs are.
+pub(crate) fn rows(tables: &mut Tables) -> Result<()> {
+    for (icon, song) in songs() {
+        tables.show(song, LIKE, &format!("{COPY}{icon}"))?;
         tables.take(song, MENU_HOST, &[field::ANIMATION_RESOURCES])?;
         tables.add_heaps(song, SPINNER)?;
     }
