@@ -470,7 +470,7 @@ impl<'a, I: Input> Pass<'a, I> {
             arrival(self.places, map).with_context(|| format!("no arrival point in {map}"))?;
         let dev = self.dev;
         dev.go_holding(map, &prep.ready, || {
-            teleport(dev, &mut *self.input, place, child)
+            teleport(dev, &mut *self.input, &place, child)
         })?;
         // The adult wears the Zora Tunic and Iron Boots all through a map,
         // so a warp into water sinks him to the holder rather than floating

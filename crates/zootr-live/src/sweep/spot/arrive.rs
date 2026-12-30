@@ -15,6 +15,7 @@ use crate::live;
 use crate::play::Input;
 use crate::sweep::night::LOOK;
 use zootr_game::known::{MapName, Name, field, map};
+use zootr_game::world::plain_map;
 
 /// Whether `e` means the game is gone rather than a request refused.
 pub fn gone(e: &anyhow::Error) -> bool {
@@ -99,14 +100,18 @@ const UNSETTLED: [(&MapName, &Name); 4] = [
 ];
 
 /// Where a teleport to `map` arrives: its first arrival point that settles,
-/// or its first.
-pub(in crate::sweep) fn arrival<'a>(
-    places: &'a BTreeSet<Place>,
-    map: &MapName,
-) -> Option<&'a Place> {
+/// or its first. An `_Alternative` map has its plain map's.
+pub(in crate::sweep) fn arrival(places: &BTreeSet<Place>, map: &MapName) -> Option<Place> {
     let settles = |pl: &&Place| !(UNSETTLED.iter()).any(|(m, s)| **m == *pl.map && **s == *pl.spot);
-    let mut of = places.iter().filter(|pl| pl.map == *map);
-    of.clone().find(settles).or_else(|| of.next())
+    let first = |map: &str| {
+        let mut of = places.iter().filter(|pl| pl.map == *map);
+        of.clone().find(settles).or_else(|| of.next())
+    };
+    let place = first(map).or_else(|| first(plain_map(map)))?;
+    Some(Place {
+        map: map.to_string(),
+        spot: place.spot.clone(),
+    })
 }
 
 #[cfg(test)]
@@ -124,10 +129,16 @@ mod tests {
         let temple = place(meadow, field::OUTSIDE_OF_FOREST_TEMPLE.get());
         let woods = place(meadow, "Zz_FakeEntrance");
         let both = BTreeSet::from([temple.clone(), woods.clone()]);
-        assert_eq!(arrival(&both, meadow), Some(&woods));
+        assert_eq!(arrival(&both, meadow), Some(woods));
         let only = BTreeSet::from([temple.clone()]);
-        assert_eq!(arrival(&only, meadow), Some(&temple), "the only way in");
+        assert_eq!(arrival(&only, meadow), Some(temple), "the only way in");
         assert_eq!(arrival(&both, &MapName::of("FakeMap")), None);
+        let burning = MapName::of(&format!("{meadow}_Alternative"));
+        assert_eq!(
+            arrival(&both, &burning),
+            Some(place(&burning, "Zz_FakeEntrance")),
+            "its plain map's"
+        );
     }
 
     #[test]

@@ -112,8 +112,19 @@ pub enum Way {
 }
 
 /// The way the game takes Link to `place`, refused when there's none
-/// ([`known`]).
+/// ([`known`]). An `_Alternative` map is entered as its plain one is.
 pub fn way_to(romfs: &Romfs, place: &Place) -> Result<Way> {
+    let plain = world::plain_map(&place.map);
+    if plain != place.map && world::alternatives(romfs)?.contains_key(&MapName::of(plain)) {
+        let spot = place.spot.clone();
+        return way_to(
+            romfs,
+            &Place {
+                map: plain.into(),
+                spot,
+            },
+        );
+    }
     let refused = match known(place, &places(romfs)?) {
         Ok(()) => return Ok(Way::Exit),
         Err(refused) => refused,

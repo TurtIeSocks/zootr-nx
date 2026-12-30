@@ -33,6 +33,7 @@ mod quest;
 mod room;
 mod shop;
 pub(super) mod stand;
+pub(super) mod swapped;
 
 /// What `slot` holds, `load`ed into it the first time it's asked for.
 fn lazy<T>(slot: &mut Option<T>, load: impl FnOnce() -> Result<T>) -> Result<&T> {
@@ -359,7 +360,10 @@ type Raise = (Ready, Steps, Option<bool>);
 
 /// Plan every spot, in order.
 pub fn plan(romfs: &Romfs, spots: &[Spot]) -> Result<Vec<Planned>> {
-    Planner::new(romfs).plan(spots)
+    let mut planner = Planner::new(romfs);
+    let mut planned = planner.plan(spots)?;
+    swapped::hold(&mut planned, romfs, planner.gamedata()?)?;
+    Ok(planned)
 }
 
 /// Where each gift's giver stands, by check hash: its map and spot. A

@@ -11,6 +11,7 @@ use ounce_romfs::Romfs;
 use super::grid::{self, Cell, HOLDERS};
 use crate::dev::Place;
 use crate::sweep::night;
+use crate::sweep::plan::swapped::heaped;
 use crate::sweep::plan::{Planned, Trigger};
 use oot_api::Check;
 use zootr_game::checks::{self, CHEST};
@@ -137,8 +138,8 @@ pub const NO_TRIGGER: [Untried; 7] = [
     Untried {
         name: "maps no warp reaches",
         is: |_, why| why.starts_with("no arrival point"),
-        checks: 99,
-        why: "an event loads the map, or the game puts it in another's place once a sage is free",
+        checks: 46,
+        why: "an event loads the map",
     },
     Untried {
         name: "games",
@@ -225,7 +226,9 @@ impl Cast {
     /// that has none.
     pub fn picked(planned: &[Planned], seed: u64, named: &[String]) -> Self {
         let mut of: BTreeMap<&str, Vec<u64>> = BTreeMap::new();
-        let tried = |p: &&Planned| !p.spot.impossible && !matches!(p.trigger, Trigger::Skip(_));
+        let tried = |p: &&Planned| {
+            !p.spot.impossible && !heaped(p) && !matches!(p.trigger, Trigger::Skip(_))
+        };
         for p in planned.iter().filter(tried) {
             if let Some(kind) = kind_of(&p.spot) {
                 of.entry(kind).or_default().push(p.spot.hash);
