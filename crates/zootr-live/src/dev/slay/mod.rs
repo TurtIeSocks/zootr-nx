@@ -137,9 +137,27 @@ impl<M: Memory> Dev<M> {
         budget: Duration,
     ) -> Result<Lines<Slain>> {
         let until = Instant::now() + budget;
+        let sought = self.sought(romfs, target)?;
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
-        let (name, spot) = match target {
+        let picked = sought.among(&all, link, within);
+        // None had a Life, so none was written.
+        let slain = self.beat_all(romfs, link, &all, picked, until)?;
+        ensure!(
+            !slain.is_empty(),
+            Refused::Unreached {
+                quarry: target.to_string(),
+                within,
+                room: false,
+            }
+        );
+        Ok(Lines(slain))
+    }
+
+    /// What `target` names, as the actor table tells it: refused when it's
+    /// no enemy.
+    pub fn sought(&self, romfs: &Romfs, target: &Quarry) -> Result<Sought> {
+        let (name, at) = match target {
             Quarry::Name(name) => (name.clone(), None),
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
@@ -162,26 +180,31 @@ impl<M: Memory> Dev<M> {
             let closest = Vec::new();
             return Err(Refused::Unnamed { name, closest }.into());
         }
-        let near =
-            (all.iter()).filter(|a| plain(&a.name) == plain(&name) && dist(link, a.pos) <= within);
-        let picked: Vec<&Actor> = match (target, spot) {
-            (_, None) => near.collect(),
-            (Quarry::Placement(hash), Some(at)) => {
-                own(near.collect(), *hash, at).into_iter().collect()
-            }
-            (_, Some(at)) => nearest(near, at).into_iter().collect(),
+        let hash = match target {
+            Quarry::Placement(hash) => Some(*hash),
+            _ => None,
         };
-        // None had a Life, so none was written.
-        let slain = self.beat_all(romfs, link, &all, picked, until)?;
-        ensure!(
-            !slain.is_empty(),
-            Refused::Unreached {
-                quarry: target.to_string(),
-                within,
-                room: false,
-            }
-        );
-        Ok(Lines(slain))
+        Ok(Sought { name, at, hash })
+    }
+
+    /// The live actor of `sought` within `within` of Link, the first when
+    /// it names several.
+    pub fn quarry(&self, sought: &Sought, within: f32) -> Result<Option<Actor>> {
+        let all = actors::actors(&self.game, self.main)?;
+        let picked = sought.among(&all, self.link()?, within);
+        Ok(picked.first().copied().cloned())
+    }
+
+    /// Bring `foe` down to its last hit, so any blow beats it, and say what
+    /// Life it has left: 0 once it's beaten, `None` for one with no Life.
+    pub fn weaken(&self, foe: &Actor) -> Result<Option<i32>> {
+        let Some(life) = foe.life(&self.game, self.main)? else {
+            return Ok(None);
+        };
+        if life.left > 1 {
+            (self.game).write(life.left_at(), &1_i32.to_le_bytes())?;
+        }
+        Ok(Some(life.left.clamp(0, 1)))
     }
 
     /// Beat every enemy within `within` of Link, all at once. In a dungeon,
@@ -258,6 +281,7 @@ impl<M: Memory> Dev<M> {
             slain.push(Slain {
                 name: a.name.clone(),
                 distance: dist(link, a.pos),
+                at: a.pos,
                 fate,
             });
         }
@@ -463,10 +487,33 @@ impl<M: Memory> Dev<M> {
             Ok(Slain {
                 name: m.actor.name,
                 distance: m.distance,
+                at: m.at,
                 fate,
             })
         });
         slain.collect::<Vec<_>>().into_iter().collect()
+    }
+}
+
+/// A [`Quarry`] as the actor table tells it.
+#[derive(Debug)]
+pub struct Sought {
+    name: String,
+    /// Where it was placed or seen, for one actor rather than all of a name.
+    at: Option<[f32; 3]>,
+    hash: Option<u64>,
+}
+
+impl Sought {
+    /// The ones of `all` it names within `within` of `link`.
+    fn among<'a>(&self, all: &'a [Actor], link: [f32; 3], within: f32) -> Vec<&'a Actor> {
+        let named = |a: &&Actor| plain(&a.name) == plain(&self.name);
+        let near = (all.iter()).filter(|a| named(a) && dist(link, a.pos) <= within);
+        match (self.hash, self.at) {
+            (_, None) => near.collect(),
+            (Some(hash), Some(at)) => own(near.collect(), hash, at).into_iter().collect(),
+            (None, Some(at)) => nearest(near, at).into_iter().collect(),
+        }
     }
 }
 

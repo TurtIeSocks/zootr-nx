@@ -218,6 +218,7 @@ impl Hunt {
                 say(Followed::Died(Slain {
                     name: m.actor.name,
                     distance: m.distance,
+                    at: m.at,
                     fate,
                 }));
             } else {

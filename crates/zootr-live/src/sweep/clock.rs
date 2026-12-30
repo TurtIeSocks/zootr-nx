@@ -1,23 +1,30 @@
 //! The hour a spot is swept at. A giver talked to is swept at noon, when
 //! the game has them out: the other machine's saved file loads at night,
-//! and at the ranch Malon's talk found no one (2026-11-17). Every other
-//! spot keeps the hour the file loads at.
+//! and at the ranch Malon's talk found no one (2026-11-17). A Gold
+//! Skulltula is swept at midnight: most of those outdoors come out only at
+//! night. Every other spot keeps the hour the file loads at.
 
 use anyhow::Result;
 
-use super::plan::Trigger;
+use super::plan::{Planned, Trigger};
 use crate::dev::{Dev, Request};
+use zootr_logic::holders::pickups::SKULLTULAS;
 
 pub(super) const NOON: u32 = 12;
+const MIDNIGHT: u32 = 0;
 
-fn hour(trigger: &Trigger) -> Option<u32> {
-    matches!(trigger, Trigger::Talk { .. }).then_some(NOON)
+fn hour(p: &Planned) -> Option<u32> {
+    match &p.trigger {
+        Trigger::Talk { .. } => Some(NOON),
+        Trigger::Open { .. } if SKULLTULAS.places(&p.spot.holder) => Some(MIDNIGHT),
+        _ => None,
+    }
 }
 
-/// Set the hour `trigger` is swept at, before the teleport that spawns
+/// Set the hour `p` is swept at, before the teleport that spawns
 /// the people there.
-pub(super) fn set(dev: &Dev, trigger: &Trigger) -> Result<()> {
-    if let Some(h) = hour(trigger) {
+pub(super) fn set(dev: &Dev, p: &Planned) -> Result<()> {
+    if let Some(h) = hour(p) {
         dev.ask(&Request::Time(h))?;
     }
     Ok(())
@@ -26,11 +33,14 @@ pub(super) fn set(dev: &Dev, trigger: &Trigger) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use zootr_game::known::{MapName, actor};
+    use zootr_game::needs_names;
 
     #[test]
-    fn a_talk_is_swept_at_noon_and_the_rest_at_the_files_hour() {
+    fn a_talk_is_swept_at_noon_a_skulltula_at_midnight_and_the_rest_at_the_files_hour() {
+        needs_names!();
         let talk = Trigger::Talk {
-            map: zootr_game::known::MapName::of("FakeHill_Child"),
+            map: MapName::of("FakeHill_Child"),
             at: [0.0; 3],
             face: [0.0, 0.0, 1.0],
             steps: vec![],
@@ -40,7 +50,12 @@ mod tests {
             counter: false,
             halt: None,
         };
-        assert_eq!(hour(&talk), Some(NOON));
-        assert_eq!(hour(&Trigger::Skip("out of scope".into())), None);
+        assert_eq!(hour(&Planned::with(talk)), Some(NOON));
+        let skip = Trigger::Skip("out of scope".into());
+        assert_eq!(hour(&Planned::with(skip)), None);
+        let mut open = Planned::open(&MapName::of("FakeHill_Child"));
+        assert_eq!(hour(&open), None);
+        open.spot.holder = actor::ENEMY_SKULLTULA_GOLD.to_string();
+        assert_eq!(hour(&open), Some(MIDNIGHT));
     }
 }

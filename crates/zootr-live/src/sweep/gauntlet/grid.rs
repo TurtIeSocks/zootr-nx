@@ -28,7 +28,7 @@ const fn holder(name: &'static str, holder: Check) -> HolderKind {
 }
 
 /// Every holder kind, as the spec lists them.
-pub const HOLDERS: [HolderKind; 24] = [
+pub const HOLDERS: [HolderKind; 28] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
     holder("small-chest", Check::GanonsCastleShadowTrialFrontChest),
     // Shadow Temple, Hover Boots: 6 of 7.
@@ -49,8 +49,16 @@ pub const HOLDERS: [HolderKind; 24] = [
     holder("freestanding", Check::ZRNearDomainFreestandingPoH),
     // A Hyrule Field Green Rupee.
     holder("loose", Check::LHWaterTempleEntranceGreenRupee1),
-    // Graveyard: no trigger yet.
+    // Graveyard, out at night.
     holder("skulltula", Check::GraveyardGSWall),
+    // Death Mountain Trail.
+    holder("small-enemy", Check::DMTChildRedTektite1),
+    // Sacred Forest Meadow, at the gate.
+    holder("tough-enemy", Check::SFMGateChildWolfos),
+    // Spirit Temple, the lobby.
+    holder("flying-pot", Check::SpiritTemple1FLobbyFlyingPot1),
+    // Dodongo's Cavern, one of a pair.
+    holder("mini-boss", Check::DodongosCavern1FLowerLizalfos1),
     // Lost Woods, sticks: 8 of 9, a drill's control.
     holder("scrub", Check::LWDekuScrubNearBridge),
     // Kokiri Shop 3: 8 of 8.
@@ -254,6 +262,11 @@ pub struct Cell {
     pub holder: u64,
 }
 
+/// The item kind holder kind `h` holds in the `holders` run.
+fn led(h: usize) -> usize {
+    h % ITEMS.len()
+}
+
 impl Cell {
     fn at(holder_kind: usize, item_kind: usize) -> Self {
         Self {
@@ -261,6 +274,12 @@ impl Cell {
             item_kind,
             holder: HOLDERS[holder_kind].holder.hash(),
         }
+    }
+
+    /// Whether it's its holder kind's cell of the `holders` run: the one
+    /// an enemy is beaten in by Link's sword.
+    pub fn leads(&self) -> bool {
+        self.item_kind == led(self.holder_kind)
     }
 
     /// `holder-kind × item-kind`, as rows and the report name it.
@@ -318,9 +337,7 @@ impl Run {
                 .collect(),
             // The full grid's first round: holder kind h holds item kind
             // h mod the item kinds.
-            Run::Holders => (0..HOLDERS.len())
-                .map(|h| Cell::at(h, h % ITEMS.len()))
-                .collect(),
+            Run::Holders => (0..HOLDERS.len()).map(|h| Cell::at(h, led(h))).collect(),
             Run::Items => (0..ITEMS.len())
                 .map(|i| Cell {
                     holder: SMALL_CHESTS[i].hash(),
@@ -416,10 +433,11 @@ mod tests {
 
     #[test]
     fn each_run_has_its_cells() {
-        assert_eq!(Run::Quick.cells().len(), 120);
+        assert_eq!(Run::Quick.cells().len(), 140);
         assert!(Run::Places.cells().is_empty());
         let holders = Run::Holders.cells();
-        assert_eq!(holders.len(), 24);
+        assert_eq!(holders.len(), 28);
+        assert!(holders.iter().all(Cell::leads));
         assert_eq!(rounds(&holders).len(), 1);
         let items = Run::Items.cells();
         assert_eq!(items.len(), ITEMS.len());

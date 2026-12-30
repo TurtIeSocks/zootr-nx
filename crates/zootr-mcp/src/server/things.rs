@@ -623,6 +623,7 @@ mod tests {
                     .map(|&fate| Slain {
                         name: "FakeEnemy".into(),
                         distance: 3.0,
+                        at: [0.0; 3],
                         fate,
                     })
                     .collect(),
