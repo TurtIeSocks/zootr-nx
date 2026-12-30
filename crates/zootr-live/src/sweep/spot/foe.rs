@@ -94,12 +94,13 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let quarry = Quarry::Placement(p.spot.hash);
         let sought = self.dev.sought(self.romfs, &quarry)?;
         let flies = pickups::FLYING_POTS.places(&p.spot.holder);
+        let drop = |s: &Self| s.lies(&p.spot, face, reach(&p.spot));
         let mut seen = None;
         poll(SHOWS, BEAT / 4, || {
             seen = self.dev.quarry(&sought, WITHIN)?.map(|foe| foe.pos);
             // No longer than its drop takes to show: a Wallmaster carries
             // off a Link who stands waiting (other machine, 2026-12-29).
-            Ok(seen.is_some() || (flies && self.lies(&p.spot, face, reach(&p.spot))?.is_some()))
+            Ok(seen.is_some() || (flies && drop(self)?.is_some()))
         })?;
         let Some(seen) = seen else {
             // It flew at Link as he landed, and broke on him.
@@ -108,6 +109,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         self.shot(p, name, "foe", evidence);
         let cut = match by == Blow::Sword {
+            // Too far off to wake for its Life at 0. Beaten, it stays in the
+            // table.
+            _ if stand::hooked(p.spot.hash) => {
+                let fell = |s: &Self, _: &_| poll(SHOWS, BEAT / 4, || Ok(drop(s)?.is_some()));
+                self.hook(seen, evidence, fell)?.then_some(seen)
+            }
             true => self.cut(&sought, seen, evidence)?,
             false => None,
         };

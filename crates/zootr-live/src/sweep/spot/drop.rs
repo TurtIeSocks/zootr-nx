@@ -3,12 +3,12 @@
 
 use std::time::Duration;
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, ensure};
 use ounce_formats::vec3::dist;
 use ounce_romfs::Romfs;
 
 use super::{BEAT, Sweeper};
-use crate::dev::aim::{Weapon, aim};
+use crate::dev::aim::{Aimed, Weapon, aim};
 use crate::dev::collect::collect;
 use crate::dev::{EventPlaying, evidence, poll};
 use crate::live::actors::{Actor, Hidden};
@@ -25,11 +25,11 @@ use zootr_game::known::ItemName;
 /// breaks a few steps ahead, and the drop bounces on from there (the
 /// Colossus, other machine, 2026-12-29).
 pub(super) const DROPPED: f32 = 8.0;
-/// How far from its placement a pickup lying out may stand, in m.
+/// How far from its placement, or from where it lay, a pickup may be, in m.
 const LYING: f32 = 1.0;
 /// How long a pickup gets to show: a map still streams in as Link lands.
 const SHOWS: Duration = Duration::from_secs(5);
-/// How many shots the Longshot gets at a drop.
+/// How many shots the Longshot gets at an enemy or its drop.
 const SHOTS: usize = 3;
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
@@ -91,7 +91,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(false);
         };
         if stand::hooked(spot.hash) {
-            self.reel(found.pos, evidence)?;
+            // Its get can start a moment after it's in his hands.
+            let got = |s: &Self, shot: &Aimed| {
+                Ok(shot.event || s.lies(spot, found.pos, LYING)?.is_none())
+            };
+            ensure!(
+                self.hook(found.pos, evidence, got)?,
+                "the Longshot didn't bring it in"
+            );
             return Ok(true);
         }
         match collect(self.dev, self.gd, &mut *self.input, &(&found).into()) {
@@ -103,9 +110,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok(true)
     }
 
-    /// Bring in the drop at `at` with the Longshot [`Self::arm`] put on ZR,
-    /// from where Link stands.
-    fn reel(&mut self, at: [f32; 3], evidence: &mut Evidence) -> Result<()> {
+    /// Shoot the Longshot [`Self::arm`] put on ZR at `at`, from where Link
+    /// stands, until `done`, and say whether it was.
+    pub(super) fn hook(
+        &mut self,
+        at: [f32; 3],
+        evidence: &mut Evidence,
+        done: impl Fn(&Self, &Aimed) -> Result<bool>,
+    ) -> Result<bool> {
         for _ in 0..SHOTS {
             let shot = aim(
                 self.dev,
@@ -116,12 +128,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 Some(Weapon::Longshot),
             )?;
             evidence.notes.push(shot.to_string());
-            // Its get plays once it reaches him.
-            if shot.event {
-                return Ok(());
+            if done(self, &shot)? {
+                return Ok(true);
             }
         }
-        bail!("the Longshot didn't bring it in")
+        Ok(false)
     }
 }
 

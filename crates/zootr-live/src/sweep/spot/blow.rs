@@ -76,6 +76,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return self.clear();
         };
         if plan::stand::hooked(p.spot.hash) {
+            // The menu stays shut under water, where the map lets him in.
+            self.by_rock(p)?;
             return self.equip(Weapon::Longshot.item());
         }
         match by {
