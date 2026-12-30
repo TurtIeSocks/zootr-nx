@@ -14,7 +14,9 @@ use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
 use super::plan::{Blow, Halt, Planned, Trigger};
 use super::verdict::{Evidence, Kill, Swept, Verdict};
-use super::watch::{MESSAGE, Watch, got_other, mismatch, named, pouch_table, swapped, wielded};
+use super::watch::{
+    MESSAGE, Watch, got_other, mismatch, named, now, pouch_table, swapped, wielded,
+};
 use super::wield::{self, Wield};
 use crate::dev::calm::calmly;
 use crate::dev::hold::{held, preset};
@@ -226,8 +228,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         }
         // Link may own it from an earlier spot or round: take it away.
         for &flag in &watch.flags {
-            if game.get(self.gd, flag)? == "true" {
-                taken.push(flag);
+            match now(dev, self.gd, flag)?.as_str() {
+                "true" => taken.push(flag),
+                "?" => continue,
+                _ => {}
             }
             game.set(flag, "false")?;
         }

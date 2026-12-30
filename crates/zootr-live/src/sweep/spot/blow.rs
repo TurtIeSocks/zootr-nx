@@ -18,6 +18,7 @@ use crate::sweep::plan::{Blow, Planned, Trigger};
 use crate::sweep::verdict::Evidence;
 use zootr_derive::nav::kinds;
 use zootr_game::known::{ItemName, item};
+use zootr_ids::grid::STICK_BAGS;
 
 /// What lifts a silver rock, and a gold one.
 const GAUNTLETS: [&ItemName; 2] = [
@@ -57,7 +58,16 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 };
                 self.equip(weapon.item())
             }
-            Blow::Stick => self.equip(item::DEKU_STICK),
+            Blow::Stick => {
+                // A shuffled bag isn't his from the start.
+                let bagged = (STICK_BAGS.iter())
+                    .map(|bag| self.holds(bag))
+                    .collect::<Result<Vec<_>>>()?;
+                if !bagged.contains(&true) {
+                    self.dev.give_item(self.gd, item::STICK_BAG_SMALL, 1)?;
+                }
+                self.equip(item::DEKU_STICK)
+            }
             Blow::Bomb => self.equip(item::BOMB),
             Blow::Hammer => self.equip(item::HAMMER),
             Blow::Lift => {

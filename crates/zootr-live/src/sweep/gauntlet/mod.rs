@@ -11,6 +11,8 @@ mod dealt;
 pub mod effects;
 pub mod grid;
 pub mod hang;
+#[cfg(test)]
+mod kinds;
 pub mod loads;
 pub mod nightly;
 mod persist;
@@ -41,9 +43,14 @@ use crate::dev::{self, Place};
 use crate::play::Input;
 use zootr_edits::narrowing;
 use zootr_game::names::slug;
-use zootr_ids::settings::{DungeonKeys, IceTraps, Setting, Settings, SilverRupees};
+use zootr_ids::settings::{
+    Bombchus, DungeonKeys, IceTraps, KeyMode, KeyRings, Setting, Settings, SilverMode,
+    SilverRupees, WinCondition,
+};
 use zootr_ids::starting;
 use zootr_ids::vocab::Item;
+use zootr_logic::holders::silver;
+use zootr_logic::keys;
 use zootr_seed::generate::Extras;
 
 /// What a gauntlet runs, and how it fails.
@@ -90,26 +97,52 @@ impl Gauntlet {
 pub const REPORT: &str = "report.md";
 
 /// The settings every gauntlet seed has: the sweep's widest mix, with keys
-/// shuffled one by one, ice traps, and the check kinds it leaves off. Link
-/// starts without the Slingshot, so its cell is a first get (#548).
+/// shuffled, ice traps, and the check kinds it leaves off. Link starts
+/// without the Slingshot, so its cell is a first get (#548), and with what
+/// has an item kind come as itself: arrows are a rupee until he has a bow, a
+/// magic jar until he has the meter, and Bombchus take a bag. Everything
+/// else a kind needs is one part of a choice: a dungeon's keys as a ring
+/// and a puzzle's silver rupees as a pouch, the rest one by one.
 pub fn settings() -> Result<Settings> {
     let (_, mut s) = night::mix(night::pinned("everything")?);
     let start: Vec<Item> = (night::START.into_iter())
         .filter(|&item| item != Item::Slingshot)
+        .chain([Item::Bow, Item::MagicMeter, Item::BombchuBag])
+        .chain([Item::KokirisFeather, Item::RocsFeather])
         .collect();
     s.set(Setting::StartInventory, &starting::Start::of(&start));
     s.set(Setting::Keys, DungeonKeys::Anywhere);
     s.set(Setting::IceTraps, IceTraps::Some);
-    s.set(Setting::SilverRupees, SilverRupees::Shuffled);
+    s.set(Setting::Bombchus, Bombchus::Bag);
+    s.set(Setting::WinCondition, WinCondition::TriforceHunt);
+    s.set(Setting::KeyRings, KeyRings::Random);
+    for dungeon in keys::DUNGEONS {
+        let mode = match dungeon == grid::RING_OF {
+            true => KeyMode::Rings,
+            false => KeyMode::Singles,
+        };
+        s.set(keys::part(dungeon), mode);
+    }
+    s.set(Setting::SilverRupees, SilverRupees::Mixed);
+    for (nn, _) in silver::numbered() {
+        let mode = match nn == grid::POUCH_OF {
+            true => SilverMode::Pouches,
+            false => SilverMode::Shuffled,
+        };
+        s.set(silver::part(nn), mode);
+    }
     for id in [
-        // Keys one by one take the place of the key chests' rupees.
+        // Keys take the place of the key chests' rupees.
         Setting::Chests,
         Setting::ProgressiveItems,
         Setting::LooseItems,
         Setting::ShuffleMasks,
         Setting::TradeChain,
+        Setting::ShuffleJump,
         Setting::RunningRace,
         Setting::Beggar,
+        // Its first bag has a get text only while it's shuffled.
+        Setting::ShuffleStickBag,
         Setting::MasterSwordShuffle,
         Setting::EnemyDropsSmall,
         Setting::EnemyDropsTough,
@@ -364,9 +397,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if c.leads() && c.is_named() {
             first = first.by_sword();
         }
-        // Read before the spot, which takes the item's flags away.
         let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
-        let effects = checks.map(|e| (e, e.read(&live.dev, self.gd)));
+        let effects = checks.map(|e| (e, e.before(&live.dev, self.gd)));
         // A second try's frames stand beside the first's.
         let tried = if again {
             format!("{name} (again)")
