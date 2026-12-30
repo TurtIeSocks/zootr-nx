@@ -65,7 +65,7 @@ const FAILS: usize = 2;
 /// won't install or a game that won't start isn't mended by another try.
 const ROUNDS: usize = 3;
 /// How long the night waits after a round that ended early.
-const BACK_OFF: Duration = Duration::from_secs(60);
+pub(super) const BACK_OFF: Duration = Duration::from_secs(60);
 /// Each night folder's rows, one JSON line a spot.
 pub(super) const RESULTS: &str = "results.jsonl";
 
@@ -158,10 +158,12 @@ pub struct Night<'a, I, J> {
 
 /// How a round ended.
 #[derive(PartialEq)]
-enum Ended {
+pub(super) enum Ended {
     Swept,
     /// Stepped aside for someone waiting for the game.
     Yielded,
+    /// The night's time is up, or nothing is left to try.
+    Over,
 }
 
 impl<I: Input, J: Judge> Night<'_, I, J> {
@@ -517,10 +519,10 @@ fn fails_after(fails: usize, verdict: &Verdict) -> usize {
 }
 
 /// Runs `go` on each round from `first` until `last` (none for no end) or
-/// one that yields. One that ends early is followed by the next after
+/// one that yields or ends the night. One that ends early is followed by the next after
 /// `back_off`, but [`ROUNDS`] of them in a row end the night. An error
 /// when any did, saying the last one's.
-fn each_round(
+pub(super) fn each_round(
     first: usize,
     last: Option<usize>,
     back_off: Duration,
@@ -533,7 +535,7 @@ fn each_round(
             sleep(back_off);
         }
         match go(round) {
-            Ok(Ended::Yielded) => break,
+            Ok(Ended::Yielded | Ended::Over) => break,
             Ok(Ended::Swept) => in_a_row = 0,
             Err(e) => {
                 (early, in_a_row) = (early + 1, in_a_row + 1);

@@ -11,12 +11,13 @@ pub mod effects;
 pub mod grid;
 pub mod hang;
 pub mod loads;
+pub mod nightly;
 mod persist;
 pub mod report;
 pub mod script;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
@@ -27,9 +28,10 @@ use self::effects::{Checks, Reads};
 use self::grid::{Cell, HOLDERS, ITEMS, Run};
 use self::hang::{Hang, Limits, Watched};
 use self::loads::Load;
-use self::report::row;
+use self::report::{Outcome, row};
 use super::judge::Judge;
-use super::night::{self, Live, Night, Round};
+use super::night::{self, Known, Live, Night, Round};
+use super::plan::Planned;
 use super::rows::append;
 use super::spot::teleport;
 use super::verdict::Verdict;
@@ -75,6 +77,11 @@ impl Gauntlet {
     fn lost(&self) -> bool {
         self.turn.as_ref().is_some_and(zootr_services::turn::lost)
     }
+
+    /// The first round's seed, one from the clock when none was asked for.
+    fn first_seed(&self) -> u64 {
+        (self.seed).unwrap_or_else(|| zootr_game::rng::time_seed() % 1_000_000)
+    }
 }
 
 /// The file the report goes to, beside the rows.
@@ -110,6 +117,16 @@ pub fn settings() -> Result<Settings> {
     Ok(s)
 }
 
+/// A round's seed, installed with its cells placed.
+struct Laid {
+    /// The round and its seed.
+    at: (usize, u64),
+    planned: Vec<Planned>,
+    /// Its folder of shots.
+    shots: PathBuf,
+    known: Known,
+}
+
 /// Whether the run goes on after a place or cell.
 #[derive(PartialEq)]
 enum Go {
@@ -121,20 +138,10 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     /// Run `g` and write its report. Returns the exit code
     /// [`report::render`] gives.
     pub fn gauntlet(&mut self, g: &Gauntlet) -> Result<i32> {
-        // Settling presses A through arrival text, and cells press buttons.
-        self.input.keys().context("the gauntlet presses buttons")?;
-        std::fs::create_dir_all(&self.dir)?;
-        // The report reads every row there is.
-        ensure!(
-            !self.results().exists(),
-            "{} holds an earlier run's rows: give this one a folder of its own",
-            self.dir.display()
-        );
+        self.opened()?;
         let places = dev::places(self.romfs)?;
         let settings = settings()?;
-        let seed = g
-            .seed
-            .unwrap_or_else(|| zootr_game::rng::time_seed() % 1_000_000);
+        let seed = g.first_seed();
         let picked = |cells| grid::filtered(cells, &g.holders, &g.items);
         let (cells, persists) = (picked(g.run.cells())?, picked(g.run.persists())?);
         let cast = match g.run {
@@ -205,7 +212,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let refused = refusals(self.romfs, &settings, &persists)?;
             let (placed, refused) = split(&persists, &refused);
             for (c, why) in refused {
-                let refused = report::Outcome::Refused(why.clone());
+                let refused = Outcome::Refused(why.clone());
                 let row = json!({"gauntlet": row::PERSIST, "name": c.name(), "outcome": refused});
                 append(&self.results(), &row)?;
             }
@@ -214,6 +221,26 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             self.ended(g, 0, ran)?;
         }
         self.stop();
+        self.reported(g, seed)
+    }
+
+    /// Make the run's folder, which must hold no rows yet: the report reads
+    /// every row there is.
+    fn opened(&mut self) -> Result<()> {
+        // Settling presses A through arrival text, and cells press buttons.
+        self.input.keys().context("the gauntlet presses buttons")?;
+        std::fs::create_dir_all(&self.dir)?;
+        ensure!(
+            !self.results().exists(),
+            "{} holds an earlier run's rows: give this one a folder of its own",
+            self.dir.display()
+        );
+        Ok(())
+    }
+
+    /// Write the report of the rows so far. Returns the exit code
+    /// [`report::render`] gives.
+    fn reported(&self, g: &Gauntlet, seed: u64) -> Result<i32> {
         let rows = match std::fs::read_to_string(self.results()) {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
             rows => rows?,
@@ -233,28 +260,13 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         (settings, effects): (&Settings, &[Checks]),
         places: &BTreeSet<Place>,
     ) -> Result<Go> {
-        let rows = self.results();
-        for (c, why) in &refused {
-            let row = json!({"gauntlet": row::REFUSED, "cell": c.name(), "round": r, "why": why});
-            append(&rows, &row)?;
-        }
-        let extras = plando(&pins(&placed));
-        eprintln!(
-            "round {r}: seed {seed}, {} cells, {} refused",
-            placed.len(),
-            refused.len()
-        );
-        // A seed installed without the hold replaces another session's.
-        if self.turn_lost(g)? {
+        let Some(laid) = self.lay(g, (r, seed), (&placed, &refused), settings, places)? else {
             return Ok(Go::Stop);
-        }
-        self.stop();
-        let planned = night::pool(self.romfs, self.target, seed, (settings, &extras), places)?;
-        let shots = self.dir.join(format!("round-{r:02}-{seed}"));
-        std::fs::create_dir_all(&shots)?;
+        };
+        let shots = &laid.shots;
         let mut live = self.start()?;
         if r == 0 && g.run.tours() {
-            if self.tour(g, &mut live, places, &shots)? == Go::Stop {
+            if self.tour(g, &mut live, places, shots)? == Go::Stop {
                 return Ok(Go::Stop);
             }
             // The cells start clean, on a new game of their own.
@@ -262,50 +274,108 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 live = self.start()?;
             }
         }
-        let at = Round {
-            round: r,
-            seed,
-            mix: "gauntlet",
-            places,
-            shots: &shots,
-            rows: &rows,
-        };
-        let known = self.known();
         for c in &placed {
             if self.turn_lost(g)? {
                 return Ok(Go::Stop);
             }
-            let name = c.name();
-            let Some(spot) = planned.iter().find(|p| p.spot.hash == c.holder) else {
-                let why = format!("the seed plans no spot at holder {}", c.holder);
-                append(
-                    &rows,
-                    &json!({"gauntlet": row::UNPLANNED, "cell": name, "round": r, "why": why}),
-                )?;
-                continue;
-            };
-            let tag = json!({
-                "gauntlet": row::CELL, "cell": name,
-                "holder_kind": HOLDERS[c.holder_kind].name, "item_kind": ITEMS[c.item_kind].name,
-            });
-            let mut first = night::at_known(spot, &known);
-            if c.leads() && c.is_named() {
-                first = first.by_sword();
-            }
-            // Read before the spot, which takes the item's flags away.
-            let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
-            let effects = checks.map(|e| (e, e.read(&live.dev, self.gd)));
-            let verdict = self.spot(&live.dev, &at, &first, &name, &tag)?;
-            if self.after_cell(g, &mut live, (&verdict, effects), (c, &name), &shots)? == Go::Stop {
+            let outcome = self.cell(g, &mut live, (&laid, effects, places), c, false)?;
+            if g.fail_fast && matches!(outcome, Outcome::Fail(_)) {
                 return Ok(Go::Stop);
             }
         }
         Ok(Go::On)
     }
 
+    /// List round `r`'s `refused` cells, then install `seed` with the
+    /// `placed` ones placed. `None` once the turn is lost.
+    fn lay(
+        &mut self,
+        g: &Gauntlet,
+        (r, seed): (usize, u64),
+        (placed, refused): (&[Cell], &[&(Cell, String)]),
+        settings: &Settings,
+        places: &BTreeSet<Place>,
+    ) -> Result<Option<Laid>> {
+        for (c, why) in refused {
+            let row = json!({"gauntlet": row::REFUSED, "cell": c.name(), "round": r, "why": why});
+            append(&self.results(), &row)?;
+        }
+        let extras = plando(&pins(placed));
+        eprintln!(
+            "round {r}: seed {seed}, {} cells, {} refused",
+            placed.len(),
+            refused.len()
+        );
+        // A seed installed without the hold replaces another session's.
+        if self.turn_lost(g)? {
+            return Ok(None);
+        }
+        self.stop();
+        let planned = night::pool(self.romfs, self.target, seed, (settings, &extras), places)?;
+        let shots = self.dir.join(format!("round-{r:02}-{seed}"));
+        std::fs::create_dir_all(&shots)?;
+        Ok(Some(Laid {
+            at: (r, seed),
+            planned,
+            shots,
+            known: self.known(),
+        }))
+    }
+
+    /// Try cell `c` of a `laid` round, `again` for a second try, and record
+    /// how it came out.
+    fn cell(
+        &mut self,
+        g: &Gauntlet,
+        live: &mut Live,
+        (laid, effects, places): (&Laid, &[Checks], &BTreeSet<Place>),
+        c: &Cell,
+        again: bool,
+    ) -> Result<Outcome> {
+        let (round, seed) = laid.at;
+        let rows = self.results();
+        let name = c.name();
+        let Some(spot) = laid.planned.iter().find(|p| p.spot.hash == c.holder) else {
+            let why = format!("the seed plans no spot at holder {}", c.holder);
+            append(
+                &rows,
+                &json!({"gauntlet": row::UNPLANNED, "cell": name, "round": round, "why": why}),
+            )?;
+            return Ok(Outcome::Harness(why));
+        };
+        let at = Round {
+            round,
+            seed,
+            mix: "gauntlet",
+            places,
+            shots: &laid.shots,
+            rows: &rows,
+        };
+        let tag = json!({
+            "gauntlet": row::CELL, "cell": name, "again": again,
+            "holder_kind": HOLDERS[c.holder_kind].name, "item_kind": ITEMS[c.item_kind].name,
+        });
+        let mut first = night::at_known(spot, &laid.known);
+        if c.leads() && c.is_named() {
+            first = first.by_sword();
+        }
+        // Read before the spot, which takes the item's flags away.
+        let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
+        let effects = checks.map(|e| (e, e.read(&live.dev, self.gd)));
+        // A second try's frames stand beside the first's.
+        let tried = if again {
+            format!("{name} (again)")
+        } else {
+            name.clone()
+        };
+        let verdict = self.spot(&live.dev, &at, &first, &tried, &tag)?;
+        self.after_cell(g, live, (&verdict, effects), (c, &name), &laid.shots)
+    }
+
     /// Read a passing cell's `effects` against what they read before it,
     /// look for a hang after a cell that didn't give its item, record
-    /// either, and restart the game when the cell broke it.
+    /// either, and restart the game when the cell broke it. How the cell
+    /// came out, those two counted.
     fn after_cell(
         &mut self,
         g: &Gauntlet,
@@ -313,21 +383,22 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         (verdict, effects): (&Verdict, Option<(&Checks, Result<Reads>)>),
         (c, name): (&Cell, &str),
         shots: &Path,
-    ) -> Result<Go> {
+    ) -> Result<Outcome> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
-        let outcome = report::outcome(verdict, trap);
+        let mut outcome = report::outcome(verdict, trap);
         let missed = match (&outcome, effects) {
-            (report::Outcome::Pass, Some((checks, before))) => before
+            (Outcome::Pass, Some((checks, before))) => before
                 .and_then(|was| Ok(checks.missed(&was, &checks.read(&live.dev, self.gd)?)))
                 .unwrap_or_else(|e| vec![effects::unread(&e)]),
             _ => vec![],
         };
         if !missed.is_empty() {
             let row = json!({"gauntlet": row::EFFECT, "name": name, "missed": missed});
+            outcome = Outcome::Fail(report::effect_words(&row));
             append(&self.results(), &row)?;
         }
         let hang = match outcome {
-            report::Outcome::Pass | report::Outcome::NoTrigger(_) => None,
+            Outcome::Pass | Outcome::NoTrigger(_) => None,
             _ => {
                 let frame = shots.join(format!("{}-hang.png", slug(name)));
                 hang::probe(&live.dev, &mut self.input, g.limits, &frame).map(|h| (h, frame))
@@ -335,19 +406,19 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         };
         if let Some((hang, frame)) = &hang {
             dump(&mut self.input);
+            outcome = Outcome::Fail(report::hang_words(&json!(hang)));
             let frame = frame.exists().then_some(frame);
             let row = json!({"gauntlet": row::HANG, "name": name, "hang": hang, "frame": frame});
             append(&self.results(), &row)?;
         }
-        let failed =
-            hang.is_some() || !missed.is_empty() || matches!(outcome, report::Outcome::Fail(_));
-        if failed && g.fail_fast {
-            return Ok(Go::Stop);
+        // The run ends here, with the game left as the failure had it.
+        if g.fail_fast && matches!(outcome, Outcome::Fail(_)) {
+            return Ok(outcome);
         }
         if live.after(verdict) || hang.is_some() || night::stuck(verdict) {
             *live = self.start()?;
         }
-        Ok(Go::On)
+        Ok(outcome)
     }
 
     /// Whether a round's end, `ran`, ends the run: a stop, or an error
@@ -356,12 +427,17 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         match ran {
             Ok(go) => Ok(go == Go::Stop),
             Err(e) => {
-                eprintln!("round {r} ended early: {e:#}");
-                let error = json!({"gauntlet": row::ERROR, "round": r, "error": format!("{e:#}")});
-                append(&self.results(), &error)?;
+                self.errored(r, &e)?;
                 Ok(g.fail_fast)
             }
         }
+    }
+
+    /// Record the error that ended round `r` early.
+    fn errored(&self, r: usize, e: &anyhow::Error) -> Result<()> {
+        eprintln!("round {r} ended early: {e:#}");
+        let error = json!({"gauntlet": row::ERROR, "round": r, "error": format!("{e:#}")});
+        append(&self.results(), &error)
     }
 
     /// Load round `r` on `seed`: `round`'s items pinned at their holders,

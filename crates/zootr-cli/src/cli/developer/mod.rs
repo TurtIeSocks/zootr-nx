@@ -228,10 +228,7 @@ pub(super) fn run(command: Command, dump: &Dump) -> Result<()> {
             judge,
             ..
         } => drill(&dump.romfs()?, judge, out, skill, name.as_deref(), repeat),
-        Command::Gauntlet(args) => {
-            let (g, out, saves) = args.gauntlet();
-            gauntlet_run(&dump.romfs()?, g, out, saves)
-        }
+        Command::Gauntlet(args) => gauntlet_run(&dump.romfs()?, args.asked()),
         Command::Sweep(_) | Command::Drill { .. } => bail!("--out is required"),
     }
 }

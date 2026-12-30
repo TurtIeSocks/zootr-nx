@@ -14,7 +14,7 @@ publish = false
 anyhow = "1"
 flate2 = "1"
 clap = { version = "4", features = ["derive", "env"] }
-jiff = "1"
+jiff = { version = "1", features = ["serde"] }
 log = "0.4"
 memchr = "2.8"
 serde = { version = "1", features = ["derive"] }

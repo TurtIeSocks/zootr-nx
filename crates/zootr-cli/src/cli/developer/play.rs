@@ -8,18 +8,21 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, bail, ensure};
+use jiff::ZonedDateTime;
 use ounce_romfs::Romfs;
 
 use super::args::{JudgeArgs, StartArgs};
 use super::running::{saved_test, target_input};
-use super::sweep_args::SweepArgs;
+use super::sweep_args::{Asked, SweepArgs, next};
 use zootr_game::gamedata::GameData;
 use zootr_game::vision::Vision;
 use zootr_live::dev::Dev;
 use zootr_live::live::{self, Game};
 use zootr_live::play::{self, Launch, Report, Run, Script, boot};
 use zootr_live::sweep::drills::{self, Skill};
-use zootr_live::sweep::gauntlet::{self, Gauntlet};
+use zootr_live::sweep::gauntlet;
+use zootr_live::sweep::gauntlet::grid::Run as GauntletKind;
+use zootr_live::sweep::gauntlet::nightly::Nightly;
 use zootr_live::sweep::judge::{Judge, ModelJudge};
 use zootr_live::sweep::night::{self, Night};
 use zootr_live::sweep::photo::{Mode, Swing};
@@ -315,6 +318,19 @@ fn with_night<J: Judge, T>(
     go(&mut night)
 }
 
+/// The place in the turn queue of the run kept in `dir`, on `game`.
+fn yields(game: String, dir: &Path) -> Result<Yielding> {
+    let turn = Config::load()?.turn;
+    ensure!(
+        turn.remote(),
+        "--yield needs a queue: set `turn.url` in the config"
+    );
+    let name = dir
+        .file_name()
+        .map_or("sweep".into(), |n| n.to_string_lossy().into_owned());
+    Ok(Yielding { turn, game, name })
+}
+
 /// `zootr sweep`: the night `args` name, kept in `dir`.
 pub(super) fn sweep(romfs: &Romfs, dir: PathBuf, args: SweepArgs) -> Result<()> {
     let SweepArgs {
@@ -329,20 +345,7 @@ pub(super) fn sweep(romfs: &Romfs, dir: PathBuf, args: SweepArgs) -> Result<()> 
         ..
     } = args;
     let mix = mix.map(|name| night::pinned(&name)).transpose()?;
-    let yielding = match yield_to {
-        Some(game) => {
-            let turn = Config::load()?.turn;
-            ensure!(
-                turn.remote(),
-                "--yield needs a queue: set `turn.url` in the config"
-            );
-            let name = dir
-                .file_name()
-                .map_or("sweep".into(), |n| n.to_string_lossy().into_owned());
-            Some(Yielding { turn, game, name })
-        }
-        None => None,
-    };
+    let yielding = yield_to.map(|game| yields(game, &dir)).transpose()?;
     with_night(romfs, judge.judge()?, dir, |night| {
         night.limit = limit;
         night.mix = mix;
@@ -399,30 +402,64 @@ fn ladder_rows(dir: &Path) -> Result<String> {
     std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))
 }
 
-/// `zootr gauntlet`: run `g` on this machine's game, which `session` must
-/// hold, then give the game back and exit with the run's code once the
-/// report is written.
-pub(super) fn gauntlet_run(
-    romfs: &Romfs,
-    mut g: Gauntlet,
-    out: Option<PathBuf>,
-    (pristine, sides): (Option<PathBuf>, Option<PathBuf>),
-) -> Result<()> {
+/// `zootr gauntlet`: the run `asked` for on this machine's game, which this
+/// session must hold or yield, then the game given back and an exit with the
+/// run's code once the report is written.
+pub(super) fn gauntlet_run(romfs: &Romfs, asked: Asked) -> Result<()> {
+    let Asked {
+        mut g,
+        out,
+        pristine,
+        sides,
+        until,
+        history,
+        yield_to,
+    } = asked;
     let session = turn::session();
-    g.turn = Some(turn::harness(session.clone(), crate::cli::connect::RENEW)?);
+    let until = until
+        .map(|time| next(time, &ZonedDateTime::now()))
+        .transpose()?;
+    ensure!(
+        until.is_some() || (yield_to.is_none() && history.is_none()),
+        "--yield and --history are for a night: give it --until"
+    );
+    ensure!(
+        until.is_some() == (g.run == GauntletKind::Night),
+        "--until is for `night`"
+    );
+    ensure!(
+        !(until.is_some() && g.fail_fast),
+        "a night goes on after a failure: leave --fail-fast off"
+    );
+    match &yield_to {
+        Some(game) => turn::name_game(game)?,
+        None => g.turn = Some(turn::harness(session.clone(), crate::cli::connect::RENEW)?),
+    }
     let dir = match out {
         Some(dir) => dir,
         None => play::folder("gauntlet", &format!("{:?}", g.run))?,
     };
     let fresh = pristine.is_none();
     let judge = (gauntlet::script::Scripted, pristine);
+    let held = yield_to.is_none();
+    let yielding = yield_to.map(|game| yields(game, &dir)).transpose()?;
     let code = with_night(romfs, judge, dir.clone(), |night| {
         night.fresh = fresh;
         night.sides = sides;
-        night.gauntlet(&g)
+        night.yielding = yielding;
+        match until {
+            Some(until) => night.nightly(
+                &g,
+                &Nightly {
+                    until: until.timestamp(),
+                    history: history.unwrap_or_else(|| dir.with_file_name("history.json")),
+                },
+            ),
+            None => night.gauntlet(&g),
+        }
     })?;
     // The run's code still stands when the queue can't be reached.
-    if let Err(e) = turn::free(&session) {
+    if held && let Err(e) = turn::free(&session) {
         eprintln!("the game wasn't given back, free it with `zootr turn free`: {e:#}");
     }
     println!("{}", dir.join(gauntlet::REPORT).display());
