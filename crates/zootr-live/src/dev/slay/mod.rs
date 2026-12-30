@@ -99,7 +99,7 @@ fn patience(moved: bool) -> Duration {
 }
 
 /// Whether the actor named `name` is an enemy, or one's marked copy.
-fn enemy(name: &str) -> bool {
+pub(crate) fn enemy(name: &str) -> bool {
     plain(name).starts_with(ENEMY)
 }
 

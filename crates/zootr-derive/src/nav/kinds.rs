@@ -1,6 +1,7 @@
 //! The words that name a placement (tree, chest, door) and how `use` acts
 //! on each. Data only, nothing here presses a button.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use zootr_content::marks::marked;
@@ -116,15 +117,6 @@ const PEDESTAL: &str = "sword";
 /// What Link reads: a sign by its name, and each of [`READ`].
 const SIGN: Kind = kind("Sign", "sign", Some(Act::Face { stand: 1.2 }));
 
-/// Every sign that's a check, by its whole name, as most don't say "Sign"
-/// (a tablet, a guide post), and the marked copy each stands as.
-static READ: LazyLock<Vec<String>> = LazyLock::new(|| {
-    let copies = signs::SIGNS.iter().filter_map(|s| marked(s).ok());
-    (signs::SIGNS.iter().map(|s| s.to_string()))
-        .chain(copies)
-        .collect()
-});
-
 /// A silver rock, whose middle lies 1.4 m in from its side.
 const HEAVY: Kind = kind(
     "LiftRock",
@@ -134,6 +126,27 @@ const HEAVY: Kind = kind(
         by: THROW,
     }),
 );
+
+/// A fern or a leafy plant, which no part of its name tells from the plants
+/// a blade passes through.
+const BUSH: Kind = kind("Plant", "bush", Some(SLASH));
+
+/// The kinds told by a placement's whole name: the signs that are checks, as
+/// most don't say "Sign" (a tablet, a guide post), and the bushes, each with
+/// the marked copy it stands as, and the silver rocks, which have none.
+static WHOLE: LazyLock<HashMap<String, &'static Kind>> = LazyLock::new(|| {
+    let bushes = pickups::BUSHES.actors.iter().map(|a| (*a, &BUSH));
+    let marked = (signs::SIGNS.iter().map(|s| (*s, &SIGN)))
+        .chain(bushes)
+        .flat_map(|(name, kind)| {
+            let names = std::iter::once(name.to_string()).chain(marked(name).ok());
+            names.map(move |n| (n, kind))
+        });
+    let rocks = pickups::SILVER_ROCKS.actors.iter();
+    marked
+        .chain(rocks.map(|a| (a.to_string(), &HEAVY)))
+        .collect()
+});
 
 /// In the order they're tried: a scrub's actor is a scrub before it
 /// is an enemy.
@@ -212,13 +225,10 @@ const KINDS: &[Kind] = &[
 
 /// What kind of thing a placement named `name` is: the first kind, in
 /// [`KINDS`]' order, that any of its `_` separated parts ends the way of,
-/// so `DekuTree` is a tree. One of [`READ`] is a sign.
+/// so `DekuTree` is a tree. One of [`WHOLE`] is its kind first.
 pub fn kind_of(name: &str) -> Option<&'static Kind> {
-    if READ.iter().any(|s| s == name) {
-        return Some(&SIGN);
-    }
-    if pickups::SILVER_ROCKS.places(name) {
-        return Some(&HEAVY);
+    if let Some(kind) = WHOLE.get(name) {
+        return Some(kind);
     }
     KINDS
         .iter()
@@ -358,6 +368,8 @@ mod tests {
         for host in hosts {
             let copy = marked(host).unwrap();
             assert_eq!(word(&copy), word(host), "{copy}");
+            let act = |name: &str| kind_of(name).and_then(|k| k.act);
+            assert_eq!(act(&copy), act(host), "{copy}");
         }
     }
 
@@ -428,6 +440,8 @@ mod tests {
             act(actor::LAND_KOKIRI_PLANT_A_02_DROP_FIXED_03),
             Some(SLASH)
         );
+        assert_eq!(act(actor::LAND_KOKIRI_ZENMAI_A_02), Some(SLASH));
+        assert_eq!(act(actor::LAND_KOKIRI_PLANT_G_01), Some(SLASH));
         assert_eq!(act(actor::ENEMY_FLYING_POT_SPIRIT_TEMPLE), Some(SLASH));
         let roll = Act::Break {
             stand: 1.4,

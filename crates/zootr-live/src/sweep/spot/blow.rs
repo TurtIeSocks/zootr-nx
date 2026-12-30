@@ -8,7 +8,7 @@ use ounce_formats::vec3::flat;
 
 use super::Sweeper;
 use crate::dev::aim::Weapon;
-use crate::dev::slay::Refused;
+use crate::dev::slay::{Refused, enemy};
 use crate::dev::{self, Dev, stand};
 use crate::nav::breach::{Came, SET_DOWN, Wall, blow};
 use crate::nav::drive::Drive;
@@ -30,15 +30,23 @@ const GAUNTLETS: [&ItemName; 2] = [
 const AT_FOOT: f32 = 1.0;
 /// How many times Link tries to lift a rock.
 const LIFTS: usize = 4;
-/// How far round a rock enemies are beaten before Link lifts it, in m.
+/// How far round a holder enemies are beaten before Link uses it, in m.
 const CLEAR: f32 = 15.0;
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Put what brings `p`'s holder down in Link's hands, when it takes more
-    /// than his sword.
+    /// than his sword, and beat what would keep him from it.
     pub(super) fn arm(&mut self, p: &Planned) -> Result<()> {
-        let Trigger::Open { beat: Some(by), .. } = p.trigger else {
+        let Trigger::Open { beat, at, .. } = p.trigger else {
             return Ok(());
+        };
+        let Some(by) = beat else {
+            // An enemy that is the check itself is left for the trigger.
+            if enemy(&p.spot.holder) {
+                return Ok(());
+            }
+            self.calmly(|dev| dev.warp(at))?;
+            return self.clear();
         };
         match by {
             Blow::Shot => {
@@ -131,8 +139,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 
     /// Beat the enemies near Link, and see out what their drops start. A
-    /// Tektite knocked him out of four lifts (Zora's Fountain, other
-    /// machine, 2026-12-30).
+    /// Tektite knocked him out of four lifts (Zora's Fountain), and two
+    /// Wolfos off a bush before he swung (Forest Temple; other machine,
+    /// 2026-12-30).
     fn clear(&mut self) -> Result<()> {
         match self.dev.slay_all(self.romfs, CLEAR, dev::BUDGET) {
             Err(e) if !matches!(e.downcast_ref(), Some(Refused::Unreached { .. })) => Err(e),

@@ -16,7 +16,7 @@ use zootr_seed::generate;
 /// folder, which is removed after.
 fn round(romfs: &Romfs, seed: u64, settings: &Settings) -> Result<Vec<Planned>> {
     let report = generate::throwaway(night::roll(romfs, seed, settings, &Default::default()))?;
-    night::planned(romfs, &report, &dev::places(romfs)?)
+    night::planned(romfs, &report.spots, &dev::places(romfs)?)
 }
 
 /// Each spot of the widest sweep mix: hash, area, trigger or skip reason,

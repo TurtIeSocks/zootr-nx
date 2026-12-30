@@ -6,6 +6,7 @@
 //! `docs/superpowers/specs/2026-11-25-gauntlet-design.md`, and
 //! `2026-11-27-gauntlet-v2-design.md` beside it for the loads.
 
+pub mod cast;
 pub mod effects;
 pub mod grid;
 pub mod hang;
@@ -21,6 +22,7 @@ use anyhow::{Context, Result, ensure};
 use ounce_romfs::Romfs;
 use serde_json::json;
 
+use self::cast::Cast;
 use self::effects::{Checks, Reads};
 use self::grid::{Cell, HOLDERS, ITEMS, Run};
 use self::hang::{Hang, Limits, Watched};
@@ -48,6 +50,9 @@ pub struct Gauntlet {
     pub holders: Vec<String>,
     /// Only these item kinds, all with none.
     pub items: Vec<String>,
+    /// The holder kinds that take the check their row names, not the one
+    /// the seed picks.
+    pub named: Vec<String>,
     /// Tour only the places whose `MAP/SPOT` holds one of these, all with
     /// none.
     pub places: Vec<String>,
@@ -127,7 +132,19 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         );
         let places = dev::places(self.romfs)?;
         let settings = settings()?;
-        let cells = grid::filtered(g.run.cells(), &g.holders, &g.items)?;
+        let seed = g
+            .seed
+            .unwrap_or_else(|| zootr_game::rng::time_seed() % 1_000_000);
+        let picked = |cells| grid::filtered(cells, &g.holders, &g.items);
+        let (cells, persists) = (picked(g.run.cells())?, picked(g.run.persists())?);
+        let cast = match g.run {
+            // Each item in a chest that has never failed, so what fails is
+            // the item.
+            Run::Items => Cast::named(),
+            _ if cells.is_empty() && persists.is_empty() => Cast::named(),
+            _ => Cast::of(self.romfs, &settings, &places, (seed, &g.named))?,
+        };
+        let (cells, persists) = (cast.deal(cells), cast.deal(persists));
         let refused = refusals(self.romfs, &settings, &cells)?;
         let effects = Checks::all(self.gd, self.romfs)?;
         let mut rounds = grid::rounds(&cells);
@@ -135,9 +152,6 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if g.run.tours() && rounds.is_empty() {
             rounds.push(vec![]);
         }
-        let seed = g
-            .seed
-            .unwrap_or_else(|| zootr_game::rng::time_seed() % 1_000_000);
         eprintln!(
             "gauntlet {:?}: {} cells in {} rounds, seed {seed}",
             g.run,
@@ -187,7 +201,6 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 }
             }
         }
-        let persists = grid::filtered(g.run.persists(), &g.holders, &g.items)?;
         if !stopped && !persists.is_empty() {
             let refused = refusals(self.romfs, &settings, &persists)?;
             let (placed, refused) = split(&persists, &refused);
@@ -276,7 +289,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 "holder_kind": HOLDERS[c.holder_kind].name, "item_kind": ITEMS[c.item_kind].name,
             });
             let mut first = night::at_known(spot, &known);
-            if c.leads() {
+            if c.leads() && c.is_named() {
                 first = first.by_sword();
             }
             // Read before the spot, which takes the item's flags away.
@@ -644,6 +657,7 @@ mod tests {
             run: Run::Places,
             holders: vec![],
             items: vec![],
+            named: vec![],
             places: vec![],
             fail_fast: false,
             quick: false,
