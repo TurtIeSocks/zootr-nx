@@ -522,8 +522,7 @@ mod tests {
         let dir = scratch::dir("zootr-goron-pot-copies");
         let mut builder = ModBuilder::new(&romfs, &dir).unwrap();
         let mut written = Tables::load(&romfs).unwrap();
-        let songs = foreign.iter().map(|f| &f.shows);
-        crate::notes::write(&romfs, &mut builder, &mut written, songs).unwrap();
+        crate::notes::rows(&mut written).unwrap();
         let modes = crate::keys::KeyModes::of(&new_game);
         crate::foreign::write(&romfs, &mut builder, &mut written, &foreign, &modes).unwrap();
         for copy in &foreign {

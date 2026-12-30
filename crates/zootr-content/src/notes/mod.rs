@@ -340,7 +340,7 @@ pub fn write<'a>(
 
 /// Each song's rows showing its note, spinning and posed as [`write()`]'s
 /// packs are.
-pub(crate) fn rows(tables: &mut Tables) -> Result<()> {
+pub fn rows(tables: &mut Tables) -> Result<()> {
     for (icon, song) in songs() {
         tables.show(song, LIKE, &format!("{COPY}{icon}"))?;
         tables.take(song, MENU_HOST, &[field::ANIMATION_RESOURCES])?;

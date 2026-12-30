@@ -11,6 +11,7 @@ mod cosmetics;
 mod flags;
 mod formats;
 mod gates;
+mod item_kinds;
 mod keys;
 mod ledger;
 mod listed;

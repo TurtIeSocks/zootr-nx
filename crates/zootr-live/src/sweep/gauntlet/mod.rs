@@ -11,8 +11,6 @@ mod dealt;
 pub mod effects;
 pub mod grid;
 pub mod hang;
-#[cfg(test)]
-mod kinds;
 pub mod loads;
 pub mod nightly;
 mod persist;
