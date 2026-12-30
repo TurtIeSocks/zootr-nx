@@ -10,6 +10,7 @@ use std::time::Duration;
 use ounce_formats::vec3::dist;
 
 use zootr_derive::nav::flat_dir;
+use zootr_derive::nav::graph::Graph;
 use zootr_game::known::{ActorName, ItemName, actor, item};
 
 /// Give `item`, put it on ZR, face `on` and press ZR, then wait `after`
@@ -85,6 +86,19 @@ const STEP: f32 = 1.0;
 pub fn beside(on: [f32; 3], from: [f32; 3]) -> [f32; 3] {
     let [ux, uz] = flat_dir(on, from);
     [on[0] + ux * STEP, on[1], on[2] + uz * STEP]
+}
+
+/// How far under a holder the floor Link takes it from may lie, in m.
+pub const DROP: f32 = 12.0;
+
+/// Where Link can stand `aside` m from `on`: the floor there, eight ways
+/// round.
+pub fn around(graph: &Graph, on: [f32; 3], aside: f32) -> Vec<[f32; 3]> {
+    (0..8)
+        .map(|i| (i as f32 * std::f32::consts::FRAC_PI_4).sin_cos())
+        .map(|(x, z)| [on[0] + x * aside, on[1], on[2] + z * aside])
+        .filter_map(|at| Some(graph.floor_under(at, DROP, |_| true)?.at))
+        .collect()
 }
 
 #[cfg(test)]

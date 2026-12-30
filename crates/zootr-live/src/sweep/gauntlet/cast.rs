@@ -24,7 +24,7 @@ use zootr_seed::generate::{Extras, Spot, bench};
 
 /// The kinds whose holder's actor says which they are. A bug rock is one
 /// of [`pickups::ROCKS`], so [`kind_of`] looks at it first.
-const PLACED: [(&Kind, &str); 22] = [
+const PLACED: [(&Kind, &str); 23] = [
     (&pickups::POTS, "pot"),
     (&pickups::CRATES, "crate"),
     (&pickups::GRASS, "grass"),
@@ -47,6 +47,7 @@ const PLACED: [(&Kind, &str); 22] = [
     (&foes::TOUGH, "tough-enemy"),
     (&foes::MINI_BOSSES, "mini-boss"),
     (&pickups::FLYING_POTS, "flying-pot"),
+    (&pickups::BUTTERFLIES, "butterfly"),
 ];
 
 /// The name in [`HOLDERS`] of the kind `spot` is, none for one no row
@@ -63,6 +64,8 @@ pub fn kind_of(spot: &Spot) -> Option<&'static str> {
         (shops::is_holder(holder), "shop"),
         (holder.starts_with(scrubs::HOLDER), "scrub"),
         (signs::is_holder(holder), "sign"),
+        (holder == **item::OBJ_FAIRY_SPIRIT, "song-fairy"),
+        (fairies::is_holder(holder), "fairy"),
     ];
     if let Some((_, kind)) = named.into_iter().find(|(is, _)| *is) {
         return Some(kind);
@@ -121,18 +124,12 @@ fn out_of_scope(why: &str, kinds: &[&str]) -> bool {
 /// Every reason a check in play has no trigger, the first that fits a check
 /// its own. One that gets a trigger comes off, and a new check goes on only
 /// when nothing can take it.
-pub const NO_TRIGGER: [Untried; 10] = [
+pub const NO_TRIGGER: [Untried; 9] = [
     Untried {
         name: "maps no warp reaches",
         is: |_, why| why.starts_with("no arrival point"),
-        checks: 94,
+        checks: 99,
         why: "an event loads the map, or the game puts it in another's place once a sage is free",
-    },
-    Untried {
-        name: "fairies",
-        is: |s, _| fairies::is_holder(&s.holder) || pickups::BUTTERFLIES.places(&s.holder),
-        checks: 221,
-        why: "Link walks into one, and holds a stick by a butterfly first: not built yet",
     },
     Untried {
         name: "fish",

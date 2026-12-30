@@ -57,6 +57,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 };
                 self.equip(weapon.item())
             }
+            Blow::Stick => self.equip(item::DEKU_STICK),
             Blow::Bomb => self.equip(item::BOMB),
             Blow::Hammer => self.equip(item::HAMMER),
             Blow::Lift => {

@@ -27,7 +27,7 @@ use crate::nav::{self, here};
 use crate::play::Input;
 use zootr_derive::nav::{self as graphs, Level, kinds};
 use zootr_edits::carpenters::guards;
-use zootr_edits::shops;
+use zootr_edits::{fairies, shops};
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::{AreaName, FlagName, ItemName, MapName, flag};
 use zootr_game::names::slug;
@@ -39,6 +39,7 @@ mod arrive;
 mod blow;
 mod cut;
 mod drop;
+mod fairy;
 mod foe;
 mod hive;
 
@@ -262,6 +263,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 ..
             } => {
                 self.lift(p, face, name, evidence)?;
+                Some((face, drop::DROPPED))
+            }
+            Trigger::Open {
+                beat: Some(Blow::Stick),
+                face,
+                ..
+            } => {
+                self.lure(p, face, name, evidence)?;
                 Some((face, drop::DROPPED))
             }
             Trigger::Open {
@@ -535,6 +544,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         if let Some(halt) = &halt {
             self.halt(halt)?;
+        }
+        if fairies::is_holder(&p.spot.holder) {
+            self.calmly(|dev| dev.warp(at))?;
+            self.touch(p.spot.hash, evidence)?;
+            self.shot(p, name, "use", evidence);
+            return Ok(());
         }
         // A rupee or a heart lying out has no way of its own to be used.
         let lying = kinds::kind_of(&p.spot.holder).is_none() && kinds::is_pickup(&p.spot.holder);

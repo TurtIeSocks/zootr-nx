@@ -4,6 +4,7 @@
 //! reloads, then after [`autosave::EVENT`] has saved it.
 
 use std::collections::BTreeSet;
+use std::iter::once;
 use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, SystemTime};
@@ -11,9 +12,10 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Result, bail};
 use serde_json::json;
 
+use super::dealt::{Mates, dealt};
 use super::grid::{self, Cell, ITEMS};
 use super::report::{self, Outcome, row};
-use super::{Gauntlet, Go, pins, plando};
+use super::{Gauntlet, Go};
 use crate::dev::{Dev, Place, poll};
 use crate::live;
 use crate::play::Input;
@@ -23,7 +25,7 @@ use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::rows::append;
 use crate::sweep::spot::press_through;
 use crate::sweep::verdict::Verdict;
-use zootr_edits::autosave;
+use zootr_edits::{autosave, fairies};
 use zootr_game::gamedata::GameData;
 use zootr_game::savefile;
 use zootr_ids::settings::Settings;
@@ -85,6 +87,22 @@ fn got(dev: &Dev, gd: &GameData, flag: Flag) -> Result<bool> {
     })
 }
 
+/// Whether any of `flags` reads set.
+fn any_got(dev: &Dev, gd: &GameData, flags: &[Flag]) -> Result<bool> {
+    for &flag in flags {
+        if got(dev, gd, flag)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether `why` names what `holder` gives once its check is got: a taken
+/// fairy stands plain, and heals as the game's own.
+fn plain(holder: &str, why: &str) -> bool {
+    fairies::is_holder(holder) && why.ends_with(fairies::VANILLA.get())
+}
+
 impl<I: Input, J: Judge> Night<'_, I, J> {
     /// Save the game through [`autosave::EVENT`], pressing A through any
     /// event that holds it off, and wait for the save to land.
@@ -128,7 +146,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             return Ok(Go::Stop);
         }
         self.stop();
-        let extras = plando(&pins(cells));
+        let extras = dealt(self.romfs, cells)?;
         let planned = night::pool(self.romfs, self.target, seed, (settings, &extras), places)?;
         let spots: Vec<_> = planned.iter().map(|p| p.spot.clone()).collect();
         let tracker = Tracker::new(self.gd, &spots)?;
@@ -143,6 +161,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             rows: &rows,
         };
         let known = self.known();
+        let mates = Mates::find(self.romfs)?;
         let mut live = self.start()?;
         self.save(&live)?;
         for c in cells {
@@ -166,7 +185,9 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 first: night::at_known(spot, &known),
                 trap: ITEMS[c.item_kind].name == grid::ICE_TRAP,
                 name,
-                flag,
+                flags: once(flag)
+                    .chain(others(&mates, c.holder).filter_map(|h| tracker.flag(h)))
+                    .collect(),
             };
             let clean = match self.persist_cell(&mut live, &at, &cell) {
                 Ok(clean) => clean,
@@ -181,6 +202,19 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             }
         }
         Ok(Go::On)
+    }
+
+    /// Set the rest of `cell`'s flags once one is got, so a use after can't
+    /// give the item of one Link left.
+    fn spend(&self, live: &Live, cell: &Persisted) -> Result<()> {
+        if any_got(&live.dev, self.gd, &cell.flags)? {
+            for flag in &cell.flags {
+                if let &Flag::Bool(hash) = flag {
+                    live.dev.game().set(hash, "true")?;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Persist `cell` on `live`'s game: its get, the reload with no save,
@@ -202,7 +236,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             }
         }
         *live = self.resume(live)?;
-        let kept = got(&live.dev, self.gd, cell.flag)?;
+        let kept = any_got(&live.dev, self.gd, &cell.flags)?;
         let reload = Variant::Reload;
         cell.record(at, Some(reload), &judge(reload, kept, false))?;
         if !kept {
@@ -213,15 +247,17 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 return Ok(false);
             }
         }
+        self.spend(live, cell)?;
         self.save(live)?;
         *live = self.resume(live)?;
-        let kept = got(&live.dev, self.gd, cell.flag)?;
+        let kept = any_got(&live.dev, self.gd, &cell.flags)?;
         let gave = match cell.first.trigger {
             // Playing the event skips the holder's own check (a Great
             // Fairy's appeared flag), so it gives whatever the save holds.
             Trigger::Play { .. } => false,
             _ => match self.used(live, at, cell, "use again")? {
                 Verdict::Nothing => false,
+                Verdict::WrongItem(why) if plain(&cell.first.spot.holder, &why) => false,
                 Verdict::Pass | Verdict::WrongItem(_) | Verdict::Substituted(_) => true,
                 other => {
                     cell.record(at, None, &cell.outcome(&other).during("the use again"))?;
@@ -241,13 +277,19 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     }
 }
 
+/// The holders Link could take in place of `holder`.
+fn others(mates: &Mates, holder: u64) -> impl Iterator<Item = u64> {
+    mates.of(holder).into_iter().filter(move |&h| h != holder)
+}
+
 /// A `holders` cell the persist pass reloads.
 struct Persisted {
     name: String,
     /// Its spot, from the side earlier nights reached it.
     first: Planned,
-    /// Its check's own flag.
-    flag: Flag,
+    /// Its check's own flag, then those of the holders Link could have
+    /// taken in its place.
+    flags: Vec<Flag>,
     /// It holds an ice trap.
     trap: bool,
 }
@@ -275,6 +317,7 @@ fn recorded(name: &str, outcome: &Outcome) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sweep::watch::MESSAGE;
 
     #[test]
     fn a_reload_keeps_passes_and_a_loss_is_its_own_outcome_or_a_fail() {
@@ -294,6 +337,14 @@ mod tests {
                 Outcome::Fail("gave again".into())
             );
         }
+    }
+
+    #[test]
+    fn only_a_taken_fairys_heal_is_no_second_give() {
+        let heal = format!("{MESSAGE} {}", fairies::VANILLA);
+        assert!(plain(fairies::VANILLA.get(), &heal));
+        assert!(!plain(fairies::VANILLA.get(), "Item_Fake"));
+        assert!(!plain("Obj_Fake", &heal));
     }
 
     #[test]

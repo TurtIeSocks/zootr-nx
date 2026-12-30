@@ -9,23 +9,11 @@ use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::plan::Planned;
 use crate::sweep::verdict::Evidence;
-use zootr_derive::nav::graph::Graph;
+use crate::sweep::wield;
 
 /// How far to the side of the holder Link stands to shoot it, in m: under
 /// it the camera can't look up far enough.
 const ASIDE: f32 = 4.0;
-/// How far under the holder the floor he shoots from may lie, in m.
-const DROP: f32 = 12.0;
-
-/// Where Link can shoot at `on` from: the floor [`ASIDE`] of it, eight ways
-/// round.
-fn stands(graph: &Graph, on: [f32; 3]) -> Vec<[f32; 3]> {
-    (0..8)
-        .map(|i| (i as f32 * std::f32::consts::FRAC_PI_4).sin_cos())
-        .map(|(x, z)| [on[0] + x * ASIDE, on[1], on[2] + z * ASIDE])
-        .filter_map(|at| Some(graph.floor_under(at, DROP, |_| true)?.at))
-        .collect()
-}
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     /// Shoot `p`'s holder, hung at `face`, down with what [`Self::arm`] put
@@ -40,7 +28,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     ) -> Result<[f32; 3]> {
         let level = here::level(self.dev, self.romfs)?;
         let graph = level.graph();
-        for stand in stands(&graph, face) {
+        for stand in wield::around(&graph, face, ASIDE) {
             self.calmly(|dev| dev.warp(stand))?;
             let target = p.spot.hash.into();
             let shot = aim(
@@ -55,7 +43,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             evidence.notes.push(shot.to_string());
             if shot.there == Some(false) {
                 // No floor Link walks may lie right under it.
-                let under = graph.floor_under(face, DROP, |_| true);
+                let under = graph.floor_under(face, wield::DROP, |_| true);
                 return Ok(under.map_or(stand, |f| f.at));
             }
         }
