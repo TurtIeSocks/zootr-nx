@@ -232,6 +232,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 places: &places,
                 shots: &shots,
                 rows: &rows,
+                ticks: None,
+                spent: false,
             };
             // What earlier runs taught: the side a drill gave its item from,
             // else the one it missed from longest ago, as the sweep goes again.

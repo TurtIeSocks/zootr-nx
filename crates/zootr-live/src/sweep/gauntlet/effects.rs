@@ -1,5 +1,5 @@
-//! What a passing `items` cell's get changed beside landing: each item
-//! kind's [`Effect`]s, read through `Dev` before and after its cell.
+//! What a passing cell's get changed beside landing: each item kind's
+//! [`Effect`]s, read through `Dev` before and after its cell.
 
 use std::collections::HashMap;
 

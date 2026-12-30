@@ -17,6 +17,7 @@ pub mod loads;
 pub mod nightly;
 mod persist;
 pub mod report;
+mod reuse;
 pub mod script;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -38,6 +39,7 @@ use super::night::{self, Known, Live, Night, Round};
 use super::plan::Planned;
 use super::rows::append;
 use super::spot::teleport;
+use super::ticks::Ticks;
 use super::verdict::Verdict;
 use crate::dev::{self, Place};
 use crate::play::Input;
@@ -166,6 +168,8 @@ struct Laid {
     /// Its folder of shots.
     shots: PathBuf,
     known: Known,
+    /// What ticks each of its checks.
+    ticks: Ticks,
 }
 
 /// Whether the run goes on after a place or cell.
@@ -355,7 +359,10 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let planned = night::pool(self.romfs, self.target, seed, (settings, &extras), places)?;
         let shots = self.dir.join(format!("round-{r:02}-{seed}"));
         std::fs::create_dir_all(&shots)?;
+        let spots: Vec<_> = planned.iter().map(|p| p.spot.clone()).collect();
+        let ticks = Ticks::new(self.romfs, self.gd, &spots)?;
         Ok(Some(Laid {
+            ticks,
             at: (r, seed),
             planned,
             shots,
@@ -391,6 +398,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             places,
             shots: &laid.shots,
             rows: &rows,
+            ticks: Some(&laid.ticks),
+            spent: false,
         };
         let tag = json!({
             "gauntlet": row::CELL, "cell": name, "again": again,
@@ -400,8 +409,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         if c.leads() && c.is_named() {
             first = first.by_sword();
         }
-        let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
-        let effects = checks.map(|e| (e, e.before(&live.dev, self.gd)));
+        let checks = &effects[c.item_kind];
+        let effects = (checks, checks.before(&live.dev, self.gd));
         // A second try's frames stand beside the first's.
         let tried = if again {
             format!("{name} (again)")
@@ -409,7 +418,11 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             name.clone()
         };
         let verdict = self.spot(&live.dev, &at, &first, &tried, &tag)?;
-        self.after_cell(g, live, (&verdict, effects), (c, &name), &laid.shots)
+        let outcome = self.after_cell(g, live, (&verdict, effects), (c, &name), &laid.shots)?;
+        match outcome {
+            Outcome::Pass => self.reused(live, &at, (c, &tried), &first),
+            _ => Ok(outcome),
+        }
     }
 
     /// Read a passing cell's `effects` against what they read before it,
@@ -420,14 +433,14 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         &mut self,
         g: &Gauntlet,
         live: &mut Live,
-        (verdict, effects): (&Verdict, Option<(&Checks, Result<Reads>)>),
+        (verdict, (checks, before)): (&Verdict, (&Checks, Result<Reads>)),
         (c, name): (&Cell, &str),
         shots: &Path,
     ) -> Result<Outcome> {
         let trap = ITEMS[c.item_kind].name == grid::ICE_TRAP;
         let mut outcome = report::outcome(verdict, trap);
-        let missed = match (&outcome, effects) {
-            (Outcome::Pass, Some((checks, before))) => before
+        let missed = match verdict {
+            Verdict::Pass => before
                 .and_then(|was| Ok(checks.missed(&was, &checks.read(&live.dev, self.gd)?)))
                 .unwrap_or_else(|e| vec![effects::unread(&e)]),
             _ => vec![],

@@ -4,7 +4,6 @@
 //! reloads, then after [`autosave::EVENT`] has saved it.
 
 use std::collections::BTreeSet;
-use std::iter::once;
 use std::path::Path;
 use std::thread::sleep;
 use std::time::{Duration, SystemTime};
@@ -12,7 +11,7 @@ use std::time::{Duration, SystemTime};
 use anyhow::{Result, bail};
 use serde_json::json;
 
-use super::dealt::{Mates, dealt};
+use super::dealt::dealt;
 use super::grid::{self, Cell, ITEMS};
 use super::report::{self, Outcome, row};
 use super::{Gauntlet, Go};
@@ -24,12 +23,13 @@ use crate::sweep::night::{self, HELD_OFF, LOOK, Live, Night, Round};
 use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::rows::append;
 use crate::sweep::spot::press_through;
+use crate::sweep::ticks::Ticks;
 use crate::sweep::verdict::Verdict;
 use zootr_edits::{autosave, fairies};
 use zootr_game::gamedata::GameData;
 use zootr_game::savefile;
 use zootr_ids::settings::Settings;
-use zootr_seed::tracker::{Flag, Tracker};
+use zootr_seed::tracker::Flag;
 
 /// How a cell's check is reloaded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,6 +103,23 @@ fn plain(holder: &str, why: &str) -> bool {
     fairies::is_holder(holder) && why.ends_with(fairies::VANILLA.get())
 }
 
+/// Whether `p`, a holder that gave its item before, gave one again when its
+/// use came to `verdict`. `None` for a use that broke. A holder that can't
+/// be used any more, gone from its map say, gives nothing, and one broken
+/// again may leave the game's own drop. A fairy dealt a fairy gives the same
+/// taken or not, so its second one says nothing.
+pub(super) fn gave(p: &Planned, verdict: &Verdict) -> Option<bool> {
+    match verdict {
+        Verdict::Nothing | Verdict::SetupFailed(_) => Some(false),
+        Verdict::WrongItem(why) => Some(!p.trigger.drops() && !plain(&p.spot.holder, why)),
+        Verdict::Pass if plain(&p.spot.holder, &p.spot.item) => Some(false),
+        Verdict::Pass | Verdict::Ticks(_) | Verdict::Substituted(_) | Verdict::Mismatch(_) => {
+            Some(true)
+        }
+        _ => None,
+    }
+}
+
 impl<I: Input, J: Judge> Night<'_, I, J> {
     /// Save the game through [`autosave::EVENT`], pressing A through any
     /// event that holds it off, and wait for the save to land.
@@ -149,7 +166,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let extras = dealt(self.romfs, cells)?;
         let planned = night::pool(self.romfs, self.target, seed, (settings, &extras), places)?;
         let spots: Vec<_> = planned.iter().map(|p| p.spot.clone()).collect();
-        let tracker = Tracker::new(self.gd, &spots)?;
+        let ticks = Ticks::new(self.romfs, self.gd, &spots)?;
         let shots = self.dir.join(format!("persist-{seed}"));
         std::fs::create_dir_all(&shots)?;
         let at = Round {
@@ -159,9 +176,10 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             places,
             shots: &shots,
             rows: &rows,
+            ticks: Some(&ticks),
+            spent: false,
         };
         let known = self.known();
-        let mates = Mates::find(self.romfs)?;
         let mut live = self.start()?;
         self.save(&live)?;
         for c in cells {
@@ -176,7 +194,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 append(&rows, &unplanned(why))?;
                 continue;
             };
-            let Some(flag) = tracker.flag(c.holder) else {
+            let Some(flags) = ticks.flags(c.holder) else {
                 let why = format!("no flag says holder {} was checked", c.holder);
                 append(&rows, &unplanned(why))?;
                 continue;
@@ -185,9 +203,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 first: night::at_known(spot, &known),
                 trap: ITEMS[c.item_kind].name == grid::ICE_TRAP,
                 name,
-                flags: once(flag)
-                    .chain(others(&mates, c.holder).filter_map(|h| tracker.flag(h)))
-                    .collect(),
+                flags,
             };
             let clean = match self.persist_cell(&mut live, &at, &cell) {
                 Ok(clean) => clean,
@@ -204,11 +220,11 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         Ok(Go::On)
     }
 
-    /// Set the rest of `cell`'s flags once one is got, so a use after can't
-    /// give the item of one Link left.
-    fn spend(&self, live: &Live, cell: &Persisted) -> Result<()> {
-        if any_got(&live.dev, self.gd, &cell.flags)? {
-            for flag in &cell.flags {
+    /// Set the rest of a check's `flags` once one is got, so a use after
+    /// can't give the item of one Link left.
+    pub(super) fn spend(&self, live: &Live, flags: &[Flag]) -> Result<()> {
+        if any_got(&live.dev, self.gd, flags)? {
+            for flag in flags {
                 if let &Flag::Bool(hash) = flag {
                     live.dev.game().set(hash, "true")?;
                 }
@@ -247,7 +263,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 return Ok(false);
             }
         }
-        self.spend(live, cell)?;
+        self.spend(live, &cell.flags)?;
         self.save(live)?;
         *live = self.resume(live)?;
         let kept = any_got(&live.dev, self.gd, &cell.flags)?;
@@ -255,15 +271,18 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             // Playing the event skips the holder's own check (a Great
             // Fairy's appeared flag), so it gives whatever the save holds.
             Trigger::Play { .. } => false,
-            _ => match self.used(live, at, cell, "use again")? {
-                Verdict::Nothing => false,
-                Verdict::WrongItem(why) if plain(&cell.first.spot.holder, &why) => false,
-                Verdict::Pass | Verdict::WrongItem(_) | Verdict::Substituted(_) => true,
-                other => {
-                    cell.record(at, None, &cell.outcome(&other).during("the use again"))?;
-                    return Ok(false);
+            _ => {
+                let at = Round { spent: true, ..*at };
+                let verdict = self.used(live, &at, cell, "use again")?;
+                match gave(&cell.first, &verdict) {
+                    Some(gave) => gave,
+                    None => {
+                        let broke = cell.outcome(&verdict).during("the use again");
+                        cell.record(&at, None, &broke)?;
+                        return Ok(false);
+                    }
                 }
-            },
+            }
         };
         cell.record(at, Some(Variant::Save), &judge(Variant::Save, kept, gave))?;
         Ok(true)
@@ -275,11 +294,6 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let name = format!("{} ({why})", cell.name);
         self.spot(&live.dev, at, &cell.first, &name, &tag)
     }
-}
-
-/// The holders Link could take in place of `holder`.
-fn others(mates: &Mates, holder: u64) -> impl Iterator<Item = u64> {
-    mates.of(holder).into_iter().filter(move |&h| h != holder)
 }
 
 /// A `holders` cell the persist pass reloads.
@@ -318,6 +332,7 @@ fn recorded(name: &str, outcome: &Outcome) -> serde_json::Value {
 mod tests {
     use super::*;
     use crate::sweep::watch::MESSAGE;
+    use zootr_game::known::map;
 
     #[test]
     fn a_reload_keeps_passes_and_a_loss_is_its_own_outcome_or_a_fail() {
@@ -345,6 +360,36 @@ mod tests {
         assert!(plain(fairies::VANILLA.get(), &heal));
         assert!(!plain(fairies::VANILLA.get(), "Item_Fake"));
         assert!(!plain("Obj_Fake", &heal));
+    }
+
+    #[test]
+    fn a_spent_holder_gives_nothing_but_a_broken_ones_own_drop() {
+        let chest = Planned::open(map::KOKIRI_FOREST_CHILD);
+        let mut pot = chest.clone();
+        if let Trigger::Open { broken, .. } = &mut pot.trigger {
+            *broken = true;
+        }
+        let wrong = Verdict::WrongItem("Item_Fake".into());
+        for (verdict, by_chest, by_pot) in [
+            (Verdict::Nothing, Some(false), Some(false)),
+            (
+                Verdict::SetupFailed(String::new()),
+                Some(false),
+                Some(false),
+            ),
+            (Verdict::Pass, Some(true), Some(true)),
+            (Verdict::Ticks(String::new()), Some(true), Some(true)),
+            (wrong, Some(true), Some(false)),
+            (Verdict::Stall, None, None),
+        ] {
+            assert_eq!(gave(&chest, &verdict), by_chest, "{verdict}");
+            assert_eq!(gave(&pot, &verdict), by_pot, "{verdict}");
+        }
+        let mut fairy = chest;
+        fairy.spot.holder = fairies::VANILLA.to_string();
+        assert_eq!(gave(&fairy, &Verdict::Pass), Some(true));
+        fairy.spot.item = fairies::VANILLA.to_string();
+        assert_eq!(gave(&fairy, &Verdict::Pass), Some(false));
     }
 
     #[test]

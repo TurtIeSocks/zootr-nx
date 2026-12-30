@@ -320,12 +320,17 @@ impl Tracker {
         self.flips()
     }
 
-    fn flips(&mut self) -> Flips {
-        let game: BTreeSet<u64> = (self.flags.iter().map(|(&s, &f)| (s, f)))
+    /// The spots checked where `set` says which flags are set.
+    pub fn ticked(&self, set: impl Fn(Flag) -> bool) -> BTreeSet<u64> {
+        (self.flags.iter().map(|(&s, &f)| (s, f)))
             .chain((self.taken.iter()).flat_map(|(&s, fs)| fs.iter().map(move |&f| (s, f))))
-            .filter(|(_, f)| self.on.contains(f))
+            .filter(|&(_, f)| set(f))
             .map(|(s, _)| s)
-            .collect();
+            .collect()
+    }
+
+    fn flips(&mut self) -> Flips {
+        let game = self.ticked(|f| self.on.contains(&f));
         let known: BTreeSet<u64> = self
             .known
             .iter()
