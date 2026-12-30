@@ -117,6 +117,10 @@ const PEDESTAL: &str = "sword";
 /// What Link reads: a sign by its name, and each of [`READ`].
 const SIGN: Kind = kind("Sign", "sign", Some(Act::Face { stand: 1.2 }));
 
+/// Medigoron, who fills his room: his arms stop Link 4 m off his middle,
+/// where the game offers "Talk" (other machine, 2026-12-30).
+const BIG_GORON: Kind = kind("Medigoron", "person", Some(Act::Face { stand: 4.0 }));
+
 /// A silver rock, whose middle lies 1.4 m in from its side.
 const HEAVY: Kind = kind(
     "LiftRock",
@@ -133,7 +137,8 @@ const BUSH: Kind = kind("Plant", "bush", Some(SLASH));
 
 /// The kinds told by a placement's whole name: the signs that are checks, as
 /// most don't say "Sign" (a tablet, a guide post), and the bushes, each with
-/// the marked copy it stands as, and the silver rocks, which have none.
+/// the marked copy it stands as, and the silver rocks and Medigoron, which
+/// have none.
 static WHOLE: LazyLock<HashMap<String, &'static Kind>> = LazyLock::new(|| {
     let bushes = pickups::BUSHES.actors.iter().map(|a| (*a, &BUSH));
     let marked = (signs::SIGNS.iter().map(|s| (*s, &SIGN)))
@@ -143,8 +148,13 @@ static WHOLE: LazyLock<HashMap<String, &'static Kind>> = LazyLock::new(|| {
             names.map(move |n| (n, kind))
         });
     let rocks = pickups::SILVER_ROCKS.actors.iter();
+    let big = [
+        actor::NPC_GORON_MEDIGORON_ADULT,
+        actor::NPC_GORON_MEDIGORON_CHILD,
+    ];
     marked
         .chain(rocks.map(|a| (a.to_string(), &HEAVY)))
+        .chain(big.map(|a| (a.to_string(), &BIG_GORON)))
         .collect()
 });
 
@@ -429,6 +439,8 @@ mod tests {
         let act = |name| kind_of(name).and_then(|k| k.act);
         assert_eq!(act(actor::OBJ_T_BOX_A_01), Some(Act::Face { stand: 0.8 }));
         assert_eq!(act(field::NPC_MIDO), Some(Act::Face { stand: 1.2 }));
+        let big = act(actor::NPC_GORON_MEDIGORON_CHILD);
+        assert_eq!(big, Some(Act::Face { stand: 4.0 }));
         let lock = Some(Act::Face { stand: 0.6 });
         assert_eq!(act(actor::OBJ_DOOR_CHAIN_LOCK_A_01), lock);
         let lift = |stand| Some(Act::Break { stand, by: THROW });
