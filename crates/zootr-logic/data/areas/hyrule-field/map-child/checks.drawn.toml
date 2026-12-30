@@ -39,8 +39,9 @@ evidence = [
 
 [[check]]
 hash = 629760094542173614
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.3 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -49,8 +50,9 @@ guess = true
 
 [[check]]
 hash = 693126994387192480
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.8 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -65,8 +67,9 @@ guess = true
 
 [[check]]
 hash = 2067586981487636357
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.8 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -122,8 +125,9 @@ guess = true
 
 [[check]]
 hash = 3689958676603857333
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 6.4 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -183,8 +187,9 @@ guess = true
 
 [[check]]
 hash = 5355103373173124554
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.0 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -259,8 +264,9 @@ guess = true
 
 [[check]]
 hash = 8235277831792843095
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 6.6 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -277,8 +283,9 @@ guess = true
 
 [[check]]
 hash = 8955407423151725378
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.8 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -442,8 +449,9 @@ guess = true
 
 [[check]]
 hash = 11917730692592781756
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 6.4 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
@@ -596,8 +604,9 @@ guess = true
 
 [[check]]
 hash = 18080167579417541655
-needs = "swim or iron-boots"
-why = "in reach from its room; lies 5.3 m from its room's floor, past a walk's reach; what takes it isn't traced; under deep water"
+needs = "dive or boomerang"
+why = "in the pool by the Zora's River grotto: a dive, or the Boomerang thrown from the bank"
+evidence = ["played, 2026-12-30: the Boomerang brought all nine of the pool's rupees to the child on the bank"]
 guess = true
 
 [[check]]
