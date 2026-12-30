@@ -280,14 +280,7 @@ pub fn run(romfs: &Romfs, game: &Path, probe: Probe) -> Result<()> {
         Probe::Beans => beans::beans(romfs),
         Probe::Pushables { dungeon } => pushables::pushables(romfs, dungeon),
         Probe::Exits { node } => exits(romfs, &node),
-        Probe::Calls {
-            user,
-            grep,
-            tree,
-            children,
-            triggers,
-            params,
-        } => xlink::calls(romfs, user, grep, tree, children, triggers, params),
+        Probe::Calls(calls) => xlink::calls(romfs, calls),
         Probe::Gates {
             trace,
             node,

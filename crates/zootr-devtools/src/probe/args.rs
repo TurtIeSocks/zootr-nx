@@ -385,27 +385,10 @@ pub enum Probe {
     /// unset) and the rule file's need. Warp songs' pads are `StartPos`
     /// actors named after the song (`probe actors --gyaml StartPos`).
     Exits { node: String },
-    /// The calls in a sound user (named for its actor), in order, or those
-    /// whose name contains `grep`, any case. User `*` with `--params`:
+    /// The calls in a sound or effect user (named for its actor), in order,
+    /// or those whose name contains `grep`, any case. User `*` with `--params`:
     /// every user with a sound bank, matching streams too.
-    Calls {
-        user: String,
-        grep: Option<String>,
-        /// Instead, this call and every call under it.
-        #[arg(long)]
-        tree: Option<String>,
-        /// Instead, the calls right under this container.
-        #[arg(long, conflicts_with = "tree")]
-        children: Option<String>,
-        /// Instead, the call each action and property trigger plays.
-        #[arg(long, conflicts_with_all = ["tree", "children"])]
-        triggers: bool,
-        /// Each call's kind (asset or container), its param offset (calls
-        /// that share one play the same thing) and an asset's names, by
-        /// field bit: `1:` is the stream it plays, `2:` its category.
-        #[arg(long, conflicts_with_all = ["tree", "children", "triggers"])]
-        params: bool,
-    },
+    Calls(super::xlink::Calls),
     /// Each chest a logic graph gates: placement hash, area and rule.
     Gates {
         /// Every chest a graph drives, gated or not, with the wiring
