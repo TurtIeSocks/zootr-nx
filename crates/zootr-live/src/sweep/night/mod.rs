@@ -15,6 +15,7 @@ use super::plan::{Blow, Planned, Trigger, plan};
 use super::resume::{Resume, Yielding};
 use super::rows::append;
 use super::spot::{Sweeper, press_through};
+use super::ticks::Ticks;
 use super::verdict::Verdict;
 use crate::dev::{self, Dev};
 use crate::live::Game;
@@ -276,6 +277,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             places,
             shots: &shots,
             rows: &rows,
+            ticks: None,
+            spent: false,
         };
         for p in &planned {
             if self.step_aside(&resume)? {
@@ -361,6 +364,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             judge: &mut self.judge,
             places: at.places,
             dir: at.shots,
+            ticks: at.ticks,
+            spent: at.spent,
         }
         .sweep(p, name);
         let mut row = json!({
@@ -581,6 +586,7 @@ pub(super) fn stuck(verdict: &Verdict) -> bool {
 }
 
 /// The round a spot is swept in, for its row.
+#[derive(Clone, Copy)]
 pub(super) struct Round<'a> {
     pub round: usize,
     pub seed: u64,
@@ -589,6 +595,10 @@ pub(super) struct Round<'a> {
     pub shots: &'a Path,
     /// The JSON lines file each spot's row goes to.
     pub rows: &'a Path,
+    /// What ticks each of the seed's checks, for a run that judges them.
+    pub ticks: Option<&'a Ticks>,
+    /// Its spots have given their items already, and should give nothing.
+    pub spent: bool,
 }
 
 /// The spot again as the other age, when it came to nothing in a map that

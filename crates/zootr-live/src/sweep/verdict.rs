@@ -18,12 +18,16 @@ pub enum Verdict {
     /// The get window and what Link got disagree: what each showed.
     Mismatch(String),
     /// The item of a neighbouring pot, crate or rock landed: the sword's
-    /// swing broke it as well as the holder. The harness's fault, not the
-    /// game's, and the dealt item's own holder may have given its item.
+    /// swing broke it as well as the holder. Or Link walked into another
+    /// check's on the way. The harness's fault, not the game's, and the
+    /// dealt item's own holder may have given its item.
     Neighbour(String),
     /// The game gave its stand-in for an item Link can't use yet, as it
     /// does in an unrandomized game: what it gave.
     Substituted(String),
+    /// The dealt item landed, and the checks got don't fit it: another
+    /// moved, or its own didn't tick.
+    Ticks(String),
     /// The event ended and no item landed.
     Nothing,
     /// An event played and nothing came of it, after the judge's turns.

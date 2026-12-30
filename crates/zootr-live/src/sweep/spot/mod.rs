@@ -13,6 +13,7 @@ use ounce_romfs::Romfs;
 use super::judge::{Answer, Judge, Look, TURNS};
 use super::melody;
 use super::plan::{Blow, Halt, Planned, Trigger};
+use super::ticks::Ticks;
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{
     MESSAGE, Watch, got_other, mismatch, named, now, pouch_table, swapped, wielded,
@@ -122,6 +123,10 @@ pub struct Sweeper<'a, I, J> {
     pub places: &'a BTreeSet<Place>,
     /// Where this spot's shots go.
     pub dir: &'a Path,
+    /// What ticks each of the seed's checks, for a sweep that judges them.
+    pub(super) ticks: Option<&'a Ticks>,
+    /// The holder has given its item already, and should give nothing.
+    pub spent: bool,
 }
 
 /// The GameData values a spot writes before its teleport and holds through
@@ -202,7 +207,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         // them. Once more after, naming any the load still cleared.
         super::clock::set(self.dev, p)?;
         let unset = self.ready(p)?;
-        self.setup(p, !unset.is_empty())?;
+        self.setup(p, self.spent || !unset.is_empty())?;
         let cleared = self.ready(p)?;
         // The boots come off: a holder under water puts them on itself.
         self.calm()?;
@@ -245,6 +250,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         }
         game.set(watch.message, "")?;
         let was = live::snapshot(game, dev.global())?;
+        let ticks = self.ticks;
+        let got = |values: &[_]| ticks.map(|t| t.got(dev, values)).transpose();
+        let was_got = got(&was)?;
         let before = watch.read(self.dev, self.gd)?;
         let landed = |s: &Self| Ok::<_, anyhow::Error>(watch.read(s.dev, s.gd)? != before);
         let dropped = match p.trigger {
@@ -314,6 +322,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             (step, lesson) = self.judged(p, name, &landed, evidence)?;
         }
         let now = live::snapshot(game, dev.global())?;
+        let now_got = got(&now)?;
         let mut changes = live::changes(self.gd, &was, &now, |_| true);
         // A shop may sell Blue Fire or a hammer, so only one wielded is ours.
         let lent = match &p.trigger {
@@ -340,7 +349,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         {
             return Ok(Verdict::Bug(why));
         }
-        Ok(verdict)
+        let odd = (ticks.zip(was_got.zip(now_got)))
+            .and_then(|(ticks, (was, now))| ticks.odd(p.spot.hash, &was, &now));
+        match (verdict, odd) {
+            (Verdict::Pass | Verdict::Substituted(_), Some(odd)) => Ok(odd),
+            (verdict, _) => Ok(verdict),
+        }
     }
 
     /// The spot's verdict, from what `changes` show landed, unless `step`
@@ -743,6 +757,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let mut tried: Vec<String> = Vec::new();
         for turn in 0..TURNS {
             let s = self.dev.state()?;
+            if self.spent && !s.event && !s.loading {
+                return Ok((Step::Ended, None));
+            }
             let shot = self.frame(p, name, turn);
             self.input.shot(&shot)?;
             evidence.shots.push(shot.clone());

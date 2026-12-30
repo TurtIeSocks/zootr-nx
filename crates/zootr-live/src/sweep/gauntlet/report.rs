@@ -21,6 +21,10 @@ pub mod row {
     pub const HANG: &str = "hang";
     /// A passing cell's get, missing effects it should have had.
     pub const EFFECT: &str = "effect";
+    /// The sweep's row for a passing cell's holder used again.
+    pub const REUSE: &str = "reuse";
+    /// A passing cell whose holder gave again, or broke, once used again.
+    pub const AGAIN: &str = "again";
     pub const REFUSED: &str = "refused";
     /// A cell whose holder the round's seed didn't plan.
     pub const UNPLANNED: &str = "unplanned";
@@ -266,11 +270,14 @@ fn read(rows: &str) -> Read {
                 into.insert(name, seen_of(outcome));
             }
             row::PERSIST => {
-                let outcome = serde_json::from_value(row["outcome"].clone())
-                    .unwrap_or_else(|e| Outcome::Harness(format!("an unreadable outcome: {e}")));
-                out.persist.insert(name, seen_of(outcome));
+                out.persist.insert(name, seen_of(outcome_of(&row)));
             }
-            row::PERSIST_USE => {}
+            row::AGAIN => {
+                if let Some(seen) = out.cells.get_mut(&name) {
+                    seen.outcome = outcome_of(&row);
+                }
+            }
+            row::PERSIST_USE | row::REUSE => {}
             row::ERROR => out
                 .errors
                 .push(row["error"].as_str().unwrap_or_default().into()),
@@ -280,6 +287,12 @@ fn read(rows: &str) -> Read {
         }
     }
     out
+}
+
+/// The outcome a row carries.
+fn outcome_of(row: &Value) -> Outcome {
+    serde_json::from_value(row["outcome"].clone())
+        .unwrap_or_else(|e| Outcome::Harness(format!("an unreadable outcome: {e}")))
 }
 
 fn seen_of(outcome: Outcome) -> Seen {
@@ -587,6 +600,23 @@ mod tests {
         let (md, code) = render(&lines(&[lost, again]), "fake");
         assert_eq!(code, 1, "{md}");
         assert!(md.contains("**pot × song (save)**: gave again"), "{md}");
+    }
+
+    #[test]
+    fn a_get_that_moved_another_check_or_came_twice_fails() {
+        let moved = json!({"verdict": "ticks", "why": "moved another check: 7"});
+        let (md, code) = render(&lines(&[cell("pot × song", "song", moved)]), "fake");
+        assert_eq!(code, 1, "{md}");
+        assert!(md.contains("moved another check: 7"), "{md}");
+        let again = Outcome::Fail("gave again: pass".into());
+        let rows = lines(&[
+            cell("pot × song", "song", json!({"verdict": "pass"})),
+            json!({"gauntlet": row::REUSE, "cell": "pot × song", "swept": {}}),
+            json!({"gauntlet": row::AGAIN, "name": "pot × song", "outcome": again}),
+        ]);
+        let (md, code) = render(&rows, "fake");
+        assert_eq!(code, 1, "{md}");
+        assert!(md.contains("gave again"), "{md}");
     }
 
     #[test]

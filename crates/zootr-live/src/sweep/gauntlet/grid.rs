@@ -118,7 +118,7 @@ pub const HOLDERS: [HolderKind; 42] = [
 
 /// The small chests `items` puts one item kind each in: the ones the
 /// nights passed most, none ever failing.
-pub const SMALL_CHESTS: [Check; ITEMS.len()] = [
+const SMALL_CHESTS: [Check; ITEMS.len()] = [
     Check::GanonsCastleShadowTrialFrontChest,
     Check::GanonsCastleWaterTrialRightChest,
     Check::LLRTowerChest,
@@ -485,7 +485,7 @@ impl Run {
 pub const ICE_TRAP: &str = "ice-trap";
 
 /// [`HOLDERS`]' small chest, which `items` fills.
-pub const SMALL_CHEST: usize = 0;
+const SMALL_CHEST: usize = 0;
 
 /// The place in `names` of each of `picked`, or which one isn't there.
 fn places_of(picked: &[String], names: &[&str], what: &str) -> Result<BTreeSet<usize>> {
