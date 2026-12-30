@@ -54,6 +54,15 @@ impl Book {
         ctx: &Ctx,
         path: &mut Vec<&'a str>,
     ) -> Result<Need> {
+        if let Some(need) = ctx.opened.get(&ctx.water, word) {
+            return Ok(need);
+        }
+        let need = self.open_new(word, ctx, path)?;
+        ctx.opened.keep(&ctx.water, word, &need);
+        Ok(need)
+    }
+
+    fn open_new<'a>(&'a self, word: &'a str, ctx: &Ctx, path: &mut Vec<&'a str>) -> Result<Need> {
         if let Some(inner) = self.abilities.get(word) {
             ensure!(!path.contains(&word), "`{word}` uses itself");
             path.push(word);
