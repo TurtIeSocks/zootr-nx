@@ -77,13 +77,14 @@ impl<'a> Parts<'a> {
         romfs: &'a Romfs,
         drops: &'a HashMap<u64, Dropped>,
         new_game: &'a Rolled,
-        reads: Reads,
+        mut reads: Reads,
         gd: &GameData,
     ) -> Result<Self> {
         let items = &new_game.items();
         let (pieces, links) = (&reads.pieces, reads.links);
         let lines = Lines::of(new_game);
-        let picked = picked::holders(pieces, drops, links);
+        let mut picked = picked::holders(pieces, drops, links);
+        crate::statues::hold(&mut reads.people, &mut picked);
         let gates = module_gates(romfs, gd, pieces, &picked)?;
         let steps = pickups::steps::Steps::new(pieces, drops, lines, &picked, gd, &gates, links)?;
         let seats = pickups::seats::Seats::new(pieces, drops, lines, gd, links)?;

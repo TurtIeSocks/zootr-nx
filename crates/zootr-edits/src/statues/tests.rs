@@ -543,3 +543,128 @@ fn a_piece_floats_over_the_statue_of_an_enemy_with_a_check() {
     let mut tables = crate::actors::Tables::load(&romfs).unwrap();
     look::write(&romfs, &mut builder, &mut tables, &people).unwrap();
 }
+
+/// Whether `program` holds with the entries `on` set, reading each of `exps`
+/// it names.
+fn holds(program: &[Op], on: &HashSet<u32>, exps: &HashMap<u32, Vec<Op>>) -> bool {
+    let mut stack: Vec<bool> = Vec::new();
+    for op in program {
+        let term = match op {
+            Op::Exp(h) if exps.contains_key(h) => holds(&exps[h], on, exps),
+            Op::Bool(h) | Op::Exp(h) => on.contains(h),
+            Op::Not => !stack.pop().unwrap(),
+            Op::And => stack.pop().unwrap() & stack.pop().unwrap(),
+            Op::Or => stack.pop().unwrap() | stack.pop().unwrap(),
+            // No tier of the item dealt here is in Link's bags.
+            Op::IntIs(..) | Op::IntAbove(..) => false,
+        };
+        stack.push(term);
+    }
+    stack.pop().unwrap()
+}
+
+/// An enemy with a check, his vanilla twin and his statue share one spot, and
+/// one of them stands there: the statue until his soul is found, then he with
+/// the item, then his twin. The same for an item shown a step at a time. A
+/// Peahat stood over its own statue, and a taken item's enemy beside his twin
+/// (played, 2026-12-29).
+#[test]
+fn one_of_an_enemy_his_twin_and_his_statue_stands() {
+    use crate::checks::Dropped;
+    use crate::holders::links::Links;
+    use crate::pickups::steps::Steps;
+    use crate::pickups::{SKULLTULAS, SMALL, TOUGH};
+    use crate::{picked, progressive::Lines};
+
+    let Some(romfs) = dev_dump() else { return };
+    let gd = GameData::load(&romfs).unwrap();
+    let new_game = NewGame {
+        on: Words::of(crate::foes::SETTINGS),
+        ..Default::default()
+    };
+    let areas = [known::area::HYRULE_FIELD, known::area::SPIRIT_TEMPLE];
+    let near = |rel: &str| rel.split('/').any(|d| areas.iter().any(|a| *d == **a));
+    let mut pieces = Vec::new();
+    for kind in [&SMALL, &TOUGH, &SKULLTULAS] {
+        pieces.extend(kind.checks(&romfs).unwrap());
+    }
+    pieces.retain(|c| near(&c.file));
+    let mut files = checks::banc_files(&romfs).unwrap();
+    files.retain(|rel| near(rel));
+    let maps: Vec<_> = checks::load_bancs(&romfs, files)
+        .map(|(rel, doc)| (rel, doc.unwrap()))
+        .collect();
+    let enemies = foes::Foes::of(&romfs, &new_game).unwrap();
+    let (lines, links) = (Lines::climbing(), Links::apart());
+    for item in [item::OBJ_RUPEE_PURPLE, item::HOOKSHOT] {
+        let stepped = item == item::HOOKSHOT;
+        let drops: HashMap<u64, Dropped> = (pieces.iter())
+            .map(|c| (c.hash, Dropped::from(item)))
+            .collect();
+        let mut people = Vec::new();
+        for (rel, doc) in &maps {
+            let actors = checks::actors(&doc.root).unwrap();
+            people.extend(actors.iter().filter_map(|a| enemies.find(rel, a).unwrap()));
+        }
+        // Both ages' maps place some Gold Skulltulas, as `find` knows.
+        people.sort_by_key(|p| p.hash);
+        people.dedup_by_key(|p| p.hash);
+        let mut holders = picked::holders(&pieces, &drops, links);
+        hold(&mut people, &mut holders);
+        let none = HashMap::new();
+        let steps = Steps::new(&pieces, &drops, lines, &holders, &gd, &none, links).unwrap();
+        let mut all = picked::exps(&holders, &[], &gd).unwrap();
+        all.extend(exps(&people, &gd, &new_game).unwrap());
+        all.extend(steps.exps.iter().cloned());
+        let all: HashMap<u32, Vec<Op>> = all.into_iter().map(|(n, p)| (murmur3(n), p)).collect();
+        let by_hash: HashMap<u64, &Person> = people.iter().map(|p| (p.hash, p)).collect();
+        let (mut twins, mut stones, mut wrong) = (0, 0, Vec::new());
+        for (rel, doc) in &maps {
+            let mut root = doc.root.clone();
+            picked::place(&mut root, &holders).unwrap();
+            place(&mut root, &people).unwrap();
+            steps.place(&mut root).unwrap();
+            let actors = checks::actors(&root).unwrap();
+            let gates: HashMap<u64, Presence> = (actors.iter())
+                .filter_map(|a| Some((hash_of(a)?, presence_of(a)?)))
+                .collect();
+            for h in &holders {
+                let Some(p) = by_hash.get(&h.hash) else {
+                    continue;
+                };
+                let Some(own) = gates.get(&h.hash) else {
+                    continue;
+                };
+                let stone = (!p.spots.is_empty()).then(|| known::hash(&p.stone_gate(0)));
+                for (soul, got) in [(false, false), (true, false), (true, true)] {
+                    let mut on = HashSet::new();
+                    // Their own gate is open.
+                    on.extend((p.own.iter().filter(|o| !o.negated)).map(|o| murmur3(&*o.flag)));
+                    on.extend(soul.then(|| murmur3(got_flag(p.soul.get()))));
+                    on.extend(got.then(|| murmur3(picked::flag(h.check))));
+                    let stands = |gate: &Presence| {
+                        holds(&[Op::Exp(murmur3(&*gate.flag))], &on, &all) != gate.negated
+                    };
+                    let up = [
+                        stone.map(|s| stands(&gates[&s])),
+                        Some(stands(own)),
+                        h.twin().map(|t| stands(&gates[&t])),
+                    ];
+                    let want = [
+                        stone.map(|_| !soul),
+                        Some(soul && !got),
+                        h.twin().map(|_| soul && got),
+                    ];
+                    if up != want {
+                        wrong.push(format!("{rel} {} soul {soul} got {got}: {up:?}", p.actor));
+                    }
+                }
+                twins += usize::from(h.twin().is_some());
+                stones += usize::from(stone.is_some());
+            }
+        }
+        assert!(wrong.is_empty(), "stepped {stepped}: {wrong:#?}");
+        assert!(twins > 0 && stones > 0);
+        assert_eq!(steps.exps.is_empty(), !stepped);
+    }
+}

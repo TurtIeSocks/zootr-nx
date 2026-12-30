@@ -148,6 +148,9 @@ pub struct Holder {
     pub stays: bool,
     /// The gate it and its twin keep, if it has both.
     pub gate: Option<Presence>,
+    /// What it and its twin wait on beside that, if it's an enemy who waits
+    /// for his soul ([`crate::statues::hold`]).
+    pub soul: Option<Vec<Op>>,
     /// How its room takes it away for good, if it's an enemy whose room does.
     pub cleared: Option<Cleared>,
 }
@@ -159,6 +162,20 @@ impl Holder {
     fn held(&self) -> Option<String> {
         self.twin().filter(|_| !self.stays)?;
         Some(held(if self.shared { self.check } else { self.hash }))
+    }
+
+    /// The gate its [`shown`] reads beside its key, if any.
+    fn own(&self) -> Option<&Presence> {
+        match &self.after {
+            After::Killed(gate) => gate.as_ref(),
+            After::Taken(gate) if self.shared => gate.as_ref(),
+            _ => self.gate.as_ref(),
+        }
+    }
+
+    /// The BoolExp it stands by, if it waits on more than its key.
+    pub(crate) fn shown(&self) -> Option<String> {
+        (self.soul.is_some() || self.own().is_some()).then(|| shown(self.hash))
     }
 
     /// Its twin's hash, if it has one.
@@ -327,6 +344,7 @@ pub fn holders(pieces: &[ItemCheck], drops: &HashMap<u64, Dropped>, links: &Link
                 keyed: !BUTTERFLIES.holds(c),
                 stays: TREES.holds(c),
                 gate: c.presence.clone().filter(|_| foes::holds(c)),
+                soul: None,
                 cleared: foe_drops::cleared(c),
             };
             (c.hash, holder)
@@ -384,27 +402,25 @@ pub fn exps(
         .filter(|&hash| seen.insert(hash))
         .map(got_of)
         .collect();
-    let gated = holders.iter().filter_map(|h| match &h.after {
-        After::Killed(Some(gate)) => Some((h, gate)),
-        After::Taken(Some(gate)) if h.shared => Some((h, gate)),
-        _ => Some((h, h.gate.as_ref()?)),
-    });
     let open = |gate: &Presence| -> Result<Vec<Op>> {
         let read = Op::read(gd, &gate.flag)?;
         Ok(std::iter::once(read)
             .chain(gate.negated.then_some(Op::Not))
             .collect())
     };
-    let exps = gated.map(|(h, gate)| -> Result<_> {
-        let left = vec![Op::Exp(murmur3(got(h.check))), Op::Not];
-        let stays = STORY_ENDS.iter().any(|end| gate.flag == end.get());
-        let program = match stays {
-            true => left,
-            false => crate::shows::and(open(gate)?, left),
-        };
-        Ok((shown(h.hash), program))
-    });
-    out.extend(exps.collect::<Result<Vec<_>>>()?);
+    let shown_of = |(h, name): (&Holder, String)| -> Result<_> {
+        let mut program = vec![Op::Exp(murmur3(got(h.check))), Op::Not];
+        let ends = |gate: &&Presence| STORY_ENDS.iter().any(|end| gate.flag == end.get());
+        if let Some(gate) = h.own().filter(|gate| !ends(gate)) {
+            program = crate::shows::and(open(gate)?, program);
+        }
+        if let Some(soul) = &h.soul {
+            program = crate::shows::and(soul.clone(), program);
+        }
+        Ok((name, program))
+    };
+    let gated = holders.iter().filter_map(|h| Some((h, h.shown()?)));
+    out.extend(gated.map(shown_of).collect::<Result<Vec<_>>>()?);
     let grown_of = |h: &Holder| -> Result<_> {
         let mut program = vec![Op::Exp(murmur3(got(h.check)))];
         if let Some(held) = h.held() {
@@ -412,6 +428,9 @@ pub fn exps(
         }
         if let Some(gate) = &h.gate {
             program = crate::shows::and(program, open(gate)?);
+        }
+        if let Some(soul) = &h.soul {
+            program = crate::shows::and(program, soul.clone());
         }
         Ok((grown(h.hash), program))
     };
@@ -453,6 +472,13 @@ fn regate(actor: &mut Byml, flag: &str) -> Result<()> {
     presence.insert(field::FLAG_NAME.get().into(), Byml::String(flag.into()));
     presence.insert(field::IS_NEGATION.get().into(), Byml::Bool(false));
     Ok(())
+}
+
+/// Have `actor`, who waits for his soul, stand by `flag` alone. Eager: his
+/// map's logic may make him, and a lazy gate read false hangs its load.
+fn wait(actor: &mut Byml, flag: &str) -> Result<()> {
+    actor.as_mut_map()?.remove(checks::PRESENCE);
+    checks::gate_eager(actor, flag, false)
 }
 
 /// Place a twin beside each of `holders` in `root`, a Banc file's doc:
@@ -510,6 +536,11 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                 gated += 1;
                 continue;
             }
+            After::Killed(_) if h.soul.is_some() => {
+                wait(actor, &shown(hash))?;
+                gated += 1;
+                continue;
+            }
             After::Killed(None) => {
                 checks::gate(actor, &flag, true).with_context(|| format!("Skulltula {hash}"))?;
                 gated += 1;
@@ -526,6 +557,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
             linked.insert(hash, twin_hash);
         }
         match h.gate {
+            _ if h.soul.is_some() => wait(actor, &shown(hash)),
             None => checks::gate(actor, &flag, true),
             Some(_) => regate(actor, &shown(hash)),
         }
@@ -538,6 +570,7 @@ pub fn place(root: &mut Byml, holders: &[Holder]) -> Result<usize> {
                 false => checks::gate_eager,
             };
         match h.gate {
+            _ if h.soul.is_some() => wait(&mut twin, &grown(hash))?,
             None => read(&mut twin, &grown(hash), false)?,
             Some(_) => regate(&mut twin, &grown(hash))?,
         }

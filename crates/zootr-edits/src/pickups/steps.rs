@@ -167,12 +167,18 @@ impl Steps {
             // A Gold Skulltula on bean soil, or a heart piece that shows
             // once something happens, keeps its own gate.
             // A gold rock's seats wait for its lift.
+            let shown = holder.shown();
             let own = match &holder.after {
-                After::Killed(gate) | After::Taken(gate) => gate.clone(),
+                _ if shown.is_some() => None,
+                After::Taken(gate) => gate.clone(),
                 After::Seated => super::seats::own_gate(step.of),
                 _ => None,
             };
-            let unpicked = not(by_name(&picked::got(holder.check), Op::Exp));
+            // An enemy's soul, or its own gate, is in the gate it shows by.
+            let unpicked = match shown {
+                Some(shown) => by_name(&shown, Op::Exp),
+                None => not(by_name(&picked::got(holder.check), Op::Exp)),
+            };
             let standing = match super::in_turn(m.holder) {
                 true => unpicked,
                 false => and(step.program.clone(), unpicked),

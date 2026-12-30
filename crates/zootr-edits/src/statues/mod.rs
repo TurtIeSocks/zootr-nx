@@ -24,6 +24,7 @@ use crate::flags::played_flag;
 use crate::gamedata::{self, GameData, Op};
 use crate::hunt::piece::STANDS as PIECE_STANDS;
 use crate::known::{ActorName, FlagName, FlowName, ItemName, actor, area, field, item};
+use crate::picked::{After, Holder};
 use crate::pickups;
 use crate::settings::{NewGame, Setting};
 use crate::shows;
@@ -216,6 +217,8 @@ pub struct Person {
     /// Where the Triforce piece floats over their statue, when they hold a
     /// check: how high its foot is, and how tall it is.
     mark: Option<(f32, f32)>,
+    /// Whether what they hold gates them ([`hold`]).
+    holds: bool,
 }
 
 impl Person {
@@ -239,6 +242,7 @@ impl Person {
             when: When::default(),
             solid: !narrow::at(hash),
             mark: None,
+            holds: false,
         })
     }
 
@@ -249,6 +253,11 @@ impl Person {
 
     pub fn waiting(self, when: When) -> Self {
         Self { when, ..self }
+    }
+
+    /// Whether their soul is found, and all else they and their statue wait on.
+    fn found(&self) -> Vec<Op> {
+        also(shows::owned(self.soul.get()), &self.when.both)
     }
 
     /// The BoolExp the person stands on.
@@ -308,6 +317,7 @@ pub fn placed(
         when: When::default(),
         solid: true,
         mark: None,
+        holds: false,
     })
 }
 
@@ -396,6 +406,7 @@ fn person(standing: Standing, placed: &Byml, map: &[Byml], new_game: &NewGame) -
         when: When::default(),
         solid: true,
         mark: None,
+        holds: false,
     })
 }
 
@@ -415,7 +426,7 @@ pub fn exps(
     let mut out = Vec::new();
     for p in people {
         let found = shows::owned(p.soul.get());
-        let real = also(found.clone(), &p.when.both);
+        let real = p.found();
         out.push((p.gate(), shows::within(p.own.as_ref(), real, gd)?));
         for (n, spot) in p.stands.iter().enumerate() {
             let mut program = also(also(shows::not(found.clone()), &p.when.both), &p.when.stone);
@@ -436,6 +447,25 @@ fn also(program: Vec<Op>, more: &[Op]) -> Vec<Op> {
     match more {
         [] => program,
         more => shows::and(program, more.to_vec()),
+    }
+}
+
+/// Have each of `holders` who's one of `people` wait for the soul, with its
+/// twin and its item's steps: one gate on the placement can't say both. A
+/// mini-boss's room takes him away, so his soul is all he waits on.
+pub fn hold(people: &mut [Person], holders: &mut [Holder]) {
+    let mut by_hash: HashMap<u64, &mut Person> = people.iter_mut().map(|p| (p.hash, p)).collect();
+    for h in holders {
+        let Some(p) = by_hash.get_mut(&h.hash) else {
+            continue;
+        };
+        match &mut h.after {
+            After::Twin(_) => h.gate = p.own.clone(),
+            After::Killed(own) => *own = p.own.clone(),
+            _ => continue,
+        }
+        h.soul = Some(p.found());
+        p.holds = true;
     }
 }
 
@@ -461,7 +491,6 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
         let Some(p) = hash_of(placed).and_then(|h| people.iter().find(|p| p.hash == h)) else {
             continue;
         };
-        placed.as_mut_map()?.remove(checks::PRESENCE);
         for (n, spot) in p.spots.iter().enumerate() {
             let mut statue = placed.clone();
             checks::rehash(&mut statue, known::hash(&p.stone_gate(n)))?;
@@ -471,6 +500,7 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
                 "Name",
                 "Rails",
                 checks::DYNAMIC,
+                checks::PRESENCE,
                 field::MOVE_RADIUS.get(),
             ] {
                 map.remove(key);
@@ -502,7 +532,10 @@ pub fn place(root: &mut Byml, people: &[Person]) -> Result<bool> {
         }
         // Eager: their map's logic makes most of them, and a lazy gate read
         // false hangs its load.
-        checks::gate_eager(placed, &p.gate(), false)?;
+        if !p.holds {
+            placed.as_mut_map()?.remove(checks::PRESENCE);
+            checks::gate_eager(placed, &p.gate(), false)?;
+        }
         changed = true;
     }
     if !statues.is_empty() {
