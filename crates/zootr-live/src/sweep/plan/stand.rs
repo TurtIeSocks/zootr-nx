@@ -64,9 +64,14 @@ pub(in crate::sweep) fn hooked(hash: u64) -> bool {
 }
 
 /// Where Link warps first on his way to a check: a warp sweeps him along a
-/// straight line, and from the Deku Tree's entrance to its boss room that
-/// runs back out of the door (other machine, 2026-12-30).
-const DETOURS: [(Check, [f32; 3]); 1] = [(Check::DekuTreeB2QueenGohmaHeart, [0.2, 102.0, 10.0])];
+/// straight line, and what it crosses takes him (other machine,
+/// 2026-12-30).
+const DETOURS: [(Check, [f32; 3]); 2] = [
+    // Back out of the Deku Tree's door.
+    (Check::DekuTreeB2QueenGohmaHeart, [0.2, 102.0, 10.0]),
+    // The Lost Woods' wrong way out, to the Kokiri Forest.
+    (Check::LWAboveTheaterChildButterfly, [24.0, 100.6, -24.0]),
+];
 
 /// Where Link warps before he goes to the check with this hash, if anywhere.
 pub(in crate::sweep) fn by_way_of(hash: u64) -> Option<[f32; 3]> {
