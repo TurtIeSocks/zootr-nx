@@ -22,6 +22,9 @@ use zootr_logic::holders::{cows, fairies, fish, goron_pot, scrubs, shops, signs}
 use zootr_logic::rules::Book;
 use zootr_seed::generate::{Extras, Spot, bench};
 
+/// The small rock with bugs under it, like the one at the Graveyard's way in.
+pub(super) const BUG_ROCK: &str = "bug-rock";
+
 /// The kinds whose holder's actor says which they are. A bug rock is one
 /// of [`pickups::ROCKS`], so [`kind_of`] looks at it first.
 const PLACED: [(&Kind, &str); 23] = [
@@ -59,7 +62,7 @@ pub fn kind_of(spot: &Spot) -> Option<&'static str> {
     }
     let named = [
         (gifts::PRIZE_CHESTS.contains(&spot.hash), "minigame"),
-        (holder == **actor::OBJ_LIFT_ROCK_A_03, "bug-rock"),
+        (holder == **actor::OBJ_LIFT_ROCK_A_03, BUG_ROCK),
         (cows::is_holder(holder), "cow"),
         (shops::is_holder(holder), "shop"),
         (holder.starts_with(scrubs::HOLDER), "scrub"),

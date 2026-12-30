@@ -9,6 +9,7 @@ use anyhow::{Result, bail};
 use clap::ValueEnum;
 use oot_api::Check;
 
+use super::cast::BUG_ROCK;
 use super::loads;
 use zootr_content::ice_traps;
 use zootr_game::known::{ItemName, item, ours};
@@ -45,7 +46,7 @@ pub const HOLDERS: [HolderKind; 42] = [
     // Desert Colossus: 1 of 2.
     holder("rock", Check::ColossusLedgeAdultRock7),
     // Hyrule Field, west.
-    holder("bug-rock", Check::HFWestChildRock3),
+    holder(BUG_ROCK, Check::HFWestChildRock3),
     // Goron City, the maze.
     holder("boulder", Check::GCMazeBoulder3),
     // Gerudo Valley.
