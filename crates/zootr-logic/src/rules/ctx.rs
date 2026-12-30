@@ -6,6 +6,7 @@ use anyhow::Result;
 use ounce_romfs::Romfs;
 
 use super::Need;
+use super::opened::Opened;
 use super::rooms::{Place, place_of};
 use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
@@ -86,6 +87,9 @@ pub struct Ctx {
     /// `water:<level>` reads. Logic sets it for each level's copy of a
     /// part; elsewhere it's `None`, and every `water:` word is unmet.
     pub water: Option<String>,
+    /// The words opened so far, in a ctx that remembers
+    /// ([`Ctx::remembering`]).
+    pub opened: Opened,
 }
 
 impl Ctx {
@@ -93,6 +97,16 @@ impl Ctx {
     pub fn at_water(&self, level: Option<&str>) -> Self {
         Self {
             water: level.map(str::to_owned),
+            opened: self.opened.shared(),
+            ..self.clone()
+        }
+    }
+
+    /// This, opening each word once: for a read of many rules by one book,
+    /// or by copies of it that differ in their keys files alone.
+    pub fn remembering(&self) -> Self {
+        Self {
+            opened: Opened::new(),
             ..self.clone()
         }
     }
@@ -160,6 +174,7 @@ impl Ctx {
             dog_hunt: new_game.dog_hunt,
             defeats: None,
             water: None,
+            opened: Opened::default(),
         }
     }
 
@@ -199,6 +214,7 @@ impl Ctx {
             dog_hunt: false,
             defeats: None,
             water: None,
+            opened: Opened::default(),
         }
     }
 

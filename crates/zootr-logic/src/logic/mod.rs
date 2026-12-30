@@ -206,7 +206,7 @@ impl World {
         was: Option<Self>,
     ) -> Result<(Self, Vec<Location>)> {
         let read = ctx.with_defeats(data.tools.romfs())?;
-        let ctx = read.as_ref().unwrap_or(ctx);
+        let ctx = &read.as_ref().unwrap_or(ctx).remembering();
         let Data {
             tools,
             scan,

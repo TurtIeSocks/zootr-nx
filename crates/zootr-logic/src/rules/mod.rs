@@ -29,6 +29,7 @@ pub mod kept;
 pub mod kinds;
 pub mod locking;
 mod named;
+mod opened;
 pub mod rooms;
 pub mod rule_box;
 pub mod schema;
