@@ -3537,6 +3537,13 @@
     "label": "Dodongo's Cavern Side Room by Baby Dodongo"
   },
   {
+    "default": false,
+    "description": "Logic expects Link to be able to get the Freestanding PoH check in the Windmill using a boomerang. Off, it asks for adult",
+    "id": "trick-windmill-boomerang",
+    "kind": "toggle",
+    "label": "Kakariko Village Windmill by Boomerang"
+  },
+  {
     "default": [],
     "description": "Each item either Link can use: child Link the adult's, adult Link the child's",
     "id": "both-ages",
