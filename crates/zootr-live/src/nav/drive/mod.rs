@@ -359,13 +359,20 @@ impl<'a, S: Sense, I: Input> Drive<'a, S, I> {
     }
 
     /// Turn Link toward `at`: ZL and a tap, again until he faces it within
-    /// [`FACING`] degrees, for at most [`TURNS`] taps. Whether he does.
+    /// [`FACING`] degrees, for at most [`TURNS`] taps, then by the camera.
+    /// Whether he does. The taps go by a camera ZL put behind him. In a
+    /// nook it can't get there, and he went round and round beside a Lost
+    /// Woods chest (other machine, 2026-12-30).
     pub fn face(&mut self, at: [f32; 3]) -> Result<bool> {
         for _ in 0..TURNS {
             if self.facing(at)? {
                 return Ok(true);
             }
             self.steer(at, TAP_MS)?;
+        }
+        if !self.facing(at)? {
+            self.sense.square_up(&mut *self.input, at)?;
+            self.went = Some(self.sense.yaw()?);
         }
         self.facing(at)
     }
@@ -732,6 +739,24 @@ mod tests {
         let world = eyes.0.borrow();
         let off = clockwise(world.yaw, world.at, behind);
         assert!(off.abs() <= FACING.to_radians(), "{off} off");
+    }
+
+    #[test]
+    fn a_turn_the_taps_cant_make_goes_by_the_camera() {
+        let (sin, cos) = 21f32.to_radians().sin_cos();
+        // To his right with a camera that leaves every tap an eighth short,
+        // and 21 degrees off, between two of the stick's eighths.
+        for (at, crooked) in [([-3.0, 0.0, 0.0], true), ([sin, 0.0, cos], false)] {
+            let (eyes, mut hands) = sim::start(ORIGIN, 0.0);
+            if crooked {
+                eyes.0.borrow_mut().after_push =
+                    Some(Box::new(|w: &mut sim::World| w.yaw += FRAC_PI_4));
+            }
+            assert!(sim::drive(&eyes, &mut hands).face(at).unwrap());
+            let world = eyes.0.borrow();
+            assert_eq!(world.pushes.len(), TURNS, "{at:?}");
+            assert!(clockwise(world.yaw, world.at, at).abs() < 0.01, "{at:?}");
+        }
     }
 
     /// A 20 by 4 m room, and Link at (1, 2) facing +X.
