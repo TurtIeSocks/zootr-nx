@@ -206,7 +206,7 @@ fn fished(game: Reached, _: &Runner, (target, budget): (Target, Duration)) -> an
     let romfs = reader.romfs();
     let hash = target.hash(dev, romfs)?;
     let lost = || deadline.left().is_err();
-    let fished = fish::fish(dev, input, romfs, hash, budget, &lost)?;
+    let fished = fish::fish(dev, input, romfs, Some(hash), false, budget, &lost)?;
     Ok(caught(&fished))
 }
 

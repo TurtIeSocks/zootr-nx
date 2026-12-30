@@ -13,7 +13,7 @@ use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::cows::{self, Cow};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, GIFTS};
-use zootr_edits::{fairies, pickups, scrubs, shops};
+use zootr_edits::{fairies, fish, pickups, scrubs, shops};
 use zootr_game::checks::CHEST;
 use zootr_game::events::Flows;
 use zootr_game::gamedata::GameData;
@@ -452,6 +452,7 @@ impl Planner<'_> {
                 || signs::is_holder(&spot.holder)
                 || pickups::within_reach(&spot.holder)
                 || Blow::on(&spot.holder).is_some()
+                || fish::is_holder(&spot.holder)
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
                 || spot.holder == **item::OBJ_BOTTLE_LETTER =>
             {
