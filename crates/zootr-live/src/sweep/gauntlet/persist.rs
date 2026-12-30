@@ -14,13 +14,13 @@ use serde_json::json;
 use super::dealt::dealt;
 use super::grid::{self, Cell, ITEMS};
 use super::report::{self, Outcome, row};
-use super::{Gauntlet, Go};
+use super::{Gauntlet, Go, reuse};
 use crate::dev::{Dev, Place, poll};
 use crate::live;
 use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::night::{self, HELD_OFF, LOOK, Live, Night, Round};
-use crate::sweep::plan::{Planned, Trigger};
+use crate::sweep::plan::Planned;
 use crate::sweep::rows::append;
 use crate::sweep::spot::press_through;
 use crate::sweep::ticks::Ticks;
@@ -202,6 +202,7 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
             let cell = Persisted {
                 first: night::at_known(spot, &known),
                 trap: ITEMS[c.item_kind].name == grid::ICE_TRAP,
+                twice: reuse::twice(c),
                 name,
                 flags,
             };
@@ -234,9 +235,8 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
     }
 
     /// Persist `cell` on `live`'s game: its get, the reload with no save,
-    /// then the saved reload and its holder used again, unless its trigger
-    /// plays the event itself. Whether the game is still fit for the next
-    /// cell.
+    /// then the saved reload, a bug rock used again after it. Whether the
+    /// game is still fit for the next cell.
     fn persist_cell(&mut self, live: &mut Live, at: &Round, cell: &Persisted) -> Result<bool> {
         let verdict = self.used(live, at, cell, "get")?;
         match cell.outcome(&verdict) {
@@ -267,24 +267,22 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         self.save(live)?;
         *live = self.resume(live)?;
         let kept = any_got(&live.dev, self.gd, &cell.flags)?;
-        let gave = match cell.first.trigger {
-            // Playing the event skips the holder's own check (a Great
-            // Fairy's appeared flag), so it gives whatever the save holds.
-            Trigger::Play { .. } => false,
-            _ => {
-                let at = Round { spent: true, ..*at };
-                let verdict = self.used(live, &at, cell, "use again")?;
-                match gave(&cell.first, &verdict) {
-                    Some(gave) => gave,
-                    None => {
-                        let broke = cell.outcome(&verdict).during("the use again");
-                        cell.record(&at, None, &broke)?;
-                        return Ok(false);
-                    }
-                }
-            }
-        };
-        cell.record(at, Some(Variant::Save), &judge(Variant::Save, kept, gave))?;
+        let mut gave_again = false;
+        if cell.twice {
+            let at = Round { spent: true, ..*at };
+            let verdict = self.used(live, &at, cell, "use again")?;
+            let Some(again) = gave(&cell.first, &verdict) else {
+                let broke = cell.outcome(&verdict).during("the use again");
+                cell.record(&at, None, &broke)?;
+                return Ok(false);
+            };
+            gave_again = again;
+        }
+        cell.record(
+            at,
+            Some(Variant::Save),
+            &judge(Variant::Save, kept, gave_again),
+        )?;
         Ok(true)
     }
 
@@ -306,6 +304,8 @@ struct Persisted {
     flags: Vec<Flag>,
     /// It holds an ice trap.
     trap: bool,
+    /// It's used again after the save ([`reuse::twice`]).
+    twice: bool,
 }
 
 impl Persisted {
@@ -331,6 +331,7 @@ fn recorded(name: &str, outcome: &Outcome) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sweep::plan::Trigger;
     use crate::sweep::watch::MESSAGE;
     use zootr_game::known::map;
 

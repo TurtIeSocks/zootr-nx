@@ -14,7 +14,7 @@ use crate::sweep::plan::{Planned, Trigger};
 use crate::sweep::rows::append;
 
 /// Whether `c`'s holder is used a second time once it passes.
-fn twice(c: &Cell) -> bool {
+pub(super) fn twice(c: &Cell) -> bool {
     HOLDERS[c.holder_kind].name == cast::BUG_ROCK
 }
 
