@@ -55,6 +55,8 @@ pub struct Ctx {
     /// When Jabu-Jabu waits in the adult fountain, read by the word
     /// `adult-jabu-jabu`.
     pub adult_jabu: AdultJabu,
+    /// Whether this is a randomizer, read by the word `randomizer`.
+    pub randomized: bool,
     /// Whether beaten bosses bring the moat scene, not the stones
     /// ([`NewGame::boss_moat`]), read by the words `boss-moat` and
     /// `stone-moat`.
@@ -163,6 +165,7 @@ impl Ctx {
             warps: entrances.warps.clone(),
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
+            randomized: new_game.randomized,
             boss_moat: new_game.boss_moat,
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
             win: new_game.win(),
@@ -203,6 +206,7 @@ impl Ctx {
             warps: Warps::default(),
             landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
+            randomized: true,
             boss_moat: false,
             bridge: None,
             win: None,

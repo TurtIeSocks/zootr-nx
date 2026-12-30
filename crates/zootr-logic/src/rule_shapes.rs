@@ -16,6 +16,9 @@ pub const ALWAYS: &str = "always";
 
 /// The need nothing meets.
 pub const NEVER: &str = "never";
+/// Met in a randomizer, not in a Vanilla+ game
+/// ([`crate::settings::NewGame::randomized`]).
+pub const RANDOMIZER: &str = "randomizer";
 /// The game's own moat scene, brought by beaten bosses: met or not by the
 /// seed ([`crate::settings::NewGame::boss_moat`]).
 pub const BOSS_MOAT: &str = "boss-moat";

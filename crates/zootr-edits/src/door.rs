@@ -5,9 +5,10 @@
 //! under way and the Light Medallion in hand. So every pull of the sword is
 //! the plain swap, and the door's quest never ends.
 //!
-//! Adult Link can put the sword back at once. The pedestal waited for the
-//! Forest Temple and Sheik stood on it until the Prelude of Light. Her song
-//! scene brings its own Sheik, as all her others do.
+//! Adult Link can put the sword back at once, at Closed too in a randomizer.
+//! The pedestal waited for the Forest Temple and Sheik stood on it until the
+//! Prelude of Light, while what the temple asks could lie with the child. Her
+//! song scene brings its own Sheik, as all her others do.
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
@@ -22,7 +23,8 @@ use crate::known::{
     module,
 };
 use crate::opening;
-use crate::settings::DoorOfTime as Setting;
+use crate::settings::{DoorOfTime as Setting, NewGame};
+use crate::world::Era;
 
 /// Set when the door opens. A new game at Open starts with it.
 pub const OPENED: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
@@ -46,7 +48,8 @@ const EXP: (&Name, &Name) = (
 const FOREST_DONE: &FlagName = flag::SAGE_OF_FOREST_IS_COMPLETED_EXP;
 /// Sheik leaves once she's taught the Prelude.
 const PRELUDE: &FlagName = flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
-/// True from the sages' first step, so from the start of a new game.
+/// True from the sages' first step: from the start of a new game, or at
+/// Closed once Link has woken as an adult.
 const STARTED: &FlagName = flag::ALL_SAGE_IS_AFTER_READY_EXP;
 const PROGRESS: &EntryName = entry::EVENT_EXECUTE_PROGRESS_CHALLENGE_STEP;
 /// Hides the quest progress banner.
@@ -65,6 +68,8 @@ const FIRST_ADULT: (&FlowName, &FlowName) = (flow::ALL_SAGE, flow::MARKET_ADULT_
 
 /// Patches one graph file.
 type Edit = fn(Vec<u8>) -> Result<Vec<u8>>;
+/// What lets adult Link put the sword back at once.
+const FREED: [(&ModuleName, Edit); 2] = [(PEDESTAL, pedestal), (SHEIK, sheik)];
 
 /// The door opens on `OPENED` where it opened after the step.
 fn door(data: Vec<u8>) -> Result<Vec<u8>> {
@@ -178,32 +183,41 @@ pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
     Ok(())
 }
 
-/// Write the Door of Time at `setting`: nothing at Closed. Returns the
-/// GameData edits a new game needs.
-pub fn write(rewrites: &mut Rewrites, setting: Setting, adult: bool) -> Result<Vec<String>> {
-    match setting {
+/// Write `new_game`'s Door of Time: at Closed only the way back, and only in
+/// a randomizer. Returns the GameData edits a new game needs.
+pub fn write(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<Vec<String>> {
+    if new_game.door != Setting::Closed || new_game.randomized {
+        graphs(rewrites, &FREED)?;
+    }
+    match new_game.door {
         Setting::Closed => return Ok(vec![]),
         Setting::Song => rewrites.edit(flow::DOOR_OF_TIME, song)?,
         Setting::Open => {}
     }
-    past_rauru(rewrites, adult)?;
-    let open = (setting == Setting::Open).then(|| format!("{OPENED}=true"));
+    past_rauru(rewrites, new_game.age == Era::Adult)?;
+    let open = (new_game.door == Setting::Open).then(|| format!("{OPENED}=true"));
     Ok(open.into_iter().collect())
 }
 
-/// Write the patched graphs, and replay the first adult flow at the end of
+/// Write each graph with its edit.
+fn graphs(rewrites: &mut Rewrites, edits: &[(&ModuleName, Edit)]) -> Result<()> {
+    let romfs = rewrites.romfs();
+    for (name, patch) in edits {
+        let rel = logic(name);
+        let patched = patch(romfs.read(&rel)?).with_context(|| rel.clone())?;
+        rewrites.insert(rel, patched);
+    }
+    Ok(())
+}
+
+/// Write the door's graph, and replay the first adult flow at the end of
 /// the opening, so the game moves the quests itself. Rauru's gift is
 /// `gifts::give_all`'s, in the opening.
 /// An `adult` start grows up right after the opening, so the forest sage's
 /// step comes in the opening too, where it would wait for the first swap.
 fn past_rauru(rewrites: &mut Rewrites, adult: bool) -> Result<()> {
+    graphs(rewrites, &[(DOOR, door)])?;
     let romfs = rewrites.romfs();
-    let graphs: [(&ModuleName, Edit); 3] = [(DOOR, door), (PEDESTAL, pedestal), (SHEIK, sheik)];
-    for (name, patch) in graphs {
-        let rel = logic(name);
-        let patched = patch(romfs.read(&rel)?).with_context(|| rel.clone())?;
-        rewrites.insert(rel, patched);
-    }
     let (name, _) = FIRST_ADULT;
     let sages = flows::timeline(romfs, name)?;
     let (forest, rest): (Vec<_>, Vec<_>) = first_adult(&sages)?.into_iter().partition(|e| {
@@ -260,20 +274,32 @@ mod tests {
         assert!(g.nodes[n].name == field::ACTOR_LOGIC_NPC && input == field::LOGIC_DELETE);
     }
 
-    /// Closed writes nothing, and only Open starts with the door open.
+    /// Closed writes nothing in a game that's no randomizer, and in one only
+    /// the way back. Only Open starts with the door open.
     #[test]
     fn closed_is_the_game_s_own_door() {
         let Some(romfs) = dev_dump() else { return };
-        let written = |setting| {
+        let written = |door, randomized| {
             let mut rewrites = Rewrites::new(&romfs);
-            let flags = write(&mut rewrites, setting, false).unwrap();
+            let new_game = NewGame {
+                door,
+                randomized,
+                ..Default::default()
+            };
+            let flags = write(&mut rewrites, &new_game).unwrap();
             (rewrites, flags)
         };
-        let (rewrites, flags) = written(Setting::Closed);
+        let (rewrites, flags) = written(Setting::Closed, false);
         assert!(rewrites.is_empty() && flags.is_empty());
-        let (open, flags) = written(Setting::Open);
+        let (mut closed, flags) = written(Setting::Closed, true);
+        assert!(flags.is_empty(), "{flags:?}");
+        for (name, _) in FREED {
+            assert!(closed.remove(&logic(name)).is_some(), "{name}");
+        }
+        assert!(closed.is_empty(), "only the way back");
+        let (open, flags) = written(Setting::Open, true);
         assert_eq!(flags, [format!("{OPENED}=true")]);
-        let (mut song, flags) = written(Setting::Song);
+        let (mut song, flags) = written(Setting::Song, true);
         assert!(flags.is_empty(), "{flags:?}");
         // Song is Open plus its own edit of the door's flow.
         assert!(song.remove(&flows::rel(flow::DOOR_OF_TIME)).is_some());

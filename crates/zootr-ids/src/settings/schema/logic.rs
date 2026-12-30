@@ -235,7 +235,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 Setting::DoorOfTime,
                 place::AREA_ACCESS,
                 "Door of Time",
-                "How the Door of Time opens, so Link can grow up. Closed: once Link has met Zelda and holds the three stones, she rides out over the drawbridge, and the gifts she throws in the moat open it, with no song. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, he skips Rauru, whose gift comes at the start, and he can put the sword back any time",
+                "How the Door of Time opens, so Link can grow up. Closed: once Link has met Zelda and holds the three stones, she rides out over the drawbridge, and the gifts she throws in the moat open it, with no song. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, and he skips Rauru, whose gift comes at the start. In a randomizer Sheik never blocks the pedestal, so he can put the sword back any time",
                 DoorOfTime::label,
             ),
             DoorOfTime::Closed,

@@ -257,11 +257,7 @@ pub(super) fn opening<'a>(
     }
     // Rauru's gift, the Light Medallion or what was dealt there, comes in
     // the opening unless the door is Closed: `gifts::give_all`.
-    flags.extend(door::write(
-        &mut rewrites,
-        new_game.door,
-        new_game.age == Era::Adult,
-    )?);
+    flags.extend(door::write(&mut rewrites, new_game)?);
     crate::moat::flows(&mut rewrites, new_game)?;
     // Before the grants, so a starting wallet or rupees land in it.
     if new_game.on.has(Setting::ShuffleKokiriWallet) {
