@@ -72,7 +72,7 @@ fn in_map<'a, T>(
 /// the teleport (`sweep::spot::presets`).
 pub type Steps = Vec<(String, String)>;
 
-/// GameData values set before the teleport, so the holder is there and
+/// GameData values held through the teleport's load, so the holder is there and
 /// answers: the flag that raises a chest risen on a condition, like enemies
 /// beaten, or the one that makes a Business Scrub a seller. `NAME` sets a
 /// Bool true, `NAME=VALUE` sets any value (see [`preset`]).
@@ -233,7 +233,7 @@ impl Trigger {
         }
     }
 
-    /// The values set before the teleport: none for a skip.
+    /// The values held through the teleport's load: none for a skip.
     pub fn ready(&self) -> &[String] {
         match self {
             Trigger::Open { ready, .. }

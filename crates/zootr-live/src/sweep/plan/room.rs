@@ -1,9 +1,10 @@
 //! What a room needs set before its spot can be reached: water drained or
-//! lowered, a note read beside a chest.
+//! lowered, a note read beside a chest, a scene that would stop Link heard.
 
 use std::sync::LazyLock;
 
-use zootr_game::known::{ActorName, FlagName, FlowName, MapName, actor, flag, flow, map};
+use zootr_game::flags::played_flag;
+use zootr_game::known::{ActorName, FlagName, FlowName, MapName, actor, flag, flow, map, scene};
 
 /// A map with water that play drains before its low spots can be
 /// reached, and the event that drains it: the Well's first room stays
@@ -81,11 +82,30 @@ pub(super) fn noted(holder: &str) -> Vec<String> {
     of.map(|(_, flag)| flag.to_string()).collect()
 }
 
+/// Scenes that start as Link nears another holder, by the map they do it
+/// in. Sheik teaches the Requiem to a child by the soil at the Colossus, and
+/// his talk stopped the sweep before it took what the soil's Gold Skulltula
+/// left (other machine, 2026-12-30).
+const HEARD: [(&MapName, &FlowName); 1] = [(map::DESERT_COLOSSUS_CHILD, scene::MELODY_GET_SPILIT)];
+
+/// The flags that keep `map`'s scenes from starting beside a holder.
+pub(super) fn heard(map: &MapName) -> Vec<String> {
+    let of = HEARD.iter().filter(|(m, _)| *m == map);
+    of.map(|(_, scene)| played_flag(scene)).collect()
+}
+
+/// What lets `event` start again after [`heard`] kept it from starting.
+pub(super) fn unheard(event: &str) -> Vec<String> {
+    let of = HEARD.iter().filter(|(_, scene)| **scene == event);
+    of.map(|(_, scene)| format!("{}=false", played_flag(scene)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use oot_api::Check;
 
-    use super::super::tests::{chest, held, planned};
+    use super::super::tests::{chest, gift, held, planned};
     use super::super::{Planner, Trigger};
     use super::*;
     use zootr_game::known::{area, map};
@@ -112,6 +132,23 @@ mod tests {
         };
         assert_eq!(ready, &[flag::HAVE_READ_HRL_FIELD_NOTE11]);
         assert_eq!(map, map::HYRULE_FIELD_CHILD);
+    }
+
+    #[test]
+    fn a_holder_by_sheiks_lesson_is_planned_with_it_heard_and_he_without() {
+        let soil = held(
+            Check::ColossusGSBeanPatch,
+            actor::ENEMY_SKULLTULA_GOLD,
+            area::DESERT_COLOSSUS,
+        );
+        let sheik = gift("Sheik at the Colossus");
+        let Some([soil, sheik]) = planned([soil, sheik]) else {
+            return;
+        };
+        let heard = played_flag(scene::MELODY_GET_SPILIT);
+        let ready = soil.trigger.ready();
+        assert!(ready.contains(&heard), "{ready:?}");
+        assert_eq!(sheik.trigger.ready(), [format!("{heard}=false")]);
     }
 
     #[test]

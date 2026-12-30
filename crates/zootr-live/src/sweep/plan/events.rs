@@ -9,6 +9,7 @@ use oot_api::{Step, SubEventGetSwordBigGoron};
 use ounce_formats::vec3::flat;
 
 use super::quest::steps;
+use super::room::unheard;
 use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
@@ -460,9 +461,9 @@ impl Planner<'_> {
         };
         let trigger = Trigger::Play {
             map,
+            ready: unheard(&event),
             event,
             steps: steps(gift),
-            ready: vec![],
             give: None,
             melody: None,
             at,
