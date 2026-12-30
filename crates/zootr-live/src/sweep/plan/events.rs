@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
 use anyhow::Result;
+use oot_api::{Step, SubEventGetSwordBigGoron};
 use ounce_formats::vec3::flat;
 
 use super::quest::steps;
@@ -114,6 +115,53 @@ static SOLD: LazyLock<[Sold; 2]> = LazyLock::new(|| {
     ]
 });
 
+/// What Link shows for each trade of the chain, as `(gift, shown, step)`:
+/// the gift's vanilla item, and the step whose event showing it starts. A
+/// giver only talked to makes small talk (Granny, other machine,
+/// 2026-12-29).
+static SHOWN: [(&ItemName, &ItemName, Step); 8] = [
+    (
+        item::ODD_MUSHROOM,
+        item::COJIRO_CUCCO,
+        SubEventGetSwordBigGoron::Step03,
+    ),
+    (
+        item::ODD_POWDER,
+        item::ODD_MUSHROOM,
+        SubEventGetSwordBigGoron::Step04,
+    ),
+    (
+        item::POACHER_SAW,
+        item::ODD_POWDER,
+        SubEventGetSwordBigGoron::Step05,
+    ),
+    (
+        item::BROKEN_SWORD,
+        item::POACHER_SAW,
+        SubEventGetSwordBigGoron::Step06,
+    ),
+    (
+        item::PRESCRIPTION,
+        item::BROKEN_SWORD,
+        SubEventGetSwordBigGoron::Step07,
+    ),
+    (
+        item::EYEBALL_FROG,
+        item::PRESCRIPTION,
+        SubEventGetSwordBigGoron::Step08,
+    ),
+    (
+        item::EYE_DROP,
+        item::EYEBALL_FROG,
+        SubEventGetSwordBigGoron::Step09,
+    ),
+    (
+        item::CLAIM_CHECK,
+        item::EYE_DROP,
+        SubEventGetSwordBigGoron::Step10,
+    ),
+];
+
 /// A halted giver: flow, halt, values, link spot, his spot.
 type Halted = (
     &'static FlowName,
@@ -164,6 +212,9 @@ impl Planner<'_> {
         }
         if plays_a_scene(gift.item, gift.giver) {
             return self.play(gift);
+        }
+        if let Some(&(_, shown, step)) = SHOWN.iter().find(|(of, ..)| *of == gift.item) {
+            return self.shown(gift, shown, step);
         }
         let kind = (gift.setting == Some(DungeonRewards::Anywhere.at()))
             .then_some("boss reward")
@@ -231,6 +282,31 @@ impl Planner<'_> {
         Ok((trigger, child))
     }
 
+    /// A trade: the event showing `shown` starts, played before the giver
+    /// with `shown` in Link's hands.
+    fn shown(
+        &mut self,
+        gift: &Gift,
+        shown: &'static ItemName,
+        step: Step,
+    ) -> Result<(Trigger, Option<bool>)> {
+        let Some((map, pose)) = self.standing(gift)? else {
+            let why = format!("no trigger: {} isn't placed in {}", gift.giver, gift.area);
+            return Ok((Trigger::Skip(why), None));
+        };
+        let (challenge, step) = zootr_ids::steps::named(step);
+        let trigger = Trigger::Play {
+            map: Some(map),
+            event: format!("{challenge}_{step}"),
+            steps: steps(gift),
+            ready: vec![],
+            give: Some(shown),
+            melody: None,
+            at: Some(warp::landing(&pose, Side::Front)),
+        };
+        Ok((trigger, placed::era(&map)))
+    }
+
     /// The challenge's end, played beside the giver with `values` set.
     pub(super) fn won(
         &mut self,
@@ -248,6 +324,7 @@ impl Planner<'_> {
             event: event.into(),
             steps: steps(gift),
             ready: values.iter().map(|v| v.to_string()).collect(),
+            give: None,
             melody: None,
             at: Some(warp::landing(&pose, Side::Front)),
         };
@@ -317,6 +394,7 @@ impl Planner<'_> {
             event,
             steps: steps(gift),
             ready: vec![],
+            give: None,
             melody: None,
             at,
         };
@@ -426,6 +504,20 @@ mod tests {
         // The sensor area of its request actor, where his step starts it.
         let at = at.map(|[x, _, z]| (x.round(), z.round()));
         assert_eq!(at, Some((-5.0, -11.0)));
+    }
+
+    /// Granny only makes small talk until she's shown the mushroom.
+    #[test]
+    fn a_trade_plays_the_event_showing_its_item_starts() {
+        let Some([p]) = planned([gift("Granny: Odd Mushroom")]) else {
+            return;
+        };
+        let Trigger::Play { event, give, .. } = p.trigger else {
+            panic!("{:?}", p.trigger);
+        };
+        assert_eq!(give, Some(item::ODD_MUSHROOM));
+        let known = with_planner(|p| p.events().unwrap().contains_key(&event)).unwrap();
+        assert!(known, "{event}");
     }
 
     /// The Colossus scene has no caller, so it's played itself.

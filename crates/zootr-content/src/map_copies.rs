@@ -10,6 +10,7 @@ use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
 use crate::actors::Tables;
 use crate::copies::{self, AnswersTo, Sets};
+use crate::dungeon::Dungeon;
 use crate::keys;
 use crate::known::ItemName;
 use crate::settings::MapsCompasses;
@@ -46,8 +47,19 @@ fn text(kind: Kind) -> CopyText {
 /// What each copy sets as it's found: its dungeon's flag.
 pub fn sets() -> Vec<(ItemName, Sets)> {
     (COPIES.iter())
-        .map(|(c, k, d)| (*c, Sets::Bool(keys::dungeon_flag(d.name(), field(*k)))))
+        .map(|(c, k, d)| (*c, Sets::Bool(flag(*k, *d))))
         .collect()
+}
+
+/// The Bool `dungeon`'s copy of `kind` sets.
+fn flag(kind: Kind, dungeon: Dungeon) -> String {
+    keys::dungeon_flag(dungeon.name(), field(kind))
+}
+
+/// The Bool `item` sets as it's found, when it's a copy.
+pub fn copy_flag(item: &ItemName) -> Option<String> {
+    let (_, kind, dungeon) = COPIES.iter().find(|(c, ..)| c == item)?;
+    Some(flag(*kind, *dungeon))
 }
 
 /// The new-game defaults that hold every dungeon's map and compass from the

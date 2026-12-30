@@ -29,6 +29,11 @@ pub fn flag(stand_in: &str) -> String {
     format!("{TAKEN}{stand_in}")
 }
 
+/// The stand-in whose take sets `flag`, if that's one of [`flag`]'s.
+pub fn stand_in(flag: &str) -> Option<&str> {
+    flag.strip_prefix(TAKEN)
+}
+
 /// Puts each of `stand_ins` (a spot's hash, its built pickup) on its
 /// spot's [`Spot::taken`](crate::spots::Spot::taken).
 pub fn put(spots: &mut [crate::spots::Spot], stand_ins: &[(u64, String)]) {

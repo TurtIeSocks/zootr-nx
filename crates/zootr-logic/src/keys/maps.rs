@@ -58,6 +58,13 @@ pub fn copies() -> impl Iterator<Item = ItemName> {
     COPIES.iter().map(|(c, ..)| *c)
 }
 
+/// `dungeon`'s copy of `kind`, for a dungeon that has them.
+pub fn copy_for(kind: Kind, dungeon: Dungeon) -> Option<ItemName> {
+    (COPIES.iter())
+        .find(|(_, k, d)| *k == kind && *d == dungeon)
+        .map(|(c, ..)| *c)
+}
+
 /// Whether `item` is a map or compass copy.
 pub fn is_copy(item: &ItemName) -> bool {
     COPIES.iter().any(|(c, ..)| c == item)

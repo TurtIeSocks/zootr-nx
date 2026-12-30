@@ -10,7 +10,9 @@ use anyhow::{Context, Result};
 use super::judge::Judge;
 use super::spot::{ALONE, BEAT, Step, Sweeper};
 use super::verdict::Evidence;
+use super::watch::Watch;
 use crate::live;
+use crate::nav::drive::Drive;
 use crate::play::Input;
 use zootr_game::known::{FlagName, ItemName, flag};
 use zootr_game::saved::{RUPEES, SHOP_PRICE};
@@ -30,26 +32,39 @@ pub(super) const NUDGE: Duration = Duration::from_millis(500);
 /// get window (Mac, 2026-11-14). The loop ends as the get lands, so spare beats cost nothing.
 pub(super) const BUY: usize = 16;
 
+/// How long the keeper's talk gets to reach browsing: on a new file Kokiri's
+/// says his first lines and Navi hers, past [`ALONE`] (other machine,
+/// 2026-12-29), and A pressed on from there bought the first shelf.
+const BROWSES: Duration = ALONE.saturating_mul(4);
+
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
-    /// Buy `item` off a shop shelf: A through the keeper's talk into
+    /// Buy `watch`'s item off a shop shelf: A through the keeper's talk into
     /// browsing ("I'd like to browse" is its first line), move the cursor
     /// onto the goods, A through the price line and the get window, then B
     /// out, which backs out of browsing, says goodbye and ends the talk.
     /// The judge bought Hob's Token but left Link browsing, where A buys
     /// again, a stall (2026-11-14). Unresolved for the judge to go on when
-    /// browsing never starts.
+    /// browsing never starts. What the keeper gave before that isn't the
+    /// buy: Kokiri's hands his own gift over first, and the buy backed out
+    /// at the price line for it (other machine, 2026-12-29).
     pub(super) fn buy(
         &mut self,
-        item: &ItemName,
-        landed: &impl Fn(&Self) -> Result<bool>,
+        watch: &Watch,
+        keeper: [f32; 3],
         evidence: &mut Evidence,
     ) -> Result<Step> {
+        let item = &watch.item;
         let (game, global) = (self.dev.game(), self.dev.global());
         live::set(game, global, live::hash(CURSOR)?, "-1")?;
         let start = Instant::now();
         while self.cursor()? < 0 {
-            if start.elapsed() > ALONE {
+            if start.elapsed() > BROWSES {
                 return Ok(Step::Unresolved);
+            }
+            // Faced to the shelves, Link had no "Talk" and A did nothing
+            // for good (Kokiri Shop, other machine, 2026-12-29).
+            if !self.dev.state()?.event {
+                Drive::new(self.dev, &mut *self.input).face(keeper)?;
             }
             self.input.press("A")?;
             sleep(BEAT);
@@ -59,10 +74,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             // holds is refused as a full bag, rupees the most often (Mac,
             // 2026-11-14).
             self.dev.write(RUPEES, self.dev.read(SHOP_PRICE)?)?;
+            let before = watch.read(self.dev, self.gd)?;
             for _ in 0..BUY {
                 self.input.press("A")?;
                 sleep(BEAT);
-                if landed(self)? {
+                if watch.read(self.dev, self.gd)? != before {
                     break;
                 }
             }

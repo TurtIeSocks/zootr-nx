@@ -8,6 +8,7 @@ use ounce_romfs::Romfs;
 use crate::dev::Dev;
 use crate::live;
 use zootr_game::actors;
+use zootr_game::copies;
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag, got_item};
 use zootr_game::known::{FlagName, ItemName, Name, field, flag};
@@ -43,15 +44,17 @@ fn target(change: &str) -> &str {
     to.trim_matches('"')
 }
 
-/// The item `changes` say a get-item window named.
+/// The item `changes` say a get-item window named, a get copy as what it
+/// copies: a chest drops a medallion as its copy, and the medallion lands.
 pub(super) fn named(changes: &[Change]) -> Option<ItemName> {
     let c = changes.iter().find(|c| c.name == MESSAGE)?;
     let to = target(&c.change);
-    (!to.is_empty()).then(|| ItemName::of(to))
+    (!to.is_empty()).then(|| *copies::undropped(&ItemName::of(to)))
 }
 
-/// Whether `c` is the harness's own `item`, given to wield: its get flag,
-/// or the get window naming it.
+/// Whether `c` is the harness's own `item`, given to wield or to trade: its
+/// get flag, or the get window naming it. A giver who takes an item names
+/// it there too, after the one given (Granny, other machine, 2026-12-29).
 pub(super) fn wielded(c: &Change, item: &ItemName) -> bool {
     c.name == got_flag(item) || (c.name == MESSAGE && *item == target(&c.change))
 }
@@ -137,7 +140,10 @@ pub(super) fn twins(item: &ItemName) -> Vec<ItemName> {
 /// values the item changes: the window names another item while they
 /// changed, or names it while an `IsGet` taken away before the spot stayed
 /// off. A chest's rupee is told by its window alone, and so is ammo: the bomb
-/// bundle's get leaves its own `IsGet` off, and a full bag takes none.
+/// bundle's get leaves its own `IsGet` off, and a full bag takes none. An item
+/// named last whose own `IsGet` turned on is a second get, and agrees: Link
+/// swam into the Fairy by the Water Temple's rupee after its song (other
+/// machine, 2026-12-29).
 pub(super) fn mismatch(watch: &Watch, names: &[String], changes: &[Change]) -> Option<String> {
     let shown = named(changes)?;
     let got = changes
@@ -149,8 +155,11 @@ pub(super) fn mismatch(watch: &Watch, names: &[String], changes: &[Change]) -> O
         let missed = !got && !watch.flags.is_empty() && !told;
         missed.then(|| format!("the window named {shown}, and nothing of it changed"))
     } else {
+        let own = got_flag(shown);
+        let second = (changes.iter()).any(|c| c.name == own && c.turned_on() == Some(true));
         let other = !shown.starts_with(FLOOR_RUPEE) && !swapped(&watch.item, &shown);
-        (got && other).then(|| format!("the window named {shown}, and {} landed", watch.item))
+        (got && other && !second)
+            .then(|| format!("the window named {shown}, and {} landed", watch.item))
     }
 }
 
@@ -300,6 +309,18 @@ mod tests {
         }
     }
 
+    /// Granny gives bombs, whose get says nothing, then takes the mushroom.
+    #[test]
+    fn what_a_giver_takes_is_no_window() {
+        needs_names!();
+        let (bombs, shown) = (item::BOMB_BUNDLE_SMALL, item::ODD_MUSHROOM);
+        let taken = change(MESSAGE, &format!(r#""" -> "{shown}""#));
+        let mut changes = vec![change(&got_flag(bombs), "false -> true"), taken];
+        changes.retain(|c| !wielded(c, shown));
+        assert_eq!(named(&changes), None);
+        assert_eq!(changes.len(), 1, "the bombs landed");
+    }
+
     #[test]
     fn the_harness_blue_fire_is_told_apart() {
         needs_names!();
@@ -315,6 +336,16 @@ mod tests {
             &change(&got_flag(item::OBJ_RUPEE_RED), "false -> true"),
             fire
         ));
+    }
+
+    #[test]
+    fn a_get_copys_window_names_what_it_copies() {
+        needs_names!();
+        let medal = item::MEDAL_FOREST;
+        let copy = copies::chest_drop(medal);
+        assert_ne!(copy, *medal);
+        let got = [change(MESSAGE, &format!(r#""" -> "{copy}""#))];
+        assert_eq!(named(&got), Some(*medal));
     }
 
     #[test]
@@ -360,6 +391,8 @@ mod tests {
             said(&[got.clone(), window(&heart)]).is_some(),
             "shows another"
         );
+        let second = change(&got_flag(heart), "false -> true");
+        assert_eq!(said(&[got.clone(), second, window(&heart)]), None, "two");
         assert!(said(&[window(&boot)]).is_some(), "shown, never got");
         // A rupee lying beside the spot is no window of the spot's.
         assert_eq!(said(&[got.clone(), window(item::OBJ_RUPEE_GREEN)]), None);
