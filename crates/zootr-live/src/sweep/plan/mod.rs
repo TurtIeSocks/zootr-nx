@@ -142,6 +142,8 @@ pub enum Trigger {
         event: String,
         steps: Steps,
         ready: Ready,
+        /// An item the game gives Link before the event: what he trades.
+        give: Option<&'static ItemName>,
         /// The song Link plays once the event takes the ocarina out, when
         /// it waits for one: a cow's Epona's Song.
         melody: Option<&'static ItemName>,
@@ -163,6 +165,16 @@ impl Trigger {
             | Trigger::Talk { steps, .. }
             | Trigger::Play { steps, .. } => steps,
             Trigger::Skip(_) => &[],
+        }
+    }
+
+    /// The item the game gives Link before the spot: a song to play, or
+    /// what he shows or trades.
+    pub fn given(&self) -> Option<&'static ItemName> {
+        match self {
+            Trigger::Play { melody, give, .. } => melody.or(*give),
+            Trigger::Talk { give, .. } => *give,
+            _ => None,
         }
     }
 
@@ -515,6 +527,7 @@ impl Planner<'_> {
             event,
             steps: vec![],
             ready: vec![],
+            give: None,
             melody: Some(cows::MELODY),
             at: None,
         };

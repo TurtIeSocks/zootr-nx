@@ -25,7 +25,7 @@ use crate::nav::act::{Touch, Used};
 use crate::nav::drive::Drive;
 use crate::nav::{self, here};
 use crate::play::Input;
-use zootr_derive::nav::{self as graphs, Level};
+use zootr_derive::nav::{self as graphs, Level, kinds};
 use zootr_edits::carpenters::guards;
 use zootr_edits::shops;
 use zootr_game::gamedata::{GameData, got_flag};
@@ -234,12 +234,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let landed = |s: &Self| Ok::<_, anyhow::Error>(watch.read(s.dev, s.gd)? != before);
         self.trigger(p, name, evidence)?;
         let broken = matches!(p.trigger, Trigger::Open { broken: true, .. });
-        if broken {
-            self.fetch(&landed)?;
+        if broken && let Trigger::Open { face, .. } = p.trigger {
+            self.fetch(&p.spot, face, &landed, evidence)?;
         }
-        let mut step = match shops::is_holder(&p.spot.holder) {
-            true => self.buy(&watch.item, &landed, evidence)?,
-            false => self.alone(&landed)?,
+        let mut step = match &p.trigger {
+            Trigger::Talk { face, .. } if shops::is_holder(&p.spot.holder) => {
+                self.buy(&watch, *face, evidence)?
+            }
+            _ => self.alone(&landed)?,
         };
         let mut lesson = None;
         if let Step::Unresolved = step {
@@ -248,8 +250,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let now = live::snapshot(game, dev.global())?;
         let mut changes = live::changes(self.gd, &was, &now, |_| true);
         // A shop may sell Blue Fire or a hammer, so only one wielded is ours.
-        if let Trigger::Open { wield: Some(w), .. } = &p.trigger {
-            changes.retain(|c| !wielded(c, w.item));
+        let lent = match &p.trigger {
+            Trigger::Open { wield: Some(w), .. } => Some(w.item),
+            t => t.given().filter(|i| !watch.items.contains(i)),
+        };
+        if let Some(item) = lent {
+            changes.retain(|c| !wielded(c, item));
         }
         let cleared_lines = (cleared.iter()).map(|f| format!("{f} cleared by the map load"));
         evidence.changes = cleared_lines
@@ -354,12 +360,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         // The ocarina plays only the songs in Link's songbook: a cow didn't
         // know Epona's Song until the game granted it (Mac, 2026-11-14). A
         // given item is the game's own grant for the same reason.
-        let give = match &p.trigger {
-            Trigger::Play { melody, .. } => melody,
-            Trigger::Talk { give, .. } => give,
-            _ => &None,
-        };
-        if let Some(item) = give {
+        if let Some(item) = p.trigger.given() {
             let gd = self.gd;
             self.calmly(|dev| dev.give_item(gd, item, 1))?;
         }
@@ -485,6 +486,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         if let Some(halt) = &halt {
             self.halt(halt)?;
+        }
+        // A rupee or a heart lying out has no way of its own to be used.
+        let lying = kinds::kind_of(&p.spot.holder).is_none() && kinds::is_pickup(&p.spot.holder);
+        if lying {
+            self.calmly(|dev| dev.warp(at))?;
+            self.pick_up(&p.spot, face, evidence)?;
+            self.shot(p, name, "use", evidence);
+            return Ok(());
         }
         let level = here::level(self.dev, self.romfs)?;
         let graph = level.graph();
@@ -838,6 +847,7 @@ mod tests {
             event: scene::FAIRY_FOUNTAIN_FRORE.to_string(),
             steps: vec![],
             ready: vec![],
+            give: None,
             melody: None,
             at: None,
         };

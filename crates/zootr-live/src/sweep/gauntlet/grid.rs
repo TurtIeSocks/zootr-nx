@@ -13,7 +13,7 @@ use super::loads;
 use zootr_content::ice_traps;
 use zootr_game::known::{ItemName, item};
 use zootr_ids::dungeon::Dungeon;
-use zootr_logic::keys;
+use zootr_logic::keys::{self, maps};
 
 /// A kind of holder and the one check that stands for it.
 #[derive(Debug)]
@@ -165,8 +165,15 @@ const fn kind(
 /// The effects of most kinds: the get lands as the item.
 const OWNED: &[Effect] = &[Effect::Owned];
 
-/// The dungeon whose keys stand for every dungeon's: one with a boss key.
+/// The dungeon whose keys and map stand for every dungeon's: one with a
+/// boss key.
 const KEYS_OF: Dungeon = Dungeon::FireTemple;
+
+/// [`KEYS_OF`]'s own map, as a seed deals it: the game's plain one is the
+/// map of the dungeon Link stands in, so it gives nothing anywhere else.
+fn map_of() -> ItemName {
+    maps::copy_for(maps::Kind::Map, KEYS_OF).unwrap_or(*item::DUNGEON_MAP)
+}
 
 /// Every item kind, as the spec lists them, and the slingshot, whose
 /// first get brings its seed bag (#548).
@@ -208,7 +215,7 @@ pub const ITEMS: [ItemKind; 21] = [
     kind("token", false, || *item::TOKEN_GOLD, OWNED),
     kind("small-key", true, || keys::ring(KEYS_OF), OWNED),
     kind("boss-key", false, || keys::boss_copy(KEYS_OF), OWNED),
-    kind("map", false, || *item::DUNGEON_MAP, OWNED),
+    kind("map", false, map_of, OWNED),
     kind("heart-piece", true, || *item::OBJ_HEART_PIECE, OWNED),
     kind(
         "heart-container",

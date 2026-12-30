@@ -12,6 +12,7 @@ use super::grid::{Effect, ITEMS, ItemKind};
 use crate::dev::Dev;
 use crate::live;
 use crate::sweep::watch::{Watch, pouch_table};
+use zootr_content::map_copies;
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag};
 use zootr_game::known::ItemName;
@@ -57,10 +58,12 @@ impl Checks {
         let item = kind.item();
         let checks = kind.effects.iter().map(|&effect| {
             let hashes = match effect {
-                // A key copy has no flag of its own: its dungeon counts it.
+                // A key's or a map's copy has no flag of its own: its
+                // dungeon keeps it.
                 Effect::Owned => {
                     let watch = Watch::new(gd, table, &item)?;
-                    let copy = keys::copy_flag(&item).map(|f| live::hash(&f)).transpose()?;
+                    let copy = keys::copy_flag(&item).or_else(|| map_copies::copy_flag(&item));
+                    let copy = copy.map(|f| live::hash(&f)).transpose()?;
                     (watch.flags.iter().copied())
                         .chain(watch.stock)
                         .chain(copy)
