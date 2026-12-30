@@ -8,7 +8,7 @@ use ounce_romfs::Romfs;
 
 use super::wield::{self, Wield};
 use landing::{around, away_from, clear_landing, gaps, neighbours, off_line};
-use room::{drain, noted, water};
+use room::drain;
 use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::cows::{self, Cow};
 use zootr_edits::cutscenes::Catalogue;
@@ -609,7 +609,7 @@ impl Planner<'_> {
                     }
                 } else {
                     Trigger::Open {
-                        ready: [raise, noted(&spot.holder), water(&map)].concat(),
+                        ready: [raise, self.waits(&map, spot, beat)?].concat(),
                         steps,
                         first: drain(&map),
                         map,
