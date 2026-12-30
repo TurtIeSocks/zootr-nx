@@ -174,6 +174,12 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
                 }
             }
         }
+        if fish::is_holder(&p.spot.holder)
+            && !matches!(verdict, Verdict::NotSwept(_) | Verdict::Crash(_))
+            && let Err(e) = self.hand_back()
+        {
+            evidence.notes.push(format!("{e:#}"));
+        }
         Swept { verdict, evidence }
     }
 

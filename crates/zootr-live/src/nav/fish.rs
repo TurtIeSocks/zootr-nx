@@ -6,7 +6,7 @@ use std::fmt;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use ounce_formats::vec3::flat;
 use ounce_romfs::Romfs;
 use serde::Serialize;
@@ -369,12 +369,11 @@ fn cast<M: Memory, I: Input>(
     Ok(())
 }
 
-/// Rent the rod from the fishman of Link's age: warp to his front,
-/// facing him, and press A until the fee is paid (his talk stops on a
-/// choice, "Let's fish!" first). The nav map has no walk to him. His front
-/// is by the map's word, never where he stands: once loaded he's 1.5 m
-/// back, and the spot before him there is behind his own counter.
-pub(crate) fn rent<M: Memory, I: Input>(
+/// Stand Link before the fishman of his age, facing him. The nav map has no
+/// walk to him. His front is by the map's word, never where he stands: once
+/// loaded he's 1.5 m back, and the spot before him there is behind his own
+/// counter.
+fn to_counter<M: Memory, I: Input>(
     dev: &Dev<M>,
     input: &mut I,
     romfs: &Romfs,
@@ -386,22 +385,73 @@ pub(crate) fn rent<M: Memory, I: Input>(
     ];
     let level = here::level(dev, romfs)?;
     let man = (level.placed.iter()).find(|p| men.iter().any(|m| p.name == m.get()));
-    let man = man.ok_or_else(|| anyhow::anyhow!("no fishman here to rent the rod from"))?;
-    let rupees = || dev.read(RUPEES);
-    let was = rupees()?;
+    let man = man.context("no fishman here")?;
     let from = warp::landing_at(&warp::facing(&man.name, &man.pose), Side::Front, COUNTER);
     let yaw = facing(from, man.pose.at);
     let press = |i: &mut I| through(dev, i, lost);
     calm(input, lost, press, |_| dev.warp_facing(from, Some(yaw)))?;
     sleep(Duration::from_millis(1500));
+    Ok(())
+}
+
+/// Press A at the fishman until `done`, then through the rest of his talk.
+/// False when it's never done.
+fn talk<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    done: &dyn Fn() -> Result<bool>,
+    lost: &dyn Fn() -> bool,
+) -> Result<bool> {
     let start = Instant::now();
-    while rupees()? == was {
-        anyhow::ensure!(start.elapsed() < EVENT, "the fishman's talk took no fee");
+    while !done()? {
+        if start.elapsed() > EVENT {
+            return Ok(false);
+        }
         ensure_ours(lost)?;
         input.hold("A", 200)?;
         sleep(Duration::from_millis(1000));
     }
     through(dev, input, lost)?;
+    Ok(true)
+}
+
+/// Rent the rod: A until the fee is paid, since the fishman's talk stops on
+/// a choice, "Let's fish!" first.
+pub(crate) fn rent<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    romfs: &Romfs,
+    lost: &dyn Fn() -> bool,
+) -> Result<()> {
+    let was = dev.read(RUPEES)?;
+    to_counter(dev, input, romfs, lost)?;
+    let paid = || Ok(dev.read(RUPEES)? != was);
+    anyhow::ensure!(
+        talk(dev, input, &paid, lost)?,
+        "the fishman's talk took no fee"
+    );
+    Ok(())
+}
+
+/// End the fishing. Until it ends the game doesn't save, not even once a
+/// map load has taken the rod (other machine, 2026-12-30). With Link just
+/// back from the door, ending it is the first choice of the fishman's talk.
+pub(crate) fn hand_back<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    romfs: &Romfs,
+    lost: &dyn Fn() -> bool,
+) -> Result<()> {
+    to_counter(dev, input, romfs, lost)?;
+    let over = live::hash(flag::MINI_GAME_FISHING_AFTER_FINISH_FISHING.get())?;
+    let back = live::hash(flag::MINI_GAME_FISHING_IS_ACCESS_DOOR.get())?;
+    live::set(dev.game(), dev.global(), over, "false")?;
+    live::set(dev.game(), dev.global(), back, "true")?;
+    let ended = || Ok(live::bools(dev.game(), dev.global(), &[over])?[0]);
+    anyhow::ensure!(
+        talk(dev, input, &ended, lost)?,
+        "the fishman didn't take the rod back"
+    );
     Ok(())
 }
 
