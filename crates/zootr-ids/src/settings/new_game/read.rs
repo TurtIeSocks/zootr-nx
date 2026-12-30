@@ -80,6 +80,7 @@ impl NewGame {
             vanilla: false,
             randomized,
             boss_moat: !randomized,
+            songless_door: false,
             packs: match randomized {
                 true => Packs {
                     sizes: chosen(settings, Setting::PackSizes),
@@ -201,6 +202,7 @@ mod tests {
                 vanilla: false,
                 randomized: false,
                 boss_moat: true,
+                songless_door: false,
                 packs: Packs::default(),
                 drops: Drops {
                     breakables: Source {

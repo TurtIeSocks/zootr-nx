@@ -4,10 +4,15 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::rooms::BEAN;
-use super::{BOSS_MOAT, Book, Ctx, Expr, Need, RANDOMIZER, STONE_MOAT, item, parse};
+use super::{
+    Book, Ctx, DOOR_SONG_HELD, DOOR_SONG_PLAYED, DOOR_SONG_UNASKED, Expr, Need, RANDOMIZER, item,
+    parse,
+};
 use crate::dungeon::Dungeon;
 use crate::lang::flag_hex;
-use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, Trial, Trials, TrickItem};
+use crate::settings::{
+    AdultJabu, Bridge, DoorSong, GanonsBossKey, Setting, Trial, Trials, TrickItem,
+};
 use crate::vocab::Beat;
 use crate::world::Era;
 
@@ -132,8 +137,9 @@ impl Book {
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
             RANDOMIZER => either(ctx.randomized),
-            BOSS_MOAT => either(ctx.boss_moat),
-            STONE_MOAT => either(!ctx.boss_moat),
+            DOOR_SONG_PLAYED => either(ctx.door_song == DoorSong::Played),
+            DOOR_SONG_HELD => either(ctx.door_song == DoorSong::Held),
+            DOOR_SONG_UNASKED => either(ctx.door_song == DoorSong::Unasked),
             "adult-jabu-jabu" => {
                 let ask = |at: AdultJabu| {
                     Ok(match at {
@@ -533,17 +539,23 @@ mod tests {
     }
 
     #[test]
-    fn a_seed_s_moat_scene_waits_on_its_bosses_or_its_stones() {
+    fn a_seed_s_door_asks_one_thing_of_its_song() {
         needs_names!();
         let book = Book::built_in().unwrap();
-        for boss_moat in [true, false] {
+        let words = [
+            (DoorSong::Played, DOOR_SONG_PLAYED),
+            (DoorSong::Held, DOOR_SONG_HELD),
+            (DoorSong::Unasked, DOOR_SONG_UNASKED),
+        ];
+        for (door_song, met) in words {
             let ctx = Ctx {
-                boss_moat,
+                door_song,
                 ..ctx(true, &[])
             };
-            let word = |w: &str| matches!(book.resolve(w, &ctx).unwrap(), Need::Always);
-            assert_eq!(word(BOSS_MOAT), boss_moat);
-            assert_eq!(word(STONE_MOAT), !boss_moat);
+            for (_, word) in words {
+                let need = book.resolve(word, &ctx).unwrap();
+                assert_eq!(matches!(need, Need::Always), word == met, "{word}");
+            }
         }
     }
 

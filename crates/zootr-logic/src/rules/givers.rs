@@ -9,7 +9,7 @@ use super::{Book, Ctx};
 use crate::buildings::BUILDINGS;
 use crate::holders::gifts;
 use crate::known::{item, map};
-use crate::settings::{At, Bombchus, Setting};
+use crate::settings::{AdultStory, At, Bombchus, Setting};
 use crate::vocab::{Beat, Event};
 use crate::world::Era;
 
@@ -221,7 +221,11 @@ fn the_minigame_chests_need_the_lens_and_the_races_only_dampe() {
 fn the_new_givers_need_their_rules_and_nothing_less() {
     needs_names!();
     let book = Book::built_in().unwrap();
-    let c = grounded(ctx(true, &NO_SOULS));
+    let story = |needs: AdultStory| {
+        let on = [&NO_SOULS[..], &[needs.into()]].concat();
+        grounded(ctx(true, &on))
+    };
+    let c = story(AdultStory::Bosses);
     // Placed pickups have no giver, so these are by hash.
     let pickups = [
         ("Fire Arrows", Check::LHSun.hash()),
@@ -280,6 +284,14 @@ fn the_new_givers_need_their_rules_and_nothing_less() {
             rest.remove(i);
             assert!(!needs.met(&have(&rest), era), "{giver} without {left}");
         }
+    }
+    // By Medallions the Light Arrows' scene waits on two of them, and no boss.
+    let arrows = &book.check(gift_of("Light Arrows").hash()).unwrap().needs;
+    let needs = book.need(arrows, &story(AdultStory::Medallions)).unwrap();
+    let medals = [item::MEDAL_SHADOW.get(), item::MEDAL_SPIRIT.get()];
+    assert!(needs.met(&have(&medals), Era::Adult));
+    for lacking in [&medals[..1], &medals[1..], &[&*bongo, &*twinrova]] {
+        assert!(!needs.met(&have(lacking), Era::Adult), "{lacking:?}");
     }
     assert!(!gift("Poe collector").met(&have(&poes), Era::Child));
     // Bonooru's check stands in the adult lake's map, so a child can't take it.

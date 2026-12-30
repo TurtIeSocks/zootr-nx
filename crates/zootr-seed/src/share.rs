@@ -139,9 +139,11 @@ pub fn decode(code: &str) -> Result<Shared> {
     };
     shared.extras.vanilla |= crate::settings::upgrade(&mut shared.settings, from);
     crate::settings::keep_deal(&mut shared.settings, from);
-    // A code with no seed draws a new one, which takes today's rule.
-    shared.extras.boss_moat = shared.seed.is_some()
-        && (shared.extras.boss_moat || crate::settings::boss_moat(&shared.settings, from));
+    // A code with no seed draws a new one, which takes today's rules.
+    match shared.seed {
+        Some(_) => shared.extras.keep_rules(&shared.settings, from),
+        None => (shared.extras.boss_moat, shared.extras.songless_door) = (false, false),
+    }
     shared.settings_version = SettingsVersion::CURRENT;
     // Codes from before [`encode`] left the build out.
     shared.extras.release = None;
@@ -230,7 +232,7 @@ mod tests {
     use super::*;
     use crate::game::Release;
     use crate::known::item;
-    use crate::settings::{Logic, OpenForest, Setting, Sizes, tricks};
+    use crate::settings::{ChildStory, DoorOfTime, Logic, OpenForest, Setting, Sizes, tricks};
 
     #[test]
     fn base64_round_trips_every_tail_length() {
@@ -421,6 +423,38 @@ mod tests {
         );
         assert!(!old(encode_settings(&randomizer, &extras)).extras.boss_moat);
         assert!(!old(encode(7, &Settings::new(), &extras)).extras.boss_moat);
+    }
+
+    /// The Song of Time may lie behind a door that asked for no song.
+    #[test]
+    fn a_code_from_before_the_held_song_keeps_its_door() {
+        let closed = Settings::from([(Setting::Chests, true.into())]);
+        let open = Settings::from([
+            (Setting::Chests, true.into()),
+            (Setting::DoorOfTime, DoorOfTime::Open.into()),
+        ]);
+        let old = |code: String| {
+            let mut json = serde_json::to_value(decode(&code).unwrap()).unwrap();
+            json["settings_version"] = serde_json::to_value(SettingsVersion::MOAT_STONES).unwrap();
+            let packed = zstd::bulk::compress(json.to_string().as_bytes(), 19).unwrap();
+            decode(&format!("{PREFIX}{}", to_base64(&packed))).unwrap()
+        };
+        let code = |settings: &Settings, extras: &Extras| encode(7, settings, extras);
+        let today = decode(&code(&closed, &Extras::default())).unwrap();
+        assert!(!today.extras.songless_door);
+        let kept = old(code(&closed, &Extras::default()));
+        assert!(kept.extras.songless_door && !kept.extras.boss_moat);
+        let story = kept.settings.get(Setting::ChildStoryNeeds).unwrap();
+        assert_eq!(story, ChildStory::Stones.word());
+        let again = decode(&code(&closed, &kept.extras)).unwrap();
+        assert!(again.extras.songless_door);
+        let reroll = decode(&encode_settings(&closed, &kept.extras)).unwrap();
+        assert!(
+            !reroll.extras.songless_door,
+            "a new seed takes today's rule"
+        );
+        let open = old(code(&open, &Extras::default()));
+        assert!(!open.extras.songless_door);
     }
 
     #[test]

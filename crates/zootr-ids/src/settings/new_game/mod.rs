@@ -20,10 +20,13 @@ pub struct NewGame {
     pub vanilla: bool,
     /// A randomizer, not a Vanilla+ game ([`super::randomized`]).
     pub randomized: bool,
-    /// Beaten bosses bring Zelda's escape, as the game has it, and a Closed
-    /// Door of Time takes its song: Vanilla+, and seeds from before the
-    /// stones did ([`SettingsVersion::MOAT_STONES`]).
+    /// Zelda's escape is the game's own, and a Closed Door of Time takes its
+    /// song: Vanilla+, and seeds from before the stones brought it
+    /// ([`SettingsVersion::MOAT_STONES`]).
     pub boss_moat: bool,
+    /// A Closed Door of Time asks for no song: seeds dealt that way
+    /// ([`SettingsVersion::STORY_NEEDS`]).
+    pub songless_door: bool,
     /// How much each ammo pack gives. The game's own in no randomizer.
     pub packs: Packs,
     /// What breakables and enemies drop.
@@ -168,7 +171,28 @@ pub struct NewGame {
     pub no_randomizer_tab: bool,
 }
 
+/// What a [`DoorOfTime::Closed`] door asks of the Song of Time, once Link has
+/// the moat's gifts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DoorSong {
+    /// Played at the altar, on the Ocarina of Time, as the game has it.
+    Played,
+    /// Held, and never played.
+    #[default]
+    Held,
+    /// Nothing.
+    Unasked,
+}
+
 impl NewGame {
+    pub fn door_song(&self) -> DoorSong {
+        match (self.boss_moat, self.songless_door) {
+            (true, _) => DoorSong::Played,
+            (false, true) => DoorSong::Unasked,
+            (false, false) => DoorSong::Held,
+        }
+    }
+
     /// The enemy families Shuffled draws, by id ([`ENEMY_KINDS`]).
     pub fn enemy_kinds(&self) -> Vec<Setting> {
         let kinds = ENEMY_KINDS.map(|(id, _)| id).into_iter();

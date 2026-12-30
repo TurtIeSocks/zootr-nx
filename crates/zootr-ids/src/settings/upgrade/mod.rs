@@ -8,7 +8,10 @@ mod version;
 
 use serde_json::Value;
 
-use super::{Beans, Bombchus, BossKeys, DungeonKeys, Frogs, OpenForest, Settings, Sizes};
+use super::{
+    Beans, Bombchus, BossKeys, ChildStory, DoorOfTime, DungeonKeys, Frogs, OpenForest, Settings,
+    Sizes,
+};
 
 use crate::prices::{Mode, Part, Seller};
 use crate::settings::Setting;
@@ -90,6 +93,14 @@ pub fn keep_deal(settings: &mut Settings, from: SettingsVersion) {
 /// seed take the stones.
 pub fn boss_moat(settings: &Settings, from: SettingsVersion) -> bool {
     from < SettingsVersion::MOAT_STONES && super::randomized(settings)
+}
+
+/// Whether a seed with `settings`, saved under `from`, was dealt while a
+/// Closed Door of Time asked for no song: the song may lie behind it.
+pub fn songless_door(settings: &Settings, from: SettingsVersion) -> bool {
+    (SettingsVersion::MOAT_STONES..SettingsVersion::STORY_NEEDS).contains(&from)
+        && super::chosen::<DoorOfTime>(settings, Setting::DoorOfTime) == DoorOfTime::Closed
+        && super::randomized(settings)
 }
 
 /// Brings saved `settings` (the config, a history entry, a share code),
@@ -192,6 +203,10 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     // A setting left at the randomizer's default keeps it.
     if from < SettingsVersion::VANILLA {
         settings.fill(randomizer_defaults());
+    }
+    // The stones brought Zelda's escape in every randomizer.
+    if from < SettingsVersion::STORY_NEEDS && super::randomized(settings) {
+        settings.or_set(Setting::ChildStoryNeeds, ChildStory::Stones);
     }
     kept
 }

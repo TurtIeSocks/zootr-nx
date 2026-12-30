@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ap_seed::ApSeed;
 use crate::game::Release;
+use crate::settings::{self, Settings, SettingsVersion};
 use crate::shuffle::Fixed;
 
 /// The Colors and Audio panes' drafts, as a seed was asked for. The season
@@ -102,6 +103,10 @@ pub struct Extras {
     /// brought it ([`crate::settings::boss_moat`]), dealt under that rule.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub boss_moat: bool,
+    /// Ask no song at a Closed Door of Time: a seed from between the two
+    /// rules ([`crate::settings::songless_door`]).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub songless_door: bool,
     /// The mods switched on, top first: local folders of files in romfs
     /// layout laid over the seed (`crate::overlay`). Paths on this
     /// machine, so they stay out of the share code, as colors do.
@@ -132,6 +137,13 @@ pub struct Extras {
 impl Extras {
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
+    }
+
+    /// Keeps the rules a seed with `settings`, saved under `from`, was dealt
+    /// by and its settings don't say.
+    pub fn keep_rules(&mut self, settings: &Settings, from: SettingsVersion) {
+        self.boss_moat |= settings::boss_moat(settings, from);
+        self.songless_door |= !self.boss_moat && settings::songless_door(settings, from);
     }
 
     /// These extras without what only changes how the seed looks: what a

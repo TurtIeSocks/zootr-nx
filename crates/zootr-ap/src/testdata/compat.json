@@ -1,5 +1,5 @@
 {
-  "compat": 18,
+  "compat": 19,
   "items": {
     "1": {
       "name": "Arrows (10)"
@@ -1360,6 +1360,10 @@
       "always",
       "after-morpha"
     ],
+    "adult-story-needs": [
+      "bosses",
+      "medallions"
+    ],
     "altar-hint": "toggle",
     "anju-cucco-count": {
       "max": 7,
@@ -1441,6 +1445,10 @@
       "vanilla",
       "small",
       "matches"
+    ],
+    "child-story-needs": [
+      "bosses",
+      "stones"
     ],
     "cows": "toggle",
     "crates": "toggle",

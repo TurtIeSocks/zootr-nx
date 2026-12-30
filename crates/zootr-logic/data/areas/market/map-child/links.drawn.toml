@@ -154,7 +154,7 @@ guess = true
 
 [[link]]
 to = "ah"
-needs = "setting:door-of-time=open or ((setting:door-of-time=song or (event:moat-scene and swim)) and ((setting:door-of-time=closed and stone-moat) or (song-of-time and (setting:door-of-time=song or item:ocarina-of-time))))"
+needs = "door-of-time-open"
 via = "door"
 why = "the Door of Time, by its setting: Closed, the gifts in the moat open it, or as the game has it the Song of Time on the Ocarina of Time after them"
 evidence = [

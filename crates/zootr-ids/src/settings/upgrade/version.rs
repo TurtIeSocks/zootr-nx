@@ -49,7 +49,11 @@ impl SettingsVersion {
     /// The three Spiritual Stones bring Zelda's escape in a randomizer, where
     /// beaten bosses did ([`super::NewGame::boss_moat`]).
     pub const MOAT_STONES: Self = Self(15);
-    pub const CURRENT: Self = Self::MOAT_STONES;
+    /// What brings that escape is [`Setting::ChildStoryNeeds`], the bosses by
+    /// default, and a Closed Door of Time asks for its song again
+    /// ([`super::songless_door`]).
+    pub const STORY_NEEDS: Self = Self(16);
+    pub const CURRENT: Self = Self::STORY_NEEDS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -97,6 +101,7 @@ pub(super) fn randomizer_defaults() -> Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings::ChildStory;
 
     /// The defaults as they were, to the setting: one the Randomizer
     /// favorite took on since stays out of a seed made before it.
@@ -125,6 +130,7 @@ mod tests {
             (Setting::MenuCycling, true.into()),
             (Setting::RandomizerTab, true.into()),
             (Setting::ReturnToStart, true.into()),
+            (Setting::ChildStoryNeeds, ChildStory::Stones.into()),
         ]);
         assert_eq!(before_vanilla(), want);
     }

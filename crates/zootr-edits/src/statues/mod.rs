@@ -174,7 +174,7 @@ fn one_of(terms: &[Term], gd: &GameData, new_game: &NewGame) -> Result<Option<Ve
 }
 
 /// Whether `new_game` shuffles `soul`.
-fn waits(new_game: &NewGame, soul: &ItemName) -> bool {
+pub(crate) fn waits(new_game: &NewGame, soul: &ItemName) -> bool {
     living::waiting(new_game).any(|s| s.actor == soul)
 }
 

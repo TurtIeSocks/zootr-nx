@@ -20,6 +20,8 @@ pub const OPTIONS: &[Setting] = &[
     Setting::KakarikoGateLetter,
     Setting::MetZelda,
     Setting::DoorOfTime,
+    Setting::ChildStoryNeeds,
+    Setting::AdultStoryNeeds,
     Setting::JabuOpen,
     Setting::RutoInJabu,
     Setting::OpenWaterfall,

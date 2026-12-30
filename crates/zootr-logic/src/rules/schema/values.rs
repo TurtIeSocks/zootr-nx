@@ -6,7 +6,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 
 use super::super::files::{self, Ability};
-use super::super::{ALWAYS, BOSS_MOAT, Book, RANDOMIZER, STONE_MOAT, kinds, rooms};
+use super::super::{
+    ALWAYS, Book, DOOR_SONG_HELD, DOOR_SONG_PLAYED, DOOR_SONG_UNASKED, RANDOMIZER, kinds, rooms,
+};
 use crate::logic::regions::bare_map;
 use crate::vocab::{Beat, Deed, Event, Item, Place, place_word};
 
@@ -83,10 +85,17 @@ pub(in crate::rules) fn needs() -> Values {
     out.push("child", "Link is a child");
     out.push("adult", "Link is an adult");
     out.push(RANDOMIZER, "A randomizer, not a Vanilla+ game");
-    out.push(STONE_MOAT, "The Spiritual Stones bring the moat scene");
     out.push(
-        BOSS_MOAT,
-        "Beaten bosses bring it: no randomizer, or an old seed",
+        DOOR_SONG_PLAYED,
+        "A Closed Door of Time takes its song at the altar: no randomizer, or an old seed",
+    );
+    out.push(
+        DOOR_SONG_HELD,
+        "A Closed Door of Time asks for its song held",
+    );
+    out.push(
+        DOOR_SONG_UNASKED,
+        "A Closed Door of Time asks for no song: an old seed",
     );
     for file in [files::ABILITIES, crate::damage::breaks::FILE] {
         let mut built = super::super::data::tree().iter();

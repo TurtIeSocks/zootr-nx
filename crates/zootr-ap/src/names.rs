@@ -308,7 +308,7 @@ mod tests {
         assert_eq!(asked[Setting::SheikLightArrowsHint.word()].len(), 1);
         // Zelda and the soldier.
         assert_eq!(asked[Setting::OcarinaOfTimeHint.word()].len(), 1);
-        assert_eq!(asked[Setting::AltarHint.word()].len(), 9);
+        assert_eq!(asked[Setting::AltarHint.word()].len(), 10);
         // The stone bird's eight hours all ask for the Sun's Song: one ask.
         assert_eq!(asked[Setting::StoneBirdHint.word()].len(), 1);
         // A boss key and the ring it may be on, apart: a ring may not hold it.

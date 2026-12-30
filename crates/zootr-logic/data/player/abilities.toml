@@ -205,6 +205,22 @@ double-jump = "item:rocs-feather and setting:shuffle-jump=on"
 # moves him, or the Great Deku Tree is done.
 forest-exit-open = "setting:open-forest=exit-only or setting:open-forest=open or (beat:gohma and soul-exit-guard)"
 
+# The Door of Time stands open. Closed, that's the gifts in the moat, reached
+# with a swim, and the Song of Time held. A seed from before that asks no song,
+# and the game itself has it played at the altar, on the Ocarina of Time. At
+# Song nothing else is asked, and either ocarina plays it.
+# The moat stands apart, so `logic quest-gates` sees it.
+door-of-time-open = "setting:door-of-time=open or ((setting:door-of-time=song or (event:moat-scene and swim)) and ((setting:door-of-time=song and song-of-time) or (setting:door-of-time=closed and (door-song-unasked or (door-song-played and song-of-time and item:ocarina-of-time) or (door-song-held and item:song-of-time)))))"
+
+# What the story waits on, by Child and Adult Story Needs: the bosses beaten,
+# or the stones and medallions they hold in the game. In turn, Zelda's escape
+# over the drawbridge, Sheik's Prelude of Light, burning Kakariko with its
+# Nocturne, and Zelda's Light Arrows.
+escape-due = "(setting:child-story-needs=bosses and beat:gohma and beat:king-dodongo and beat:barinade) or (setting:child-story-needs=stones and item:kokiri-emerald and item:goron-ruby and item:zora-sapphire)"
+prelude-due = "(setting:adult-story-needs=bosses and beat:phantom-ganon) or (setting:adult-story-needs=medallions and item:forest-medallion)"
+kakariko-burns = "(setting:adult-story-needs=bosses and beat:phantom-ganon and beat:volvagia and beat:morpha) or (setting:adult-story-needs=medallions and item:forest-medallion and item:fire-medallion and item:water-medallion)"
+light-arrows-due = "(setting:adult-story-needs=bosses and beat:bongo-bongo and beat:twinrova) or (setting:adult-story-needs=medallions and item:shadow-medallion and item:spirit-medallion)"
+
 # Lake Hylia is full for adult Link: Morpha fell, or the setting fills it.
 lake-full = "setting:lake-refilled or beat:morpha"
 

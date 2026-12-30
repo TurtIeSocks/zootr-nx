@@ -77,16 +77,17 @@ hash = 15019753598795808613
 name = "Market Sheik at Temple"
 place = "market-adult"
 era = "adult"
-needs = "beat:phantom-ganon"
+needs = "prelude-due"
+quest-gate-ok = "Phantom Ganon promises the step, and by Medallions the seed has the scene ask for the medallion instead (sages.rs)"
 
-# Zelda in the Temple of Time, after the last two temples. It needs what
+# Zelda in the Temple of Time. It needs what
 # its vanilla source does.
 [[check]]
 hash = 13737156624680648007
 name = "Market ToT Light Arrows Cutscene"
 place = "market-adult"
 era = "adult"
-needs = "beat:bongo-bongo and beat:twinrova"
+needs = "light-arrows-due"
 
 # The Beggar buys a bottled bug, fish or Blue Fire, in the Market as a
 # child or in Kakariko as an adult. A child fills a bottle with a bug from

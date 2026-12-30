@@ -502,7 +502,9 @@ mod tests {
             [
                 Setting::Logic,
                 Setting::StartingAge,
-                Setting::RedeadsNeedSunsSong
+                Setting::RedeadsNeedSunsSong,
+                Setting::ChildStoryNeeds,
+                Setting::AdultStoryNeeds
             ]
         );
         assert_eq!(
