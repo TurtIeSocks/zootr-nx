@@ -120,6 +120,8 @@ fn outcome(name: &str, touch: Touch, reached: bool, flags: bool, gone: bool) -> 
     match kinds::kind_of(name)?.act? {
         Act::Through { .. } => said(touch == Touch::Entered, Outcome::Entered),
         Act::Break { .. } => said(reached && gone, Outcome::Broke),
+        // What fell lies beside it: the use itself shows nothing.
+        Act::Shake { .. } => None,
         Act::Face { .. } if kinds::is_chest(name) || kinds::is_lock(name) => said(
             (touch == Touch::Event && flags) || (reached && gone),
             Outcome::Opened,

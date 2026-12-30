@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use ounce_romfs::Romfs;
 
-use super::drive::{Drive, SLIDE, Sense, TAP_MS};
+use super::drive::{Drive, SLIDE, SPEED, Sense, TAP_MS};
 use super::here;
 use super::went::{Done, Reason, Went};
 use crate::dev::{Dev, camera};
@@ -115,7 +115,7 @@ pub(super) fn stand_from(
 ) -> (Option<Side>, [f32; 3]) {
     let at = placement.pose.at;
     match act {
-        Act::Face { .. } | Act::Break { .. } => {
+        Act::Face { .. } | Act::Break { .. } | Act::Shake { .. } => {
             let footed = |p: &[f32; 3]| footed(graph, at[1], *p);
             let walked = |p: &[f32; 3]| route::plan(graph, link, *p).is_ok();
             let sides = use_spots(placement, act, first, then);
@@ -143,7 +143,7 @@ pub(crate) fn use_spots(
     first: Side,
     then: &[Side],
 ) -> Vec<(Side, [f32; 3])> {
-    let (Act::Face { stand } | Act::Break { stand, .. }) = act else {
+    let (Act::Face { stand } | Act::Break { stand, .. } | Act::Shake { stand, .. }) = act else {
         return vec![];
     };
     let pose = warp::facing(&placement.name, &placement.pose);
@@ -211,15 +211,35 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         // box's roll went off sideways and climbed it (Mac, 2026-11-14).
         self.input.press("ZL")?;
         std::thread::sleep(self.settle);
-        for &(buttons, ms) in by {
-            self.input.hold(buttons, ms)?;
-        }
-        std::thread::sleep(self.settle);
+        self.deal(by)?;
         self.steer_at(at)?;
         if !self.sense.state()?.event {
             self.input.press("A")?;
         }
         self.event()
+    }
+
+    /// Run at the thing at `at` with `by`, squared up to it: a trunk is
+    /// narrow, and from as far off as [`Drive::face`] allows, two rolls of
+    /// four went past it (Hyrule Field, other machine, 2026-12-29).
+    fn bonk(&mut self, at: [f32; 3], stand: f32, by: Blow) -> Result<()> {
+        self.face(at)?;
+        self.sense.square_up(&mut *self.input, at)?;
+        let Some((&(run, ms), roll)) = by.split_first() else {
+            return Ok(());
+        };
+        let off = flat(self.sense.link()?, at);
+        self.input.hold(run, run_up(ms, off - stand))?;
+        self.deal(roll)
+    }
+
+    /// Hold each of `by` in turn, then wait for Link to stop.
+    fn deal(&mut self, by: Blow) -> Result<()> {
+        for &(buttons, ms) in by {
+            self.input.hold(buttons, ms)?;
+        }
+        std::thread::sleep(self.settle);
+        Ok(())
     }
 
     /// Whether an event started within the wait.
@@ -264,7 +284,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
         let (short, reach) = match act {
             Act::Face { .. } => (Some(off), REACH),
             // A roll's run-up starts further off than REACH.
-            Act::Break { stand, .. } => (Some(off), REACH.max(stand)),
+            Act::Break { stand, .. } | Act::Shake { stand, .. } => (Some(off), REACH.max(stand)),
             _ => (went.left, REACH),
         };
         let reached = within_reach(&went, short, reach);
@@ -286,6 +306,10 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
                 self.event()?
             }
             (_, Act::Break { by, .. }) if reached => self.smash(placement.pose.at, by)?,
+            (_, Act::Shake { stand, by }) if reached => {
+                self.bonk(placement.pose.at, stand, by)?;
+                self.event()?
+            }
             (_, Act::Through { .. }) if reached => self.through(placement.pose.at, spot)?,
             (Done::Arrived, Act::Over) => self.event()?,
             // Walking onto an item starts its event before the walk is over.
@@ -360,6 +384,17 @@ pub(crate) fn used_in<M: Memory, I: Input>(
     Drive::new(dev, input).touch(&level.graph(), placement, shot)
 }
 
+/// The least a run-up runs before its roll, in ms: [`kinds::ROLL`]'s.
+const LEAST_RUN: f32 = 100.0;
+
+/// How long to run up from `further` m past the spot a run-up of `ms` is
+/// for, so the roll starts as far off as it would from there. The taps that
+/// square Link up walk him nearer, and a run-up as long as ever had him up
+/// against the trunk before he rolled (other machine, 2026-12-29).
+fn run_up(ms: u64, further: f32) -> u64 {
+    (ms as f32 + further / SPEED * 1000.0).max(LEAST_RUN) as u64
+}
+
 /// How far off `target` `face` may leave Link, in degrees: finer than the
 /// stick's eighths, which turn him by 45.
 const FINE: f32 = 4.0;
@@ -400,8 +435,28 @@ impl fmt::Display for Faced {
     }
 }
 
-/// Up to [`FINE_TURNS`] turns by the camera ([`camera::face`]) until Link faces
-/// `target` within [`FINE`] degrees: whether he does, and how far off it is,
+/// Up to [`FINE_TURNS`] turns by the camera ([`camera::face`]) until Link
+/// faces `at` within [`FINE`] degrees: how far off his facing it is after,
+/// in degrees. Once even when he faces it already, so the camera ends behind
+/// him and the stick is his. Never by ZL: it turned him to an enemy in
+/// reach, up to 170 degrees off (Hyrule Field, 2026-12-23).
+pub(super) fn square_up<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    at: [f32; 3],
+) -> Result<f32> {
+    let mut astray = 0.0;
+    for _ in 0..FINE_TURNS {
+        camera::face(dev, input, at)?;
+        astray = clockwise(dev.yaw()?, dev.link()?, at).abs().to_degrees();
+        if faces(astray) {
+            break;
+        }
+    }
+    Ok(astray)
+}
+
+/// [`square_up`] to `target`: whether Link faces it, and how far off it is,
 /// flat. Afloat it's the same: the game's heading was his actor's in
 /// all 24 turns of a run there (Mac, 2026-12-23).
 pub fn faced<M: Memory, I: Input>(
@@ -415,19 +470,8 @@ pub fn faced<M: Memory, I: Input>(
     let level = here::level(dev, romfs)?;
     let swimming = !gear::iron(dev)? && level.graph().in_water(dev.link()?);
     let before = dev.yaw()?;
-    let astray =
-        || -> Result<f32> { Ok(clockwise(dev.yaw()?, dev.link()?, at).abs().to_degrees()) };
-    // Once even when he faces it already, so the camera ends behind him and
-    // the stick is his. Never by ZL: it turned him to an enemy in reach, up
-    // to 170 degrees off (Hyrule Field, 2026-12-23).
-    for _ in 0..FINE_TURNS {
-        camera::face(dev, input, at)?;
-        if faces(astray()?) {
-            break;
-        }
-    }
+    let astray = square_up(dev, input, at)?;
     let (after, link) = (dev.yaw()?, dev.link()?);
-    let astray = astray()?;
     Ok(Faced {
         target: target.to_string(),
         facing: faces(astray),
@@ -447,7 +491,7 @@ mod tests {
     use std::path::Path;
     use zootr_derive::nav::fixture::{mesh, placed, quad};
     use zootr_derive::nav::graph::step_up;
-    use zootr_derive::nav::kinds::{ROLL, SWORD, THROW};
+    use zootr_derive::nav::kinds::{BONK, ROLL, SWORD, THROW};
     use zootr_game::known::actor;
     use zootr_game::warp::Side;
 
@@ -467,7 +511,7 @@ mod tests {
             );
             assert!(said.ends_with("`climb` takes it"), "{said}");
         }
-        let tree = refusal("Obj_FakeTree");
+        let tree = refusal("Obj_FakeDekuTree");
         assert!(tree.ends_with("`use` knows how to use"), "{tree}");
     }
 
@@ -609,6 +653,32 @@ mod tests {
         assert!(off < 0.5, "{:?} is {off} m off its spot", world.at);
         assert_eq!(presses.last().map(String::as_str), Some("A"), "{presses:?}");
         presses.clone()
+    }
+
+    #[test]
+    fn a_run_up_from_nearer_is_shorter() {
+        let far = run_up(250, 0.0);
+        assert_eq!(far, 250);
+        assert!((100..far).contains(&run_up(250, -0.4)));
+        assert!(run_up(250, 0.4) > far);
+        assert_eq!(run_up(250, -2.0), 100);
+    }
+
+    /// Squared up, as the stick's eighths leave him up to 20 degrees wide of
+    /// it. A trunk stands on: a step onto its spot would push Link into it,
+    /// and an A there roll him at it again.
+    #[test]
+    fn a_tree_is_rolled_into_and_left_standing() {
+        needs_names!();
+        let tree = placed(actor::OBJ_TREE_A_01, Some(77), [10.0, 0.0, 2.0]);
+        let (used, eyes) = touched(&tree, |_| {});
+        assert!(used.reached, "{used:?}");
+        let world = eyes.0.borrow();
+        let blow: Vec<&str> = BONK.iter().map(|&(b, _)| b).collect();
+        let last = &world.presses[world.presses.len() - blow.len()..];
+        assert_eq!(last, blow, "{:?}", world.presses);
+        let astray = clockwise(world.yaw, world.at, tree.pose.at).abs();
+        assert!(faces(astray.to_degrees()), "{astray} rad off");
     }
 
     #[test]
@@ -802,8 +872,8 @@ mod tests {
     }
 
     #[test]
-    fn a_tree_has_no_use() {
-        let tree = placed("Tree_FakeKokiri", Some(1), [10.0, 0.0, 2.0]);
+    fn the_deku_tree_has_no_use() {
+        let tree = placed("Land_FakeDekuTree", Some(1), [10.0, 0.0, 2.0]);
         let room = mesh(&[quad(0.0, 0.0, 20.0, 4.0, 0.0)]);
         let graph = Graph::build(&room, &[], step_up());
         let (eyes, mut hands) = sim::start([2.0, 0.0, 2.0], 0.0);

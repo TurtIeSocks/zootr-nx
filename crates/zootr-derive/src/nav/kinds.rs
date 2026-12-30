@@ -49,6 +49,9 @@ pub enum Act {
     /// turn (the sword, a roll), then step onto its spot: it breaks where
     /// it stands and drops what it held there.
     Break { stand: f32, by: Blow },
+    /// Stand `stand` m off it, face it and hold each of `by` in turn: it
+    /// stands on, and what it held falls beside Link.
+    Shake { stand: f32, by: Blow },
     /// Stand `stand` m before it and walk through. A doesn't open it.
     Through { stand: f32 },
     /// Walk over it.
@@ -68,6 +71,11 @@ pub const SWORD: Blow = &[("Y", PRESS)];
 /// run-up is enough: from 3 m with a longer run, the roll ended short of
 /// the box (Market guard house, Mac, 2026-11-15).
 pub const ROLL: Blow = &[("LUp", 100), ("LUp+A", 400)];
+
+/// A running roll into a trunk, both ages': the run-up is longer than a
+/// box's, and Link bonks 1.5 m off its middle. Six of six from 2.6 to 2.9 m
+/// off, and a miss as a child from 3 m (other machine, 2026-12-29).
+pub const BONK: Blow = &[("LUp", 250), ("LUp+A", 150), ("LUp", 400)];
 
 /// A to lift a rock over Link's head, held until the lift is over (an A
 /// sooner is lost), then A to throw it: it breaks where it lands, a step
@@ -163,7 +171,16 @@ const KINDS: &[Kind] = &[
     kind("Climbable", CLIMB_WALL, None),
     kind("ClimbWall", CLIMB_WALL, None),
     kind("ClimbPlayer", CLIMB_WALL, None),
-    kind("Tree", "tree", None),
+    // Nothing shakes the Deku Tree.
+    kind("DekuTree", "tree", None),
+    kind(
+        "Tree",
+        "tree",
+        Some(Act::Shake {
+            stand: 2.6,
+            by: BONK,
+        }),
+    ),
     kind("Cliff", "cliff", None),
     kind("Interior", "house", None),
     kind("House", "house", None),
@@ -411,7 +428,12 @@ mod tests {
         }
         assert_eq!(act("Item_G"), Some(Act::Over));
         assert_eq!(act(item::OBJ_BOTTLE_LETTER), Some(Act::Over));
-        assert_eq!(act("Tree_FakeKokiri"), None);
+        let bonk = Act::Shake {
+            stand: 2.6,
+            by: BONK,
+        };
+        assert_eq!(act(actor::OBJ_TREE_A_01), Some(bonk));
+        assert_eq!(act(actor::LAND_KOKIRI_DEKU_TREE_A_01), None);
     }
 
     #[test]
