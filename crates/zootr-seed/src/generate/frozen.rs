@@ -35,7 +35,8 @@ pub(super) fn pin(romfs: &Romfs, new_game: &mut Rolled, report: &Report) -> Resu
             .map(|d| (d.id.as_str(), d.dungeon.as_str()))
             .collect();
         let doors = Entrances::known(&table, &shuffle, &known)?;
-        let hidden: Vec<&str> = (shuffle.shuffled(&table)?.into_iter())
+        let laid = Shuffle::laid(new_game, &doors);
+        let hidden: Vec<&str> = (laid.shuffled(&table)?.into_iter())
             .map(|e| table.exit(e).id.as_str())
             .filter(|id| doors.hidden(id))
             .collect();

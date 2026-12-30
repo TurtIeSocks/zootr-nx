@@ -72,7 +72,11 @@ impl Entrances {
                 for &exit in exits {
                     let targets =
                         (besides(exit).into_iter()).map(|b| id(table.exit(b).pair.unwrap_or(b)));
-                    self.open.entry(id(exit)).or_default().extend(targets);
+                    let targets: Vec<String> = targets.collect();
+                    for exit in self.along(table, exit) {
+                        let open = self.open.entry(id(exit)).or_default();
+                        open.extend(targets.iter().cloned());
+                    }
                 }
             };
             open(lane.sources(), &|exit| lane.besides(exit));

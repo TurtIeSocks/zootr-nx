@@ -453,6 +453,7 @@ fn rolled_overworld_layouts_build() {
             spawns: false,
             songs: false,
             owls: false,
+            water_apart: false,
         };
         for _ in 0..3 {
             let rolled = Entrances::roll(table, shuffle, &[], &mut rng).unwrap();

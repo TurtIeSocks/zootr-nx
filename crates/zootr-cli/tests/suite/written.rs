@@ -353,8 +353,8 @@ pub fn ways() -> Option<&'static Mod> {
             ..Extras::default()
         };
         let romfs = zootr_game::game::dev_dump()?;
-        // 12 is beaten with its second layout: 7 takes 36 of them.
-        Some(Mod::of(romfs, 12, "suite-ways", settings, extras))
+        // 8's first doors are turned down before anything is placed.
+        Some(Mod::of(romfs, 8, "suite-ways", settings, extras))
     })
 }
 

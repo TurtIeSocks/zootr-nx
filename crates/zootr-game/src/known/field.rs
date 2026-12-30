@@ -568,6 +568,7 @@ pub const INV_BOOL_MODULE: &Name = &n!(0x079f87261734a06e);
 pub const IS_ABLE_TO_GET_BAG_IF_GET: &Name = &n!(0xa6e8fe7b6e3336f3);
 pub const IS_AFTER: &Name = &n!(0x7a0db6d66915aef9);
 pub const IS_ALTERNATIVE_GAME_DATA_BOOL: &Name = &n!(0xa62ab53ae5495236);
+pub const IS_CHANGABLE_AIR_POS: &Name = &n!(0xe3d9251bcee632f0);
 pub const IS_ANIME_DRIVEN: &Name = &n!(0x7f945599a699d0f1);
 pub const IS_ANONYMOUS: &Name = &n!(0x8a3152ec3c390f3e);
 pub const IS_BEFORE: &Name = &n!(0xfc3d9283934acbce);

@@ -96,7 +96,7 @@ impl Reads {
         spoken: &[Dedicated],
     ) -> Result<Self> {
         // Any shuffle rewrites doors, and each target it lists reveals.
-        let shuffle = entrances::Shuffle::of(new_game);
+        let shuffle = entrances::Shuffle::laid(new_game, &new_game.entrances);
         let doors = match shuffle.any() {
             false => None,
             true => {

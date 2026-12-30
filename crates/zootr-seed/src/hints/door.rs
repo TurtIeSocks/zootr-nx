@@ -49,15 +49,15 @@ pub struct Named {
 }
 
 /// Each way a hint could tell of, by its place in `table`: the dungeons'
-/// front doors and the ways between overworld areas. None for one whose
-/// ends differ by Link's age, which no line says truly for both.
-pub fn named(table: &Table, arrivals: &Arrivals) -> Vec<(usize, Option<Named>)> {
+/// front doors and the ways between overworld areas, the water of one only when
+/// it leads apart from its land. None for one whose ends differ by Link's
+/// age, which no line says truly for both.
+pub fn named(table: &Table, arrivals: &Arrivals, water_apart: bool) -> Vec<(usize, Option<Named>)> {
     (0..table.exits().len())
         .filter(|&i| {
-            matches!(
-                table.exit(i).kind,
-                ExitKind::Overworld | ExitKind::Dungeon(Role::Into(_))
-            )
+            let kind = table.exit(i).kind;
+            matches!(kind, ExitKind::Overworld | ExitKind::Dungeon(Role::Into(_)))
+                || (water_apart && kind == ExitKind::Water)
         })
         .map(|i| {
             let exit = table.exit(i);
@@ -101,7 +101,7 @@ pub fn drawn(
     seed: u64,
     area_name: impl Fn(&str) -> String,
 ) -> Result<Vec<Hint>> {
-    let shuffle = Shuffle::of(new_game);
+    let shuffle = Shuffle::laid(new_game, entrances);
     if new_game.entrance_hints == 0 || !shuffle.any() {
         return Ok(vec![]);
     }
@@ -120,7 +120,7 @@ fn hintable(
     arrivals: &Arrivals,
     area_name: impl Fn(&str) -> String,
 ) -> Result<Vec<Way>> {
-    let named = named(table, arrivals);
+    let named = named(table, arrivals, shuffle.water_apart);
     let printed = |n: &Named| (area_name(&n.from), area_name(&n.vanilla));
     let mut uses: BTreeMap<(String, String), usize> = BTreeMap::new();
     for n in named.iter().filter_map(|(_, n)| n.as_ref()) {
@@ -253,6 +253,7 @@ pub(super) mod tests {
         grottos: false,
         songs: false,
         owls: false,
+        water_apart: false,
     };
 
     #[test]
@@ -357,8 +358,10 @@ pub(super) mod tests {
     fn a_door_end_is_named_by_the_pause_map_area() {
         let Some(romfs) = dev_dump() else { return };
         let table = Table::read(&romfs).unwrap();
-        let named = named(&table, &Arrivals::read(&romfs).unwrap());
-        assert_eq!(named.len(), 60);
+        let arrivals = Arrivals::read(&romfs).unwrap();
+        assert_eq!(super::named(&table, &arrivals, true).len(), 60);
+        let named = named(&table, &arrivals, false);
+        assert_eq!(named.len(), 58);
         let of = |row: &str| {
             (named.iter())
                 .find(|(i, _)| table.exit(*i).row() == row)
@@ -375,17 +378,27 @@ pub(super) mod tests {
 
     #[test]
     fn two_exits_with_one_name_pair_are_never_hinted() {
-        let Some((table, rolled, arrivals, names)) = rolled(BOTH, 3) else {
-            return;
-        };
-        let ways = hintable(&table, &rolled, &BOTH, &arrivals, |a| names.area(a)).unwrap();
-        let pairs: BTreeSet<_> = ways.iter().map(|w| (&w.from, &w.vanilla)).collect();
-        assert_eq!(pairs.len(), ways.len());
         let river = |w: &Way| w.from == "HyruleField" && w.vanilla == "ZoraRiver";
-        assert!(!ways.iter().any(river), "the river's two ways in");
-        // One name for every area leaves nothing to tell two ways apart.
-        let same = hintable(&table, &rolled, &BOTH, &arrivals, |_| "Fake".into()).unwrap();
-        assert_eq!(same, []);
+        let apart = Shuffle {
+            water_apart: true,
+            ..BOTH
+        };
+        // The river's water is its land's way in, or a second one by its name
+        // in a layout that keeps it apart.
+        for (shuffle, rivers) in [(BOTH, 1), (apart, 0)] {
+            let Some((table, rolled, arrivals, names)) = rolled(shuffle, 3) else {
+                return;
+            };
+            let hintable = |area_name: &dyn Fn(&str) -> String| {
+                hintable(&table, &rolled, &shuffle, &arrivals, area_name).unwrap()
+            };
+            let ways = hintable(&|a| names.area(a));
+            let pairs: BTreeSet<_> = ways.iter().map(|w| (&w.from, &w.vanilla)).collect();
+            assert_eq!(pairs.len(), ways.len());
+            assert_eq!(ways.iter().filter(|w| river(w)).count(), rivers);
+            // One name for every area leaves nothing to tell two ways apart.
+            assert_eq!(hintable(&|_| "Fake".into()), []);
+        }
     }
 
     #[test]
@@ -453,7 +466,7 @@ pub(super) mod tests {
     fn every_door_line_fits_a_page_in_every_language() {
         let Some(romfs) = dev_dump() else { return };
         let table = Table::read(&romfs).unwrap();
-        let named = named(&table, &Arrivals::read(&romfs).unwrap());
+        let named = named(&table, &Arrivals::read(&romfs).unwrap(), false);
         let ends: Vec<Named> = named.into_iter().filter_map(|(_, n)| n).collect();
         for rel in text::archives(&romfs).unwrap() {
             let data = romfs.read(&rel).unwrap();

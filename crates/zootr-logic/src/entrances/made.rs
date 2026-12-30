@@ -306,6 +306,8 @@ pub(super) fn aimed(like: &Block, arrival: &str) -> Block {
     for (key, value) in BLOCK.iter().zip(&mut block) {
         if *key == field::NEXT_START_POS_NAME {
             *value = Some(Byml::String(arrival.into()));
+        } else if *key == field::IS_CHANGABLE_AIR_POS {
+            *value = None;
         }
     }
     block

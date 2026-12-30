@@ -35,6 +35,7 @@ mod spawns;
 pub mod starter;
 mod table;
 pub mod warps;
+mod water;
 
 pub use made::module as set_module;
 pub use roll::{Entrances, Shuffle};
@@ -47,8 +48,11 @@ const DOOR_ACTOR: &ActorName = actor::FIELD_AND_DUNGEON_ENTRANCE_EVENT_REQUEST_A
 
 /// The fields that say where a door leads. A moved door takes all of them
 /// from the door it stands in for, and drops any that one lacks. The init
-/// event is the destination's first-arrival scene, so it moves too.
-pub const BLOCK: [&Name; 7] = [
+/// event is the destination's first-arrival scene, so it moves too. So does
+/// the air field: it says the destination has a second spot, at the surface,
+/// for a Link who swims there without the Iron Boots. A door that sends him
+/// to a spot its destination lacks can leave the screen black.
+pub const BLOCK: [&Name; 8] = [
     field::NEXT_BANC_PARAM_NAME_CHILD,
     field::NEXT_BANC_PARAM_NAME_ADULT,
     field::NEXT_START_POS_NAME,
@@ -56,6 +60,7 @@ pub const BLOCK: [&Name; 7] = [
     field::IS_ALTERNATIVE_GAME_DATA_BOOL,
     field::INIT_EVENT_NAME,
     field::INIT_EVENT_FLAG,
+    field::IS_CHANGABLE_AIR_POS,
 ];
 
 /// The dungeons whose doors `mode` shuffles.
