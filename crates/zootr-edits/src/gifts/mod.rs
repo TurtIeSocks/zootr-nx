@@ -190,7 +190,7 @@ pub fn give_all(
         };
         let given = item != gift.item
             || (matches!(gift.how, How::Cut { .. }) && rules.skip_lessons)
-            || (gift.is_reward() && gift.dealt(on))
+            || ((gift.is_reward() || gift.is_pedestal()) && gift.dealt(on))
             || (gift.is_sale() && drops.contains_key(&gift.hash()))
             || placement != GrantAt::Scene;
         let took = match (given, &gift.how) {
@@ -222,7 +222,7 @@ pub fn give_all(
         let shop = gift.is_sale() && !drops.contains_key(&gift.hash());
         if leveled && !pocket && !shop {
             // The grant moved to the caller when its scene can't play.
-            let at = given.then(|| moved_to(gift, placement)).flatten();
+            let at = given.then(|| moved_to(gift, item, placement)).flatten();
             if at.is_some() && placement == GrantAt::Scene {
                 apart.insert(gift.hash());
             }
@@ -364,7 +364,9 @@ fn give(
             How::Frogs { song } => {
                 frogs::thank(flow, flows, song, item, found()?).map(|g| took = vec![g])
             }
-            How::Pedestal => pedestal::in_draw(romfs, flow, flows, item).map(|g| took = vec![g]),
+            How::Pedestal => {
+                pedestal::in_draw(romfs, flow, item).map(|g| took = g.into_iter().collect())
+            }
             How::Sale {
                 call,
                 sold,
@@ -386,18 +388,20 @@ fn give(
             )
             .map(|t| took = t),
         })?;
-        if let How::Sale { by, .. } = gift.how {
-            let (_, shop) = sales::around(by);
-            rewrites.edit(SIMPLE_SHOP, shop)?;
+        match gift.how {
+            How::Sale { by, .. } => rewrites.edit(SIMPLE_SHOP, sales::around(by).1)?,
+            How::Pedestal if item != gift.item => {
+                rewrites.edit(pedestal::RAISED, pedestal::untold)?
+            }
+            _ => {}
         }
     }
-    if let Some(to) = moved_to(gift, placement) {
-        rewrites.edit(to, |f| {
-            match (gift.is_pedestal(), placement == GrantAt::Pocket) {
-                (true, _) => pedestal::in_swap(romfs, f, flows, item),
-                (false, true) => grant_before_save(f, flows, item),
-                (false, false) => grant_after(f, flows, gift.flow, item),
-            }
+    if let Some(to) = moved_to(gift, item, placement) {
+        rewrites.edit(to, |f| match (gift.is_pedestal(), placement) {
+            (true, GrantAt::Scene) => pedestal::in_wake(romfs, f, flows, item),
+            (true, _) => pedestal::in_swap(romfs, f, flows, item),
+            (false, GrantAt::Pocket) => grant_before_save(f, flows, item),
+            (false, _) => grant_after(f, flows, gift.flow, item),
         })?;
     }
     if let Some((callee, entry)) = back {

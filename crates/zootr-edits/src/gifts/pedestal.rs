@@ -1,8 +1,13 @@
 //! Master Sword shuffle: the pedestal's first pull is a check, as Ship's.
-//! The Door of Time's first pull grants the sword with no window. With the
-//! door open that pull is the plain swap, which grants nothing, so the swap
-//! gives it once. An adult start waits for that swap too, as a child start
-//! does: he starts with the Master Sword only through the start inventory.
+//! The Door of Time's first pull names the sword in one scene and grants it
+//! behind the next. A sword left there is given as the game does. Anything
+//! else is given as Link wakes in the future, where its window and its count
+//! show, and the pull says nothing.
+//!
+//! With the door open that pull is the plain swap, which grants
+//! nothing, so the swap gives it once. An adult start waits for that swap
+//! too, as a child start does: he starts with the Master Sword only through
+//! the start inventory.
 //!
 //! In a randomizer, the swap back to child equips the Kokiri Sword only
 //! while Link holds it (#643).
@@ -19,6 +24,12 @@ const SWORD: &ItemName = item::WEAPON_SWORD_MASTER;
 const KOKIRI: &ItemName = item::WEAPON_SWORD_KOKIRI;
 /// The wake-up scene after a pull to adult.
 const WAKE: &FlowName = scene::TIME_TEMPLE_0085;
+/// The scene of the first pull with the door closed.
+pub(super) const RAISED: &FlowName = scene::TIME_TEMPLE_0030;
+/// Where Link wakes after that pull, his gauges back on the screen.
+pub(super) const WOKEN: &FlowName = flow::ALL_SAGE;
+/// Set once he's there.
+const WOKE: &FlagName = flag::MARKET_CHILD_FIRSTTIME_GOTO_ADULT;
 const POSE: (&ActorName, &EntryName) = (
     actor::PLAYER_EVENT,
     entry::EVENT_TRIGGER_PLAYER_REQUEST_CREATE_DYNAMIC_EQUIPMENT_NO_RELATION_POUCH,
@@ -44,27 +55,39 @@ fn granting(
     models(flows)?.push(flow, string(item), Some(set))
 }
 
-/// The first pull with the door closed: its sword grant gives `item`, with
-/// a window. Returns the grant.
-pub(super) fn in_draw(
+/// The first pull with the door closed: its sword grant sets [`GOT`] when the
+/// pedestal holds the sword, and is taken out when it holds another `item`,
+/// which [`in_wake`] gives. Returns the grant left.
+pub(super) fn in_draw(romfs: &Romfs, flow: &mut Flowchart, item: &ItemName) -> Result<Option<u16>> {
+    let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
+    let at = flows::one(flow, at, format_args!("grants of {SWORD}"))?;
+    if item != SWORD {
+        return flows::step_over(flow, at).map(|()| None);
+    }
+    let next = flow.next(at);
+    let set = crate::chest_levels::setter(romfs)?.mark(flow, string(GOT), next)?;
+    flow.link(Link::Next(at), Some(set))?;
+    Ok(Some(at))
+}
+
+/// Give `item` as Link wakes after the first pull.
+pub(super) fn in_wake(
     romfs: &Romfs,
     flow: &mut Flowchart,
     flows: &Flows,
     item: &ItemName,
-) -> Result<u16> {
-    let at = flows::running_on(flow, GRANT, ACTOR, SWORD);
-    let at = flows::one(flow, at, format_args!("grants of {SWORD}"))?;
+) -> Result<()> {
+    let woke = flows::running_on(flow, SET_BOOL, GAME_DATA, WOKE);
+    let at = flows::one(flow, woke, format_args!("sets of {WOKE}"))?;
     let next = flow.next(at);
-    let callers = flow.links_to(at);
-    let first = granting(
+    let grant = granting(
         flow,
         flows,
         &crate::chest_levels::setter(romfs)?,
         item,
         next,
     )?;
-    relink(flow, at, callers, first)?;
-    Ok(first)
+    flow.link(Link::Next(at), Some(grant))
 }
 
 /// The plain swap: before the equipment swap, give `item` once.
@@ -121,6 +144,14 @@ fn posed(flow: &mut Flowchart, held: &Model) -> Result<()> {
         .try_for_each(|at| while_held(flow, at, held, SWORD))
 }
 
+/// The first pull's scene opens the sword's get window, apart from its
+/// grant: take it out.
+pub(super) fn untold(flow: &mut Flowchart) -> Result<()> {
+    let told = calls_to(flow, &[call(POUCH, WINDOW)]);
+    let at = flows::one(flow, told, format_args!("windows of {SWORD}"))?;
+    flows::step_over(flow, at)
+}
+
 /// The equipment swap's own pouch question, as a model.
 pub(super) fn held(romfs: &Romfs) -> Result<Model> {
     let f = flows::timeline(romfs, GEAR)?;
@@ -155,6 +186,7 @@ mod tests {
     use crate::gifts::tests::{given_all, written};
     use crate::known::item;
     use crate::settings::{At, DoorOfTime};
+    use zootr_content::notice::POPUP;
 
     fn on(ids: &[At]) -> Words {
         Words::of(ids.iter().copied())
@@ -194,25 +226,57 @@ mod tests {
         assert_eq!(flag(&on(&[DoorOfTime::Open.at()])).as_deref(), Some(GOT));
     }
 
+    /// The Master Sword's grants in `flow` that something leads to.
+    fn drawn(flow: &Flowchart) -> Vec<u16> {
+        let mut at = flows::running_on(flow, GRANT, ACTOR, SWORD);
+        at.retain(|&at| !flow.links_to(at).is_empty());
+        at
+    }
+
+    // The scene named the Master Sword whatever the pedestal held, and the
+    // grant behind the next one showed no count.
     #[test]
-    fn the_door_closed_draw_gives_the_dealt_item_with_a_window() {
+    fn the_door_closed_pull_gives_the_dealt_item_as_link_wakes() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let rewrites = given(
-            &romfs,
-            &[At::On(Setting::MasterSwordShuffle)],
-            Some(item::HOOKSHOT),
-        );
-        let flow = written(&rewrites, FLOW);
-        let draw = flows::render(&flow);
-        assert!(draw.contains(item::HOOKSHOT.get()) && draw.contains(GOT));
-        // The sword's grant is left with nothing leading to it.
-        let (old, _) = (flows::events(&flow, GRANT).into_iter())
-            .find(|(_, p)| param(p, ACTOR) == Some(SWORD.get()))
-            .unwrap();
-        assert!(flow.links_to(old).is_empty());
-        assert!(!has(&rewrites, SWAP, GOT));
+        let shuffled = [At::On(Setting::MasterSwordShuffle)];
+        for held in [item::HOOKSHOT, item::OBJ_HEART_PIECE] {
+            let rewrites = given(&romfs, &shuffled, Some(held));
+            let draw = written(&rewrites, FLOW);
+            assert!(drawn(&draw).is_empty());
+            assert!(!flows::render(&draw).contains(GOT));
+            let raise = written(&rewrites, RAISED);
+            let told = calls_to(&raise, &[call(POUCH, WINDOW)]);
+            assert!(told.iter().all(|&at| raise.links_to(at).is_empty()));
+
+            let woken = written(&rewrites, WOKEN);
+            let runs = flows::reachable(&woken, flow::MARKET_ADULT_ALL_SAGE_START).unwrap();
+            let once = |what, key, value: &str| {
+                let at = flows::running_on(&woken, what, key, value);
+                assert_eq!(at.len(), 1, "{value}");
+                assert!(runs.contains(&at[0]), "{value}");
+            };
+            once(GRANT, ACTOR, held.get());
+            once(POPUP, field::ACTOR_NAME, held.get());
+            once(SET_BOOL, GAME_DATA, GOT);
+            assert!(!has(&rewrites, SWAP, GOT));
+        }
+    }
+
+    // Left there, the sword marked its check with nothing.
+    #[test]
+    fn a_sword_left_in_the_pedestal_is_drawn_as_ever_and_marked() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let shuffled = [At::On(Setting::MasterSwordShuffle)];
+        let rewrites = given(&romfs, &shuffled, Some(SWORD));
+        let draw = written(&rewrites, FLOW);
+        let next = draw.next(drawn(&draw)[0]).unwrap();
+        assert!(flows::running_on(&draw, SET_BOOL, GAME_DATA, GOT).contains(&next));
+        assert!(!rewrites.contains_key(&flows::rel(RAISED)));
+        assert!(!has(&rewrites, WOKEN, GOT));
     }
 
     #[test]

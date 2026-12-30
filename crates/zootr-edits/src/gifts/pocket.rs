@@ -7,12 +7,17 @@ use crate::known::ItemName;
 use later::models;
 
 /// Where `gift`'s grant moves when its scene can't play or comes later: the
-/// opening for a pocketed one, else its caller.
-pub(super) fn moved_to(gift: &Gift, placement: GrantAt) -> Option<&'static str> {
+/// opening for a pocketed one, else its caller. Any other `item` than the
+/// sword leaves the pedestal's scene too.
+pub(super) fn moved_to(gift: &Gift, item: &ItemName, placement: GrantAt) -> Option<&'static str> {
     match placement {
         GrantAt::Pocket => Some(crate::opening::OPENING.get()),
         GrantAt::Lost => gift.caller(),
-        GrantAt::Scene => (gift.caller()).filter(|_| matches!(gift.how, How::Later { .. })),
+        GrantAt::Scene => match gift.how {
+            How::Later { .. } => gift.caller(),
+            How::Pedestal if item != gift.item => Some(pedestal::WOKEN.get()),
+            _ => None,
+        },
     }
 }
 
