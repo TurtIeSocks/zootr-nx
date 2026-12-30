@@ -8,16 +8,15 @@ to = "market-adult"
 added = true
 needs = "setting:door-of-time=open or ((setting:door-of-time=song or (event:moat-scene and swim)) and ((setting:door-of-time=closed and stone-moat) or (song-of-time and (setting:door-of-time=song or item:ocarina-of-time))))"
 
-# Back to a child, by the sword's pedestal. Closed, the sword can't be put
-# back until the Forest Temple is beaten: its graph waits on that quest
-# (guess: game data, `probe ainb` on the adult map's sword graph, #0 to #2, and
-# raw/nintendolife/turn-back-into-child-link.md:21). At Song or Open he can
-# put it back any time.
+# Back to a child, by the sword's pedestal, any time in a randomizer. The
+# game's own Closed door holds the sword until the Forest Temple is beaten: its
+# graph waits on that quest (guess: game data, `probe ainb` on the adult map's
+# sword graph, #0 to #2, and raw/nintendolife/turn-back-into-child-link.md:21).
 [[exit]]
 from = "market-adult"
 to = "market-child"
 added = true
-needs = "setting:door-of-time=open or setting:door-of-time=song or beat:phantom-ganon"
+needs = "randomizer or setting:door-of-time=open or setting:door-of-time=song or beat:phantom-ganon"
 
 # The buildings a key can lock, each the part derive cuts off behind its
 # door: what stands in one with no placement of its own names it.

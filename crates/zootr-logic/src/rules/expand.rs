@@ -4,7 +4,7 @@
 use anyhow::{Context, Result, bail, ensure};
 
 use super::rooms::BEAN;
-use super::{BOSS_MOAT, Book, Ctx, Expr, Need, STONE_MOAT, item, parse};
+use super::{BOSS_MOAT, Book, Ctx, Expr, Need, RANDOMIZER, STONE_MOAT, item, parse};
 use crate::dungeon::Dungeon;
 use crate::lang::flag_hex;
 use crate::settings::{AdultJabu, Bridge, GanonsBossKey, Setting, Trial, Trials, TrickItem};
@@ -131,6 +131,7 @@ impl Book {
             super::NEVER => Need::Never,
             "child" => Need::Era(Era::Child),
             "adult" => Need::Era(Era::Adult),
+            RANDOMIZER => either(ctx.randomized),
             BOSS_MOAT => either(ctx.boss_moat),
             STONE_MOAT => either(!ctx.boss_moat),
             "adult-jabu-jabu" => {

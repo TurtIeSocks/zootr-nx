@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::{Value, json};
 
 use super::super::files::{self, Ability};
-use super::super::{ALWAYS, BOSS_MOAT, Book, STONE_MOAT, kinds, rooms};
+use super::super::{ALWAYS, BOSS_MOAT, Book, RANDOMIZER, STONE_MOAT, kinds, rooms};
 use crate::logic::regions::bare_map;
 use crate::vocab::{Beat, Deed, Event, Item, Place, place_word};
 
@@ -82,6 +82,7 @@ pub(in crate::rules) fn needs() -> Values {
     out.push(ALWAYS, "Always met");
     out.push("child", "Link is a child");
     out.push("adult", "Link is an adult");
+    out.push(RANDOMIZER, "A randomizer, not a Vanilla+ game");
     out.push(STONE_MOAT, "The Spiritual Stones bring the moat scene");
     out.push(
         BOSS_MOAT,

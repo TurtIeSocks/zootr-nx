@@ -540,6 +540,39 @@ fn a_closed_door_waits_on_the_stones_and_no_song() {
     assert!(grows_up(false, &spare));
 }
 
+/// Adult Link puts the sword back with no boss beaten in a randomizer, or a
+/// Closed door shuts him out of what the child still has to find. The game's
+/// own pedestal waits on Phantom Ganon.
+#[test]
+fn a_closed_door_never_strands_the_adult() {
+    if no_names() {
+        return;
+    }
+    let boss = Beat::PhantomGanon.id();
+    let back = |randomized: bool, beaten: bool| {
+        let world = world_of(&NewGame {
+            door: DoorOfTime::Closed,
+            randomized,
+            ..NewGame::default()
+        });
+        let at = |map: &str, era| {
+            let place = |p: &(String, Era)| p.0 == map && p.1 == era;
+            world.places.iter().position(place).unwrap()
+        };
+        let adult = at(map::MARKET_ADULT.get(), Era::Adult);
+        let child = at(map::MARKET_CHILD.get(), Era::Child);
+        let mut have = Have::default();
+        if beaten {
+            have.add(&boss);
+        }
+        let way = |e: &&Edge| e.from == Some(adult) && e.to == child;
+        let way = world.edges.iter().find(way).expect("the pedestal's exit");
+        way.need.met(&have, Era::Adult)
+    };
+    assert!(back(true, false));
+    assert!(!back(false, false) && back(false, true));
+}
+
 /// A seed from before the stones did, and a game that's no randomizer, wait
 /// on the bosses and the song.
 #[test]
