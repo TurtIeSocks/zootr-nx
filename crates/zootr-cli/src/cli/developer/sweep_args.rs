@@ -97,6 +97,10 @@ pub struct GauntletArgs {
     /// a run failed on, tried again. Repeatable.
     #[arg(long = "check", conflicts_with_all = ["holders", "named"])]
     pub(super) checks: Vec<String>,
+    /// Link in every round: what he has, or his age where either will do.
+    /// The round's seed picks one when none is given.
+    #[arg(long, value_enum)]
+    pub(super) state: Option<zootr_live::sweep::gauntlet::state::State>,
     /// Tour only the places whose `MAP/SPOT` holds this, like a map's
     /// name, to see a hung load again, and load only the holders whose
     /// `MAP/HASH` does. Repeatable.
@@ -165,6 +169,7 @@ impl GauntletArgs {
             items: self.items,
             named: self.named,
             checks: self.checks,
+            state: self.state,
             places: self.places,
             fail_fast: self.fail_fast,
             quick: self.quick,

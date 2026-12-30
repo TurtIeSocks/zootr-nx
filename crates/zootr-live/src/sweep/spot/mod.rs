@@ -16,7 +16,7 @@ use super::plan::{Blow, Planned, Trigger, stand};
 use super::ticks::Ticks;
 use super::verdict::{Evidence, Kill, Swept, Verdict};
 use super::watch::{
-    MESSAGE, Watch, got_other, mismatch, named, now, pouch_table, swapped, wielded,
+    MESSAGE, Watch, got_other, mismatch, named, now, pouch_table, swapped, unfired, wielded,
 };
 use super::wield::{self, Wield};
 use crate::dev::calm::calmly;
@@ -374,7 +374,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             .any(|c| c.name != MESSAGE && wanted.contains(&c.name))
             || item_named.as_ref().is_some_and(|n| items.contains(n));
         let other = got_other(changes, &wanted, windowed);
-        let swap = item_named.filter(|n| swapped(&watch.item, n));
+        let unfired = || unfired(self.dev, self.gd, &watch.item).unwrap_or(false);
+        let swap = item_named.filter(|n| swapped(&watch.item, n) && unfired());
         let next_door = match (&p.trigger, &other) {
             (Trigger::Open { near, .. }, Some(c)) => neighbour(self.romfs, near, c),
             _ => None,

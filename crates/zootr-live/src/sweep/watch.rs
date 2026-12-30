@@ -13,10 +13,13 @@ use zootr_game::actors;
 use zootr_game::copies;
 use zootr_game::gamedata;
 use zootr_game::gamedata::{GameData, got_flag, got_item};
+use zootr_game::known::ours::name as ours;
 use zootr_game::known::{FlagName, ItemName, Name, field, flag};
 use zootr_game::savefile::Change;
 use zootr_hook::saved::TRIFORCE_PIECES;
-use zootr_ids::{ammo, keys, progressive};
+use zootr_ids::progressive::Lines;
+use zootr_ids::settings::{Bombchus, Sizes};
+use zootr_ids::{ammo, keys, low, progressive};
 use zootr_logic::holders::silver;
 
 /// The item's IsGet flags and stock, and the get-item message, to tell
@@ -37,10 +40,45 @@ pub(super) struct Watch {
 /// `IsGet` alone once Link has had one, so this is the sure sign.
 pub(super) const MESSAGE: &FlagName = flag::UI_MESSAGE_TARGET_ACTOR_NAME;
 
-/// Whether `named` is the game's own stand-in for `item`: arrows come as a
-/// rupee until Link has a bow, and a new file has none.
+/// Whether `named` can stand in for `item`, ammo Link can't fire yet: the
+/// supply he's lowest on, in any pack, or a rupee.
 pub(super) fn swapped(item: &ItemName, named: &ItemName) -> bool {
-    item.contains("ArrowBundle") && named.contains("Rupee")
+    let supplies = || {
+        [Sizes::Vanilla, Sizes::Normal, Sizes::Plentiful]
+            .into_iter()
+            .flat_map(|packs| {
+                low::supplies(Lines {
+                    packs,
+                    ..Lines::widest(false)
+                })
+            })
+    };
+    ammo::NEEDS.iter().any(|(ammo, _)| *ammo == item)
+        && (named.contains("Rupee") || supplies().any(|(s, _)| s == named))
+}
+
+/// Whether Link has nothing that fires `item`, so something may stand in
+/// for it. Bombchus want a bomb bag in a seed that holds no Bombchu Bag.
+pub(super) fn unfired(dev: &Dev, gd: &GameData, item: &ItemName) -> Result<bool> {
+    let read = |name: &ItemName| now(dev, gd, live::hash(&got_flag(name))?);
+    let bombchus = match read(ours::BOMBCHU_BAG_SMALL)?.as_str() {
+        "?" => Bombchus::BombBag,
+        _ => Bombchus::Bag,
+    };
+    let lines = Lines {
+        bombchus,
+        magic_apart: true,
+        ..Lines::widest(false)
+    };
+    let Some((_, fires)) = ammo::need(item, lines) else {
+        return Ok(false);
+    };
+    for name in ammo::pouches(fires, lines) {
+        if read(name)? == "true" {
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 /// The value a change ends on: its last ` -> ` part, unquoted.
@@ -141,23 +179,27 @@ pub(super) fn twins(item: &ItemName) -> Vec<ItemName> {
     out
 }
 
+/// Whether `item`'s window alone tells it came: a chest's rupee has no flag,
+/// and ammo's stays off, as does either's at Link's limit.
+pub(super) fn flagless(item: &ItemName) -> bool {
+    ammo::NEEDS.iter().any(|(ammo, _)| *ammo == item) || item.contains("Rupee")
+}
+
 /// Why what a get window showed and what Link got disagree, `names` the
 /// values the item changes: the window names another item while they
 /// changed, or names it while an `IsGet` taken away before the spot stayed
-/// off. A chest's rupee is told by its window alone, and so is ammo: the bomb
-/// bundle's get leaves its own `IsGet` off, and a full bag takes none. An item
+/// off, unless its window alone tells it ([`flagless`]). An item
 /// named last whose own `IsGet` turned on is a second get, and agrees: Link
 /// swam into the Fairy by the Water Temple's rupee after its song (other
 /// machine, 2026-12-29).
 pub(super) fn mismatch(watch: &Watch, names: &[String], changes: &[Change]) -> Option<String> {
     let shown = named(changes)?;
-    let got = changes
-        .iter()
-        .any(|c| c.name != MESSAGE && names.contains(&c.name));
+    // An item of ours has a flag the game's data doesn't name.
+    let own = live::hash(&got_flag(shown)).ok();
+    let got = (changes.iter())
+        .any(|c| (c.name != MESSAGE && names.contains(&c.name)) || own == Some(c.hash));
     if watch.items.contains(&shown) {
-        let ammo = ammo::NEEDS.iter().any(|(ammo, _)| **ammo == watch.item);
-        let told = ammo || shown.contains("Rupee");
-        let missed = !got && !watch.flags.is_empty() && !told;
+        let missed = !got && !watch.flags.is_empty() && !flagless(&watch.item);
         missed.then(|| format!("the window named {shown}, and nothing of it changed"))
     } else {
         let own = got_flag(shown);
@@ -510,8 +552,13 @@ mod tests {
     }
 
     #[test]
-    fn arrows_without_a_bow_come_as_a_rupee() {
+    fn ammo_link_cant_fire_comes_as_a_rupee_or_a_supply() {
         needs_names!();
+        let bombs = item::BOMB_BUNDLE_SMALL;
+        assert!(swapped(bombs, item::T_BOX_DEKU_NUT_BUNDLE));
+        assert!(swapped(bombs, item::OBJ_HEART));
+        assert!(!swapped(bombs, item::HOOKSHOT));
+        assert!(!swapped(item::HOOKSHOT, item::OBJ_HEART));
         assert!(swapped(
             item::T_BOX_ARROW_BUNDLE_MEDIUM,
             item::T_BOX_RUPEE_RED
