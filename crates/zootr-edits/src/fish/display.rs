@@ -137,7 +137,8 @@ impl Display {
 
     /// A holder which shows only once it's called up: itself once `got` is
     /// set, and before that a clone a step of its item after it, at `at`,
-    /// each standing while its step is the one and `call` holds.
+    /// each standing while its step is the one and `call` holds. Holding
+    /// its host's own item, the host itself stands there.
     pub(crate) fn called(
         &mut self,
         romfs: &Romfs,
@@ -149,9 +150,17 @@ impl Display {
     ) -> Result<()> {
         let got = by_name(got, Op::Bool);
         let stand = and(call, not(got.clone()));
-        let Holder { plain, hash, .. } = holder;
+        let Holder {
+            host, plain, hash, ..
+        } = holder;
         self.place(hash, 0, plain.to_owned(), got, spot(plain));
-        let end = self.steps(romfs, &holder, 1, &stand, items, &spot)?;
+        let own = host.actor.get();
+        let end = if holder.item.get() == own {
+            self.place(hash, 1, own.to_owned(), stand, spot(own));
+            2
+        } else {
+            self.steps(romfs, &holder, 1, &stand, items, &spot)?
+        };
         (1..end).for_each(|k| _ = self.moves.insert(copy_hash(hash, k), at));
         Ok(())
     }

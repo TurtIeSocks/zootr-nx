@@ -392,7 +392,7 @@ fn deals(
         false => Vec::new(),
     };
     crate::signs::give(rewrites, &reads.signs, drops, level, &junk)?;
-    let calls = fairies::call::calls(&reads.fairies, drops);
+    let calls = fairies::call::calls(&reads.fairies);
     fairies::call::give(rewrites, &calls)?;
     fairies::give::entry(rewrites, &reads.fairies, drops, level)?;
     if new_game.fortress_keys.moved() {
