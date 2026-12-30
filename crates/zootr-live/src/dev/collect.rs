@@ -14,7 +14,8 @@ use anyhow::{Context, Result, ensure};
 use serde::Serialize;
 
 use super::evidence::{self, Watch, Which};
-use super::{Dev, poll};
+use super::warp::Slid;
+use super::{Dev, Request, poll};
 use crate::live::Memory;
 use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
@@ -308,16 +309,36 @@ pub fn collect_with<M: Memory, I: Input>(
         if fell && t != Try::PressA {
             continue;
         }
-        match t {
-            Try::PressA => dev.warp(now)?,
-            _ => dev.warp(start(now, link))?,
+        let at = match t {
+            Try::PressA => now,
+            _ => start(now, link),
         };
+        let held = match dev.warp(at) {
+            Err(e) if e.is::<Slid>() => false,
+            held => held.map(|_| true)?,
+        };
+        if !held {
+            // Zora's River carries him off a rupee, but the warp onto it
+            // takes it first (other machine, 2026-12-30).
+            if pickup.live(dev)?.is_none() && dist(dev.link()?, now) <= SENT_BACK {
+                tries.push(t);
+                gone = true;
+                break;
+            }
+            if t != Try::PressA {
+                continue;
+            }
+            // Its stand-in waits for A, pressed before he's carried off.
+            dev.ask(&Request::Warp(at, None))?;
+        }
         // Back beside it, a pickup he took on the way over the edge stays gone.
         if fell && !poll(SHOWS, SHOWS / 10, || Ok(pickup.live(dev)?.is_some()))? {
             gone = true;
             break;
         }
-        Drive::new(dev, input).face(now)?;
+        if held {
+            Drive::new(dev, input).face(now)?;
+        }
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
         // A get holds the pickup over Link's head until its text closes.

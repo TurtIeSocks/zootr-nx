@@ -50,7 +50,7 @@ const CLIMBED: f32 = 2.5;
 const DROP: f32 = 2.0;
 /// How far Link may end under the spot a warp asks for and still have
 /// landed by it, in m: past it he fell.
-const FELL: f32 = DROP + LIFT;
+pub(super) const FELL: f32 = DROP + LIFT;
 
 /// Where Link lands by a thing: one of [`Side`]'s four round it, its top
 /// face, the floor under it, or the first of those that passes ([`choose`]).
