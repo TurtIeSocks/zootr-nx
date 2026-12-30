@@ -35,7 +35,7 @@ use crate::dev::{self, Place};
 use crate::play::Input;
 use zootr_edits::narrowing;
 use zootr_game::names::slug;
-use zootr_ids::settings::{DungeonKeys, IceTraps, Setting, Settings};
+use zootr_ids::settings::{DungeonKeys, IceTraps, Setting, Settings, SilverRupees};
 use zootr_ids::starting;
 use zootr_ids::vocab::Item;
 use zootr_seed::generate::Extras;
@@ -86,6 +86,7 @@ pub fn settings() -> Result<Settings> {
     s.set(Setting::StartInventory, &starting::Start::of(&start));
     s.set(Setting::Keys, DungeonKeys::Anywhere);
     s.set(Setting::IceTraps, IceTraps::Some);
+    s.set(Setting::SilverRupees, SilverRupees::Shuffled);
     for id in [
         // Keys one by one take the place of the key chests' rupees.
         Setting::Chests,

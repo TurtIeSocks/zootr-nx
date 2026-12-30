@@ -28,7 +28,7 @@ const fn holder(name: &'static str, holder: Check) -> HolderKind {
 }
 
 /// Every holder kind, as the spec lists them.
-pub const HOLDERS: [HolderKind; 34] = [
+pub const HOLDERS: [HolderKind; 35] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
     holder("small-chest", Check::GanonsCastleShadowTrialFrontChest),
     // Shadow Temple, Hover Boots: 6 of 7.
@@ -62,6 +62,11 @@ pub const HOLDERS: [HolderKind; 34] = [
     holder("freestanding", Check::ZRNearDomainFreestandingPoH),
     // A Hyrule Field Green Rupee.
     holder("loose", Check::LHWaterTempleEntranceGreenRupee1),
+    // Spirit Temple, on the floor of its hall.
+    holder(
+        "silver-rupee",
+        Check::SpiritTempleSilverRupeeHallSilverRupee3,
+    ),
     // Graveyard, out at night.
     holder("skulltula", Check::GraveyardGSWall),
     // Death Mountain Trail.
@@ -446,10 +451,10 @@ mod tests {
 
     #[test]
     fn each_run_has_its_cells() {
-        assert_eq!(Run::Quick.cells().len(), 170);
+        assert_eq!(Run::Quick.cells().len(), 175);
         assert!(Run::Places.cells().is_empty());
         let holders = Run::Holders.cells();
-        assert_eq!(holders.len(), 34);
+        assert_eq!(holders.len(), 35);
         assert!(holders.iter().all(Cell::leads));
         assert_eq!(rounds(&holders).len(), 1);
         let items = Run::Items.cells();
