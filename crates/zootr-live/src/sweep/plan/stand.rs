@@ -6,9 +6,12 @@ use zootr_game::warp::LIFT;
 /// Biggoron sits over the edge: a landing beside him falls off the mountain.
 const BEFORE_BIGGORON: [f32; 3] = [9.5, 208.0, -134.0];
 
+/// The Water Trial's doorway its Freezards wait on.
+const FREEZARDS: [f32; 3] = [44.5, 99.5, -21.0];
+
 /// Where Link stands for each, on its floor. All found on the other machine,
 /// 2026-12-30.
-const STANDS: [(Check, [f32; 3]); 9] = [
+const STANDS: [(Check, [f32; 3]); 12] = [
     // It lifts only from head on, and a warp beside it lands inside.
     (
         Check::GanonsCastleShadowTrialGoldRock,
@@ -30,6 +33,11 @@ const STANDS: [(Check, [f32; 3]); 9] = [
     (Check::KakNearPotionShopAdultPot1, [-43.3, 106.4, 13.5]),
     // A metre in front is inside its base.
     (Check::SpiritTemple1FLobbySign1, [3.7, 100.8, -11.7]),
+    // They come out only once Link is in the room's west doorway.
+    (Check::GanonsCastleWaterTrialFreezard1, FREEZARDS),
+    (Check::GanonsCastleWaterTrialFreezard2, FREEZARDS),
+    // Only this side is open for a roll.
+    (Check::HFNearMarketCrate, [-49.7, 146.4, 13.5]),
 ];
 
 /// Where Link lands to use the check with this hash, when only that will do.
