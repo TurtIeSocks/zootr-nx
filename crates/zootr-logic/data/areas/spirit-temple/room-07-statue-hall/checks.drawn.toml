@@ -43,7 +43,7 @@ guess = true
 [[check]]
 hash = 12959656942046734931
 needs = "kill-gold-skulltula"
-why = "1.0 m from its room's floor, within a blade's reach (2 m)"
+why = "hangs 0.9 m up: child Link walks into what it leaves (played 2026-12-30)"
 guess = true
 
 [[check]]

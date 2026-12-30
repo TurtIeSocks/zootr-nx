@@ -7,12 +7,13 @@ guess = true
 
 [[check]]
 hash = 14706322686481615109
-needs = "hammer"
-why = "the red boulder in front of it breaks to the hammer only (its kind), then a sword reaches it from the floor"
+needs = "hammer and (kill-gold-skulltula-far or jump)"
+why = "the red boulder in front of it breaks to the hammer only (its kind), and what it leaves hangs 1.5 m up, over what Link walks into"
 evidence = [
     "guides (raw/ign/fire-temple.md:304): the large grey rock at the end of the room is broken with the hammer to reach a Gold Skulltula",
     "game data: the token (Enemy Skulltula Gold at 11.2, 101.5, -43.2) sits 1.5 m over the floor behind Obj BrokenRock A 02 10887294463827394248 at 11.2, 100.0, -42.5",
     "both references: Ship, GS Boss Key Loop on CanKillEnemy at close range; Archipelago, True once in the loop (the loop needs the hammer)",
+    "played 2026-12-30: an adult walked into the Haunted Wasteland's, 1.2 m up, and passed four times under the Fire Temple's Like Like ledge one, 1.5 m up, which a running hop took",
 ]
 
 [[check]]

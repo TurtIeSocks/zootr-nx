@@ -719,8 +719,8 @@ guess = true
 [[check]]
 hash = 8655370827943125875
 part = "dh"
-needs = "kill-gold-skulltula"
-why = "0.9 m from its room's floor, within a blade's reach (2 m)"
+needs = "kill-gold-skulltula-far or (kill-gold-skulltula and jump)"
+why = "hangs 1.0 m up the crawlspace's wall, as in the child's map"
 guess = true
 
 [[check]]

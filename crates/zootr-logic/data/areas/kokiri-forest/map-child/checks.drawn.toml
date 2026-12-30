@@ -658,8 +658,8 @@ guess = true
 
 [[check]]
 hash = 17067594426901953848
-needs = "kill-gold-skulltula"
-why = "1.0 m from its room's floor, within a blade's reach (2 m)"
+needs = "kill-gold-skulltula-far or (kill-gold-skulltula and jump)"
+why = "hangs 1.1 m up, over what child Link walks into"
 guess = true
 
 [[check]]

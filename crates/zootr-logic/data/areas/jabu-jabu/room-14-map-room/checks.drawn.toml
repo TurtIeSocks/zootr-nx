@@ -27,13 +27,14 @@ guess = true
 
 [[check]]
 hash = 11513774157335944149
-needs = "swim and (kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb))"
-why = "by the pots on the high ledge up the west vines, which the guides climb with the water raised: the Boomerang or a hook kills it and brings its token, or a shot kills it and Link climbs to the token"
+needs = "swim and (kill-gold-skulltula-far or (kill-gold-skulltula-ranged and climb and jump))"
+why = "by the pots on the high ledge up the west vines, which the guides climb with the water raised: the Boomerang or a hook kills it and brings its token, or a shot kills it and Link climbs to the token, 1.1 m over the ledge, which takes a hop"
 evidence = [
     "guides (raw/ign/jabu-jabu.md:73-78): stepping on the switch in the middle raises the water; vines on the western side then lead up to a high ledge with a few pots and a Gold Skulltula",
     "game data: the vines (Ivy Climbable A 13 1996013321605946255) hang on the west wall from 20.3, 76.5, -57.4, 2 m over the pit's floor at 74.5, and rise 4.1 m to the ledge of the pots (80.6)",
     "the maintainer, 2026-12-25: a Gold Skulltula out of a blade's reach is taken by what kills it and brings its token from afar, or by what kills it from afar and a climb to the token",
     "the play of 2026-12-25 did not try the vines with the water low, so the swim is asked",
+    "played 2026-12-30, a child: four passes under it on the ledge didn't take it, a running hop did",
 ]
 guess = true
 

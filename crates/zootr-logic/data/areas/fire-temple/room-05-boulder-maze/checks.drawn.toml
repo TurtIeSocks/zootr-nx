@@ -25,12 +25,13 @@ guess = true
 
 [[check]]
 hash = 12751796212121957464
-needs = "smash"
-why = "behind a cracked wall; once it breaks, a sword reaches the token from the floor"
+needs = "smash and (kill-gold-skulltula-far or jump)"
+why = "behind a cracked wall; once it breaks, what it leaves hangs 1.3 m up, over what Link walks into"
 evidence = [
     "guides (raw/ign/fire-temple.md:125): a bomb on the cracked wall right of the way in uncovers a Gold Skulltula",
     "game data: Obj FireTemple CrackWall A 01 3767799004117692338 at 59.0, 147.0, -28.8 stands 1.2 m in front of the token (59.0, 148.4, -30.0)",
     "both references: has_explosives (Archipelago Boulder Maze Lower; Ship HasExplosives and adult)",
+    "played 2026-12-30: an adult walked into the Haunted Wasteland's, 1.2 m up, and passed four times under the Fire Temple's Like Like ledge one, 1.5 m up, which a running hop took",
 ]
 
 [[check]]
