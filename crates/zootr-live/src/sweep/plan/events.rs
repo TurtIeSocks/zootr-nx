@@ -13,8 +13,8 @@ use super::{Halt, NPC, Planner, Ready, Trigger, anchor, lazy};
 use zootr_edits::cutscenes::Catalogue;
 use zootr_edits::gifts::{self, Gift, How};
 use zootr_game::known::{
-    ActorName, AreaName, FlowName, ItemName, MapName, Name, actor, area, field, flag, flow, item,
-    scene,
+    ActorName, AreaName, FlagName, FlowName, ItemName, MapName, Name, actor, area, field, flag,
+    flow, item, scene,
 };
 use zootr_game::placed::{self, Pose};
 use zootr_game::warp::{self, Side};
@@ -103,6 +103,32 @@ static WON: LazyLock<[Won; 2]> = LazyLock::new(|| {
         ),
     ]
 });
+
+/// What a giver wants done before they pay, as the flags it leaves: Richard
+/// at Link's heels for his owner, and two Kokiri's yard cut and rocks broken.
+/// The yard's is on while any of its grass stands.
+const DONE: [(&FlowName, &FlagName, bool); 4] = [
+    (
+        flow::SUB_EVENT_FIND_RICHARD,
+        flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_01,
+        true,
+    ),
+    (
+        flow::SUB_EVENT_FIND_RICHARD,
+        flag::MARKET_NPC_HYLIA_052_CHILD_BRING_RICHARD,
+        true,
+    ),
+    (
+        actor::NPC_KOKIRI_005_CHILD.flow(),
+        flag::KOKIRI_FOREST_NPC_KOKIRI_005_CHILD_TALK_01,
+        false,
+    ),
+    (
+        actor::NPC_KOKIRI_008_CHILD.flow(),
+        flag::KOKIRI_FOREST_NPC_KOKIRI_008_CHILD_LIFT_ROCK_ALL_BROKEN,
+        true,
+    ),
+];
 
 /// A giver who hands over a gift at a sale, as `(flow, gift, values, item)`:
 /// the gift's vanilla item, the values the last sale finds and the item it
@@ -287,17 +313,8 @@ impl Planner<'_> {
         steps.extend(self.bring(presence.as_ref())?.0);
         let sold = (SOLD.iter()).find(|(flow, item, ..)| *flow == giver && *item == gift.item);
         let mut ready: Ready = sold.map_or(vec![], |s| s.2.iter().map(|v| v.to_string()).collect());
-        // Richard at Link's heels, as she looks for.
-        if gift.flow == flow::SUB_EVENT_FIND_RICHARD {
-            ready.push(format!(
-                "{}=true",
-                flag::SUB_EVENT_FIND_RICHARD_RANDOM_APPEAR_01
-            ));
-            ready.push(format!(
-                "{}=true",
-                flag::MARKET_NPC_HYLIA_052_CHILD_BRING_RICHARD
-            ));
-        }
+        let done = DONE.iter().filter(|(flow, ..)| *flow == gift.flow);
+        ready.extend(done.map(|(_, flag, value)| format!("{flag}={value}")));
         let halted = HALTED.iter().find(|(flow, ..)| *flow == giver);
         let (at, face, halt) = match halted {
             Some((_, halt, values, link, him)) => {
