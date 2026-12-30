@@ -467,6 +467,16 @@ mod tests {
             physics == token_physics || physics.contains(reward),
             "{physics}"
         );
+        // It runs a drop's graph, so it goes as a drop does once taken.
+        let drop = ActorPack::load(&romfs, super::super::drops::DROPPED).unwrap();
+        let drop = drop.param().unwrap();
+        for key in [field::AI_INFO_REF, field::DEATH_REF] {
+            assert_eq!(component(&params, key), component(&drop, key));
+            assert_ne!(
+                component(&params, key),
+                component(&tokens.param().unwrap(), key)
+            );
+        }
         let heart = ActorPack::load(&romfs, item::OBJ_HEART).unwrap();
         let heart_params = heart.param().unwrap();
         assert_eq!(
