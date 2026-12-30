@@ -376,7 +376,7 @@ pub struct Cell {
 }
 
 /// The item kind holder kind `h` holds in the `holders` run.
-fn led(h: usize) -> usize {
+pub(super) fn led(h: usize) -> usize {
     h % ITEMS.len()
 }
 
@@ -499,11 +499,16 @@ fn places_of(picked: &[String], names: &[&str], what: &str) -> Result<BTreeSet<u
     Ok(out)
 }
 
+/// The places in [`ITEMS`] of the item kinds named.
+pub(super) fn item_kinds(named: &[String]) -> Result<BTreeSet<usize>> {
+    places_of(named, &ITEMS.map(|k| k.name), "item")
+}
+
 /// `cells` with only the holder kinds and item kinds named, all of either
 /// when none is.
 pub fn filtered(cells: Vec<Cell>, holders: &[String], items: &[String]) -> Result<Vec<Cell>> {
     let h = places_of(holders, &HOLDERS.map(|k| k.name), "holder")?;
-    let i = places_of(items, &ITEMS.map(|k| k.name), "item")?;
+    let i = item_kinds(items)?;
     let keep = |c: &Cell| {
         (h.is_empty() || h.contains(&c.holder_kind)) && (i.is_empty() || i.contains(&c.item_kind))
     };

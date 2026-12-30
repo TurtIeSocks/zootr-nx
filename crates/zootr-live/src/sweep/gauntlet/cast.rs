@@ -5,13 +5,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use anyhow::{Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use ounce_romfs::Romfs;
 
-use super::grid::{Cell, HOLDERS};
+use super::grid::{self, Cell, HOLDERS};
 use crate::dev::Place;
 use crate::sweep::night;
 use crate::sweep::plan::{Planned, Trigger};
+use oot_api::Check;
 use zootr_game::checks::{self, CHEST};
 use zootr_game::known::{actor, flow, item};
 use zootr_game::rng::Rng;
@@ -177,6 +178,34 @@ pub const NO_TRIGGER: [Untried; 7] = [
     },
 ];
 
+/// A cell of each of `items`' kinds at each check named, or of the one kind
+/// its holder kind leads with when none is: what a run failed on, tried
+/// again. `planned` is every check of the seed.
+pub fn asked(checks: &[String], items: &[String], planned: &[Planned]) -> Result<Vec<Cell>> {
+    let items = grid::item_kinds(items)?;
+    let mut cells = vec![];
+    for name in checks {
+        let check = Check::from_name(name).with_context(|| format!("no check {name}"))?;
+        let p = (planned.iter().find(|p| p.spot.hash == check))
+            .with_context(|| format!("{name} isn't in play in a gauntlet seed"))?;
+        if let Trigger::Skip(why) = &p.trigger {
+            bail!("{name} has no trigger: {why}");
+        }
+        let kind = kind_of(&p.spot).and_then(|k| HOLDERS.iter().position(|h| h.name == k));
+        let holder_kind = kind.with_context(|| format!("{name} is of no holder kind"))?;
+        let of = |item_kind| Cell {
+            holder_kind,
+            item_kind,
+            holder: p.spot.hash,
+        };
+        match items.is_empty() {
+            true => cells.push(of(grid::led(holder_kind))),
+            false => cells.extend(items.iter().copied().map(of)),
+        }
+    }
+    Ok(cells)
+}
+
 /// The check that stands for each of [`HOLDERS`] in a run.
 #[derive(Debug)]
 pub struct Cast([u64; HOLDERS.len()]);
@@ -187,12 +216,12 @@ impl Cast {
         Self(HOLDERS.map(|k| k.holder.hash()))
     }
 
-    /// One of each kind's checks in `planned` that the sweep can trigger,
-    /// picked by `seed`: the named one for a kind in `named`, or for one
+    /// One of each kind's checks in `planned` that the sweep can trigger and
+    /// Link can get, picked by `seed`: the named one for a kind in `named`, or for one
     /// that has none.
     pub fn picked(planned: &[Planned], seed: u64, named: &[String]) -> Self {
         let mut of: BTreeMap<&str, Vec<u64>> = BTreeMap::new();
-        let tried = |p: &&Planned| !matches!(p.trigger, Trigger::Skip(_));
+        let tried = |p: &&Planned| !p.spot.impossible && !matches!(p.trigger, Trigger::Skip(_));
         for p in planned.iter().filter(tried) {
             if let Some(kind) = kind_of(&p.spot) {
                 of.entry(kind).or_default().push(p.spot.hash);
@@ -273,6 +302,9 @@ mod tests {
             trigger: Trigger::Skip("fake".into()),
             ..open(10, pot)
         });
+        let mut shut = open(11, pot);
+        shut.spot.impossible = true;
+        planned.push(shut);
         let at = HOLDERS.iter().position(|k| k.name == "pot").unwrap();
         let seen: BTreeSet<u64> = (0..200)
             .map(|seed| Cast::picked(&planned, seed, &[]).0[at])
@@ -280,7 +312,7 @@ mod tests {
         assert_eq!(
             seen,
             (1..=9).collect(),
-            "each in turn, and never a skipped one"
+            "each in turn, never a skipped one or one Link can't get"
         );
         let same = |named: &[String]| Cast::picked(&planned, 7, named).0;
         assert_eq!(same(&[]), same(&[]), "a seed picks the same again");
@@ -288,6 +320,21 @@ mod tests {
         assert_eq!(same(&["pot".into()])[at], named[at]);
         // A kind with nothing to try keeps its own.
         assert_eq!(same(&[])[0], named[0]);
+    }
+
+    #[test]
+    fn a_check_asked_for_gets_its_kinds_own_item_or_those_named() {
+        let pot = Check::DodongosCavern2FBladeRoomPot1;
+        let planned = [open(pot.hash(), actor::OBJ_POT_A_01.get())];
+        let named = |n: &str| vec![n.to_owned()];
+        let cells = |items: &[String]| asked(&named(pot.name()), items, &planned);
+        let own = cells(&[]).unwrap();
+        assert!(own.len() == 1 && own[0].leads() && own[0].holder == pot.hash());
+        let trap = cells(&named(grid::ICE_TRAP)).unwrap();
+        assert_eq!(trap[0].name(), "pot × ice-trap");
+        let why = |check: &str| asked(&named(check), &[], &planned).unwrap_err().to_string();
+        assert_eq!(why("Fake Pot"), "no check Fake Pot");
+        assert!(why(Check::GVCow.name()).contains("isn't in play"));
     }
 
     #[test]

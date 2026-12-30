@@ -66,6 +66,8 @@ pub struct Gauntlet {
     /// The holder kinds that take the check their row names, not the one
     /// the seed picks.
     pub named: Vec<String>,
+    /// Only these checks, by name, in place of the holder kinds.
+    pub checks: Vec<String>,
     /// Tour only the places whose `MAP/SPOT` holds one of these, all with
     /// none.
     pub places: Vec<String>,
@@ -154,6 +156,8 @@ pub fn settings() -> Result<Settings> {
         Setting::Fishsanity,
         // `dev fish` reels as it needs: vanilla's fight shakes it off.
         Setting::FastFishing,
+        // A cell can't wait three days for his sword.
+        Setting::BiggoronNoClock,
     ] {
         s.set(id, true);
     }
@@ -187,13 +191,23 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
         let places = dev::places(self.romfs)?;
         let settings = settings()?;
         let seed = g.first_seed();
-        let picked = |cells| grid::filtered(cells, &g.holders, &g.items);
+        let asked = match g.checks.is_empty() {
+            true => None,
+            false => {
+                let planned = Cast::choices(self.romfs, &settings, &places, seed)?;
+                Some(cast::asked(&g.checks, &g.items, &planned)?)
+            }
+        };
+        let picked = |cells: Vec<Cell>| match &asked {
+            Some(asked) if !cells.is_empty() => Ok(asked.clone()),
+            _ => grid::filtered(cells, &g.holders, &g.items),
+        };
         let (cells, persists) = (picked(g.run.cells())?, picked(g.run.persists())?);
         let cast = match g.run {
             // Each item in a chest that has never failed, so what fails is
             // the item.
             Run::Items => Cast::named(),
-            _ if cells.is_empty() && persists.is_empty() => Cast::named(),
+            _ if asked.is_some() || (cells.is_empty() && persists.is_empty()) => Cast::named(),
             _ => Cast::of(self.romfs, &settings, &places, (seed, &g.named))?,
         };
         let (cells, persists) = (cast.deal(cells), cast.deal(persists));
@@ -787,6 +801,7 @@ mod tests {
             holders: vec![],
             items: vec![],
             named: vec![],
+            checks: vec![],
             places: vec![],
             fail_fast: false,
             quick: false,
