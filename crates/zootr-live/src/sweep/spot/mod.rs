@@ -355,7 +355,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(Verdict::Bug(why));
         }
         let odd = (ticks.zip(was_got.zip(now_got)))
-            .and_then(|(ticks, (was, now))| ticks.odd(p.spot.hash, &was, &now));
+            .and_then(|(ticks, (was, now))| ticks.odd(p.spot.hash, &was, &now, p.trigger.foes()));
         match (verdict, odd) {
             (Verdict::Pass | Verdict::Substituted(_), Some(odd)) => Ok(odd),
             (verdict, _) => Ok(verdict),

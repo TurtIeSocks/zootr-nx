@@ -8,7 +8,7 @@ const BEFORE_BIGGORON: [f32; 3] = [9.5, 208.0, -134.0];
 
 /// Where Link stands for each, on its floor. All found on the other machine,
 /// 2026-12-30.
-const STANDS: [(Check, [f32; 3]); 8] = [
+const STANDS: [(Check, [f32; 3]); 9] = [
     // It lifts only from head on, and a warp beside it lands inside.
     (
         Check::GanonsCastleShadowTrialGoldRock,
@@ -26,6 +26,8 @@ const STANDS: [(Check, [f32; 3]); 8] = [
         Check::ShadowTempleB2EarlySilverRupeeRoomSign,
         [97.1, 86.3, -36.7],
     ),
+    // Coming from its other sides, he breaks the pot beside it too.
+    (Check::KakNearPotionShopAdultPot1, [-43.3, 106.4, 13.5]),
     // A metre in front is inside its base.
     (Check::SpiritTemple1FLobbySign1, [3.7, 100.8, -11.7]),
 ];

@@ -242,6 +242,14 @@ impl Trigger {
         }
     }
 
+    /// The enemies beaten before the spot, by placement.
+    pub fn foes(&self) -> &[u64] {
+        match self {
+            Trigger::Open { foes, .. } => foes,
+            _ => &[],
+        }
+    }
+
     /// Whether the holder gives by a drop, through no get window: one
     /// broken or beaten.
     pub fn drops(&self) -> bool {
