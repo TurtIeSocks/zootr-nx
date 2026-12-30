@@ -604,7 +604,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let picked = stand::at(p.spot.hash);
         let ((holder, at), here) = match picked {
             Some(at) => ((holder, at), true),
-            None => (self.strayed(p, holder, at)?, here),
+            None => (self.strayed(p, &graph, holder, at)?, here),
         };
         let holder = &holder;
         // Up on a pillar: stand on it and take it from there.
