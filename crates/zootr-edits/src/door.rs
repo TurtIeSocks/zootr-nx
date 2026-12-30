@@ -7,8 +7,9 @@
 //!
 //! Adult Link can put the sword back at once, at Closed too in a randomizer.
 //! The pedestal waited for the Forest Temple and Sheik stood on it until the
-//! Prelude of Light, while what the temple asks could lie with the child. Her
-//! song scene brings its own Sheik, as all her others do.
+//! Prelude of Light, while what the temple asks could lie with the child. Now
+//! Sheik stands there only for the Prelude's scene: it plays with the one the
+//! map places, where the other songs' scenes bring their own.
 
 use anyhow::{Context, Result, ensure};
 use oot_api::{DoorOfTime, Step};
@@ -16,13 +17,14 @@ use ounce_formats::ainb::{File, Graph};
 use ounce_formats::{Actor, Byml, EventKind, Flowchart, Params, Value, murmur3};
 
 use crate::flows::{self, IS_EXP, Model, Rewrites};
-use crate::gamedata;
+use crate::gamedata::{self, GameData, Op};
 use crate::graphs::{logic, node, relinked};
 use crate::known::{
     ActorName, EntryName, FlagName, FlowName, ModuleName, Name, actor, entry, field, flag, flow,
     module,
 };
 use crate::opening;
+use crate::sages;
 use crate::settings::{DoorOfTime as Setting, NewGame};
 use crate::world::Era;
 
@@ -46,7 +48,9 @@ const EXP: (&Name, &Name) = (
     field::GAME_DATA_NAME_BOOL_EXP,
 );
 const FOREST_DONE: &FlagName = flag::SAGE_OF_FOREST_IS_COMPLETED_EXP;
-/// Sheik leaves once she's taught the Prelude.
+/// Whether Sheik is away from the pedestal.
+const SHEIK_AWAY: &str = "ZootrSheikAway";
+/// Sheik has taught the Prelude.
 const PRELUDE: &FlagName = flag::MARKET_ADULT_GET_LIGHT_PRELUDE;
 /// True from the sages' first step: from the start of a new game, or at
 /// Closed once Link has woken as an adult.
@@ -92,13 +96,32 @@ fn pedestal(data: Vec<u8>) -> Result<Vec<u8>> {
     f.to_bytes()
 }
 
-/// Sheik leaves once the quest has started, where she waited to teach the
-/// Prelude. Her graph already reads `STARTED`, unlinked.
+/// Sheik leaves on [`SHEIK_AWAY`], where the Prelude's lesson sent them off.
+/// Their graph already reads `STARTED`, unlinked: it reads ours instead.
 fn sheik(data: Vec<u8>) -> Result<Vec<u8>> {
     let g = Graph::parse(&data)?;
     let prelude = node(&g, BOOL, PRELUDE)?;
     let started = node(&g, EXP, STARTED)?;
-    relinked(&data, (prelude, "Bool"), (started, "Bool"))
+    let mut f = File::parse(&relinked(&data, (prelude, "Bool"), (started, "Bool"))?)?;
+    f.set_value(started, EXP.1, SHEIK_AWAY)?;
+    f.to_bytes()
+}
+
+/// Whether adult Link can put the sword back at once.
+fn freed(new_game: &NewGame) -> bool {
+    new_game.door != Setting::Closed || new_game.randomized
+}
+
+/// Sheik is away once the Prelude is taught, and from the quest's start until
+/// it's due.
+pub fn exps(new_game: &NewGame, gd: &GameData) -> Result<Vec<(String, Vec<Op>)>> {
+    if !freed(new_game) {
+        return Ok(vec![]);
+    }
+    let mut away = sages::prelude_asks(new_game, gd)?;
+    away.extend([Op::Not, Op::read(gd, STARTED)?, Op::And]);
+    away.extend([Op::read(gd, PRELUDE)?, Op::Or]);
+    Ok(vec![(SHEIK_AWAY.into(), away)])
 }
 
 /// The events of the first adult flow that set a bool or reach a quest
@@ -186,7 +209,7 @@ pub fn game_data(root: &mut Byml, setting: Setting) -> Result<()> {
 /// Write `new_game`'s Door of Time: at Closed only the way back, and only in
 /// a randomizer. Returns the GameData edits a new game needs.
 pub fn write(rewrites: &mut Rewrites, new_game: &NewGame) -> Result<Vec<String>> {
-    if new_game.door != Setting::Closed || new_game.randomized {
+    if freed(new_game) {
         graphs(rewrites, &FREED)?;
     }
     match new_game.door {
@@ -238,9 +261,9 @@ mod tests {
 
     use super::*;
     use crate::game::dev_dump;
-    use crate::gamedata::GameData;
     use crate::graphs::link_from;
     use crate::known::field;
+    use crate::settings::AdultStory;
     use ounce_romfs::Romfs;
 
     /// `name`'s graph once `patch`ed, its links made as the game's are.
@@ -260,7 +283,7 @@ mod tests {
     }
 
     #[test]
-    fn the_pedestal_and_sheik_wait_for_nothing() {
+    fn the_pedestal_waits_for_nothing_and_sheik_for_the_prelude() {
         let Some(romfs) = dev_dump() else { return };
         let g = patched(&romfs, PEDESTAL, pedestal);
         assert!(node(&g, EXP, FOREST_DONE).is_err());
@@ -269,9 +292,40 @@ mod tests {
         assert_eq!(g.nodes[n].name, field::INV_BOOL_MODULE);
 
         let g = patched(&romfs, SHEIK, sheik);
-        let started = node(&g, EXP, STARTED).unwrap();
-        let (n, input, _) = link_from(&g, started, "Bool").unwrap();
+        let away = node(&g, EXP, SHEIK_AWAY).unwrap();
+        let (n, input, _) = link_from(&g, away, "Bool").unwrap();
         assert!(g.nodes[n].name == field::ACTOR_LOGIC_NPC && input == field::LOGIC_DELETE);
+    }
+
+    /// Sheik is there only while the Prelude is due, by boss or by medallion.
+    #[test]
+    fn sheik_comes_for_the_prelude() {
+        let Some(romfs) = dev_dump() else { return };
+        let gd = GameData::load(&romfs).unwrap();
+        let away = |door, randomized, pick| {
+            let mut new_game = NewGame {
+                door,
+                randomized,
+                ..Default::default()
+            };
+            new_game.on.insert(pick);
+            let asks = sages::prelude_asks(&new_game, &gd).unwrap();
+            (exps(&new_game, &gd).unwrap(), asks)
+        };
+        let (none, _) = away(Setting::Closed, false, AdultStory::Bosses);
+        assert!(none.is_empty(), "the game's own Sheik stays");
+        for (door, randomized, pick) in [
+            (Setting::Closed, true, AdultStory::Bosses),
+            (Setting::Closed, true, AdultStory::Medallions),
+            (Setting::Open, false, AdultStory::Bosses),
+        ] {
+            let (exps, asks) = away(door, randomized, pick);
+            let [(name, program)] = &exps[..] else {
+                panic!("only Sheik's")
+            };
+            assert!(name == SHEIK_AWAY && program.starts_with(&asks));
+            assert_eq!(program[asks.len()], Op::Not);
+        }
     }
 
     /// Closed writes nothing in a game that's no randomizer, and in one only

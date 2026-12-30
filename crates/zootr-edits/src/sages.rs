@@ -22,8 +22,8 @@ use crate::goals::Goal;
 use crate::graphs::{logic, node};
 use crate::known::ours::name;
 use crate::known::{
-    ActorName, EntryName, FlagName, FlowName, ModuleName, Name, actor, entry, field, flag, flow,
-    module, scene,
+    ActorName, EntryName, FlagName, FlowName, ItemName, ModuleName, Name, actor, entry, field,
+    flag, flow, module, scene,
 };
 use crate::settings::{AdultStory, NewGame};
 use crate::shows;
@@ -93,6 +93,25 @@ fn by_medallion(new_game: &NewGame) -> bool {
     new_game.randomized && new_game.on.has(AdultStory::Medallions)
 }
 
+/// What the Prelude's scene asks: its need, and Sheik's soul while it's kept
+/// from Link.
+pub(crate) fn prelude_asks(new_game: &NewGame, gd: &GameData) -> Result<Vec<Op>> {
+    let mut asks = match by_medallion(new_game) {
+        true => Goal::parse(MEDALLIONS.prelude)?.program(gd)?,
+        false => vec![Op::read(gd, FOREST_DONE)?],
+    };
+    owning(&mut asks, new_game, name::SOUL_SHEIK);
+    Ok(asks)
+}
+
+/// `needs`, and `soul` while it's shuffled.
+fn owning(needs: &mut Vec<Op>, new_game: &NewGame, soul: &ItemName) {
+    if waits(new_game, soul) {
+        needs.extend(shows::owned(soul.get()));
+        needs.push(Op::And);
+    }
+}
+
 /// The scenes' programs. Zelda waits for a due Prelude, or both would start on
 /// the same step, unless Sheik's soul keeps it from Link. Her own keeps her
 /// from him where he warps in, as it does where he walks.
@@ -102,26 +121,17 @@ pub fn exps(new_game: &NewGame, gd: &GameData) -> Result<Vec<(String, Vec<Op>)>>
     }
     let looked = [Op::read(gd, &played_flag(LOOKED))?, Op::And];
     let medallions = by_medallion(new_game);
-    let needs = if medallions { MEDALLIONS } else { BOSSES };
     let mut exps = Vec::new();
-    let mut prelude = vec![Op::read(gd, FOREST_DONE)?];
+    let prelude = prelude_asks(new_game, gd)?;
     if medallions {
-        prelude = Goal::parse(needs.prelude)?.program(gd)?;
-        prelude.extend(looked);
-        exps.push((PRELUDE_DUE.into(), prelude.clone()));
+        let due = [&prelude[..], &looked].concat();
+        exps.push((PRELUDE_DUE.into(), due));
     }
+    let needs = if medallions { MEDALLIONS } else { BOSSES };
     let mut arrows = Goal::parse(needs.arrows)?.program(gd)?;
     arrows.extend(looked);
     arrows.extend([Op::read(gd, &played_flag(ZELDA))?, Op::Not, Op::And]);
-    for (needs, soul) in [
-        (&mut prelude, name::SOUL_SHEIK),
-        (&mut arrows, name::SOUL_ZELDA),
-    ] {
-        if waits(new_game, soul) {
-            needs.extend(shows::owned(soul.get()));
-            needs.push(Op::And);
-        }
-    }
+    owning(&mut arrows, new_game, name::SOUL_ZELDA);
     arrows.extend(prelude);
     arrows.extend([Op::Not, Op::read(gd, TAUGHT)?, Op::Or, Op::And]);
     exps.push((ARROWS_DUE.into(), arrows));
@@ -239,7 +249,6 @@ mod tests {
     use super::*;
     use crate::game::dev_dump;
     use crate::graphs::link_from;
-    use crate::known::ItemName;
     use crate::settings::Setting;
 
     fn game(pick: AdultStory) -> NewGame {

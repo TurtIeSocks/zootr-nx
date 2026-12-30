@@ -54,7 +54,7 @@
   },
   {
     "default": "closed",
-    "description": "How the Door of Time opens, so Link can grow up. Closed: once Link has met Zelda and holds the three stones, she rides out over the drawbridge, and the gifts she throws in the moat open it, with no song. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, and he skips Rauru, whose gift comes at the start. In a randomizer Sheik never blocks the pedestal, so he can put the sword back any time",
+    "description": "How the Door of Time opens, so Link can grow up. Closed: Zelda rides out over the drawbridge once Link has met her and done what Child Story Needs asks, and the gifts she throws in the moat open it once he also has the Song of Time. He never has to play it. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, and he skips Rauru, whose gift comes at the start. In a randomizer Sheik never blocks the pedestal, so he can put the sword back any time",
     "id": "door-of-time",
     "kind": "choice",
     "label": "Door of Time",
@@ -76,6 +76,48 @@
         "id": "open",
         "label": "Open",
         "name": "open"
+      }
+    ]
+  },
+  {
+    "default": "bosses",
+    "description": "What brings Zelda's escape over the drawbridge once Link has met her, and with it the gifts in the moat that open a Closed Door of Time. Bosses: Gohma, King Dodongo and Barinade beaten, in any order. Stones: the three Spiritual Stones held, wherever he found them",
+    "id": "child-story-needs",
+    "kind": "choice",
+    "label": "Child Story Needs",
+    "options": [
+      {
+        "forces": [],
+        "id": "bosses",
+        "label": "Bosses",
+        "name": "bosses"
+      },
+      {
+        "forces": [],
+        "id": "stones",
+        "label": "Stones",
+        "name": "stones"
+      }
+    ]
+  },
+  {
+    "default": "bosses",
+    "description": "What brings the scenes that follow the adult temples. Bosses: Phantom Ganon beaten brings Sheik's Prelude of Light, he, Volvagia and Morpha set Kakariko on fire, where Sheik teaches the Nocturne of Shadow, and Bongo Bongo and Twinrova bring Zelda's Light Arrows. Medallions: those bosses' own medallions held, wherever Link found them. Lake Hylia, Zora's Domain and Kokiri Forest still change once their bosses are beaten",
+    "id": "adult-story-needs",
+    "kind": "choice",
+    "label": "Adult Story Needs",
+    "options": [
+      {
+        "forces": [],
+        "id": "bosses",
+        "label": "Bosses",
+        "name": "bosses"
+      },
+      {
+        "forces": [],
+        "id": "medallions",
+        "label": "Medallions",
+        "name": "medallions"
       }
     ]
   },
@@ -3388,7 +3430,7 @@
   },
   {
     "default": false,
-    "description": "The altar in the Temple of Time names where this seed's Spiritual Stones are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
+    "description": "The altar in the Temple of Time names where this seed's Spiritual Stones and Song of Time are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
     "id": "altar-hint",
     "kind": "toggle",
     "label": "Altar Hint"

@@ -216,6 +216,7 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(crate::moat::exps(self.new_game, gd)?);
+        exps.extend(crate::door::exps(self.new_game, gd)?);
         exps.extend(crate::sages::exps(self.new_game, gd)?);
         exps.extend(self.dogs.exps(gd)?);
         let goal = |gate: Gate| gate.program(ours, self.new_game);
