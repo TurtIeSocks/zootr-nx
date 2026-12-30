@@ -12,7 +12,7 @@ name = "Nocturne of Shadow"
 place = "kakariko-village-adult"
 era = "adult"
 item = "item:nocturne-of-shadow"
-needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
+needs = "kakariko-burns"
 
 # Anju's Cuccos, carried back to her pen: two of the seven
 # start behind the fence, one in the back yard and one up the ladder from

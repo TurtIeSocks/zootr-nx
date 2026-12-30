@@ -396,6 +396,7 @@ mod tests {
             (item::STONE_FOREST, area::DODONGO_CAVERN),
             (item::STONE_FIRE, area::GRAVEYARD),
             (item::STONE_WATER, area::KOKIRI_FOREST),
+            (item::MELODY_TIME_SONG, area::GANON_CASTLE),
             (item::MEDAL_FOREST, area::WATER_TEMPLE),
             (item::MEDAL_FIRE, area::SPIRIT_TEMPLE),
             (item::MEDAL_WATER, area::SHADOW_TEMPLE),
@@ -566,7 +567,7 @@ mod tests {
             assert_eq!(hint.area(), spot.area, "{item}");
         }
         // A Where hint keeps its items' checks off the gossip stones.
-        assert_eq!(named(&answered).len(), 9);
+        assert_eq!(named(&answered).len(), 10);
         // One Link starts with has no place, so no page.
         let given = |s: &Spot| Spot {
             given: s.item == item::MEDAL_LIGHT.get(),
@@ -574,7 +575,7 @@ mod tests {
         };
         let started: Vec<Spot> = spots.iter().map(given).collect();
         let left = dedicated(&started, &on);
-        assert_eq!(left.len(), 8);
+        assert_eq!(left.len(), 9);
         assert!(left.iter().all(|h| h.item != *item::MEDAL_LIGHT));
         // Off, the altar says nothing, and neither does it in a seed with
         // none of them in its pool.

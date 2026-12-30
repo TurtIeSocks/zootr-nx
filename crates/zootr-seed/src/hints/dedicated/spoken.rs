@@ -440,7 +440,7 @@ mod tests {
                 let page = msbt.tag(PAGE.0, PAGE.1);
                 (msbt.get(label).unwrap().unwrap(), page)
             };
-            for (label, items) in [(altar_lines::STONES, 3), (altar_lines::MEDALLIONS, 6)] {
+            for (label, items) in [(altar_lines::STONES, 4), (altar_lines::MEDALLIONS, 6)] {
                 let (game, page) = parts(&data, label);
                 let (now, _) = parts(&after, label);
                 assert_eq!(now[..game.len()], game[..], "{rel} {label}");

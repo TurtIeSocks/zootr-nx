@@ -216,6 +216,7 @@ impl<'a> Parts<'a> {
         exps.extend(jabu_mood::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(jabu_wall::exps(gd, self.new_game.adult_jabu)?);
         exps.extend(crate::moat::exps(self.new_game, gd)?);
+        exps.extend(crate::sages::exps(self.new_game, gd)?);
         exps.extend(self.dogs.exps(gd)?);
         let goal = |gate: Gate| gate.program(ours, self.new_game);
         exps.push((
@@ -334,6 +335,7 @@ impl<'a> Parts<'a> {
             crate::beans::plant(root)?;
         }
         crate::door::game_data(root, new_game.door)?;
+        crate::sages::game_data(root, gd, new_game)?;
         if new_game.on.has(Setting::ZorasDomainThawed) {
             crate::thaw::game_data(root)?;
         }
@@ -445,6 +447,7 @@ impl<'a> Parts<'a> {
         }
         crate::left_alive::write(romfs, builder, new_game)?;
         crate::moat::write(romfs, builder, new_game)?;
+        crate::sages::write(romfs, builder, new_game)?;
         if new_game.on.has(Setting::ZorasDomainThawed) {
             crate::thaw::write(builder)?;
         }

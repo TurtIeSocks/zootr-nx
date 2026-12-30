@@ -12,8 +12,8 @@ use crate::entrances::{Entrances, Shuffle, Spawns, Start, Warps};
 use crate::holders::enemies::{Defeats, Draw, Dump};
 use crate::keys::KeyModes;
 use crate::settings::{
-    AdultJabu, At, DungeonKeys, Id, KeyRings, NewGame, Setting, SilverModes, Trial, Words,
-    value_word,
+    AdultJabu, At, DoorSong, DungeonKeys, Id, KeyRings, NewGame, Setting, SilverModes, Trial,
+    Words, value_word,
 };
 use crate::world::Era;
 use zootr_game::worded::Worded;
@@ -57,10 +57,9 @@ pub struct Ctx {
     pub adult_jabu: AdultJabu,
     /// Whether this is a randomizer, read by the word `randomizer`.
     pub randomized: bool,
-    /// Whether beaten bosses bring the moat scene, not the stones
-    /// ([`NewGame::boss_moat`]), read by the words `boss-moat` and
-    /// `stone-moat`.
-    pub boss_moat: bool,
+    /// What a Closed Door of Time asks of its song, read by the words
+    /// `door-song-played`, `door-song-held` and `door-song-unasked`.
+    pub door_song: DoorSong,
     /// What raises the rainbow bridge, as goal text, read by the word
     /// `rainbow-bridge`. `None` stands open.
     pub bridge: Option<String>,
@@ -166,7 +165,7 @@ impl Ctx {
             landing: Vec::new(),
             adult_jabu: new_game.adult_jabu,
             randomized: new_game.randomized,
-            boss_moat: new_game.boss_moat,
+            door_song: new_game.door_song(),
             bridge: (new_game.bridge).need_text(&new_game.bridge_custom, new_game.seed),
             win: new_game.win(),
             ganon_goal: (new_game.ganons_boss_key).goal_text(&new_game.key_custom, new_game.seed),
@@ -207,7 +206,7 @@ impl Ctx {
             landing: Vec::new(),
             adult_jabu: AdultJabu::Off,
             randomized: true,
-            boss_moat: false,
+            door_song: DoorSong::Held,
             bridge: None,
             win: None,
             ganon_goal: None,

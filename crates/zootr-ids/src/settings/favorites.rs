@@ -3,7 +3,9 @@
 
 use serde::Serialize;
 
-use super::{Bombchus, BossEntrances, DoorOfTime, DungeonEntrances, Scrubs, Settings};
+use super::{
+    AdultStory, Bombchus, BossEntrances, ChildStory, DoorOfTime, DungeonEntrances, Scrubs, Settings,
+};
 use crate::settings::Setting;
 use crate::starting;
 use crate::vocab::Item;
@@ -40,6 +42,8 @@ pub fn randomizer() -> Settings {
     settings.lay(on(&COMFORTS));
     settings.extend([
         (Setting::DoorOfTime, DoorOfTime::Open.into()),
+        (Setting::ChildStoryNeeds, ChildStory::Stones.into()),
+        (Setting::AdultStoryNeeds, AdultStory::Medallions.into()),
         (Setting::Bombchus, Bombchus::Free.into()),
         (Setting::Scrubs, Scrubs::All.into()),
         (Setting::BunnyHoodSpeed, FAVORITE_HOOD_SPEED.into()),

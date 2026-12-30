@@ -31,7 +31,7 @@ pub const OPENED: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OPENED;
 /// While it holds, a song at the altar does nothing: before the quest step
 /// the moat scene leads to, and once the door is open.
 const DEAF: &FlagName = flag::MARKET_CHILD_TIME_TEMPLE_DOOR_OCARINA_REACTS;
-const DOOR: &ModuleName = module::MARKET_COMMON_F252;
+pub(crate) const DOOR: &ModuleName = module::MARKET_COMMON_F252;
 const PEDESTAL: &ModuleName = module::MARKET_ADULT_PREFAB_89DA;
 const SHEIK: &ModuleName = module::MARKET_ADULT_PREFAB_7F43;
 const CHECK_STEP: &Name = field::HOLD_CHALLENGE_CURRENT_STEP_CHECK_ORDER;

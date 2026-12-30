@@ -22,7 +22,7 @@ use crate::logic::{Data, Got, World, held};
 use crate::progress::{Run, Step};
 use crate::rules::{Book, Have};
 use crate::seed_names::SeedNames;
-use crate::settings::{self, NewGame, Settings, SilverMode, SilverModes};
+use crate::settings::{self, NewGame, Setting, Settings, SilverMode, SilverModes};
 use crate::shuffle::{self, Fixed};
 use crate::silver;
 use crate::world::Era;
@@ -435,7 +435,12 @@ fn excluded(extras: &Extras, new_game: &NewGame) -> super::exclude::Excluded {
 fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
     // Read before the roll: a random age is a randomizer's, child or adult.
     let randomized = settings::randomized(settings);
-    let (settings, random_age) = settings::roll_age(settings, seed);
+    let (mut settings, random_age) = settings::roll_age(settings, seed);
+    // Its bosses bring the moat scene, whatever an old seed's stones say.
+    let boss_moat = extras.boss_moat || !randomized;
+    if boss_moat {
+        settings.remove(Setting::ChildStoryNeeds);
+    }
     let mut new_game = NewGame {
         seed,
         // The world rolled them, and its rules read them.
@@ -447,7 +452,8 @@ fn new_game(settings: &Settings, extras: &Extras, seed: u64) -> Result<Rolled> {
         random_age,
         no_randomizer_tab: extras.no_randomizer_tab,
         vanilla: extras.vanilla,
-        boss_moat: extras.boss_moat || !randomized,
+        boss_moat,
+        songless_door: extras.songless_door,
         ..crate::start_edits::new_game(&settings)?
     };
     if randomized {
@@ -686,7 +692,8 @@ mod tests {
     use crate::ap_seed::{ApSeed, SAMPLE};
     use crate::prices::{Mode, Part, Seller};
     use crate::settings::{
-        At, BossEntrances, DungeonEntrances, FortressKeys, OpenForest, Setting, StartingAge,
+        AdultStory, At, BossEntrances, ChildStory, DungeonEntrances, FortressKeys, OpenForest,
+        StartingAge,
     };
 
     #[test]
@@ -715,6 +722,30 @@ mod tests {
         let bosses = |s: &Settings, e: &Extras| new_game(s, e, 0).unwrap().boss_moat;
         assert!(bosses(&Settings::new(), &none) && bosses(&randomizer, &old));
         assert!(!bosses(&randomizer, &none));
+    }
+
+    /// The story waits on its bosses until a pick says otherwise. A seed kept
+    /// from before the stones waits on them whatever its settings say.
+    #[test]
+    fn the_story_waits_on_what_the_settings_pick() {
+        let randomizer = Settings::from([
+            (Setting::ChildStoryNeeds, ChildStory::Stones.into()),
+            (Setting::AdultStoryNeeds, AdultStory::Medallions.into()),
+        ]);
+        let old = Extras {
+            boss_moat: true,
+            ..Extras::default()
+        };
+        let on = |s: &Settings, e: &Extras| {
+            let on = &new_game(s, e, 0).unwrap().on;
+            (on.pick::<ChildStory>(), on.pick::<AdultStory>())
+        };
+        let none = Extras::default();
+        let bosses = (ChildStory::Bosses, AdultStory::Bosses);
+        assert_eq!(on(&Settings::new(), &none), bosses);
+        assert_eq!(on(&randomizer, &old).0, ChildStory::Bosses);
+        let picked = (ChildStory::Stones, AdultStory::Medallions);
+        assert_eq!(on(&randomizer, &none), picked);
     }
 
     /// The spoiler draws the enemies from this new game, the maps from

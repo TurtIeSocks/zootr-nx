@@ -259,6 +259,7 @@ pub(super) fn opening<'a>(
     // the opening unless the door is Closed: `gifts::give_all`.
     flags.extend(door::write(&mut rewrites, new_game)?);
     crate::moat::flows(&mut rewrites, new_game)?;
+    crate::sages::flows(&mut rewrites, new_game)?;
     // Before the grants, so a starting wallet or rupees land in it.
     if new_game.on.has(Setting::ShuffleKokiriWallet) {
         starter_bags::take_wallet(&mut rewrites, new_game.start.rupees())?;

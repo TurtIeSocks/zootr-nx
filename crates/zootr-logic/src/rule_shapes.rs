@@ -19,11 +19,11 @@ pub const NEVER: &str = "never";
 /// Met in a randomizer, not in a Vanilla+ game
 /// ([`crate::settings::NewGame::randomized`]).
 pub const RANDOMIZER: &str = "randomizer";
-/// The game's own moat scene, brought by beaten bosses: met or not by the
-/// seed ([`crate::settings::NewGame::boss_moat`]).
-pub const BOSS_MOAT: &str = "boss-moat";
-/// The randomizer's, brought by the Spiritual Stones: [`BOSS_MOAT`]'s other.
-pub const STONE_MOAT: &str = "stone-moat";
+/// What a Closed Door of Time asks of the Song of Time, each met or not by
+/// the seed ([`crate::settings::DoorSong`]).
+pub const DOOR_SONG_PLAYED: &str = "door-song-played";
+pub const DOOR_SONG_HELD: &str = "door-song-held";
+pub const DOOR_SONG_UNASKED: &str = "door-song-unasked";
 
 pub fn always() -> Expr {
     Expr::Word(ALWAYS.into())

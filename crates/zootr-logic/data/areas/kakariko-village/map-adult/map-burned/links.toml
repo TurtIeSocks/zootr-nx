@@ -2,7 +2,7 @@
 # for good. The game's own gate is a flag logic can't read, so each
 # alternative has its rule here, and one without fails the build.
 
-# Kakariko burns once the Forest, Fire and Water sages are done.
+# Kakariko burns by Adult Story Needs.
 [[alternative]]
 place = "kakariko-village-adult"
-needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
+needs = "kakariko-burns"

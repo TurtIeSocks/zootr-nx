@@ -100,6 +100,7 @@ pub mod retry;
 pub mod return_prompt;
 pub mod rolled_warps;
 pub mod running_man;
+pub mod sages;
 pub mod scrubs;
 pub mod sheik_crater;
 pub mod shops;

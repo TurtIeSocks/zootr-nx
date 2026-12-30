@@ -471,7 +471,7 @@ pub(crate) mod tests {
     use super::*;
     use oot_api::{GotoHyruleCastle, SageOfSpirit};
     use zootr_game::known::{field, item, map, scene};
-    use zootr_ids::settings::Setting;
+    use zootr_ids::settings::{ChildStory, Setting};
 
     /// The app saves its settings while a command adds a target.
     #[test]
@@ -741,12 +741,13 @@ pub(crate) mod tests {
         let new = br#"{"settings_version": 2, "settings": {"chests": true}}"#;
         let new = Config::parse(new).unwrap();
         // Saved before Magic Meter, which its unsaid default
-        // pooled the meter as, and before the comforts and Biggoron's
-        // missing wait, which every seed had.
+        // pooled the meter as, and before the comforts, Biggoron's
+        // missing wait and the stones' escape, which every seed had.
         let mut chests = zootr_ids::settings::Settings::from([
             (Setting::Chests, true.into()),
             (Setting::ShuffleMagicMeter, true.into()),
             (Setting::BiggoronNoClock, true.into()),
+            (Setting::ChildStoryNeeds, ChildStory::Stones.into()),
         ]);
         chests.extend(COMFORTS.map(|id| (id, true.into())));
         assert_eq!(new.draft.settings, chests);

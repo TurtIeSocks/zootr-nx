@@ -1,14 +1,13 @@
 # Zelda and Impa ride out over the drawbridge once Link has met Zelda and
-# holds the three stones, then Zelda's gift and song wait in the moat. Open
+# Child Story Needs is met, then Zelda's gift and song wait in the moat. Open
 # or Closed, this is the only way to them, and the Closed door opens only
-# after it. The game counts beaten bosses instead, and so do seeds from
-# before the stones did.
+# after it.
 [[source]]
 name = "Moat scene"
 place = "hyrule-field-child"
 era = "child"
 item = "event:moat-scene"
-needs = "(setting:met-zelda or event:met-zelda) and ((stone-moat and item:kokiri-emerald and item:goron-ruby and item:zora-sapphire) or (boss-moat and beat:gohma and beat:king-dodongo and beat:barinade))"
+needs = "(setting:met-zelda or event:met-zelda) and escape-due"
 
 # Malon at Lon Lon Ranch, who is there only once Talon has been woken at
 # the castle.

@@ -38,7 +38,9 @@ mod upgrade;
 pub mod words;
 use crate::known::ItemName;
 pub use access::past_rauru;
-pub use access::{AdultJabu, CELLS, DoorOfTime, GerudoFortress, OpenForest};
+pub use access::{
+    AdultJabu, AdultStory, CELLS, ChildStory, DoorOfTime, GerudoFortress, OpenForest,
+};
 pub use ammo::{Sizes, StandInRupee, UnusableAmmo};
 pub use archipelago::Archipelago;
 pub use choices::{
@@ -60,7 +62,7 @@ use layout::ORDER;
 pub use layout::{GROUPS, Place, Role, group, place};
 pub use needs::{Requires, Subject};
 use needs::{and_unless, any_of, in_randomizer, requires, short, unless, waits};
-pub use new_game::NewGame;
+pub use new_game::{DoorSong, NewGame};
 pub use number::{BIG_POES, CUCCOS, snap};
 pub(crate) use number::{number_moved, number_of};
 pub(crate) use pick::picks;
@@ -77,7 +79,7 @@ pub use upgrade::SettingsVersion;
 pub use upgrade::before_vanilla;
 pub use upgrade::{
     OLD_PRESETS, boss_moat, dropped, frogs_with_gifts, keep_deal, old_keys, old_skips, old_toggles,
-    was_toggle,
+    songless_door, was_toggle,
 };
 pub use upgrade::{OLD_TOGGLES, renamed, renamed_as, upgrade};
 pub use words::Words;

@@ -1,4 +1,5 @@
-//! The choices of what stands open from the start.
+//! The choices of what stands open from the start, and what the story waits
+//! on after it.
 
 use super::{Words, picks};
 
@@ -38,6 +39,30 @@ picks! {
         Song = "song": "Song";
         /// Open from the start
         Open = "open": "Open";
+    }
+}
+
+picks! {
+    /// What brings Zelda's escape over the drawbridge, whose gifts open a
+    /// Closed Door of Time.
+    ChildStory for Setting::ChildStoryNeeds {
+        /// Gohma, King Dodongo and Barinade beaten
+        #[default]
+        Bosses = "bosses": "Bosses";
+        /// The three Spiritual Stones held, wherever they were
+        Stones = "stones": "Stones";
+    }
+}
+
+picks! {
+    /// What brings the scenes that follow the adult temples: Sheik's Prelude
+    /// of Light, burning Kakariko and its Nocturne, and Zelda's Light Arrows.
+    AdultStory for Setting::AdultStoryNeeds {
+        /// Each scene's temple bosses beaten
+        #[default]
+        Bosses = "bosses": "Bosses";
+        /// Those temples' medallions held, wherever they were
+        Medallions = "medallions": "Medallions";
     }
 }
 

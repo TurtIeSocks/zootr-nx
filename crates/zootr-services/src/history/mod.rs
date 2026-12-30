@@ -236,7 +236,7 @@ impl History {
             e.extras.release.get_or_insert(e.brief.release);
             e.extras.vanilla |= settings::upgrade(&mut e.settings, from);
             settings::keep_deal(&mut e.settings, from);
-            e.extras.boss_moat |= settings::boss_moat(&e.settings, from);
+            e.extras.keep_rules(&e.settings, from);
         }
         Ok(history)
     }
@@ -878,6 +878,27 @@ mod tests {
         assert!(!old.entries[0].extras.vanilla);
         assert!(!current.entries[0].extras.boss_moat);
         assert!(old.entries[0].extras.boss_moat, "dealt under the bosses");
+    }
+
+    /// A seed made while a Closed door asked for no song keeps its door, its
+    /// stones and the bosses its adult story had.
+    #[test]
+    fn a_seed_from_before_the_held_song_keeps_its_door() {
+        use zootr_ids::settings::{ChildStory, SettingsVersion};
+        let mut history = History::default();
+        let closed = Settings::from([(Setting::Chests, true.into())]);
+        let extras = Extras::default();
+        history.add(closed, extras, Label::default(), report(7));
+        let mut json = serde_json::to_value(&history).unwrap();
+        let current = History::parse(json.to_string().as_bytes()).unwrap();
+        assert!(!current.entries[0].extras.songless_door);
+        json["settings_version"] = serde_json::to_value(SettingsVersion::MOAT_STONES).unwrap();
+        let old = History::parse(json.to_string().as_bytes()).unwrap();
+        let entry = &old.entries[0];
+        assert!(entry.extras.songless_door && !entry.extras.boss_moat);
+        let child = entry.settings.get(Setting::ChildStoryNeeds).unwrap();
+        assert_eq!(child, ChildStory::Stones.word());
+        assert!(entry.settings.get(Setting::AdultStoryNeeds).is_none());
     }
 
     #[test]

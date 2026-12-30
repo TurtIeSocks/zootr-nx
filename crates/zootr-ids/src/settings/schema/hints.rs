@@ -117,7 +117,7 @@ pub(super) fn hint_defs() -> Vec<SettingDef> {
             Setting::AltarHint,
             place::ITEM_HINTS,
             "Altar Hint",
-            "The altar in the Temple of Time names where this seed's Spiritual Stones are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
+            "The altar in the Temple of Time names where this seed's Spiritual Stones and Song of Time are for child Link, and its medallions for adult Link, a page for each after its own words. Off, it reads as in the game",
         ),
         toggle(
             Setting::SheikLightArrowsHint,

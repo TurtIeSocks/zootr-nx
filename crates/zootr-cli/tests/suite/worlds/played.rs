@@ -11,7 +11,9 @@ use zootr_game::known::item::{
 };
 use zootr_game::known::{ItemName, MapName, map};
 use zootr_ids::bottles;
-use zootr_ids::settings::{At, DoorOfTime, NewGame, Setting, ShopSlots, Words};
+use zootr_ids::settings::{
+    At, ChildStory, DoorOfTime, DoorSong, NewGame, Setting, ShopSlots, Words,
+};
 use zootr_ids::vocab::{Beat, Deed, Event, Item};
 use zootr_logic::holders::roster;
 use zootr_logic::logic::{Source, regions};
@@ -499,14 +501,17 @@ fn the_crater_floor_asks_an_adult_for_the_goron_tunic_and_a_child_for_none() {
 }
 
 /// Whether a child start with the Door of Time closed reaches an adult map
-/// holding every item but `lacks`.
-fn grows_up(boss_moat: bool, lacks: &[&str]) -> bool {
-    let new_game = NewGame {
+/// holding every item but `lacks`, where the story waits on `needs` and
+/// `song` is what the door asks of its song.
+fn grows_up(needs: ChildStory, song: DoorSong, lacks: &[&str]) -> bool {
+    let mut new_game = NewGame {
         door: DoorOfTime::Closed,
         age: Era::Child,
-        boss_moat,
+        boss_moat: song == DoorSong::Played,
+        songless_door: song == DoorSong::Unasked,
         ..NewGame::default()
     };
+    new_game.on.insert(needs);
     let world = world_of(&new_game);
     let mut have = all_of(&new_game, &dealt(&new_game));
     // Each boss holds his own stone here, and one found elsewhere counts too.
@@ -519,25 +524,40 @@ fn grows_up(boss_moat: bool, lacks: &[&str]) -> bool {
     (world.places.iter().zip(world.seen(&play.have))).any(|(p, seen)| seen && p.1 == Era::Adult)
 }
 
-/// The Closed door opens after the moat scene, never before it, and the scene
-/// waits on each stone and no boss: a stone may lie anywhere. An adult map's
-/// checks wait for the door (#1400).
+/// The Closed door opens after the moat scene, never before it, and once Link
+/// has the Song of Time, with no ocarina to play it on. By Stones the scene
+/// waits on each stone and no boss: a stone may lie anywhere. By Bosses it's
+/// the other way round. An adult map's checks wait for the door (#1400).
 #[test]
-fn a_closed_door_waits_on_the_stones_and_no_song() {
+fn a_closed_door_waits_on_the_story_and_its_song() {
     if no_names() {
         return;
     }
     let moat = Deed::Event(Event::MoatScene).id();
-    assert!(grows_up(false, &[]) && !grows_up(false, &[&moat]));
-    for stone in [STONE_FOREST, STONE_FIRE, STONE_WATER] {
-        assert!(!grows_up(false, &[stone.get()]), "{stone}");
-    }
+    let bosses = [Beat::Gohma, Beat::KingDodongo, Beat::Barinade].map(|b| b.id());
+    let bosses: Vec<&str> = bosses.iter().map(|b| &**b).collect();
+    let stones = [STONE_FOREST, STONE_FIRE, STONE_WATER].map(|s| s.get());
     // Gohma still opens the way out of the forest.
-    let bosses = [Beat::KingDodongo, Beat::Barinade].map(|b| b.id());
-    let spare: Vec<&str> = (bosses.iter().map(|b| &**b))
-        .chain([MELODY_TIME_SONG.get(), OCARINA_TIME.get()])
-        .collect();
-    assert!(grows_up(false, &spare));
+    let by_stones = (ChildStory::Stones, &stones[..], &bosses[1..]);
+    let by_bosses = (ChildStory::Bosses, &bosses[..], &stones[..]);
+    for (needs, asked, spare) in [by_stones, by_bosses] {
+        let held = |lacks: &[&str]| grows_up(needs, DoorSong::Held, lacks);
+        assert!(held(&[&[OCARINA_TIME.get()], spare].concat()), "{needs:?}");
+        for lack in [&[&*moat, MELODY_TIME_SONG.get()], asked].concat() {
+            assert!(!held(&[lack]), "{needs:?} asks for {lack}");
+        }
+    }
+}
+
+/// A seed from when a Closed door asked for no song may hold the song behind
+/// it.
+#[test]
+fn an_old_door_asks_for_no_song() {
+    if no_names() {
+        return;
+    }
+    let lacks = [MELODY_TIME_SONG.get(), OCARINA_TIME.get()];
+    assert!(grows_up(ChildStory::Stones, DoorSong::Unasked, &lacks));
 }
 
 /// Adult Link puts the sword back with no boss beaten in a randomizer, or a
@@ -580,12 +600,13 @@ fn the_game_s_own_door_waits_on_the_bosses_and_the_song() {
     if no_names() {
         return;
     }
+    let own = |lacks: &[&str]| grows_up(ChildStory::Bosses, DoorSong::Played, lacks);
     let stones = [STONE_FOREST, STONE_FIRE, STONE_WATER];
-    assert!(grows_up(true, &stones.map(|s| s.get())));
+    assert!(own(&stones.map(|s| s.get())));
     for boss in [Beat::Gohma, Beat::KingDodongo, Beat::Barinade] {
-        assert!(!grows_up(true, &[&boss.id()]), "{boss:?}");
+        assert!(!own(&[&boss.id()]), "{boss:?}");
     }
     for item in [MELODY_TIME_SONG, OCARINA_TIME] {
-        assert!(!grows_up(true, &[item.get()]), "{item}");
+        assert!(!own(&[item.get()]), "{item}");
     }
 }

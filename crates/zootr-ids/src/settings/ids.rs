@@ -159,6 +159,8 @@ words! {
         OwlAlwaysFlies = "owl-always-flies";
         OpenForest = "open-forest";
         DoorOfTime = "door-of-time";
+        ChildStoryNeeds = "child-story-needs";
+        AdultStoryNeeds = "adult-story-needs";
         StartingAge = "starting-age";
         GerudoFortress = "gerudo-fortress";
         MetZelda = "met-zelda";

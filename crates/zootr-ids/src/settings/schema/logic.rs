@@ -29,6 +29,20 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             "ReDeads Need Sun's Song",
             "Logic asks for the Sun's Song, and an ocarina to play it on, before it sends Link into a room or grave with ReDeads or Gibdos: the song freezes them. The ReDeads out in the open, as in the ruined Market, ask for nothing. Off, logic expects him past them all without it",
         ),
+        choice(
+            Setting::ChildStoryNeeds,
+            place::LOGIC,
+            "Child Story Needs",
+            "What brings Zelda's escape over the drawbridge once Link has met her, and with it the gifts in the moat that open a Closed Door of Time. Bosses: Gohma, King Dodongo and Barinade beaten, in any order. Stones: the three Spiritual Stones held, wherever he found them",
+            ChildStory::label,
+        ),
+        choice(
+            Setting::AdultStoryNeeds,
+            place::LOGIC,
+            "Adult Story Needs",
+            "What brings the scenes that follow the adult temples. Bosses: Phantom Ganon beaten brings Sheik's Prelude of Light, he, Volvagia and Morpha set Kakariko on fire, where Sheik teaches the Nocturne of Shadow, and Bongo Bongo and Twinrova bring Zelda's Light Arrows. Medallions: those bosses' own medallions held, wherever Link found them. Lake Hylia, Zora's Domain and Kokiri Forest still change once their bosses are beaten",
+            AdultStory::label,
+        ),
         base(
             choice(
                 Setting::GerudoFortress,
@@ -235,7 +249,7 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
                 Setting::DoorOfTime,
                 place::AREA_ACCESS,
                 "Door of Time",
-                "How the Door of Time opens, so Link can grow up. Closed: once Link has met Zelda and holds the three stones, she rides out over the drawbridge, and the gifts she throws in the moat open it, with no song. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, and he skips Rauru, whose gift comes at the start. In a randomizer Sheik never blocks the pedestal, so he can put the sword back any time",
+                "How the Door of Time opens, so Link can grow up. Closed: Zelda rides out over the drawbridge once Link has met her and done what Child Story Needs asks, and the gifts she throws in the moat open it once he also has the Song of Time. He never has to play it. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, and he skips Rauru, whose gift comes at the start. In a randomizer Sheik never blocks the pedestal, so he can put the sword back any time",
                 DoorOfTime::label,
             ),
             DoorOfTime::Closed,

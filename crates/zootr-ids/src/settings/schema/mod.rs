@@ -615,6 +615,8 @@ mod tests {
                         || [
                             Setting::Logic,
                             Setting::StartingAge,
+                            Setting::ChildStoryNeeds,
+                            Setting::AdultStoryNeeds,
                             Setting::EnemyOdds,
                             Setting::HintDistribution,
                             Setting::HintClarity,

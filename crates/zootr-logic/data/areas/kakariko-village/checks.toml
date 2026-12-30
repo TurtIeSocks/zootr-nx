@@ -50,7 +50,7 @@ hash = 9447699849637278794
 name = "Kak Sheik in Kakariko"
 place = "kakariko-village-adult"
 era = "adult"
-needs = "beat:phantom-ganon and beat:volvagia and beat:morpha"
+needs = "kakariko-burns"
 
 # The House of Skulltula's rewards, dealt with the NPC gifts, each with its
 # own setting. Logic counts every Gold Skulltula's token, shuffled or not.

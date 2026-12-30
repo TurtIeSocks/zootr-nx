@@ -180,6 +180,7 @@ pub const SPECS: &[Spec] = &[
             altar!(ALTAR_CHILD, altar::STONES, item::STONE_FOREST),
             altar!(ALTAR_CHILD, altar::STONES, item::STONE_FIRE),
             altar!(ALTAR_CHILD, altar::STONES, item::STONE_WATER),
+            altar!(ALTAR_CHILD, altar::STONES, item::MELODY_TIME_SONG),
             altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_LIGHT),
             altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_FOREST),
             altar!(ALTAR_ADULT, altar::MEDALLIONS, item::MEDAL_FIRE),
