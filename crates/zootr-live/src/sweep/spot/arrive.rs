@@ -79,9 +79,11 @@ pub(in crate::sweep) fn teleport<I: Input>(
 
 /// Arrival points a teleport doesn't settle at: the adult meadow's by the
 /// temple, inside the trigger of Sheik's lesson, which gives the item before
-/// the sweep looks, and the child fountain's two from the Ice Cavern, where
-/// the load stays black (other machine, 2026-12-30).
-const UNSETTLED: [(&MapName, &Name); 3] = [
+/// the sweep looks, the child fountain's two from the Ice Cavern, where the
+/// load stays black, and the child forest's by the Deku Tree, whose meeting
+/// carries Link back to him (other machine, 2026-12-30).
+const UNSETTLED: [(&MapName, &Name); 4] = [
+    (map::KOKIRI_FOREST_CHILD, field::FRONT_DEKU_TREE),
     (
         map::SACRED_FOREST_MEADOW_ADULT,
         field::OUTSIDE_OF_FOREST_TEMPLE,
