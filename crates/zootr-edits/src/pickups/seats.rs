@@ -53,9 +53,86 @@ pub fn keyed_as(of: u64) -> u64 {
     lifted(of).map_or(of, |_| KEYED.hash())
 }
 
-/// The gold rock standing on a silver rupee, and how far its seat lies
-/// from it, in metres: toward where Link stands as he lifts it.
-const ASIDE: (Check, [f32; 3]) = (Check::GanonsCastleFireTrialGoldRock, [0.9, 0.0, -0.6]);
+/// How far from its rock a seat lies flat, in metres along x and z, where
+/// something else stands in the rock's middle.
+const ASIDE: [(Check, [f32; 2]); 2] = [
+    // A silver rupee: toward where Link stands as he lifts the rock.
+    (Check::GanonsCastleFireTrialGoldRock, [0.9, -0.6]),
+    // The cliff's face: toward the path.
+    (Check::DMTFallingRocksPathRedBoulder, [-0.5, -0.5]),
+];
+
+/// How far from the rock placed as `of` its seat lies flat, along x and z.
+pub fn aside(of: u64) -> [f32; 2] {
+    let row = ASIDE.iter().find(|(rock, _)| rock.hash() == of);
+    row.map_or([0.0; 2], |(_, by)| *by)
+}
+
+/// How far over its placement the ground at its seat lies, in metres, for
+/// each rock not standing on it: the game sinks some into the floor, where
+/// an item would lie unseen, and leaves some over it. The derive checks
+/// each against the floor it reads (`nav::sunk`).
+const GROUND: [(Check, f32); 53] = [
+    (Check::BotWB2BasementBoulder4, -0.06),
+    (Check::BotWB2BasementBoulder5, 0.11),
+    (Check::BotWB2BasementBoulder7, 0.21),
+    (Check::BotWB2BasementBoulder8, 0.36),
+    (Check::DMCNearDekuScrubRedBoulder2, -0.77),
+    (Check::DMCNearFireTempleRedBoulder1, -0.13),
+    (Check::DMCNearFireTempleRedBoulder2, -0.07),
+    (Check::DMCNearFireTempleRedBoulder3, -0.05),
+    (Check::DMTAboveDodongosCavernRedBoulder, -0.11),
+    (Check::DMTAboveSignpostsBoulder1, 0.15),
+    (Check::DMTAboveSignpostsRedBoulder1, 0.24),
+    (Check::DMTAboveSignpostsRedBoulder2, 0.64),
+    (Check::DMTFallingRocksPathRedBoulder, -0.09),
+    (Check::DMTNearDodongosCavernRedBoulder1, 0.06),
+    (Check::DMTNearDodongosCavernRedBoulder2, 0.06),
+    (Check::GCMazeAdultSilverRock3, 0.08),
+    (Check::GCMazeAdultSilverRock5, 0.06),
+    (Check::GCMazeAdultSilverRock6, 0.07),
+    (Check::GCMazeAdultSilverRock7, 0.05),
+    (Check::GCMazeAdultSilverRock17, 0.06),
+    (Check::GCMazeBoulder3, 0.07),
+    (Check::GCMazeBoulder5, 0.05),
+    (Check::GCMazeBoulder6, 0.13),
+    (Check::GCMazeBoulder7, 0.06),
+    (Check::GCMazeChildSilverRock3, 0.08),
+    (Check::GCMazeChildSilverRock5, 0.06),
+    (Check::GCMazeChildSilverRock6, 0.07),
+    (Check::GCMazeChildSilverRock7, 0.05),
+    (Check::GCMazeChildSilverRock17, 0.06),
+    (Check::GCMazeRedBoulder2, 0.08),
+    (Check::GCMazeRedBoulder4, 0.10),
+    (Check::GCMazeRedBoulder5, -0.06),
+    (Check::GCUpperStaircaseBoulder1, 0.18),
+    (Check::GCUpperStaircaseBoulder4, 0.08),
+    (Check::GVBoulder, 0.50),
+    (Check::GVNearChestRedBoulder1, 0.68),
+    (Check::GVNearChestRedBoulder2, -0.11),
+    (Check::GVNearChestRedBoulder3, 0.21),
+    (Check::GVNearPillarRedBoulder1, 0.06),
+    (Check::GVNearPillarRedBoulder2, -0.13),
+    (Check::GVNearPillarRedBoulder3, -0.44),
+    (Check::GVNearPillarRedBoulder4, 0.30),
+    (Check::GVNearPillarRedBoulder5, 0.31),
+    (Check::HFNearCowGrottoBoulder, 0.46),
+    (Check::HFWestBoulder, 0.41),
+    (Check::OGCGoldRock, -0.07),
+    (Check::ZFAdultSilverRock1, 0.26),
+    (Check::ZFAdultSilverRock2, 0.22),
+    (Check::ZFAdultSilverRock3, 0.22),
+    (Check::ZFChildSilverRock1, 0.26),
+    (Check::ZFChildSilverRock2, 0.23),
+    (Check::ZFChildSilverRock3, 0.22),
+    (Check::ZRNearStormsGrottoBoulder1, 0.10),
+];
+
+/// How far over the rock placed as `of` the ground at its seat lies.
+pub fn ground(of: u64) -> f32 {
+    let row = GROUND.iter().find(|(rock, _)| rock.hash() == of);
+    row.map_or(0.0, |(_, up)| *up)
+}
 
 /// The gate the rock placed as `of` keeps on its seats: once it's lifted,
 /// if it's a gold one.
@@ -153,9 +230,11 @@ impl Seats {
             if let Some(gate) = self.risen.get(&hash) {
                 checks::gate_eager(&mut seat, gate, false)?;
             }
-            if of == ASIDE.0.hash() {
+            let [x, z] = aside(of);
+            let by = [x, ground(of), z];
+            if by != [0.0; 3] {
                 let at = checks::vec3(&seat, TRANSLATE).context("a rock stands nowhere")?;
-                let at = [0, 1, 2].map(|i| at[i] + ASIDE.1[i]);
+                let at = [0, 1, 2].map(|i| at[i] + by[i]);
                 (seat.as_mut_map()?).insert(TRANSLATE.into(), checks::triple(at));
             }
             new.push(seat);
@@ -232,16 +311,16 @@ mod tests {
         assert!(presence_of(boulder).is_none());
         let table = dynamic(boulder).and_then(|d| str_field(d, field::DROP_DROP_TABLE.get()));
         assert_eq!(table, Some("None"));
-        // The seat lies where it stood, a stand-in standing until taken.
+        // The seat lies on the ground there, a stand-in standing until taken.
         assert!(
             str_field(lies, GYAML)
                 .unwrap()
                 .starts_with(super::super::NEW)
         );
-        assert_eq!(
-            lies.as_map().unwrap()[TRANSLATE],
-            boulder.as_map().unwrap()[TRANSLATE]
-        );
+        let at = |a: &Byml| checks::vec3(a, TRANSLATE).unwrap();
+        let [x, y, z] = at(boulder);
+        assert_ne!(ground(BOULDER), 0.0);
+        assert_eq!(at(lies), [x, y + ground(BOULDER), z]);
         for key in [DYNAMIC, "Scale", checks::BAKED] {
             assert!(!lies.as_map().unwrap().contains_key(key), "{key}");
         }
@@ -327,7 +406,7 @@ mod tests {
         if dev_dump().is_none() {
             return;
         }
-        let (rock, _) = ASIDE;
+        let rock = Check::GanonsCastleFireTrialGoldRock;
         let (steps, root, _) = in_map(
             &GOLD_ROCKS,
             rock.hash(),
