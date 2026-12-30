@@ -322,17 +322,16 @@ fn the_new_givers_need_their_rules_and_nothing_less() {
     assert!(!past.met(&have(&[]), Era::Child));
     assert!(past.met(&have(&[item::BOMB_BAG_SMALL]), Era::Child));
     assert!(gift("Bean seller").met(&have(&[]), Era::Child));
-    let letter = have(
-        &poes[1..3]
-            .iter()
-            .copied()
-            .chain([item::BOTTLE_LETTER.get(), item::MELODY_EPONA_SONG.get()])
-            .collect::<Vec<_>>(),
-    );
+    let with = |bottle: &str| {
+        let song = item::MELODY_EPONA_SONG.get();
+        let held = poes[1..3].iter().copied().chain([bottle, song]);
+        gift("Poe collector").met(&have(&held.collect::<Vec<_>>()), Era::Adult)
+    };
     assert!(
-        gift("Poe collector").met(&letter, Era::Adult),
-        "Ruto's letter is a bottle"
+        !with(item::BOTTLE_LETTER.get()),
+        "the letter fills its bottle"
     );
+    assert!(with(&Event::LetterRead.id()), "King Zora leaves it empty");
     // Talon sleeps by the courtyard's crates until the cucco wakes him,
     // and only a jump crosses from his crates into the drain (the
     // maintainer's play, 2026-12-14).

@@ -6,7 +6,8 @@ use std::slice;
 use oot_api::{Check, Holds};
 use zootr_game::known::item::{
     ARMOR_ADULT_GORON, BOTTLE, MEDAL_FIRE, MEDAL_FOREST, MEDAL_SHADOW, MEDAL_SPIRIT, MEDAL_WATER,
-    MELODY_TIME_SONG, OBJ_ARMOR_GORON, OCARINA_TIME, STONE_FIRE, STONE_FOREST, STONE_WATER,
+    MELODY_TIME_SONG, MELODY_ZELDA_LULLABY, OBJ_ARMOR_GORON, OCARINA_TIME, SCALE_GOLD,
+    SCALE_SILVER, STONE_FIRE, STONE_FOREST, STONE_WATER,
 };
 use zootr_game::known::{ItemName, MapName, map};
 use zootr_ids::bottles;
@@ -215,6 +216,48 @@ fn a_child_shows_king_zora_the_letter_before_the_fountain() {
     assert_eq!(ages(&[At::On(Setting::KingZoraMoved)], &have), (true, true));
     have.add(letter);
     assert_eq!(ages(&[], &have), (true, true));
+}
+
+/// Ruto's letter fills its bottle until King Zora has read it: a child who
+/// can't get to him pops no Gold Skulltula from the bean soil with it.
+#[test]
+fn the_letter_s_bottle_holds_a_bug_once_king_zora_has_read_it() {
+    if no_names() {
+        return;
+    }
+    const SOIL: u64 = Check::KFGSBeanPatch.hash();
+    let new_game = NewGame {
+        on: Words::of([Setting::GoldSkulltulas]),
+        ..Default::default()
+    };
+    let checks = dealt(&new_game);
+    let world = world_of(&new_game);
+    let letter = Item::RutosLetter.held().unwrap().get();
+    // The ways to the Domain: the waterfall's song and the lake's dive.
+    let ways = [
+        MELODY_ZELDA_LULLABY.get(),
+        SCALE_SILVER.get(),
+        SCALE_GOLD.get(),
+    ];
+    let gets = |to_him: bool, letter_held: bool| {
+        let left =
+            |i: &str| !bottles::is_bottle(&ItemName::of(i)) && (to_him || !ways.contains(&i));
+        let mut have = all_of(&new_game, &checks);
+        have.items.retain(|i, _| left(i));
+        if letter_held {
+            have.add(letter);
+        }
+        let kept = |s: &Source| left(&s.item);
+        let play = world.play_in(&[world.start], &|_| true, &kept, &have, &HashMap::new());
+        let seen = world.seen(&play.have);
+        (world.locations.iter()).any(|l| {
+            let era = world.places[l.place].1;
+            l.hash == SOIL && seen[l.place] && l.need.met(&play.have, era)
+        })
+    };
+    assert!(!gets(true, false), "no bottle at all");
+    assert!(!gets(false, true), "the letter, and no way to King Zora");
+    assert!(gets(true, true), "King Zora reads it");
 }
 
 /// The Boss Rush's rest room chests: shut until Zelda is met and Sheik

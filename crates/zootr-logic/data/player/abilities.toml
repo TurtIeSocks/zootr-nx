@@ -44,9 +44,9 @@ bombs = "item:bomb-bag"
 
 boomerang = "(child or setting:both-ages-boomerang) and item:boomerang"
 
-# Any bottle the pool deals: Ship's normal bottles (`bottles::CONTENTS`) and
-# the letter.
-bottle = "item:bottle or item:rutos-letter or item:milk or item:bottle-red-potion or item:bottle-green-potion or item:bottle-blue-potion or item:bottle-fairy or item:bottle-fish or item:bottle-bug or item:bottle-poe or item:bottle-big-poe or item:bottle-blue-fire"
+# Any bottle the pool deals: Ship's normal bottles (`bottles::CONTENTS`), and
+# the letter's once King Zora has read it. Until then it holds nothing else.
+bottle = "item:bottle or event:letter-read or item:milk or item:bottle-red-potion or item:bottle-green-potion or item:bottle-blue-potion or item:bottle-fairy or item:bottle-fish or item:bottle-bug or item:bottle-poe or item:bottle-big-poe or item:bottle-blue-fire"
 
 bow = "(adult or setting:both-ages-bow) and item:bow"
 

@@ -18,3 +18,12 @@ place = "zora-domain-adult"
 era = "adult"
 item = "item:zora-tunic-pickup"
 needs = "(bottle and flag:#db47af35) or (setting:blue-fire-arrows and ice-arrows)"
+
+# King Zora reads Ruto's letter and Link keeps the empty bottle. Only the
+# child's King Zora takes it.
+[[source]]
+name = "Ruto's Letter read"
+place = "zora-domain-child"
+era = "child"
+item = "event:letter-read"
+needs = "item:rutos-letter and soul-king-zora"

@@ -202,7 +202,7 @@ mod tests {
     use super::*;
     use crate::holders::gifts;
     use crate::known::{item, map};
-    use crate::vocab::Beat;
+    use crate::vocab::{Beat, Event};
 
     use crate::settings::{At, Setting, Words};
     use crate::world::Era;
@@ -277,10 +277,7 @@ mod tests {
         needs_names!();
         let book = Book::built_in().unwrap();
         let bottle = book.resolve(Ability::Bottle, &ctx(true, &[])).unwrap();
-        for content in crate::bottles::CONTENTS
-            .iter()
-            .chain([&item::BOTTLE_LETTER])
-        {
+        for content in crate::bottles::CONTENTS {
             assert!(
                 bottle.met(&have(&[content]), Era::Child),
                 "{}",
@@ -288,6 +285,9 @@ mod tests {
             );
         }
         assert!(!bottle.met(&have(&[]), Era::Child));
+        // The letter's holds nothing else until King Zora has read it.
+        assert!(!bottle.met(&have(&[item::BOTTLE_LETTER]), Era::Child));
+        assert!(bottle.met(&have(&[&Event::LetterRead.id()]), Era::Child));
     }
 
     #[test]
