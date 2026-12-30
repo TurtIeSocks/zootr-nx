@@ -88,7 +88,9 @@ pub use setup::{
     APPLY, Applied, Goal, Halted, NoSpot, Value, goal_line, near, refusals, refused, value,
     value_shown,
 };
-pub use slay::{BUDGET, Fate, Foe, Followed, Lines, Quarry, Slain, WITHIN, enemies, hunted};
+pub use slay::{
+    BUDGET, Fate, Foe, Followed, Lines, Quarry, Slain, Sought, WITHIN, enemies, hunted,
+};
 pub use switch::{Stick, Switches};
 
 // The mark on an error that came after a give reached Link, which is the

@@ -15,38 +15,34 @@ use crate::play::Input;
 use crate::sweep::judge::Judge;
 use crate::sweep::verdict::Evidence;
 use crate::sweep::watch::{Other, lands_as, owned_as, pouch_table};
-use zootr_derive::nav::kinds;
-use zootr_edits::pickups::taken;
+use zootr_edits::pickups::{pickup_for, taken};
 use zootr_edits::spots::Spot;
 use zootr_game::known::ItemName;
 
 /// How far from a broken holder its drop is looked for, in m: a thrown rock
 /// breaks a few steps ahead, and the drop bounces on from there (the
 /// Colossus, other machine, 2026-12-29).
-const DROPPED: f32 = 8.0;
+pub(super) const DROPPED: f32 = 8.0;
 /// How far from its placement a pickup lying out may stand, in m.
 const LYING: f32 = 1.0;
-/// What ends the name of an item in Link's own hands: his ocarina stood
-/// nearest a rock's drop (other machine, 2026-12-29).
-const HELD: &str = "_Holder";
 /// How long a pickup gets to show: a map still streams in as Link lands.
 const SHOWS: Duration = Duration::from_secs(5);
 
 impl<I: Input, J: Judge> Sweeper<'_, I, J> {
-    /// Take what `spot`'s broken holder at `at` dropped, unless it already
-    /// landed or its get plays: `use` stepped onto the holder's spot, where
-    /// most drops fall.
+    /// Take what `spot`'s holder, broken or beaten at `at`, dropped within
+    /// `reach` of there, unless it already landed or its get plays: `use`
+    /// stepped onto the holder's spot, where most drops fall.
     pub(super) fn fetch(
         &mut self,
         spot: &Spot,
-        at: [f32; 3],
+        (at, reach): ([f32; 3], f32),
         landed: &impl Fn(&Self) -> Result<bool>,
         evidence: &mut Evidence,
     ) -> Result<()> {
         if self.dev.state()?.event || landed(self)? {
             return Ok(());
         }
-        if !self.take(spot, at, DROPPED, evidence)? {
+        if !self.take(spot, at, reach, evidence)? {
             evidence.notes.push("no drop lies near it".into());
         }
         Ok(())
@@ -68,6 +64,11 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         Ok(())
     }
 
+    /// `spot`'s pickup lying within `reach` of `at` now.
+    pub(super) fn lies(&self, spot: &Spot, at: [f32; 3], reach: f32) -> Result<Option<Actor>> {
+        Ok(nearest(evidence::scene(self.dev)?, spot, at, reach))
+    }
+
     /// Collect `spot`'s pickup within `reach` of `at`, once it shows, and
     /// say whether it did.
     fn take(
@@ -79,7 +80,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     ) -> Result<bool> {
         let mut found = None;
         poll(SHOWS, BEAT / 2, || {
-            found = nearest(evidence::scene(self.dev)?, spot, at, reach);
+            found = self.lies(spot, at, reach)?;
             Ok(found.is_some())
         })?;
         let Some(found) = found else {
@@ -96,18 +97,19 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 }
 
 /// `spot`'s pickup nearest `at`, within `reach`, that the game shows: the
-/// stand-in the seed made for it, else anything Link picks up that no
-/// placement made, but what he holds himself.
+/// stand-in the seed made for it, else its item's own pickup. Any other
+/// won't do: an ocarina lay nearer than Dark Link's rupee (other machine,
+/// 2026-12-29).
 fn nearest(live: Vec<Actor>, spot: &Spot, at: [f32; 3], reach: f32) -> Option<Actor> {
-    let ours: Vec<&str> = (spot.taken.iter())
-        .filter_map(|flag| taken::stand_in(flag))
+    let mut ours: Vec<String> = (spot.taken.iter())
+        .filter_map(|flag| Some(taken::stand_in(flag)?.into()))
         .collect();
-    let wanted = |a: &Actor| match ours.is_empty() {
-        true => kinds::is_pickup(&a.name) && !a.name.ends_with(HELD),
-        false => ours.contains(&a.name.as_str()),
-    };
+    if ours.is_empty() {
+        ours.push(spot.item.clone());
+        ours.extend(pickup_for(&ItemName::of(&spot.item), false));
+    }
     (live.into_iter())
-        .filter(|a| a.hidden == Hidden::Shown && dist(a.pos, at) < reach && wanted(a))
+        .filter(|a| a.hidden == Hidden::Shown && dist(a.pos, at) < reach && ours.contains(&a.name))
         .min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at)))
 }
 
@@ -138,20 +140,24 @@ mod tests {
         let live = vec![
             actor("Obj_FakeRock", 0.0, Hidden::Shown),
             actor("Item_FakeSeed", 1.0, Hidden::Game),
-            actor("Item_FakeOcarina_Holder", 1.5, Hidden::Shown),
-            actor("Item_FakeJar", 5.0, Hidden::Shown),
+            actor("Item_FakeOcarina", 1.5, Hidden::Shown),
+            actor("Item_FakeNut", 5.0, Hidden::Shown),
             actor("Item_FakeNut", 3.0, Hidden::Shown),
             actor("Obj_Rando_FakeStandIn", 6.0, Hidden::Shown),
             actor("Item_FakeBean", 20.0, Hidden::Shown),
         ];
-        let mut spot = Spot::default();
-        let name =
-            |spot: &Spot, reach| nearest(live.clone(), spot, [0.0; 3], reach).map(|a| a.name);
-        assert_eq!(name(&spot, DROPPED).as_deref(), Some("Item_FakeNut"));
-        assert_eq!(name(&spot, 2.0), None);
+        let mut spot = Spot {
+            item: "Item_FakeNut".into(),
+            ..Default::default()
+        };
+        let found = |spot: &Spot, reach| {
+            nearest(live.clone(), spot, [0.0; 3], reach).map(|a| (a.name, a.pos[0]))
+        };
+        assert_eq!(found(&spot, DROPPED), Some(("Item_FakeNut".into(), 3.0)));
+        assert_eq!(found(&spot, 2.0), None);
         spot.taken = vec![taken::flag("Obj_Rando_FakeStandIn")];
-        let ours = name(&spot, DROPPED);
-        assert_eq!(ours.as_deref(), Some("Obj_Rando_FakeStandIn"));
+        let ours = Some(("Obj_Rando_FakeStandIn".into(), 6.0));
+        assert_eq!(found(&spot, DROPPED), ours);
     }
 
     #[test]

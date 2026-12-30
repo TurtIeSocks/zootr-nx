@@ -328,6 +328,15 @@ pub fn struck(holder: &str) -> bool {
     broken(holder) || TREES.places(holder)
 }
 
+/// Whether `holder` is an enemy beaten for what it drops: a Gold
+/// Skulltula, a flying pot, or one of the enemy drops.
+pub fn beaten(holder: &str) -> bool {
+    any_holds(
+        &[&SKULLTULAS, &FLYING_POTS, &SMALL, &TOUGH, &MINI_BOSSES],
+        holder,
+    )
+}
+
 const KINDS: [&Kind; 25] = [
     &FREESTANDING,
     &SKULLTULAS,

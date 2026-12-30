@@ -351,11 +351,14 @@ const FACE_STAMP_HEIGHT: f32 = 0.16;
 /// The kinds of texture a copy keeps its host's of: all but the albedo.
 const KEPT: [&str; 7] = ["_Nrm", "_Rgh", "_AO", "_Mtl", "_Emm", "_Gn0", "_Tgt"];
 
+/// The word of a flying pot's name, an enemy's, and its marked copy's.
+const FLIER: (&str, &str) = ("FlyingPot", "MarkedPot");
+
 /// Words a name without a class part `A` is marked by, each swapped for
 /// one as long: a word, or another class part (a bush's leafy plant is a
 /// `G`, a shop sign's wood a `B`).
 const WORDS: [(&str, &str); 8] = [
-    ("FlyingPot", "MarkedPot"),
+    FLIER,
     ("ButterflyToFairy", "MarkedFlyToFairy"),
     ("Butterfly", "MarkedFly"),
     ("Cow", "Moo"),

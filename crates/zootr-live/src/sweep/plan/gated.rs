@@ -12,6 +12,7 @@ use zootr_game::known::{ActorName, AreaName, MapName, Name, entry, field};
 use zootr_game::placed;
 use zootr_game::world::Era;
 use zootr_logic::gates;
+use zootr_logic::holders::pickups;
 use zootr_seed::generate::Spot;
 
 /// The actors `expr` reads, by name: a switch, an enemy beaten.
@@ -24,12 +25,17 @@ fn drivers(expr: &gates::Expr) -> Vec<ActorName> {
 }
 
 impl Planner<'_> {
-    /// The GameData values and quest steps that raise the chest or boss
-    /// heart container with placement hash `hash`, and the age it rises
-    /// for when only one can open it.
+    /// The GameData values and quest steps that raise the chest, boss heart
+    /// container or enemy with placement hash `hash`, and the age it rises
+    /// for when only one can meet it.
     pub(super) fn appear(&mut self, hash: u64) -> Result<Raise> {
         if self.appear.is_none() {
-            let gated = [gates::trace(self.romfs)?, gates::hearts(self.romfs)?].concat();
+            let gated = [
+                gates::trace(self.romfs)?,
+                gates::hearts(self.romfs)?,
+                gates::called(self.romfs, pickups::beaten)?,
+            ]
+            .concat();
             self.drivers = (gated.iter())
                 .map(|g| (g.hash, drivers(&g.expr)))
                 .filter(|(_, d)| !d.is_empty())
@@ -147,6 +153,20 @@ mod tests {
         let falls = flag::GIMMICK_DEFEAT_ENEMY_OPEN_DODONGO_CAVE_01.to_string();
         assert_eq!(risen, (vec![], true, vec![falls]));
         assert_eq!(plain, (vec![], false, vec![]));
+    }
+
+    #[test]
+    fn an_enemy_is_planned_with_what_calls_it_out() {
+        let Some(romfs) = zootr_game::game::dev_dump() else {
+            return;
+        };
+        let mut planner = Planner::new(&romfs);
+        let mut raised = |check: Check| planner.appear(check.hash()).unwrap().0;
+        // Dark Link stands up once the doors lock behind Link, and the
+        // sweep lands past them. The meadow's Wolfos is there already.
+        let locked = flag::WATER_TEMPLE_DARK_LINK_ROOM_LOCKED.to_string();
+        assert_eq!(raised(Check::WaterTemple3FDarkLink), [locked]);
+        assert!(raised(Check::SFMGateChildWolfos).is_empty());
     }
 
     #[test]

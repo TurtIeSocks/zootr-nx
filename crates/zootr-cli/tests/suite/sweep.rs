@@ -39,7 +39,7 @@ fn a_seeds_spots_are_each_planned_in_order() {
     assert_eq!(planned.len(), spots.len());
     assert!(planned.iter().zip(spots).all(|(p, s)| p.spot == *s));
     let kinds: BTreeSet<&str> = planned.iter().map(|p| night::kind(&p.trigger)).collect();
-    assert_eq!(kinds, ["open", "play", "skip", "talk"].into());
+    assert_eq!(kinds, ["open", "play", "skip", "slay", "talk"].into());
 }
 
 #[test]

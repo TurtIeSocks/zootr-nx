@@ -76,6 +76,16 @@ pub type Steps = Vec<(String, String)>;
 /// [`preset`]: crate::dev::hold::preset
 pub type Ready = Vec<String>;
 
+/// How an enemy that holds a check is beaten.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Blow {
+    /// By its Life at 0, which runs its own death.
+    Life,
+    /// By Link's sword, its Life brought down to one hit first: a sword's
+    /// death can run what a Life at 0 doesn't.
+    Sword,
+}
+
 /// How a spot is made to give its item.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Trigger {
@@ -96,6 +106,8 @@ pub enum Trigger {
         first: Option<String>,
         /// Strike the holder, then take what it drops: a pot, or a tree.
         broken: bool,
+        /// Beat the holder, then take what it drops: an enemy.
+        beat: Option<Blow>,
         /// The items of the other breakables within a sword's swing of a
         /// broken holder, which its swing can break too.
         near: Vec<ItemName>,
@@ -188,6 +200,15 @@ impl Trigger {
         }
     }
 
+    /// Whether the holder gives by a drop, through no get window: one
+    /// broken or beaten.
+    pub fn drops(&self) -> bool {
+        matches!(
+            self,
+            Trigger::Open { broken: true, .. } | Trigger::Open { beat: Some(_), .. }
+        )
+    }
+
     /// The map the spot is swept in: none for a skip, or an event played
     /// wherever Link stands.
     pub fn map(&self) -> Option<&MapName> {
@@ -208,6 +229,17 @@ pub struct Planned {
     pub child: Option<bool>,
     /// The side of its holder Link lands on and uses it from first.
     pub side: Side,
+}
+
+impl Planned {
+    /// The spot with an enemy beaten by Link's sword. Any other holder is
+    /// used as it was.
+    pub fn by_sword(mut self) -> Self {
+        if let Trigger::Open { beat: Some(by), .. } = &mut self.trigger {
+            *by = Blow::Sword;
+        }
+        self
+    }
 }
 
 #[cfg(test)]
@@ -232,6 +264,7 @@ impl Planned {
             steps: vec![],
             first: None,
             broken: false,
+            beat: None,
             near: vec![],
             wield: None,
             sides: vec![],
@@ -295,7 +328,7 @@ struct Planner<'a> {
     /// entry point it runs: both empty for a scene that runs its own flow,
     /// like Sheik's at the Colossus.
     events: Option<BTreeMap<String, rsdb::Runs>>,
-    /// The GameData values that raise each chest a graph gates, by
+    /// The GameData values that raise each chest or enemy a graph gates, by
     /// placement hash.
     appear: Option<HashMap<u64, Raise>>,
     /// The actors each gated chest's graph reads, by placement hash: a
@@ -385,6 +418,7 @@ impl Planner<'_> {
             None if spot.holder.starts_with(CHEST)
                 || spot.holder.starts_with(scrubs::HOLDER)
                 || pickups::within_reach(&spot.holder)
+                || pickups::beaten(&spot.holder)
                 // Ruto's bottle on the lake bed: a dive onto it takes it.
                 || spot.holder == **item::OBJ_BOTTLE_LETTER =>
             {
@@ -498,6 +532,7 @@ impl Planner<'_> {
                         at,
                         face,
                         broken,
+                        beat: pickups::beaten(&spot.holder).then_some(Blow::Life),
                         near,
                         wield,
                         sides,
@@ -696,6 +731,40 @@ mod tests {
             other => panic!("{other:?}"),
         });
         assert_eq!(broken, [true, true, false]);
+    }
+
+    #[test]
+    fn an_enemy_is_beaten_and_only_an_enemy_by_the_sword() {
+        let Some([skulltula, wolfos, pot]) = planned([
+            held(
+                Check::GraveyardGSWall,
+                actor::ENEMY_SKULLTULA_GOLD,
+                area::GRAVEYARD,
+            ),
+            held(
+                Check::SFMGateChildWolfos,
+                actor::ENEMY_WOLFOS,
+                area::SACRED_FOREST_MEADOW,
+            ),
+            held(
+                Check::KFNearKnowItAllHouseChildPot1,
+                actor::OBJ_POT_A_01,
+                area::KOKIRI_FOREST,
+            ),
+        ]) else {
+            return;
+        };
+        let beat = |p: &Planned| match &p.trigger {
+            Trigger::Open { beat, broken, .. } => (*beat, *broken),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(beat(&skulltula), (Some(Blow::Life), false));
+        assert_eq!(beat(&wolfos), (Some(Blow::Life), false));
+        assert_eq!(beat(&pot), (None, true));
+        assert_eq!(wolfos.child, Some(true));
+        assert!(skulltula.trigger.drops() && pot.trigger.drops());
+        assert_eq!(beat(&wolfos.by_sword()), (Some(Blow::Sword), false));
+        assert_eq!(beat(&pot.by_sword()), (None, true));
     }
 
     #[test]

@@ -95,6 +95,9 @@ pub fn settings() -> Result<Settings> {
         Setting::TradeChain,
         Setting::RunningRace,
         Setting::MasterSwordShuffle,
+        Setting::EnemyDropsSmall,
+        Setting::EnemyDropsTough,
+        Setting::EnemyDropsMiniBosses,
     ] {
         s.set(id, true);
     }
@@ -271,7 +274,10 @@ impl<I: Input, J: Judge> Night<'_, I, J> {
                 "gauntlet": row::CELL, "cell": name,
                 "holder_kind": HOLDERS[c.holder_kind].name, "item_kind": ITEMS[c.item_kind].name,
             });
-            let first = night::at_known(spot, &known);
+            let mut first = night::at_known(spot, &known);
+            if c.leads() {
+                first = first.by_sword();
+            }
             // Read before the spot, which takes the item's flags away.
             let checks = (c.holder_kind == grid::SMALL_CHEST).then(|| &effects[c.item_kind]);
             let effects = checks.map(|e| (e, e.read(&live.dev, self.gd)));

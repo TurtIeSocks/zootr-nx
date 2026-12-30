@@ -105,6 +105,19 @@ pub fn hearts(romfs: &Romfs) -> Result<Vec<Gate>> {
     drives(romfs, SIMPLE_ACTOR, |gyaml| gyaml == HEART, Some(&[CREATE]))
 }
 
+/// Every placement of an actor `keep` takes that a logic node makes appear,
+/// with what calls it out: a mini-boss's entrance, say.
+pub fn called(romfs: &Romfs, keep: impl Fn(&str) -> bool) -> Result<Vec<Gate>> {
+    let creators = creators(romfs)?.into_iter().filter(|c| keep(&c.gyaml));
+    Ok(creators
+        .map(|c| Gate {
+            hash: c.hash,
+            area: c.area,
+            expr: c.gate,
+        })
+        .collect())
+}
+
 /// Every placement a logic node named `node` drives, with all its inputs:
 /// what starts an `ActorLogicEventRequestActor`'s event, say.
 pub fn trace_node(romfs: &Romfs, node: &str) -> Result<Vec<Gate>> {

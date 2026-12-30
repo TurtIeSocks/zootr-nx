@@ -156,6 +156,8 @@ impl Fate {
 pub struct Slain {
     pub name: String,
     pub distance: f32,
+    /// Where it was last seen: its drop falls from there.
+    pub at: [f32; 3],
     pub fate: Fate,
 }
 
@@ -209,6 +211,7 @@ mod tests {
         let slain = |fate| Slain {
             name: "Enemy_FakeBat".into(),
             distance: 2.0,
+            at: [0.0; 3],
             fate,
         };
         let all = [Fate::Died, Fate::NeverWoke, Fate::Unstarted].map(slain);

@@ -36,6 +36,7 @@ use zootr_game::savefile::Change;
 
 mod arrive;
 mod drop;
+mod foe;
 
 pub use arrive::gone;
 pub(super) use arrive::{arrival, press_through, quiet, teleport};
@@ -190,7 +191,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         }
         // Before the teleport, and held through its load, which clears
         // them. Once more after, naming any the load still cleared.
-        super::clock::set(self.dev, &p.trigger)?;
+        super::clock::set(self.dev, p)?;
         let unset = self.ready(p)?;
         self.setup(p, !unset.is_empty())?;
         let cleared = self.ready(p)?;
@@ -232,10 +233,29 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let was = live::snapshot(game, dev.global())?;
         let before = watch.read(self.dev, self.gd)?;
         let landed = |s: &Self| Ok::<_, anyhow::Error>(watch.read(s.dev, s.gd)? != before);
-        self.trigger(p, name, evidence)?;
-        let broken = matches!(p.trigger, Trigger::Open { broken: true, .. });
-        if broken && let Trigger::Open { face, .. } = p.trigger {
-            self.fetch(&p.spot, face, &landed, evidence)?;
+        let dropped = match p.trigger {
+            Trigger::Open {
+                beat: Some(by),
+                at,
+                face,
+                ..
+            } => {
+                let fell = self.fight(p, by, (at, face), name, evidence)?;
+                Some((fell, foe::reach(&p.spot)))
+            }
+            Trigger::Open {
+                broken: true, face, ..
+            } => {
+                self.trigger(p, name, evidence)?;
+                Some((face, drop::DROPPED))
+            }
+            _ => {
+                self.trigger(p, name, evidence)?;
+                None
+            }
+        };
+        if let Some(near) = dropped {
+            self.fetch(&p.spot, near, &landed, evidence)?;
         }
         let mut step = match &p.trigger {
             Trigger::Talk { face, .. } if shops::is_holder(&p.spot.holder) => {
@@ -261,7 +281,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         evidence.changes = cleared_lines
             .chain(changes.iter().map(|c| format!("{} {}", c.name, c.change)))
             .collect();
-        let verdict = self.classify(p, &watch, &changes, broken, step);
+        let verdict = self.classify(p, &watch, &changes, step);
         // Learned only now: what landed may have been another item.
         if let (Verdict::Pass, Some(lesson)) = (&verdict, lesson)
             && let Err(e) = self.judge.learn(&lesson)
@@ -273,21 +293,15 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
 
     /// The spot's verdict, from what `changes` show landed, unless `step`
     /// broke the event.
-    fn classify(
-        &self,
-        p: &Planned,
-        watch: &Watch,
-        changes: &[Change],
-        broken: bool,
-        step: Step,
-    ) -> Verdict {
+    fn classify(&self, p: &Planned, watch: &Watch, changes: &[Change], step: Step) -> Verdict {
         let (wanted, items) = (watch.names(self.gd), &watch.items);
+        let windowed = !p.trigger.drops();
         let item_named = named(changes);
         let ours = changes
             .iter()
             .any(|c| c.name != MESSAGE && wanted.contains(&c.name))
             || item_named.as_ref().is_some_and(|n| items.contains(n));
-        let other = got_other(changes, &wanted, !broken);
+        let other = got_other(changes, &wanted, windowed);
         let swap = item_named.filter(|n| swapped(&watch.item, n));
         let next_door = match (&p.trigger, &other) {
             (Trigger::Open { near, .. }, Some(c)) => neighbour(self.romfs, near, c),
@@ -295,8 +309,7 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         };
         let substitute = (swap.map(|i| Verdict::Substituted(i.to_string())))
             .or_else(|| next_door.map(|i| Verdict::Neighbour(i.to_string())));
-        // A broken holder gives through no window.
-        let odd = (!broken)
+        let odd = windowed
             .then(|| mismatch(watch, &wanted, changes))
             .flatten();
         if !matches!(step, Step::Broke(_))

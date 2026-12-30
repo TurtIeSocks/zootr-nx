@@ -458,6 +458,17 @@ pub fn landing(
     landings(graph, holder, planned, first, &[])[0]
 }
 
+/// Where to warp to fight `holder`: beside it as [`landing`] says, or, with
+/// no floor there, the floor nearest it within `reach`: under a Guay or a
+/// Skulltula up a wall, on the bank by an Octorok.
+pub fn stand(graph: &graph::Graph, holder: &Placement, planned: [f32; 3], reach: f32) -> [f32; 3] {
+    let beside = landing(graph, holder, planned, Side::Front);
+    if graph.floor(beside, UNDERFOOT).is_some() {
+        return beside;
+    }
+    (graph.nearest_floor(holder.pose.at, reach, |_| true)).map_or(beside, |f| f.at)
+}
+
 /// Every side [`landing`] could pick, in the order it would: those with
 /// floor before those without, and within each, `first`, then `then`'s
 /// sides, then the rest. The mesh can't see every void: two sides of
@@ -648,6 +659,25 @@ mod tests {
         assert_eq!(landing(&graph, &far, off, Side::Front), off);
         let left = warp::landing_at(&far.pose, warp::Side::Left, 1.2);
         assert!(dist(landing(&graph, &far, off, Side::Left), left) < 1e-3);
+    }
+
+    #[test]
+    fn link_fights_from_beside_a_foe_or_from_the_floor_nearest_it() {
+        let ledge = fixture::mesh(&[fixture::quad(0.0, 0.0, 4.0, 4.0, 0.0)]);
+        let graph = graph::Graph::build(&ledge, &[], graph::step_up());
+        let from = |at, reach| {
+            let foe = fixture::placed("Enemy_FakeBat", None, at);
+            let front = warp::landing_at(&foe.pose, Side::Front, 1.2);
+            (stand(&graph, &foe, front, reach), front)
+        };
+        let (at, front) = from([2.0, 0.0, 1.0], 60.0);
+        assert_eq!(at, front, "on the floor");
+        let (at, _) = from([2.0, 9.0, 2.0], 60.0);
+        assert!(dist(at, [2.0, 0.0, 2.0]) < 1e-3, "under a flier: {at:?}");
+        let (at, _) = from([10.0, 0.0, 2.0], 60.0);
+        assert!(dist(at, [4.0, 0.0, 2.0]) < 1e-3, "on the bank: {at:?}");
+        let (at, front) = from([10.0, 0.0, 2.0], 3.0);
+        assert_eq!(at, front, "no floor in reach");
     }
 
     #[test]

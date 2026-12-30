@@ -646,6 +646,7 @@ pub fn how(t: &Trigger) -> String {
 
 pub fn kind(t: &Trigger) -> &'static str {
     match t {
+        Trigger::Open { beat: Some(_), .. } => "slay",
         Trigger::Open { .. } => "open",
         Trigger::Talk { .. } => "talk",
         Trigger::Play { .. } => "play",

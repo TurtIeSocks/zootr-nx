@@ -44,9 +44,12 @@ pub fn quiet(gyaml: &str) -> bool {
 
 /// The enemy placements a seed keeps by hash: the `dealt` checks, every
 /// check any setting deals (a Gold Skulltula, a thief's key, a flying
-/// pot) but an enemy's own drop, and every enemy a chest's gate reads.
-pub fn kept(romfs: &Romfs, dealt: &HashSet<u64>) -> Result<HashSet<u64>> {
+/// pot) but an enemy's own drop, every enemy a chest's gate reads, and
+/// each of `steps`, a holder and its copy: only the step Link is due
+/// stands, so with the copies gone nothing gives any other.
+pub fn kept(romfs: &Romfs, dealt: &HashSet<u64>, steps: &[(u64, u64)]) -> Result<HashSet<u64>> {
     let mut out = dealt.clone();
+    out.extend(steps.iter().map(|(_, copy)| *copy));
     let every = crate::start_edits::new_game(&crate::settings::every_shuffle())?;
     out.extend(
         crate::holders::roster::dealt(romfs, &every)?
@@ -162,7 +165,7 @@ mod tests {
             of(&root, actor::ENEMY_SKULLTULA_GOLD),
         );
         assert_eq!((like_likes.len(), tokens.len()), (1, 5));
-        let kept = kept(&romfs, &HashSet::new()).unwrap();
+        let kept = kept(&romfs, &HashSet::new(), &[]).unwrap();
         let hidden: HashSet<u64> = hide(&mut root, &kept).unwrap().into_iter().collect();
         assert!(like_likes.is_subset(&hidden));
         assert!(tokens.is_disjoint(&hidden));
@@ -173,11 +176,22 @@ mod tests {
     }
 
     #[test]
+    fn a_gold_skulltula_s_later_steps_stay() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let of = Check::DekuTree3FGSCompassRoom.hash();
+        let copy = crate::checks::copy_hash(of, 1);
+        let kept = kept(&romfs, &HashSet::new(), &[(of, copy)]).unwrap();
+        assert!(kept.contains(&of) && kept.contains(&copy));
+    }
+
+    #[test]
     fn the_fortress_keeps_its_four_thieves() {
         let Some(romfs) = crate::game::dev_dump() else {
             return;
         };
-        let kept = kept(&romfs, &HashSet::new()).unwrap();
+        let kept = kept(&romfs, &HashSet::new(), &[]).unwrap();
         let mut thieves = 0;
         for (rel, doc) in
             crate::checks::load_bancs(&romfs, crate::checks::banc_files(&romfs).unwrap())
@@ -220,7 +234,7 @@ mod tests {
             .into_iter()
             .map(|a| format!("{a:?}"))
             .collect();
-        let kept = kept(&romfs, &HashSet::new()).unwrap();
+        let kept = kept(&romfs, &HashSet::new(), &[]).unwrap();
         for s in STINGERS.map(|p| p.hash()) {
             assert!(kept.contains(&s), "{s} not kept; the gate reads {read:?}");
         }

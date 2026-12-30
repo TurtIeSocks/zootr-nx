@@ -128,7 +128,9 @@ impl<'p, 'a> Banc<'p, 'a> {
             wiring: pickups::nodes::Wiring::default(),
             tabled,
             kept: match parts.new_game.enemies {
-                crate::settings::Enemies::None => Some(enemies::kept(romfs, &parts.dealt)?),
+                crate::settings::Enemies::None => {
+                    Some(enemies::kept(romfs, &parts.dealt, &parts.steps.copies)?)
+                }
                 _ => None,
             },
             chest_events: HashMap::new(),

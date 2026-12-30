@@ -26,6 +26,7 @@ use crate::target::Refused::Unplaced;
 use zootr_content::marks::foes::plain;
 use zootr_edits::enemies::shuffle::EnemyMap;
 use zootr_game::actors::ENEMY;
+use zootr_game::checks::copies;
 use zootr_game::known::{MapName, Name, field};
 use zootr_game::placed;
 
@@ -137,9 +138,30 @@ impl<M: Memory> Dev<M> {
         budget: Duration,
     ) -> Result<Lines<Slain>> {
         let until = Instant::now() + budget;
+        let sought = self.sought(romfs, target)?;
         let link = self.link()?;
         let all = actors::actors(&self.game, self.main)?;
-        let (name, spot) = match target {
+        let picked = sought.among(&all, link, within);
+        // None had a Life, so none was written.
+        let mut slain = self.beat_all(romfs, link, &all, picked, until)?;
+        if sought.hash.is_some() {
+            slain = one(slain);
+        }
+        ensure!(
+            !slain.is_empty(),
+            Refused::Unreached {
+                quarry: target.to_string(),
+                within,
+                room: false,
+            }
+        );
+        Ok(Lines(slain))
+    }
+
+    /// What `target` names, as the actor table tells it: refused when it's
+    /// no enemy.
+    pub fn sought(&self, romfs: &Romfs, target: &Quarry) -> Result<Sought> {
+        let (name, at) = match target {
             Quarry::Name(name) => (name.clone(), None),
             Quarry::At(name, at) => (name.clone(), Some(*at)),
             Quarry::Placement(hash) => {
@@ -162,26 +184,31 @@ impl<M: Memory> Dev<M> {
             let closest = Vec::new();
             return Err(Refused::Unnamed { name, closest }.into());
         }
-        let near =
-            (all.iter()).filter(|a| plain(&a.name) == plain(&name) && dist(link, a.pos) <= within);
-        let picked: Vec<&Actor> = match (target, spot) {
-            (_, None) => near.collect(),
-            (Quarry::Placement(hash), Some(at)) => {
-                own(near.collect(), *hash, at).into_iter().collect()
-            }
-            (_, Some(at)) => nearest(near, at).into_iter().collect(),
+        let hash = match target {
+            Quarry::Placement(hash) => Some(*hash),
+            _ => None,
         };
-        // None had a Life, so none was written.
-        let slain = self.beat_all(romfs, link, &all, picked, until)?;
-        ensure!(
-            !slain.is_empty(),
-            Refused::Unreached {
-                quarry: target.to_string(),
-                within,
-                room: false,
-            }
-        );
-        Ok(Lines(slain))
+        Ok(Sought { name, at, hash })
+    }
+
+    /// The live actor of `sought` within `within` of Link, the first when
+    /// it names several.
+    pub fn quarry(&self, sought: &Sought, within: f32) -> Result<Option<Actor>> {
+        let all = actors::actors(&self.game, self.main)?;
+        let picked = sought.among(&all, self.link()?, within);
+        Ok(picked.first().copied().cloned())
+    }
+
+    /// Bring `foe` down to its last hit, so any blow beats it, and say what
+    /// Life it has left: 0 once it's beaten, `None` for one with no Life.
+    pub fn weaken(&self, foe: &Actor) -> Result<Option<i32>> {
+        let Some(life) = foe.life(&self.game, self.main)? else {
+            return Ok(None);
+        };
+        if life.left > 1 {
+            (self.game).write(life.left_at(), &1_i32.to_le_bytes())?;
+        }
+        Ok(Some(life.left.clamp(0, 1)))
     }
 
     /// Beat every enemy within `within` of Link, all at once. In a dungeon,
@@ -258,6 +285,7 @@ impl<M: Memory> Dev<M> {
             slain.push(Slain {
                 name: a.name.clone(),
                 distance: dist(link, a.pos),
+                at: a.pos,
                 fate,
             });
         }
@@ -463,10 +491,33 @@ impl<M: Memory> Dev<M> {
             Ok(Slain {
                 name: m.actor.name,
                 distance: m.distance,
+                at: m.at,
                 fate,
             })
         });
         slain.collect::<Vec<_>>().into_iter().collect()
+    }
+}
+
+/// A [`Quarry`] as the actor table tells it.
+#[derive(Debug)]
+pub struct Sought {
+    name: String,
+    /// Where it was placed or seen, for one actor rather than all of a name.
+    at: Option<[f32; 3]>,
+    hash: Option<u64>,
+}
+
+impl Sought {
+    /// The ones of `all` it names within `within` of `link`.
+    fn among<'a>(&self, all: &'a [Actor], link: [f32; 3], within: f32) -> Vec<&'a Actor> {
+        let named = |a: &&Actor| plain(&a.name) == plain(&self.name);
+        let near = (all.iter()).filter(|a| named(a) && dist(link, a.pos) <= within);
+        match (self.hash, self.at) {
+            (_, None) => near.collect(),
+            (Some(hash), Some(at)) => own(near.collect(), hash, at),
+            (None, Some(at)) => nearest(near, at).into_iter().collect(),
+        }
     }
 }
 
@@ -475,12 +526,30 @@ fn nearest<'a>(near: impl Iterator<Item = &'a Actor>, at: [f32; 3]) -> Option<&'
     near.min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at)))
 }
 
-/// Placement `hash`'s own actor among `near`, else the one nearest its spot
+/// Placement `hash`'s own actors among `near`, else the one nearest its spot
 /// `at` that no placement made. Another placement's is another enemy: this
-/// one is dead already.
-fn own(near: Vec<&Actor>, hash: u64, at: [f32; 3]) -> Option<&Actor> {
-    let its = near.iter().find(|a| a.hash == Some(hash)).copied();
-    its.or_else(|| nearest(near.into_iter().filter(|a| a.hash.is_none()), at))
+/// one is dead already. A Gold Skulltula dealt ammo is a copy a step, all
+/// live and only the step it gives awake.
+fn own(near: Vec<&Actor>, hash: u64, at: [f32; 3]) -> Vec<&Actor> {
+    let copies = copies(hash);
+    let its = |a: &&Actor| a.hash.is_some_and(|h| copies.contains(&h));
+    let found: Vec<_> = near.iter().copied().filter(its).collect();
+    match found.is_empty() {
+        true => {
+            let loose = near.into_iter().filter(|a| a.hash.is_none());
+            nearest(loose, at).into_iter().collect()
+        }
+        false => found,
+    }
+}
+
+/// What became of one enemy, its sleeping step copies left out.
+fn one(mut slain: Vec<Slain>) -> Vec<Slain> {
+    match slain.iter().any(|s| s.fate.beaten()) {
+        true => slain.retain(|s| s.fate.beaten()),
+        false => slain.truncate(1),
+    }
+    slain
 }
 
 /// An actor as the table tells it apart: its address, and its name, since
@@ -762,13 +831,38 @@ mod tests {
 
     #[test]
     fn a_placements_foe_is_its_own_and_never_another_placements() {
-        let own = |near: &[&Actor]| own(near.to_vec(), 1, [0.0; 3]).map(|a| a.at);
+        let own = |near: &[&Actor]| -> Vec<u64> {
+            let own = own(near.to_vec(), 1, [0.0; 3]);
+            own.into_iter().map(|a| a.at).collect()
+        };
         let its = actor(0x10, "Enemy_FakeBat", [9.0, 0.0, 0.0], Some(1));
         let other = actor(0x20, "Enemy_FakeBat", [1.0, 0.0, 0.0], Some(2));
         let unplaced = actor(0x30, "Enemy_FakeBat", [3.0, 0.0, 0.0], None);
-        assert_eq!(own(&[&other, &unplaced, &its]), Some(0x10));
-        assert_eq!(own(&[&other, &unplaced]), Some(0x30));
-        assert_eq!(own(&[&other]), None, "its own is dead already");
+        assert_eq!(own(&[&other, &unplaced, &its]), [0x10]);
+        assert_eq!(own(&[&other, &unplaced]), [0x30]);
+        assert!(own(&[&other]).is_empty(), "its own is dead already");
+        let step = actor(0x40, "Enemy_FakeBat", [9.0, 0.0, 0.0], Some(copies(1)[9]));
+        assert_eq!(own(&[&other, &unplaced, &its, &step]), [0x10, 0x40]);
+    }
+
+    #[test]
+    fn a_foe_of_many_step_copies_fell_once_one_did() {
+        let slain = |fates: &[Fate]| {
+            let slain = fates.iter().map(|&fate| Slain {
+                name: "Enemy_FakeSpider".into(),
+                distance: 1.0,
+                at: [0.0; 3],
+                fate,
+            });
+            one(slain.collect())
+                .iter()
+                .map(|s| s.fate)
+                .collect::<Vec<_>>()
+        };
+        let slept = Fate::NeverWoke;
+        assert_eq!(slain(&[slept, Fate::Died, slept]), [Fate::Died]);
+        assert_eq!(slain(&[slept, slept]), [slept]);
+        assert!(slain(&[]).is_empty());
     }
 
     #[test]

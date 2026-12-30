@@ -65,10 +65,13 @@ fn held(foe: &str) -> Option<&'static ActorName> {
 /// other actor's.
 pub const PREFIX: &str = WORDS[0].1;
 
-/// The enemy `actor` is, when it's a marked copy, and `actor` when it isn't.
+/// The enemy `actor` is, when it's a marked copy, a flying pot's among them,
+/// and `actor` when it isn't.
 pub fn plain(actor: &str) -> Cow<'_, str> {
+    let (pot, marked) = super::FLIER;
     match actor.strip_prefix(PREFIX) {
         Some(kind) => format!("{}{kind}", WORDS[0].0).into(),
+        None if actor.contains(marked) => actor.replace(marked, pot).into(),
         None => actor.into(),
     }
 }
@@ -285,6 +288,16 @@ mod tests {
             assert!(seen.insert(copy));
         }
         assert_eq!(marked(actor::OBJ_POT_A_01), None);
+    }
+
+    /// It's an enemy marked by the breakables' words.
+    #[test]
+    fn a_marked_flying_pot_is_known_for_one() {
+        needs_names!();
+        let pot = actor::ENEMY_FLYING_POT_ICE_CAVERN;
+        let copy = super::super::marked(pot).unwrap();
+        assert_eq!(plain(&copy), pot.get());
+        assert_eq!(plain(pot), pot.get());
     }
 
     /// A marked model keeps its name in a file of its own, for the game's
