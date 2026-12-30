@@ -191,6 +191,7 @@ pub fn asked(checks: &[String], items: &[String], planned: &[Planned]) -> Result
         if let Trigger::Skip(why) = &p.trigger {
             bail!("{name} has no trigger: {why}");
         }
+        ensure!(!p.spot.impossible, "Link can't get {name}");
         let kind = kind_of(&p.spot).and_then(|k| HOLDERS.iter().position(|h| h.name == k));
         let holder_kind = kind.with_context(|| format!("{name} is of no holder kind"))?;
         let of = |item_kind| Cell {
