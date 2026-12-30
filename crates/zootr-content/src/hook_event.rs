@@ -1,11 +1,11 @@
-//! The hook's own event: an entry of its own in the map change flow, which
-//! the hook starts to show a notice, grant or take an item, or move a quest
-//! on.
+//! The hook's own events: two entries in the map change flow. The hook
+//! starts one to show a notice or to grant or take an item, and the other to
+//! move a quest on.
 
 use anyhow::Result;
 use ounce_formats::{EventKind, Flowchart, Value};
 use zootr_hook::{
-    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_GIVE, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT,
+    ARG_ACTOR, ARG_CHALLENGE, ARG_EQUIP, ARG_NOTICE, ARG_STEP_NAME, ARG_TAKE, DEV_EVENT, STEP_EVENT,
 };
 
 use crate::flows::{self, Model, Rewrites};
@@ -14,11 +14,11 @@ use crate::notice::Shows;
 use crate::rsdb;
 use crate::steps::{BANC, IS_BOOL, arg, moving, progress, template, when};
 
-/// Add the hook's own entry, [`DEV_EVENT`], to the map change flow: when
+/// Add the hook's own entries to the map change flow. [`DEV_EVENT`]: when
 /// the hook passes `ZootrNotice`, show a received item's notice
-/// ([`crate::notice`]). Else when it passes `ZootrGive`, grant the item
-/// `ZootrActor`, equipped if `ZootrEquip`. Else run the quest step named by
-/// `ZootrChallenge` and `ZootrStepName`. Each ends the event.
+/// ([`crate::notice`]). Else take the item `ZootrActor` if `ZootrTake`, or
+/// grant it, equipped if `ZootrEquip`. [`STEP_EVENT`]: run the quest step
+/// named by `ZootrChallenge` and `ZootrStepName`. Each ends its event.
 ///
 /// The map change's own entry stays as it was. A request's arguments
 /// outlive it and a doorway names none of them, so branches there took over
@@ -32,10 +32,13 @@ pub fn dev_branch(rewrites: &mut Rewrites) -> Result<()> {
     rewrites.edit(BANC, |flow| branch(flow, &progress, &grant, &shows))
 }
 
-/// [`dev_branch`]'s event row: the map change's, starting its entry, run
-/// beside play so a received item doesn't flicker the HUD (issue #458).
+/// [`dev_branch`]'s event rows: the map change's, each starting its entry.
+/// [`DEV_EVENT`] runs beside play so a received item doesn't flicker the HUD
+/// (issue #458). [`STEP_EVENT`] is a full event: beside play the game runs a
+/// quest step and moves nothing (other machine, 2026-12-30).
 pub fn dev_event(events: &mut rsdb::Events) -> Result<()> {
-    events.copy_beside_play(&arg(DEV_EVENT), BANC)
+    events.copy_beside_play(&arg(DEV_EVENT), BANC)?;
+    events.copy(&arg(STEP_EVENT), BANC)
 }
 
 /// The game's own take of `ZootrActor`: its grant with `Num=-1`, as a
@@ -83,10 +86,10 @@ fn branch(
     let take = take(flow, template)?;
     let give = when(flow, &asks, ARG_EQUIP, equipped, plain)?;
     let give = when(flow, &asks, ARG_TAKE, take, give)?;
-    let give = when(flow, &asks, ARG_GIVE, give, run)?;
     let notice = shows.branch(flow, |flow, name, yes, no| when(flow, &asks, name, yes, no))?;
     let head = when(flow, &asks, ARG_NOTICE, notice, give)?;
-    flow.add_entry(arg(DEV_EVENT), head)
+    flow.add_entry(arg(DEV_EVENT), head)?;
+    flow.add_entry(arg(STEP_EVENT), run)
 }
 
 #[cfg(test)]
@@ -131,7 +134,7 @@ mod tests {
         flow.start(&arg(DEV_EVENT)).unwrap()
     }
 
-    /// The give branch: where ZootrNotice false, asked first, goes.
+    /// The item branch: where ZootrNotice false, asked first, goes.
     fn past_notice(flow: &Flowchart) -> u16 {
         let (notice, [_, rest]) = asks(flow, head(flow));
         assert_eq!(notice, argument("ZootrNotice"));
@@ -191,12 +194,10 @@ mod tests {
     }
 
     #[test]
-    fn a_dev_branch_runs_the_step_when_it_isnt_a_give() {
+    fn a_quest_step_has_an_entry_of_its_own() {
         let Some(romfs) = dev_dump() else { return };
         let (before, flow, _) = branched(&romfs);
-        // Give is next, and ZootrGive false runs the step.
-        let (give, [_, run]) = asks(&flow, past_notice(&flow));
-        assert_eq!(give, argument("ZootrGive"));
+        let run = flow.start(&arg(STEP_EVENT)).unwrap();
         assert_eq!(then(&flow, run), None);
         for (key, arg) in [
             (field::CHALLENGE_NAME, "ZootrChallenge"),
@@ -217,8 +218,7 @@ mod tests {
     fn a_dev_branch_grants_or_takes_what_the_hook_names() {
         let Some(romfs) = dev_dump() else { return };
         let (_, flow, _) = branched(&romfs);
-        let (_, [item, _]) = asks(&flow, past_notice(&flow));
-        let (asked, [take, equip]) = asks(&flow, item);
+        let (asked, [take, equip]) = asks(&flow, past_notice(&flow));
         assert_eq!(asked, argument("ZootrTake"));
         let (asked, [equipped, plain]) = asks(&flow, equip);
         assert_eq!(asked, argument("ZootrEquip"));
@@ -267,12 +267,12 @@ mod tests {
     #[test]
     fn the_hook_and_the_flow_name_the_same_arguments() {
         assert_eq!(
-            [arg(DEV_EVENT), arg(ARG_CHALLENGE), arg(ARG_STEP_NAME)],
-            ["Rando_Dev", "ZootrChallenge", "ZootrStepName"]
+            [DEV_EVENT, STEP_EVENT, ARG_CHALLENGE, ARG_STEP_NAME].map(arg),
+            ["Rando_Dev", "Rando_Step", "ZootrChallenge", "ZootrStepName"]
         );
         assert_eq!(
-            [arg(ARG_GIVE), arg(ARG_ACTOR), arg(ARG_TAKE), arg(ARG_EQUIP)],
-            ["ZootrGive", "ZootrActor", "ZootrTake", "ZootrEquip"]
+            [ARG_ACTOR, ARG_TAKE, ARG_EQUIP].map(arg),
+            ["ZootrActor", "ZootrTake", "ZootrEquip"]
         );
         assert_eq!(
             [ARG_NOTICE, zootr_hook::ARG_SUMMARY, zootr_hook::ARG_MIXED].map(arg),

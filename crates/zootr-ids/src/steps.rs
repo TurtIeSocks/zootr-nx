@@ -4,9 +4,9 @@
 //! `Step_<Challenge>` leaves the quest system on the old one.
 //!
 //! A new game replays the steps in its opening (see `opening::replay`). A
-//! running game runs one through the dev panel: every seed adds a dev entry
-//! to the map change flow, which the hook starts with the step's names as
-//! arguments.
+//! running game runs one through the dev panel: every seed adds an entry of
+//! its own to the map change flow, which the hook starts with the step's
+//! names as arguments.
 
 use std::collections::BTreeMap;
 
