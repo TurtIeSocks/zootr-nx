@@ -20,6 +20,7 @@ use crate::live::actors::Hidden;
 use crate::nav::drive::{Drive, Sense};
 use crate::nav::trace::{self, Step};
 use crate::play::Input;
+use ounce_formats::vec3::dist;
 use zootr_game::checks::xyz;
 use zootr_game::gamedata::GameData;
 
@@ -33,6 +34,10 @@ const SETTLE: f32 = 0.8;
 /// butterfly's was seen, then hidden at the next look (other machine,
 /// 2026-12-30).
 const SHOWS: Duration = Duration::from_secs(2);
+
+/// How far from the pickup Link is, in m, once a fall put him back at the
+/// room's way in. A try's own run ends within 4.
+const SENT_BACK: f32 = 15.0;
 
 /// One way of taking a pickup.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -297,11 +302,21 @@ pub fn collect_with<M: Memory, I: Input>(
     let mut gone = false;
     let mut reload = None;
     let mut closed = None;
+    let mut fell = false;
     for t in Try::order(pickup) {
+        // Another run would go over the same edge.
+        if fell && t != Try::PressA {
+            continue;
+        }
         match t {
             Try::PressA => dev.warp(now)?,
             _ => dev.warp(start(now, link))?,
         };
+        // Back beside it, a pickup he took on the way over the edge stays gone.
+        if fell && !poll(SHOWS, SHOWS / 10, || Ok(pickup.live(dev)?.is_some()))? {
+            gone = true;
+            break;
+        }
         Drive::new(dev, input).face(now)?;
         trace::trace(dev, input, &t.steps(), SETTLE, None)?;
         tries.push(t);
@@ -313,11 +328,17 @@ pub fn collect_with<M: Memory, I: Input>(
         if reload.is_some() {
             break;
         }
-        let Some(still) = still else {
-            gone = true;
-            break;
-        };
-        now = still.pos;
+        // A run off a ledge puts Link back at the room's way in, too far
+        // for the pickup to be live (other machine, 2026-12-30).
+        fell = dist(dev.link()?, now) > SENT_BACK;
+        match still {
+            Some(still) => now = still.pos,
+            None if fell => {}
+            None => {
+                gone = true;
+                break;
+            }
+        }
     }
     let changes = watch.changes()?;
     let (flags, changed) = evidence::split(&changes);
