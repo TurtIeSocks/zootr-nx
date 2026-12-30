@@ -428,6 +428,8 @@ words! {
         FieldNote07 = "field-note-07": flag::HAVE_READ_HRL_FIELD_NOTE07.name();
         FieldNote11 = "field-note-11": flag::HAVE_READ_HRL_FIELD_NOTE11.name();
         JabuOpened = "jabu-opened": flag::JAB_JAB_OPENED_MOUTH.name();
+        // King Zora has read Ruto's letter, which leaves its bottle empty.
+        LetterRead = "letter-read": flag::GET_STONE_OF_WATER_READ_RUTO_LETTER.name();
         MetZelda = "met-zelda": flow::HYRULE_FIELD_DOOR_OF_TIME_SEND_OFF.name();
         MoatScene = "moat-scene": scene::MELODY_GET_TIME.name();
         PreludeScene = "prelude-scene": flag::MARKET_ADULT_GET_LIGHT_PRELUDE.name();
@@ -540,6 +542,7 @@ const DONE: &[(Deed, Done)] = &[
     (Deed::Event(Event::FieldNote07), Done::Bool),
     (Deed::Event(Event::FieldNote11), Done::Bool),
     (Deed::Event(Event::JabuOpened), Done::Bool),
+    (Deed::Event(Event::LetterRead), Done::Bool),
     (Deed::Event(Event::PreludeScene), Done::Bool),
     (Deed::Event(Event::TalonHome), Done::Bool),
     // The child played the song for Pierre: the quest is at that step or past
