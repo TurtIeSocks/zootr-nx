@@ -232,9 +232,19 @@ impl Cast {
         for n in named {
             ensure!(HOLDERS.iter().any(|k| k.name == n), "no holder kind {n}");
         }
-        let dealt = bench(romfs, seed, settings, &Extras::default(), Book::built_in()?)?;
-        let planned = night::planned(romfs, &dealt.spots, places)?;
+        let planned = Self::choices(romfs, settings, places, seed)?;
         Ok(Self::picked(&planned, seed, named))
+    }
+
+    /// Every check of a `seed` with `settings`, planned.
+    pub fn choices(
+        romfs: &Romfs,
+        settings: &Settings,
+        places: &BTreeSet<Place>,
+        seed: u64,
+    ) -> Result<Vec<Planned>> {
+        let dealt = bench(romfs, seed, settings, &Extras::default(), Book::built_in()?)?;
+        night::planned(romfs, &dealt.spots, places)
     }
 
     /// `cells` with each kind's named check swapped for the one that stands

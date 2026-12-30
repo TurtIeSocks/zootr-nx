@@ -45,6 +45,8 @@ pub enum Outcome {
     /// A check lost on a reload with no save since its get: listed, not
     /// failed, until #551 decides what should happen.
     Lost(String),
+    /// Failed, then passed in a new game: how it failed.
+    Unsteady(String),
 }
 
 impl Outcome {
@@ -56,7 +58,8 @@ impl Outcome {
             | Outcome::Refused(w)
             | Outcome::NoTrigger(w)
             | Outcome::Harness(w)
-            | Outcome::Lost(w) => w,
+            | Outcome::Lost(w)
+            | Outcome::Unsteady(w) => w,
         }
     }
 
@@ -70,6 +73,22 @@ impl Outcome {
             Outcome::NoTrigger(w) => Outcome::NoTrigger(at(w)),
             Outcome::Harness(w) => Outcome::Harness(at(w)),
             Outcome::Lost(w) => Outcome::Lost(at(w)),
+            Outcome::Unsteady(w) => Outcome::Unsteady(at(w)),
+        }
+    }
+
+    /// Whether the game or the harness broke.
+    pub fn failed(&self) -> bool {
+        matches!(self, Outcome::Fail(_) | Outcome::Harness(_))
+    }
+
+    /// This failure and the `second` try's outcome as one: the game's
+    /// failure stands over the harness breaking.
+    pub fn again(self, second: Self) -> Self {
+        match (self, second) {
+            (first, Outcome::Pass) => Outcome::Unsteady(first.why().to_owned()),
+            (first @ Outcome::Fail(_), Outcome::Harness(_)) => first,
+            (_, second) => second,
         }
     }
 
@@ -81,6 +100,7 @@ impl Outcome {
             Outcome::NoTrigger(_) => "⏭",
             Outcome::Harness(_) => "⚠",
             Outcome::Lost(_) => "↩",
+            Outcome::Unsteady(_) => "🔁",
         }
     }
 }
@@ -106,7 +126,7 @@ pub fn outcome(v: &Verdict, trap: bool) -> Outcome {
 }
 
 /// A hang's words: its signal and what it carries.
-fn hang_words(hang: &Value) -> String {
+pub fn hang_words(hang: &Value) -> String {
     let signal = hang["signal"].as_str().unwrap_or("hang");
     let rest: Vec<String> = (hang.as_object().into_iter().flatten())
         .filter(|(k, _)| *k != "signal")
@@ -116,7 +136,7 @@ fn hang_words(hang: &Value) -> String {
 }
 
 /// A missed effect's words: what it wanted and what it read.
-fn effect_words(row: &Value) -> String {
+pub fn effect_words(row: &Value) -> String {
     let text = |m: &Value, k: &str| m[k].as_str().unwrap_or_default().to_owned();
     let missed: Vec<String> = (row["missed"].as_array().into_iter().flatten())
         .map(|m| {
@@ -209,11 +229,17 @@ fn read(rows: &str) -> Read {
                     .filter_map(|list| row["swept"][list].as_array())
                     .flatten()
                     .filter_map(|s| s.as_str().map(str::to_owned));
-                let evidence = check.into_iter().chain(kept).collect();
-                let seen = Seen {
+                let mut seen = Seen {
                     outcome: swept(&row),
-                    evidence,
+                    evidence: check.into_iter().chain(kept).collect(),
                 };
+                // The first try's frames stay beside the second's.
+                if row["again"] == true
+                    && let Some(first) = out.cells.remove(&cell)
+                {
+                    seen.outcome = first.outcome.again(seen.outcome);
+                    seen.evidence = [first.evidence, seen.evidence].concat();
+                }
                 out.cells.insert(cell, seen);
             }
             row::HANG => {
@@ -287,7 +313,7 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
     let tally = |seen: &BTreeMap<String, Seen>, f: fn(&Outcome) -> bool| {
         seen.values().filter(|s| f(&s.outcome)).count()
     };
-    md += "| | Pass | Fail | Refused | No trigger | Harness | Lost |\n|---|---|---|---|---|---|---|\n";
+    md += "| | Pass | Fail | Refused | No trigger | Harness | Lost | Unsteady |\n|---|---|---|---|---|---|---|---|\n";
     let loads = (!read.loads.is_empty()).then_some(("Loads", &read.loads));
     let persist = (!read.persist.is_empty()).then_some(("Persist", &read.persist));
     let tables = [("Places", &read.places), ("Cells", &read.cells)]
@@ -297,13 +323,14 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
     for (label, seen) in tables {
         let _ = writeln!(
             md,
-            "| {label} | {} | {} | {} | {} | {} | {} |",
+            "| {label} | {} | {} | {} | {} | {} | {} | {} |",
             tally(seen, |o| *o == Outcome::Pass),
             tally(seen, |o| matches!(o, Outcome::Fail(_))),
             tally(seen, |o| matches!(o, Outcome::Refused(_))),
             tally(seen, |o| matches!(o, Outcome::NoTrigger(_))),
             tally(seen, |o| matches!(o, Outcome::Harness(_))),
             tally(seen, |o| matches!(o, Outcome::Lost(_))),
+            tally(seen, |o| matches!(o, Outcome::Unsteady(_))),
         );
     }
     if !read.cells.is_empty() {
@@ -333,6 +360,14 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
         Outcome::Harness(w) => Some(w),
         _ => None,
     });
+    section(
+        &mut md,
+        "Unsteady: failed, then passed in a new game",
+        |o| match o {
+            Outcome::Unsteady(w) => Some(w),
+            _ => None,
+        },
+    );
     if !read.retried.is_empty() {
         let _ = writeln!(md, "\n## Hung, then loaded on a retry\n");
         for (name, hangs) in &read.retried {
@@ -369,7 +404,7 @@ pub fn render(rows: &str, run: &str) -> (String, i32) {
 fn grid(md: &mut String, cells: &BTreeMap<String, Seen>) {
     let _ = writeln!(
         md,
-        "\n## Grid\n\n✅ pass · ❌ fail · ⛔ refused · ⏭ no trigger · ⚠ harness\n"
+        "\n## Grid\n\n✅ pass · ❌ fail · ⛔ refused · ⏭ no trigger · ⚠ harness · 🔁 unsteady\n"
     );
     let head: Vec<&str> = ITEMS.iter().map(|k| k.name).collect();
     let _ = writeln!(md, "| holder | {} |", head.join(" | "));
@@ -457,6 +492,24 @@ mod tests {
             json!({"verdict": "wrong_item", "why": "IsGet.Item_Fake"}),
         )]);
         assert_eq!(render(&rows, "fake").1, 1);
+    }
+
+    #[test]
+    fn a_failure_that_passes_in_a_new_game_is_unsteady() {
+        let with = |second: Value| {
+            let mut again = cell("pot × song", "song", second);
+            again["again"] = json!(true);
+            let first = cell("pot × song", "song", json!({"verdict": "nothing"}));
+            render(&lines(&[first, again]), "fake")
+        };
+        let (md, code) = with(json!({"verdict": "pass"}));
+        assert_eq!(code, 0, "{md}");
+        assert!(
+            md.contains("## Unsteady") && !md.contains("## Failures"),
+            "{md}"
+        );
+        let (md, code) = with(json!({"verdict": "setup_failed", "why": "fake"}));
+        assert_eq!(code, 1, "the game's failure stands: {md}");
     }
 
     #[test]

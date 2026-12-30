@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use clap::{Args, Subcommand};
+use jiff::ZonedDateTime;
+use jiff::civil::Time;
 
 use super::args::JudgeArgs;
 use zootr_live::sweep::gauntlet::Gauntlet;
@@ -78,7 +80,7 @@ pub enum SweepReport {
 pub struct GauntletArgs {
     /// What to run: `places` is the tour alone, `holders` and `items`
     /// one row or column of the grid, `quick` and `full` the tour and
-    /// the grid.
+    /// the grid, `night` the grid over many nights.
     #[arg(value_enum)]
     pub(super) run: zootr_live::sweep::gauntlet::grid::Run,
     /// Only this holder kind, like `pot`. Repeatable.
@@ -99,6 +101,18 @@ pub struct GauntletArgs {
     /// Stop at the first failure.
     #[arg(long)]
     pub(super) fail_fast: bool,
+    /// When a `night` ends, like `08:00`: the next time the clock says so.
+    #[arg(long, value_name = "TIME", required_if_eq("run", "night"))]
+    pub(super) until: Option<Time>,
+    /// The file that keeps what the nights have tried. Defaults to
+    /// `history.json` beside the run's folder.
+    #[arg(long, value_name = "FILE")]
+    pub(super) history: Option<PathBuf>,
+    /// Run a `night` on this game while no one wants it: step aside
+    /// between cells whenever someone waits for it in the turn queue, then
+    /// go on.
+    #[arg(long = "yield", value_name = "GAME")]
+    pub(super) yield_to: Option<String>,
     /// Loads deal only progressive items and ammo, the two kinds behind
     /// the Deku Tree's hung load.
     #[arg(long)]
@@ -126,16 +140,21 @@ pub struct GauntletArgs {
     pub(super) sides: Option<PathBuf>,
 }
 
+/// A gauntlet run and where it's kept.
+pub(super) struct Asked {
+    pub(super) g: Gauntlet,
+    pub(super) out: Option<PathBuf>,
+    pub(super) pristine: Option<PathBuf>,
+    pub(super) sides: Option<PathBuf>,
+    /// When a night ends, `None` for any other run.
+    pub(super) until: Option<Time>,
+    pub(super) history: Option<PathBuf>,
+    pub(super) yield_to: Option<String>,
+}
+
 impl GauntletArgs {
-    /// The run these ask for, its folder, and its pristine save and sides
-    /// file.
-    pub(super) fn gauntlet(
-        self,
-    ) -> (
-        Gauntlet,
-        Option<PathBuf>,
-        (Option<PathBuf>, Option<PathBuf>),
-    ) {
+    /// The run these ask for.
+    pub(super) fn asked(self) -> Asked {
         let g = Gauntlet {
             run: self.run,
             holders: self.holders,
@@ -151,7 +170,24 @@ impl GauntletArgs {
             seed: self.seed,
             turn: None,
         };
-        (g, self.out, (self.pristine, self.sides))
+        Asked {
+            g,
+            out: self.out,
+            pristine: self.pristine,
+            sides: self.sides,
+            until: self.until,
+            history: self.history,
+            yield_to: self.yield_to,
+        }
+    }
+}
+
+/// The next time the clock says `time` after `now`.
+pub(super) fn next(time: Time, now: &ZonedDateTime) -> anyhow::Result<ZonedDateTime> {
+    let today = now.with().time(time).build()?;
+    match today > *now {
+        true => Ok(today),
+        false => Ok(now.tomorrow()?.with().time(time).build()?),
     }
 }
 
@@ -171,7 +207,15 @@ fn seconds(arg: &str) -> Result<f32, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::seconds;
+    use super::*;
+
+    #[test]
+    fn a_night_ends_the_next_time_the_clock_says_so() {
+        let now: ZonedDateTime = "2026-12-30T23:10[UTC]".parse().unwrap();
+        let ends = |time: &str| next(time.parse().unwrap(), &now).unwrap().datetime();
+        assert_eq!(ends("08:00"), "2026-12-31T08:00".parse().unwrap());
+        assert_eq!(ends("23:30"), "2026-12-30T23:30".parse().unwrap());
+    }
 
     #[test]
     fn a_limit_is_seconds_above_zero() {

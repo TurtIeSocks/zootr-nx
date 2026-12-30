@@ -334,6 +334,9 @@ pub enum Run {
     /// The `holders` row's cells got, then reloaded without a save and
     /// with one.
     Persist,
+    /// Every cell, over as many nights as it takes: what failed last
+    /// first, until `--until`.
+    Night,
 }
 
 impl Run {
@@ -348,7 +351,7 @@ impl Run {
         match self {
             Run::Full | Run::Loads if !quick => &loads::KINDS,
             Run::Full | Run::Loads | Run::Quick => &loads::QUICK,
-            Run::Places | Run::Holders | Run::Items | Run::Persist => &[],
+            Run::Places | Run::Holders | Run::Items | Run::Persist | Run::Night => &[],
         }
     }
 
@@ -357,7 +360,7 @@ impl Run {
         let every = || (0..HOLDERS.len()).flat_map(|h| (0..ITEMS.len()).map(move |i| (h, i)));
         match self {
             Run::Places | Run::Loads | Run::Persist => vec![],
-            Run::Full => every().map(|(h, i)| Cell::at(h, i)).collect(),
+            Run::Full | Run::Night => every().map(|(h, i)| Cell::at(h, i)).collect(),
             Run::Quick => (every().filter(|&(_, i)| ITEMS[i].quick))
                 .map(|(h, i)| Cell::at(h, i))
                 .collect(),
@@ -414,15 +417,21 @@ pub fn filtered(cells: Vec<Cell>, holders: &[String], items: &[String]) -> Resul
     Ok(cells.into_iter().filter(keep).collect())
 }
 
+/// Where `c` comes in Latin square order: its round of the full grid, then
+/// its holder kind.
+pub fn turn(c: &Cell) -> (usize, usize) {
+    let n = ITEMS.len();
+    ((c.item_kind + n - c.holder_kind % n) % n, c.holder_kind)
+}
+
 /// `cells` dealt into rounds, at most one a holder a round: each into the
 /// first round without its holder, taken in Latin square order (holder
 /// kind h holds item kind `(h + r) mod n` in round r, n item kinds), so
 /// the full grid runs in n rounds and cells at holders of their own share
 /// one.
 pub fn rounds(cells: &[Cell]) -> Vec<Vec<Cell>> {
-    let n = ITEMS.len();
     let mut ordered = cells.to_vec();
-    ordered.sort_by_key(|c| ((c.item_kind + n - c.holder_kind % n) % n, c.holder_kind));
+    ordered.sort_by_key(turn);
     let mut out: Vec<Vec<Cell>> = vec![];
     for c in ordered {
         match out
