@@ -5,6 +5,7 @@
 
 mod catalogue;
 mod clock;
+mod king_zora;
 mod named;
 
 pub use catalogue::{Catalogue, Cutscene, Tier};
@@ -316,6 +317,9 @@ pub fn skip<'a>(
                 Ok(())
             })?;
         }
+    }
+    if cuts.iter().any(|(c, _)| c.name == king_zora::MOVES) {
+        king_zora::aside(&mut out)?;
     }
     let mut flags: Vec<String> = picked
         .iter()
