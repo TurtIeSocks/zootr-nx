@@ -9,9 +9,13 @@ const BEFORE_BIGGORON: [f32; 3] = [9.5, 208.0, -134.0];
 /// The Water Trial's doorway its Freezards wait on.
 const FREEZARDS: [f32; 3] = [44.5, 99.5, -21.0];
 
+/// The stone in the Scarecrow Room's lava. The mesh takes the lava round it
+/// for floor.
+const IN_THE_LAVA: [f32; 3] = [33.0, 191.5, 7.5];
+
 /// Where Link stands for each, on its floor. All found on the other machine,
 /// 2026-12-30.
-const STANDS: [(Check, [f32; 3]); 12] = [
+const STANDS: [(Check, [f32; 3]); 16] = [
     // It lifts only from head on, and a warp beside it lands inside.
     (
         Check::GanonsCastleShadowTrialGoldRock,
@@ -38,6 +42,10 @@ const STANDS: [(Check, [f32; 3]); 12] = [
     (Check::GanonsCastleWaterTrialFreezard2, FREEZARDS),
     // Only this side is open for a roll.
     (Check::HFNearMarketCrate, [-49.7, 146.4, 13.5]),
+    (Check::FireTemple5FScarecrowRoomRedBubble1, IN_THE_LAVA),
+    (Check::FireTemple5FScarecrowRoomRedBubble2, IN_THE_LAVA),
+    (Check::FireTemple5FScarecrowRoomRedBubble3, IN_THE_LAVA),
+    (Check::FireTemple5FScarecrowRoomRedBubble4, IN_THE_LAVA),
 ];
 
 /// Where Link lands to use the check with this hash, when only that will do.
