@@ -25,7 +25,7 @@ pub use drops::pickup_for;
 
 /// Every actor a pickup stand-in is built on: placed, dropped, hovering.
 pub const TEMPLATES: [&ItemName; 3] = [drops::TEMPLATE, drops::DROPPED, item::OBJ_TOKEN_GOLD];
-pub use moves::{lifter_drops, moved, stand_ins, tabled, write};
+pub use moves::{lifter_drops, lifters, moved, stand_ins, tabled, write};
 
 /// Each stand-in's actor is this plus its holder's number.
 const NEW: &str = "Obj_Rando_";

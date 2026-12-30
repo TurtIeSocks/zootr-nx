@@ -363,6 +363,16 @@ pub fn tabled(checks: &[ItemCheck]) -> HashSet<u64> {
         .collect()
 }
 
+/// The holders in `checks` whose placement's own drop the seed takes away:
+/// each one that drops as it's lifted, since that drop falls then, and its
+/// table names what it was dealt.
+pub fn lifters(checks: &[ItemCheck]) -> Vec<u64> {
+    (checks.iter())
+        .filter(|c| marks::lifts(placed(c)))
+        .map(|c| c.hash)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use oot_api::Check;

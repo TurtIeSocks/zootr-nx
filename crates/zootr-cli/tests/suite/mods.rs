@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use oot_api::Check;
 use ounce_formats::{Byml, BymlDoc, Fields, Flowchart, KEYED, Msbt, frame_dict_id, murmur3};
 use roead::sarc::Sarc;
-use zootr_content::text;
+use zootr_content::{marks, text};
 use zootr_cosmetics::lights;
 use zootr_edits::cutscenes::transition;
 use zootr_edits::{goron_door, picked, wrapper};
@@ -353,6 +353,27 @@ fn a_pickup_holding_a_major_item_drops_its_stand_in() {
         let gate = world::presence_of(actor).unwrap().flag;
         assert!(gate == got || gate == picked::shown(check.hash), "{gate}");
     }
+}
+
+/// A placement's own drop falls on the lift, before any table is read: the
+/// bug rock by Zora's River's Fairy Note is placed with a bug.
+#[test]
+fn a_holder_that_drops_on_the_lift_names_its_drop_only_in_its_table() {
+    let Some(every) = written::every() else {
+        return;
+    };
+    let kinds = [&pickups::ROCKS, &pickups::GRASS];
+    let checks = (kinds.iter()).flat_map(|k| k.checks(&every.romfs).unwrap());
+    let mut lifters: Vec<_> = checks.filter(|c| marks::lifts(&c.holder)).collect();
+    assert_eq!(lifters.len(), 13 + 8);
+    lifters.retain(|c| {
+        let doc = every.byml(&c.file);
+        let dynamic = &placed(&doc, c.hash).as_map().unwrap()[checks::DYNAMIC];
+        let named = checks::str_field(dynamic, field::DROP_DROP_TABLE);
+        named.is_none() || checks::str_field(dynamic, checks::DROP_ACTOR).is_some()
+    });
+    let wrong: Vec<_> = lifters.iter().map(|c| (c.hash, &c.holder)).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 /// The Deku Tree's three talking scrubs drop hearts and rupees no shuffle
