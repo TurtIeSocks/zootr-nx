@@ -1,5 +1,6 @@
 //! Beating an enemy that holds a check, for its drop.
 
+use std::iter::once;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -16,6 +17,7 @@ use crate::sweep::plan::{Blow, Planned, stand};
 use crate::sweep::verdict::Evidence;
 use crate::sweep::wield;
 use zootr_derive::nav as graphs;
+use zootr_derive::nav::graph::Graph;
 use zootr_derive::nav::kinds::{self, Act};
 use zootr_edits::spots::Spot;
 use zootr_game::placed::Placement;
@@ -28,6 +30,11 @@ const WITHIN: f32 = 60.0;
 const SHOWS: Duration = Duration::from_secs(10);
 /// How long it gets to die. A ReDead lies 20 to 27 s before it's gone.
 const DIES: Duration = Duration::from_secs(60);
+/// How far off Link stands to be seen by a flying pot, in m, how long it gets
+/// to come at him, and how far it has moved once it does.
+const ROUSES: f32 = 3.0;
+const WAKES: Duration = Duration::from_secs(3);
+const STIRS: f32 = 0.3;
 /// How far from where it died its drop may lie, in m, when the seed has no
 /// stand-in to know it by: a Skulltula's falls down its wall.
 const FELL: f32 = 20.0;
@@ -108,6 +115,10 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(face);
         };
         self.shot(p, name, "foe", evidence);
+        if flies && self.rouse(p, &graph, &sought, seen)? {
+            self.finish("A", None)?;
+            return Ok(seen);
+        }
         let cut = match by == Blow::Sword {
             // Too far off to wake for its Life at 0. Beaten, it stays in the
             // table.
@@ -127,6 +138,38 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         // A mini-boss's defeat plays before its drop can be taken.
         self.finish("A", None)?;
         Ok(fell)
+    }
+
+    /// Take Link round `p`'s flying pot at `at` until it comes at him, those
+    /// spots first that see it, and say whether it did. It breaks on him, or
+    /// on what it hits. It wakes once it sees him: one behind a pillar slept
+    /// through sword and Life at 0 alike (Spirit Temple's lobby, other
+    /// machine, 2026-12-30).
+    fn rouse(&mut self, p: &Planned, graph: &Graph, sought: &Sought, at: [f32; 3]) -> Result<bool> {
+        // One that holds an item given in steps is a copy a step, and those
+        // asleep outlast the one that broke.
+        let out = self.dev.quarries(sought, WITHIN)?.len();
+        let broke = |s: &Self| {
+            Ok(s.dev.state()?.event
+                || s.lies(&p.spot, at, reach(&p.spot))?.is_some()
+                || s.dev.quarries(sought, WITHIN)?.len() < out)
+        };
+        let mut round = wield::around(graph, at, ROUSES);
+        round.sort_by_key(|&stand| !graph.sees(stand, at));
+        for stand in once(None).chain(round.into_iter().map(Some)) {
+            if let Some(stand) = stand {
+                self.calmly(|dev| dev.warp(stand))?;
+            }
+            let woke = poll(WAKES, BEAT / 4, || {
+                let foes = self.dev.quarries(sought, WITHIN)?;
+                Ok(foes.iter().any(|foe| dist(foe.pos, at) > STIRS) || broke(self)?)
+            })?;
+            if woke {
+                poll(SHOWS, BEAT / 4, || broke(self))?;
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// Run the enemy's own death, and say where it died.
