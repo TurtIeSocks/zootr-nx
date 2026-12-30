@@ -15,12 +15,19 @@ use zootr_game::gamedata::GameData;
 use zootr_seed::generate::Spot;
 use zootr_seed::tracker::{Flag, Tracker, set_in};
 
-/// The checks whose scenes play by themselves once another is got: Link
-/// wakes adult to Rauru, then to Sheik if he holds the Forest Medallion.
-const FOLLOW: [(Check, &[Check]); 1] = [(
-    Check::MarketToTMasterSword,
-    &[Check::MarketGiftFromRauru, Check::MarketSheikAtTemple],
-)];
+/// The checks that come with another once it's got. Link wakes adult to
+/// Rauru, then to Sheik if he holds the Forest Medallion. The Fire Trial's
+/// rock lies on a silver rupee, where Link stands once he has thrown it.
+const FOLLOW: [(Check, &[Check]); 2] = [
+    (
+        Check::MarketToTMasterSword,
+        &[Check::MarketGiftFromRauru, Check::MarketSheikAtTemple],
+    ),
+    (
+        Check::GanonsCastleFireTrialGoldRock,
+        &[Check::GanonsCastleFireTrialRoomSilverRupee1],
+    ),
+];
 
 /// What ticks each check of a seed, and which checks Link could take in
 /// another's place.
@@ -57,7 +64,7 @@ impl Ticks {
         Some(flags.collect())
     }
 
-    /// Whether `other`'s scene plays by itself once `holder` is got.
+    /// Whether `other` comes with `holder`, by [`FOLLOW`].
     fn follows(holder: u64, other: u64) -> bool {
         FOLLOW
             .iter()
@@ -173,21 +180,23 @@ mod tests {
     }
 
     #[test]
-    fn a_scene_that_follows_the_get_ticks_its_check_too() {
+    fn a_check_that_comes_with_the_get_ticks_too() {
         let Some(romfs) = dev_dump() else { return };
         let gd = GameData::load(&romfs).unwrap();
-        let [sword, rauru] = FOLLOW.map(|(first, then)| [first.hash(), then[0].hash()])[0];
-        let spots = [sword, rauru].map(|hash| Spot {
-            hash,
-            ..Default::default()
-        });
-        let ticks = Ticks::new(&romfs, &gd, &spots).unwrap();
-        let [none, one, both] = [vec![], vec![sword], vec![sword, rauru]].map(BTreeSet::from_iter);
-        assert_eq!(ticks.odd(sword, &none, &both, &[]), None);
-        let lost = ticks.odd(sword, &both, &one, &[]);
-        assert!(matches!(lost, Some(Verdict::Ticks(_))), "{lost:?}");
-        let other = ticks.odd(rauru, &none, &both, &[]);
-        assert!(matches!(other, Some(Verdict::Ticks(_))), "{other:?}");
+        for (first, then) in FOLLOW {
+            let [own, with] = [first.hash(), then[0].hash()];
+            let spots = [own, with].map(|hash| Spot {
+                hash,
+                ..Default::default()
+            });
+            let ticks = Ticks::new(&romfs, &gd, &spots).unwrap();
+            let [none, one, both] = [vec![], vec![own], vec![own, with]].map(BTreeSet::from_iter);
+            assert_eq!(ticks.odd(own, &none, &both, &[]), None);
+            let lost = ticks.odd(own, &both, &one, &[]);
+            assert!(matches!(lost, Some(Verdict::Ticks(_))), "{lost:?}");
+            let other = ticks.odd(with, &none, &both, &[]);
+            assert!(matches!(other, Some(Verdict::Ticks(_))), "{other:?}");
+        }
     }
 
     /// A chest the tracker has no flag for says nothing either way.
