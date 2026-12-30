@@ -15,7 +15,7 @@ const IN_THE_LAVA: [f32; 3] = [33.0, 191.5, 7.5];
 
 /// Where Link stands for each, on its floor. All found on the other machine,
 /// 2026-12-30.
-const STANDS: [(Check, [f32; 3]); 17] = [
+const STANDS: [(Check, [f32; 3]); 18] = [
     // The middle of what starts his lesson is by the Spirit Temple's door,
     // and a warp there goes in.
     (Check::ColossusSheikAtColossus, [-156.0, 95.4, 10.3]),
@@ -49,6 +49,11 @@ const STANDS: [(Check, [f32; 3]); 17] = [
     (Check::FireTemple5FScarecrowRoomRedBubble2, IN_THE_LAVA),
     (Check::FireTemple5FScarecrowRoomRedBubble3, IN_THE_LAVA),
     (Check::FireTemple5FScarecrowRoomRedBubble4, IN_THE_LAVA),
+    // It hangs over the Beamos and another rupee, and he'd land on both.
+    (
+        Check::GanonsCastleSpiritTrialArmosRoomSilverRupee4,
+        [-25.8, 103.9, 15.6],
+    ),
 ];
 
 /// Where Link lands to use the check with this hash, when only that will do.
@@ -58,10 +63,13 @@ pub(in crate::sweep) fn at(hash: u64) -> Option<[f32; 3]> {
         .map(|&(_, [x, y, z])| [x, y + LIFT, z])
 }
 
-/// Checks whose drop stays up where only the Longshot fetches it.
-const HOOKED: [Check; 1] = [Check::WaterTemple3FGSCentralPillar];
+/// Checks whose drop or pickup is up where only the Longshot fetches it.
+const HOOKED: [Check; 2] = [
+    Check::WaterTemple3FGSCentralPillar,
+    Check::GanonsCastleSpiritTrialArmosRoomSilverRupee4,
+];
 
-/// Whether the drop of the check with this hash is fetched by the Longshot.
+/// Whether the Longshot fetches what the check with this hash gives.
 pub(in crate::sweep) fn hooked(hash: u64) -> bool {
     HOOKED.iter().any(|check| check.hash() == hash)
 }

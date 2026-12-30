@@ -47,7 +47,8 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             return Ok(());
         }
         if !self.take(spot, at, reach, evidence)? {
-            evidence.notes.push("no drop lies near it".into());
+            let live = strays(&evidence::scene(self.dev)?, spot);
+            evidence.notes.push(format!("no drop lies near it{live}"));
         }
         Ok(())
     }
@@ -136,11 +137,9 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
     }
 }
 
-/// `spot`'s pickup nearest `at`, within `reach`, that the game shows: the
-/// stand-in the seed made for it, else its item's own pickup. Any other
-/// won't do: an ocarina lay nearer than Dark Link's rupee (other machine,
-/// 2026-12-29).
-fn nearest(live: Vec<Actor>, spot: &Spot, at: [f32; 3], reach: f32) -> Option<Actor> {
+/// The actors `spot`'s pickup may be: the stand-in the seed made for it, else
+/// its item's own.
+fn pickups(spot: &Spot) -> Vec<String> {
     let mut ours: Vec<String> = (spot.taken.iter())
         .filter_map(|flag| Some(taken::stand_in(flag)?.into()))
         .collect();
@@ -148,9 +147,31 @@ fn nearest(live: Vec<Actor>, spot: &Spot, at: [f32; 3], reach: f32) -> Option<Ac
         ours.push(spot.item.clone());
         ours.extend(pickup_for(&ItemName::of(&spot.item), false));
     }
+    ours
+}
+
+/// `spot`'s pickup nearest `at`, within `reach`, that the game shows. Any
+/// other won't do: an ocarina lay nearer than Dark Link's rupee (other
+/// machine, 2026-12-29).
+fn nearest(live: Vec<Actor>, spot: &Spot, at: [f32; 3], reach: f32) -> Option<Actor> {
+    let ours = pickups(spot);
     (live.into_iter())
         .filter(|a| a.hidden == Hidden::Shown && dist(a.pos, at) < reach && ours.contains(&a.name))
         .min_by(|a, b| dist(a.pos, at).total_cmp(&dist(b.pos, at)))
+}
+
+/// Where each of `live` that may be `spot`'s pickup is, as a note ends: the
+/// whole map's, a hidden one too.
+fn strays(live: &[Actor], spot: &Spot) -> String {
+    let ours = pickups(spot);
+    (live.iter().filter(|a| ours.contains(&a.name)))
+        .map(|a| {
+            let [x, y, z] = a.pos;
+            let hidden = a.hidden.words().map(|w| format!(", {w}"));
+            let hidden = hidden.unwrap_or_default();
+            format!("; {} at {x:.1},{y:.1},{z:.1}{hidden}", a.name)
+        })
+        .collect()
 }
 
 /// The item of the one of `near` that `other`, an item landing beside the
@@ -195,6 +216,11 @@ mod tests {
         };
         assert_eq!(found(&spot, DROPPED), Some(("Item_FakeNut".into(), 3.0)));
         assert_eq!(found(&spot, 2.0), None);
+        let hidden = actor("Item_FakeNut", 9.0, Hidden::Game);
+        assert_eq!(
+            strays(&[live[0].clone(), hidden], &spot),
+            "; Item_FakeNut at 9.0,0.0,0.0, hidden by the game"
+        );
         spot.taken = vec![taken::flag("Obj_Rando_FakeStandIn")];
         let ours = Some(("Obj_Rando_FakeStandIn".into(), 6.0));
         assert_eq!(found(&spot, DROPPED), ours);

@@ -67,6 +67,14 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
         let Trigger::Open { beat, at, .. } = p.trigger else {
             return Ok(());
         };
+        if plan::stand::hooked(p.spot.hash) {
+            // The menu stays shut under water, where the map lets him in.
+            self.by_rock(p)?;
+            if beat.is_none() {
+                self.clear()?;
+            }
+            return self.equip(Weapon::Longshot.item());
+        }
         let Some(by) = beat else {
             // An enemy that is the check itself is left for the trigger.
             if enemy(&p.spot.holder) {
@@ -75,11 +83,6 @@ impl<I: Input, J: Judge> Sweeper<'_, I, J> {
             self.calmly(|dev| dev.warp(at))?;
             return self.clear();
         };
-        if plan::stand::hooked(p.spot.hash) {
-            // The menu stays shut under water, where the map lets him in.
-            self.by_rock(p)?;
-            return self.equip(Weapon::Longshot.item());
-        }
         match by {
             Blow::Shot => {
                 let weapon = match self.dev.state()?.child {
