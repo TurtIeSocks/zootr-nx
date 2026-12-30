@@ -300,6 +300,9 @@ impl StandIn<'_> {
         }
         if let Some(drop_ai) = drop_ai {
             lend(&mut writer, &mut refs, field::AI_INFO_REF, drop_ai)?;
+            // With the token's, a taken one waits to go for a signal only
+            // the token's own graph sends: a rupee's burst played for good.
+            lend(&mut writer, &mut refs, field::DEATH_REF, drop_ai)?;
             // Hovering drops skip the bound action, so they can keep the
             // item's table without inheriting the template's bounce params.
             if let Some(table) = component(&given, TABLE) {
