@@ -28,7 +28,7 @@ const fn holder(name: &'static str, holder: Check) -> HolderKind {
 }
 
 /// Every holder kind, as the spec lists them.
-pub const HOLDERS: [HolderKind; 29] = [
+pub const HOLDERS: [HolderKind; 34] = [
     // Inside Ganon's Castle, Five Arrows: 13 passes, no fail.
     holder("small-chest", Check::GanonsCastleShadowTrialFrontChest),
     // Shadow Temple, Hover Boots: 6 of 7.
@@ -41,6 +41,17 @@ pub const HOLDERS: [HolderKind; 29] = [
     holder("grass", Check::HFCowGrottoAdultGrass1),
     // Desert Colossus: 1 of 2.
     holder("rock", Check::ColossusLedgeAdultRock7),
+    // Hyrule Field, west.
+    holder("bug-rock", Check::HFWestChildRock3),
+    // Goron City, the maze.
+    holder("boulder", Check::GCMazeBoulder3),
+    // Gerudo Valley.
+    holder("red-boulder", Check::GVNearPillarRedBoulder1),
+    // Zora's Fountain, open on its sides: most in Goron City's maze are
+    // walled in by the rocks round them.
+    holder("silver-rock", Check::ZFAdultSilverRock1),
+    // Outside Ganon's Castle.
+    holder("gold-rock", Check::OGCGoldRock),
     // Kokiri Forest.
     holder("tree", Check::KFNearMidosHouseChildTree1),
     // Kokiri Forest: read, then cut down.
@@ -435,10 +446,10 @@ mod tests {
 
     #[test]
     fn each_run_has_its_cells() {
-        assert_eq!(Run::Quick.cells().len(), 145);
+        assert_eq!(Run::Quick.cells().len(), 170);
         assert!(Run::Places.cells().is_empty());
         let holders = Run::Holders.cells();
-        assert_eq!(holders.len(), 29);
+        assert_eq!(holders.len(), 34);
         assert!(holders.iter().all(Cell::leads));
         assert_eq!(rounds(&holders).len(), 1);
         let items = Run::Items.cells();

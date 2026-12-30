@@ -37,6 +37,10 @@ const LOADS: Duration = Duration::from_secs(2);
 /// How long Link takes to raise a bomb over his head. ZR then throws it,
 /// where A would only set it down at his feet.
 const RAISED: Duration = Duration::from_secs(1);
+/// The bomb on ZR raised, then thrown.
+const THROWN: &[(&str, Duration)] = &[("ZR", RAISED), ("ZR", Duration::ZERO)];
+/// The bomb on ZR raised, then set down at Link's feet.
+pub(crate) const SET_DOWN: &[(&str, Duration)] = &[("ZR", RAISED), ("A", Duration::ZERO)];
 /// How long a thrown bomb has to break the wall: the crack was gone 2 s
 /// after the throw.
 const BLAST: Duration = Duration::from_secs(8);
@@ -229,12 +233,25 @@ fn bomb<M: Memory, I: Input>(
         "the menu put {} on ZR, not a bomb",
         on.as_deref().unwrap_or("nothing")
     );
+    blow(dev, input, wall, map, THROWN)
+}
+
+/// Break `wall`, which Link stands before in `map`, with `presses`, each
+/// with how long after it to wait.
+pub(crate) fn blow<M: Memory, I: Input>(
+    dev: &Dev<M>,
+    input: &mut I,
+    wall: &Wall,
+    map: &MapName,
+    presses: &[(&str, Duration)],
+) -> Result<Came> {
     if let Some(live) = evidence::live(dev, wall.hash)? {
         Drive::new(dev, input).face(live.pos)?;
     }
-    input.press("ZR")?;
-    sleep(RAISED);
-    input.press("ZR")?;
+    for &(button, wait) in presses {
+        input.press(button)?;
+        sleep(wait);
+    }
     if !watched(dev, wall, map, false, BLAST)? {
         return Ok(Came::Stands);
     }

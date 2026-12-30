@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use zootr_content::marks::marked;
 use zootr_game::known::{ActorName, actor, field};
-use zootr_logic::holders::signs;
+use zootr_logic::holders::{pickups, signs};
 
 /// Name prefixes of what Link can see or touch. The rest (terrain, areas,
 /// anchors, sound and effect locators) shows with `all`.
@@ -125,6 +125,16 @@ static READ: LazyLock<Vec<String>> = LazyLock::new(|| {
         .collect()
 });
 
+/// A silver rock, whose middle lies 1.4 m in from its side.
+const HEAVY: Kind = kind(
+    "LiftRock",
+    "rock",
+    Some(Act::Break {
+        stand: 1.8,
+        by: THROW,
+    }),
+);
+
 /// In the order they're tried: a scrub's actor is a scrub before it
 /// is an enemy.
 const KINDS: &[Kind] = &[
@@ -206,6 +216,9 @@ const KINDS: &[Kind] = &[
 pub fn kind_of(name: &str) -> Option<&'static Kind> {
     if READ.iter().any(|s| s == name) {
         return Some(&SIGN);
+    }
+    if pickups::SILVER_ROCKS.places(name) {
+        return Some(&HEAVY);
     }
     KINDS
         .iter()
@@ -406,6 +419,9 @@ mod tests {
         assert_eq!(act(field::NPC_MIDO), Some(Act::Face { stand: 1.2 }));
         let lock = Some(Act::Face { stand: 0.6 });
         assert_eq!(act(actor::OBJ_DOOR_CHAIN_LOCK_A_01), lock);
+        let lift = |stand| Some(Act::Break { stand, by: THROW });
+        assert_eq!(act(actor::OBJ_LIFT_ROCK_A_01), lift(0.8));
+        assert_eq!(act(actor::OBJ_LIFT_ROCK_B_01), lift(1.8));
         assert_eq!(act(actor::OBJ_POT_A_01), Some(SLASH));
         assert_eq!(act(actor::OBJ_PLANT_GRASS_A_03), Some(SLASH));
         assert_eq!(

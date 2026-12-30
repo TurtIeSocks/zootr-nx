@@ -234,7 +234,7 @@ impl<S: Sense, I: Input> Drive<'_, S, I> {
     }
 
     /// Hold each of `by` in turn, then wait for Link to stop.
-    fn deal(&mut self, by: Blow) -> Result<()> {
+    pub(crate) fn deal(&mut self, by: Blow) -> Result<()> {
         for &(buttons, ms) in by {
             self.input.hold(buttons, ms)?;
         }
