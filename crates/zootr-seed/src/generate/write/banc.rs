@@ -294,6 +294,8 @@ impl<'p, 'a> Banc<'p, 'a> {
             Some(d) => entrances::rewrite(&rel, root, &new_game.entrances, &d.table)? > 0,
             None => false,
         };
+        // After the rewrite, which may point this exit at itself.
+        edited |= shuffle.overworld && entrances::frozen_lake::place(&rel, root)?;
         edited |= crate::signs::leave_solid(root, &self.signs)? > 0;
         edited |= bridged > 0 || thawed > 0 || !changed.is_empty();
         if edited {
