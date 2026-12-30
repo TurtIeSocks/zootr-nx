@@ -463,6 +463,9 @@ impl<'a> Parts<'a> {
             entrances::bridge::write(romfs, builder)?;
             entrances::locks::write(romfs, builder)?;
         }
+        if entrances::Shuffle::of(new_game).overworld {
+            entrances::frozen_lake::write(romfs, builder)?;
+        }
         entrances::quests::write(builder, new_game)?;
         if entrances::Shuffle::of(new_game).interiors {
             entrances::doorstep::write(romfs, builder)?;

@@ -19,6 +19,7 @@ pub mod bridge;
 mod by_event;
 pub mod doorstep;
 pub mod fed;
+pub mod frozen_lake;
 pub mod goron;
 pub mod grotto_door;
 pub mod grotto_seen;
