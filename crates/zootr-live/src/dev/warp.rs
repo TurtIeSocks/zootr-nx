@@ -2,13 +2,16 @@
 //! to a yaw when the warp has one. A warp beside a thing or onto a point
 //! then watches him for the game throwing him back.
 
+use std::fmt;
 use std::time::Duration;
 
-use anyhow::{Result, bail};
-use ounce_formats::vec3::flat;
+use anyhow::Result;
+use ounce_formats::vec3::{dist, flat};
 
+use super::stand::FELL;
 use super::{Dev, Request, TICK};
 use crate::live::{self, Memory};
+use crate::nav::here;
 use crate::time;
 
 /// How long a warp gets to hold, how long it's given before looking, and
@@ -16,6 +19,10 @@ use crate::time;
 const HOLD: Duration = Duration::from_secs(15);
 const STAY: Duration = Duration::from_millis(500);
 const HELD: f32 = 1.0;
+/// How far under the spot Link is after [`STAY`] when he's falling, in m:
+/// past the drop every warp ends with, short of the 1.1 m he had fallen in
+/// Ganon's Castle (other machine, 2026-12-30).
+const SINKING: f32 = 0.8;
 /// How far off the spot Link may settle, a step down a slope or off a
 /// ledge's lip, and still count as there when he settles in the same place
 /// twice: the walk after a warp reaches its goal from it.
@@ -33,9 +40,26 @@ const THROWN: f32 = SETTLED + HELD;
 /// only fall from there, and never climbs a step this tall by himself.
 const RISEN: f32 = 2.0;
 
+/// Link didn't stay where he was warped: a typed failure of [`Dev::warp`].
+#[derive(Debug)]
+pub struct Slid {
+    at: [f32; 3],
+    here: [f32; 3],
+}
+
+impl fmt::Display for Slid {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        let Self { at, here } = self;
+        write!(f, "Link didn't stay at {at:?}, he stands at {here:?}")
+    }
+}
+
+impl std::error::Error for Slid {}
+
 impl<M: Memory> Dev<M> {
     /// Move Link to `at`, and again until he stays: right after some maps
-    /// load, the game puts him back where he arrived. He keeps his facing.
+    /// load, the game puts him back where he arrived, or a room far from
+    /// there has no floor yet and he falls through it. He keeps his facing.
     pub fn warp(&self, at: [f32; 3]) -> Result<&'static str> {
         self.warp_facing(at, None)
     }
@@ -48,15 +72,25 @@ impl<M: Memory> Dev<M> {
         loop {
             let tried = self.ask(&Request::Warp(at, yaw)).and_then(|done| {
                 time::sleep(STAY);
-                Ok((done, self.link()?))
+                Ok((done, self.landed(at)?))
             });
             match tried {
                 Ok((done, here)) if stayed(at, here, before) => return Ok(done),
                 Ok((_, here)) if time::since(start) < HOLD => before = Some(here),
                 Err(e) if !live::is_final(&e) && time::since(start) < HOLD => time::sleep(TICK),
-                Ok((_, here)) => bail!("Link didn't stay at {at:?}, he stands at {here:?}"),
+                Ok((_, here)) => return Err(Slid { at, here }.into()),
                 Err(e) => return Err(e),
             }
+        }
+    }
+
+    /// Where Link is after a warp to `at`: where his fall ends, when he's
+    /// falling from it.
+    fn landed(&self, at: [f32; 3]) -> Result<[f32; 3]> {
+        let here = self.link()?;
+        match at[1] - here[1] > SINKING {
+            true => here::settled(self),
+            false => Ok(here),
         }
     }
 
@@ -90,10 +124,12 @@ fn thrown(at: [f32; 3], here: [f32; 3], in_water: impl FnOnce() -> Result<bool>)
 }
 
 /// Whether Link, warped to `at`, stands there: on the spot, or settled
-/// within [`SETTLED`] of it where the last try left him too.
+/// within [`SETTLED`] of it where the last try left him too. One who fell
+/// off it stands there only once two tries end the same.
 fn stayed(at: [f32; 3], here: [f32; 3], before: Option<[f32; 3]>) -> bool {
-    let settled = before.is_some_and(|b| flat(b, here) <= HELD);
-    flat(here, at) <= HELD || (settled && flat(here, at) <= SETTLED)
+    let again = |off: fn([f32; 3], [f32; 3]) -> f32| before.is_some_and(|b| off(b, here) <= HELD);
+    let near = flat(here, at) <= HELD || (again(flat) && flat(here, at) <= SETTLED);
+    near && (at[1] - here[1] <= FELL || again(dist))
 }
 
 #[cfg(test)]
@@ -168,6 +204,18 @@ mod tests {
         );
     }
 
+    /// Ganon's Castle's barrier pots, their room not loaded yet (other
+    /// machine, 2026-12-30).
+    #[test]
+    fn a_warp_that_fell_through_its_floor_is_tried_again() {
+        let at = [-1.2, 105.4, -18.6];
+        assert!(stayed(at, [-1.2, 104.9, -18.6], None), "its own drop");
+        assert!(!stayed(at, [-1.2, 80.0, -18.6], None));
+        assert!(!stayed(at, [-1.2, 60.0, -18.6], Some([-1.2, 80.0, -18.6])));
+        // Its floor is that far down: every try ends there.
+        assert!(stayed(at, [-1.2, 80.0, -18.6], Some([-1.2, 80.2, -18.6])));
+    }
+
     #[test]
     fn a_warp_is_thrown_back_far_off_or_above_its_spot_and_a_fall_is_no_throw() {
         let at = [-133.0, 123.9, -16.2];
@@ -193,7 +241,10 @@ mod tests {
     #[test]
     fn a_warp_holds_by_the_flat_distance() {
         let at = [1.0, 2.0, 3.0];
-        assert!(stayed(at, [1.0, 11.0, 3.0], None), "height doesn't count");
+        assert!(
+            stayed(at, [1.0, 11.0, 3.0], None),
+            "height over it doesn't count"
+        );
         assert!(!stayed(at, [1.0 + 2.0 * SETTLED, 2.0, 3.0], None));
     }
 }
