@@ -38,7 +38,9 @@ pub struct Tracker {
     flags: HashMap<u64, Flag>,
     /// Spot to the Bool set once Link reveals it out in the world, before
     /// he collects it (`picked::known_flag`). Only the known-able checks: a
-    /// breakable's break or a pickup lying in the open's reach.
+    /// breakable's break, a pickup lying in the open's reach, or a shop
+    /// slot's shelf, which stands in front of him when he talks to its
+    /// keeper (`shops::sold::known`).
     known: HashMap<u64, Flag>,
     /// Flags that check a spot beside its own, by spot: its stand-ins'
     /// taken Bools, set without the hook (`pickups::taken`), and for one
@@ -197,6 +199,13 @@ impl Row {
     }
 }
 
+/// Whether the check of `holder` has a Bool that marks it known: what
+/// breaks, or lies in the open, gives its item out in the world, and a
+/// shop's shelf stands in front of Link once he talks to its keeper.
+fn has_known_flag(holder: &str) -> bool {
+    crate::picked::known_at(holder) || crate::shops::is_holder(holder)
+}
+
 impl Tracker {
     /// Spots with no known flag are left out, never checked.
     pub fn new(gd: &GameData, spots: &[Spot]) -> Result<Self> {
@@ -207,7 +216,7 @@ impl Tracker {
             .collect();
         let known = spots
             .iter()
-            .filter(|s| crate::picked::known_at(&s.holder))
+            .filter(|s| has_known_flag(&s.holder))
             .map(|s| {
                 (
                     s.hash,
@@ -933,5 +942,43 @@ mod tests {
         assert_eq!(known, [true, false]);
         // An older save, from before the break, takes the mark back.
         assert!(t.load(|_| false).known && t.known().is_empty());
+    }
+
+    #[test]
+    fn a_shop_slot_is_known_by_its_own_bool() {
+        // Matching a holder to its cell needs the game's names.
+        if crate::game::dev_dump().is_none() {
+            return;
+        }
+        let romfs = crate::game::dev_dump().unwrap();
+        let gd = GameData::load(&romfs).unwrap();
+        let slot = crate::shops::slots(&romfs)
+            .unwrap()
+            .into_iter()
+            .find(|s| s.number == 1)
+            .unwrap();
+        let shelf = Spot {
+            hash: slot.hash(),
+            holder: slot.holder(),
+            ..Default::default()
+        };
+        let spots = [shelf];
+        // Nothing breaks and nothing lies in the open at a shelf, so a shop
+        // slot is known only by a Bool of its own.
+        assert!(!crate::picked::known_at(&slot.holder()));
+        let mut t = Tracker::new(&gd, &spots).unwrap();
+        // A shop slot is known-able, so its Bool is watched and marks its row.
+        let hash = murmur3(crate::picked::known_flag(slot.hash()));
+        assert_eq!(
+            t.known.get(&slot.hash()),
+            Some(&Flag::Bool(hash)),
+            "{}",
+            slot.holder()
+        );
+        let flips = t.change(&bool_(hash, "false -> true"));
+        assert!(flips.known && t.known().iter().eq([&slot.hash()]));
+        let report = holding(spots.to_vec());
+        let rows = t.rows(&Noted::NONE, &report.spots, None, |_| None);
+        assert!(rows[0].known);
     }
 }
