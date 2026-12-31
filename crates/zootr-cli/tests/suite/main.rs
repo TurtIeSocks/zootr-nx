@@ -21,6 +21,7 @@ mod memory;
 mod merged;
 mod mods;
 mod names;
+mod navi;
 // It measures with `zootr-derive`, which a player's build leaves out.
 #[cfg(feature = "developer")]
 mod narrow;
