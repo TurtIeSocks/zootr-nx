@@ -98,6 +98,11 @@ vi.mock("@/bindings", () => ({
       }),
     ),
     runDraft: vi.fn(() => Promise.resolve({ status: "ok", data: {} })),
+    seedPreview: () =>
+      Promise.resolve({
+        status: "ok",
+        data: { checks: 12, shuffled: 10, real: 4 },
+      }),
     runs: () => Promise.resolve({ status: "ok", data: backend.runs }),
     runProgress: () => Promise.resolve({ status: "ok", data: null }),
     timeline: () =>

@@ -12,6 +12,7 @@ use zootr_game::progress;
 use zootr_ids::settings::Settings;
 use zootr_seed::generate;
 use zootr_seed::generate::plando::PlandoOptions;
+use zootr_seed::generate::preview::Preview;
 use zootr_seed::share;
 use zootr_services::config::Config;
 use zootr_services::history::{History, Label, Summary};
@@ -130,6 +131,20 @@ pub(crate) async fn plando_options(scope: Scope) -> Res<PlandoOptions> {
         let config = Config::load()?;
         let draft = crate::runs::scoped(&scope, &config)?;
         generate::plando::options(&config.romfs()?, &draft.settings, &draft.place)
+    })
+    .await
+}
+
+/// How many checks the draft of `scope` deals, how many of them the shuffle
+/// moves, and how many hold something other than junk. The numbers a seed's
+/// summary gives, read before it's dealt.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn seed_preview(scope: Scope) -> Res<Preview> {
+    blocking(move || {
+        let config = Config::load()?;
+        let draft = crate::runs::scoped(&scope, &config)?;
+        generate::preview::preview(&config.romfs()?, &draft.settings, &draft.place)
     })
     .await
 }

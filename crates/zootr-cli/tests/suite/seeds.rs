@@ -28,6 +28,7 @@ use zootr_logic::logic::{Data, World, held, worst};
 use zootr_logic::rules::{Book, Ctx};
 use zootr_logic::{check_names, keys};
 use zootr_seed::boss_rewards;
+use zootr_seed::generate::preview::preview;
 use zootr_seed::generate::{Bench, Extras, Spot, bench};
 use zootr_seed::layouts;
 
@@ -592,6 +593,22 @@ fn a_seed_with_no_logic_leaves_filler_at_the_excluded_checks() {
     for spot in excluded {
         assert!(!needed.contains(&*spot.item), "{spot:?}");
     }
+}
+
+/// What the app counts beside the settings is what a seed dealt from them
+/// reports: its checks, and how many of them the shuffle moved.
+#[test]
+fn the_preview_counts_what_a_seed_deals() {
+    let Some(romfs) = zootr_game::game::dev_dump() else {
+        return;
+    };
+    let (over, extras) = (Settings::new(), Extras::default());
+    let dealt = seed(&romfs, over.clone(), &extras);
+    let said = preview(&romfs, &favorites::randomizer_and(over), &extras.place).unwrap();
+    let kept = dealt.spots.iter().filter(|s| s.kept).count();
+    assert_eq!(said.checks, dealt.spots.len(), "{said:?}");
+    assert_eq!(said.shuffled, dealt.spots.len() - kept, "{said:?}");
+    assert!(said.shuffled > 0 && kept > 0, "{said:?}");
 }
 
 /// One without a name of its own goes by its place and its holder, which

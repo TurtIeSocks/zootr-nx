@@ -15,6 +15,7 @@ mod listing;
 mod log;
 mod need;
 pub mod plando;
+pub mod preview;
 mod report;
 mod rolled;
 mod seed;
