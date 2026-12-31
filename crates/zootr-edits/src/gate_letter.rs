@@ -1,11 +1,17 @@
 //! The Kakariko gate open while Link holds Zelda's Letter, shown to its
 //! guard or not (the `kakariko-gate-letter` preset).
 //!
-//! Showing the letter sets [`SHOWN`], moves the Stone of Fire quest on, which
-//! is what the gate itself reads, and opens the Mask Shop. Here a new game
-//! starts that quest past the gate, as Kakariko Gate Open does, and all
-//! that read either read [`letter`]: the gate, the guards, the market and
-//! the Mask Shop. Showing it still works, and changes nothing more.
+//! The gate's shutters are made by what the seed counts as the gate open:
+//! [`SHOWN`], or the letter itself with that preset. Left to the game they
+//! read the Stone of Fire quest's step, which moves on the moment Link
+//! reaches the Death Mountain Trail by any way — the summit owl, a warp — so
+//! the gate stood open with no letter shown.
+//!
+//! Showing the letter sets [`SHOWN`], moves the quest on, and opens the Mask
+//! Shop. With the preset a new game starts that quest past the gate, as
+//! Kakariko Gate Open does, and all that read either read [`letter`]: the
+//! guards, the market and the Mask Shop. Showing it still works, and changes
+//! nothing more.
 
 use anyhow::{Context, Result, ensure};
 use ounce_formats::Byml;
@@ -97,14 +103,32 @@ pub fn flows(rewrites: &mut Rewrites) -> Result<()> {
     })
 }
 
-/// The gate's shutters and the market's graphs read the letter.
-pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
-    let model = romfs.read(&logic(MODEL))?;
+/// The gate's shutters, every seed, and with the letter preset the market's
+/// graphs too.
+pub fn write(romfs: &Romfs, builder: &mut ModBuilder, on: &Words) -> Result<()> {
+    shutters(romfs, builder, on)?;
+    if decides(on) {
+        market(builder)?;
+    }
+    Ok(())
+}
+
+/// The shutters: made by what the seed counts as the gate open ([`opens`])
+/// instead of by the Stone of Fire quest's step, which the trail's arrival
+/// moves on whatever way Link got there.
+fn shutters(romfs: &Romfs, builder: &mut ModBuilder, on: &Words) -> Result<()> {
+    let (model, asks) = (romfs.read(&logic(MODEL))?, opens(on));
     for (name, step, held) in SHUTTERS {
         let rel = logic(name);
-        let new = shutter(&builder.read(&rel)?, &model, step, held).with_context(|| rel.clone())?;
+        let new = shutter(&builder.read(&rel)?, &model, step, held, &asks)
+            .with_context(|| rel.clone())?;
         builder.write(&rel, &new)?;
     }
+    Ok(())
+}
+
+/// The market's graphs read the letter.
+fn market(builder: &mut ModBuilder) -> Result<()> {
     for name in GRAPHS {
         let rel = logic(name);
         let new = reads_the_letter(&builder.read(&rel)?).with_context(|| rel.clone())?;
@@ -113,11 +137,11 @@ pub fn write(romfs: &Romfs, builder: &mut ModBuilder) -> Result<()> {
     Ok(())
 }
 
-/// `module`'s shutter made while Link has the letter (`held`) or while he
-/// hasn't, where the quest's `step` output made it. The nodes come from
-/// `model`, [`MODEL`]'s graph. It holds an `InvBool` module too, which never
-/// ran as a copy: a graph loads only the modules it lists.
-fn shutter(module: &[u8], model: &[u8], step: &str, held: bool) -> Result<Vec<u8>> {
+/// `module`'s shutter made while `asks` holds (`held`) or while it doesn't,
+/// where the quest's `step` output made it. The nodes come from `model`,
+/// [`MODEL`]'s graph. It holds an `InvBool` module too, which never ran as a
+/// copy: a graph loads only the modules it lists.
+fn shutter(module: &[u8], model: &[u8], step: &str, held: bool, asks: &str) -> Result<Vec<u8>> {
     let mut f = File::parse(module)?;
     let g = f.graph()?;
     let quest = (g.nodes.iter())
@@ -127,21 +151,21 @@ fn shutter(module: &[u8], model: &[u8], step: &str, held: bool) -> Result<Vec<u8
     let model = File::parse(model)?;
     let from = model.graph()?;
     let shown = node(&from, (HOLDS, HOLDS_NAME), SHOWN)?;
-    let letter = f.copy_node(&model, shown)?;
-    f.set_input(letter, HOLDS_NAME, &Value::String(self::letter()))?;
-    let asks = match held {
-        true => letter,
+    let holds = f.copy_node(&model, shown)?;
+    f.set_input(holds, HOLDS_NAME, &Value::String(asks.into()))?;
+    let made_by = match held {
+        true => holds,
         false => {
             let turns = (from.nodes.iter())
                 .position(|n| n.name == field::OPERATE_INVERT_BOOL)
                 .context("nothing turns a Bool round")?;
             let not = f.copy_node(&model, turns)?;
-            f.link(not, BOOL, letter, BOOL)?;
+            f.link(not, BOOL, holds, BOOL)?;
             not
         }
     };
     f.unlink(made, &input, &Value::Bool(false))?;
-    f.link(made, &input, asks, BOOL)?;
+    f.link(made, &input, made_by, BOOL)?;
     f.to_bytes()
 }
 
@@ -165,17 +189,15 @@ mod tests {
     use crate::game::dev_dump;
     use crate::gamedata::GameData;
 
-    /// The raised shutter stands with the letter and the shut one without,
-    /// and neither asks the quest.
-    #[test]
-    fn the_letter_picks_the_shutter() {
-        let Some(romfs) = dev_dump() else { return };
+    /// Each shutter stands while `asks` holds and not while it doesn't, and
+    /// neither asks the quest.
+    fn stands_on(romfs: &Romfs, asks: &str) {
         let model = romfs.read(&logic(MODEL)).unwrap();
         for (name, step, held) in SHUTTERS {
             let module = romfs.read(&logic(name)).unwrap();
-            let g = Graph::parse(&shutter(&module, &model, step, held).unwrap()).unwrap();
-            let on_letter = node(&g, (HOLDS, HOLDS_NAME), &letter()).unwrap();
-            let read = link_from(&g, on_letter, BOOL).unwrap();
+            let g = Graph::parse(&shutter(&module, &model, step, held, asks).unwrap()).unwrap();
+            let holds = node(&g, (HOLDS, HOLDS_NAME), asks).unwrap();
+            let read = link_from(&g, holds, BOOL).unwrap();
             let (made, input, _) = match held {
                 true => read,
                 false => {
@@ -192,6 +214,23 @@ mod tests {
             // Neither lists a module, so one here would never run.
             assert!(g.nodes.iter().all(|n| !n.module), "{name} calls a module");
         }
+    }
+
+    /// With the letter preset the raised shutter stands with the letter in
+    /// hand and the shut one without.
+    #[test]
+    fn the_letter_picks_the_shutter() {
+        let Some(romfs) = dev_dump() else { return };
+        stands_on(&romfs, &letter());
+    }
+
+    /// With neither preset they stand on the guard having seen the letter, so
+    /// reaching the trail another way leaves the gate shut.
+    #[test]
+    fn the_guard_decides_the_shutter() {
+        let Some(romfs) = dev_dump() else { return };
+        let none: [Setting; 0] = [];
+        stands_on(&romfs, &opens(&Words::of(none.iter().copied())));
     }
 
     /// The lists hold every graph and flow in the game that reads [`SHOWN`],
