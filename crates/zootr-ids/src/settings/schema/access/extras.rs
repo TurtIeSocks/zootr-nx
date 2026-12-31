@@ -1,0 +1,54 @@
+//! The extra entrance settings: decoupled, mixed, and locked doors.
+
+use crate::settings::{
+    self, BossEntrances, DungeonEntrances, Place, Requires, Role, Setting, SettingDef, place,
+};
+
+use super::ACCESS_GROUP;
+
+pub(crate) const EXTRAS_PLACE: Place = place::rows(
+    Role::Rules,
+    ACCESS_GROUP,
+    "Extras",
+    "Additional options for maximum chaos",
+);
+
+pub(super) fn defs() -> Vec<SettingDef> {
+    vec![
+        settings::any_of(
+            &any_pool(),
+            settings::toggle(
+                Setting::DecoupledEntrances,
+                EXTRAS_PLACE,
+                "Decoupled Entrances",
+                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
+            ),
+        ),
+        settings::toggle(
+            Setting::LockOverworldDoors,
+            EXTRAS_PLACE,
+            "Lock Overworld Doors",
+            "Shop and house doors in the overworld are locked until you find their keys. Each key is an item anywhere in the world",
+        ),
+        settings::any_of(
+            &any_pool(),
+            settings::toggle(
+                Setting::MixedEntrancePools,
+                EXTRAS_PLACE,
+                "Mixed Entrance Pools",
+                "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
+            ),
+        ),
+    ]
+}
+
+/// Some kind of entrance is shuffled that the pools can mix.
+fn any_pool() -> [Requires; 5] {
+    [
+        Requires::not(DungeonEntrances::Off),
+        Requires::on(Setting::ShuffleOverworldEntrances),
+        Requires::not(BossEntrances::Off),
+        Requires::on(Setting::ShuffleInteriorEntrances),
+        Requires::on(Setting::ShuffleGrottoEntrances),
+    ]
+}

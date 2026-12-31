@@ -1,14 +1,12 @@
 //! Where each setting shows: the app's panels and their sections.
 
-use super::Setting;
+use super::{Setting, schema};
 
 /// The settings panels, by name.
 pub mod group {
     /// How items are placed, what beating the game takes and what either
     /// Link can use.
     pub const LOGIC: &str = "Logic";
-    /// What stands open from the start and where doors lead.
-    pub const ACCESS: &str = "Access";
     /// Which places, people and things become checks, and what dungeons
     /// give.
     pub const SHUFFLES: &str = "Shuffles";
@@ -33,7 +31,7 @@ pub mod group {
 /// Every panel, in the order the app lists them.
 pub const GROUPS: [&str; 10] = [
     group::LOGIC,
-    group::ACCESS,
+    schema::ACCESS_GROUP,
     group::SHUFFLES,
     group::POOL,
     group::SHOPS,
@@ -54,8 +52,8 @@ pub enum Role {
     Rules,
     /// Change what Link can do, which logic follows, in any game.
     Abilities,
-    /// Change how any game plays, or what Link starts with. Randomize
-    /// leaves these alone.
+    /// Change how any game plays, or what Link starts with.
+    /// Randomize leaves these alone.
     Extras,
 }
 
@@ -86,10 +84,12 @@ pub struct Place {
 
 /// Every section, by panel.
 pub mod place {
+    use crate::settings::schema;
+
     use super::Role::{Abilities, Extras, Rules, Shuffles};
     use super::{Place, Role, group};
 
-    const fn rows(
+    pub const fn rows(
         role: Role,
         group: &'static str,
         section: &'static str,
@@ -136,18 +136,6 @@ pub mod place {
         group::LOGIC,
         "Both Ages",
         "Items either Link can use",
-    );
-    pub const AREA_ACCESS: Place = rows(
-        Rules,
-        group::ACCESS,
-        "Area Access",
-        "What stands open from the start, and at which age",
-    );
-    pub const ENTRANCES: Place = rows(
-        Rules,
-        group::ACCESS,
-        "Entrances",
-        "Where doors, warps and spawns lead",
     );
     pub const WORLD: Place = rows(
         Shuffles,
@@ -350,12 +338,13 @@ pub mod place {
     );
 
     /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 38] = [
+    pub const ALL: [Place; 39] = [
         LOGIC,
         WIN_CONDITION,
         BOTH_AGES,
-        AREA_ACCESS,
-        ENTRANCES,
+        schema::AREA_PLACE,
+        schema::ENTRANCES_PLACE,
+        schema::EXTRAS_PLACE,
         WORLD,
         PEOPLE,
         DOGS,
@@ -394,7 +383,7 @@ pub mod place {
 
 /// The rows of the sections that mix presets and settings, or settings
 /// from far apart in [`super::schema`], in the order they show.
-pub(super) const ORDER: [Setting; 27] = [
+pub(super) const ORDER: [Setting; 29] = [
     Setting::OpenForest,
     Setting::OpenForestAdult,
     Setting::MetZelda,
@@ -422,6 +411,8 @@ pub(super) const ORDER: [Setting; 27] = [
     Setting::FortressKeys,
     Setting::LockOverworldDoors,
     Setting::SilverRupees,
+    Setting::MixedEntrancePools,
+    Setting::DecoupledEntrances,
 ];
 
 #[cfg(test)]
@@ -522,10 +513,10 @@ mod tests {
                 Setting::GanonsBossKeyGoal
             ]
         );
-        assert_eq!(rows(place::AREA_ACCESS), ORDER[..17]);
+        assert_eq!(rows(schema::AREA_PLACE), ORDER[..17]);
         assert_eq!(rows(place::DUNGEONS), ORDER[17..]);
         assert_eq!(
-            rows(place::ENTRANCES),
+            rows(schema::ENTRANCES_PLACE),
             [
                 Setting::ShuffleDungeonEntrances,
                 Setting::ShuffleOverworldEntrances,

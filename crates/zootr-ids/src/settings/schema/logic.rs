@@ -45,22 +45,6 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
         ),
         base(
             choice(
-                Setting::GerudoFortress,
-                place::AREA_ACCESS,
-                "Gerudo Fortress",
-                "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
-                GerudoFortress::label,
-            ),
-            GerudoFortress::Normal,
-        ),
-        toggle(
-            Setting::MetZelda,
-            place::AREA_ACCESS,
-            "Met Zelda",
-            "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
-        ),
-        base(
-            choice(
                 Setting::WinCondition,
                 place::WIN_CONDITION,
                 "Win Condition",
@@ -223,36 +207,6 @@ pub(super) fn logic_defs() -> Vec<SettingDef> {
             place::DOG_SOULS,
             "Dog Souls",
             "Richard and the Market's 11 strays, each with a soul of its own. A Dog Hunt needs all 12. Without one, only Richard's matters, for his owner's reward",
-        ),
-        base(
-            choice(
-                Setting::AdultJabuJabu,
-                place::AREA_ACCESS,
-                "Adult Jabu-Jabu",
-                "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
-                AdultJabu::label,
-            ),
-            AdultJabu::Off,
-        ),
-        base(
-            choice(
-                Setting::OpenForest,
-                place::AREA_ACCESS,
-                "Open Forest",
-                "Who still blocks child Link in Kokiri Forest. Closed: the Kokiri at the exit until the Great Deku Tree is done, and Mido in front of the tree until Link has a sword and a shield, as in the game. Exit Only: the exit is clear and Mido still blocks. Open: neither blocks",
-                OpenForest::label,
-            ),
-            OpenForest::Closed,
-        ),
-        base(
-            choice(
-                Setting::DoorOfTime,
-                place::AREA_ACCESS,
-                "Door of Time",
-                "How the Door of Time opens, so Link can grow up. Closed: Zelda rides out over the drawbridge once Link has met her and done what Child Story Needs asks, and the gifts she throws in the moat open it once he also has the Song of Time. He never has to play it. Song: the Song of Time alone opens it, on either ocarina, with no stones. Open: it stands open from the start. With Song or Open, Zelda and Impa stay until he's met them, and he skips Rauru, whose gift comes at the start. In a randomizer Sheik never blocks the pedestal, so he can put the sword back any time",
-                DoorOfTime::label,
-            ),
-            DoorOfTime::Closed,
         ),
     ]
 }
