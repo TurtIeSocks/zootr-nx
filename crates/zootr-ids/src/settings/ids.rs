@@ -120,6 +120,8 @@ words! {
         /// wall of its Gold Skulltula's side room reads.
         TrickDcBabyDodongoWall = "trick-dc-baby-dodongo-wall";
         TrickWindmillBoomerang = "trick-windmill-boomerang";
+        /// Pro's Explosives Break Breakables, which the `blast` logic word reads.
+        ExplosivesBreakables = "explosives-breakables";
         /// Logic's ReDeads Need Sun's Song, which the `pass-redeads` logic word
         /// reads.
         RedeadsNeedSunsSong = "redeads-need-suns-song";

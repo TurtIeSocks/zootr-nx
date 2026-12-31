@@ -3,43 +3,43 @@
 # from `attacks.toml`. A name here can't be in `abilities.toml` too.
 
 # Land Kokiri Plant A 02 Drop Fixed 03, Land Kokiri Zenmai A 02, Land Kokiri Plant G 01.
-break-plant = "kokiri-sword or adult-sword or smash or fetch or bow or longshot"
+break-plant = "kokiri-sword or adult-sword or hammer or blast or fetch or bow or longshot"
 
 # Land Kokiri Plant A 02 Drop Fixed 03, Land Kokiri Zenmai A 02, Land Kokiri Plant G 01, past a blade's reach (2 m).
 break-plant-far = "fetch or bow or longshot"
 
+# Lift Rock A 01, Lift Rock A 03.
+break-rock = "lift or hammer or blast or hookshot or longshot or dins-fire"
+
+# Lift Rock A 01, Lift Rock A 03, past its shortest reach.
+break-rock-high = "hammer or blast or hookshot or longshot or dins-fire"
+
+# Lift Rock A 01, Lift Rock A 03, past a blade's reach (2 m).
+break-rock-far = "hookshot or longshot or dins-fire"
+
 # Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03.
-break-grass = "lift or kokiri-sword or adult-sword or smash or fetch or bow or longshot or dins-fire"
+break-grass = "lift or kokiri-sword or adult-sword or hammer or blast or fetch or bow or longshot or dins-fire"
 
 # Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03, past its shortest reach.
-break-grass-high = "kokiri-sword or adult-sword or smash or fetch or bow or longshot or dins-fire"
+break-grass-high = "kokiri-sword or adult-sword or hammer or blast or fetch or bow or longshot or dins-fire"
 
 # Plant Grass A 01, Plant Grass A 01 Respawn, Plant Grass A 03, past a blade's reach (2 m).
 break-grass-far = "fetch or bow or longshot or dins-fire"
 
 # Pot A 01, Pot A 02, Pot A 02 Respawn, Pot A 03, Pot A 03 Dream, Pot A 04, Pot A 05, Pot A 05 Dream, Pot A 05 Respawn, Pot A 06, Pot A 06 Dream, Pot A 07, Pot A 07 Respawn, Pot A 08, Pot A 08 Respawn.
-break-pot = "lift or melee or smash or roll or projectile or longshot or dins-fire"
+break-pot = "lift or melee or hammer or roll or blast or projectile or longshot or dins-fire"
 
 # Pot A 01, Pot A 02, Pot A 02 Respawn, Pot A 03, Pot A 03 Dream, Pot A 04, Pot A 05, Pot A 05 Dream, Pot A 05 Respawn, Pot A 06, Pot A 06 Dream, Pot A 07, Pot A 07 Respawn, Pot A 08, Pot A 08 Respawn, past its shortest reach.
-break-pot-high = "lift or melee or smash or projectile or longshot or dins-fire"
+break-pot-high = "lift or melee or hammer or blast or projectile or longshot or dins-fire"
 
 # Pot A 01, Pot A 02, Pot A 02 Respawn, Pot A 03, Pot A 03 Dream, Pot A 04, Pot A 05, Pot A 05 Dream, Pot A 05 Respawn, Pot A 06, Pot A 06 Dream, Pot A 07, Pot A 07 Respawn, Pot A 08, Pot A 08 Respawn, past a blade's reach (2 m).
 break-pot-far = "projectile or longshot or dins-fire"
 
-# Lift Rock A 01, Lift Rock A 03.
-break-rock = "lift or smash or hookshot or longshot or dins-fire"
-
-# Lift Rock A 01, Lift Rock A 03, past its shortest reach.
-break-rock-high = "smash or hookshot or longshot or dins-fire"
-
-# Lift Rock A 01, Lift Rock A 03, past a blade's reach (2 m).
-break-rock-far = "hookshot or longshot or dins-fire"
-
 # Broken Box A 01, Broken Box A 01 Dream, Broken Box A 02, Broken Box A 06.
-break-box = "melee or smash or roll or dins-fire"
+break-box = "melee or hammer or roll or blast or dins-fire"
 
 # Broken Box A 01, Broken Box A 01 Dream, Broken Box A 02, Broken Box A 06, past its shortest reach.
-break-box-high = "melee or smash or dins-fire"
+break-box-high = "melee or hammer or blast or dins-fire"
 
 # Broken Box A 01, Broken Box A 01 Dream, Broken Box A 02, Broken Box A 06, past a blade's reach (2 m).
 break-box-far = "dins-fire"

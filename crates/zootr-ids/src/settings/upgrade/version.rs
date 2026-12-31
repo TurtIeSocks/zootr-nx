@@ -56,7 +56,11 @@ impl SettingsVersion {
     /// Grass dealt every kind of shrub under [`Setting::Grass`]; the tall
     /// ones and Hyrule Field's each took a toggle of their own.
     pub const GRASS_KINDS: Self = Self(17);
-    pub const CURRENT: Self = Self::GRASS_KINDS;
+    /// A blast counted as breaking a pot, crate, rock, shrub or plant in
+    /// every seed; now it waits on Pro's
+    /// [`Setting::ExplosivesBreakables`] ([`super::breakables_blast`]).
+    pub const EXPLOSIVE_BREAKABLES: Self = Self(18);
+    pub const CURRENT: Self = Self::EXPLOSIVE_BREAKABLES;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {
@@ -134,6 +138,8 @@ mod tests {
             (Setting::RandomizerTab, true.into()),
             (Setting::ReturnToStart, true.into()),
             (Setting::ChildStoryNeeds, ChildStory::Stones.into()),
+            // A blast broke every breakable, before Pro's setting.
+            (Setting::ExplosivesBreakables, true.into()),
         ]);
         assert_eq!(before_vanilla(), want);
     }

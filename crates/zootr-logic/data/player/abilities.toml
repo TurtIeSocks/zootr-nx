@@ -33,6 +33,12 @@ beat-octorok = { needs = "kill-octorok-far or shield", root = true }
 
 bolero-of-fire = "ocarina and item:bolero-of-fire"
 
+# A bomb's or a Bombchu's blast, where logic counts it as what breaks a
+# breakable: only with Pro's Explosives Break Breakables on. In the game a
+# blast breaks a pot, a crate, a small rock, a shrub or a plant whatever the
+# setting says, and logic always counts it for a cracked wall or a boulder.
+blast = "explosives and setting:explosives-breakables"
+
 # The bombchus setting picks what caps them: the bomb bag's, their own, or a
 # Bombchu Bag found in the pool. `item:bombchus` is the starting inventory's:
 # the seed keeps it only where something caps them.
