@@ -80,8 +80,9 @@ pub fn dealt_of(
         let signs = signs::checks(&signs::find(romfs)?);
         out.extend(pickups::variants::checks(signs)?);
     }
-    if new_game.on.has(Setting::Fairies) {
-        out.extend(fairies::checks(&fairies::find(romfs)?));
+    if fairies::any_dealt(&new_game.on) {
+        let all = fairies::find(romfs)?;
+        out.extend(fairies::checks(fairies::dealt(&all, &new_game.on)));
     }
     Links::of(new_game).fold(out)
 }
@@ -186,20 +187,24 @@ mod tests {
         };
         // Rocks deal the boulders too, and pots the flying ones.
         let counts = [
+            (Setting::BeanSproutFairies, 20),
             (Setting::BossHearts, 8),
             (Setting::Bushes, 160),
             (Setting::Cows, 8),
             (Setting::Crates, 33),
-            (Setting::Fairies, 199),
+            (Setting::FairyFountainFairies, 56),
             (Setting::Fishsanity, 38),
             (Setting::Freestanding, 15),
+            (Setting::GossipStoneFairies, 81),
             (Setting::GoldSkulltulas, 100),
             (Setting::Grass, 126),
             (Setting::TallGrass, 8),
             (Setting::FieldGrass, 26),
             (Setting::Hives, 21),
+            (Setting::LooseFairies, 30),
             (Setting::Pots, 531),
             (Setting::Rocks, 258),
+            (Setting::SongSpotFairies, 12),
             (Setting::Signs, 146),
             (Setting::Trees, 51),
         ];

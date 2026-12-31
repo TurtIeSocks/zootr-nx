@@ -785,7 +785,6 @@ mod tests {
             Setting::Chests,
             Setting::Freestanding,
             Setting::LooseItems,
-            Setting::Fairies,
             Setting::Trees,
             Setting::Signs,
             Setting::Rocks,
@@ -810,6 +809,7 @@ mod tests {
             Setting::FishermansHat,
         ];
         let mut settings: Settings = on.map(|id| (id, true.into())).into();
+        settings.extend(crate::settings::FAIRIES.map(|id| (id, true.into())));
         settings.set(Setting::Frogs, Frogs::All);
         settings.set(Setting::Scrubs, Scrubs::All);
         settings.extend(more.iter().cloned());

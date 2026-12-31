@@ -3,8 +3,8 @@
 use serde_json::Value;
 
 use crate::settings::{
-    BIG_POES, Bridge, CUCCOS, DoorOfTime, DungeonRewards, Enemies, GerudoFortress, MapsCompasses,
-    OpenForest, Percent, Pick, Scrubs, Setting, Settings, StoneHints, Trials,
+    BIG_POES, Bridge, CUCCOS, DoorOfTime, DungeonRewards, Enemies, FAIRIES, GerudoFortress,
+    MapsCompasses, OpenForest, Percent, Pick, Scrubs, Setting, Settings, StoneHints, Trials,
 };
 /// The toggle that raised the bridge at six medallions, before [`Setting::RainbowBridge`]
 /// chose how the bridge rises.
@@ -74,7 +74,7 @@ const REDEADS_NO_SONG: &str = "trick-redeads-no-suns-song";
 
 /// The toggles that opened items to both ages by kind, before one toggle
 /// per item, and the Both Ages toggles each became.
-pub(super) const SPLIT: [(&str, &[Setting]); 3] = [
+const AGELESS: [(&str, &[Setting]); 3] = [
     (
         "ageless-weapons",
         &[
@@ -109,6 +109,12 @@ pub(super) const SPLIT: [(&str, &[Setting]); 3] = [
     ),
 ];
 
+/// Each toggle that dealt several kinds of thing, and the one per kind it
+/// became: the ageless kinds above, and the fairies, which became a switch
+/// for each kind.
+pub(super) const SPLIT: [(&str, &[Setting]); 4] =
+    [AGELESS[0], AGELESS[1], AGELESS[2], ("fairies", &FAIRIES)];
+
 /// Presets the CLI still takes by their old names, and toggles by their
 /// old ids: see [`renamed`] and [`dropped`].
 pub const OLD_PRESETS: [&str; 9] = [
@@ -122,7 +128,7 @@ pub const OLD_PRESETS: [&str; 9] = [
     CLAIM_CHECK,
     CLOCK,
 ];
-pub const OLD_TOGGLES: [&str; 13] = [
+pub const OLD_TOGGLES: [&str; 14] = [
     BRIDGE_MEDALLIONS,
     QUIET_ENEMIES,
     OPEN_DOOR,
@@ -136,6 +142,7 @@ pub const OLD_TOGGLES: [&str; 13] = [
     SPLIT[0].0,
     SPLIT[1].0,
     SPLIT[2].0,
+    SPLIT[3].0,
 ];
 
 /// Each old preset and toggle, in the order the upgrade reads them: where
@@ -345,7 +352,7 @@ mod tests {
     /// Both Ages toggle there was once.
     #[test]
     fn the_kind_toggles_become_one_toggle_per_item() {
-        let mut every: Vec<Setting> = SPLIT
+        let mut every: Vec<Setting> = AGELESS
             .iter()
             .flat_map(|(_, new)| new.iter().copied())
             .collect();
@@ -362,18 +369,36 @@ mod tests {
             .collect();
         toggles.sort_unstable();
         assert_eq!(every, toggles);
-        for (old, new) in SPLIT {
+        for (old, new) in AGELESS {
             let on: Settings = new.iter().map(|&id| (id, true.into())).collect();
             assert_eq!(up(&[(old, true)]), on, "{old}");
             assert_eq!(up(&[(old, false)]), Settings::new(), "{old} off");
         }
         // A toggle saved off since stays off.
         let kept = up(&[
-            (SPLIT[2].0, true),
+            (AGELESS[2].0, true),
             (Setting::BothAgesGoronTunic.word(), false),
         ]);
         assert_eq!(kept.get(Setting::BothAgesGoronTunic), Some(&false.into()));
         assert_eq!(kept.get(Setting::BothAgesZoraTunic), Some(&true.into()));
+    }
+
+    /// On dealt every kind of fairy, so it turns on each kind's switch.
+    #[test]
+    fn the_fairy_toggle_becomes_one_switch_per_kind() {
+        let on: Settings = FAIRIES.iter().map(|&id| (id, true.into())).collect();
+        assert_eq!(up(&[("fairies", true)]), on);
+        assert_eq!(up(&[("fairies", false)]), Settings::new());
+        // A kind saved off since stays off.
+        let kept = up(&[("fairies", true), (Setting::SongSpotFairies.word(), false)]);
+        assert_eq!(kept.get(Setting::SongSpotFairies), Some(&false.into()));
+        assert_eq!(kept.get(Setting::GossipStoneFairies), Some(&true.into()));
+        let now = FAIRIES
+            .iter()
+            .map(|id| format!("--setting {id}=true"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(renamed("fairies").unwrap(), now);
     }
 
     /// Magic with the First Item becomes Magic Meter with the

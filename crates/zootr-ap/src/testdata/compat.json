@@ -1375,6 +1375,7 @@
       "min": 0,
       "step": 1
     },
+    "bean-sprout-fairies": "toggle",
     "beans": [
       "vanilla",
       "shuffled"
@@ -1555,7 +1556,7 @@
       "min": 0,
       "step": 1
     },
-    "fairies": "toggle",
+    "fairy-fountain-fairies": "toggle",
     "fast-fishing": "toggle",
     "fast-songs": "toggle",
     "fast-theater": "toggle",
@@ -1685,6 +1686,7 @@
       "freed"
     ],
     "gold-skulltulas": "toggle",
+    "gossip-stone-fairies": "toggle",
     "grass": "toggle",
     "great-fairy-price-fixed": {
       "max": 1000,
@@ -1790,6 +1792,7 @@
       "glitchless",
       "no-logic"
     ],
+    "loose-fairies": "toggle",
     "loose-items": "toggle",
     "maps-compasses": [
       "vanilla",
@@ -2068,6 +2071,7 @@
     ],
     "skip-cutscenes": "toggle",
     "skip-epona-race": "toggle",
+    "song-spot-fairies": "toggle",
     "songs": "toggle",
     "spare-small-keys": "toggle",
     "stand-in-rupee": [
