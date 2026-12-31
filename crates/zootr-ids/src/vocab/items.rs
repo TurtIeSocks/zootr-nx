@@ -197,6 +197,7 @@ words! {
         DampeSoul = "dampe-soul": both ours::SOUL_DAMPE;
         ArcheryGerudoSoul = "archery-gerudo-soul": both ours::SOUL_ARCHERY_GERUDO;
         FishingManSoul = "fishing-man-soul": both ours::SOUL_FISHING_MAN;
+        LostWoodsTargetSoul = "lost-woods-target-soul": both ours::SOUL_LOST_WOODS_TARGET;
         KokiriShopkeeperSoul = "kokiri-shopkeeper-soul": both ours::SOUL_KOKIRI_SHOPKEEPER;
         PotionShopkeeperSoul = "potion-shopkeeper-soul": both ours::SOUL_POTION_SHOPKEEPER;
         BazaarShopkeeperSoul = "bazaar-shopkeeper-soul": both ours::SOUL_BAZAAR_SHOPKEEPER;

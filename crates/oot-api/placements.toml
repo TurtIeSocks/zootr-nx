@@ -152,6 +152,9 @@ LWMemoryGameTalkSpot = 10352721713563393112
 LWSkullKidOnStumpAdult = 10854362429972047231
 LWSkullKidPairAdult1 = 834225114873599303
 LWSkullKidPairAdult2 = 4501558930342531191
+# The scrub at the target practice, and the box that plays his prize.
+LWTargetPracticeScrub = 11203721189701744470
+LWTargetPracticeBox = 16858021593466648057
 
 # Sacred Forest Meadow
 SFMPierreMarker = 10439607860043865459

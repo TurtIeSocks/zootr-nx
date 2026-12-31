@@ -30,7 +30,7 @@ const ASLEEP: Stand = Stand::Stone(&[Spot::asleep(&[])]);
 ///
 /// A statue keeps the person's own gate, but knows nothing of what their
 /// map's logic makes them on: each says that here.
-const STANDING: [Standing; 107] = [
+const STANDING: [Standing; 108] = [
     at(
         Placement::KFSariaChild,
         name::SOUL_SARIA,
@@ -319,6 +319,12 @@ const STANDING: [Standing; 107] = [
     at(Placement::GFArcheryGerudo, name::SOUL_ARCHERY_GERUDO, STONE),
     at(Placement::LHFishingManChild, name::SOUL_FISHING_MAN, STONE),
     at(Placement::LHFishingManAdult, name::SOUL_FISHING_MAN, STONE),
+    // The scrub under the Lost Woods target. His leaf stands on its own.
+    at(
+        Placement::LWTargetPracticeScrub,
+        name::SOUL_LOST_WOODS_TARGET,
+        STONE,
+    ),
     at(
         Placement::KFShopkeeperChild,
         name::SOUL_KOKIRI_SHOPKEEPER,

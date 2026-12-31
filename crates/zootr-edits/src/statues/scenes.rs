@@ -80,7 +80,7 @@ const fn bridge(placement: Placement) -> Start {
     }
 }
 
-const STARTS: [Start; 110] = [
+const STARTS: [Start; 111] = [
     at(
         Placement::KFMidoAndSariaBox,
         &[name::SOUL_MIDO, name::SOUL_SARIA],
@@ -155,6 +155,11 @@ const STARTS: [Start; 110] = [
     at(
         Placement::LWMemoryGameTalkSpot,
         &[name::SOUL_OCARINA_SKULL_KIDS],
+    ),
+    // The box that plays the target's prize: no prize scene with no scrub.
+    at(
+        Placement::LWTargetPracticeBox,
+        &[name::SOUL_LOST_WOODS_TARGET],
     ),
     at(Placement::ZRFrogsSongSpot, &[name::SOUL_FROGS]),
     at(Placement::MarketDogLadyAtHome, &[name::SOUL_DOG_LADY]),
