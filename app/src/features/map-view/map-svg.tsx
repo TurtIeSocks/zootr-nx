@@ -8,10 +8,11 @@ import { MapMarks } from "@/features/map-view/map-marks";
 import { MapPickLayer } from "@/features/map-view/map-pick-layer";
 import { Marquee } from "@/features/map-view/marquee";
 import { usePainted } from "@/features/map-view/painted";
+import { pinRadius } from "@/features/map-view/pin-size";
 import { RulerLayer } from "@/features/map-view/ruler-layer";
 import { useFills } from "@/features/map-view/use-fills";
 import { useZoom } from "@/features/map-view/use-zoom";
-import { type Box, inside, type Level, spanOf, xz } from "@/lib/map/levels";
+import { type Box, inside, type Level, xz } from "@/lib/map/levels";
 
 /** Props for {@link MapSvg}. */
 export interface MapSvgProps {
@@ -85,7 +86,7 @@ export function MapSvg({
   );
   useImperativeHandle(zoomBy, () => zoom);
 
-  const r = spanOf(box, whole) / 110;
+  const r = pinRadius(box, whole, area?.plan ?? false);
 
   if (!frame) return null;
 
