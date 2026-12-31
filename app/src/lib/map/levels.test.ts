@@ -364,6 +364,39 @@ test("where areas share a map, a way leads to the area it lands in and shows in 
   expect(on("FakeField")).toEqual(["Fake Ranch"]);
 });
 
+test("where areas share a map, each shows the pins standing in its own area", () => {
+  // The ranch lies on the field's map, its picture inside the field's.
+  const ranch = field({
+    name: "FakeRanch",
+    label: "Fake Ranch",
+    frame: [20, 0, 40, 30],
+  });
+  const s = state({
+    areas: [ranch, field()],
+    pins: [
+      // One in the field alone, one the field's picture shows but the game's
+      // volumes put in the ranch, and one no volume names.
+      pin("1", "FakeField_Child", 10, 10, null, null, "FakeField"),
+      pin("2", "FakeField_Child", 30, 10, null, null, "FakeRanch"),
+      pin("3", "FakeField_Child", 30, 10),
+    ],
+  });
+  const on = (area: string) =>
+    pinsOn(s, { area, age: 0, floor: null }).map((p) => p.hash);
+  expect(on("FakeField")).toEqual(["1", "3"]);
+  expect(on("FakeRanch")).toEqual(["2", "3"]);
+});
+
+test("an area keeps a pin whose map names an area it draws no picture of", () => {
+  // The Market's map holds the Temple of Time, which draws no picture of its
+  // own: its pin stays on the Market's map.
+  const s = state({
+    pins: [pin("1", "FakeField_Child", 50, 50, null, null, "FakeChapel")],
+  });
+  const on = pinsOn(s, { area: "FakeField", age: 0, floor: null });
+  expect(on.map((p) => p.hash)).toEqual(["1"]);
+});
+
 test("Link's level is the area he stands in, where areas share his map", () => {
   const ranch = field({ name: "FakeRanch", frame: [20, 0, 40, 30] });
   const s = state({ areas: [ranch, field()] });

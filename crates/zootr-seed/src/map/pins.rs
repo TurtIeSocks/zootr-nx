@@ -2,7 +2,7 @@
 //! outside it, and the floor each dungeon check sits on.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use anyhow::{Context, Result};
 use ounce_formats::{BymlDoc, Fields};
@@ -10,12 +10,14 @@ use ounce_romfs::Romfs;
 use serde::{Deserialize, Serialize};
 
 use crate::actors::float;
+use crate::area_volumes::Regions;
 use crate::checks::{ItemCheck, banc_area};
 use crate::dungeon::Dungeon;
 use crate::generate::{Report, Spot};
 use crate::gifts::first_of;
 use crate::hints::{Stand, Teller};
 use crate::known::{AreaName, FlowName, MapName, actor, map, scene};
+use crate::per_dump::PerDump;
 use crate::placed::Map;
 use zootr_logic::shape::cached;
 
@@ -97,6 +99,13 @@ pub struct Pin {
     /// room's past its picture's edge. It draws there alone, where it
     /// stands, and its map's picture shows the room's badge instead.
     pub room: Option<String>,
+    /// The pause map's area it stands in, where its map holds several (the
+    /// field's holds the lake and the ranch): what the game's own
+    /// `LocationArea` volumes name at it. None where its map holds one area,
+    /// or it draws on a room plan.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "specta", specta(type = Option<String>))]
+    pub area: Option<String>,
 }
 
 impl Pin {
@@ -160,7 +169,27 @@ pub fn pins_on(
             p.floor = floors.get(room).map(|f| f.of(p.hash, p.at[1]));
         }
     }
+    standing_in(&mut pins, romfs)?;
     Ok(pins)
+}
+
+/// Each pin on a map the pause map splits between areas (the field's, holding
+/// the lake and the ranch) names the area its spot stands in, so each area's
+/// map shows its own checks alone. A pin in a room plan draws on that plan,
+/// and a map holding one area names none.
+fn standing_in(pins: &mut [Pin], romfs: &Romfs) -> Result<()> {
+    static SPLIT: PerDump<Arc<HashMap<MapName, Regions>>> = PerDump::new();
+    let split = SPLIT.get(romfs, || Ok(Arc::new(Regions::all(romfs)?)))?;
+    for p in pins {
+        p.area = match p.room {
+            Some(_) => None,
+            None => split
+                .get(&MapName::of(&p.map))
+                .and_then(|r| r.at(p.at))
+                .map(str::to_owned),
+        };
+    }
+    Ok(())
 }
 
 /// [`pins_on`], each check where it stands: the grottos' in their rooms,
@@ -230,6 +259,7 @@ pub fn posed(romfs: &Romfs, floors: &HashMap<String, Floors>, spots: &[Spot]) ->
                         at,
                         floor,
                         room: (grottos.check(&map, spot.hash)).or_else(|| grottos.under(&map, at)),
+                        area: None,
                     });
                 }
             }
@@ -805,6 +835,69 @@ mod tests {
             let at = regions.get(&MapName::of(&p.map)).and_then(|r| r.at(p.at));
             assert_eq!(at, Some("LonLonRanch"), "{p:?}");
         }
+    }
+
+    /// The field's map holds the lake and the ranch: each of its pins names
+    /// the area its spot stands in, so each area's map shows its own checks
+    /// alone. A pin in a room plan, and one on a map holding one area, name
+    /// none.
+    #[test]
+    fn a_pin_on_a_map_holding_several_areas_names_the_one_it_stands_in() {
+        let Some(romfs) = crate::game::dev_dump() else {
+            return;
+        };
+        let floors = dungeon_floors(&romfs).unwrap();
+        let pins = pins_on(&romfs, &floors, &every_check(&romfs).unwrap()).unwrap();
+        let field = [map::HYRULE_FIELD_CHILD.get(), map::HYRULE_FIELD_ADULT.get()];
+        let on = |map: &str| -> Vec<&Pin> {
+            pins.iter()
+                .filter(move |p| p.map == map && p.room.is_none())
+                .collect()
+        };
+        let unnamed: Vec<&Pin> = field
+            .iter()
+            .flat_map(|m| on(m))
+            .filter(|p| p.area.is_none())
+            .collect();
+        assert!(unnamed.is_empty(), "no area named: {unnamed:?}");
+        let named: BTreeSet<&str> = field
+            .iter()
+            .flat_map(|m| on(m))
+            .filter_map(|p| p.area.as_deref())
+            .collect();
+        assert_eq!(
+            named,
+            BTreeSet::from(["HyruleField", "LakeHylia", "LonLonRanch"])
+        );
+        let area_of = |prefix: &str| -> BTreeSet<&str> {
+            field
+                .iter()
+                .flat_map(|m| on(m))
+                .filter(|p| crate::check_names::of(p.hash).is_some_and(|n| n.starts_with(prefix)))
+                .filter_map(|p| p.area.as_deref())
+                .collect()
+        };
+        for (prefix, area) in [
+            ("LH ", "LakeHylia"),
+            ("LLR ", "LonLonRanch"),
+            ("HF ", "HyruleField"),
+        ] {
+            assert_eq!(area_of(prefix), BTreeSet::from([area]), "{prefix}");
+        }
+        assert!(
+            pins.iter()
+                .filter(|p| p.room.is_some())
+                .all(|p| p.area.is_none()),
+            "a room plan's pin names an area",
+        );
+        let forest: Vec<&Pin> = pins
+            .iter()
+            .filter(|p| p.map == map::KOKIRI_FOREST_CHILD.get())
+            .collect();
+        assert!(
+            forest.iter().all(|p| p.area.is_none()),
+            "a map holding one area named one"
+        );
     }
 
     #[test]

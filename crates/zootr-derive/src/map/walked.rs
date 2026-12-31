@@ -378,6 +378,7 @@ mod tests {
             at,
             floor: None,
             room: room.map(str::to_owned),
+            area: None,
         };
         let past = |p: Pin| past_the_edge(&areas, &p);
         assert!(past(pin("FakeFountain", [150.0, 0.0, 50.0], None)));

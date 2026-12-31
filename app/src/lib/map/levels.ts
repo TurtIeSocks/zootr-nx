@@ -159,6 +159,20 @@ function shows(state: MapState, area: Area, age: 0 | 1, pin: Placed) {
   return frame !== null && inside(frame, ...xz(pin));
 }
 
+/** Whether `pin` stands in `area`: on a map several areas draw (the field's,
+ * holding the lake and the ranch) the game's own volumes name which area a
+ * pin stands in, and only that area shows it. Where no area draws the map
+ * under that name (the Temple of Time in the Market's), each of the map's
+ * areas does. A pin on a map holding one area names none. */
+function standsIn(state: MapState, area: Area, age: 0 | 1, pin: Pin): boolean {
+  const at = pin.area;
+  return (
+    !at ||
+    at === area.name ||
+    !state.areas.some((a) => a.name === at && a.maps[age] === area.maps[age])
+  );
+}
+
 /** The checks `p` speaks for: its own, and those stacked on its spot. */
 const hashesOf = (p: Pin) => [p.hash, ...(p.also ?? [])];
 
@@ -193,6 +207,7 @@ export function pinsOn(state: MapState, level: Level): Pin[] {
   if (!area) return [];
   return state.pins.filter(
     (p) =>
+      standsIn(state, area, level.age, p) &&
       shows(state, area, level.age, p) &&
       (!isDungeon(area) || p.floor === level.floor),
   );
@@ -253,7 +268,9 @@ export function pinsAt(state: MapState, area: Area, age: 0 | 1): Pin[] {
   const areas = [area, ...roomsOf(state, area, age)];
   return state.pins.filter(
     (p) =>
-      areas.some((a) => shows(state, a, age, p)) &&
+      areas.some(
+        (a) => standsIn(state, a, age, p) && shows(state, a, age, p),
+      ) &&
       !seen.has(p.hash) &&
       !!seen.add(p.hash),
   );

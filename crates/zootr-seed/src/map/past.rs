@@ -129,6 +129,7 @@ mod tests {
             at,
             floor: None,
             room: None,
+            area: None,
         }
     }
 

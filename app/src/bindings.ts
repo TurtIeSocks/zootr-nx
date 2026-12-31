@@ -3579,6 +3579,13 @@ export type Pin = {
 	 *  stands, and its map's picture shows the room's badge instead.
 	 */
 	room: string | null,
+	/**
+	 *  The pause map's area it stands in, where its map holds several (the
+	 *  field's holds the lake and the ranch): what the game's own
+	 *  `LocationArea` volumes name at it. None where its map holds one area,
+	 *  or it draws on a room plan.
+	 */
+	area?: string | null,
 };
 
 /**  The check's place: a dungeon or an area. */
