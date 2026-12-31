@@ -96,7 +96,7 @@ test("a known pin wears a teal ring round its status's colour, until it's got", 
   const shown = pin(known);
   expect(shown.querySelector("[data-known]")).toBeTruthy();
   const mark = shown.querySelector("[data-pin]");
-  expect(mark?.getAttribute("class")).toContain("text-info-ink");
+  expect(mark?.getAttribute("class")).toContain("text-available-ink");
   expect(mark?.getAttribute("aria-label")).toBe("Pot, Available, known");
   const got = pin({ ...known, checked: true });
   expect(got.querySelector("[data-known]")).toBeNull();

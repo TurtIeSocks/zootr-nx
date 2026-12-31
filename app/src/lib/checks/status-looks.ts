@@ -10,11 +10,14 @@ import {
 import type { LookKind } from "@/lib/checks/rows";
 
 /** Each look's icon and colour. Shapes differ as well as colours.
- * Unknown keeps the plain circle the tab had before logic. */
+ * Unknown keeps the plain circle the tab had before logic. What Link has and
+ * what he can get take the app's own two standings colours, not the brand
+ * green and the info blue: those two sit further apart than `primary` and
+ * `info-ink` do, and neither standing is a button or a callout. */
 export const LOOKS: Record<LookKind, { icon: LucideIcon; className: string }> =
   {
-    done: { icon: CircleCheck, className: "text-primary" },
-    in_logic: { icon: CircleDot, className: "text-info-ink" },
+    done: { icon: CircleCheck, className: "text-have-ink" },
+    in_logic: { icon: CircleDot, className: "text-available-ink" },
     needs: { icon: CircleDashed, className: "text-danger" },
     skipped: { icon: CircleSlash, className: "text-gold-ink" },
     unknown: { icon: Circle, className: "text-control-border" },
