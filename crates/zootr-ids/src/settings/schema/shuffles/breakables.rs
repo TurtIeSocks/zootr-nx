@@ -36,7 +36,19 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Setting::Grass,
             BREAKABLES_PLACE,
             "Grass",
-            "Each grass shrub Link can cut or lift is a check, like those outside Saria's house",
+            "Each grass shrub Link can cut or lift is a check, like those outside Saria's house, the ones that grow back after a cut included",
+        ),
+        schema::toggle(
+            Setting::TallGrass,
+            BREAKABLES_PLACE,
+            "Tall Grass",
+            "Each tall grass shrub is a check: the bigger model of the same plant, two behind Kokiri Forest's shop, the rest at Zora's River and Lake Hylia's island",
+        ),
+        schema::toggle(
+            Setting::FieldGrass,
+            BREAKABLES_PLACE,
+            "Field Grass",
+            "Each grass shrub in Hyrule Field is a check: the leafy plants the game places at its Storms grotto entrance",
         ),
         schema::toggle(
             Setting::Bushes,

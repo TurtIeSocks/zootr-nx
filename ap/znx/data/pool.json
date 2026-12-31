@@ -6016,13 +6016,51 @@
           }
         },
         {
-          "count": 136,
+          "count": 26,
+          "when": {
+            "setting": "field-grass"
+          }
+        },
+        {
+          "count": -13,
+          "when": {
+            "all": [
+              {
+                "setting": "field-grass"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 8,
+          "when": {
+            "setting": "tall-grass"
+          }
+        },
+        {
+          "count": -4,
+          "when": {
+            "all": [
+              {
+                "setting": "tall-grass"
+              },
+              {
+                "setting": "merge-ages"
+              }
+            ]
+          }
+        },
+        {
+          "count": 102,
           "when": {
             "setting": "grass"
           }
         },
         {
-          "count": -53,
+          "count": -36,
           "when": {
             "all": [
               {

@@ -141,9 +141,35 @@ pub const ROCKS: Kind = Kind {
     named: None,
 };
 
-/// Grass shrubs Link cuts or lifts, like those outside Saria's house.
+/// Grass shrubs Link cuts or lifts, like those outside Saria's house: the
+/// plain tuft, and its copy that grows back after a cut. The tall ones are
+/// [`TALL_GRASS`], and Hyrule Field's own [`FIELD_GRASS`].
 pub const GRASS: Kind = Kind {
     actors: breakables::GRASS,
+    item: None,
+    filler: None,
+    field: DROP,
+    needs: None,
+    named: None,
+};
+
+/// The tall grass shrubs: a bigger model of the same plant, two behind
+/// Kokiri Forest's shop and the rest at the lake, Zora's River and Hyrule
+/// Field. They cut and lift as the plain ones do.
+pub const TALL_GRASS: Kind = Kind {
+    actors: breakables::TALL_GRASS,
+    item: None,
+    filler: None,
+    field: DROP,
+    needs: None,
+    named: None,
+};
+
+/// The grass the game places in Hyrule Field, of its Kokiri plants, at the
+/// grotto entrances there. Its own table drops nothing, so each keeps the
+/// heart its placement names.
+pub const FIELD_GRASS: Kind = Kind {
+    actors: breakables::FIELD_GRASS,
     item: None,
     filler: None,
     field: DROP,
@@ -300,7 +326,15 @@ pub const SILVER: Kind = Kind {
 };
 
 /// The holders Link breaks for what they drop.
-const BREAKABLE: [&Kind; 5] = [&POTS, &CRATES, &ROCKS, &GRASS, &BUSHES];
+const BREAKABLE: [&Kind; 7] = [
+    &POTS,
+    &CRATES,
+    &ROCKS,
+    &GRASS,
+    &TALL_GRASS,
+    &FIELD_GRASS,
+    &BUSHES,
+];
 
 /// Whether one of `kinds` places `holder`.
 fn any_holds(kinds: &[&Kind], holder: &str) -> bool {
@@ -337,7 +371,7 @@ pub fn beaten(holder: &str) -> bool {
     )
 }
 
-const KINDS: [&Kind; 25] = [
+const KINDS: [&Kind; 27] = [
     &FREESTANDING,
     &SKULLTULAS,
     &BOSS_HEARTS,
@@ -345,6 +379,8 @@ const KINDS: [&Kind; 25] = [
     &CRATES,
     &ROCKS,
     &GRASS,
+    &TALL_GRASS,
+    &FIELD_GRASS,
     &BUSHES,
     &TREES,
     &FLYING_POTS,
@@ -529,6 +565,8 @@ pub fn dealt(romfs: &Romfs, new_game: &NewGame) -> Result<Vec<ItemCheck>> {
         (new_game.on.has(Setting::Rocks), &SILVER_ROCKS),
         (new_game.on.has(Setting::Rocks), &GOLD_ROCKS),
         (new_game.on.has(Setting::Grass), &GRASS),
+        (new_game.on.has(Setting::TallGrass), &TALL_GRASS),
+        (new_game.on.has(Setting::FieldGrass), &FIELD_GRASS),
         (new_game.on.has(Setting::Bushes), &BUSHES),
         (new_game.on.has(Setting::Trees), &TREES),
         (new_game.on.has(Setting::Hives), &HIVES),
@@ -693,7 +731,9 @@ mod tests {
             (&POTS, 540),
             (&CRATES, 40),
             (&ROCKS, 167),
-            (&GRASS, 171),
+            (&GRASS, 137),
+            (&TALL_GRASS, 8),
+            (&FIELD_GRASS, 26),
             (&BUSHES, 160),
             (&TREES, 51),
             (&FLYING_POTS, 23),

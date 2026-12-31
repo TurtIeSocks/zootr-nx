@@ -11,7 +11,7 @@ use ounce_romfs::Romfs;
 
 use super::attacks::{Landed, attacks, land};
 use super::{Table, table};
-use crate::breakables::{BUSHES, CRATES, GRASS, POTS, ROCKS};
+use crate::breakables::{BUSHES, CRATES, FIELD_GRASS, GRASS, POTS, ROCKS, TALL_GRASS};
 use crate::known::{ActorName, actor};
 use crate::lang::{Expr, parse};
 use crate::rules::files;
@@ -53,7 +53,7 @@ const VARIANTS: [&str; 3] = ["Respawn", "Dream", "DropFixed"];
 /// small rocks, as the model says (played, 2026-12-05), and leaves bushes
 /// standing, which it doesn't (`damage::UNBURNT`).
 pub fn holders() -> impl Iterator<Item = &'static ActorName> {
-    let kinds = [POTS, CRATES, ROCKS, GRASS, BUSHES].into_iter();
+    let kinds = [POTS, CRATES, ROCKS, GRASS, TALL_GRASS, FIELD_GRASS, BUSHES].into_iter();
     let large = std::iter::once(actor::OBJ_GORON_CITY_LARGE_POT_A_01);
     kinds.flat_map(|k| k.iter().copied()).chain(large)
 }

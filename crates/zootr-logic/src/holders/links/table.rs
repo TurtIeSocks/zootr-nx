@@ -29,7 +29,7 @@ const SAME_SPOT: f32 = 0.16;
 const SAME_POST: f32 = 1.0;
 
 /// The kinds of pickup both ages have copies of.
-const KINDS: [&Kind; 13] = [
+const KINDS: [&Kind; 15] = [
     &pickups::POTS,
     &pickups::FLYING_POTS,
     &pickups::CRATES,
@@ -38,6 +38,8 @@ const KINDS: [&Kind; 13] = [
     &pickups::RED_BOULDERS,
     &pickups::SILVER_ROCKS,
     &pickups::GRASS,
+    &pickups::TALL_GRASS,
+    &pickups::FIELD_GRASS,
     &pickups::BUSHES,
     &pickups::TREES,
     &pickups::HIVES,
@@ -232,7 +234,9 @@ mod tests {
             count[kinds[&copy].min(KINDS.len() + 3)] += 1;
         }
         // As `KINDS` lists them, then signs, fairies, fish and enemies.
-        let fold = [51, 0, 1, 60, 0, 0, 21, 56, 71, 23, 13, 7, 7, 53, 88, 19, 43];
+        let fold = [
+            51, 0, 1, 60, 0, 0, 21, 39, 4, 13, 71, 23, 13, 7, 7, 53, 88, 19, 43,
+        ];
         assert_eq!(count, fold);
     }
 

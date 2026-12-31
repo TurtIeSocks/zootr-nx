@@ -29,10 +29,12 @@ pub(super) const BUG_ROCK: &str = "bug-rock";
 
 /// The kinds whose holder's actor says which they are. A bug rock is one
 /// of [`pickups::ROCKS`], so [`kind_of`] looks at it first.
-const PLACED: [(&Kind, &str); 23] = [
+const PLACED: [(&Kind, &str); 25] = [
     (&pickups::POTS, "pot"),
     (&pickups::CRATES, "crate"),
     (&pickups::GRASS, "grass"),
+    (&pickups::TALL_GRASS, "grass"),
+    (&pickups::FIELD_GRASS, "grass"),
     (&pickups::BUSHES, "bush"),
     (&pickups::ROCKS, "rock"),
     (&seats::BOULDERS, "boulder"),

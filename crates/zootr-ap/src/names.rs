@@ -106,13 +106,18 @@ pub fn locations(romfs: &Romfs, checks: &[ItemCheck]) -> Result<BTreeMap<u64, St
 /// What breakable holds `check`, as its location names it: a pot, not
 /// the drop it held in the vanilla game.
 fn breakable(check: &ItemCheck) -> Option<&'static str> {
-    use pickups::{BUSHES, BUTTERFLIES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS, TREES};
+    use pickups::{
+        BUSHES, BUTTERFLIES, CRATES, FIELD_GRASS, FLYING_POTS, GRASS, HIVES, POTS, ROCKS,
+        TALL_GRASS, TREES,
+    };
     let kinds = [
         (&POTS, "Pot"),
         (&FLYING_POTS, "Flying Pot"),
         (&CRATES, "Crate"),
         (&ROCKS, "Rock"),
         (&GRASS, "Grass"),
+        (&TALL_GRASS, "Grass"),
+        (&FIELD_GRASS, "Grass"),
         (&BUSHES, "Bush"),
         (&TREES, "Tree"),
         (&HIVES, "Beehive"),
@@ -228,6 +233,8 @@ mod tests {
             Setting::Crates,
             Setting::Rocks,
             Setting::Grass,
+            Setting::TallGrass,
+            Setting::FieldGrass,
             Setting::Bushes,
             Setting::Trees,
             Setting::Hives,

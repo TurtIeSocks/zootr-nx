@@ -53,7 +53,10 @@ impl SettingsVersion {
     /// default, and a Closed Door of Time asks for its song again
     /// ([`super::songless_door`]).
     pub const STORY_NEEDS: Self = Self(16);
-    pub const CURRENT: Self = Self::STORY_NEEDS;
+    /// Grass dealt every kind of shrub under [`Setting::Grass`]; the tall
+    /// ones and Hyrule Field's each took a toggle of their own.
+    pub const GRASS_KINDS: Self = Self(17);
+    pub const CURRENT: Self = Self::GRASS_KINDS;
 
     /// What a file that names no version was saved under.
     pub fn unwritten() -> Self {

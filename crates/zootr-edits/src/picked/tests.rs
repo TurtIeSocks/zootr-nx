@@ -44,6 +44,8 @@ pub(super) fn pool() -> (ounce_romfs::Romfs, Vec<ItemCheck>) {
         Setting::Crates,
         Setting::Rocks,
         Setting::Grass,
+        Setting::TallGrass,
+        Setting::FieldGrass,
         Setting::Bushes,
         Setting::Hives,
         Setting::GoldSkulltulas,
@@ -97,7 +99,9 @@ fn breakables_get_twins_and_skulltulas_stand_until_picked() {
 
 #[test]
 fn a_dealt_breakable_stands_marked_and_its_twin_and_the_undealt_stay_vanilla() {
-    use pickups::{BUSHES, CRATES, FLYING_POTS, GRASS, HIVES, POTS, ROCKS};
+    use pickups::{
+        BUSHES, CRATES, FIELD_GRASS, FLYING_POTS, GRASS, HIVES, POTS, ROCKS, TALL_GRASS,
+    };
     let Some(romfs) = dev_dump() else { return };
     for kind in [
         &POTS,
@@ -105,6 +109,8 @@ fn a_dealt_breakable_stands_marked_and_its_twin_and_the_undealt_stay_vanilla() {
         &CRATES,
         &ROCKS,
         &GRASS,
+        &TALL_GRASS,
+        &FIELD_GRASS,
         &BUSHES,
         &HIVES,
     ] {

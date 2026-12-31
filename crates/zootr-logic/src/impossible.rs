@@ -148,6 +148,8 @@ pub fn every_kind() -> crate::settings::Settings {
         Setting::Freestanding,
         Setting::GoldSkulltulas,
         Setting::Grass,
+        Setting::TallGrass,
+        Setting::FieldGrass,
         Setting::Bushes,
         Setting::Trees,
         Setting::Hives,

@@ -220,6 +220,10 @@ words! {
         Crates = "crates";
         Rocks = "rocks";
         Grass = "grass";
+        /// The tall grass shrubs, a bigger model of the same plant.
+        TallGrass = "tall-grass";
+        /// The grass the game places in Hyrule Field, of the Kokiri plants.
+        FieldGrass = "field-grass";
         Bushes = "bushes";
         Trees = "trees";
         Hives = "hives";

@@ -185,6 +185,9 @@ pub fn upgrade(settings: &mut Settings, from: SettingsVersion) -> bool {
     if from < SettingsVersion::FROGS {
         frogs_with_gifts(settings);
     }
+    if from < SettingsVersion::GRASS_KINDS {
+        grass_kinds(settings);
+    }
     // Open Forest moved adult Mido aside too. Its `true` reads as Open by now.
     let forest = super::chosen::<OpenForest>(settings, Setting::OpenForest);
     if from < SettingsVersion::FOREST_BY_AGE && forest == OpenForest::Open {
@@ -216,6 +219,16 @@ pub fn frogs_with_gifts(settings: &mut Settings) {
     if settings.get(Setting::NpcGifts) == Some(&true.into()) {
         let hearts = Frogs::HeartPieces.word();
         settings.or_set(Setting::Frogs, hearts);
+    }
+}
+
+/// Grass dealt every kind of shrub under [`Setting::Grass`], before the tall
+/// ones and Hyrule Field's each took a toggle of their own.
+pub fn grass_kinds(settings: &mut Settings) {
+    if settings.get(Setting::Grass) == Some(&true.into()) {
+        for id in [Setting::TallGrass, Setting::FieldGrass] {
+            settings.or_set(id, true);
+        }
     }
 }
 
@@ -296,6 +309,29 @@ mod tests {
         assert_eq!(saved(true, SettingsVersion::RETURN), hearts);
         assert_eq!(saved(false, SettingsVersion::RETURN), None);
         assert_eq!(saved(true, SettingsVersion::FROGS), None);
+    }
+
+    /// Grass on from before it split by kind deals every kind, and a newer
+    /// Grass on deals only its own.
+    #[test]
+    fn old_grass_shuffles_every_kind_too() {
+        let saved = |on: bool, from| {
+            let mut s = Settings::from([(Setting::Grass, on.into())]);
+            upgrade(&mut s, from);
+            [Setting::TallGrass, Setting::FieldGrass].map(|id| s.get(id).cloned())
+        };
+        let every = [Some(true.into()), Some(true.into())];
+        assert_eq!(saved(true, SettingsVersion::STORY_NEEDS), every);
+        assert_eq!(saved(false, SettingsVersion::STORY_NEEDS), [None, None]);
+        assert_eq!(saved(true, SettingsVersion::GRASS_KINDS), [None, None]);
+        // A kind saved off since stays off.
+        let mut kept = Settings::from([
+            (Setting::Grass, true.into()),
+            (Setting::FieldGrass, false.into()),
+        ]);
+        upgrade(&mut kept, SettingsVersion::STORY_NEEDS);
+        assert_eq!(kept.get(Setting::FieldGrass), Some(&false.into()));
+        assert_eq!(kept.get(Setting::TallGrass), Some(&true.into()));
     }
 
     /// Merchants on from before Early Granny's Shop keeps her shop open

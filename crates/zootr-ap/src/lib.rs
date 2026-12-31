@@ -119,6 +119,8 @@ const MERGED: &[Setting] = &[
     Setting::Crates,
     Setting::Rocks,
     Setting::Grass,
+    Setting::TallGrass,
+    Setting::FieldGrass,
     Setting::Bushes,
     Setting::Trees,
     Setting::Hives,

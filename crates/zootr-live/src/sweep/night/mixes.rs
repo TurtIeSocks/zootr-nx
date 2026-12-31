@@ -60,6 +60,8 @@ pub const MIXES: [(&str, &[At]); 5] = [
             At::On(Setting::Crates),
             At::On(Setting::Rocks),
             At::On(Setting::Grass),
+            At::On(Setting::TallGrass),
+            At::On(Setting::FieldGrass),
             At::On(Setting::Bushes),
             At::On(Setting::Trees),
             At::On(Setting::Hives),
