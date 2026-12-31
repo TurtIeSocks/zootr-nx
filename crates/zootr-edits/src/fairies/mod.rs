@@ -1,6 +1,6 @@
-//! Fairies as checks (`fairies`, fairies spec): each fairy placed in the
-//! world holds a check, given once Link touches it. Each kind ([`Family`])
-//! has its own setting, so each is dealt on its own.
+//! Fairies as checks (the fairies spec): each fairy placed in the world
+//! holds a check, given once Link touches it. Each kind ([`Family`]) has a
+//! setting of its own, so each is dealt on its own.
 //!
 //! 199 placements, of three actors. The 30 loose [`crate::known::item::OBJ_FAIRY`]
 //! (Desert Colossus's oasis, the Graveyard's fountain) and the 113

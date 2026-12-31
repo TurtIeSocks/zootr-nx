@@ -209,7 +209,7 @@ name = "Dodongos Cavern 1F Before Boss Pot 2"
 hash = 8698939491446015433
 name = "Dodongos Cavern 1F Before Boss Pot 3"
 
-# The fairies (fairies setting).
+# The Gossip Stone fairy (gossip-stone-fairies setting).
 
 [[check]]
 hash = 4845320670417599153

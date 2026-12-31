@@ -260,7 +260,7 @@ name = "BotW Basement Silver Rupee 4"
 hash = 14948798438618573732
 name = "BotW Basement Silver Rupee 5"
 
-# The fairies (fairies setting).
+# The fairy the Song of Storms calls at its spot (song-spot-fairies setting).
 
 [[check]]
 hash = 12747907714764648698
