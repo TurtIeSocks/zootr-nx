@@ -59,7 +59,7 @@ pub(super) fn defs() -> Vec<SettingDef> {
             Setting::QuietNavi,
             COMFORT_PLACE,
             "Quiet Navi",
-            "Navi never stops Link to talk on her own: the Lost Woods warning, dungeon and quest tips, and reminders. Hints you ask her for still work",
+            "Navi never stops Link to talk on her own: the Lost Woods warning, dungeon and quest tips, reminders, and her lines on arriving, reading a sign or note, and warping. Hints you ask her for, and what she says while Link talks to someone or picks when to wake, still work",
         ),
         schema::toggle(
             Setting::OneTapSongs,
