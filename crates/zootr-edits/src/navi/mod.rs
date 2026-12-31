@@ -5,7 +5,7 @@ mod forced;
 mod kept;
 
 pub use forced::FORCED;
-pub use kept::{ASKED, ASKED_FLOW};
+pub use kept::{ASKED, ASKED_FLOW, ASKED_PREFIX};
 
 use std::collections::BTreeSet;
 

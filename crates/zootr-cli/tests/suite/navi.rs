@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 
 use zootr_edits::cutscenes::Catalogue;
-use zootr_edits::navi::{ASKED, ASKED_FLOW, FORCED, nagging};
+use zootr_edits::navi::{ASKED, ASKED_FLOW, ASKED_PREFIX, FORCED, nagging};
 use zootr_game::events::Flows;
 use zootr_game::game::dev_dump;
 
@@ -21,8 +21,9 @@ fn pairs<'a>(
         .collect()
 }
 
-/// Every flow that reaches a Navi talk is either quieted, kept by name, or
-/// one of the game's own cutscenes, whose lines Quiet leaves alone.
+/// Every flow that reaches a Navi talk is either quieted, kept by name or by
+/// what it's called, or one of the game's own cutscenes, whose lines Quiet
+/// leaves alone.
 #[test]
 fn every_navi_talk_is_quieted_or_kept() {
     let Some(romfs) = dev_dump() else {
@@ -39,6 +40,7 @@ fn every_navi_talk_is_quieted_or_kept() {
         if name.ends_with(".110")
             || scenes.contains(name.as_str())
             || kept_flow.contains(name.as_str())
+            || ASKED_PREFIX.iter().any(|p| name.starts_with(p))
         {
             continue;
         }

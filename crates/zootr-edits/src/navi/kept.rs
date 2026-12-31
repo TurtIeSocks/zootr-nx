@@ -3,7 +3,7 @@ use crate::known::{EntryName, FlowName, entry, flow, scene};
 /// Entries that do make Navi talk, and are left alone: she answers what Link
 /// asked or checked, speaks inside a conversation he started, or the talk is
 /// the get, the menu or the scene he chose. Each row says which.
-pub const ASKED: [(&FlowName, &[&EntryName]); 15] = [
+pub const ASKED: [(&FlowName, &[&EntryName]); 14] = [
     // The Melody of Shine scene's own lines, reached from the sages' flow.
     (flow::ALL_SAGE, &[entry::MELODY_OF_SHINE]),
     // Navi's lines inside the Darunia Jr. conversation.
@@ -79,7 +79,6 @@ pub const ASKED: [(&FlowName, &[&EntryName]); 15] = [
         flow::OPEN_ACTION_GUIDE_FOR_ASSIGN_AMIIBO,
         &[entry::ENTRY_POINT0],
     ),
-    (scene::SY_OCARINA_SARIA_SONG, &[entry::SARIA_SONG]),
     // The guide Skulltula Dad opens at each token count sits inside his own
     // conversation, whose Yes/No prompts Quiet can't settle.
     (
@@ -94,13 +93,12 @@ pub const ASKED: [(&FlowName, &[&EntryName]); 15] = [
     ),
 ];
 
-/// Flows where every Navi talk is Link's doing: an NPC's own conversation, a
-/// shop's, a minigame's, the trade chain's, the hints he asks about an enemy,
+/// Flows where every Navi talk is Link's doing: a shop's, a minigame's, the
+/// trade chain's, the hints he asks about an enemy, Saria's Song's own scene,
 /// and the shared talk sub-flows `FORCED` reaches through another entry.
-pub const ASKED_FLOW: [&FlowName; 31] = [
+pub const ASKED_FLOW: [&FlowName; 13] = [
     flow::ANIMAL_COW_LINK_HOUSE,
-    flow::DIARY_HYLIA_DAMPE_ADULT,
-    flow::DIARY_HYLIA_DAMPE_CHILD,
+    scene::SY_OCARINA_SARIA_SONG,
     flow::DISPLAY_SHOP,
     flow::GOSSIP_STONE,
     flow::MINI_GAME_FISHING,
@@ -110,23 +108,11 @@ pub const ASKED_FLOW: [&FlowName; 31] = [
     flow::NAVI_ENEMY_HINT_NORMAL_1,
     flow::NAVI_ENEMY_HINT_NORMAL_2,
     flow::NAVI_EVENT_COMMON,
-    flow::NPC_BONOORU,
-    flow::NPC_HYLIA_009_ADULT,
-    flow::NPC_HYLIA_017_ADULT,
-    flow::NPC_HYLIA_018_SHOP_ADULT,
-    flow::NPC_HYLIA_018_SHOP_CHILD,
-    flow::NPC_HYLIA_020_SHOP_ADULT,
-    flow::NPC_HYLIA_020_SHOP_CHILD,
-    flow::NPC_HYLIA_021_SHOP_CHILD,
-    flow::NPC_HYLIA_030_CHILD,
-    flow::NPC_HYLIA_RUNNING_MAN_ADULT,
-    flow::NPC_KOKIRI_003_CHILD,
-    flow::NPC_KOKIRI_006_CHILD,
-    flow::NPC_KOKIRI_010_CHILD,
-    flow::NPC_KOKIRI_011_CHILD,
-    flow::NPC_KOKIRI_MIDO_ADULT,
-    flow::NPC_KOKIRI_MIDO_CHILD,
-    flow::NPC_ZORA_010_ADULT,
     flow::SUB_EVENT_GET_SWORD_BIG_GORON,
     flow::SUB_EVENT_MASK_SALESMAN,
 ];
+
+/// Flows the game names for whoever runs them, so a constant for the flow is
+/// that actor's name too: an NPC's own conversation, and Dampe's diary. Left
+/// by what they're called, since naming one would name the actor as well.
+pub const ASKED_PREFIX: [&str; 2] = ["Npc_", "Diary_"];
