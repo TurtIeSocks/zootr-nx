@@ -62,13 +62,24 @@ const FADES: i32 = 4;
 /// His run's speed, as his owner's scene has it.
 const GEAR: i32 = 1;
 
-/// The strays the game leaves out while he has their place, by their nodes
-/// in [`DOGS`].
-const GIVES_WAY: [&Name; 3] = [
-    field::ANIMAL_DOG_BROWN_F406,
-    field::ANIMAL_DOG_WHITE_12B3,
-    field::ANIMAL_DOG_WHITE_FCEC,
-];
+/// The nodes in [`DOGS`] that make a dog: the three strays the game leaves out
+/// while he has their place, and every stray the seed moved out of the Market.
+fn nodes(dogs: impl Iterator<Item = Dog>) -> Vec<(&'static Name, bool)> {
+    dogs.filter_map(|dog| Some((dog.stray()?.prefab, true)))
+        .collect()
+}
+
+/// The strays the game leaves out while he has their place.
+fn gives_way() -> Vec<(&'static Name, bool)> {
+    nodes(LEFT_OUT.into_iter())
+}
+
+/// A stray the seed moved out of the Market: the graph would still make one
+/// there, so its node makes none. Its own gate goes first, since a node with
+/// one keeps making the dog however the graph reads it.
+fn stays_away(dogs: impl Iterator<Item = Dog>) -> Vec<(&'static Name, bool)> {
+    nodes(dogs).into_iter().map(|(name, _)| (name, false)).collect()
+}
 
 /// Whether he isn't home: `gate` is open, and Link hasn't brought him back.
 pub(super) fn lost(gate: &str) -> Vec<Op> {
@@ -102,10 +113,27 @@ fn edit_dogs(builder: &mut ModBuilder, edit: fn(&[u8]) -> Result<Vec<u8>>) -> Re
     builder.write(&rel, &new)
 }
 
+/// What a node in [`DOGS`] makes a dog of: whether it's made, and unmade.
+const MAKES: [&Name; 2] = [field::LOGIC_CREATE, field::LOGIC_DELETE];
+
 fn strays_stay(module: &[u8]) -> Result<Vec<u8>> {
-    let inputs = [field::LOGIC_CREATE, field::LOGIC_DELETE];
-    let out = GIVES_WAY.map(|stray| (stray, true));
-    nodes_made(module, field::ACTOR_LOGIC_ANIMAL_DOG, inputs, &out)
+    nodes_made(module, field::ACTOR_LOGIC_ANIMAL_DOG, MAKES, &gives_way())
+}
+
+/// The graph `builder` has, with each of `moved` making no dog in the Market.
+pub(super) fn moved_out(builder: &mut ModBuilder, moved: &[Dog]) -> Result<()> {
+    let rel = logic(DOGS);
+    let was = builder.read(&rel)?;
+    let open = nodes_made(&was, field::ACTOR_LOGIC_ANIMAL_DOG, MAKES, &nodes(moved.iter().copied()))
+        .with_context(|| rel.clone())?;
+    let none = nodes_made(
+        &open,
+        field::ACTOR_LOGIC_ANIMAL_DOG,
+        MAKES,
+        &stays_away(moved.iter().copied()),
+    )
+    .with_context(|| rel.clone())?;
+    builder.write(&rel, &none)
 }
 
 fn once_found(module: &[u8]) -> Result<Vec<u8>> {
@@ -291,7 +319,8 @@ mod tests {
         };
         let his = wait(&module);
         assert_eq!(his.len(), RICHARDS_PLACES.len());
-        let mut both = [his, GIVES_WAY.map(|n| n.to_string()).to_vec()].concat();
+        let left = gives_way().into_iter().map(|(n, _)| n.to_string()).collect();
+        let mut both = [his, left].concat();
         both.sort();
         assert_eq!(wait(&was), both);
         assert_eq!(
@@ -346,6 +375,41 @@ mod tests {
         assert!(run.iter().all(|r| said.contains(r)));
         let marks = flows::running_on(&flow, flows::SET_BOOL, GAME_DATA, &Dog::Richard.found());
         assert_eq!(said.last(), marks.first());
+    }
+
+    /// Each moved-out stray's node makes none, and a stray the seed left in
+    /// the Market keeps its node as the game has it.
+    #[test]
+    fn a_stray_moved_out_of_the_market_is_made_nowhere_there() {
+        let Some(romfs) = dev_dump() else { return };
+        let was = romfs.read(&logic(DOGS)).unwrap();
+        let moved = [Dog::Biscuit, Dog::Mochi, Dog::Waffles];
+        let open = nodes_made(&was, field::ACTOR_LOGIC_ANIMAL_DOG, MAKES, &nodes(moved.into_iter()))
+            .unwrap();
+        let none = nodes_made(
+            &open,
+            field::ACTOR_LOGIC_ANIMAL_DOG,
+            MAKES,
+            &stays_away(moved.into_iter()),
+        )
+        .unwrap();
+        check(&none).unwrap();
+        let made = |module: &[u8], dog: Dog| {
+            let g = Graph::parse(module).unwrap();
+            let prefab = dog.stray().unwrap().prefab;
+            let at = node(&g, (field::ACTOR_LOGIC_ANIMAL_DOG, field::INSTANCE_NAME), prefab).unwrap();
+            let input = g.nodes[at].input(field::LOGIC_CREATE).unwrap();
+            (input.value == ounce_formats::ainb::Value::Bool(true), input.sources.len())
+        };
+        for dog in moved {
+            assert_eq!(made(&none, dog), (false, 0), "{dog}");
+        }
+        for &dog in Dog::ALL {
+            if dog.stray().is_none() || moved.contains(&dog) {
+                continue;
+            }
+            assert_eq!(made(&none, dog), made(&was, dog), "{dog}");
+        }
     }
 
     #[test]

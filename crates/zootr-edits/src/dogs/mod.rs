@@ -14,7 +14,7 @@ mod souls;
 use anyhow::{Context, Result, ensure};
 use ounce_formats::{Byml, BymlDoc, Flowchart, rename_whole};
 use ounce_romfs::{ActorPack, ModBuilder};
-use zootr_ids::dogs::{Dog, RICHARD, Spots, Stray};
+use zootr_ids::dogs::{Dog, RICHARD, Spot, Spots, Stray};
 
 use crate::actors::{CopyFile, Tables, actor_path, bytes, clone_pack, raw, rewrite, write_clone};
 use crate::checks::GYAML;
@@ -23,7 +23,7 @@ use crate::dog_coat;
 use crate::flows::{self, Rewrites};
 use crate::gamedata::{GameData, Op};
 use crate::grant::Models;
-use crate::known::{ActorName, actor, field, flow};
+use crate::known::{ActorName, actor, field, flow, map};
 use crate::paths::model_file;
 use crate::rsdb::{Events, Tags};
 use crate::settings::{self, NewGame, Setting};
@@ -71,6 +71,20 @@ impl Dogs {
             None => self.roam,
         };
         Dog::ALL.iter().map(each).filter(copied)
+    }
+
+    /// The strays a seed moved out of the Market's streets. The game makes
+    /// each there at night whatever its map file says, so [`richard`] turns
+    /// that off for them.
+    fn out_of_market(&self) -> Vec<Dog> {
+        let streets = |spot: &Spot| {
+            spot.stands
+                .iter()
+                .any(|s| zootr_logic::dog_spots::place(s).is_ok_and(|(m, _)| m == *map::MARKET_CHILD))
+        };
+        let moved = |dog: &&Dog| dog.stray().is_some();
+        let out = |dog: &&Dog| self.spots.get(dog).is_some_and(|s| !streets(s));
+        Dog::ALL.iter().filter(moved).filter(out).copied().collect()
     }
 
     fn strays(&self) -> impl Iterator<Item = (Dog, Stray)> {
@@ -159,6 +173,10 @@ impl Dogs {
         }
         if self.hunt {
             richard::moves_nobody(builder)?;
+        }
+        let moved = self.out_of_market();
+        if !moved.is_empty() {
+            richard::moved_out(builder, &moved)?;
         }
         for (dog, painted) in self.copies() {
             let host = dog.host();
@@ -348,6 +366,28 @@ mod tests {
             ..NewGame::default()
         };
         Dogs::of(painted.to_vec(), &new_game)
+    }
+
+    /// Every stray the seed put outside the Market's streets, and none that
+    /// stays in them or that the game keeps where it has them.
+    #[test]
+    fn only_the_dogs_moved_out_of_the_market_are_kept_out() {
+        for at in [settings::Dogs::Vanilla, settings::Dogs::Market] {
+            assert!(seeded(&[], at).out_of_market().is_empty(), "{at:?}");
+        }
+        let dogs = seeded(&[], settings::Dogs::Anywhere);
+        let out = dogs.out_of_market();
+        let in_market = (dogs.spots.iter())
+            .filter(|(_, spot)| {
+                spot.stands
+                    .iter()
+                    .any(|s| zootr_logic::dog_spots::place(s).is_ok_and(|(m, _)| m == *map::MARKET_CHILD))
+            })
+            .map(|(dog, _)| *dog)
+            .collect::<Vec<_>>();
+        assert!(!out.is_empty() && !in_market.is_empty());
+        assert_eq!(out.len() + in_market.len(), Dog::ALL.len() - 1);
+        assert!(out.iter().all(|d| !in_market.contains(d)));
     }
 
     #[test]
