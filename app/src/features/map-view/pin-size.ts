@@ -13,7 +13,11 @@ export const HINT_R = 0.8;
  * The game's own art draws its land inside a frame with room left over
  * round it, and houses and paths to set a mark against. A plan's frame is
  * its floor whole, so the same share leaves a plan's checks a dot on a bare
- * floor: a plan takes a bigger one. */
+ * floor: a plan takes a bigger one.
+ *
+ * The art one is the share `zootr-derive` walks a past room's badge onto its
+ * host picture with (`past.rs`, `PIN_RADII`): change it there in the same
+ * pull request. */
 export const PIN_SHARE = { art: 110, plan: 70 };
 
 /** A pin's radius on a map showing `box` of the picture `whole`, drawn by the

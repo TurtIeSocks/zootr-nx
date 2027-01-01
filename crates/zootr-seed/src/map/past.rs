@@ -22,7 +22,8 @@ pub const FILE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src/map/past.derive
 const TEXT: &str = include_str!("past.derived.toml");
 
 /// A picture's width over a pin's radius on it, as the app draws a whole
-/// picture (`map-svg.tsx`, `box[2] / 110`).
+/// picture of the game's own art (`pin-size.ts`, `PIN_SHARE.art`). A room
+/// plan's checks take the bigger share beside it.
 pub const PIN_RADII: f32 = 110.0;
 
 /// How near a check's pose stands to the one walked from for the walk to
