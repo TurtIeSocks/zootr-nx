@@ -75,6 +75,9 @@ pub struct Stray {
     pub actor: &'static ActorName,
     pub instance: &'static Name,
     pub placed: Placement,
+    /// The node in the Market's dog graph that makes it, named for the place
+    /// it stands in.
+    pub prefab: &'static Name,
 }
 
 /// Richard's two actors: the child's, and the grown Link's.
@@ -132,11 +135,13 @@ const fn stray(
     actor: &'static ActorName,
     instance: &'static Name,
     placed: Placement,
+    prefab: &'static Name,
 ) -> Row {
     let stray = Stray {
         actor,
         instance,
         placed,
+        prefab,
     };
     (mark, Some(stray))
 }
@@ -149,66 +154,77 @@ impl Dog {
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_01,
                 Placement::MarketDogBiscuit,
+                field::ANIMAL_DOG_BROWN_F406,
             ),
             Dog::Mochi => stray(
                 b'2',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_02,
                 Placement::MarketDogMochi,
+                field::ANIMAL_DOG_BROWN_F7CE,
             ),
             Dog::Pretzel => stray(
                 b'3',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_03,
                 Placement::MarketDogPretzel,
+                field::ANIMAL_DOG_BROWN_E82E,
             ),
             Dog::Maple => stray(
                 b'4',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_04,
                 Placement::MarketDogMaple,
+                field::ANIMAL_DOG_BROWN_4696,
             ),
             Dog::Pudding => stray(
                 b'5',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_05,
                 Placement::MarketDogPudding,
+                field::ANIMAL_DOG_BROWN_34CC,
             ),
             Dog::Croissant => stray(
                 b'6',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_06,
                 Placement::MarketDogCroissant,
+                field::ANIMAL_DOG_BROWN_9B0B,
             ),
             Dog::Beans => stray(
                 b'7',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_07,
                 Placement::MarketDogBeans,
+                field::ANIMAL_DOG_BROWN_A481,
             ),
             Dog::Pickle => stray(
                 b'8',
                 actor::ANIMAL_DOG_BROWN,
                 field::STRAY_BROWN_08,
                 Placement::MarketDogPickle,
+                field::ANIMAL_DOG_BROWN_CECA,
             ),
             Dog::Dumpling => stray(
                 b'A',
                 actor::ANIMAL_DOG_WHITE,
                 field::STRAY_WHITE_01,
                 Placement::MarketDogDumpling,
+                field::ANIMAL_DOG_WHITE_FCEC,
             ),
             Dog::Noodle => stray(
                 b'B',
                 actor::ANIMAL_DOG_WHITE,
                 field::STRAY_WHITE_02,
                 Placement::MarketDogNoodle,
+                field::ANIMAL_DOG_WHITE_12B3,
             ),
             Dog::Waffles => stray(
                 b'C',
                 actor::ANIMAL_DOG_WHITE,
                 field::STRAY_WHITE_03,
                 Placement::MarketDogWaffles,
+                field::ANIMAL_DOG_WHITE_A624,
             ),
             Dog::Richard => (b'R', None),
         }
