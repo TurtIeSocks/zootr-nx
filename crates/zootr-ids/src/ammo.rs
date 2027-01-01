@@ -3,12 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::Result;
-use ounce_formats::BymlDoc;
-use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 use zootr_hook::{AMMO_COPY, IF};
 
-use crate::actors::{CopyFile, Tables, actor_path, raw, write_clone};
 use crate::checks::Swap;
 use crate::gamedata::Op;
 use crate::known::ours::name::{BOMBCHU_BAG_SMALL, MAGIC_METER as METER};
@@ -199,34 +195,6 @@ pub fn copies<'a>(drops: impl Iterator<Item = &'a ItemName>) -> Vec<ItemName> {
     copies.sort();
     copies.dedup();
     copies
-}
-
-/// Writes each rupee copy: the seed's rupee's pack ([`without`]) under its
-/// name, with that rupee's rows, so the game gives and names that rupee, as
-/// a small key copy counts as a small key.
-pub fn write(
-    romfs: &Romfs,
-    builder: &mut ModBuilder,
-    tables: &mut Tables,
-    copies: &[ItemName],
-    lines: Lines,
-) -> Result<()> {
-    if copies.is_empty() {
-        return Ok(());
-    }
-    let template = ActorPack::load(romfs, without(lines).get())?;
-    let like = actor_path(&template.name);
-    for copy in copies {
-        let param = BymlDoc::parse(&raw(&template, &like)?)?;
-        let file = CopyFile {
-            path: actor_path(copy),
-            doc: param,
-            like: like.clone(),
-        };
-        write_clone(builder, &template, copy, [file])?;
-        tables.copy_item(copy, &ItemName::of(&template.name))?;
-    }
-    Ok(())
 }
 
 /// Each Bombchu Bag, smallest first. The hook's refill reads a bag's size from
