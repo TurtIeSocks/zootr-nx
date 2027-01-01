@@ -35,7 +35,7 @@ pub(super) fn shuffle_defs() -> Vec<SettingDef> {
     all.extend(dogs::defs());
     all.extend(breakables::defs());
     all.extend(enemy_drops::defs());
-    all.extend(dream_world::defs());
     all.extend(dungeons::defs());
+    all.extend(dream_world::defs());
     all
 }
