@@ -183,6 +183,29 @@ fn a_map_places_a_check_once() {
     assert!(twice.iter().all(|f| f.contains("Spirit")), "{twice:?}");
 }
 
+/// Shuffled, each grass shrub that holds a check stands as its marked copy,
+/// whose pack the seed wrote: the gold look is how a player tells a shuffled
+/// shrub from the plain one that stands beside it.
+#[test]
+fn every_shuffled_grass_stands_gold() {
+    let Some(seed) = written::every() else {
+        return;
+    };
+    let held = pickups::GRASS.checks(&seed.romfs).unwrap();
+    let plain: Vec<(u64, String, String)> = held
+        .iter()
+        .filter_map(|c| {
+            let gold = marked_actor(&c.holder)?;
+            let stands =
+                checks::str_field(placed(&seed.byml(&c.file), c.hash), checks::GYAML)?.to_owned();
+            let wrote = seed.wrote(&format!("Pack/Actor/{gold}.pack.zs"));
+            (stands != gold || !wrote).then(|| (c.hash, c.holder.clone(), stands))
+        })
+        .collect();
+    assert!(held.len() > 100, "{}", held.len());
+    assert!(plain.is_empty(), "{plain:?}");
+}
+
 /// Shuffled, an enemy that holds a check stands as the marked copy of the
 /// kind drawn, and its twin as that kind.
 #[test]
