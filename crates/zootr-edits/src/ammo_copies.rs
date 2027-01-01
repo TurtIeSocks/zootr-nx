@@ -8,10 +8,10 @@ use anyhow::Result;
 use ounce_formats::BymlDoc;
 use ounce_romfs::{ActorPack, ModBuilder, Romfs};
 
-use crate::actors::{CopyFile, Tables, actor_path, raw, write_clone};
+use crate::actors;
 use crate::ammo;
-use crate::known::ItemName;
-use crate::progressive::Lines;
+use crate::known;
+use crate::progressive;
 
 /// Writes each rupee copy: the seed's rupee's pack ([`ammo::without`]) under
 /// its name, with that rupee's rows, so the game gives and names that rupee,
@@ -19,24 +19,24 @@ use crate::progressive::Lines;
 pub fn write(
     romfs: &Romfs,
     builder: &mut ModBuilder,
-    tables: &mut Tables,
-    copies: &[ItemName],
-    lines: Lines,
+    tables: &mut actors::Tables,
+    copies: &[known::ItemName],
+    lines: progressive::Lines,
 ) -> Result<()> {
     if copies.is_empty() {
         return Ok(());
     }
     let template = ActorPack::load(romfs, ammo::without(lines).get())?;
-    let like = actor_path(&template.name);
+    let like = actors::actor_path(&template.name);
     for copy in copies {
-        let param = BymlDoc::parse(&raw(&template, &like)?)?;
-        let file = CopyFile {
-            path: actor_path(copy),
+        let param = BymlDoc::parse(&actors::raw(&template, &like)?)?;
+        let file = actors::CopyFile {
+            path: actors::actor_path(copy),
             doc: param,
             like: like.clone(),
         };
-        write_clone(builder, &template, copy, [file])?;
-        tables.copy_item(copy, &ItemName::of(&template.name))?;
+        actors::write_clone(builder, &template, copy, [file])?;
+        tables.copy_item(copy, &known::ItemName::of(&template.name))?;
     }
     Ok(())
 }

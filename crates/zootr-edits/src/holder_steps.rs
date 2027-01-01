@@ -10,9 +10,9 @@ use std::collections::HashMap;
 use anyhow::{Context, Result};
 use ounce_formats::{Byml, Fields};
 
-use crate::checks::{self, hash_of, rehash};
+use crate::checks;
 use crate::known::field;
-use crate::shows::{NAME, instance};
+use crate::shows;
 
 /// Copy in each step's placement past its holder's own, `copies` by the
 /// placement each copies. Whether `root`, a map's doc, gained any.
@@ -22,9 +22,9 @@ pub fn copy_in(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
     };
     let mut new = Vec::new();
     for &(of, hash) in copies {
-        if let Some(actor) = list.iter().find(|a| hash_of(a) == Some(of)) {
+        if let Some(actor) = list.iter().find(|a| checks::hash_of(a) == Some(of)) {
             let mut copy = actor.clone();
-            rehash(&mut copy, hash)?;
+            checks::rehash(&mut copy, hash)?;
             new.push(copy);
         }
     }
@@ -38,9 +38,9 @@ pub fn copy_in(root: &mut Byml, copies: &[(u64, u64)]) -> Result<bool> {
 pub fn name_apart(root: &mut Byml, steps: &HashMap<u64, usize>) -> Result<bool> {
     each_placed(root, steps, |actor, _, &k| {
         let map = actor.as_mut_map()?;
-        let name = map.text(NAME);
-        let name = instance(name.context("a named step has no Name")?, k);
-        map.insert(NAME.into(), Byml::String(name.into()));
+        let name = map.text(shows::NAME);
+        let name = shows::instance(name.context("a named step has no Name")?, k);
+        map.insert(shows::NAME.into(), Byml::String(name.into()));
         Ok(())
     })
 }
@@ -87,7 +87,7 @@ fn each_placed<T>(
 ) -> Result<bool> {
     let mut changed = false;
     for actor in checks::actors_mut(root)? {
-        if let Some((hash, to)) = hash_of(actor).and_then(|h| Some((h, by.get(&h)?))) {
+        if let Some((hash, to)) = checks::hash_of(actor).and_then(|h| Some((h, by.get(&h)?))) {
             edit(actor, hash, to)?;
             changed = true;
         }

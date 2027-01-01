@@ -27,6 +27,7 @@ use super::{moved, stale};
 use crate::checks::copy_hash;
 use crate::checks::{Dropped, ItemCheck};
 use crate::gamedata::{GameData, Op};
+use crate::holder_steps;
 use crate::holders::links::Links;
 use crate::known::ItemName;
 use crate::picked::{self, After, Holder};
@@ -238,10 +239,10 @@ impl Steps {
     /// one of a holder standing until picked, and before the fields, which
     /// give each step its stand-in. Whether `root`, a map's doc, changed.
     pub fn place(&self, root: &mut Byml) -> Result<bool> {
-        let copied = crate::holder_steps::copy_in(root, &self.copies)?;
-        let named = crate::holder_steps::name_apart(root, &self.named)?;
-        let fallen = crate::holder_steps::repoint(root, &self.fallen)?;
-        let gated = crate::holder_steps::gate(root, &self.gates, crate::marks::lazy_only)?;
+        let copied = holder_steps::copy_in(root, &self.copies)?;
+        let named = holder_steps::name_apart(root, &self.named)?;
+        let fallen = holder_steps::repoint(root, &self.fallen)?;
+        let gated = holder_steps::gate(root, &self.gates, crate::marks::lazy_only)?;
         Ok(gated || copied || named || fallen)
     }
 }

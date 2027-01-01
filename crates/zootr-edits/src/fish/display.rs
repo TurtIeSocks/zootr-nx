@@ -25,6 +25,7 @@ use crate::actors::{
 };
 use crate::checks::{self, Dropped, GYAML, TRANSLATE, actors_mut, copy_hash, hash_of, triple};
 use crate::gamedata::Op;
+use crate::holder_steps;
 use crate::known::field::{ASSIGNABLE_ITEM_PARAM, IS_POSSIBLE_TO_BOTTLE};
 use crate::known::{ActorName, ItemName};
 use crate::made::Items;
@@ -250,7 +251,7 @@ impl Display {
     /// actor, move each standing apart, and gate each on its BoolExp. Whether `root`, a map's doc,
     /// changed.
     pub fn place_in(&self, root: &mut Byml) -> Result<bool> {
-        let copied = crate::holder_steps::copy_in(root, &self.copies)?;
+        let copied = holder_steps::copy_in(root, &self.copies)?;
         let mut drawn = false;
         for actor in actors_mut(root)? {
             let Some(hash) = hash_of(actor) else {
@@ -265,7 +266,7 @@ impl Display {
                 map.insert(TRANSLATE.into(), triple(*at));
             }
         }
-        Ok(crate::holder_steps::gate(root, &self.gates, |_| false)? || copied || drawn)
+        Ok(holder_steps::gate(root, &self.gates, |_| false)? || copied || drawn)
     }
 
     /// Each placement past a holder's own, by the placement it copies.
