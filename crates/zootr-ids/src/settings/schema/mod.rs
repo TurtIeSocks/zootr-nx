@@ -8,11 +8,10 @@ mod access;
 mod all_picks;
 mod enemies;
 mod enhancements;
-// mod groups;
 mod hints;
 mod inventory;
 mod logic;
-// mod place;
+pub mod place;
 mod pool;
 mod pro;
 mod shops;
@@ -22,27 +21,11 @@ pub use enemies::ENEMY_KINDS;
 pub use logic::BOTH_AGES_PLACE;
 pub use pool::{ENEMY_SOULS_PLACE, NPC_SOULS_PLACE};
 
-pub(super) use access::{ACCESS_GROUP, AREA_PLACE, ENTRANCES_PLACE, EXTRAS_PLACE};
-pub(super) use enemies::{DIFFICULTY_PLACE, ENEMIES_GROUP, ENEMIES_PLACE, ENEMY_KINDS_PLACE};
-pub(super) use enhancements::{
-    COMFORT_PLACE, ENHANCEMENTS_GROUP, GAMEPLAY_PLACE, RESOURCE_DROPS_PLACE, TIME_SAVERS_PLACE,
-};
-pub(super) use hints::{GOSSIP_STONES_PLACE, HINTS_GROUP, ITEM_HINTS_PLACE, REWARD_HINTS_PLACE};
-pub(super) use inventory::{INVENTORY_GROUP, START_PLACE};
-pub(super) use logic::{LOGIC_GROUP, LOGIC_PLACE, WIN_CONDITION_PLACE};
-pub(super) use pool::{
-    ABILITIES_PLACE, BOSS_SOULS_PLACE, DOG_SOULS_PLACE, POOL_GROUP, POOL_PLACE, RESOURCE_POOL_PLACE,
-};
-pub(super) use pro::{
-    GORON_TUNIC_PLACE, LENS_OF_TRUTH_PLACE, PRO_GROUP, TRICKS_PLACE, ZORA_TUNIC_PLACE,
-};
-pub(super) use shops::{
-    GREAT_FAIRIES_PLACE, MERCHANTS_PLACE, SCRUBS_PLACE, SHOPS_GROUP, SHOPS_PLACE,
-};
-pub(super) use shuffles::{
-    BREAKABLES_PLACE, DOGS_PLACE, DREAM_WORLD_PLACE, DUNGEONS_PLACE, ENEMY_DROPS_PLACE,
-    PEOPLE_PLACE, SHUFFLES_GROUP, WORLD_PLACE,
-};
+// Each panel's sections are `place`'s to list; these are the few another
+// module names on its own.
+#[cfg(test)]
+pub(super) use enhancements::TIME_SAVERS_PLACE;
+pub(super) use pro::{GORON_TUNIC_PLACE, LENS_OF_TRUTH_PLACE, ZORA_TUNIC_PLACE};
 
 use all_picks::all_pick;
 
@@ -68,13 +51,14 @@ fn defs() -> Vec<SettingDef> {
         d.gives = gives(d);
         d.all = all_pick(d);
     }
-    // Stable, so each section keeps the order the panels above give it,
-    // bar those `ORDER` lists.
+    // Stable, so each section keeps the order `place` gives it, bar those
+    // `ORDER` rows.
+    let shown = place::all();
     all.sort_by_key(|d| {
-        let section = place::ALL
+        let section = shown
             .iter()
             .position(|p| p.group == d.group && p.section == d.section);
-        (section, ORDER.iter().position(|id| *id == d.id))
+        (section, place::ORDER.iter().position(|id| *id == d.id))
     });
     all
 }

@@ -4,7 +4,7 @@
 use zootr_game::worded::Worded;
 
 use crate::prices::{MOST, Mode, Part, Seller};
-use crate::settings::{self, Beans, Pick, Requires, Scrubs, Setting, SettingDef};
+use crate::settings::{self, Beans, Pick, Place, Requires, Scrubs, Setting, SettingDef};
 
 mod great_fairies;
 mod merchants;
@@ -18,6 +18,14 @@ pub(crate) use store::SHOPS_PLACE;
 
 /// What each seller's checks are and ask.
 pub(crate) const SHOPS_GROUP: &str = "Shops";
+
+/// The panel's sections, in the order the app shows them.
+pub(crate) const SECTIONS: [Place; 4] = [
+    SHOPS_PLACE,
+    SCRUBS_PLACE,
+    MERCHANTS_PLACE,
+    GREAT_FAIRIES_PLACE,
+];
 
 pub(super) fn shop_defs() -> Vec<SettingDef> {
     let mut all = store::defs();

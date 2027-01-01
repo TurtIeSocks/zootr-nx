@@ -28,6 +28,14 @@ pub(crate) const TRICKS_PLACE: Place = place::rows(
     "What logic expects Link to manage without, all off by default",
 );
 
+/// The panel's sections, in the order the app shows them.
+pub(crate) const SECTIONS: [Place; 4] = [
+    LENS_OF_TRUTH_PLACE,
+    GORON_TUNIC_PLACE,
+    ZORA_TUNIC_PLACE,
+    TRICKS_PLACE,
+];
+
 pub(super) fn pro_defs() -> Vec<SettingDef> {
     let mut all: Vec<SettingDef> = (tricks::ITEMS.iter()).flat_map(spared_defs).collect();
     all.extend(trick_defs());

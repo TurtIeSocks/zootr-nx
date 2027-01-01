@@ -1,20 +1,12 @@
-//! Where each setting shows: the app's panels and their sections.
+//! Where a setting shows: its panel, and the section of that panel. Each
+//! panel's sections are the ones its own module says, in the order it says
+//! them.
 
-use super::{Setting, schema};
+use std::sync::LazyLock;
 
-/// Every panel, in the order the app lists them.
-pub const GROUPS: [&str; 10] = [
-    schema::LOGIC_GROUP,
-    schema::ACCESS_GROUP,
-    schema::SHUFFLES_GROUP,
-    schema::POOL_GROUP,
-    schema::SHOPS_GROUP,
-    schema::HINTS_GROUP,
-    schema::ENEMIES_GROUP,
-    schema::ENHANCEMENTS_GROUP,
-    schema::INVENTORY_GROUP,
-    schema::PRO_GROUP,
-];
+use super::{
+    Setting, access, enemies, enhancements, hints, inventory, logic, pool, pro, shops, shuffles,
+};
 
 /// What a section's settings do to a game. The panel says nothing of it: a
 /// section can move to another and still do the same.
@@ -33,7 +25,7 @@ pub enum Role {
 
 impl Role {
     /// Whether one off its default makes the game a randomizer: see
-    /// [`super::randomized`].
+    /// [`super::super::randomized`].
     pub const fn randomizes(self) -> bool {
         matches!(self, Self::Shuffles | Self::Rules)
     }
@@ -56,89 +48,75 @@ pub struct Place {
     pub role: Role,
 }
 
-/// Every section, in the order the app shows them. Each is owned by the
-/// schema module that defines its settings.
-pub mod place {
-    use crate::settings::schema;
-
-    use super::{Place, Role};
-
-    pub const fn rows(
-        role: Role,
-        group: &'static str,
-        section: &'static str,
-        about: &'static str,
-    ) -> Place {
-        Place {
-            group,
-            section,
-            about,
-            list: false,
-            role,
-        }
+/// A section whose settings show as a row each.
+pub const fn rows(
+    role: Role,
+    group: &'static str,
+    section: &'static str,
+    about: &'static str,
+) -> Place {
+    Place {
+        group,
+        section,
+        about,
+        list: false,
+        role,
     }
+}
 
-    pub const fn list(
-        role: Role,
-        group: &'static str,
-        section: &'static str,
-        about: &'static str,
-    ) -> Place {
-        Place {
-            group,
-            section,
-            about,
-            list: true,
-            role,
-        }
+/// A section whose toggles show as one checklist.
+pub const fn list(
+    role: Role,
+    group: &'static str,
+    section: &'static str,
+    about: &'static str,
+) -> Place {
+    Place {
+        group,
+        section,
+        about,
+        list: true,
+        role,
     }
+}
 
-    /// Every section, in the order the app shows them.
-    pub const ALL: [Place; 39] = [
-        schema::LOGIC_PLACE,
-        schema::WIN_CONDITION_PLACE,
-        schema::BOTH_AGES_PLACE,
-        schema::AREA_PLACE,
-        schema::ENTRANCES_PLACE,
-        schema::EXTRAS_PLACE,
-        schema::WORLD_PLACE,
-        schema::PEOPLE_PLACE,
-        schema::DOGS_PLACE,
-        schema::BREAKABLES_PLACE,
-        schema::ENEMY_DROPS_PLACE,
-        schema::DUNGEONS_PLACE,
-        schema::DREAM_WORLD_PLACE,
-        schema::POOL_PLACE,
-        schema::ABILITIES_PLACE,
-        schema::BOSS_SOULS_PLACE,
-        schema::NPC_SOULS_PLACE,
-        schema::ENEMY_SOULS_PLACE,
-        schema::DOG_SOULS_PLACE,
-        schema::RESOURCE_POOL_PLACE,
-        schema::SHOPS_PLACE,
-        schema::SCRUBS_PLACE,
-        schema::MERCHANTS_PLACE,
-        schema::GREAT_FAIRIES_PLACE,
-        schema::GOSSIP_STONES_PLACE,
-        schema::REWARD_HINTS_PLACE,
-        schema::ITEM_HINTS_PLACE,
-        schema::ENEMIES_PLACE,
-        schema::ENEMY_KINDS_PLACE,
-        schema::DIFFICULTY_PLACE,
-        schema::COMFORT_PLACE,
-        schema::TIME_SAVERS_PLACE,
-        schema::GAMEPLAY_PLACE,
-        schema::RESOURCE_DROPS_PLACE,
-        schema::START_PLACE,
-        schema::LENS_OF_TRUTH_PLACE,
-        schema::GORON_TUNIC_PLACE,
-        schema::ZORA_TUNIC_PLACE,
-        schema::TRICKS_PLACE,
-    ];
+/// Every panel, in the order the app lists them.
+pub const GROUPS: [&str; 10] = [
+    logic::LOGIC_GROUP,
+    access::ACCESS_GROUP,
+    shuffles::SHUFFLES_GROUP,
+    pool::POOL_GROUP,
+    shops::SHOPS_GROUP,
+    hints::HINTS_GROUP,
+    enemies::ENEMIES_GROUP,
+    enhancements::ENHANCEMENTS_GROUP,
+    inventory::INVENTORY_GROUP,
+    pro::PRO_GROUP,
+];
+
+static ALL: LazyLock<Vec<Place>> = LazyLock::new(|| {
+    [
+        &logic::SECTIONS[..],
+        &access::SECTIONS[..],
+        &shuffles::SECTIONS[..],
+        &pool::SECTIONS[..],
+        &shops::SECTIONS[..],
+        &hints::SECTIONS[..],
+        &enemies::SECTIONS[..],
+        &enhancements::SECTIONS[..],
+        &inventory::SECTIONS[..],
+        &pro::SECTIONS[..],
+    ]
+    .concat()
+});
+
+/// Every section, in the order the app shows them.
+pub fn all() -> &'static [Place] {
+    &ALL
 }
 
 /// The rows of the sections that mix presets and settings, or settings
-/// from far apart in [`super::schema`], in the order they show.
+/// from far apart in the schema, in the order they show.
 pub(super) const ORDER: [Setting; 29] = [
     Setting::OpenForest,
     Setting::OpenForestAdult,
@@ -175,6 +153,9 @@ pub(super) const ORDER: [Setting; 29] = [
 mod tests {
     use super::*;
     use crate::prices::{Part, Seller};
+    use crate::settings::schema::{
+        access, enhancements, hints, inventory, logic, pool, pro, shops, shuffles,
+    };
     use crate::settings::tricks::{self, TrickAt};
     use crate::settings::{Kind, def, favorites, schema};
 
@@ -187,11 +168,11 @@ mod tests {
 
     #[test]
     fn every_section_is_on_a_panel_and_each_setting_in_a_section() {
-        assert!(place::ALL.iter().all(|p| GROUPS.contains(&p.group)));
+        assert!(all().iter().all(|p| GROUPS.contains(&p.group)));
         for d in schema() {
             let shown = (d.group, d.section, d.section_about, d.list);
             let is = |p: &Place| (p.group, p.section, p.about, p.list) == shown;
-            assert!(place::ALL.iter().any(is), "{}", d.id);
+            assert!(all().iter().any(is), "{}", d.id);
             // A checklist holds only toggles.
             assert!(!d.list || matches!(d.kind, Kind::Toggle { .. }), "{}", d.id);
         }
@@ -204,21 +185,30 @@ mod tests {
             (d.group, d.section)
         };
         let is = |p: Place| (p.group, p.section);
-        assert_eq!(at(Setting::ChestSize), is(schema::COMFORT_PLACE));
+        assert_eq!(at(Setting::ChestSize), is(enhancements::COMFORT_PLACE));
         for id in favorites::COMFORTS {
-            assert_eq!(at(id), is(schema::COMFORT_PLACE), "{id}");
+            assert_eq!(at(id), is(enhancements::COMFORT_PLACE), "{id}");
         }
-        assert_eq!(at(Setting::StartInventory), is(schema::START_PLACE));
-        assert_eq!(at(Setting::BunnyHoodSpeed), is(schema::GAMEPLAY_PLACE));
-        assert_eq!(at(Setting::BlueFireArrows), is(schema::GAMEPLAY_PLACE));
-        assert_eq!(at(Setting::SkipCutscenes), is(schema::COMFORT_PLACE));
-        assert_eq!(at(Setting::TrickDeku3fNoRange), is(schema::TRICKS_PLACE));
-        assert_eq!(at(Setting::TrickReverseMirageDesert), is(schema::TRICKS_PLACE));
-        assert_eq!(at(Setting::TrickLakeBeanHover), is(schema::TRICKS_PLACE));
-        assert_eq!(at(Setting::TrickDekuWaterRoom), is(schema::TRICKS_PLACE));
-        assert_eq!(at(Setting::TrickDekuBasementDinsFire), is(schema::TRICKS_PLACE));
-        assert_eq!(at(Setting::TrickDcTorchesBow), is(schema::TRICKS_PLACE));
-        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(schema::TRICKS_PLACE));
+        assert_eq!(at(Setting::StartInventory), is(inventory::START_PLACE));
+        assert_eq!(
+            at(Setting::BunnyHoodSpeed),
+            is(enhancements::GAMEPLAY_PLACE)
+        );
+        assert_eq!(
+            at(Setting::BlueFireArrows),
+            is(enhancements::GAMEPLAY_PLACE)
+        );
+        assert_eq!(at(Setting::SkipCutscenes), is(enhancements::COMFORT_PLACE));
+        assert_eq!(at(Setting::TrickDeku3fNoRange), is(pro::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickReverseMirageDesert), is(pro::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickLakeBeanHover), is(pro::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickDekuWaterRoom), is(pro::TRICKS_PLACE));
+        assert_eq!(
+            at(Setting::TrickDekuBasementDinsFire),
+            is(pro::TRICKS_PLACE)
+        );
+        assert_eq!(at(Setting::TrickDcTorchesBow), is(pro::TRICKS_PLACE));
+        assert_eq!(at(Setting::TrickDcBabyDodongoWall), is(pro::TRICKS_PLACE));
         // Logic, Access, Shuffles, Item Pool, Shops and Hints, row by row.
         let rows = |p: Place| {
             (schema().iter())
@@ -228,12 +218,12 @@ mod tests {
         };
         // Both Ages, the souls and the enemies' drops: every toggle off.
         let toggles = [
-            schema::BOTH_AGES_PLACE,
-            schema::BOSS_SOULS_PLACE,
-            schema::NPC_SOULS_PLACE,
-            schema::ENEMY_SOULS_PLACE,
-            schema::DOG_SOULS_PLACE,
-            schema::ENEMY_DROPS_PLACE,
+            logic::BOTH_AGES_PLACE,
+            pool::BOSS_SOULS_PLACE,
+            pool::NPC_SOULS_PLACE,
+            pool::ENEMY_SOULS_PLACE,
+            pool::DOG_SOULS_PLACE,
+            shuffles::ENEMY_DROPS_PLACE,
         ]
         .map(rows)
         .concat();
@@ -245,7 +235,7 @@ mod tests {
             );
         }
         assert_eq!(
-            rows(schema::LOGIC_PLACE),
+            rows(logic::LOGIC_PLACE),
             [
                 Setting::Logic,
                 Setting::StartingAge,
@@ -255,7 +245,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::WIN_CONDITION_PLACE),
+            rows(logic::WIN_CONDITION_PLACE),
             [
                 Setting::WinCondition,
                 Setting::TriforcePieces,
@@ -269,9 +259,9 @@ mod tests {
                 Setting::GanonsBossKeyGoal
             ]
         );
-        assert_eq!(rows(schema::AREA_PLACE), ORDER[..17]);
+        assert_eq!(rows(access::AREA_PLACE), ORDER[..17]);
         assert_eq!(
-            rows(schema::DUNGEONS_PLACE),
+            rows(shuffles::DUNGEONS_PLACE),
             [
                 Setting::DungeonRewards,
                 Setting::MapsCompasses,
@@ -285,7 +275,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::ENTRANCES_PLACE),
+            rows(access::ENTRANCES_PLACE),
             [
                 Setting::ShuffleDungeonEntrances,
                 Setting::ShuffleOverworldEntrances,
@@ -298,7 +288,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::EXTRAS_PLACE),
+            rows(access::EXTRAS_PLACE),
             [
                 Setting::LockOverworldDoors,
                 Setting::MixedEntrancePools,
@@ -306,7 +296,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::WORLD_PLACE),
+            rows(shuffles::WORLD_PLACE),
             [
                 Setting::Chests,
                 Setting::Freestanding,
@@ -322,7 +312,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::PEOPLE_PLACE),
+            rows(shuffles::PEOPLE_PLACE),
             [
                 Setting::NpcGifts,
                 Setting::TenTokenReward,
@@ -340,11 +330,11 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::DOGS_PLACE),
+            rows(shuffles::DOGS_PLACE),
             [Setting::Dogs, Setting::DogsInDungeons]
         );
         assert_eq!(
-            rows(schema::BREAKABLES_PLACE),
+            rows(shuffles::BREAKABLES_PLACE),
             [
                 Setting::Pots,
                 Setting::Crates,
@@ -356,7 +346,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::ENEMY_DROPS_PLACE),
+            rows(shuffles::ENEMY_DROPS_PLACE),
             [
                 Setting::EnemyDropsSmall,
                 Setting::EnemyDropsTough,
@@ -364,11 +354,11 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::DREAM_WORLD_PLACE),
+            rows(shuffles::DREAM_WORLD_PLACE),
             [Setting::BossRushChests, Setting::DreamBreakables]
         );
         assert_eq!(
-            rows(schema::POOL_PLACE),
+            rows(pool::POOL_PLACE),
             [
                 Setting::ProgressiveItems,
                 Setting::Bombchus,
@@ -378,7 +368,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::ABILITIES_PLACE),
+            rows(pool::ABILITIES_PLACE),
             [
                 Setting::ShuffleNutBag,
                 Setting::ShuffleStickBag,
@@ -391,18 +381,18 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::BOSS_SOULS_PLACE),
+            rows(pool::BOSS_SOULS_PLACE),
             [Setting::ShuffleBossSouls, Setting::ShuffleGanonsSoul]
         );
-        assert_eq!(rows(schema::NPC_SOULS_PLACE), crate::npcs::SETTINGS);
-        assert_eq!(rows(schema::ENEMY_SOULS_PLACE), crate::foes::SETTINGS);
-        assert_eq!(rows(schema::DOG_SOULS_PLACE), [Setting::DogSouls]);
+        assert_eq!(rows(pool::NPC_SOULS_PLACE), crate::npcs::SETTINGS);
+        assert_eq!(rows(pool::ENEMY_SOULS_PLACE), crate::foes::SETTINGS);
+        assert_eq!(rows(pool::DOG_SOULS_PLACE), [Setting::DogSouls]);
         // Each seller's prices sit under the rows they wait on.
         let sold = |before: &[Setting], seller: Seller, after: &[Setting]| {
             [before, &Part::ALL.map(|p| seller.id(p)), after].concat()
         };
         assert_eq!(
-            rows(schema::SHOPS_PLACE),
+            rows(shops::SHOPS_PLACE),
             sold(
                 &[Setting::Shopsanity, Setting::ShopSlots],
                 Seller::Shop,
@@ -410,11 +400,11 @@ mod tests {
             )
         );
         assert_eq!(
-            rows(schema::SCRUBS_PLACE),
+            rows(shops::SCRUBS_PLACE),
             sold(&[Setting::Scrubs], Seller::Scrub, &[])
         );
         assert_eq!(
-            rows(schema::MERCHANTS_PLACE),
+            rows(shops::MERCHANTS_PLACE),
             sold(
                 &[
                     Setting::Merchants,
@@ -426,9 +416,12 @@ mod tests {
                 &[]
             )
         );
-        assert_eq!(rows(schema::GREAT_FAIRIES_PLACE), sold(&[], Seller::Fairy, &[]));
         assert_eq!(
-            rows(schema::GOSSIP_STONES_PLACE),
+            rows(shops::GREAT_FAIRIES_PLACE),
+            sold(&[], Seller::Fairy, &[])
+        );
+        assert_eq!(
+            rows(hints::GOSSIP_STONES_PLACE),
             [
                 Setting::Hints,
                 Setting::HintDistribution,
@@ -438,7 +431,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::REWARD_HINTS_PLACE),
+            rows(hints::REWARD_HINTS_PLACE),
             [
                 Setting::TenTokenHint,
                 Setting::TwentyTokenHint,
@@ -450,7 +443,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            rows(schema::ITEM_HINTS_PLACE),
+            rows(hints::ITEM_HINTS_PLACE),
             [
                 Setting::DampesDiary,
                 Setting::AltarHint,
@@ -463,21 +456,60 @@ mod tests {
             ]
         );
         // Time Savers: Fast Fishing, then each minigame's, all off.
-        assert_eq!(at(Setting::FastFishing), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::DampeFirstDig), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::AnjuCuccoCount), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::BowlingAllPrizes), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::MemoryGameOneRound), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::FastTheater), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::FastSongs), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::FishingAnySize), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::BigPoeCount), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::ChestGameSureWin), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::TalonOneCucco), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::SkipEponaRace), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::BiggoronNoClock), is(schema::TIME_SAVERS_PLACE));
-        assert_eq!(at(Setting::OwlAlwaysFlies), is(schema::TIME_SAVERS_PLACE));
-        for id in rows(schema::TIME_SAVERS_PLACE) {
+        assert_eq!(
+            at(Setting::FastFishing),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::DampeFirstDig),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::AnjuCuccoCount),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::BowlingAllPrizes),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::MemoryGameOneRound),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::FastTheater),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(at(Setting::FastSongs), is(enhancements::TIME_SAVERS_PLACE));
+        assert_eq!(
+            at(Setting::FishingAnySize),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::BigPoeCount),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::ChestGameSureWin),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::TalonOneCucco),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::SkipEponaRace),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::BiggoronNoClock),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        assert_eq!(
+            at(Setting::OwlAlwaysFlies),
+            is(enhancements::TIME_SAVERS_PLACE)
+        );
+        for id in rows(enhancements::TIME_SAVERS_PLACE) {
             let d = def(id);
             let off = match d.kind {
                 Kind::Number { default, max, .. } => default == max,
@@ -486,7 +518,7 @@ mod tests {
             assert!(off, "{id}");
         }
         // Pro: every trick off, so default logic stays strict.
-        for section in place::ALL.iter().filter(|p| p.group == schema::PRO_GROUP) {
+        for section in all().iter().filter(|p| p.group == pro::PRO_GROUP) {
             assert!(section.about.ends_with("all off by default"));
             let listed = rows(*section);
             assert!(!listed.is_empty(), "{}", section.section);
@@ -508,8 +540,8 @@ mod tests {
     #[test]
     fn each_setting_answers_as_its_section_does_but_two() {
         let answers = |role: Role| {
-            place::ALL
-                .into_iter()
+            all()
+                .iter()
                 .filter(move |p| p.role == role)
                 .map(|p| p.section)
                 .collect::<Vec<_>>()
@@ -548,7 +580,7 @@ mod tests {
         let differ: Vec<Setting> = (schema().iter())
             .filter(|d| {
                 let is = |p: &Place| (p.group, p.section) == (d.group, d.section);
-                let role = place::ALL.into_iter().find(is).unwrap().role;
+                let role = all().iter().copied().find(is).unwrap().role;
                 (d.randomizes, d.rolled, d.shuffles)
                     != (role.randomizes(), role.rolled(), role == Role::Shuffles)
             })
