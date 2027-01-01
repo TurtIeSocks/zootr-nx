@@ -14,6 +14,7 @@ pub(crate) const DUNGEONS_PLACE: Place = place::rows(
     "What bosses and dungeons give, and where keys can land",
 );
 
+/// What dungeons give, in the order the panel shows them.
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
         schema::base(
@@ -32,6 +33,12 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Maps and Compasses",
             "Each dungeon's map and compass, as copies that mark their own dungeon wherever Link finds them. Keys stay where they are. With Vanilla each stays in the chest that held it. With Start with them Link holds all 20 from the start, and the 20 chests that held them become checks, each adding the Starting Item Filler to the pool. With Own Dungeon each copy turns up at a check in its own dungeon. With Any Dungeon each copy turns up at a check in any dungeon. With Overworld each copy turns up at a check outside every dungeon. With Anywhere each copy turns up at any check. With any shuffled pick the 20 copies join the pool and their chests become checks",
             MapsCompasses::label,
+        ),
+        settings::toggle(
+            Setting::BossHearts,
+            DUNGEONS_PLACE,
+            "Boss Heart Containers",
+            "The heart container each of the eight bosses leaves behind is a check",
         ),
         schema::picks_need(
             settings::choice(
@@ -74,12 +81,6 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 SilverRupees::label,
             ),
             SilverRupees::Vanilla,
-        ),
-        settings::toggle(
-            Setting::BossHearts,
-            DUNGEONS_PLACE,
-            "Boss Heart Containers",
-            "The heart container each of the eight bosses leaves behind is a check",
         ),
     ]
 }

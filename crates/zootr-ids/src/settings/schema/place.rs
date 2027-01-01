@@ -4,9 +4,7 @@
 
 use std::sync::LazyLock;
 
-use super::{
-    Setting, access, enemies, enhancements, hints, inventory, logic, pool, pro, shops, shuffles,
-};
+use super::{access, enemies, enhancements, hints, inventory, logic, pool, pro, shops, shuffles};
 
 /// What a section's settings do to a game. The panel says nothing of it: a
 /// section can move to another and still do the same.
@@ -115,40 +113,6 @@ pub fn all() -> &'static [Place] {
     &ALL
 }
 
-/// The rows of the sections that mix presets and settings, or settings
-/// from far apart in the schema, in the order they show.
-pub(super) const ORDER: [Setting; 29] = [
-    Setting::OpenForest,
-    Setting::OpenForestAdult,
-    Setting::MetZelda,
-    Setting::KakarikoGate,
-    Setting::KakarikoGateLetter,
-    Setting::KingZoraMoved,
-    Setting::JabuOpen,
-    Setting::RutoInJabu,
-    Setting::AdultJabuJabu,
-    Setting::OpenWaterfall,
-    Setting::AdultDekuTree,
-    Setting::LakeRefilled,
-    Setting::ZorasDomainThawed,
-    Setting::EarlyFireArrows,
-    Setting::DoorOfTime,
-    Setting::GerudoFortress,
-    Setting::DungeonShortcuts,
-    Setting::DungeonRewards,
-    Setting::MapsCompasses,
-    Setting::BossHearts,
-    Setting::Keys,
-    Setting::KeyRings,
-    Setting::SpareSmallKeys,
-    Setting::BossKeys,
-    Setting::FortressKeys,
-    Setting::LockOverworldDoors,
-    Setting::SilverRupees,
-    Setting::MixedEntrancePools,
-    Setting::DecoupledEntrances,
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,7 +121,7 @@ mod tests {
         access, enhancements, hints, inventory, logic, pool, pro, shops, shuffles,
     };
     use crate::settings::tricks::{self, TrickAt};
-    use crate::settings::{Kind, def, favorites, schema};
+    use crate::settings::{Kind, Setting, def, favorites, schema};
 
     #[test]
     fn the_schema_lists_each_panel_once_in_panel_order() {
@@ -259,7 +223,28 @@ mod tests {
                 Setting::GanonsBossKeyGoal
             ]
         );
-        assert_eq!(rows(access::AREA_PLACE), ORDER[..17]);
+        assert_eq!(
+            rows(access::AREA_PLACE),
+            [
+                Setting::OpenForest,
+                Setting::OpenForestAdult,
+                Setting::MetZelda,
+                Setting::KakarikoGate,
+                Setting::KakarikoGateLetter,
+                Setting::KingZoraMoved,
+                Setting::JabuOpen,
+                Setting::RutoInJabu,
+                Setting::AdultJabuJabu,
+                Setting::OpenWaterfall,
+                Setting::AdultDekuTree,
+                Setting::LakeRefilled,
+                Setting::ZorasDomainThawed,
+                Setting::EarlyFireArrows,
+                Setting::DoorOfTime,
+                Setting::GerudoFortress,
+                Setting::DungeonShortcuts,
+            ]
+        );
         assert_eq!(
             rows(shuffles::DUNGEONS_PLACE),
             [

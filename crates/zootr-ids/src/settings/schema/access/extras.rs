@@ -13,17 +13,9 @@ pub(crate) const EXTRAS_PLACE: Place = place::rows(
     "Additional options for maximum chaos",
 );
 
+/// Each extra, in the order the panel shows them.
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
-        settings::any_of(
-            &any_pool(),
-            settings::toggle(
-                Setting::DecoupledEntrances,
-                EXTRAS_PLACE,
-                "Decoupled Entrances",
-                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
-            ),
-        ),
         settings::toggle(
             Setting::LockOverworldDoors,
             EXTRAS_PLACE,
@@ -37,6 +29,15 @@ pub(super) fn defs() -> Vec<SettingDef> {
                 EXTRAS_PLACE,
                 "Mixed Entrance Pools",
                 "Every shuffled kind of entrance trades with every other, so a dungeon's door can lead into an overworld area and an area's way out into a dungeon",
+            ),
+        ),
+        settings::any_of(
+            &any_pool(),
+            settings::toggle(
+                Setting::DecoupledEntrances,
+                EXTRAS_PLACE,
+                "Decoupled Entrances",
+                "Each shuffled entrance leads somewhere on its own: going back the way Link came can take him somewhere else. Every arrival is still reached by one entrance",
             ),
         ),
     ]

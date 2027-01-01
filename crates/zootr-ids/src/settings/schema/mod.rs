@@ -51,14 +51,12 @@ fn defs() -> Vec<SettingDef> {
         d.gives = gives(d);
         d.all = all_pick(d);
     }
-    // Stable, so each section keeps the order `place` gives it, bar those
-    // `ORDER` rows.
+    // Stable, so each section keeps the order its own `defs` gives its rows.
     let shown = place::all();
     all.sort_by_key(|d| {
-        let section = shown
+        shown
             .iter()
-            .position(|p| p.group == d.group && p.section == d.section);
-        (section, place::ORDER.iter().position(|id| *id == d.id))
+            .position(|p| p.group == d.group && p.section == d.section)
     });
     all
 }

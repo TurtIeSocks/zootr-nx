@@ -15,14 +15,30 @@ pub(crate) const AREA_PLACE: Place = place::rows(
     "What stands open from the start, and at which age",
 );
 
-/// Each area's toggle, the sections as [`ORDER`] sorts them.
+/// Each area's toggle, in the order the panel shows them.
 pub(super) fn defs() -> Vec<SettingDef> {
     vec![
+        schema::base(
+            settings::choice(
+                Setting::OpenForest,
+                AREA_PLACE,
+                "Open Forest",
+                "Who still blocks child Link in Kokiri Forest. Closed: the Kokiri at the exit until the Great Deku Tree is done, and Mido in front of the tree until Link has a sword and a shield, as in the game. Exit Only: the exit is clear and Mido still blocks. Open: neither blocks",
+                OpenForest::label,
+            ),
+            OpenForest::Closed,
+        ),
         settings::toggle(
             Setting::OpenForestAdult,
             AREA_PLACE,
             "Open Forest (Adult)",
             "Adult Mido stops blocking the way through the Lost Woods, so adult Link gets past him without Saria's Song",
+        ),
+        settings::toggle(
+            Setting::MetZelda,
+            AREA_PLACE,
+            "Met Zelda",
+            "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
         ),
         settings::toggle(
             Setting::KakarikoGate,
@@ -54,6 +70,16 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Ruto in Jabu-Jabu",
             "Ruto has already met Link and fallen through the first room's floor, so she waits below it. King Zora has moved and Jabu-Jabu's mouth is open",
         ),
+        schema::base(
+            settings::choice(
+                Setting::AdultJabuJabu,
+                AREA_PLACE,
+                "Adult Jabu-Jabu",
+                "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
+                AdultJabu::label,
+            ),
+            AdultJabu::Off,
+        ),
         settings::toggle(
             Setting::OpenWaterfall,
             AREA_PLACE,
@@ -84,52 +110,6 @@ pub(super) fn defs() -> Vec<SettingDef> {
             "Early Fire Arrows",
             "It doesn't rain on adult Link's Lake Hylia, and an arrow at the rising sun brings the Fire Arrows check without beating Morpha. Link still needs a way to the small island it lands on",
         ),
-        // Opens the way, as its section says, and is on with every shuffle.
-        SettingDef {
-            shuffles: true,
-            ..settings::toggle(
-                Setting::DungeonShortcuts,
-                AREA_PLACE,
-                "Dungeon Shortcuts Open",
-                "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
-            )
-        },
-        schema::base(
-            settings::choice(
-                Setting::GerudoFortress,
-                AREA_PLACE,
-                "Gerudo Fortress",
-                "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
-                GerudoFortress::label,
-            ),
-            GerudoFortress::Normal,
-        ),
-        settings::toggle(
-            Setting::MetZelda,
-            AREA_PLACE,
-            "Met Zelda",
-            "Link starts having met Zelda, with her letter in hand, and Talon and Malon back at Lon Lon Ranch. Her letter's check holds the letter. Impa's check comes at the start (Zelda's Lullaby, unless Songs are shuffled), and Malon's does too when NPC gifts are shuffled. Zelda's Letter and the Weird Egg have been removed from the pool",
-        ),
-        schema::base(
-            settings::choice(
-                Setting::AdultJabuJabu,
-                AREA_PLACE,
-                "Adult Jabu-Jabu",
-                "Jabu-Jabu waits in the frozen fountain for adult Link too, from the start or once the Water sage is done. Adult Link walks in when his mouth is open (the Jabu-Jabu open preset), but only child Link's Boomerang beats the tentacles and Barinade. With dungeon entrances shuffled, his door leads wherever it leads for child Link",
-                AdultJabu::label,
-            ),
-            AdultJabu::Off,
-        ),
-        schema::base(
-            settings::choice(
-                Setting::OpenForest,
-                AREA_PLACE,
-                "Open Forest",
-                "Who still blocks child Link in Kokiri Forest. Closed: the Kokiri at the exit until the Great Deku Tree is done, and Mido in front of the tree until Link has a sword and a shield, as in the game. Exit Only: the exit is clear and Mido still blocks. Open: neither blocks",
-                OpenForest::label,
-            ),
-            OpenForest::Closed,
-        ),
         schema::base(
             settings::choice(
                 Setting::DoorOfTime,
@@ -140,6 +120,26 @@ pub(super) fn defs() -> Vec<SettingDef> {
             ),
             DoorOfTime::Closed,
         ),
+        schema::base(
+            settings::choice(
+                Setting::GerudoFortress,
+                AREA_PLACE,
+                "Gerudo Fortress",
+                "How the four carpenters in the Gerudo Fortress start. With Normal, all four are jailed, as in the game. With Fast, only the one in the 1 Torch Jail, off the fortress floor, is: the other three cells start open, their carpenters at the valley camp, and freeing the last earns the membership card. With Freed, every cell starts open and the valley bridge is up. Link starts with the membership card and the guards let him by, unless NPC gifts are shuffled: then the card can be anywhere, and the guards watch until he finds it. A cell that starts open has no thief, so her check and her key leave the pool. The cell pots stay checks",
+                GerudoFortress::label,
+            ),
+            GerudoFortress::Normal,
+        ),
+        // Opens the way, as its section says, and is on with every shuffle.
+        SettingDef {
+            shuffles: true,
+            ..settings::toggle(
+                Setting::DungeonShortcuts,
+                AREA_PLACE,
+                "Dungeon Shortcuts Open",
+                "The ways to each boss that a dungeon opens as it's played are open from the start, in the Deku Tree, Dodongo's Cavern and the Forest, Fire, Shadow and Spirit Temples. Boss doors stay locked",
+            )
+        },
     ]
 }
 
